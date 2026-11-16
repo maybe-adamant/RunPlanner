@@ -622,31 +622,51 @@ export function liveRoomMapForProjectEvaluationAssembly(
     });
   };
 
+  const restockIndex =
+    restockedOfferKey === undefined
+      ? undefined
+      : actionIndex.get(roomActionKey({ kind: 'interactShopOffer', offerKey: restockedOfferKey }));
   /**
-   * Each object thing stands from its appearance while it still has a legal
-   * action at this gap or a later one. A Travel Deal item appears as the
-   * purchase restocking it settles: at the first gap it is live in.
+   * Where one of an object's things appears: a Shop item where its own row
+   * may stand, a Travel Deal item as the purchase restocking it settles (else
+   * the first gap it is live in), a wheel's offer as its wheel opens, and the
+   * object itself where the earliest of its rows may stand.
+   */
+  const thingAppears = (object: LiveObject, thing: Thing, gap: number): number => {
+    const part = thing.part;
+    switch (part?.kind) {
+      case 'travelDealRefill':
+        return restockIndex ?? rankIndex.get(gap) ?? 0;
+      case 'wheelOffer':
+        return object.owner.kind === 'rewardWheel'
+          ? pointIndex({ kind: 'wheelsOpen', wheelKey: object.owner.wheelKey })
+          : 0;
+      case 'shopOffer': {
+        const row = rowByKey.get(
+          roomActionKey({ kind: 'interactShopOffer', offerKey: part.offerKey }),
+        );
+        return row === undefined ? 0 : pointIndex(row.bounds.spawn);
+      }
+      case undefined:
+        return objectAppears(object);
+    }
+  };
+  /**
+   * Each object thing stands from its own appearance while it still has a
+   * legal action at this gap or a later one.
    */
   const objectLives = new Map<string, { thing: Thing; appears: number; lastGap: number }>();
   for (const gap of live.gaps)
     for (const item of gap.items) {
       if (item.kind !== 'object') continue;
-      const appears = objectAppears(item);
       for (const thing of objectThingsAt(item)) {
+        const appears = thingAppears(item, thing, gap.index);
         const known = objectLives.get(thing.key);
-        if (known !== undefined) {
+        if (known === undefined) objectLives.set(thing.key, { thing, appears, lastGap: gap.index });
+        else {
           known.appears = Math.min(known.appears, appears);
           known.lastGap = Math.max(known.lastGap, gap.index);
-          continue;
         }
-        objectLives.set(thing.key, {
-          thing,
-          appears:
-            thing.part?.kind === 'travelDealRefill'
-              ? Math.max(appears, rankIndex.get(gap.index) ?? 0)
-              : appears,
-          lastGap: gap.index,
-        });
       }
     }
 

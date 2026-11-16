@@ -7,6 +7,9 @@ import {
   createBiomeAddress,
   createOccurrenceAddress,
   createOccurrenceId,
+  createRewardWheelAddress,
+  createRewardWheelOfferAddress,
+  createShopOfferAddress,
   roomActionKey,
   semanticAddressKey,
   type OccurrenceAddress,
@@ -188,6 +191,9 @@ describe('live room map', () => {
     const gift = pickupOf(things, 'interactAcquisitionEntry');
     expect(gift?.spot.precision).toBe('arranged');
     expect(distance(gift!, narcissus!)).toBeGreaterThanOrEqual(100);
+    // A free-spot pool point within reach of its source is taken before any ring point.
+    expect(mapPoints('G_Story01').freeSpotPool.map(at)).toContainEqual(at(gift!.spot));
+    expect(distance(gift!, narcissus!)).toBeLessThanOrEqual(300);
   });
 
   it('puts a reward on its declared reward point exactly', () => {
@@ -249,6 +255,69 @@ describe('live room map', () => {
     expect(after.get('travelDealRefill')).toEqual(slots.get('MajorNonBoon'));
     expect(after.get('Boon')).toEqual(slots.get('Boon'));
     expect(after.get('Minor')).toEqual(slots.get('Minor'));
+  });
+
+  it('shows a Travel Deal item from the purchase restocking it, even with another purchase before it is bought', () => {
+    const loaded = golden('underworld-f-trait-order-checks');
+    const shop = roomNamed(loaded, 'F_PreBoss01');
+    // Boon restocks; MajorNonBoon is bought before the Travel Deal item.
+    const project = applyProjectCommand(loaded.project, catalog, {
+      kind: 'ReplaceShopPurchaseParticipation',
+      offer: createShopOfferAddress(
+        createBiomeAddress(shop.routeKey, shop.biomeKey),
+        shop.occurrenceId,
+        'MajorNonBoon',
+      ),
+      purchased: true,
+      index: 2,
+    });
+    const map = mapOf({ project, assembly: simulateProjectAssembly(catalog, project) }, shop);
+    const refillAt = map.moments.map((moment) =>
+      moment.things.some((thing) => thing.part?.kind === 'travelDealRefill'),
+    );
+    const keys = map.moments.map(momentKey);
+    const restock = keys.indexOf(roomActionKey({ kind: 'interactShopOffer', offerKey: 'Boon' }));
+    const bought = keys.indexOf(
+      roomActionKey({
+        kind: 'interactAcquisitionEntry',
+        siteKey: 'roomExit',
+        entryKey: 'travelDealRefill',
+      }),
+    );
+    expect(
+      keys.indexOf(roomActionKey({ kind: 'interactShopOffer', offerKey: 'MajorNonBoon' })),
+    ).toBe(restock + 1);
+    expect(bought).toBe(restock + 2);
+    expect(refillAt).toEqual(keys.map((_, index) => index >= restock && index < bought));
+  });
+
+  it('shows a two-offer wheel’s offers from its opening until it is chosen', () => {
+    const loaded = golden('surface-p-steady-growth-shrine-frontier');
+    const ship = roomNamed(loaded, 'O_Combat10');
+    const biome = createBiomeAddress(ship.routeKey, ship.biomeKey);
+    const project = applyProjectCommand(
+      applyProjectCommand(loaded.project, catalog, {
+        kind: 'ReplaceRewardWheelOfferCount',
+        wheel: createRewardWheelAddress(biome, ship.occurrenceId, 'wheel1'),
+        offerCount: 2,
+      }),
+      catalog,
+      {
+        kind: 'ReplaceRewardWheelOffer',
+        offer: createRewardWheelOfferAddress(biome, ship.occurrenceId, 'wheel1', 'offer2'),
+        value: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'ZeusUpgrade' } },
+      },
+    );
+    const map = mapOf({ project, assembly: simulateProjectAssembly(catalog, project) }, ship);
+    const wheel = mapPoints('O_Combat10').shipWheel!;
+    const offersAt = (key: string) =>
+      momentNamed(map, key).things.filter((thing) => thing.part?.kind === 'wheelOffer');
+    expect(offersAt('encounterEnd:Intro')).toEqual([]);
+    expect(offersAt('wheelsOpen:wheel1').map((thing) => thing.spot)).toEqual([
+      exactly(wheel.leftOffer),
+      exactly(wheel.rightOffer),
+    ]);
+    expect(offersAt(roomActionKey({ kind: 'chooseRewardWheel', wheelKey: 'wheel1' }))).toEqual([]);
   });
 
   it('stands every Ship wheel of a room, and its offers, on the wheel spots', () => {
@@ -410,6 +479,61 @@ describe('live room map', () => {
       ),
     );
     expect(map.end).toBeDefined();
+    // Where she leaves through is not published, so she has no spot as the room is left.
+    expect(map.end!.hero).toBeUndefined();
+  });
+
+  it('publishes no moment past a room’s stop, and no room as it is left', () => {
+    for (const [checkpoint, gameName] of [
+      ['underworld-f-midshop-pom-frontier', 'F_Shop01'],
+      ['surface-n-entry-frontier', 'N_Opening01'],
+      ['nemesis-f-pom-sea-star', 'F_Combat06'],
+    ] as const) {
+      const loaded = golden(checkpoint);
+      const room = roomNamed(loaded, gameName);
+      const map = mapOf(loaded, room);
+      const biome = loaded.assembly.evaluation.route.biomes.find(
+        (candidate) => candidate.biomeKey === room.biomeKey,
+      )!;
+      const stop = biome.coverage.kind === 'prefix' ? biome.coverage.roomStop : undefined;
+      expect(stop, gameName).toBeDefined();
+      const entries = canonicalRoom(loaded.assembly, room)!.roomLifecycleTimeline.entries;
+      // Entries before the stop are reached, and the stop's own entry when the walk reached it.
+      const reached = entries
+        .slice(0, biome.roomStopEntryIndex! + (stop!.at === 'entry' ? 1 : 0))
+        .filter((entry) => entry.kind !== 'automaticEffect');
+      expect(map.moments.length, gameName).toBe(reached.length);
+      expect(map.end, gameName).toBeUndefined();
+    }
+  });
+
+  it('shows no pickup from the row that takes it onward', () => {
+    for (const [checkpoint, gameName] of [
+      ['underworld-f-trait-order-checks', 'F_Combat16'],
+      ['surface-scheduled-lifecycle', 'O_Combat04'],
+      ['nemesis-h-fields', 'H_Combat05'],
+      ['surface-shrine-travel-deal', 'N_PostBoss01'],
+      ['surface-scheduled-lifecycle', 'P_Combat03'],
+    ] as const) {
+      const loaded = golden(checkpoint);
+      const room = roomNamed(loaded, gameName);
+      const map = mapOf(loaded, room);
+      const loot = spawnedLootForProjectEvaluationAssembly(catalog, loaded.assembly, room)!;
+      const items = [
+        ...loot.moments.flatMap((moment) => moment.items),
+        ...loot.actionSpawns.flatMap((spawn) => spawn.items),
+      ];
+      let checked = 0;
+      for (const item of items) {
+        const key = roomActionKey(item.reference);
+        const taken = map.moments.findIndex((moment) => momentKey(moment) === key);
+        if (item.placement.kind !== 'placed' || taken < 0) continue;
+        for (const moment of momentsOf(map).slice(taken))
+          expect(has(moment, key), `${gameName} ${key}`).toBeUndefined();
+        checked += 1;
+      }
+      expect(checked, gameName).toBeGreaterThan(0);
+    }
   });
 
   it('shows a combat reward from its encounter’s end until it is collected, and the hero apart from the fight', () => {

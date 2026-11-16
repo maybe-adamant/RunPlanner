@@ -1040,21 +1040,21 @@ entry, so a consumer selects a moment and draws it:
 - a pickup from its spawn cause's entry, the one the Timeline lists it under,
   until the settled row that takes it, locked before the entry its unlock
   names;
-- an object from the first point its rows can stand at (a field NPC at its
-  fight's end, a wheel as it opens; a Travel Deal item as its restocking
-  purchase settles) while it still has a legal action at that gap or a later
-  one.
+- each of an object's things from its own first point (a field NPC at its
+  fight's end, a wheel and its offers as it opens, a Shop item where its row
+  may stand, a Travel Deal item as its restocking purchase settles) while it
+  still has a legal action at that gap or a later one.
 
 Each moment also places Melinoë, and the map keeps the settled entry's
 HeroEnd as its own fact. She stands at that HeroEnd on entry (exact once the
 entry is settled), beside what an action uses, at what an encounter's end
-spawns first (the game drops a reward beside her), and where she was at any
-other event; she is not placed from Combat to the encounter's end. Leaving's
-door is not yet published, so she has no spot as the room is left.
+spawns or frees first (the game drops a reward beside her; a cage fight's end
+puts her at its freed reward), and where she was at any other event. She has
+no spot from Combat to the encounter's end, nor as the room is left.
 
-Each pickup and object stands on a
-**map spot**: a world position on the unflipped map, marked exact or
-arranged. The spot is exact where the game fixes it:
+Each pickup and object stands on a **map spot**: a world position on the
+unflipped map, marked exact or arranged. The spot is exact where the game
+fixes it:
 
 - a declared reward point or the chosen Arachne cocoon;
 - a Fields cage or optional slot, with each cage standing on its caged reward;
@@ -1073,16 +1073,17 @@ point, else the room's sole loot point, else the loot point nearest the
 settled entry, else that entry. When that spot is taken, it takes the nearest
 free-spot pool point at a fixed spacing from every taken spot. A Hermes
 delivery or rushed item, the Preboss flush and a matured clock drop take the
-free-spot pool point nearest Melinoë where she stands as they spawn
-(`SelectSurfaceItemSpawnPoint`), else the reward spot (the entry for the
-flush); any other pickup a row spawns lands beside that row's thing.
+free-spot pool point nearest Melinoë where she stands as they spawn, else
+the reward spot (the entry for the flush). Any other pickup a row spawns
+stands beside that row's thing: on the nearest free-spot pool point close to
+it, or, where the pool has none close, at the spacing around it.
 
 The room's static objects claim their spots first: the anchored objects, a
 Chaos gate and the Contract door. Every other thing then claims one spot as
 it first appears, in Timeline order, fixed and arranged alike, and keeps it
-for its whole life in the room. Spots are never freed, as the game never frees a used reward point, so
-a later action never moves an earlier thing. Things that belong together
-share one spot: a cage and its caged reward, a Shop slot and the Travel Deal
+for its whole life in the room. Spots are never freed, as the game never
+frees a used reward point, so a later action never moves an earlier thing.
+Things that belong together share one spot: a cage and its caged reward, a Shop slot and the Travel Deal
 item restocked on it, every wheel of a Ship room. A fixed thing that would
 otherwise land on a spot already taken, such as Eris on a Chaos gate, is
 arranged beside it. Doors and their presses are the map's doors, not spots.
