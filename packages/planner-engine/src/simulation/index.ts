@@ -384,7 +384,9 @@ export {
 } from './evaluation/live-room';
 export {
   liveRoomMapForProjectEvaluationAssembly,
+  type LiveMapEntry,
   type LiveMapItem,
+  type LiveMapMoment,
   type LiveMapPart,
   type LiveMapThing,
   type LiveRoomMap,

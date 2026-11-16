@@ -1,5 +1,10 @@
 import type { Catalog } from '@run-planner/engine/catalog-schema';
-import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
+import {
+  locallyValidRewardOffers,
+  offerGod,
+  pickupUseName,
+  type ResolvedRewardOffer,
+} from '@run-planner/engine/reward-kernel';
 import type {
   RunRecord,
   RunRecordDoorReward,
@@ -77,6 +82,28 @@ export function recordedOffer(
         };
   }
   return { rewardType: type };
+}
+
+/**
+ * How many times the room's uses record its entered reward, under the name its
+ * pickup is used by: a god's reward under the god's loot name. Undefined when
+ * the record does not name the pickup, such as a god reward with no god.
+ */
+export function roomRewardUseCount(catalog: Catalog, room: RunRecordRoom): number | undefined {
+  const reward = room.reward;
+  if (reward === undefined) return undefined;
+  const { type, lootName } = reward;
+  if (type === undefined) return undefined;
+  const offer =
+    lootName === undefined
+      ? recordedOffer(catalog, reward)
+      : catalog.rewards.rewardTypes.byKey[type] === undefined
+        ? undefined
+        : locallyValidRewardOffers(catalog.rewards, type).find(
+            (candidate) => offerGod(candidate) === lootName,
+          );
+  const name = offer === undefined ? undefined : pickupUseName(catalog.rewards, offer);
+  return name === undefined ? undefined : (room.uses[name] ?? 0);
 }
 
 /**
