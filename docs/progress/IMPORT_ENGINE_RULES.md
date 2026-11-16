@@ -86,6 +86,7 @@ The engine already answers each of these.
    - the tool-to-resource-family map.
 
    About 15 sites also re-check "the god this boon comes from" by hand.
+
 5. **Already the right model.** Required-pickup collection goes through the
    live room and `collectRequiredItems`, and conformance reads the catalog's
    `combatRemoval`. Follow these.
@@ -116,6 +117,15 @@ sites before each slice, because `dev` moves.
 6. **Store state from the engine.** A pure engine query gives per-store
    counts, off-route entries and the refill amount. It replaces the
    arithmetic in `store-brackets.ts` and the importer's recomputation.
+   - **Goal: recover the Artificer's hidden draw for room rewards.** The
+     Artificer draws its replacement from the RunProgress store even when a
+     Time Piece then goldifies it, and the next entry save records the store.
+   - The importer authors "Artificer into X", with X inferred from the store
+     difference, then the Time Piece's goldify. This is the same inference the
+     Ship solve already makes.
+   - Room rewards and Ships share the one store query.
+   - It removes today's honest refusal for that chain, with no model change
+     (owner, 2026-11-16).
 
 Engine additions the slices need:
 
@@ -136,11 +146,11 @@ Each slice ends with an independent review.
 
 ## Tracker
 
-| Step | State | Notes |
-|---|---|---|
-| 1 Shared helpers and catalog keys | done, awaiting review | Engine `offerGod`, `pickupUseName`, `opensLevelChoiceScreen`, `isTraitGeneratedPickupSiteKey`; catalog Artificer redraw, untracked store counts, room feature objects, element tools, Dream prologue, Fallback Gold row. Wheels and rushed Shrine pickups now count uses. |
-| 2 Ship-wheel conversions | done, awaiting review | Wheel pickups and Artificer replacements read from the live room in spawn order; each conversion applies the pickup's transform or goldify verb where its row stands or the engine places it. |
-| 3 Room-reward conversions | done, awaiting review | Room rewards share the wheels' live-pickup conversion (`convertRoomPickups`), counted and ordered; a used pickup is never converted; a conversion waits for a later spawn while the walk is in the room. A Time Piece on an Artificer replacement the record does not name stays refused: a blank replacement holds no disposition. `convertAcquisition` remains for Fields only. |
-| 4 Fields conversions | not started | Needs the spawn-order guarantee. |
-| 5 Reroll targets | not started | Room, then Hub. |
-| 6 Store state from the engine | not started | Highest risk: it feeds the searches. |
+| Step                              | State                 | Notes                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Shared helpers and catalog keys | done, awaiting review | Engine `offerGod`, `pickupUseName`, `opensLevelChoiceScreen`, `isTraitGeneratedPickupSiteKey`; catalog Artificer redraw, untracked store counts, room feature objects, element tools, Dream prologue, Fallback Gold row. Wheels and rushed Shrine pickups now count uses.                                                                                                         |
+| 2 Ship-wheel conversions          | done, awaiting review | Wheel pickups and Artificer replacements read from the live room in spawn order; each conversion applies the pickup's transform or goldify verb where its row stands or the engine places it.                                                                                                                                                                                     |
+| 3 Room-reward conversions         | done, awaiting review | Room rewards share the wheels' live-pickup conversion (`convertRoomPickups`), counted and ordered; a used pickup is never converted; a conversion waits for a later spawn while the walk is in the room. A Time Piece on an Artificer replacement the record does not name stays refused: a blank replacement holds no disposition. `convertAcquisition` remains for Fields only. |
+| 4 Fields conversions              | not started           | Needs the spawn-order guarantee.                                                                                                                                                                                                                                                                                                                                                  |
+| 5 Reroll targets                  | not started           | Room, then Hub.                                                                                                                                                                                                                                                                                                                                                                   |
+| 6 Store state from the engine     | not started           | Highest risk: it feeds the searches.                                                                                                                                                                                                                                                                                                                                              |
