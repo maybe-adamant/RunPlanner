@@ -128,8 +128,16 @@ The work comes in two independent parts:
 6. **Inventory follow-up verbs.** List every live-row verb whose result is
    chosen after its row exists: transform, and possibly Sea Star, Nemesis
    trades and some purchases. Confirm the list with the owner.
-7. **Settle on add (engine).** Each verb from step 6 settles in one edit and
-   one undo step. The direction depends on the group (step 6 findings):
+   Order (owner, 2026-11-16): the engine goes first, then the Timeline. The map
+   then mirrors the Timeline, mapping each object to its Timeline verbs and each
+   moment to its controls, so steps 9 and 10 stay thin.
+
+7. **Settle at a position (engine).** Each verb from step 6 settles in one
+   edit and one undo step, both when it is added and when it replaces an
+   existing row's verb in place. Every row is always settled, and changing a
+   row's verb goes through the same path as adding one; rows are not made
+   immutable in the UX. Rows downstream follow the existing row lifecycle
+   procedure. The direction depends on the group (step 6 findings):
    - **Easy group** (Sea Star, Artificer transform, Nemesis, reroll result):
      the result options are published on the verb before the add, so picking
      one adds the action with its result.
@@ -154,9 +162,11 @@ The work comes in two independent parts:
 
    This is sensitive authoring-readiness work and gets an independent review.
 
-8. **One-step live row.** The Timeline live row offers step 7's settled
-   choices directly. The easy group shows them in the verb's menu; the hard
-   group opens the popup on a staged collect.
+8. **One verb menu on the Timeline.** The live row offers step 7's settled
+   choices directly: the easy group in the verb's menu, the hard group by
+   opening the popup on a staged collect. The verb at the start of a settled
+   row opens the same menu, built from what was possible at that row's moment,
+   and a pick replaces the row in place, settled.
 9. **Map hotspots.** Clicking an object on the map offers the same verbs and
    settled choices in a popover on that object, or the same popup for the hard
    group. After the edit, the selection
@@ -182,8 +192,8 @@ The work comes in two independent parts:
 | 4 Moment strip             | done        | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment".                                                            |
 | 5 Live map                 | done        | Map draws the engine's per-moment product: things, locks, Melinoë and the entry; legend above, strip below.                                                       |
 | 6 Follow-up verb inventory | done        | 9 verbs leave a row open (see below); owner to confirm.                                                                                                           |
-| 7 Settle on add            | not started | Needs 6; independent review.                                                                                                                                      |
-| 8 One-step live row        | not started | Needs 7.                                                                                                                                                          |
+| 7 Settle at a position     | not started | Add and replace; engine first; independent review.                                                                                                                |
+| 8 One verb menu (Timeline) | not started | Needs 7.                                                                                                                                                          |
 | 9 Map hotspots             | not started | Needs 5 and 8.                                                                                                                                                    |
 | 10 Moment controls         | not started | Planner only; independent of 7 to 9, so it can run first.                                                                                                         |
 
