@@ -382,6 +382,14 @@ export {
   type LiveVerbChoice,
   type LiveWheelPick,
 } from './evaluation/live-room';
+export {
+  liveRoomMapForProjectEvaluationAssembly,
+  type LiveMapItem,
+  type LiveMapPart,
+  type LiveMapThing,
+  type LiveRoomMap,
+  type RoomMapSpot,
+} from './evaluation/live-room-map';
 export { GoldLedgerContractError } from './commerce/gold/ledger';
 export type {
   GoldBalance,

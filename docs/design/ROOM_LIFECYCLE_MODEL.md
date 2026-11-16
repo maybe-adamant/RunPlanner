@@ -1032,6 +1032,36 @@ wheel when that choice is the only required thing live. Once the walk passes
 the room, the optional pickups still live at its last gap are **left
 behind**.
 
+On request, for one room, the engine gives each live pickup and object a
+**map spot**: a world position on the unflipped map, marked exact or
+arranged. The spot is exact where the game fixes it:
+
+- a declared reward point or the chosen Arachne cocoon;
+- a Fields cage or optional slot, with each cage standing on its caged reward;
+- a World Shop item on its original slot, so a bought slot stays empty and
+  Travel Deal restocks on it;
+- the Contract pedestal, the fountain and the Ship wheel with its offers;
+- the anchor a Well, Pool, Shrine or switch occupies;
+- a story room's one interactable NPC, Nemesis on her Fields point, and Eris
+  on her intro point.
+
+Everything the game places by the hero is arranged. That covers rewards
+without a declared point, field NPCs, the Gorgon's Athena, the keepsake rack,
+deliveries and drops. Such a thing takes the reward spot: the declared reward
+point, else the room's sole loot point, else the loot point nearest the
+settled entry, else that entry. When that spot is taken, it takes the nearest
+free-spot pool point at least 100 units from every taken spot. A Preboss
+entry flush lands nearest the entry, and a pickup a row spawns lands beside
+that row's thing.
+
+Fixed spots, a Chaos gate and the Contract door are taken first. A fixed thing
+that would share a spot already taken, such as Eris on a Chaos gate, is
+arranged beside it. Each thing keeps one spot for its whole life in the room,
+claimed in spawn order and never freed, as the game never frees a used reward
+point. Doors and their presses are the map's doors, not spots. NPCs with
+nothing to interact with, such as Nemesis or Heracles in combat, are not
+drawn.
+
 ## Canonical Lifecycle Profiles
 
 A room runs the profile its declaration names for its role: an ordinary room,
