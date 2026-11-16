@@ -83,46 +83,12 @@ export function importDispositions(context: RunImportContext): void {
 }
 
 /**
- * Applies a recorded conversion to one acquisition. Artificer's replacement is
- * the first reward the room's uses name that the converted pickup is not, of
- * the type a search pinned. A pinned one `unused` needs no use: a Time Piece
- * that turns it to Gold leaves none, which the caller then checks. False when
- * the acquisition has no conversion context yet, or the pinned replacement
- * does not place.
- */
-export function convertAcquisition(
-  context: RunImportContext,
-  acquisition: AcquisitionRoleAddress,
-  kind: ConversionKind,
-  convertedRewardType: string,
-  roomIndex: number,
-  pinned?: ConversionReplacement,
-): boolean {
-  const evaluation = context.candidates().evaluate({ kind: 'acquisitionConversion', acquisition });
-  if (evaluation.kind !== 'acquisitionConversion') return false;
-  const record = { roomIndex, visit: 0 };
-  const supported =
-    kind === 'artificer'
-      ? evaluation.result.artificerSupported
-      : evaluation.result.timePieceSupported;
-  if (
-    !supported ||
-    !context.apply({ kind: 'ReplaceAcquisitionDisposition', acquisition, value: { kind } })
-  ) {
-    context.note({ area: 'conversion', reason: 'refused', address: acquisition, record });
-    return true;
-  }
-  if (kind !== 'artificer') return true;
-  return authorArtificerReplacement(context, acquisition, convertedRewardType, roomIndex, pinned);
-}
-
-/**
  * Gives a converted acquisition's Artificer replacement its reward: the first
  * the room's uses name that the converted pickup is not, of the type a search
  * pinned. A pinned one `unused` needs no use. False when the pinned replacement
  * does not place.
  */
-export function authorArtificerReplacement(
+function authorArtificerReplacement(
   context: RunImportContext,
   acquisition: AcquisitionRoleAddress,
   convertedRewardType: string,
@@ -301,15 +267,16 @@ export function reportUnplacedDispositions(
 
 /**
  * Applies a room's recorded conversions to its live pickups: its room reward,
- * or each Ship wheel's picked reward, and each Artificer replacement, in the
- * order they spawn. Each pickup the room's uses explain was collected (a used
- * pickup is never converted); each recorded conversion, by count, takes the
- * next pickup they leave unexplained, through the engine's transform or
- * goldify verb at the pickup's own moment, and is refused when none is left.
- * An Artificer replacement spawns as a live pickup a later Time Piece takes.
- * A pickup already holding its conversion is not converted again. Waits,
- * returning false, until the room reward or every wheel pickup has spawned;
- * once the window has closed what is missing is refused. Artificer takes
+ * each Ship wheel's picked reward or each Fields cage and optional reward, and
+ * each Artificer replacement, in the order they spawn. Each pickup the room's
+ * uses explain was collected (a used pickup is never converted); each recorded
+ * conversion, by count, takes the next pickup they leave unexplained, through
+ * the engine's transform or goldify verb at the pickup's own moment, and is
+ * refused when none is left. An optional pickup the plan leaves in the room
+ * (its row not placed) takes none. An Artificer replacement spawns as a live pickup a later
+ * Time Piece takes. A pickup already holding its conversion is not converted
+ * again. Waits, returning false, until the room's `hosts` pickups have
+ * spawned; once the window has closed what is missing is refused. Artificer takes
  * `replacement` when a search pinned one; one that does not place, or that the
  * room has no use of and no Time Piece turns to Gold, returns false.
  */
@@ -320,9 +287,12 @@ export function convertRoomPickups(
   {
     kinds = recordedConversions(context, roomIndex),
     replacement,
+    hosts = context.record.rooms[roomIndex]!.wheels?.length ?? 1,
   }: {
     readonly kinds?: readonly ConversionKind[];
     readonly replacement?: ConversionReplacement | undefined;
+    /** How many pickups the room spawns on its own: its room reward, wheels, or Fields rewards. */
+    readonly hosts?: number;
   } = {},
 ): boolean {
   const room = context.record.rooms[roomIndex]!;
@@ -343,9 +313,8 @@ export function convertRoomPickups(
       ...(count > 1 ? { count } : {}),
     });
   let refusals = 0;
-  // Conversions wait for the room reward, or every wheel's pickup, to spawn with its reward
-  // settled enough to name the object it is used as (a Devotion's gods, a boon's god).
-  const hosts = room.wheels?.length ?? 1;
+  // Conversions wait for the room reward, every wheel's pickup or every Fields reward to spawn
+  // with its reward settled enough to name the object it is used as (a Devotion's gods, a boon's god).
   const initial = conversionPickups(context, roomAddress, room)?.pickups;
   if (
     initial === undefined ||
@@ -518,6 +487,7 @@ function conversionPickups(
       if (
         source.kind !== 'roomReward' &&
         source.kind !== 'rewardWheel' &&
+        source.kind !== 'fieldsReward' &&
         !(source.kind === 'generated' && source.family.kind === 'artificer')
       )
         continue;
@@ -538,13 +508,16 @@ function conversionPickups(
       offer === undefined
         ? undefined
         : pickupUseName(context.catalog.rewards, offer, acquisition?.acquisitionRole);
-    const left = name === undefined ? 0 : (uses.get(name) ?? 0);
-    if (left > 0) uses.set(name!, left - 1);
+    // The plan takes a required pickup, and an optional one only once its row is placed: one
+    // it leaves in the room explains no use and takes no conversion.
+    const taken = item.participation === 'required' || item.placed === true;
     // Its own moment: where its row stands, else the placement the engine marks canonical.
-    // No witnessed ship pickup lacks both, and one that did would take no conversion.
-    const moment =
-      at.find(({ verbs }) => verbs.some((verb) => verb.standing === true)) ??
-      at.find(({ verbs }) => verbs.some((verb) => verb.canonical === true));
+    const moment = !taken
+      ? undefined
+      : (at.find(({ verbs }) => verbs.some((verb) => verb.standing === true)) ??
+        at.find(({ verbs }) => verbs.some((verb) => verb.canonical === true)));
+    const left = name === undefined || !taken ? 0 : (uses.get(name) ?? 0);
+    if (left > 0) uses.set(name!, left - 1);
     return {
       item,
       ...(acquisition === undefined ? {} : { acquisition }),

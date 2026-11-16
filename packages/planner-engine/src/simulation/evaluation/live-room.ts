@@ -247,6 +247,12 @@ export interface LivePickup {
   readonly source: SpawnedLootSource;
   readonly reward?: SpawnedLootReward;
   readonly participation: RoomActionParticipation;
+  /**
+   * Its collect row is ranked: the plan takes it at that row, after which it
+   * is no longer live. An optional pickup without one is left in the room
+   * unless a later edit places it.
+   */
+  readonly placed?: true;
   /** For a required pickup: the last gap at which it has a legal action. */
   readonly deadline?: number;
   /**
@@ -1454,6 +1460,7 @@ export function liveRoomForProjectEvaluationAssembly(
       source: item.source,
       ...(item.reward === undefined ? {} : { reward: item.reward }),
       participation: item.participation,
+      ...(item.placement.kind === 'placed' ? { placed: true as const } : {}),
       ...(deadline === undefined ? {} : { deadline }),
       ...(lastIndex === undefined ? {} : { lastIndex }),
       spawn: frozen({
