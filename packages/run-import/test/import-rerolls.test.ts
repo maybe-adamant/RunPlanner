@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
+import { countedStoreProfile } from '@run-planner/engine/reward-kernel';
 import {
   createBiomeAddress,
   createIncomingRewardAddress,
@@ -35,13 +36,8 @@ import {
 
 describe('run import of door, wheel, cage and Hub rerolls', () => {
   /** One complete on-route fill of a store, by reward type. */
-  function fill(store: string, routeKey: string): Record<string, number> {
-    const counts: Record<string, number> = {};
-    for (const entry of catalog.rewards.stores.byKey[store]!.entries)
-      if (entry.routeKeys === undefined || entry.routeKeys.includes(routeKey))
-        counts[entry.rewardType] = (counts[entry.rewardType] ?? 0) + 1;
-    return counts;
-  }
+  const fill = (store: string, routeKey: string) =>
+    countedStoreProfile(catalog.rewards.stores.byKey[store]!, routeKey).refill;
 
   /**
    * The Surface victory with The Enchantress held from the start in The Lovers'

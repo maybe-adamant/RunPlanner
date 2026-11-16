@@ -397,6 +397,12 @@ complete 19-entry store with its lifetime-resource tiers expressed through
 draw, and the [audit](../audits/rewards-and-acquisition/REWARD_GAME_DATA_AUDIT.md#metaprogress)
 owns the tier arithmetic.
 
+The engine publishes the store state consumers read: each store's profile on a
+route (its reward types in declared order, the base set a refill appends, the
+types with an entry only another route's bag holds, whose counts the planner
+does not model, and whether its counts follow no plan), and at a Run State
+snapshot each store's remaining entries by type with that profile.
+
 ## Producers
 
 The semantic producer kinds are:

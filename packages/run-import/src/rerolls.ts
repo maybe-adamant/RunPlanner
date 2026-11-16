@@ -602,6 +602,8 @@ export function importRerolls(context: RunImportContext): void {
     const rerolls = poolSpends(context, roomIndex) ?? recorded;
     // A room reward's Artificer replacement turned to Gold unseen is one more draw of the window.
     const hidden = hiddenArtificerDraw(context, roomIndex);
+    // Whether it is one waits for the room reward to settle.
+    if (hidden === undefined) continue;
     if (rerolls <= 0 && recorded === 0 && !hidden) {
       context.used.add(used);
       continue;

@@ -80,7 +80,7 @@ export function importDispositions(context: RunImportContext): void {
     )?.state.kind;
     if (state === undefined || state === 'shipCombat' || state === 'fieldsCombat') continue;
     // A replacement drawn unseen is read from the stores once the window closes (rerolls.ts).
-    if (hiddenArtificerDraw(context, roomIndex)) continue;
+    if (hiddenArtificerDraw(context, roomIndex) === true) continue;
     if (convertRoomPickups(context, roomIndex, false)) context.used.add(used);
   }
 }
@@ -90,9 +90,13 @@ export function importDispositions(context: RunImportContext): void {
  * no use of while a recorded Time Piece could turn it to Gold. The game drew
  * it from its store all the same, so the room's conversions wait for the
  * window's solve while the next entry save can close it. Decided on a probe
- * applying the Artificer.
+ * applying the Artificer; undefined while the room reward has yet to spawn
+ * with its reward settled.
  */
-export function hiddenArtificerDraw(context: RunImportContext, roomIndex: number): boolean {
+export function hiddenArtificerDraw(
+  context: RunImportContext,
+  roomIndex: number,
+): boolean | undefined {
   const kinds = recordedConversions(context, roomIndex);
   if (
     !kinds.includes('artificer') ||
@@ -105,20 +109,17 @@ export function hiddenArtificerDraw(context: RunImportContext, roomIndex: number
     return false;
   const room = context.record.rooms[roomIndex]!;
   if (room.wheels !== undefined || room.fields !== undefined) return false;
-  const reward = conversionPickups(
-    context,
-    roomOccurrenceAddress(context, roomIndex),
-    room,
-  )?.pickups.find(
+  const live = conversionPickups(context, roomOccurrenceAddress(context, roomIndex), room);
+  const reward = live?.pickups.find(
     (pickup): pickup is ConvertiblePickup =>
       pickup.item.source.kind === 'roomReward' &&
-      pickup.disposition === 'normal' &&
-      !pickup.collected &&
       pickup.acquisition !== undefined &&
       pickup.offer !== undefined,
   );
-  const verb = reward === undefined ? undefined : conversionVerb(reward, 'artificer');
-  if (reward === undefined || verb === undefined) return false;
+  if (reward === undefined) return live?.settled === true ? false : undefined;
+  if (reward.disposition !== 'normal' || reward.collected) return false;
+  const verb = conversionVerb(reward, 'artificer');
+  if (verb === undefined) return false;
   return context.probe(() => {
     if (!verb.commands!.every((command) => context.apply(command))) return false;
     const found = artificerReplacement(
@@ -139,7 +140,7 @@ export function hiddenArtificerDraw(context: RunImportContext, roomIndex: number
 export function releaseHiddenArtificerDraws(context: RunImportContext): boolean {
   let released = false;
   for (const roomIndex of context.record.rooms.keys())
-    if (hiddenArtificerDraw(context, roomIndex)) {
+    if (hiddenArtificerDraw(context, roomIndex) === true) {
       context.used.add(`artificerOpen:${roomIndex}`);
       released = true;
     }

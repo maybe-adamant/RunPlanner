@@ -4,7 +4,14 @@ import { stygianWellPurchasedGenerationKeys } from '@run-planner/engine/authored
 import { catalog } from '@run-planner/hades2-catalog';
 import type { RunRecord } from '../src/run-record';
 import { projectFromRunRecord } from '../src/import';
-import { fixture, describeEntry, occurrence, reward, entryLines } from './support/run-import';
+import {
+  fixture,
+  describeEntry,
+  occurrence,
+  reward,
+  entryLines,
+  mismatchLines,
+} from './support/run-import';
 
 describe('run import of synthetic Erebus variants', () => {
   /** Erebus through its PostBoss, its Pool sale unexplained by any lost trait. */
@@ -168,7 +175,7 @@ describe('run import of synthetic Erebus variants', () => {
    * Jeweled Pom, and F_Combat08's Pom, which the Artificer drew from its
    * Bones, turned to Gold by the Time Piece. The saves lose Jeweled Pom's
    * boon and its three levels on later boons, the Pom's level, and one Time
-   * Piece charge; the stores still lose the Pom's draw.
+   * Piece charge from the next save on; the stores still lose the Pom's draw.
    */
   function erebusWithGoldifiedReplacement(): RunRecord {
     const record = fixture('underworld');
@@ -177,7 +184,6 @@ describe('run import of synthetic Erebus variants', () => {
       (boosted.has(name) ? 3 : 0) + (name === 'HeraSpecialBoon' && index > 2 ? 1 : 0);
     const lowered = <Row extends { readonly level?: number }>(row: Row, by: number): Row =>
       row.level === undefined || by === 0 ? row : { ...row, level: row.level - by };
-    const charges = (index: number) => (index === 0 ? 4 : index === 3 ? 3 : undefined);
     return {
       ...record,
       route: { biomes: ['F'], dream: false },
@@ -200,7 +206,6 @@ describe('run import of synthetic Erebus variants', () => {
                   )
                   .map(([name, row]) => [name, lowered(row, drop(name, index))]),
               );
-        const left = charges(index);
         return {
           ...room,
           ...(index === 2
@@ -227,9 +232,7 @@ describe('run import of synthetic Erebus variants', () => {
                   keepsake: 'GoldifyKeepsake',
                   traits: {
                     ...held,
-                    ...(left === undefined
-                      ? {}
-                      : { GoldifyKeepsake: { rarity: 'Epic', boonConversionUses: left } }),
+                    GoldifyKeepsake: { rarity: 'Epic', boonConversionUses: index <= 2 ? 4 : 3 },
                   },
                 },
               }),
@@ -256,5 +259,31 @@ describe('run import of synthetic Erebus variants', () => {
         (entry) => entry.record?.roomIndex === 2 && entry.area === 'conversion',
       ),
     ).toEqual([]);
+    // Every save, its Time Piece charges and stores included, agrees with the plan.
+    expect(mismatchLines(imported.report)).toEqual([]);
+    // The last room has no later save to judge it.
+    expect(
+      imported.report.rooms?.slice(0, -1).filter((room) => room.verdict !== 'accepted'),
+    ).toEqual([]);
+  });
+
+  it('refuses the Time Piece on an Artificer replacement whose window never closes', () => {
+    // The run ends in F_Combat08: no entry save follows to name the replacement's draw.
+    const record = erebusWithGoldifiedReplacement();
+    const { exit: _exit, ...last } = record.rooms[2]!;
+    void _exit;
+    const imported = projectFromRunRecord(catalog, {
+      ...record,
+      outcome: { kind: 'abandoned', endingRoom: last.name },
+      rooms: [...record.rooms.slice(0, 2), last],
+    });
+    expect(
+      imported.report.entries
+        .filter((entry) => entry.record?.roomIndex === 2 && entry.area === 'conversion')
+        .map(describeEntry),
+    ).toEqual([
+      'notInRecord conversion r2 acquisitionRole@F-r2:self',
+      'refused conversion r2 occurrence@F-r2',
+    ]);
   });
 });
