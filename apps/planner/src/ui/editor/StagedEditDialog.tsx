@@ -6,9 +6,11 @@ import {
   type WorkspaceStagedEdit,
 } from '@planner/projections/structured-workspace';
 import { stagedEditClosed, type StagedEdit } from '@planner/state/editorSessionSlice';
+import { authoredProjectCommandsDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
 import { StagedCommandsContext } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
+import { openPlacedRow } from './biome/placedRow';
 import { AnvilResultDialog } from './rewards/AnvilResultEditor';
 import { HexActivationDialog } from './rewards/HexActivationEditor';
 import { PomResolutionDialog } from './rewards/PomResolutionEditor';
@@ -39,8 +41,38 @@ export function StagedEditDialog({
   useEffect(() => {
     if (workspace !== publishedAtOpen) dispatch(stagedEditClosed());
   }, [dispatch, publishedAtOpen, workspace]);
-  if (result === undefined) return null;
-  const interactions = result.workspace.interactions;
+  const interactions = result?.workspace.interactions;
+  const conversion =
+    staged.picker === 'anvilResult' || staged.picker === 'hexActivation'
+      ? interactions?.acquisitionConversions.get(workspaceInteractionKey(staged.owner))
+      : undefined;
+  const reached =
+    interactions === undefined
+      ? undefined
+      : staged.picker === 'traitOffer'
+        ? interactions.traitOffers.get(workspaceInteractionKey(staged.owner))?.contextReached
+        : staged.picker === 'levelResolution'
+          ? interactions.levelResolutions.get(workspaceInteractionKey(staged.owner))?.contextReached
+          : staged.picker === 'anvilResult'
+            ? conversion?.anvil?.contextReached
+            : conversion?.hexActivation?.contextReached;
+  // A dialog that cannot open on the staged edit still takes the verb: it is committed, and its
+  // placed row opens the choice where the row shows it.
+  const unavailable = interactions !== undefined && reached !== true;
+  useEffect(() => {
+    if (!unavailable) return;
+    dispatch(authoredProjectCommandsDispatched(staged.commands));
+    dispatch(stagedEditClosed());
+    const rowKey = staged.rowKey;
+    if (rowKey === undefined) return;
+    globalThis.setTimeout(() => {
+      const row = document.querySelector<HTMLElement>(
+        `[data-room-action-key="${CSS.escape(rowKey)}"]`,
+      );
+      if (row !== null) openPlacedRow(row, staged.picker);
+    }, 0);
+  }, [dispatch, staged, unavailable]);
+  if (result === undefined || interactions === undefined || unavailable) return null;
   const close = () => dispatch(stagedEditClosed());
   const dialog = () => {
     switch (staged.picker) {
@@ -55,22 +87,13 @@ export function StagedEditDialog({
       case 'levelResolution':
         return <PomResolutionDialog interactions={interactions} target={staged.owner} />;
       case 'anvilResult':
-      case 'hexActivation': {
-        const conversion = interactions.acquisitionConversions.get(
-          workspaceInteractionKey(staged.owner),
+        return conversion?.anvil === undefined ? null : (
+          <AnvilResultDialog interaction={conversion.anvil} onClose={close} owner={staged.owner} />
         );
-        if (staged.picker === 'anvilResult')
-          return conversion?.anvil?.contextReached === true ? (
-            <AnvilResultDialog
-              interaction={conversion.anvil}
-              onClose={close}
-              owner={staged.owner}
-            />
-          ) : null;
-        return conversion?.hexActivation?.contextReached === true ? (
+      case 'hexActivation':
+        return conversion?.hexActivation === undefined ? null : (
           <HexActivationDialog interaction={conversion.hexActivation} onClose={close} />
-        ) : null;
-      }
+        );
     }
   };
   return (

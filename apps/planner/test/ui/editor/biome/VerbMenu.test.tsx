@@ -1,12 +1,23 @@
 // @vitest-environment jsdom
 
-import { createOccurrenceId } from '@run-planner/engine/authored-project';
+import {
+  createBiomeAddress,
+  createIncomingRewardAddress,
+  createOccurrenceAddress,
+  createOccurrenceId,
+  createTraitOfferAddress,
+  roomActionKey,
+} from '@run-planner/engine/authored-project';
+import { liveVerbsAtPositionForProjectEvaluationAssembly } from '@run-planner/engine/simulation';
+import { catalog } from '@run-planner/hades2-catalog';
+import { loadSurfaceSeleneHexPathCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   loadUnderworldFGCheckpoint,
   underworldCheckpointArtifacts,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
+import { stagedEditOpened } from '@planner/state/editorSessionSlice';
 import { authoredProjectUndoRequested } from '@planner/state/projectWorkspaceSlice';
 import { renderOccurrenceWorkbench } from '@planner-test/support/biome-workbench';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
@@ -36,6 +47,20 @@ function renderUncollectedBoon() {
     'Underworld',
     'F',
     occurrenceById(createOccurrenceId('golden-f-start')),
+  );
+  openRoomTab('Room Timeline');
+  return view;
+}
+
+const seleneRoom = createOccurrenceId('surface-n-combat09');
+
+/** An Ephyra room with Selene's Gift left on the ground; the plan's aspect holds its Hex. */
+function renderUncollectedGift() {
+  const view = renderOccurrenceWorkbench(
+    withoutRoomActionOrder(loadSurfaceSeleneHexPathCheckpoint(), 'N', seleneRoom),
+    'Surface',
+    'N',
+    occurrenceById(seleneRoom),
   );
   openRoomTab('Room Timeline');
   return view;
@@ -111,5 +136,45 @@ describe('Timeline verb menu', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(present(view)).toBe(before);
     expect(liveChip(/Apollo/)).toBeTruthy();
+  });
+
+  it('opens Selene’s Gift on its Path of Stars screen where the aspect holds its Hex', async () => {
+    const view = renderUncollectedGift();
+    const before = present(view);
+    await takeLive(view.user, /Selene/, 'Collect');
+    expect(await screen.findByRole('dialog', { name: /Path of Stars/ })).toBeTruthy();
+    expect(present(view)).toBe(before);
+  });
+
+  it('takes a staged verb whose dialog cannot open, its row then holding the choice', async () => {
+    const view = renderUncollectedGift();
+    const count = edits(view);
+    const workspace = view.application.store.getState().projectWorkspace;
+    if (workspace.kind !== 'openProject') throw new Error('no open project');
+    const room = createOccurrenceAddress(createBiomeAddress('Surface', 'N'), seleneRoom);
+    const collect = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, workspace.assembly, {
+      kind: 'gap',
+      occurrence: room,
+      index: 0,
+    })!
+      .items.flatMap((item) => item.verbs)
+      .find((verb) => verb.verb === 'pickUp')!;
+    // The room's retained Hex offer has no dialog on the staged collect.
+    act(() =>
+      view.application.store.dispatch(
+        stagedEditOpened({
+          picker: 'traitOffer',
+          owner: createTraitOfferAddress(
+            createIncomingRewardAddress(createBiomeAddress('Surface', 'N'), seleneRoom),
+            'self',
+          ),
+          commands: collect.commands!,
+          rowKey: roomActionKey(collect.reference!),
+        }),
+      ),
+    );
+    await waitFor(() => expect(edits(view)).toBe(count + 1));
+    expect(view.application.store.getState().editorSession.stagedEdit ?? null).toBeNull();
+    expect(screen.getByRole('button', { name: /^How to take .+: Collect$/ })).toBeTruthy();
   });
 });

@@ -1,3 +1,4 @@
+import { isAspectSpellDropDormant } from '../traits/offers';
 import {
   createBiomeAddress,
   createEncounterPhaseAddress,
@@ -1161,6 +1162,8 @@ function rowChoice(
         room.entryState?.kind === 'shop'
           ? room.entryState.offers.find((offer) => offer.offerKey === reference.offerKey)
           : undefined,
+        undefined,
+        isAspectSpellDropDormant(catalog, assembly.project.route.loadout.aspectKey),
       );
       return outcome === undefined ? undefined : after(outcome);
     }

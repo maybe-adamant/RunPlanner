@@ -292,6 +292,28 @@ describe('staged results, read where the verb’s own edit leaves them', () => {
     });
   });
 
+  it('stages Selene’s Gift as its Path of Stars screen where the aspect holds its Hex', () => {
+    // The plan's aspect starts with its Hex, so the gift grants Path points; the room's
+    // authored Hex offer is retained, never the staged picker.
+    const gift = stagedVerb('surface-selene-hex-path', 'hexActivation', 'pickUp');
+    const owner = gift.choice.owner as AcquisitionRoleAddress;
+    expect(owner.kind).toBe('acquisitionRole');
+    const options = (assembly: ProjectEvaluationAssembly) => {
+      const capability = acquisitionConversionCandidateForProjectEvaluationAssembly(
+        assembly,
+        owner,
+      )?.hexActivation;
+      return capability === undefined
+        ? undefined
+        : { invested: capability.investedNodeKeys, available: capability.availableNodeKeys([]) };
+    };
+    witness(gift, options, (staged) => ({
+      kind: 'ReplaceHexActivation',
+      acquisition: owner,
+      value: { selectedNodeKeys: options(staged)!.available.slice(0, 1) },
+    }));
+  });
+
   it('stages a Pom’s level resolution', () => {
     const found = stagedVerb('dream-h-artificer-echo', 'levelResolution', 'pickUp');
     const owner = found.choice.owner as LevelResolutionAddress;
@@ -391,6 +413,7 @@ describe('staged owners', () => {
       'underworld-gorgon-athena',
       'surface-anvil',
       'surface-ordinary-hex-path',
+      'surface-selene-hex-path',
       'dream-h-artificer-echo',
       'nemesis-f-trait-trade',
     ];

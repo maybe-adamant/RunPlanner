@@ -50,6 +50,7 @@ import {
   encounterPhaseSequenceStatusForProjectEvaluationAssembly,
 } from './project-evaluation-assembly';
 import { timedPickupReference } from '../rewards/acquisition/artifacts';
+import { isAspectSpellDropDormant } from '../traits/offers';
 
 /**
  * When the game spawns loot on its own: on entry (an Opening or Devotion
@@ -283,16 +284,30 @@ export function rewardOutcome(
   catalog: Catalog,
   reward: CollectedReward | undefined,
   role?: string,
+  /** The equipped aspect starts with its Hex, so Selene's Gift grants Path of Stars points. */
+  spellDropDormant = false,
 ): PickupOutcomeChoice | undefined {
   if (reward === undefined) return undefined;
   if (resolvesLevel(reward.levelResolutionsByAcquisitionRole, role)) return 'levelResolution';
+  const declaration = catalog.rewards.rewardTypes.byKey[reward.offer.rewardType];
+  // A dormant Selene's Gift opens its Path screen; any authored Hex offer stays retained.
+  if (
+    spellDropDormant &&
+    (declaration?.acquisitionRoles.values ?? []).some(
+      (each) =>
+        (role === undefined || each.key === role) &&
+        each.resolution.kind !== 'payloadSource' &&
+        resolveAcquisitionRole(catalog.rewards, reward.offer, each.key, 'roomRewardPickup')
+          .acquisition.gameName === 'SpellDrop',
+    )
+  )
+    return 'hexActivation';
   const offers = reward.traitOffersByAcquisitionRole;
   if (
     offers !== undefined &&
     (role === undefined ? Object.keys(offers).length > 0 : role in offers)
   )
     return 'traitOffer';
-  const declaration = catalog.rewards.rewardTypes.byKey[reward.offer.rewardType];
   for (const each of declaration?.acquisitionRoles.values ?? []) {
     if (role !== undefined && each.key !== role) continue;
     // A hidden source (Blind Box) has no identity until it is unwrapped.
@@ -319,11 +334,13 @@ function rowOutcome(
   catalog: Catalog,
   room: CanonicalAuthoredRoom,
   reference: RoomActionReference,
+  spellDropDormant: boolean,
 ): PickupOutcomeChoice | undefined {
   return rewardOutcome(
     catalog,
     rowReward(room, reference),
     reference.kind === 'interactIncomingReward' ? reference.acquisitionRole : undefined,
+    spellDropDormant,
   );
 }
 
@@ -523,6 +540,10 @@ export function spawnedLootForProjectEvaluationAssembly(
   const room = authoredRoom(assembly, occurrence);
   if (room === undefined || !room.entered) return undefined;
   const biome = createBiomeAddress(occurrence.routeKey, occurrence.biomeKey);
+  const spellDropDormant = isAspectSpellDropDormant(
+    catalog,
+    assembly.project.route.loadout.aspectKey,
+  );
   const roster = activeRoomActionRoster(assembly, occurrence, room);
   const structure = roster.eventGraph;
   const actionAddress = (reference: RoomActionReference) =>
@@ -537,7 +558,8 @@ export function spawnedLootForProjectEvaluationAssembly(
   ): SpawnedLootItem => {
     const action = actionAddress(row.reference);
     const command = row.rank === null ? insertion(room, row, action) : undefined;
-    const needsChoice = row.rank === null ? rowOutcome(catalog, room, row.reference) : undefined;
+    const needsChoice =
+      row.rank === null ? rowOutcome(catalog, room, row.reference, spellDropDormant) : undefined;
     const reward =
       row.reference.kind === 'collectRequiredReward'
         ? room.requiredReward === undefined
@@ -577,8 +599,10 @@ export function spawnedLootForProjectEvaluationAssembly(
     },
   ): PickupOutcomeChoice | undefined => {
     const authored = room.acquisitionSites[entry.site.pointKey]?.entries[entry.entryKey];
-    if (authored !== undefined && authored !== null) return rewardOutcome(catalog, authored);
-    if (capability.fixedReward !== undefined) return rewardOutcome(catalog, capability.fixedReward);
+    if (authored !== undefined && authored !== null)
+      return rewardOutcome(catalog, authored, undefined, spellDropDormant);
+    if (capability.fixedReward !== undefined)
+      return rewardOutcome(catalog, capability.fixedReward, undefined, spellDropDormant);
     const rewardType = capability.rewardTypes?.length === 1 ? capability.rewardTypes[0] : undefined;
     return rewardType !== undefined &&
       capability.producerLifecycleKey !== undefined &&

@@ -149,8 +149,11 @@ function panelForOrigin(origin: SemanticAddress): RoutePanel {
   return biome === null ? routeLoadoutPanel : Object.freeze({ kind: 'biome', biomeKey: biome });
 }
 
-/** A verb staged unpublished, whose result the dialog on its owner picks. */
-export type StagedEdit =
+/**
+ * A verb staged unpublished, whose result the dialog on its owner picks; `rowKey` names the
+ * row the verb places, which opens the choice itself if the dialog cannot.
+ */
+export type StagedEdit = { readonly rowKey?: string } & (
   | {
       readonly picker: 'traitOffer';
       readonly owner: TraitOfferAddress;
@@ -165,7 +168,8 @@ export type StagedEdit =
       readonly picker: 'anvilResult' | 'hexActivation';
       readonly owner: AcquisitionRoleAddress;
       readonly commands: readonly ProjectCommand[];
-    };
+    }
+);
 
 /** Navigation away from the current editing surface closes every dialog. */
 function closeDialogs(state: {

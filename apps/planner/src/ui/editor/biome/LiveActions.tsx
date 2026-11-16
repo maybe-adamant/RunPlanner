@@ -81,15 +81,17 @@ function stagedEdit(
   picker: 'traitOffer' | 'levelResolution' | 'anvilResult' | 'hexActivation' | 'fountainRarity',
   owner: SemanticAddress,
   commands: readonly ProjectCommand[],
+  rowKey: string | undefined,
 ): StagedEdit {
+  const row = rowKey === undefined ? {} : { rowKey };
   switch (picker) {
     case 'traitOffer':
-      return { picker, owner: owner as TraitOfferAddress, commands };
+      return { ...row, picker, owner: owner as TraitOfferAddress, commands };
     case 'levelResolution':
-      return { picker, owner: owner as LevelResolutionAddress, commands };
+      return { ...row, picker, owner: owner as LevelResolutionAddress, commands };
     case 'anvilResult':
     case 'hexActivation':
-      return { picker, owner: owner as AcquisitionRoleAddress, commands };
+      return { ...row, picker, owner: owner as AcquisitionRoleAddress, commands };
     case 'fountainRarity':
       throw new Error('the fountain rarity is listed in its menu');
   }
@@ -316,7 +318,9 @@ export function VerbMenu({
         return;
       case 'staged':
         if (take.picker !== 'nemesisEvent' && take.picker !== 'rerollResult') {
-          dispatch(stagedEditOpened(stagedEdit(take.picker, take.owner, take.commands)));
+          dispatch(
+            stagedEditOpened(stagedEdit(take.picker, take.owner, take.commands, take.rowKey)),
+          );
           return;
         }
         // Results not yet staged in a dialog: the verb applies and its row opens the choice.
