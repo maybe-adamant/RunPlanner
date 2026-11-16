@@ -375,9 +375,16 @@ export {
 } from './evaluation/spawned-loot';
 export {
   liveRoomForProjectEvaluationAssembly,
+  liveVerbsAtPositionForProjectEvaluationAssembly,
   timedPickupPlacementForProjectEvaluationAssembly,
   type TimedPickupPlacementCommand,
+  type LiveArtificerPick,
+  type LiveGap,
+  type LivePosition,
   type LiveRoom,
+  type LiveSeaStarPick,
+  type LiveStagedChoice,
+  type LiveStagedPicker,
   type LiveVerb,
   type LiveVerbChoice,
   type LiveWheelPick,

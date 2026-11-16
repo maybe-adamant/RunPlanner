@@ -61,7 +61,9 @@ settled unpublished with its trait offer read there. Full rebuild uses one
 warmed application and a freshly decoded copy of the project for one warmup
 plus three measured calls, so no cached biome is reused; every other sample
 uses a fresh prepared application and state, with medians reported. A metric
-the base does not measure yet is reported as new, never as a regression.
+the snapshot contract marks as added may be missing from the base; it is
+reported as new, never as a regression, while every other metric must be in
+both snapshots.
 
 The generic comparison runs base and candidate sequentially on the same host,
 resolves dirty worktrees to `HEAD` and clean worktrees to `HEAD^` unless the

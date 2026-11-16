@@ -15,5 +15,6 @@
     "surface.representativeEditPublicationMs",
     "surface.cachedUndoPublicationMs",
     "underworld.stagedTraitOfferMs"
-  ]
+  ],
+  "addedMetrics": ["underworld.stagedTraitOfferMs"]
 }

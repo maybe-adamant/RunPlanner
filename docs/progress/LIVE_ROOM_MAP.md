@@ -192,10 +192,59 @@ The work comes in two independent parts:
 | 4 Moment strip             | done        | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment".                                                            |
 | 5 Live map                 | done        | Map draws the engine's per-moment product: things, locks, Melinoë and the entry; legend above, strip below.                                                       |
 | 6 Follow-up verb inventory | done        | 9 verbs leave a row open (see below); owner to confirm.                                                                                                           |
-| 7 Settle at a position     | not started | Add and replace; engine first; independent review.                                                                                                                |
+| 7 Settle at a position     | done        | Engine only, reviewed per slice; contract below. Step 8 consumes it.                                                                                              |
 | 8 One verb menu (Timeline) | not started | Needs 7.                                                                                                                                                          |
 | 9 Map hotspots             | not started | Needs 5 and 8.                                                                                                                                                    |
 | 10 Moment controls         | not started | Planner only; independent of 7 to 9, so it can run first.                                                                                                         |
+
+## Step 7 engine contract (2026-11-16)
+
+What the Timeline (step 8) and the map (step 9) consume. The design decisions
+are the owner's Gate A approvals; the engine owns every product named here.
+
+- **One entry point.** `liveVerbsAtPositionForProjectEvaluationAssembly` takes
+  a position: a gap (where a new action goes) or a placed row (whose verb is
+  replaced in place). It is read when a verb menu opens, never per rebuild;
+  only the asked position is settled with its results. A row position returns
+  only that row's item: its own verb standing, with its results marked
+  `current`, and each other way of taking it. A row on a replaced item gives
+  the item its place holds now. The rebuilt `LiveRoom` keeps `after` markers
+  until step 8 switches over, then drops them.
+- **Choice timings.**
+  - `before`: the result is chosen in the menu and each value carries the
+    whole edit's commands (wheel pick, reroll press target, Sea Star copy,
+    Artificer transform reward with the replacement's own verdict and reason;
+    unsupported rewards are shown, disabled with that reason).
+  - `staged`: the result is read where the verb's own edit leaves it. The
+    choice names the picker and its `owner` (the address the picker's command
+    edits): trait offers, Pom level, Anvil, Path of Stars, fountain rarity (a
+    click-time list), a press's result (`rerollPress.result`) and the Nemesis
+    event.
+  - `after`: only results settled with a default and edited later (keepsake,
+    Well/Pool roll, Travel Deal refill, Fateful Twist, switch outcome, locked
+    door fight).
+- **Stage, Save, Cancel.** Stage: `settleProjectEdits({ before: published,
+commands: verb.commands })`, never published; a standing row stages nothing
+  and reads the published plan. The picker reads its options at `owner` on
+  the staged assembly through the same binder a real row uses. Save dispatches
+  `[...verb.commands, pickerCommand]` as one edit (one Undo step; the commands
+  settle one after another). Cancel drops the stage; nothing was published.
+  The popup closes if the published plan changes underneath.
+- **Staged findings.** `findingsAddedSince(published, staged)` is what the
+  popup shows beside its value; it never disables Save.
+- **Replace.** A standing row's alternatives come from the row position, in
+  place, through the item's own commands (disposition, Sea Star result,
+  replacement reward, reroll reward, Nemesis event); never remove-and-add.
+  Step 8 must read a standing row's replace through the row position and
+  retire the old conversion and outcome launchers as entry points, not keep
+  them as a second path.
+- **Rules settled on the way.** A Sea Star copy stays authored while its
+  source converts (only its row goes); an Artificer replacement goes with the
+  conversion. A gap at the frontier of a room stopped on a block no live item
+  answers offers nothing.
+- **Cost.** The whole Collect path (position query, stage, trait offer read
+  through the application's binder) is the snapshot metric
+  `underworld.stagedTraitOfferMs`.
 
 ## Step 6 findings (2026-11-15)
 

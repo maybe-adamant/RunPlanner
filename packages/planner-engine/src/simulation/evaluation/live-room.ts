@@ -1955,6 +1955,12 @@ function buildLiveRoom(
     const verbs = item.verbs.map((verb): LiveVerb => {
       const choice = verb.choice;
       if (choice === undefined) return verb;
+      // A row's position stages its own item alone.
+      if (
+        focus?.actionKey !== undefined &&
+        (verb.reference === undefined || roomActionKey(verb.reference) !== focus.actionKey)
+      )
+        return verb;
       if (choice.picker === 'rerollPress' && verb.rerollId !== undefined)
         return frozen({
           ...verb,

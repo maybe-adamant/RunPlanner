@@ -133,7 +133,7 @@ describe('staged edits', () => {
     stagedTraitOffers = runStagedTraitOfferSamples();
     expect(stagedTraitOffers).toHaveLength(3);
     for (const sample of stagedTraitOffers) {
-      expect(sample.result.kind).toBe('traitOffer');
+      expect(sample.result.length).toBeGreaterThan(0);
       // The application evaluates and publishes nothing for a staged edit.
       expect(sample.events).toHaveLength(0);
     }
@@ -155,5 +155,8 @@ afterAll(() => {
   if (outputPath === undefined || outputPath.length === 0) {
     throw new Error('RUN_PLANNER_PERFORMANCE_SNAPSHOT_OUTPUT is required for snapshot mode');
   }
-  writeRawPerformanceSnapshot(outputPath, createRawPerformanceSnapshot({ underworld, surface }, stagedTraitOffers));
+  writeRawPerformanceSnapshot(
+    outputPath,
+    createRawPerformanceSnapshot({ underworld, surface, stagedTraitOffers }),
+  );
 });

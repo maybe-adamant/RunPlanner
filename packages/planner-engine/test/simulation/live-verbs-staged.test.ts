@@ -7,6 +7,7 @@ import {
   createOccurrenceAddress,
   createOccurrenceId,
   createRoomActionAddress,
+  projectCommandAuthoringAddresses,
   roomActionKey,
   semanticAddressKey,
   type AcquisitionRoleAddress,
@@ -17,10 +18,12 @@ import {
   type ProjectCommand,
   type ProjectDocument,
   type RoomActionAddress,
+  type SemanticAddress,
   type TraitOfferAddress,
 } from '@run-planner/engine/authored-project';
 import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
+  settleProjectEdit,
   createPreparedProjectCandidateSession,
   findingsAddedSince,
   levelResolutionCandidateForProjectEvaluationAssembly,
@@ -87,39 +90,86 @@ function stagedVerb(id: string, picker: LiveStagedPicker, verbKind: LiveVerb['ve
   throw new Error(`no staged ${picker} on ${verbKind} in ${id}`);
 }
 
+/** The verb's own edit committed command by command, then the plan evaluated afresh. */
+function committedAfresh(before: ProjectEvaluationAssembly, commands: readonly ProjectCommand[]) {
+  let assembly = before;
+  for (const command of commands)
+    assembly = settleProjectEdit({ catalog, before: assembly, command, evaluate }).assembly;
+  return evaluate(assembly.project);
+}
+
+/** Whether a pick's command edits the owner the staged choice names. */
+function pickEditsOwner(pick: ProjectCommand, project: ProjectDocument, owner: SemanticAddress) {
+  return projectCommandAuthoringAddresses(pick, project)
+    .map(semanticAddressKey)
+    .includes(semanticAddressKey(owner));
+}
+
 /**
- * The staged edit's contract: the stage is the edit's own prefix, taking the
- * verb with the picker's value is the two edits in one, and discarding the
- * stage leaves the plan as it was.
+ * The staged edit's contract: its pick edits the named owner; the options the
+ * picker reads on the stage are the ones it reads on the row once the verb's
+ * edit is committed on its own; and taking the verb with the pick settles,
+ * as the two edits do one after the other.
  */
 function witness(
   found: Found,
-  options: (staged: ProjectEvaluationAssembly) => unknown,
+  options: (assembly: ProjectEvaluationAssembly) => unknown,
   value: (staged: ProjectEvaluationAssembly) => ProjectCommand,
 ) {
   const { before, verb, choice } = found;
-  const original = JSON.stringify(before.project);
   const staged = settleEdit(before, verb.commands!).assembly;
-  // The popup's options, read at the owner on the stage, as on a placed row.
-  expect(options(staged)).toBeDefined();
-  // What the stage adds is what the popup shows beside its value; it never blocks Save.
-  const added = findingsAddedSince(before.evaluation.findings, staged.evaluation.findings);
-  expect(Array.isArray(added)).toBe(true);
   const pick = value(staged);
+  expect(pickEditsOwner(pick, staged.project, choice.owner)).toBe(true);
+  const read = options(staged);
+  expect(read).not.toBeUndefined();
+  expect(JSON.stringify(read)).toBe(
+    JSON.stringify(options(committedAfresh(before, verb.commands!))),
+  );
   const saved = settleProjectEdits({
     catalog,
     before,
     commands: [...verb.commands!, pick],
     evaluate,
   });
-  expect(saved.kind).toBe('settled');
+  if (saved.kind !== 'settled') throw new Error('Save was refused');
   const twoEdits = settleEdit(settleEdit(before, verb.commands!).assembly, [pick]);
-  expect(saved.kind === 'settled' && saved.assembly.project).toEqual(twoEdits.assembly.project);
-  // The stage is what Save settles first.
-  expect(settleEdit(before, verb.commands!).assembly.project).toEqual(staged.project);
-  // Cancel: the published plan never changed.
-  expect(JSON.stringify(before.project)).toBe(original);
-  expect(semanticAddressKey(choice.owner)).toBeDefined();
+  expect(saved.assembly.project).toEqual(twoEdits.assembly.project);
+  return { staged, saved: saved.assembly, pick };
+}
+
+/** A command of the picker's kind, for checking which owner it edits. */
+function probePick(choice: LiveStagedChoice): ProjectCommand {
+  const owner = choice.owner as never;
+  switch (choice.picker) {
+    case 'traitOffer':
+      return (owner as TraitOfferAddress).owner.kind === 'gorgonPhase'
+        ? {
+            kind: 'ReplaceGorgonAthenaOffer',
+            trait: owner,
+            value: { traitKeys: ['a', 'b', 'c'], selectedOptionKey: 'option1' },
+          }
+        : { kind: 'ReplaceTraitSelection', trait: owner, selectedOptionKey: 'option1' };
+    case 'levelResolution':
+      return {
+        kind: 'ReplaceLevelResolution',
+        levelResolution: owner,
+        value: { kind: 'random', targetTraitKey: 'x' },
+      };
+    case 'anvilResult':
+      return { kind: 'ReplaceAnvilResult', acquisition: owner, value: null };
+    case 'hexActivation':
+      return { kind: 'ReplaceHexActivation', acquisition: owner, value: { selectedNodeKeys: [] } };
+    case 'fountainRarity':
+      return { kind: 'ReplaceFountainRarityTarget', outcome: owner, targetTraitKey: null };
+    case 'rerollResult':
+      return {
+        kind: 'ReplaceRerollReward',
+        action: owner,
+        reward: { rewardType: 'RoomMoneyDrop' },
+      };
+    case 'nemesisEvent':
+      return { kind: 'SelectNemesisRandomEventFamily', event: owner, family: 'freeItem' };
+  }
 }
 
 /**
@@ -195,25 +245,51 @@ describe('staged results, read where the verb’s own edit leaves them', () => {
   it('stages an Anvil of Fates result and a Path of Stars screen', () => {
     const anvil = stagedVerb('surface-anvil', 'anvilResult', 'buy');
     const anvilOwner = anvil.choice.owner as AcquisitionRoleAddress;
-    witness(
-      anvil,
-      (staged) =>
-        acquisitionConversionCandidateForProjectEvaluationAssembly(staged, anvilOwner)?.anvil,
-      () => ({ kind: 'ReplaceAnvilResult', acquisition: anvilOwner, value: null }),
-    );
+    const anvilOptions = (assembly: ProjectEvaluationAssembly) => {
+      const capability = acquisitionConversionCandidateForProjectEvaluationAssembly(
+        assembly,
+        anvilOwner,
+      )?.anvil;
+      if (capability === undefined) return undefined;
+      const removed = capability.removedTraitKeys[0] ?? null;
+      const first = capability.addedTraitKeysFor(removed, [])[0]!;
+      const second = capability.addedTraitKeysFor(removed, [first])[0]!;
+      return { removed: capability.removedTraitKeys, result: [removed, first, second] as const };
+    };
+    const { saved: anvilSaved } = witness(anvil, anvilOptions, (staged) => {
+      const [removedTraitKey, first, second] = anvilOptions(staged)!.result;
+      return {
+        kind: 'ReplaceAnvilResult',
+        acquisition: anvilOwner,
+        value: { kind: 'anvilOfFates', removedTraitKey, addedTraitKeys: [first, second] },
+      };
+    });
+    expect(
+      anvilSaved.evaluation.findings.filter(
+        (finding) => semanticAddressKey(finding.origin) === semanticAddressKey(anvilOwner),
+      ),
+    ).toEqual([]);
+
     const path = stagedVerb('surface-ordinary-hex-path', 'hexActivation', 'pickUp');
     const pathOwner = path.choice.owner as AcquisitionRoleAddress;
-    witness(
-      path,
-      (staged) =>
-        acquisitionConversionCandidateForProjectEvaluationAssembly(staged, pathOwner)
-          ?.hexActivation,
-      () => ({
+    const pathOptions = (assembly: ProjectEvaluationAssembly) => {
+      const capability = acquisitionConversionCandidateForProjectEvaluationAssembly(
+        assembly,
+        pathOwner,
+      )?.hexActivation;
+      return capability === undefined
+        ? undefined
+        : { invested: capability.investedNodeKeys, available: capability.availableNodeKeys([]) };
+    };
+    witness(path, pathOptions, (staged) => {
+      const node = pathOptions(staged)!.available[0];
+      expect(node).toBeDefined();
+      return {
         kind: 'ReplaceHexActivation',
         acquisition: pathOwner,
-        value: { selectedNodeKeys: [] },
-      }),
-    );
+        value: { selectedNodeKeys: [node!] },
+      };
+    });
   });
 
   it('stages a Pom’s level resolution', () => {
@@ -240,7 +316,7 @@ describe('staged results, read where the verb’s own edit leaves them', () => {
           outcome: owner,
           targetTraitKey: null,
         });
-        return result.kind === 'fountainRarityOutcome' ? result : undefined;
+        return result.kind === 'fountainRarityOutcome' ? result.result : undefined;
       },
       () => ({ kind: 'ReplaceFountainRarityTarget', outcome: owner, targetTraitKey: null }),
     );
@@ -290,10 +366,103 @@ describe('staged results, read where the verb’s own edit leaves them', () => {
     const owner = result.owner as RoomActionAddress;
     const rewards = (staged: ProjectEvaluationAssembly) =>
       supportedRerollRewards(staged.project, owner, ['Boon', 'RoomMoneyDrop', 'MaxHealthDrop']);
-    witness(
+    const { staged, saved } = witness(
       { before, room: doorRoom, verb: { ...press, commands: [insert] }, choice: result },
-      (staged) => rewards(staged)[0],
-      (staged) => ({ kind: 'ReplaceRerollReward', action: owner, reward: rewards(staged)[0]! }),
+      rewards,
+      (stage) => ({ kind: 'ReplaceRerollReward', action: owner, reward: rewards(stage)[0]! }),
+    );
+    // The stage adds the press's unset result, which the popup shows; Save still settles it.
+    const missing = (assembly: ProjectEvaluationAssembly) =>
+      findingsAddedSince(before.evaluation.findings, assembly.evaluation.findings).filter(
+        (finding) =>
+          finding.code === 'rerollResultMissing' &&
+          semanticAddressKey(finding.origin) === semanticAddressKey(owner),
+      );
+    expect(missing(staged)).toHaveLength(1);
+    expect(missing(saved)).toEqual([]);
+  });
+});
+
+describe('staged owners', () => {
+  it('names, for every staged verb of the witness plans, the owner its pick edits', () => {
+    const ids = [
+      'surface-n-entry-frontier',
+      'underworld-fg',
+      'underworld-gorgon-athena',
+      'surface-anvil',
+      'surface-ordinary-hex-path',
+      'dream-h-artificer-echo',
+      'nemesis-f-trait-trade',
+    ];
+    const seen = new Map<LiveStagedPicker, number>();
+    for (const id of ids) {
+      const project = checkpointRegistry.find(({ entry }) => entry.id === id)!.load();
+      const assembly = evaluate(project);
+      for (const biome of project.route.biomes)
+        for (const occurrence of biome.topology?.occurrences ?? []) {
+          const room = createOccurrenceAddress(
+            createBiomeAddress(project.route.routeKey, biome.biomeKey),
+            occurrence.occurrenceId,
+          );
+          const check = (
+            at: ProjectEvaluationAssembly,
+            position: Parameters<typeof liveVerbsAtPositionForProjectEvaluationAssembly>[2],
+            label: string,
+          ) => {
+            const gap = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, at, position);
+            for (const verb of gap?.items.flatMap((item) => item.verbs) ?? []) {
+              const choice =
+                verb.choice?.timing === 'staged'
+                  ? verb.choice
+                  : verb.choice?.picker === 'rerollPress'
+                    ? verb.choice.result
+                    : undefined;
+              if (choice === undefined) continue;
+              seen.set(choice.picker, (seen.get(choice.picker) ?? 0) + 1);
+              expect(
+                pickEditsOwner(probePick(choice), at.project, choice.owner),
+                `${id} ${label} ${choice.picker}`,
+              ).toBe(true);
+            }
+          };
+          // Each placed row, at its own position.
+          for (const reference of occurrence.roomActions.order)
+            check(
+              assembly,
+              {
+                kind: 'row',
+                action: createRoomActionAddress(
+                  createBiomeAddress(room.routeKey, room.biomeKey),
+                  room.occurrenceId,
+                  roomActionKey(reference),
+                ),
+              },
+              roomActionKey(reference),
+            );
+          // The room taken back to its entry: every verb its frontier offers.
+          if (occurrence.roomActions.order.length === 0) continue;
+          const reset = evaluate(
+            applyProjectCommand(project, catalog, {
+              kind: 'ResetRoomActionsAfter',
+              occurrence: room,
+              afterActionKey: null,
+            }),
+          );
+          const live = liveRoomForProjectEvaluationAssembly(catalog, reset, room);
+          if (live !== undefined)
+            check(reset, { kind: 'gap', occurrence: room, index: live.frontier }, 'frontier');
+        }
+    }
+    // Every picker family the witness plans hold, the press's result through its target.
+    expect([...seen.keys()]).toEqual(
+      expect.arrayContaining([
+        'anvilResult',
+        'fountainRarity',
+        'hexActivation',
+        'levelResolution',
+        'nemesisEvent',
+        'traitOffer',
+      ]),
     );
   });
 });

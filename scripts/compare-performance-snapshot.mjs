@@ -10,6 +10,10 @@ export const performanceSnapshotFormat = performanceSnapshotContract.format;
 export const performanceSnapshotSampleCount = performanceSnapshotContract.sampleCount;
 export const performanceMetricNames = Object.freeze(performanceSnapshotContract.metrics);
 export const performanceProductTargetsMs = Object.freeze(performanceSnapshotContract.targetsMs);
+/** Metrics added since the last base a comparison may run against: only these may be new. */
+export const performanceAddedMetricNames = Object.freeze(
+  performanceSnapshotContract.addedMetrics ?? [],
+);
 
 const performanceProductTargetKeys = Object.freeze({
   interaction: 'interaction',
@@ -144,10 +148,16 @@ export function comparePerformanceSnapshots(baseSnapshot, candidateSnapshot) {
   const base = validatePerformanceSnapshot(baseSnapshot, 'base');
   const candidate = validatePerformanceSnapshot(candidateSnapshot, 'candidate');
   requireEveryMetric(candidate, 'candidate');
+  const absent = performanceMetricNames.filter(
+    (name) => !(name in base.metrics) && !performanceAddedMetricNames.includes(name),
+  );
+  if (absent.length > 0) {
+    throw new PerformanceSnapshotError(`base.metrics is missing ${absent.join(', ')}`);
+  }
   const metrics = performanceMetricNames.map((name) => {
     const candidateMs = candidate.metrics[name];
     const thresholdsForNew = metricThresholds(name);
-    // A metric the base does not measure yet is reported, never a regression.
+    // A metric the contract added, which the base does not measure yet, is reported, never a regression.
     if (!(name in base.metrics))
       return Object.freeze({
         name,

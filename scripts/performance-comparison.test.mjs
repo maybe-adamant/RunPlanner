@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import {
   comparePerformanceSnapshots,
   formatPerformanceReport,
+  performanceAddedMetricNames,
   PerformanceCommandError,
   PerformanceSnapshotError,
   resolveBaseReference,
@@ -62,14 +63,31 @@ describe('performance snapshot comparison', () => {
     assert.equal(percentOnly.regressions.length, 0, '21 percent is below the absolute threshold');
   });
 
-  it('reports a metric the base does not measure yet as new, never a regression', () => {
+  it('reports a metric the contract added as new when the base lacks it, never a regression', () => {
+    const [addedName] = performanceAddedMetricNames;
+    assert.ok(addedName !== undefined);
     const base = snapshot(10);
-    delete base.metrics['surface.fullRebuildMs'];
+    delete base.metrics[addedName];
     const comparison = comparePerformanceSnapshots(base, snapshot(5_000));
-    const added = comparison.metrics.find(({ name }) => name === 'surface.fullRebuildMs');
+    const added = comparison.metrics.find(({ name }) => name === addedName);
     assert.equal(added.added, true);
     assert.equal(added.regression, false);
-    assert.match(formatPerformanceReport(comparison), /surface\.fullRebuildMs \| — \|.*\| new/);
+    assert.match(
+      formatPerformanceReport(comparison),
+      new RegExp(`${addedName.replace('.', '\\.')} \\| — \\|.*\\| new`),
+    );
+    // A metric the contract did not add must be measured by the base, so an empty or truncated
+    // base cannot pass everything as new.
+    const truncated = snapshot(10);
+    delete truncated.metrics['surface.fullRebuildMs'];
+    assert.throws(
+      () => comparePerformanceSnapshots(truncated, snapshot(10)),
+      /base\.metrics is missing/,
+    );
+    assert.throws(
+      () => comparePerformanceSnapshots({ ...snapshot(10), metrics: {} }, snapshot(10)),
+      /base\.metrics is missing/,
+    );
   });
 
   it('requires both percentage and absolute thresholds for ordinary metrics', () => {

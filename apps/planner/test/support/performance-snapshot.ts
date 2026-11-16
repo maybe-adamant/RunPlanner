@@ -1,24 +1,25 @@
 import {
+  createBiomeAddress,
   createHubDecisionAddress,
   createHubSlotAddress,
   createIncomingRewardAddress,
   createOccurrenceAddress,
   createRoomActionAddress,
   createTargetAddress,
-  createTraitOfferAddress,
   decodeProjectDocument,
   effectiveRewardAt,
   encodeProjectDocument,
   roomActionKey,
   semanticAddressKey,
-  type ProjectCommand,
+  type TraitOfferAddress,
 } from '@run-planner/engine/authored-project';
 import {
-  createPreparedProjectCandidateSession,
+  liveVerbsAtPositionForProjectEvaluationAssembly,
   settleProjectEdits,
   simulateProject,
   simulateProjectAssembly,
 } from '@run-planner/engine/simulation';
+import { createCandidateSessionFactory } from '@planner/projections/candidates/candidateProjection';
 import {
   createApplication,
   type ApplicationEvaluationEvent,
@@ -67,7 +68,7 @@ export interface RoutePerformanceSamples {
 
 /** Staging a boon's collect and binding its trait offer on the staged edit, as its popup opens. */
 export interface StagedTraitOfferSample extends TimedPerformanceSample {
-  readonly result: { readonly kind: string };
+  readonly result: readonly unknown[];
 }
 
 export interface RawPerformanceSnapshot {
@@ -264,78 +265,102 @@ function runUndoSamples(definition: RouteDefinition): readonly TimedPerformanceS
   );
 }
 
+interface StagedCollect {
+  readonly application: PlannerApplication;
+  readonly events: ApplicationEvaluationEvent[];
+  readonly before: ReturnType<typeof currentWorkspace>['assembly'];
+  readonly occurrence: ReturnType<typeof createOccurrenceAddress>;
+  readonly index: number;
+  readonly key: string;
+  readonly offer: NonNullable<
+    NonNullable<ReturnType<typeof effectiveRewardAt>>['traitOffersByAcquisitionRole'][string]
+  >;
+}
+
+/** The Underworld plan with one boon's authored pickup taken back, so it lies live. */
+function prepareStagedCollect(): StagedCollect {
+  const { application, events } = observedApplication();
+  application.store.dispatch(authoredProjectReplaced(createGoldenFGHIProject()));
+  const biome = currentWorkspace(application).assembly.project.route.biomes[0]!;
+  const biomeAddress = createBiomeAddress('Underworld', biome.biomeKey);
+  const occurrences = biome.topology!.occurrences;
+  const boonOffer = (occurrence: (typeof occurrences)[number]) =>
+    effectiveRewardAt(
+      occurrence,
+      createIncomingRewardAddress(biomeAddress, occurrence.occurrenceId),
+    )?.traitOffersByAcquisitionRole.source ?? undefined;
+  const isBoonRow = (reference: (typeof occurrences)[number]['roomActions']['order'][number]) =>
+    reference.kind === 'interactIncomingReward' && reference.acquisitionRole === 'source';
+  const room = occurrences.find(
+    (occurrence) =>
+      boonOffer(occurrence) !== undefined && occurrence.roomActions.order.some(isBoonRow),
+  )!;
+  const index = room.roomActions.order.findIndex(isBoonRow);
+  const key = roomActionKey(room.roomActions.order[index]!);
+  application.store.dispatch(
+    authoredProjectCommandDispatched({
+      kind: 'RemoveRoomAction',
+      action: createRoomActionAddress(biomeAddress, room.occurrenceId, key),
+    }),
+  );
+  return {
+    application,
+    events,
+    before: currentWorkspace(application).assembly,
+    occurrence: createOccurrenceAddress(biomeAddress, room.occurrenceId),
+    index,
+    key,
+    offer: boonOffer(room)!,
+  };
+}
+
 /**
- * The Underworld plan with one boon's pickup taken back, then, measured: its
- * collect settled as an unpublished edit and its trait offer read there, the
- * work a Collect click does before its popup shows.
+ * A Collect click's whole engine path: the gap's verbs read with their results,
+ * the collect staged as an unpublished edit, and its trait offer's options
+ * read there through the application's candidate binder.
  */
+function stagedCollect(prepared: StagedCollect) {
+  const { application, before } = prepared;
+  const verb = liveVerbsAtPositionForProjectEvaluationAssembly(application.catalog, before, {
+    kind: 'gap',
+    occurrence: prepared.occurrence,
+    index: prepared.index,
+  })
+    ?.items.flatMap((item) => item.verbs)
+    .find(
+      (candidate) =>
+        candidate.reference !== undefined &&
+        roomActionKey(candidate.reference) === prepared.key &&
+        candidate.choice?.timing === 'staged',
+    );
+  if (verb?.choice?.timing !== 'staged' || verb.commands === undefined)
+    throw new Error('the boon offers no staged collect');
+  const staged = settleProjectEdits({
+    catalog: application.catalog,
+    before,
+    commands: verb.commands,
+    evaluate: (project) => simulateProjectAssembly(application.catalog, project),
+  });
+  if (staged.kind !== 'settled') throw new Error('the collect was refused');
+  return createCandidateSessionFactory(application.catalog)
+    .bind(staged.assembly)
+    .traitOffer(verb.choice.owner as TraitOfferAddress, prepared.offer);
+}
+
+/** Staging a boon's collect and reading its trait offer, after one warm-up. */
 export function runStagedTraitOfferSamples(): readonly StagedTraitOfferSample[] {
+  const warmUp = prepareStagedCollect();
+  stagedCollect(warmUp);
+  warmUp.application.dispose();
   return Object.freeze(
     Array.from({ length: performanceSnapshotSampleCount }, () => {
-      const { application, events } = observedApplication();
-      application.store.dispatch(authoredProjectReplaced(createGoldenFGHIProject()));
-      const published = currentWorkspace(application).assembly;
-      const biome = published.project.route.biomes[0]!;
-      const biomeAddress = {
-        kind: 'biome' as const,
-        routeKey: 'Underworld',
-        biomeKey: biome.biomeKey,
-      };
-      // A room whose reward row takes a boon with its trait offer authored.
-      const boonOffer = (occurrence: NonNullable<typeof biome.topology>['occurrences'][number]) =>
-        effectiveRewardAt(
-          occurrence,
-          createIncomingRewardAddress(biomeAddress, occurrence.occurrenceId),
-        )?.traitOffersByAcquisitionRole.source ?? undefined;
-      const room = biome.topology!.occurrences.find(
-        (occurrence) =>
-          boonOffer(occurrence) !== undefined &&
-          occurrence.roomActions.order.some(
-            (reference) =>
-              reference.kind === 'interactIncomingReward' && reference.acquisitionRole === 'source',
-          ),
-      )!;
-      const offer = boonOffer(room)!;
-      const index = room.roomActions.order.findIndex(
-        (reference) =>
-          reference.kind === 'interactIncomingReward' && reference.acquisitionRole === 'source',
-      );
-      const reference = room.roomActions.order[index]!;
-      const action = createRoomActionAddress(
-        biomeAddress,
-        room.occurrenceId,
-        roomActionKey(reference),
-      );
-      application.store.dispatch(
-        authoredProjectCommandDispatched({ kind: 'RemoveRoomAction', action }),
-      );
-      const before = currentWorkspace(application).assembly;
-      const trait = createTraitOfferAddress(
-        createIncomingRewardAddress(biomeAddress, room.occurrenceId),
-        'source',
-      );
-      const collect: ProjectCommand = { kind: 'InsertRoomAction', action, reference, index };
-      events.length = 0;
-      const sample = measure(() => {
-        const staged = settleProjectEdits({
-          catalog: application.catalog,
-          before,
-          commands: [collect],
-          evaluate: (project) => simulateProjectAssembly(application.catalog, project),
-        });
-        if (staged.kind !== 'settled') throw new Error('the collect was refused');
-        return createPreparedProjectCandidateSession(application.catalog, staged.assembly).evaluate(
-          {
-            kind: 'traitOffer',
-            trait,
-            value: offer,
-          },
-        );
-      });
-      if (currentWorkspace(application).assembly !== before)
+      const prepared = prepareStagedCollect();
+      prepared.events.length = 0;
+      const sample = measure(() => stagedCollect(prepared));
+      if (currentWorkspace(prepared.application).assembly !== prepared.before)
         throw new Error('staging published an edit');
-      application.dispose();
-      return Object.freeze({ ...sample, events: snapshotEvents(events) });
+      prepared.application.dispose();
+      return Object.freeze({ ...sample, events: snapshotEvents(prepared.events) });
     }),
   );
 }
@@ -351,10 +376,12 @@ export function runPerformanceRoute(route: PerformanceRoute): RoutePerformanceSa
   });
 }
 
-export function createRawPerformanceSnapshot(
-  routes: Readonly<Record<PerformanceRoute, RoutePerformanceSamples>>,
-  stagedTraitOffers: readonly StagedTraitOfferSample[],
-): RawPerformanceSnapshot {
+export function createRawPerformanceSnapshot(samples: {
+  readonly underworld: RoutePerformanceSamples;
+  readonly surface: RoutePerformanceSamples;
+  readonly stagedTraitOffers: readonly StagedTraitOfferSample[];
+}): RawPerformanceSnapshot {
+  const { stagedTraitOffers, ...routes } = samples;
   const metrics = {
     'underworld.fullRebuildMs': medianDuration(routes.underworld.rebuilds),
     'underworld.coldCandidateProjectionMs': medianDuration(routes.underworld.candidates),
