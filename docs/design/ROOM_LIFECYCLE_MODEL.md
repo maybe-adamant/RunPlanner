@@ -1037,6 +1037,15 @@ and reason of the replacement's own judge where the transform settles, an
 unsupported reward still offered. Nothing is offered at the frontier of a room the
 walk stopped in on a block no live item answers, since a row placed there may
 lie past the stop.
+Asked for a placed row, it gives that row's gap holding only the row's item:
+its own verb standing, with its results marked current, and each other way of
+taking it. Each other way replaces the row's verb in place through the item's
+own commands (its disposition, Sea Star's copy, the replacement's reward), so
+the row keeps its place and what follows from it is judged by the procedure
+above; it is never a removal and a new row. A copy Sea Star already observed
+stays with its source while the row converts, so taking the item as is again
+brings it back with no command. A row on a replaced item gives the item its
+place holds now, whose placement takes the row's place.
 
 At the frontier the room publishes its **progression**: leaving, once the
 walk passes the room with nothing required live, or choosing the next Ship

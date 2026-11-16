@@ -6,6 +6,7 @@ import {
   createGorgonPhaseAddress,
   createInfernalContractPedestalAddress,
   createRewardWheelAddress,
+  createOccurrenceAddress,
   createRoomActionAddress,
   semanticAddressKey,
   type OccurrenceAddress,
@@ -15,6 +16,7 @@ import {
 } from '../../authored-project/addresses';
 import { authoredAcquisitionSources } from '../../authored-project/acquisition/acquisition-sources';
 import {
+  acquisitionSiteStorageKey,
   artificerReplacementEntryAddress,
   artificerReplacementOffers,
   parseArtificerReplacementEntryKey,
@@ -59,6 +61,11 @@ import { composeStartingReward } from '../../authored-project/room-state/startin
 import { TRAVEL_DEAL_REFILL_ENTRY_KEY } from '../../authored-project/shop';
 import type { Catalog } from '../../catalog-schema';
 import type { ResolvedRewardOffer } from '../../reward-kernel/model';
+import { sameRewardOffer } from '../../reward-kernel';
+import {
+  SEA_STAR_DUPLICATE_ENTRY_KEY,
+  seaStarDuplicateSiteKey,
+} from '../../authored-project/acquisition/sea-star';
 import { createPreparedProjectCandidateSession } from '../candidates/session';
 import { settleProjectEdits } from '../edit-sequence';
 import type { RewardOfferExclusionReason } from '../rewards/offer-exclusions';
@@ -228,12 +235,16 @@ export interface LiveWheelPick {
 /** Whether Sea Star copies the pickup, with the commands taking it that way. */
 export interface LiveSeaStarPick {
   readonly procced: boolean;
+  /** The standing row's own result, which its pick keeps. */
+  readonly current?: true;
   readonly commands: readonly ProjectCommand[];
 }
 
 /** One reward the Artificer's replacement takes, with the commands transforming into it. */
 export interface LiveArtificerPick {
   readonly offer: ResolvedRewardOffer;
+  /** The standing transform's own reward, which its pick keeps. */
+  readonly current?: true;
   /** Whether the replacement can take it where the transform settles; absent while unreached. */
   readonly supported?: boolean;
   /** Why it cannot, when unsupported and explained. */
@@ -650,15 +661,21 @@ const DISPOSITION_VERBS: readonly (readonly [
  * capability the walk captured at that row's contact: the row's own verb
  * (picking it up, buying it), and goldifying or transforming it where the
  * reached state supports that conversion, which a paid item never does, or
- * the row already converts. Undefined when the row acquires no
- * single role the walk reached: its conversions are then unknown.
+ * the row already converts. Each other way replaces the row's verb in place,
+ * keeping the row. Undefined when the row acquires no single role the walk
+ * reached: its conversions are then unknown. `settled`: Sea Star's copy of a
+ * plain pickup and the Artificer's replacement are offered as results, each
+ * the whole edit, and a standing transform offers its replacement's others.
  */
 function standingDispositionVerbs(
+  catalog: Catalog,
   assembly: ProjectEvaluationAssembly,
   occurrence: OccurrenceAddress,
   reference: RoomActionReference,
   participation: RoomActionParticipation,
   deadline: number | undefined,
+  outcome: LiveVerbChoice | undefined,
+  settled: boolean,
 ): readonly LiveVerb[] | undefined {
   const authored = authoredOccurrence(assembly.project, occurrence);
   if (authored === undefined) return undefined;
@@ -670,9 +687,10 @@ function standingDispositionVerbs(
   ).filter((source) => source.action !== undefined && roomActionKey(source.action) === key);
   const [source] = sources;
   if (source === undefined || sources.length > 1) return undefined;
+  const acquisition = source.acquisition;
   const capability = acquisitionConversionCandidateForProjectEvaluationAssembly(
     assembly,
-    source.acquisition,
+    acquisition,
   );
   if (capability?.timePieceAssessment === undefined) return undefined;
   const supported: Readonly<Record<AcquisitionDisposition['kind'], boolean>> = {
@@ -680,40 +698,87 @@ function standingDispositionVerbs(
     timePiece: capability.timePieceAssessment.supported,
     artificer: capability.artificerAssessment?.supported === true,
   };
-  const current = source.reward.dispositionByAcquisitionRole[source.acquisition.acquisitionRole];
+  const current =
+    source.reward.dispositionByAcquisitionRole[acquisition.acquisitionRole]?.kind ?? 'normal';
   const verbs = DISPOSITION_VERBS.flatMap(([kind, verb]): LiveVerb[] => {
-    const standing = (current?.kind ?? 'normal') === kind;
+    const standing = current === kind;
     if (!standing && !supported[kind]) return [];
+    const commands: readonly ProjectCommand[] = standing
+      ? frozen([])
+      : frozen([
+          frozen({
+            kind: 'ReplaceAcquisitionDisposition' as const,
+            acquisition,
+            value: frozen({ kind }),
+          }),
+        ]);
+    const choice: LiveVerbChoice | undefined =
+      kind === 'artificer'
+        ? settled
+          ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
+          : after('artificerReplacement')
+        : kind === 'normal' && settled && outcome === undefined
+          ? standingSeaStarPicks(catalog, assembly, authored, acquisition, commands, standing)
+          : undefined;
     return [
-      Object.freeze({
+      frozen({
         verb: verb ?? liveVerbKind(reference),
         participation,
         ...(deadline === undefined ? {} : { deadline }),
         reference,
-        acquisition: source.acquisition,
-        ...(standing
-          ? { standing: true as const, commands: Object.freeze([]) }
-          : {
-              commands: Object.freeze([
-                Object.freeze({
-                  kind: 'ReplaceAcquisitionDisposition' as const,
-                  acquisition: source.acquisition,
-                  value: Object.freeze({ kind }),
-                }),
-              ]),
-            }),
-        ...(kind === 'artificer'
-          ? {
-              choice: Object.freeze({
-                picker: 'artificerReplacement' as const,
-                timing: 'after' as const,
-              }),
-            }
-          : {}),
+        acquisition,
+        ...(standing ? { standing: true as const } : {}),
+        // A result chosen before the verb supplies its commands.
+        ...(choice?.timing === 'before' ? {} : { commands }),
+        ...(choice === undefined ? {} : { choice }),
       }),
     ];
   });
-  return Object.freeze(verbs);
+  return frozen(verbs);
+}
+
+/**
+ * A standing row's role taken as is, with or without Sea Star's copy, where the
+ * row taken as is supports the copy: judged at its contact when it is taken as
+ * is, else where the edit taking it as is leaves it. A copy already observed
+ * stays with its source while the row converts, and returns with it.
+ */
+function standingSeaStarPicks(
+  catalog: Catalog,
+  assembly: ProjectEvaluationAssembly,
+  authored: RoomOccurrence,
+  acquisition: AcquisitionRoleAddress,
+  commands: readonly ProjectCommand[],
+  standing: boolean,
+): LiveVerbChoice | undefined {
+  const asIs =
+    commands.length === 0
+      ? assembly
+      : (() => {
+          const staged = settleProjectEdits({
+            catalog,
+            before: assembly,
+            commands,
+            evaluate: (project) => simulateProjectAssembly(catalog, project),
+          });
+          return staged.kind === 'settled' ? staged.assembly : undefined;
+        })();
+  const assessment =
+    asIs === undefined
+      ? undefined
+      : acquisitionConversionCandidateForProjectEvaluationAssembly(asIs, acquisition)
+          ?.seaStarAssessment;
+  if (assessment?.supported !== true) return undefined;
+  return seaStarPicks(acquisition, commands, observedSeaStar(authored, acquisition), standing);
+}
+
+/** Whether the room holds an observed Sea Star copy of the role, kept while its source converts. */
+function observedSeaStar(authored: RoomOccurrence, acquisition: AcquisitionRoleAddress): boolean {
+  return (
+    authored.acquisitionSites?.[seaStarDuplicateSiteKey(acquisition)]?.pickupEntries?.[
+      SEA_STAR_DUPLICATE_ENTRY_KEY
+    ] !== undefined
+  );
 }
 
 /** Where an unplaced loose pickup came from, as the room that spawned it holds it. */
@@ -873,7 +938,7 @@ function placementDispositionVerbs(
               (!seaStar
                 ? undefined
                 : settled
-                  ? seaStarPicks(acquisition, commands)
+                  ? seaStarPicks(acquisition, commands, observedSeaStar(authored, acquisition))
                   : after('seaStar')))
             : undefined;
       return [
@@ -893,24 +958,32 @@ function placementDispositionVerbs(
   );
 }
 
-/** Taking a plain pickup as is, or with Sea Star's copy, each as the whole edit. */
+/**
+ * Taking a plain pickup as is, or with Sea Star's copy, each as the whole edit.
+ * `observed`: whether the room already holds an observed copy, which taking it
+ * as is keeps or brings back with no command.
+ * `standing`: the row stands taken as is, so its observed result is current.
+ */
 function seaStarPicks(
   acquisition: AcquisitionRoleAddress,
   commands: readonly ProjectCommand[],
+  observed: boolean,
+  standing = false,
 ): LiveVerbChoice {
+  const pick = (procced: boolean) =>
+    frozen({
+      procced,
+      ...(standing && observed === procced ? { current: true as const } : {}),
+      commands: frozen(
+        observed === procced
+          ? commands
+          : [...commands, frozen({ kind: 'ReplaceSeaStarResult' as const, acquisition, procced })],
+      ),
+    });
   return frozen({
     picker: 'seaStar' as const,
     timing: 'before' as const,
-    values: frozen([
-      frozen({ procced: false, commands }),
-      frozen({
-        procced: true,
-        commands: frozen([
-          ...commands,
-          frozen({ kind: 'ReplaceSeaStarResult' as const, acquisition, procced: true }),
-        ]),
-      }),
-    ]),
+    values: frozen([pick(false), pick(true)]),
   });
 }
 
@@ -927,12 +1000,20 @@ function artificerPicks(
   occurrence: OccurrenceAddress,
   acquisition: AcquisitionRoleAddress,
   commands: readonly ProjectCommand[],
+  /** The room of a standing transform, whose replacement's reward is its current pick. */
+  standing?: RoomOccurrence,
 ): LiveVerbChoice {
   const entry = artificerReplacementEntryAddress(
     occurrence,
     acquisition.owner,
     acquisition.acquisitionRole,
   );
+  const held =
+    standing === undefined || commands.length > 0
+      ? undefined
+      : standing.acquisitionSites?.[acquisitionSiteStorageKey(entry.site)]?.pickupEntries?.[
+          entry.entryKey
+        ]?.offer;
   const staged = settleProjectEdits({
     catalog,
     before: assembly,
@@ -954,14 +1035,20 @@ function artificerPicks(
           value: offer,
         });
         const result = verdict?.kind === 'acquisitionEntryOffer' ? verdict.result : undefined;
+        const current = held !== undefined && sameRewardOffer(held, offer);
         return frozen({
           offer,
+          ...(current ? { current: true as const } : {}),
           ...(result === undefined ? {} : { supported: result.supported }),
           ...(result?.exclusions === undefined ? {} : { exclusions: result.exclusions }),
-          commands: frozen([
-            ...commands,
-            frozen({ kind: 'ReplaceAcquisitionEntryOffer' as const, entry, value: offer }),
-          ]),
+          commands: frozen(
+            current
+              ? commands
+              : [
+                  ...commands,
+                  frozen({ kind: 'ReplaceAcquisitionEntryOffer' as const, entry, value: offer }),
+                ],
+          ),
         });
       }),
     ),
@@ -1299,12 +1386,13 @@ export function liveRoomForProjectEvaluationAssembly(
   return buildLiveRoom(catalog, assembly, occurrence, detail);
 }
 
-/** A position in a room's action order: a gap where a new action goes. */
-export type LivePosition = {
-  readonly kind: 'gap';
-  readonly occurrence: OccurrenceAddress;
-  readonly index: number;
-};
+/**
+ * A position in a room's action order: a gap where a new action goes, or a
+ * placed row, whose verb is replaced in place.
+ */
+export type LivePosition =
+  | { readonly kind: 'gap'; readonly occurrence: OccurrenceAddress; readonly index: number }
+  | { readonly kind: 'row'; readonly action: RoomActionAddress };
 
 /**
  * What is live at one position of a room, every verb with the results it
@@ -1319,10 +1407,43 @@ export function liveVerbsAtPositionForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
   position: LivePosition,
 ): LiveGap | undefined {
+  if (position.kind === 'row') return rowAlternatives(catalog, assembly, position.action);
   const live = buildLiveRoom(catalog, assembly, position.occurrence, 'settled');
   if (live === undefined) return undefined;
   if (live.blocked?.kind === 'stop' && position.index === live.frontier) return undefined;
   return live.gaps[position.index];
+}
+
+/**
+ * A placed row's gap, holding only that row's item and its verbs there: the
+ * row's own verb standing and each other way of taking its item, replacing
+ * the row's verb in place. A row on a replaced item holds the item its place
+ * holds now, whose placement takes the row's place. Undefined for a row the
+ * room does not hold or the walk does not reach.
+ */
+function rowAlternatives(
+  catalog: Catalog,
+  assembly: ProjectEvaluationAssembly,
+  action: RoomActionAddress,
+): LiveGap | undefined {
+  const occurrence = createOccurrenceAddress(
+    createBiomeAddress(action.routeKey, action.biomeKey),
+    action.occurrenceId,
+  );
+  const index =
+    authoredOccurrence(assembly.project, occurrence)?.roomActions.order.findIndex(
+      (reference) => roomActionKey(reference) === action.actionKey,
+    ) ?? -1;
+  if (index < 0) return undefined;
+  const gap = buildLiveRoom(catalog, assembly, occurrence, 'settled')?.gaps[index];
+  if (gap === undefined) return undefined;
+  const ofRow = (verb: LiveVerb) =>
+    verb.reference !== undefined && roomActionKey(verb.reference) === action.actionKey;
+  const items = gap.items.flatMap((item): LiveItem[] => {
+    const verbs = item.verbs.filter(ofRow);
+    return verbs.length === 0 ? [] : [frozen({ ...item, verbs: frozen(verbs) })];
+  });
+  return frozen({ ...gap, items: frozen(items) });
 }
 
 function buildLiveRoom(
@@ -1438,11 +1559,14 @@ function buildLiveRoom(
   ): readonly LiveVerb[] =>
     (interactions && step.kind === 'standing'
       ? standingDispositionVerbs(
+          catalog,
           assembly,
           occurrence,
           reference,
           obligation.participation,
           obligation.deadline,
+          pickerOf(reference, placeChoice),
+          settled,
         )
       : undefined) ?? [
       stepVerb(

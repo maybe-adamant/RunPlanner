@@ -6,59 +6,36 @@ import {
   createAcquisitionRoleAddress,
   createBiomeAddress,
   createIncomingRewardAddress,
-  createLocalRewardAddress,
   createOccurrenceAddress,
   createOccurrenceId,
-  createRoomActionAddress,
-  createRouteStartKeepsakeSelectionAddress,
-  createTraitOfferAddress,
   roomActionKey,
   semanticAddressKey,
   type OccurrenceAddress,
-  type ProjectCommand,
-  type ProjectDocument,
   type RoomActionReference,
 } from '@run-planner/engine/authored-project';
 import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
   findingsAddedSince,
-  settleProjectEdits,
-  simulateProjectAssembly,
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
 import { checkpointRegistry } from '@run-planner/test-fixtures/checkpoints/registry';
 import { loadSurfaceNCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
-import { loadUnderworldFGHCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { nBiome, nOccurrenceId } from '@run-planner/test-fixtures/surface';
-import { replaceTestPlacedItem, supportedTraitOffer } from '@run-planner/test-fixtures/shared';
 import { artificerReplacementOffers } from '../../src/authored-project/acquisition/artificer';
 import {
   liveRoomForProjectEvaluationAssembly,
   liveVerbsAtPositionForProjectEvaluationAssembly,
   type LiveVerb,
 } from '../../src/simulation/evaluation/live-room';
-import { withArcana, withJudgment } from '../support/rerolls';
-
-const evaluate = (project: ProjectDocument) => simulateProjectAssembly(catalog, project);
-
-/** Settles a verb's whole edit as the application's history does. */
-function commit(before: ProjectEvaluationAssembly, commands: readonly ProjectCommand[]) {
-  const settled = settleProjectEdits({ catalog, before, commands, evaluate });
-  if (settled.kind !== 'settled') throw new Error('the edit was refused');
-  return settled.assembly;
-}
-
-/** Removes a placed pickup row, so its pickup lies live again. */
-function unplace(project: ProjectDocument, room: OccurrenceAddress, row: RoomActionReference) {
-  return applyProjectCommand(project, catalog, {
-    kind: 'RemoveRoomAction',
-    action: createRoomActionAddress(
-      createBiomeAddress(room.routeKey, room.biomeKey),
-      room.occurrenceId,
-      roomActionKey(row),
-    ),
-  });
-}
+import {
+  commit,
+  evaluate,
+  fieldsArtificerProject,
+  fieldsAshes,
+  fieldsRoom,
+  unplace,
+  withSeaStar,
+} from '../support/live-verbs';
 
 function verbAt(
   assembly: ProjectEvaluationAssembly,
@@ -79,24 +56,6 @@ function verbAt(
     .find((candidate) => candidate.verb === verb);
   if (found === undefined) throw new Error(`no ${verb} at gap ${index}`);
   return found;
-}
-
-/** Sea Star from the pre-Hub's Poseidon boon. */
-function withSeaStar(project: ProjectDocument): ProjectDocument {
-  const boon = (id: ReturnType<typeof nOccurrenceId>): ProjectCommand => ({
-    kind: 'ReplaceIncomingReward',
-    reward: createIncomingRewardAddress(nBiome, id),
-    value: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'PoseidonUpgrade' } },
-  });
-  let current = replaceTestPlacedItem(project, boon(nOccurrenceId('prehub')));
-  current = replaceTestPlacedItem(current, boon(nOccurrenceId('combat10')));
-  const trait = createTraitOfferAddress(
-    createIncomingRewardAddress(nBiome, nOccurrenceId('prehub')),
-    'source',
-  );
-  const value = supportedTraitOffer(current, trait, 'Poseidon', 'DoubleRewardBoon');
-  if (value === undefined) throw new Error('no supported Sea Star offer');
-  return applyProjectCommand(current, catalog, { kind: 'ReplaceTraitOffer', trait, value });
 }
 
 describe('verbs at a position, settled with their results', () => {
@@ -187,37 +146,9 @@ describe('verbs at a position, settled with their results', () => {
 
   it('offers a transform into each reward the replacement may take, as its whole edit', () => {
     // Ashes in this Fields room's second optional slot, with Time Piece and the Artificer.
-    const h = createBiomeAddress('Underworld', 'H');
-    const fields = createOccurrenceAddress(h, createOccurrenceId('golden-h-combat02'));
-    const keepsake = applyProjectCommand(loadUnderworldFGHCheckpoint(), catalog, {
-      kind: 'ReplaceStartingKeepsake',
-      selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
-      keepsakeKey: 'GoldifyKeepsake',
-    });
-    const project = applyProjectCommand(
-      withJudgment(
-        withJudgment(
-          withArcana(keepsake, ['MetaToRunUpgrade']),
-          'F',
-          'golden-f-preboss-shop:boss',
-          ['ChanneledCast', 'StartingGold', 'HealthRegen', 'BonusDodge', 'SprintShield'],
-        ),
-        'G',
-        'golden-g-preboss-shop:boss',
-        ['LowManaDamageBonus', 'CastCount', 'MagicCrit', 'CastBuff', 'BonusHealth'],
-      ),
-      catalog,
-      {
-        kind: 'ReplaceLocalReward',
-        reward: createLocalRewardAddress(h, fields.occurrenceId, 'optionalRewards', 'optional2'),
-        value: { rewardType: 'MetaCardPointsCommonDrop' },
-      },
-    );
-    const ashes = {
-      kind: 'interactLocalReward',
-      groupKey: 'optionalRewards',
-      slotKey: 'optional2',
-    } as const;
+    const fields = fieldsRoom;
+    const ashes = fieldsAshes;
+    const project = fieldsArtificerProject();
     const before = evaluate(project);
     // Gap 2 lies between the two cages, inside the room's Timeline.
     const verb = verbAt(before, fields, 2, ashes, 'transform');
