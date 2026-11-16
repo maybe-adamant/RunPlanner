@@ -273,7 +273,7 @@ export function reportUnplacedDispositions(
  * conversion, by count, takes the next pickup they leave unexplained, through
  * the engine's transform or goldify verb at the pickup's own moment, and is
  * refused when none is left. An optional pickup the plan leaves in the room
- * has no such moment. An Artificer replacement spawns as a live pickup a later
+ * (its row not placed) takes none. An Artificer replacement spawns as a live pickup a later
  * Time Piece takes. A pickup already holding its conversion is not converted
  * again. Waits, returning false, until the room's `hosts` pickups have
  * spawned; once the window has closed what is missing is refused. Artificer takes
@@ -508,13 +508,15 @@ function conversionPickups(
       offer === undefined
         ? undefined
         : pickupUseName(context.catalog.rewards, offer, acquisition?.acquisitionRole);
-    // Its own moment: where its row stands, else the placement the engine marks canonical. An
-    // optional pickup with neither is one the plan leaves in the room: it explains no use and
-    // takes no conversion.
-    const moment =
-      at.find(({ verbs }) => verbs.some((verb) => verb.standing === true)) ??
-      at.find(({ verbs }) => verbs.some((verb) => verb.canonical === true));
-    const left = name === undefined || moment === undefined ? 0 : (uses.get(name) ?? 0);
+    // The plan takes a required pickup, and an optional one only once its row is placed: one
+    // it leaves in the room explains no use and takes no conversion.
+    const taken = item.participation === 'required' || item.placed === true;
+    // Its own moment: where its row stands, else the placement the engine marks canonical.
+    const moment = !taken
+      ? undefined
+      : (at.find(({ verbs }) => verbs.some((verb) => verb.standing === true)) ??
+        at.find(({ verbs }) => verbs.some((verb) => verb.canonical === true)));
+    const left = name === undefined || !taken ? 0 : (uses.get(name) ?? 0);
     if (left > 0) uses.set(name!, left - 1);
     return {
       item,

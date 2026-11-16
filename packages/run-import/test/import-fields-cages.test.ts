@@ -239,6 +239,39 @@ describe('run import of Fields cages', () => {
     ).toEqual(['refused conversion r26 occurrence@H-r26']);
   });
 
+  // Research: no fixture can carry this chain. The search that pins a replacement the record
+  // never names runs only in 1010 (`fieldsArtificer`), where F's Judgment grants Door Reroll,
+  // The Fates and The Champions, which unfate the run and refuse the Time Piece at G's rack;
+  // replacing them strands the run's recorded rerolls. The capture spends its Artificer in F.
+  it.skip("turns an Artificer's replacement of an optional reward to Gold by the room's Time Piece", () => {
+    const record = fieldsArtificer();
+    const goldified: RunRecord = {
+      ...record,
+      rooms: record.rooms.map((room, index) => {
+        if (index === G_POSTBOSS)
+          return { ...room, keepsakeSwap: { ...room.keepsakeSwap!, to: 'GoldifyKeepsake' } };
+        const held =
+          index > G_POSTBOSS
+            ? withKeepsake(room, 'AthenaEncounterKeepsake', 'GoldifyKeepsake')
+            : room;
+        if (index !== FIELDS) return held;
+        const { MaxManaDrop: _goldified, ...uses } = held.uses;
+        void _goldified;
+        return { ...held, conversions: { artificer: 1, timePiece: 1 }, uses };
+      }),
+    };
+    const fields = occurrence(projectFromRunRecord(catalog, goldified).project, 'H-r26');
+    expect(
+      Object.values(fields.acquisitionSites ?? {}).flatMap((site) =>
+        Object.values(site.pickupEntries ?? {}).map((entry) => [
+          entry?.offer,
+          entry?.dispositionByAcquisitionRole,
+        ]),
+      ),
+    ).toEqual([[{ rewardType: 'MaxManaDrop' }, { self: { kind: 'timePiece' } }]]);
+  });
+  const G_POSTBOSS = 24;
+
   /** A record room as if `keepsake` were held on entry in place of `replaced`. */
   const withKeepsake = (room: RunRecordRoom, replaced: string, keepsake: string): RunRecordRoom => {
     const entry = room.entry;
