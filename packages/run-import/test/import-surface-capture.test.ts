@@ -530,6 +530,27 @@ describe('run import of the Surface capture', () => {
     ).toEqual([]);
   });
 
+  it("converts each of a room's recorded Artificer and Time Piece on its room reward in turn", () => {
+    // O_Reprieve01 as if it also recorded an Artificer: both are tried, in order. The Artificer
+    // cannot take the Magick reward, which is no Meta reward; the Time Piece still turns it to Gold.
+    const both: RunRecord = {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === 24 ? { ...room, conversions: { artificer: 1, timePiece: 1 } } : room,
+      ),
+    };
+    const result = projectFromRunRecord(catalog, both);
+    expect(reward(result.project, 'O-r24')).toMatchObject({
+      offer: { rewardType: 'MaxManaDrop' },
+      dispositionByAcquisitionRole: { self: { kind: 'timePiece' } },
+    });
+    expect(
+      result.report.entries
+        .filter((entry) => entry.record?.roomIndex === 24 && entry.area === 'conversion')
+        .map(describeEntry),
+    ).toEqual(['refused conversion r24 occurrence@O-r24']);
+  });
+
   /** O_Combat05 as if its wheels, in `order`, had used one side each: the record no longer says which. */
   const mixedCombat05 = (order: readonly number[]): RunRecord => ({
     ...record,

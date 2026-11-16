@@ -140,7 +140,7 @@ Each slice ends with an independent review.
 |---|---|---|
 | 1 Shared helpers and catalog keys | done, awaiting review | Engine `offerGod`, `pickupUseName`, `opensLevelChoiceScreen`, `isTraitGeneratedPickupSiteKey`; catalog Artificer redraw, untracked store counts, room feature objects, element tools, Dream prologue, Fallback Gold row. Wheels and rushed Shrine pickups now count uses. |
 | 2 Ship-wheel conversions | done, awaiting review | Wheel pickups and Artificer replacements read from the live room in spawn order; each conversion applies the pickup's transform or goldify verb where its row stands or the engine places it. |
-| 3 Room-reward conversions | not started | |
+| 3 Room-reward conversions | done, awaiting review | Room rewards share the wheels' live-pickup conversion (`convertRoomPickups`); recorded conversions are counted and ordered; `convertAcquisition` remains for Fields only. |
 | 4 Fields conversions | not started | Needs the spawn-order guarantee. |
 | 5 Reroll targets | not started | Room, then Hub. |
 | 6 Store state from the engine | not started | Highest risk: it feeds the searches. |

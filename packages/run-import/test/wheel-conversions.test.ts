@@ -11,7 +11,7 @@ import {
 import { simulateProjectAssembly } from '@run-planner/engine/simulation';
 import { projectFromRunRecord, type RunImportContext } from '../src/import';
 import { RecordOccurrences } from '../src/occurrences';
-import { convertWheelPickups } from '../src/wheels';
+import { convertRoomPickups } from '../src/dispositions';
 import { fixture } from './support/run-import';
 
 describe('ship-wheel conversions through the live room', () => {
@@ -47,7 +47,7 @@ describe('ship-wheel conversions through the live room', () => {
       note: (entry: unknown) => notes.push(entry),
     } as unknown as RunImportContext;
     expect(
-      convertWheelPickups(context, 25, true, {
+      convertRoomPickups(context, 25, true, {
         kinds: ['artificer'],
         replacement: { rewardType: 'MaxHealthDrop', assumed: false },
       }),
