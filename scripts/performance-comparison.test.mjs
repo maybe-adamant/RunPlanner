@@ -62,6 +62,16 @@ describe('performance snapshot comparison', () => {
     assert.equal(percentOnly.regressions.length, 0, '21 percent is below the absolute threshold');
   });
 
+  it('reports a metric the base does not measure yet as new, never a regression', () => {
+    const base = snapshot(10);
+    delete base.metrics['surface.fullRebuildMs'];
+    const comparison = comparePerformanceSnapshots(base, snapshot(5_000));
+    const added = comparison.metrics.find(({ name }) => name === 'surface.fullRebuildMs');
+    assert.equal(added.added, true);
+    assert.equal(added.regression, false);
+    assert.match(formatPerformanceReport(comparison), /surface\.fullRebuildMs \| — \|.*\| new/);
+  });
+
   it('requires both percentage and absolute thresholds for ordinary metrics', () => {
     const absoluteOnly = comparePerformanceSnapshots(
       snapshot(500),
@@ -133,8 +143,16 @@ describe('performance snapshot comparison', () => {
     const missing = snapshot(10);
     delete missing.metrics['surface.fullRebuildMs'];
     assert.throws(
-      () => comparePerformanceSnapshots(missing, snapshot(10)),
+      () => comparePerformanceSnapshots(snapshot(10), missing),
       PerformanceSnapshotError,
+    );
+    assert.throws(
+      () =>
+        comparePerformanceSnapshots(
+          { ...snapshot(10), metrics: { ...snapshot(10).metrics, 'other.metricMs': 10 } },
+          snapshot(10),
+        ),
+      /unknown metrics/,
     );
     assert.throws(
       () => comparePerformanceSnapshots({ ...snapshot(10), format: 'other' }, snapshot(10)),

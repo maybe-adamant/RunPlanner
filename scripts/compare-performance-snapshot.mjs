@@ -99,20 +99,26 @@ export function validatePerformanceSnapshot(snapshot, source = 'snapshot') {
     throw new PerformanceSnapshotError(`${source}.metrics is missing or incompatible`);
   }
 
-  const actualNames = Object.keys(snapshot.metrics).sort();
-  const expectedNames = [...performanceMetricNames].sort();
-  if (
-    actualNames.length !== expectedNames.length ||
-    actualNames.some((name, index) => name !== expectedNames[index])
-  ) {
+  // A snapshot from before a metric was added lacks it; it never names an unknown one.
+  const unknown = Object.keys(snapshot.metrics).filter(
+    (name) => !performanceMetricNames.includes(name),
+  );
+  if (unknown.length > 0) {
     throw new PerformanceSnapshotError(
-      `${source}.metrics must contain exactly the eight Gate A metrics`,
+      `${source}.metrics names unknown metrics: ${unknown.join(', ')}`,
     );
   }
-  for (const name of performanceMetricNames) {
+  for (const name of Object.keys(snapshot.metrics)) {
     requireFiniteNonNegative(snapshot.metrics[name], `${source}.metrics.${name}`);
   }
   return snapshot;
+}
+
+function requireEveryMetric(snapshot, source) {
+  const missing = performanceMetricNames.filter((name) => !(name in snapshot.metrics));
+  if (missing.length > 0) {
+    throw new PerformanceSnapshotError(`${source}.metrics is missing ${missing.join(', ')}`);
+  }
 }
 
 function metricThresholds(name) {
@@ -137,9 +143,27 @@ function percentDelta(baseMs, candidateMs) {
 export function comparePerformanceSnapshots(baseSnapshot, candidateSnapshot) {
   const base = validatePerformanceSnapshot(baseSnapshot, 'base');
   const candidate = validatePerformanceSnapshot(candidateSnapshot, 'candidate');
+  requireEveryMetric(candidate, 'candidate');
   const metrics = performanceMetricNames.map((name) => {
-    const baseMs = base.metrics[name];
     const candidateMs = candidate.metrics[name];
+    const thresholdsForNew = metricThresholds(name);
+    // A metric the base does not measure yet is reported, never a regression.
+    if (!(name in base.metrics))
+      return Object.freeze({
+        name,
+        baseMs: undefined,
+        candidateMs,
+        deltaMs: undefined,
+        percentDelta: undefined,
+        thresholdPercent: thresholdsForNew.percent,
+        thresholdAbsoluteMs: thresholdsForNew.absoluteMs,
+        productTargetMs: performanceProductTargetsMs[thresholdsForNew.targetKey],
+        exceedsProductTarget:
+          candidateMs >= performanceProductTargetsMs[thresholdsForNew.targetKey],
+        regression: false,
+        added: true,
+      });
+    const baseMs = base.metrics[name];
     const deltaMs = candidateMs - baseMs;
     const percent = percentDelta(baseMs, candidateMs);
     const thresholds = metricThresholds(name);
@@ -187,9 +211,11 @@ export function formatPerformanceReport(
   ];
   for (const metric of comparison.metrics) {
     const target = metric.exceedsProductTarget ? 'at or over target' : 'within target';
-    const verdict = metric.regression ? 'REGRESSION' : 'ok';
+    const verdict = metric.regression ? 'REGRESSION' : metric.added === true ? 'new' : 'ok';
     lines.push(
-      `${metric.name} | ${formatDuration(metric.baseMs)} | ${formatDuration(metric.candidateMs)} | ${formatDuration(metric.deltaMs)} | ${formatPercent(metric.percentDelta)} | ${formatDuration(metric.productTargetMs)} (${target}) | ${verdict}`,
+      metric.added === true
+        ? `${metric.name} | — | ${formatDuration(metric.candidateMs)} | — | — | ${formatDuration(metric.productTargetMs)} (${target}) | ${verdict}`
+        : `${metric.name} | ${formatDuration(metric.baseMs)} | ${formatDuration(metric.candidateMs)} | ${formatDuration(metric.deltaMs)} | ${formatPercent(metric.percentDelta)} | ${formatDuration(metric.productTargetMs)} (${target}) | ${verdict}`,
     );
   }
   lines.push(

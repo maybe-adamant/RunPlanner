@@ -1,13 +1,24 @@
 import {
   createHubDecisionAddress,
   createHubSlotAddress,
+  createIncomingRewardAddress,
   createOccurrenceAddress,
+  createRoomActionAddress,
   createTargetAddress,
+  createTraitOfferAddress,
   decodeProjectDocument,
+  effectiveRewardAt,
   encodeProjectDocument,
+  roomActionKey,
   semanticAddressKey,
+  type ProjectCommand,
 } from '@run-planner/engine/authored-project';
-import { simulateProject } from '@run-planner/engine/simulation';
+import {
+  createPreparedProjectCandidateSession,
+  settleProjectEdits,
+  simulateProject,
+  simulateProjectAssembly,
+} from '@run-planner/engine/simulation';
 import {
   createApplication,
   type ApplicationEvaluationEvent,
@@ -52,6 +63,11 @@ export interface RoutePerformanceSamples {
   readonly candidates: readonly TimedPerformanceSample[];
   readonly edits: readonly TimedPerformanceSample[];
   readonly undos: readonly TimedPerformanceSample[];
+}
+
+/** Staging a boon's collect and binding its trait offer on the staged edit, as its popup opens. */
+export interface StagedTraitOfferSample extends TimedPerformanceSample {
+  readonly result: { readonly kind: string };
 }
 
 export interface RawPerformanceSnapshot {
@@ -248,6 +264,82 @@ function runUndoSamples(definition: RouteDefinition): readonly TimedPerformanceS
   );
 }
 
+/**
+ * The Underworld plan with one boon's pickup taken back, then, measured: its
+ * collect settled as an unpublished edit and its trait offer read there, the
+ * work a Collect click does before its popup shows.
+ */
+export function runStagedTraitOfferSamples(): readonly StagedTraitOfferSample[] {
+  return Object.freeze(
+    Array.from({ length: performanceSnapshotSampleCount }, () => {
+      const { application, events } = observedApplication();
+      application.store.dispatch(authoredProjectReplaced(createGoldenFGHIProject()));
+      const published = currentWorkspace(application).assembly;
+      const biome = published.project.route.biomes[0]!;
+      const biomeAddress = {
+        kind: 'biome' as const,
+        routeKey: 'Underworld',
+        biomeKey: biome.biomeKey,
+      };
+      // A room whose reward row takes a boon with its trait offer authored.
+      const boonOffer = (occurrence: NonNullable<typeof biome.topology>['occurrences'][number]) =>
+        effectiveRewardAt(
+          occurrence,
+          createIncomingRewardAddress(biomeAddress, occurrence.occurrenceId),
+        )?.traitOffersByAcquisitionRole.source ?? undefined;
+      const room = biome.topology!.occurrences.find(
+        (occurrence) =>
+          boonOffer(occurrence) !== undefined &&
+          occurrence.roomActions.order.some(
+            (reference) =>
+              reference.kind === 'interactIncomingReward' && reference.acquisitionRole === 'source',
+          ),
+      )!;
+      const offer = boonOffer(room)!;
+      const index = room.roomActions.order.findIndex(
+        (reference) =>
+          reference.kind === 'interactIncomingReward' && reference.acquisitionRole === 'source',
+      );
+      const reference = room.roomActions.order[index]!;
+      const action = createRoomActionAddress(
+        biomeAddress,
+        room.occurrenceId,
+        roomActionKey(reference),
+      );
+      application.store.dispatch(
+        authoredProjectCommandDispatched({ kind: 'RemoveRoomAction', action }),
+      );
+      const before = currentWorkspace(application).assembly;
+      const trait = createTraitOfferAddress(
+        createIncomingRewardAddress(biomeAddress, room.occurrenceId),
+        'source',
+      );
+      const collect: ProjectCommand = { kind: 'InsertRoomAction', action, reference, index };
+      events.length = 0;
+      const sample = measure(() => {
+        const staged = settleProjectEdits({
+          catalog: application.catalog,
+          before,
+          commands: [collect],
+          evaluate: (project) => simulateProjectAssembly(application.catalog, project),
+        });
+        if (staged.kind !== 'settled') throw new Error('the collect was refused');
+        return createPreparedProjectCandidateSession(application.catalog, staged.assembly).evaluate(
+          {
+            kind: 'traitOffer',
+            trait,
+            value: offer,
+          },
+        );
+      });
+      if (currentWorkspace(application).assembly !== before)
+        throw new Error('staging published an edit');
+      application.dispose();
+      return Object.freeze({ ...sample, events: snapshotEvents(events) });
+    }),
+  );
+}
+
 export function runPerformanceRoute(route: PerformanceRoute): RoutePerformanceSamples {
   const definition = routeDefinitions[route];
   const rebuild = runFullRebuildSamples(definition);
@@ -261,6 +353,7 @@ export function runPerformanceRoute(route: PerformanceRoute): RoutePerformanceSa
 
 export function createRawPerformanceSnapshot(
   routes: Readonly<Record<PerformanceRoute, RoutePerformanceSamples>>,
+  stagedTraitOffers: readonly StagedTraitOfferSample[],
 ): RawPerformanceSnapshot {
   const metrics = {
     'underworld.fullRebuildMs': medianDuration(routes.underworld.rebuilds),
@@ -271,6 +364,7 @@ export function createRawPerformanceSnapshot(
     'surface.coldCandidateProjectionMs': medianDuration(routes.surface.candidates),
     'surface.representativeEditPublicationMs': medianDuration(routes.surface.edits),
     'surface.cachedUndoPublicationMs': medianDuration(routes.surface.undos),
+    'underworld.stagedTraitOfferMs': medianDuration(stagedTraitOffers),
   } satisfies Record<PerformanceMetricName, number>;
   return Object.freeze({
     format: performanceSnapshotFormat,

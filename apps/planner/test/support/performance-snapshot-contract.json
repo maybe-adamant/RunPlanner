@@ -13,6 +13,7 @@
     "surface.fullRebuildMs",
     "surface.coldCandidateProjectionMs",
     "surface.representativeEditPublicationMs",
-    "surface.cachedUndoPublicationMs"
+    "surface.cachedUndoPublicationMs",
+    "underworld.stagedTraitOfferMs"
   ]
 }
