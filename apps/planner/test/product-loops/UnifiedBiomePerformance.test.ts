@@ -4,7 +4,9 @@ import {
   createRawPerformanceSnapshot,
   performanceProductTargetsMs,
   runPerformanceRoute,
+  runStagedTraitOfferSamples,
   writeRawPerformanceSnapshot,
+  type StagedTraitOfferSample,
   type RoutePerformanceSamples,
   type TimedPerformanceSample,
 } from '../support/performance-snapshot';
@@ -12,6 +14,7 @@ import {
 const snapshotMode = process.env.RUN_PLANNER_PERFORMANCE_SNAPSHOT === '1';
 let underworld: RoutePerformanceSamples | undefined;
 let surface: RoutePerformanceSamples | undefined;
+let stagedTraitOffers: readonly StagedTraitOfferSample[] | undefined;
 
 function expectRebuildResults(run: RoutePerformanceSamples, label: string): void {
   expect(run.rebuilds).toHaveLength(3);
@@ -125,14 +128,35 @@ describe('unified biome performance', () => {
   });
 });
 
+describe('staged edits', () => {
+  it('stages a boon collect and binds its trait offer without publishing anything', () => {
+    stagedTraitOffers = runStagedTraitOfferSamples();
+    expect(stagedTraitOffers).toHaveLength(3);
+    for (const sample of stagedTraitOffers) {
+      expect(sample.result.length).toBeGreaterThan(0);
+      // The application evaluates and publishes nothing for a staged edit.
+      expect(sample.events).toHaveLength(0);
+    }
+    if (snapshotMode || process.env.RUN_PLANNER_PERFORMANCE_ENFORCE_ABSOLUTE !== '1') return;
+    const durations = stagedTraitOffers.map(({ durationMs }) => durationMs).sort((a, b) => a - b);
+    const durationMs = durations[Math.floor(durations.length / 2)]!;
+    expect(durationMs, `staging a trait offer took ${durationMs.toFixed(1)} ms`).toBeLessThan(
+      performanceProductTargetsMs.interaction,
+    );
+  });
+});
+
 afterAll(() => {
   if (!snapshotMode) return;
-  if (underworld === undefined || surface === undefined) {
-    throw new Error('performance snapshot did not collect both route witnesses');
+  if (underworld === undefined || surface === undefined || stagedTraitOffers === undefined) {
+    throw new Error('performance snapshot did not collect every witness');
   }
   const outputPath = process.env.RUN_PLANNER_PERFORMANCE_SNAPSHOT_OUTPUT;
   if (outputPath === undefined || outputPath.length === 0) {
     throw new Error('RUN_PLANNER_PERFORMANCE_SNAPSHOT_OUTPUT is required for snapshot mode');
   }
-  writeRawPerformanceSnapshot(outputPath, createRawPerformanceSnapshot({ underworld, surface }));
+  writeRawPerformanceSnapshot(
+    outputPath,
+    createRawPerformanceSnapshot({ underworld, surface, stagedTraitOffers }),
+  );
 });

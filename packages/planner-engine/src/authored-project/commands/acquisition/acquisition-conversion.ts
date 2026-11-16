@@ -18,8 +18,7 @@ import {
 } from '../../shop';
 import {
   acquisitionSiteStorageKey,
-  artificerAcquisitionSite,
-  artificerReplacementEntryKey,
+  artificerReplacementEntryAddress,
 } from '../../acquisition/artificer';
 import { createOccurrenceAddress } from '../../addresses';
 import {
@@ -39,15 +38,16 @@ function retainArtificerReplacementEntry(
   active: boolean,
 ): RoomOccurrence {
   if (!active) return occurrence;
-  const site = artificerAcquisitionSite(
+  const entry = artificerReplacementEntryAddress(
     createOccurrenceAddress(
       { routeKey: source.routeKey, biomeKey: source.biomeKey, kind: 'biome' },
       occurrence.occurrenceId,
     ),
     source,
+    acquisitionRole,
   );
-  const siteKey = acquisitionSiteStorageKey(site);
-  const entryKey = artificerReplacementEntryKey(source, acquisitionRole);
+  const siteKey = acquisitionSiteStorageKey(entry.site);
+  const entryKey = entry.entryKey;
   const current = occurrence.acquisitionSites?.[siteKey];
   return Object.freeze({
     ...occurrence,

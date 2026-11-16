@@ -24,7 +24,10 @@ import {
   ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY,
   replaceAuthoredAcquisitionEntryAtSite,
 } from '../../shop';
-import { parseArtificerReplacementEntryKey } from '../../acquisition/artificer';
+import {
+  artificerReplacementRewardTypes,
+  parseArtificerReplacementEntryKey,
+} from '../../acquisition/artificer';
 import {
   defaultHermesShrineDeliveryReward,
   hermesShrineDeliverySourceAddress,
@@ -489,8 +492,6 @@ export function applyAcquisitionSiteCommand(
       }
       const parsed = parseArtificerReplacementEntryKey(command.entry.entryKey);
       const entry = authoredAcquisitionEntryAtSite(occurrence, site, command.entry.entryKey);
-      const redraw = catalog.rewards.artificerRedraw;
-      const redrawStore = catalog.rewards.stores.byKey[redraw.storeKey];
       if (parsed === undefined && siteProducer !== undefined) {
         // A payload-bearing fixed pickup is structurally materialized as null
         // until the user supplies its exact offer.  Its source-scoped producer
@@ -523,11 +524,11 @@ export function applyAcquisitionSiteCommand(
       }
       if (parsed === undefined || entry === undefined)
         failCommand(command, 'does not own an Artificer replacement entry');
-      if (
-        redraw.ineligibleRewardTypes.includes(command.value.rewardType) ||
-        !redrawStore?.entries.some((candidate) => candidate.rewardType === command.value.rewardType)
-      )
-        failCommand(command, `must be an Artificer-eligible ${redraw.storeKey} reward`);
+      if (!artificerReplacementRewardTypes(catalog).includes(command.value.rewardType))
+        failCommand(
+          command,
+          `must be an Artificer-eligible ${catalog.rewards.artificerRedraw.storeKey} reward`,
+        );
       const value = createUnresolvedAcquisitionRewardState(
         catalog,
         command.value,

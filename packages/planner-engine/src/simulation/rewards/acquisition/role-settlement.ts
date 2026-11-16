@@ -7,7 +7,11 @@ import {
   type AcquisitionEntryAddress,
   type AcquisitionSiteAddress,
 } from '../../../authored-project/addresses';
-import { artificerReplacementEntryKey } from '../../../authored-project/acquisition/artificer';
+import {
+  artificerReplacementEntryKey,
+  artificerReplacementOffers,
+  artificerReplacementRewardTypes,
+} from '../../../authored-project/acquisition/artificer';
 import {
   createUnresolvedAcquisitionRewardState,
   optionIndex,
@@ -19,7 +23,6 @@ import {
   countedStoreTypeStanding,
   creditResourceGains,
   isOfferSupportedAtResolutionPoint,
-  locallyValidRewardOffers,
   resolveAcquisitionRole,
   type ConcreteAcquisitionEvent,
   type ResolvedRewardOffer,
@@ -160,35 +163,25 @@ export function applyProducerRoleHistory(
   offerAlreadyGenerated = false,
   authoredSeaStarDuplicateSiteKeys?: ReadonlySet<string>,
 ): ProducerRoleSettlementProduct {
+  const replacementRewardTypes = artificerReplacementRewardTypes(catalog);
   const artificerRedraw = catalog.rewards.artificerRedraw;
   const artificerRedrawOptions = Object.freeze({
     ineligibleRewardTypes: new Set(artificerRedraw.ineligibleRewardTypes),
   });
-  const artificerReplacementRewardTypes = Object.freeze(
-    [
-      ...new Set(
-        (catalog.rewards.stores.byKey[artificerRedraw.storeKey]?.entries ?? []).map(
-          (entry) => entry.rewardType,
-        ),
-      ),
-    ].filter((rewardType) => !artificerRedraw.ineligibleRewardTypes.includes(rewardType)),
-  );
   // Only a materialized source screen publishes replacement options; a request
   // without one retains the unresolved candidate alone.
   const artificerReplacementOptions = !incoming.presentsMaterializedScreen
     ? undefined
     : Object.freeze(
-        artificerReplacementRewardTypes.flatMap((rewardType) =>
-          locallyValidRewardOffers(catalog.rewards, rewardType).map((offer) =>
-            createUnresolvedAcquisitionRewardState(
-              catalog,
-              offer,
-              {
-                kind: 'producerLifecycle',
-                key: 'RoomReward',
-              },
-              settlement.site.routeKey,
-            ),
+        artificerReplacementOffers(catalog).map((offer) =>
+          createUnresolvedAcquisitionRewardState(
+            catalog,
+            offer,
+            {
+              kind: 'producerLifecycle',
+              key: 'RoomReward',
+            },
+            settlement.site.routeKey,
           ),
         ),
       );
@@ -751,11 +744,11 @@ export function applyProducerRoleHistory(
         : { traitOfferCandidateContacts: Object.freeze(traitOfferCandidateContacts) }),
       ...(hexActivationContext === undefined ? {} : { hexActivationContext }),
       ...(artificerReplacementOptions === undefined ? {} : { artificerReplacementOptions }),
-      ...(artificerReplacementRewardTypes.length === 0
+      ...(replacementRewardTypes.length === 0
         ? {}
         : {
             artificerReplacementCandidate: Object.freeze({
-              rewardTypes: artificerReplacementRewardTypes,
+              rewardTypes: replacementRewardTypes,
               evaluateOffer: (offer: ResolvedRewardOffer) => {
                 const store = catalog.rewards.stores.byKey[artificerRedraw.storeKey]!;
                 const redraws = (branch: RewardBranchState) => {

@@ -375,10 +375,17 @@ export {
 } from './evaluation/spawned-loot';
 export {
   liveRoomForProjectEvaluationAssembly,
+  liveVerbsAtPositionForProjectEvaluationAssembly,
   timedPickupPlacementForProjectEvaluationAssembly,
   type TimedPickupPlacementCommand,
+  type LiveArtificerPick,
+  type LiveGap,
   type LivePickup,
+  type LivePosition,
   type LiveRoom,
+  type LiveSeaStarPick,
+  type LiveStagedChoice,
+  type LiveStagedPicker,
   type LiveVerb,
   type LiveVerbChoice,
   type LiveWheelPick,
@@ -505,6 +512,11 @@ export {
   type RemovedStaleRoomActions,
   type SettlementFault,
 } from './edit-settlement';
+export {
+  settleProjectEdits,
+  type ProjectEditsSettlement,
+  type ProjectEditsSettlementOptions,
+} from './edit-sequence';
 export {
   collectRequiredItems,
   nextRequiredPlacement,

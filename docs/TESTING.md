@@ -56,10 +56,14 @@ Performance is measured separately, outside `npm run check`, with
 reserved for an explicitly canonical environment.
 
 The snapshot covers the eight Underworld/Surface rebuild, cold-candidate, edit,
-and cached-Undo operations. Full rebuild uses one warmed application and a
-freshly decoded copy of the project for one warmup plus three measured calls,
-so no cached biome is reused; each cold-candidate, edit, and cached-Undo sample
-uses a fresh prepared application and state, with medians reported.
+and cached-Undo operations, and the Underworld staged edit: a boon's collect
+settled unpublished with its trait offer read there. Full rebuild uses one
+warmed application and a freshly decoded copy of the project for one warmup
+plus three measured calls, so no cached biome is reused; every other sample
+uses a fresh prepared application and state, with medians reported. A metric
+the snapshot contract marks as added may be missing from the base; it is
+reported as new, never as a regression, while every other metric must be in
+both snapshots.
 
 The generic comparison runs base and candidate sequentially on the same host,
 resolves dirty worktrees to `HEAD` and clean worktrees to `HEAD^` unless the

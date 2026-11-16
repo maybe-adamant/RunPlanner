@@ -1028,6 +1028,40 @@ places what a room requires asks for the placements alone: each row's,
 placement's or purchase's own verb, without a standing row's conversions or
 the verbs a picker creates.
 
+Asked for one position, a gap of a room, the live room gives that gap's verbs
+with the results they settle with, read when a verb is opened and never per
+rebuild: a plain pickup taken as is or with Sea Star's copy, and a transform
+into each reward the Artificer's replacement may take, each with the commands
+of its whole edit. The results are the ones the placed row offers: Sea Star's
+copy is judged at the state the row meets there, as a pickup taken as is, and
+the replacement's rewards are its one declared domain, each with the verdict
+and reason of the replacement's own judge where the transform settles, an
+unsupported reward still offered. Nothing is offered at the frontier of a room the
+walk stopped in on a block no live item answers, since a row placed there may
+lie past the stop.
+Asked for a placed row, it gives that row's gap holding only the row's item,
+no other item of the gap: its own verb standing, with its results marked
+current, and each other way of taking it. Only the position asked for is
+settled with its results. Each other way replaces the row's verb in place through the item's
+own commands (its disposition, Sea Star's copy, the replacement's reward), so
+the row keeps its place and what follows from it is judged by the procedure
+above; it is never a removal and a new row. A copy Sea Star already observed
+stays with its source while the row converts, so taking the item as is again
+brings it back with no command. A row on a replaced item gives the item its
+place holds now, whose placement takes the row's place.
+
+A result that only the row's own contact can offer is **staged** at the asked
+position: a trait offer (a pickup's, a purchase's, a contact's, the Gorgon's
+Athena), a Pom's level, an Anvil of Fates result, a Path of Stars screen, the
+Phial's target at the fountain, a press's drawn reward and a Nemesis event. The
+verb names the result's owner; its commands are settled as one edit and not
+published, none for a row standing there, and the result's options are read
+at that owner on the staged plan exactly as on a placed row. The verb is taken
+by settling its commands with the result's own command as one edit, which is
+the two edits in one; discarding the stage leaves the plan untouched. What the
+staged edit adds is shown with its result and never refuses it. A new press
+names its result the same way once its target is chosen.
+
 At the frontier the room publishes its **progression**: leaving, once the
 walk passes the room with nothing required live, or choosing the next Ship
 wheel when that choice is the only required thing live. Once the walk passes

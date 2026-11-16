@@ -258,8 +258,8 @@ describe('spawn notices', () => {
     expect(sequence(entries).slice(0, 2)).toEqual(['roomEntered', 'spawned roomEntered']);
     const spawned = items(notice(entries, 'roomEntered').groups);
     expect(spawned.map(placement)).toEqual([
-      'required placed C2',
       'required placed C1',
+      'required placed C2',
       'optional unplaced O1',
       'optional unplaced O2',
     ]);

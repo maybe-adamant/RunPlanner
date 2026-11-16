@@ -850,7 +850,9 @@ the source is no longer produced, when its offer changes (a swapped reward),
 when a replacement's source no longer converts with the Artificer, and when a
 Nemesis event's kind or contest result changes, since another event or
 result is another source even with the same reward. An edit that keeps the
-source, such as its Time Piece disposition, keeps them.
+source keeps them. Converting the source with Time Piece or the Artificer
+keeps its Sea Star duplicate authored and takes only the duplicate's pickup
+row, so taking the source as is again brings the duplicate back to lie live.
 
 A Nemesis random event's site holds her offer as its one `result` entry: the
 item she gives or trades, the trait trade's fixed Triple Gold, and for a

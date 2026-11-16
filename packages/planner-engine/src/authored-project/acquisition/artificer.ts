@@ -1,10 +1,17 @@
+import type { Catalog } from '../../catalog-schema';
+import { locallyValidRewardOffers, type ResolvedRewardOffer } from '../../reward-kernel';
 import type {
+  AcquisitionEntryAddress,
   AcquisitionSiteAddress,
   OccurrenceAddress,
   SemanticAddress,
   TraitOfferOwnerAddress,
 } from '../addresses';
-import { createAcquisitionSiteAddress, semanticAddressKey } from '../addresses';
+import {
+  createAcquisitionEntryAddress,
+  createAcquisitionSiteAddress,
+  semanticAddressKey,
+} from '../addresses';
 import { ERIS_GIFT_SITE_KEY } from './eris-gift';
 import { CHALLENGE_SWITCH_SITE_KEY } from './challenge-switch';
 import { INFERNAL_CONTRACT_PEDESTAL_SITE_KEY } from '../infernal-contract-pedestal';
@@ -45,6 +52,41 @@ export function artificerAcquisitionSite(
   return createAcquisitionSiteAddress(
     occurrence,
     `artificerSource:${encodeURIComponent(semanticAddressKey(source))}`,
+  );
+}
+
+/** The occurrence-local entry that stores one source role's Artificer replacement. */
+export function artificerReplacementEntryAddress(
+  occurrence: OccurrenceAddress,
+  source: TraitOfferOwnerAddress,
+  acquisitionRole: string,
+): AcquisitionEntryAddress {
+  return createAcquisitionEntryAddress(
+    artificerAcquisitionSite(occurrence, source),
+    artificerReplacementEntryKey(source, acquisitionRole),
+  );
+}
+
+/** The reward types a replacement may take: the declared redraw store's, without its ineligible types. */
+export function artificerReplacementRewardTypes(catalog: Catalog): readonly string[] {
+  const redraw = catalog.rewards.artificerRedraw;
+  return Object.freeze(
+    [
+      ...new Set(
+        (catalog.rewards.stores.byKey[redraw.storeKey]?.entries ?? []).map(
+          (entry) => entry.rewardType,
+        ),
+      ),
+    ].filter((rewardType) => !redraw.ineligibleRewardTypes.includes(rewardType)),
+  );
+}
+
+/** Every offer a replacement may take, before the reached state judges it. */
+export function artificerReplacementOffers(catalog: Catalog): readonly ResolvedRewardOffer[] {
+  return Object.freeze(
+    artificerReplacementRewardTypes(catalog).flatMap((rewardType) =>
+      locallyValidRewardOffers(catalog.rewards, rewardType),
+    ),
   );
 }
 
