@@ -5,6 +5,7 @@ import {
   applyProjectCommand,
   createBiomeAddress,
   createHubDecisionAddress,
+  createIncomingRewardAddress,
   createOccurrenceAddress,
   createProjectDocument,
   createRouteAddress,
@@ -153,5 +154,40 @@ describe('several commands settled as one edit', () => {
       { occurrence: roomB, actions: [rack] },
     ]);
     expect(settled.removedHubRerolls).toEqual([{ hub, rerolls: [press('1'), press('2')] }]);
+  });
+
+  it('keeps every observation a room lost across the edit, each replaced item once', () => {
+    const room = createOccurrenceAddress(goldenFBiome, goldenFStartId);
+    const rack = { kind: 'interactKeepsakeRack' } as const;
+    const first = { item: createIncomingRewardAddress(goldenFBiome, goldenFStartId) };
+    const second = {
+      item: createIncomingRewardAddress(goldenFBiome, goldenFOccurrenceId(1, 1)),
+    };
+    settleWith(
+      { removedStaleActions: [{ occurrence: room, actions: [rack], discarded: [first] }] },
+      { removedStaleActions: [{ occurrence: room, actions: [], discarded: [second, first] }] },
+    );
+    const settled = settleProjectEdits({
+      catalog,
+      before: evaluate(emptyProject()),
+      commands: [seeded(5), prefix(1)],
+      evaluate,
+    });
+    if (settled.kind !== 'settled') throw new Error('expected a settled edit');
+    expect(settled.removedStaleActions).toEqual([
+      { occurrence: room, actions: [rack], discarded: [first, second] },
+    ]);
+  });
+
+  it('lets a later command’s contract error escape, keeping nothing', () => {
+    const before = evaluate(emptyProject());
+    expect(() =>
+      settleProjectEdits({
+        catalog,
+        before,
+        commands: [seeded(5), { ...seeded(6), route: createRouteAddress('Surface') }],
+        evaluate,
+      }),
+    ).toThrow();
   });
 });

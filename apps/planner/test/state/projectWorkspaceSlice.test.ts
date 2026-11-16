@@ -987,6 +987,22 @@ describe('several commands as one history step', () => {
     expect(assembleProjectEvaluation).toHaveBeenCalledTimes(1);
   });
 
+  it('publishes nothing when the engine refuses the edit as locked', () => {
+    const { store } = createStore();
+    const original = store.getState().projectWorkspace;
+    const settle = vi.spyOn(simulation, 'settleProjectEdits').mockImplementationOnce(() => ({
+      kind: 'locked',
+      command: prefix(1),
+      owner: route,
+    }));
+    try {
+      store.dispatch(authoredProjectCommandsDispatched([seeded(5), prefix(1)]));
+    } finally {
+      settle.mockRestore();
+    }
+    expect(store.getState().projectWorkspace).toBe(original);
+  });
+
   it('applies nothing when a later command is rejected', () => {
     const { store } = createStore();
     const original = store.getState().projectWorkspace;

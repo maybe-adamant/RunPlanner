@@ -87,10 +87,23 @@ function mergeRemovedStaleActions(
             ...(earlier.doors === undefined && removed.doors === undefined
               ? {}
               : { doors: [...(earlier.doors ?? []), ...(removed.doors ?? [])] }),
+            ...mergedDiscarded(earlier.discarded, removed.discarded),
           },
     );
   }
   return Object.freeze([...byRoom.values()]);
+}
+
+/** A room's discarded observations from two commands, each replaced item once. */
+function mergedDiscarded(
+  earlier: RemovedStaleRoomActions['discarded'],
+  later: RemovedStaleRoomActions['discarded'],
+): Pick<RemovedStaleRoomActions, 'discarded'> {
+  if (earlier === undefined && later === undefined) return {};
+  const byItem = new Map(
+    [...(earlier ?? []), ...(later ?? [])].map((entry) => [semanticAddressKey(entry.item), entry]),
+  );
+  return { discarded: [...byItem.values()] };
 }
 
 /** Each Hub's removed presses across the commands, in first-removal order. */
