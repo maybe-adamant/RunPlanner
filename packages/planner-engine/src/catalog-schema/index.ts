@@ -96,6 +96,8 @@ export interface BiomeDeclaration {
 
 /** Native Dream-route choice facts. The engine applies the public itinerary policy. */
 interface DreamItineraryDeclaration {
+  /** The room a Dream run starts in before its first biome, which native history counts. */
+  readonly prologueRoomGameName: string;
   readonly biomeCount: number;
   readonly initialBiomeKeys: readonly string[];
   readonly laterAdditionalBiomeKeys: readonly string[];
@@ -1058,6 +1060,11 @@ export interface RoomCaps {
   readonly maxCreationsThisRun?: number;
   readonly maxCreationsPerRoom?: number;
 }
+/** The shop profile a Hermes Shrine stocks from. */
+export const HERMES_SHRINE_SHOP_PROFILE_KEY = 'SurfaceShop';
+/** The shop profile a Stygian Well stocks from. */
+export const STYGIAN_WELL_SHOP_PROFILE_KEY = 'RoomShop';
+
 export type ResourceFamily = 'Pickaxe' | 'Exorcism' | 'Shovel' | 'Fishing';
 export interface ResourcePointSupport {
   readonly families: readonly ResourceFamily[];
@@ -1269,13 +1276,13 @@ export interface RoomDeclaration {
   readonly secretPointAnchorCount?: number;
   /** Exact Surface Shop chance and forced status; inventory is always authored when present. */
   readonly surfaceShop?: {
-    readonly profileKey: 'SurfaceShop';
+    readonly profileKey: typeof HERMES_SHRINE_SHOP_PROFILE_KEY;
     readonly spawnChance: number;
     readonly forced: boolean;
   };
   /** Exact RoomShop placement facts. Unlike SurfaceShop, inventory is optional authoring. */
   readonly roomShop?: {
-    readonly profileKey: 'RoomShop';
+    readonly profileKey: typeof STYGIAN_WELL_SHOP_PROFILE_KEY;
     readonly spawnChance: number;
     readonly forced: boolean;
     /** Routes whose save profile lacks this Well upgrade. */
@@ -1928,6 +1935,8 @@ export interface GoldFixedEstimate {
 export interface GoldCatalogDeclaration {
   /** Gold a trait screen with no options pays instead, before the money multiplier. */
   readonly fallbackGold: number;
+  /** The `TraitData` row that screen shows instead. */
+  readonly fallbackGoldTraitName: string;
   /**
    * A Pool of Purging sale: the sold trait's rarity range drawn as an integer
    * and floored to `roundDownTo`, plus `perLevel` for each level above the
@@ -1945,6 +1954,18 @@ export interface GoldCatalogDeclaration {
     readonly perLevel: number;
     readonly roundDownTo: number;
   };
+}
+
+/**
+ * The native obstacles that host room features, by the names the game records
+ * their uses under (`UseRecord`) and their screens' rerolls under (`SpentRerolls`).
+ */
+export interface RoomFeatureObjectsDeclaration {
+  readonly stygianWell: { readonly objectName: string; readonly screenName: string };
+  readonly hermesShrine: { readonly objectName: string };
+  readonly purgingPool: { readonly objectName: string; readonly screenName: string };
+  /** `HealthFountain` and every obstacle inheriting it. */
+  readonly healthFountainObjectNames: readonly string[];
 }
 
 export interface Catalog {
@@ -2000,6 +2021,9 @@ export interface Catalog {
   readonly traitRarityOrder: readonly ['Common', 'Rare', 'Epic', 'Heroic'];
   readonly traitElements: readonly TraitElement[];
   readonly traitBaseElements: readonly ['Earth', 'Air', 'Fire', 'Water'];
+  readonly roomFeatureObjects: RoomFeatureObjectsDeclaration;
+  /** The tool each family's points grant their element with (`GrantElementFromTool`). */
+  readonly resourceElementTools: Readonly<Record<ResourceFamily, string>>;
 }
 
 export interface CatalogSummary {

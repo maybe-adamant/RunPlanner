@@ -22,6 +22,7 @@ import {
 import type { ProjectDocument, RoomOccurrence } from '../../src/authored-project/model';
 import {
   clockedTraitGeneratedPickupEntryKey,
+  isTraitGeneratedPickupSiteKey,
   parseTraitGeneratedPickupSiteKey,
   reconcileSelectedPickupProducerState,
   retractInactiveClockedTraitPickupActions,
@@ -61,6 +62,8 @@ describe('authored pickup producers', () => {
       optionKey: 'option2',
     });
     expect(parseTraitGeneratedPickupSiteKey('traitGenerated:source:option4')).toBeUndefined();
+    expect(isTraitGeneratedPickupSiteKey('traitGenerated:source%3Akey:option2')).toBe(true);
+    expect(isTraitGeneratedPickupSiteKey('nemesisGenerated:phase')).toBe(false);
   });
 
   it('removes an unselected generated producer site and its action', () => {

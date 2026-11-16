@@ -17,6 +17,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import type { SemanticFinding } from '@run-planner/engine/simulation';
 import type { RunImportContext } from './import';
+import { usedFountain } from './vocabulary';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
 
@@ -218,8 +219,7 @@ function recordedActions(context: RunImportContext, biomeKey: string, hubKey: st
   for (const index of biomeRooms(context, biomeKey)) {
     const room = context.record.rooms[index]!;
     if (room.name === hub.restoreRoomGameName) {
-      if (Object.keys(room.uses).some((key) => /Fountain/.test(key)))
-        actions.push({ kind: 'useFountain' });
+      if (usedFountain(context.catalog, room)) actions.push({ kind: 'useFountain' });
       continue;
     }
     const slot = hub.slots.find((candidate) => candidate.roomGameName === room.name);

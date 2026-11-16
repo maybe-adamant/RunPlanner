@@ -309,6 +309,7 @@ export {
   parseEchoLastRewardPickupEntryKey,
   echoLastRewardPickupEntryKeys,
   traitGeneratedPickupSiteKey,
+  isTraitGeneratedPickupSiteKey,
   clockedTraitGeneratedPickupEntryKey,
   parseClockedTraitGeneratedPickupEntryKey,
   nemesisGeneratedPickupSiteKey,

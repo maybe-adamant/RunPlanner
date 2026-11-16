@@ -16,12 +16,12 @@ import {
   exitDecisionForSource,
 } from '@run-planner/engine/authored-project';
 import { nativeExitDoorOrder } from '@run-planner/engine/catalog-schema';
+import { pickupUseName } from '@run-planner/engine/reward-kernel';
 import type { SemanticFinding } from '@run-planner/engine/simulation';
 import type { RunRecordDoor } from './run-record/model';
 import type { RunImportContext } from './import';
 import { recordedEntryStates } from './conformance';
 import { searchRoom } from './room-search';
-import { pickupUseCount } from './vocabulary';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
 
@@ -438,7 +438,7 @@ function switchAnomaly(
     if (
       entered !== undefined &&
       rewardType !== undefined &&
-      pickupUseCount(context.catalog, entered, rewardType) === 0
+      (entered.uses[pickupUseName(context.catalog.rewards, { rewardType }) ?? ''] ?? 0) === 0
     )
       context.apply({ kind: 'ReplaceAnomalySuccess', occurrence, success: false });
     return topologyOccurrence(context, target.biomeKey, occurrenceId)?.gameName === door.room;
@@ -683,7 +683,11 @@ function createTakeover(
       occurrences.find((occurrence) => occurrence.occurrenceId === provisional[exitKey])?.state
         .kind === 'shop',
   );
-  const shopDoor = doors.find((candidate) => candidate.reward?.type === 'Shop');
+  // The door to a shop room shows the shop's declared reward.
+  const shopDoor = doors.find((candidate) => {
+    const reward = context.catalog.rooms.byKey[candidate.room]?.incomingReward;
+    return reward?.kind === 'shop' && candidate.reward?.type === reward.rewardType;
+  });
   const others = doors.filter((candidate) => candidate !== shopDoor);
   const orderedExits = exits.filter(
     (exit) => required.includes(exit.exitKey) && exit.exitKey !== shopExit,

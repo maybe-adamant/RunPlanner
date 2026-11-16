@@ -204,8 +204,6 @@ export function sourceSnapshot(
   }
 }
 
-const FORFEIT_VOW = 'BoonSkipShrineUpgrade';
-
 const show = (value: number | string | undefined) =>
   value === undefined ? 'absent' : String(value);
 
@@ -359,8 +357,7 @@ function compareEntry(
 
   const stores = storeCounts(catalog, routeKey, snapshot);
   for (const [store, { counts, offRoute }] of stores) {
-    // Every Chaos gate offered draws Secrets' TrialUpgrade, which refills itself and nothing reads.
-    if (store === 'Secrets') continue;
+    if (catalog.rewards.stores.byKey[store]?.countsUntracked) continue;
     const recorded = saved.rewardStores.get(store);
     if (recorded !== undefined)
       differ(
@@ -447,7 +444,10 @@ function compareEntry(
   });
 
   // The game derives Forfeit from the biome's skip count against the Vow's rank.
-  const rank = record.loadout.vows[FORFEIT_VOW] ?? 0;
+  const forfeit = catalog.fearVows.values.find(
+    (vow) => vow.effect?.kind === 'substituteRoomReward',
+  );
+  const rank = forfeit === undefined ? 0 : (record.loadout.vows[forfeit.key] ?? 0);
   differ('forfeit', 'BiomeBoonSkipCount', {
     expected: rank <= 0 ? 'inactive' : saved.biomeBoonSkipCount >= rank ? 'consumed' : 'available',
     actual: snapshot.forfeitStatus,

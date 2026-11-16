@@ -9,14 +9,16 @@ import {
   type ProjectCommand,
   type ProjectDocument,
 } from '@run-planner/engine/authored-project';
-import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
+import {
+  locallyValidRewardOffers,
+  offerGod,
+  pickupUseName,
+  type ResolvedRewardOffer,
+} from '@run-planner/engine/reward-kernel';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, deliveredIncomingReward, occurrenceIdOf } from './occurrences';
 
 export type ConversionKind = 'artificer' | 'timePiece';
-
-/** The store an Artificer replacement draws from. */
-export const ARTIFICER_STORE = 'RunProgress';
 
 /**
  * An Artificer replacement a search pinned; `assumed` unless the next entry save settled it,
@@ -142,15 +144,12 @@ export function convertAcquisition(
       : [];
   const replacement = types
     .filter((type) => type !== convertedRewardType)
-    .flatMap((type) =>
-      type === 'Boon' ? replacementBoons(context, roomIndex) : [{ rewardType: type }],
-    )
+    .flatMap((type) => replacementOffers(context, roomIndex, type))
     .find(
       (offer) =>
         (pinned === undefined || offer.rewardType === pinned.rewardType) &&
         (pinned?.unused === true ||
-          offer.rewardType === 'Boon' ||
-          (room.uses[offer.rewardType] ?? 0) > 0),
+          (room.uses[pickupUseName(context.catalog.rewards, offer) ?? ''] ?? 0) > 0),
     );
   if (entry === undefined || replacement === undefined) {
     if (pinned !== undefined) return false;
@@ -239,7 +238,7 @@ export function pinArtificerReplacement(
   rewardType: string,
 ): boolean {
   if (artificer.current.rewardType === rewardType) return true;
-  const values = rewardType === 'Boon' ? replacementBoons(context, roomIndex) : [{ rewardType }];
+  const values = replacementOffers(context, roomIndex, rewardType);
   return values.some((value) =>
     context.transaction(() =>
       context.apply({ kind: 'ReplaceAcquisitionEntryOffer', entry: artificer.entry, value }),
@@ -248,10 +247,20 @@ export function pinArtificerReplacement(
 }
 
 /**
- * A boon pickup counts under its god's loot name, not `Boon`: a replacement boon
- * is a god loot the room used, whose screen it opened, that its own reward is not.
+ * The offers of a replacement reward type the room's record names. A type whose
+ * offers come from a god takes each god loot the room used, whose screen it
+ * opened, that its own reward is not, in use order; any other type its one offer.
  */
-function replacementBoons(context: RunImportContext, roomIndex: number): ResolvedRewardOffer[] {
+function replacementOffers(
+  context: RunImportContext,
+  roomIndex: number,
+  rewardType: string,
+): readonly ResolvedRewardOffer[] {
+  const offers =
+    context.catalog.rewards.rewardTypes.byKey[rewardType] === undefined
+      ? []
+      : locallyValidRewardOffers(context.catalog.rewards, rewardType);
+  if (!offers.some((offer) => offerGod(offer) !== undefined)) return [{ rewardType }];
   const room = context.record.rooms[roomIndex]!;
   return Object.keys(room.uses)
     .filter(
@@ -260,7 +269,7 @@ function replacementBoons(context: RunImportContext, roomIndex: number): Resolve
         context.catalog.traitGiverByAcquisitionGameName[loot] !== undefined &&
         room.traitScreens.some((screen) => screen.giver === loot),
     )
-    .map((loot) => ({ rewardType: 'Boon', payload: { kind: 'BoonSource', source: loot } }));
+    .flatMap((loot) => offers.filter((offer) => offerGod(offer) === loot));
 }
 
 /**

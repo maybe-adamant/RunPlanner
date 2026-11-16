@@ -10,6 +10,10 @@ import type {
   RoomMode,
   RoomStructuralTag,
 } from '@run-planner/engine/catalog-schema';
+import type {
+  HERMES_SHRINE_SHOP_PROFILE_KEY,
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+} from '@run-planner/engine/catalog-schema';
 import type { EnteredRewardStoreHistoryPolicy } from '@run-planner/engine/reward-kernel';
 import type { RequirementExpression } from '@run-planner/engine/requirements';
 import type { RawEncounterSlotBinding } from '../encounters/types';
@@ -152,12 +156,12 @@ export interface RawRoomDeclaration {
   readonly secretPointAnchorCount?: number;
   /** Exact declaration-owned Surface Shop chance and forced status. */
   readonly surfaceShop?: {
-    readonly profileKey: 'SurfaceShop';
+    readonly profileKey: typeof HERMES_SHRINE_SHOP_PROFILE_KEY;
     readonly spawnChance: number;
     readonly forced?: true;
   };
   readonly roomShop?: {
-    readonly profileKey: 'RoomShop';
+    readonly profileKey: typeof STYGIAN_WELL_SHOP_PROFILE_KEY;
     readonly spawnChance: number;
     readonly forced?: true;
     readonly excludedRouteKeys?: readonly string[];

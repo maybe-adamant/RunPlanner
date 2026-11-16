@@ -30,8 +30,7 @@ function storeOffsets(
   const offsets = new Map<string, Counts>();
   const routeKey = context.assembly().project.route.routeKey;
   for (const [store, { counts, offRoute }] of storeCounts(context.catalog, routeKey, snapshot)) {
-    // Every Chaos gate offered draws Secrets' TrialUpgrade, which refills itself and nothing reads.
-    if (store === 'Secrets') continue;
+    if (context.catalog.rewards.stores.byKey[store]?.countsUntracked) continue;
     const recorded = saved.rewardStores.get(store);
     if (recorded === undefined) continue;
     const offset: Record<string, number> = {};

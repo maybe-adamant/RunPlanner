@@ -1,4 +1,4 @@
-import type { Catalog, ResourceFamily } from '@run-planner/engine/catalog-schema';
+import type { Catalog } from '@run-planner/engine/catalog-schema';
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
 import type {
   RunRecord,
@@ -25,26 +25,14 @@ export function routeKeyForRecord(catalog: Catalog, record: RunRecord): string |
   )?.key;
 }
 
-/** The room a Dream run starts in, before its first biome; the engine installs it as history. */
-const DREAM_PROLOGUE_ROOM = 'Dream_Intro';
-
-/** Record rooms before the route's first biome room: a Dream run's native prologue. */
-export function recordPrologueLength(record: RunRecord): number {
-  return record.route.dream && record.rooms[0]?.name === DREAM_PROLOGUE_ROOM ? 1 : 0;
-}
-
-/** The planner resource family of a gathering tool (`WeaponShopData` `Tool*` items). */
-export function resourceFamilyOfTool(tool: string): ResourceFamily | undefined {
-  const name = tool.replace(/\d+$/, '');
-  return name === 'ToolPickaxe'
-    ? 'Pickaxe'
-    : name === 'ToolExorcismBook'
-      ? 'Exorcism'
-      : name === 'ToolShovel'
-        ? 'Shovel'
-        : name === 'ToolFishingRod'
-          ? 'Fishing'
-          : undefined;
+/**
+ * Record rooms before the route's first biome room: a Dream run's native
+ * prologue, which the engine installs as history.
+ */
+export function recordPrologueLength(catalog: Catalog, record: RunRecord): number {
+  const prologue = catalog.routes.values.find((route) => route.dreamItinerary !== undefined)
+    ?.dreamItinerary?.prologueRoomGameName;
+  return record.route.dream && prologue !== undefined && record.rooms[0]?.name === prologue ? 1 : 0;
 }
 
 /**
@@ -53,7 +41,7 @@ export function resourceFamilyOfTool(tool: string): ResourceFamily | undefined {
  */
 export function recordRoomBiomeKeys(catalog: Catalog, record: RunRecord): readonly string[] {
   const biomeKeys = new Set(catalog.biomes.values.map((biome) => biome.key));
-  const prologue = recordPrologueLength(record);
+  const prologue = recordPrologueLength(catalog, record);
   const result: string[] = record.rooms.slice(0, prologue).map((room) => room.name);
   let current = record.route.biomes[0] ?? '';
   for (const room of record.rooms.slice(prologue)) {
@@ -91,32 +79,16 @@ export function recordedOffer(
   return { rewardType: type };
 }
 
-/** How many pickups of a reward type the room's uses record, by the type's and its acquisitions' names. */
-export function pickupUseCount(catalog: Catalog, room: RunRecordRoom, rewardType: string): number {
-  const roles = catalog.rewards.rewardTypes.byKey[rewardType]?.acquisitionRoles.values;
-  const names = new Set([
-    rewardType,
-    ...(roles ?? []).flatMap((role) =>
-      role.resolution.kind === 'fixed' ? [role.resolution.acquisition.gameName] : [],
-    ),
-  ]);
-  return [...names].reduce((count, name) => count + (room.uses[name] ?? 0), 0);
-}
-
-/** Pom level-up screens, by their loot: a Pom of Power, a Big Pom and a Triple Pom. */
-export const POM_GIVERS: ReadonlySet<string> = new Set([
-  'StackUpgrade',
-  'StackUpgradeBig',
-  'StackUpgradeTriple',
-]);
-
 /**
  * The rarity rise a room's fountain made: with the Phial, a fountain raises
  * one boon's rarity, the room's one recorded rarity change. Fountain rooms
  * hold no encounter, so nothing else that rises a rarity alone fires there.
  */
-export function fountainRarityRise(room: RunRecordRoom): RunRecordTraitUpgrade | undefined {
-  if (!Object.keys(room.uses).some((name) => /Fountain/.test(name))) return undefined;
+export function fountainRarityRise(
+  catalog: Catalog,
+  room: RunRecordRoom,
+): RunRecordTraitUpgrade | undefined {
+  if (!usedFountain(catalog, room)) return undefined;
   const raised = room.traits.upgraded.filter(
     (upgrade) =>
       upgrade.from.rarity !== undefined &&
@@ -124,4 +96,11 @@ export function fountainRarityRise(room: RunRecordRoom): RunRecordTraitUpgrade |
       upgrade.from.rarity !== upgrade.to.rarity,
   );
   return raised.length === 1 ? raised[0] : undefined;
+}
+
+/** Whether the room's uses record a health fountain. */
+export function usedFountain(catalog: Catalog, room: RunRecordRoom): boolean {
+  return catalog.roomFeatureObjects.healthFountainObjectNames.some(
+    (name) => (room.uses[name] ?? 0) > 0,
+  );
 }

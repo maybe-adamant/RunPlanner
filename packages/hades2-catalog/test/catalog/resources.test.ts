@@ -132,6 +132,21 @@ describe('selected resource-success catalog facts', () => {
     });
   });
 
+  it('names the upgraded tool each family grants its element with', () => {
+    expect(catalog.resourceElementTools).toEqual({
+      Pickaxe: 'ToolPickaxe2',
+      Exorcism: 'ToolExorcismBook2',
+      Shovel: 'ToolShovel2',
+      Fishing: 'ToolFishingRod2',
+    });
+    const raw = input();
+    const shared = {
+      ...raw,
+      resourceElementTools: { ...raw.resourceElementTools, Shovel: 'ToolPickaxe2' },
+    };
+    expect(() => createCatalog(shared)).toThrow('must not share a tool between families');
+  });
+
   it('normalizes normal, H, N, and Chaos spacing plus source overrides', () => {
     const normal = catalog.rooms.byKey.F_Combat01?.resourcePointSupport;
     const h = catalog.rooms.byKey.H_Combat01?.resourcePointSupport;

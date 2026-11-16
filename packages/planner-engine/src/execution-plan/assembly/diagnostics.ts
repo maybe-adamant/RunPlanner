@@ -335,7 +335,7 @@ export function comparedRewardStores(
 ): import('../model').ExecutionRewardStoreComparison {
   return Object.freeze(
     catalog.rewards.stores.values.flatMap((store) => {
-      if (store.key === 'Secrets') return [];
+      if (store.countsUntracked) return [];
       const offRoute = new Set(
         store.entries
           .filter((entry) => !storeEntryOnRoute(entry, routeKey))

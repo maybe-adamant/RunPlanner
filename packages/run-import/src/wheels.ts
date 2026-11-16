@@ -16,13 +16,14 @@ import {
 } from '@run-planner/engine/authored-project';
 import {
   locallyValidRewardOffers,
+  offerGod,
+  pickupUseName,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
 import { countedRewardTypeDomain, type SemanticFinding } from '@run-planner/engine/simulation';
 import type { RunRecordRoom, RunRecordWheel } from './run-record/model';
 import { entrySnapshot, recordedEntryStates, storeCounts } from './conformance';
 import {
-  ARTIFICER_STORE,
   convertAcquisition,
   placedArtificerReplacement,
   recordedConversions,
@@ -237,12 +238,12 @@ export function answerWheels(context: RunImportContext, reason: SemanticFinding)
     (visit.room.uses[source] ?? 0) > 0 ||
     visit.room.traitScreens.some((screen) => screen.giver === source);
   const values = locallyValidRewardOffers(context.catalog.rewards, type)
-    .filter((value) => lootName === undefined || boonSource(value) === lootName)
+    .filter((value) => lootName === undefined || offerGod(value) === lootName)
     .filter((value) => wheelOfferSupported(context, offer, value))
     .sort(
       (left, right) =>
-        Number(boonSource(right) !== undefined && named(boonSource(right)!)) -
-        Number(boonSource(left) !== undefined && named(boonSource(left)!)),
+        Number(offerGod(right) !== undefined && named(offerGod(right)!)) -
+        Number(offerGod(left) !== undefined && named(offerGod(left)!)),
     );
   const commands = values.map((value): ProjectCommand => ({
     kind: 'ReplaceRewardWheelOffer',
@@ -251,10 +252,10 @@ export function answerWheels(context: RunImportContext, reason: SemanticFinding)
   }));
   // A boon's god is the saved one, else the one god the room's screens or uses name.
   const namedGods = values.filter((value) => {
-    const god = boonSource(value);
+    const god = offerGod(value);
     return god !== undefined && named(god);
   });
-  const godOpen = lootName === undefined && values.some((value) => boonSource(value) !== undefined);
+  const godOpen = lootName === undefined && values.some((value) => offerGod(value) !== undefined);
   if (!godOpen || namedGods.length === 1) {
     if ((godOpen ? [commands[0]!] : commands).some((command) => context.applyValid(command)))
       return true;
@@ -279,9 +280,6 @@ export function answerWheels(context: RunImportContext, reason: SemanticFinding)
   });
   return true;
 }
-
-const boonSource = (value: ResolvedRewardOffer) =>
-  value.payload?.kind === 'BoonSource' ? value.payload.source : undefined;
 
 function wheelOfferSupported(
   context: RunImportContext,
@@ -646,7 +644,7 @@ function solveShip(
   context.used.add(solved);
   const stores = new Set([
     ...offers.map((offer) => offer.wheel.store),
-    ...(artificer ? [ARTIFICER_STORE] : []),
+    ...(artificer ? [context.catalog.rewards.artificerRedraw.storeKey] : []),
   ]);
   // Mixed sides add the split as a dimension; every wheel then has an unknown offer.
   const left = mixedLeftUses(room);
@@ -661,7 +659,11 @@ function solveShip(
   const sourceId = context.occurrences.occurrenceOf(roomIndex);
   const search = searchRoom(context, {
     roomIndex,
-    candidates: shipCandidates(splits, assignments(offers, draws.solutions), artificer),
+    candidates: shipCandidates(
+      splits,
+      assignments(offers, draws.solutions),
+      artificer ? context.catalog.rewards.artificerRedraw.storeKey : undefined,
+    ),
     author: ({ split, types, replacement, remainder }): ShipChoice | undefined => {
       const values: ResolvedRewardOffer[] = [];
       if (!pickSides(context, offersOf(split), split)) return undefined;
@@ -792,23 +794,24 @@ function haltUnsolved(context: RunImportContext, roomIndex: number): void {
 
 /**
  * The search's candidates in canonical order: by split, by the offers'
- * types, then by the Artificer replacement, each RunProgress draw left over
+ * types, then by the Artificer replacement, each redraw-store draw left over
  * once in declaration order.
  */
 function* shipCandidates(
   splits: readonly (readonly number[] | undefined)[],
   types: readonly { readonly types: readonly string[]; readonly remainder: readonly Replaced[] }[],
-  artificer: boolean,
+  /** The Artificer's redraw store, when the room's Artificer replacement is searched. */
+  artificerStore: string | undefined,
 ): Generator<ShipCandidate> {
   for (const split of splits)
     for (const { types: assigned, remainder } of types) {
-      if (!artificer) {
+      if (artificerStore === undefined) {
         yield { split, types: assigned, replacement: undefined, remainder };
         continue;
       }
       const tried = new Set<string>();
       for (const [position, draw] of remainder.entries()) {
-        if (draw.storeKey !== ARTIFICER_STORE || tried.has(draw.rewardType)) continue;
+        if (draw.storeKey !== artificerStore || tried.has(draw.rewardType)) continue;
         tried.add(draw.rewardType);
         yield {
           split,
@@ -1140,12 +1143,17 @@ function convertWheelPickups(
     if (closed) kinds.forEach(() => refused());
     return closed;
   }
-  const collected = (reward: AuthoredRewardState) =>
-    (room.uses[reward.offer.rewardType] ?? 0) > 0 ||
-    (reward.offer.payload?.kind === 'BoonSource' &&
-      (room.uses[reward.offer.payload.source] ?? 0) > 0);
+  // Each collected pickup takes one use of its record name; the rest may have been converted.
+  const uses = new Map(Object.entries(room.uses));
+  const collected = (reward: AuthoredRewardState, role?: string) => {
+    const name = pickupUseName(context.catalog.rewards, reward.offer, role);
+    const left = name === undefined ? 0 : (uses.get(name) ?? 0);
+    if (left === 0) return false;
+    uses.set(name!, left - 1);
+    return true;
+  };
   const uncollected = pickups
-    .filter(({ reward }) => !collected(reward))
+    .filter(({ reward, role }) => !collected(reward, role))
     .map((pickup) => ({ reward: pickup.reward, acquisition: acquisitionOf(pickup) }));
   const disposition = ({ reward, acquisition }: (typeof uncollected)[number]) =>
     reward.dispositionByAcquisitionRole[acquisition.acquisitionRole]?.kind ?? 'normal';

@@ -33,9 +33,14 @@ import {
   stygianWellRerolls,
 } from '@run-planner/engine/authored-project';
 import {
+  HERMES_SHRINE_SHOP_PROFILE_KEY,
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+} from '@run-planner/engine/catalog-schema';
+import {
   locallyValidRewardOffers,
+  offerGod,
+  pickupUseName,
   purchaseInteractionName,
-  type ResolvedRewardOffer,
   type ShopOptionSelection,
 } from '@run-planner/engine/reward-kernel';
 import {
@@ -56,7 +61,6 @@ import { isQuestionFinding } from './areas';
 import { authoredOccurrence, occurrenceIdOf } from './occurrences';
 import { authorAcceptedAnswer, shopOfferAnswers } from './open-questions';
 import { applyFeatureRerolls } from './rerolls';
-import { pickupUseCount } from './vocabulary';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
 
@@ -65,9 +69,9 @@ const profileSlots = <T extends string>(context: RunImportContext, profileKey: s
   (context.catalog.rewards.shops.byKey[profileKey]?.slots.values.map((slot) => slot.key) ??
     []) as unknown as readonly T[];
 const shrineSlots = (context: RunImportContext) =>
-  profileSlots<HermesShrineSlotKey>(context, 'SurfaceShop');
+  profileSlots<HermesShrineSlotKey>(context, HERMES_SHRINE_SHOP_PROFILE_KEY);
 const wellSlots = (context: RunImportContext) =>
-  profileSlots<StygianWellSlotKey>(context, 'RoomShop');
+  profileSlots<StygianWellSlotKey>(context, STYGIAN_WELL_SHOP_PROFILE_KEY);
 /** The Pool's realized list is the authored model's three slots, in sale-slot order. */
 const POOL_SLOTS = ['left', 'middle', 'right'] as const;
 
@@ -93,9 +97,6 @@ function storeVisit(
   return undefined;
 }
 
-/** The record use and reroll name of a store's own screen. */
-const STORE_SCREEN = { well: 'WellShop', hermesShrine: 'SurfaceShop', worldShop: undefined };
-
 /**
  * Every room rolls Well and Shrine stock with no anchor check (RunLogic.lua
  * 630-636), so stock the player never touched may never have spawned: it is
@@ -116,13 +117,22 @@ function offeredStore(
       : store.kind === 'hermesShrine'
         ? declaration?.surfaceShop !== undefined
         : true;
-  const screen = STORE_SCREEN[store.kind];
+  // The store's own object and screen, by their record use and reroll names.
+  const objects = context.catalog.roomFeatureObjects;
+  const object =
+    store.kind === 'well'
+      ? objects.stygianWell
+      : store.kind === 'hermesShrine'
+        ? objects.hermesShrine
+        : undefined;
+  const screen: string | undefined =
+    store.kind === 'well' ? objects.stygianWell.screenName : undefined;
   const used =
     (store.purchases?.length ?? 0) > 0 ||
     (store.unstockedPurchases?.length ?? 0) > 0 ||
     (store.purchaseCount ?? 0) > 0 ||
-    (screen !== undefined &&
-      ((room.uses[screen] ?? 0) > 0 || (room.spentRerolls?.[screen] ?? 0) > 0));
+    (object !== undefined && (room.uses[object.objectName] ?? 0) > 0) ||
+    (screen !== undefined && (room.spentRerolls?.[screen] ?? 0) > 0);
   if (!hosted && used)
     context.halt({
       area: store.kind === 'well' ? 'well' : 'shop',
@@ -195,9 +205,7 @@ function stockMatches(
   if (option === undefined) return false;
   if (stock.name !== option.key && stock.name !== option.rewardType) return false;
   if ((stock.boosted === true) !== (option.boonRarityOverride !== undefined)) return false;
-  const payload = value.offer.payload;
-  if (stock.lootName !== undefined)
-    return payload?.kind === 'BoonSource' && payload.source === stock.lootName;
+  if (stock.lootName !== undefined) return offerGod(value.offer) === stock.lootName;
   return true;
 }
 
@@ -369,13 +377,13 @@ function answerTravelDealRefill(
   // its purchase made room for.
   for (const site of Object.values(occurrence.acquisitionSites ?? {}))
     for (const state of Object.values(site?.pickupEntries ?? {})) {
-      const payload = state?.offer.payload;
-      if (hiddenGods === 0 || payload?.kind !== 'BoonSource') continue;
+      const god = state === null || state === undefined ? undefined : offerGod(state.offer);
+      if (hiddenGods === 0 || god === undefined) continue;
       // Only a blind box hides its god behind a `hiddenSource` role.
       if (state?.dispositionByAcquisitionRole['hiddenSource'] === undefined) continue;
-      const left = unexplained.get(payload.source) ?? 0;
+      const left = unexplained.get(god) ?? 0;
       if (left <= 0) continue;
-      unexplained.set(payload.source, left - 1);
+      unexplained.set(god, left - 1);
       hiddenGods -= 1;
     }
   for (const screen of visit.room.traitScreens) {
@@ -588,7 +596,7 @@ function importContractPedestal(
 
 /** The Shrine's recorded option for each slot, by its slot's group. */
 function recordedShrineStock(context: RunImportContext, visit: StoreVisit) {
-  const profile = context.catalog.rewards.shops.byKey['SurfaceShop'];
+  const profile = context.catalog.rewards.shops.byKey[HERMES_SHRINE_SHOP_PROFILE_KEY];
   return shrineSlots(context).map((slotKey, index) => {
     const stock = visit.store.stock.find((option) => option.slot === index + 1);
     const option = profile?.groups.byKey[
@@ -641,7 +649,7 @@ function answerShrineOffers(context: RunImportContext, feature: Origin<'roomFeat
     feature.occurrenceId,
   );
   if (visit === undefined || occurrence === undefined) return false;
-  const profile = context.catalog.rewards.shops.byKey['SurfaceShop'];
+  const profile = context.catalog.rewards.shops.byKey[HERMES_SHRINE_SHOP_PROFILE_KEY];
   const address = createOccurrenceAddress(
     createBiomeAddress(feature.routeKey, feature.biomeKey),
     feature.occurrenceId,
@@ -688,7 +696,7 @@ function restockShrineRefill(
   const refill = visit?.store.refill;
   const used = `shrineRefill:${occurrenceId}`;
   if (visit === undefined || refill === undefined || context.used.has(used)) return false;
-  const option = context.catalog.rewards.shops.byKey['SurfaceShop']?.groups.values
+  const option = context.catalog.rewards.shops.byKey[HERMES_SHRINE_SHOP_PROFILE_KEY]?.groups.values
     .flatMap((group) => group.options.values)
     .find(
       (candidate) =>
@@ -725,8 +733,8 @@ function restockShrineRefill(
 
 function roomShopItems(context: RunImportContext): ReadonlySet<string> {
   return new Set(
-    context.catalog.rewards.shops.byKey['RoomShop']?.groups.values.flatMap((group) =>
-      group.options.values.map((option) => option.key),
+    context.catalog.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY]?.groups.values.flatMap(
+      (group) => group.options.values.map((option) => option.key),
     ) ?? [],
   );
 }
@@ -742,8 +750,8 @@ function answerWellOffers(context: RunImportContext, feature: Origin<'roomFeatur
   const well = occurrence?.stygianWell;
   if (visit === undefined || well === undefined) return false;
   const known = new Set(
-    context.catalog.rewards.shops.byKey['RoomShop']?.groups.values.flatMap((group) =>
-      group.options.values.map((option) => option.key),
+    context.catalog.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY]?.groups.values.flatMap(
+      (group) => group.options.values.map((option) => option.key),
     ) ?? [],
   );
   const address = createOccurrenceAddress(
@@ -828,11 +836,11 @@ function unclaimedScreenGivers(
   for (const site of Object.values(host?.acquisitionSites ?? {}))
     for (const [entryKey, state] of Object.entries(site?.pickupEntries ?? {})) {
       if (entryKey === entry.entryKey) continue;
-      const payload = state?.offer.payload;
-      if (payload?.kind !== 'BoonSource') continue;
+      const god = state === null || state === undefined ? undefined : offerGod(state.offer);
+      if (god === undefined) continue;
       // A box whose god's screen is answered already took it from the counts.
       if (state?.traitOffersByAcquisitionRole['hiddenSource'] != null) continue;
-      counts.set(payload.source, (counts.get(payload.source) ?? 0) - 1);
+      counts.set(god, (counts.get(god) ?? 0) - 1);
     }
   return counts;
 }
@@ -860,8 +868,6 @@ function answerAcquisitionEntry(
       (room) =>
         (room.uses[source] ?? 0) > 0 || room.traitScreens.some((screen) => screen.giver === source),
     );
-  const boon = (value: ResolvedRewardOffer) =>
-    value.payload?.kind === 'BoonSource' ? value.payload.source : undefined;
   const values = rewardTypes.flatMap((rewardType) =>
     locallyValidRewardOffers(context.catalog.rewards, rewardType),
   );
@@ -870,15 +876,18 @@ function answerAcquisitionEntry(
   const screenOrder = [...unclaimed.keys()];
   const ordered = [
     ...values
-      .filter((value) => (unclaimed.get(boon(value) ?? '') ?? 0) > 0)
-      .sort((left, right) => screenOrder.indexOf(boon(left)!) - screenOrder.indexOf(boon(right)!)),
+      .filter((value) => (unclaimed.get(offerGod(value) ?? '') ?? 0) > 0)
+      .sort(
+        (left, right) =>
+          screenOrder.indexOf(offerGod(left)!) - screenOrder.indexOf(offerGod(right)!),
+      ),
     ...values.filter(
       (value) =>
-        (unclaimed.get(boon(value) ?? '') ?? 0) <= 0 &&
-        boon(value) !== undefined &&
-        named(boon(value)!),
+        (unclaimed.get(offerGod(value) ?? '') ?? 0) <= 0 &&
+        offerGod(value) !== undefined &&
+        named(offerGod(value)!),
     ),
-    ...values.filter((value) => !(boon(value) !== undefined && named(boon(value)!))),
+    ...values.filter((value) => !(offerGod(value) !== undefined && named(offerGod(value)!))),
   ];
   const supported = ordered.filter((value) => {
     const evaluation = context
@@ -896,8 +905,8 @@ function answerAcquisitionEntry(
     value,
   }));
   // One reward type with a god the record names, or none, is the record's answer.
-  const recorded = (value: ResolvedRewardOffer) =>
-    rewardTypes.length === 1 && (boon(value) === undefined || named(boon(value)!));
+  const recorded = (value: (typeof values)[number]) =>
+    rewardTypes.length === 1 && (offerGod(value) === undefined || named(offerGod(value)!));
   for (const [index, value] of supported.entries()) {
     if (!recorded(value)) break;
     if (context.applyValid(commands[index]!)) return true;
@@ -943,7 +952,9 @@ function answerPurchaseEffects(context: RunImportContext, offer: Origin<'shopOff
 }
 
 const isHammer = (context: RunImportContext, traitKey: string) =>
-  context.catalog.traitGivers.byKey['WeaponUpgrade']?.traitKeys.includes(traitKey) === true;
+  context.catalog.traitGivers.values.some(
+    (giver) => giver.providerKind === 'hammer' && giver.traitKeys.includes(traitKey),
+  );
 
 /** The Anvil of Fates result is the Hammer its room lost and the two it gained. */
 function answerAnvil(context: RunImportContext, acquisition: Origin<'acquisitionRole'>): boolean {
@@ -1301,9 +1312,25 @@ function purchaseOrder<Purchase extends { readonly slot: number }>(
   return ordered;
 }
 
-/** The pickup a purchased item spawns, by its record use name. */
-function collected(context: RunImportContext, room: RunRecordRoom, rewardType: string): boolean {
-  return pickupUseCount(context.catalog, room, rewardType) > 0;
+/**
+ * Whether the room's uses explain one more pickup a purchased item spawned:
+ * each collected pickup takes one use of its record name.
+ */
+function collected(
+  context: RunImportContext,
+  occurrenceId: string,
+  room: RunRecordRoom,
+  rewardType: string,
+): boolean {
+  const name = pickupUseName(context.catalog.rewards, { rewardType });
+  if (name === undefined) return false;
+  const used = (count: number) => `rushedUse:${occurrenceId}:${name}:${count}`;
+  const taken = Array.from({ length: room.uses[name] ?? 0 }, (_, count) => count).find(
+    (count) => !context.used.has(used(count)),
+  );
+  if (taken === undefined) return false;
+  context.used.add(used(taken));
+  return true;
 }
 
 function importShrine(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {
@@ -1472,7 +1499,7 @@ function importShrinePurchase(
   }
   // A rushed item left on the floor is not picked up; a collected one is, once it lies live.
   const rewardType = visit.store.stock.find((option) => option.slot === purchase.slot)?.name;
-  if (rewardType !== undefined && collected(context, visit.room, rewardType))
+  if (rewardType !== undefined && collected(context, occurrenceId, visit.room, rewardType))
     context.used.add(rushedPickupKey(occurrenceId, generationKey));
   // The rush that restocked its slot stocked the refill with its edit; the record's item replaces it.
   const shrine = authoredOccurrence(
@@ -1532,7 +1559,8 @@ function importWell(context: RunImportContext, biomeKey: string, occurrence: Roo
       return;
     }
     // Only a Well the player opened has its stock and purchases to author.
-    const opened = (visit.room.uses['WellShop'] ?? 0) > 0;
+    const opened =
+      (visit.room.uses[context.catalog.roomFeatureObjects.stygianWell.objectName] ?? 0) > 0;
     if (
       !opened &&
       ((visit.store.purchases?.length ?? 0) > 0 ||
@@ -1745,7 +1773,7 @@ function wellSlotHolds(
   slotKey: StygianWellSlotKey,
   itemKey: string,
 ): boolean {
-  const profile = context.catalog.rewards.shops.byKey['RoomShop'];
+  const profile = context.catalog.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY];
   const groupKey = profile?.slots.values.find((slot) => slot.key === slotKey)?.groupKey;
   return (
     groupKey !== undefined &&
@@ -1791,11 +1819,11 @@ function importTwist(
   generationKey: StygianWellGenerationKey,
   itemKey: string | null,
 ): void {
-  if (itemKey !== 'RandomStoreItem') return;
-  const grant = context.catalog.rewards.shops.byKey['RoomShop']?.groups.values
+  const grant = context.catalog.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY]?.groups.values
     .flatMap((group) => group.options.values)
-    .find((option) => option.key === 'RandomStoreItem')?.stygianWell?.grant;
-  const pool = grant?.kind === 'twist' ? grant.pool : [];
+    .find((option) => option.key === itemKey)?.stygianWell?.grant;
+  if (grant?.kind !== 'twist') return;
+  const pool = grant.pool;
   const gained = new Set([
     ...visit.room.traits.acquired.map((trait) => trait.name),
     ...Object.keys(visit.room.uses),
@@ -1847,7 +1875,10 @@ function importPool(context: RunImportContext, biomeKey: string, occurrence: Roo
   const address = createOccurrenceAddress(biome, occurrence.occurrenceId);
   if (!context.used.has(used)) {
     context.used.add(used);
-    if ((room.uses['SellTraitShop'] ?? 0) === 0 && pool.sales === 0) {
+    if (
+      (room.uses[context.catalog.roomFeatureObjects.purgingPool.objectName] ?? 0) === 0 &&
+      pool.sales === 0
+    ) {
       context.used.add(`${used}:slots`);
       return;
     }

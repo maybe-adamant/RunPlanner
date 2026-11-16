@@ -214,7 +214,7 @@ function timedActions(
     (reference) => reference.kind === 'useFountain',
   );
   const rise = visits
-    .map((index) => fountainRarityRise(context.record.rooms[index]!))
+    .map((index) => fountainRarityRise(context.catalog, context.record.rooms[index]!))
     .find((upgrade) => upgrade !== undefined);
   if (fountain !== undefined && rise?.worldTime !== undefined && !claimed.has(rise))
     times.set(roomActionKey(fountain), rise.worldTime);

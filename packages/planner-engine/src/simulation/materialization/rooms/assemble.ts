@@ -19,6 +19,7 @@ import type { RewardProducerBinding } from '../../../reward-kernel/bindings';
 import {
   activeSelectedPickupProducers,
   echoLastRewardPickupEntryKeys,
+  isTraitGeneratedPickupSiteKey,
   sitesWithNemesisResultPickups,
 } from '../../../authored-project/acquisition/pickup-producers';
 import { acquisitionSiteFromStorageKey } from '../../../authored-project/acquisition/artificer';
@@ -221,7 +222,7 @@ export function materializeAuthoredRoom(
   const pickupIsActive = (siteKey: string, key: string): boolean =>
     context.occurrence.state.kind === 'shop' ||
     (!structuralEchoPickupKeys.has(key) &&
-      !siteKey.startsWith('traitGenerated:') &&
+      !isTraitGeneratedPickupSiteKey(siteKey) &&
       (!siteKey.startsWith('seaStarDuplicate:') ||
         seaStarDuplicateSourceIsActive(
           context.catalog,

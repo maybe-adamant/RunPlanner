@@ -21,14 +21,17 @@ import type {
 } from '../model';
 
 /**
- * A Dream run's native history starts with its Dream_Intro prologue, whose
+ * A Dream run's native history starts with its prologue room, whose
  * SelectNextDreamBiome sets NextRoomSet (RoomDataDream.lua, DreamRunLogic.lua).
  * Native run depth counts it; encounter depth does not, since its encounter is
  * non-combat.
  */
-const DREAM_PROLOGUE: readonly ExecutionStartRoomRecord[] = Object.freeze([
-  Object.freeze({ name: 'Dream_Intro', nextRoomSet: true as const }),
-]);
+function dreamPrologue(catalog: Catalog, routeKey: string): readonly ExecutionStartRoomRecord[] {
+  const name = catalog.routes.byKey[routeKey]?.dreamItinerary?.prologueRoomGameName;
+  return name === undefined
+    ? Object.freeze([])
+    : Object.freeze([Object.freeze({ name, nextRoomSet: true as const })]);
+}
 
 function missing(detail: string): never {
   throw new CompilerError('executionCoverageMissing', `start state ${detail}`);
@@ -341,7 +344,7 @@ export function executionStartState(
     (card) => card.artificerCapacityByRarity !== undefined,
   )?.key;
   const { maxStats } = installation;
-  const prologue = routeKey === 'Dream' ? DREAM_PROLOGUE : [];
+  const prologue = dreamPrologue(catalog, routeKey);
   return Object.freeze({
     point: installation.startPoint.kind,
     biomeKey: installation.startPoint.biomeKey as ExecutionBiomeKey,

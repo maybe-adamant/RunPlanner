@@ -146,7 +146,13 @@ export function normalizeStores(
         }
       });
       rejectDivergentSameItemEntries(store.key, entries, seenInterchangeableRewardTypes, path);
-      return Object.freeze({ key: store.key, entries: Object.freeze(entries) });
+      if (store.countsUntracked !== undefined && store.countsUntracked !== true)
+        fail(`${path}.countsUntracked`, 'must be true when present');
+      return Object.freeze({
+        key: store.key,
+        entries: Object.freeze(entries),
+        ...(store.countsUntracked ? { countsUntracked: true as const } : {}),
+      });
     }),
     'stores',
     (store) => store.key,

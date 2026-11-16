@@ -24,11 +24,16 @@ export {
   beginCurrentRoomRewardHistory,
   createRewardHistoryState,
   factsWithHistory,
+  pickupUseName,
   resolveAcquisitionRole,
   creditResourceGains,
   recordLootTypeHistorySource,
 } from './history';
-export { levelResolutionEffectFor, type LevelResolutionEffectSource } from './level-effects';
+export {
+  levelResolutionEffectFor,
+  opensLevelChoiceScreen,
+  type LevelResolutionEffectSource,
+} from './level-effects';
 export {
   assessShopInventory,
   evaluateShopPurchaseGateAtSlot,
@@ -43,6 +48,7 @@ export {
   isPayloadLocallyValid,
   isOrdinarySourcePolicy,
   locallyValidRewardOffers,
+  offerGod,
   ORDINARY_SOURCE_CAP,
   ordinarySourceGameNames,
   sameRewardOffer,
@@ -50,6 +56,7 @@ export {
 } from './support';
 export type {
   AcquisitionKind,
+  ArtificerRedrawDeclaration,
   AcquisitionLifecycleBinding,
   AcquisitionRoleDeclaration,
   ConcreteAcquisitionPickupEffect,

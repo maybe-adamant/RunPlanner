@@ -19,8 +19,16 @@ describe('reward-kernel compiler closure', () => {
       'shops',
       'producerLifecycles',
       'countedStoreFallbackRewardType',
+      'artificerRedraw',
     ]);
     expect(rewardKernelCatalog.countedStoreFallbackRewardType).toBe('RoomRewardHealDrop');
+    expect(rewardKernelCatalog.artificerRedraw).toEqual({
+      storeKey: 'RunProgress',
+      ineligibleRewardTypes: ['Devotion', 'SpellDrop'],
+    });
+    expect(
+      rewardKernelCatalog.stores.values.filter((store) => store.countsUntracked).map((s) => s.key),
+    ).toEqual(['Secrets']);
     for (const product of Object.values(rewardKernelCatalog)) {
       if (typeof product === 'object') expect(Object.isFrozen(product)).toBe(true);
     }
@@ -135,6 +143,20 @@ describe('reward-kernel compiler closure', () => {
                 }
               : shop,
           ),
+        }),
+      ],
+      [
+        'Artificer redraw store',
+        rawInput({
+          ...rewardKernelDeclarations,
+          artificerRedraw: { storeKey: 'UnknownStore', ineligibleRewardTypes: [] },
+        }),
+      ],
+      [
+        'Artificer ineligible reward type',
+        rawInput({
+          ...rewardKernelDeclarations,
+          artificerRedraw: { storeKey: 'RunProgress', ineligibleRewardTypes: ['UnknownReward'] },
         }),
       ],
     ];

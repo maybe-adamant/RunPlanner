@@ -194,10 +194,15 @@ export interface SelectedPickupProducer {
   }[];
 }
 
+/** Whether a site key names a selected equipping trait's fixed-pickup site. */
+export function isTraitGeneratedPickupSiteKey(siteKey: string): boolean {
+  return siteKey.startsWith('traitGenerated:');
+}
+
 /** Sites that exist only while a selected producer owns them. */
 export function producerOwnedSiteKey(siteKey: string): boolean {
   return (
-    siteKey.startsWith('traitGenerated:') ||
+    isTraitGeneratedPickupSiteKey(siteKey) ||
     siteKey.startsWith('nemesisGenerated:') ||
     siteKey.startsWith('heraclesBounty:') ||
     siteKey === ERIS_GIFT_SITE_KEY ||

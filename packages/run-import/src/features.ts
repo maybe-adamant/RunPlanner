@@ -19,6 +19,7 @@ import {
   type AuthoredChaosTraitOffer,
   roomActionDomainForOccurrence,
   type AcquisitionEntrySourceFamily,
+  isTraitGeneratedPickupSiteKey,
 } from '@run-planner/engine/authored-project';
 import type {
   Catalog,
@@ -32,7 +33,8 @@ import {
 } from '@run-planner/engine/simulation';
 import {
   locallyValidRewardOffers,
-  type ResolvedRewardOffer,
+  offerGod,
+  pickupUseName,
 } from '@run-planner/engine/reward-kernel';
 import type {
   RunRecordSpell,
@@ -42,10 +44,10 @@ import type {
 import { insertRoomAction, removeRoomAction, roomActionAddress } from './actions';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, deliveredIncomingReward, occurrenceIdOf } from './occurrences';
-import { collectedSources, pickupObjectName, unexplainedRoomUses } from './room-uses';
+import { collectedSources, unexplainedRoomUses } from './room-uses';
 import { isQuestionFinding } from './areas';
 import { wheelAuthoringWaits, wheelsSolved } from './wheels';
-import { fountainRarityRise } from './vocabulary';
+import { fountainRarityRise, usedFountain as usedRoomFountain } from './vocabulary';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
 
@@ -93,7 +95,7 @@ function fountainRooms(
   outcome: Origin<'fountainRarityOutcome'>,
 ): readonly number[] {
   const usedFountain = (index: number) =>
-    Object.keys(context.record.rooms[index]!.uses).some((name) => /Fountain/.test(name));
+    usedRoomFountain(context.catalog, context.record.rooms[index]!);
   const action = outcome.action;
   if (action.kind !== 'hubFountain')
     return context.occurrences.visitsOf(action.occurrenceId).filter(usedFountain);
@@ -118,7 +120,10 @@ function answerFountainRarity(
 ): boolean {
   const roomIndex = fountainRooms(context, outcome)[0];
   if (roomIndex === undefined) return false;
-  const targetTraitKey = fountainRarityRise(context.record.rooms[roomIndex]!)?.name;
+  const targetTraitKey = fountainRarityRise(
+    context.catalog,
+    context.record.rooms[roomIndex]!,
+  )?.name;
   if (targetTraitKey === undefined) return false;
   const evaluation = context
     .candidates()
@@ -794,7 +799,11 @@ function importSeaStar(
       (owner.kind === 'acquisitionEntry' && owner.entryKey === SEA_STAR_DUPLICATE_ENTRY_KEY)
     )
       continue;
-    const name = pickupObjectName(context, source.reward, source.acquisition.acquisitionRole);
+    const name = pickupUseName(
+      context.catalog.rewards,
+      source.reward.offer,
+      source.acquisition.acquisitionRole,
+    );
     if (name === undefined || (unexplained.get(name) ?? 0) <= 0) continue;
     byName.set(name, [...(byName.get(name) ?? []), source]);
   }
@@ -842,8 +851,12 @@ function importSeaStar(
   const generatedNames = collected.flatMap((source) => {
     const owner = source.acquisition.owner;
     const name =
-      owner.kind === 'acquisitionEntry' && owner.site.pointKey.startsWith('traitGenerated:')
-        ? pickupObjectName(context, source.reward, source.acquisition.acquisitionRole)
+      owner.kind === 'acquisitionEntry' && isTraitGeneratedPickupSiteKey(owner.site.pointKey)
+        ? pickupUseName(
+            context.catalog.rewards,
+            source.reward.offer,
+            source.acquisition.acquisitionRole,
+          )
         : undefined;
     return name === undefined ? [] : [name];
   });
@@ -945,7 +958,7 @@ function declaredPickupName(
       : context.catalog.rewards.rewardTypes.byKey[rewardType]?.acquisitionRoles.values[0]?.key;
   return role === undefined
     ? undefined
-    : pickupObjectName(context, { offer: { rewardType: rewardType! } }, role);
+    : pickupUseName(context.catalog.rewards, { rewardType: rewardType! }, role);
 }
 
 /**
@@ -958,7 +971,7 @@ function answerTraitPickupOffer(
   entry: Origin<'acquisitionEntry'>,
 ): boolean {
   const site = entry.site;
-  if (site.owner.kind !== 'occurrence' || !site.pointKey.startsWith('traitGenerated:'))
+  if (site.owner.kind !== 'occurrence' || !isTraitGeneratedPickupSiteKey(site.pointKey))
     return false;
   const occurrenceId = site.owner.occurrenceId;
   const project = context.assembly().project;
@@ -989,9 +1002,7 @@ function answerTraitPickupOffer(
     ),
   );
   const offers = locallyValidRewardOffers(context.catalog.rewards, rewardType);
-  const sourceOf = (offer: ResolvedRewardOffer) =>
-    offer.payload?.kind === 'BoonSource' ? offer.payload.source : undefined;
-  const recorded = offers.filter((offer) => givers.has(sourceOf(offer) ?? ''));
+  const recorded = offers.filter((offer) => givers.has(offerGod(offer) ?? ''));
   for (const value of recorded) {
     const evaluation = context
       .candidates()
@@ -1044,7 +1055,7 @@ function importTraitPickups(
     if (
       contribution.participation !== 'optional' ||
       contribution.reference.kind !== 'interactAcquisitionEntry' ||
-      !contribution.reference.siteKey.startsWith('traitGenerated:')
+      !isTraitGeneratedPickupSiteKey(contribution.reference.siteKey)
     )
       return [];
     const reference = contribution.reference;
@@ -1055,7 +1066,11 @@ function importTraitPickups(
     const name =
       entry === undefined || entry === null
         ? declaredPickupName(context, contribution.sourceFamily, reference.entryKey)
-        : pickupObjectName(context, entry, Object.keys(entry.dispositionByAcquisitionRole)[0]!);
+        : pickupUseName(
+            context.catalog.rewards,
+            entry.offer,
+            Object.keys(entry.dispositionByAcquisitionRole)[0]!,
+          );
     return [{ owner: contribution.owner, reference, used, name }];
   });
   if (drops.length === 0) return;
@@ -1150,7 +1165,7 @@ function importFountain(
   if (offered !== true) return;
   context.used.add(used);
   const room = context.record.rooms[roomIndex]!;
-  const usedFountain = Object.keys(room.uses).some((name) => name.startsWith('HealthFountain'));
+  const usedFountain = usedRoomFountain(context.catalog, room);
   const present = occurrence.roomActions.order.some((entry) => entry.kind === 'useFountain');
   if (usedFountain === present) return;
   const applied = usedFountain

@@ -4,6 +4,8 @@ import type {
   GoldCatalogDeclaration,
   HeroMetaRewardsTarget,
   RequiredRewardDropDeclaration,
+  ResourceFamily,
+  RoomFeatureObjectsDeclaration,
   RoomMapPoints,
   RoomOrientation,
   RoomTemplateKey,
@@ -75,4 +77,6 @@ export interface RawCatalogInput {
   readonly roomOrientations: Readonly<Record<string, RoomOrientation>>;
   readonly biomeLayouts: readonly RawBiomeLayoutDeclaration[];
   readonly traitCatalog: RawTraitCatalogInput;
+  readonly roomFeatureObjects: RoomFeatureObjectsDeclaration;
+  readonly resourceElementTools: Readonly<Record<ResourceFamily, string>>;
 }

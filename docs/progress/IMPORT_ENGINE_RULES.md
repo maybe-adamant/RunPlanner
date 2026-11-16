@@ -138,7 +138,7 @@ Each slice ends with an independent review.
 
 | Step | State | Notes |
 |---|---|---|
-| 1 Shared helpers and catalog keys | not started | |
+| 1 Shared helpers and catalog keys | done, awaiting review | Engine `offerGod`, `pickupUseName`, `opensLevelChoiceScreen`, `isTraitGeneratedPickupSiteKey`; catalog Artificer redraw, untracked store counts, room feature objects, element tools, Dream prologue, Fallback Gold row. Wheels and rushed Shrine pickups now count uses. |
 | 2 Ship-wheel conversions | not started | Smallest self-contained conversion path. |
 | 3 Room-reward conversions | not started | |
 | 4 Fields conversions | not started | Needs the spawn-order guarantee. |

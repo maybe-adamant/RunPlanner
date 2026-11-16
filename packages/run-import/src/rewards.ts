@@ -6,7 +6,7 @@ import {
   type ProjectCommand,
   type SemanticAddress,
 } from '@run-planner/engine/authored-project';
-import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
+import { offerGod, type ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
 import type { SemanticFinding } from '@run-planner/engine/simulation';
 import type { RunImportContext } from './import';
 import { placeBatchDoors, takenDoor } from './topology';
@@ -166,20 +166,22 @@ function authorNewGodsFirst(
   origin: IncomingRewardAddress,
   value: ResolvedRewardOffer,
 ): void {
-  if (value.payload?.kind !== 'BoonSource') return;
+  const god = offerGod(value);
+  if (god === undefined) return;
   const biome = createBiomeAddress(origin.routeKey, origin.biomeKey);
   const peers = batchPeers(context, origin);
   const gods = new Set<string>();
   for (const peer of peers) {
     const reward = rewardOf(context, origin.biomeKey, peer);
-    if (reward?.offer.payload?.kind === 'BoonSource') gods.add(reward.offer.payload.source);
+    const peerGod = reward === null || reward === undefined ? undefined : offerGod(reward.offer);
+    if (peerGod !== undefined) gods.add(peerGod);
   }
-  if (!gods.has(value.payload.source)) return;
+  if (!gods.has(god)) return;
   for (const peer of peers) {
     if (rewardOf(context, origin.biomeKey, peer) !== null) continue;
     const recorded = recordedRoomOffer(context, peer);
-    const payload = recorded?.offer.payload;
-    if (!recorded?.exact || payload?.kind !== 'BoonSource' || gods.has(payload.source)) continue;
+    const recordedGod = recorded === undefined ? undefined : offerGod(recorded.offer);
+    if (!recorded?.exact || recordedGod === undefined || gods.has(recordedGod)) continue;
     const reward = createIncomingRewardAddress(biome, peer);
     const evaluation = context
       .candidates()
@@ -188,7 +190,7 @@ function authorNewGodsFirst(
       supported(evaluation) &&
       context.apply({ kind: 'ReplaceIncomingReward', reward, value: recorded.offer })
     )
-      gods.add(payload.source);
+      gods.add(recordedGod);
   }
 }
 

@@ -19,6 +19,8 @@ import {
 } from '@run-planner/engine/authored-project';
 import {
   locallyValidRewardOffers,
+  offerGod,
+  pickupUseName,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
 import {
@@ -29,7 +31,6 @@ import type { RunRecordFields, RunRecordRoom } from './run-record/model';
 import type { RunImportContext } from './import';
 import { insertRoomAction, roomActionAddress } from './actions';
 import {
-  ARTIFICER_STORE,
   convertAcquisition,
   recordedConversions,
   type ConversionKind,
@@ -597,9 +598,7 @@ function recordedScreenOffers(
       context.used.has(`screen:${roomIndex}:${position}`) ? [] : [screen.giver],
     ),
   );
-  return offers.filter(
-    (offer) => offer.payload?.kind === 'BoonSource' && givers.has(offer.payload.source),
-  );
+  return offers.filter((offer) => givers.has(offerGod(offer) ?? ''));
 }
 
 /** The cage rewards a door never taken rolled, by the offered occurrence it created. */
@@ -1066,7 +1065,9 @@ function solveUnrecordedCages(context: RunImportContext, reward: Origin<'localRe
     return slots;
   });
   // The source's Artificer is released to the walk whatever the search finds.
-  const artificer = storeKey === ARTIFICER_STORE && fieldsConversionWaits(context, sourceIndex);
+  const artificer =
+    storeKey === context.catalog.rewards.artificerRedraw.storeKey &&
+    fieldsConversionWaits(context, sourceIndex);
   if (artificer) context.used.add(`fieldsConversionReleased:${sourceIndex}`);
   if (measured === undefined) return false;
   // The entered room's cages and the doors' rewards the store declares are the window's known draws.
@@ -1115,7 +1116,7 @@ function solveUnrecordedCages(context: RunImportContext, reward: Origin<'localRe
           }))
       )
         return undefined;
-      const boons = values.filter(({ value }) => value.payload?.kind === 'BoonSource').length;
+      const boons = values.filter(({ value }) => offerGod(value) !== undefined).length;
       return { commands, boons, replacement, drawn: drawnOffers(values) };
     },
     settles: [context.occurrences.occurrenceOf(sourceIndex + 1)],
@@ -1305,10 +1306,6 @@ function fieldsConversionWaits(context: RunImportContext, roomIndex: number): bo
   return caged.length > (entered ? 1 : 0);
 }
 
-/** The reward a pickup names in the room's uses: a boon by its god. */
-const useOf = (offer: ResolvedRewardOffer) =>
-  offer.payload?.kind === 'BoonSource' ? offer.payload.source : offer.rewardType;
-
 /**
  * Applies a Fields room's recorded conversions to its pickups the room's uses
  * do not show: cages in slot order, then optional rewards, those the record
@@ -1394,8 +1391,12 @@ function convertFieldsPickups(
   const uses = { ...room.uses };
   const uncollected = pickups
     .filter((pickup) => {
-      const name = useOf(pickup.reward.offer);
-      if ((uses[name] ?? 0) === 0) return true;
+      const name = pickupUseName(
+        context.catalog.rewards,
+        pickup.reward.offer,
+        pickup.acquisition.acquisitionRole,
+      );
+      if (name === undefined || (uses[name] ?? 0) === 0) return true;
       uses[name] = uses[name]! - 1;
       return false;
     })

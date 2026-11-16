@@ -113,6 +113,13 @@ export function createRewardKernelCatalog(input: RawRewardKernelInput): RewardKe
       'countedStoreFallbackRewardType',
       `unknown reward type ${String(countedStoreFallbackRewardType)}`,
     );
+  const artificerRedraw = input.artificerRedraw;
+  if (stores.byKey[artificerRedraw.storeKey] === undefined)
+    fail('artificerRedraw.storeKey', `unknown store ${String(artificerRedraw.storeKey)}`);
+  artificerRedraw.ineligibleRewardTypes.forEach((rewardType, index) => {
+    if (rewardTypes.byKey[rewardType] === undefined)
+      fail(`artificerRedraw.ineligibleRewardTypes[${index}]`, `unknown reward type ${rewardType}`);
+  });
   return Object.freeze({
     payloadDomains,
     acquisitions,
@@ -121,5 +128,9 @@ export function createRewardKernelCatalog(input: RawRewardKernelInput): RewardKe
     shops,
     producerLifecycles,
     countedStoreFallbackRewardType,
+    artificerRedraw: Object.freeze({
+      storeKey: artificerRedraw.storeKey,
+      ineligibleRewardTypes: Object.freeze([...artificerRedraw.ineligibleRewardTypes]),
+    }),
   });
 }

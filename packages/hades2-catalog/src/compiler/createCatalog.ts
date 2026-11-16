@@ -53,6 +53,7 @@ import {
 } from './traits/givers';
 import { createTraitCatalog } from './traits/normalize';
 import { normalizeGold } from './gold';
+import { normalizeResourceElementTools, normalizeRoomFeatureObjects } from './room-feature-objects';
 import { validateTraitRouteReferences } from './traits/catalog-assembly';
 
 export { CatalogContractError } from './errors';
@@ -240,5 +241,7 @@ export function createCatalog(input: RawCatalogInput): Catalog {
     traitRarityOrder: traitCatalog.rarityOrder,
     traitElements: traitCatalog.elements,
     traitBaseElements: traitCatalog.baseElements,
+    roomFeatureObjects: normalizeRoomFeatureObjects(input.roomFeatureObjects),
+    resourceElementTools: normalizeResourceElementTools(input.resourceElementTools),
   });
 }
