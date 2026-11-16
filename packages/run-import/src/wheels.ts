@@ -32,7 +32,8 @@ import { authoredOccurrence } from './occurrences';
 import type { RunImportReportEntry } from './report';
 import {
   bracketDrawsAuthored,
-  prependReplaced,
+  ownerAssignments,
+  prependAssigned,
   roomPressTargets,
   type PressTarget,
 } from './rerolls';
@@ -656,12 +657,17 @@ function solveShip(
   const sourceId = context.occurrences.occurrenceOf(roomIndex);
   const search = searchRoom(context, {
     roomIndex,
-    candidates: shipCandidates(
-      splits,
-      assignments(offers, draws.solutions),
-      artificer ? context.catalog.rewards.artificerRedraw.storeKey : undefined,
-    ),
-    author: ({ split, types, replacement, remainder }): ShipChoice | undefined => {
+    // Which owner each remaining press redrew is searched with the rest, in the engine's order.
+    candidates: (function* () {
+      for (const candidate of shipCandidates(
+        splits,
+        assignments(offers, draws.solutions),
+        artificer ? context.catalog.rewards.artificerRedraw.storeKey : undefined,
+      ))
+        for (const assignment of ownerAssignments(targets.length, candidate.remainder.length))
+          yield { ...candidate, assignment };
+    })(),
+    author: ({ split, types, replacement, remainder, assignment }): ShipChoice | undefined => {
       const values: ResolvedRewardOffer[] = [];
       if (!pickSides(context, offersOf(split), split)) return undefined;
       const placed =
@@ -670,7 +676,7 @@ function solveShip(
           if (value !== undefined) values.push(value);
           return value;
         }) &&
-        remainder.every((entry) => prependReplaced(context, targets, entry)) &&
+        prependAssigned(context, targets, remainder, assignment) &&
         (deferred.length === 0 ||
           convertRoomPickups(context, roomIndex, true, {
             kinds: deferred,

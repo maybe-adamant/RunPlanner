@@ -334,8 +334,9 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
     });
   });
 
-  it('reports each press when the placement does not reproduce the saved stores', () => {
-    // The saves claim a refill the plan's press, with its reward still in store, does not make.
+  it('leaves the press unplaced and unresolved when no owner reproduces the saved stores', () => {
+    // The saves claim a refill the plan's press, with its reward still in store, does not make,
+    // whichever door it redrew: no press is guessed.
     const imported = projectFromRunRecord(
       catalog,
       withReroll(oceanus1010(), 20, 'RunProgress', {
@@ -344,9 +345,31 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
       }),
     );
     expect(rerollLines(imported, 20)).toEqual([
-      'notInRecord reroll r20 roomAction@G-r20',
+      'unsupportedArea reroll r20 -',
       expect.stringMatching(/^mismatch stores r21 /),
+      expect.stringMatching(/^mismatch reroll r21 /),
     ]);
+    expect(pressesOf(imported.project, 'G-r20')).toEqual([]);
+  });
+
+  it('reports a press-owner search the limit cut short as an assumption', () => {
+    // Four presses over G_Combat15's three doors give 81 owner assignments; the saves claim a
+    // refill none makes, so the search stops at its limit without a fit.
+    const pressed = [{ MaxManaDrop: -1 }, { MaxManaDrop: -1 }, { MaxHealthDrop: -1 }].reduce(
+      (record, delta) => withReroll(record, 20, 'RunProgress', delta),
+      withReroll(oceanus1010(), 20, 'RunProgress', {
+        ...fill('RunProgress', 'Underworld'),
+        MaxHealthDrop: fill('RunProgress', 'Underworld')['MaxHealthDrop']! - 1,
+      }),
+    );
+    const imported = projectFromRunRecord(catalog, pressed);
+    expect(rerollLines(imported, 20)).toEqual([
+      'assumption reroll r20 occurrence@G-r20',
+      ...Array<string>(4).fill('unsupportedArea reroll r20 -'),
+      expect.stringMatching(/^mismatch stores r21 /),
+      expect.stringMatching(/^mismatch reroll r21 /),
+    ]);
+    expect(pressesOf(imported.project, 'G-r20')).toEqual([]);
   });
 
   it("redraws the first exit's Fields cage that can have drawn the bracket's lost Boon", () => {
@@ -398,9 +421,9 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
       catalog,
       withReroll(surfaceWithEnchantress(), 22, 'MetaProgress', { MetaCurrencyBigDrop: -1 }),
     );
-    // The wheel's unpicked offer and the press's replaced draw are solved together. A press on
-    // the picked offer, which the engine also publishes, comes first, but the saved stores
-    // reject it: the plan holds the press on the unpicked offer.
+    // A two-wheel ship: the wheel's unpicked offer and the press's replaced draw are solved
+    // together, the press's owner with them. The picked offer, which the engine also publishes,
+    // comes first, but the saved stores reject it: the plan holds the press on the unpicked offer.
     expect(rerollLines(imported, 22)).toEqual([]);
     const ship = occurrence(imported.project, 'O-r22');
     // The press takes the offer target the engine publishes on the wheel.

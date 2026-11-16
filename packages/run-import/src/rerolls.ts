@@ -2,12 +2,12 @@ import {
   createBiomeAddress,
   createHubDecisionAddress,
   createHubRerollAddress,
+  createOccurrenceAddress,
+  createRoomActionAddress,
   hubRerollOwner,
   nativeRewardOf,
   rerollAppendIndex,
   rerollResult,
-  createOccurrenceAddress,
-  createRoomActionAddress,
   resolveRerollTarget,
   roomActionKey,
   screenRerollSupported,
@@ -22,15 +22,15 @@ import {
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import {
-  hubStaysForProjectEvaluationAssembly,
-  liveRoomForProjectEvaluationAssembly,
-  rerollSurfaceForProjectEvaluationAssembly,
-} from '@run-planner/engine/simulation';
-import {
   locallyValidRewardOffers,
   opensLevelChoiceScreen,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
+import {
+  hubStaysForProjectEvaluationAssembly,
+  liveRoomForProjectEvaluationAssembly,
+  rerollSurfaceForProjectEvaluationAssembly,
+} from '@run-planner/engine/simulation';
 import type { RunRecord, RunRecordTraitScreen } from './run-record/model';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, recordHubStay } from './occurrences';
@@ -454,8 +454,8 @@ const applyPress = (context: RunImportContext, command: ProjectCommand | undefin
 /**
  * Prepends one replaced reward to an owner's draws in the bracket: it becomes
  * what the owner shows as the bracket begins and a new first press of the
- * bracket redraws the previous one. A Boon's god is not
- * saved, so each god is tried in catalog order.
+ * bracket redraws the previous one. A Boon's god is not saved, so each god is
+ * tried in catalog order.
  */
 function prependReplacedAt(
   context: RunImportContext,
@@ -475,7 +475,7 @@ function prependReplacedAt(
 }
 
 /** {@link prependReplacedAt} on the first target, in the engine's order, that takes it. */
-export function prependReplaced(
+function prependReplaced(
   context: RunImportContext,
   targets: readonly PressTarget[],
   replaced: Replaced,
@@ -483,44 +483,48 @@ export function prependReplaced(
   return targets.some((target) => prependReplacedAt(context, target, replaced));
 }
 
-/** How many owner assignments a bracket's presses try against its saved stores. */
-const PRESS_ASSIGNMENT_LIMIT = 64;
+/** Which target, by its place in the engine's order, each of a bracket's presses redrew. */
+export type OwnerAssignment = readonly number[];
+
+/** How many candidates a room search with press owners authors at most. */
+export const PRESS_ASSIGNMENT_LIMIT = 64;
 
 /**
- * Prepends each replaced reward to an owner. Which owner a press redrew is not
- * saved: the assignments are tried in the engine's target order, the first
- * whose stores match the saved ones kept; without one, each reward takes the
- * first owner that accepts it.
+ * Every way to give `presses` presses an owner among `targets` targets, in
+ * the engine's target order, the last press's owner varying fastest. Which
+ * owner a press redrew is not saved, so a search judges each against the
+ * saved stores. One owner leaves a single assignment.
  */
-function prependMatchingStores(
+export function* ownerAssignments(targets: number, presses: number): Generator<OwnerAssignment> {
+  if (presses === 0) {
+    yield [];
+    return;
+  }
+  if (targets === 0) return;
+  const assignment = Array.from({ length: presses }, () => 0);
+  for (;;) {
+    yield [...assignment];
+    let position = assignment.length - 1;
+    while (position >= 0 && assignment[position] === targets - 1) {
+      assignment[position] = 0;
+      position -= 1;
+    }
+    if (position < 0) return;
+    assignment[position] = assignment[position]! + 1;
+  }
+}
+
+/** Prepends each replaced reward to the owner its assignment gives it. */
+export function prependAssigned(
   context: RunImportContext,
-  roomIndex: number,
   targets: readonly PressTarget[],
   replaced: readonly Replaced[],
+  assignment: OwnerAssignment,
 ): boolean {
-  if (targets.length > 1 && replaced.length > 0) {
-    const assignment = replaced.map(() => 0);
-    for (let tried = 0; tried < PRESS_ASSIGNMENT_LIMIT; tried += 1) {
-      if (
-        context.transaction(
-          () =>
-            replaced.every((entry, index) =>
-              prependReplacedAt(context, targets[assignment[index]!]!, entry),
-            ) && bracketStoresMatch(context, roomIndex),
-        )
-      )
-        return true;
-      // The next assignment, the last press's owner varying fastest.
-      let position = assignment.length - 1;
-      while (position >= 0 && assignment[position] === targets.length - 1) {
-        assignment[position] = 0;
-        position -= 1;
-      }
-      if (position < 0) break;
-      assignment[position] = assignment[position]! + 1;
-    }
-  }
-  return replaced.every((entry) => prependReplaced(context, targets, entry));
+  return replaced.every((entry, index) => {
+    const target = targets[assignment[index]!];
+    return target !== undefined && prependReplacedAt(context, target, entry);
+  });
 }
 
 /**
@@ -625,8 +629,12 @@ export function importRerolls(context: RunImportContext): void {
       unsupported(recorded);
       continue;
     }
-    const place = (replaced: readonly Replaced[]) =>
-      hub !== undefined && stay > 0
+    // A restored Hub stay's presses follow its saved doors; elsewhere, with several
+    // owners, each press's owner is searched against the saved stores.
+    const restored = hub !== undefined && stay > 0;
+    const searchOwners = !restored && targets.length > 1;
+    const place = (replaced: readonly Replaced[], assignment?: OwnerAssignment) =>
+      restored
         ? replaced.every((entry) =>
             placeRestoredHubPress(
               context,
@@ -635,28 +643,51 @@ export function importRerolls(context: RunImportContext): void {
               entry,
             ),
           )
-        : prependMatchingStores(context, roomIndex, targets, replaced);
+        : assignment === undefined
+          ? replaced.every((entry) => prependReplaced(context, targets, entry))
+          : prependAssigned(context, targets, replaced, assignment);
+    const withOwners = function* (replaced: readonly Replaced[]) {
+      if (!searchOwners) yield { replaced };
+      else
+        for (const assignment of ownerAssignments(targets.length, replaced.length))
+          yield { replaced, assignment };
+    };
     // A room reward's Artificer replacement is one more draw of the window: searched with the presses.
     const artificer =
       hub === undefined && room.wheels === undefined && room.fields === undefined
         ? roomRewardArtificer(context, roomIndex)
         : undefined;
     if (artificer !== undefined) {
-      if (!solveRerollsWithArtificer(context, roomIndex, rerolls, artificer, place))
+      if (
+        !solveRerollsWithArtificer(
+          context,
+          roomIndex,
+          rerolls,
+          artificer,
+          place,
+          withOwners,
+          searchOwners ? PRESS_ASSIGNMENT_LIMIT : undefined,
+        )
+      )
         unsupported(Math.max(rerolls, recorded));
       continue;
     }
     const draws = bracketDraws(context, roomIndex, rerolls, []);
     const solutions = draws?.solutions ?? [];
-    // Several multisets the stores explain: the one the next entry save accepts, if any.
+    // Several multisets the stores explain, or several owners a press may have redrawn: the
+    // one the next entry save accepts, if any. Without a fit nothing is placed.
     const search =
-      solutions.length > 1
+      solutions.length > 1 || (searchOwners && solutions.length > 0)
         ? searchRoom(context, {
             roomIndex,
-            candidates: solutions,
-            author: (replaced) => (place(replaced) ? replaced : undefined),
+            candidates: (function* () {
+              for (const replaced of solutions) yield* withOwners(replaced);
+            })(),
+            author: (candidate) =>
+              place(candidate.replaced, candidate.assignment) ? candidate : undefined,
             fits: () => bracketStoresMatch(context, roomIndex),
             fingerprint: () => exitFingerprint(context, roomIndex),
+            ...(searchOwners ? { limit: PRESS_ASSIGNMENT_LIMIT } : {}),
           })
         : undefined;
     const choice = search === undefined ? undefined : chooseRoomFit(search.fits);
@@ -667,10 +698,16 @@ export function importRerolls(context: RunImportContext): void {
         address: createOccurrenceAddress(biome, sourceId),
         record,
       });
-    const replaced = solutions.length === 1 ? solutions[0] : choice?.chosen.choice;
-    if (replaced === undefined) {
-      // The stores lose another count of rewards than the pool spent, or several counts alike.
-      if (draws?.smallest !== undefined)
+    const chosen =
+      search === undefined
+        ? solutions.length === 1
+          ? { replaced: solutions[0]!, assignment: undefined }
+          : undefined
+        : choice?.chosen.choice;
+    if (chosen === undefined) {
+      // The stores lose another count of rewards than the pool spent, or several counts alike;
+      // owners none of which the stores accept leave the count as it is.
+      if (draws?.smallest !== undefined && !(searchOwners && solutions.length > 0))
         context.note({
           area: 'reroll',
           reason: 'mismatch',
@@ -692,7 +729,7 @@ export function importRerolls(context: RunImportContext): void {
     const earlier = new Set(
       sourceActions().flatMap((action) => (action.kind === 'reroll' ? [action.rerollId] : [])),
     );
-    const placed = context.transaction(() => place(replaced));
+    const placed = context.transaction(() => place(chosen.replaced, chosen.assignment));
     if (!placed) {
       unsupported(rerolls);
       continue;
@@ -739,7 +776,11 @@ function solveRerollsWithArtificer(
   roomIndex: number,
   rerolls: number,
   artificer: RoomArtificer,
-  place: (replaced: readonly Replaced[]) => boolean,
+  place: (replaced: readonly Replaced[], assignment?: OwnerAssignment) => boolean,
+  withOwners: (
+    replaced: readonly Replaced[],
+  ) => Iterable<{ readonly replaced: readonly Replaced[]; readonly assignment?: OwnerAssignment }>,
+  limit: number | undefined,
 ): boolean {
   const planned: Replaced = {
     storeKey: context.catalog.rewards.artificerRedraw.storeKey,
@@ -756,17 +797,16 @@ function solveRerollsWithArtificer(
             artificer.rewardTypes.includes(draw.rewardType) &&
             solution.findIndex((other) => other.rewardType === draw.rewardType) === index
           )
-            yield {
-              replacement: draw.rewardType,
-              presses: solution.filter((_, other) => other !== index),
-            };
+            for (const presses of withOwners(solution.filter((_, other) => other !== index)))
+              yield { replacement: draw.rewardType, presses };
     })(),
     author: (candidate) =>
       pinArtificerReplacement(context, roomIndex, artificer, candidate.replacement) &&
-      place(candidate.presses)
+      place(candidate.presses.replaced, candidate.presses.assignment)
         ? candidate
         : undefined,
     fits: () => bracketStoresMatch(context, roomIndex),
+    ...(limit === undefined ? {} : { limit }),
   });
   const choice = chooseRoomFit(search.fits);
   if (choice === undefined) return false;
@@ -774,7 +814,7 @@ function solveRerollsWithArtificer(
   const placed = context.transaction(
     () =>
       pinArtificerReplacement(context, roomIndex, artificer, chosen.replacement) &&
-      place(chosen.presses),
+      place(chosen.presses.replaced, chosen.presses.assignment),
   );
   if (!placed) return false;
   const record = { roomIndex, visit: 0 };
