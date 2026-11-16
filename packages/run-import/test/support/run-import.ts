@@ -14,11 +14,11 @@ import {
   type SemanticAddress,
 } from '@run-planner/engine/authored-project';
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
-import { simulateProjectAssembly } from '@run-planner/engine/simulation';
+import { runStateStores, simulateProjectAssembly } from '@run-planner/engine/simulation';
 import type { RunImport } from '../../src/import';
 import type { RunImportReport, RunImportReportEntry } from '../../src/report';
 import { decodeRunRecord, type RunRecord } from '../../src/run-record';
-import { occurrenceSnapshot, recordedEntryStates, storeCounts } from '../../src/conformance';
+import { occurrenceSnapshot, recordedEntryStates } from '../../src/conformance';
 
 /**
  * The plan reaches the record's last room: complete, or stopped at a question
@@ -222,10 +222,7 @@ export function shipExitState(project: ProjectDocument, occurrenceId: string) {
   if (snapshot === undefined) throw new Error(`${occurrenceId} was not left`);
   return {
     stores: Object.fromEntries(
-      [...storeCounts(catalog, project.route.routeKey, snapshot)].map(([key, { counts }]) => [
-        key,
-        counts,
-      ]),
+      [...runStateStores(catalog, snapshot)].map(([key, { remaining }]) => [key, remaining]),
     ),
     priorities: snapshot.rewardPriorities,
     godPool: snapshot.godPool,

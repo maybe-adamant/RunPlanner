@@ -1,5 +1,6 @@
 import { countedStoreProfile, type CountedStoreProfile } from '@run-planner/engine/reward-kernel';
-import { entrySnapshot, recordedEntryStates, storeCounts } from './conformance';
+import { runStateStores } from '@run-planner/engine/simulation';
+import { entrySnapshot, recordedEntryStates } from './conformance';
 import type { RunImportContext } from './import';
 
 /*
@@ -28,14 +29,14 @@ function storeOffsets(
   const snapshot = entrySnapshot(context.assembly(), context.occurrences, roomIndex);
   if (saved === undefined || snapshot === undefined) return undefined;
   const offsets = new Map<string, Counts>();
-  const routeKey = context.assembly().project.route.routeKey;
-  for (const [store, { counts, offRoute }] of storeCounts(context.catalog, routeKey, snapshot)) {
-    if (context.catalog.rewards.stores.byKey[store]?.countsUntracked) continue;
+  for (const [store, { profile, remaining }] of runStateStores(context.catalog, snapshot)) {
+    if (profile.countsUntracked) continue;
     const recorded = saved.rewardStores.get(store);
     if (recorded === undefined) continue;
     const offset: Record<string, number> = {};
-    for (const name of new Set([...Object.keys(counts), ...Object.keys(recorded)]))
-      if (!offRoute.has(name)) offset[name] = (counts[name] ?? 0) - (recorded[name] ?? 0);
+    for (const name of new Set([...Object.keys(remaining), ...Object.keys(recorded)]))
+      if (!profile.offRoute.includes(name))
+        offset[name] = (remaining[name] ?? 0) - (recorded[name] ?? 0);
     offsets.set(store, offset);
   }
   return offsets;

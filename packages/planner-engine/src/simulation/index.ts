@@ -200,6 +200,7 @@ export {
   keepsakesAfterCurrentKeepsakeAdvance,
   snapshotTraitInventory,
 } from './rewards/run-state-conformance';
+export { runStateStores, type RunStateStore } from './rewards/run-state-stores';
 export {
   materializeBiome,
   materializeBiomePrefix,

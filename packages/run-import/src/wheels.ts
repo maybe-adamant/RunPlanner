@@ -16,9 +16,13 @@ import {
   offerGod,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
-import { countedRewardTypeDomain, type SemanticFinding } from '@run-planner/engine/simulation';
+import {
+  countedRewardTypeDomain,
+  runStateStores,
+  type SemanticFinding,
+} from '@run-planner/engine/simulation';
 import type { RunRecordRoom, RunRecordWheel } from './run-record/model';
-import { entrySnapshot, recordedEntryStates, storeCounts } from './conformance';
+import { entrySnapshot, recordedEntryStates } from './conformance';
 import {
   convertRoomPickups,
   recordedConversions,
@@ -965,12 +969,11 @@ function roomLoss(
   storeKey: string,
 ): { readonly expected: string; readonly actual: string } {
   const saved = recordedEntryStates(context.record);
-  const routeKey = context.assembly().project.route.routeKey;
   const planned = (index: number) => {
     const snapshot = entrySnapshot(context.assembly(), context.occurrences, index);
     return snapshot === undefined
       ? {}
-      : (storeCounts(context.catalog, routeKey, snapshot).get(storeKey)?.counts ?? {});
+      : (runStateStores(context.catalog, snapshot).get(storeKey)?.remaining ?? {});
   };
   const loss = (before: Counts, after: Counts) =>
     Object.fromEntries(
