@@ -320,13 +320,21 @@ export function liveRoomMapForProjectEvaluationAssembly(
       }),
   )[0];
 
+  /** A Fields cage fight's NPC stands beside its own cage; undefined outside a cage's phase. */
+  const besideCage = (phaseKey: string): Placement | undefined => {
+    const slotKey = room.localRewards?.find(
+      (candidate) => candidate.encounterPhaseKey === phaseKey,
+    )?.slotKey;
+    const point = slotKey === undefined ? undefined : fieldsPoint('cage', slotKey);
+    return point === undefined ? undefined : arranged({ kind: 'point', point });
+  };
   const contactPlacement = (owner: SemanticAddress): Placement => {
     if (owner.kind !== 'encounterPhase') return arranged();
     const definition = definitionOf(owner.phaseKey);
     if (definition?.kind === 'story' && definition.traitOfferProducer !== undefined)
       return fixedAt(storyNpcPoint(declaration, definition.traitOfferProducer.giverKey));
     if (definition?.nemesisRandomEvent !== undefined) return fixedAt(fieldsPoint('nemesis'));
-    return arranged();
+    return besideCage(owner.phaseKey) ?? arranged();
   };
 
   const pickupPlacement = (life: PickupLife): Placement => {
@@ -439,6 +447,15 @@ export function liveRoomMapForProjectEvaluationAssembly(
         return [{ key: objectKey, placement: slotKey === undefined ? arranged() : cage(slotKey) }];
       }
       case 'gorgon':
+        return [
+          {
+            key: objectKey,
+            placement:
+              (object.owner.kind === 'gorgonPhase'
+                ? besideCage(object.owner.encounter.phaseKey)
+                : undefined) ?? arranged(),
+          },
+        ];
       case 'keepsakeRack':
         return [{ key: objectKey, placement: arranged() }];
     }
@@ -693,14 +710,19 @@ export function liveRoomMapForProjectEvaluationAssembly(
   )
     taken.push(points.contractExitPoint);
 
-  const clear = (point: Point) => taken.every((spot) => distance(spot, point) >= SPACING);
   /**
-   * The anchor itself when asked and clear, else the clear pool point nearest
-   * it (within `reach`, for a thing that stands beside its anchor); otherwise
-   * the first clear point on rings of the spacing around it, and the anchor
-   * itself if none is.
+   * The anchor itself when asked and clear of `blockers`, else the clear pool
+   * point nearest it (within `reach`, for a thing that stands beside its
+   * anchor); otherwise the first clear point on rings of the spacing around
+   * it, and the anchor itself if none is.
    */
-  const claimNear = (anchor: Point, includeAnchor: boolean, reach = Infinity): Point => {
+  const nearClear = (
+    anchor: Point,
+    blockers: readonly Point[],
+    includeAnchor: boolean,
+    reach = Infinity,
+  ): Point => {
+    const clear = (point: Point) => blockers.every((spot) => distance(spot, point) >= SPACING);
     if (includeAnchor && clear(anchor)) return anchor;
     const free = [...points.freeSpotPool]
       .sort((left, right) => distance(left, anchor) - distance(right, anchor) || left.id - right.id)
@@ -717,6 +739,8 @@ export function liveRoomMapForProjectEvaluationAssembly(
       }
     return anchor;
   };
+  const claimNear = (anchor: Point, includeAnchor: boolean, reach = Infinity): Point =>
+    nearClear(anchor, taken, includeAnchor, reach);
 
   const sourceSpot = (actionKey: string): RoomMapSpot | undefined => {
     for (const thing of things.values())
@@ -737,7 +761,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
         return source === undefined ? claimNear(fallback, true) : claimNear(source, false, BESIDE);
       }
       case 'point':
-        return claimNear(anchor.point, false);
+        return claimNear(anchor.point, false, BESIDE);
       case 'hero':
         return hero === undefined ? arrangedNear(anchor.otherwise) : claimNear(hero, false);
     }
@@ -825,9 +849,18 @@ export function liveRoomMapForProjectEvaluationAssembly(
       else if (heroAnchored(thing)) deferred.push(thing);
       else claim(thing);
     // Past the Timeline she is where she was until she leaves.
-    const heroHere = index >= END ? undefined : heroAfter(index, fresh);
-    if (index < END) hero = heroHere;
+    if (index < END) hero = heroAfter(index, fresh);
     for (const thing of deferred) claim(thing);
+    // She is drawn beside her anchor, clear of what stands now; she claims no spot.
+    const standing = present.map(({ thing }) => spots.get(thing.key)!);
+    const near =
+      hero === undefined || index >= END ? undefined : nearClear(hero, standing, true, BESIDE);
+    const heroHere: RoomMapSpot | undefined =
+      near === undefined || hero === undefined
+        ? undefined
+        : near === hero
+          ? hero
+          : Object.freeze({ x: near.x, y: near.y, precision: 'arranged' as const });
     const unique = new Map<string, LiveMapThing>();
     for (const { thing, locked } of present)
       if (!unique.has(thing.key))

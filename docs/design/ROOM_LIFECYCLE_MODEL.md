@@ -1050,7 +1050,10 @@ HeroEnd as its own fact. She stands at that HeroEnd on entry (exact once the
 entry is settled), beside what an action uses, at what an encounter's end
 spawns or frees first (the game drops a reward beside her; a cage fight's end
 puts her at its freed reward), and where she was at any other event. She has
-no spot from Combat to the encounter's end, nor as the room is left.
+no spot from Combat to the encounter's end, nor as the room is left. She is
+drawn beside that place, clear of everything standing at the moment, the way
+a pickup stands beside its source; she claims no spot, so nothing moves for
+her.
 
 Each pickup and object stands on a **map spot**: a world position on the
 unflipped map, marked exact or arranged. The spot is exact where the game
@@ -1070,7 +1073,8 @@ Everything the game places by the hero is arranged. That covers rewards
 without a declared point, field NPCs, the Gorgon's Athena, the keepsake rack,
 deliveries and drops. Such a thing takes the reward spot: the declared reward
 point, else the room's sole loot point, else the loot point nearest the
-settled entry, else that entry. When that spot is taken, it takes the nearest
+settled entry, else that entry. A field NPC or the Gorgon's Athena whose
+fight is a Fields cage's stands beside that cage instead. When that spot is taken, it takes the nearest
 free-spot pool point at a fixed spacing from every taken spot. A Hermes
 delivery or rushed item, the Preboss flush and a matured clock drop take the
 free-spot pool point nearest Melinoë where she stands as they spawn, else

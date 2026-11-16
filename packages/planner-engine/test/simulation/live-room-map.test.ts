@@ -7,6 +7,10 @@ import {
   createBiomeAddress,
   createOccurrenceAddress,
   createOccurrenceId,
+  createEncounterPhaseAddress,
+  createGorgonPhaseAddress,
+  createRouteStartKeepsakeSelectionAddress,
+  createTraitOfferAddress,
   createRewardWheelAddress,
   createRewardWheelOfferAddress,
   createShopOfferAddress,
@@ -25,6 +29,8 @@ import {
   freshFileGBiome,
   freshFileGIntroId,
 } from '@run-planner/test-fixtures/fresh-file';
+import { collectTestRequiredItems } from '@run-planner/test-fixtures/shared';
+import { createGoldenFGHProject, goldenHBiome } from '@run-planner/test-fixtures/underworld';
 import { liveRoomForProjectEvaluationAssembly } from '../../src/simulation/evaluation/live-room';
 import {
   liveRoomMapForProjectEvaluationAssembly,
@@ -569,7 +575,10 @@ describe('live room map', () => {
     expect(map.entry).toEqual(exactly(heroEnd));
     expect(momentNamed(map, 'roomEntered').hero).toEqual(exactly(heroEnd));
     expect(momentNamed(map, 'encounterStarted:Encounter').hero).toBeUndefined();
-    expect(ended.hero).toEqual({ ...at(shown.spot), precision: 'arranged' });
+    expect(ended.hero?.precision).toBe('arranged');
+    expect(
+      Math.hypot(ended.hero!.x - shown.spot.x, ended.hero!.y - shown.spot.y),
+    ).toBeLessThanOrEqual(300);
   });
 
   it('spawns a Ship phase’s delivery after its wheel reward, beside the hero who took it', () => {
@@ -609,14 +618,17 @@ describe('live room map', () => {
     const shrine = rushed.things.find(
       (thing) => thing.item.kind === 'object' && thing.item.object === 'hermesShrine',
     )!;
-    expect(rushed.hero).toEqual({ ...at(shrine.spot), precision: 'arranged' });
+    // She stands beside the Shrine she used; the item takes the free spot nearest the Shrine.
+    expect(
+      Math.hypot(rushed.hero!.x - shrine.spot.x, rushed.hero!.y - shrine.spot.y),
+    ).toBeLessThanOrEqual(300);
     const others = thingsOf(map)
       .filter(
         (thing) =>
           !(thing.item.kind === 'pickup' && roomActionKey(thing.item.reference) === delivery),
       )
       .map((thing) => thing.spot);
-    const nearHero = nearestClearPoolPoint('N_PostBoss01', rushed.hero!, others)!;
+    const nearHero = nearestClearPoolPoint('N_PostBoss01', shrine.spot, others)!;
     const nearReward = nearestClearPoolPoint(
       'N_PostBoss01',
       mapPoints('N_PostBoss01').lootPoints[0]!,
@@ -692,6 +704,91 @@ describe('live room map', () => {
         for (const item of spawn.items)
           expect(firstShown(map, roomActionKey(item.reference))).toBe(roomActionKey(spawn.source));
     }
+  });
+
+  it('draws the hero beside what she used, clear of everything standing at that moment', () => {
+    let beside = 0;
+    for (const [checkpoint, gameName] of [
+      ['underworld-f-trait-order-checks', 'F_Combat16'],
+      ['surface-scheduled-lifecycle', 'O_Combat04'],
+      ['nemesis-h-fields', 'H_Combat05'],
+      ['surface-shrine-travel-deal', 'N_PostBoss01'],
+      ['surface-scheduled-lifecycle', 'P_Combat03'],
+      ['underworld-world-shop-travel-deal', 'F_PreBoss01'],
+    ] as const) {
+      const loaded = golden(checkpoint);
+      const map = mapOf(loaded, roomNamed(loaded, gameName));
+      const spotsSeen = new Map(thingsOf(map).map((thing) => [keyOf(thing), thing.spot]));
+      for (const moment of map.moments) {
+        const hero = moment.hero;
+        if (hero === undefined) continue;
+        for (const thing of moment.things)
+          expect(
+            Math.hypot(hero.x - thing.spot.x, hero.y - thing.spot.y),
+            `${gameName} ${momentKey(moment)} ${keyOf(thing)}`,
+          ).toBeGreaterThanOrEqual(100);
+        // After taking a pickup she stands beside where it stood.
+        const taken = [...spotsSeen].find(([key]) => key.startsWith(`${momentKey(moment)} `));
+        if (moment.entry.kind === 'action' && taken !== undefined) {
+          expect(Math.hypot(hero.x - taken[1].x, hero.y - taken[1].y)).toBeLessThanOrEqual(300);
+          beside += 1;
+        }
+      }
+    }
+    expect(beside).toBeGreaterThan(5);
+  });
+
+  it('stands a Fields cage fight’s Athena beside her own cage, clear of every cage', () => {
+    const occurrenceId = createOccurrenceId('golden-h-combat02');
+    const cage1 = createEncounterPhaseAddress(
+      goldenHBiome,
+      { kind: 'occurrence', occurrenceId },
+      'Cage01',
+    );
+    let project = applyProjectCommand(createGoldenFGHProject(), catalog, {
+      kind: 'ReplaceStartingKeepsake',
+      selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
+      keepsakeKey: 'AthenaEncounterKeepsake',
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceGorgonDeathDefianceCondition',
+      phase: cage1,
+      value: true,
+    });
+    project = collectTestRequiredItems(
+      applyProjectCommand(project, catalog, {
+        kind: 'ReplaceGorgonAthenaOffer',
+        trait: createTraitOfferAddress(createGorgonPhaseAddress(cage1), 'gorgonAthena'),
+        value: {
+          traitKeys: [
+            'InvulnerabilityDashBoon',
+            'RetaliateInvulnerabilityBoon',
+            'FocusLastStandBoon',
+          ],
+          selectedOptionKey: 'option1',
+        },
+      }),
+    );
+    const room = createOccurrenceAddress(goldenHBiome, occurrenceId);
+    const assembly = simulateProjectAssembly(catalog, project);
+    const [athena] = objectsOf(thingsOf(mapOf({ project, assembly }, room)), 'gorgon');
+    expect(athena).toBeDefined();
+    const canonical = canonicalRoom(assembly, room)!;
+    const cagePoints = mapPoints('H_Combat02').fieldsCagePoints!;
+    const own = cagePoints.find(
+      (point) =>
+        point.id ===
+        canonical.fieldsSpatial!.cagePointIdBySlot[
+          canonical.localRewards!.find((reward) => reward.encounterPhaseKey === 'Cage01')!.slotKey
+        ],
+    )!;
+    const away = (point: { readonly x: number; readonly y: number }) =>
+      Math.hypot(point.x - athena!.spot.x, point.y - athena!.spot.y);
+    for (const point of cagePoints) {
+      expect(away(point)).toBeGreaterThanOrEqual(100);
+      if (point !== own) expect(away(own)).toBeLessThan(away(point));
+    }
+    expect(away(own)).toBeLessThanOrEqual(300);
   });
 
   it('moves Eris off the Chaos gate she would share, and keeps her on her point otherwise', () => {
