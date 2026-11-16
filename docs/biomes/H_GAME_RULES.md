@@ -257,9 +257,9 @@ Cleanup intervals according to their engine-owned availability. Every
 interaction uses the shared acquisition settlement fold.
 
 Selecting Artificer at a source interaction consumes the current `RunProgress`
-bag and creates, but does not acquire, its source-owned replacement. A required
-cage transfers its obligation to a later replacement action; an optional
-Fields source may omit that action and leave the replacement behind. Several
+bag and creates, but does not acquire, its source-owned replacement. The
+replacement is a required later action, picked up or goldified, whatever its
+source's participation: an optional reward converts into a required one. Several
 conversions may therefore precede every generated replacement acquisition,
 all within the same room chronology.
 
