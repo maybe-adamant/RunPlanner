@@ -3517,6 +3517,246 @@ span.hub-board-status-line {
   min-width: 0;
 }
 
+/* The room's Timeline moments above its map: events tall, actions as ticks, groups as bands. */
+.moment-strip {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.moment-strip-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+
+.moment-strip-marks {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: 2.9rem auto;
+  align-items: end;
+  column-gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 4px 0;
+  border-bottom: 1px solid #4b4c58;
+  border-radius: 4px;
+}
+
+.moment-strip-marks:focus-visible {
+  outline: 2px solid var(--legend-selection);
+  outline-offset: 2px;
+}
+
+/* The spine the marks stand on, as on the Timeline. */
+.moment-strip-marks::before {
+  position: absolute;
+  top: 2.9rem;
+  right: 4px;
+  left: 4px;
+  height: 2px;
+  background: var(--timeline-spine, #4b4c58);
+  content: '';
+}
+
+.moment-strip-mark {
+  position: relative;
+  display: grid;
+  grid-row: 1;
+  justify-items: center;
+  align-self: stretch;
+  align-content: end;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.moment-strip-line {
+  width: 2px;
+  height: 0.7rem;
+  border-radius: 1px;
+  background: #8c8a80;
+}
+
+.moment-strip-mark[data-kind='event'] .moment-strip-line {
+  width: 3px;
+  height: 1.5rem;
+  background: #d9d4c4;
+}
+
+/* The live Next moment, dashed like the live row's card. */
+.moment-strip-mark[data-kind='next'] .moment-strip-line {
+  width: 0;
+  height: 1.5rem;
+  border-left: 2px dashed #a59f8f;
+  background: none;
+}
+
+.moment-strip-label {
+  position: absolute;
+  bottom: calc(1.5rem + 7px);
+  max-width: 5.5rem;
+  overflow: hidden;
+  color: var(--timeline-marker-text, #b9b4a6);
+  font-size: 0.64rem;
+  line-height: 1.1;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moment-strip-icon {
+  position: absolute;
+  bottom: calc(1.5rem + 7px);
+  display: grid;
+  place-items: center;
+  color: var(--timeline-marker-text, #b9b4a6);
+}
+
+.moment-strip-icon > .timeline-event-icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 1.5;
+}
+
+.moment-strip-mark[data-selected] .moment-strip-icon {
+  color: var(--legend-selection);
+}
+
+.moment-strip-mark[data-selected] .moment-strip-icon > .timeline-event-icon {
+  stroke-width: 1.9;
+}
+
+/* Leaving ends the strip as it ends the Timeline's spine: a square node. */
+.moment-strip-end {
+  position: absolute;
+  bottom: calc(1.5rem + 8px);
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #cfcad6;
+}
+
+.moment-strip-mark[data-selected] .moment-strip-end {
+  background: var(--legend-selection);
+}
+
+.moment-strip-mark:hover .moment-strip-line {
+  background: #fff4c7;
+}
+
+.moment-strip-line {
+  position: relative;
+}
+
+/* The selected moment: an accent column, a full-height accent line and a filled pin on top. */
+.moment-strip-mark[data-selected] {
+  border-radius: 4px;
+  background: rgb(245 211 134 / 14%);
+}
+
+.moment-strip-mark[data-selected] .moment-strip-line,
+.moment-strip-mark[data-kind='event'][data-selected] .moment-strip-line {
+  width: 3px;
+  height: 1.5rem;
+  background: var(--legend-selection);
+}
+
+.moment-strip-mark[data-kind='next'][data-selected] .moment-strip-line {
+  width: 0;
+  border-left: 3px dashed var(--legend-selection);
+  background: none;
+}
+
+.moment-strip-mark[data-selected] .moment-strip-line::before {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--legend-selection);
+  box-shadow: 0 0 0 2px #101116;
+  content: '';
+  transform: translateX(-50%);
+}
+
+.moment-strip-mark[data-kind='next'][data-selected] .moment-strip-line::before {
+  left: -1.5px;
+}
+
+.moment-strip-mark[data-selected] .moment-strip-label {
+  color: var(--legend-selection);
+  font-weight: 700;
+}
+
+.moment-strip-band {
+  grid-row: 2;
+  margin: 3px 1px 3px;
+  overflow: hidden;
+  padding: 0 6px;
+  border: 1px solid #4b4c58;
+  border-radius: 999px;
+  color: var(--timeline-marker-text, #b9b4a6);
+  font-size: 0.62rem;
+  line-height: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moment-strip-page {
+  flex: none;
+  width: 1.4rem;
+  padding: 0;
+  border: 1px solid #4b4c58;
+  border-radius: 4px;
+  color: var(--timeline-marker-text, #b9b4a6);
+  background: transparent;
+  font-size: 1rem;
+}
+
+.moment-strip-page:disabled {
+  opacity: 0.35;
+}
+
+.moment-strip-caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--timeline-marker-text, #b9b4a6);
+  font-size: 0.78rem;
+}
+
+.moment-strip-caption-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The caption of a selected moment carries the strip's pin, in the same accent. */
+.moment-strip-caption[data-selected] .moment-strip-caption-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--legend-selection);
+  font-weight: 600;
+}
+
+.moment-strip-caption[data-selected] .moment-strip-caption-text::before {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--legend-selection);
+  content: '';
+}
+
+.moment-strip-count {
+  color: var(--timeline-marker-text, #b9b4a6);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Its points answer the pointer, which marks the control that owns the point. */
 .room-map-column .room-map-marker-layer > :is(.room-map-point, .room-map-door, .room-map-entry) {
   pointer-events: auto;

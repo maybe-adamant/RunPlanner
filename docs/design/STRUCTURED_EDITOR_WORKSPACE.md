@@ -428,7 +428,7 @@ hovering a control previews its point, and pointing at a map point marks the con
 it (an anchor's or Fields point's chip, Entry, the Chaos Gate, the Contract door, a door's chips
 and rows). The map also stands each World Shop item on the point the game spawns it at, and the
 Contract pedestal's item on the pedestal, as stock that changes along the room: Overview shows it
-as the room is entered, and the Timeline as its worked-on row leaves it, a bought or collected
+as the room is entered, and the Timeline as its selected moment leaves it, a bought or collected
 item gone and a Travel Deal restock on its bought item's point from the purchase the engine names
 as its trigger. Overview contains read-only
 incoming context and meaningful room-local setup: Fields identities, World
@@ -515,7 +515,12 @@ under it, one line each and never merged: an action's spawn under the action, a
 room event's spawns, unlocks and settled outcomes (Steady Growth, Transcendent
 Embryo, Judgment, Crystal Figurine) under its marker, and a notice whose cause the
 Timeline does not show at its end. Select wheel is an action row; leaving the room
-is the last row.
+is the last row. A moment strip above the room map marks the same moments in the
+same order (each room event by its marker, each action as a tick between them,
+phases and cages as bands, the live row dashed), so the map always
+names the moment it shows. The strip and the Timeline share one selected moment:
+choosing it in either selects, shows and scrolls to it in the other. It is
+session state, never history or the saved plan.
 
 A label is the action's verb (Buy for paid World Shop, Shrine and Well items
 and refills, Rush for a bought Shrine item's rush, Collect for pickups including

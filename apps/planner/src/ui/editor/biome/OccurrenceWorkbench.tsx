@@ -44,6 +44,8 @@ import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
 import { RoomMapColumn, type RoomMapStage } from './room-map/RoomMapColumn';
 import { RoomMapHighlightScope } from './room-map/RoomMapHighlightScope';
 import { roomMapPlacements } from './room-map/roomMapPlacements';
+import { RoomMomentStrip } from './room-map/RoomMomentStrip';
+import { roomMoments, roomTimelineSequence } from '@planner/projections/timelineSequence';
 
 /**
  * The Timeline row a map stage is read from: a row of the room's (or a Ship
@@ -53,6 +55,11 @@ function timelineMapRow(target: Element): HTMLElement | undefined {
   return (
     target.closest<HTMLElement>('.room-action-list[aria-label$=" timeline"] > li') ?? undefined
   );
+}
+
+/** The moment a Timeline row belongs to, keyed as the moment strip keys it. */
+function timelineRowMoment(row: HTMLElement): string | undefined {
+  return row.dataset.timelineMoment;
 }
 
 /** The map's stage at a Timeline row, as the row stands against the room's opening. */
@@ -282,7 +289,10 @@ export function OccurrenceWorkbench({
     readonly heroDoor?: string;
     /** The room's action rows made by the row, for the stock standing there. */
     readonly made: readonly string[];
+    /** The moment the row is, marked on the moment strip. */
+    readonly moment?: string;
   }>();
+  const controlsColumn = useRef<HTMLDivElement>(null);
   const mapRow = useRef<HTMLElement>(undefined);
   const shipPhases = room.workbench.kind === 'ship' ? room.workbench.phases : [];
   const shipPhase = shipPhases.find((phase) => phase.tab === activeTab);
@@ -309,19 +319,19 @@ export function OccurrenceWorkbench({
     if (row !== undefined) row.dataset.mapShown = '';
     mapRow.current = row;
   };
-  const workOnTimeline = (event: SyntheticEvent<HTMLElement>): void => {
-    const row = timelineMapRow(event.target as Element);
-    if (row === undefined) return;
+  const showMapRow = (row: HTMLElement): void => {
     const stage = timelineMapStage(row);
     markMapRow(row);
     const step = timelineDoorStep(row, new Set(stepsShown.map((candidate) => candidate.actionKey)));
     const heroDoor = timelineHeroDoor(row);
     const made = timelineMadeRows(row);
+    const moment = timelineRowMoment(row);
     if (
       stage !== mapStage?.stage ||
       made.join('\n') !== mapStage.made.join('\n') ||
       step !== mapStage.step ||
       heroDoor !== mapStage.heroDoor ||
+      moment !== mapStage.moment ||
       mapStage.tab !== activeTab ||
       mapStage.roomIdentity !== roomIdentity
     )
@@ -332,8 +342,35 @@ export function OccurrenceWorkbench({
         ...(step === undefined ? {} : { step }),
         ...(heroDoor === undefined ? {} : { heroDoor }),
         made,
+        ...(moment === undefined ? {} : { moment }),
       });
   };
+  const workOnTimeline = (event: SyntheticEvent<HTMLElement>): void => {
+    const row = timelineMapRow(event.target as Element);
+    if (row !== undefined) showMapRow(row);
+  };
+  // The strip selects the Timeline row of its moment and brings it into view.
+  const selectMoment = (key: string): void => {
+    const rows = controlsColumn.current?.querySelectorAll<HTMLElement>(
+      '.room-action-list[aria-label$=" timeline"] > li',
+    );
+    const row = [...(rows ?? [])].find((candidate) => timelineRowMoment(candidate) === key);
+    if (row === undefined) return;
+    showMapRow(row);
+    row.scrollIntoView({ block: 'nearest' });
+  };
+  const roomActions = room.workbench.roomActions;
+  // The strip marks the moments of the Timeline the tab shows, read from its own sequence.
+  const moments = !timelineTab
+    ? []
+    : roomMoments(
+        roomTimelineSequence({
+          actions: roomActions,
+          doors,
+          ...(shipPhase === undefined ? {} : { phase: shipPhase, phases: shipPhases }),
+        }),
+        roomActions,
+      );
   // The doors or wheel offers as they stand at the marked row: the latest press's, else as they open.
   const openChips =
     wheelPhase === undefined
@@ -369,6 +406,7 @@ export function OccurrenceWorkbench({
           <div className="room-map-columns">
             <div
               className="room-map-controls-column"
+              ref={controlsColumn}
               {...(timelineTab
                 ? { onFocusCapture: workOnTimeline, onPointerDownCapture: workOnTimeline }
                 : {})}
@@ -383,6 +421,17 @@ export function OccurrenceWorkbench({
                 ? { heroSideDoor: mapStage.heroDoor }
                 : {})}
               map={room.map}
+              {...(moments.length === 0
+                ? {}
+                : {
+                    strip: (
+                      <RoomMomentStrip
+                        moments={moments}
+                        onSelect={selectMoment}
+                        selected={mapStageShown ? mapStage.moment : undefined}
+                      />
+                    ),
+                  })}
               placements={roomMapPlacements(
                 room,
                 // Overview shows the room's stock as entered; the Timeline as the row leaves it.

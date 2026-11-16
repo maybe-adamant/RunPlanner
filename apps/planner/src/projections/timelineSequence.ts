@@ -1,0 +1,251 @@
+import type {
+  WorkspaceRoomActions,
+  WorkspaceRoomLifecycleBoundary,
+  WorkspaceRoomLifecycleTimelineEntry,
+  WorkspaceShipPhasePresentation,
+} from '@planner/projections/structured-workspace';
+
+type BoundaryEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'boundary' }>;
+type ActionEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'action' }>;
+
+/**
+ * One row of a room's Timeline (or a Ship phase's), in the order the Timeline shows them.
+ * `moment` names the moment the row is, shared with the moment strip; a spawn or a timed
+ * growth stands under the moment before it.
+ */
+export type TimelineSequenceItem = (
+  | {
+      /** A room event, an action row, what the game spawned, or a timed growth. */
+      readonly kind: 'entry';
+      readonly entry: WorkspaceRoomLifecycleTimelineEntry;
+    }
+  /** A Ship phase's wheel opening, showing its offers. */
+  | { readonly kind: 'wheelsOpen'; readonly entry: BoundaryEntry }
+  /** The wheel's choice: at its own action, or beside its offers while it has none. */
+  | { readonly kind: 'selectWheel'; readonly wheelKey: string; readonly anchor?: ActionEntry }
+  /** The live Next row. */
+  | { readonly kind: 'next' }
+  /** A Doors opened row the room's entries lack. */
+  | { readonly kind: 'doorsOpened' }
+  /** The room's last row: how it is left, or where the plan ends. */
+  | { readonly kind: 'leave' }
+) & { readonly moment: string | undefined };
+
+/** The key a moment and its Timeline rows share. */
+export const timelineMomentKey = {
+  event: (boundaryKey: string) => `event:${boundaryKey}`,
+  action: (actionKey: string) => `action:${actionKey}`,
+  selectWheel: (wheelKey: string) => `selectWheel:${wheelKey}`,
+  next: 'next',
+  doorsOpened: 'doorsOpened',
+  leave: 'leave',
+} as const;
+
+/** The room's doors as its Timeline ends with them. */
+export interface TimelineSequenceDoors {
+  /** False where the room shows no Doors opened row, only its last row. */
+  readonly doorsOpenRow?: false;
+  /** The plan's saved end keeps the last row while the room is unsettled. */
+  readonly endsPlan?: true;
+  /** The room's last row, when it has one. */
+  readonly leave?: unknown;
+}
+
+/**
+ * A room's Timeline rows in order: its entries, a Ship wheel's offers and choice, the live
+ * Next row, then the doors and the way out. A Ship tab reads its phase; only the last phase
+ * ends with the room's doors.
+ */
+export function roomTimelineSequence({
+  actions,
+  doors,
+  phase,
+  phases = [],
+}: {
+  readonly actions: WorkspaceRoomActions | undefined;
+  readonly doors: TimelineSequenceDoors | undefined;
+  readonly phase?: WorkspaceShipPhasePresentation | undefined;
+  readonly phases?: readonly WorkspaceShipPhasePresentation[];
+}): readonly TimelineSequenceItem[] {
+  if (
+    phase !== undefined &&
+    phase.waitsOn === undefined &&
+    phase.actionRows.length === 0 &&
+    phase.timeline.length === 0
+  )
+    return [];
+  const waits = phase === undefined ? actions?.timeline.waitsOn : phase.waitsOn;
+  const entries =
+    waits !== undefined
+      ? []
+      : phase === undefined
+        ? (actions?.timeline.entries ?? [])
+        : phase.timeline;
+  const rows = new Map((actions?.rows ?? []).map((row) => [row.key, row]));
+  const wheelKey = actions === undefined ? undefined : phase?.wheel?.key;
+  const isWheelChoice = (entry: WorkspaceRoomLifecycleTimelineEntry): entry is ActionEntry => {
+    if (wheelKey === undefined || entry.kind !== 'action') return false;
+    if (entry.presentation !== 'rewardWheelAnchor') return false;
+    const reference = rows.get(entry.actionKey)?.reference;
+    return reference?.kind === 'chooseRewardWheel' && reference.wheelKey === wheelKey;
+  };
+  const choiceAnchored = entries.some(isWheelChoice);
+  const items: TimelineSequenceItem[] = [];
+  const previous = (): string | undefined => items.at(-1)?.moment;
+  for (const entry of entries) {
+    if (
+      wheelKey !== undefined &&
+      entry.kind === 'boundary' &&
+      entry.boundary.kind === 'wheelsOpen' &&
+      entry.boundary.wheelKey === wheelKey
+    ) {
+      items.push({
+        kind: 'wheelsOpen',
+        entry,
+        moment: timelineMomentKey.event(entry.boundary.key),
+      });
+      if (!choiceAnchored)
+        items.push({
+          kind: 'selectWheel',
+          wheelKey,
+          moment: timelineMomentKey.selectWheel(wheelKey),
+        });
+      continue;
+    }
+    if (wheelKey !== undefined && isWheelChoice(entry)) {
+      items.push({
+        kind: 'selectWheel',
+        wheelKey,
+        anchor: entry,
+        moment: timelineMomentKey.selectWheel(wheelKey),
+      });
+      continue;
+    }
+    switch (entry.kind) {
+      case 'boundary':
+        items.push({ kind: 'entry', entry, moment: timelineMomentKey.event(entry.boundary.key) });
+        break;
+      case 'action':
+        if (entry.presentation === 'row' && rows.has(entry.actionKey))
+          items.push({ kind: 'entry', entry, moment: timelineMomentKey.action(entry.actionKey) });
+        break;
+      case 'spawned':
+      case 'automaticEffect':
+        items.push({ kind: 'entry', entry, moment: previous() });
+        break;
+    }
+  }
+  const next =
+    (actions?.live?.items.length ?? 0) > 0 &&
+    (phase === undefined || (phase.holdsLive === true && phase.waitsOn === undefined));
+  if (next) items.push({ kind: 'next', moment: timelineMomentKey.next });
+  const roomDoors = phase === undefined || phase.key === phases.at(-1)?.key ? doors : undefined;
+  if (roomDoors === undefined) return items;
+  const leave = roomDoors.leave !== undefined && roomDoors.leave !== null;
+  if (actions?.timeline.doorsWait === true) {
+    if (roomDoors.endsPlan === true && leave)
+      items.push({ kind: 'leave', moment: timelineMomentKey.leave });
+    return items;
+  }
+  const doorsOpenedEntry = entries.some(
+    (entry) => entry.kind === 'boundary' && entry.boundary.kind === 'doorsOpened',
+  );
+  if (!doorsOpenedEntry && roomDoors.doorsOpenRow !== false)
+    items.push({ kind: 'doorsOpened', moment: timelineMomentKey.doorsOpened });
+  if (leave) items.push({ kind: 'leave', moment: timelineMomentKey.leave });
+  return items;
+}
+
+/**
+ * One moment of a room's Timeline, as the moment strip marks it: a room event,
+ * an action between events, or the live Next row.
+ */
+export interface RoomMoment {
+  /** The moment's key, shared with its Timeline rows. */
+  readonly key: string;
+  readonly kind: 'event' | 'action' | 'next';
+  /** The moment's Timeline name, which names its mark. */
+  readonly label: string;
+  /** The room event a mark pictures, as the Timeline's event marker draws it. */
+  readonly event?: WorkspaceRoomLifecycleBoundary['kind'];
+  /** The room's way out, which ends its Timeline's spine. */
+  readonly end?: true;
+  /** The moment in Timeline wording, for the strip's caption. */
+  readonly caption: string;
+  /** The phase or Fields cage group the moment falls in, where the room has several. */
+  readonly group?: { readonly key: string; readonly label: string };
+}
+
+/** The moments of a Timeline sequence: every row that is its own moment, in order. */
+export function roomMoments(
+  sequence: readonly TimelineSequenceItem[],
+  actions: WorkspaceRoomActions | undefined,
+): readonly RoomMoment[] {
+  const rowLabel = new Map((actions?.rows ?? []).map((row) => [row.key, row.label]));
+  // A group is named by its phase chip or its Fields cage, which only rooms of several carry.
+  const groupLabel = new Map<string, string>();
+  for (const item of sequence) {
+    if (item.kind !== 'entry' && item.kind !== 'wheelsOpen') continue;
+    const entry = item.entry;
+    if (entry.kind !== 'boundary' || !('phaseKey' in entry.boundary)) continue;
+    const label = entry.fieldsCage?.cage ?? entry.phaseTitle?.phase;
+    if (label !== undefined && !groupLabel.has(entry.boundary.phaseKey))
+      groupLabel.set(entry.boundary.phaseKey, label);
+  }
+  const group = (phaseKey: string | undefined): Pick<RoomMoment, 'group'> => {
+    const label = phaseKey === undefined ? undefined : groupLabel.get(phaseKey);
+    return label === undefined || phaseKey === undefined ? {} : { group: { key: phaseKey, label } };
+  };
+  const event = (entry: BoundaryEntry, key: string): RoomMoment => {
+    const name = entry.phaseTitle?.marker ?? entry.label;
+    return {
+      key,
+      kind: 'event',
+      label: name,
+      event: entry.boundary.kind,
+      caption: `At: ${entry.phaseTitle === undefined ? name : `${name} · ${entry.phaseTitle.phase}`}`,
+      ...group('phaseKey' in entry.boundary ? entry.boundary.phaseKey : undefined),
+    };
+  };
+  return sequence.flatMap((item): RoomMoment[] => {
+    const key = item.moment;
+    if (key === undefined) return [];
+    switch (item.kind) {
+      case 'wheelsOpen':
+        return [event(item.entry, key)];
+      case 'entry': {
+        const entry = item.entry;
+        if (entry.kind === 'boundary') return [event(entry, key)];
+        if (entry.kind !== 'action') return [];
+        const label = rowLabel.get(entry.actionKey) ?? '';
+        return [
+          { key, kind: 'action', label, caption: `After: ${label}`, ...group(entry.phaseKey) },
+        ];
+      }
+      case 'selectWheel':
+        return [
+          {
+            key,
+            kind: 'action',
+            label: 'Select wheel',
+            caption: 'After: Select wheel',
+            ...group(item.anchor?.phaseKey),
+          },
+        ];
+      case 'next':
+        return [{ key, kind: 'next', label: 'Next', caption: 'Next' }];
+      case 'doorsOpened':
+        return [
+          {
+            key,
+            kind: 'event',
+            label: 'Doors opened',
+            event: 'doorsOpened',
+            caption: 'At: Doors opened',
+          },
+        ];
+      case 'leave':
+        return [{ key, kind: 'event', label: 'Leave room', end: true, caption: 'At: Leave room' }];
+    }
+  });
+}

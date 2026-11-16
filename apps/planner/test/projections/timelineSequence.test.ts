@@ -1,0 +1,225 @@
+import { describe, expect, it } from 'vitest';
+import type {
+  WorkspaceRoomActions,
+  WorkspaceRoomLifecycleTimelineEntry,
+  WorkspaceShipPhasePresentation,
+} from '@planner/projections/structured-workspace';
+import {
+  roomMoments,
+  roomTimelineSequence,
+  type TimelineSequenceItem,
+} from '@planner/projections/timelineSequence';
+
+type Entry = WorkspaceRoomLifecycleTimelineEntry;
+
+const boundary = (key: string, kind: string, extra: object = {}): Entry =>
+  ({
+    kind: 'boundary',
+    boundary: { kind, key, ...extra },
+    label: key,
+    dropIndex: 0,
+    rank: 0,
+    placement: 'after',
+  }) as unknown as Entry;
+
+const action = (actionKey: string, rank: number, extra: object = {}): Entry =>
+  ({ kind: 'action', actionKey, rank, presentation: 'row', ...extra }) as unknown as Entry;
+
+const spawned = (key: string): Entry =>
+  ({
+    kind: 'spawned',
+    key,
+    moment: 'encounterEnd',
+    label: 'Spawned',
+    groups: [],
+  }) as unknown as Entry;
+
+const growth = (rank: number): Entry =>
+  ({
+    kind: 'automaticEffect',
+    effect: 'steadyGrowth',
+    address: { kind: 'steadyGrowthOutcome' },
+    rank,
+    phaseKey: 'Encounter',
+  }) as unknown as Entry;
+
+/** Room actions holding the given entries, rows by key, and live verbs when asked. */
+function roomActions(
+  entries: readonly Entry[],
+  rows: readonly { readonly key: string; readonly reference?: object }[],
+  options: { readonly live?: boolean; readonly doorsWait?: true } = {},
+): WorkspaceRoomActions {
+  return {
+    timeline: {
+      entries,
+      boundaries: [],
+      doorsAfterRank: 0,
+      ...(options.doorsWait === undefined ? {} : { doorsWait: true }),
+    },
+    rows: rows.map((row) => ({
+      key: row.key,
+      label: `Row ${row.key}`,
+      reference: row.reference ?? { kind: 'collect' },
+    })),
+    ...(options.live === true ? { live: { items: [{}], gaps: [] } } : {}),
+  } as unknown as WorkspaceRoomActions;
+}
+
+const shape = (sequence: readonly TimelineSequenceItem[]) =>
+  sequence.map((item) => `${item.kind}:${item.moment ?? '-'}`);
+
+const doors = { leave: 'Leave row' };
+
+describe('roomTimelineSequence', () => {
+  it('orders the entries, then Next, a missing Doors opened row and Leave room', () => {
+    const actions = roomActions(
+      [boundary('roomEntered', 'roomEntered'), action('a1', 1), action('a2', 2)],
+      [{ key: 'a1' }, { key: 'a2' }],
+      { live: true },
+    );
+    expect(shape(roomTimelineSequence({ actions, doors }))).toEqual([
+      'entry:event:roomEntered',
+      'entry:action:a1',
+      'entry:action:a2',
+      'next:next',
+      'doorsOpened:doorsOpened',
+      'leave:leave',
+    ]);
+  });
+
+  it('adds no Doors opened row when the entries hold one, or when the room shows none', () => {
+    const withDoors = roomActions(
+      [boundary('roomEntered', 'roomEntered'), boundary('doorsOpened', 'doorsOpened')],
+      [],
+    );
+    expect(shape(roomTimelineSequence({ actions: withDoors, doors }))).toEqual([
+      'entry:event:roomEntered',
+      'entry:event:doorsOpened',
+      'leave:leave',
+    ]);
+    const plain = roomActions([boundary('roomEntered', 'roomEntered')], []);
+    expect(
+      shape(roomTimelineSequence({ actions: plain, doors: { ...doors, doorsOpenRow: false } })),
+    ).toEqual(['entry:event:roomEntered', 'leave:leave']);
+  });
+
+  it('keeps only a saved end’s last row while the doors wait', () => {
+    const actions = roomActions([boundary('roomEntered', 'roomEntered')], [], { doorsWait: true });
+    expect(shape(roomTimelineSequence({ actions, doors }))).toEqual(['entry:event:roomEntered']);
+    expect(shape(roomTimelineSequence({ actions, doors: { ...doors, endsPlan: true } }))).toEqual([
+      'entry:event:roomEntered',
+      'leave:leave',
+    ]);
+  });
+
+  it('stands spawns and timed growth under the moment before them, and skips unshown rows', () => {
+    const actions = roomActions(
+      [
+        boundary('end', 'encounterEnd', { phaseKey: 'Encounter' }),
+        spawned('drops'),
+        action('a1', 1),
+        growth(2),
+        action('missing', 3),
+        action('anchor', 4, { presentation: 'rewardWheelAnchor' }),
+      ],
+      [{ key: 'a1' }, { key: 'anchor' }],
+    );
+    expect(shape(roomTimelineSequence({ actions, doors: undefined }))).toEqual([
+      'entry:event:end',
+      'entry:event:end',
+      'entry:action:a1',
+      'entry:action:a1',
+    ]);
+  });
+
+  describe('a Ship phase', () => {
+    const wheel = { key: 'wheel1' };
+    const phase = (
+      key: string,
+      timeline: readonly Entry[],
+      extra: Partial<WorkspaceShipPhasePresentation> = {},
+    ): WorkspaceShipPhasePresentation =>
+      ({
+        key,
+        tab: 'shipCombat1Actions',
+        label: key,
+        actionRows: [],
+        timeline,
+        ...extra,
+      }) as unknown as WorkspaceShipPhasePresentation;
+    const wheelsOpen = boundary('wheels', 'wheelsOpen', { wheelKey: 'wheel1', phaseKey: 'P2' });
+    const choose = { reference: { kind: 'chooseRewardWheel', wheelKey: 'wheel1' } };
+
+    it('takes its wheel beside the offers while the choice has no row of its own', () => {
+      const first = phase('P1', [action('a1', 1), wheelsOpen], { wheel, holdsLive: true } as never);
+      const last = phase('P2', []);
+      const actions = roomActions([], [{ key: 'a1' }], { live: true });
+      expect(
+        shape(roomTimelineSequence({ actions, doors, phase: first, phases: [first, last] })),
+      ).toEqual([
+        'entry:action:a1',
+        'wheelsOpen:event:wheels',
+        'selectWheel:selectWheel:wheel1',
+        'next:next',
+      ]);
+    });
+
+    it('takes its wheel at its choice row, and leaves the doors to the last phase', () => {
+      const first = phase(
+        'P1',
+        [wheelsOpen, action('a1', 1), action('pick', 2, { presentation: 'rewardWheelAnchor' })],
+        { wheel } as never,
+      );
+      const last = phase('P2', [action('a2', 3)]);
+      const actions = roomActions([], [{ key: 'a1' }, { key: 'pick', ...choose }, { key: 'a2' }], {
+        live: true,
+      });
+      const phases = [first, last];
+      expect(shape(roomTimelineSequence({ actions, doors, phase: first, phases }))).toEqual([
+        'wheelsOpen:event:wheels',
+        'entry:action:a1',
+        'selectWheel:selectWheel:wheel1',
+      ]);
+      expect(shape(roomTimelineSequence({ actions, doors, phase: last, phases }))).toEqual([
+        'entry:action:a2',
+        'doorsOpened:doorsOpened',
+        'leave:leave',
+      ]);
+    });
+  });
+});
+
+describe('roomMoments', () => {
+  it('marks each moment once, in Timeline wording, with its event and phase band', () => {
+    const actions = roomActions(
+      [
+        boundary('start', 'encounterStarted', { phaseKey: 'Encounter' }),
+        spawned('drops'),
+        action('a1', 1, { phaseKey: 'Encounter' }),
+      ],
+      [{ key: 'a1' }],
+      { live: true },
+    );
+    const sequence = roomTimelineSequence({ actions, doors });
+    expect(
+      roomMoments(sequence, actions).map(({ key, kind, caption, event, end }) => ({
+        key,
+        kind,
+        caption,
+        ...(event === undefined ? {} : { event }),
+        ...(end === undefined ? {} : { end }),
+      })),
+    ).toEqual([
+      { key: 'event:start', kind: 'event', caption: 'At: start', event: 'encounterStarted' },
+      { key: 'action:a1', kind: 'action', caption: 'After: Row a1' },
+      { key: 'next', kind: 'next', caption: 'Next' },
+      {
+        key: 'doorsOpened',
+        kind: 'event',
+        caption: 'At: Doors opened',
+        event: 'doorsOpened',
+      },
+      { key: 'leave', kind: 'event', caption: 'At: Leave room', end: true },
+    ]);
+  });
+});

@@ -1,5 +1,5 @@
 import { useContext, type LiHTMLAttributes, type ReactNode } from 'react';
-import { TimelineMapStageContext } from './timelineMapStage';
+import { TimelineMapStageContext, TimelineMomentContext } from './timelineMapStage';
 
 export type TimelineRowKind = 'action' | 'boundary' | 'continuation' | 'effect' | 'insertion';
 
@@ -43,11 +43,13 @@ export function TimelineRow({
 }) {
   const classes = ['timeline-row', notice ? 'timeline-row-notice' : undefined, className];
   const mapStage = useContext(TimelineMapStageContext);
+  const moment = useContext(TimelineMomentContext);
   return (
     <li
       {...item}
       className={classes.filter((name) => name !== undefined).join(' ')}
       {...(mapStage === undefined ? {} : { 'data-map-stage': mapStage })}
+      {...(moment === undefined ? {} : { 'data-timeline-moment': moment })}
       data-timeline-row-kind={kind}
       {...(hooked ? { 'data-timeline-hook': '' } : {})}
     >

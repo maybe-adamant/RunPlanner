@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { WorkspaceRoomMap } from '@planner/projections/structured-workspace';
 import { roomMapMarkers } from '@planner/projections/roomMapMarkers';
 import { RoomMapViewport } from '@planner/ui/room-maps/RoomMapViewport';
@@ -43,8 +44,11 @@ export function RoomMapColumn({
   shop = false,
   sideDoors = [],
   stage,
+  strip,
   title,
 }: {
+  /** The room's Timeline moments, above the map. */
+  readonly strip?: ReactNode;
   /** The room's Ephyra side doors as planned. */
   readonly sideDoors?: readonly RoomMapSideDoor[] | undefined;
   /** The room's settled flip; a previewed entry shows its own. */
@@ -122,6 +126,7 @@ export function RoomMapColumn({
     sideDoors.some((door) => door.slotKey === heroSideDoor);
   return (
     <section aria-label={`${title} map`} className="room-map-column">
+      {strip}
       <RoomMapViewport
         asset={asset}
         controlsPlacement="collapsible-overlay"
