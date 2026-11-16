@@ -1401,7 +1401,15 @@ export interface RoomMapShipWheel extends RoomMapPoint {
   readonly rightOffer: { readonly x: number; readonly y: number };
 }
 
-/** A room's map things by family, each family ascending by ObjectId. */
+/** A pre-placed `NPC_*` thing; its obstacle name is the unit name. */
+export interface RoomMapNpcPoint extends RoomMapPoint {
+  readonly unitName: string;
+}
+
+/**
+ * A room's map things by family, each family ascending by ObjectId; an ObjectId
+ * shared by two families names one position.
+ */
 export interface RoomMapPoints {
   /** Obstacles whose type inherits `ExitDoor`. */
   readonly exitDoors: readonly RoomMapExitDoor[];
@@ -1422,11 +1430,19 @@ export interface RoomMapPoints {
   readonly cocoonRewardPoints?: readonly RoomMapPoint[];
   /** Present wherever the map places a wheel, whether or not the room runs a wheel setup. */
   readonly shipWheel?: RoomMapShipWheel;
+  /** Every `LootPoint`; a World Shop spawns its items on them, see `worldShopItemPoints`. */
+  readonly lootPoints: readonly RoomMapPoint[];
+  /** RoomData `SpawnRewardOnId`: where the room reward spawns, when the room declares one. */
+  readonly rewardPoint?: RoomMapPoint;
   /**
-   * The `LootPoint`s of a room that can hold a World Shop, where
-   * `SpawnStoreItemsInWorld` spawns its items; see `worldShopItemPoints`.
+   * The `SelectSurfaceItemSpawnPoint` pool (group `SpawnPoints`, `LootPoint`s,
+   * `FamiliarPoint`s, group `AltRewardSpawnPoints`), kept near `rewardPoint` and the `lootPoints`.
    */
-  readonly shopPoints?: readonly RoomMapPoint[];
+  readonly freeSpotPool: readonly RoomMapPoint[];
+  /** A story room's pre-placed NPCs the player interacts with. */
+  readonly npcPoints?: readonly RoomMapNpcPoint[];
+  /** The `SpawnErisForCurse` `SpawnOnId`: where Eris stands in an intro room. */
+  readonly erisPoint?: RoomMapPoint;
   /** RoomData `ZagContractRewardDestinationId`: where the Infernal Contract pedestal item spawns. */
   readonly contractPedestalPoint?: RoomMapPoint;
   /** RoomData `ZagContractDestinationId`: where a Midshop's Contract door spawns. */

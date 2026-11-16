@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { worldShopItemPoints, type RoomMapPoints } from '@run-planner/engine/catalog-schema';
 
-const points = (shopPoints?: RoomMapPoints['shopPoints']): RoomMapPoints => ({
+const points = (lootPoints: RoomMapPoints['lootPoints'] = []): RoomMapPoints => ({
   exitDoors: [],
   heroStarts: [],
   heroEnds: [],
@@ -10,7 +10,8 @@ const points = (shopPoints?: RoomMapPoints['shopPoints']): RoomMapPoints => ({
   entryPairs: [],
   secretPoints: [],
   challengeSwitchAnchors: [],
-  ...(shopPoints === undefined ? {} : { shopPoints }),
+  lootPoints,
+  freeSpotPool: [],
 });
 
 const loot = [

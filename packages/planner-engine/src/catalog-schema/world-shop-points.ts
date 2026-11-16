@@ -11,10 +11,9 @@ export function worldShopItemPoints<Item>(
   points: RoomMapPoints,
   stocked: readonly Item[],
 ): readonly { readonly item: Item; readonly point: RoomMapPoint }[] {
-  const shopPoints = points.shopPoints ?? [];
   return Object.freeze(
     stocked.flatMap((item, index) => {
-      const point = shopPoints[index];
+      const point = points.lootPoints[index];
       return point === undefined ? [] : [Object.freeze({ item, point })];
     }),
   );

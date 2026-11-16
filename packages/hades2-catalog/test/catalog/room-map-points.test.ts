@@ -150,26 +150,71 @@ describe('room map points', () => {
     }
   });
 
-  it('places the World Shop LootPoints in exactly the rooms that can hold a World Shop', () => {
-    const holdsWorldShop = (room: RoomDeclaration) =>
-      [room, ...(room.routeOverlays ?? [])].some(
-        (variant) => variant.incomingReward?.kind === 'shop',
-      );
-    for (const room of catalog.rooms.values)
-      expect([room.gameName, mapPoints(room).shopPoints !== undefined]).toEqual([
-        room.gameName,
-        holdsWorldShop(room),
-      ]);
+  it('keeps every LootPoint, World Shop slots sorted by ObjectId', () => {
     // Sorted by ObjectId, which is not their order across the room.
-    expect(catalog.rooms.byKey.F_Shop01?.mapPoints?.shopPoints).toEqual([
+    expect(catalog.rooms.byKey.F_Shop01?.mapPoints?.lootPoints).toEqual([
       { id: 40055, x: 11798.79, y: 9442.86 },
       { id: 561082, x: 11362.26, y: 9222.55 },
       { id: 561085, x: 11563.89, y: 9351.01 },
     ]);
-    expect(ids(catalog.rooms.byKey.Q_PreBoss01?.mapPoints?.shopPoints)).toEqual([
+    expect(ids(catalog.rooms.byKey.Q_PreBoss01?.mapPoints?.lootPoints)).toEqual([
       769398, 769399, 769400, 781071, 781072, 781073,
     ]);
-    expect(catalog.rooms.byKey.H_Bridge01?.mapPoints?.shopPoints).toHaveLength(3);
+    expect(catalog.rooms.byKey.H_Bridge01?.mapPoints?.lootPoints).toHaveLength(3);
+    expect(catalog.rooms.byKey.N_Combat08?.mapPoints?.lootPoints).toEqual([]);
+  });
+
+  it('places the declared reward point, a LootPoint or a scripting target', () => {
+    const rewardRooms = catalog.rooms.values.filter(
+      (room) => mapPoints(room).rewardPoint !== undefined,
+    );
+    expect(rewardRooms).toHaveLength(31);
+    expect(catalog.rooms.byKey.H_Intro?.mapPoints?.rewardPoint?.id).toBe(621444);
+    expect(catalog.rooms.byKey.F_PreBoss01?.mapPoints?.rewardPoint?.id).toBe(561331);
+    expect(ids(catalog.rooms.byKey.F_PreBoss01?.mapPoints?.lootPoints)).not.toContain(561331);
+    // Its declared id is on no map.
+    expect(catalog.rooms.byKey.F_Shop01?.mapPoints?.rewardPoint).toBeUndefined();
+  });
+
+  it('keeps the free-spot pool near the reward and LootPoints, or whole without them', () => {
+    for (const room of catalog.rooms.values) {
+      const points = mapPoints(room);
+      const anchors = points.lootPoints.length + (points.rewardPoint === undefined ? 0 : 1);
+      if (anchors > 0) expect(points.freeSpotPool.length).toBeLessThanOrEqual(12 * anchors);
+      for (const loot of points.lootPoints) expect(ids(points.freeSpotPool)).toContain(loot.id);
+    }
+    expect(catalog.rooms.byKey.F_Combat02?.mapPoints?.freeSpotPool).toHaveLength(12);
+    expect(catalog.rooms.byKey.N_Combat08?.mapPoints?.freeSpotPool).toHaveLength(61);
+    // Ship rooms add their AltRewardSpawnPoints.
+    expect(ids(catalog.rooms.byKey.O_Combat03?.mapPoints?.freeSpotPool).length).toBe(12);
+  });
+
+  it('places the interactable NPC of each story room and Eris in the intro rooms', () => {
+    expect(
+      Object.fromEntries(
+        catalog.rooms.values
+          .filter((room) => room.mapPoints?.npcPoints !== undefined)
+          .map((room) => [room.gameName, room.mapPoints!.npcPoints!.map((npc) => npc.unitName)]),
+      ),
+    ).toEqual({
+      F_Story01: ['NPC_Arachne_01'],
+      G_Story01: ['NPC_Narcissus_01'],
+      H_Bridge01: ['NPC_Echo_01'],
+      I_Story01: ['NPC_Hades_Field_01'],
+      N_Story01: ['NPC_Medea_01'],
+      O_Story01: ['NPC_Circe_01'],
+      P_Story01: ['NPC_Dionysus_01'],
+    });
+    expect(catalog.rooms.byKey.F_Story01?.mapPoints?.npcPoints).toEqual([
+      { id: 557839, x: 7314.61, y: 9368.42, unitName: 'NPC_Arachne_01' },
+    ]);
+    expect(
+      Object.fromEntries(
+        catalog.rooms.values
+          .filter((room) => room.mapPoints?.erisPoint !== undefined)
+          .map((room) => [room.gameName, room.mapPoints!.erisPoint!.id]),
+      ),
+    ).toEqual({ G_Intro: 410264, H_Intro: 621444, I_Intro: 699326 });
   });
 
   it('places the Infernal Contract pedestal in the rooms that declare its reward', () => {
@@ -230,13 +275,13 @@ describe('room map points', () => {
       /roomMapPoints\.F_Combat02\.exitDoors\[1\]\.id: must ascend/,
     ],
     [
-      'an ObjectId in two families',
+      'an ObjectId at two positions',
       (input: Record<string, RoomMapPoints>) => {
         (input.F_Combat02 as { secretPoints: unknown }).secretPoints = [
-          input.F_Combat02!.heroStarts[0],
+          { ...input.F_Combat02!.heroStarts[0]!, x: 0 },
         ];
       },
-      /roomMapPoints\.F_Combat02\.\w+\[0\]\.id: duplicates/,
+      /roomMapPoints\.F_Combat02\.\w+\[0\]\.id: stands \d+ apart/,
     ],
     [
       'a Well pin off the anchors',
@@ -261,7 +306,7 @@ describe('room map points', () => {
           id: input.O_Combat01!.heroStarts[0]!.id,
         };
       },
-      /roomMapPoints\.O_Combat01\.shipWheel\.id: duplicates/,
+      /roomMapPoints\.O_Combat01\.shipWheel\.id: stands \d+ apart/,
     ],
     [
       'a non-finite ship wheel offer spot',
@@ -271,21 +316,30 @@ describe('room map points', () => {
       /roomMapPoints\.O_Combat01\.shipWheel\.rightOffer\.y: must be a finite number/,
     ],
     [
-      'unsorted shop points',
+      'unsorted LootPoints',
       (input: Record<string, RoomMapPoints>) => {
-        (input.F_Shop01 as { shopPoints: unknown }).shopPoints = [
-          ...input.F_Shop01!.shopPoints!,
+        (input.F_Shop01 as { lootPoints: unknown }).lootPoints = [
+          ...input.F_Shop01!.lootPoints,
         ].reverse();
       },
-      /roomMapPoints\.F_Shop01\.shopPoints\[1\]\.id: must ascend/,
+      /roomMapPoints\.F_Shop01\.lootPoints\[1\]\.id: must ascend/,
     ],
     [
-      'a contract pedestal reusing a shop point',
+      'an Eris point moved off its LootPoint',
       (input: Record<string, RoomMapPoints>) => {
-        (input.F_PreBoss01 as { contractPedestalPoint: unknown }).contractPedestalPoint =
-          input.F_PreBoss01!.shopPoints![0];
+        (input.H_Intro as { erisPoint: unknown }).erisPoint = {
+          ...input.H_Intro!.erisPoint!,
+          y: 0,
+        };
       },
-      /roomMapPoints\.F_PreBoss01\.contractPedestalPoint\.id: duplicates/,
+      /roomMapPoints\.H_Intro\.erisPoint\.id: stands 621444 apart/,
+    ],
+    [
+      'an NPC without a unit name',
+      (input: Record<string, RoomMapPoints>) => {
+        (input.F_Story01!.npcPoints![0] as { unitName: unknown }).unitName = '';
+      },
+      /roomMapPoints\.F_Story01\.npcPoints\[0\]\.unitName/,
     ],
   ])('rejects %s', (_label, change, message) => {
     const input = cloneCatalogInput();

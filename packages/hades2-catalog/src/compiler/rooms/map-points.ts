@@ -2,6 +2,7 @@ import type {
   RoomMapDirection,
   RoomMapEntryPair,
   RoomMapExitDoor,
+  RoomMapNpcPoint,
   RoomMapPoint,
   RoomMapPoints,
   RoomMapShipWheel,
@@ -17,9 +18,19 @@ function normalizePoint(point: RoomMapPoint, path: string): RoomMapPoint {
   return Object.freeze({ id: point.id, x: point.x, y: point.y });
 }
 
+/** The room's ObjectIds by position: a point shared by two families must stand in one place. */
+type SeenPoints = Map<number, RoomMapPoint>;
+
+function claimPoint(point: RoomMapPoint, seen: SeenPoints, path: string): void {
+  const earlier = seen.get(point.id);
+  if (earlier !== undefined && (earlier.x !== point.x || earlier.y !== point.y))
+    fail(`${path}.id`, `stands ${point.id} apart from its place in an earlier family`);
+  seen.set(point.id, point);
+}
+
 function normalizeFamily<T extends RoomMapPoint>(
   points: readonly T[],
-  seen: Set<number>,
+  seen: SeenPoints,
   path: string,
   normalize: (point: T, path: string) => T,
 ): readonly T[] {
@@ -29,23 +40,28 @@ function normalizeFamily<T extends RoomMapPoint>(
       const normalized = normalize(point, pointPath);
       if (index > 0 && normalized.id <= points[index - 1]!.id)
         fail(`${pointPath}.id`, 'must ascend');
-      if (seen.has(normalized.id)) fail(`${pointPath}.id`, `duplicates ${normalized.id}`);
-      seen.add(normalized.id);
+      claimPoint(normalized, seen, pointPath);
       return normalized;
     }),
   );
 }
 
-function normalizeOwnPoint(point: RoomMapPoint, seen: Set<number>, path: string): RoomMapPoint {
+function normalizeOwnPoint(point: RoomMapPoint, seen: SeenPoints, path: string): RoomMapPoint {
   const normalized = normalizePoint(point, path);
-  if (seen.has(normalized.id)) fail(`${path}.id`, `duplicates ${normalized.id}`);
-  seen.add(normalized.id);
+  claimPoint(normalized, seen, path);
   return normalized;
+}
+
+function normalizeNpcPoint(point: RoomMapNpcPoint, path: string): RoomMapNpcPoint {
+  return Object.freeze({
+    ...normalizePoint(point, path),
+    unitName: requireNonEmpty(point.unitName, `${path}.unitName`),
+  });
 }
 
 function normalizeShipWheel(
   wheel: RoomMapShipWheel,
-  seen: Set<number>,
+  seen: SeenPoints,
   path: string,
 ): RoomMapShipWheel {
   const point = normalizeOwnPoint(wheel, seen, path);
@@ -122,11 +138,11 @@ function normalizeEntryPairs(
 }
 
 /**
- * One room's map points: each family ascending, every ObjectId once in the
- * room, door exits and entry pairs naming the room's own points.
+ * One room's map points: each family ascending, an ObjectId shared by families
+ * at one position, door exits and entry pairs naming the room's own points.
  */
 export function normalizeRoomMapPoints(raw: RoomMapPoints, path: string): RoomMapPoints {
-  const seen = new Set<number>();
+  const seen: SeenPoints = new Map();
   const family = (points: readonly RoomMapPoint[], key: string) =>
     normalizeFamily(points, seen, `${path}.${key}`, normalizePoint);
   const optionalFamily = (points: readonly RoomMapPoint[] | undefined, key: string) =>
@@ -140,7 +156,10 @@ export function normalizeRoomMapPoints(raw: RoomMapPoints, path: string): RoomMa
   const fieldsCagePoints = optionalFamily(raw.fieldsCagePoints, 'fieldsCagePoints');
   const fieldsOptionalPoints = optionalFamily(raw.fieldsOptionalPoints, 'fieldsOptionalPoints');
   const cocoonRewardPoints = optionalFamily(raw.cocoonRewardPoints, 'cocoonRewardPoints');
-  const shopPoints = optionalFamily(raw.shopPoints, 'shopPoints');
+  const npcPoints =
+    raw.npcPoints === undefined
+      ? undefined
+      : normalizeFamily(raw.npcPoints, seen, `${path}.npcPoints`, normalizeNpcPoint);
   const heroStarts = family(raw.heroStarts, 'heroStarts');
   const heroEnds = family(raw.heroEnds, 'heroEnds');
   const heroExits = family(raw.heroExits, 'heroExits');
@@ -162,7 +181,15 @@ export function normalizeRoomMapPoints(raw: RoomMapPoints, path: string): RoomMa
     ...(raw.shipWheel === undefined
       ? {}
       : { shipWheel: normalizeShipWheel(raw.shipWheel, seen, `${path}.shipWheel`) }),
-    ...(shopPoints === undefined ? {} : { shopPoints }),
+    lootPoints: family(raw.lootPoints, 'lootPoints'),
+    ...(raw.rewardPoint === undefined
+      ? {}
+      : { rewardPoint: normalizeOwnPoint(raw.rewardPoint, seen, `${path}.rewardPoint`) }),
+    freeSpotPool: family(raw.freeSpotPool, 'freeSpotPool'),
+    ...(npcPoints === undefined ? {} : { npcPoints }),
+    ...(raw.erisPoint === undefined
+      ? {}
+      : { erisPoint: normalizeOwnPoint(raw.erisPoint, seen, `${path}.erisPoint`) }),
     ...(raw.contractPedestalPoint === undefined
       ? {}
       : {

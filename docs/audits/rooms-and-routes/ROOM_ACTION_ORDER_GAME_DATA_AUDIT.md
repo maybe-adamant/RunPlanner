@@ -264,7 +264,9 @@ Athena encounter.
 and `ErisCurseHealthThreshold` is false (`RoomDataG.lua:1350-1394`,
 `RoomDataH.lua:557-601`, `RoomDataI.lua:511-555`). That named requirement holds
 with no Death Defiance and health at most half (`RequirementsData.lua:151-163`).
-`ShrineLogic.lua:755-765` spawns her as a `RoomRequiredObjects` entry; talking
+`ShrineLogic.lua:755-765` spawns her as a `RoomRequiredObjects` entry on the
+event's `SpawnOnId`: `G_Intro`'s only `SecretPoint` 410264, `H_Intro`'s reward
+`LootPoint` 621444 (its `SpawnRewardOnId`) and `I_Intro`'s `InvisibleTarget` 699326. Talking
 applies the curse and drops one required gift (`NotRequiredPickup` stays
 commented out): 20 Ashes in G, 50 Psyche in H, 300 Bones in I, each an
 `NPCDrop` that cannot duplicate or Meta-convert

@@ -17,7 +17,8 @@ import { runnerImport } from 'vite';
  * and health fountain obstacle types come from ObstacleData*.lua; Well pins, Infernal Contract
  * pedestal points, Contract door points and the orientation facts (entrance side, flip chance,
  * direction flags, forced entries) come from RoomData*.lua with InheritFrom
- * resolved. World Shop rooms keep their LootPoints.
+ * resolved. Every room keeps its LootPoints, declared reward point and nearby free-spot pool;
+ * story rooms their interactable NPCs and intro rooms their Eris spot.
  * The output is deterministic: rerunning against the same install changes nothing.
  */
 
@@ -55,11 +56,30 @@ function stringEndingAt(buffer, end) {
 }
 
 /**
+ * The counted group list `[u32 count]` then count × `[0x01][u32 length][name]`
+ * that ends exactly at `end`; exactly one count must match.
+ */
+function groupsEndingAt(buffer, end, file, id) {
+  const names = [];
+  const matches = [];
+  for (let at = end; names.length < 64;) {
+    const name = stringEndingAt(buffer, at);
+    if (name === undefined) break;
+    names.unshift(name);
+    at -= name.length + 5;
+    if (at >= 4 && buffer.readUInt32LE(at - 4) === names.length) matches.push([...names]);
+  }
+  if (matches.length !== 1)
+    throw new Error(`${file}: thing ${id} has ${matches.length} readings of its group list`);
+  return matches[0];
+}
+
+/**
  * Reads every placed thing of a `.thing_bin` map (magic `SGB1`, u32 version,
  * u32 thing count). Each thing is laid out as
- * `...[groups][13 bytes][u32 id][2 bytes][f32 x][f32 y][0x01][u32 length][obstacle name]...`,
- * its last group name being a length-prefixed string. The scan accepts a name
- * only with that group immediately before its id, and must find exactly the
+ * `...[u32 count][groups][13 bytes][u32 id][2 bytes][f32 x][f32 y][0x01][u32 length][obstacle name]...`,
+ * its groups being counted length-prefixed strings. The scan accepts a name
+ * only with a group immediately before its id, and must find exactly the
  * header's thing count with unique ids.
  */
 export function readThings(buffer, file) {
@@ -79,6 +99,7 @@ export function readThings(buffer, file) {
     things.set(id, {
       id,
       name,
+      groups: groupsEndingAt(buffer, idOffset - 13, file, id),
       x: buffer.readFloatLE(offset - 8),
       y: buffer.readFloatLE(offset - 4),
     });
@@ -165,6 +186,80 @@ function thingsNamed(things, name) {
   return [...things.values()].filter((thing) => thing.name === name).sort(byId);
 }
 
+// RoomDataF.lua:2909 names 486418 for F_Shop01, an id on no F map.
+const absentRewardPoints = new Map([['F_Shop01', 486418]]);
+
+/** RoomData `SpawnRewardOnId`; any other id absent from the map is an error. */
+function rewardPoint(things, roomData, room) {
+  const declared = inheritedField(roomData, room, 'SpawnRewardOnId');
+  if (declared === undefined) return undefined;
+  const id = luaNumber(declared, `${room}.SpawnRewardOnId`);
+  if (absentRewardPoints.get(room) === id && !things.has(id)) return undefined;
+  return declaredPoints(things, [id], room, 'reward')[0];
+}
+
+// The planner assumes a hero standing near the reward or a LootPoint, so a
+// replay of the nearest-first pool never needs more than these per anchor.
+const freeSpotsPerAnchor = 12;
+
+/**
+ * `SelectSurfaceItemSpawnPoint`'s pool (SurfaceShopLogic.lua:583-611): the
+ * nearest points to the reward point and each LootPoint, or all where it has neither.
+ */
+function freeSpotPool(things, anchors) {
+  const pool = [...things.values()].filter(
+    (thing) =>
+      thing.name === 'LootPoint' ||
+      thing.name === 'FamiliarPoint' ||
+      thing.groups.includes('SpawnPoints') ||
+      thing.groups.includes('AltRewardSpawnPoints'),
+  );
+  if (anchors.length === 0) return pool.sort(byId).map(point);
+  const kept = new Map();
+  for (const anchor of anchors) {
+    const distance = (thing) => Math.hypot(thing.x - anchor.x, thing.y - anchor.y);
+    for (const thing of [...pool]
+      .sort((left, right) => distance(left) - distance(right) || left.id - right.id)
+      .slice(0, freeSpotsPerAnchor))
+      kept.set(thing.id, thing);
+  }
+  return [...kept.values()].sort(byId).map(point);
+}
+
+// The NPC each story room's encounter is about; progression extras and guests are left out.
+const storyRoomNpcs = {
+  F_Story01: ['NPC_Arachne_01'], // Story_Arachne_01
+  G_Story01: ['NPC_Narcissus_01'], // Story_Narcissus_01
+  H_Bridge01: ['NPC_Echo_01'], // Story_Echo_01
+  I_Story01: ['NPC_Hades_Field_01'], // Story_Hades_01; Persephone is PartnerConversationOnly
+  N_Story01: ['NPC_Medea_01'], // Story_Medea_01
+  O_Story01: ['NPC_Circe_01'], // Story_Circe_01
+  P_Story01: ['NPC_Dionysus_01'], // Story_Dionysus_01
+};
+
+function npcPoints(things, room) {
+  const units = storyRoomNpcs[room];
+  if (units === undefined) return undefined;
+  return units
+    .map((unitName) => {
+      const placed = thingsNamed(things, unitName);
+      if (placed.length !== 1) throw new Error(`${room}: ${placed.length} ${unitName} things`);
+      return { ...point(placed[0]), unitName };
+    })
+    .sort(byId);
+}
+
+/** The `SpawnOnId` of the room's own `SpawnErisForCurse` event (ShrineLogic.lua:755-767). */
+function erisPoint(things, roomData, room) {
+  const ids = [...(roomData.get(room)?.fields.values() ?? [])].flatMap((text) =>
+    [...text.matchAll(/FunctionName\s*=\s*"SpawnErisForCurse"[\s\S]*?SpawnOnId\s*=\s*(\d+)/g)].map(
+      (match) => Number(match[1]),
+    ),
+  );
+  if (ids.length > 1) throw new Error(`${room}: ${ids.length} SpawnErisForCurse events`);
+  return ids.length === 0 ? undefined : declaredPoints(things, ids, room, 'Eris')[0];
+}
+
 // RoomLogic.lua ShipsEncounterSetup spawns the two-offer wheels at these offsets from the wheel.
 const shipWheelOfferOffsets = { left: { x: -185, y: -105 }, right: { x: 175, y: 80 } };
 
@@ -179,13 +274,6 @@ function shipWheel(things, room) {
     leftOffer: offer(shipWheelOfferOffsets.left),
     rightOffer: offer(shipWheelOfferOffsets.right),
   };
-}
-
-/** A room whose own or route-overlay incoming reward is a World Shop. */
-function holdsWorldShop(room) {
-  return [room, ...(room.routeOverlays ?? [])].some(
-    (variant) => variant.incomingReward?.kind === 'shop',
-  );
 }
 
 function declaredPoints(things, ids, room, family) {
@@ -353,6 +441,10 @@ export function extractRoomMapPoints(content, declarations) {
     const spatial = room.fieldsSpatial;
     const wheel = shipWheel(things, room.gameName);
     const fountains = [...things.values()].filter((thing) => fountainNames.has(thing.name));
+    const lootPoints = thingsNamed(things, 'LootPoint').map(point);
+    const reward = rewardPoint(things, roomData, room.gameName);
+    const npcs = npcPoints(things, room.gameName);
+    const eris = erisPoint(things, roomData, room.gameName);
     if (fountains.length > 1)
       throw new Error(`${room.gameName}: ${fountains.length} health fountains`);
     result[room.gameName] = {
@@ -415,12 +507,21 @@ export function extractRoomMapPoints(content, declarations) {
             ),
           }),
       ...(wheel === undefined ? {} : { shipWheel: wheel }),
-      ...(holdsWorldShop(room) ? { shopPoints: thingsNamed(things, 'LootPoint').map(point) } : {}),
+      lootPoints,
+      ...(reward === undefined ? {} : { rewardPoint: reward }),
+      freeSpotPool: freeSpotPool(things, [
+        ...(reward === undefined ? [] : [reward]),
+        ...lootPoints,
+      ]),
+      ...(npcs === undefined ? {} : { npcPoints: npcs }),
+      ...(eris === undefined ? {} : { erisPoint: eris }),
       ...(pedestal === undefined ? {} : { contractPedestalPoint: pedestal }),
       ...(contractExit === undefined ? {} : { contractExitPoint: contractExit }),
       ...(fountains.length === 0 ? {} : { healthFountainPoint: point(fountains[0]) }),
     };
   }
+  for (const room of Object.keys(storyRoomNpcs))
+    if (result[room] === undefined) throw new Error(`${room}: story room is not declared`);
   return { mapPoints: result, orientations };
 }
 
@@ -433,7 +534,8 @@ export function renderMapPointsModule(roomMapPoints) {
   return format(
     `// Generated by scripts/extract-room-map-points.mjs from Content/Maps/bin/<room>.thing_bin,
 // ObstacleData*.lua (exit door and health fountain types), RoomLogic.lua (ship wheel offer offsets) and RoomData*.lua (WellShopChallengeBaseId,
-// ZagContractRewardDestinationId, ZagContractDestinationId and the direction flags naming entry pairs and door exits); do not edit.
+// ZagContractRewardDestinationId, ZagContractDestinationId, SpawnRewardOnId, the SpawnErisForCurse SpawnOnId and the direction flags
+// naming entry pairs and door exits); do not edit.
 import type { RoomMapPoints } from '@run-planner/engine/catalog-schema';
 
 /** Each declared room's map points, by room game name. */

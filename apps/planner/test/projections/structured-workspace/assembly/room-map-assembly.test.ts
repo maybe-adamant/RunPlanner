@@ -59,7 +59,7 @@ describe('room map assembly', () => {
 
   it('stands each stocked World Shop item on its LootPoint by compact position', () => {
     const room = catalog.rooms.byKey.F_Shop01!;
-    const loot = room.mapPoints!.shopPoints!;
+    const loot = room.mapPoints!.lootPoints;
     // An empty first slot shifts the second item onto the first point.
     const map = assembleRoomMap(catalog, room, noExits, {
       shopOfferKeys: ['Slot2', 'Slot3'],
