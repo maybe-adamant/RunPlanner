@@ -551,6 +551,38 @@ describe('run import of the Surface capture', () => {
     ).toEqual(['refused conversion r24 occurrence@O-r24']);
   });
 
+  it("turns a Devotion's second god to Gold by the room's Time Piece once it spawns", () => {
+    // O_Devotion01 as if its Apollo loot had been goldified: no use or screen shows it.
+    const goldified: RunRecord = {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === 26
+          ? {
+              ...room,
+              conversions: { timePiece: 1 },
+              uses: Object.fromEntries(
+                Object.entries(room.uses).filter(([name]) => name !== 'ApolloUpgrade'),
+              ),
+              traitScreens: room.traitScreens.filter((screen) => screen.giver !== 'ApolloUpgrade'),
+            }
+          : room,
+      ),
+    };
+    const result = projectFromRunRecord(catalog, goldified);
+    expect(reward(result.project, 'O-r26')).toMatchObject({
+      offer: { payload: { chosenSource: 'PoseidonUpgrade', spurnedSource: 'ApolloUpgrade' } },
+      dispositionByAcquisitionRole: {
+        chosenSource: { kind: 'normal' },
+        spurnedSource: { kind: 'timePiece' },
+      },
+    });
+    expect(
+      result.report.entries
+        .filter((entry) => entry.record?.roomIndex === 26 && entry.area === 'conversion')
+        .map(describeEntry),
+    ).toEqual([]);
+  });
+
   /** O_Combat05 as if its wheels, in `order`, had used one side each: the record no longer says which. */
   const mixedCombat05 = (order: readonly number[]): RunRecord => ({
     ...record,

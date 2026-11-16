@@ -290,28 +290,28 @@ export function reportUnplacedDispositions(
     if (roomIndex > throughRoom) break;
     const kinds = recordedConversions(context, roomIndex);
     if (kinds.length === 0 || context.used.has(`conversion:${roomIndex}`)) continue;
-    for (let count = 0; count < kinds.length; count++)
-      context.note({
-        area: 'conversion',
-        reason: 'notInRecord',
-        record: { roomIndex, visit: 0 },
-      });
+    context.note({
+      area: 'conversion',
+      reason: 'notInRecord',
+      record: { roomIndex, visit: 0 },
+      ...(kinds.length > 1 ? { count: kinds.length } : {}),
+    });
   }
 }
 
 /**
  * Applies a room's recorded conversions to its live pickups: its room reward,
  * or each Ship wheel's picked reward, and each Artificer replacement, in the
- * order they spawn. Each
- * pickup the room's uses explain was collected; each recorded conversion, by
- * count, takes the next pickup they leave unexplained, through the engine's
- * transform or goldify verb at the pickup's own moment: where its row stands,
- * else where the engine places it. An Artificer replacement spawns as a live
- * pickup a later Time Piece takes. A pickup already holding its conversion is
- * not converted again. Waits, returning false, until the room reward or every
- * wheel pickup has spawned; once the window has closed what is missing is refused. Artificer
- * takes `replacement` when a search pinned one; one that does not place, or
- * that the room has no use of and no Time Piece turns to Gold, returns false.
+ * order they spawn. Each pickup the room's uses explain was collected (a used
+ * pickup is never converted); each recorded conversion, by count, takes the
+ * next pickup they leave unexplained, through the engine's transform or
+ * goldify verb at the pickup's own moment, and is refused when none is left.
+ * An Artificer replacement spawns as a live pickup a later Time Piece takes.
+ * A pickup already holding its conversion is not converted again. Waits,
+ * returning false, until the room reward or every wheel pickup has spawned;
+ * once the window has closed what is missing is refused. Artificer takes
+ * `replacement` when a search pinned one; one that does not place, or that the
+ * room has no use of and no Time Piece turns to Gold, returns false.
  */
 export function convertRoomPickups(
   context: RunImportContext,
@@ -332,24 +332,29 @@ export function convertRoomPickups(
   const occurrence = authoredOccurrence(project, biomeKey, occurrenceId);
   if (occurrence === undefined) return false;
   const roomAddress = roomOccurrenceAddress(context, roomIndex);
-  const refused = () =>
+  // Conversions refused at the room alike are one entry, with their count.
+  const refused = (count = 1) =>
+    count > 0 &&
     context.note({
       area: 'conversion',
       reason: 'refused',
       address: roomAddress,
       record: recordAt(roomIndex),
+      ...(count > 1 ? { count } : {}),
     });
-  // Conversions wait for the room reward, or every wheel's pickup, to spawn.
+  let refusals = 0;
+  // Conversions wait for the room reward, or every wheel's pickup, to spawn with its reward
+  // settled enough to name the object it is used as (a Devotion's gods, a boon's god).
   const hosts = room.wheels?.length ?? 1;
   const initial = conversionPickups(context, roomAddress, room)?.pickups;
   if (
     initial === undefined ||
     initial.filter(
-      (pickup) => pickup.item.source.kind !== 'generated' && pickup.offer !== undefined,
+      (pickup) => pickup.item.source.kind !== 'generated' && pickup.useName !== undefined,
     ).length < hosts
   ) {
     if (replacement !== undefined) return false;
-    if (closed) kinds.forEach(() => refused());
+    if (closed) refused(kinds.length);
     return closed;
   }
   // A Time Piece may take the replacement of an Artificer the solve still searches.
@@ -362,12 +367,12 @@ export function convertRoomPickups(
   let pinnedSource: AcquisitionRoleAddress | undefined;
   const taken = new Set<string>();
   /** The pickup a conversion of `kind` takes: one already holding it, else the next it can take. */
-  const next = (kind: ConversionKind, explained = false) => {
+  const next = (kind: ConversionKind) => {
     const open = (conversionPickups(context, roomAddress, room)?.pickups ?? []).filter(
       (pickup): pickup is ConvertiblePickup =>
         pickup.acquisition !== undefined &&
         pickup.offer !== undefined &&
-        (explained || !pickup.collected) &&
+        !pickup.collected &&
         !taken.has(semanticAddressKey(pickup.item.owner)),
     );
     const converted = open.find((pickup) => pickup.disposition === kind);
@@ -387,9 +392,6 @@ export function convertRoomPickups(
       context.collectRequired(roomAddress)
     )
       ({ converted, target } = next(kind));
-    // A use the record shows need not be this pickup's (a Sea Star copy uses the same
-    // object): with no unexplained pickup left, the conversion takes the next it can.
-    if (target === undefined) ({ converted, target } = next(kind, true));
     const pinned =
       kind === 'artificer' && unpinned !== undefined
         ? { ...unpinned, unused: timePieces > 0 }
@@ -397,7 +399,21 @@ export function convertRoomPickups(
     if (kind === 'artificer') unpinned = undefined;
     if (target === undefined) {
       if (pinned !== undefined) return false;
-      if (kinds.includes(kind) && !(kind === 'timePiece' && artificerWaits)) refused();
+      // A pickup still to spawn (a Devotion's second god) may take it once the walk gets there;
+      // a replacement whose draw the record does not name holds no conversion, and waits for none.
+      const now = conversionPickups(context, roomAddress, room);
+      if (
+        !closed &&
+        now?.settled === false &&
+        !now.pickups.some(
+          (pickup) =>
+            pickup.disposition === 'artificer' &&
+            pickup.acquisition !== undefined &&
+            placedArtificerReplacement(context, pickup.acquisition) === undefined,
+        )
+      )
+        return false;
+      if (kinds.includes(kind) && !(kind === 'timePiece' && artificerWaits)) refusals += 1;
       continue;
     }
     taken.add(semanticAddressKey(target.item.owner));
@@ -428,6 +444,7 @@ export function convertRoomPickups(
       return false;
     if (pinned !== undefined) pinnedSource = target.acquisition;
   }
+  refused(refusals);
   if (pinnedSource === undefined || timePieces === 0) return true;
   // A pinned replacement the room has no use of must have been turned to Gold.
   const placed = placedArtificerReplacement(context, pinnedSource);
@@ -446,6 +463,8 @@ interface ConversionPickup {
   readonly acquisition?: AcquisitionRoleAddress;
   /** Its reward, once chosen. */
   readonly offer?: ResolvedRewardOffer;
+  /** The name the record counts its use under, once its reward names it. */
+  readonly useName?: string;
   readonly disposition: ConversionKind | 'normal';
   /** The room's uses explain it: one use of its record name, taken in spawn order. */
   readonly collected: boolean;
@@ -463,7 +482,14 @@ function conversionPickups(
   context: RunImportContext,
   roomAddress: OccurrenceAddress,
   room: RunRecordRoom,
-): { readonly pickups: readonly ConversionPickup[]; readonly blocked?: 'placement' } | undefined {
+):
+  | {
+      readonly pickups: readonly ConversionPickup[];
+      readonly blocked?: 'placement';
+      /** Nothing more spawns there: the walk has left the room, or stops in it. */
+      readonly settled: boolean;
+    }
+  | undefined {
   const live = liveRoomForProjectEvaluationAssembly(
     context.catalog,
     context.assembly(),
@@ -523,6 +549,7 @@ function conversionPickups(
       item,
       ...(acquisition === undefined ? {} : { acquisition }),
       ...(offer === undefined ? {} : { offer }),
+      ...(name === undefined ? {} : { useName: name }),
       disposition:
         (acquisition === undefined
           ? undefined
@@ -532,7 +559,10 @@ function conversionPickups(
       verbs: moment?.verbs ?? [],
     };
   });
-  return live.blocked?.kind === 'placement' ? { pickups, blocked: 'placement' } : { pickups };
+  const settled = live.leftBehind !== undefined;
+  return live.blocked?.kind === 'placement'
+    ? { pickups, blocked: 'placement', settled }
+    : { pickups, settled };
 }
 
 /** A pickup a conversion can take: one role, its reward chosen. */

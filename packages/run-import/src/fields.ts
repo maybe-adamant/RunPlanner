@@ -1402,6 +1402,8 @@ function convertFieldsPickups(
     })
     .filter(reached)
     .sort((left, right) => Number(right.gone) - Number(left.gone));
+  // The search pins one replacement: only the first Artificer takes it.
+  let unpinned = replacement;
   for (const kind of recordedConversions(context, roomIndex)) {
     const target = uncollected.find(({ acquisition }) => {
       const evaluation = context
@@ -1414,7 +1416,8 @@ function convertFieldsPickups(
           : evaluation.result.timePieceSupported)
       );
     });
-    const pinned = kind === 'artificer' ? replacement : undefined;
+    const pinned = kind === 'artificer' ? unpinned : undefined;
+    if (kind === 'artificer') unpinned = undefined;
     if (target === undefined) {
       if (pinned !== undefined) return false;
       if (kinds.includes(kind))
