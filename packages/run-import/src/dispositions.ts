@@ -119,7 +119,6 @@ export function convertAcquisition(
   roomIndex: number,
   pinned?: ConversionReplacement,
 ): boolean {
-  const room = context.record.rooms[roomIndex]!;
   const evaluation = context.candidates().evaluate({ kind: 'acquisitionConversion', acquisition });
   if (evaluation.kind !== 'acquisitionConversion') return false;
   const record = { roomIndex, visit: 0 };
@@ -135,6 +134,24 @@ export function convertAcquisition(
     return true;
   }
   if (kind !== 'artificer') return true;
+  return authorArtificerReplacement(context, acquisition, convertedRewardType, roomIndex, pinned);
+}
+
+/**
+ * Gives a converted acquisition's Artificer replacement its reward: the first
+ * the room's uses name that the converted pickup is not, of the type a search
+ * pinned. A pinned one `unused` needs no use. False when the pinned replacement
+ * does not place.
+ */
+export function authorArtificerReplacement(
+  context: RunImportContext,
+  acquisition: AcquisitionRoleAddress,
+  convertedRewardType: string,
+  roomIndex: number,
+  pinned?: ConversionReplacement,
+): boolean {
+  const room = context.record.rooms[roomIndex]!;
+  const record = { roomIndex, visit: 0 };
   const after = context.candidates().evaluate({ kind: 'acquisitionConversion', acquisition });
   const entry =
     after.kind === 'acquisitionConversion' ? after.result.artificerReplacementAddress : undefined;
