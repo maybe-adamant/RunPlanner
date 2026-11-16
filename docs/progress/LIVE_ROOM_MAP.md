@@ -1,0 +1,222 @@
+# Live Room Map
+
+Status: preliminary; started 2026-11-15, still being shaped with the owner.
+This is a temporary plan. Delete it at delivery, after promoting its durable
+result.
+
+## Objective
+
+The room map shows the room as it stands at any moment of the Timeline: its
+pickups, objects and NPCs, each at its spot. A strip above the map shows the
+same moments, so a reader looking only at the map knows when they are. Later,
+the map can also be edited through the same commands the Timeline uses.
+
+The work comes in two independent parts:
+
+- **Part 1, a read-only live map.** It stands alone as an enhancement to the
+  map.
+- **Part 2, an editable map.** It first needs every live-row verb to settle in
+  one step. That change also improves the Timeline by itself.
+
+## Settled
+
+1. The map is a projection of what the engine publishes. Positions are never
+   authority, and the plan never stores a map position.
+2. The strip shows exactly the Timeline's entries for the room, in Timeline
+   order:
+   - room events are tall marks and actions are ticks;
+   - phase and cage groups show as bands;
+   - a caption names the selected moment in Timeline wording;
+   - the live "Next" moment is a dashed mark at the end.
+3. The strip and the Timeline share one selection, which is UI-session state,
+   never history or saved state. Arrow keys step through moments.
+4. In a very busy room the strip shows a capped window with left and right
+   arrows. The cap is tuned on real rooms.
+5. Spots come from the game's map data, never hand placement.
+   - Where the game places by the hero's live position (free-spot pool
+     deliveries, combat drops, gold), the map shows an assumed arrangement and
+     labels it as one.
+   - Room captures and their calibration already cover every catalog room.
+6. The map draws only what the room publishes as interactable at that moment.
+   - In a story room, that is the NPC you interact with (Arachne in F, Narcissus
+     in G, Echo in H_Bridge, and so on).
+   - Progression extras are ignored: Hecate beside Arachne, Narcissus beside
+     Echo, guests.
+7. Non-story NPCs and Eris need a stable, plausible spot from map data, not
+   the game's exact one.
+   - Field NPCs appear only in combat rooms of their biomes, the same rooms
+     that hold most rewards. One safe placement scheme for rewards and field
+     NPCs together therefore covers nearly everything.
+8. In Part 2, a map click and a live-row click are the same path. Every verb
+   ends in a settled result: a follow-up choice, such as what an Artificer
+   transform becomes, is offered with the verb and authored as one edit. It is
+   never a row left open for later.
+
+## Open questions
+
+- Where the map lives: the room header's map view, the right column where
+  Optional actions sit now, or both.
+- Whether bought, collected or spent things fade out at their spot, or simply
+  disappear.
+- How an approximate spot looks next to an exact one.
+- The strip's cap, and whether actions squeeze between room events before the
+  arrows appear.
+
+## Work
+
+### Part 1 — read-only live map
+
+1. **Trace NPC spawn spots.** The owner sorts NPCs into three classes; with
+   rewards, they cover everything the map shows. The trace confirms each
+   class's rule against the game:
+   - story rooms (7): each NPC stands at a fixed spot;
+   - field NPCs (Artemis, Nemesis, Heracles, Icarus, Athena): they can appear
+     in any combat room, so they need spots the way rewards do;
+   - Eris: she appears only in F/G/H intro rooms, at fixed spots.
+
+   Output: a spot rule per NPC, added to the investigation notes.
+2. **Catalog pickup spots.** The map-point extractor reads the counted group
+   lists it discards today. Each room gains:
+   - a reward spot (its declared reward point, else its sole loot point);
+   - its free-spot pool (`SpawnPoints`, `AltRewardSpawnPoints`,
+     `FamiliarPoint`, `LootPoint`);
+   - every loot point, not only the sole one;
+   - the spot of each story room's interactable NPC, and the declared Eris spot
+     in the G, H and I intro rooms.
+
+   Rewards and field NPCs in combat rooms share these points: one scheme
+   spreads them over the reward spot and the loot points, so they never
+   stack.
+
+   Catalog only; no schema change.
+3. **Engine placement query.** For each moment of a room, give each live
+   pickup, object and NPC its spot, exact or approximate:
+   - fixed spots from the catalog;
+   - the free-spot pool replayed in the order points are used, nearest the
+     assumed hero spot;
+   - shop items keep their original slot, so a bought slot stays empty;
+   - the anchor each object occupies.
+4. **Moment strip.** A planner projection over the Timeline entries, with
+   shared selection, the caption, the cap and arrows, and keyboard stepping.
+5. **Live map.** The map draws step 3's placements at the selected moment,
+   using the existing room images and calibration.
+
+### Part 2 — editable map
+
+6. **Inventory follow-up verbs.** List every live-row verb whose result is
+   chosen after its row exists: transform, and possibly Sea Star, Nemesis
+   trades and some purchases. Confirm the list with the owner.
+7. **Settle on add (engine).** Each verb from step 6 settles in one edit and
+   one undo step. The direction depends on the group (step 6 findings):
+   - **Easy group** (Sea Star, Artificer transform, Nemesis, reroll result):
+     the result options are published on the verb before the add, so picking
+     one adds the action with its result.
+   - **Hard group** (trait offers, Pom, Anvil, Path of Stars, fountain rarity):
+     split the item's type from its effect.
+     - The type is already settled before the click: the map shows "a Zeus
+       boon" or "a Pom".
+     - Only the effect is open, and it already has a popup draft editor
+       (Cancel discards; Save commits one undo step).
+     - So Collect opens the existing popup on a staged collect:
+       1. the engine places the row in a temporary state with the authoring
+          session's probe;
+       2. the popup reads its options there, as it does on a real row;
+       3. Save commits the collect plus the popup's value as one edit, and
+          Cancel discards the staged row.
+     - The settle runs once, when the popup opens.
+     - To check:
+       - a staged structural edit inside a draft is new, and Cancel must
+         leave nothing behind;
+       - fountain rarity has no popup today, so it gets a small one or a
+         click-time choice list.
+
+   This is sensitive authoring-readiness work and gets an independent review.
+8. **One-step live row.** The Timeline live row offers step 7's settled
+   choices directly. The easy group shows them in the verb's menu; the hard
+   group opens the popup on a staged collect.
+9. **Map hotspots.** Clicking an object on the map offers the same verbs and
+   settled choices in a popover on that object, or the same popup for the hard
+   group. After the edit, the selection
+   moves to just after the new row.
+
+## Tracker
+
+| Step | State | Notes |
+|---|---|---|
+| 1 NPC spawn spots | done | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group. |
+| 2 Catalog pickup spots | not started | Ready to start. |
+| 3 Engine placement query | not started | Needs 2. |
+| 4 Moment strip | not started | Independent; can start any time. |
+| 5 Live map | not started | Needs 3 and 4. |
+| 6 Follow-up verb inventory | done | 9 verbs leave a row open (see below); owner to confirm. |
+| 7 Settle on add | not started | Needs 6; independent review. |
+| 8 One-step live row | not started | Needs 7. |
+| 9 Map hotspots | not started | Needs 5 and 8. |
+
+## Step 6 findings (2026-11-15)
+
+Most verbs already settle on click. A verb's command list is applied as one
+edit, and stock, Travel Deal refills, Fateful Twist, wheel picks, Sea Star
+eligibility and challenge-switch claims are filled or defaulted in that same
+edit. Nine results are chosen only after their row exists.
+
+Easy: the options are a function of the gap's state, and the engine reads that
+state already:
+
+- **Sea Star duplicate.** Already assessed before the add; it needs only a
+  command in the list.
+- **Artificer transform.** The pure part of its replacement offer, exposed
+  before the add (about 1 query).
+- **Nemesis random event.** Its assessment, exposed before the add (about 1
+  query). The existing command already sets family, response and reward
+  together.
+- **Reroll result** (door, cage or wheel press). The command already accepts a
+  result; it needs the options at the append point (about 1 query).
+
+Hard: the options need the new row's own settled context:
+
+- **Trait offers** (boons, hammers, Chaos, Echo, Gorgon's Athena and others).
+- **Pom level resolution.**
+- **Anvil of Fates.**
+- **Path of Stars activation.**
+- **Fountain rarity.**
+
+Rebuilding these contexts before the add would duplicate settlement, which
+would be a shadow model. The honest route is an engine trial: place the row
+with the authoring session's existing probe, read the candidate at the new row,
+then restore. That is exact by construction, but it costs one settle plus one
+evaluation each time a verb is opened, so it runs on demand, never per gap.
+
+Sizing:
+
+- 0–3 command handlers change;
+- about 4 new queries (three easy ones plus one trial entry point);
+- an options product on the live verb;
+- the planner's live-verb plumbing.
+
+Risks:
+
+- the options offered before the add must equal what the committed row
+  offers, including what the edit's own settlement changes;
+- chronology effects of placing a row (stranded rows, delivery timing) must be
+  judged under the commit's readiness rules;
+- independent review required.
+
+Policy: reroll results and trait offers are "asked" rewards. Settling on click
+keeps them asked, because the user picks the result in the click itself. The
+engine offers options but never fills a default.
+
+## Evidence
+
+Kept outside the repo, in `~/run-planner-investigations/map-editor/`:
+
+- `INTERACTIVE_MAP_INVESTIGATION.md`: how the game places each pickup kind,
+  how the free-spot pool works, the per-moment data the engine publishes, the
+  data gaps, and capture coverage.
+- `NPC_SPAWN_SPOTS.md`: the NPC placement rule for each class, with object
+  ids.
+- `MAP_POINTS_DATA_SPEC.md`: the existing point data.
+- `FUTURE-AND-FOLLOWUPS.md`: three open map follow-ups:
+  - linked entry points are not modelled;
+  - Chaos gate and Contract door exits have no recorded direction;
+  - one Ephyra entry key does not match its door name.
