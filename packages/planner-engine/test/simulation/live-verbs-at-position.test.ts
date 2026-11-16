@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
+  createAcquisitionRoleAddress,
   createBiomeAddress,
   createIncomingRewardAddress,
   createLocalRewardAddress,
@@ -20,6 +21,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
+  findingsAddedSince,
   settleProjectEdits,
   simulateProjectAssembly,
   type ProjectEvaluationAssembly,
@@ -139,6 +141,50 @@ describe('verbs at a position, settled with their results', () => {
     ]);
   });
 
+  it('offers Sea Star’s copy on taking as is a pickup authored to be converted', () => {
+    // The pickup is authored to be transformed: taken as is instead, Sea Star may copy it,
+    // as the placed normal row is judged.
+    const room = createOccurrenceAddress(nBiome, nOccurrenceId('combat11-sideDoor1'));
+    const pickup = {
+      kind: 'interactIncomingReward',
+      producerPoint: 'roomRewardPickup',
+      acquisitionRole: 'self',
+    } as const;
+    const converted = applyProjectCommand(
+      unplace(withSeaStar(loadSurfaceNCheckpoint()), room, pickup),
+      catalog,
+      {
+        kind: 'ReplaceAcquisitionDisposition',
+        acquisition: createAcquisitionRoleAddress(
+          createIncomingRewardAddress(nBiome, room.occurrenceId),
+          'self',
+        ),
+        value: { kind: 'timePiece' },
+      },
+    );
+    const before = evaluate(converted);
+    const frontier = liveRoomForProjectEvaluationAssembly(catalog, before, room)!.frontier;
+    const verb = verbAt(before, room, frontier, pickup, 'pickUp');
+    if (verb.choice?.picker !== 'seaStar' || verb.choice.timing !== 'before')
+      throw new Error('expected Sea Star picks');
+    const copied = verb.choice.values.find((value) => value.procced)!;
+    expect(copied.commands.map((command) => command.kind)).toEqual([
+      'InsertRoomAction',
+      'ReplaceAcquisitionDisposition',
+      'ReplaceSeaStarResult',
+    ]);
+    const placed = commit(before, copied.commands);
+    expect(
+      acquisitionConversionCandidateForProjectEvaluationAssembly(placed, verb.acquisition!)
+        ?.seaStarAssessment?.supported,
+    ).toBe(true);
+    expect(
+      findingsAddedSince(before.evaluation.findings, placed.evaluation.findings).map(
+        (finding) => finding.code,
+      ),
+    ).toEqual(['roomActionPlacementRequired']);
+  });
+
   it('offers a transform into each reward the replacement may take, as its whole edit', () => {
     // Ashes in this Fields room's second optional slot, with Time Piece and the Artificer.
     const h = createBiomeAddress('Underworld', 'H');
@@ -187,9 +233,17 @@ describe('verbs at a position, settled with their results', () => {
         'ReplaceAcquisitionEntryOffer',
       ]);
 
-    // The committed transform is the one offered: its replacement takes the picked reward.
+    // Each pick carries the replacement's own verdict, unsupported ones still shown.
+    expect(picks.every((pick) => pick.supported !== undefined)).toBe(true);
+    const roleKey = semanticAddressKey(verb.acquisition!);
+    const added = (placed: ProjectEvaluationAssembly) =>
+      findingsAddedSince(before.evaluation.findings, placed.evaluation.findings);
+
+    // A supported pick commits clean: only the replacement's own pickup waits to be placed.
     const pick = picks.find((candidate) => candidate.offer.rewardType === 'MaxHealthDrop')!;
+    expect(pick.supported).toBe(true);
     const placed = commit(before, pick.commands);
+    expect(added(placed).map((finding) => finding.code)).toEqual(['roomActionPlacementRequired']);
     const capability = acquisitionConversionCandidateForProjectEvaluationAssembly(
       placed,
       verb.acquisition!,
@@ -202,8 +256,21 @@ describe('verbs at a position, settled with their results', () => {
       semanticAddressKey(replacement!),
     );
     // Its own options are the ones offered before the add.
-    const options = capability?.artificerReplacementOptions;
-    expect(options?.map((option) => option.offer)).toEqual(picks.map((p) => p.offer));
+    expect(capability?.artificerReplacementOptions?.map((option) => option.offer)).toEqual(
+      picks.map((candidate) => candidate.offer),
+    );
+
+    // An excluded pick says why, and committing it raises the replacement's finding on the role.
+    const excluded = picks.find((candidate) => candidate.offer.rewardType === 'MaxManaDrop')!;
+    expect(excluded.supported).toBe(false);
+    expect(excluded.exclusions).toEqual([
+      { kind: 'entriesSpent', rewardType: 'MaxManaDrop', storeKey: 'RunProgress' },
+    ]);
+    const refused = added(commit(before, excluded.commands));
+    expect(refused).toHaveLength(1);
+    expect(refused[0]!.code).toBe('artificerReplacementUnavailable');
+    expect(semanticAddressKey(refused[0]!.origin)).toBe(roleKey);
+    expect(refused[0]!.evidence).toMatchObject({ replacement: excluded.offer });
   });
 
   it('publishes nothing at the frontier of a room the walk stopped in on another block', () => {
@@ -232,6 +299,26 @@ describe('verbs at a position, settled with their results', () => {
         index: live.frontier,
       }),
     ).toBeUndefined();
+
+    // A stopped room with an earlier gap still offers that gap, which the walk passed.
+    const stopped = createOccurrenceAddress(
+      createBiomeAddress('Underworld', 'F'),
+      createOccurrenceId('golden-f-b5-e1'),
+    );
+    const held = evaluate(
+      checkpointRegistry.find(({ entry }) => entry.id === 'nemesis-f-pom-sea-star')!.load(),
+    );
+    const stoppedLive = liveRoomForProjectEvaluationAssembly(catalog, held, stopped)!;
+    expect(stoppedLive.blocked).toEqual({ kind: 'stop' });
+    expect(stoppedLive.frontier).toBeGreaterThan(0);
+    const at = (index: number) =>
+      liveVerbsAtPositionForProjectEvaluationAssembly(catalog, held, {
+        kind: 'gap',
+        occurrence: stopped,
+        index,
+      });
+    expect(at(stoppedLive.frontier)).toBeUndefined();
+    expect(at(stoppedLive.frontier - 1)).toEqual(stoppedLive.gaps[stoppedLive.frontier - 1]);
   });
 
   it('publishes nothing past the walk’s frontier', () => {

@@ -4,6 +4,7 @@ import {
   type AcquisitionEntryAddress,
   type AcquisitionSiteAddress,
 } from '../../../authored-project/addresses';
+import { ARTIFICER_INELIGIBLE_REWARD_TYPES } from '../../../authored-project/acquisition/artificer';
 import type { Catalog } from '../../../catalog-schema';
 import {
   applyOfferProjection,
@@ -261,7 +262,7 @@ export function generateArtificerReplacement(
       prepared.bag,
       artificerReplacement.offer,
       facts(prepared.branch.state),
-      { ineligibleRewardTypes: new Set(['Devotion', 'SpellDrop']) },
+      { ineligibleRewardTypes: new Set(ARTIFICER_INELIGIBLE_REWARD_TYPES) },
     );
     if (bag !== undefined) {
       const generatedHistory = applyOfferProjection(

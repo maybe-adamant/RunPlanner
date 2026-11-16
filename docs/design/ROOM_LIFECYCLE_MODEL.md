@@ -1031,8 +1031,10 @@ with the results they settle with, read when a verb is opened and never per
 rebuild: a plain pickup taken as is or with Sea Star's copy, and a transform
 into each reward the Artificer's replacement may take, each with the commands
 of its whole edit. The results are the ones the placed row offers: Sea Star's
-copy is judged at the state the row meets there, and the replacement's rewards
-are its one declared domain. Nothing is offered at the frontier of a room the
+copy is judged at the state the row meets there, as a pickup taken as is, and
+the replacement's rewards are its one declared domain, each with the verdict
+and reason of the replacement's own judge where the transform settles, an
+unsupported reward still offered. Nothing is offered at the frontier of a room the
 walk stopped in on a block no live item answers, since a row placed there may
 lie past the stop.
 

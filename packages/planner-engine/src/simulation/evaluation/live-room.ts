@@ -59,6 +59,10 @@ import { composeStartingReward } from '../../authored-project/room-state/startin
 import { TRAVEL_DEAL_REFILL_ENTRY_KEY } from '../../authored-project/shop';
 import type { Catalog } from '../../catalog-schema';
 import type { ResolvedRewardOffer } from '../../reward-kernel/model';
+import { createPreparedProjectCandidateSession } from '../candidates/session';
+import { settleProjectEdits } from '../edit-sequence';
+import type { RewardOfferExclusionReason } from '../rewards/offer-exclusions';
+import { simulateProjectAssembly } from './project';
 import type { CanonicalAuthoredRoom } from '../materialization';
 import {
   asUnplacedWhenReplaced,
@@ -230,6 +234,10 @@ export interface LiveSeaStarPick {
 /** One reward the Artificer's replacement takes, with the commands transforming into it. */
 export interface LiveArtificerPick {
   readonly offer: ResolvedRewardOffer;
+  /** Whether the replacement can take it where the transform settles; absent while unreached. */
+  readonly supported?: boolean;
+  /** Why it cannot, when unsupported and explained. */
+  readonly exclusions?: readonly RewardOfferExclusionReason[];
   readonly commands: readonly ProjectCommand[];
 }
 
@@ -814,12 +822,29 @@ function placementDispositionVerbs(
     before,
   );
   if (capability === undefined) return undefined;
+  const current = dispositions[source.acquisition.acquisitionRole]?.kind ?? 'normal';
+  // Sea Star copies only a pickup taken as is: judged as the placed normal row is.
+  const normalSeaStar =
+    current === 'normal'
+      ? capability.seaStarAssessment
+      : placementAcquisitionConversionForProjectEvaluationAssembly(
+          assembly,
+          occurrence,
+          source.acquisition,
+          {
+            ...pickup,
+            dispositionByAcquisitionRole: frozen({
+              ...dispositions,
+              [source.acquisition.acquisitionRole]: frozen({ kind: 'normal' as const }),
+            }),
+          },
+          before,
+        )?.seaStarAssessment;
   const supported: Readonly<Record<AcquisitionDisposition['kind'], boolean>> = {
     normal: true,
     timePiece: capability.timePieceAssessment.supported,
     artificer: capability.artificerAssessment.supported,
   };
-  const current = dispositions[source.acquisition.acquisitionRole]?.kind ?? 'normal';
   const acquisition = source.acquisition;
   return frozen(
     DISPOSITION_VERBS.flatMap(([kind, verb]): LiveVerb[] => {
@@ -837,11 +862,11 @@ function placementDispositionVerbs(
             ],
       );
       const seaStar =
-        kind === 'normal' && outcome === undefined && capability.seaStarAssessment.supported;
+        kind === 'normal' && outcome === undefined && normalSeaStar?.supported === true;
       const choice: LiveVerbChoice | undefined =
         kind === 'artificer'
           ? settled
-            ? artificerPicks(catalog, occurrence, acquisition, commands)
+            ? artificerPicks(catalog, assembly, occurrence, acquisition, commands)
             : after('artificerReplacement')
           : kind === 'normal'
             ? (outcome ??
@@ -891,10 +916,14 @@ function seaStarPicks(
 
 /**
  * Transforming a pickup into each reward its replacement may take: the
- * conversion, then the replacement entry it opens set to that reward.
+ * conversion, then the replacement entry it opens set to that reward. Each
+ * reward's verdict is the replacement's own: the conversion is settled without
+ * its reward, and the reward producer it leaves at the transform judges each
+ * offer, as it judges the committed row's.
  */
 function artificerPicks(
   catalog: Catalog,
+  assembly: ProjectEvaluationAssembly,
   occurrence: OccurrenceAddress,
   acquisition: AcquisitionRoleAddress,
   commands: readonly ProjectCommand[],
@@ -904,19 +933,37 @@ function artificerPicks(
     acquisition.owner,
     acquisition.acquisitionRole,
   );
+  const staged = settleProjectEdits({
+    catalog,
+    before: assembly,
+    commands,
+    evaluate: (project) => simulateProjectAssembly(catalog, project),
+  });
+  const candidates =
+    staged.kind === 'settled'
+      ? createPreparedProjectCandidateSession(catalog, staged.assembly)
+      : undefined;
   return frozen({
     picker: 'artificerReplacement' as const,
     timing: 'before' as const,
     values: frozen(
-      artificerReplacementOffers(catalog).map((offer) =>
-        frozen({
+      artificerReplacementOffers(catalog).map((offer) => {
+        const verdict = candidates?.evaluate({
+          kind: 'acquisitionEntryOffer',
+          entry,
+          value: offer,
+        });
+        const result = verdict?.kind === 'acquisitionEntryOffer' ? verdict.result : undefined;
+        return frozen({
           offer,
+          ...(result === undefined ? {} : { supported: result.supported }),
+          ...(result?.exclusions === undefined ? {} : { exclusions: result.exclusions }),
           commands: frozen([
             ...commands,
             frozen({ kind: 'ReplaceAcquisitionEntryOffer' as const, entry, value: offer }),
           ]),
-        }),
-      ),
+        });
+      }),
     ),
   });
 }
