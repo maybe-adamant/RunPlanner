@@ -24,7 +24,10 @@ import {
   ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY,
   replaceAuthoredAcquisitionEntryAtSite,
 } from '../../shop';
-import { parseArtificerReplacementEntryKey } from '../../acquisition/artificer';
+import {
+  artificerReplacementRewardTypes,
+  parseArtificerReplacementEntryKey,
+} from '../../acquisition/artificer';
 import {
   defaultHermesShrineDeliveryReward,
   hermesShrineDeliverySourceAddress,
@@ -489,7 +492,6 @@ export function applyAcquisitionSiteCommand(
       }
       const parsed = parseArtificerReplacementEntryKey(command.entry.entryKey);
       const entry = authoredAcquisitionEntryAtSite(occurrence, site, command.entry.entryKey);
-      const runProgress = catalog.rewards.stores.byKey.RunProgress;
       if (parsed === undefined && siteProducer !== undefined) {
         // A payload-bearing fixed pickup is structurally materialized as null
         // until the user supplies its exact offer.  Its source-scoped producer
@@ -522,11 +524,7 @@ export function applyAcquisitionSiteCommand(
       }
       if (parsed === undefined || entry === undefined)
         failCommand(command, 'does not own an Artificer replacement entry');
-      if (
-        command.value.rewardType === 'Devotion' ||
-        command.value.rewardType === 'SpellDrop' ||
-        !runProgress?.entries.some((candidate) => candidate.rewardType === command.value.rewardType)
-      )
+      if (!artificerReplacementRewardTypes(catalog).includes(command.value.rewardType))
         failCommand(command, 'must be an Artificer-eligible RunProgress reward');
       const value = createUnresolvedAcquisitionRewardState(
         catalog,
