@@ -146,7 +146,7 @@ The work comes in two independent parts:
 | 1 NPC spawn spots | done | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group. |
 | 2 Catalog pickup spots | done | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3. |
 | 3 Engine placement query | done | 74f80aa4a + review fixes 92e1e723e. Untested: Preboss entry flush, live challenge switch (no fixtures). |
-| 4 Moment strip | not started | Independent; can start any time. |
+| 4 Moment strip | done | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment". |
 | 5 Live map | not started | Needs 3 and 4. |
 | 6 Follow-up verb inventory | done | 9 verbs leave a row open (see below); owner to confirm. |
 | 7 Settle on add | not started | Needs 6; independent review. |
