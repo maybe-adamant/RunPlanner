@@ -31,6 +31,7 @@ import {
 } from '../../src/simulation/evaluation/live-room-map';
 import { roomLayoutAuthoringForProjectEvaluationAssembly } from '../../src/simulation/evaluation/room-layout-authoring';
 import { roomObjectAnchorSlotsForProjectEvaluationAssembly } from '../../src/simulation/evaluation/room-object-anchors';
+import { spawnedLootForProjectEvaluationAssembly } from '../../src/simulation/evaluation/spawned-loot';
 import { canonicalRoom, goldenCheckpoints } from '../support/live-room';
 
 interface Loaded {
@@ -72,11 +73,17 @@ const keyOf = (thing: LiveMapThing) =>
       : `${thing.item.object} ${semanticAddressKey(thing.item.owner)}`
   } ${JSON.stringify(thing.part ?? null)}`;
 
-/** Each thing once, checking it holds the same spot at every gap it shows. */
+/** Every moment, then the room as it is left. */
+const momentsOf = (map: LiveRoomMap) => [
+  ...map.moments,
+  ...(map.end === undefined ? [] : [map.end]),
+];
+
+/** Each thing once, checking it holds the same spot at every moment it shows. */
 function thingsOf(map: LiveRoomMap): readonly LiveMapThing[] {
   const things = new Map<string, LiveMapThing>();
-  for (const gap of map.gaps)
-    for (const thing of gap.things) {
+  for (const moment of momentsOf(map))
+    for (const thing of moment.things) {
       const known = things.get(keyOf(thing));
       if (known !== undefined) expect(thing.spot).toEqual(known.spot);
       else things.set(keyOf(thing), thing);
@@ -98,6 +105,49 @@ const exactly = (point: { readonly x: number; readonly y: number }) => ({
 const distance = (left: LiveMapThing, right: LiveMapThing) =>
   Math.hypot(left.spot.x - right.spot.x, left.spot.y - right.spot.y);
 const mapPoints = (gameName: string) => catalog.rooms.byKey[gameName]!.mapPoints!;
+
+type Moment = LiveRoomMap['moments'][number];
+const momentKey = (moment: Moment) =>
+  moment.entry.kind === 'event' ? moment.entry.key : moment.entry.actionKey;
+const momentNamed = (map: LiveRoomMap, key: string) => {
+  const moment = map.moments.find((candidate) => momentKey(candidate) === key);
+  if (moment === undefined) throw new Error(`no moment ${key}`);
+  return moment;
+};
+const has = (moment: Pick<Moment, 'things'>, key: string) =>
+  moment.things.find(
+    (thing) => thing.item.kind === 'pickup' && roomActionKey(thing.item.reference) === key,
+  );
+const hasObject = (moment: Pick<Moment, 'things'>, object: string) =>
+  moment.things.some((thing) => thing.item.kind === 'object' && thing.item.object === object);
+/** The key of the first moment showing a pickup. */
+const firstShown = (map: LiveRoomMap, key: string) => {
+  const moment = map.moments.find((candidate) => has(candidate, key) !== undefined);
+  return moment === undefined ? undefined : momentKey(moment);
+};
+/** The free-pool point nearest an anchor, at least the spacing from every other spot drawn. */
+const nearestClearPoolPoint = (
+  gameName: string,
+  anchor: { readonly x: number; readonly y: number },
+  others: readonly { readonly x: number; readonly y: number }[],
+) =>
+  [...mapPoints(gameName).freeSpotPool]
+    .sort(
+      (left, right) =>
+        Math.hypot(left.x - anchor.x, left.y - anchor.y) -
+        Math.hypot(right.x - anchor.x, right.y - anchor.y),
+    )
+    .find((point) => others.every((spot) => Math.hypot(spot.x - point.x, spot.y - point.y) >= 100));
+const deliveryKey = (map: LiveRoomMap) =>
+  momentsOf(map)
+    .flatMap((moment) => moment.things)
+    .flatMap((thing) =>
+      thing.item.kind === 'pickup' &&
+      thing.item.reference.kind === 'interactAcquisitionEntry' &&
+      thing.item.reference.siteKey === 'hermesShrineDelivery'
+        ? [roomActionKey(thing.item.reference)]
+        : [],
+    )[0]!;
 
 describe('live room map', () => {
   it('resolves each story room to exactly its one interactable NPC', () => {
@@ -180,17 +230,21 @@ describe('live room map', () => {
           : [],
       ).map(({ item, point }) => [item, exactly(point)]),
     );
-    const parts = (gap: number) =>
+    const momentKey = (moment: LiveRoomMap['moments'][number]) =>
+      moment.entry.kind === 'event' ? moment.entry.key : moment.entry.actionKey;
+    const parts = (key: string) =>
       new Map(
-        map.gaps[gap]!.things.map((thing) => [
-          thing.part?.kind === 'shopOffer' ? thing.part.offerKey : thing.part?.kind,
-          thing.spot,
-        ]),
+        map.moments
+          .find((moment) => momentKey(moment) === key)!
+          .things.map((thing) => [
+            thing.part?.kind === 'shopOffer' ? thing.part.offerKey : thing.part?.kind,
+            thing.spot,
+          ]),
       );
     // Before the first purchase every item stands on its own slot.
-    for (const [offerKey, spot] of parts(0)) expect(spot).toEqual(slots.get(offerKey!));
+    for (const [offerKey, spot] of parts('roomEntered')) expect(spot).toEqual(slots.get(offerKey!));
     // Buying MajorNonBoon empties its slot; Travel Deal restocks that same slot, the rest stay.
-    const after = parts(1);
+    const after = parts(roomActionKey({ kind: 'interactShopOffer', offerKey: 'MajorNonBoon' }));
     expect(after.has('MajorNonBoon')).toBe(false);
     expect(after.get('travelDealRefill')).toEqual(slots.get('MajorNonBoon'));
     expect(after.get('Boon')).toEqual(slots.get('Boon'));
@@ -339,6 +393,181 @@ describe('live room map', () => {
     expect(objectsOf(things, 'encounterContact')[0]?.spot).toEqual(
       exactly(points.fieldsOptionalPoints!.find((point) => point.id === spatial.nemesisPointId)!),
     );
+  });
+
+  it('publishes one moment per Timeline entry, keyed as the Timeline keys it, then the room as it is left', () => {
+    const loaded = golden('underworld-f-trait-order-checks');
+    const room = roomNamed(loaded, 'F_Combat16');
+    const map = mapOf(loaded, room);
+    const entries = canonicalRoom(loaded.assembly, room)!.roomLifecycleTimeline.entries;
+    expect(map.moments.map((moment) => moment.entry)).toEqual(
+      entries.flatMap((entry): Moment['entry'][] =>
+        entry.kind === 'boundary'
+          ? [{ kind: 'event', key: entry.boundary.key }]
+          : entry.kind === 'action'
+            ? [{ kind: 'action', actionKey: entry.action.key }]
+            : [],
+      ),
+    );
+    expect(map.end).toBeDefined();
+  });
+
+  it('shows a combat reward from its encounter’s end until it is collected, and the hero apart from the fight', () => {
+    const loaded = golden('underworld-f-trait-order-checks');
+    const room = roomNamed(loaded, 'F_Combat16');
+    const map = mapOf(loaded, room);
+    const reward = roomActionKey({
+      kind: 'interactIncomingReward',
+      producerPoint: 'roomRewardPickup',
+      acquisitionRole: 'self',
+    });
+    expect(has(momentNamed(map, 'roomEntered'), reward)).toBeUndefined();
+    expect(has(momentNamed(map, 'encounterStarted:Encounter'), reward)).toBeUndefined();
+    const ended = momentNamed(map, 'encounterEnd:Encounter');
+    const shown = has(ended, reward)!;
+    expect(shown).toBeDefined();
+    expect(has(momentNamed(map, reward), reward)).toBeUndefined();
+    // Artemis can be talked to only once the fight is over, and not after.
+    expect(hasObject(momentNamed(map, 'roomEntered'), 'encounterContact')).toBe(false);
+    expect(hasObject(ended, 'encounterContact')).toBe(true);
+    expect(
+      hasObject(
+        momentNamed(map, roomActionKey({ kind: 'interactEncounter', phaseKey: 'Encounter' })),
+        'encounterContact',
+      ),
+    ).toBe(false);
+    // She enters at the settled HeroEnd, is not drawn in the fight, and stands at the reward after it.
+    const entry = roomLayoutAuthoringForProjectEvaluationAssembly(loaded.assembly, room)!.settlement
+      .entry;
+    const heroEnd = mapPoints('F_Combat16').heroEnds.find(
+      (point) => entry.kind !== 'unknown' && point.id === entry.point.endPointId,
+    )!;
+    expect(map.entry).toEqual(exactly(heroEnd));
+    expect(momentNamed(map, 'roomEntered').hero).toEqual(exactly(heroEnd));
+    expect(momentNamed(map, 'encounterStarted:Encounter').hero).toBeUndefined();
+    expect(ended.hero).toEqual({ ...at(shown.spot), precision: 'arranged' });
+  });
+
+  it('spawns a Ship phase’s delivery after its wheel reward, beside the hero who took it', () => {
+    const loaded = golden('surface-scheduled-lifecycle');
+    const map = mapOf(loaded, roomNamed(loaded, 'O_Combat04'));
+    const wheelReward = roomActionKey({ kind: 'interactWheelReward', wheelKey: 'wheel1' });
+    expect(has(momentNamed(map, 'encounterStarted:Combat1'), wheelReward)).toBeUndefined();
+    const ended = momentNamed(map, 'encounterEnd:Combat1');
+    const taken = has(ended, wheelReward)!;
+    expect(taken).toBeDefined();
+    // The wheel stands from its opening until it is chosen.
+    expect(hasObject(momentNamed(map, 'encounterEnd:Intro'), 'rewardWheel')).toBe(false);
+    expect(hasObject(momentNamed(map, 'wheelsOpen:wheel1'), 'rewardWheel')).toBe(true);
+    expect(
+      hasObject(
+        momentNamed(map, roomActionKey({ kind: 'chooseRewardWheel', wheelKey: 'wheel1' })),
+        'rewardWheel',
+      ),
+    ).toBe(false);
+    const delivery = deliveryKey(map);
+    expect(has(ended, delivery)).toBeUndefined();
+    expect(firstShown(map, delivery)).toBe(wheelReward);
+    const after = momentNamed(map, wheelReward);
+    expect(after.hero).toEqual({ ...at(taken.spot), precision: 'arranged' });
+    expect(at(has(after, delivery)!.spot)).toEqual(
+      at(nearestClearPoolPoint('O_Combat04', after.hero!, [taken.spot])!),
+    );
+  });
+
+  it('stands a rushed Shrine item at the free spot nearest the hero at the Shrine, not the reward spot', () => {
+    const loaded = golden('surface-shrine-travel-deal');
+    const map = mapOf(loaded, roomNamed(loaded, 'N_PostBoss01'));
+    const rush = roomActionKey({ kind: 'rushHermesShrineOffer', generationKey: 'initial:first' });
+    const delivery = deliveryKey(map);
+    expect(firstShown(map, delivery)).toBe(rush);
+    const rushed = momentNamed(map, rush);
+    const shrine = rushed.things.find(
+      (thing) => thing.item.kind === 'object' && thing.item.object === 'hermesShrine',
+    )!;
+    expect(rushed.hero).toEqual({ ...at(shrine.spot), precision: 'arranged' });
+    const others = thingsOf(map)
+      .filter(
+        (thing) =>
+          !(thing.item.kind === 'pickup' && roomActionKey(thing.item.reference) === delivery),
+      )
+      .map((thing) => thing.spot);
+    const nearHero = nearestClearPoolPoint('N_PostBoss01', rushed.hero!, others)!;
+    const nearReward = nearestClearPoolPoint(
+      'N_PostBoss01',
+      mapPoints('N_PostBoss01').lootPoints[0]!,
+      others,
+    )!;
+    expect(at(nearHero)).not.toEqual(at(nearReward));
+    expect(at(has(rushed, delivery)!.spot)).toEqual(at(nearHero));
+  });
+
+  it('keeps a Fields cage’s reward locked until its cage fight ends, the cage gone once unlocked', () => {
+    const loaded = golden('nemesis-h-fields');
+    const map = mapOf(loaded, roomNamed(loaded, 'H_Combat05'));
+    const reward = roomActionKey({
+      kind: 'interactLocalReward',
+      groupKey: 'cages',
+      slotKey: 'cage3',
+    });
+    const cageAt = (key: string) =>
+      momentNamed(map, key).things.some(
+        (thing) =>
+          thing.item.kind === 'object' &&
+          thing.item.object === 'fieldsCage' &&
+          'phaseKey' in thing.item.owner &&
+          thing.item.owner.phaseKey === 'Cage03',
+      );
+    expect(has(momentNamed(map, 'roomEntered'), reward)?.locked).toBe(true);
+    expect(has(momentNamed(map, 'encounterStarted:Cage03'), reward)?.locked).toBe(true);
+    expect(has(momentNamed(map, 'encounterEnd:Cage03'), reward)?.locked).toBeUndefined();
+    expect(cageAt('roomEntered')).toBe(true);
+    expect(cageAt(roomActionKey({ kind: 'completeFieldsCage', phaseKey: 'Cage03' }))).toBe(false);
+    expect(has(momentNamed(map, reward), reward)).toBeUndefined();
+    // Nemesis's result stands beside her, nearer her point than any cage, and apart from each.
+    const room = canonicalRoom(loaded.assembly, roomNamed(loaded, 'H_Combat05'))!;
+    const points = mapPoints('H_Combat05');
+    const nemesis = points.fieldsOptionalPoints!.find(
+      (point) => point.id === room.fieldsSpatial!.nemesisPointId,
+    )!;
+    const result = thingsOf(map).find(
+      (thing) =>
+        thing.item.kind === 'pickup' &&
+        thing.item.reference.kind === 'interactAcquisitionEntry' &&
+        thing.item.reference.siteKey.startsWith('nemesisGenerated'),
+    )!;
+    const away = (point: { readonly x: number; readonly y: number }) =>
+      Math.hypot(point.x - result.spot.x, point.y - result.spot.y);
+    for (const cagePoint of points.fieldsCagePoints!) {
+      expect(away(nemesis)).toBeLessThan(away(cagePoint));
+      expect(away(cagePoint)).toBeGreaterThanOrEqual(100);
+    }
+  });
+
+  it('shows each spawned item first at the entry its spawn cause names, as the Timeline lists it', () => {
+    for (const [checkpoint, gameName] of [
+      ['underworld-f-trait-order-checks', 'F_Combat16'],
+      ['surface-scheduled-lifecycle', 'O_Combat04'],
+      ['nemesis-h-fields', 'H_Combat05'],
+      ['surface-shrine-travel-deal', 'N_PostBoss01'],
+    ] as const) {
+      const loaded = golden(checkpoint);
+      const room = roomNamed(loaded, gameName);
+      const map = mapOf(loaded, room);
+      const loot = spawnedLootForProjectEvaluationAssembly(catalog, loaded.assembly, room)!;
+      for (const moment of loot.moments)
+        for (const item of moment.items)
+          expect(firstShown(map, roomActionKey(item.reference)), `${gameName} ${moment.key}`).toBe(
+            moment.cause.kind === 'event'
+              ? moment.cause.event.key
+              : moment.cause.kind === 'action'
+                ? moment.cause.action.actionKey
+                : undefined,
+          );
+      for (const spawn of loot.actionSpawns)
+        for (const item of spawn.items)
+          expect(firstShown(map, roomActionKey(item.reference))).toBe(roomActionKey(spawn.source));
+    }
   });
 
   it('moves Eris off the Chaos gate she would share, and keeps her on her point otherwise', () => {
