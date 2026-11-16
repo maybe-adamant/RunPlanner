@@ -16,9 +16,13 @@ import {
   offerGod,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
-import { countedRewardTypeDomain, type SemanticFinding } from '@run-planner/engine/simulation';
+import {
+  countedRewardTypeDomain,
+  runStateStores,
+  type SemanticFinding,
+} from '@run-planner/engine/simulation';
 import type { RunRecordRoom, RunRecordWheel } from './run-record/model';
-import { entrySnapshot, recordedEntryStates, storeCounts } from './conformance';
+import { entrySnapshot, recordedEntryStates } from './conformance';
 import {
   convertRoomPickups,
   recordedConversions,
@@ -32,7 +36,8 @@ import { authoredOccurrence } from './occurrences';
 import type { RunImportReportEntry } from './report';
 import {
   bracketDrawsAuthored,
-  prependReplaced,
+  ownerAssignments,
+  prependAssigned,
   roomPressTargets,
   type PressTarget,
 } from './rerolls';
@@ -452,7 +457,7 @@ export function solveWheelOffers(context: RunImportContext): boolean {
     const sourceId = context.occurrences.occurrenceOf(roomIndex);
     const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
     const targets = roomPressTargets(context, biome, sourceId);
-    if (!bracketDrawsAuthored(context, biomeKey, sourceId, targets)) continue;
+    if (!bracketDrawsAuthored(context, biomeKey, sourceId)) continue;
     const kinds = deferredConversions(context, roomIndex);
     // A conversion the walk places before the solve is part of the window it reads.
     if (
@@ -656,24 +661,26 @@ function solveShip(
   const sourceId = context.occurrences.occurrenceOf(roomIndex);
   const search = searchRoom(context, {
     roomIndex,
-    candidates: shipCandidates(
-      splits,
-      assignments(offers, draws.solutions),
-      artificer ? context.catalog.rewards.artificerRedraw.storeKey : undefined,
-    ),
-    author: ({ split, types, replacement, remainder }): ShipChoice | undefined => {
+    // Which owner each remaining press redrew is searched with the rest, in the engine's order.
+    candidates: (function* () {
+      for (const candidate of shipCandidates(
+        splits,
+        assignments(offers, draws.solutions),
+        artificer ? context.catalog.rewards.artificerRedraw.storeKey : undefined,
+      ))
+        for (const assignment of ownerAssignments(targets.length, candidate.remainder.length))
+          yield { ...candidate, assignment };
+    })(),
+    author: ({ split, types, replacement, remainder, assignment }): ShipChoice | undefined => {
       const values: ResolvedRewardOffer[] = [];
       if (!pickSides(context, offersOf(split), split)) return undefined;
-      // A press redraws the offers left unpicked, so the targets follow the split.
-      const pressTargets =
-        split === undefined ? targets : roomPressTargets(context, biome, sourceId);
       const placed =
         placeOffers(context, offersOf(split), types, (offer, index) => {
           const value = firstSupported(context, offer.address, types[index]!);
           if (value !== undefined) values.push(value);
           return value;
         }) &&
-        remainder.every((entry) => prependReplaced(context, pressTargets, entry)) &&
+        prependAssigned(context, targets, remainder, assignment) &&
         (deferred.length === 0 ||
           convertRoomPickups(context, roomIndex, true, {
             kinds: deferred,
@@ -962,12 +969,11 @@ function roomLoss(
   storeKey: string,
 ): { readonly expected: string; readonly actual: string } {
   const saved = recordedEntryStates(context.record);
-  const routeKey = context.assembly().project.route.routeKey;
   const planned = (index: number) => {
     const snapshot = entrySnapshot(context.assembly(), context.occurrences, index);
     return snapshot === undefined
       ? {}
-      : (storeCounts(context.catalog, routeKey, snapshot).get(storeKey)?.counts ?? {});
+      : (runStateStores(context.catalog, snapshot).get(storeKey)?.remaining ?? {});
   };
   const loss = (before: Counts, after: Counts) =>
     Object.fromEntries(

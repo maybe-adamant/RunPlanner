@@ -2,12 +2,11 @@ import {
   createBiomeAddress,
   createHubDecisionAddress,
   createHubRerollAddress,
-  createIncomingRewardAddress,
-  createLocalRewardAddress,
   createOccurrenceAddress,
-  createRewardWheelOfferAddress,
   createRoomActionAddress,
   hubRerollOwner,
+  nativeRewardOf,
+  rerollAppendIndex,
   rerollResult,
   resolveRerollTarget,
   roomActionKey,
@@ -16,10 +15,10 @@ import {
   type HubDecision,
   type OccurrenceId,
   type ProjectCommand,
-  type ResolvedRerollTarget,
+  type RerolledRewardOwner,
+  type RerollSurface,
   type RoomOccurrence,
   type SemanticAddress,
-  FIELDS_CAGE_GROUP_KEY,
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import {
@@ -27,6 +26,11 @@ import {
   opensLevelChoiceScreen,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
+import {
+  hubStaysForProjectEvaluationAssembly,
+  liveRoomForProjectEvaluationAssembly,
+  rerollSurfaceForProjectEvaluationAssembly,
+} from '@run-planner/engine/simulation';
 import type { RunRecord, RunRecordTraitScreen } from './run-record/model';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, recordHubStay } from './occurrences';
@@ -39,7 +43,13 @@ import {
   type Replaced,
 } from './store-brackets';
 import { chooseRoomFit, exitFingerprint, searchRoom } from './room-search';
-import { pinArtificerReplacement, roomRewardArtificer, type RoomArtificer } from './dispositions';
+import {
+  convertRoomPickups,
+  hiddenArtificerDraw,
+  pinArtificerReplacement,
+  roomRewardArtificer,
+  type RoomArtificer,
+} from './dispositions';
 import { recordedOffer } from './vocabulary';
 
 /** A rerolled screen: a record trait screen by its position, or the room's Well or Pool. */
@@ -189,8 +199,8 @@ export interface PressTarget {
   /** What the owner shows as the bracket begins: its first draw, or a Hub slot's reward from earlier stays. */
   readonly firstDraw: () => ResolvedRewardOffer | undefined;
   readonly replaceFirstDraw: (value: ResolvedRewardOffer) => ProjectCommand;
-  /** A press on this owner, before its existing presses. */
-  readonly press: (reward: ResolvedRewardOffer) => ProjectCommand;
+  /** A press on this owner, before its existing presses; undefined where the engine offers none. */
+  readonly press: (reward: ResolvedRewardOffer) => ProjectCommand | undefined;
   /** A Hub board slot's physical door, whose recorded offer each Hub visit saves. */
   readonly hubDoor?: number;
   /** Whether a press on this Hub slot is already placed in the bracket's stay. */
@@ -210,127 +220,115 @@ function rolledWheels(context: RunImportContext, occurrence: RoomOccurrence) {
   return Object.entries(occurrence.state.wheels).slice(0, rolled);
 }
 
-/** Door and cage presses go after the doors unlock; a wheel's precede its use. */
+/** The command replacing a rerolled owner's first draw. */
+function replaceOwnerReward(
+  owner: RerolledRewardOwner,
+  value: ResolvedRewardOffer,
+): ProjectCommand {
+  switch (owner.kind) {
+    case 'incomingReward':
+      return { kind: 'ReplaceIncomingReward', reward: owner, value };
+    case 'localReward':
+      return { kind: 'ReplaceLocalReward', reward: owner, value };
+    case 'rewardWheelOffer':
+      return { kind: 'ReplaceRewardWheelOffer', offer: owner, value };
+  }
+}
+
+/** Two press targets, whatever order their fields were written in. */
+const sameText = (left: object | undefined, right: object) =>
+  left !== undefined &&
+  JSON.stringify(Object.entries(left).sort()) === JSON.stringify(Object.entries(right).sort());
+
+/**
+ * The targets of a room's door, cage and wheel presses: each target the
+ * engine's reroll surfaces publish for the reroll verbs its live room offers,
+ * in surface order, less those the game refuses. Read while the room is
+ * reached; each target's first draw and a new press's place are then read from
+ * the authored room, which a search edits through states the walk may not
+ * pass. A press goes before the target's existing presses, else where the
+ * surface appends one.
+ */
 export function roomPressTargets(
   context: RunImportContext,
   biome: BiomeAddress,
   sourceId: OccurrenceId,
 ): readonly PressTarget[] {
-  const project = context.assembly().project;
-  const topology = project.route.biomes.find(
-    (entry) => entry.biomeKey === biome.biomeKey,
-  )?.topology;
-  const source = topology?.occurrences.find((entry) => entry.occurrenceId === sourceId);
-  if (topology === undefined || topology === null || source === undefined) return [];
   const address = createOccurrenceAddress(biome, sourceId);
-  const current = () => occurrenceOf(context, biome.biomeKey, sourceId)!;
-  // A press's target as it reads now, its cage slot from where the target holds its result.
-  const currentTopology = () =>
-    context.assembly().project.route.biomes.find((entry) => entry.biomeKey === biome.biomeKey)
-      ?.topology;
-  const sameTarget = (left: ResolvedRerollTarget | undefined, right: ResolvedRerollTarget) =>
-    JSON.stringify(left) === JSON.stringify(right);
-  const roomPress =
-    (target: ResolvedRerollTarget, fallbackIndex: (occurrence: RoomOccurrence) => number) =>
-    (reward: ResolvedRewardOffer): ProjectCommand => {
-      const order = current().roomActions.order;
-      const now = currentTopology();
-      const first = order.findIndex(
-        (action) =>
-          action.kind === 'reroll' &&
-          now !== undefined &&
-          now !== null &&
-          sameTarget(resolveRerollTarget(now, action), target),
-      );
-      return {
-        kind: 'InsertReroll',
-        occurrence: address,
-        target,
-        reward,
-        index: first >= 0 ? first : fallbackIndex(current()),
-      };
-    };
-  const targets: PressTarget[] = [];
-  const exit = topology.decisions.find(
+  const live = liveRoomForProjectEvaluationAssembly(context.catalog, context.assembly(), address);
+  const surfaces = new Map<string, RerollSurface>();
+  for (const gap of live?.gaps ?? [])
+    for (const item of gap.items)
+      for (const verb of item.verbs)
+        if (verb.choice?.picker === 'rerollPress')
+          surfaces.set(JSON.stringify(verb.choice.surface), verb.choice.surface);
+  const project = () => context.assembly().project;
+  const topology = () =>
+    project().route.biomes.find((entry) => entry.biomeKey === biome.biomeKey)?.topology;
+  return [...surfaces.values()].flatMap((surface) =>
+    (rerollSurfaceForProjectEvaluationAssembly(context.assembly(), surface)?.targets ?? []).flatMap(
+      ({ target, owner, unavailable }): readonly PressTarget[] => {
+        if (unavailable !== undefined || target.kind === 'hubSlot') return [];
+        return [
+          {
+            firstDraw: () => {
+              const holder = authoredOccurrence(project(), biome.biomeKey, owner.occurrenceId);
+              return holder === undefined
+                ? undefined
+                : (nativeRewardOf(holder, owner)?.offer ?? undefined);
+            },
+            replaceFirstDraw: (value) => replaceOwnerReward(owner, value),
+            press: (reward) => {
+              const now = topology();
+              const order = authoredOccurrence(project(), biome.biomeKey, sourceId)?.roomActions
+                .order;
+              const first = (order ?? []).findIndex(
+                (action) =>
+                  action.kind === 'reroll' &&
+                  now !== undefined &&
+                  now !== null &&
+                  sameText(resolveRerollTarget(now, action), target),
+              );
+              const index = first >= 0 ? first : rerollAppendIndex(project(), surface);
+              return index === undefined
+                ? undefined
+                : { kind: 'InsertReroll', occurrence: address, target, reward, index };
+            },
+          },
+        ];
+      },
+    ),
+  );
+}
+
+/**
+ * Whether every owner the bracket drew holds its first draw: each door's
+ * reward or its cages, and both offers of each wheel the record rolled. An
+ * untaken door's cages may wait for their solve after the plan passes.
+ */
+export function bracketDrawsAuthored(
+  context: RunImportContext,
+  biomeKey: string,
+  sourceId: OccurrenceId,
+): boolean {
+  const topology = context
+    .assembly()
+    .project.route.biomes.find((entry) => entry.biomeKey === biomeKey)?.topology;
+  const exit = topology?.decisions.find(
     (decision) =>
       decision.kind === 'exit' &&
       decision.source.kind === 'occurrence' &&
       decision.source.occurrenceId === sourceId,
   );
-  const doors = exit?.kind === 'exit' ? exit.normal.targets : [];
-  const atEnd = (occurrence: RoomOccurrence) => occurrence.roomActions.order.length;
-  for (const door of doors) {
-    const reward = createIncomingRewardAddress(biome, door.occurrenceId);
-    const destination = () => occurrenceOf(context, biome.biomeKey, door.occurrenceId);
-    const state = destination()?.state;
-    if (state !== undefined && 'reward' in state)
-      targets.push({
-        firstDraw: () => {
-          const now = destination()?.state;
-          return now !== undefined && 'reward' in now ? now.reward?.offer : undefined;
-        },
-        replaceFirstDraw: (value) => ({ kind: 'ReplaceIncomingReward', reward, value }),
-        press: roomPress(
-          { kind: 'door', exitKey: door.exitKey, occurrenceId: door.occurrenceId },
-          atEnd,
-        ),
-      });
+  const doorsDrawn = (exit?.kind === 'exit' ? exit.normal.targets : []).every((door) => {
+    const state = occurrenceOf(context, biomeKey, door.occurrenceId)?.state;
     if (state?.kind === 'fieldsCombat')
-      for (const slotKey of Object.keys(state.cages)) {
-        const cage = createLocalRewardAddress(
-          biome,
-          door.occurrenceId,
-          FIELDS_CAGE_GROUP_KEY,
-          slotKey,
-        );
-        targets.push({
-          firstDraw: () => {
-            const now = destination()?.state;
-            return now?.kind === 'fieldsCombat' ? now.cages[slotKey]?.offer : undefined;
-          },
-          replaceFirstDraw: (value) => ({ kind: 'ReplaceLocalReward', reward: cage, value }),
-          press: roomPress(
-            { kind: 'cage', exitKey: door.exitKey, occurrenceId: door.occurrenceId, slotKey },
-            atEnd,
-          ),
-        });
-      }
-  }
-  // A picked wheel offer's pickup is already settled, so only an unpicked offer is redrawn.
-  for (const [wheelKey, wheel] of rolledWheels(context, source))
-    for (const [index, offerKey] of Object.keys(wheel.offers).entries()) {
-      if (index + 1 === wheel.pickedOfferIndex || index >= wheel.offerCount) continue;
-      const offer = createRewardWheelOfferAddress(biome, sourceId, wheelKey, offerKey);
-      const beforeUse = (occurrence: RoomOccurrence) => {
-        const use = occurrence.roomActions.order.findIndex(
-          (action) => action.kind === 'chooseRewardWheel' && action.wheelKey === wheelKey,
-        );
-        return use >= 0 ? use : occurrence.roomActions.order.length;
-      };
-      targets.push({
-        firstDraw: () => {
-          const now = current().state;
-          return now.kind === 'shipCombat'
-            ? (now.wheels[wheelKey]?.offers[offerKey]?.offer ?? undefined)
-            : undefined;
-        },
-        replaceFirstDraw: (value) => ({ kind: 'ReplaceRewardWheelOffer', offer, value }),
-        press: roomPress({ kind: 'wheelOffer', wheelKey, offerKey }, beforeUse),
-      });
-    }
-  return targets;
-}
-
-/** Whether every owner the bracket drew holds its first draw: doors, cages and both wheel offers. */
-export function bracketDrawsAuthored(
-  context: RunImportContext,
-  biomeKey: string,
-  sourceId: OccurrenceId,
-  targets: readonly PressTarget[],
-): boolean {
+      return Object.values(state.cages).every((cage) => cage !== null);
+    return state === undefined || !('reward' in state) || state.reward != null;
+  });
   const source = occurrenceOf(context, biomeKey, sourceId);
   return (
-    targets.every((target) => target.firstDraw() !== undefined) &&
+    doorsDrawn &&
     (source === undefined ||
       rolledWheels(context, source).every(([, wheel]) =>
         Object.values(wheel.offers)
@@ -341,10 +339,11 @@ export function bracketDrawsAuthored(
 }
 
 /**
- * Board-door presses in one Hub stay, after `stay` room visits returned. A
- * slot's draws chain through every stay: a press here redraws the reward the
- * slot showed as this stay began, so it follows the slot's earlier-stay
- * presses and precedes those already placed in this stay.
+ * Board-door presses in one Hub stay, after `stay` room visits returned: each
+ * door the engine's stay leaves open and not entered, read while the stay is
+ * reached. A slot's draws chain through every stay: a press here redraws the
+ * reward the slot showed as this stay began, so it follows the slot's
+ * earlier-stay presses and precedes those already placed in this stay.
  */
 function hubPressTargets(
   context: RunImportContext,
@@ -378,50 +377,54 @@ function hubPressTargets(
     layout?.kind === 'hub'
       ? layout.slots.find((slot) => slot.slotKey === hubSlotKey)?.physicalDoorId
       : undefined;
-  // An entered slot's door is closed for the run.
-  const entered = new Set(
-    (currentHub()?.actions ?? [])
-      .flatMap((action) => (action.kind === 'roomVisit' ? [action.hubSlotKey] : []))
-      .slice(0, stay),
-  );
-  return hub.openTargets.flatMap((slot): readonly PressTarget[] => {
-    if (entered.has(slot.hubSlotKey)) return [];
-    const reward = createIncomingRewardAddress(biome, slot.occurrenceId);
-    const target: PressTarget = {
-      firstDraw: () => {
-        const earlier = stayOf(slot.hubSlotKey).earlier;
-        if (earlier?.kind === 'reroll') {
+  const doors =
+    hubStaysForProjectEvaluationAssembly(context.assembly(), decision).stays.find(
+      (entry) => entry.precedingVisitCount === stay,
+    )?.doors ?? [];
+  return doors.flatMap(({ hubSlotKey, owner, cleared }): readonly PressTarget[] => {
+    if (cleared) return [];
+    const hubDoor = doorOf(hubSlotKey);
+    return [
+      {
+        firstDraw: () => {
+          const earlier = stayOf(hubSlotKey).earlier;
           const topology = context
             .assembly()
             .project.route.biomes.find((entry) => entry.biomeKey === biome.biomeKey)?.topology;
-          return topology === undefined || topology === null
+          if (earlier?.kind === 'reroll')
+            return topology === undefined || topology === null
+              ? undefined
+              : rerollResult(topology, hubRerollOwner(biome, hub, earlier), earlier.rerollId);
+          const holder = authoredOccurrence(
+            context.assembly().project,
+            biome.biomeKey,
+            owner.occurrenceId,
+          );
+          return holder === undefined
             ? undefined
-            : rerollResult(topology, hubRerollOwner(biome, hub, earlier), earlier.rerollId);
-        }
-        const state = occurrenceOf(context, biome.biomeKey, slot.occurrenceId)?.state;
-        return state !== undefined && 'reward' in state ? state.reward?.offer : undefined;
+            : (nativeRewardOf(holder, owner)?.offer ?? undefined);
+        },
+        replaceFirstDraw: (value) => {
+          const earlier = stayOf(hubSlotKey).earlier;
+          return earlier?.kind === 'reroll'
+            ? {
+                kind: 'ReplaceHubRerollReward',
+                reroll: createHubRerollAddress(biome, hub.hubKey, earlier.rerollId),
+                reward: value,
+              }
+            : replaceOwnerReward(owner, value);
+        },
+        press: (reward) => ({
+          kind: 'InsertHubReroll',
+          hub: decision,
+          hubSlotKey,
+          reward,
+          index: stayOf(hubSlotKey).index,
+        }),
+        ...(hubDoor === undefined ? {} : { hubDoor }),
+        pressedInStay: () => stayOf(hubSlotKey).pressed,
       },
-      replaceFirstDraw: (value) => {
-        const earlier = stayOf(slot.hubSlotKey).earlier;
-        return earlier?.kind === 'reroll'
-          ? {
-              kind: 'ReplaceHubRerollReward',
-              reroll: createHubRerollAddress(biome, hub.hubKey, earlier.rerollId),
-              reward: value,
-            }
-          : { kind: 'ReplaceIncomingReward', reward, value };
-      },
-      press: (value) => ({
-        kind: 'InsertHubReroll',
-        hub: decision,
-        hubSlotKey: slot.hubSlotKey,
-        reward: value,
-        index: stayOf(slot.hubSlotKey).index,
-      }),
-      ...(doorOf(slot.hubSlotKey) === undefined ? {} : { hubDoor: doorOf(slot.hubSlotKey)! }),
-      pressedInStay: () => stayOf(slot.hubSlotKey).pressed,
-    };
-    return [target];
+    ];
   });
 }
 
@@ -451,31 +454,83 @@ function pressAddresses(
   );
 }
 
+const applyPress = (context: RunImportContext, command: ProjectCommand | undefined) =>
+  command !== undefined && context.apply(command);
+
 /**
  * Prepends one replaced reward to an owner's draws in the bracket: it becomes
  * what the owner shows as the bracket begins and a new first press of the
- * bracket redraws the previous one. A Boon's god is not
- * saved, so each god is tried in catalog order.
+ * bracket redraws the previous one. A Boon's god is not saved, so each god is
+ * tried in catalog order.
  */
-export function prependReplaced(
+function prependReplacedAt(
+  context: RunImportContext,
+  target: PressTarget,
+  replaced: Replaced,
+): boolean {
+  return locallyValidRewardOffers(context.catalog.rewards, replaced.rewardType).some((value) =>
+    context.transaction(() => {
+      const previous = target.firstDraw();
+      return (
+        previous !== undefined &&
+        applyPress(context, target.press(previous)) &&
+        context.apply(target.replaceFirstDraw(value))
+      );
+    }),
+  );
+}
+
+/** {@link prependReplacedAt} on the first target, in the engine's order, that takes it. */
+function prependReplaced(
   context: RunImportContext,
   targets: readonly PressTarget[],
   replaced: Replaced,
 ): boolean {
-  const values = locallyValidRewardOffers(context.catalog.rewards, replaced.rewardType);
-  for (const target of targets)
-    for (const value of values) {
-      const placed = context.transaction(() => {
-        const previous = target.firstDraw();
-        return (
-          previous !== undefined &&
-          context.apply(target.press(previous)) &&
-          context.apply(target.replaceFirstDraw(value))
-        );
-      });
-      if (placed) return true;
+  return targets.some((target) => prependReplacedAt(context, target, replaced));
+}
+
+/** Which target, by its place in the engine's order, each of a bracket's presses redrew. */
+export type OwnerAssignment = readonly number[];
+
+/** How many candidates a room search with press owners authors at most. */
+export const PRESS_ASSIGNMENT_LIMIT = 64;
+
+/**
+ * Every way to give `presses` presses an owner among `targets` targets, in
+ * the engine's target order, the last press's owner varying fastest. Which
+ * owner a press redrew is not saved, so a search judges each against the
+ * saved stores. One owner leaves a single assignment.
+ */
+export function* ownerAssignments(targets: number, presses: number): Generator<OwnerAssignment> {
+  if (presses === 0) {
+    yield [];
+    return;
+  }
+  if (targets === 0) return;
+  const assignment = Array.from({ length: presses }, () => 0);
+  for (;;) {
+    yield [...assignment];
+    let position = assignment.length - 1;
+    while (position >= 0 && assignment[position] === targets - 1) {
+      assignment[position] = 0;
+      position -= 1;
     }
-  return false;
+    if (position < 0) return;
+    assignment[position] = assignment[position]! + 1;
+  }
+}
+
+/** Prepends each replaced reward to the owner its assignment gives it. */
+export function prependAssigned(
+  context: RunImportContext,
+  targets: readonly PressTarget[],
+  replaced: readonly Replaced[],
+  assignment: OwnerAssignment,
+): boolean {
+  return replaced.every((entry, index) => {
+    const target = targets[assignment[index]!];
+    return target !== undefined && prependReplacedAt(context, target, entry);
+  });
 }
 
 /**
@@ -514,7 +569,7 @@ function placeRestoredHubPress(
       return (
         shown !== undefined &&
         (same(shown, before) || context.apply(target.replaceFirstDraw(before))) &&
-        context.apply(target.press(after))
+        applyPress(context, target.press(after))
       );
     });
     if (placed) return true;
@@ -545,7 +600,11 @@ export function importRerolls(context: RunImportContext): void {
     const recorded = room.rerolls ?? 0;
     // The pool counts the room's spends through any grant; the recorder's count is a floor.
     const rerolls = poolSpends(context, roomIndex) ?? recorded;
-    if (rerolls <= 0 && recorded === 0) {
+    // A room reward's Artificer replacement turned to Gold unseen is one more draw of the window.
+    const hidden = hiddenArtificerDraw(context, roomIndex);
+    // Whether it is one waits for the room reward to settle.
+    if (hidden === undefined) continue;
+    if (rerolls <= 0 && recorded === 0 && !hidden) {
       context.used.add(used);
       continue;
     }
@@ -562,7 +621,7 @@ export function importRerolls(context: RunImportContext): void {
         ? roomPressTargets(context, biome, sourceId)
         : hubPressTargets(context, biome, hub, stay);
     // The bracket's draws, a Fields door's cages included, are authored before its stores compare.
-    if (!bracketDrawsAuthored(context, biomeKey, sourceId, targets)) continue;
+    if (!bracketDrawsAuthored(context, biomeKey, sourceId)) continue;
     context.used.add(used);
     const record = { roomIndex, visit: 0 };
     const unsupported = (count: number) => {
@@ -570,7 +629,7 @@ export function importRerolls(context: RunImportContext): void {
         context.note({ area: 'reroll', reason: 'unsupportedArea', record });
     };
     // The recorder saw a spend the plan's pool does not miss.
-    if (rerolls <= 0) {
+    if (rerolls <= 0 && recorded > 0) {
       context.note({
         area: 'reroll',
         reason: 'mismatch',
@@ -578,40 +637,69 @@ export function importRerolls(context: RunImportContext): void {
         mismatch: { field: 'rerolls', expected: String(recorded), actual: String(rerolls) },
       });
       unsupported(recorded);
-      continue;
+      if (!hidden) continue;
     }
-    const place = (replaced: readonly Replaced[]) =>
-      replaced.every((entry) =>
-        hub !== undefined && stay > 0
-          ? placeRestoredHubPress(
+    const presses = Math.max(rerolls, 0);
+    // A restored Hub stay's presses follow its saved doors; elsewhere, with several
+    // owners, each press's owner is searched against the saved stores.
+    const restored = hub !== undefined && stay > 0;
+    const searchOwners = !restored && targets.length > 1;
+    const place = (replaced: readonly Replaced[], assignment?: OwnerAssignment) =>
+      restored
+        ? replaced.every((entry) =>
+            placeRestoredHubPress(
               context,
               targets,
               { previous: hubVisits[stay - 1]!, current: roomIndex },
               entry,
-            )
-          : prependReplaced(context, targets, entry),
-      );
+            ),
+          )
+        : assignment === undefined
+          ? replaced.every((entry) => prependReplaced(context, targets, entry))
+          : prependAssigned(context, targets, replaced, assignment);
+    const withOwners = function* (replaced: readonly Replaced[]) {
+      if (!searchOwners) yield { replaced };
+      else
+        for (const assignment of ownerAssignments(targets.length, replaced.length))
+          yield { replaced, assignment };
+    };
     // A room reward's Artificer replacement is one more draw of the window: searched with the presses.
     const artificer =
       hub === undefined && room.wheels === undefined && room.fields === undefined
         ? roomRewardArtificer(context, roomIndex)
         : undefined;
-    if (artificer !== undefined) {
-      if (!solveRerollsWithArtificer(context, roomIndex, rerolls, artificer, place))
+    if (artificer !== undefined || hidden) {
+      if (
+        !solveRerollsWithArtificer(
+          context,
+          roomIndex,
+          presses,
+          artificer,
+          place,
+          withOwners,
+          searchOwners ? PRESS_ASSIGNMENT_LIMIT : undefined,
+        ) &&
+        presses > 0
+      )
         unsupported(Math.max(rerolls, recorded));
       continue;
     }
     const draws = bracketDraws(context, roomIndex, rerolls, []);
     const solutions = draws?.solutions ?? [];
-    // Several multisets the stores explain: the one the next entry save accepts, if any.
+    // Several multisets the stores explain, or several owners a press may have redrawn: the
+    // one the next entry save accepts, if any. Without a fit nothing is placed.
     const search =
-      solutions.length > 1
+      solutions.length > 1 || (searchOwners && solutions.length > 0)
         ? searchRoom(context, {
             roomIndex,
-            candidates: solutions,
-            author: (replaced) => (place(replaced) ? replaced : undefined),
+            candidates: (function* () {
+              for (const replaced of solutions) yield* withOwners(replaced);
+            })(),
+            author: (candidate) =>
+              place(candidate.replaced, candidate.assignment) ? candidate : undefined,
             fits: () => bracketStoresMatch(context, roomIndex),
             fingerprint: () => exitFingerprint(context, roomIndex),
+            ...(searchOwners ? { limit: PRESS_ASSIGNMENT_LIMIT } : {}),
           })
         : undefined;
     const choice = search === undefined ? undefined : chooseRoomFit(search.fits);
@@ -622,10 +710,16 @@ export function importRerolls(context: RunImportContext): void {
         address: createOccurrenceAddress(biome, sourceId),
         record,
       });
-    const replaced = solutions.length === 1 ? solutions[0] : choice?.chosen.choice;
-    if (replaced === undefined) {
-      // The stores lose another count of rewards than the pool spent, or several counts alike.
-      if (draws?.smallest !== undefined)
+    const chosen =
+      search === undefined
+        ? solutions.length === 1
+          ? { replaced: solutions[0]!, assignment: undefined }
+          : undefined
+        : choice?.chosen.choice;
+    if (chosen === undefined) {
+      // The stores lose another count of rewards than the pool spent, or several counts alike;
+      // owners none of which the stores accept leave the count as it is.
+      if (draws?.smallest !== undefined && !(searchOwners && solutions.length > 0))
         context.note({
           area: 'reroll',
           reason: 'mismatch',
@@ -647,7 +741,7 @@ export function importRerolls(context: RunImportContext): void {
     const earlier = new Set(
       sourceActions().flatMap((action) => (action.kind === 'reroll' ? [action.rerollId] : [])),
     );
-    const placed = context.transaction(() => place(replaced));
+    const placed = context.transaction(() => place(chosen.replaced, chosen.assignment));
     if (!placed) {
       unsupported(rerolls);
       continue;
@@ -688,61 +782,84 @@ export function importRerolls(context: RunImportContext): void {
  * saved; the first fit the next entry save accepts is kept, and without one
  * the presses stay unplaced.
  * A replacement other fits leave otherwise is an assumption.
+ * Without `artificer` the replacement was drawn unseen and turned to Gold: the
+ * plan has drawn none, and each candidate converts the room as recorded with
+ * its replacement pinned. The room's conversions are then settled, and
+ * without a fit they are applied as recorded, the replacement left unread.
  */
 function solveRerollsWithArtificer(
   context: RunImportContext,
   roomIndex: number,
   rerolls: number,
-  artificer: RoomArtificer,
-  place: (replaced: readonly Replaced[]) => boolean,
+  artificer: RoomArtificer | undefined,
+  place: (replaced: readonly Replaced[], assignment?: OwnerAssignment) => boolean,
+  withOwners: (
+    replaced: readonly Replaced[],
+  ) => Iterable<{ readonly replaced: readonly Replaced[]; readonly assignment?: OwnerAssignment }>,
+  limit: number | undefined,
 ): boolean {
-  const planned: Replaced = {
-    storeKey: context.catalog.rewards.artificerRedraw.storeKey,
-    rewardType: artificer.current.rewardType,
-  };
-  const solutions = bracketDraws(context, roomIndex, rerolls + 1, [planned])?.solutions ?? [];
+  const storeKey = context.catalog.rewards.artificerRedraw.storeKey;
+  const planned: readonly Replaced[] =
+    artificer === undefined ? [] : [{ storeKey, rewardType: artificer.current.rewardType }];
+  const solutions = bracketDraws(context, roomIndex, rerolls + 1, planned)?.solutions ?? [];
+  // An unseen replacement is admitted by its conversion, which refuses a type the engine does not.
+  const pin = (replacement: string, assumed: boolean) =>
+    artificer === undefined
+      ? convertRoomPickups(context, roomIndex, true, {
+          replacement: { rewardType: replacement, assumed },
+        })
+      : pinArtificerReplacement(context, roomIndex, artificer, replacement);
   const search = searchRoom(context, {
     roomIndex,
     candidates: (function* () {
       for (const solution of solutions)
         for (const [index, draw] of solution.entries())
           if (
-            draw.storeKey === context.catalog.rewards.artificerRedraw.storeKey &&
-            artificer.rewardTypes.includes(draw.rewardType) &&
+            draw.storeKey === storeKey &&
+            (artificer === undefined || artificer.rewardTypes.includes(draw.rewardType)) &&
             solution.findIndex((other) => other.rewardType === draw.rewardType) === index
           )
-            yield {
-              replacement: draw.rewardType,
-              presses: solution.filter((_, other) => other !== index),
-            };
+            for (const presses of withOwners(solution.filter((_, other) => other !== index)))
+              yield { replacement: draw.rewardType, presses };
     })(),
     author: (candidate) =>
-      pinArtificerReplacement(context, roomIndex, artificer, candidate.replacement) &&
-      place(candidate.presses)
+      pin(candidate.replacement, false) &&
+      place(candidate.presses.replaced, candidate.presses.assignment)
         ? candidate
         : undefined,
     fits: () => bracketStoresMatch(context, roomIndex),
+    ...(limit === undefined ? {} : { limit }),
   });
+  if (artificer === undefined) context.used.add(`conversion:${roomIndex}`);
+  const unread = () => {
+    if (artificer === undefined) convertRoomPickups(context, roomIndex, true);
+    return false;
+  };
   const choice = chooseRoomFit(search.fits);
-  if (choice === undefined) return false;
+  if (choice === undefined) return unread();
   const chosen = choice.chosen.choice;
-  const placed = context.transaction(
-    () =>
-      pinArtificerReplacement(context, roomIndex, artificer, chosen.replacement) &&
-      place(chosen.presses),
-  );
-  if (!placed) return false;
   const record = { roomIndex, visit: 0 };
   const others = search.fits.filter(
     (fit) => fit.accepted && fit.choice.replacement !== chosen.replacement,
   );
-  if (others.length > 0 || search.capped)
+  const assumed = others.length > 0 || search.capped;
+  const placed = context.transaction(
+    () =>
+      pin(chosen.replacement, assumed) && place(chosen.presses.replaced, chosen.presses.assignment),
+  );
+  if (!placed) return unread();
+  // An unseen replacement's conversion reports its own assumption.
+  if (assumed && artificer !== undefined)
     context.note({ area: 'conversion', reason: 'assumption', address: artificer.entry, record });
+  if (rerolls === 0) return true;
   context.note({
     area: 'reroll',
     reason: 'assumption',
     address: createOccurrenceAddress(
-      createBiomeAddress(context.assembly().project.route.routeKey, artificer.entry.biomeKey),
+      createBiomeAddress(
+        context.assembly().project.route.routeKey,
+        context.occurrences.biomeOfRoom[roomIndex]!,
+      ),
       context.occurrences.occurrenceOf(roomIndex),
     ),
     record,

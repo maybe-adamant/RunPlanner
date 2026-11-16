@@ -25,6 +25,14 @@ The engine imports none of them. A consumer owns its own policy (Draft's
 steering, the import's reading of the record, the editor's presentation) and
 no game legality.
 
+The run import owns decoding the record and its saves, the per-room comparison
+against those saves, and the search over what the record leaves unsaid: door
+and cage order, rerolls and the owner each redrew, a Ship's offers and side
+split, an Artificer's replacement (read from the store draw the saves show,
+even when a Time Piece turned it to Gold), and purchase order. Every candidate
+it searches over, with its order and legality, comes from the engine and the
+catalog; a missing answer becomes an engine query, never an importer rule.
+
 ## Entry Tiers
 
 Each engine entry answers one kind of question. A consumer imports only these
@@ -94,8 +102,9 @@ A consumer asks the engine what is possible; it never decides it.
   inventory or reward-store facts from its own reading of the project.
 - Run-state facts a consumer needs come from engine queries: the snapshot an
   assembly published at a checkpoint (undefined where coverage did not reach
-  it), the held keepsake ranks, the trait inventory at a snapshot, the
-  keepsakes after the current keepsake advances, a level-resolution
+  it), the held keepsake ranks, the trait inventory and the reward stores'
+  contents at a snapshot, the keepsakes after the current keepsake advances,
+  a level-resolution
   screen's guess at the screens a reroll replaced, and the gold ledger's
   run-start gold, purchase prices with the balance before each and the
   chance that balance covers the price, and each room's gains (estimated enemy,

@@ -1,5 +1,6 @@
-import type { Catalog } from '@run-planner/engine/catalog-schema';
-import { entrySnapshot, recordedEntryStates, storeCounts } from './conformance';
+import { countedStoreProfile, type CountedStoreProfile } from '@run-planner/engine/reward-kernel';
+import { runStateStores } from '@run-planner/engine/simulation';
+import { entrySnapshot, recordedEntryStates } from './conformance';
 import type { RunImportContext } from './import';
 
 /*
@@ -28,33 +29,25 @@ function storeOffsets(
   const snapshot = entrySnapshot(context.assembly(), context.occurrences, roomIndex);
   if (saved === undefined || snapshot === undefined) return undefined;
   const offsets = new Map<string, Counts>();
-  const routeKey = context.assembly().project.route.routeKey;
-  for (const [store, { counts, offRoute }] of storeCounts(context.catalog, routeKey, snapshot)) {
-    if (context.catalog.rewards.stores.byKey[store]?.countsUntracked) continue;
+  for (const [store, { profile, remaining }] of runStateStores(context.catalog, snapshot)) {
+    if (profile.countsUntracked) continue;
     const recorded = saved.rewardStores.get(store);
     if (recorded === undefined) continue;
     const offset: Record<string, number> = {};
-    for (const name of new Set([...Object.keys(counts), ...Object.keys(recorded)]))
-      if (!offRoute.has(name)) offset[name] = (counts[name] ?? 0) - (recorded[name] ?? 0);
+    for (const name of new Set([...Object.keys(remaining), ...Object.keys(recorded)]))
+      if (!profile.offRoute.includes(name))
+        offset[name] = (remaining[name] ?? 0) - (recorded[name] ?? 0);
     offsets.set(store, offset);
   }
   return offsets;
 }
 
-/** One complete on-route fill of a store, by reward type, as the compared counts keep it. */
-function fill(catalog: Catalog, routeKey: string, storeKey: string): Counts {
-  const declaration = catalog.rewards.stores.byKey[storeKey];
-  const counts: Record<string, number> = {};
-  if (declaration === undefined) return counts;
-  const offRoute = new Set(
-    declaration.entries
-      .filter((entry) => entry.routeKeys !== undefined && !entry.routeKeys.includes(routeKey))
-      .map((entry) => entry.rewardType),
-  );
-  for (const entry of declaration.entries)
-    if (!offRoute.has(entry.rewardType))
-      counts[entry.rewardType] = (counts[entry.rewardType] ?? 0) + 1;
-  return counts;
+/** The engine's profile of a store on the plan's route; undefined for a store the catalog lacks. */
+function profileOf(context: RunImportContext, storeKey: string): CountedStoreProfile | undefined {
+  const store = context.catalog.rewards.stores.byKey[storeKey];
+  return store === undefined
+    ? undefined
+    : countedStoreProfile(store, context.assembly().project.route.routeKey);
 }
 
 /**
@@ -88,9 +81,8 @@ interface BracketInput {
   /** Plan less saved store counts at the bracket's first and last entry saves. */
   readonly before: ReadonlyMap<string, Counts>;
   readonly after: ReadonlyMap<string, Counts>;
-  /** One complete fill of a store, and its declared reward order. */
-  readonly fill: (storeKey: string) => Counts;
-  readonly order: (storeKey: string) => readonly string[];
+  /** A store's refill and declared reward order. */
+  readonly profile: (storeKey: string) => CountedStoreProfile | undefined;
 }
 
 /** Every refill choice's draws; `smallest` is absent when a store explains none. */
@@ -122,7 +114,7 @@ export function solveBracketDraws(
   }[][] = [];
   for (const [storeKey, offset] of after) {
     const previous = before.get(storeKey) ?? {};
-    const full = input.fill(storeKey);
+    const full = input.profile(storeKey)?.refill ?? {};
     const planned: Record<string, number> = {};
     for (const draw of input.planned ?? [])
       if (draw.storeKey === storeKey)
@@ -161,7 +153,7 @@ export function solveBracketDraws(
   const search = (index: number, chosen: (typeof options)[number][number][], size: number) => {
     if (size > draws) return;
     if (index === options.length) {
-      if (size === draws) solutions.push(drawsOf(chosen, input.order));
+      if (size === draws) solutions.push(drawsOf(chosen, input.profile));
       return;
     }
     for (const choice of options[index]!)
@@ -173,13 +165,13 @@ export function solveBracketDraws(
 
 function drawsOf(
   chosen: readonly { readonly storeKey: string; readonly replaced: Counts }[],
-  order: (storeKey: string) => readonly string[],
+  profile: BracketInput['profile'],
 ): Replaced[] {
   const draws: Replaced[] = [];
   for (const choice of [...chosen].sort((left, right) =>
     left.storeKey.localeCompare(right.storeKey),
   )) {
-    const declared = order(choice.storeKey);
+    const declared = profile(choice.storeKey)?.rewardTypes ?? [];
     for (const rewardType of Object.keys(choice.replaced).sort(
       (left, right) => declared.indexOf(left) - declared.indexOf(right),
     ))
@@ -194,17 +186,7 @@ function bracketInput(context: RunImportContext, roomIndex: number): BracketInpu
   const before = storeOffsets(context, roomIndex);
   const after = storeOffsets(context, roomIndex + 1);
   if (before === undefined || after === undefined) return undefined;
-  const routeKey = context.assembly().project.route.routeKey;
-  return {
-    before,
-    after,
-    fill: (storeKey) => fill(context.catalog, routeKey, storeKey),
-    order: (storeKey) => [
-      ...new Set(
-        context.catalog.rewards.stores.byKey[storeKey]?.entries.map((entry) => entry.rewardType),
-      ),
-    ],
-  };
+  return { before, after, profile: (storeKey) => profileOf(context, storeKey) };
 }
 
 export function bracketDraws(
@@ -238,16 +220,10 @@ export function savedBracketDraws(
   for (const name of new Set([...Object.keys(before), ...Object.keys(after)]))
     lost[name] = (before[name] ?? 0) - (after[name] ?? 0);
   for (const name of known) lost[name] = (lost[name] ?? 0) - 1;
-  const routeKey = context.assembly().project.route.routeKey;
   return solveBracketDraws({
     before: new Map(),
     after: new Map([[storeKey, lost]]),
-    fill: (key) => fill(context.catalog, routeKey, key),
-    order: (key) => [
-      ...new Set(
-        context.catalog.rewards.stores.byKey[key]?.entries.map((entry) => entry.rewardType),
-      ),
-    ],
+    profile: (key) => profileOf(context, key),
     draws,
   }).solutions;
 }

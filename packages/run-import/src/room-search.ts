@@ -1,7 +1,8 @@
 import type { OccurrenceId } from '@run-planner/engine/authored-project';
+import { runStateStores } from '@run-planner/engine/simulation';
 import { introducesNothing } from './acceptance';
 import { orderRoomActions } from './action-order';
-import { entrySnapshot, occurrenceSnapshot, storeCounts } from './conformance';
+import { entrySnapshot, occurrenceSnapshot } from './conformance';
 import type { RunImportContext } from './import';
 
 /*
@@ -138,9 +139,10 @@ export function stateFingerprint(
   );
   if (snapshot === undefined) return undefined;
   return JSON.stringify([
-    [...storeCounts(context.catalog, assembly.project.route.routeKey, snapshot)].map(
-      ([storeKey, { counts }]) => [storeKey, counts],
-    ),
+    [...runStateStores(context.catalog, snapshot)].map(([storeKey, { remaining }]) => [
+      storeKey,
+      remaining,
+    ]),
     snapshot.rewardPriorities,
     snapshot.godPool,
     snapshot.rerolls.remaining,

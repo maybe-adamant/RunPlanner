@@ -8,13 +8,13 @@ import {
   type ProjectDocument,
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
-import { storeEntryOnRoute } from '@run-planner/engine/reward-kernel';
 import {
   type ProjectEvaluationAssembly,
   type RunStateSnapshot,
   heldKeepsakeRanks,
   hubDepartureSnapshotForProjectEvaluationAssembly,
   runStateSnapshotForProjectEvaluationAssembly,
+  runStateStores,
   snapshotTraitInventory,
 } from '@run-planner/engine/simulation';
 import type { RunRecord, RunRecordHeldTrait } from './run-record/model';
@@ -262,41 +262,10 @@ function setDiff(
   return { expected: list(onlyLeft), actual: list(onlyRight) };
 }
 
-/**
- * Each exact simulated store's entry counts by name. The game's store also
- * keeps, from each fill, every entry declared for another route; no draw here
- * takes one, but the fills are not simulated facts, so names with such an
- * entry are left out.
- */
-export function storeCounts(catalog: Catalog, routeKey: string, snapshot: RunStateSnapshot) {
-  const result = new Map<
-    string,
-    { readonly counts: Readonly<Record<string, number>>; readonly offRoute: ReadonlySet<string> }
-  >();
-  for (const store of snapshot.rewardStores) {
-    const declaration = catalog.rewards.stores.byKey[store.storeKey];
-    if (declaration === undefined) continue;
-    const offRoute = new Set(
-      declaration.entries
-        .filter((entry) => !storeEntryOnRoute(entry, routeKey))
-        .map((entry) => entry.rewardType),
-    );
-    const counts: Record<string, number> = {};
-    declaration.entries.forEach((entry, index) => {
-      const count = store.remainingEntryCounts[index] ?? 0;
-      if (count > 0 && !offRoute.has(entry.rewardType))
-        counts[entry.rewardType] = (counts[entry.rewardType] ?? 0) + count;
-    });
-    result.set(store.storeKey, { counts, offRoute });
-  }
-  return result;
-}
-
 /** Every v1 run-state value the entry save and the simulated room exit disagree on. */
 function compareEntry(
   catalog: Catalog,
   record: RunRecord,
-  routeKey: string,
   saved: RecordedEntryState,
   snapshot: RunStateSnapshot,
   entered: RunStateSnapshot | undefined,
@@ -355,17 +324,18 @@ function compareEntry(
     actual: show(keepsakes.find((keepsake) => keepsake.slotted)?.key),
   });
 
-  const stores = storeCounts(catalog, routeKey, snapshot);
-  for (const [store, { counts, offRoute }] of stores) {
-    if (catalog.rewards.stores.byKey[store]?.countsUntracked) continue;
+  for (const [store, { profile, remaining }] of runStateStores(catalog, snapshot)) {
+    if (profile.countsUntracked) continue;
     const recorded = saved.rewardStores.get(store);
     if (recorded !== undefined)
       differ(
         'stores',
         store,
         countDiff(
-          Object.fromEntries(Object.entries(recorded).filter(([name]) => !offRoute.has(name))),
-          counts,
+          Object.fromEntries(
+            Object.entries(recorded).filter(([name]) => !profile.offRoute.includes(name)),
+          ),
+          remaining,
         ),
       );
   }
@@ -571,7 +541,6 @@ export function compareEntrySave(
   const differences = compareEntry(
     catalog,
     record,
-    assembly.project.route.routeKey,
     saved,
     snapshot,
     entered,

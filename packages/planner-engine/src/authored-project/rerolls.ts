@@ -583,7 +583,7 @@ export function rerolledRewardOf(
 }
 
 /** An owner's first native draw, as its room holds it. */
-function nativeRewardOf(
+export function nativeRewardOf(
   occurrence: RoomOccurrence,
   owner: RerolledRewardOwner,
 ): AuthoredRewardState | null | undefined {

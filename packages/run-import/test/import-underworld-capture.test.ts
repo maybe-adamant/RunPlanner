@@ -77,9 +77,9 @@ describe('run import of the Underworld capture', () => {
     });
   });
 
-  it("keeps a Time Piece the Artificer's unrecorded replacement could take as refused", () => {
+  it('refuses a Time Piece on an unseen Artificer replacement while no Time Piece is held', () => {
     // F_Combat08 as if its replacement had been turned to Gold: no use, screen or level-up shows
-    // it. The draw is not in the record, and a blank replacement holds no conversion.
+    // it. The stores name the replacement, but Jeweled Pom is held, so no Time Piece can take it.
     const chained = {
       ...record,
       rooms: record.rooms.map((room, index) =>

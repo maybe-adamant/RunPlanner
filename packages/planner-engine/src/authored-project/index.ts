@@ -340,6 +340,7 @@ export {
   effectiveRewardAt,
   hubRerollOwner,
   hubStayRows,
+  nativeRewardOf,
   rerollAppendIndex,
   rerolledRecordOf,
   rerolledRewardOf,

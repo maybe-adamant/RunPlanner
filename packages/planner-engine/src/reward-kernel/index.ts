@@ -34,6 +34,7 @@ export {
   opensLevelChoiceScreen,
   type LevelResolutionEffectSource,
 } from './level-effects';
+export { countedStoreProfile, type CountedStoreProfile } from './store-profile';
 export {
   assessShopInventory,
   evaluateShopPurchaseGateAtSlot,

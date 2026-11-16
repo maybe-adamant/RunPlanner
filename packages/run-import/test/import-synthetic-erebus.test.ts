@@ -4,7 +4,14 @@ import { stygianWellPurchasedGenerationKeys } from '@run-planner/engine/authored
 import { catalog } from '@run-planner/hades2-catalog';
 import type { RunRecord } from '../src/run-record';
 import { projectFromRunRecord } from '../src/import';
-import { fixture, describeEntry, occurrence, reward, entryLines } from './support/run-import';
+import {
+  fixture,
+  describeEntry,
+  occurrence,
+  reward,
+  entryLines,
+  mismatchLines,
+} from './support/run-import';
 
 describe('run import of synthetic Erebus variants', () => {
   /** Erebus through its PostBoss, its Pool sale unexplained by any lost trait. */
@@ -161,5 +168,122 @@ describe('run import of synthetic Erebus variants', () => {
       ),
     ).toEqual(['initial:secondRight']);
     expect(entryLines(imported.report)).toContain('refused well r32 roomFeature@H-r30:postboss');
+  });
+
+  /**
+   * Synthetic: Erebus through its PostBoss with the Time Piece in place of
+   * Jeweled Pom, and F_Combat08's Pom, which the Artificer drew from its
+   * Bones, turned to Gold by the Time Piece. The saves lose Jeweled Pom's
+   * boon and its three levels on later boons, the Pom's level, and one Time
+   * Piece charge from the next save on; the stores still lose the Pom's draw.
+   */
+  function erebusWithGoldifiedReplacement(): RunRecord {
+    const record = fixture('underworld');
+    const boosted = new Set(['HeraSpecialBoon', 'AresCastBoon', 'AphroditeManaBoon']);
+    const drop = (name: string, index: number) =>
+      (boosted.has(name) ? 3 : 0) + (name === 'HeraSpecialBoon' && index > 2 ? 1 : 0);
+    const lowered = <Row extends { readonly level?: number }>(row: Row, by: number): Row =>
+      row.level === undefined || by === 0 ? row : { ...row, level: row.level - by };
+    return {
+      ...record,
+      route: { biomes: ['F'], dream: false },
+      loadout: {
+        ...record.loadout,
+        keepsake: { name: 'GoldifyKeepsake', rarity: 'Epic' },
+        startingTraits: [],
+      },
+      rooms: record.rooms.slice(0, 14).map((room, index) => {
+        const traits = index === 2 ? { ...room.traits, upgraded: [] } : room.traits;
+        const held =
+          room.entry === undefined
+            ? undefined
+            : Object.fromEntries(
+                Object.entries(room.entry.traits ?? {})
+                  .filter(
+                    ([name]) =>
+                      name !== 'HadesAndPersephoneKeepsake' &&
+                      name !== 'HadesInvisibilityRetaliateBoon',
+                  )
+                  .map(([name, row]) => [name, lowered(row, drop(name, index))]),
+              );
+        return {
+          ...room,
+          ...(index === 2
+            ? {
+                conversions: { artificer: 1, timePiece: 1 },
+                uses: { ErebusExitDoor: 1 },
+                traitScreens: [],
+              }
+            : {}),
+          traits: {
+            ...traits,
+            acquired: traits.acquired.map((row) => lowered(row, drop(row.name, index))),
+            upgraded: traits.upgraded.map((row) => ({
+              ...row,
+              from: lowered(row.from, drop(row.name, index)),
+              to: lowered(row.to, drop(row.name, index)),
+            })),
+          },
+          ...(room.entry === undefined
+            ? {}
+            : {
+                entry: {
+                  ...room.entry,
+                  keepsake: 'GoldifyKeepsake',
+                  traits: {
+                    ...held,
+                    GoldifyKeepsake: { rarity: 'Epic', boonConversionUses: index <= 2 ? 4 : 3 },
+                  },
+                },
+              }),
+        };
+      }),
+    };
+  }
+
+  it("recovers an Artificer replacement turned to Gold from the stores' draw", () => {
+    const imported = projectFromRunRecord(catalog, erebusWithGoldifiedReplacement());
+    expect(imported.kind).toBe('complete');
+    expect(reward(imported.project, 'F-r2').dispositionByAcquisitionRole['self']).toEqual({
+      kind: 'artificer',
+    });
+    const [replacement] = Object.values(
+      occurrence(imported.project, 'F-r2').acquisitionSites ?? {},
+    ).flatMap((site) => Object.values(site.pickupEntries ?? {}));
+    expect(replacement).toMatchObject({
+      offer: { rewardType: 'StackUpgrade' },
+      dispositionByAcquisitionRole: { self: { kind: 'timePiece' } },
+    });
+    expect(
+      imported.report.entries.filter(
+        (entry) => entry.record?.roomIndex === 2 && entry.area === 'conversion',
+      ),
+    ).toEqual([]);
+    // Every save, its Time Piece charges and stores included, agrees with the plan.
+    expect(mismatchLines(imported.report)).toEqual([]);
+    // The last room has no later save to judge it.
+    expect(
+      imported.report.rooms?.slice(0, -1).filter((room) => room.verdict !== 'accepted'),
+    ).toEqual([]);
+  });
+
+  it('refuses the Time Piece on an Artificer replacement whose window never closes', () => {
+    // The run ends in F_Combat08: no entry save follows to name the replacement's draw.
+    const record = erebusWithGoldifiedReplacement();
+    const { exit: _exit, ...last } = record.rooms[2]!;
+    void _exit;
+    const imported = projectFromRunRecord(catalog, {
+      ...record,
+      outcome: { kind: 'abandoned', endingRoom: last.name },
+      rooms: [...record.rooms.slice(0, 2), last],
+    });
+    expect(
+      imported.report.entries
+        .filter((entry) => entry.record?.roomIndex === 2 && entry.area === 'conversion')
+        .map(describeEntry),
+    ).toEqual([
+      'notInRecord conversion r2 acquisitionRole@F-r2:self',
+      'refused conversion r2 occurrence@F-r2',
+    ]);
   });
 });

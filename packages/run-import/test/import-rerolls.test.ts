@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
+import { countedStoreProfile } from '@run-planner/engine/reward-kernel';
 import {
   createBiomeAddress,
   createIncomingRewardAddress,
@@ -11,9 +12,16 @@ import {
   rerollResult,
   resolveRerollTarget,
   roomRerollOwner,
+  createOccurrenceAddress,
+  createRewardWheelAddress,
   type OccurrenceId,
   type ProjectDocument,
+  type RerollSurface,
 } from '@run-planner/engine/authored-project';
+import {
+  rerollSurfaceForProjectEvaluationAssembly,
+  simulateProjectAssembly,
+} from '@run-planner/engine/simulation';
 import { projectFromRunRecord, type RunImport } from '../src/import';
 import type { RunRecord } from '../src/run-record';
 import {
@@ -28,13 +36,8 @@ import {
 
 describe('run import of door, wheel, cage and Hub rerolls', () => {
   /** One complete on-route fill of a store, by reward type. */
-  function fill(store: string, routeKey: string): Record<string, number> {
-    const counts: Record<string, number> = {};
-    for (const entry of catalog.rewards.stores.byKey[store]!.entries)
-      if (entry.routeKeys === undefined || entry.routeKeys.includes(routeKey))
-        counts[entry.rewardType] = (counts[entry.rewardType] ?? 0) + 1;
-    return counts;
-  }
+  const fill = (store: string, routeKey: string) =>
+    countedStoreProfile(catalog.rewards.stores.byKey[store]!, routeKey).refill;
 
   /**
    * The Surface victory with The Enchantress held from the start in The Lovers'
@@ -105,6 +108,13 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
       };
     });
   };
+
+  /** The targets the engine publishes on a reroll surface of the plan. */
+  const publishedTargets = (project: ProjectDocument, surface: RerollSurface) =>
+    rerollSurfaceForProjectEvaluationAssembly(
+      simulateProjectAssembly(catalog, project),
+      surface,
+    )?.targets.map(({ target }) => target);
 
   const pressesOf = (project: ProjectDocument, occurrenceId: string) =>
     resolvedOrder(project, occurrenceId).filter((action) => action.kind === 'reroll');
@@ -320,8 +330,9 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
     });
   });
 
-  it('reports each press when the placement does not reproduce the saved stores', () => {
-    // The saves claim a refill the plan's press, with its reward still in store, does not make.
+  it('leaves the press unplaced and unresolved when no owner reproduces the saved stores', () => {
+    // The saves claim a refill the plan's press, with its reward still in store, does not make,
+    // whichever door it redrew: no press is guessed.
     const imported = projectFromRunRecord(
       catalog,
       withReroll(oceanus1010(), 20, 'RunProgress', {
@@ -330,9 +341,31 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
       }),
     );
     expect(rerollLines(imported, 20)).toEqual([
-      'notInRecord reroll r20 roomAction@G-r20',
+      'unsupportedArea reroll r20 -',
       expect.stringMatching(/^mismatch stores r21 /),
+      expect.stringMatching(/^mismatch reroll r21 /),
     ]);
+    expect(pressesOf(imported.project, 'G-r20')).toEqual([]);
+  });
+
+  it('reports a press-owner search the limit cut short as an assumption', () => {
+    // Four presses over G_Combat15's three doors give 81 owner assignments; the saves claim a
+    // refill none makes, so the search stops at its limit without a fit.
+    const pressed = [{ MaxManaDrop: -1 }, { MaxManaDrop: -1 }, { MaxHealthDrop: -1 }].reduce(
+      (record, delta) => withReroll(record, 20, 'RunProgress', delta),
+      withReroll(oceanus1010(), 20, 'RunProgress', {
+        ...fill('RunProgress', 'Underworld'),
+        MaxHealthDrop: fill('RunProgress', 'Underworld')['MaxHealthDrop']! - 1,
+      }),
+    );
+    const imported = projectFromRunRecord(catalog, pressed);
+    expect(rerollLines(imported, 20)).toEqual([
+      'assumption reroll r20 occurrence@G-r20',
+      ...Array<string>(4).fill('unsupportedArea reroll r20 -'),
+      expect.stringMatching(/^mismatch stores r21 /),
+      expect.stringMatching(/^mismatch reroll r21 /),
+    ]);
+    expect(pressesOf(imported.project, 'G-r20')).toEqual([]);
   });
 
   it("redraws the first exit's Fields cage that can have drawn the bracket's lost Boon", () => {
@@ -347,6 +380,16 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
         reward: { rewardType: 'HermesUpgrade' },
       },
     ]);
+    // The press takes the cage target the engine publishes on the Bridge's doors.
+    expect(
+      publishedTargets(imported.project, {
+        kind: 'doors',
+        occurrence: createOccurrenceAddress(
+          createBiomeAddress('Underworld', 'H'),
+          'H-r28' as OccurrenceId,
+        ),
+      }),
+    ).toContainEqual(pressesOf(imported.project, 'H-r28')[0]?.target);
     const fields = occurrence(imported.project, 'H-r28-d565616').state;
     expect(fields.kind === 'fieldsCombat' && fields.cages['cage1']?.offer).toMatchObject({
       rewardType: 'Boon',
@@ -374,11 +417,22 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
       catalog,
       withReroll(surfaceWithEnchantress(), 22, 'MetaProgress', { MetaCurrencyBigDrop: -1 }),
     );
-    // The wheel's unpicked offer and the press's replaced draw are solved together. A press on
-    // the picked offer, first showing MetaCurrencyBigDrop, loses the same draws, so it is not
-    // reported: the plan holds it as a press on the unpicked offer.
+    // A two-wheel ship: the wheel's unpicked offer and the press's replaced draw are solved
+    // together, the press's owner with them. The picked offer, which the engine also publishes,
+    // comes first, but the saved stores reject it: the plan holds the press on the unpicked offer.
     expect(rerollLines(imported, 22)).toEqual([]);
     const ship = occurrence(imported.project, 'O-r22');
+    // The press takes the offer target the engine publishes on the wheel.
+    expect(
+      publishedTargets(imported.project, {
+        kind: 'rewardWheel',
+        wheel: createRewardWheelAddress(
+          createBiomeAddress('Surface', 'O'),
+          'O-r22' as OccurrenceId,
+          'wheel1',
+        ),
+      }),
+    ).toContainEqual(pressesOf(imported.project, 'O-r22')[0]?.target);
     expect(resolvedOrder(imported.project, 'O-r22').slice(0, 2)).toEqual([
       {
         kind: 'reroll',
@@ -411,16 +465,17 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
       withReroll(surfaceWithEnchantress(4), 2, 'HubRewards', { WeaponUpgrade: -1 }),
     );
     expect(rerollLines(imported, 2)).toEqual(['assumption reroll r2 hubDecision@N:hub']);
+    // The first board door, in the order the engine's stay lists them, that the saves accept.
     expect(hubActions(imported.project).slice(0, 2)).toEqual([
       {
         kind: 'reroll',
         rerollId: 'r1',
-        hubSlotKey: 'combat19',
-        reward: { rewardType: 'MaxManaDropBig' },
+        hubSlotKey: 'combat02',
+        reward: { rewardType: 'MaxHealthDropBig' },
       },
       { kind: 'roomVisit', hubSlotKey: 'combat03' },
     ]);
-    expect(reward(imported.project, 'N-r2-d560620').offer).toEqual({
+    expect(reward(imported.project, 'N-r2-d560725').offer).toEqual({
       rewardType: 'WeaponUpgrade',
     });
   });

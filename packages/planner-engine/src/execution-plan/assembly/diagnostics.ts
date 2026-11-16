@@ -6,7 +6,7 @@ import type { CanonicalAuthoredRoom } from '../../simulation/materialization';
 import type { RunStateSnapshot } from '../../simulation/rewards/run-state';
 import type { Catalog, TraitRarity } from '../../catalog-schema';
 import { routeErisHost } from '../../authored-project/route-profile';
-import { storeEntryOnRoute } from '../../reward-kernel/bag';
+import { countedStoreProfile } from '../../reward-kernel/store-profile';
 import type { GorgonRarityLevel } from '../../simulation/keepsakes/state';
 import type {
   ExecutionOccurrence,
@@ -335,14 +335,10 @@ export function comparedRewardStores(
 ): import('../model').ExecutionRewardStoreComparison {
   return Object.freeze(
     catalog.rewards.stores.values.flatMap((store) => {
-      if (store.countsUntracked) return [];
-      const offRoute = new Set(
-        store.entries
-          .filter((entry) => !storeEntryOnRoute(entry, routeKey))
-          .map((entry) => entry.rewardType),
-      );
-      const rewardTypes = [...new Set(store.entries.map((entry) => entry.rewardType))]
-        .filter((rewardType) => !offRoute.has(rewardType))
+      const profile = countedStoreProfile(store, routeKey);
+      if (profile.countsUntracked) return [];
+      const rewardTypes = profile.rewardTypes
+        .filter((rewardType) => !profile.offRoute.includes(rewardType))
         .sort();
       return rewardTypes.length === 0
         ? []
