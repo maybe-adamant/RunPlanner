@@ -49,9 +49,13 @@ Two paths settle a command, and both go through edit settlement, so a
 consumer never applies a structural command without its delivery, pickup and
 required-action reconciliation.
 
-- **Interactive history.** The application settles each user edit with
-  `settleProjectEdit` against the published assembly and publishes the result
-  to history; a settlement fault is published beside the assembly
+- **Interactive history.** The application settles each user edit, one or
+  several commands, with `settleProjectEdits` against the published assembly
+  and publishes the result to history as one step. Each command settles
+  against the assembly the one before it left; an edit any of whose commands
+  addresses an owner [authoring readiness](SIMULATION_AND_VALIDATION.md#authoring-readiness)
+  locks there is refused whole. The edit's first settlement fault is
+  published beside the assembly
   ([edit settlement](SIMULATION_AND_VALIDATION.md#the-evaluation-pipeline)).
 - **Programmatic building.** Draft and the run import hold one authoring
   session from `createAuthoringSession`: a cursor over the current settled

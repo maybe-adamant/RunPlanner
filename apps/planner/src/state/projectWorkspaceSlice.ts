@@ -2,7 +2,6 @@ import { createAction, type Middleware, type Reducer } from '@reduxjs/toolkit';
 import {
   publishProjectHistoryEdit,
   createProjectHistory,
-  projectCommandAuthoringAddresses,
   redoProjectHistory,
   semanticAddressKey,
   undoProjectHistory,
@@ -13,8 +12,7 @@ import {
 import { type Catalog } from '@run-planner/engine/catalog-schema';
 import {
   assertProjectEvaluationAssembly,
-  authoringReadinessAt,
-  settleProjectEdit,
+  settleProjectEdits,
   type ProjectEvaluationAssembly,
   type RemovedHubRerolls,
   type RemovedStaleRoomActions,
@@ -111,52 +109,6 @@ function publishPreparedWorkspace(
   });
 }
 
-/** Each room's removals across a batch of commands, in first-removal order. */
-function mergeRemovedStaleActions(
-  batches: readonly (readonly RemovedStaleRoomActions[])[],
-): readonly RemovedStaleRoomActions[] | undefined {
-  if (batches.length === 0) return undefined;
-  if (batches.length === 1) return batches[0];
-  const byRoom = new Map<string, RemovedStaleRoomActions>();
-  for (const removed of batches.flat()) {
-    const key = semanticAddressKey(removed.occurrence);
-    const earlier = byRoom.get(key);
-    byRoom.set(
-      key,
-      earlier === undefined
-        ? removed
-        : {
-            occurrence: removed.occurrence,
-            actions: [...earlier.actions, ...removed.actions],
-            ...(earlier.doors === undefined && removed.doors === undefined
-              ? {}
-              : { doors: [...(earlier.doors ?? []), ...(removed.doors ?? [])] }),
-          },
-    );
-  }
-  return Object.freeze([...byRoom.values()]);
-}
-
-/** Each Hub's removed presses across a batch of commands, in first-removal order. */
-function mergeRemovedHubRerolls(
-  batches: readonly (readonly RemovedHubRerolls[])[],
-): readonly RemovedHubRerolls[] | undefined {
-  if (batches.length === 0) return undefined;
-  if (batches.length === 1) return batches[0];
-  const byHub = new Map<string, RemovedHubRerolls>();
-  for (const removed of batches.flat()) {
-    const key = semanticAddressKey(removed.hub);
-    const earlier = byHub.get(key);
-    byHub.set(
-      key,
-      earlier === undefined
-        ? removed
-        : { hub: removed.hub, rerolls: [...earlier.rerolls, ...removed.rerolls] },
-    );
-  }
-  return Object.freeze([...byHub.values()]);
-}
-
 /** Warns once per recorded settlement fault; a fault signals an engine contract defect. */
 export const settlementFaultWarning: Middleware<
   object,
@@ -183,38 +135,21 @@ export function createProjectWorkspaceReducer(
     state: OpenProjectWorkspaceState,
     commands: readonly ProjectCommand[],
   ): ProjectWorkspaceState => {
-    let assembly = state.assembly;
-    let fault: SettlementFault | undefined;
-    const removed: (readonly RemovedStaleRoomActions[])[] = [];
-    const removedHub: (readonly RemovedHubRerolls[])[] = [];
-    for (const command of commands) {
-      if (
-        projectCommandAuthoringAddresses(command, assembly.project).some(
-          (owner) => authoringReadinessAt(assembly, owner) === 'locked',
-        )
-      ) {
-        return state;
-      }
-      const settled = settleProjectEdit({
-        catalog,
-        before: assembly,
-        command,
-        evaluate: assembleProjectEvaluation,
-      });
-      assembly = settled.assembly;
-      // The first unfinished repair is the one reported.
-      fault ??= settled.fault;
-      if (settled.removedStaleActions !== undefined) removed.push(settled.removedStaleActions);
-      if (settled.removedHubRerolls !== undefined) removedHub.push(settled.removedHubRerolls);
-    }
-    if (assembly.project === state.history.present) return state;
-    const history = publishProjectHistoryEdit(state.history, assembly.project);
+    const settled = settleProjectEdits({
+      catalog,
+      before: state.assembly,
+      commands,
+      evaluate: assembleProjectEvaluation,
+    });
+    if (settled.kind === 'locked' || settled.assembly.project === state.history.present)
+      return state;
+    const history = publishProjectHistoryEdit(state.history, settled.assembly.project);
     return publishPreparedWorkspace(
       history,
-      { project: assembly.project, assembly },
-      fault,
-      mergeRemovedStaleActions(removed),
-      mergeRemovedHubRerolls(removedHub),
+      { project: settled.assembly.project, assembly: settled.assembly },
+      settled.fault,
+      settled.removedStaleActions,
+      settled.removedHubRerolls,
     );
   };
 

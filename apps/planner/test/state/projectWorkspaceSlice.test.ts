@@ -928,7 +928,8 @@ describe('project workspace application state', () => {
     } as const satisfies ProjectCommand;
     const owner = createOccurrenceAddress(goldenFBiome, goldenFStartId);
     const fault = { key: `delivery:${semanticAddressKey(owner)}`, owner };
-    const settle = vi.spyOn(simulation, 'settleProjectEdit').mockImplementationOnce((options) => ({
+    const settle = vi.spyOn(simulation, 'settleProjectEdits').mockImplementationOnce((options) => ({
+      kind: 'settled',
       assembly: options.evaluate(applyProjectCommand(options.before.project, catalog, command)),
       fault,
     }));
@@ -986,29 +987,6 @@ describe('several commands as one history step', () => {
     expect(assembleProjectEvaluation).toHaveBeenCalledTimes(1);
   });
 
-  it('applies nothing when a later command reaches a locked owner', () => {
-    const { store } = createStore();
-    const original = applyProjectCommand(createCompleteFGProject(), catalog, {
-      kind: 'ReplaceStartingReward',
-      reward: createStartingRewardAddress('Underworld'),
-      value: null,
-    });
-    store.dispatch(authoredProjectReplaced(original));
-    const before = store.getState().projectWorkspace;
-    store.dispatch(
-      authoredProjectCommandsDispatched([
-        seeded(5),
-        {
-          kind: 'ReplaceResourcePlacement',
-          route,
-          family: 'Pickaxe',
-          value: { biomeKey: 'F', occurrenceId: goldenFOccurrenceId(1, 1) },
-        },
-      ]),
-    );
-    expect(store.getState().projectWorkspace).toBe(before);
-  });
-
   it('applies nothing when a later command is rejected', () => {
     const { store } = createStore();
     const original = store.getState().projectWorkspace;
@@ -1021,30 +999,6 @@ describe('several commands as one history step', () => {
       ),
     ).toThrow();
     expect(store.getState().projectWorkspace).toBe(original);
-  });
-
-  it('reports the first unfinished repair of a batch', () => {
-    const { store } = createStore();
-    const owner = createOccurrenceAddress(goldenFBiome, goldenFStartId);
-    const first = { key: `first:${semanticAddressKey(owner)}`, owner };
-    const second = { key: `second:${semanticAddressKey(owner)}`, owner };
-    const settle = vi.spyOn(simulation, 'settleProjectEdit');
-    for (const fault of [first, second])
-      settle.mockImplementationOnce((options) => ({
-        assembly: options.evaluate(
-          applyProjectCommand(options.before.project, catalog, options.command),
-        ),
-        fault,
-      }));
-    const warn = vi.spyOn(globalThis.console, 'warn').mockImplementation(() => undefined);
-    try {
-      store.dispatch(authoredProjectCommandsDispatched([seeded(5), prefix(1)]));
-    } finally {
-      settle.mockRestore();
-      warn.mockRestore();
-    }
-    expect(store.getState().projectWorkspace.settlementFault).toEqual(first);
-    expect(projectHistory(store).past).toHaveLength(1);
   });
 
   it('keeps an edit’s removals in other rooms until dismissed, Undo or the next publication', () => {

@@ -505,6 +505,11 @@ export {
   type SettlementFault,
 } from './edit-settlement';
 export {
+  settleProjectEdits,
+  type ProjectEditsSettlement,
+  type ProjectEditsSettlementOptions,
+} from './edit-sequence';
+export {
   collectRequiredItems,
   nextRequiredPlacement,
   type CollectedRequiredItems,
