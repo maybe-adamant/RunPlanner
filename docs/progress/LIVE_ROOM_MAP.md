@@ -73,7 +73,8 @@ The work comes in two independent parts:
     - Customization and modifiers stay separate on purpose (owner,
       2026-11-16).
     - A post-collect modifier such as Sea Star is a choice on the collect
-      verb, not a moment control.
+      verb, not a moment control. "Collect + Sea Star" records the copy only.
+      Collecting the copy is a separate action (owner, 2026-11-16).
 
 ## Open questions
 
