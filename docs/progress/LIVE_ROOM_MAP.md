@@ -144,7 +144,7 @@ The work comes in two independent parts:
 | Step | State | Notes |
 |---|---|---|
 | 1 NPC spawn spots | done | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group. |
-| 2 Catalog pickup spots | not started | Ready to start. |
+| 2 Catalog pickup spots | done | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3. |
 | 3 Engine placement query | not started | Needs 2. |
 | 4 Moment strip | not started | Independent; can start any time. |
 | 5 Live map | not started | Needs 3 and 4. |
