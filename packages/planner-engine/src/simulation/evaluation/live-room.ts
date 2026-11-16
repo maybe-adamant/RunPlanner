@@ -243,7 +243,7 @@ export interface LiveSeaStarPick {
 /** One reward the Artificer's replacement takes, with the commands transforming into it. */
 export interface LiveArtificerPick {
   readonly offer: ResolvedRewardOffer;
-  /** The standing transform's own reward, which its pick keeps. */
+  /** The replacement's authored reward, which its pick keeps with no reward command. */
   readonly current?: true;
   /** Whether the replacement can take it where the transform settles; absent while unreached. */
   readonly supported?: boolean;
@@ -769,7 +769,12 @@ function standingSeaStarPicks(
       : acquisitionConversionCandidateForProjectEvaluationAssembly(asIs, acquisition)
           ?.seaStarAssessment;
   if (assessment?.supported !== true) return undefined;
-  return seaStarPicks(acquisition, commands, observedSeaStar(authored, acquisition), standing);
+  return seaStarPicks({
+    acquisition,
+    commands,
+    observed: observedSeaStar(authored, acquisition),
+    standing,
+  });
 }
 
 /** Whether the room holds an observed Sea Star copy of the role, kept while its source converts. */
@@ -931,14 +936,19 @@ function placementDispositionVerbs(
       const choice: LiveVerbChoice | undefined =
         kind === 'artificer'
           ? settled
-            ? artificerPicks(catalog, assembly, occurrence, acquisition, commands)
+            ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
             : after('artificerReplacement')
           : kind === 'normal'
             ? (outcome ??
               (!seaStar
                 ? undefined
                 : settled
-                  ? seaStarPicks(acquisition, commands, observedSeaStar(authored, acquisition))
+                  ? seaStarPicks({
+                      acquisition,
+                      commands,
+                      observed: observedSeaStar(authored, acquisition),
+                      standing: false,
+                    })
                   : after('seaStar')))
             : undefined;
       return [
@@ -958,18 +968,21 @@ function placementDispositionVerbs(
   );
 }
 
-/**
- * Taking a plain pickup as is, or with Sea Star's copy, each as the whole edit.
- * `observed`: whether the room already holds an observed copy, which taking it
- * as is keeps or brings back with no command.
- * `standing`: the row stands taken as is, so its observed result is current.
- */
-function seaStarPicks(
-  acquisition: AcquisitionRoleAddress,
-  commands: readonly ProjectCommand[],
-  observed: boolean,
-  standing = false,
-): LiveVerbChoice {
+/** Taking a plain pickup as is, or with Sea Star's copy, each as the whole edit. */
+function seaStarPicks({
+  acquisition,
+  commands,
+  observed,
+  standing,
+}: {
+  readonly acquisition: AcquisitionRoleAddress;
+  /** The rest of the edit taking it as is. */
+  readonly commands: readonly ProjectCommand[];
+  /** The room already holds an observed copy, which taking it as is keeps or brings back. */
+  readonly observed: boolean;
+  /** The row stands taken as is, so its observed result is current. */
+  readonly standing: boolean;
+}): LiveVerbChoice {
   const pick = (procced: boolean) =>
     frozen({
       procced,
@@ -1000,20 +1013,19 @@ function artificerPicks(
   occurrence: OccurrenceAddress,
   acquisition: AcquisitionRoleAddress,
   commands: readonly ProjectCommand[],
-  /** The room of a standing transform, whose replacement's reward is its current pick. */
-  standing?: RoomOccurrence,
+  /** The room as authored, holding the replacement's reward kept while the source converts. */
+  authored: RoomOccurrence,
 ): LiveVerbChoice {
   const entry = artificerReplacementEntryAddress(
     occurrence,
     acquisition.owner,
     acquisition.acquisitionRole,
   );
+  // A replacement's reward stays authored while its source is taken another way.
   const held =
-    standing === undefined || commands.length > 0
-      ? undefined
-      : standing.acquisitionSites?.[acquisitionSiteStorageKey(entry.site)]?.pickupEntries?.[
-          entry.entryKey
-        ]?.offer;
+    authored.acquisitionSites?.[acquisitionSiteStorageKey(entry.site)]?.pickupEntries?.[
+      entry.entryKey
+    ]?.offer;
   const staged = settleProjectEdits({
     catalog,
     before: assembly,
@@ -1408,7 +1420,9 @@ export function liveVerbsAtPositionForProjectEvaluationAssembly(
   position: LivePosition,
 ): LiveGap | undefined {
   if (position.kind === 'row') return rowAlternatives(catalog, assembly, position.action);
-  const live = buildLiveRoom(catalog, assembly, position.occurrence, 'settled');
+  const live = buildLiveRoom(catalog, assembly, position.occurrence, {
+    gap: position.index,
+  });
   if (live === undefined) return undefined;
   if (live.blocked?.kind === 'stop' && position.index === live.frontier) return undefined;
   return live.gaps[position.index];
@@ -1435,7 +1449,10 @@ function rowAlternatives(
       (reference) => roomActionKey(reference) === action.actionKey,
     ) ?? -1;
   if (index < 0) return undefined;
-  const gap = buildLiveRoom(catalog, assembly, occurrence, 'settled')?.gaps[index];
+  const gap = buildLiveRoom(catalog, assembly, occurrence, {
+    gap: index,
+    actionKey: action.actionKey,
+  })?.gaps[index];
   if (gap === undefined) return undefined;
   const ofRow = (verb: LiveVerb) =>
     verb.reference !== undefined && roomActionKey(verb.reference) === action.actionKey;
@@ -1446,11 +1463,21 @@ function rowAlternatives(
   return frozen({ ...gap, items: frozen(items) });
 }
 
+/**
+ * The one position whose verbs are settled with their results: a gap, and
+ * within it one row's item when an action is named. Settling a result can
+ * evaluate the plan, so nothing else is settled.
+ */
+interface SettledFocus {
+  readonly gap: number;
+  readonly actionKey?: string;
+}
+
 function buildLiveRoom(
   catalog: Catalog,
   assembly: ProjectEvaluationAssembly,
   occurrence: OccurrenceAddress,
-  detail: LiveRoomDetail | 'settled',
+  detail: LiveRoomDetail | SettledFocus,
 ): LiveRoom | undefined {
   const room = authoredRoom(assembly, occurrence);
   if (room === undefined || !room.entered) return undefined;
@@ -1459,7 +1486,12 @@ function buildLiveRoom(
   const loot = spawnedLootForProjectEvaluationAssembly(catalog, assembly, occurrence);
   if (loot === undefined) return undefined;
   const interactions = detail !== 'placements';
-  const settled = detail === 'settled';
+  const focus = typeof detail === 'object' ? detail : undefined;
+  /** Whether a verb at this gap on this row is settled with its results. */
+  const settledAt = (gap: number, reference: RoomActionReference) =>
+    focus !== undefined &&
+    gap === focus.gap &&
+    (focus.actionKey === undefined || roomActionKey(reference) === focus.actionKey);
   const biome = createBiomeAddress(occurrence.routeKey, occurrence.biomeKey);
   const roster = activeRoomActionRoster(assembly, occurrence, room);
   const entries = room.roomLifecycleTimeline.entries;
@@ -1552,6 +1584,7 @@ function buildLiveRoom(
    * step performs its one verb.
    */
   const rowVerbs = (
+    gap: number,
     reference: RoomActionReference,
     obligation: Obligation,
     step: GapStep,
@@ -1566,7 +1599,7 @@ function buildLiveRoom(
           obligation.participation,
           obligation.deadline,
           pickerOf(reference, placeChoice),
-          settled,
+          settledAt(gap, reference),
         )
       : undefined) ?? [
       stepVerb(
@@ -1691,9 +1724,9 @@ function buildLiveRoom(
                 step,
                 pickerOf(item.reference, placeChoice),
                 point.before,
-                settled,
+                settledAt(gap, item.reference),
               )
-            : undefined) ?? rowVerbs(item.reference, obligation, step, placeChoice)),
+            : undefined) ?? rowVerbs(gap, item.reference, obligation, step, placeChoice)),
         );
     } else if (item.placement.kind === 'unplaced' && item.placement.command !== undefined) {
       const command = item.placement.command;
@@ -1774,6 +1807,7 @@ function buildLiveRoom(
         object,
         owner,
         rowVerbs(
+          gap,
           row.reference,
           { participation: row.participation, deadline: rowDeadline(row) },
           step,

@@ -7,9 +7,13 @@ import {
   createBiomeAddress,
   createIncomingRewardAddress,
   createLocalRewardAddress,
+  createOccurrenceAddress,
+  createOccurrenceId,
   createRoomActionAddress,
+  createRouteStartKeepsakeSelectionAddress,
   roomActionKey,
   seaStarDuplicateSiteKey,
+  semanticAddressKey,
   SEA_STAR_DUPLICATE_ENTRY_KEY,
   type OccurrenceAddress,
   type ProjectDocument,
@@ -17,6 +21,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import { type ProjectEvaluationAssembly } from '@run-planner/engine/simulation';
 import { loadSurfaceNCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
+import { loadUnderworldFGCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { parseArtificerReplacementEntryKey } from '../../src/authored-project/acquisition/artificer';
 import {
   liveRoomForProjectEvaluationAssembly,
@@ -24,7 +29,7 @@ import {
   type LivePickup,
   type LiveVerb,
 } from '../../src/simulation/evaluation/live-room';
-import { roomOrder } from '../support/live-room';
+import { roomOrder, throughBiome } from '../support/live-room';
 import {
   commit,
   evaluate,
@@ -200,13 +205,100 @@ describe('replacing a row’s verb in place', () => {
       ),
     ).toBe(true);
 
-    // Taking it as is instead: the replacement's pickup goes with its trigger.
-    const reverted = settleEdit(
-      placed,
-      verbNamed(rowVerbs(placed, fieldsRoom, fieldsAshes), 'pickUp').commands!,
+    // Taking it as is instead: the replacement goes with the conversion, its pickup and entry
+    // both, so the plan is the one before the transform.
+    const replacementEntry = (document: ProjectDocument) =>
+      Object.values(roomOf(document, fieldsRoom).acquisitionSites ?? {}).flatMap((site) =>
+        Object.entries(site.pickupEntries ?? {}).flatMap(([entryKey, entry]) =>
+          parseArtificerReplacementEntryKey(entryKey) === undefined ? [] : [entry?.offer ?? null],
+        ),
+      );
+    expect(replacementEntry(swapped.assembly.project)).toEqual([y.offer]);
+    const collected = settleEdit(
+      swapped.assembly,
+      verbNamed(rowVerbs(swapped.assembly, fieldsRoom, fieldsAshes), 'pickUp').commands!,
     );
-    expect(keys(reverted.assembly.project, fieldsRoom)).toEqual(order);
-    expect(reverted.removedStaleActions).toBeUndefined();
+    expect(collected.removedStaleActions).toBeUndefined();
+    expect(collected.assembly.project).toEqual(before.project);
+
+    // Transform, goldify, transform again: goldifying ends the conversion, so the replacement
+    // goes; transforming again asks its reward anew, with no pick kept.
+    const goldified = settleEdit(
+      placed,
+      verbNamed(rowVerbs(placed, fieldsRoom, fieldsAshes), 'goldify').commands!,
+    );
+    expect(keys(goldified.assembly.project, fieldsRoom)).toEqual(order);
+    expect(goldified.removedStaleActions).toBeUndefined();
+    expect(replacementEntry(goldified.assembly.project)).toEqual([]);
+    const again = artificerPicks(
+      verbNamed(rowVerbs(goldified.assembly, fieldsRoom, fieldsAshes), 'transform'),
+    );
+    expect(again.some((pick) => pick.current === true)).toBe(false);
+    const xAgain = again.find((pick) => pick.offer.rewardType === x.offer.rewardType)!;
+    expect(xAgain.commands.map((command) => command.kind)).toEqual([
+      'ReplaceAcquisitionDisposition',
+      'ReplaceAcquisitionEntryOffer',
+    ]);
+    const retransformed = commit(goldified.assembly, xAgain.commands);
+    expect(keys(retransformed.project, fieldsRoom)).toEqual(order);
+    expect(replacementEntry(retransformed.project)).toEqual([x.offer]);
+    expect(keys(retransformed.project, fieldsRoom)).not.toContain(roomActionKey(replacement));
+  });
+
+  it('starves a later goldify of its charge, which comes back when the earlier one does', () => {
+    // Epic Time Piece holds four charges, spent on four later rewards; goldifying an earlier
+    // one leaves the last standing goldify without a charge.
+    const fBiome = createBiomeAddress('Underworld', 'F');
+    const room = (id: string) => createOccurrenceAddress(fBiome, createOccurrenceId(id));
+    let current = evaluate(
+      throughBiome(
+        applyProjectCommand(loadUnderworldFGCheckpoint(), catalog, {
+          kind: 'ReplaceStartingKeepsake',
+          selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
+          keepsakeKey: 'GoldifyKeepsake',
+        }),
+        'F',
+      ),
+    );
+    // Each room's reward row: a boon's is its source role, anything else's its own.
+    const reward = (assembly: ProjectEvaluationAssembly, at: OccurrenceAddress) =>
+      roomOrder(assembly.project, at)[0]!;
+    for (const id of ['golden-f-b8-e1', 'golden-f-b7-e1', 'golden-f-b6-e1', 'golden-f-b5-e1'])
+      current = commit(
+        current,
+        verbNamed(rowVerbs(current, room(id), reward(current, room(id))), 'goldify').commands!,
+      );
+    const unavailable = (assembly: ProjectEvaluationAssembly) =>
+      assembly.evaluation.findings.filter(
+        (finding) => finding.code === 'timePieceConversionUnavailable',
+      );
+    expect(unavailable(current)).toEqual([]);
+    const a = room('golden-f-b4-e1');
+    const order = keys(current.project, a);
+    const starved = settleEdit(
+      current,
+      verbNamed(rowVerbs(current, a, reward(current, a)), 'goldify').commands!,
+    );
+    expect(keys(starved.assembly.project, a)).toEqual(order);
+    const [finding] = unavailable(starved.assembly);
+    expect(unavailable(starved.assembly)).toHaveLength(1);
+    // The starved row is kept, still goldified, with its finding.
+    const b = room('golden-f-b8-e1');
+    expect(semanticAddressKey(finding!.origin)).toBe(
+      semanticAddressKey(
+        createAcquisitionRoleAddress(createIncomingRewardAddress(fBiome, b.occurrenceId), 'self'),
+      ),
+    );
+    expect(keys(starved.assembly.project, b)).toEqual(keys(current.project, b));
+    expect(starved.removedStaleActions).toBeUndefined();
+    // Taking A as is again gives the charge back.
+    const restored = commit(
+      starved.assembly,
+      verbNamed(rowVerbs(starved.assembly, a, reward(starved.assembly, a)), 'pickUp').commands!,
+    );
+    expect(keys(restored.project, a)).toEqual(order);
+    expect(unavailable(restored)).toEqual([]);
+    expect(restored.project).toEqual(current.project);
   });
 
   it('adds and clears Sea Star’s copy on a standing row in place', () => {
@@ -326,10 +418,12 @@ describe('replacing a row’s verb in place', () => {
     );
     const verbs = rowVerbs(replaced, seaStarRoom, roomReward);
     expect(verbs.some((verb) => verb.standing === true)).toBe(false);
+    // The item now there is a plain pickup Sea Star can copy: taking it is settled with that pick.
     const take = verbNamed(verbs, 'pickUp');
-    const commands =
-      take.commands ?? (take.choice?.timing === 'before' ? seaStarPicks(take)[0]!.commands : []);
-    const placed = commit(replaced, commands);
+    expect(take.commands).toBeUndefined();
+    const [plain] = seaStarPicks(take);
+    expect(plain!.commands.map((command) => command.kind)).toEqual(['InsertRoomAction']);
+    const placed = commit(replaced, plain!.commands);
     expect(keys(placed.project, seaStarRoom)).toEqual(order);
     const row = roomOrder(placed.project, seaStarRoom)[order.indexOf(roomActionKey(roomReward))];
     expect(row).toMatchObject(roomReward);
