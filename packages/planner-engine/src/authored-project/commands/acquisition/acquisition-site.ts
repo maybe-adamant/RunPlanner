@@ -489,7 +489,8 @@ export function applyAcquisitionSiteCommand(
       }
       const parsed = parseArtificerReplacementEntryKey(command.entry.entryKey);
       const entry = authoredAcquisitionEntryAtSite(occurrence, site, command.entry.entryKey);
-      const runProgress = catalog.rewards.stores.byKey.RunProgress;
+      const redraw = catalog.rewards.artificerRedraw;
+      const redrawStore = catalog.rewards.stores.byKey[redraw.storeKey];
       if (parsed === undefined && siteProducer !== undefined) {
         // A payload-bearing fixed pickup is structurally materialized as null
         // until the user supplies its exact offer.  Its source-scoped producer
@@ -523,11 +524,10 @@ export function applyAcquisitionSiteCommand(
       if (parsed === undefined || entry === undefined)
         failCommand(command, 'does not own an Artificer replacement entry');
       if (
-        command.value.rewardType === 'Devotion' ||
-        command.value.rewardType === 'SpellDrop' ||
-        !runProgress?.entries.some((candidate) => candidate.rewardType === command.value.rewardType)
+        redraw.ineligibleRewardTypes.includes(command.value.rewardType) ||
+        !redrawStore?.entries.some((candidate) => candidate.rewardType === command.value.rewardType)
       )
-        failCommand(command, 'must be an Artificer-eligible RunProgress reward');
+        failCommand(command, `must be an Artificer-eligible ${redraw.storeKey} reward`);
       const value = createUnresolvedAcquisitionRewardState(
         catalog,
         command.value,

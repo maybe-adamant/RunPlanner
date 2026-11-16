@@ -1676,6 +1676,43 @@ describe('Sea Star on an Artificer replacement', () => {
       [{ kind: 'offer', offer: { rewardType: 'StackUpgrade' } }, 'required'],
     ]);
   });
+
+  it("follows the catalog's Artificer redraw in both the command and the walk", () => {
+    const project = loadDreamHeraArtificerEchoCheckpoint();
+    const source = createAcquisitionRoleAddress(optional('optional1'), 'self');
+    const narrowed = {
+      ...catalog,
+      rewards: {
+        ...catalog.rewards,
+        artificerRedraw: {
+          ...catalog.rewards.artificerRedraw,
+          ineligibleRewardTypes: [
+            ...catalog.rewards.artificerRedraw.ineligibleRewardTypes,
+            'MaxHealthDrop',
+          ],
+        },
+      },
+    };
+    const command: ProjectCommand = {
+      kind: 'ReplaceAcquisitionEntryOffer',
+      entry: replacementOf('optional1'),
+      value: { rewardType: 'MaxHealthDrop' },
+    };
+    const replacementTypes = (fixture: typeof catalog) => {
+      const result = createPreparedProjectCandidateSession(
+        fixture,
+        simulateProjectAssembly(fixture, project),
+      ).evaluate({ kind: 'acquisitionConversion', acquisition: source });
+      if (result.kind !== 'acquisitionConversion') throw new Error('no conversion context');
+      return result.result.artificerReplacementRewardTypes;
+    };
+    expect(() => applyProjectCommand(project, catalog, command)).not.toThrow();
+    expect(replacementTypes(catalog)).toContain('MaxHealthDrop');
+    expect(() => applyProjectCommand(project, narrowed, command)).toThrow(
+      'must be an Artificer-eligible RunProgress reward',
+    );
+    expect(replacementTypes(narrowed)).not.toContain('MaxHealthDrop');
+  });
 });
 
 /** The Pom at `role` targets its first eligible trait, as its own candidate offers. */

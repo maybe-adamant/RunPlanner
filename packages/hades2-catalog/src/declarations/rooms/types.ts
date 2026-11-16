@@ -9,8 +9,6 @@ import type {
   RoomKind,
   RoomMode,
   RoomStructuralTag,
-} from '@run-planner/engine/catalog-schema';
-import type {
   HERMES_SHRINE_SHOP_PROFILE_KEY,
   STYGIAN_WELL_SHOP_PROFILE_KEY,
 } from '@run-planner/engine/catalog-schema';

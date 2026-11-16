@@ -146,6 +146,29 @@ describe('reward-kernel compiler closure', () => {
         }),
       ],
       [
+        'Hermes Shrine shop profile',
+        rawInput({
+          ...rewardKernelDeclarations,
+          shops: rewardKernelDeclarations.shops.filter((shop) => shop.key !== 'SurfaceShop'),
+        }),
+      ],
+      [
+        'Stygian Well shop profile',
+        rawInput({
+          ...rewardKernelDeclarations,
+          shops: rewardKernelDeclarations.shops.filter((shop) => shop.key !== 'RoomShop'),
+        }),
+      ],
+      [
+        'untracked store counts flag',
+        rawInput({
+          ...rewardKernelDeclarations,
+          stores: rewardKernelDeclarations.stores.map((store) =>
+            store.key === 'Secrets' ? { ...store, countsUntracked: false } : store,
+          ),
+        }),
+      ],
+      [
         'Artificer redraw store',
         rawInput({
           ...rewardKernelDeclarations,
