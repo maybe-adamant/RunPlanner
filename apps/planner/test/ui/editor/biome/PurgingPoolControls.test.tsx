@@ -55,7 +55,7 @@ it('sells a slot still on the list from the live row, and removes a sale on its 
   // The Pool on the live row sells what its list can still show.
   openRoomTab('Room Timeline');
   await view.user.click(liveChip('Pool of Purging'));
-  const options = within(await screen.findByRole('listbox')).getAllByRole('option');
+  const options = within(await screen.findByRole('menu')).getAllByRole('menuitem');
   expect(options.every((option) => option.textContent?.startsWith('Sell'))).toBe(true);
   await view.user.keyboard('{Escape}');
 

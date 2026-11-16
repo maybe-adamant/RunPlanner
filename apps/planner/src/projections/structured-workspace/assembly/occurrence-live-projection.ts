@@ -11,12 +11,18 @@ import {
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import type {
+  LiveGap,
   LiveMapMoment,
   LiveMapThing,
+  LivePosition,
   LiveRoom,
   LiveRoomMap,
   LiveVerb,
 } from '@run-planner/engine/simulation';
+import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
+
+import { rewardExclusionText } from '@planner/projections/contextual/contextualOptions';
+import { summarizeRewardOffer } from '@planner/projections/rewards/rewardOfferSummary';
 
 import { challengeSwitchKindLabel } from '@planner/projections/challengeSwitchCopy';
 import { rewardWheelOfferLabel } from '@planner/projections/rewards/wheelOfferLabel';
@@ -32,7 +38,10 @@ import type {
   WorkspaceLiveVerbAction,
   WorkspaceRoomActionRow,
   WorkspaceRoomLive,
+  WorkspaceVerbMenuEntry,
+  WorkspaceVerbMenus,
 } from '../contracts/timeline';
+import type { WorkspaceLoadable } from '../contracts/structure';
 import type { OccurrenceActionLabelParts } from './occurrence-action-label';
 import { spawnedRewardFace } from './occurrence-spawned-loot-projection';
 
@@ -60,7 +69,7 @@ const objectNames: Readonly<Record<WorkspaceLiveObjectKind, string>> = {
 };
 
 const verbWords: Readonly<Record<LiveVerb['verb'], string>> = {
-  pickUp: 'Pick up',
+  pickUp: 'Collect',
   goldify: 'Goldify',
   transform: 'Transform',
   buy: 'Buy',
@@ -89,6 +98,8 @@ export function projectRoomLive(input: {
   readonly resets: readonly (ResetCommand | undefined)[];
   /** Where each live thing stands, asked on first load of the map. */
   readonly liveMap?: (live: LiveRoom) => LiveRoomMap | undefined;
+  /** What is live at one position with each verb's results, asked when a verb menu opens. */
+  readonly liveAt?: (position: LivePosition) => LiveGap | undefined;
   /** Names a reference that is not a Timeline row yet, such as an unbought item. */
   readonly labelParts: (reference: RoomActionReference) => OccurrenceActionLabelParts;
 }): WorkspaceRoomLive | undefined {
@@ -138,6 +149,248 @@ export function projectRoomLive(input: {
       slot: parts.slot ?? row?.slot,
       verb: parts.verb,
     };
+  };
+
+  /** The reward a pick makes, named; a reward with several picks names its payload alone. */
+  const offerLabel = (offer: ResolvedRewardOffer) => summarizeRewardOffer(input.catalog, offer);
+  /** A verb's picks as the engine settles them at the position, each its whole edit. */
+  const menuEntries = (item: EngineItem, pickup: boolean): WorkspaceVerbMenuEntry[] =>
+    item.verbs.flatMap((verb, index): WorkspaceVerbMenuEntry[] => {
+      const subject = verb.reference === undefined ? undefined : named(verb.reference);
+      const word =
+        verb.verb === 'talkTo' && subject?.verb !== undefined ? subject.verb : verbWords[verb.verb];
+      const label =
+        pickup || subject === undefined || verb.verb === 'reroll'
+          ? word
+          : subject.name.startsWith(`${word} `)
+            ? subject.name
+            : `${word} ${subject.name}`;
+      const key = `${verb.verb}:${verb.reference === undefined ? index : roomActionKey(verb.reference)}`;
+      const face = subject?.face ?? {};
+      const rowKey = verb.reference === undefined ? undefined : roomActionKey(verb.reference);
+      const choice = verb.choice;
+      const entry = (
+        fields: Omit<WorkspaceVerbMenuEntry, keyof WorkspaceLiveFace>,
+      ): WorkspaceVerbMenuEntry => Object.freeze({ ...face, ...fields });
+      const commit = (commands: readonly ProjectCommand[]) =>
+        Object.freeze({ kind: 'commit' as const, intent: Object.freeze({ commands }) });
+      if (choice?.timing === 'before') {
+        switch (choice.picker) {
+          case 'seaStar':
+            return choice.values.map((value) =>
+              entry({
+                key: `${key}:seaStar:${value.procced}`,
+                label: value.procced ? `${label} + Sea Star` : label,
+                ...(value.current === true ? { current: true as const } : {}),
+                take: value.current === true ? { kind: 'current' } : commit(value.commands),
+              }),
+            );
+          case 'artificerReplacement': {
+            const picks = choice.values.map((value) => {
+              const reason =
+                value.supported === false && value.exclusions !== undefined
+                  ? rewardExclusionText(input.catalog, value.exclusions)
+                  : undefined;
+              return entry({
+                key: `${key}:${offerLabel(value.offer)}`,
+                label: offerLabel(value.offer),
+                offer: value.offer,
+                ...(value.current === true && verb.standing === true
+                  ? { current: true as const }
+                  : {}),
+                ...(value.supported === false
+                  ? { disabled: Object.freeze(reason === undefined ? {} : { reason }) }
+                  : {}),
+                take:
+                  value.current === true && verb.standing === true
+                    ? { kind: 'current' }
+                    : commit(value.commands),
+              });
+            });
+            // A reward with several payloads (a boon's gods) is one more list.
+            const byType = new Map<string, WorkspaceVerbMenuEntry[]>();
+            for (const pick of picks) {
+              const type = pick.offer!.rewardType;
+              byType.set(type, [...(byType.get(type) ?? []), pick]);
+            }
+            const entries = [...byType.entries()].map(([type, group]) => {
+              if (group.length === 1) return group[0]!;
+              const typeLabel = input.catalog.rewards.rewardTypes.byKey[type]?.label ?? type;
+              const shorter = group.map((pick) =>
+                Object.freeze({
+                  ...pick,
+                  label: pick.label.startsWith(`${typeLabel} · `)
+                    ? pick.label.slice(typeLabel.length + 3)
+                    : pick.label,
+                }),
+              );
+              return entry({
+                key: `${key}:${type}`,
+                label: typeLabel,
+                offer: Object.freeze({ rewardType: type }),
+                ...(group.some((pick) => pick.current === true) ? { current: true as const } : {}),
+                ...(group.every((pick) => pick.disabled !== undefined)
+                  ? { disabled: Object.freeze({}) }
+                  : {}),
+                take: Object.freeze({ kind: 'submenu' as const, entries: Object.freeze(shorter) }),
+              });
+            });
+            return [
+              entry({
+                key,
+                label: 'Transform',
+                ...(verb.standing === true ? { current: true as const } : {}),
+                take: Object.freeze({ kind: 'submenu' as const, entries: Object.freeze(entries) }),
+              }),
+            ];
+          }
+          case 'rewardWheelPick':
+            return [
+              entry({
+                key,
+                label,
+                take: Object.freeze({
+                  kind: 'submenu' as const,
+                  entries: Object.freeze(
+                    choice.values.map((value) => {
+                      const side = rewardWheelOfferLabel(value.offerKey, choice.values.length);
+                      const reward =
+                        value.offer === undefined
+                          ? undefined
+                          : input.catalog.rewards.rewardTypes.byKey[value.offer.rewardType]?.label;
+                      return entry({
+                        key: `${key}:${value.offerKey}`,
+                        label: reward === undefined ? side : `${side} · ${reward}`,
+                        ...(value.offer === undefined ? {} : { offer: value.offer }),
+                        take: commit(value.commands),
+                      });
+                    }),
+                  ),
+                }),
+              }),
+            ];
+          case 'rerollPress':
+            return [
+              entry({
+                key,
+                label,
+                take: Object.freeze({
+                  kind: 'rerollPress' as const,
+                  interactionKey: `rerolls:${rerollSurfaceKey(choice.surface)}`,
+                  ...(verb.rerollId === undefined
+                    ? {}
+                    : { rowKey: rerollActionKey(verb.rerollId) }),
+                }),
+              }),
+            ];
+        }
+      }
+      if (verb.standing === true)
+        return [entry({ key, label, current: true, take: { kind: 'current' } })];
+      if (verb.commands === undefined || verb.commands.length === 0) return [];
+      if (choice?.timing === 'staged')
+        return [
+          entry({
+            key,
+            label,
+            take: Object.freeze({
+              kind: 'staged' as const,
+              picker: choice.picker,
+              owner: choice.owner,
+              commands: verb.commands,
+              ...(rowKey === undefined ? {} : { rowKey }),
+            }),
+          }),
+        ];
+      return [
+        entry({
+          key,
+          label,
+          take: Object.freeze({
+            kind: 'apply' as const,
+            intent: Object.freeze({ commands: verb.commands }),
+            ...(choice?.timing === 'after' && rowKey !== undefined
+              ? { opens: Object.freeze({ rowKey, choice: choice.picker }) }
+              : {}),
+          }),
+        }),
+      ];
+    });
+  const itemKey = (item: EngineItem) =>
+    item.kind === 'pickup'
+      ? semanticAddressKey(item.owner)
+      : `${item.object}:${semanticAddressKey(item.owner)}`;
+  const rebuiltEntry = ({ action, ...verb }: WorkspaceLiveVerb): WorkspaceVerbMenuEntry =>
+    Object.freeze({
+      ...verb,
+      ...(action.kind === 'current' ? { current: true as const } : {}),
+      take:
+        action.kind === 'choose'
+          ? Object.freeze({
+              kind: 'submenu' as const,
+              entries: Object.freeze(
+                action.choices.map((choice) =>
+                  Object.freeze({
+                    key: `${verb.key}:${choice.key}`,
+                    label: choice.label,
+                    ...(choice.offer === undefined ? {} : { offer: choice.offer }),
+                    take: Object.freeze({ kind: 'commit' as const, intent: choice.intent }),
+                  }),
+                ),
+              ),
+            })
+          : action.kind === 'rerollPress'
+            ? Object.freeze({
+                kind: 'rerollPress' as const,
+                interactionKey: action.interactionKey,
+                ...(action.opens === undefined ? {} : { rowKey: action.opens.rowKey }),
+              })
+            : action,
+    });
+  const menus = new Map<string, WorkspaceLoadable<WorkspaceVerbMenus | undefined>>();
+  const menuAt: WorkspaceRoomLive['menuAt'] = (position) => {
+    const cacheKey = position.kind === 'gap' ? `gap:${position.index}` : `row:${position.rowKey}`;
+    const existing = menus.get(cacheKey);
+    if (existing !== undefined) return existing;
+    const loadable = Object.freeze({
+      load: (): WorkspaceVerbMenus | undefined => {
+        const gap = input.liveAt?.(
+          position.kind === 'gap'
+            ? { kind: 'gap', occurrence: owner, index: position.index }
+            : {
+                kind: 'row',
+                action: createRoomActionAddress(biome, owner.occurrenceId, position.rowKey),
+              },
+        );
+        if (gap === undefined) {
+          // At a stop no live item answers, the engine settles no position: the rebuilt
+          // gap's verbs, which the `+` above the stopped row shows, are offered as they stand.
+          const rebuilt =
+            position.kind === 'gap'
+              ? live.gaps.find((candidate) => candidate.index === position.index)
+              : undefined;
+          if (rebuilt === undefined) return undefined;
+          return Object.freeze({
+            items: new Map(
+              rebuilt.items.map((item) => [
+                itemKey(item),
+                Object.freeze(verbsOf(rebuilt, item, item.kind === 'pickup').map(rebuiltEntry)),
+              ]),
+            ),
+          });
+        }
+        return Object.freeze({
+          items: new Map(
+            gap.items.map((item) => [
+              itemKey(item),
+              Object.freeze(menuEntries(item, item.kind === 'pickup')),
+            ]),
+          ),
+        });
+      },
+    });
+    menus.set(cacheKey, loadable);
+    return loadable;
   };
   const verbAction = (gap: EngineGap, verb: LiveVerb): WorkspaceLiveVerbAction | undefined => {
     const choice = verb.choice;
@@ -452,6 +705,7 @@ export function projectRoomLive(input: {
     return map ?? undefined;
   };
   return Object.freeze({
+    menuAt,
     frontier: live.frontier,
     items: Object.freeze(stopped ? [] : itemsAt(frontier, true)),
     gaps: Object.freeze(gaps),

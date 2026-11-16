@@ -84,9 +84,9 @@ describe('Fresh File product loop', () => {
         name: 'Encounter started: Intro combat',
       }),
     ).toBeTruthy();
-    // The boon is live until the owner places its pickup; its offer is reached once picked up.
-    await takeLive(user, 'Apollo', 'Pick up');
-    await user.click(screen.getByRole('button', { name: 'Edit Trait · Pick trait' }));
+    // The boon is live until the owner places its pickup; collecting it opens its offer on the
+    // staged collect, saved with it as one edit.
+    await takeLive(user, 'Apollo', 'Collect');
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Offer state' }));
     expect(screen.getByRole('region', { name: 'Offer generation state' }).textContent).toContain(

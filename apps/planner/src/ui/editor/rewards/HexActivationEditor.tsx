@@ -24,7 +24,7 @@ import {
 import { useAppDispatch, useAppSelector } from '@planner/state/store';
 import { hintProps } from '@planner/ui/controls/hint';
 import { showTruncatedTitle } from '@planner/ui/controls/truncatedTitle';
-import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
+import { useCommandIntent, useStaged } from '@planner/ui/controls/useCommandIntent';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
 import { useFindingMark } from '@planner/ui/feedback/useFindingTarget';
 import { HexBoard } from './HexBoard';
@@ -106,13 +106,15 @@ function HexActivationBoard({
   );
 }
 
-function HexActivationDialog({
+/** The dialog its launcher opens, or a staged verb's host opens on the staged owner. */
+export function HexActivationDialog({
   interaction,
   launcherId,
   onClose,
 }: {
   readonly interaction: WorkspaceHexActivationInteraction;
-  readonly launcherId: string;
+  /** Where focus returns; absent for a staged verb, whose row does not exist yet. */
+  readonly launcherId?: string;
   readonly onClose: () => void;
 }) {
   const executeIntent = useCommandIntent();
@@ -124,7 +126,9 @@ function HexActivationDialog({
     [interaction, saved],
   );
   // The selection is a set; an unsaved screen is never at rest.
+  const staged = useStaged();
   const atRest =
+    !staged &&
     saved !== undefined &&
     saved.length === draft.length &&
     draft.every((key) => saved.includes(key));
@@ -133,7 +137,7 @@ function HexActivationDialog({
     <EditorDialog
       icon={<ArtworkIcon className="artwork-label-icon" source={rewardIcon('TalentDrop')} />}
       model={{ kind: 'draft', onCancel: onClose }}
-      returnFocusId={launcherId}
+      {...(launcherId === undefined ? {} : { returnFocusId: launcherId })}
       size="hexTree"
       title="Choose Path of Stars nodes"
     >

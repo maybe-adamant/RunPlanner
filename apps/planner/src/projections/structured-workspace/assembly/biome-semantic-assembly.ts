@@ -644,6 +644,7 @@ export function assembleWorkspaceBiomeSemantics(
       spawnedLoot: source.spawnedLoot,
       roomLive: source.roomLive,
       roomLiveMap: source.roomLiveMap,
+      roomLiveAt: source.roomLiveAt,
       roomActionResets: source.roomActionResets,
       encounterOutcomes: source.encounterOutcomes,
       steadyGrowthOutcomes: source.steadyGrowthOutcomes,

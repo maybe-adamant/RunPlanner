@@ -32,6 +32,8 @@ import { HubDecisionWorkbench } from '@planner/ui/editor/biome/HubDecisionWorkbe
 import { OccurrenceWorkbench } from '@planner/ui/editor/biome/OccurrenceWorkbench';
 import { TraitOfferDialog } from '@planner/ui/editor/rewards/TraitOfferEditor';
 import { PomResolutionDialog } from '@planner/ui/editor/rewards/PomResolutionEditor';
+import { StagedEditDialog } from '@planner/ui/editor/StagedEditDialog';
+import { WorkspaceStageContext } from '@planner/ui/editor/workspaceStage';
 import { FindingTargetScope } from '@planner/ui/feedback/useFindingTarget';
 import {
   catalogFindingLabels,
@@ -57,6 +59,7 @@ function ProjectedHarness({ application, biomeKey, renderBiome, routeKey }: Proj
   const pomDialogTarget = useAppSelector(
     (state) => state.editorSession.levelResolutionDialogTarget ?? null,
   );
+  const stagedEdit = useAppSelector((state) => state.editorSession.stagedEdit ?? null);
   const project = useAppSelector(selectPresentProject);
   if (workspace === undefined || project === undefined)
     throw new Error('workspace projection is unavailable');
@@ -72,11 +75,15 @@ function ProjectedHarness({ application, biomeKey, renderBiome, routeKey }: Proj
       }}
       walkStop={workspace.walkStop}
     >
-      {renderBiome(biome, workspace)}
-      {traitDialogTarget === null ? null : (
+      <WorkspaceStageContext.Provider value={workspace.stage}>
+        {renderBiome(biome, workspace)}
+      </WorkspaceStageContext.Provider>
+      {/* The app's dialog hosts: a staged verb's dialog in place of the published ones. */}
+      {stagedEdit === null ? null : <StagedEditDialog staged={stagedEdit} workspace={workspace} />}
+      {traitDialogTarget === null || stagedEdit !== null ? null : (
         <TraitOfferDialog interactions={workspace.interactions} target={traitDialogTarget} />
       )}
-      {pomDialogTarget === null ? null : (
+      {pomDialogTarget === null || stagedEdit !== null ? null : (
         <PomResolutionDialog interactions={workspace.interactions} target={pomDialogTarget} />
       )}
     </FindingTargetScope>

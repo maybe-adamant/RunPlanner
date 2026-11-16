@@ -1228,7 +1228,7 @@ describe('planner history interaction', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toContain('Edit Path of Stars');
   });
 
-  it('authors and undoes the exact Sea Star toggle row in the room timeline', async () => {
+  it('authors and undoes Sea Star’s copy from the row’s verb menu as one edit', async () => {
     const { project, target, targetAcquisition, targetReward } = seaStarRewardFixture();
     const application = createApplication();
     application.store.dispatch(authoredProjectReplaced(project));
@@ -1252,12 +1252,13 @@ describe('planner history interaction', () => {
     expect(conversion.seaStarSupported).toBe(true);
     const view = renderPlannerForInteraction({ application });
 
-    const toggle = await screen.findByRole('button', { name: 'Double Up' });
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    const verb = () => screen.getByRole('button', { name: /^How to take Gold: / });
+    await waitFor(() => expect(verb().textContent).toBe('Collect'));
     const historyBefore = application.store.getState().projectWorkspace.history!.past.length;
-    await view.user.click(toggle);
+    await view.user.click(verb());
+    await view.user.click(await screen.findByRole('menuitem', { name: 'Collect + Sea Star' }));
 
-    await waitFor(() => expect(toggle.getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(verb().textContent).toBe('Collect + Sea Star'));
     expect(application.store.getState().projectWorkspace.history!.past).toHaveLength(
       historyBefore + 1,
     );
@@ -1285,7 +1286,7 @@ describe('planner history interaction', () => {
     ).toEqual({ rewardType: 'RoomMoneyDrop' });
 
     await view.user.click(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(toggle.getAttribute('aria-pressed')).toBe('false'));
+    await waitFor(() => expect(verb().textContent).toBe('Collect'));
     expect(childTarget()).toBeNull();
     expect(
       application.store

@@ -578,6 +578,7 @@ export function RoomActionsWorkbench({
         biomeKey={actions.owner.biomeKey}
         gap={actions.live.gaps.find((gap) => gap.index === rank - 1)}
         interactions={interactions}
+        live={actions.live}
       />
     );
   const renderRow = (
@@ -786,6 +787,7 @@ export function RoomActionsWorkbench({
                       announce={setAnnouncement}
                       biomeKey={actions.owner.biomeKey}
                       interactions={interactions}
+                      {...(actions.live === undefined ? {} : { live: actions.live })}
                       row={row}
                       verb={row.labelParts.verb}
                     />
@@ -852,7 +854,13 @@ export function RoomActionsWorkbench({
                 </RowChoice>
               )}
               <RowChoice choice="artificerReplacement" rowKey={row.key}>
-                <RoomActionArtificerOutput interactions={interactions} row={row} />
+                <RoomActionArtificerOutput
+                  announce={setAnnouncement}
+                  biomeKey={actions.owner.biomeKey}
+                  interactions={interactions}
+                  {...(actions.live === undefined ? {} : { live: actions.live })}
+                  row={row}
+                />
               </RowChoice>
               {row.slot === undefined ? null : (
                 <span className="visually-hidden">{` · slot ${row.slot}`}</span>

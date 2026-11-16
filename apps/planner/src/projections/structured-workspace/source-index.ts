@@ -247,6 +247,10 @@ export interface WorkspaceBiomeSource {
   readonly roomLiveMap: (
     live: import('@run-planner/engine/simulation').LiveRoom,
   ) => import('@run-planner/engine/simulation').LiveRoomMap | undefined;
+  /** What is live at one position with the results each verb settles with; asked when a verb menu opens. */
+  readonly roomLiveAt: (
+    position: import('@run-planner/engine/simulation').LivePosition,
+  ) => import('@run-planner/engine/simulation').LiveGap | undefined;
   /** Reset from here for each entry of a room's lifecycle Timeline; undefined while unentered. */
   readonly roomActionResets: (
     occurrence: OccurrenceAddress,
@@ -867,6 +871,7 @@ function createWorkspaceBiomeSource(
   roomLive: WorkspaceBiomeSource['roomLive'],
   roomActionResets: WorkspaceBiomeSource['roomActionResets'],
   roomLiveMap: WorkspaceBiomeSource['roomLiveMap'],
+  roomLiveAt: WorkspaceBiomeSource['roomLiveAt'],
 ): WorkspaceBiomeSource {
   const biome = createBiomeAddress(routeKey, plan.biomeKey);
   const layout = catalog.biomeLayouts.byKey[plan.biomeKey];
@@ -1197,6 +1202,7 @@ function createWorkspaceBiomeSource(
     roomLive,
     roomActionResets,
     roomLiveMap,
+    roomLiveAt,
     levelResolutionAssessment: (owner: LevelResolutionAddress) =>
       levelResolutionAssessments.get(semanticAddressKey(owner)),
     acquisitionConversionCandidate,
@@ -1300,6 +1306,7 @@ export function createWorkspaceProjectSourceIndex(
   roomLive: WorkspaceBiomeSource['roomLive'] = () => undefined,
   roomActionResets: WorkspaceBiomeSource['roomActionResets'] = () => undefined,
   roomLiveMap: WorkspaceBiomeSource['roomLiveMap'] = () => undefined,
+  roomLiveAt: WorkspaceBiomeSource['roomLiveAt'] = () => undefined,
 ): WorkspaceProjectSourceIndex {
   const ixionGeneratedChaos = ixionGeneratedChaosOccurrenceKeys(project);
   const route = project.route;
@@ -1416,6 +1423,7 @@ export function createWorkspaceProjectSourceIndex(
             roomLive,
             roomActionResets,
             roomLiveMap,
+            roomLiveAt,
           ),
         ),
       ),

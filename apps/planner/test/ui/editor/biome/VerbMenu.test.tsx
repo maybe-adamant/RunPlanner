@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+
+import { createOccurrenceId } from '@run-planner/engine/authored-project';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  loadUnderworldFGCheckpoint,
+  underworldCheckpointArtifacts,
+} from '@run-planner/test-fixtures/checkpoints/underworld';
+import { authoredProjectUndoRequested } from '@planner/state/projectWorkspaceSlice';
+import { renderOccurrenceWorkbench } from '@planner-test/support/biome-workbench';
+import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
+import { liveChip, takeLive } from '@planner-test/support/live-row';
+import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
+
+afterEach(cleanup);
+
+/** An Erebus combat room whose Artificer has transformed one pickup. */
+const artificerRoom = createOccurrenceId('e9c1775e-a04b-4ed2-b749-7ef344614cbe');
+
+function renderArtificerRoom() {
+  const view = renderOccurrenceWorkbench(
+    underworldCheckpointArtifacts['underworld-f-trait-order-checks'].load(),
+    'Underworld',
+    'F',
+    occurrenceById(artificerRoom),
+  );
+  openRoomTab('Room Timeline');
+  return view;
+}
+
+/** The opening room with its boon left on the ground, so the live row offers its Collect. */
+function renderUncollectedBoon() {
+  const view = renderOccurrenceWorkbench(
+    withoutRoomActionOrder(loadUnderworldFGCheckpoint(), 'F', 'golden-f-start'),
+    'Underworld',
+    'F',
+    occurrenceById(createOccurrenceId('golden-f-start')),
+  );
+  openRoomTab('Room Timeline');
+  return view;
+}
+
+function edits(view: ReturnType<typeof renderOccurrenceWorkbench>): number {
+  return view.application.store.getState().projectWorkspace.history!.past.length;
+}
+
+function present(view: ReturnType<typeof renderOccurrenceWorkbench>) {
+  return view.application.store.getState().projectWorkspace.history!.present;
+}
+
+const transformVerb = () => screen.getByRole('button', { name: /^How to take .+: Transform$/ });
+
+describe('Timeline verb menu', () => {
+  it('reads a placed row’s ways at its own position and replaces its verb as one edit', async () => {
+    const view = renderArtificerRoom();
+    await view.user.click(transformVerb());
+    // Only the row's own item, its standing way checked.
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('menu'))
+          .getAllByRole('menuitem')
+          .map((item) => item.textContent),
+      ).toEqual(['Collect', '✓Transform▸']),
+    );
+    const before = edits(view);
+    await view.user.click(screen.getByRole('menuitem', { name: 'Collect' }));
+    // The pickup is now taken plainly in its place; the Artificer's replacement goes with it.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /^How to take .+: Transform$/ })).toBeNull(),
+    );
+    expect(edits(view)).toBe(before + 1);
+    act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
+    await waitFor(() => expect(transformVerb()).toBeTruthy());
+  });
+
+  it('lists a reward the engine refuses, disabled with its reason', async () => {
+    const view = renderArtificerRoom();
+    await view.user.click(transformVerb());
+    await view.user.click(await screen.findByRole('menuitem', { name: 'Transform' }));
+    const rewards = within((await screen.findAllByRole('menu')).at(-1)!).getAllByRole('menuitem');
+    const refused = rewards.filter((item) => item.getAttribute('aria-disabled') === 'true');
+    expect(refused.length).toBeGreaterThan(0);
+    expect(refused.length).toBeLessThan(rewards.length);
+    expect(refused.some((item) => (item.dataset.hint ?? '') !== '')).toBe(true);
+  });
+
+  it('saves a staged boon offer with its collect as one edit', async () => {
+    const view = renderUncollectedBoon();
+    const before = present(view);
+    const count = edits(view);
+    await takeLive(view.user, /Apollo/, 'Collect');
+    const dialog = await screen.findByRole('dialog');
+    // Nothing is published while the offer is open.
+    expect(present(view)).toBe(before);
+    await view.user.click(within(dialog).getByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(edits(view)).toBe(count + 1));
+    expect(screen.getByRole('button', { name: /^How to take .+: Collect$/ })).toBeTruthy();
+    // The collect and its offer leave together.
+    act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
+    await waitFor(() => expect(present(view)).toBe(before));
+    expect(liveChip(/Apollo/)).toBeTruthy();
+  });
+
+  it('publishes nothing when a staged offer is cancelled', async () => {
+    const view = renderUncollectedBoon();
+    const before = present(view);
+    await takeLive(view.user, /Apollo/, 'Collect');
+    const dialog = await screen.findByRole('dialog');
+    await view.user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(present(view)).toBe(before);
+    expect(liveChip(/Apollo/)).toBeTruthy();
+  });
+});

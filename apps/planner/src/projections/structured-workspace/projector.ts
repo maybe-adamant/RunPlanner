@@ -17,6 +17,7 @@ import {
   semanticAddressKey,
   type AuthoredHexTreeConfiguration,
   type RoomEventPoint,
+  type ProjectCommand,
   type SemanticAddress,
   type TraitOfferAddress,
 } from '@run-planner/engine/authored-project';
@@ -50,9 +51,13 @@ import {
   spawnedLootForProjectEvaluationAssembly,
   liveRoomForProjectEvaluationAssembly,
   liveRoomMapForProjectEvaluationAssembly,
+  liveVerbsAtPositionForProjectEvaluationAssembly,
   roomActionResetsForProjectEvaluationAssembly,
   encounterOutcomesForProjectEvaluationAssembly,
   chaosGatePositionForProjectEvaluationAssembly,
+  findingsAddedSince,
+  settleProjectEdits,
+  simulateProjectAssembly,
   type ProjectEvaluation,
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
@@ -106,6 +111,8 @@ import type {
   StructuredWorkspaceProjection,
   StructuredWorkspaceProjectionService,
   WorkspaceBiome,
+  WorkspaceLoadable,
+  WorkspaceStagedEdit,
 } from './contracts/structure';
 
 function appendEncounterTraitControls(
@@ -204,6 +211,10 @@ function routeStatus(route: { readonly status: ProjectEvaluation['status'] }): W
 export interface StructuredWorkspaceProjectionOptions {
   /** A development build also authors `internal` run modifiers. */
   readonly devBuild?: boolean;
+  /** Evaluates a staged edit's plan, as publishing an edit does. */
+  readonly evaluate?: (
+    project: import('@run-planner/engine/authored-project').ProjectDocument,
+  ) => ProjectEvaluationAssembly;
 }
 
 export function createStructuredWorkspaceProjection(
@@ -214,7 +225,50 @@ export function createStructuredWorkspaceProjection(
 ): StructuredWorkspaceProjectionService {
   const devBuild = options.devBuild ?? false;
   const cache = new WeakMap<ProjectEvaluationAssembly, StructuredWorkspaceProjection>();
-  return Object.freeze({
+  const evaluate =
+    options.evaluate ??
+    ((project: import('@run-planner/engine/authored-project').ProjectDocument) =>
+      simulateProjectAssembly(catalog, project));
+  const stages = new WeakMap<
+    ProjectEvaluationAssembly,
+    WeakMap<readonly ProjectCommand[], WorkspaceLoadable<WorkspaceStagedEdit | undefined>>
+  >();
+  /**
+   * An edit settled and projected without being published: the picker it opens reads its
+   * options there, and the edit is taken by dispatching its commands with the picker's own.
+   */
+  const stage = (
+    published: ProjectEvaluationAssembly,
+    commands: readonly ProjectCommand[],
+  ): WorkspaceLoadable<WorkspaceStagedEdit | undefined> => {
+    let byCommands = stages.get(published);
+    if (byCommands === undefined) {
+      byCommands = new WeakMap();
+      stages.set(published, byCommands);
+    }
+    const existing = byCommands.get(commands);
+    if (existing !== undefined) return existing;
+    const loadable = Object.freeze({
+      load: (): WorkspaceStagedEdit | undefined => {
+        const settled = settleProjectEdits({ catalog, before: published, commands, evaluate });
+        if (settled.kind !== 'settled') return undefined;
+        const workspace = service.project(settled.assembly);
+        const added = findingsAddedSince(
+          published.evaluation.issue?.reasons ?? Object.freeze([]),
+          settled.assembly.evaluation.issue?.reasons ?? Object.freeze([]),
+        );
+        return Object.freeze({
+          commands,
+          workspace,
+          added,
+          traitDialogFindings: (trait: TraitOfferAddress) => indexTraitDialogFindings(added, trait),
+        });
+      },
+    });
+    byCommands.set(commands, loadable);
+    return loadable;
+  };
+  const service: StructuredWorkspaceProjectionService = Object.freeze({
     project(assembly: ProjectEvaluationAssembly): StructuredWorkspaceProjection {
       assertProjectEvaluationAssembly(assembly);
       const { evaluation, project } = assembly;
@@ -433,6 +487,16 @@ export function createStructuredWorkspaceProjection(
         },
         (occurrence) => roomActionResetsForProjectEvaluationAssembly(catalog, assembly, occurrence),
         (live) => liveRoomMapForProjectEvaluationAssembly(catalog, assembly, live),
+        (position) => {
+          try {
+            return liveVerbsAtPositionForProjectEvaluationAssembly(catalog, assembly, position);
+          } catch (error) {
+            if (error instanceof Error && error.name === 'ProjectSimulationContractError') {
+              return undefined;
+            }
+            throw error;
+          }
+        },
       );
       const routeSource = sources.route;
       const authoredRoute =
@@ -903,12 +967,14 @@ export function createStructuredWorkspaceProjection(
         }),
         runStateLaunchers,
         route,
+        stage: (commands: readonly ProjectCommand[]) => stage(assembly, commands),
         status: evaluation.status,
       });
       cache.set(assembly, result);
       return result;
     },
   });
+  return service;
 }
 
 /** Each projected room's Timeline, read by the room holding an owner. */

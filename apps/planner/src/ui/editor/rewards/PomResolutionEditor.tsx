@@ -45,7 +45,7 @@ import { introducesIssue } from '@planner/ui/controls/introducesIssue';
 import { ScreenRerollTabs, UnsetScreen } from './ScreenRerollTabs';
 import { useScreenTab } from './useScreenTab';
 import { draftValueIdentity } from '@planner/ui/controls/draftValueIdentity';
-import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
+import { useCommandIntent, useStaged } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteractionController } from '@planner/ui/controls/useWorkspaceInteraction';
 import {
   useFindingAnchor,
@@ -405,7 +405,8 @@ export function PomResolutionEditor({
         ),
     ]),
   ];
-  const atRest = draftValueIdentity(draft) === draftValueIdentity(interaction.value);
+  const staged = useStaged();
+  const atRest = !staged && draftValueIdentity(draft) === draftValueIdentity(interaction.value);
   // The candidate judged is the current draft once its evaluation has caught up with it.
   const draftAssessed =
     candidate !== undefined &&

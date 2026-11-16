@@ -347,7 +347,7 @@ describe('OccurrenceRoomFeatures', () => {
       entryKey: 'result',
     });
     // Her item lies on the ground until it is picked up from the live row.
-    await takeLive(view.user, 'Max Health', 'Pick up');
+    await takeLive(view.user, 'Max Health', 'Collect');
     await waitFor(() =>
       expect(
         [...document.querySelectorAll<HTMLElement>('[data-room-action-key]')].some(
@@ -610,7 +610,7 @@ describe('OccurrenceRoomFeatures', () => {
     expect(reward()?.offer.rewardType).toBe('MaxHealthDrop');
     expect(within(sentence()).getByRole('button', { name: 'Reward' })).toBeTruthy();
     // Her Consolation spawns and is picked up, never the planned item.
-    await takeLive(view.user, 'Red Onion', 'Pick up');
+    await takeLive(view.user, 'Red Onion', 'Collect');
     const collect = await waitFor(() => {
       const row = document.querySelector<HTMLElement>(
         `[data-room-action-key="${CSS.escape(

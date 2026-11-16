@@ -152,7 +152,7 @@ it.each([
       expect(repair.dataset.hasFindings).toBe('true');
       expect(target?.hasAttribute('data-has-findings')).toBe(false);
       await view.user.click(repair);
-      await view.user.click(await screen.findByRole('option', { name: 'Pick up' }));
+      await view.user.click(await screen.findByRole('menuitem', { name: 'Collect' }));
       await waitFor(() => expect(target?.isConnected).toBe(false));
       // The placed delivery is due as the Intro ends, before its wheel's choice.
       expect(

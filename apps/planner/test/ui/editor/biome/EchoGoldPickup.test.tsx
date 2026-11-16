@@ -18,7 +18,7 @@ import { authorLegalTraitOffers } from '@run-planner/test-fixtures/shared';
 import { act, cleanup, screen, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { slotRow } from '@planner-test/support/timeline-rows';
-import { liveChip, takeLive } from '@planner-test/support/live-row';
+import { liveChip, saveStaged, takeLive } from '@planner-test/support/live-row';
 import {
   createEchoGoldHPrebossProject,
   createEchoGoldIAnvilDuplicateProject,
@@ -108,6 +108,8 @@ it('buys the Gold Gold Gold source without placing its Gold, through one Undo an
   openRoomTab('Room Timeline');
   // The Boon in slot 1 triggers Gold Gold Gold.
   await pickRoomObjectAction(view.user, 'World Shop', 'Buy Apollo');
+  // The purchase is saved with the boon's offer it opens, as one edit.
+  await saveStaged(view.user);
   const history = view.application.store.getState().projectWorkspace.history!;
   expect(history.past).toHaveLength(1);
   // The Gold arrives on the ground; picking it up is the owner's own row.
@@ -149,7 +151,7 @@ it('restores an imported missing duplicated Boon and exposes its fresh trait edi
   expect(screen.queryByText(/^Gold Gold Gold duplicate of/)).toBeNull();
   openRoomTab('Room Timeline');
   expect(queryGoldRow()).toBeNull();
-  await takeLive(view.user, /^Gold Gold Gold duplicate/, 'Pick up');
+  await takeLive(view.user, /^Gold Gold Gold duplicate/, 'Collect');
   expect(findings().some((finding) => finding.code === 'echoGoldPickupPlacementRequired')).toBe(
     false,
   );
@@ -226,7 +228,7 @@ it('leaves a Gold Mystery Boon optional and authors its hidden source only after
   ).toBe(false);
   // The optional Gold pickup waits on the live row, with no reward editor, until taken.
   expect(queryGoldRow()).toBeNull();
-  await takeLive(view.user, /^Gold Gold Gold duplicate/, 'Pick up');
+  await takeLive(view.user, /^Gold Gold Gold duplicate/, 'Collect');
   await selectGod(goldRow());
   settleTrait('echoDoubleShopReward');
   expect(

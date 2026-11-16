@@ -79,7 +79,7 @@ describe('spawn notice items', () => {
         name: 'Supply Chain',
       }),
     ).toBeTruthy();
-    await takeLive(view.user, /^Pom Slice/, 'Pick up');
+    await takeLive(view.user, /^Pom Slice/, 'Collect');
     await waitFor(() =>
       expect(view.application.store.getState().editorSession.levelResolutionDialogTarget).toEqual(
         expect.objectContaining({ kind: 'levelResolution' }),

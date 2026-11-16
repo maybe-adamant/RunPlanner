@@ -1040,9 +1040,31 @@ export interface StructuredWorkspaceProjection {
     point: import('@run-planner/engine/authored-project').RoomEventPoint,
   ) => string | undefined;
   readonly route: WorkspaceRoute;
+  /** An edit settled and projected without being published; undefined when refused. */
+  readonly stage: (
+    commands: readonly ProjectCommand[],
+  ) => WorkspaceLoadable<WorkspaceStagedEdit | undefined>;
   readonly status: WorkspaceStatus;
   /** Where the walk stops, with the way there; absent when nothing stops it. */
   readonly walkStop?: import('@planner/projections/evaluationProjection').WalkStop;
+}
+
+/** A capability whose product is computed when the UI first asks for it. */
+export interface WorkspaceLoadable<Result> {
+  readonly load: () => Result;
+}
+
+/**
+ * An edit settled but not published: its picker reads options on `workspace` through the
+ * same binders a published row uses, and the edit is taken by dispatching `commands` followed
+ * by the picker's own command as one edit.
+ */
+export interface WorkspaceStagedEdit {
+  readonly commands: readonly ProjectCommand[];
+  readonly workspace: StructuredWorkspaceProjection;
+  /** The findings the staged edit adds to the published plan; they never block Save. */
+  readonly added: readonly import('@run-planner/engine/simulation').SemanticFinding[];
+  readonly traitDialogFindings: StructuredWorkspaceProjection['traitDialogFindings'];
 }
 
 export interface StructuredWorkspaceProjectionService {

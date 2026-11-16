@@ -26,7 +26,7 @@ import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import { EditorDialog, EditorDialogDraftActions } from '@planner/ui/controls/EditorDialog';
 import { introducesIssue } from '@planner/ui/controls/introducesIssue';
 import { draftValueIdentity } from '@planner/ui/controls/draftValueIdentity';
-import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
+import { useCommandIntent, useStaged } from '@planner/ui/controls/useCommandIntent';
 import { useFindingFeedbackEntries, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { ChipLauncher } from './LauncherButton';
 
@@ -61,14 +61,16 @@ function resultFor(draft: AnvilResultDraft): AuthoredAnvilResult | undefined {
       });
 }
 
-function AnvilResultDialog({
+/** The dialog its launcher opens, or a staged verb's host opens on the staged owner. */
+export function AnvilResultDialog({
   interaction,
   launcherId,
   onClose,
   owner,
 }: {
   readonly interaction: AnvilInteraction;
-  readonly launcherId: string;
+  /** Where focus returns; absent for a staged verb, whose row does not exist yet. */
+  readonly launcherId?: string;
   readonly onClose: () => void;
   readonly owner: AcquisitionRoleAddress;
 }) {
@@ -80,7 +82,7 @@ function AnvilResultDialog({
         <ArtworkIcon className="artwork-label-icon" source={rewardIcon('ChaosWeaponUpgrade')} />
       }
       model={{ kind: 'draft', onCancel: onClose }}
-      returnFocusId={launcherId}
+      {...(launcherId === undefined ? {} : { returnFocusId: launcherId })}
       title="Anvil of Fates"
     >
       <AnvilResultEditor
@@ -115,7 +117,9 @@ export function AnvilResultEditor({
   const pickers = interaction.pickersFor(draft);
   const result = resultFor(draft);
   // At rest the region matches the launcher; a complete edited draft shows its assessment.
-  const atRest = draftValueIdentity(result ?? null) === draftValueIdentity(interaction.value);
+  const staged = useStaged();
+  const atRest =
+    !staged && draftValueIdentity(result ?? null) === draftValueIdentity(interaction.value);
   const assessedEntries = (value: AuthoredAnvilResult | null | undefined) =>
     value === null || value === undefined
       ? []

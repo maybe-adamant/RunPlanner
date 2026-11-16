@@ -40,6 +40,8 @@ import type { DraftRunController } from '@planner/workspace/draftRun';
 import type { CloseRequestController } from '@planner/workspace/closeRequest';
 import { PomResolutionDialog } from '../editor/rewards/PomResolutionEditor';
 import { TraitOfferDialog } from '../editor/rewards/TraitOfferEditor';
+import { StagedEditDialog } from '../editor/StagedEditDialog';
+import { WorkspaceStageContext } from '../editor/workspaceStage';
 import { HintLayer } from '../controls/HintLayer';
 import { HomeScreen } from '../home/HomeScreen';
 import { RouteWorkspace } from './RouteWorkspace';
@@ -113,6 +115,7 @@ export function App({
   const traitDialogTarget = useAppSelector(
     (state) => state.editorSession.traitDialogTarget ?? null,
   );
+  const stagedEdit = useAppSelector((state) => state.editorSession.stagedEdit ?? null);
   const levelResolutionDialogTarget = useAppSelector(
     (state) => state.editorSession.levelResolutionDialogTarget ?? null,
   );
@@ -229,22 +232,30 @@ export function App({
             activeRouteNavigation !== undefined &&
             activeRouteFeedback !== undefined &&
             activeWorkspaceRoute !== undefined && (
-              <RouteWorkspace
-                catalog={catalog}
-                draftRun={draftRun}
-                feedback={activeRouteFeedback}
-                interactions={workspace.interactions}
-                navigation={activeRouteNavigation}
-                {...(navigationPinPreference === undefined ? {} : { navigationPinPreference })}
-                {...(biomeRailPinPreference === undefined ? {} : { biomeRailPinPreference })}
-                project={project}
-                projectEvaluation={evaluation}
-                workspace={workspace}
-                workspaceRoute={activeWorkspaceRoute}
-              />
+              <WorkspaceStageContext.Provider value={workspace.stage}>
+                <RouteWorkspace
+                  catalog={catalog}
+                  draftRun={draftRun}
+                  feedback={activeRouteFeedback}
+                  interactions={workspace.interactions}
+                  navigation={activeRouteNavigation}
+                  {...(navigationPinPreference === undefined ? {} : { navigationPinPreference })}
+                  {...(biomeRailPinPreference === undefined ? {} : { biomeRailPinPreference })}
+                  project={project}
+                  projectEvaluation={evaluation}
+                  workspace={workspace}
+                  workspaceRoute={activeWorkspaceRoute}
+                />
+              </WorkspaceStageContext.Provider>
             )}
 
-          {!showEditor || traitDialogTarget === null || workspace === undefined ? null : (
+          {!showEditor || stagedEdit === null || workspace === undefined ? null : (
+            <StagedEditDialog staged={stagedEdit} workspace={workspace} />
+          )}
+          {!showEditor ||
+          traitDialogTarget === null ||
+          workspace === undefined ||
+          stagedEdit !== null ? null : (
             <TraitOfferDialog
               findings={workspace.traitDialogFindings(traitDialogTarget)}
               interactions={workspace.interactions}
@@ -252,7 +263,10 @@ export function App({
               target={traitDialogTarget}
             />
           )}
-          {!showEditor || levelResolutionDialogTarget === null || workspace === undefined ? null : (
+          {!showEditor ||
+          levelResolutionDialogTarget === null ||
+          workspace === undefined ||
+          stagedEdit !== null ? null : (
             <PomResolutionDialog
               interactions={workspace.interactions}
               key={semanticAddressKey(levelResolutionDialogTarget)}

@@ -82,7 +82,7 @@ import {
   workspaceBiome,
   workspaceProjection,
 } from '@planner-test/support/biome-workbench';
-import { takeAtStop, takeLive } from '@planner-test/support/live-row';
+import { liveChip, takeAtStop, takeLive } from '@planner-test/support/live-row';
 import {
   dormantShopProject,
   insertRoomAction,
@@ -148,7 +148,7 @@ async function addOptionalAction(
   user: ReturnType<typeof renderOccurrenceWorkbench>['user'],
   name: string | RegExp,
 ): Promise<void> {
-  await takeLive(user, typeof name === 'string' ? name : name, 'Pick up');
+  await takeLive(user, typeof name === 'string' ? name : name, 'Collect');
 }
 
 /** The spawned pickups not yet collected, each named by its source and itself. */
@@ -1219,9 +1219,11 @@ describe('OccurrenceEncounterWorkbench', () => {
     await view.user.click(condition);
     // The Gorgon's Athena is talked to from the live row.
     await takeLive(view.user, 'Gorgon', /^Talk to/);
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Edit Trait · Pick trait' })).toBeTruthy();
-    });
+    // Talking to her opens her offer on the staged talk; Cancel places nothing.
+    const offer = await screen.findByRole('dialog');
+    await view.user.click(within(offer).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(liveChip('Gorgon')).toBeTruthy();
     expect(
       view.application.store
         .getState()
@@ -1649,16 +1651,22 @@ describe('OccurrenceEncounterWorkbench', () => {
     // The untaken pickup has no Pom editor: it waits as a spawn chip.
     expect(queryTimelineRow('Collect Pom Slice')).toBeNull();
     expect(optionalActionNames()).toContain('Verdure Sampler: Pom Slice');
+    // Collecting it opens its Pom on the staged collect; Save takes both as one edit.
+    const before = view.application.store.getState().projectWorkspace.history!.past.length;
     await addOptionalAction(view.user, 'Pom Slice');
     await view.user.click(
-      within(pickupRow()).getByRole('button', { name: /^Edit Pom · Pick target/ }),
+      await screen.findByRole('button', { name: 'Recorded random Pom target' }),
     );
-    await view.user.click(screen.getByRole('button', { name: 'Recorded random Pom target' }));
     const options = within(await screen.findByRole('listbox')).getAllByRole('option');
     const target = options.find((option) => option.getAttribute('aria-disabled') !== 'true');
     if (target === undefined) throw new Error('Narcissus Pom has no available target');
     await view.user.click(target);
+    expect(queryTimelineRow('Collect Pom Slice')).toBeNull();
     await view.user.click(screen.getByRole('button', { name: 'Save Pom' }));
+    expect(view.application.store.getState().projectWorkspace.history!.past).toHaveLength(
+      before + 1,
+    );
+    expect(pickupRow()).toBeTruthy();
     const authored = view.application.store.getState().projectWorkspace.history!.present;
     expect(
       simulateProject(catalog, authored).route.biomes.find((biome) => biome.biomeKey === 'G')
@@ -1749,7 +1757,7 @@ describe('OccurrenceEncounterWorkbench', () => {
     await view.user.click(
       within(orderedPsycheRow).getByRole('button', { name: /^How to take Psyche: Collect/ }),
     );
-    await view.user.click(screen.getByRole('option', { name: 'Goldify' }));
+    await view.user.click(screen.getByRole('menuitem', { name: 'Goldify' }));
     expect(
       authoredOccurrence()?.acquisitionSites?.[narcissusSite]?.pickupEntries?.psyche
         ?.dispositionByAcquisitionRole.self,
@@ -1832,7 +1840,7 @@ describe('OccurrenceEncounterWorkbench', () => {
     );
     openRoomTab('Room Timeline');
     // The context-invalid participant stops the walk: picking it up adds the pickup above it.
-    await takeAtStop(view.user, /^Max Magick/, 'Pick up');
+    await takeAtStop(view.user, /^Max Magick/, 'Collect');
 
     const present = view.application.store.getState().projectWorkspace.history!.present;
     expect(
@@ -2757,12 +2765,7 @@ describe('OccurrenceEncounterWorkbench', () => {
 
     openRoomTab('Phase 1 Timeline');
     // The picked offer lies on the ground until it is picked up from the live row.
-    await takeLive(view.user, 'Hermes', 'Pick up');
-    expect(
-      within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
-        name: 'Edit Trait · Pick trait',
-      }),
-    ).toBeTruthy();
+    expect(liveChip('Hermes')).toBeTruthy();
     openRoomTab('Intro Timeline');
     openWheelOffers();
     rewardWheel = screen.getByLabelText('Phase 1 reward');

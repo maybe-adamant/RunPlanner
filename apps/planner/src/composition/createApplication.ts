@@ -132,7 +132,7 @@ export function createApplication(options: CreateApplicationOptions = {}) {
       traitDomain,
     },
     options.allocateOccurrenceId ?? allocateOccurrenceId,
-    { devBuild },
+    { devBuild, evaluate: assembleProjectEvaluation },
   );
   const prepareProjectWorkspace = (project: ProjectDocument): PreparedProjectWorkspace => {
     assertPublicProjectAdmission(catalog, project);

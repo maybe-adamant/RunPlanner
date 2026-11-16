@@ -7,6 +7,7 @@ import type {
   SemanticAddress,
   TraitOfferAddress,
   LevelResolutionAddress,
+  ProjectCommand,
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import type { RunStateOwner } from '@run-planner/engine/simulation';
@@ -105,6 +106,11 @@ export interface EditorSessionState {
   readonly circeDialogTarget?: CirceResolutionAddress | null;
   /** Exact derived checkpoint or generation owner whose read-only Run State sheet is open. */
   readonly runStateTarget?: RunStateOwner | null;
+  /**
+   * The unpublished edit the open trait or Pom dialog completes: its Save dispatches these
+   * commands with its own as one edit; closing the dialog drops them.
+   */
+  readonly stagedEdit?: StagedEdit | null;
   /** Advances for every explicit semantic navigation, including repeat visits. */
   readonly semanticNavigationRevision: number;
   /** The presentation an explicit open asked for; any other navigation clears it. */
@@ -143,8 +149,27 @@ function panelForOrigin(origin: SemanticAddress): RoutePanel {
   return biome === null ? routeLoadoutPanel : Object.freeze({ kind: 'biome', biomeKey: biome });
 }
 
+/** A verb staged unpublished, whose result the dialog on its owner picks. */
+export type StagedEdit =
+  | {
+      readonly picker: 'traitOffer';
+      readonly owner: TraitOfferAddress;
+      readonly commands: readonly ProjectCommand[];
+    }
+  | {
+      readonly picker: 'levelResolution';
+      readonly owner: LevelResolutionAddress;
+      readonly commands: readonly ProjectCommand[];
+    }
+  | {
+      readonly picker: 'anvilResult' | 'hexActivation';
+      readonly owner: AcquisitionRoleAddress;
+      readonly commands: readonly ProjectCommand[];
+    };
+
 /** Navigation away from the current editing surface closes every dialog. */
 function closeDialogs(state: {
+  stagedEdit?: StagedEdit | null;
   traitDialogTarget?: TraitOfferAddress | null;
   levelResolutionDialogTarget?: LevelResolutionAddress | null;
   anvilDialogTarget?: AcquisitionRoleAddress | null;
@@ -153,6 +178,7 @@ function closeDialogs(state: {
   circeDialogTarget?: CirceResolutionAddress | null;
   runStateTarget?: RunStateOwner | null;
 }): void {
+  state.stagedEdit = null;
   state.traitDialogTarget = null;
   state.levelResolutionDialogTarget = null;
   state.anvilDialogTarget = null;
@@ -297,6 +323,7 @@ const editorSessionSlice = createSlice({
       state.focusedSemanticOwner = action.payload;
     },
     traitOfferDialogClosed(state) {
+      state.stagedEdit = null;
       state.traitDialogTarget = null;
       state.circeDialogTarget = null;
     },
@@ -333,7 +360,22 @@ const editorSessionSlice = createSlice({
       state.selectedFinding = null;
     },
     levelResolutionDialogClosed(state) {
+      state.stagedEdit = null;
       state.levelResolutionDialogTarget = null;
+    },
+    stagedEditOpened(state, action: PayloadAction<StagedEdit>) {
+      closeDialogs(state);
+      state.stagedEdit = action.payload as never;
+      state.selectedFinding = null;
+      // The trait and Pom dialogs close through their own targets; the others close the stage.
+      if (action.payload.picker === 'traitOffer') {
+        state.traitDialogTarget = action.payload.owner;
+        state.focusedSemanticOwner = action.payload.owner;
+      } else if (action.payload.picker === 'levelResolution')
+        state.levelResolutionDialogTarget = action.payload.owner;
+    },
+    stagedEditClosed(state) {
+      closeDialogs(state);
     },
     runStateOpened(state, action: PayloadAction<RunStateOwner>) {
       state.runStateTarget = action.payload;
@@ -374,6 +416,8 @@ export const {
   traitOfferDialogOpened,
   levelResolutionDialogClosed,
   levelResolutionDialogOpened,
+  stagedEditClosed,
+  stagedEditOpened,
   runStateClosed,
   runStateOpened,
 } = editorSessionSlice.actions;

@@ -33,6 +33,8 @@ export type {
 } from './contracts/run-state';
 export type {
   StructuredWorkspaceProjection,
+  WorkspaceLoadable,
+  WorkspaceStagedEdit,
   StructuredWorkspaceProjectionService,
   WorkspaceAuthoringFrontier,
   WorkspaceBatchRewardPool,
@@ -120,6 +122,9 @@ export type {
   WorkspaceLiveItem,
   WorkspaceLiveVerb,
   WorkspaceRoomLive,
+  WorkspaceVerbMenuEntry,
+  WorkspaceVerbMenuTake,
+  WorkspaceVerbMenus,
   WorkspaceRowChoice,
   WorkspaceRoomFeature,
   WorkspaceRoomWorkbenchPresentation,

@@ -21,6 +21,8 @@ import {
 } from '@planner/state/store';
 import { BiomeWorkspace } from '@planner/ui/editor/biome/BiomeWorkspace';
 import { PomResolutionDialog } from '@planner/ui/editor/rewards/PomResolutionEditor';
+import { StagedEditDialog } from '@planner/ui/editor/StagedEditDialog';
+import { WorkspaceStageContext } from '@planner/ui/editor/workspaceStage';
 import { FindingTargetScope } from '@planner/ui/feedback/useFindingTarget';
 import { ProjectFindings } from '@planner/ui/feedback/EvaluationFeedback';
 import { RemovedActionsNotice } from '@planner/ui/feedback/RemovedActionsNotice';
@@ -79,6 +81,7 @@ function CaseWorkspace({
   const levelResolutionTarget = useAppSelector(
     (state) => state.editorSession.levelResolutionDialogTarget ?? null,
   );
+  const stagedEdit = useAppSelector((state) => state.editorSession.stagedEdit ?? null);
   const roomActionLabel = workspace?.roomActionLabel;
   const labels = useMemo(
     () =>
@@ -120,12 +123,14 @@ function CaseWorkspace({
             <p data-gallery-panel="loadout">Loadout panel</p>
           ) : null}
           <div className="editor-panel-content" data-editor-layout="biome">
-            <BiomeWorkspace
-              biome={biome}
-              focusByOwner={workspace.focusByOwner}
-              interactions={workspace.interactions}
-              runStateLaunchers={workspace.runStateLaunchers}
-            />
+            <WorkspaceStageContext.Provider value={workspace.stage}>
+              <BiomeWorkspace
+                biome={biome}
+                focusByOwner={workspace.focusByOwner}
+                interactions={workspace.interactions}
+                runStateLaunchers={workspace.runStateLaunchers}
+              />
+            </WorkspaceStageContext.Provider>
           </div>
         </div>
       </div>
@@ -133,7 +138,8 @@ function CaseWorkspace({
         <RemovedActionsNotice catalog={catalog} workspace={workspace} />
       )}
       {/* A Pom choice opens as the app opens it, so a chip that opens one can be seen. */}
-      {levelResolutionTarget === null ? null : (
+      {stagedEdit === null ? null : <StagedEditDialog staged={stagedEdit} workspace={workspace} />}
+      {levelResolutionTarget === null || stagedEdit !== null ? null : (
         <PomResolutionDialog
           interactions={workspace.interactions}
           key={semanticAddressKey(levelResolutionTarget)}

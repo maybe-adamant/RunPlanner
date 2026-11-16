@@ -21,6 +21,7 @@ import {
   createRoomActionAddress,
   createRewardWheelAddress,
   createRewardWheelOfferAddress,
+  createTraitOfferAddress,
   rerollAppendIndex,
   roomActionKey,
   type AuthoredNemesisRandomEventOutcome,
@@ -93,6 +94,8 @@ import {
   authorLegalTraitOffers,
   authorTestTraitsAndRequiredItems,
   purchaseTestHermesShrineOffer,
+  replaceTestPlacedItem,
+  supportedTraitOffer,
 } from '@run-planner/test-fixtures/shared';
 import { createReachableNaturalChaosProject } from '../structured-workspace/interaction-binding.test-support';
 import {
@@ -362,6 +365,88 @@ function nemesisFamilyCases(): readonly GalleryCase[] {
  * Every Timeline gallery case, in page order. Adding a case is one entry: a project builder
  * (a checkpoint or route fixture), optional semantic commands, and the room or Hub it opens.
  */
+/**
+ * The FGH plan holding Time Piece, the Artificer and Sea Star (from an Oceanus Poseidon boon),
+ * with Ashes left in an Oceanus Fields room's optional slot.
+ */
+function seaStarArtificerFieldsProject() {
+  let project = applyProjectCommand(loadUnderworldFGHCheckpoint(), catalog, {
+    kind: 'ReplaceStartingKeepsake',
+    selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
+    keepsakeKey: 'GoldifyKeepsake',
+  });
+  project = applyProjectCommand(project, catalog, {
+    kind: 'ReplaceManualArcanaSelection',
+    route: createRouteAddress('Underworld'),
+    arcanaKeys: ['MetaToRunUpgrade'],
+  });
+  for (const [biomeKey, occurrenceId, arcanaKeys] of [
+    [
+      'F',
+      'golden-f-preboss-shop:boss',
+      ['ChanneledCast', 'StartingGold', 'HealthRegen', 'BonusDodge', 'SprintShield'],
+    ],
+    [
+      'G',
+      'golden-g-preboss-shop:boss',
+      ['LowManaDamageBonus', 'CastCount', 'MagicCrit', 'CastBuff', 'BonusHealth'],
+    ],
+  ] as const)
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceJudgmentArcana',
+      judgment: {
+        kind: 'judgmentArcana',
+        routeKey: 'Underworld',
+        biomeKey,
+        occurrenceId: createOccurrenceId(occurrenceId),
+        phaseKey: 'Encounter',
+      },
+      arcanaKeys,
+    });
+  // A god's first boon offers its core boons; Sea Star comes from a second Poseidon boon.
+  const boonAt = (id: string) =>
+    createIncomingRewardAddress(createBiomeAddress('Underworld', 'G'), createOccurrenceId(id));
+  for (const [id, preferred] of [
+    ['golden-g-b4-e1', undefined],
+    ['golden-g-b6-e1', 'DoubleRewardBoon'],
+  ] as const) {
+    project = replaceTestPlacedItem(project, {
+      kind: 'ReplaceIncomingReward',
+      reward: boonAt(id),
+      value: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'PoseidonUpgrade' } },
+    });
+    const trait = createTraitOfferAddress(boonAt(id), 'source');
+    const value = supportedTraitOffer(project, trait, 'Poseidon', preferred);
+    if (value === undefined) throw new Error(`no supported Poseidon offer in ${id}`);
+    project = applyProjectCommand(project, catalog, { kind: 'ReplaceTraitOffer', trait, value });
+  }
+  // Later boons whose god Poseidon's place takes are Poseidon's too.
+  for (const reward of [
+    boonAt('golden-g-b7-e1'),
+    createIncomingRewardAddress(
+      createBiomeAddress('Underworld', 'H'),
+      createOccurrenceId('golden-h-miniboss01'),
+    ),
+  ])
+    project = replaceTestPlacedItem(project, {
+      kind: 'ReplaceIncomingReward',
+      reward,
+      value: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'PoseidonUpgrade' } },
+    });
+  // Later offers and Pom targets follow the changed boons.
+  project = authorLegalPomResolutions(authorTestTraitsAndRequiredItems(project));
+  return applyProjectCommand(project, catalog, {
+    kind: 'ReplaceLocalReward',
+    reward: createLocalRewardAddress(
+      createBiomeAddress('Underworld', 'H'),
+      createOccurrenceId('golden-h-combat02'),
+      'optionalRewards',
+      'optional2',
+    ),
+    value: { rewardType: 'MetaCardPointsCommonDrop' },
+  });
+}
+
 export const galleryCases: readonly GalleryCase[] = [
   // Rewards and their offers.
   {
@@ -1732,6 +1817,13 @@ export const galleryCases: readonly GalleryCase[] = [
     ],
     target: room('H', 'golden-h-combat02'),
     openPicker: 'Small Max Magick · Optional 1',
+  },
+  {
+    id: 'live-row-pickup-menu-full',
+    label: 'Live row: a pickup’s verbs with Sea Star, Time Piece and the Artificer held',
+    shows: ['live row', 'pickup menu', 'Sea Star', 'Goldify', 'Transform'],
+    project: seaStarArtificerFieldsProject,
+    target: room('H', 'golden-h-combat02'),
   },
   {
     id: 'live-row-fields-locked',

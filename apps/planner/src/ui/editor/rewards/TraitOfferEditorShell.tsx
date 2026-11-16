@@ -38,6 +38,7 @@ import { selectedTraitOutcomeDraftComplete } from './traitOfferOptions';
 import { ChaosTraitOfferEditor } from './ChaosTraitOfferEditor';
 import { ScreenRerollTabs, UnsetScreen } from './ScreenRerollTabs';
 import { useScreenTab } from './useScreenTab';
+import { useStaged } from '@planner/ui/controls/useCommandIntent';
 const OPTION_KEYS = ['option1', 'option2', 'option3'] as const;
 
 /**
@@ -390,8 +391,11 @@ export function TraitOfferEditorShell({
       ),
     );
   const unsaveable = support === 'impossible' || !selectedOutcomeComplete;
+  const staged = useStaged();
   const save = {
-    disabled: unsaveable || draftValueIdentity(value) === draftValueIdentity(interaction.value),
+    disabled:
+      unsaveable ||
+      (!staged && draftValueIdentity(value) === draftValueIdentity(interaction.value)),
     label: value.kind === 'chaos' ? 'Save Chaos outcome' : 'Save trait offer',
     onClick: () => onCommit?.(value),
   };

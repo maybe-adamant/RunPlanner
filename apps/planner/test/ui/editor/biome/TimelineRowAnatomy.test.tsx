@@ -20,6 +20,7 @@ import { createGoldenFGHIProject, goldenFBiome } from '@run-planner/test-fixture
 import { renderOccurrenceWorkbench } from '@planner-test/support/biome-workbench';
 import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
 import { hintOf } from '@planner-test/support/hints';
+import { saveStaged } from '@planner-test/support/live-row';
 import { galleryCases } from '@planner-test/support/gallery/cases';
 import { buildGalleryProject } from '@planner-test/support/gallery/galleryCase';
 
@@ -81,11 +82,13 @@ describe('Room Timeline row anatomy', () => {
     await view.user.click(within(boosted).getAllByRole('option')[0]!);
     openRoomTab('Room Timeline');
     await view.user.click(screen.getByRole('button', { name: 'World Shop' }));
-    const option = within(await screen.findByRole('listbox'))
-      .getAllByRole('option')
-      .find((candidate) => /^Buy Boosted /.test(candidate.textContent ?? ''));
+    const option = (await screen.findAllByRole('menuitem')).find((candidate) =>
+      /^Buy Boosted /.test(candidate.textContent ?? ''),
+    );
     if (option === undefined) throw new Error('The World Shop offers no boon to buy');
     await view.user.click(option);
+    // Buying the boon opens its offer, which the purchase is saved with.
+    await saveStaged(view.user);
     expect(within(timeline()).getByRole('img', { name: /^Boosted .+ boon$/ })).toBeTruthy();
   });
 

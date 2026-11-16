@@ -282,7 +282,7 @@ describe('plan end in the biome workspace', () => {
     );
     await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
     expect(leaveTrigger().textContent).toBe('End plan');
-    await takeLive(user, 'Doors', 'Reroll…', /^Door 2/);
+    await takeLive(user, 'Doors', 'Reroll', /^Door 2/);
     // The press asks for its reward like any room's; take the first possible one.
     await screen.findByRole('listbox');
     while (screen.queryByRole('listbox') !== null) {

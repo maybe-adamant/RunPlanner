@@ -364,7 +364,71 @@ export interface WorkspaceLiveGap {
   >;
 }
 
+/** What picking a verb menu entry does. */
+export type WorkspaceVerbMenuTake =
+  /** What the row already does: nothing changes. */
+  | { readonly kind: 'current' }
+  /** Commits the whole edit at once. */
+  | { readonly kind: 'commit'; readonly intent: import('../contract').WorkspaceCommandsIntent }
+  /** Opens the next list. */
+  | { readonly kind: 'submenu'; readonly entries: readonly WorkspaceVerbMenuEntry[] }
+  /**
+   * Stages the verb's commands unpublished and opens `picker` on `owner` there; its Save
+   * dispatches the commands followed by the picker's own command as one edit.
+   */
+  | {
+      readonly kind: 'staged';
+      readonly picker: import('@run-planner/engine/simulation').LiveStagedPicker;
+      readonly owner: import('@run-planner/engine/authored-project').SemanticAddress;
+      readonly commands: readonly ProjectCommand[];
+      /** The row the staged edit places or keeps, which the picker belongs to. */
+      readonly rowKey?: string;
+    }
+  /** Picks a door, cage or wheel press's target, then stages it and picks its result. */
+  | {
+      readonly kind: 'rerollPress';
+      readonly interactionKey: string;
+      /** The staged press's row, whose result is picked next. */
+      readonly rowKey?: string;
+    }
+  /**
+   * Commits the verb as is; the placed row then opens the choice `opens` names. Kept for the
+   * results not yet staged.
+   */
+  | {
+      readonly kind: 'apply';
+      readonly intent: import('../contract').WorkspaceCommandsIntent;
+      readonly opens?: { readonly rowKey: string; readonly choice: WorkspaceRowChoice };
+    };
+
+/** One pick of a verb menu, as the engine settles it at the menu's position. */
+export interface WorkspaceVerbMenuEntry extends WorkspaceLiveFace {
+  readonly key: string;
+  readonly label: string;
+  /** The reward the pick makes, pictured beside its name. */
+  readonly offer?: import('@run-planner/engine/reward-kernel').ResolvedRewardOffer;
+  /** The row's own way, checked. */
+  readonly current?: true;
+  /** The engine refuses it; `reason` says why where the engine explains it. */
+  readonly disabled?: { readonly reason?: string };
+  readonly take: WorkspaceVerbMenuTake;
+}
+
+/** A position's verb menus, by live thing key. */
+export interface WorkspaceVerbMenus {
+  readonly items: ReadonlyMap<string, readonly WorkspaceVerbMenuEntry[]>;
+}
+
 export interface WorkspaceRoomLive {
+  /**
+   * The verbs at one position, read when its menu opens: a gap by index, or a placed row by
+   * its key, whose picks replace its verb in place.
+   */
+  readonly menuAt: (
+    position:
+      | { readonly kind: 'gap'; readonly index: number }
+      | { readonly kind: 'row'; readonly rowKey: string },
+  ) => import('./structure').WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
   /** The gap the walk stands at. */
   readonly frontier: number;
   readonly items: readonly WorkspaceLiveItem[];

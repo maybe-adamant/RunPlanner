@@ -34,7 +34,7 @@ function seaStarToggles(): HTMLButtonElement[] {
 }
 
 describe('Pickup outcome controls', () => {
-  it('shows Sea Star where the equipped Sea Star supports a proc', () => {
+  it('keeps Sea Star as a toggle on a pickup whose outcome its verb settles', () => {
     renderOccurrenceWorkbench(
       loadNemesisPomSeaStarCheckpoint(),
       'Underworld',
@@ -42,13 +42,14 @@ describe('Pickup outcome controls', () => {
       occurrenceById(createOccurrenceId('golden-f-b5-e1')),
     );
     openRoomTab('Room Timeline');
+    // The traded Pom's verb settles its level, so its copy stays a toggle beside it.
     const [seaStar, ...others] = seaStarToggles();
     expect(others).toHaveLength(0);
     expect(seaStar?.getAttribute('aria-pressed')).toBe('true');
     expect(seaStar?.disabled).toBe(false);
   });
 
-  it('keeps an authored proc visible and editable after its support is gone', () => {
+  it('keeps an unsupported authored proc as its own repair toggle', () => {
     const shopId = pOccurrenceIds.prebossShop;
     const offer = createShopOfferAddress(pBiome, shopId, 'Minor');
     const acquisition = createAcquisitionRoleAddress(offer, 'self');

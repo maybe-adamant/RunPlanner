@@ -53,7 +53,7 @@ import { renderPlannerForInteraction } from '../fixtures/renderPlanner';
 import { doorsEditor, expandDoors } from '@planner-test/support/biome-workbench';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
 import { createMemoryProjectLibrary } from '@planner-test/support/memoryProjectLibrary';
-import { takeLive } from '@planner-test/support/live-row';
+import { saveStaged, takeLive } from '@planner-test/support/live-row';
 import { queryTimelineRow, timelineRow } from '@planner-test/support/timeline-rows';
 
 afterEach(() => {
@@ -224,7 +224,10 @@ describe('underworld product loop', () => {
     expect(currentEvaluation(application)).toBe(evaluationBefore);
     const actions = screen.getByRole('region', { name: 'Room Timeline' });
     expect(queryTimelineRow('Collect Apollo', actions)).toBeNull();
-    await takeLive(view.user, 'Apollo', 'Pick up');
+    // Collecting it opens its offer on the staged collect; Save places both as one edit.
+    await takeLive(view.user, 'Apollo', 'Collect');
+    expect(currentWorkspace(application).history.past).toHaveLength(historyBefore + 1);
+    await saveStaged(view.user);
     expect(currentWorkspace(application).history.past).toHaveLength(historyBefore + 2);
     expect(authoredOccurrence()?.roomActions.order).toEqual([
       expect.objectContaining({

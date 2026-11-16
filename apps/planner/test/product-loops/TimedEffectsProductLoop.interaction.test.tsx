@@ -123,7 +123,7 @@ it('leaves a purchased Hermes delivery live at its host until it is placed, then
   expect(placement).toBeDefined();
   act(() => application.store.dispatch(semanticOwnerNavigated(placement!.origin)));
   expect(queryTimelineRow('Collect Max Magick')).toBeNull();
-  await takeLive(view.user, 'Max Magick', 'Pick up');
+  await takeLive(view.user, 'Max Magick', 'Collect');
   expect(application.store.getState().projectWorkspace.history!.past).toHaveLength(2);
   const host = application.store
     .getState()

@@ -58,25 +58,25 @@ function pressRows(): HTMLElement[] {
 }
 
 /**
- * Appends a press on its door: it is placed with its result unset, and its row's reward
- * picker opens, where the first offered reward is taken, step by step.
+ * Appends a press on its door: choosing the door stages the press and opens its reward picker,
+ * where the first offered reward is taken, step by step; the press and its reward are then
+ * placed as one edit.
  */
 async function appendPress(view: ReturnType<typeof renderWorkspace>, door: RegExp) {
   const count = presses(view.application).length;
-  await takeLive(view.user, 'Doors', 'Reroll…', door);
-  await waitFor(() => expect(presses(view.application)).toHaveLength(count + 1));
+  const edits = view.application.store.getState().projectWorkspace.history!.past.length;
+  await takeLive(view.user, 'Doors', 'Reroll', door);
   await screen.findByRole('listbox');
-  // The list open is the new row's reward picker.
-  const opened = pressRows()
-    .at(-1)!
-    .querySelector<HTMLElement>('[data-row-choice="rerollResult"] button');
-  expect(opened?.getAttribute('aria-expanded')).toBe('true');
+  // Nothing is placed while the reward is being chosen.
+  expect(presses(view.application)).toHaveLength(count);
   for (let step = 0; step < 4 && screen.queryByRole('listbox') !== null; step += 1) {
     const option = within(screen.getByRole('listbox'))
       .getAllByRole('option')
       .find((candidate) => candidate.getAttribute('aria-disabled') !== 'true')!;
     await view.user.click(option);
   }
+  await waitFor(() => expect(presses(view.application)).toHaveLength(count + 1));
+  expect(view.application.store.getState().projectWorkspace.history!.past).toHaveLength(edits + 1);
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
 }
 
@@ -88,7 +88,7 @@ describe('RoomRerolls', () => {
       'F',
     );
     await openDoors(view);
-    // Choosing the door places the press, its result unset; its row then opens on it.
+    // Choosing the door and then its reward places the press with that reward.
     await appendPress(view, /^Door 2/);
     const [row] = pressRows();
     expect(within(row!).getByText('Reroll')).toBeTruthy();

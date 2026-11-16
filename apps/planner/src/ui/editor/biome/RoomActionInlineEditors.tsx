@@ -1,19 +1,20 @@
-import type { AcquisitionDisposition } from '@run-planner/engine/authored-project';
 import type {
   WorkspaceInteractionCatalog,
-  WorkspaceLiveVerb,
   WorkspaceRewardControl,
+  WorkspaceRoomLive,
   WorkspaceRoomActionRow,
 } from '@planner/projections/structured-workspace';
 import {
   requireWorkspaceInteraction,
   workspaceInteractionKey,
 } from '@planner/projections/structured-workspace';
-import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
-import { useFindingMark } from '@planner/ui/feedback/useFindingTarget';
+import { useFindingMark, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { hintProps } from '@planner/ui/controls/hint';
 import { IconToggle } from '@planner/ui/controls/IconToggle';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
+import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
+import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
+import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { PomResolutionLauncher } from '../rewards/PomResolutionEditor';
 import { AnvilResultLauncher } from '../rewards/AnvilResultEditor';
 import { HexActivationLauncher } from '../rewards/HexActivationEditor';
@@ -24,14 +25,21 @@ import { FountainRarityEffectRow } from './FountainRarityEffectRow';
 import { RowChoice } from './RowChoice';
 import { VerbMenu } from './LiveActions';
 
-/** The Sea Star toggle for one acquisition role of a timeline row: lit when Double Up procs. */
+/**
+ * Sea Star's copy kept as a toggle where the verb menu cannot hold it: on a pickup whose
+ * outcome (a Pom's level, a boon's offer) the verb settles, and on a copy the engine marks as no
+ * longer possible, whose toggle takes it back. A plain pickup's copy is a verb menu pick.
+ */
 function SeaStarToggle({
   conversion,
   interactions,
+  outcome,
   roleNamed,
 }: {
   readonly conversion: NonNullable<WorkspaceRewardControl['conversions']>[number];
   readonly interactions: WorkspaceInteractionCatalog;
+  /** The role's pickup settles an outcome of its own. */
+  readonly outcome: boolean;
   /** The row has more than one role, so the toggle names its own. */
   readonly roleNamed: boolean;
 }) {
@@ -41,16 +49,17 @@ function SeaStarToggle({
     interactions.acquisitionConversions,
     workspaceInteractionKey(conversion.address),
   );
-  // Sea Star renders only where the engine says it applies or an authored proc remains.
-  if (!interaction.visible || !(interaction.seaStarSupported || interaction.seaStarProcced))
-    return null;
+  const mark = findingMark(conversion.address, 'seaStar');
+  const stale = interaction.seaStarProcced && mark['data-has-findings'] === true;
+  const shown = interaction.visible && (interaction.seaStarSupported || interaction.seaStarProcced);
+  if (!stale && !(outcome && shown)) return null;
   return (
     <IconToggle
       icon={traitIcon('DoubleRewardBoon')}
       name={roleNamed ? `Double Up · ${conversion.acquisitionRoleLabel}` : 'Double Up'}
       onToggle={(next) => executeIntent(interaction.seaStarIntentFor(next))}
       pressed={interaction.seaStarProcced}
-      target={findingMark(conversion.address, 'seaStar')}
+      target={mark}
     />
   );
 }
@@ -65,110 +74,53 @@ function shownConversion(conversions: readonly Conversion[]): Conversion | undef
 }
 
 /**
- * The row's verb. Where the engine lets any of its pickups be goldified or transformed, the
- * verb opens the shared verb menu, its current way checked; choosing another swaps it in place.
+ * The row's verb. It opens the shared verb menu at the row's own position, its current way
+ * checked; a pick replaces the row's verb in place, settled.
  */
 export function RoomActionVerb({
   announce,
   biomeKey,
   interactions,
+  live,
   row,
   verb,
 }: {
   readonly announce: (message: string) => void;
   readonly biomeKey: string;
   readonly interactions: WorkspaceInteractionCatalog;
+  /** The room's live product, absent where the walk does not reach it. */
+  readonly live?: WorkspaceRoomLive;
   readonly row: WorkspaceRoomActionRow;
   readonly verb: string;
 }) {
   const findingMark = useFindingMark();
   const conversions = row.rewardPayload?.control.conversions ?? [];
-  const roles = conversions.map((conversion) => {
-    const interaction = requireWorkspaceInteraction(
-      interactions.acquisitionConversions,
-      workspaceInteractionKey(conversion.address),
-    );
-    const kind = conversion.value.kind;
-    // A way shows only where the engine supports it or an authored value remains.
-    return {
-      conversion,
-      interaction,
-      timePiece: interaction.visible && (interaction.timePieceSupported || kind === 'timePiece'),
-      artificer: interaction.visible && (interaction.artificerSupported || kind === 'artificer'),
-    };
-  });
-  const convertible = roles.filter((role) => role.timePiece || role.artificer);
   const shown = shownConversion(conversions);
-  const shownRole = roles.find((role) => role.conversion === shown);
-  if (convertible.length === 0 || shown === undefined || shownRole === undefined)
-    return <strong>{verb}</strong>;
-  const current = shown.value.kind;
+  if (live === undefined || row.rank === null) return <strong>{verb}</strong>;
+  const current = shown?.value.kind ?? 'normal';
   const name = row.labelParts?.name ?? row.label;
-  const face = {
-    reference: row.reference,
-    ...(row.sourceFamily === undefined ? {} : { sourceFamily: row.sourceFamily }),
-    ...(row.labelParts?.reward === undefined ? {} : { reward: row.labelParts.reward }),
-  };
-  /** Taking one role's pickup this way, as one edit; the shown role's own way is current. */
-  const way = (
-    role: (typeof roles)[number],
-    kind: AcquisitionDisposition['kind'],
-    label: string,
-  ): WorkspaceLiveVerb =>
-    Object.freeze({
-      ...face,
-      key: `${workspaceInteractionKey(role.conversion.address)}:${kind}`,
-      label,
-      action:
-        role === shownRole && kind === current
-          ? Object.freeze({ kind: 'current' as const })
-          : Object.freeze({
-              kind: 'apply' as const,
-              intent: Object.freeze({
-                commands: Object.freeze([
-                  role.interaction.intentFor(Object.freeze({ kind })).command,
-                ]),
-              }),
-              ...(kind === 'artificer'
-                ? {
-                    opens: Object.freeze({
-                      rowKey: row.key,
-                      choice: 'artificerReplacement' as const,
-                    }),
-                  }
-                : {}),
-            }),
-    });
-  // A row with several convertible pickups names each way's own.
-  const suffix = (role: (typeof roles)[number]) =>
-    convertible.length > 1 ? ` · ${role.conversion.acquisitionRoleLabel}` : '';
-  const verbs = [
-    // Taking it plainly undoes the shown conversion.
-    way(shownRole, 'normal', verb),
-    ...convertible.flatMap((role) => [
-      ...(role.timePiece
-        ? [way(role, 'timePiece', `${conversionWords.timePiece}${suffix(role)}`)]
-        : []),
-      ...(role.artificer
-        ? [way(role, 'artificer', `${conversionWords.artificer}${suffix(role)}`)]
-        : []),
-    ]),
-  ];
-  const shownLabel = current === 'normal' ? verb : conversionWords[current];
-  const mark = findingMark(shown.address, 'pickupOutcome');
+  const procced =
+    shown !== undefined &&
+    requireWorkspaceInteraction(
+      interactions.acquisitionConversions,
+      workspaceInteractionKey(shown.address),
+    ).seaStarProcced;
+  const shownLabel =
+    current === 'normal' ? (procced ? `${verb} + Sea Star` : verb) : conversionWords[current];
+  const mark = shown === undefined ? undefined : findingMark(shown.address, 'pickupOutcome');
   return (
     <VerbMenu
       announce={announce}
       applied={(label) => `${name}: ${label}.`}
       biomeKey={biomeKey}
+      current={shownLabel}
       interactions={interactions}
       label={name}
-      verbs={verbs}
+      menu={live.menuAt({ kind: 'row', rowKey: row.key })}
     >
       <button
-        {...(mark['data-has-findings'] ? mark : {})}
-        {...hintProps(undefined, mark['aria-description'])}
-        aria-haspopup="listbox"
+        {...(mark?.['data-has-findings'] === true ? mark : {})}
+        {...hintProps(undefined, mark?.['aria-description'])}
         aria-label={`How to take ${name}: ${shownLabel}`}
         className="contextual-picker-trigger room-action-verb"
         type="button"
@@ -204,36 +156,63 @@ export function RoomActionInlineReward({
   );
 }
 
-/** The Artificer's result after the transformed pickup: an arrow, then its icon chip. */
+/**
+ * The Artificer's result after the transformed pickup: an arrow, then its chip, which opens the
+ * row's verb menu where the result is changed.
+ */
 export function RoomActionArtificerOutput({
-  row,
+  announce,
+  biomeKey,
   interactions,
+  live,
+  row,
 }: {
-  readonly row: WorkspaceRoomActionRow;
+  readonly announce: (message: string) => void;
+  readonly biomeKey: string;
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly live?: WorkspaceRoomLive;
+  readonly row: WorkspaceRoomActionRow;
 }) {
+  const findingTarget = useFindingTarget();
   const output = row.artificerOutput;
   if (output === undefined) return null;
+  const offer = output.control.offer;
+  const name = `Artificer ${output.label.toLowerCase()}`;
+  const face =
+    offer === null ? (
+      <span aria-hidden="true">?</span>
+    ) : (
+      <ArtworkIcon className="artwork-label-icon" source={offerIcon(offer)} />
+    );
+  const chip = (
+    <button
+      {...findingTarget(output.control.marker.address)}
+      aria-label={name}
+      className="timeline-chip room-action-artificer-output"
+      type="button"
+    >
+      {face}
+    </button>
+  );
   return (
     <>
       <span aria-hidden="true" className="row-reward-arrow">
         →
       </span>
-      <div className="room-action-artificer-output">
-        <RewardControlEditor
-          control={output.control}
-          idPrefix={`room-action-artificer-${output.control.marker.focusKey}`}
+      {live === undefined || row.rank === null ? (
+        chip
+      ) : (
+        <VerbMenu
+          announce={announce}
+          applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
+          biomeKey={biomeKey}
           interactions={interactions}
-          {...(output.control.offer === null
-            ? { ariaLabel: `Artificer ${output.label.toLowerCase()}` }
-            : {})}
-          label=""
-          triggerSize="icon"
-          {...(output.control.offerEditStartStep === undefined
-            ? {}
-            : { offerStartStep: output.control.offerEditStartStep })}
-        />
-      </div>
+          label={row.labelParts?.name ?? row.label}
+          menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+        >
+          {chip}
+        </VerbMenu>
+      )}
     </>
   );
 }
@@ -312,6 +291,9 @@ export function RoomActionInlineEditors({
               conversion={conversion}
               interactions={interactions}
               key={workspaceInteractionKey(conversion.address)}
+              outcome={[...levels, ...traitControls].some(
+                (control) => control.address.acquisitionRole === conversion.address.acquisitionRole,
+              )}
               roleNamed={conversions.length > 1}
             />
           ))}

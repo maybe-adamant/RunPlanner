@@ -618,6 +618,21 @@ function rewardExclusionMessages(
   }
 }
 
+/** Why the engine refuses a reward offer, in game words. */
+export function rewardExclusionText(
+  catalog: Catalog,
+  exclusions: readonly RewardOfferExclusionReason[],
+): string | undefined {
+  const messages = distinctMessages(
+    exclusions.flatMap((exclusion) => rewardExclusionMessages(catalog, exclusion)),
+  );
+  return messages.length === 0 ? undefined : messages.join(' ');
+}
+
+function distinctMessages(messages: readonly string[]): readonly string[] {
+  return [...new Set(messages)];
+}
+
 /** Words one engine reward exclusion. */
 export function rewardExclusionExplanation(
   exclusion: RewardOfferExclusionReason,

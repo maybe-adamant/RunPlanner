@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
 /** The Room Timeline's live row, where the room's live things are taken. */
@@ -14,8 +14,8 @@ export function liveChip(name: string | RegExp, container?: ParentNode): HTMLEle
 }
 
 /**
- * Takes a live thing as the author does: its chip opens its verbs, the verb is chosen, then
- * any value it lists first.
+ * Takes a live thing as the author does: its chip opens its verb menu, the verb is chosen, then
+ * any value its next list holds.
  */
 export async function takeLive(
   user: UserEvent,
@@ -24,8 +24,10 @@ export async function takeLive(
   value?: string | RegExp,
 ): Promise<void> {
   await user.click(await waitFor(() => liveChip(thing)));
-  await user.click(await screen.findByRole('option', { name: verb }));
-  if (value !== undefined) await user.click(await screen.findByRole('option', { name: value }));
+  await user.click(await screen.findByRole('menuitem', { name: verb }));
+  // A next list's pick is clicked where it stands: moving the pointer off its list's opener
+  // closes the list in a layout-free DOM.
+  if (value !== undefined) fireEvent.click(await screen.findByRole('menuitem', { name: value }));
 }
 
 /**
@@ -49,5 +51,11 @@ export async function takeAtStop(
   await user.click(last);
   const menu = await screen.findByRole('dialog', { name: 'Insert here' });
   await user.click(within(menu).getByRole('button', { name: thing }));
-  await user.click(await screen.findByRole('option', { name: verb }));
+  await user.click(await screen.findByRole('menuitem', { name: verb }));
+}
+
+/** Saves the dialog a staged verb opened on the value it opened with, taking the verb. */
+export async function saveStaged(user: UserEvent): Promise<void> {
+  const dialog = await screen.findByRole('dialog');
+  await user.click(within(dialog).getByRole('button', { name: /^Save/ }));
 }

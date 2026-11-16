@@ -185,18 +185,18 @@ The work comes in two independent parts:
 
 ## Tracker
 
-| Step                       | State       | Notes                                                                                                                                                             |
-| -------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 NPC spawn spots          | done        | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group.                                                  |
-| 2 Catalog pickup spots     | done        | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3. |
-| 3 Engine placement query   | done        | 74f80aa4a + review fixes 92e1e723e. Untested: Preboss entry flush, live challenge switch (no fixtures).                                                           |
-| 4 Moment strip             | done        | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment".                                                            |
-| 5 Live map                 | done        | Map draws the engine's per-moment product: things, locks, Melinoë and the entry; legend above, strip below.                                                       |
-| 6 Follow-up verb inventory | done        | 9 verbs leave a row open (see below); owner to confirm.                                                                                                           |
-| 7 Settle at a position     | done        | Engine only, reviewed per slice; contract below. Step 8 consumes it.                                                                                              |
-| 8 One verb menu (Timeline) | not started | Needs 7.                                                                                                                                                          |
-| 9 Map hotspots             | not started | Needs 5 and 8.                                                                                                                                                    |
-| 10 Moment controls         | not started | Planner only; independent of 7 to 9, so it can run first.                                                                                                         |
+| Step                       | State       | Notes                                                                                                                                                                                                                      |
+| -------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 NPC spawn spots          | done        | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group.                                                                                                           |
+| 2 Catalog pickup spots     | done        | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3.                                                          |
+| 3 Engine placement query   | done        | 74f80aa4a + review fixes 92e1e723e. Untested: Preboss entry flush, live challenge switch (no fixtures).                                                                                                                    |
+| 4 Moment strip             | done        | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment".                                                                                                                     |
+| 5 Live map                 | done        | Map draws the engine's per-moment product: things, locks, Melinoë and the entry; legend above, strip below.                                                                                                                |
+| 6 Follow-up verb inventory | done        | 9 verbs leave a row open (see below); owner to confirm.                                                                                                                                                                    |
+| 7 Settle at a position     | done        | Engine only, reviewed per slice; contract below. Step 8 consumes it.                                                                                                                                                       |
+| 8 One verb menu (Timeline) | done        | Live row, `+` and row verbs share one menu on the position query; staged trait/Pom/Anvil/Path dialogs; old Sea Star and Artificer launchers retired. Nemesis has no popup, so its event is still picked on its placed row. |
+| 9 Map hotspots             | not started | Needs 5 and 8.                                                                                                                                                                                                             |
+| 10 Moment controls         | not started | Planner only; independent of 7 to 9, so it can run first.                                                                                                                                                                  |
 
 ## Step 7 engine contract (2026-11-16)
 

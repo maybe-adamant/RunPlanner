@@ -218,7 +218,7 @@ describe('Hermes Shrine workbench', () => {
     // A rushed item is optional loot left on the ground: picked up, removed and re-added.
     expect(deliveryRow).toMatchObject({ participation: 'optional', rank: null });
     fireEvent.click(screen.getByRole('tab', { name: 'Phase 1 Timeline' }));
-    await takeLive(view.user, 'Big Heal', 'Pick up');
+    await takeLive(view.user, 'Big Heal', 'Collect');
     const deliveryTimelineRow = await findTimelineRow('Collect Big Heal');
     expect(within(deliveryTimelineRow).queryByText('required')).toBeNull();
     const remove = within(deliveryTimelineRow).getByRole('button', {
@@ -227,7 +227,7 @@ describe('Hermes Shrine workbench', () => {
     expect(remove).toHaveProperty('disabled', false);
     await view.user.click(remove);
     // The removed item lies on the ground again and is picked up from the live row.
-    await takeLive(view.user, 'Big Heal', 'Pick up');
+    await takeLive(view.user, 'Big Heal', 'Collect');
     await waitFor(() => expect(timelineRow('Collect Big Heal')).toBeTruthy());
     const present = application.store.getState().projectWorkspace.history!.present;
     expect(
@@ -275,7 +275,7 @@ describe('Hermes Shrine workbench', () => {
     await pickRoomObjectAction(view.user, 'Hermes Shrine', 'Buy Mystery Boon');
     await pickRoomObjectAction(view.user, 'Hermes Shrine', 'Rush Mystery Boon');
     // The rushed item is picked up from the live row.
-    await takeLive(view.user, 'Mystery Boon', 'Pick up');
+    await takeLive(view.user, 'Mystery Boon', 'Collect');
     const entryKey = hermesShrineDeliveryEntryKey(owner, 'initial:secondRight');
     const entry = createAcquisitionEntryAddress(
       createAcquisitionSiteAddress(owner, 'hermesShrineDelivery'),
@@ -403,7 +403,7 @@ describe('Hermes Shrine workbench', () => {
       occurrence(oOccurrenceIds.devotion),
     );
     fireEvent.click(screen.getByRole('tab', { name: /Timeline$/ }));
-    await takeLive(view.user, 'Mystery Boon', 'Pick up');
+    await takeLive(view.user, 'Mystery Boon', 'Collect');
     const placedDeliveryRow = await findTimelineRow('Collect Mystery Boon');
     if (placedDeliveryRow === null) throw new Error('placed Mystery delivery row is missing');
 
@@ -464,7 +464,7 @@ describe('Hermes Shrine workbench', () => {
     });
     const view = renderOccurrenceWorkbench(project, 'Surface', 'Q', occurrence(host.occurrenceId));
     fireEvent.click(screen.getByRole('tab', { name: 'Room Timeline' }));
-    await takeLive(view.user, 'Mystery Boon', 'Pick up');
+    await takeLive(view.user, 'Mystery Boon', 'Collect');
     const placed = view.application.store.getState().projectWorkspace.history!.present;
     act(() =>
       view.application.store.dispatch(
@@ -652,7 +652,7 @@ describe('Hermes Shrine workbench', () => {
     );
 
     await view.user.click(screen.getByRole('tab', { name: /Timeline$/ }));
-    await takeLive(view.user, 'Big Heal', 'Pick up');
+    await takeLive(view.user, 'Big Heal', 'Collect');
     await waitFor(() => expect(timelineRow('Collect Big Heal')).toBeTruthy());
     const present = application.store.getState().projectWorkspace.history!.present;
     const host = present.route?.biomes
@@ -714,7 +714,7 @@ describe('Hermes Shrine workbench', () => {
       nodeKey: sourceNode.key,
       inspectorSubject: { kind: 'node', nodeKey: sourceNode.key },
     });
-    await takeLive(view.user, 'Max Health', 'Pick up');
+    await takeLive(view.user, 'Max Health', 'Collect');
     await waitFor(() =>
       expect(
         application.store

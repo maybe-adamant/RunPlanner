@@ -443,6 +443,15 @@ fixed encounter roster) edits nothing and only closes. A nested editor saves
 into its parent draft; only the outer Save commits. A popover menu such as the
 Hub room popover is not a popup editor: each choice commits at once.
 
+A draft editor also opens on a staged verb, when a Timeline verb's result can
+only be read once the verb itself settles (a boon's offer on Collect, a Pom's
+level, an Anvil result, a Path of Stars screen). The verb's edit is settled but
+not published, and the same editor reads its options there, as on a placed
+row. Save commits the verb and the drafted value together as one Undo step;
+Cancel leaves the plan as it was, and the editor closes if the published plan
+changes underneath. The findings the staged verb adds show beside the value and
+never disable Save.
+
 Every popup editor uses one dialog shell with one title row: the title and
 any title extras (such as a layout or variant picker), an (i) help popover
 for longer guidance, the draft's first finding (with a count of the rest,

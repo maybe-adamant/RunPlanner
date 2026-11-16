@@ -68,7 +68,7 @@ describe('Pedestal panel', () => {
     await view.user.click(within(pedestal()).getByRole('button', { name: /^Pedestal/ }));
     await view.user.click(within(await screen.findByRole('listbox')).getByText('Big Pom of Power'));
     fireEvent.click(screen.getByRole('tab', { name: /Timeline$/ }));
-    await pickRoomObjectAction(view.user, 'Pedestal', 'Pick up Double Pom');
+    await pickRoomObjectAction(view.user, 'Pedestal', 'Collect Double Pom');
     const row = timelineRow('Collect Double Pom');
     // Collected: nothing more to do, and the row deletes the collect.
     expect(livePedestal()).toBeNull();
@@ -102,7 +102,7 @@ describe('Pedestal panel', () => {
     await view.user.click(within(await screen.findByRole('listbox')).getByText('Mystery Boon'));
     fireEvent.click(screen.getByRole('tab', { name: /Timeline$/ }));
     // The restocked item is picked up again from the live row.
-    await pickRoomObjectAction(view.user, 'Pedestal', 'Pick up Mystery Boon');
+    await pickRoomObjectAction(view.user, 'Pedestal', 'Collect Mystery Boon');
     const row = timelineRow(/^Collect Mystery Boon/);
     await view.user.click(within(row).getByRole('button', { name: 'Reward' }));
     await view.user.click(within(await screen.findByRole('listbox')).getByText('Zeus'));
