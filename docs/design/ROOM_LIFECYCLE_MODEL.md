@@ -843,9 +843,10 @@ NPC are resolved, and after the final phase they follow the wheel reward as a
 separate moment. A Fields cage's
 end effects spawn their pickups beside its still-caged reward, both taken any
 time after that cage. Fields cage and
-optional rewards spawn on entry, each cage marked by the phase that frees it,
-in the game's order: the cages by slot, then the optional rewards by slot,
-whatever order the cage fights run; and the fourth-biome Preboss flush delivers on entry. Loot spawned before it
+optional rewards spawn on entry, each cage marked by the phase that frees it.
+They spawn in the game's order, whatever order the cage fights run: the cages
+by slot, then the optional rewards by slot. The fourth-biome Preboss flush
+also delivers on entry. Loot spawned before it
 can be taken is locked until an unlock frees it: a Fields cage's reward at its
 cage encounter's end, and an H miniboss's caged reward at that encounter's
 end. The query lists each unlock with the items it frees. Devotion locks

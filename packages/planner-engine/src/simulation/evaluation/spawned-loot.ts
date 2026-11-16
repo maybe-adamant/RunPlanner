@@ -759,6 +759,7 @@ export function spawnedLootForProjectEvaluationAssembly(
 
   // Fields cage and optional rewards spawn together on entry, in the game's order
   // (`SpawnRewardCages`): each cage by slot, then each optional reward by slot.
+  // Optional slot `optionalN` holds the Nth optional reward the room rolled.
   const declaration = catalog.rooms.byKey[room.gameName];
   const fieldsSlots = [
     ...(declaration?.localChildren ?? []).flatMap((child) =>
