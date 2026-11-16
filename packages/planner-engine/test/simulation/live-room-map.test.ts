@@ -139,6 +139,7 @@ const nearestClearPoolPoint = (
   gameName: string,
   anchor: { readonly x: number; readonly y: number },
   others: readonly { readonly x: number; readonly y: number }[],
+  spacing: number,
 ) =>
   [...mapPoints(gameName).freeSpotPool]
     .sort(
@@ -146,7 +147,9 @@ const nearestClearPoolPoint = (
         Math.hypot(left.x - anchor.x, left.y - anchor.y) -
         Math.hypot(right.x - anchor.x, right.y - anchor.y),
     )
-    .find((point) => others.every((spot) => Math.hypot(spot.x - point.x, spot.y - point.y) >= 100));
+    .find((point) =>
+      others.every((spot) => Math.hypot(spot.x - point.x, spot.y - point.y) >= spacing),
+    );
 const deliveryKey = (map: LiveRoomMap) =>
   momentsOf(map)
     .flatMap((moment) => moment.things)
@@ -578,7 +581,7 @@ describe('live room map', () => {
     expect(ended.hero?.precision).toBe('arranged');
     expect(
       Math.hypot(ended.hero!.x - shown.spot.x, ended.hero!.y - shown.spot.y),
-    ).toBeLessThanOrEqual(300);
+    ).toBeLessThanOrEqual(3 * map.spacing);
   });
 
   it('spawns a Ship phase’s delivery after its wheel reward, beside the hero who took it', () => {
@@ -604,7 +607,7 @@ describe('live room map', () => {
     const after = momentNamed(map, wheelReward);
     expect(after.hero).toEqual({ ...at(taken.spot), precision: 'arranged' });
     expect(at(has(after, delivery)!.spot)).toEqual(
-      at(nearestClearPoolPoint('O_Combat04', after.hero!, [taken.spot])!),
+      at(nearestClearPoolPoint('O_Combat04', after.hero!, [taken.spot], map.spacing)!),
     );
   });
 
@@ -621,18 +624,19 @@ describe('live room map', () => {
     // She stands beside the Shrine she used; the item takes the free spot nearest the Shrine.
     expect(
       Math.hypot(rushed.hero!.x - shrine.spot.x, rushed.hero!.y - shrine.spot.y),
-    ).toBeLessThanOrEqual(300);
+    ).toBeLessThanOrEqual(3 * map.spacing);
     const others = thingsOf(map)
       .filter(
         (thing) =>
           !(thing.item.kind === 'pickup' && roomActionKey(thing.item.reference) === delivery),
       )
       .map((thing) => thing.spot);
-    const nearHero = nearestClearPoolPoint('N_PostBoss01', shrine.spot, others)!;
+    const nearHero = nearestClearPoolPoint('N_PostBoss01', shrine.spot, others, map.spacing)!;
     const nearReward = nearestClearPoolPoint(
       'N_PostBoss01',
       mapPoints('N_PostBoss01').lootPoints[0]!,
       others,
+      map.spacing,
     )!;
     expect(at(nearHero)).not.toEqual(at(nearReward));
     expect(at(has(rushed, delivery)!.spot)).toEqual(at(nearHero));
@@ -676,7 +680,7 @@ describe('live room map', () => {
       Math.hypot(point.x - result.spot.x, point.y - result.spot.y);
     for (const cagePoint of points.fieldsCagePoints!) {
       expect(away(nemesis)).toBeLessThan(away(cagePoint));
-      expect(away(cagePoint)).toBeGreaterThanOrEqual(100);
+      expect(away(cagePoint)).toBeGreaterThanOrEqual(map.spacing);
     }
   });
 
@@ -726,11 +730,13 @@ describe('live room map', () => {
           expect(
             Math.hypot(hero.x - thing.spot.x, hero.y - thing.spot.y),
             `${gameName} ${momentKey(moment)} ${keyOf(thing)}`,
-          ).toBeGreaterThanOrEqual(100);
+          ).toBeGreaterThanOrEqual(map.spacing);
         // After taking a pickup she stands beside where it stood.
         const taken = [...spotsSeen].find(([key]) => key.startsWith(`${momentKey(moment)} `));
         if (moment.entry.kind === 'action' && taken !== undefined) {
-          expect(Math.hypot(hero.x - taken[1].x, hero.y - taken[1].y)).toBeLessThanOrEqual(300);
+          expect(Math.hypot(hero.x - taken[1].x, hero.y - taken[1].y)).toBeLessThanOrEqual(
+            3 * map.spacing,
+          );
           beside += 1;
         }
       }
@@ -771,7 +777,10 @@ describe('live room map', () => {
     );
     const room = createOccurrenceAddress(goldenHBiome, occurrenceId);
     const assembly = simulateProjectAssembly(catalog, project);
-    const [athena] = objectsOf(thingsOf(mapOf({ project, assembly }, room)), 'gorgon');
+    const map = mapOf({ project, assembly }, room);
+    // A large Fields room spreads its things beyond the small-room floor.
+    expect(map.spacing).toBeGreaterThan(100);
+    const [athena] = objectsOf(thingsOf(map), 'gorgon');
     expect(athena).toBeDefined();
     const canonical = canonicalRoom(assembly, room)!;
     const cagePoints = mapPoints('H_Combat02').fieldsCagePoints!;
@@ -785,10 +794,34 @@ describe('live room map', () => {
     const away = (point: { readonly x: number; readonly y: number }) =>
       Math.hypot(point.x - athena!.spot.x, point.y - athena!.spot.y);
     for (const point of cagePoints) {
-      expect(away(point)).toBeGreaterThanOrEqual(100);
+      expect(away(point)).toBeGreaterThanOrEqual(map.spacing);
       if (point !== own) expect(away(own)).toBeLessThan(away(point));
     }
-    expect(away(own)).toBeLessThanOrEqual(300);
+    expect(away(own)).toBeLessThanOrEqual(3 * map.spacing);
+    // At the cage fight's end, Athena, the freed reward and the hero stand pairwise apart.
+    const ended = momentNamed(map, 'encounterEnd:Cage01');
+    const freed = ended.things.find(
+      (thing) =>
+        thing.item.kind === 'pickup' &&
+        thing.item.reference.kind === 'interactLocalReward' &&
+        thing.spot.x === own.x &&
+        thing.spot.y === own.y,
+    )!;
+    const athenaThere = ended.things.find(
+      (thing) => thing.item.kind === 'object' && thing.item.object === 'gorgon',
+    )!;
+    expect(freed).toBeDefined();
+    expect(athenaThere).toBeDefined();
+    const spots = [freed.spot, athenaThere.spot, ended.hero!];
+    for (const [index, left] of spots.entries())
+      for (const right of spots.slice(index + 1))
+        expect(Math.hypot(left.x - right.x, left.y - right.y)).toBeGreaterThanOrEqual(map.spacing);
+    for (const spot of spots)
+      for (const point of cagePoints)
+        if (point !== own)
+          expect(Math.hypot(spot.x - own.x, spot.y - own.y)).toBeLessThan(
+            Math.hypot(spot.x - point.x, spot.y - point.y),
+          );
   });
 
   it('moves Eris off the Chaos gate she would share, and keeps her on her point otherwise', () => {

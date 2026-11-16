@@ -1074,13 +1074,20 @@ without a declared point, field NPCs, the Gorgon's Athena, the keepsake rack,
 deliveries and drops. Such a thing takes the reward spot: the declared reward
 point, else the room's sole loot point, else the loot point nearest the
 settled entry, else that entry. A field NPC or the Gorgon's Athena whose
-fight is a Fields cage's stands beside that cage instead. When that spot is taken, it takes the nearest
-free-spot pool point at a fixed spacing from every taken spot. A Hermes
-delivery or rushed item, the Preboss flush and a matured clock drop take the
-free-spot pool point nearest Melinoë where she stands as they spawn, else
-the reward spot (the entry for the flush). Any other pickup a row spawns
-stands beside that row's thing: on the nearest free-spot pool point close to
-it, or, where the pool has none close, at the spacing around it.
+fight is a Fields cage's stands beside that cage instead. When that spot is
+taken, it takes the nearest free-spot pool point at the room's spacing from
+every taken spot. A Hermes delivery or rushed item, the Preboss flush and a
+matured clock drop take the free-spot pool point nearest Melinoë where she
+stands as they spawn, else the reward spot (the entry for the flush). Any
+other pickup a row spawns stands beside that row's thing: on the nearest
+free-spot pool point within three spacings of it, or, where the pool has
+none that close, at the spacing around it.
+
+The room's **spacing** is a world distance that grows with the room, so
+things stay apart when a large room is shown whole: a thirtieth of the room's
+extent (the larger side of the box around its map points), never less than
+100 units. Most rooms keep the 100-unit floor; the large Fields rooms spread
+out.
 
 The room's static objects claim their spots first: the anchored objects, a
 Chaos gate and the Contract door. Every other thing then claims one spot as
