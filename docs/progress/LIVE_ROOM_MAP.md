@@ -60,6 +60,20 @@ The work comes in two independent parts:
     ends in a settled result: a follow-up choice, such as what an Artificer
     transform becomes, is offered with the verb and authored as one edit. It is
     never a row left open for later.
+12. Encounter choices are edited under the map, beside the strip caption, at
+    the moment the game decides them. Nothing is added to the map for them.
+    - Encounter customization (composition, waves, fixed enemies, Fangs,
+      Cocoons) is baked in when the room is entered. It is offered at Room
+      entered.
+    - Chance-based modifiers rolled while the encounter plays are offered at
+      their own moments, with the Timeline's controls and commands:
+      - Fig Leaf at Encounter started;
+      - the Gorgon condition and the Aetos wave at the encounter's marker;
+      - the Nemesis bet and Anomaly cleared at Combat.
+    - Customization and modifiers stay separate on purpose (owner,
+      2026-11-16).
+    - A post-collect modifier such as Sea Star is a choice on the collect
+      verb, not a moment control.
 
 ## Open questions
 
@@ -147,6 +161,16 @@ The work comes in two independent parts:
    settled choices in a popover on that object, or the same popup for the hard
    group. After the edit, the selection
    moves to just after the new row.
+10. **Moment controls.** Under the map, beside the strip caption, show the
+    selected moment's existing choices. This reuses the Timeline's event
+    supplement, its controls and its command bindings:
+    - Room entered: Customize encounter, for each phase;
+    - Encounter started: Fig Leaf;
+    - the encounter's marker: the Gorgon condition and the Aetos wave;
+    - Combat: the Nemesis bet and Anomaly cleared.
+
+    Planner only; there is no engine work and no second policy. It does not
+    depend on steps 7 to 9, so it can run first.
 
 ## Tracker
 
@@ -161,6 +185,7 @@ The work comes in two independent parts:
 | 7 Settle on add            | not started | Needs 6; independent review.                                                                                                                                      |
 | 8 One-step live row        | not started | Needs 7.                                                                                                                                                          |
 | 9 Map hotspots             | not started | Needs 5 and 8.                                                                                                                                                    |
+| 10 Moment controls         | not started | Planner only; independent of 7 to 9, so it can run first.                                                                                                         |
 
 ## Step 6 findings (2026-11-15)
 
