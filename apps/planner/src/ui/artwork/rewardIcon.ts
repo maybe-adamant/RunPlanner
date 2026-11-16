@@ -12,6 +12,8 @@ export function rewardIcon(rewardType: string): string | undefined {
 /** A resolved offer shows its Boon's god, its Trial's two gods, or its reward type. */
 export function offerIcon(offer: ResolvedRewardOffer): ArtworkSource | undefined {
   const payload = offer.payload;
+  // A Mystery Box's god stays hidden until it is opened, so the box shows as itself.
+  if (offer.rewardType === 'BlindBoxLoot') return rewardIcon(offer.rewardType);
   if (payload?.kind === 'BoonSource') return rewardIcon(payload.source);
   if (payload?.kind === 'DevotionPair')
     return [rewardIcon(payload.chosenSource), rewardIcon(payload.spurnedSource)];
