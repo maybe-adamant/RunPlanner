@@ -3,6 +3,14 @@ import type { ResourcePointSupport } from '@run-planner/engine/catalog-schema';
 export const resourceFamilies = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
 export type ResourceFamily = (typeof resourceFamilies)[number];
 
+/** HarvestLogic.lua:528, 663, 820, 1181: the tool each family's point passes to GrantElementFromTool. */
+export const resourceElementTools = {
+  Pickaxe: 'ToolPickaxe2',
+  Exorcism: 'ToolExorcismBook2',
+  Shovel: 'ToolShovel2',
+  Fishing: 'ToolFishingRod2',
+} as const satisfies Readonly<Record<ResourceFamily, string>>;
+
 type ResourceProfile = 'normal' | 'h' | 'n' | 'chaos';
 
 const baseRules = Object.freeze({

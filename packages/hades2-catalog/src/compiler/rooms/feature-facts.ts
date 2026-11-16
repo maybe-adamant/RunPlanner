@@ -1,9 +1,11 @@
-import type {
-  CatalogCollection,
-  RoomDeclaration,
-  RouteDeclaration,
-  TraitDeclaration,
-  TraitGiverDeclaration,
+import {
+  HERMES_SHRINE_SHOP_PROFILE_KEY,
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+  type CatalogCollection,
+  type RoomDeclaration,
+  type RouteDeclaration,
+  type TraitDeclaration,
+  type TraitGiverDeclaration,
 } from '@run-planner/engine/catalog-schema';
 import type { RewardKernelCatalog } from '@run-planner/engine/reward-kernel';
 
@@ -233,8 +235,8 @@ export function normalizeRoomFeatureFacts(
     room.surfaceShop === undefined
       ? undefined
       : (() => {
-          if (room.surfaceShop.profileKey !== 'SurfaceShop')
-            fail(`${path}.surfaceShop.profileKey`, 'must be SurfaceShop');
+          if (room.surfaceShop.profileKey !== HERMES_SHRINE_SHOP_PROFILE_KEY)
+            fail(`${path}.surfaceShop.profileKey`, `must be ${HERMES_SHRINE_SHOP_PROFILE_KEY}`);
           if (
             !Number.isFinite(room.surfaceShop.spawnChance) ||
             room.surfaceShop.spawnChance < 0 ||
@@ -243,7 +245,7 @@ export function normalizeRoomFeatureFacts(
             fail(`${path}.surfaceShop.spawnChance`, 'must be a probability from 0 through 1');
           }
           return Object.freeze({
-            profileKey: 'SurfaceShop' as const,
+            profileKey: HERMES_SHRINE_SHOP_PROFILE_KEY,
             spawnChance: room.surfaceShop.spawnChance,
             forced: room.surfaceShop.forced === true,
           });
@@ -252,8 +254,8 @@ export function normalizeRoomFeatureFacts(
     room.roomShop === undefined
       ? undefined
       : (() => {
-          if (room.roomShop.profileKey !== 'RoomShop')
-            fail(`${path}.roomShop.profileKey`, 'must be RoomShop');
+          if (room.roomShop.profileKey !== STYGIAN_WELL_SHOP_PROFILE_KEY)
+            fail(`${path}.roomShop.profileKey`, `must be ${STYGIAN_WELL_SHOP_PROFILE_KEY}`);
           if (
             !Number.isFinite(room.roomShop.spawnChance) ||
             room.roomShop.spawnChance < 0 ||
@@ -262,7 +264,7 @@ export function normalizeRoomFeatureFacts(
             fail(`${path}.roomShop.spawnChance`, 'must be a probability from 0 through 1');
           }
           return Object.freeze({
-            profileKey: 'RoomShop' as const,
+            profileKey: STYGIAN_WELL_SHOP_PROFILE_KEY,
             spawnChance: room.roomShop.spawnChance,
             forced: room.roomShop.forced === true,
             ...excludedRoutes(room.roomShop.excludedRouteKeys, `${path}.roomShop`),

@@ -1,5 +1,10 @@
-import type { Catalog, ResourceFamily } from '@run-planner/engine/catalog-schema';
-import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
+import type { Catalog } from '@run-planner/engine/catalog-schema';
+import {
+  locallyValidRewardOffers,
+  offerGod,
+  pickupUseName,
+  type ResolvedRewardOffer,
+} from '@run-planner/engine/reward-kernel';
 import type {
   RunRecord,
   RunRecordDoorReward,
@@ -25,26 +30,14 @@ export function routeKeyForRecord(catalog: Catalog, record: RunRecord): string |
   )?.key;
 }
 
-/** The room a Dream run starts in, before its first biome; the engine installs it as history. */
-const DREAM_PROLOGUE_ROOM = 'Dream_Intro';
-
-/** Record rooms before the route's first biome room: a Dream run's native prologue. */
-export function recordPrologueLength(record: RunRecord): number {
-  return record.route.dream && record.rooms[0]?.name === DREAM_PROLOGUE_ROOM ? 1 : 0;
-}
-
-/** The planner resource family of a gathering tool (`WeaponShopData` `Tool*` items). */
-export function resourceFamilyOfTool(tool: string): ResourceFamily | undefined {
-  const name = tool.replace(/\d+$/, '');
-  return name === 'ToolPickaxe'
-    ? 'Pickaxe'
-    : name === 'ToolExorcismBook'
-      ? 'Exorcism'
-      : name === 'ToolShovel'
-        ? 'Shovel'
-        : name === 'ToolFishingRod'
-          ? 'Fishing'
-          : undefined;
+/**
+ * Record rooms before the route's first biome room: a Dream run's native
+ * prologue, which the engine installs as history.
+ */
+export function recordPrologueLength(catalog: Catalog, record: RunRecord): number {
+  const prologue = catalog.routes.values.find((route) => route.dreamItinerary !== undefined)
+    ?.dreamItinerary?.prologueRoomGameName;
+  return record.route.dream && prologue !== undefined && record.rooms[0]?.name === prologue ? 1 : 0;
 }
 
 /**
@@ -53,7 +46,7 @@ export function resourceFamilyOfTool(tool: string): ResourceFamily | undefined {
  */
 export function recordRoomBiomeKeys(catalog: Catalog, record: RunRecord): readonly string[] {
   const biomeKeys = new Set(catalog.biomes.values.map((biome) => biome.key));
-  const prologue = recordPrologueLength(record);
+  const prologue = recordPrologueLength(catalog, record);
   const result: string[] = record.rooms.slice(0, prologue).map((room) => room.name);
   let current = record.route.biomes[0] ?? '';
   for (const room of record.rooms.slice(prologue)) {
@@ -91,46 +84,44 @@ export function recordedOffer(
   return { rewardType: type };
 }
 
-/** How many pickups of a reward type the room's uses record, by the type's and its acquisitions' names. */
-export function pickupUseCount(catalog: Catalog, room: RunRecordRoom, rewardType: string): number {
-  const roles = catalog.rewards.rewardTypes.byKey[rewardType]?.acquisitionRoles.values;
-  const names = new Set([
-    rewardType,
-    ...(roles ?? []).flatMap((role) =>
-      role.resolution.kind === 'fixed' ? [role.resolution.acquisition.gameName] : [],
-    ),
-  ]);
-  return [...names].reduce((count, name) => count + (room.uses[name] ?? 0), 0);
-}
-
 /**
- * How many times the room's uses record its entered reward. A god's reward is
- * used under the god's loot name; undefined when that god is not recorded.
+ * How many times the room's uses record its entered reward: under its type's
+ * name and every name its acquisition roles are used by, a god's reward also
+ * under the god's loot name. A room reward records only `lootName`, so a reward
+ * whose type needs a god it does not name (Devotion's pair) is undefined.
  */
 export function roomRewardUseCount(catalog: Catalog, room: RunRecordRoom): number | undefined {
   const type = room.reward?.type;
   if (type === undefined) return undefined;
   const lootName = room.reward?.lootName;
-  const godPayload = catalog.rewards.rewardTypes.byKey[type]?.payloadDomain !== undefined;
-  if (lootName === undefined && godPayload) return undefined;
-  const godUses = lootName === undefined ? 0 : (room.uses[lootName] ?? 0);
-  return pickupUseCount(catalog, room, type) + godUses;
+  const declaration = catalog.rewards.rewardTypes.byKey[type];
+  if (declaration?.payloadDomain !== undefined && lootName === undefined) return undefined;
+  const offer = (lootName === undefined || declaration === undefined
+    ? undefined
+    : locallyValidRewardOffers(catalog.rewards, type).find(
+        (candidate) => offerGod(candidate) === lootName,
+      )) ?? { rewardType: type };
+  const names = new Set([
+    type,
+    ...(lootName === undefined ? [] : [lootName]),
+    ...(declaration?.acquisitionRoles.values ?? []).flatMap((role) => {
+      const name = pickupUseName(catalog.rewards, offer, role.key);
+      return name === undefined ? [] : [name];
+    }),
+  ]);
+  return [...names].reduce((count, name) => count + (room.uses[name] ?? 0), 0);
 }
-
-/** Pom level-up screens, by their loot: a Pom of Power, a Big Pom and a Triple Pom. */
-export const POM_GIVERS: ReadonlySet<string> = new Set([
-  'StackUpgrade',
-  'StackUpgradeBig',
-  'StackUpgradeTriple',
-]);
 
 /**
  * The rarity rise a room's fountain made: with the Phial, a fountain raises
  * one boon's rarity, the room's one recorded rarity change. Fountain rooms
  * hold no encounter, so nothing else that rises a rarity alone fires there.
  */
-export function fountainRarityRise(room: RunRecordRoom): RunRecordTraitUpgrade | undefined {
-  if (!Object.keys(room.uses).some((name) => /Fountain/.test(name))) return undefined;
+export function fountainRarityRise(
+  catalog: Catalog,
+  room: RunRecordRoom,
+): RunRecordTraitUpgrade | undefined {
+  if (!usedFountain(catalog, room)) return undefined;
   const raised = room.traits.upgraded.filter(
     (upgrade) =>
       upgrade.from.rarity !== undefined &&
@@ -138,4 +129,11 @@ export function fountainRarityRise(room: RunRecordRoom): RunRecordTraitUpgrade |
       upgrade.from.rarity !== upgrade.to.rarity,
   );
   return raised.length === 1 ? raised[0] : undefined;
+}
+
+/** Whether the room's uses record a health fountain. */
+export function usedFountain(catalog: Catalog, room: RunRecordRoom): boolean {
+  return catalog.roomFeatureObjects.healthFountainObjectNames.some(
+    (name) => (room.uses[name] ?? 0) > 0,
+  );
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import { projectFromRunRecord } from '../src/import';
+import { recordPrologueLength } from '../src/vocabulary';
 import { expectReachesLastRoom, fixture, occurrence } from './support/run-import';
 
 describe('run import of a Dream run', () => {
@@ -29,6 +30,16 @@ describe('run import of a Dream run', () => {
       topology.occurrences.find((entry) => entry.occurrenceId === topology.startOccurrenceId)
         ?.gameName,
     ).toBe('Q_Intro');
+  });
+
+  it("counts the record's first room as prologue only when it is the Dream route's declared one", () => {
+    const record = fixture('dream');
+    expect(record.rooms[0]?.name).toBe('Dream_Intro');
+    expect(recordPrologueLength(catalog, record)).toBe(1);
+    expect(recordPrologueLength(catalog, { ...record, rooms: record.rooms.slice(1) })).toBe(0);
+    expect(
+      recordPrologueLength(catalog, { ...record, route: { ...record.route, dream: false } }),
+    ).toBe(0);
   });
 
   it("opens a bought blind box on the god whose screen the Shop's named boons leave", () => {

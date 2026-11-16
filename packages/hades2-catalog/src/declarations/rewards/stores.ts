@@ -237,5 +237,7 @@ export const stores = [
     // becomes a sibling door's store through the per-door override path.
     key: 'Secrets',
     entries: [{ rewardType: 'TrialUpgrade' }],
+    // Every offered Chaos gate draws it, while the planner's Chaos reward is fixed.
+    countsUntracked: true,
   },
 ] satisfies RawRewardKernelInput['stores'];

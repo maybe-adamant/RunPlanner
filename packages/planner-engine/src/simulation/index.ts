@@ -377,6 +377,7 @@ export {
   liveRoomForProjectEvaluationAssembly,
   timedPickupPlacementForProjectEvaluationAssembly,
   type TimedPickupPlacementCommand,
+  type LivePickup,
   type LiveRoom,
   type LiveVerb,
   type LiveVerbChoice,

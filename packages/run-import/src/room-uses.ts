@@ -1,29 +1,14 @@
 import {
   createBiomeAddress,
-  type AuthoredRewardState,
   type RoomOccurrence,
   acquisitionSourceIsParticipating,
   authoredAcquisitionSources,
   type AuthoredAcquisitionSource,
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
-import { resolveAcquisitionRole } from '@run-planner/engine/reward-kernel';
+import { pickupUseName } from '@run-planner/engine/reward-kernel';
 import type { RunImportContext } from './import';
 import type { RunRecordRoom } from './run-record/model';
-
-/** The object a pickup of `role` uses, by the name the record counts its uses under. */
-export function pickupObjectName(
-  context: RunImportContext,
-  reward: Pick<AuthoredRewardState, 'offer'>,
-  role: string,
-): string | undefined {
-  try {
-    return resolveAcquisitionRole(context.catalog.rewards, reward.offer, role, 'roomRewardPickup')
-      .acquisition.gameName;
-  } catch {
-    return undefined;
-  }
-}
 
 /** A room's authored acquisitions the plan collects unconverted, Sea Star duplicates included. */
 export function collectedSources(
@@ -57,7 +42,11 @@ export function usesLeftByPlan(
     Object.entries(room.uses).filter(([name]) => !isChallengeSwitch(context.catalog, name)),
   );
   for (const source of collectedSources(context, biomeKey, occurrence)) {
-    const name = pickupObjectName(context, source.reward, source.acquisition.acquisitionRole);
+    const name = pickupUseName(
+      context.catalog.rewards,
+      source.reward.offer,
+      source.acquisition.acquisitionRole,
+    );
     const count = name === undefined ? undefined : left.get(name);
     if (count !== undefined) left.set(name!, count - 1);
   }

@@ -13,7 +13,11 @@ import {
   type OccurrenceId,
   type SideRoomGeneration,
 } from '@run-planner/engine/authored-project';
-import type { Catalog } from '@run-planner/engine/catalog-schema';
+import {
+  HERMES_SHRINE_SHOP_PROFILE_KEY,
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+  type Catalog,
+} from '@run-planner/engine/catalog-schema';
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
 import {
   generatedEncounterSupportForProjectEvaluationAssembly,
@@ -345,9 +349,13 @@ export function bindOccurrenceLocalInteractions(
   const hermesShrineOffers = new Map<string, WorkspaceHermesShrineOfferInteraction>();
   // The Shrine stocks the Surface Shop's items; the Well, the Room Shop's.
   const shrineCondition = (rewardType: string) =>
-    offerConditionProp(shopOptionOfferCondition(catalog, 'SurfaceShop', { rewardType }));
+    offerConditionProp(
+      shopOptionOfferCondition(catalog, HERMES_SHRINE_SHOP_PROFILE_KEY, { rewardType }),
+    );
   const wellCondition = (optionKey: string) =>
-    offerConditionProp(shopOptionOfferCondition(catalog, 'RoomShop', { optionKey }));
+    offerConditionProp(
+      shopOptionOfferCondition(catalog, STYGIAN_WELL_SHOP_PROFILE_KEY, { optionKey }),
+    );
   const stygianWellOffers = new Map<string, WorkspaceStygianWellOfferInteraction>();
   const stygianWellTwistResults = new Map<string, WorkspaceStygianWellTwistResultInteraction>();
   const localVisitOrders = new Map<string, WorkspaceLocalVisitOrderInteraction>();

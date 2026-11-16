@@ -678,7 +678,11 @@ function createTakeover(
       occurrences.find((occurrence) => occurrence.occurrenceId === provisional[exitKey])?.state
         .kind === 'shop',
   );
-  const shopDoor = doors.find((candidate) => candidate.reward?.type === 'Shop');
+  // The door to a shop room shows the shop's declared reward.
+  const shopDoor = doors.find((candidate) => {
+    const reward = context.catalog.rooms.byKey[candidate.room]?.incomingReward;
+    return reward?.kind === 'shop' && candidate.reward?.type === reward.rewardType;
+  });
   const others = doors.filter((candidate) => candidate !== shopDoor);
   const orderedExits = exits.filter(
     (exit) => required.includes(exit.exitKey) && exit.exitKey !== shopExit,

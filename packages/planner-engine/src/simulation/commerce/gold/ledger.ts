@@ -1,4 +1,8 @@
-import type { Catalog } from '../../../catalog-schema';
+import {
+  HERMES_SHRINE_SHOP_PROFILE_KEY,
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+  type Catalog,
+} from '../../../catalog-schema';
 import {
   semanticAddressKey,
   type OccurrenceAddress,
@@ -188,7 +192,7 @@ function purchasePrice(
       };
     }
     case 'stygianWell': {
-      const { option } = shopOption(catalog, 'RoomShop', venue.itemKey);
+      const { option } = shopOption(catalog, STYGIAN_WELL_SHOP_PROFILE_KEY, venue.itemKey);
       const support = baseCostSupport(option.cost!);
       const reprice =
         twist !== undefined &&
@@ -218,7 +222,7 @@ function purchasePrice(
         throw new GoldLedgerContractError(
           'the Hermes Shrine profile is not priced by delivery delay',
         );
-      const { option } = shopOption(catalog, 'SurfaceShop', venue.itemKey);
+      const { option } = shopOption(catalog, HERMES_SHRINE_SHOP_PROFILE_KEY, venue.itemKey);
       const factors = pricing.delayPriceFactors;
       const delayFactor = factors[Math.min(venue.delay, factors.length) - 1];
       if (delayFactor === undefined)

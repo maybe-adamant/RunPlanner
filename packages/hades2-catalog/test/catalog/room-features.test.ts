@@ -164,4 +164,20 @@ describe('room feature declarations', () => {
       'P_Reprieve01',
     ]);
   });
+
+  it('names the native objects whose uses and screen rerolls the game records', () => {
+    expect(catalog.roomFeatureObjects).toEqual({
+      stygianWell: { objectName: 'WellShop', screenName: 'WellShop' },
+      hermesShrine: { objectName: 'SurfaceShop' },
+      purgingPool: { objectName: 'SellTraitShop', screenName: 'SellTraits' },
+      healthFountainObjectNames: expect.arrayContaining(['HealthFountain', 'HealthFountainN']),
+    });
+    const repeated = {
+      ...declarations.roomFeatureObjects,
+      healthFountainObjectNames: ['HealthFountain', 'HealthFountain'],
+    };
+    expect(() => createCatalog({ ...declarations, roomFeatureObjects: repeated })).toThrow(
+      'must not repeat a name',
+    );
+  });
 });

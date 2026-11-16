@@ -1,3 +1,7 @@
+import {
+  HERMES_SHRINE_SHOP_PROFILE_KEY,
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+} from '@run-planner/engine/catalog-schema';
 import type { RewardKernelCatalog } from '@run-planner/engine/reward-kernel';
 
 import { fail } from '../errors';
@@ -113,6 +117,16 @@ export function createRewardKernelCatalog(input: RawRewardKernelInput): RewardKe
       'countedStoreFallbackRewardType',
       `unknown reward type ${String(countedStoreFallbackRewardType)}`,
     );
+  for (const profileKey of [HERMES_SHRINE_SHOP_PROFILE_KEY, STYGIAN_WELL_SHOP_PROFILE_KEY])
+    if (shops.byKey[profileKey] === undefined)
+      fail('shops', `must declare the ${profileKey} profile room features stock from`);
+  const artificerRedraw = input.artificerRedraw;
+  if (stores.byKey[artificerRedraw.storeKey] === undefined)
+    fail('artificerRedraw.storeKey', `unknown store ${String(artificerRedraw.storeKey)}`);
+  artificerRedraw.ineligibleRewardTypes.forEach((rewardType, index) => {
+    if (rewardTypes.byKey[rewardType] === undefined)
+      fail(`artificerRedraw.ineligibleRewardTypes[${index}]`, `unknown reward type ${rewardType}`);
+  });
   return Object.freeze({
     payloadDomains,
     acquisitions,
@@ -121,5 +135,9 @@ export function createRewardKernelCatalog(input: RawRewardKernelInput): RewardKe
     shops,
     producerLifecycles,
     countedStoreFallbackRewardType,
+    artificerRedraw: Object.freeze({
+      storeKey: artificerRedraw.storeKey,
+      ineligibleRewardTypes: Object.freeze([...artificerRedraw.ineligibleRewardTypes]),
+    }),
   });
 }

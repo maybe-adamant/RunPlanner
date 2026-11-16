@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import { projectFromRunRecord, type RunImport } from '../src/import';
 import type { RunRecord } from '../src/run-record';
-import { fixture, occurrence, occurrenceOf } from './support/run-import';
+import { describeEntry, fixture, occurrence, occurrenceOf } from './support/run-import';
 
 describe('run import of Fields cages', () => {
   const BRIDGE = 28;
@@ -215,5 +215,27 @@ describe('run import of Fields cages', () => {
         verdict: 'accepted',
         introduced: [],
       });
+  });
+  it("tries each of a Fields room's recorded Artificer uses in turn", () => {
+    // As if the room recorded a second Artificer: the first converts the left-behind Bone reward
+    // as before; no other pickup the uses leave unexplained takes the second, which is refused.
+    const record = fieldsArtificer();
+    const twice: RunRecord = {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === FIELDS ? { ...room, conversions: { artificer: 2 } } : room,
+      ),
+    };
+    const converted = projectFromRunRecord(catalog, twice);
+    const fields = occurrence(converted.project, 'H-r26');
+    expect(
+      fields.state.kind === 'fieldsCombat' &&
+        fields.state.optionalRewards['optional2']?.dispositionByAcquisitionRole,
+    ).toEqual({ self: { kind: 'artificer' } });
+    expect(
+      converted.report.entries
+        .filter((entry) => entry.record?.roomIndex === FIELDS && entry.area === 'conversion')
+        .map(describeEntry),
+    ).toEqual(['refused conversion r26 occurrence@H-r26']);
   });
 });

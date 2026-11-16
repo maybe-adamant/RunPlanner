@@ -1,6 +1,6 @@
 import { createRouteAddress, type ProjectCommand } from '@run-planner/engine/authored-project';
+import type { ResourceFamily } from '@run-planner/engine/catalog-schema';
 import type { RunImportContext } from './import';
-import { resourceFamilyOfTool } from './vocabulary';
 
 /**
  * A gathering tool grants its element once per run, in the room whose point
@@ -10,7 +10,10 @@ import { resourceFamilyOfTool } from './vocabulary';
 export function importResourcePlacements(context: RunImportContext): void {
   for (const [roomIndex, room] of context.record.rooms.entries())
     for (const tool of room.toolElements ?? []) {
-      const family = resourceFamilyOfTool(tool);
+      const tools = context.catalog.resourceElementTools;
+      const family = (Object.keys(tools) as ResourceFamily[]).find(
+        (candidate) => tools[candidate] === tool,
+      );
       const used = `resource:${roomIndex}:${tool}`;
       const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
       if (family === undefined || context.used.has(used) || !context.entered(occurrenceId))

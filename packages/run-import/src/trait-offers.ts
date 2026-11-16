@@ -7,6 +7,7 @@ import {
   type TraitOfferAddress,
 } from '@run-planner/engine/authored-project';
 import type { TraitRarity } from '@run-planner/engine/catalog-schema';
+import { opensLevelChoiceScreen, pickupUseName } from '@run-planner/engine/reward-kernel';
 import {
   type SemanticFinding,
   derivedAcquisitionEntriesForProjectEvaluationAssembly,
@@ -25,7 +26,7 @@ import { recordedEntryStates } from './conformance';
 import { chaosOffer, chaosUnpickedCurses } from './features';
 import { applyScreenRerolls } from './rerolls';
 import { rarifyRerolledScreens, takeRarifyCharges, withRarifyClicks } from './rarify';
-import { fountainRarityRise, POM_GIVERS } from './vocabulary';
+import { fountainRarityRise } from './vocabulary';
 import {
   awaitMaxHealthRolls,
   completeRecordedCarrierChildren,
@@ -44,7 +45,7 @@ function traitsOffer(
   if (
     giverKey !== undefined &&
     screen.options.length === 1 &&
-    screen.options[0]!.name === 'FallbackGold'
+    screen.options[0]!.name === context.catalog.gold.fallbackGoldTraitName
   )
     return { kind: 'fallbackGold', giverKey };
   const selected = screen.options.findIndex((option) => option.chosen);
@@ -116,7 +117,7 @@ function unexplainedRarityUpgrades(
   return context.record.rooms.slice(fromRoom).flatMap((room, offset) => {
     const roomIndex = fromRoom + offset;
     const acquiredAt = new Set(room.traits.acquired.map((trait) => trait.worldTime));
-    const fountain = fountainRarityRise(room);
+    const fountain = fountainRarityRise(context.catalog, room);
     return room.traits.upgraded.flatMap((upgrade, position) => {
       const shared = room.traits.upgraded.filter(
         (other) => other.worldTime === upgrade.worldTime,
@@ -185,7 +186,12 @@ export function answerLevelResolution(context: RunImportContext, reason: Semanti
     for (const [position, screen] of context.record.rooms[roomIndex]!.traitScreens.entries()) {
       const key = `screen:${roomIndex}:${position}`;
       const chosen = screen.options.find((option) => option.chosen)?.name;
-      if (context.used.has(key) || !POM_GIVERS.has(screen.giver) || chosen === undefined) continue;
+      if (
+        context.used.has(key) ||
+        !opensLevelChoiceScreen(context.catalog.rewards, screen.giver) ||
+        chosen === undefined
+      )
+        continue;
       const value =
         capability.surface.effectKind === 'random'
           ? ({ kind: 'random', targetTraitKey: chosen } as const)
@@ -306,15 +312,8 @@ function ownerGiver(context: RunImportContext, trait: TraitOfferAddress): string
         : deliveredIncomingReward(createBiomeAddress(owner.routeKey, owner.biomeKey), occurrence)
             ?.offer;
   if (offer === undefined) return undefined;
-  const loot =
-    offer.payload?.kind === 'BoonSource'
-      ? offer.payload.source
-      : offer.payload?.kind === 'DevotionPair'
-        ? trait.acquisitionRole === 'spurnedSource'
-          ? offer.payload.spurnedSource
-          : offer.payload.chosenSource
-        : offer.rewardType;
-  return context.catalog.traitGiverByAcquisitionGameName[loot];
+  const loot = pickupUseName(context.catalog.rewards, offer, trait.acquisitionRole);
+  return loot === undefined ? undefined : context.catalog.traitGiverByAcquisitionGameName[loot];
 }
 
 const RARITY_ROLL_CODES: ReadonlySet<string> = new Set([
@@ -750,7 +749,7 @@ function answerTraitOfferScreens(context: RunImportContext, trait: TraitOfferAdd
     context.record.rooms[roomIndex]!.traitScreens.flatMap((screen, position) => {
       const key = `screen:${roomIndex}:${position}`;
       return context.used.has(key) ||
-        POM_GIVERS.has(screen.giver) ||
+        opensLevelChoiceScreen(context.catalog.rewards, screen.giver) ||
         (giver !== undefined && screenGiver(context, screen) !== giver)
         ? []
         : [{ screen, key, roomIndex, position }];

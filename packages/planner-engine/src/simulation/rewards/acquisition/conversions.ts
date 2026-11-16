@@ -236,8 +236,9 @@ export function generateArtificerReplacement(
     catalog.rewards.producerLifecycles.byKey.RoomReward?.rewardTypes.byKey[
       artificerReplacement.offer.rewardType
     ];
-  const runProgress = catalog.rewards.stores.byKey.RunProgress;
-  const prepared = withBag(catalog, branch, 'RunProgress');
+  const redraw = catalog.rewards.artificerRedraw;
+  const runProgress = catalog.rewards.stores.byKey[redraw.storeKey];
+  const prepared = withBag(catalog, branch, redraw.storeKey);
   const arcanaFear = artificer.supported
     ? consumeArtificerUse(catalog, branch.state.arcanaFear, {
         owner: incoming.origin,
@@ -261,7 +262,7 @@ export function generateArtificerReplacement(
       prepared.bag,
       artificerReplacement.offer,
       facts(prepared.branch.state),
-      { ineligibleRewardTypes: new Set(['Devotion', 'SpellDrop']) },
+      { ineligibleRewardTypes: new Set(redraw.ineligibleRewardTypes) },
     );
     if (bag !== undefined) {
       const generatedHistory = applyOfferProjection(
@@ -274,7 +275,7 @@ export function generateArtificerReplacement(
         ...prepared.branch,
         state: Object.freeze({
           ...prepared.branch.state,
-          bags: freezeRecord({ ...prepared.branch.state.bags, RunProgress: bag }),
+          bags: freezeRecord({ ...prepared.branch.state.bags, [redraw.storeKey]: bag }),
           rewardHistory: generatedHistory,
           arcanaFear,
         }),
@@ -284,7 +285,7 @@ export function generateArtificerReplacement(
           kind: 'rewardOffered',
           origin: replacementAddress,
           offer: artificerReplacement.offer,
-          storeKey: 'RunProgress',
+          storeKey: redraw.storeKey,
         }),
         resolution.historySequence,
         {

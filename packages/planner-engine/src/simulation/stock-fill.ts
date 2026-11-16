@@ -27,7 +27,11 @@ import { stableChoice } from '../authored-project/stable-hash';
 import { shopOfferOptionValues, TRAVEL_DEAL_REFILL_ENTRY_KEY } from '../authored-project/shop';
 import { infernalContractPedestalOptionValues } from '../authored-project/infernal-contract-pedestal';
 import type { ShopOptionSelection } from '../reward-kernel/model';
-import type { Catalog } from '../catalog-schema';
+import {
+  HERMES_SHRINE_SHOP_PROFILE_KEY,
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+  type Catalog,
+} from '../catalog-schema';
 import type { ProjectCommand } from '../authored-project/commands/types';
 import {
   hermesShrineInitialGenerationKey,
@@ -112,7 +116,7 @@ function stygianWellFills(
   const capability = artifacts.stygianWells.at(owner);
   if (well === undefined || capability === undefined || !capability.present) return [];
   const fills: StockFill[] = [];
-  const undrawn = undrawnOptions(catalog, 'RoomShop', 'key');
+  const undrawn = undrawnOptions(catalog, STYGIAN_WELL_SHOP_PROFILE_KEY, 'key');
   const drawable = (legal: readonly string[]) => legal.filter((itemKey) => !undrawn.has(itemKey));
   const identity = (generationKey: string) =>
     `${occurrence.occurrenceId}|stygianWell|${generationKey}`;
@@ -242,7 +246,7 @@ function hermesShrineFills(
   const capability = artifacts.hermesShrines.at(owner);
   if (shrine === undefined || capability === undefined || !capability.present) return [];
   const fills: StockFill[] = [];
-  const undrawn = undrawnOptions(catalog, 'SurfaceShop', 'rewardType');
+  const undrawn = undrawnOptions(catalog, HERMES_SHRINE_SHOP_PROFILE_KEY, 'rewardType');
   const drawable = (legal: readonly string[]) =>
     legal.filter((rewardType) => !undrawn.has(rewardType));
   const identity = (generationKey: string) =>

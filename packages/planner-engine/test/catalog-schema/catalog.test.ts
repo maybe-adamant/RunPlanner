@@ -55,6 +55,7 @@ describe('summarizeCatalog', () => {
       heroMetaRewardsTarget: { targetMetaRewardsRatio: 0.45, targetMetaRewardsAdjustSpeed: 10 },
       gold: {
         fallbackGold: 90,
+        fallbackGoldTraitName: 'FallbackGold',
         purgingPoolSale: {
           byRarity: {
             Common: { min: 30, max: 50 },
@@ -78,6 +79,7 @@ describe('summarizeCatalog', () => {
         shops: emptyCollection(),
         producerLifecycles: emptyCollection(),
         countedStoreFallbackRewardType: 'RoomRewardHealDrop',
+        artificerRedraw: { storeKey: 'RunProgress', ineligibleRewardTypes: [] },
       },
       encounterEnvelopes: emptyCollection(),
       encounterDefinitions: emptyCollection(),
@@ -127,6 +129,18 @@ describe('summarizeCatalog', () => {
       traitRarityOrder: ['Common', 'Rare', 'Epic', 'Heroic'],
       traitElements: [],
       traitBaseElements: ['Earth', 'Air', 'Fire', 'Water'],
+      roomFeatureObjects: {
+        stygianWell: { objectName: 'FixtureWell', screenName: 'FixtureWell' },
+        hermesShrine: { objectName: 'FixtureShrine' },
+        purgingPool: { objectName: 'FixturePool', screenName: 'FixtureSell' },
+        healthFountainObjectNames: ['FixtureFountain'],
+      },
+      resourceElementTools: {
+        Pickaxe: 'FixturePickaxe',
+        Exorcism: 'FixtureBook',
+        Shovel: 'FixtureShovel',
+        Fishing: 'FixtureRod',
+      },
     };
 
     expect(summarizeCatalog(catalog)).toEqual({

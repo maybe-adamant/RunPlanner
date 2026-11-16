@@ -362,6 +362,10 @@ describe('live interactions at a gap', () => {
       },
     ]);
     expect(verbAccepted(project, start, goldify.verb, goldify.gap)).toBe(true);
+    // The pickup names the one role its collection takes, which its conversions set.
+    expect(held[0]!.item.kind === 'pickup' && held[0]!.item.acquisition).toEqual(
+      goldify.verb.acquisition,
+    );
     // Goldified, the pickup stands as goldify and picking it up undoes it.
     const goldified = applyProjectCommand(project, catalog, goldify.verb.commands![0]!);
     expect(reward(goldified).map(({ verb }) => [verb.verb, verb.standing])).toEqual([

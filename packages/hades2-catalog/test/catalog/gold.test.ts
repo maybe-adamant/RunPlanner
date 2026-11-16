@@ -95,6 +95,7 @@ describe('gold catalog facts', () => {
       boostedConversionBonus: 150,
     });
     expect(catalog.gold.fallbackGold).toBe(90);
+    expect(catalog.gold.fallbackGoldTraitName).toBe('FallbackGold');
     expect(catalog.gold.purgingPoolSale).toMatchObject({
       byRarity: { Common: { min: 30, max: 50 }, Legendary: { min: 400, max: 450 } },
       infusion: { min: 100, max: 130 },

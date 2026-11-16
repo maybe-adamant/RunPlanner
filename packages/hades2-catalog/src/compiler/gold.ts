@@ -1,6 +1,6 @@
 import type { GoldCatalogDeclaration, GoldFixedEstimate } from '@run-planner/engine/catalog-schema';
 
-import { requireNonNegativeInteger, requirePositiveInteger } from './common';
+import { requireNonEmpty, requireNonNegativeInteger, requirePositiveInteger } from './common';
 import { fail } from './errors';
 
 const SALE_RARITIES = ['Common', 'Rare', 'Epic', 'Heroic', 'Duo', 'Legendary'] as const;
@@ -33,6 +33,7 @@ export function normalizeGold(raw: GoldCatalogDeclaration): GoldCatalogDeclarati
     fail('gold.purgingPoolSale.byRarity', 'must declare every sellable rarity');
   return Object.freeze({
     fallbackGold: requirePositiveInteger(raw.fallbackGold, 'gold.fallbackGold'),
+    fallbackGoldTraitName: requireNonEmpty(raw.fallbackGoldTraitName, 'gold.fallbackGoldTraitName'),
     purgingPoolSale: Object.freeze({
       byRarity: Object.freeze(
         Object.fromEntries(
