@@ -33,7 +33,15 @@ import { boundarySpokenLabel } from './lifecycleBoundaryLabel';
 import { TimelineRow } from './TimelineRow';
 import { PurgingPoolRefreshRow } from './commerce/PurgingPoolRefreshRow';
 import { LiveRow, TimelineGapControl } from './LiveActions';
-import { TimelineMapStageContext, type TimelineMapStage } from './timelineMapStage';
+import {
+  TimelineMapStageContext,
+  TimelineMomentContext,
+  type TimelineMapStage,
+} from './timelineMapStage';
+import {
+  roomTimelineSequence,
+  type TimelineSequenceItem,
+} from '@planner/projections/timelineSequence';
 import { RowRewardName } from './RowRewardName';
 import { RowNpcName } from './RowNpcName';
 import { foughtEncounterIcon } from '@planner/ui/artwork/encounterArtwork';
@@ -261,25 +269,6 @@ export function RoomActionsWorkbench({
   // A room whose walk stops in it has not reached its doors, unless it stops at their opening,
   // which keeps its doors and Leave row to repair; a saved end keeps its last row.
   const doorsWait = actions?.timeline.doorsWait === true;
-  const doorsTail = (timeline: readonly WorkspaceRoomLifecycleTimelineEntry[]): ReactNode => {
-    const hasDoorsOpenRow = timeline.some(
-      (entry) => entry.kind === 'boundary' && entry.boundary.kind === 'doorsOpened',
-    );
-    return roomDoors === undefined ? null : doorsWait ? (
-      roomDoors.endsPlan === true ? (
-        roomDoors.leave
-      ) : null
-    ) : (
-      <>
-        {hasDoorsOpenRow || roomDoors.doorsOpenRow === false ? null : (
-          <DoorsOpenBanner doors={roomDoors} />
-        )}
-        <TimelineMapStageContext.Provider value="left">
-          {roomDoors.leave}
-        </TimelineMapStageContext.Provider>
-      </>
-    );
-  };
   // The map opens at the room's doors, or on a Ship tab at the wheel it shows: its own
   // marker and every row ranked after it stand on the open map.
   const mapOpening = (
@@ -331,22 +320,98 @@ export function RoomActionsWorkbench({
         return `stage:${workspaceInteractionKey(entry.address)}`;
     }
   };
-  const withMapStage = (
+  const liveRow =
+    actions?.live === undefined ? null : (
+      <LiveRow
+        announce={setAnnouncement}
+        biomeKey={actions.owner.biomeKey}
+        interactions={interactions}
+        live={actions.live}
+      />
+    );
+  // The Timeline's rows in the order the room's sequence gives them, each under its moment.
+  const sequence = roomTimelineSequence({
+    actions,
+    doors,
+    ...(mode.kind === 'shipPhase' ? { phase: mode.phase, phases: mode.phases } : {}),
+  });
+  const renderSequence = (
     timeline: readonly WorkspaceRoomLifecycleTimelineEntry[],
     render: (entry: WorkspaceRoomLifecycleTimelineEntry) => ReactNode[],
   ): ReactNode[] => {
     const opening = mapOpening(timeline);
-    return timeline.flatMap((entry) => {
-      const nodes = render(entry);
+    const staged = (entry: WorkspaceRoomLifecycleTimelineEntry, nodes: ReactNode[]): ReactNode[] =>
+      nodes.length === 0
+        ? []
+        : [
+            <TimelineMapStageContext.Provider key="stage" value={entryMapStage(entry, opening)}>
+              {nodes}
+            </TimelineMapStageContext.Provider>,
+          ];
+    const itemNodes = (item: TimelineSequenceItem): ReactNode[] => {
+      switch (item.kind) {
+        case 'entry':
+          return staged(item.entry, render(item.entry));
+        case 'wheelsOpen':
+          return wheelDoors === undefined
+            ? []
+            : staged(item.entry, [
+                <DoorsOpenBanner
+                  doors={wheelDoors}
+                  key="wheel-open"
+                  label={item.entry.label}
+                  phaseTitle={item.entry.phaseTitle}
+                />,
+              ]);
+        case 'selectWheel': {
+          if (phaseWheel === undefined) return [];
+          const row = (
+            <SelectWheelRow
+              {...(item.anchor === undefined ? {} : { gap: gapAbove(item.anchor.rank) })}
+              interactions={interactions}
+              key={`select:${phaseWheel.key}`}
+              wheel={phaseWheel}
+            />
+          );
+          // Beside its offers the choice stands on the open wheel; at its own row, where that is.
+          return item.anchor === undefined
+            ? [
+                <TimelineMapStageContext.Provider key="stage" value="open">
+                  {row}
+                </TimelineMapStageContext.Provider>,
+              ]
+            : staged(item.anchor, [row]);
+        }
+        case 'next':
+          return liveRow === null ? [] : [<Fragment key="live">{liveRow}</Fragment>];
+        case 'doorsOpened':
+          return roomDoors === undefined ? [] : [<DoorsOpenBanner doors={roomDoors} key="doors" />];
+        case 'leave':
+          return roomDoors === undefined
+            ? []
+            : [
+                <TimelineMapStageContext.Provider key="leave" value="left">
+                  {roomDoors.leave}
+                </TimelineMapStageContext.Provider>,
+              ];
+      }
+    };
+    const itemKey = (item: TimelineSequenceItem): string =>
+      item.kind === 'entry'
+        ? mapStageKey(item.entry)
+        : item.kind === 'wheelsOpen'
+          ? 'wheel-open'
+          : item.kind === 'selectWheel'
+            ? `select:${item.wheelKey}`
+            : item.kind;
+    return sequence.flatMap((item) => {
+      const nodes = itemNodes(item);
       return nodes.length === 0
         ? []
         : [
-            <TimelineMapStageContext.Provider
-              key={mapStageKey(entry)}
-              value={entryMapStage(entry, opening)}
-            >
+            <TimelineMomentContext.Provider key={itemKey(item)} value={item.moment}>
               {nodes}
-            </TimelineMapStageContext.Provider>,
+            </TimelineMomentContext.Provider>,
           ];
     });
   };
@@ -370,7 +435,7 @@ export function RoomActionsWorkbench({
           <>
             <div className="room-timeline-main">
               <ol aria-label="Room timeline" className="room-action-list">
-                {doorsTail([])}
+                {renderSequence([], () => [])}
               </ol>
             </div>
           </>
@@ -505,16 +570,6 @@ export function RoomActionsWorkbench({
       {...(entry.unlocks ? { unlocks: true } : {})}
     />
   );
-  // The wheel's offers show where they roll, at Wheels open. It is taken at its choice, or
-  // beside its offers while the choice has no place of its own.
-  const wheelChoiceAnchored = (timeline: readonly WorkspaceRoomLifecycleTimelineEntry[]) =>
-    phaseWheel !== undefined &&
-    timeline.some((entry) => isWheelChoiceAnchor(entry, phaseWheel.key));
-  const isWheelChoiceAnchor = (entry: WorkspaceRoomLifecycleTimelineEntry, wheelKey: string) => {
-    if (entry.kind !== 'action' || entry.presentation !== 'rewardWheelAnchor') return false;
-    const row = actions?.rows.find((candidate) => candidate.key === entry.actionKey);
-    return row?.reference.kind === 'chooseRewardWheel' && row.reference.wheelKey === wheelKey;
-  };
   // The `+` above a ranked row offers the gap before it.
   const gapAbove = (rank: number | null) =>
     rank === null || actions?.live === undefined ? undefined : (
@@ -957,15 +1012,6 @@ export function RoomActionsWorkbench({
       ? []
       : [<Fragment key={entry.actionKey}>{renderRow(row, entry.supplement, true)}</Fragment>];
   };
-  const liveRow =
-    actions?.live === undefined ? null : (
-      <LiveRow
-        announce={setAnnouncement}
-        biomeKey={actions.owner.biomeKey}
-        interactions={interactions}
-        live={actions.live}
-      />
-    );
   if (mode.kind !== 'roomTimeline') {
     return (
       <section aria-label="Ship phase structure" className="ship-combat-editor">
@@ -980,45 +1026,9 @@ export function RoomActionsWorkbench({
           </p>
           <div className="ship-phase-list" ref={attachRoot}>
             {(mode.kind === 'shipPhase' ? [mode.phase] : []).map((phase) => {
-              const choiceAnchored = wheelChoiceAnchored(phase.timeline);
-              const selectWheel =
-                phaseWheel === undefined
-                  ? []
-                  : [
-                      <SelectWheelRow
-                        interactions={interactions}
-                        key={`select:${phaseWheel.key}`}
-                        wheel={phaseWheel}
-                      />,
-                    ];
               const renderPhaseTimelineEntry = (
                 entry: WorkspaceRoomLifecycleTimelineEntry,
               ): ReactNode[] => {
-                if (
-                  entry.kind === 'boundary' &&
-                  entry.boundary.kind === 'wheelsOpen' &&
-                  phaseWheel?.key === entry.boundary.wheelKey &&
-                  wheelDoors !== undefined
-                )
-                  return [
-                    <DoorsOpenBanner
-                      doors={wheelDoors}
-                      key="wheel-open"
-                      label={entry.label}
-                      phaseTitle={entry.phaseTitle}
-                    />,
-                    ...(choiceAnchored ? [] : selectWheel),
-                  ];
-                // The wheel is taken as the next phase starts.
-                if (phaseWheel !== undefined && isWheelChoiceAnchor(entry, phaseWheel.key))
-                  return [
-                    <SelectWheelRow
-                      gap={gapAbove(entry.kind === 'action' ? entry.rank : null)}
-                      interactions={interactions}
-                      key={`select:${phaseWheel.key}`}
-                      wheel={phaseWheel}
-                    />,
-                  ];
                 if (entry.kind === 'boundary') return [renderBoundary(entry, phase.timeline)];
                 if (entry.kind === 'spawned') return [renderSpawned(entry)];
                 if (entry.kind === 'automaticEffect') return renderAutomaticEffect(entry);
@@ -1035,20 +1045,17 @@ export function RoomActionsWorkbench({
                   key={phase.key}
                 >
                   <div className="room-timeline-main">
-                    {phase.waitsOn !== undefined ||
-                    (phase.actionRows.length === 0 && phase.timeline.length === 0) ? null : (
+                    {phase.waitsOn !== undefined || sequence.length === 0 ? null : (
                       <ol aria-label={`${phase.label} timeline`} className="room-action-list">
-                        {withMapStage(phase.timeline, renderPhaseTimelineEntry)}
-                        {phase.holdsLive === true ? liveRow : null}
-                        {doorsTail(phase.timeline)}
+                        {renderSequence(phase.timeline, renderPhaseTimelineEntry)}
                       </ol>
                     )}
                     {phase.waitsOn === undefined ? null : (
                       <>
                         <StopNotice at={phase.waitsOn} />
-                        {doorsTail([]) === null ? null : (
+                        {sequence.length === 0 ? null : (
                           <ol aria-label={`${phase.label} timeline`} className="room-action-list">
-                            {doorsTail([])}
+                            {renderSequence([], renderPhaseTimelineEntry)}
                           </ol>
                         )}
                       </>
@@ -1092,7 +1099,7 @@ export function RoomActionsWorkbench({
       ? []
       : [<Fragment key={entry.actionKey}>{renderRow(row, entry.supplement)}</Fragment>];
   };
-  const timelineRows = withMapStage(actions.timeline.entries, renderTimelineEntry);
+  const timelineRows = renderSequence(actions.timeline.entries, renderTimelineEntry);
   return (
     <section
       aria-label="Room Timeline"
@@ -1107,16 +1114,13 @@ export function RoomActionsWorkbench({
         {actions.timeline.waitsOn === undefined ? (
           <ol aria-label="Room timeline" className="room-action-list" ref={attachRoot}>
             {timelineRows}
-            {liveRow}
-            {doorsTail(actions.timeline.entries)}
           </ol>
         ) : (
           <>
             <StopNotice at={actions.timeline.waitsOn} />
-            {doorsTail([]) === null && liveRow === null ? null : (
+            {timelineRows.length === 0 ? null : (
               <ol aria-label="Room timeline" className="room-action-list" ref={attachRoot}>
-                {liveRow}
-                {doorsTail([])}
+                {timelineRows}
               </ol>
             )}
           </>

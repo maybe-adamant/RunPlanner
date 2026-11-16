@@ -7,3 +7,6 @@ import { createContext } from 'react';
 export type TimelineMapStage = 'closed' | 'open' | 'left';
 
 export const TimelineMapStageContext = createContext<TimelineMapStage | undefined>(undefined);
+
+/** The moment a Timeline row belongs to, shared with the room's moment strip. */
+export const TimelineMomentContext = createContext<string | undefined>(undefined);
