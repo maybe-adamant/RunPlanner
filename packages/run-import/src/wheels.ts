@@ -452,7 +452,7 @@ export function solveWheelOffers(context: RunImportContext): boolean {
     const sourceId = context.occurrences.occurrenceOf(roomIndex);
     const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
     const targets = roomPressTargets(context, biome, sourceId);
-    if (!bracketDrawsAuthored(context, biomeKey, sourceId, targets)) continue;
+    if (!bracketDrawsAuthored(context, biomeKey, sourceId)) continue;
     const kinds = deferredConversions(context, roomIndex);
     // A conversion the walk places before the solve is part of the window it reads.
     if (
@@ -664,16 +664,13 @@ function solveShip(
     author: ({ split, types, replacement, remainder }): ShipChoice | undefined => {
       const values: ResolvedRewardOffer[] = [];
       if (!pickSides(context, offersOf(split), split)) return undefined;
-      // A press redraws the offers left unpicked, so the targets follow the split.
-      const pressTargets =
-        split === undefined ? targets : roomPressTargets(context, biome, sourceId);
       const placed =
         placeOffers(context, offersOf(split), types, (offer, index) => {
           const value = firstSupported(context, offer.address, types[index]!);
           if (value !== undefined) values.push(value);
           return value;
         }) &&
-        remainder.every((entry) => prependReplaced(context, pressTargets, entry)) &&
+        remainder.every((entry) => prependReplaced(context, targets, entry)) &&
         (deferred.length === 0 ||
           convertRoomPickups(context, roomIndex, true, {
             kinds: deferred,
