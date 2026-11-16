@@ -7,7 +7,9 @@ import {
   type RoomAnchorObjectKind,
   type SemanticAddress,
 } from '../../authored-project/addresses';
+import { parseClockedTraitGeneratedPickupEntryKey } from '../../authored-project/acquisition/pickup-producers';
 import type { RoomActionReference } from '../../authored-project/model';
+import type { RoomEventPoint } from '../../authored-project/room-actions/event-graph';
 import { roomActionKey } from '../../authored-project/room-actions/key';
 import { TRAVEL_DEAL_REFILL_ENTRY_KEY } from '../../authored-project/shop';
 import {
@@ -18,15 +20,15 @@ import {
   type RoomMapPoints,
 } from '../../catalog-schema';
 import { fieldsSpatialPositions } from '../fields/spatial';
+import type { RoomLifecycleBoundary } from '../room-actions';
 import { roomObjectAnchorPositions } from '../room-layout/object-anchor-positions';
 import { chaosGatePositionForProjectEvaluationAssembly } from './chaos-gate-authoring';
-import { authoredRoom } from './evaluated-room';
+import { activeRoomActionRoster, authoredRoom, roomWalk } from './evaluated-room';
 import type { ProjectEvaluationAssembly } from './evaluation-products';
 import {
   authoredOccurrence,
   type LiveObject,
   type LiveObjectKind,
-  type LivePickup,
   type LiveRoom,
 } from './live-room';
 import {
@@ -34,6 +36,12 @@ import {
   roomObjectInteractionsForProjectEvaluationAssembly,
 } from './project-evaluation-assembly';
 import { roomLayoutAuthoringForProjectEvaluationAssembly } from './room-layout-authoring';
+import {
+  spawnedLootForProjectEvaluationAssembly,
+  type SpawnCause,
+  type SpawnMomentKind,
+  type SpawnedLootItem,
+} from './spawned-loot';
 
 /**
  * A world position on the unflipped map. `exact` where the game fixes the
@@ -60,20 +68,46 @@ export type LiveMapPart =
 export interface LiveMapThing {
   readonly item: LiveMapItem;
   readonly part?: LiveMapPart;
+  /** The one spot it keeps for its whole life in the room. */
   readonly spot: RoomMapSpot;
+  /** Caged at this moment: spawned before the unlock that frees it. */
+  readonly locked?: true;
+}
+
+/** The Timeline entry a moment is: a room event by its boundary key, or an action row. */
+export type LiveMapEntry =
+  | { readonly kind: 'event'; readonly key: string }
+  | { readonly kind: 'action'; readonly actionKey: string };
+
+/** What stands in the room right after one Timeline entry, and where Melinoë is. */
+export interface LiveMapMoment {
+  readonly entry: LiveMapEntry;
+  /** Absent while she fights, or where her spot is unknown. */
+  readonly hero?: RoomMapSpot;
+  readonly things: readonly LiveMapThing[];
 }
 
 /**
- * Where each live thing of a room stands, gap by gap, parallel to the live
- * room's gaps. Doors and their presses are the map's doors, not things here.
+ * Where each live thing of a room stands at each Timeline entry the walk
+ * reached, in Timeline order. Doors and their presses are the map's doors,
+ * not things here.
  */
 export interface LiveRoomMap {
   readonly owner: OccurrenceAddress;
-  readonly gaps: readonly { readonly index: number; readonly things: readonly LiveMapThing[] }[];
+  /** The HeroEnd the room is entered at: exact once its entry is settled. */
+  readonly entry?: RoomMapSpot;
+  readonly moments: readonly LiveMapMoment[];
+  /**
+   * After the whole Timeline, once the walk passed the room: what the
+   * Timeline's end spawns joins what is still standing.
+   */
+  readonly end?: Omit<LiveMapMoment, 'entry'>;
 }
 
 /** The least distance between two arranged spots, and between one and a spot already taken. */
 const SPACING = 100;
+/** How far from its source a thing standing beside it may stand. */
+const BESIDE = 3 * SPACING;
 
 interface Point {
   readonly x: number;
@@ -86,7 +120,12 @@ type Anchor =
   /** Beside the thing a source action acts on. */
   | { readonly kind: 'source'; readonly actionKey: string }
   /** Beside a fixed point another thing already holds. */
-  | { readonly kind: 'point'; readonly point: Point };
+  | { readonly kind: 'point'; readonly point: Point }
+  /**
+   * The free spot nearest the hero where she stands at its spawn
+   * (`SelectSurfaceItemSpawnPoint`); `otherwise` where her spot is unknown.
+   */
+  | { readonly kind: 'hero'; readonly otherwise: Anchor };
 
 type Placement =
   /**
@@ -121,6 +160,12 @@ const distance = (left: Point, right: Point) => Math.hypot(left.x - right.x, lef
 const byId = (points: readonly RoomMapPoint[] | undefined, id: number | undefined) =>
   id === undefined ? undefined : points?.find((point) => point.id === id);
 
+/** The spot as a stand-in: the hero stands near what she uses, never on it. */
+const asArranged = (spot: RoomMapSpot | undefined): RoomMapSpot | undefined =>
+  spot === undefined || spot.precision === 'arranged'
+    ? spot
+    : Object.freeze({ x: spot.x, y: spot.y, precision: 'arranged' as const });
+
 /**
  * A story room's interactable NPC: its one point of the giver's unit,
  * `NPC_<giver>_<n>` or the in-run `NPC_<giver>_Field_<n>`. Undefined unless
@@ -132,20 +177,31 @@ export function storyNpcPoint(room: RoomDeclaration, giverKey: string): RoomMapP
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-/** The HeroEnd the room is entered at: the settled entry, else the declared or first pair. */
+/**
+ * The HeroEnd the room is entered at: the settled entry's, exact, else the
+ * declared or first pair's, arranged.
+ */
 function entryHeroEnd(
   assembly: ProjectEvaluationAssembly,
   declaration: RoomDeclaration,
   points: RoomMapPoints,
   occurrence: OccurrenceAddress,
-): Point | undefined {
+): RoomMapSpot | undefined {
   const settled = roomLayoutAuthoringForProjectEvaluationAssembly(assembly, occurrence)?.settlement
     .entry;
-  const endPointId =
-    settled !== undefined && settled.kind !== 'unknown'
-      ? settled.point.endPointId
-      : (declaration.orientation?.entry?.endPointId ?? points.entryPairs[0]?.endPointId);
-  return byId(points.heroEnds, endPointId) ?? points.heroEnds[0];
+  const known = settled !== undefined && settled.kind !== 'unknown';
+  const endPointId = known
+    ? settled.point.endPointId
+    : (declaration.orientation?.entry?.endPointId ?? points.entryPairs[0]?.endPointId);
+  const settledEnd = known ? byId(points.heroEnds, endPointId) : undefined;
+  const point = settledEnd ?? byId(points.heroEnds, endPointId) ?? points.heroEnds[0];
+  return point === undefined
+    ? undefined
+    : Object.freeze({
+        x: point.x,
+        y: point.y,
+        precision: settledEnd === undefined ? ('arranged' as const) : ('exact' as const),
+      });
 }
 
 /**
@@ -162,15 +218,28 @@ function rewardSpot(points: RoomMapPoints, entry: Point | undefined): Point | un
   return nearest ?? entry;
 }
 
+/** One spawned pickup's life on the Timeline, by entry index (the Timeline's end is its length). */
+interface PickupLife {
+  readonly item: SpawnedLootItem;
+  readonly from: number;
+  /** The entry of the settled row that takes it; Infinity while nothing does. */
+  readonly until: number;
+  /** The entry that frees it, for loot spawned caged; Infinity where none frees it. */
+  readonly unlockAt?: number;
+  readonly moment?: SpawnMomentKind;
+  readonly sourceActionKey?: string;
+}
+
 /**
- * The spot of every live pickup and object at each gap of one entered room:
- * exact where the game fixes it (a declared reward point, a Fields slot, a
- * Shop item's slot, an anchor object, a story NPC, Eris), arranged elsewhere.
- * Room-static objects (anchors, a Chaos gate, the Contract door) claim first;
- * then each thing keeps the one spot it claims in spawn order for its whole
- * life in the room, never freed, as the game's used reward points never are,
- * so a later action never moves an earlier thing. Undefined for a room
- * without map points.
+ * The spot of every live pickup and object at each Timeline entry of one
+ * entered room the walk reached, and of Melinoë: exact where the game fixes
+ * it (a declared reward point, a Fields slot, a Shop item's slot, an anchor
+ * object, a story NPC, Eris), arranged elsewhere. Room-static objects
+ * (anchors, a Chaos gate, the Contract door) claim first; then, entry by
+ * entry, each thing claims one spot as it first appears and keeps it for its
+ * whole life in the room, never freed, as the game's used reward points
+ * never are, so a later action never moves an earlier thing. Undefined for a
+ * room without map points.
  */
 export function liveRoomMapForProjectEvaluationAssembly(
   catalog: Catalog,
@@ -182,15 +251,24 @@ export function liveRoomMapForProjectEvaluationAssembly(
   const declaration = authored === undefined ? undefined : catalog.rooms.byKey[authored.gameName];
   const points = declaration?.mapPoints;
   const room = authoredRoom(assembly, occurrence);
-  if (authored === undefined || declaration === undefined || points === undefined) return undefined;
+  if (
+    authored === undefined ||
+    declaration === undefined ||
+    points === undefined ||
+    room === undefined
+  )
+    return undefined;
+  const loot = spawnedLootForProjectEvaluationAssembly(catalog, assembly, occurrence);
+  if (loot === undefined) return undefined;
   const ownerKey = semanticAddressKey(occurrence);
   const biome = createBiomeAddress(occurrence.routeKey, occurrence.biomeKey);
-  const entry = entryHeroEnd(assembly, declaration, points, occurrence);
+  const entrySpot = entryHeroEnd(assembly, declaration, points, occurrence);
+  const entry: Point | undefined = entrySpot;
   const reward = rewardSpot(points, entry);
 
   // Fixed facts of the room, read from their owners.
   const anchors = roomObjectAnchorPositions(catalog, authored, occurrence.routeKey, ownerKey);
-  const fields = room === undefined ? [] : fieldsSpatialPositions(catalog, room);
+  const fields = fieldsSpatialPositions(catalog, room);
   const fieldsPoint = (target: 'cage' | 'optional' | 'nemesis', slotKey?: string) => {
     const position = fields.find(
       (candidate) =>
@@ -207,9 +285,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
   const shopSlots = new Map(
     worldShopItemPoints(
       points,
-      room?.entryState?.kind === 'shop'
-        ? room.entryState.offers.map((offer) => offer.offerKey)
-        : [],
+      room.entryState?.kind === 'shop' ? room.entryState.offers.map((offer) => offer.offerKey) : [],
     ).map(({ item, point }) => [item, point]),
   );
   const shopSlot = (offerKey: string | undefined): Placement => {
@@ -253,8 +329,9 @@ export function liveRoomMapForProjectEvaluationAssembly(
     return arranged();
   };
 
-  const pickupPlacement = (pickup: LivePickup): Placement => {
-    const source = pickup.source;
+  const pickupPlacement = (life: PickupLife): Placement => {
+    const { item } = life;
+    const source = item.source;
     switch (source.kind) {
       case 'roomReward':
       case 'requiredDrop':
@@ -264,12 +341,23 @@ export function liveRoomMapForProjectEvaluationAssembly(
         return source.cagePhaseKey === undefined
           ? fixedAt(fieldsPoint('optional', source.slotKey))
           : cage(source.slotKey);
-      case 'generated':
+      case 'generated': {
+        // A delivery, the Preboss flush and a matured clock drop take the free spot nearest her.
         if (source.family.kind === 'hermesShrineDelivery')
-          return arranged(pickup.spawn.moment === 'deliveryFlush' ? { kind: 'entry' } : REWARD);
-        return pickup.spawn.sourceAction === undefined
+          return arranged({
+            kind: 'hero',
+            otherwise: life.moment === 'deliveryFlush' ? { kind: 'entry' } : REWARD,
+          });
+        if (
+          life.sourceActionKey === undefined &&
+          item.reference.kind === 'interactAcquisitionEntry' &&
+          parseClockedTraitGeneratedPickupEntryKey(item.reference.entryKey) !== undefined
+        )
+          return arranged({ kind: 'hero', otherwise: REWARD });
+        return life.sourceActionKey === undefined
           ? arranged()
-          : arranged({ kind: 'source', actionKey: pickup.spawn.sourceAction.actionKey });
+          : arranged({ kind: 'source', actionKey: life.sourceActionKey });
+      }
     }
   };
 
@@ -345,7 +433,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
       case 'fieldsCage': {
         // The cage stands on its caged reward's point.
         const phaseKey = object.owner.kind === 'encounterPhase' ? object.owner.phaseKey : undefined;
-        const slotKey = room?.localRewards?.find(
+        const slotKey = room.localRewards?.find(
           (candidate) => candidate.encounterPhaseKey === phaseKey,
         )?.slotKey;
         return [{ key: objectKey, placement: slotKey === undefined ? arranged() : cage(slotKey) }];
@@ -356,49 +444,231 @@ export function liveRoomMapForProjectEvaluationAssembly(
     }
   };
 
-  // Every thing, once, in spawn order: by the gap it first shows, then its order there.
-  const things = new Map<string, Thing>();
-  const thingsAt = live.gaps.map((gap) =>
-    gap.items.flatMap((item) => {
-      if (item.kind === 'pickup') {
-        const key = `pickup|${roomActionKey(item.reference)}`;
-        const known = things.get(key);
-        if (known !== undefined) return [known];
-        const thing: Thing = {
-          key,
-          item: Object.freeze({ kind: 'pickup' as const, reference: item.reference }),
-          actionKeys: new Set([roomActionKey(item.reference)]),
-          placement: pickupPlacement(item),
-        };
-        things.set(key, thing);
-        return [thing];
-      }
-      const objectItem: LiveMapItem = Object.freeze({
-        kind: 'object' as const,
-        object: item.object,
-        owner: item.owner,
-      });
-      const references = item.verbs.flatMap((verb) =>
-        verb.reference === undefined ? [] : [roomActionKey(verb.reference)],
-      );
-      return objectThings(item).map((draft) => {
-        const actsOn =
-          draft.part?.kind === 'shopOffer'
-            ? [roomActionKey({ kind: 'interactShopOffer', offerKey: draft.part.offerKey })]
-            : draft.part === undefined
-              ? references
-              : [];
-        const known = things.get(draft.key);
-        if (known !== undefined) {
-          for (const key of actsOn) known.actionKeys.add(key);
-          return known;
-        }
-        const thing: Thing = { ...draft, item: objectItem, actionKeys: new Set(actsOn) };
-        things.set(draft.key, thing);
-        return thing;
-      });
-    }),
+  // The Timeline, as far as the walk reached it.
+  const entries = room.roomLifecycleTimeline.entries;
+  const END = entries.length;
+  const walk = roomWalk(assembly, occurrence);
+  const stop = walk.stop;
+  const passed = stop === undefined || stop.kind === 'exit';
+  const reachedCount = passed ? END : walk.stopIndex! + (stop.at === 'entry' ? 1 : 0);
+  const boundaryIndex = (matches: (boundary: RoomLifecycleBoundary) => boolean) =>
+    entries.findIndex((candidate) => candidate.kind === 'boundary' && matches(candidate.boundary));
+  const actionIndex = new Map(
+    entries.flatMap((candidate, index) =>
+      candidate.kind === 'action' ? [[candidate.action.key, index] as const] : [],
+    ),
   );
+  const rankIndex = new Map(
+    entries.flatMap((candidate, index) =>
+      candidate.kind === 'action' ? [[candidate.rank, index] as const] : [],
+    ),
+  );
+  /** The entry a spawn's cause names; a cause the Timeline does not show is a broken contract. */
+  const causeIndex = (cause: SpawnCause): number => {
+    switch (cause.kind) {
+      case 'event': {
+        const index = boundaryIndex((boundary) => boundary.key === cause.event.key);
+        if (index < 0)
+          throw new Error(`${ownerKey}: spawn cause ${cause.event.key} names no Timeline entry`);
+        return index;
+      }
+      case 'action': {
+        const index = actionIndex.get(cause.action.actionKey);
+        if (index === undefined)
+          throw new Error(
+            `${ownerKey}: spawn cause ${cause.action.actionKey} names no Timeline entry`,
+          );
+        return index;
+      }
+      case 'timelineEnd':
+        return END;
+    }
+  };
+
+  // Pickups: each from its cause's entry until the settled row that takes it.
+  const unlockAt = new Map(loot.unlocks.map((unlock) => [unlock.key, causeIndex(unlock.cause)]));
+  const lives: PickupLife[] = [];
+  const seen = new Set<string>();
+  const addLife = (
+    item: SpawnedLootItem,
+    from: number,
+    origin: Pick<PickupLife, 'moment' | 'sourceActionKey'>,
+  ) => {
+    const key = roomActionKey(item.reference);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const taken = item.placement.kind === 'placed' ? rankIndex.get(item.placement.rank) : undefined;
+    lives.push({
+      item,
+      from,
+      until:
+        taken !== undefined && taken >= from && walk.entry(taken) === 'settled' ? taken : Infinity,
+      ...(item.lockedUntil === undefined
+        ? {}
+        : { unlockAt: unlockAt.get(item.lockedUntil) ?? Infinity }),
+      ...origin,
+    });
+  };
+  for (const moment of loot.moments) {
+    const from = causeIndex(moment.cause);
+    for (const item of moment.items) addLife(item, from, { moment: moment.kind });
+  }
+  for (const spawn of loot.actionSpawns) {
+    const sourceActionKey = roomActionKey(spawn.source);
+    const from = actionIndex.get(sourceActionKey);
+    // A source action still unplaced has spawned nothing yet.
+    if (from === undefined) continue;
+    for (const item of spawn.items) addLife(item, from, { sourceActionKey });
+  }
+
+  // Objects: those live in the gap an entry stands in, once the earliest of their rows spawns.
+  const roster = activeRoomActionRoster(assembly, occurrence, room);
+  const rowByKey = new Map(roster.rows.map((row) => [row.key, row]));
+  const pointIndex = (point: RoomEventPoint): number => {
+    const ofPhase = (kind: RoomLifecycleBoundary['kind'], phaseKey: string) =>
+      boundaryIndex(
+        (boundary) =>
+          boundary.kind === kind && 'phaseKey' in boundary && boundary.phaseKey === phaseKey,
+      );
+    let index: number;
+    switch (point.kind) {
+      case 'roomEntered':
+        index = boundaryIndex((boundary) => boundary.kind === 'roomEntered');
+        break;
+      case 'wheelsOpen':
+        index = boundaryIndex(
+          (boundary) => boundary.kind === 'wheelsOpen' && boundary.wheelKey === point.wheelKey,
+        );
+        break;
+      case 'gate':
+        index = ofPhase('encounterBegun', point.phaseKey);
+        break;
+      case 'encounterStarted':
+        index = ofPhase('encounterStarted', point.phaseKey);
+        break;
+      case 'encounterEnd':
+      case 'endEffects': {
+        const end = ofPhase('encounterEnd', point.phaseKey);
+        index = end >= 0 ? end : ofPhase('bossDefeated', point.phaseKey);
+        break;
+      }
+      case 'doorsOpened':
+      case 'exitsReady':
+        index = boundaryIndex((boundary) => boundary.kind === 'doorsOpened');
+        break;
+      case 'leave':
+        return END;
+    }
+    // A point the Timeline shows no marker for (a row-placed phase's) is no later than entry.
+    return Math.max(0, index);
+  };
+  const objectAppears = (object: LiveObject): number =>
+    Math.min(
+      ...object.verbs.map((verb) => {
+        const row =
+          verb.reference === undefined ? undefined : rowByKey.get(roomActionKey(verb.reference));
+        return row === undefined ? 0 : pointIndex(row.bounds.spawn);
+      }),
+      // An object with no verb is never live; one that has any appears no later than its first.
+      object.verbs.length === 0 ? 0 : Infinity,
+    );
+  /** The live gap an entry stands in: after the last row at or before it. */
+  const gapAt = (index: number): number => {
+    let gap = 0;
+    entries.slice(0, Math.min(index + 1, END)).forEach((candidate) => {
+      if (candidate.kind === 'action') gap = candidate.rank;
+    });
+    return index >= END ? live.frontier : Math.min(gap, live.frontier);
+  };
+
+  const things = new Map<string, Thing>();
+  const pickupThing = (life: PickupLife): Thing => {
+    const key = `pickup|${roomActionKey(life.item.reference)}`;
+    const known = things.get(key);
+    if (known !== undefined) return known;
+    const thing: Thing = {
+      key,
+      item: Object.freeze({ kind: 'pickup' as const, reference: life.item.reference }),
+      actionKeys: new Set([roomActionKey(life.item.reference)]),
+      placement: pickupPlacement(life),
+    };
+    things.set(key, thing);
+    return thing;
+  };
+  const objectThingsAt = (object: LiveObject): Thing[] => {
+    const objectItem: LiveMapItem = Object.freeze({
+      kind: 'object' as const,
+      object: object.object,
+      owner: object.owner,
+    });
+    const references = object.verbs.flatMap((verb) =>
+      verb.reference === undefined ? [] : [roomActionKey(verb.reference)],
+    );
+    return objectThings(object).map((draft) => {
+      const actsOn =
+        draft.part?.kind === 'shopOffer'
+          ? [roomActionKey({ kind: 'interactShopOffer', offerKey: draft.part.offerKey })]
+          : draft.part === undefined
+            ? references
+            : [];
+      const known = things.get(draft.key);
+      if (known !== undefined) {
+        for (const key of actsOn) known.actionKeys.add(key);
+        return known;
+      }
+      const thing: Thing = { ...draft, item: objectItem, actionKeys: new Set(actsOn) };
+      things.set(draft.key, thing);
+      return thing;
+    });
+  };
+
+  const restockIndex =
+    restockedOfferKey === undefined
+      ? undefined
+      : actionIndex.get(roomActionKey({ kind: 'interactShopOffer', offerKey: restockedOfferKey }));
+  /**
+   * Where one of an object's things appears: a Shop item where its own row
+   * may stand, a Travel Deal item as the purchase restocking it settles (else
+   * the first gap it is live in), a wheel's offer as its wheel opens, and the
+   * object itself where the earliest of its rows may stand.
+   */
+  const thingAppears = (object: LiveObject, thing: Thing, gap: number): number => {
+    const part = thing.part;
+    switch (part?.kind) {
+      case 'travelDealRefill':
+        return restockIndex ?? rankIndex.get(gap) ?? 0;
+      case 'wheelOffer':
+        return object.owner.kind === 'rewardWheel'
+          ? pointIndex({ kind: 'wheelsOpen', wheelKey: object.owner.wheelKey })
+          : 0;
+      case 'shopOffer': {
+        const row = rowByKey.get(
+          roomActionKey({ kind: 'interactShopOffer', offerKey: part.offerKey }),
+        );
+        return row === undefined ? 0 : pointIndex(row.bounds.spawn);
+      }
+      case undefined:
+        return objectAppears(object);
+    }
+  };
+  /**
+   * Each object thing stands from its own appearance while it still has a
+   * legal action at this gap or a later one.
+   */
+  const objectLives = new Map<string, { thing: Thing; appears: number; lastGap: number }>();
+  for (const gap of live.gaps)
+    for (const item of gap.items) {
+      if (item.kind !== 'object') continue;
+      for (const thing of objectThingsAt(item)) {
+        const appears = thingAppears(item, thing, gap.index);
+        const known = objectLives.get(thing.key);
+        if (known === undefined) objectLives.set(thing.key, { thing, appears, lastGap: gap.index });
+        else {
+          known.appears = Math.min(known.appears, appears);
+          known.lastGap = Math.max(known.lastGap, gap.index);
+        }
+      }
+    }
 
   // Room-static objects claim first: the anchored objects, the Chaos gate and the Contract door.
   const taken: Point[] = [];
@@ -426,15 +696,16 @@ export function liveRoomMapForProjectEvaluationAssembly(
   const clear = (point: Point) => taken.every((spot) => distance(spot, point) >= SPACING);
   /**
    * The anchor itself when asked and clear, else the clear pool point nearest
-   * it; once the pool is spent, the first clear point on rings of the spacing
-   * around it, and the anchor itself if none is.
+   * it (within `reach`, for a thing that stands beside its anchor); otherwise
+   * the first clear point on rings of the spacing around it, and the anchor
+   * itself if none is.
    */
-  const claimNear = (anchor: Point, includeAnchor: boolean): Point => {
+  const claimNear = (anchor: Point, includeAnchor: boolean, reach = Infinity): Point => {
     if (includeAnchor && clear(anchor)) return anchor;
     const free = [...points.freeSpotPool]
       .sort((left, right) => distance(left, anchor) - distance(right, anchor) || left.id - right.id)
       .find(clear);
-    if (free !== undefined) return free;
+    if (free !== undefined && distance(free, anchor) <= reach) return free;
     for (let ring = 1; ring <= 6; ring += 1)
       for (let step = 0; step < 8; step += 1) {
         const angle = (step * Math.PI) / 4;
@@ -447,13 +718,13 @@ export function liveRoomMapForProjectEvaluationAssembly(
     return anchor;
   };
 
-  // Then every thing in spawn order, fixed and arranged alike.
-  const order = [...things.values()];
   const sourceSpot = (actionKey: string): RoomMapSpot | undefined => {
-    const source = order.find((thing) => thing.actionKeys.has(actionKey) && spots.has(thing.key));
-    return source === undefined ? undefined : spots.get(source.key);
+    for (const thing of things.values())
+      if (thing.actionKeys.has(actionKey) && spots.has(thing.key)) return spots.get(thing.key);
+    return undefined;
   };
   const fallback = reward ?? entry ?? points.heroStarts[0] ?? { x: 0, y: 0 };
+  let hero: RoomMapSpot | undefined;
   const arrangedNear = (anchor: Anchor): Point => {
     switch (anchor.kind) {
       case 'reward':
@@ -461,20 +732,24 @@ export function liveRoomMapForProjectEvaluationAssembly(
       case 'entry':
         return claimNear(entry ?? fallback, false);
       case 'source': {
+        // Beside its source, even where the pool has no point near it (Nemesis's Fields spot).
         const source = sourceSpot(anchor.actionKey);
-        return claimNear(source ?? fallback, source === undefined);
+        return source === undefined ? claimNear(fallback, true) : claimNear(source, false, BESIDE);
       }
       case 'point':
         return claimNear(anchor.point, false);
+      case 'hero':
+        return hero === undefined ? arrangedNear(anchor.otherwise) : claimNear(hero, false);
     }
   };
-  for (const thing of order) {
+  const claim = (thing: Thing) => {
+    if (spots.has(thing.key)) return;
     const placement = thing.placement;
     const share = placement.kind === 'fixed' ? placement.share : undefined;
     const held = share === undefined ? undefined : shared.get(share);
     if (held !== undefined) {
       spots.set(thing.key, held);
-      continue;
+      return;
     }
     // A fixed thing on a point already taken is arranged beside it.
     const exact =
@@ -492,25 +767,102 @@ export function liveRoomMapForProjectEvaluationAssembly(
     });
     spots.set(thing.key, spot);
     if (share !== undefined) shared.set(share, spot);
+  };
+  const heroAnchored = (thing: Thing) =>
+    thing.placement.kind === 'arranged' && thing.placement.anchor.kind === 'hero';
+
+  /**
+   * Where she stands after an entry: at the HeroEnd on entry, beside what an
+   * action uses, unknown while she fights, at what an encounter's end spawns
+   * first (the game drops it beside her), and where she was otherwise.
+   */
+  const heroAfter = (index: number, spawned: readonly Thing[]): RoomMapSpot | undefined => {
+    const at = entries[index];
+    if (at === undefined) return undefined;
+    if (at.kind === 'action') return asArranged(sourceSpot(at.action.key) ?? hero);
+    if (at.kind !== 'boundary') return asArranged(hero);
+    switch (at.boundary.kind) {
+      case 'roomEntered':
+        return entrySpot;
+      case 'encounterStarted':
+      case 'bossDefeated':
+        return undefined;
+      case 'encounterEnd': {
+        const first = spawned.find((thing) => spots.has(thing.key));
+        return asArranged(
+          first !== undefined
+            ? spots.get(first.key)
+            : reward !== undefined
+              ? { x: reward.x, y: reward.y, precision: 'arranged' }
+              : hero,
+        );
+      }
+      default:
+        return asArranged(hero);
+    }
+  };
+
+  /** The things standing right after an entry, claiming the new ones' spots in spawn order. */
+  const momentAt = (index: number): Omit<LiveMapMoment, 'entry'> => {
+    const present: { readonly thing: Thing; readonly locked: boolean }[] = [];
+    for (const life of lives)
+      if (life.from <= index && index < life.until)
+        present.push({
+          thing: pickupThing(life),
+          locked: life.unlockAt !== undefined && index < life.unlockAt,
+        });
+    const gap = gapAt(index);
+    for (const life of objectLives.values())
+      if (life.appears <= index && life.lastGap >= gap)
+        present.push({ thing: life.thing, locked: false });
+    // What spawns or is freed here, for her spot at an encounter's end.
+    const fresh = lives
+      .filter((life) => life.from === index || life.unlockAt === index)
+      .map(pickupThing);
+    const deferred: Thing[] = [];
+    for (const { thing } of present)
+      if (spots.has(thing.key)) continue;
+      else if (heroAnchored(thing)) deferred.push(thing);
+      else claim(thing);
+    // Past the Timeline she is where she was until she leaves.
+    const heroHere = index >= END ? undefined : heroAfter(index, fresh);
+    if (index < END) hero = heroHere;
+    for (const thing of deferred) claim(thing);
+    const unique = new Map<string, LiveMapThing>();
+    for (const { thing, locked } of present)
+      if (!unique.has(thing.key))
+        unique.set(
+          thing.key,
+          Object.freeze({
+            item: thing.item,
+            ...(thing.part === undefined ? {} : { part: Object.freeze(thing.part) }),
+            spot: spots.get(thing.key)!,
+            ...(locked ? { locked: true as const } : {}),
+          }),
+        );
+    return Object.freeze({
+      ...(heroHere === undefined ? {} : { hero: heroHere }),
+      things: Object.freeze([...unique.values()]),
+    });
+  };
+
+  const moments: LiveMapMoment[] = [];
+  for (let index = 0; index < reachedCount; index += 1) {
+    const at = entries[index]!;
+    if (at.kind === 'automaticEffect') continue;
+    const key: LiveMapEntry =
+      at.kind === 'boundary'
+        ? { kind: 'event', key: at.boundary.key }
+        : { kind: 'action', actionKey: at.action.key };
+    moments.push(Object.freeze({ entry: Object.freeze(key), ...momentAt(index) }));
   }
+  // The taken door is not published yet, so her spot as she leaves is unknown.
+  const end = passed ? momentAt(END) : undefined;
 
   return Object.freeze({
     owner: occurrence,
-    gaps: Object.freeze(
-      live.gaps.map((gap, index) =>
-        Object.freeze({
-          index: gap.index,
-          things: Object.freeze(
-            (thingsAt[index] ?? []).map((thing) =>
-              Object.freeze({
-                item: thing.item,
-                ...(thing.part === undefined ? {} : { part: Object.freeze(thing.part) }),
-                spot: spots.get(thing.key)!,
-              }),
-            ),
-          ),
-        }),
-      ),
-    ),
+    ...(entrySpot === undefined ? {} : { entry: entrySpot }),
+    moments: Object.freeze(moments),
+    ...(end === undefined ? {} : { end }),
   });
 }
