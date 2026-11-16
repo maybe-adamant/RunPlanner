@@ -160,6 +160,9 @@ function worldShopInteraction(
   return Object.freeze({
     historySequence,
     travelDealRestocksNextPurchase: restocksNext,
+    ...(live && seeded.sourceOfferKey !== undefined
+      ? { travelDealRestockedOfferKey: seeded.sourceOfferKey }
+      : {}),
     offers: Object.freeze(
       shop.offers
         .filter((offer) => !bought.has(offer.offerKey))

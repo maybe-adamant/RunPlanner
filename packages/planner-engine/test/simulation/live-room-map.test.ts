@@ -12,6 +12,7 @@ import {
   type OccurrenceAddress,
   type ProjectDocument,
 } from '@run-planner/engine/authored-project';
+import { worldShopItemPoints } from '@run-planner/engine/catalog-schema';
 import {
   simulateProjectAssembly,
   type ProjectEvaluationAssembly,
@@ -29,6 +30,7 @@ import {
   type LiveRoomMap,
 } from '../../src/simulation/evaluation/live-room-map';
 import { roomLayoutAuthoringForProjectEvaluationAssembly } from '../../src/simulation/evaluation/room-layout-authoring';
+import { roomObjectAnchorSlotsForProjectEvaluationAssembly } from '../../src/simulation/evaluation/room-object-anchors';
 import { canonicalRoom, goldenCheckpoints } from '../support/live-room';
 
 interface Loaded {
@@ -43,7 +45,7 @@ function golden(id: string): Loaded {
   return { project, assembly: simulateProjectAssembly(catalog, project) };
 }
 
-/** The first occurrence of the game room the walk enters. */
+/** The first occurrence of the game room in the plan. */
 function roomNamed({ project }: Loaded, gameName: string): OccurrenceAddress {
   for (const biome of project.route.biomes)
     for (const occurrence of biome.topology?.occurrences ?? [])
@@ -70,7 +72,7 @@ const keyOf = (thing: LiveMapThing) =>
       : `${thing.item.object} ${semanticAddressKey(thing.item.owner)}`
   } ${JSON.stringify(thing.part ?? null)}`;
 
-/** Each thing once, with the spot it holds at every gap it shows. */
+/** Each thing once, checking it holds the same spot at every gap it shows. */
 function thingsOf(map: LiveRoomMap): readonly LiveMapThing[] {
   const things = new Map<string, LiveMapThing>();
   for (const gap of map.gaps)
@@ -82,9 +84,17 @@ function thingsOf(map: LiveRoomMap): readonly LiveMapThing[] {
   return [...things.values()];
 }
 
+const objectsOf = (things: readonly LiveMapThing[], object: string) =>
+  things.filter((thing) => thing.item.kind === 'object' && thing.item.object === object);
+const pickupOf = (things: readonly LiveMapThing[], referenceKind: string) =>
+  things.find(
+    (thing) => thing.item.kind === 'pickup' && thing.item.reference.kind === referenceKind,
+  );
 const at = (point: { readonly x: number; readonly y: number }) => ({ x: point.x, y: point.y });
-const spotOf = (thing: LiveMapThing | undefined) =>
-  thing === undefined ? undefined : at(thing.spot);
+const exactly = (point: { readonly x: number; readonly y: number }) => ({
+  ...at(point),
+  precision: 'exact',
+});
 const distance = (left: LiveMapThing, right: LiveMapThing) =>
   Math.hypot(left.spot.x - right.spot.x, left.spot.y - right.spot.y);
 const mapPoints = (gameName: string) => catalog.rooms.byKey[gameName]!.mapPoints!;
@@ -117,31 +127,44 @@ describe('live room map', () => {
         .sort(),
     ).toEqual(Object.keys(stories).sort());
     for (const [gameName, giver] of Object.entries(stories))
-      expect(() => storyNpcPoint(catalog.rooms.byKey[gameName]!, giver)).not.toThrow();
+      expect(storyNpcPoint(catalog.rooms.byKey[gameName]!, giver), gameName).toBeDefined();
   });
 
   it('stands a story NPC on its point and its gift beside it', () => {
     const loaded = golden('underworld-fg');
     const things = thingsOf(mapOf(loaded, roomNamed(loaded, 'G_Story01')));
-    const narcissus = things.find(
-      (thing) => thing.item.kind === 'object' && thing.item.object === 'encounterContact',
-    );
-    expect(narcissus?.spot).toEqual({
-      ...at(mapPoints('G_Story01').npcPoints![0]!),
-      precision: 'exact',
-    });
-    const gift = things.find((thing) => thing.item.kind === 'pickup');
+    const [narcissus] = objectsOf(things, 'encounterContact');
+    expect(narcissus?.spot).toEqual(exactly(mapPoints('G_Story01').npcPoints![0]!));
+    const gift = pickupOf(things, 'interactAcquisitionEntry');
     expect(gift?.spot.precision).toBe('arranged');
     expect(distance(gift!, narcissus!)).toBeGreaterThanOrEqual(100);
   });
 
   it('puts a reward on its declared reward point exactly', () => {
     const loaded = golden('underworld-ixion-chaos');
-    const [reward] = thingsOf(mapOf(loaded, roomNamed(loaded, 'Chaos_01')));
-    expect(reward?.spot).toEqual({
-      ...at(mapPoints('Chaos_01').rewardPoint!),
-      precision: 'exact',
-    });
+    const things = thingsOf(mapOf(loaded, roomNamed(loaded, 'Chaos_01')));
+    expect(pickupOf(things, 'interactIncomingReward')?.spot).toEqual(
+      exactly(mapPoints('Chaos_01').rewardPoint!),
+    );
+  });
+
+  it('hides an Arachne fight’s reward in its chosen cocoon', () => {
+    const loaded = golden('underworld-arachne-cocoons');
+    const fight = roomNamed(loaded, 'F_Combat06');
+    const chosen = loaded.project.route.biomes
+      .flatMap((biome) => biome.topology?.occurrences ?? [])
+      .find((occurrence) => occurrence.occurrenceId === fight.occurrenceId)!;
+    const [cocoonId] = Object.values(chosen.encounters.customizationByPhase ?? {}).flatMap(
+      (decisions) =>
+        Object.values(decisions).flatMap((value) =>
+          value.kind === 'cocoonRewardPoint' ? [value.spawnPointId] : [],
+        ),
+    );
+    const cocoon = mapPoints('F_Combat06').cocoonRewardPoints!.find(
+      (point) => point.id === cocoonId,
+    )!;
+    const things = thingsOf(mapOf(loaded, fight));
+    expect(pickupOf(things, 'interactIncomingReward')?.spot).toEqual(exactly(cocoon));
   });
 
   it('keeps each World Shop item on its original slot, a bought slot empty and the restock on it', () => {
@@ -149,10 +172,14 @@ describe('live room map', () => {
     const shop = roomNamed(loaded, 'F_PreBoss01');
     const map = mapOf(loaded, shop);
     const room = canonicalRoom(loaded.assembly, shop)!;
-    const stocked = room.entryState?.kind === 'shop' ? room.entryState.offers : [];
-    const loot = mapPoints('F_PreBoss01').lootPoints;
-    const slot = (offerKey: string) =>
-      at(loot[stocked.findIndex((offer) => offer.offerKey === offerKey)]!);
+    const slots = new Map(
+      worldShopItemPoints(
+        mapPoints('F_PreBoss01'),
+        room.entryState?.kind === 'shop'
+          ? room.entryState.offers.map((offer) => offer.offerKey)
+          : [],
+      ).map(({ item, point }) => [item, exactly(point)]),
+    );
     const parts = (gap: number) =>
       new Map(
         map.gaps[gap]!.things.map((thing) => [
@@ -161,23 +188,73 @@ describe('live room map', () => {
         ]),
       );
     // Before the first purchase every item stands on its own slot.
-    for (const [offerKey, spot] of parts(0))
-      expect(spot).toEqual({ ...slot(offerKey!), precision: 'exact' });
-    // Buying MajorNonBoon empties its slot; Travel Deal restocks that same pad, the rest stay.
+    for (const [offerKey, spot] of parts(0)) expect(spot).toEqual(slots.get(offerKey!));
+    // Buying MajorNonBoon empties its slot; Travel Deal restocks that same slot, the rest stay.
     const after = parts(1);
     expect(after.has('MajorNonBoon')).toBe(false);
-    expect(after.get('travelDealRefill')).toEqual({ ...slot('MajorNonBoon'), precision: 'exact' });
-    expect(after.get('Boon')).toEqual({ ...slot('Boon'), precision: 'exact' });
-    expect(after.get('Minor')).toEqual({ ...slot('Minor'), precision: 'exact' });
+    expect(after.get('travelDealRefill')).toEqual(slots.get('MajorNonBoon'));
+    expect(after.get('Boon')).toEqual(slots.get('Boon'));
+    expect(after.get('Minor')).toEqual(slots.get('Minor'));
+  });
+
+  it('stands every Ship wheel of a room, and its offers, on the wheel spots', () => {
+    const loaded = golden('surface-p-steady-growth-shrine-frontier');
+    const things = thingsOf(mapOf(loaded, roomNamed(loaded, 'O_Combat10')));
+    const wheel = mapPoints('O_Combat10').shipWheel!;
+    const wheels = objectsOf(things, 'rewardWheel');
+    const owners = new Set(
+      wheels.map(({ item }) => keyOf({ item, spot: exactly(wheel) as LiveMapThing['spot'] })),
+    );
+    expect(owners.size).toBeGreaterThanOrEqual(2);
+    for (const thing of wheels)
+      expect(thing.spot).toEqual(
+        thing.part === undefined ? exactly(wheel) : expect.objectContaining({ precision: 'exact' }),
+      );
+    for (const thing of wheels.filter((candidate) => candidate.part !== undefined))
+      expect([exactly(wheel.leftOffer), exactly(wheel.rightOffer)]).toContainEqual(thing.spot);
+  });
+
+  it('stands a Well, a Pool and a Shrine on the anchors they occupy, and the fountain on its point', () => {
+    for (const [checkpoint, gameName] of [
+      ['underworld-fg', 'F_PostBoss01'],
+      ['surface-n', 'N_PostBoss01'],
+    ] as const) {
+      const loaded = golden(checkpoint);
+      const room = roomNamed(loaded, gameName);
+      const things = thingsOf(mapOf(loaded, room));
+      const points = mapPoints(gameName);
+      const anchors = roomObjectAnchorSlotsForProjectEvaluationAssembly(
+        catalog,
+        loaded.assembly,
+        room,
+      )!.anchors;
+      let anchored = 0;
+      for (const object of ['stygianWell', 'purgingPool', 'hermesShrine'] as const)
+        for (const thing of objectsOf(things, object)) {
+          const anchorId = anchors.find((anchor) => anchor.occupant === object)!.anchorId;
+          expect(thing.spot, object).toEqual(
+            exactly(points.challengeSwitchAnchors.find((anchor) => anchor.id === anchorId)!),
+          );
+          anchored += 1;
+        }
+      expect(anchored).toBeGreaterThan(0);
+      expect(objectsOf(things, 'fountain')[0]?.spot).toEqual(exactly(points.healthFountainPoint!));
+    }
+  });
+
+  it('stands the Contract pedestal on its point', () => {
+    const loaded = golden('underworld-zagreus-contract');
+    const things = thingsOf(mapOf(loaded, roomNamed(loaded, 'G_PreBoss01')));
+    expect(objectsOf(things, 'contractPedestal')[0]?.spot).toEqual(
+      exactly(mapPoints('G_PreBoss01').contractPedestalPoint!),
+    );
   });
 
   it('arranges a combat reward and its field NPC apart, from the sole loot point', () => {
     const loaded = golden('underworld-f-trait-order-checks');
     const things = thingsOf(mapOf(loaded, roomNamed(loaded, 'F_Combat16')));
-    const reward = things.find((thing) => thing.item.kind === 'pickup');
-    const artemis = things.find(
-      (thing) => thing.item.kind === 'object' && thing.item.object === 'encounterContact',
-    );
+    const reward = pickupOf(things, 'interactIncomingReward');
+    const [artemis] = objectsOf(things, 'encounterContact');
     expect(reward?.spot).toEqual({
       ...at(mapPoints('F_Combat16').lootPoints[0]!),
       precision: 'arranged',
@@ -189,8 +266,8 @@ describe('live room map', () => {
   it('spreads a delivery and drops over the free spots nearest the reward, each kept apart', () => {
     const loaded = golden('surface-scheduled-lifecycle');
     const things = thingsOf(mapOf(loaded, roomNamed(loaded, 'P_Combat03')));
-    expect(things.length).toBeGreaterThanOrEqual(3);
-    expect(things.every((thing) => thing.spot.precision === 'arranged')).toBe(true);
+    const points = mapPoints('P_Combat03');
+    const reward = pickupOf(things, 'interactIncomingReward')!;
     const delivery = things.find(
       (thing) =>
         thing.item.kind === 'pickup' &&
@@ -198,11 +275,15 @@ describe('live room map', () => {
         thing.item.reference.siteKey === 'hermesShrineDelivery',
     );
     expect(delivery).toBeDefined();
-    const pool = mapPoints('P_Combat03').freeSpotPool.map(at);
-    for (const [index, thing] of things.entries()) {
-      if (index > 0) expect(pool).toContainEqual(spotOf(thing));
-      for (const other of things.slice(index + 1))
-        expect(distance(thing, other)).toBeGreaterThanOrEqual(100);
+    expect(things.length).toBeGreaterThanOrEqual(3);
+    // The reward takes the sole loot point; everything after it a free pool point.
+    expect(reward.spot).toEqual({ ...at(points.lootPoints[0]!), precision: 'arranged' });
+    const pool = points.freeSpotPool.map(at);
+    for (const thing of things) {
+      expect(thing.spot.precision).toBe('arranged');
+      if (thing !== reward) expect(pool).toContainEqual(at(thing.spot));
+      for (const other of things)
+        if (other !== thing) expect(distance(thing, other)).toBeGreaterThanOrEqual(100);
     }
   });
 
@@ -217,7 +298,7 @@ describe('live room map', () => {
     const end = points.heroEnds.find(
       (point) => entry.kind !== 'unknown' && point.id === entry.point.endPointId,
     )!;
-    const [drop] = thingsOf(mapOf(loaded, boss));
+    const drop = pickupOf(thingsOf(mapOf(loaded, boss)), 'collectRequiredReward');
     expect(drop?.spot).toEqual({ ...at(end), precision: 'arranged' });
   });
 
@@ -225,39 +306,39 @@ describe('live room map', () => {
     const loaded = golden('nemesis-h-fields');
     const fields = roomNamed(loaded, 'H_Combat05');
     const things = thingsOf(mapOf(loaded, fields));
-    const spatial = canonicalRoom(loaded.assembly, fields)!.fieldsSpatial!;
+    const room = canonicalRoom(loaded.assembly, fields)!;
+    const spatial = room.fieldsSpatial!;
     const points = mapPoints('H_Combat05');
     const cagePoint = (slotKey: string) =>
-      at(
+      exactly(
         points.fieldsCagePoints!.find((point) => point.id === spatial.cagePointIdBySlot[slotKey])!,
       );
-    for (const thing of things) {
-      // Every Fields thing is exact; only what spawns from the Nemesis event is arranged.
-      if (thing.item.kind === 'object' || thing.item.reference.kind === 'interactLocalReward')
-        expect(thing.spot.precision, keyOf(thing)).toBe('exact');
-      else expect(thing.spot.precision, keyOf(thing)).toBe('arranged');
-      if (thing.item.kind === 'object' && thing.item.object === 'fieldsCage') {
-        const phaseKey =
-          thing.item.owner.kind === 'encounterPhase' ? thing.item.owner.phaseKey : '';
-        const slotKey = `cage${phaseKey.slice(-1)}`;
-        expect(spotOf(thing)).toEqual(cagePoint(slotKey));
-        // Its caged reward stands on the same point.
-        expect(
-          things.some(
-            (reward) =>
-              reward.item.kind === 'pickup' &&
-              reward.item.reference.kind === 'interactLocalReward' &&
-              reward.item.reference.slotKey === slotKey &&
-              spotOf(reward)?.x === thing.spot.x &&
-              spotOf(reward)?.y === thing.spot.y,
-          ),
-        ).toBe(true);
-      }
-      if (thing.item.kind === 'object' && thing.item.object === 'encounterContact')
-        expect(spotOf(thing)).toEqual(
-          at(points.fieldsOptionalPoints!.find((point) => point.id === spatial.nemesisPointId)!),
-        );
+    const cages = objectsOf(things, 'fieldsCage');
+    expect(cages.length).toBeGreaterThan(0);
+    for (const cage of cages) {
+      const phaseKey =
+        cage.item.kind === 'object' && 'phaseKey' in cage.item.owner
+          ? cage.item.owner.phaseKey
+          : undefined;
+      const slotKey = room.localRewards!.find(
+        (reward) => reward.encounterPhaseKey === phaseKey,
+      )!.slotKey;
+      expect(cage.spot).toEqual(cagePoint(slotKey));
+      // Its caged reward stands on the same point.
+      const reward = things.find(
+        (thing) =>
+          thing.item.kind === 'pickup' &&
+          thing.item.reference.kind === 'interactLocalReward' &&
+          thing.item.reference.slotKey === slotKey,
+      );
+      expect(reward?.spot).toEqual(cage.spot);
     }
+    for (const thing of things)
+      if (thing.item.kind === 'pickup' && thing.item.reference.kind === 'interactLocalReward')
+        expect(thing.spot.precision, keyOf(thing)).toBe('exact');
+    expect(objectsOf(things, 'encounterContact')[0]?.spot).toEqual(
+      exactly(points.fieldsOptionalPoints!.find((point) => point.id === spatial.nemesisPointId)!),
+    );
   });
 
   it('moves Eris off the Chaos gate she would share, and keeps her on her point otherwise', () => {
@@ -267,20 +348,25 @@ describe('live room map', () => {
       occurrence: intro,
       spawned: true,
     });
-    const eris = (project: ProjectDocument) => {
-      const map = mapOf({ project, assembly: simulateProjectAssembly(catalog, project) }, intro);
-      return map.gaps[0]!.things.find(
-        (thing) => thing.item.kind === 'object' && thing.item.object === 'eris',
-      )!.spot;
-    };
+    const eris = (project: ProjectDocument) =>
+      objectsOf(
+        thingsOf(mapOf({ project, assembly: simulateProjectAssembly(catalog, project) }, intro)),
+        'eris',
+      )[0]!.spot;
     const erisPoint = mapPoints('G_Intro').erisPoint!;
-    expect(eris(withEris)).toEqual({ ...at(erisPoint), precision: 'exact' });
+    expect(eris(withEris)).toEqual(exactly(erisPoint));
     // The intro's one SecretPoint is Eris's point, so a Chaos gate there takes it first.
-    const withGate = applyProjectCommand(withEris, catalog, {
-      kind: 'AddChaos',
-      additional: createAdditionalExitAddress(freshFileGBiome, freshFileGIntroId, 'chaos'),
-      occurrenceId: createOccurrenceId('live-map-chaos'),
-    });
+    // Edit settlement stores the gate's point on first reach; the test stores it directly.
+    const gate = createAdditionalExitAddress(freshFileGBiome, freshFileGIntroId, 'chaos');
+    const withGate = applyProjectCommand(
+      applyProjectCommand(withEris, catalog, {
+        kind: 'AddChaos',
+        additional: gate,
+        occurrenceId: createOccurrenceId('live-map-chaos'),
+      }),
+      catalog,
+      { kind: 'SetChaosSpawnPoint', additional: gate, spawnPointIndex: 1 },
+    );
     expect(mapPoints('G_Intro').secretPoints.map((point) => point.id)).toEqual([erisPoint.id]);
     const moved = eris(withGate);
     expect(moved.precision).toBe('arranged');

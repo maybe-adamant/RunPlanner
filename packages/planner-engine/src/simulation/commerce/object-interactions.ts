@@ -23,6 +23,8 @@ export interface WorldShopInteraction {
    * restocks its slot, and that purchase settles the restocked item.
    */
   readonly travelDealRestocksNextPurchase: boolean;
+  /** The item whose purchase restocked Travel Deal's slot, once one has; its item stands there. */
+  readonly travelDealRestockedOfferKey?: string;
   /** The Travel Deal item, once its first purchase made it live and while it is unbought. */
   readonly travelDealRefill?: {
     readonly rewardType: string | null;

@@ -569,7 +569,8 @@ export function liveVerbKind(reference: RoomActionReference): LiveVerbKind {
   }
 }
 
-function authoredOccurrence(
+/** The authored occurrence an address names in the plan. */
+export function authoredOccurrence(
   document: ProjectDocument,
   occurrence: OccurrenceAddress,
 ): RoomOccurrence | undefined {

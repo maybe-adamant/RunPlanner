@@ -1040,27 +1040,32 @@ arranged. The spot is exact where the game fixes it:
 - a Fields cage or optional slot, with each cage standing on its caged reward;
 - a World Shop item on its original slot, so a bought slot stays empty and
   Travel Deal restocks on it;
-- the Contract pedestal, the fountain and the Ship wheel with its offers;
+- the Contract pedestal, the fountain, and every Ship wheel of the room on
+  the one wheel spot, with its offers beside it;
 - the anchor a Well, Pool, Shrine or switch occupies;
-- a story room's one interactable NPC, Nemesis on her Fields point, and Eris
-  on her intro point.
+- a story room's one interactable NPC, Nemesis at a Fields random event on
+  her drawn point, and Eris on her intro point.
 
 Everything the game places by the hero is arranged. That covers rewards
 without a declared point, field NPCs, the Gorgon's Athena, the keepsake rack,
 deliveries and drops. Such a thing takes the reward spot: the declared reward
 point, else the room's sole loot point, else the loot point nearest the
 settled entry, else that entry. When that spot is taken, it takes the nearest
-free-spot pool point at least 100 units from every taken spot. A Preboss
+free-spot pool point at a fixed spacing from every taken spot. A Preboss
 entry flush lands nearest the entry, and a pickup a row spawns lands beside
 that row's thing.
 
-Fixed spots, a Chaos gate and the Contract door are taken first. A fixed thing
-that would share a spot already taken, such as Eris on a Chaos gate, is
-arranged beside it. Each thing keeps one spot for its whole life in the room,
-claimed in spawn order and never freed, as the game never frees a used reward
-point. Doors and their presses are the map's doors, not spots. NPCs with
-nothing to interact with, such as Nemesis or Heracles in combat, are not
-drawn.
+The room's static objects claim their spots first: the anchored objects, a
+Chaos gate and the Contract door. Every other thing then claims one spot in
+spawn order, fixed and arranged alike, and keeps it for its whole life in the
+room. Spots are never freed, as the game never frees a used reward point, so
+a later action never moves an earlier thing. Things that belong together
+share one spot: a cage and its caged reward, a Shop slot and the Travel Deal
+item restocked on it, every wheel of a Ship room. A fixed thing that would
+otherwise land on a spot already taken, such as Eris on a Chaos gate, is
+arranged beside it. Doors and their presses are the map's doors, not spots.
+Nemesis's and Heracles's combat appearances offer nothing to interact with,
+so they are not drawn.
 
 ## Canonical Lifecycle Profiles
 
