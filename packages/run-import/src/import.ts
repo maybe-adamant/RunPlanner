@@ -48,7 +48,11 @@ import {
   unansweredMaxHealthRolls,
   type MaxHealthRollQuestion,
 } from './carrier-children';
-import { importDispositions, reportUnplacedDispositions } from './dispositions';
+import {
+  importDispositions,
+  releaseHiddenArtificerDraws,
+  reportUnplacedDispositions,
+} from './dispositions';
 import { importRoomActionOrders } from './action-order';
 import { answerRequiredPlacement } from './actions';
 import { importEncounters } from './encounters';
@@ -850,8 +854,13 @@ export class RunImportWalk {
         return this.halted;
       }
       const issue = this.assembly.evaluation.issue;
-      // A ship window still open as the walk ends never closes; its waiting pickups are authored.
-      if (issue === undefined && releaseOpenWheelWindows(this.context)) continue;
+      // A ship or room-reward window still open as the walk ends never closes; its waiting
+      // pickups are authored.
+      if (
+        issue === undefined &&
+        (releaseOpenWheelWindows(this.context) || releaseHiddenArtificerDraws(this.context))
+      )
+        continue;
       if (issue === undefined) {
         // Ordering by trait times runs once the plan is complete; a question it reveals is answered next.
         if (!ordered) {
@@ -891,7 +900,11 @@ export class RunImportWalk {
       )
         continue;
       const record = this.occurrences.locationOf(reason.origin);
-      if (releaseOpenWheelWindows(this.context, record?.roomIndex)) continue;
+      if (
+        releaseOpenWheelWindows(this.context, record?.roomIndex) ||
+        releaseHiddenArtificerDraws(this.context)
+      )
+        continue;
       // Rooms before the stop take their stamped action order too.
       if (!ordered) {
         ordered = true;

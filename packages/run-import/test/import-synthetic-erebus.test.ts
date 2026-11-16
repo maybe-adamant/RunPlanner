@@ -162,4 +162,99 @@ describe('run import of synthetic Erebus variants', () => {
     ).toEqual(['initial:secondRight']);
     expect(entryLines(imported.report)).toContain('refused well r32 roomFeature@H-r30:postboss');
   });
+
+  /**
+   * Synthetic: Erebus through its PostBoss with the Time Piece in place of
+   * Jeweled Pom, and F_Combat08's Pom, which the Artificer drew from its
+   * Bones, turned to Gold by the Time Piece. The saves lose Jeweled Pom's
+   * boon and its three levels on later boons, the Pom's level, and one Time
+   * Piece charge; the stores still lose the Pom's draw.
+   */
+  function erebusWithGoldifiedReplacement(): RunRecord {
+    const record = fixture('underworld');
+    const boosted = new Set(['HeraSpecialBoon', 'AresCastBoon', 'AphroditeManaBoon']);
+    const drop = (name: string, index: number) =>
+      (boosted.has(name) ? 3 : 0) + (name === 'HeraSpecialBoon' && index > 2 ? 1 : 0);
+    const lowered = <Row extends { readonly level?: number }>(row: Row, by: number): Row =>
+      row.level === undefined || by === 0 ? row : { ...row, level: row.level - by };
+    const charges = (index: number) => (index === 0 ? 4 : index === 3 ? 3 : undefined);
+    return {
+      ...record,
+      route: { biomes: ['F'], dream: false },
+      loadout: {
+        ...record.loadout,
+        keepsake: { name: 'GoldifyKeepsake', rarity: 'Epic' },
+        startingTraits: [],
+      },
+      rooms: record.rooms.slice(0, 14).map((room, index) => {
+        const traits = index === 2 ? { ...room.traits, upgraded: [] } : room.traits;
+        const held =
+          room.entry === undefined
+            ? undefined
+            : Object.fromEntries(
+                Object.entries(room.entry.traits ?? {})
+                  .filter(
+                    ([name]) =>
+                      name !== 'HadesAndPersephoneKeepsake' &&
+                      name !== 'HadesInvisibilityRetaliateBoon',
+                  )
+                  .map(([name, row]) => [name, lowered(row, drop(name, index))]),
+              );
+        const left = charges(index);
+        return {
+          ...room,
+          ...(index === 2
+            ? {
+                conversions: { artificer: 1, timePiece: 1 },
+                uses: { ErebusExitDoor: 1 },
+                traitScreens: [],
+              }
+            : {}),
+          traits: {
+            ...traits,
+            acquired: traits.acquired.map((row) => lowered(row, drop(row.name, index))),
+            upgraded: traits.upgraded.map((row) => ({
+              ...row,
+              from: lowered(row.from, drop(row.name, index)),
+              to: lowered(row.to, drop(row.name, index)),
+            })),
+          },
+          ...(room.entry === undefined
+            ? {}
+            : {
+                entry: {
+                  ...room.entry,
+                  keepsake: 'GoldifyKeepsake',
+                  traits: {
+                    ...held,
+                    ...(left === undefined
+                      ? {}
+                      : { GoldifyKeepsake: { rarity: 'Epic', boonConversionUses: left } }),
+                  },
+                },
+              }),
+        };
+      }),
+    };
+  }
+
+  it("recovers an Artificer replacement turned to Gold from the stores' draw", () => {
+    const imported = projectFromRunRecord(catalog, erebusWithGoldifiedReplacement());
+    expect(imported.kind).toBe('complete');
+    expect(reward(imported.project, 'F-r2').dispositionByAcquisitionRole['self']).toEqual({
+      kind: 'artificer',
+    });
+    const [replacement] = Object.values(
+      occurrence(imported.project, 'F-r2').acquisitionSites ?? {},
+    ).flatMap((site) => Object.values(site.pickupEntries ?? {}));
+    expect(replacement).toMatchObject({
+      offer: { rewardType: 'StackUpgrade' },
+      dispositionByAcquisitionRole: { self: { kind: 'timePiece' } },
+    });
+    expect(
+      imported.report.entries.filter(
+        (entry) => entry.record?.roomIndex === 2 && entry.area === 'conversion',
+      ),
+    ).toEqual([]);
+  });
 });

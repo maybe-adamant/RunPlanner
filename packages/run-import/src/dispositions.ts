@@ -22,8 +22,9 @@ import {
   pickupUseName,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
+import { recordedEntryStates } from './conformance';
 import type { RunImportContext } from './import';
-import { authoredOccurrence, occurrenceIdOf } from './occurrences';
+import { authoredOccurrence, occurrenceIdOf, recordHubStay } from './occurrences';
 import type { RunRecordRoom } from './run-record/model';
 
 export type ConversionKind = 'artificer' | 'timePiece';
@@ -78,25 +79,89 @@ export function importDispositions(context: RunImportContext): void {
       context.occurrences.occurrenceOf(roomIndex),
     )?.state.kind;
     if (state === undefined || state === 'shipCombat' || state === 'fieldsCombat') continue;
+    // A replacement drawn unseen is read from the stores once the window closes (rerolls.ts).
+    if (hiddenArtificerDraw(context, roomIndex)) continue;
     if (convertRoomPickups(context, roomIndex, false)) context.used.add(used);
   }
 }
 
 /**
- * Gives a converted acquisition's Artificer replacement its reward: the first
- * the room's uses name that the converted pickup is not, of the type a search
- * pinned. A pinned one `unused` needs no use. False when the pinned replacement
- * does not place.
+ * Whether a room reward's recorded Artificer drew a replacement the room has
+ * no use of while a recorded Time Piece could turn it to Gold. The game drew
+ * it from its store all the same, so the room's conversions wait for the
+ * window's solve while the next entry save can close it. Decided on a probe
+ * applying the Artificer.
  */
-function authorArtificerReplacement(
+export function hiddenArtificerDraw(context: RunImportContext, roomIndex: number): boolean {
+  const kinds = recordedConversions(context, roomIndex);
+  if (
+    !kinds.includes('artificer') ||
+    !kinds.includes('timePiece') ||
+    context.used.has(`conversion:${roomIndex}`) ||
+    context.used.has(`artificerOpen:${roomIndex}`) ||
+    recordedEntryStates(context.record)[roomIndex + 1] === undefined ||
+    recordHubStay(context.assembly().project, context.occurrences, roomIndex) !== undefined
+  )
+    return false;
+  const room = context.record.rooms[roomIndex]!;
+  if (room.wheels !== undefined || room.fields !== undefined) return false;
+  const reward = conversionPickups(
+    context,
+    roomOccurrenceAddress(context, roomIndex),
+    room,
+  )?.pickups.find(
+    (pickup): pickup is ConvertiblePickup =>
+      pickup.item.source.kind === 'roomReward' &&
+      pickup.disposition === 'normal' &&
+      !pickup.collected &&
+      pickup.acquisition !== undefined &&
+      pickup.offer !== undefined,
+  );
+  const verb = reward === undefined ? undefined : conversionVerb(reward, 'artificer');
+  if (reward === undefined || verb === undefined) return false;
+  return context.probe(() => {
+    if (!verb.commands!.every((command) => context.apply(command))) return false;
+    const found = artificerReplacement(
+      context,
+      reward.acquisition,
+      reward.offer.rewardType,
+      roomIndex,
+    );
+    return found.entry !== undefined && found.replacement === undefined;
+  });
+}
+
+/**
+ * Converts as recorded each room reward whose hidden Artificer draw waits for
+ * a window the walk will not close; the replacement stays unread. Returns
+ * whether any was released.
+ */
+export function releaseHiddenArtificerDraws(context: RunImportContext): boolean {
+  let released = false;
+  for (const roomIndex of context.record.rooms.keys())
+    if (hiddenArtificerDraw(context, roomIndex)) {
+      context.used.add(`artificerOpen:${roomIndex}`);
+      released = true;
+    }
+  return released;
+}
+
+/**
+ * A converted acquisition's Artificer replacement entry and the first reward
+ * there the room's uses name that the converted pickup is not, of the type a
+ * search pinned; a pinned one `unused` needs no use.
+ */
+function artificerReplacement(
   context: RunImportContext,
   acquisition: AcquisitionRoleAddress,
   convertedRewardType: string,
   roomIndex: number,
   pinned?: ConversionReplacement,
-): boolean {
+): {
+  readonly entry: AcquisitionEntryAddress | undefined;
+  readonly replacement: ResolvedRewardOffer | undefined;
+} {
   const room = context.record.rooms[roomIndex]!;
-  const record = { roomIndex, visit: 0 };
   const after = context.candidates().evaluate({ kind: 'acquisitionConversion', acquisition });
   const entry =
     after.kind === 'acquisitionConversion' ? after.result.artificerReplacementAddress : undefined;
@@ -113,6 +178,28 @@ function authorArtificerReplacement(
         (pinned?.unused === true ||
           (room.uses[pickupUseName(context.catalog.rewards, offer) ?? ''] ?? 0) > 0),
     );
+  return { entry, replacement };
+}
+
+/**
+ * Gives a converted acquisition's Artificer replacement its reward (see
+ * `artificerReplacement`). False when the pinned replacement does not place.
+ */
+function authorArtificerReplacement(
+  context: RunImportContext,
+  acquisition: AcquisitionRoleAddress,
+  convertedRewardType: string,
+  roomIndex: number,
+  pinned?: ConversionReplacement,
+): boolean {
+  const record = { roomIndex, visit: 0 };
+  const { entry, replacement } = artificerReplacement(
+    context,
+    acquisition,
+    convertedRewardType,
+    roomIndex,
+    pinned,
+  );
   if (entry === undefined || replacement === undefined) {
     if (pinned !== undefined) return false;
     context.note({ area: 'conversion', reason: 'notInRecord', address: acquisition, record });
