@@ -341,12 +341,13 @@ describe('spawned loot', () => {
 
   it('spawns Fields cage and optional rewards on entry, each cage locked until its fight ends', () => {
     const { spawned } = loot(loadUnderworldFGHCheckpoint(), 'H', 'golden-h-combat02');
+    // In the game's spawn order, cages then optional rewards by slot, whatever order the fights run.
     expect(moments(spawned)).toEqual([
       [
         'roomEntered',
         [
-          'cage2@Cage02 required #2 locked:encounterEnd:Cage02',
           'cage1@Cage01 required #4 locked:encounterEnd:Cage01',
+          'cage2@Cage02 required #2 locked:encounterEnd:Cage02',
           'optional1 optional unplaced:InsertRoomAction',
           'optional2 optional unplaced:InsertRoomAction',
         ],
@@ -406,8 +407,8 @@ describe('spawned loot', () => {
       [
         'roomEntered',
         [
-          offer('MaxManaDrop'),
           offer('MaxHealthDrop'),
+          offer('MaxManaDrop'),
           offer('MaxManaDropSmall'),
           offer('MaxManaDropSmall'),
         ],

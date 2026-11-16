@@ -757,6 +757,21 @@ export function spawnedLootForProjectEvaluationAssembly(
 
   const unlockKey = (phaseKey: string) => momentKey('encounterEnd', phaseKey);
 
+  // Fields cage and optional rewards spawn together on entry, in the game's order
+  // (`SpawnRewardCages`): each cage by slot, then each optional reward by slot.
+  const declaration = catalog.rooms.byKey[room.gameName];
+  const fieldsSlots = [
+    ...(declaration?.localChildren ?? []).flatMap((child) =>
+      child.kind === 'boundedRewardSlots' && child.offerRewardCapability === 'fieldsCages'
+        ? child.slotKeys.map((slotKey) => `${child.key} ${slotKey}`)
+        : [],
+    ),
+    ...(declaration?.fieldsOptionalRewards?.slotKeys ?? []).map(
+      (slotKey) => `${declaration!.fieldsOptionalRewards!.key} ${slotKey}`,
+    ),
+  ];
+  const fieldsRewards: { readonly slot: number; readonly item: SpawnedLootItem }[] = [];
+
   // Rewards, which each moment spawns before its other loot.
   for (const row of liveRows) {
     const reference = row.reference;
@@ -802,10 +817,9 @@ export function spawnedLootForProjectEvaluationAssembly(
           row.contact.kind === 'fields' && row.bounds.spawn.kind === 'encounterEnd'
             ? row.bounds.spawn.phaseKey
             : undefined;
-        add(
-          'roomEntered',
-          undefined,
-          fromRow(
+        fieldsRewards.push({
+          slot: fieldsSlots.indexOf(`${reference.groupKey} ${reference.slotKey}`),
+          item: fromRow(
             row,
             {
               kind: 'fieldsReward',
@@ -816,13 +830,15 @@ export function spawnedLootForProjectEvaluationAssembly(
             // A cage holds its reward until its encounter ends.
             cagePhaseKey === undefined ? undefined : unlockKey(cagePhaseKey),
           ),
-        );
+        });
         break;
       }
       default:
         break;
     }
   }
+  for (const { item } of fieldsRewards.sort((left, right) => left.slot - right.slot))
+    add('roomEntered', undefined, item);
 
   // Due deliveries spawn as their delivery traits expire, in trait (purchase) order.
   const owner = room.origin;

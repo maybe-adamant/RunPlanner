@@ -506,6 +506,20 @@ describe('live interactions at a gap', () => {
     expect(conversion(stopped)).toBeUndefined();
   });
 
+  it("lists a Fields room's pickups in the game's spawn order, not its fights' order", () => {
+    // Cage02 is fought first; the game still spawns the cages by slot, then the optionals.
+    const fields = createOccurrenceAddress(
+      createBiomeAddress('Underworld', 'H'),
+      createOccurrenceId('golden-h-combat02'),
+    );
+    const entry = interactions(loadUnderworldFGHCheckpoint(), fields).gaps[0]!;
+    expect(
+      entry.items.flatMap((item) =>
+        item.kind === 'pickup' && item.source.kind === 'fieldsReward' ? [item.source.slotKey] : [],
+      ),
+    ).toEqual(['cage1', 'cage2', 'optional1', 'optional2']);
+  });
+
   it("offers a Fields optional reward's conversions at the frontier as its placed row does", () => {
     // The plan leaves this Fields room's optional rewards behind; with Time Piece, each can
     // be placed goldified in one edit, as the row would offer once placed.
