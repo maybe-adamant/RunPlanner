@@ -370,6 +370,36 @@ export interface WorkspaceRoomLive {
   readonly items: readonly WorkspaceLiveItem[];
   /** Each gap before the frontier, in order. */
   readonly gaps: readonly WorkspaceLiveGap[];
+  /** Where each live thing and Melinoë stand at each Timeline entry, loaded for a shown map. */
+  readonly map: { readonly load: () => WorkspaceLiveMap | undefined };
+}
+
+/** A live thing at its spot on the room's unflipped map, pictured as the Timeline pictures it. */
+export interface WorkspaceLiveMapThing extends WorkspaceLiveFace {
+  readonly key: string;
+  readonly label: string;
+  readonly object?: WorkspaceLiveObjectKind;
+  /** Caged at this moment, as its Spawned chip shows it. */
+  readonly locked?: true;
+  readonly spot: import('@run-planner/engine/simulation').RoomMapSpot;
+}
+
+/** What stands in the room right after one Timeline entry, and where Melinoë is. */
+export interface WorkspaceLiveMapMoment {
+  /** Absent while she fights, or where her spot is unknown. */
+  readonly hero?: import('@run-planner/engine/simulation').RoomMapSpot;
+  readonly things: readonly WorkspaceLiveMapThing[];
+}
+
+/** The room's live things at each Timeline entry the walk reached, in Timeline order. */
+export interface WorkspaceLiveMap {
+  /** Where the room is entered. */
+  readonly entry?: import('@run-planner/engine/simulation').RoomMapSpot;
+  readonly moments: readonly (WorkspaceLiveMapMoment & {
+    readonly entry: import('@run-planner/engine/simulation').LiveMapMoment['entry'];
+  })[];
+  /** After the whole Timeline, once the walk passed the room. */
+  readonly end?: WorkspaceLiveMapMoment;
 }
 
 /** One item the game spawned, as a chip that leads to the action collecting it. */

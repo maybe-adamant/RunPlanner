@@ -643,6 +643,7 @@ export function assembleWorkspaceBiomeSemantics(
       chaosGatePosition: source.chaosGatePosition,
       spawnedLoot: source.spawnedLoot,
       roomLive: source.roomLive,
+      roomLiveMap: source.roomLiveMap,
       roomActionResets: source.roomActionResets,
       encounterOutcomes: source.encounterOutcomes,
       steadyGrowthOutcomes: source.steadyGrowthOutcomes,

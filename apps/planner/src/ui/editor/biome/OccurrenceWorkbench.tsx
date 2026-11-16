@@ -1,5 +1,6 @@
 import { TimelineActionDeleteButton } from './TimelineActionDeleteButton';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
+import { useOptionalWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
 import {
   useEffect,
   useRef,
@@ -46,6 +47,7 @@ import { RoomMapHighlightScope } from './room-map/RoomMapHighlightScope';
 import { roomMapPlacements } from './room-map/roomMapPlacements';
 import { RoomMomentStrip } from './room-map/RoomMomentStrip';
 import { roomMoments, roomTimelineSequence } from '@planner/projections/timelineSequence';
+import { liveMapMomentAt } from './room-map/liveMapMoment';
 
 /**
  * The Timeline row a map stage is read from: a row of the room's (or a Ship
@@ -361,16 +363,32 @@ export function OccurrenceWorkbench({
   };
   const roomActions = room.workbench.roomActions;
   // The strip marks the moments of the Timeline the tab shows, read from its own sequence.
-  const moments = !timelineTab
+  const sequence = !timelineTab
     ? []
-    : roomMoments(
-        roomTimelineSequence({
-          actions: roomActions,
-          doors,
-          ...(shipPhase === undefined ? {} : { phase: shipPhase, phases: shipPhases }),
-        }),
-        roomActions,
-      );
+    : roomTimelineSequence({
+        actions: roomActions,
+        doors,
+        ...(shipPhase === undefined ? {} : { phase: shipPhase, phases: shipPhases }),
+      });
+  const moments = roomMoments(sequence, roomActions);
+  // The Timeline's map shows what stands in the room at the moment; loaded only for a shown map.
+  const liveMapLoader =
+    moments.length === 0 ||
+    room.map === undefined ||
+    roomMapCalibrations[room.gameName] === undefined
+      ? undefined
+      : roomActions?.live?.map;
+  const liveMapInteraction = useOptionalWorkspaceInteraction(liveMapLoader);
+  const loadLiveMap = liveMapInteraction.activate;
+  const liveMapLoaded = liveMapInteraction.result !== undefined || liveMapInteraction.pending;
+  useEffect(() => {
+    if (liveMapLoader !== undefined && !liveMapLoaded) loadLiveMap();
+  });
+  const liveMap = liveMapInteraction.result;
+  const liveMoment =
+    liveMap === undefined
+      ? undefined
+      : liveMapMomentAt(liveMap, moments, mapStageShown ? mapStage.moment : undefined);
   // The doors or wheel offers as they stand at the marked row: the latest press's, else as they open.
   const openChips =
     wheelPhase === undefined
@@ -420,6 +438,16 @@ export function OccurrenceWorkbench({
               {...(mapStageShown && mapStage.heroDoor !== undefined
                 ? { heroSideDoor: mapStage.heroDoor }
                 : {})}
+              {...(liveMap === undefined
+                ? {}
+                : {
+                    live: {
+                      biomeKey: room.address.biomeKey,
+                      ...(liveMap.entry === undefined ? {} : { entry: liveMap.entry }),
+                      ...(liveMoment?.hero === undefined ? {} : { hero: liveMoment.hero }),
+                      things: liveMoment?.things ?? [],
+                    },
+                  })}
               map={room.map}
               {...(moments.length === 0
                 ? {}

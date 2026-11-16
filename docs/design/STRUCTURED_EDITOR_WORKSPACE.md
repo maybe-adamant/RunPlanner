@@ -268,9 +268,9 @@ actions at the top right, the legend at the bottom right. The Hub map fills
 its frame, so the overlays sit on the image. An Ephyra main room's side-door
 map is an illustrative parent map with each declared side slot's status
 (closed, not visited, or its visit number); opening and visiting are edited
-in the controls. On a Timeline, Melinoë stands where the marked row finds
-her: at the entry, at a side room's door from its Returned row, and at the
-entry again for the way back to the Hub. The door an Ephyra room is left back
+in the controls. On a Timeline, Melinoë stands at a side room's door from its
+Returned row until she leaves for the next; elsewhere she stands where the
+selected moment places her in the room. The door an Ephyra room is left back
 through (a main room's entry door, a side room's door to its main room) shows
 the room's hidden door as the simulation settles it: its placeholder room and
 reward, dimmed. Images support zoom and
@@ -426,11 +426,9 @@ occupant holds is not offered. While a Fields chip is hovered or its
 list is open, the map numbers the free points of that slot's family. The link runs both ways:
 hovering a control previews its point, and pointing at a map point marks the control that owns
 it (an anchor's or Fields point's chip, Entry, the Chaos Gate, the Contract door, a door's chips
-and rows). The map also stands each World Shop item on the point the game spawns it at, and the
-Contract pedestal's item on the pedestal, as stock that changes along the room: Overview shows it
-as the room is entered, and the Timeline as its selected moment leaves it, a bought or collected
-item gone and a Travel Deal restock on its bought item's point from the purchase the engine names
-as its trigger. Overview contains read-only
+and rows). On Overview the map stands each World Shop item on the point the game spawns it at,
+and the Contract pedestal's item on the pedestal, as the room is entered. On the Timeline the map
+shows the room at its selected moment (see the moment strip below). Overview contains read-only
 incoming context and meaningful room-local setup: Fields identities, World
 Shop inventory, and Room features, whose Shrine and Well inventories likewise
 hold only their fixed slots (a Shrine slot shows its item and the delay rolled
@@ -515,12 +513,28 @@ under it, one line each and never merged: an action's spawn under the action, a
 room event's spawns, unlocks and settled outcomes (Steady Growth, Transcendent
 Embryo, Judgment, Crystal Figurine) under its marker, and a notice whose cause the
 Timeline does not show at its end. Select wheel is an action row; leaving the room
-is the last row. A moment strip above the room map marks the same moments in the
+is the last row. A moment strip under the room map marks the same moments in the
 same order (each room event by its marker, each action as a tick between them,
-phases and cages as bands, the live row dashed), so the map always
-names the moment it shows. The strip and the Timeline share one selected moment:
-choosing it in either selects, shows and scrolls to it in the other. It is
-session state, never history or the saved plan.
+phases and cages as bands), so the map always names the moment it shows; the map's
+key stands above it, so the map keeps its place across the room's tabs. The strip
+and the Timeline share one selected moment: choosing it in either selects, shows
+and scrolls to it in the other. It is session state, never history or the saved
+plan. The live row belongs to the last moment, which is also what the map shows
+with nothing selected: the room as it stands now.
+
+At the selected moment the map draws what the engine publishes as standing in the
+room right after that Timeline entry, each thing at its spot and pictured as the
+Timeline pictures it: pickups (a caged one marked locked until its unlock), room
+objects, NPCs and the World Shop's items, a bought item's point left empty. Doors
+opened and leaving the room show the room as it is left. The live things replace
+the planned stock and occupants; the doors, the Ship wheel and the Fields cage
+points stay the map's own marks, a cage's point holding its caged reward. The
+room's entry and Melinoë are separate marks: the entry is a fixed arrival mark
+where the room is entered, and Melinoë stands where the engine places her at the
+moment, undrawn while she fights and once the room is left. A spot the game picks
+by Melinoë's live position or at random is the engine's stable stand-in, drawn as
+assumed; the key names the assumed style only while one is drawn. The application
+looks moments up by the Timeline's own entries and holds no chronology of its own.
 
 A label is the action's verb (Buy for paid World Shop, Shrine and Well items
 and refills, Rush for a bought Shrine item's rush, Collect for pickups including

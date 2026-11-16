@@ -27,7 +27,8 @@ The work comes in two independent parts:
    - room events are tall marks and actions are ticks;
    - phase and cage groups show as bands;
    - a caption names the selected moment in Timeline wording;
-   - the live "Next" moment is a dashed mark at the end.
+   - the live row belongs to the last moment, which is also what the map
+     shows with nothing selected.
 3. The strip and the Timeline share one selection, which is UI-session state,
    never history or saved state. Arrow keys step through moments.
 4. In a very busy room the strip shows a capped window with left and right
@@ -47,18 +48,23 @@ The work comes in two independent parts:
    - Field NPCs appear only in combat rooms of their biomes, the same rooms
      that hold most rewards. One safe placement scheme for rewards and field
      NPCs together therefore covers nearly everything.
-8. In Part 2, a map click and a live-row click are the same path. Every verb
-   ends in a settled result: a follow-up choice, such as what an Artificer
-   transform becomes, is offered with the verb and authored as one edit. It is
-   never a row left open for later.
+8. The room's entry and Melinoë are separate marks: the entry is a fixed
+   arrival mark, and Melinoë is drawn per moment where the engine places her,
+   undrawn while she fights and once the room is left.
+9. Spacing between assumed spots scales with the room's size. An assumed spot
+   is drawn in an assumed style, and a thing gone at a moment is simply not
+   drawn.
+10. Locks are per moment: a caged reward is marked locked until the moment that
+    frees it.
+11. In Part 2, a map click and a live-row click are the same path. Every verb
+    ends in a settled result: a follow-up choice, such as what an Artificer
+    transform becomes, is offered with the verb and authored as one edit. It is
+    never a row left open for later.
 
 ## Open questions
 
 - Where the map lives: the room header's map view, the right column where
   Optional actions sit now, or both.
-- Whether bought, collected or spent things fade out at their spot, or simply
-  disappear.
-- How an approximate spot looks next to an exact one.
 - The strip's cap, and whether actions squeeze between room events before the
   arrows appear.
 
@@ -75,6 +81,7 @@ The work comes in two independent parts:
    - Eris: she appears only in F/G/H intro rooms, at fixed spots.
 
    Output: a spot rule per NPC, added to the investigation notes.
+
 2. **Catalog pickup spots.** The map-point extractor reads the counted group
    lists it discards today. Each room gains:
    - a reward spot (its declared reward point, else its sole loot point);
@@ -89,6 +96,7 @@ The work comes in two independent parts:
    stack.
 
    Catalog only; no schema change.
+
 3. **Engine placement query.** For each moment of a room, give each live
    pickup, object and NPC its spot, exact or approximate:
    - fixed spots from the catalog;
@@ -131,6 +139,7 @@ The work comes in two independent parts:
          click-time choice list.
 
    This is sensitive authoring-readiness work and gets an independent review.
+
 8. **One-step live row.** The Timeline live row offers step 7's settled
    choices directly. The easy group shows them in the verb's menu; the hard
    group opens the popup on a staged collect.
@@ -141,17 +150,17 @@ The work comes in two independent parts:
 
 ## Tracker
 
-| Step | State | Notes |
-|---|---|---|
-| 1 NPC spawn spots | done | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group. |
-| 2 Catalog pickup spots | done | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3. |
-| 3 Engine placement query | done | 74f80aa4a + review fixes 92e1e723e. Untested: Preboss entry flush, live challenge switch (no fixtures). |
-| 4 Moment strip | done | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment". |
-| 5 Live map | not started | Needs 3 and 4. |
-| 6 Follow-up verb inventory | done | 9 verbs leave a row open (see below); owner to confirm. |
-| 7 Settle on add | not started | Needs 6; independent review. |
-| 8 One-step live row | not started | Needs 7. |
-| 9 Map hotspots | not started | Needs 5 and 8. |
+| Step                       | State       | Notes                                                                                                                                                             |
+| -------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 NPC spawn spots          | done        | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group.                                                  |
+| 2 Catalog pickup spots     | done        | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3. |
+| 3 Engine placement query   | done        | 74f80aa4a + review fixes 92e1e723e. Untested: Preboss entry flush, live challenge switch (no fixtures).                                                           |
+| 4 Moment strip             | done        | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment".                                                            |
+| 5 Live map                 | done        | Map draws the engine's per-moment product: things, locks, Melinoë and the entry; legend above, strip below.                                                       |
+| 6 Follow-up verb inventory | done        | 9 verbs leave a row open (see below); owner to confirm.                                                                                                           |
+| 7 Settle on add            | not started | Needs 6; independent review.                                                                                                                                      |
+| 8 One-step live row        | not started | Needs 7.                                                                                                                                                          |
+| 9 Map hotspots             | not started | Needs 5 and 8.                                                                                                                                                    |
 
 ## Step 6 findings (2026-11-15)
 

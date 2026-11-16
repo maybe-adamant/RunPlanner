@@ -10,7 +10,13 @@ import {
   type RoomActionReference,
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
-import type { LiveRoom, LiveVerb } from '@run-planner/engine/simulation';
+import type {
+  LiveMapMoment,
+  LiveMapThing,
+  LiveRoom,
+  LiveRoomMap,
+  LiveVerb,
+} from '@run-planner/engine/simulation';
 
 import { challengeSwitchKindLabel } from '@planner/projections/challengeSwitchCopy';
 import { rewardWheelOfferLabel } from '@planner/projections/rewards/wheelOfferLabel';
@@ -18,6 +24,9 @@ import type {
   WorkspaceLiveFace,
   WorkspaceLiveGap,
   WorkspaceLiveItem,
+  WorkspaceLiveMap,
+  WorkspaceLiveMapMoment,
+  WorkspaceLiveMapThing,
   WorkspaceLiveObjectKind,
   WorkspaceLiveVerb,
   WorkspaceLiveVerbAction,
@@ -78,6 +87,8 @@ export function projectRoomLive(input: {
   readonly rows: readonly WorkspaceRoomActionRow[];
   /** The engine's Reset from here for each entry of the room's lifecycle Timeline. */
   readonly resets: readonly (ResetCommand | undefined)[];
+  /** Where each live thing stands, asked on first load of the map. */
+  readonly liveMap?: (live: LiveRoom) => LiveRoomMap | undefined;
   /** Names a reference that is not a Timeline row yet, such as an unbought item. */
   readonly labelParts: (reference: RoomActionReference) => OccurrenceActionLabelParts;
 }): WorkspaceRoomLive | undefined {
@@ -218,6 +229,38 @@ export function projectRoomLive(input: {
         )
     );
   };
+  /** An object's name and face: its own icon, a contact's portrait or a cage's slot. */
+  const objectFace = (item: Extract<EngineItem, { readonly kind: 'object' }>) => {
+    const shown = item.verbs.filter((verb) => verb.standing !== true);
+    // A thing whose only verbs are standing rows still shows as what they act on.
+    const first = (shown.length > 0 ? shown : item.verbs).find(
+      (verb) => verb.reference !== undefined,
+    )?.reference;
+    const face = first === undefined ? undefined : named(first);
+    const label =
+      item.object === 'encounterContact' || item.object === 'fieldsCage'
+        ? (face?.name ?? objectNames[item.object])
+        : item.object === 'challengeSwitch' && face?.row?.challengeSwitchKind !== undefined
+          ? challengeSwitchKindLabel(face.row.challengeSwitchKind)
+          : objectNames[item.object];
+    const portrait =
+      face === undefined
+        ? {}
+        : {
+            reference: first!,
+            ...(face.face.npcKey === undefined ? {} : { npcKey: face.face.npcKey }),
+            ...(face.face.encounterKey === undefined
+              ? {}
+              : { encounterKey: face.face.encounterKey }),
+            ...(face.face.challengeSwitchKind === undefined
+              ? {}
+              : { challengeSwitchKind: face.face.challengeSwitchKind }),
+            ...(item.object === 'fieldsCage' && face.face.place !== undefined
+              ? { place: face.face.place }
+              : {}),
+          };
+    return { shown, label, portrait };
+  };
   // Findings mark and lead to the live row alone; an earlier gap only offers its verbs.
   const itemsAt = (gap: EngineGap, marked: boolean) =>
     gap.items.flatMap((item): WorkspaceLiveItem[] => {
@@ -254,32 +297,7 @@ export function projectRoomLive(input: {
       }
       const verbs = verbsOf(gap, item, false);
       if (verbs.length === 0) return [];
-      const shown = item.verbs.filter((verb) => verb.standing !== true);
-      const first = shown.find((verb) => verb.reference !== undefined)?.reference;
-      const face = first === undefined ? undefined : named(first);
-      const label =
-        item.object === 'encounterContact' || item.object === 'fieldsCage'
-          ? (face?.name ?? objectNames[item.object])
-          : item.object === 'challengeSwitch' && face?.row?.challengeSwitchKind !== undefined
-            ? challengeSwitchKindLabel(face.row.challengeSwitchKind)
-            : objectNames[item.object];
-      // An object shows its own icon; a contact its portrait, a cage its slot.
-      const portrait =
-        face === undefined
-          ? {}
-          : {
-              reference: first!,
-              ...(face.face.npcKey === undefined ? {} : { npcKey: face.face.npcKey }),
-              ...(face.face.encounterKey === undefined
-                ? {}
-                : { encounterKey: face.face.encounterKey }),
-              ...(face.face.challengeSwitchKind === undefined
-                ? {}
-                : { challengeSwitchKind: face.face.challengeSwitchKind }),
-              ...(item.object === 'fieldsCage' && face.face.place !== undefined
-                ? { place: face.face.place }
-                : {}),
-            };
+      const { shown, label, portrait } = objectFace(item);
       // A required row off the Timeline first, then any other, takes its findings' navigation.
       const unplaced = shown.flatMap((verb) => {
         const row =
@@ -347,9 +365,96 @@ export function projectRoomLive(input: {
         ...(reset === undefined ? {} : { reset: Object.freeze({ command: reset }) }),
       });
     });
+  // An object as every gap shows it, with all its verbs, for its name and face.
+  const liveObject = (
+    item: Extract<LiveMapThing['item'], { readonly kind: 'object' }>,
+  ): Extract<EngineItem, { readonly kind: 'object' }> | undefined => {
+    const ownerKey = semanticAddressKey(item.owner);
+    const found = live.gaps.flatMap((gap) =>
+      gap.items.filter(
+        (candidate): candidate is Extract<EngineItem, { readonly kind: 'object' }> =>
+          candidate.kind === 'object' &&
+          candidate.object === item.object &&
+          semanticAddressKey(candidate.owner) === ownerKey,
+      ),
+    );
+    const first = found[0];
+    return first === undefined ? undefined : { ...first, verbs: found.flatMap((o) => o.verbs) };
+  };
+  // Each placed thing pictured as its live chip or row is. The wheel and a Fields cage stay the
+  // map's own marks, a cage's ring holding its caged reward.
+  const mapThing = (thing: LiveMapThing): WorkspaceLiveMapThing | undefined => {
+    const item = thing.item;
+    const locked = thing.locked === true ? { locked: true as const } : {};
+    if (item.kind === 'pickup') {
+      const { face, name } = named(item.reference);
+      return Object.freeze({
+        ...face,
+        ...locked,
+        key: `pickup:${roomActionKey(item.reference)}`,
+        label: face.place === undefined ? name : `${name} · ${face.place.label}`,
+        spot: thing.spot,
+      });
+    }
+    if (item.object === 'rewardWheel' || item.object === 'fieldsCage') return undefined;
+    const ownerKey = semanticAddressKey(item.owner);
+    const object = liveObject(item);
+    if (object === undefined) return undefined;
+    const part = thing.part;
+    if (part !== undefined) {
+      // A Shop item or the Travel Deal refill is pictured as the item it sells.
+      const reference = object.verbs.find((verb) =>
+        part.kind === 'shopOffer'
+          ? verb.reference?.kind === 'interactShopOffer' &&
+            verb.reference.offerKey === part.offerKey
+          : verb.reference?.kind === 'interactAcquisitionEntry',
+      )?.reference;
+      if (reference === undefined) return undefined;
+      const { face, name } = named(reference);
+      return Object.freeze({
+        ...face,
+        key: `${item.object}:${ownerKey}:${part.kind === 'travelDealRefill' ? part.kind : part.offerKey}`,
+        label: name,
+        spot: thing.spot,
+      });
+    }
+    const { label, portrait } = objectFace(object);
+    return Object.freeze({
+      ...portrait,
+      key: `${item.object}:${ownerKey}`,
+      label,
+      object: item.object,
+      spot: thing.spot,
+    });
+  };
+  const mapMoment = (moment: Omit<LiveMapMoment, 'entry'>): WorkspaceLiveMapMoment =>
+    Object.freeze({
+      ...(moment.hero === undefined ? {} : { hero: moment.hero }),
+      things: Object.freeze(moment.things.flatMap((thing) => mapThing(thing) ?? [])),
+    });
+  let map: WorkspaceLiveMap | null | undefined;
+  const loadMap = (): WorkspaceLiveMap | undefined => {
+    if (map === undefined) {
+      const placed = input.liveMap?.(live);
+      map =
+        placed === undefined
+          ? null
+          : Object.freeze({
+              ...(placed.entry === undefined ? {} : { entry: placed.entry }),
+              moments: Object.freeze(
+                placed.moments.map((moment) =>
+                  Object.freeze({ entry: moment.entry, ...mapMoment(moment) }),
+                ),
+              ),
+              ...(placed.end === undefined ? {} : { end: mapMoment(placed.end) }),
+            });
+    }
+    return map ?? undefined;
+  };
   return Object.freeze({
     frontier: live.frontier,
     items: Object.freeze(stopped ? [] : itemsAt(frontier, true)),
     gaps: Object.freeze(gaps),
+    map: Object.freeze({ load: loadMap }),
   });
 }

@@ -49,6 +49,7 @@ import {
   hubStaysForProjectEvaluationAssembly,
   spawnedLootForProjectEvaluationAssembly,
   liveRoomForProjectEvaluationAssembly,
+  liveRoomMapForProjectEvaluationAssembly,
   roomActionResetsForProjectEvaluationAssembly,
   encounterOutcomesForProjectEvaluationAssembly,
   chaosGatePositionForProjectEvaluationAssembly,
@@ -431,6 +432,7 @@ export function createStructuredWorkspaceProjection(
           }
         },
         (occurrence) => roomActionResetsForProjectEvaluationAssembly(catalog, assembly, occurrence),
+        (live) => liveRoomMapForProjectEvaluationAssembly(catalog, assembly, live),
       );
       const routeSource = sources.route;
       const authoredRoute =

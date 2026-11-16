@@ -227,7 +227,7 @@ export function RoomMapSpots({
             role="img"
             style={position(entry)}
           >
-            <img alt="" draggable={false} src={melinoeIcon} />
+            <RoomMapArrival />
             {shown.mark === undefined ? null : (
               <span aria-hidden="true" className="room-map-number">
                 {shown.mark}
@@ -237,6 +237,16 @@ export function RoomMapSpots({
         );
       })}
     </>
+  );
+}
+
+/** Where the room is entered: an arrow down into a ring. */
+export function RoomMapArrival() {
+  return (
+    <svg aria-hidden="true" className="room-map-arrival" viewBox="0 0 16 16">
+      <circle cx="8" cy="8" r="6.6" />
+      <path d="M8 3.8v6.4M5.2 7.6 8 10.4l2.8-2.8" />
+    </svg>
   );
 }
 
@@ -339,10 +349,13 @@ export function RoomMapSideDoors({
 
 /** The kinds of point a map shows, one swatch each, under the map. */
 export function RoomMapLegend({
+  arranged = false,
   chaos,
   markers,
   wheel = false,
 }: {
+  /** Whether the map shows a thing at an assumed spot. */
+  readonly arranged?: boolean;
   /** Whether the map shows a Chaos gate or Chaos points. */
   readonly chaos: boolean;
   readonly markers: RoomMapMarkers;
@@ -359,25 +372,29 @@ export function RoomMapLegend({
     ...(markers.anchors.length > 0 ? (['anchor'] as const) : []),
     ...(markers.fieldsCagePoints.length > 0 ? (['cage'] as const) : []),
     ...(markers.fieldsOptionalPoints.length > 0 ? (['pickup'] as const) : []),
+    ...(arranged ? (['arranged'] as const) : []),
   ];
   if (kinds.length === 0) return null;
   const names = {
     exit: 'Exit',
-    wheel: 'Wheel offer',
+    wheel: 'Wheel',
     side: 'Side door',
     chaos: 'Chaos',
-    contract: 'Infernal Contract',
+    contract: 'Contract',
     entry: 'Entry',
-    anchor: 'Object spot',
-    cage: 'Cage point',
-    pickup: 'Pickup point',
+    anchor: 'Object',
+    cage: 'Cage',
+    pickup: 'Pickup',
+    arranged: 'Assumed',
   } as const;
   return (
     <ul aria-label="Map key" className="room-map-legend">
       {kinds.map((kind) => (
         <li data-kind={kind} key={kind}>
           {kind === 'entry' ? (
-            <img alt="" className="room-map-legend-entry" draggable={false} src={melinoeIcon} />
+            <span aria-hidden="true" className="room-map-legend-entry">
+              <RoomMapArrival />
+            </span>
           ) : (
             <span aria-hidden="true" className="room-map-legend-swatch">
               {kind === 'contract' ? <ContractDoorMark /> : null}

@@ -1023,6 +1023,24 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('F', 'golden-f-b4-e1'),
   },
   {
+    id: 'room-map-f-artemis',
+    label: 'F combat room with Artemis beside its map',
+    shows: ['room map', 'live things', 'field NPC'],
+    project: createGoldenFGHIProject,
+    commands: [
+      {
+        kind: 'SelectEncounter',
+        phase: createEncounterPhaseAddress(
+          createBiomeAddress('Underworld', 'F'),
+          { kind: 'occurrence', occurrenceId: createOccurrenceId('golden-f-b4-e1') },
+          'Encounter',
+        ),
+        encounterKey: 'ArtemisCombatF',
+      },
+    ],
+    target: room('F', 'golden-f-b4-e1'),
+  },
+  {
     id: 'room-map-f-single-chaos-point',
     overview: true,
     label: 'F room whose one Chaos point places its Chaos Gate',

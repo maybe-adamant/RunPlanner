@@ -95,15 +95,15 @@ function mapPoints(): readonly HTMLElement[] {
   return [...roomCard().querySelectorAll<HTMLElement>('.room-map-column [role="img"]')];
 }
 
-/** The side room whose door Melinoë stands at on the map, or Entry. */
+/** The side room whose door Melinoë stands at on the map, Room where she stands in it, or Gone once she left. */
 function whereIsMelinoe(): string {
   const at = mapPoints().flatMap((point) => {
     const name = point.getAttribute('aria-label') ?? '';
-    if (point.classList.contains('room-map-entry')) return ['Entry'];
+    if (point.classList.contains('room-map-hero')) return ['Room'];
     return name.endsWith(' · Melinoë') ? [name.split(' · ')[0]!] : [];
   });
-  expect(at).toHaveLength(1);
-  return at[0]!;
+  expect(at.length).toBeLessThanOrEqual(1);
+  return at[0] ?? 'Gone';
 }
 
 /** The map's hidden door at Door 1 shows the engine-settled placeholder room and its reward. */
@@ -266,10 +266,10 @@ describe('main room side visits on its Timeline', () => {
     const mark = (row: HTMLElement) => fireEvent.pointerDown(row);
     const named = (name: string) => rows().find((row) => row.getAttribute('aria-label') === name)!;
     const leaves = () => rows().filter((row) => row.getAttribute('aria-label') === 'Leave room');
-    // With no row marked she stands at the entry, as the room is left.
-    expect(whereIsMelinoe()).toBe('Entry');
+    // With no row marked the map shows the room as it is left.
+    expect(whereIsMelinoe()).toBe('Gone');
     mark(rows()[0]!);
-    expect(whereIsMelinoe()).toBe('Entry');
+    expect(whereIsMelinoe()).toBe('Room');
     mark(named(`Returned from ${firstLabel}`));
     expect(whereIsMelinoe()).toBe(firstLabel);
     // She leaves for the next side room from where she came back.
@@ -277,9 +277,9 @@ describe('main room side visits on its Timeline', () => {
     expect(whereIsMelinoe()).toBe(firstLabel);
     mark(named(`Returned from ${secondLabel}`));
     expect(whereIsMelinoe()).toBe(secondLabel);
-    // The way back to the Hub is taken at the entry.
+    // The way back to the Hub leaves the room.
     mark(leaves().at(-1)!);
-    expect(whereIsMelinoe()).toBe('Entry');
+    expect(whereIsMelinoe()).toBe('Gone');
   });
 
   it('shows the hidden door at the entry with its settled room and reward, and no Hub chip', async () => {

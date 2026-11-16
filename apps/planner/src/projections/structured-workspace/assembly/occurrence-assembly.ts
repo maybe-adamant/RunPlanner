@@ -347,6 +347,8 @@ export interface WorkspaceOccurrenceAssemblyInput {
   readonly encounterOutcomes?: import('../source-index').WorkspaceBiomeSource['encounterOutcomes'];
   /** What is live at each gap of the room's actions; undefined while unreached. */
   readonly roomLive?: import('../source-index').WorkspaceBiomeSource['roomLive'];
+  /** Where each live thing stands, asked only when the room's map is shown. */
+  readonly roomLiveMap?: import('../source-index').WorkspaceBiomeSource['roomLiveMap'];
   /** Reset from here for each entry of the room's lifecycle Timeline. */
   readonly roomActionResets?: import('../source-index').WorkspaceBiomeSource['roomActionResets'];
   /** Whether a new Well or Pool reroll fits the run's reroll pool. */
@@ -657,6 +659,7 @@ export function assembleWorkspaceOccurrence(
           owner: address,
           live: engineLive,
           resets: input.roomActionResets?.(address) ?? [],
+          ...(input.roomLiveMap === undefined ? {} : { liveMap: input.roomLiveMap }),
           rows: assembledRoomActions.rows,
           labelParts: (reference) =>
             occurrenceActionLabelParts(

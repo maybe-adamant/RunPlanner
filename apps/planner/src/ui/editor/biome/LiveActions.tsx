@@ -11,22 +11,10 @@ import {
   type WorkspaceRoomLive,
   type WorkspaceRowChoice,
 } from '@planner/projections/structured-workspace';
-import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
-import { foughtEncounterIcon } from '@planner/ui/artwork/encounterArtwork';
-import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
+import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
-import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
-import {
-  challengeSwitchIcon,
-  erisIcon,
-  fountainIcon,
-  roomActionIcon,
-  roomObjectIcon,
-  sourceFamilyIcon,
-  wellItemIcon,
-} from '@planner/ui/artwork/roomArtwork';
+import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { pickupSourceBadgeIcon } from '@planner/ui/artwork/sourceBadgeArtwork';
-import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { ActionIcon } from '@planner/ui/controls/ActionIcon';
 import { ContextualPickerPopover } from '@planner/ui/controls/ContextualPicker';
 import { hintProps } from '@planner/ui/controls/hint';
@@ -37,62 +25,9 @@ import {
   useFindingMark,
   type FindingMarkProps,
 } from '@planner/ui/feedback/useFindingTarget';
+import { faceIcon, liveThingIcon } from './liveThingIcon';
 import { actionRowElement, openPlacedRow } from './placedRow';
 import { TimelineRow } from './TimelineRow';
-
-type Face = Omit<WorkspaceLiveVerb, 'key' | 'label' | 'action'>;
-
-/** What a pickup or verb shows: its reward, the NPC's portrait, its trait, or its object. */
-function faceIcon(face: Face, biomeKey: string): ArtworkSource | undefined {
-  if (face.reward !== undefined)
-    return face.reward.itemKey === undefined
-      ? offerIcon(face.reward.offer)
-      : wellItemIcon(face.reward.itemKey);
-  const portrait = npcPortrait(face.npcKey);
-  if (portrait !== undefined) return portrait;
-  if (face.traitKey !== undefined) return traitIcon(face.traitKey);
-  const encounter = foughtEncounterIcon(face.encounterKey);
-  if (encounter !== undefined) return encounter;
-  return face.reference === undefined
-    ? undefined
-    : (roomActionIcon(face.reference, biomeKey, face.sourceFamily, face.challengeSwitchKind) ??
-        sourceFamilyIcon(face.sourceFamily, face.challengeSwitchKind));
-}
-
-/** A live thing's icon: a pickup's own, or its object's. */
-function itemIcon(item: WorkspaceLiveItem, biomeKey: string): ArtworkSource | undefined {
-  switch (item.object) {
-    case undefined:
-      return faceIcon(item, biomeKey);
-    case 'worldShop':
-      return rewardIcon('Shop');
-    case 'contractPedestal':
-      return traitIcon('InfernalContractBoon');
-    case 'hermesShrine':
-    case 'stygianWell':
-    case 'purgingPool':
-    case 'keepsakeRack':
-    case 'lockedDoors':
-      return roomObjectIcon(item.object);
-    case 'fountain':
-      return fountainIcon(biomeKey);
-    case 'eris':
-      return erisIcon;
-    case 'challengeSwitch':
-      return item.challengeSwitchKind === undefined
-        ? undefined
-        : challengeSwitchIcon(item.challengeSwitchKind);
-    case 'doorRerolls':
-      return rerollDieArtwork;
-    case 'fieldsCage':
-      return roomObjectIcon('doorLock');
-    case 'rewardWheel':
-      return roomObjectIcon('rewardWheel');
-    case 'encounterContact':
-    case 'gorgon':
-      return faceIcon(item, biomeKey);
-  }
-}
 
 /** One mark carrying every finding of a thing's rows, the first owner focused. */
 function combinedMark(marks: readonly FindingMarkProps[]): FindingMarkProps | undefined {
@@ -308,7 +243,7 @@ function LiveItemChip({
   const findingMark = useFindingMark();
   const findingAnchor = useFindingAnchor();
   const mark = combinedMark(item.findingOwners.map((owner) => findingMark(owner, 'place')));
-  const icon = itemIcon(item, biomeKey);
+  const icon = liveThingIcon(item, biomeKey);
   const name = item.locked ? `${item.label}, locked` : item.label;
   const badge =
     item.object === undefined

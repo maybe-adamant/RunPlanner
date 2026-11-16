@@ -82,7 +82,7 @@ export function RoomMomentStrip({
           aria-valuemax={moments.length}
           aria-valuemin={0}
           aria-valuenow={selectedIndex + 1}
-          aria-valuetext={current === undefined ? 'None selected' : current.caption}
+          aria-valuetext={current === undefined ? 'Now' : current.caption}
           className="moment-strip-marks"
           onKeyDown={onKeyDown}
           role="slider"
@@ -119,9 +119,6 @@ export function RoomMomentStrip({
               ) : moment.end === true ? (
                 // The way out is drawn as the Timeline's end-of-spine square.
                 <span className="moment-strip-end" />
-              ) : moment.kind === 'next' ? (
-                // The live row has no event marker; its lead word stands in.
-                <span className="moment-strip-label">Next</span>
               ) : null}
             </div>
           ))}
@@ -154,7 +151,7 @@ export function RoomMomentStrip({
         data-selected={current === undefined ? undefined : ''}
       >
         <span className="moment-strip-caption-text">
-          {current === undefined ? 'Select a moment to see the room then' : current.caption}
+          {current === undefined ? 'Now' : current.caption}
         </span>
         {paged ? (
           <span className="moment-strip-count">

@@ -551,6 +551,38 @@
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 85%));
 }
 
+/* A live thing stands plainly on its spot, as stock does. */
+.room-map-point[data-point='live'] {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+.room-map-point[data-point='live'] > .artwork-label-icon {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 85%));
+}
+
+/* A spot the game picks by where Melinoë stands: a faint dashed ring. */
+.room-map-point[data-point='live'][data-arranged] {
+  border: 1.5px dashed rgb(232 228 218 / 55%);
+}
+
+/* A locked reward wears the Timeline's lock, on the corner its point's number leaves free. */
+.room-map-point[data-point='live'] > .icon-toggle-lock {
+  top: auto;
+  right: auto;
+  bottom: -5px;
+  left: -5px;
+  translate: none;
+}
+
+.room-map-live-text {
+  color: #e8e4da;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 90%);
+}
+
 /* Whose item it is, Shop or Contract, on its corner where a room holds both. */
 .room-map-point-badge {
   position: absolute;
@@ -622,11 +654,55 @@
   user-select: none;
 }
 
-.room-map-entry > img {
+.room-map-entry > svg {
   display: block;
   width: 100%;
   height: auto;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 80%));
+}
+
+/* The arrival mark: an arrow down into a ring. */
+.room-map-arrival {
+  color: #e8e4da;
+}
+
+.room-map-arrival > circle {
+  fill: rgb(17 25 35 / 80%);
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.room-map-arrival > path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+/* Melinoë where she stands at the moment shown. */
+.room-map-hero {
+  position: absolute;
+  z-index: 2;
+  width: max(3%, 22px);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  user-select: none;
+}
+
+.room-map-hero > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 85%));
+}
+
+/* A spot the game picks at random or by her live position: a faint dashed ring. */
+.room-map-hero[data-arranged],
+.room-map-entry[data-arranged] {
+  outline: 1.5px dashed rgb(232 228 218 / 55%);
+  outline-offset: 1px;
+  border-radius: 50%;
 }
 
 .room-map-entry > .room-map-number {
@@ -642,7 +718,7 @@
   width: max(3.4%, 24px);
 }
 
-.room-map-entry[data-chosen] > img {
+.room-map-entry[data-chosen] > svg {
   filter: drop-shadow(0 0 5px var(--legend-selection)) drop-shadow(0 1px 2px rgb(0 0 0 / 80%));
 }
 
@@ -835,9 +911,13 @@
 }
 
 /* The map's key: one swatch per kind of point it shows. */
+/* One line high, so a key that comes and goes never moves the map. */
 .room-map-legend {
   display: flex;
-  flex-wrap: wrap;
+  overflow: hidden;
+  height: 1.25rem;
+  flex-wrap: nowrap;
+  white-space: nowrap;
   align-items: center;
   gap: 4px 14px;
   margin: 6px 0 0;
@@ -880,6 +960,11 @@
   background: radial-gradient(circle, var(--legend-cage) 0 28%, rgb(17 25 35 / 88%) 32%);
 }
 
+.room-map-legend > li[data-kind='arranged'] > .room-map-legend-swatch {
+  border: 1.5px dashed rgb(232 228 218 / 55%);
+  background: transparent;
+}
+
 .room-map-legend > li[data-kind='pickup'] > .room-map-legend-swatch {
   width: 9px;
   height: 9px;
@@ -905,7 +990,7 @@
 }
 
 .room-map-legend-entry {
+  display: grid;
   width: 16px;
   height: 16px;
-  object-fit: contain;
 }

@@ -78,6 +78,16 @@ export function roomMapPosition(
   };
 }
 
+/** One world point's place on its room's image, mirrored with a flipped room (x' = width - x). */
+export function roomMapPlace(
+  point: Pick<WorkspaceRoomMapPoint, 'x' | 'y'>,
+  calibration: RoomMapCalibration,
+  flipped: boolean,
+): RoomMapMarkerPosition {
+  const { left, top } = roomMapPosition(point, calibration);
+  return { left: flipped ? 100 - left : left, top };
+}
+
 /** How far inside the frame, in percent, an off-frame entry is anchored. */
 const offFrameInset = { x: 0.5, y: 0.5 } as const;
 
@@ -109,10 +119,8 @@ export function roomMapMarkers(
   calibration: RoomMapCalibration,
   flipped = false,
 ): RoomMapMarkers {
-  const place = (point: Pick<WorkspaceRoomMapPoint, 'x' | 'y'>): RoomMapMarkerPosition => {
-    const { left, top } = roomMapPosition(point, calibration);
-    return { left: flipped ? 100 - left : left, top };
-  };
+  const place = (point: Pick<WorkspaceRoomMapPoint, 'x' | 'y'>): RoomMapMarkerPosition =>
+    roomMapPlace(point, calibration, flipped);
   return Object.freeze({
     doors: Object.freeze(
       map.doors.map((door) =>

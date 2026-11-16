@@ -10,8 +10,8 @@ type ActionEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind:
 
 /**
  * One row of a room's Timeline (or a Ship phase's), in the order the Timeline shows them.
- * `moment` names the moment the row is, shared with the moment strip; a spawn or a timed
- * growth stands under the moment before it.
+ * `moment` names the moment the row is, shared with the moment strip; a spawn, a timed
+ * growth or the live Next row stands under the moment before it.
  */
 export type TimelineSequenceItem = (
   | {
@@ -36,7 +36,6 @@ export const timelineMomentKey = {
   event: (boundaryKey: string) => `event:${boundaryKey}`,
   action: (actionKey: string) => `action:${actionKey}`,
   selectWheel: (wheelKey: string) => `selectWheel:${wheelKey}`,
-  next: 'next',
   doorsOpened: 'doorsOpened',
   leave: 'leave',
 } as const;
@@ -138,7 +137,7 @@ export function roomTimelineSequence({
   const next =
     (actions?.live?.items.length ?? 0) > 0 &&
     (phase === undefined || (phase.holdsLive === true && phase.waitsOn === undefined));
-  if (next) items.push({ kind: 'next', moment: timelineMomentKey.next });
+  if (next) items.push({ kind: 'next', moment: previous() });
   const roomDoors = phase === undefined || phase.key === phases.at(-1)?.key ? doors : undefined;
   if (roomDoors === undefined) return items;
   const leave = roomDoors.leave !== undefined && roomDoors.leave !== null;
@@ -157,13 +156,13 @@ export function roomTimelineSequence({
 }
 
 /**
- * One moment of a room's Timeline, as the moment strip marks it: a room event,
- * an action between events, or the live Next row.
+ * One moment of a room's Timeline, as the moment strip marks it: a room event
+ * or an action between events. The last moment is the room as it stands now.
  */
 export interface RoomMoment {
   /** The moment's key, shared with its Timeline rows. */
   readonly key: string;
-  readonly kind: 'event' | 'action' | 'next';
+  readonly kind: 'event' | 'action';
   /** The moment's Timeline name, which names its mark. */
   readonly label: string;
   /** The room event a mark pictures, as the Timeline's event marker draws it. */
@@ -174,6 +173,12 @@ export interface RoomMoment {
   readonly caption: string;
   /** The phase or Fields cage group the moment falls in, where the room has several. */
   readonly group?: { readonly key: string; readonly label: string };
+  /**
+   * The Timeline entry whose state the moment shows, keyed as its own moment: a wheel's
+   * choice shows its row, or its Wheels opened while it has none. Absent for the doors and
+   * the way out, which show the room as it is left.
+   */
+  readonly shows?: string;
 }
 
 /** The moments of a Timeline sequence: every row that is its own moment, in order. */
@@ -203,15 +208,18 @@ export function roomMoments(
       kind: 'event',
       label: name,
       event: entry.boundary.kind,
+      shows: key,
       caption: `At: ${entry.phaseTitle === undefined ? name : `${name} · ${entry.phaseTitle.phase}`}`,
       ...group('phaseKey' in entry.boundary ? entry.boundary.phaseKey : undefined),
     };
   };
+  let wheelsOpened: string | undefined;
   return sequence.flatMap((item): RoomMoment[] => {
     const key = item.moment;
     if (key === undefined) return [];
     switch (item.kind) {
       case 'wheelsOpen':
+        wheelsOpened = key;
         return [event(item.entry, key)];
       case 'entry': {
         const entry = item.entry;
@@ -219,7 +227,14 @@ export function roomMoments(
         if (entry.kind !== 'action') return [];
         const label = rowLabel.get(entry.actionKey) ?? '';
         return [
-          { key, kind: 'action', label, caption: `After: ${label}`, ...group(entry.phaseKey) },
+          {
+            key,
+            kind: 'action',
+            label,
+            caption: `After: ${label}`,
+            ...group(entry.phaseKey),
+            shows: key,
+          },
         ];
       }
       case 'selectWheel':
@@ -230,10 +245,15 @@ export function roomMoments(
             label: 'Select wheel',
             caption: 'After: Select wheel',
             ...group(item.anchor?.phaseKey),
+            ...(item.anchor !== undefined
+              ? { shows: timelineMomentKey.action(item.anchor.actionKey) }
+              : wheelsOpened === undefined
+                ? {}
+                : { shows: wheelsOpened }),
           },
         ];
       case 'next':
-        return [{ key, kind: 'next', label: 'Next', caption: 'Next' }];
+        return [];
       case 'doorsOpened':
         return [
           {

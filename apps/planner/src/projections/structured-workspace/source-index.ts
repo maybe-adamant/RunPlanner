@@ -243,6 +243,10 @@ export interface WorkspaceBiomeSource {
   readonly roomLive: (
     occurrence: OccurrenceAddress,
   ) => import('@run-planner/engine/simulation').LiveRoom | undefined;
+  /** Where each live thing of a reached room stands, gap by gap; asked only for a shown map. */
+  readonly roomLiveMap: (
+    live: import('@run-planner/engine/simulation').LiveRoom,
+  ) => import('@run-planner/engine/simulation').LiveRoomMap | undefined;
   /** Reset from here for each entry of a room's lifecycle Timeline; undefined while unentered. */
   readonly roomActionResets: (
     occurrence: OccurrenceAddress,
@@ -862,6 +866,7 @@ function createWorkspaceBiomeSource(
   chaosGatePosition: WorkspaceBiomeSource['chaosGatePosition'],
   roomLive: WorkspaceBiomeSource['roomLive'],
   roomActionResets: WorkspaceBiomeSource['roomActionResets'],
+  roomLiveMap: WorkspaceBiomeSource['roomLiveMap'],
 ): WorkspaceBiomeSource {
   const biome = createBiomeAddress(routeKey, plan.biomeKey);
   const layout = catalog.biomeLayouts.byKey[plan.biomeKey];
@@ -1191,6 +1196,7 @@ function createWorkspaceBiomeSource(
     chaosGatePosition,
     roomLive,
     roomActionResets,
+    roomLiveMap,
     levelResolutionAssessment: (owner: LevelResolutionAddress) =>
       levelResolutionAssessments.get(semanticAddressKey(owner)),
     acquisitionConversionCandidate,
@@ -1293,6 +1299,7 @@ export function createWorkspaceProjectSourceIndex(
   chaosGatePosition: WorkspaceBiomeSource['chaosGatePosition'] = () => undefined,
   roomLive: WorkspaceBiomeSource['roomLive'] = () => undefined,
   roomActionResets: WorkspaceBiomeSource['roomActionResets'] = () => undefined,
+  roomLiveMap: WorkspaceBiomeSource['roomLiveMap'] = () => undefined,
 ): WorkspaceProjectSourceIndex {
   const ixionGeneratedChaos = ixionGeneratedChaosOccurrenceKeys(project);
   const route = project.route;
@@ -1408,6 +1415,7 @@ export function createWorkspaceProjectSourceIndex(
             chaosGatePosition,
             roomLive,
             roomActionResets,
+            roomLiveMap,
           ),
         ),
       ),

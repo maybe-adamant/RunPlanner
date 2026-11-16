@@ -1,12 +1,21 @@
 import type { ReactNode } from 'react';
-import type { WorkspaceRoomMap } from '@planner/projections/structured-workspace';
-import { roomMapMarkers } from '@planner/projections/roomMapMarkers';
+import type { RoomMapSpot } from '@run-planner/engine/simulation';
+import type {
+  WorkspaceLiveMapThing,
+  WorkspaceRoomMap,
+} from '@planner/projections/structured-workspace';
+import { roomMapMarkers, roomMapPlace } from '@planner/projections/roomMapMarkers';
+import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
+import { IconToggleLock } from '@planner/ui/controls/IconToggle';
+import { melinoeIcon } from '@planner/ui/artwork/player/playerArtwork';
 import { RoomMapViewport } from '@planner/ui/room-maps/RoomMapViewport';
 import { roomMapImageFor } from '@planner/ui/room-maps/roomMapAssets';
 import { DoorChipFace } from '../DecisionWorkbench';
+import { liveThingIcon } from '../liveThingIcon';
 import type { DoorChip } from '../doorSummary';
 import {
   ContractDoorMark,
+  RoomMapArrival,
   RoomMapNumber,
   RoomMapLegend,
   RoomMapSideDoors,
@@ -24,6 +33,17 @@ import { markerPlacement, position } from './roomMapPosition';
  */
 export type RoomMapStage = 'closed' | 'open' | 'left' | 'summary';
 
+/** The planned points stay as rings while the live things stand on them. */
+const withoutOccupants = (
+  placements: Omit<RoomMapPlacements, 'preview'>,
+): Omit<RoomMapPlacements, 'preview'> => ({
+  ...placements,
+  anchors: new Map(),
+  fieldsPoints: new Map(),
+  shopItems: new Map(),
+  contractPedestal: undefined,
+});
+
 const chipName = (chip: DoorChip): string =>
   chip.locked === true ? `${chip.label} · Locked` : chip.label;
 
@@ -38,6 +58,7 @@ export function RoomMapColumn({
   wheelChips,
   gameName,
   heroSideDoor,
+  live,
   map,
   placements,
   roomIdentity,
@@ -47,7 +68,7 @@ export function RoomMapColumn({
   strip,
   title,
 }: {
-  /** The room's Timeline moments, above the map. */
+  /** The room's Timeline moments, under the map; its key stands above, so the map keeps its place. */
   readonly strip?: ReactNode;
   /** The room's Ephyra side doors as planned. */
   readonly sideDoors?: readonly RoomMapSideDoor[] | undefined;
@@ -57,6 +78,19 @@ export function RoomMapColumn({
   readonly placements?: Omit<RoomMapPlacements, 'preview'> | undefined;
   /** The room's doors as its Timeline shows them. */
   readonly chips?: readonly DoorChip[] | undefined;
+  /**
+   * The room at the moment shown: where it is entered, where Melinoë stands and what stands
+   * in it, each at its spot. It takes the place of the planned stock, occupants and entry;
+   * the doors and the wheel stay the map's own.
+   */
+  readonly live?:
+    | {
+        readonly biomeKey: string;
+        readonly entry?: RoomMapSpot;
+        readonly hero?: RoomMapSpot;
+        readonly things: readonly WorkspaceLiveMapThing[];
+      }
+    | undefined;
   /** The wheel's active offers, shown instead of the doors: one on the wheel, two on its sides. */
   readonly wheelChips?: readonly DoorChip[] | undefined;
   readonly gameName: string;
@@ -126,7 +160,17 @@ export function RoomMapColumn({
     sideDoors.some((door) => door.slotKey === heroSideDoor);
   return (
     <section aria-label={`${title} map`} className="room-map-column">
-      {strip}
+      <RoomMapLegend
+        arranged={
+          live !== undefined &&
+          [...live.things.map((thing) => thing.spot), live.hero, live.entry].some(
+            (spot) => spot?.precision === 'arranged',
+          )
+        }
+        chaos={markers.chaosGate !== undefined || chaosPoints.length > 0}
+        markers={wheelSpots === undefined ? markers : { ...markers, doors }}
+        wheel={wheelSpots !== undefined && wheelSpots.length > 0}
+      />
       <RoomMapViewport
         asset={asset}
         controlsPlacement="collapsible-overlay"
@@ -135,12 +179,68 @@ export function RoomMapColumn({
         overlay={
           <div aria-label={`${title} map points`} className="room-map-marker-layer" role="group">
             <RoomMapSpots
-              {...(heroAtSideDoor ? { away: true } : {})}
+              {...(heroAtSideDoor || live !== undefined ? { away: true } : {})}
               markers={markers}
               {...(placements === undefined
                 ? {}
-                : { placements: { ...placements, ...(preview === undefined ? {} : { preview }) } })}
+                : {
+                    placements: {
+                      ...(live === undefined ? placements : withoutOccupants(placements)),
+                      ...(preview === undefined ? {} : { preview }),
+                    },
+                  })}
             />
+            {live?.entry === undefined ? null : (
+              <span
+                aria-label="Entry"
+                className="room-map-entry"
+                data-arranged={live.entry.precision === 'arranged' || undefined}
+                role="img"
+                style={position(roomMapPlace(live.entry, calibration, shownFlip))}
+              >
+                <RoomMapArrival />
+              </span>
+            )}
+            {live?.hero === undefined || heroAtSideDoor ? null : (
+              <span
+                aria-label="Melinoë"
+                className="room-map-hero"
+                data-arranged={live.hero.precision === 'arranged' || undefined}
+                role="img"
+                style={position(roomMapPlace(live.hero, calibration, shownFlip))}
+              >
+                <img alt="" draggable={false} src={melinoeIcon} />
+              </span>
+            )}
+            {live?.things.map((thing) => {
+              const icon = liveThingIcon(thing, live.biomeKey);
+              return (
+                <span
+                  aria-label={thing.locked === true ? `${thing.label}, locked` : thing.label}
+                  className="room-map-point"
+                  data-arranged={thing.spot.precision === 'arranged' || undefined}
+                  data-occupied
+                  data-point="live"
+                  key={`live:${thing.key}`}
+                  role="img"
+                  style={position(roomMapPlace(thing.spot, calibration, shownFlip))}
+                >
+                  {icon === undefined ? (
+                    <span aria-hidden="true" className="room-map-live-text">
+                      {thing.label.slice(0, 1)}
+                    </span>
+                  ) : (
+                    <ArtworkIcon className="artwork-label-icon" source={icon} />
+                  )}
+                  {thing.locked === true ? <IconToggleLock /> : null}
+                  {thing.place === undefined ? null : (
+                    <span aria-hidden="true" className="room-map-number">
+                      {thing.place.badge}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
             {chaosPoints.map((point, index) =>
               point.id === markers.chaosGate?.id ? null : (
                 <span
@@ -277,11 +377,7 @@ export function RoomMapColumn({
         }
         title={title}
       />
-      <RoomMapLegend
-        chaos={markers.chaosGate !== undefined || chaosPoints.length > 0}
-        markers={wheelSpots === undefined ? markers : { ...markers, doors }}
-        wheel={wheelSpots !== undefined && wheelSpots.length > 0}
-      />
+      {strip}
     </section>
   );
 }

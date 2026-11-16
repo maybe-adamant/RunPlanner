@@ -71,7 +71,7 @@ const shape = (sequence: readonly TimelineSequenceItem[]) =>
 const doors = { leave: 'Leave row' };
 
 describe('roomTimelineSequence', () => {
-  it('orders the entries, then Next, a missing Doors opened row and Leave room', () => {
+  it('orders the entries, then Next under the last moment, a missing Doors opened row and Leave room', () => {
     const actions = roomActions(
       [boundary('roomEntered', 'roomEntered'), action('a1', 1), action('a2', 2)],
       [{ key: 'a1' }, { key: 'a2' }],
@@ -81,7 +81,7 @@ describe('roomTimelineSequence', () => {
       'entry:event:roomEntered',
       'entry:action:a1',
       'entry:action:a2',
-      'next:next',
+      'next:action:a2',
       'doorsOpened:doorsOpened',
       'leave:leave',
     ]);
@@ -160,8 +160,25 @@ describe('roomTimelineSequence', () => {
         'entry:action:a1',
         'wheelsOpen:event:wheels',
         'selectWheel:selectWheel:wheel1',
-        'next:next',
+        'next:selectWheel:wheel1',
       ]);
+    });
+
+    it('shows a wheel choice as its row, or as its Wheels opened while it has none', () => {
+      const unanchored = phase('P1', [wheelsOpen], { wheel } as never);
+      const anchored = phase(
+        'P1',
+        [wheelsOpen, action('pick', 1, { presentation: 'rewardWheelAnchor' })],
+        { wheel } as never,
+      );
+      const actions = roomActions([], [{ key: 'pick', ...choose }]);
+      const shows = (shipPhase: WorkspaceShipPhasePresentation) =>
+        roomMoments(
+          roomTimelineSequence({ actions, doors, phase: shipPhase, phases: [shipPhase] }),
+          actions,
+        ).find((moment) => moment.key === 'selectWheel:wheel1')?.shows;
+      expect(shows(unanchored)).toBe('event:wheels');
+      expect(shows(anchored)).toBe('action:pick');
     });
 
     it('takes its wheel at its choice row, and leaves the doors to the last phase', () => {
@@ -190,7 +207,7 @@ describe('roomTimelineSequence', () => {
 });
 
 describe('roomMoments', () => {
-  it('marks each moment once, in Timeline wording, with its event and phase band', () => {
+  it('marks each moment once, in Timeline wording, with its event, phase band and the entry it shows', () => {
     const actions = roomActions(
       [
         boundary('start', 'encounterStarted', { phaseKey: 'Encounter' }),
@@ -202,17 +219,23 @@ describe('roomMoments', () => {
     );
     const sequence = roomTimelineSequence({ actions, doors });
     expect(
-      roomMoments(sequence, actions).map(({ key, kind, caption, event, end }) => ({
+      roomMoments(sequence, actions).map(({ key, kind, caption, event, end, shows }) => ({
         key,
         kind,
         caption,
         ...(event === undefined ? {} : { event }),
         ...(end === undefined ? {} : { end }),
+        ...(shows === undefined ? {} : { shows }),
       })),
     ).toEqual([
-      { key: 'event:start', kind: 'event', caption: 'At: start', event: 'encounterStarted' },
-      { key: 'action:a1', kind: 'action', caption: 'After: Row a1' },
-      { key: 'next', kind: 'next', caption: 'Next' },
+      {
+        key: 'event:start',
+        kind: 'event',
+        caption: 'At: start',
+        event: 'encounterStarted',
+        shows: 'event:start',
+      },
+      { key: 'action:a1', kind: 'action', caption: 'After: Row a1', shows: 'action:a1' },
       {
         key: 'doorsOpened',
         kind: 'event',

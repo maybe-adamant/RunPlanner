@@ -3521,7 +3521,12 @@ span.hub-board-status-line {
 .moment-strip {
   display: grid;
   gap: 4px;
-  margin-bottom: 8px;
+  margin-top: 8px;
+}
+
+/* The map's key stands above it, so the map keeps its place across tabs. */
+.room-map-column > .room-map-legend {
+  margin: 0 0 6px;
 }
 
 .moment-strip-row {
@@ -3585,27 +3590,6 @@ span.hub-board-status-line {
   background: #d9d4c4;
 }
 
-/* The live Next moment, dashed like the live row's card. */
-.moment-strip-mark[data-kind='next'] .moment-strip-line {
-  width: 0;
-  height: 1.5rem;
-  border-left: 2px dashed #a59f8f;
-  background: none;
-}
-
-.moment-strip-label {
-  position: absolute;
-  bottom: calc(1.5rem + 7px);
-  max-width: 5.5rem;
-  overflow: hidden;
-  color: var(--timeline-marker-text, #b9b4a6);
-  font-size: 0.64rem;
-  line-height: 1.1;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .moment-strip-icon {
   position: absolute;
   bottom: calc(1.5rem + 7px);
@@ -3663,12 +3647,6 @@ span.hub-board-status-line {
   background: var(--legend-selection);
 }
 
-.moment-strip-mark[data-kind='next'][data-selected] .moment-strip-line {
-  width: 0;
-  border-left: 3px dashed var(--legend-selection);
-  background: none;
-}
-
 .moment-strip-mark[data-selected] .moment-strip-line::before {
   position: absolute;
   top: -5px;
@@ -3680,15 +3658,6 @@ span.hub-board-status-line {
   box-shadow: 0 0 0 2px #101116;
   content: '';
   transform: translateX(-50%);
-}
-
-.moment-strip-mark[data-kind='next'][data-selected] .moment-strip-line::before {
-  left: -1.5px;
-}
-
-.moment-strip-mark[data-selected] .moment-strip-label {
-  color: var(--legend-selection);
-  font-weight: 700;
 }
 
 .moment-strip-band {
