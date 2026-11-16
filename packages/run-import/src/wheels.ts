@@ -1087,7 +1087,7 @@ function conversionSequence(room: RunRecordRoom): readonly ConversionKind[] {
  * takes `replacement` when a search pinned one; one that does not place, or
  * that the room has no use of and no Time Piece turns to Gold, returns false.
  */
-function convertWheelPickups(
+export function convertWheelPickups(
   context: RunImportContext,
   roomIndex: number,
   closed: boolean,
@@ -1121,7 +1121,9 @@ function convertWheelPickups(
   const initial = conversionPickups(context, roomAddress, room)?.pickups;
   if (
     initial === undefined ||
-    initial.filter((pickup) => pickup.item.source.kind === 'rewardWheel').length < wheelCount
+    initial.filter(
+      (pickup) => pickup.item.source.kind === 'rewardWheel' && pickup.offer !== undefined,
+    ).length < wheelCount
   ) {
     if (replacement !== undefined) return false;
     if (closed) kinds.forEach(() => refused());
@@ -1139,7 +1141,11 @@ function convertWheelPickups(
   /** The pickup a conversion of `kind` takes: one already holding it, else the next it can take. */
   const next = (kind: ConversionKind) => {
     const open = (conversionPickups(context, roomAddress, room)?.pickups ?? []).filter(
-      (pickup) => !pickup.collected && !taken.has(semanticAddressKey(pickup.acquisition)),
+      (pickup): pickup is ConvertiblePickup =>
+        pickup.acquisition !== undefined &&
+        pickup.offer !== undefined &&
+        !pickup.collected &&
+        !taken.has(semanticAddressKey(pickup.item.owner)),
     );
     const converted = open.find((pickup) => pickup.disposition === kind);
     const target =
@@ -1149,8 +1155,9 @@ function convertWheelPickups(
   };
   for (const kind of conversionSequence(room)) {
     let { converted, target } = next(kind);
-    // A collected pickup left unplaced holds the walk before later wheels: the room's
-    // required items are collected, and the conversion looks again.
+    // Only when no pickup takes the conversion: a collected pickup left unplaced can hold the
+    // walk before later wheels, so the room's required items are collected (never converted)
+    // and the conversion looks once more.
     if (
       target === undefined &&
       conversionPickups(context, roomAddress, room)?.blocked === 'placement' &&
@@ -1167,7 +1174,7 @@ function convertWheelPickups(
       if (kinds.includes(kind) && !(kind === 'timePiece' && artificerWaits)) refused();
       continue;
     }
-    taken.add(semanticAddressKey(target.acquisition));
+    taken.add(semanticAddressKey(target.item.owner));
     if (converted !== undefined || !kinds.includes(kind)) continue;
     const verb = conversionVerb(target, kind)!;
     if (!context.transaction(() => verb.commands!.every((command) => context.apply(command)))) {
@@ -1177,6 +1184,8 @@ function convertWheelPickups(
         address: target.acquisition,
         record: record(roomIndex),
       });
+      // A pinned replacement needs its Artificer applied.
+      if (pinned !== undefined) return false;
       continue;
     }
     if (kind !== 'artificer') continue;
@@ -1199,7 +1208,7 @@ function convertWheelPickups(
   const pickup = (conversionPickups(context, roomAddress, room)?.pickups ?? []).find(
     (candidate) =>
       placed !== undefined &&
-      semanticAddressKey(candidate.acquisition.owner) === semanticAddressKey(placed.entry),
+      semanticAddressKey(candidate.item.owner) === semanticAddressKey(placed.entry),
   );
   return pickup !== undefined && (pickup.collected || pickup.disposition === 'timePiece');
 }
@@ -1207,12 +1216,14 @@ function convertWheelPickups(
 /** One live wheel or Artificer-replacement pickup of a ship room. */
 interface ConversionPickup {
   readonly item: LivePickup;
-  readonly acquisition: AcquisitionRoleAddress;
-  readonly offer: ResolvedRewardOffer;
+  /** The one role collecting it takes; absent where it has several, which no conversion takes. */
+  readonly acquisition?: AcquisitionRoleAddress;
+  /** Its reward, once chosen. */
+  readonly offer?: ResolvedRewardOffer;
   readonly disposition: ConversionKind | 'normal';
   /** The room's uses explain it: one use of its record name, taken in spawn order. */
   readonly collected: boolean;
-  /** Its verbs at its own moment: where its row stands, else where the engine places it. */
+  /** Its verbs at its own moment: where its row stands, else its canonical placement. */
   readonly verbs: readonly LiveVerb[];
 }
 
@@ -1263,39 +1274,45 @@ function conversionPickups(
       seen.set(key, entry);
     }
   const uses = new Map(Object.entries(room.uses));
-  const pickups = [...seen.values()].flatMap(({ item, at }) => {
-    const acquisition = at
-      .flatMap(({ verbs }) => verbs)
-      .find((verb) => verb.acquisition)?.acquisition;
+  const pickups = [...seen.values()].map(({ item, at }): ConversionPickup => {
+    const acquisition = item.acquisition;
     const source =
       acquisition === undefined ? undefined : sources.get(semanticAddressKey(acquisition));
-    if (acquisition === undefined || source === undefined) return [];
-    const name = pickupUseName(
-      context.catalog.rewards,
-      source.reward.offer,
-      acquisition.acquisitionRole,
-    );
+    // The authored reward, else the one the walk spawned it with.
+    const offer =
+      source?.reward.offer ?? (item.reward?.kind === 'offer' ? item.reward.offer : undefined);
+    const name =
+      offer === undefined
+        ? undefined
+        : pickupUseName(context.catalog.rewards, offer, acquisition?.acquisitionRole);
     const left = name === undefined ? 0 : (uses.get(name) ?? 0);
     if (left > 0) uses.set(name!, left - 1);
-    const standing = at.find(({ verbs }) => verbs.some((verb) => verb.standing === true));
-    const placing =
-      at.find(({ verbs }) => verbs.some((verb) => verb.canonical === true)) ??
-      at.find(({ gap }) => gap === live.frontier) ??
-      at.at(-1);
-    return [
-      {
-        item,
-        acquisition,
-        offer: source.reward.offer,
-        disposition:
-          source.reward.dispositionByAcquisitionRole[acquisition.acquisitionRole]?.kind ?? 'normal',
-        collected: left > 0,
-        verbs: (standing ?? placing)?.verbs ?? [],
-      },
-    ];
+    // Its own moment: where its row stands, else the placement the engine marks canonical.
+    // No witnessed ship pickup lacks both, and one that did would take no conversion.
+    const moment =
+      at.find(({ verbs }) => verbs.some((verb) => verb.standing === true)) ??
+      at.find(({ verbs }) => verbs.some((verb) => verb.canonical === true));
+    return {
+      item,
+      ...(acquisition === undefined ? {} : { acquisition }),
+      ...(offer === undefined ? {} : { offer }),
+      disposition:
+        (acquisition === undefined
+          ? undefined
+          : source?.reward.dispositionByAcquisitionRole[acquisition.acquisitionRole]?.kind) ??
+        'normal',
+      collected: left > 0,
+      verbs: moment?.verbs ?? [],
+    };
   });
   return live.blocked?.kind === 'placement' ? { pickups, blocked: 'placement' } : { pickups };
 }
+
+/** A pickup a conversion can take: one role, its reward chosen. */
+type ConvertiblePickup = ConversionPickup & {
+  readonly acquisition: AcquisitionRoleAddress;
+  readonly offer: ResolvedRewardOffer;
+};
 
 /** The verb converting a pickup with `kind` at its moment, with the commands that perform it. */
 function conversionVerb(pickup: ConversionPickup, kind: ConversionKind): LiveVerb | undefined {

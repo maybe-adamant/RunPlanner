@@ -13,7 +13,10 @@ import {
   type RoomActionAddress,
   type SemanticAddress,
 } from '../../authored-project/addresses';
-import { authoredAcquisitionSources } from '../../authored-project/acquisition/acquisition-sources';
+import {
+  authoredAcquisitionSources,
+  type AuthoredAcquisitionSource,
+} from '../../authored-project/acquisition/acquisition-sources';
 import { parseArtificerReplacementEntryKey } from '../../authored-project/acquisition/artificer';
 import { positionedCommandInsertionIndexes } from '../../authored-project/commands/dispatch';
 import type {
@@ -238,6 +241,8 @@ export interface LivePickup {
   readonly kind: 'pickup';
   /** The reward owner the collect action acquires. */
   readonly owner: SemanticAddress;
+  /** The one acquisition role collecting it takes; absent where the room holds no single one. */
+  readonly acquisition?: AcquisitionRoleAddress;
   readonly reference: RoomActionReference;
   readonly source: SpawnedLootSource;
   readonly reward?: SpawnedLootReward;
@@ -737,6 +742,29 @@ function unsettledPickupSource(
 }
 
 /**
+ * The one authored acquisition a pickup's owner names: the owner itself when it
+ * is a role, else the single role of the reward it holds. Undefined where the
+ * room holds none or several.
+ */
+function pickupAcquisitionSource(
+  project: ProjectDocument,
+  occurrence: OccurrenceAddress,
+  authored: RoomOccurrence,
+  owner: SemanticAddress,
+): AuthoredAcquisitionSource | undefined {
+  const key = semanticAddressKey(owner);
+  const sources = authoredAcquisitionSources(
+    createBiomeAddress(occurrence.routeKey, occurrence.biomeKey),
+    authored,
+    routeStartIncoming(project, occurrence, authored),
+  ).filter(
+    ({ acquisition }) =>
+      semanticAddressKey(acquisition) === key || semanticAddressKey(acquisition.owner) === key,
+  );
+  return sources.length === 1 ? sources[0] : undefined;
+}
+
+/**
  * The ways an unplaced loose pickup can be taken by the edit that places it
  * at a gap: placed as its disposition stands, or placed and converted where
  * the state its row would meet there supports that conversion, which a paid
@@ -762,17 +790,8 @@ function placementDispositionVerbs(
   if (authored === undefined || pickup === undefined) return undefined;
   // An unplaced row's source names no action yet: the pickup's owner is its
   // role, or the reward owner (a cage, optional reward, wheel offer or entry) holding it.
-  const key = semanticAddressKey(owner);
-  const sources = authoredAcquisitionSources(
-    createBiomeAddress(occurrence.routeKey, occurrence.biomeKey),
-    authored,
-    routeStartIncoming(assembly.project, occurrence, authored),
-  ).filter(
-    ({ acquisition }) =>
-      semanticAddressKey(acquisition) === key || semanticAddressKey(acquisition.owner) === key,
-  );
-  const [source] = sources;
-  if (source === undefined || sources.length > 1) return undefined;
+  const source = pickupAcquisitionSource(assembly.project, occurrence, authored, owner);
+  if (source === undefined) return undefined;
   const dispositions = source.reward.dispositionByAcquisitionRole;
   const capability = placementAcquisitionConversionForProjectEvaluationAssembly(
     assembly,
@@ -1354,6 +1373,20 @@ export function liveRoomForProjectEvaluationAssembly(
     );
   /** Every index a derived pickup's placement command accepts after its spawn, by row key. */
   const derivedIndexes = new Map<string, readonly number[]>();
+  const authoredForPickups = authoredOccurrence(assembly.project, occurrence);
+  const pickupAcquisitions = new Map<string, AcquisitionRoleAddress | undefined>();
+  const pickupAcquisition = (owner: SemanticAddress) => {
+    const key = semanticAddressKey(owner);
+    if (!pickupAcquisitions.has(key))
+      pickupAcquisitions.set(
+        key,
+        authoredForPickups === undefined
+          ? undefined
+          : pickupAcquisitionSource(assembly.project, occurrence, authoredForPickups, owner)
+              ?.acquisition,
+      );
+    return pickupAcquisitions.get(key);
+  };
   const pickupAt = (spawn: PickupSpawn, gap: number): LivePickup | undefined => {
     const { item } = spawn;
     if (gap < spawn.gap) return undefined;
@@ -1412,9 +1445,11 @@ export function liveRoomForProjectEvaluationAssembly(
           ),
         );
     }
+    const acquisition = pickupAcquisition(item.owner);
     return frozen({
       kind: 'pickup' as const,
       owner: item.owner,
+      ...(acquisition === undefined ? {} : { acquisition }),
       reference: item.reference,
       source: item.source,
       ...(item.reward === undefined ? {} : { reward: item.reward }),

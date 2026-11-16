@@ -85,25 +85,31 @@ export function recordedOffer(
 }
 
 /**
- * How many times the room's uses record its entered reward, under the name its
- * pickup is used by: a god's reward under the god's loot name. Undefined when
- * the record does not name the pickup, such as a god reward with no god.
+ * How many times the room's uses record its entered reward: under its type's
+ * name and every name its acquisition roles are used by, a god's reward also
+ * under the god's loot name. A room reward records only `lootName`, so a reward
+ * whose type needs a god it does not name (Devotion's pair) is undefined.
  */
 export function roomRewardUseCount(catalog: Catalog, room: RunRecordRoom): number | undefined {
-  const reward = room.reward;
-  if (reward === undefined) return undefined;
-  const { type, lootName } = reward;
+  const type = room.reward?.type;
   if (type === undefined) return undefined;
-  const offer =
-    lootName === undefined
-      ? recordedOffer(catalog, reward)
-      : catalog.rewards.rewardTypes.byKey[type] === undefined
-        ? undefined
-        : locallyValidRewardOffers(catalog.rewards, type).find(
-            (candidate) => offerGod(candidate) === lootName,
-          );
-  const name = offer === undefined ? undefined : pickupUseName(catalog.rewards, offer);
-  return name === undefined ? undefined : (room.uses[name] ?? 0);
+  const lootName = room.reward?.lootName;
+  const declaration = catalog.rewards.rewardTypes.byKey[type];
+  if (declaration?.payloadDomain !== undefined && lootName === undefined) return undefined;
+  const offer = (lootName === undefined || declaration === undefined
+    ? undefined
+    : locallyValidRewardOffers(catalog.rewards, type).find(
+        (candidate) => offerGod(candidate) === lootName,
+      )) ?? { rewardType: type };
+  const names = new Set([
+    type,
+    ...(lootName === undefined ? [] : [lootName]),
+    ...(declaration?.acquisitionRoles.values ?? []).flatMap((role) => {
+      const name = pickupUseName(catalog.rewards, offer, role.key);
+      return name === undefined ? [] : [name];
+    }),
+  ]);
+  return [...names].reduce((count, name) => count + (room.uses[name] ?? 0), 0);
 }
 
 /**
