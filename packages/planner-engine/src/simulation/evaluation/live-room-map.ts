@@ -96,6 +96,8 @@ export interface LiveRoomMap {
   readonly owner: OccurrenceAddress;
   /** The HeroEnd the room is entered at: exact once its entry is settled. */
   readonly entry?: RoomMapSpot;
+  /** The least distance, in world units, kept between arranged spots and from the hero. */
+  readonly spacing: number;
   readonly moments: readonly LiveMapMoment[];
   /**
    * After the whole Timeline, once the walk passed the room: what the
@@ -104,10 +106,48 @@ export interface LiveRoomMap {
   readonly end?: Omit<LiveMapMoment, 'entry'>;
 }
 
-/** The least distance between two arranged spots, and between one and a spot already taken. */
-const SPACING = 100;
-/** How far from its source a thing standing beside it may stand. */
-const BESIDE = 3 * SPACING;
+/** The least spacing in any room, in world units. */
+const MIN_SPACING = 100;
+/** A large room spaces its things by this fraction of its extent, so they stay apart when it is shown whole. */
+const SPACING_SHARE = 1 / 30;
+/** How far from its source a thing standing beside it may stand, in spacings. */
+const BESIDE_SPACINGS = 3;
+
+/**
+ * The least distance between two arranged spots, and between one and a spot
+ * already taken: a share of the room's extent (the larger side of the box
+ * around its map points), never below the floor, so small rooms keep the
+ * floor and large ones spread out.
+ */
+export function roomMapSpacing(points: RoomMapPoints): number {
+  const all: Point[] = [
+    ...points.exitDoors,
+    ...points.heroStarts,
+    ...points.heroEnds,
+    ...points.heroExits,
+    ...points.secretPoints,
+    ...points.challengeSwitchAnchors,
+    ...(points.fieldsCagePoints ?? []),
+    ...(points.fieldsOptionalPoints ?? []),
+    ...(points.cocoonRewardPoints ?? []),
+    ...points.lootPoints,
+    ...points.freeSpotPool,
+    ...(points.npcPoints ?? []),
+    ...[
+      points.shipWheel,
+      points.rewardPoint,
+      points.erisPoint,
+      points.contractPedestalPoint,
+      points.contractExitPoint,
+      points.healthFountainPoint,
+    ].flatMap((point) => (point === undefined ? [] : [point])),
+  ];
+  if (all.length === 0) return MIN_SPACING;
+  const xs = all.map((point) => point.x);
+  const ys = all.map((point) => point.y);
+  const extent = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  return Math.max(MIN_SPACING, extent * SPACING_SHARE);
+}
 
 interface Point {
   readonly x: number;
@@ -265,6 +305,8 @@ export function liveRoomMapForProjectEvaluationAssembly(
   const entrySpot = entryHeroEnd(assembly, declaration, points, occurrence);
   const entry: Point | undefined = entrySpot;
   const reward = rewardSpot(points, entry);
+  const spacing = roomMapSpacing(points);
+  const beside = BESIDE_SPACINGS * spacing;
 
   // Fixed facts of the room, read from their owners.
   const anchors = roomObjectAnchorPositions(catalog, authored, occurrence.routeKey, ownerKey);
@@ -722,7 +764,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
     includeAnchor: boolean,
     reach = Infinity,
   ): Point => {
-    const clear = (point: Point) => blockers.every((spot) => distance(spot, point) >= SPACING);
+    const clear = (point: Point) => blockers.every((spot) => distance(spot, point) >= spacing);
     if (includeAnchor && clear(anchor)) return anchor;
     const free = [...points.freeSpotPool]
       .sort((left, right) => distance(left, anchor) - distance(right, anchor) || left.id - right.id)
@@ -732,8 +774,8 @@ export function liveRoomMapForProjectEvaluationAssembly(
       for (let step = 0; step < 8; step += 1) {
         const angle = (step * Math.PI) / 4;
         const candidate = {
-          x: anchor.x + Math.cos(angle) * SPACING * ring,
-          y: anchor.y + Math.sin(angle) * SPACING * ring,
+          x: anchor.x + Math.cos(angle) * spacing * ring,
+          y: anchor.y + Math.sin(angle) * spacing * ring,
         };
         if (clear(candidate)) return candidate;
       }
@@ -758,10 +800,10 @@ export function liveRoomMapForProjectEvaluationAssembly(
       case 'source': {
         // Beside its source, even where the pool has no point near it (Nemesis's Fields spot).
         const source = sourceSpot(anchor.actionKey);
-        return source === undefined ? claimNear(fallback, true) : claimNear(source, false, BESIDE);
+        return source === undefined ? claimNear(fallback, true) : claimNear(source, false, beside);
       }
       case 'point':
-        return claimNear(anchor.point, false, BESIDE);
+        return claimNear(anchor.point, false, beside);
       case 'hero':
         return hero === undefined ? arrangedNear(anchor.otherwise) : claimNear(hero, false);
     }
@@ -854,7 +896,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
     // She is drawn beside her anchor, clear of what stands now; she claims no spot.
     const standing = present.map(({ thing }) => spots.get(thing.key)!);
     const near =
-      hero === undefined || index >= END ? undefined : nearClear(hero, standing, true, BESIDE);
+      hero === undefined || index >= END ? undefined : nearClear(hero, standing, true, beside);
     const heroHere: RoomMapSpot | undefined =
       near === undefined || hero === undefined
         ? undefined
@@ -895,6 +937,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
   return Object.freeze({
     owner: occurrence,
     ...(entrySpot === undefined ? {} : { entry: entrySpot }),
+    spacing,
     moments: Object.freeze(moments),
     ...(end === undefined ? {} : { end }),
   });
