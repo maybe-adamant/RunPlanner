@@ -249,7 +249,12 @@ describe('verbs at a position, settled with their results', () => {
         index,
       });
     expect(at(stoppedLive.frontier)).toBeUndefined();
-    expect(at(stoppedLive.frontier - 1)).toEqual(stoppedLive.gaps[stoppedLive.frontier - 1]);
+    // The same verbs as the rebuilt gap, their results now staged where the edit leaves them.
+    const verbsOf = (gap: { readonly items: readonly { readonly verbs: readonly LiveVerb[] }[] }) =>
+      gap.items.flatMap((item) => item.verbs.map((verb) => verb.verb));
+    expect(verbsOf(at(stoppedLive.frontier - 1)!)).toEqual(
+      verbsOf(stoppedLive.gaps[stoppedLive.frontier - 1]!),
+    );
   });
 
   it('publishes nothing past the walk’s frontier', () => {

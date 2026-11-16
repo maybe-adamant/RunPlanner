@@ -1048,6 +1048,18 @@ stays with its source while the row converts, so taking the item as is again
 brings it back with no command. A row on a replaced item gives the item its
 place holds now, whose placement takes the row's place.
 
+A result that only the row's own contact can offer is **staged** at the asked
+position: a trait offer (a pickup's, a purchase's, a contact's, the Gorgon's
+Athena), a Pom's level, an Anvil of Fates result, a Path of Stars screen, the
+Phial's target at the fountain, a press's drawn reward and a Nemesis event. The
+verb names the result's owner; its commands are settled as one edit and not
+published, none for a row standing there, and the result's options are read
+at that owner on the staged plan exactly as on a placed row. The verb is taken
+by settling its commands with the result's own command as one edit, which is
+the two edits in one; discarding the stage leaves the plan untouched. What the
+staged edit adds is shown with its result and never refuses it. A new press
+names its result the same way once its target is chosen.
+
 At the frontier the room publishes its **progression**: leaving, once the
 walk passes the room with nothing required live, or choosing the next Ship
 wheel when that choice is the only required thing live. Once the walk passes

@@ -3,8 +3,13 @@ import {
   createEncounterPhaseAddress,
   type AcquisitionEntryAddress,
   type AcquisitionRoleAddress,
+  createFountainRarityOutcomeAddress,
   createGorgonPhaseAddress,
   createInfernalContractPedestalAddress,
+  createLevelResolutionAddress,
+  createNemesisRandomEventAddress,
+  createShopOfferAddress,
+  createTraitOfferAddress,
   createRewardWheelAddress,
   createOccurrenceAddress,
   createRoomActionAddress,
@@ -52,7 +57,7 @@ import {
   rerollAppendIndex,
   type RerollSurface,
 } from '../../authored-project/rerolls';
-import { roomActionKey } from '../../authored-project/room-actions/key';
+import { rerollActionKey, roomActionKey } from '../../authored-project/room-actions/key';
 import {
   requiredObjectDeadline,
   waitsForRequiredObjects,
@@ -178,7 +183,14 @@ export type LiveVerbChoice =
    * A press's target, from the reroll surface. Choosing one places the press
    * with its result unset, which its row's `rerollResult` picker then opens on.
    */
-  | { readonly picker: 'rerollPress'; readonly timing: 'before'; readonly surface: RerollSurface }
+  | {
+      readonly picker: 'rerollPress';
+      readonly timing: 'before';
+      readonly surface: RerollSurface;
+      /** Where the press's result is then read: its own row, once staged. */
+      readonly result?: LiveStagedChoice;
+    }
+  | LiveStagedChoice
   /** The reward a placed door, cage or wheel press draws. */
   | { readonly picker: 'rerollResult'; readonly timing: 'after' }
   /** Taking a plain pickup with or without Sea Star's copy, each as one edit. */
@@ -230,6 +242,39 @@ export interface LiveWheelPick {
   /** The reward it offers; absent while it is not chosen. */
   readonly offer?: ResolvedRewardOffer;
   readonly commands: readonly ProjectCommand[];
+}
+
+/** The pickers whose options are read on a staged edit, as on a placed row. */
+export type LiveStagedPicker =
+  | 'traitOffer'
+  | 'levelResolution'
+  | 'anvilResult'
+  | 'hexActivation'
+  | 'fountainRarity'
+  | 'rerollResult'
+  | 'nemesisEvent';
+
+const STAGED_PICKERS: ReadonlySet<string> = new Set<LiveStagedPicker>([
+  'traitOffer',
+  'levelResolution',
+  'anvilResult',
+  'hexActivation',
+  'fountainRarity',
+  'rerollResult',
+  'nemesisEvent',
+]);
+
+/**
+ * A result read where the verb's own edit leaves it. The verb's commands are
+ * settled as one edit and not published (none for a row standing there); the
+ * picker reads its options at `owner` on that staged assembly as it does on a
+ * placed row, and the verb is taken by settling its commands with the
+ * picker's own command as one edit. Discarding the staged edit leaves nothing.
+ */
+export interface LiveStagedChoice {
+  readonly picker: LiveStagedPicker;
+  readonly timing: 'staged';
+  readonly owner: SemanticAddress;
 }
 
 /** Whether Sea Star copies the pickup, with the commands taking it that way. */
@@ -1835,6 +1880,108 @@ function buildLiveRoom(
     );
   };
 
+  const phaseOf = (phaseKey: string) =>
+    createEncounterPhaseAddress(
+      biome,
+      { kind: 'occurrence', occurrenceId: occurrence.occurrenceId },
+      phaseKey,
+    );
+  /** The one acquisition role a verb takes: its own, else its item's or purchase's single role. */
+  const roleOf = (item: LiveItem, verb: LiveVerb): AcquisitionRoleAddress | undefined => {
+    if (verb.acquisition !== undefined) return verb.acquisition;
+    const owner =
+      verb.reference?.kind === 'interactShopOffer'
+        ? createShopOfferAddress(biome, occurrence.occurrenceId, verb.reference.offerKey)
+        : item.kind === 'pickup'
+          ? item.owner
+          : undefined;
+    const authored = authoredOccurrence(assembly.project, occurrence);
+    if (owner === undefined || authored === undefined) return undefined;
+    const key = semanticAddressKey(owner);
+    const roles = authoredAcquisitionSources(
+      biome,
+      authored,
+      routeStartIncoming(assembly.project, occurrence, authored),
+    ).filter(
+      ({ acquisition }) =>
+        semanticAddressKey(acquisition) === key || semanticAddressKey(acquisition.owner) === key,
+    );
+    return roles.length === 1 ? roles[0]!.acquisition : undefined;
+  };
+  /** Where a staged picker reads its options, by the address its own command edits. */
+  const stagedOwner = (
+    picker: LiveStagedPicker,
+    item: LiveItem,
+    verb: LiveVerb,
+  ): SemanticAddress | undefined => {
+    const reference = verb.reference;
+    if (reference === undefined) return undefined;
+    switch (picker) {
+      case 'traitOffer': {
+        if (reference.kind === 'interactGorgon')
+          return createTraitOfferAddress(
+            createGorgonPhaseAddress(phaseOf(reference.phaseKey)),
+            'gorgonAthena',
+          );
+        // A contact's screen is addressed by its phase's bound selection role.
+        if (reference.kind === 'interactEncounter')
+          return createTraitOfferAddress(phaseOf(reference.phaseKey), 'selection');
+        const role = roleOf(item, verb);
+        return role === undefined
+          ? undefined
+          : createTraitOfferAddress(role.owner, role.acquisitionRole);
+      }
+      case 'levelResolution': {
+        const role = roleOf(item, verb);
+        return role === undefined
+          ? undefined
+          : createLevelResolutionAddress(role.owner, role.acquisitionRole);
+      }
+      case 'anvilResult':
+      case 'hexActivation':
+        return roleOf(item, verb);
+      case 'fountainRarity':
+        return createFountainRarityOutcomeAddress(actionAddress(reference));
+      case 'rerollResult':
+        return actionAddress(reference);
+      case 'nemesisEvent':
+        return reference.kind === 'interactEncounter'
+          ? createNemesisRandomEventAddress(phaseOf(reference.phaseKey))
+          : undefined;
+    }
+  };
+  /** At the focus, a result read after its row stands is read on the staged edit instead. */
+  const staged = (item: LiveItem): LiveItem => {
+    const verbs = item.verbs.map((verb): LiveVerb => {
+      const choice = verb.choice;
+      if (choice === undefined) return verb;
+      if (choice.picker === 'rerollPress' && verb.rerollId !== undefined)
+        return frozen({
+          ...verb,
+          choice: frozen({
+            ...choice,
+            result: frozen({
+              picker: 'rerollResult' as const,
+              timing: 'staged' as const,
+              owner: createRoomActionAddress(
+                biome,
+                occurrence.occurrenceId,
+                rerollActionKey(verb.rerollId),
+              ),
+            }),
+          }),
+        });
+      if (choice.timing !== 'after' || !STAGED_PICKERS.has(choice.picker)) return verb;
+      if (verb.commands === undefined) return verb;
+      const picker = choice.picker as LiveStagedPicker;
+      const owner = stagedOwner(picker, item, verb);
+      return owner === undefined
+        ? verb
+        : frozen({ ...verb, choice: frozen({ picker, timing: 'staged' as const, owner }) });
+    });
+    return frozen({ ...item, verbs: frozen(verbs) });
+  };
+
   const gaps: LiveGap[] = [];
   for (let gap = 0; gap <= frontier; gap += 1) {
     const items: LiveItem[] = [
@@ -1856,7 +2003,7 @@ function buildLiveRoom(
               : entries.length,
           ),
         }),
-        items: frozen(items),
+        items: frozen(focus?.gap === gap ? items.map(staged) : items),
       }),
     );
   }
