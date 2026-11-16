@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
+import type { CountedStoreProfile } from '@run-planner/engine/reward-kernel';
 import { solveBracketDraws, type Counts } from '../src/store-brackets';
 
 const FILLS: Readonly<Record<string, Counts>> = {
   RunProgress: { Boon: 2, MaxHealthDrop: 1, RoomMoneyDrop: 1 },
   MetaProgress: { GiftDrop: 1, MetaCurrencyBigDrop: 1 },
 };
+
+const profile = (storeKey: string): CountedStoreProfile => ({
+  storeKey,
+  rewardTypes: Object.keys(FILLS[storeKey] ?? {}),
+  refill: FILLS[storeKey] ?? {},
+  offRoute: [],
+  countsUntracked: false,
+});
 
 const solve = (
   before: Readonly<Record<string, Counts>>,
@@ -15,8 +24,7 @@ const solve = (
   solveBracketDraws({
     before: new Map(Object.entries(before)),
     after: new Map(Object.entries(after)),
-    fill: (storeKey) => FILLS[storeKey] ?? {},
-    order: (storeKey) => Object.keys(FILLS[storeKey] ?? {}),
+    profile,
     draws: rerolls,
   });
 
@@ -67,8 +75,7 @@ describe('unknown draws of a bracket', () => {
     solveBracketDraws({
       before: new Map(Object.entries(before)),
       after: new Map(Object.entries(after)),
-      fill: (storeKey) => FILLS[storeKey] ?? {},
-      order: (storeKey) => Object.keys(FILLS[storeKey] ?? {}),
+      profile,
       planned,
       draws: count,
     });
