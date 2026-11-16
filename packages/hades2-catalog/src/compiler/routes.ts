@@ -62,7 +62,12 @@ function normalizeDreamItinerary(
       return [biomeKey, successor] as const;
     },
   );
+  requireNonEmpty(
+    declaration.prologueRoomGameName,
+    `${routePath}.dreamItinerary.prologueRoomGameName`,
+  );
   return Object.freeze({
+    prologueRoomGameName: declaration.prologueRoomGameName,
     biomeCount: declaration.biomeCount,
     initialBiomeKeys,
     laterAdditionalBiomeKeys,

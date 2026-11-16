@@ -24,6 +24,7 @@ import {
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import {
   locallyValidRewardOffers,
+  opensLevelChoiceScreen,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
 import type { RunRecord, RunRecordTraitScreen } from './run-record/model';
@@ -38,17 +39,8 @@ import {
   type Replaced,
 } from './store-brackets';
 import { chooseRoomFit, exitFingerprint, searchRoom } from './room-search';
-import {
-  ARTIFICER_STORE,
-  pinArtificerReplacement,
-  roomRewardArtificer,
-  type RoomArtificer,
-} from './dispositions';
-import { POM_GIVERS, recordedOffer } from './vocabulary';
-
-/** `SpentRerolls` ids of the store screens the plan holds counts for. */
-const WELL_SCREEN = 'WellShop';
-const POOL_SCREEN = 'SellTraits';
+import { pinArtificerReplacement, roomRewardArtificer, type RoomArtificer } from './dispositions';
+import { recordedOffer } from './vocabulary';
 
 /** A rerolled screen: a record trait screen by its position, or the room's Well or Pool. */
 export type RerolledScreen = number | 'well' | 'pool';
@@ -63,7 +55,7 @@ interface RoomScreenRerolls {
 
 /** Whether a record trait screen's giver shows the native reroll button. */
 function rerollableScreen(catalog: Catalog, screen: RunRecordTraitScreen): boolean {
-  if (POM_GIVERS.has(screen.giver))
+  if (opensLevelChoiceScreen(catalog.rewards, screen.giver))
     return screenRerollSupported(catalog, { kind: 'levelChoice', rewardType: screen.giver });
   const giverKey = catalog.traitGiverByAcquisitionGameName[screen.giver];
   return giverKey !== undefined && screenRerollSupported(catalog, { kind: 'traitOffer', giverKey });
@@ -83,9 +75,10 @@ function roomScreenRerolls(
   const counts = new Map<RerolledScreen, number>();
   let unsupported = 0;
   const loot: { readonly id: number; readonly count: number }[] = [];
+  const objects = context.catalog.roomFeatureObjects;
   for (const [id, count] of Object.entries(room.spentRerolls ?? {})) {
-    if (id === WELL_SCREEN) counts.set('well', count);
-    else if (id === POOL_SCREEN) counts.set('pool', count);
+    if (id === objects.stygianWell.screenName) counts.set('well', count);
+    else if (id === objects.purgingPool.screenName) counts.set('pool', count);
     else if (/^\d+$/.test(id)) loot.push({ id: Number(id), count });
     else unsupported += 1;
   }
@@ -703,7 +696,10 @@ function solveRerollsWithArtificer(
   artificer: RoomArtificer,
   place: (replaced: readonly Replaced[]) => boolean,
 ): boolean {
-  const planned: Replaced = { storeKey: ARTIFICER_STORE, rewardType: artificer.current.rewardType };
+  const planned: Replaced = {
+    storeKey: context.catalog.rewards.artificerRedraw.storeKey,
+    rewardType: artificer.current.rewardType,
+  };
   const solutions = bracketDraws(context, roomIndex, rerolls + 1, [planned])?.solutions ?? [];
   const search = searchRoom(context, {
     roomIndex,
@@ -711,7 +707,7 @@ function solveRerollsWithArtificer(
       for (const solution of solutions)
         for (const [index, draw] of solution.entries())
           if (
-            draw.storeKey === ARTIFICER_STORE &&
+            draw.storeKey === context.catalog.rewards.artificerRedraw.storeKey &&
             artificer.rewardTypes.includes(draw.rewardType) &&
             solution.findIndex((other) => other.rewardType === draw.rewardType) === index
           )

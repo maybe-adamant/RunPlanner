@@ -193,6 +193,11 @@ export interface RewardStoreDeclaration {
   readonly key: string;
   /** Same-item entries never both eligible and later divergent; the catalog compiler guards it. */
   readonly entries: readonly RewardStoreEntry[];
+  /**
+   * Native draws this store where the planner's reward is fixed, so its counts
+   * follow no plan: every offered Chaos gate draws Secrets' one entry.
+   */
+  readonly countsUntracked?: true;
 }
 
 export interface ShopOptionEntry {
@@ -343,6 +348,13 @@ export interface RewardKernelCatalog {
   readonly producerLifecycles: CatalogCollection<ProducerLifecycleProfileDeclaration>;
   /** Native `ChooseRoomReward` final fallback once two appended store copies stay ineligible. */
   readonly countedStoreFallbackRewardType: string;
+  /** The store an Artificer conversion redraws its replacement from, and the types it never draws. */
+  readonly artificerRedraw: ArtificerRedrawDeclaration;
+}
+
+export interface ArtificerRedrawDeclaration {
+  readonly storeKey: string;
+  readonly ineligibleRewardTypes: readonly string[];
 }
 
 export interface RewardKernelFacts {

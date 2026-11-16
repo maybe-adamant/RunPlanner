@@ -16,4 +16,6 @@ export const rewardKernelDeclarations = {
   producerLifecycles,
   // RewardLogic.ChooseRoomReward: after two appended store copies stay ineligible.
   countedStoreFallbackRewardType: 'RoomRewardHealDrop',
+  // GiftLogic.lua:22: an Artificer conversion redraws from RunProgress without Devotion or Selene.
+  artificerRedraw: { storeKey: 'RunProgress', ineligibleRewardTypes: ['Devotion', 'SpellDrop'] },
 } satisfies RawRewardKernelInput;

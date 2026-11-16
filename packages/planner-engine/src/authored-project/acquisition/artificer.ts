@@ -67,20 +67,17 @@ export function artificerReplacementEntryAddress(
   );
 }
 
-/** The Artificer redraws from RunProgress without Devotion or Selene. */
-export const ARTIFICER_INELIGIBLE_REWARD_TYPES: readonly string[] = Object.freeze([
-  'Devotion',
-  'SpellDrop',
-]);
-
-/** The reward types a replacement may take: RunProgress's, without Devotion or Selene. */
+/** The reward types a replacement may take: the declared redraw store's, without its ineligible types. */
 export function artificerReplacementRewardTypes(catalog: Catalog): readonly string[] {
+  const redraw = catalog.rewards.artificerRedraw;
   return Object.freeze(
     [
       ...new Set(
-        (catalog.rewards.stores.byKey.RunProgress?.entries ?? []).map((entry) => entry.rewardType),
+        (catalog.rewards.stores.byKey[redraw.storeKey]?.entries ?? []).map(
+          (entry) => entry.rewardType,
+        ),
       ),
-    ].filter((rewardType) => !ARTIFICER_INELIGIBLE_REWARD_TYPES.includes(rewardType)),
+    ].filter((rewardType) => !redraw.ineligibleRewardTypes.includes(rewardType)),
   );
 }
 

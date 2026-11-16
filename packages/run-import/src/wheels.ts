@@ -1,7 +1,4 @@
 import {
-  createAcquisitionRoleAddress,
-  type AcquisitionRoleAddress,
-  type AuthoredRewardState,
   createBiomeAddress,
   createOccurrenceAddress,
   createRewardWheelAddress,
@@ -16,15 +13,14 @@ import {
 } from '@run-planner/engine/authored-project';
 import {
   locallyValidRewardOffers,
+  offerGod,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
 import { countedRewardTypeDomain, type SemanticFinding } from '@run-planner/engine/simulation';
 import type { RunRecordRoom, RunRecordWheel } from './run-record/model';
 import { entrySnapshot, recordedEntryStates, storeCounts } from './conformance';
 import {
-  ARTIFICER_STORE,
-  convertAcquisition,
-  placedArtificerReplacement,
+  convertRoomPickups,
   recordedConversions,
   type ConversionKind,
   type ConversionReplacement,
@@ -237,12 +233,12 @@ export function answerWheels(context: RunImportContext, reason: SemanticFinding)
     (visit.room.uses[source] ?? 0) > 0 ||
     visit.room.traitScreens.some((screen) => screen.giver === source);
   const values = locallyValidRewardOffers(context.catalog.rewards, type)
-    .filter((value) => lootName === undefined || boonSource(value) === lootName)
+    .filter((value) => lootName === undefined || offerGod(value) === lootName)
     .filter((value) => wheelOfferSupported(context, offer, value))
     .sort(
       (left, right) =>
-        Number(boonSource(right) !== undefined && named(boonSource(right)!)) -
-        Number(boonSource(left) !== undefined && named(boonSource(left)!)),
+        Number(offerGod(right) !== undefined && named(offerGod(right)!)) -
+        Number(offerGod(left) !== undefined && named(offerGod(left)!)),
     );
   const commands = values.map((value): ProjectCommand => ({
     kind: 'ReplaceRewardWheelOffer',
@@ -251,10 +247,10 @@ export function answerWheels(context: RunImportContext, reason: SemanticFinding)
   }));
   // A boon's god is the saved one, else the one god the room's screens or uses name.
   const namedGods = values.filter((value) => {
-    const god = boonSource(value);
+    const god = offerGod(value);
     return god !== undefined && named(god);
   });
-  const godOpen = lootName === undefined && values.some((value) => boonSource(value) !== undefined);
+  const godOpen = lootName === undefined && values.some((value) => offerGod(value) !== undefined);
   if (!godOpen || namedGods.length === 1) {
     if ((godOpen ? [commands[0]!] : commands).some((command) => context.applyValid(command)))
       return true;
@@ -279,9 +275,6 @@ export function answerWheels(context: RunImportContext, reason: SemanticFinding)
   });
   return true;
 }
-
-const boonSource = (value: ResolvedRewardOffer) =>
-  value.payload?.kind === 'BoonSource' ? value.payload.source : undefined;
 
 function wheelOfferSupported(
   context: RunImportContext,
@@ -477,10 +470,10 @@ export function solveWheelOffers(context: RunImportContext): boolean {
       if (
         replacement === undefined ||
         !context.transaction(() =>
-          convertWheelPickups(context, roomIndex, true, { kinds, replacement }),
+          convertRoomPickups(context, roomIndex, true, { kinds, replacement }),
         )
       )
-        convertWheelPickups(context, roomIndex, true, { kinds });
+        convertRoomPickups(context, roomIndex, true, { kinds });
     }
   }
   return closed;
@@ -502,7 +495,9 @@ function deferredConversions(
   if (isConverted(context, roomIndex)) return [];
   if (wheelAuthoringWaits(context, roomIndex)) return recorded;
   if (!conversionWaits(context, roomIndex)) return [];
-  return recorded.length === 1 || context.used.has(`conversionEarly:${roomIndex}`) ? recorded : [];
+  return new Set(recorded).size === 1 || context.used.has(`conversionEarly:${roomIndex}`)
+    ? recorded
+    : [];
 }
 
 /** Whether the solve has taken up a ship room's window, or the walk ended with it open. */
@@ -646,7 +641,7 @@ function solveShip(
   context.used.add(solved);
   const stores = new Set([
     ...offers.map((offer) => offer.wheel.store),
-    ...(artificer ? [ARTIFICER_STORE] : []),
+    ...(artificer ? [context.catalog.rewards.artificerRedraw.storeKey] : []),
   ]);
   // Mixed sides add the split as a dimension; every wheel then has an unknown offer.
   const left = mixedLeftUses(room);
@@ -661,7 +656,11 @@ function solveShip(
   const sourceId = context.occurrences.occurrenceOf(roomIndex);
   const search = searchRoom(context, {
     roomIndex,
-    candidates: shipCandidates(splits, assignments(offers, draws.solutions), artificer),
+    candidates: shipCandidates(
+      splits,
+      assignments(offers, draws.solutions),
+      artificer ? context.catalog.rewards.artificerRedraw.storeKey : undefined,
+    ),
     author: ({ split, types, replacement, remainder }): ShipChoice | undefined => {
       const values: ResolvedRewardOffer[] = [];
       if (!pickSides(context, offersOf(split), split)) return undefined;
@@ -676,7 +675,7 @@ function solveShip(
         }) &&
         remainder.every((entry) => prependReplaced(context, pressTargets, entry)) &&
         (deferred.length === 0 ||
-          convertWheelPickups(context, roomIndex, true, {
+          convertRoomPickups(context, roomIndex, true, {
             kinds: deferred,
             replacement:
               replacement === undefined ? undefined : { rewardType: replacement, assumed: false },
@@ -792,23 +791,24 @@ function haltUnsolved(context: RunImportContext, roomIndex: number): void {
 
 /**
  * The search's candidates in canonical order: by split, by the offers'
- * types, then by the Artificer replacement, each RunProgress draw left over
+ * types, then by the Artificer replacement, each redraw-store draw left over
  * once in declaration order.
  */
 function* shipCandidates(
   splits: readonly (readonly number[] | undefined)[],
   types: readonly { readonly types: readonly string[]; readonly remainder: readonly Replaced[] }[],
-  artificer: boolean,
+  /** The Artificer's redraw store, when the room's Artificer replacement is searched. */
+  artificerStore: string | undefined,
 ): Generator<ShipCandidate> {
   for (const split of splits)
     for (const { types: assigned, remainder } of types) {
-      if (!artificer) {
+      if (artificerStore === undefined) {
         yield { split, types: assigned, replacement: undefined, remainder };
         continue;
       }
       const tried = new Set<string>();
       for (const [position, draw] of remainder.entries()) {
-        if (draw.storeKey !== ARTIFICER_STORE || tried.has(draw.rewardType)) continue;
+        if (draw.storeKey !== artificerStore || tried.has(draw.rewardType)) continue;
         tried.add(draw.rewardType);
         yield {
           split,
@@ -1051,180 +1051,7 @@ export function importWheelConversions(context: RunImportContext): void {
       // Once the window closes the room's pickups are as reached as they will be.
       const closed = bracketClosed(context, roomIndex);
       if (!closed && !context.pending(occurrence.occurrenceId)) continue;
-      if (convertWheelPickups(context, roomIndex, closed, { kinds }))
+      if (convertRoomPickups(context, roomIndex, closed, { kinds }))
         context.used.add(waits ? early : used);
     }
-}
-
-/** A room's recorded conversions one by one: each Artificer, then each Time Piece. */
-function conversionSequence(room: RunRecordRoom): readonly ConversionKind[] {
-  return [
-    ...Array<ConversionKind>(room.conversions?.artificer ?? 0).fill('artificer'),
-    ...Array<ConversionKind>(room.conversions?.timePiece ?? 0).fill('timePiece'),
-  ];
-}
-
-/**
- * Applies a ship room's recorded conversions to its wheel pickups, each to an
- * uncollected pickup that takes it, Artificer with `replacement` when a search
- * pinned one. An Artificer's replacement is itself a pickup a later Time Piece
- * may take; a pickup already holding its conversion is not converted again.
- * Waits, returning false, until every pickup is authored and reached; once the
- * window has closed what is missing is refused. A pinned replacement that does
- * not place also returns false.
- */
-function convertWheelPickups(
-  context: RunImportContext,
-  roomIndex: number,
-  closed: boolean,
-  {
-    kinds = recordedConversions(context, roomIndex),
-    replacement,
-  }: {
-    readonly kinds?: readonly ConversionKind[];
-    readonly replacement?: ConversionReplacement | undefined;
-  } = {},
-): boolean {
-  const room = context.record.rooms[roomIndex]!;
-  const project = context.assembly().project;
-  const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
-  const occurrence = authoredOccurrence(
-    project,
-    biomeKey,
-    context.occurrences.occurrenceOf(roomIndex),
-  );
-  if (occurrence?.state.kind !== 'shipCombat') return false;
-  const wheels = Object.entries(occurrence.state.wheels).slice(0, room.wheels?.length ?? 0);
-  const pickups = wheels.flatMap(([key, wheel]) => {
-    const reward = wheel.offers[`offer${wheel.pickedOfferIndex}`];
-    if (reward === null || reward === undefined) return [];
-    const role = Object.keys(reward.dispositionByAcquisitionRole)[0];
-    return role === undefined
-      ? []
-      : [{ key, offerKey: `offer${wheel.pickedOfferIndex}`, reward, role }];
-  });
-  const biomeAddress = createBiomeAddress(project.route.routeKey, biomeKey);
-  const roomAddress = createOccurrenceAddress(
-    biomeAddress,
-    occurrence.occurrenceId as OccurrenceId,
-  );
-  const refused = () =>
-    context.note({
-      area: 'conversion',
-      reason: 'refused',
-      address: roomAddress,
-      record: record(roomIndex),
-    });
-  const acquisitionOf = (pickup: (typeof pickups)[number]) =>
-    createAcquisitionRoleAddress(
-      createRewardWheelOfferAddress(
-        biomeAddress,
-        occurrence.occurrenceId,
-        pickup.key,
-        pickup.offerKey,
-      ),
-      pickup.role,
-    );
-  // Conversions wait for every wheel pickup to be authored and reached.
-  if (
-    pickups.length !== wheels.length ||
-    pickups.some(
-      (pickup) =>
-        context.candidates().evaluate({
-          kind: 'acquisitionConversion',
-          acquisition: acquisitionOf(pickup),
-        }).kind !== 'acquisitionConversion',
-    )
-  ) {
-    if (replacement !== undefined) return false;
-    if (closed) kinds.forEach(() => refused());
-    return closed;
-  }
-  const collected = (reward: AuthoredRewardState) =>
-    (room.uses[reward.offer.rewardType] ?? 0) > 0 ||
-    (reward.offer.payload?.kind === 'BoonSource' &&
-      (room.uses[reward.offer.payload.source] ?? 0) > 0);
-  const uncollected = pickups
-    .filter(({ reward }) => !collected(reward))
-    .map((pickup) => ({ reward: pickup.reward, acquisition: acquisitionOf(pickup) }));
-  const disposition = ({ reward, acquisition }: (typeof uncollected)[number]) =>
-    reward.dispositionByAcquisitionRole[acquisition.acquisitionRole]?.kind ?? 'normal';
-  // A Time Piece may take the replacement of an Artificer the solve still searches.
-  const artificerWaits =
-    !kinds.includes('artificer') && recordedConversions(context, roomIndex).includes('artificer');
-  const timePieces = room.conversions?.timePiece ?? 0;
-  // The solve draws one replacement: only the first Artificer takes it. One the room has no
-  // use of was not taken, so a Time Piece must take it.
-  let unpinned = replacement;
-  let goldified: AcquisitionRoleAddress | undefined;
-  // Every recorded conversion takes its pickup in turn, so one authored apart keeps its target.
-  for (const kind of conversionSequence(room)) {
-    const supports = (acquisition: AcquisitionRoleAddress) => {
-      const evaluation = context
-        .candidates()
-        .evaluate({ kind: 'acquisitionConversion', acquisition });
-      return (
-        evaluation.kind === 'acquisitionConversion' &&
-        (kind === 'artificer'
-          ? evaluation.result.artificerSupported
-          : evaluation.result.timePieceSupported)
-      );
-    };
-    const converted = uncollected.find((pickup) => disposition(pickup) === kind);
-    const target =
-      converted ??
-      uncollected.find(
-        (pickup) => disposition(pickup) === 'normal' && supports(pickup.acquisition),
-      );
-    const pinned =
-      kind === 'artificer' && unpinned !== undefined
-        ? { ...unpinned, unused: timePieces > 0 }
-        : undefined;
-    if (kind === 'artificer') unpinned = undefined;
-    if (target === undefined) {
-      if (pinned !== undefined) return false;
-      if (kinds.includes(kind) && !(kind === 'timePiece' && artificerWaits)) refused();
-      continue;
-    }
-    const position = uncollected.indexOf(target);
-    uncollected.splice(position, 1);
-    if (
-      converted === undefined &&
-      kinds.includes(kind) &&
-      !convertAcquisition(
-        context,
-        target.acquisition,
-        kind,
-        target.reward.offer.rewardType,
-        roomIndex,
-        pinned,
-      ) &&
-      pinned !== undefined
-    )
-      return false;
-    if (kind !== 'artificer' || timePieces === 0) continue;
-    // The replacement spawns where its source stood, before any later wheel's pickup, and
-    // is required like it: collecting the room reaches it for a later Time Piece.
-    const spawned = placedArtificerReplacement(context, target.acquisition);
-    if (spawned === undefined || collected(spawned.reward)) continue;
-    context.collectRequired(roomAddress);
-    const placed = placedArtificerReplacement(context, target.acquisition);
-    // A replacement pickup has the one acquisition role.
-    const role =
-      placed === undefined ? undefined : Object.keys(placed.reward.dispositionByAcquisitionRole)[0];
-    if (placed === undefined || role === undefined) continue;
-    uncollected.splice(position, 0, {
-      reward: placed.reward,
-      acquisition: createAcquisitionRoleAddress(placed.entry, role),
-    });
-    if (pinned !== undefined) goldified = target.acquisition;
-  }
-  if (goldified === undefined) return true;
-  const placed = placedArtificerReplacement(context, goldified);
-  return (
-    placed !== undefined &&
-    Object.values(placed.reward.dispositionByAcquisitionRole).some(
-      (value) => value.kind === 'timePiece',
-    )
-  );
 }

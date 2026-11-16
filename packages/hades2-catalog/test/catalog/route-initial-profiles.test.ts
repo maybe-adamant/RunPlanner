@@ -40,6 +40,15 @@ describe('route initial profiles', () => {
     });
   });
 
+  it("names the Dream run's prologue room, which only its itinerary carries", () => {
+    const catalog = createCatalog(declarations);
+    expect(catalog.routes.byKey.Dream?.dreamItinerary?.prologueRoomGameName).toBe('Dream_Intro');
+    const raw = cloneCatalogInput();
+    const dream = raw.routes.find((route) => route.key === 'Dream')!;
+    (dream.dreamItinerary as { prologueRoomGameName: string }).prologueRoomGameName = ' ';
+    expect(() => createCatalog(raw)).toThrow(CatalogContractError);
+  });
+
   it('resolves the fresh F_Opening01 entry as OpeningEmpty only at the first position', () => {
     const catalog = createCatalog(declarations);
     expect(catalog.rooms.byKey.F_Opening01?.entryContextualEncounterRules).toContainEqual({

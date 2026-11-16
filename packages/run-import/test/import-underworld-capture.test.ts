@@ -5,6 +5,7 @@ import { catalog } from '@run-planner/hades2-catalog';
 import { simulateProject } from '@run-planner/engine/simulation';
 import { projectFromRunRecord, type RunImport } from '../src/import';
 import {
+  describeEntry,
   fixture,
   occurrence,
   reward,
@@ -74,6 +75,37 @@ describe('run import of the Underworld capture', () => {
     expect(reward(imported.project, 'F-r2').dispositionByAcquisitionRole['self']).toEqual({
       kind: 'artificer',
     });
+  });
+
+  it("keeps a Time Piece the Artificer's unrecorded replacement could take as refused", () => {
+    // F_Combat08 as if its replacement had been turned to Gold: no use, screen or level-up shows
+    // it. The draw is not in the record, and a blank replacement holds no conversion.
+    const chained = {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === 2
+          ? {
+              ...room,
+              conversions: { artificer: 1, timePiece: 1 },
+              uses: { ErebusExitDoor: 1 },
+              traitScreens: [],
+              traits: { ...room.traits, upgraded: [] },
+            }
+          : room,
+      ),
+    };
+    const result = projectFromRunRecord(catalog, chained);
+    expect(reward(result.project, 'F-r2').dispositionByAcquisitionRole['self']).toEqual({
+      kind: 'artificer',
+    });
+    expect(
+      result.report.entries
+        .filter((entry) => entry.record?.roomIndex === 2 && entry.area === 'conversion')
+        .map(describeEntry),
+    ).toEqual([
+      'notInRecord conversion r2 acquisitionRole@F-r2:self',
+      'refused conversion r2 occurrence@F-r2',
+    ]);
   });
 
   it('customizes every generated encounter, Fields cages included, from its inverse', () => {

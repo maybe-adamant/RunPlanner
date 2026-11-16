@@ -8,7 +8,6 @@ import {
   type AcquisitionSiteAddress,
 } from '../../../authored-project/addresses';
 import {
-  ARTIFICER_INELIGIBLE_REWARD_TYPES,
   artificerReplacementEntryKey,
   artificerReplacementOffers,
   artificerReplacementRewardTypes,
@@ -137,17 +136,18 @@ import {
   staticCountedOfferExclusion,
 } from '../offer-exclusions';
 
-const ARTIFICER_REDRAW_OPTIONS = Object.freeze({
-  ineligibleRewardTypes: new Set(ARTIFICER_INELIGIBLE_REWARD_TYPES),
-});
-const ARTIFICER_REDRAW_BINDING: CountedRewardBinding = Object.freeze({
-  kind: 'countedChoice',
-  storeKeys: Object.freeze(['RunProgress']),
-  eligibleRewardTypes: Object.freeze([]),
-  ineligibleRewardTypes: ARTIFICER_INELIGIBLE_REWARD_TYPES,
-  allowedRewardTypes: Object.freeze([]),
-  producerLifecycleKey: 'Artificer',
-});
+/** The counted binding an Artificer conversion redraws through. */
+function artificerRedrawBinding(catalog: Catalog): CountedRewardBinding {
+  const redraw = catalog.rewards.artificerRedraw;
+  return Object.freeze({
+    kind: 'countedChoice',
+    storeKeys: Object.freeze([redraw.storeKey]),
+    eligibleRewardTypes: Object.freeze([]),
+    ineligibleRewardTypes: redraw.ineligibleRewardTypes,
+    allowedRewardTypes: Object.freeze([]),
+    producerLifecycleKey: 'Artificer',
+  });
+}
 
 export function applyProducerRoleHistory(
   catalog: Catalog,
@@ -164,6 +164,10 @@ export function applyProducerRoleHistory(
   authoredSeaStarDuplicateSiteKeys?: ReadonlySet<string>,
 ): ProducerRoleSettlementProduct {
   const replacementRewardTypes = artificerReplacementRewardTypes(catalog);
+  const artificerRedraw = catalog.rewards.artificerRedraw;
+  const artificerRedrawOptions = Object.freeze({
+    ineligibleRewardTypes: new Set(artificerRedraw.ineligibleRewardTypes),
+  });
   // Only a materialized source screen publishes replacement options; a request
   // without one retains the unresolved candidate alone.
   const artificerReplacementOptions = !incoming.presentsMaterializedScreen
@@ -746,7 +750,7 @@ export function applyProducerRoleHistory(
             artificerReplacementCandidate: Object.freeze({
               rewardTypes: replacementRewardTypes,
               evaluateOffer: (offer: ResolvedRewardOffer) => {
-                const store = catalog.rewards.stores.byKey.RunProgress!;
+                const store = catalog.rewards.stores.byKey[artificerRedraw.storeKey]!;
                 const redraws = (branch: RewardBranchState) => {
                   const artificer = assessArtificerConversion(
                     catalog,
@@ -755,7 +759,7 @@ export function applyProducerRoleHistory(
                     resolution,
                   );
                   if (!artificer.supported) return false;
-                  const prepared = withBag(catalog, branch, 'RunProgress');
+                  const prepared = withBag(catalog, branch, artificerRedraw.storeKey);
                   if (prepared === undefined) return false;
                   try {
                     return (
@@ -765,7 +769,7 @@ export function applyProducerRoleHistory(
                         prepared.bag,
                         offer,
                         facts(prepared.branch.state),
-                        ARTIFICER_REDRAW_OPTIONS,
+                        artificerRedrawOptions,
                       ) !== undefined
                     );
                   } catch {
@@ -773,7 +777,7 @@ export function applyProducerRoleHistory(
                   }
                 };
                 const standing = (branch: RewardBranchState) => {
-                  const prepared = withBag(catalog, branch, 'RunProgress');
+                  const prepared = withBag(catalog, branch, artificerRedraw.storeKey);
                   if (prepared === undefined) return undefined;
                   try {
                     return countedStoreTypeStanding(
@@ -781,7 +785,7 @@ export function applyProducerRoleHistory(
                       prepared.bag,
                       offer.rewardType,
                       facts(prepared.branch.state),
-                      ARTIFICER_REDRAW_OPTIONS,
+                      artificerRedrawOptions,
                     );
                   } catch {
                     return undefined;
@@ -799,8 +803,8 @@ export function applyProducerRoleHistory(
                     ? undefined
                     : staticCountedOfferExclusion(
                         catalog,
-                        ARTIFICER_REDRAW_BINDING,
-                        'RunProgress',
+                        artificerRedrawBinding(catalog),
+                        artificerRedraw.storeKey,
                         offer,
                         routeKey,
                       );
@@ -809,7 +813,7 @@ export function applyProducerRoleHistory(
                 const redrawReason = (branch: RewardBranchState) => {
                   if (!assessArtificerConversion(catalog, branch, incoming, resolution).supported)
                     return undefined;
-                  const prepared = withBag(catalog, branch, 'RunProgress');
+                  const prepared = withBag(catalog, branch, artificerRedraw.storeKey);
                   if (prepared === undefined) return undefined;
                   try {
                     return peerlessCountedOfferReason(
@@ -818,7 +822,7 @@ export function applyProducerRoleHistory(
                       prepared.bag,
                       offer,
                       facts(prepared.branch.state),
-                      ARTIFICER_REDRAW_OPTIONS,
+                      artificerRedrawOptions,
                     );
                   } catch {
                     return undefined;

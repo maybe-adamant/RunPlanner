@@ -78,6 +78,8 @@ export interface RunImportReportEntry {
   readonly record?: RunImportRecordLocation;
   /** What a `mismatch` entry found. */
   readonly mismatch?: RunImportMismatch;
+  /** How many record facts alike the entry stands for, when more than one. */
+  readonly count?: number;
 }
 
 /** One run-state value the game saved and the plan's simulation holds otherwise. */

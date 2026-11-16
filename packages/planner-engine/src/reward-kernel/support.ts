@@ -12,6 +12,11 @@ import type {
 /** `HeroData.MaxGodsPerRun`: the distinct gods a run can pick up. */
 export const ORDINARY_SOURCE_CAP = 4;
 
+/** The god an offer comes from: the loot its `BoonSource` payload names; absent for any other offer. */
+export function offerGod(offer: ResolvedRewardOffer): string | undefined {
+  return offer.payload?.kind === 'BoonSource' ? offer.payload.source : undefined;
+}
+
 /** Whether two offers name the same reward: its type and its payload's sources. */
 export function sameRewardOffer(left: ResolvedRewardOffer, right: ResolvedRewardOffer): boolean {
   if (left.rewardType !== right.rewardType) return false;

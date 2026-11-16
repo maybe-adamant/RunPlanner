@@ -821,7 +821,8 @@ describe('Fields', () => {
     const last = room.rank('interactLocalReward:cages:cage1');
 
     expectInOrder(room.timeline, ['encounterEnd(Cage01)', last, 'doorsOpened']);
-    expect(room.loot[0]).toMatch(/^roomEntered: interactLocalReward:cages:cage3 #\d+, /);
+    // The game spawns the cages by slot, whatever order their fights run.
+    expect(room.loot[0]).toMatch(/^roomEntered: interactLocalReward:cages:cage1 #\d+, /);
 
     const reference = room.reference('interactLocalReward:cages:cage1');
     const unplaced = observe(simulate(removed(run.project, hFields, reference)), hFields);

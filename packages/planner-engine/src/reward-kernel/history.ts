@@ -218,6 +218,27 @@ export function resolveAcquisitionRole(
   return Object.freeze({ role: roleKey, lifecyclePoint, acquisition: Object.freeze(acquisition) });
 }
 
+/**
+ * The name the game records a pickup's use under (`RecordUse`): the concrete
+ * acquisition its role resolves to. The role defaults to the reward type's first
+ * declared one, the object picked up (Devotion's chosen god, a Mystery Boon's
+ * box). Absent when the offer cannot resolve that role.
+ */
+export function pickupUseName(
+  catalog: RewardKernelCatalog,
+  offer: ResolvedRewardOffer,
+  roleKey?: string,
+): string | undefined {
+  const role =
+    roleKey ?? catalog.rewardTypes.byKey[offer.rewardType]?.acquisitionRoles.values[0]?.key;
+  if (role === undefined) return undefined;
+  try {
+    return resolveAcquisitionRole(catalog, offer, role, 'roomRewardPickup').acquisition.gameName;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Returns the declaration-owned pickup effects for the concrete roles in an offer. */
 export function pickupEffectForOffer(
   catalog: RewardKernelCatalog,

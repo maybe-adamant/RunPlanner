@@ -48,7 +48,8 @@ describe('run import of Sea Star duplicates', () => {
               },
             }
           : index === 24
-            ? { ...room, doubleRewards: 1, uses: { ...room.uses, MaxManaDrop: 1 } }
+            ? // A goldified pickup is never used, so the leftover use is another object's.
+              { ...room, doubleRewards: 1, uses: { ...room.uses, MaxHealthDrop: 1 } }
             : index === 25
               ? { ...room, doubleRewards: 1 }
               : room,
@@ -59,8 +60,8 @@ describe('run import of Sea Star duplicates', () => {
   it('leaves a duplicate unplaced where no duplicable pickup takes a leftover use', () => {
     const imported = projectFromRunRecord(catalog, surfaceWithSeaStar());
     expectReachesLastRoom(imported);
-    // O_Reprieve01's Magick reward shows a leftover use, but its Time Piece conversion leaves no
-    // pickup Sea Star can duplicate; O_Combat05 used nothing more than the plan collects.
+    // O_Reprieve01 shows a leftover Max Health use, but its Magick reward was turned to Gold, so
+    // Sea Star has no pickup to duplicate; O_Combat05 used nothing more than the plan collects.
     expect(seaStarDuplicates(imported.project, 'O-r24')).toEqual([]);
     expect(
       imported.report.entries

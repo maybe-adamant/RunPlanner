@@ -1,5 +1,4 @@
 import {
-  createAcquisitionRoleAddress,
   createBiomeAddress,
   createExitDecisionAddress,
   createLocalRewardAddress,
@@ -19,6 +18,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import {
   locallyValidRewardOffers,
+  offerGod,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
 import {
@@ -29,8 +29,7 @@ import type { RunRecordFields, RunRecordRoom } from './run-record/model';
 import type { RunImportContext } from './import';
 import { insertRoomAction, roomActionAddress } from './actions';
 import {
-  ARTIFICER_STORE,
-  convertAcquisition,
+  convertRoomPickups,
   recordedConversions,
   type ConversionKind,
   type ConversionReplacement,
@@ -597,9 +596,7 @@ function recordedScreenOffers(
       context.used.has(`screen:${roomIndex}:${position}`) ? [] : [screen.giver],
     ),
   );
-  return offers.filter(
-    (offer) => offer.payload?.kind === 'BoonSource' && givers.has(offer.payload.source),
-  );
+  return offers.filter((offer) => givers.has(offerGod(offer) ?? ''));
 }
 
 /** The cage rewards a door never taken rolled, by the offered occurrence it created. */
@@ -1066,7 +1063,9 @@ function solveUnrecordedCages(context: RunImportContext, reward: Origin<'localRe
     return slots;
   });
   // The source's Artificer is released to the walk whatever the search finds.
-  const artificer = storeKey === ARTIFICER_STORE && fieldsConversionWaits(context, sourceIndex);
+  const artificer =
+    storeKey === context.catalog.rewards.artificerRedraw.storeKey &&
+    fieldsConversionWaits(context, sourceIndex);
   if (artificer) context.used.add(`fieldsConversionReleased:${sourceIndex}`);
   if (measured === undefined) return false;
   // The entered room's cages and the doors' rewards the store declares are the window's known draws.
@@ -1115,7 +1114,7 @@ function solveUnrecordedCages(context: RunImportContext, reward: Origin<'localRe
           }))
       )
         return undefined;
-      const boons = values.filter(({ value }) => value.payload?.kind === 'BoonSource').length;
+      const boons = values.filter(({ value }) => offerGod(value) !== undefined).length;
       return { commands, boons, replacement, drawn: drawnOffers(values) };
     },
     settles: [context.occurrences.occurrenceOf(sourceIndex + 1)],
@@ -1305,142 +1304,37 @@ function fieldsConversionWaits(context: RunImportContext, roomIndex: number): bo
   return caged.length > (entered ? 1 : 0);
 }
 
-/** The reward a pickup names in the room's uses: a boon by its god. */
-const useOf = (offer: ResolvedRewardOffer) =>
-  offer.payload?.kind === 'BoonSource' ? offer.payload.source : offer.rewardType;
-
 /**
- * Applies a Fields room's recorded conversions to its pickups the room's uses
- * do not show: cages in slot order, then optional rewards, those the record
- * saw leave the room first. Artificer takes `replacement` when a search pinned one.
- * False, changing nothing, until every cage and optional reward holds a
- * reached pickup, or when a pinned replacement does not place.
+ * Applies a Fields room's recorded conversions to its live cage and optional
+ * rewards and Artificer replacements, once every reward the record shows has
+ * spawned (see `convertRoomPickups`). Artificer takes `replacement` when a
+ * search pinned one; false when it does not place.
  */
 function convertFieldsPickups(
   context: RunImportContext,
   roomIndex: number,
-  {
-    kinds = recordedConversions(context, roomIndex),
-    replacement,
-  }: {
+  options: {
     readonly kinds?: readonly ConversionKind[];
     readonly replacement?: ConversionReplacement;
   } = {},
 ): boolean {
-  const room = context.record.rooms[roomIndex]!;
-  const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
-  const project = context.assembly().project;
   const occurrence = authoredOccurrence(
-    project,
-    biomeKey,
+    context.assembly().project,
+    context.occurrences.biomeOfRoom[roomIndex]!,
     context.occurrences.occurrenceOf(roomIndex),
   );
   const visit =
     occurrence === undefined ? undefined : fieldsVisit(context, occurrence.occurrenceId);
   if (occurrence?.state.kind !== 'fieldsCombat' || visit === undefined) return false;
-  const state = occurrence.state;
-  const biome = createBiomeAddress(project.route.routeKey, biomeKey);
   const optional = optionalRewards(
     context,
     visit,
     optionalRewardTypes(context, occurrence.gameName),
   );
-  const slots = (group: Readonly<Record<string, unknown>>, prefix: string) =>
-    Object.keys(group).sort(
-      (left, right) => Number(left.slice(prefix.length)) - Number(right.slice(prefix.length)),
-    );
-  const pickups = [
-    ...slots(state.cages, 'cage').map((slotKey) => ({
-      groupKey: 'cages',
-      slotKey,
-      reward: deliveredCageReward(biome, occurrence, slotKey),
-      gone: false,
-    })),
-    ...slots(state.optionalRewards, 'optional').map((slotKey) => ({
-      groupKey: 'optionalRewards',
-      slotKey,
-      reward: state.optionalRewards[slotKey],
-      gone: optional[Number(slotKey.slice('optional'.length)) - 1]?.collected === true,
-    })),
-  ].flatMap(({ groupKey, slotKey, reward, gone }) => {
-    const role =
-      reward === null || reward === undefined
-        ? undefined
-        : Object.keys(reward.dispositionByAcquisitionRole)[0];
-    return reward === null || reward === undefined || role === undefined
-      ? []
-      : [
-          {
-            reward,
-            gone,
-            groupKey,
-            acquisition: createAcquisitionRoleAddress(
-              createLocalRewardAddress(biome, occurrence.occurrenceId, groupKey, slotKey),
-              role,
-            ),
-          },
-        ];
+  return convertRoomPickups(context, roomIndex, false, {
+    ...options,
+    hosts: visit.fields.cages.length + optional.length,
   });
-  const reached = ({ acquisition }: (typeof pickups)[number]) =>
-    context.candidates().evaluate({ kind: 'acquisitionConversion', acquisition }).kind ===
-    'acquisitionConversion';
-  // An optional reward left in the room is never reached; every other pickup is waited for.
-  if (
-    pickups.length !== room.fields!.cages.length + optional.length ||
-    pickups.some((pickup) => (pickup.gone || pickup.groupKey === 'cages') && !reached(pickup))
-  )
-    return false;
-  // A use names each collected pickup; the ones left over may have been converted.
-  const uses = { ...room.uses };
-  const uncollected = pickups
-    .filter((pickup) => {
-      const name = useOf(pickup.reward.offer);
-      if ((uses[name] ?? 0) === 0) return true;
-      uses[name] = uses[name]! - 1;
-      return false;
-    })
-    .filter(reached)
-    .sort((left, right) => Number(right.gone) - Number(left.gone));
-  for (const kind of recordedConversions(context, roomIndex)) {
-    const target = uncollected.find(({ acquisition }) => {
-      const evaluation = context
-        .candidates()
-        .evaluate({ kind: 'acquisitionConversion', acquisition });
-      return (
-        evaluation.kind === 'acquisitionConversion' &&
-        (kind === 'artificer'
-          ? evaluation.result.artificerSupported
-          : evaluation.result.timePieceSupported)
-      );
-    });
-    const pinned = kind === 'artificer' ? replacement : undefined;
-    if (target === undefined) {
-      if (pinned !== undefined) return false;
-      if (kinds.includes(kind))
-        context.note({
-          area: 'conversion',
-          reason: 'refused',
-          address: createOccurrenceAddress(biome, occurrence.occurrenceId as OccurrenceId),
-          record: record(roomIndex),
-        });
-      continue;
-    }
-    uncollected.splice(uncollected.indexOf(target), 1);
-    if (!kinds.includes(kind)) continue;
-    if (
-      !convertAcquisition(
-        context,
-        target.acquisition,
-        kind,
-        target.reward.offer.rewardType,
-        roomIndex,
-        pinned,
-      ) &&
-      pinned !== undefined
-    )
-      return false;
-  }
-  return true;
 }
 
 /**
@@ -1456,7 +1350,7 @@ export function importFieldsConversions(context: RunImportContext): void {
       recordedConversions(context, roomIndex).length === 0 ||
       context.used.has(used) ||
       fieldsConversionWaits(context, roomIndex) ||
-      !context.pending(context.occurrences.occurrenceOf(roomIndex))
+      !context.entered(context.occurrences.occurrenceOf(roomIndex))
     )
       continue;
     if (convertFieldsPickups(context, roomIndex)) context.used.add(used);

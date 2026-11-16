@@ -3,6 +3,7 @@ import type { GoldCatalogDeclaration } from '@run-planner/engine/catalog-schema'
 export const gold = {
   // TraitData.lua:1147-1175 FallbackGold MoneyDropAmount 90 (UpgradeChoiceLogic.lua:149-151).
   fallbackGold: 90,
+  fallbackGoldTraitName: 'FallbackGold',
   // SellTraitData.lua:172-187; SellTraitLogic.lua:443-468 GetBaseRarityValue / GetTraitValue.
   purgingPoolSale: {
     byRarity: {

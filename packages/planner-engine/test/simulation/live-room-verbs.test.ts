@@ -362,6 +362,10 @@ describe('live interactions at a gap', () => {
       },
     ]);
     expect(verbAccepted(project, start, goldify.verb, goldify.gap)).toBe(true);
+    // The pickup names the one role its collection takes, which its conversions set.
+    expect(held[0]!.item.kind === 'pickup' && held[0]!.item.acquisition).toEqual(
+      goldify.verb.acquisition,
+    );
     // Goldified, the pickup stands as goldify and picking it up undoes it.
     const goldified = applyProjectCommand(project, catalog, goldify.verb.commands![0]!);
     expect(reward(goldified).map(({ verb }) => [verb.verb, verb.standing])).toEqual([
@@ -500,6 +504,20 @@ describe('live interactions at a gap', () => {
       simulateProjectAssembly(catalog, stopped).evaluation.findings.map(({ code }) => code),
     ).toContain('roomLayoutFlipUnavailable');
     expect(conversion(stopped)).toBeUndefined();
+  });
+
+  it("lists a Fields room's pickups in the game's spawn order, not its fights' order", () => {
+    // Cage02 is fought first; the game still spawns the cages by slot, then the optionals.
+    const fields = createOccurrenceAddress(
+      createBiomeAddress('Underworld', 'H'),
+      createOccurrenceId('golden-h-combat02'),
+    );
+    const entry = interactions(loadUnderworldFGHCheckpoint(), fields).gaps[0]!;
+    expect(
+      entry.items.flatMap((item) =>
+        item.kind === 'pickup' && item.source.kind === 'fieldsReward' ? [item.source.slotKey] : [],
+      ),
+    ).toEqual(['cage1', 'cage2', 'optional1', 'optional2']);
   });
 
   it("offers a Fields optional reward's conversions at the frontier as its placed row does", () => {
@@ -645,6 +663,79 @@ describe('live interactions at a gap', () => {
         ),
       ),
     ).toEqual(offered(ashes));
+  });
+
+  it("offers a Time Piece the Artificer's replacement of a placed optional reward", () => {
+    // Ashes in this Fields room's second optional slot, picked up between the cages, with Time
+    // Piece and the Artificer: transformed, its replacement is required, so it has a canonical
+    // placement offering goldify, as a cage reward's would.
+    const h = createBiomeAddress('Underworld', 'H');
+    const fields = createOccurrenceAddress(h, createOccurrenceId('golden-h-combat02'));
+    const optional2 = {
+      kind: 'interactLocalReward',
+      groupKey: 'optionalRewards',
+      slotKey: 'optional2',
+    } as const;
+    const project = applyProjectCommand(
+      withJudgment(
+        withJudgment(
+          withArcana(withTimePiece(loadUnderworldFGHCheckpoint()), ['MetaToRunUpgrade']),
+          'F',
+          'golden-f-preboss-shop:boss',
+          ['ChanneledCast', 'StartingGold', 'HealthRegen', 'BonusDodge', 'SprintShield'],
+        ),
+        'G',
+        'golden-g-preboss-shop:boss',
+        ['LowManaDamageBonus', 'CastCount', 'MagicCrit', 'CastBuff', 'BonusHealth'],
+      ),
+      catalog,
+      {
+        kind: 'ReplaceLocalReward',
+        reward: createLocalRewardAddress(h, fields.occurrenceId, 'optionalRewards', 'optional2'),
+        value: { rewardType: 'MetaCardPointsCommonDrop' },
+      },
+    );
+    const transform = interactions(project, fields)
+      .gaps[2]!.items.find(
+        (item) =>
+          item.kind === 'pickup' && roomActionKey(item.reference) === roomActionKey(optional2),
+      )!
+      .verbs.find((verb) => verb.verb === 'transform')!;
+    let converted = project;
+    for (const command of transform.commands!)
+      converted = applyProjectCommand(converted, catalog, command);
+    const replacement = acquisitionConversionCandidateForProjectEvaluationAssembly(
+      simulateProjectAssembly(catalog, converted),
+      transform.acquisition!,
+    )!;
+    converted = applyProjectCommand(converted, catalog, {
+      kind: 'ReplaceAcquisitionEntryOffer',
+      entry: replacement.artificerReplacementAddress!,
+      value: { rewardType: 'MaxHealthDrop' },
+    });
+    const live = interactions(converted, fields);
+    const pickups = live.gaps.flatMap((gap) =>
+      gap.items.flatMap((item) => (item.kind === 'pickup' ? [{ gap: gap.index, item }] : [])),
+    );
+    // The transformed Ashes stands placed; the first optional reward is left unplaced.
+    const placed = (slotKey: string) =>
+      pickups.find(
+        ({ item }) => item.source.kind === 'fieldsReward' && item.source.slotKey === slotKey,
+      )?.item.placed;
+    expect([placed('optional1'), placed('optional2')]).toEqual([undefined, true]);
+    const spawned = pickups.filter(
+      ({ item }) => item.source.kind === 'generated' && item.source.family.kind === 'artificer',
+    );
+    expect(spawned).not.toHaveLength(0);
+    expect(new Set(spawned.map(({ item }) => item.participation))).toEqual(new Set(['required']));
+    const canonical = spawned.flatMap(({ gap, item }) =>
+      item.verbs
+        .filter((verb) => verb.canonical === true)
+        .map((verb) => ({ gap, verb: verb.verb, value: verb })),
+    );
+    expect(canonical.map(({ verb }) => verb)).toEqual(['pickUp', 'goldify']);
+    const goldify = canonical.find(({ verb }) => verb === 'goldify')!;
+    expect(verbAccepted(converted, fields, goldify.value, goldify.gap)).toBe(true);
   });
 
   it('withholds goldify without a Time Piece charge, and while Unfated', () => {

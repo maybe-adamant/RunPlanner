@@ -43,6 +43,8 @@ export const routes = [
     label: 'Dream Dive',
     biomeKeys: [],
     dreamItinerary: {
+      // RoomDataDream.lua Dream_Intro: SelectNextDreamBiome sets the first biome.
+      prologueRoomGameName: 'Dream_Intro',
       biomeCount: 4,
       initialBiomeKeys: ['G', 'H', 'I', 'O', 'P', 'Q'],
       laterAdditionalBiomeKeys: ['F', 'N'],

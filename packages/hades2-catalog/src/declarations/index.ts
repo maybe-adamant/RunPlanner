@@ -37,6 +37,8 @@ import { defaultFamiliarKey, familiars } from './familiars';
 import { heroMaxStats, heroMetaRewardsTarget } from './hero';
 import { gold } from './gold';
 import { keepsakes } from './keepsakes';
+import { resourceElementTools } from './resources';
+import { roomFeatureObjects } from './room-feature-objects';
 import type { RawCatalogInput } from './input';
 import type { RawRoomDeclaration } from './rooms/types';
 
@@ -95,6 +97,8 @@ export const declarations = {
   roomOrientations,
   biomeLayouts,
   traitCatalog: traitCatalogInput,
+  roomFeatureObjects,
+  resourceElementTools,
 } as const satisfies RawCatalogInput;
 
 export type { RawCatalogInput } from './input';

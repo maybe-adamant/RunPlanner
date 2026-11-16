@@ -79,3 +79,13 @@ function universalEffect(
     return undefined;
   }
 }
+
+/** Whether picking up this acquisition opens a level-up choice screen: a Pom of Power and its larger forms. */
+export function opensLevelChoiceScreen(
+  catalog: RewardKernelCatalog,
+  acquisitionGameName: string,
+): boolean {
+  return (
+    catalog.acquisitions.byKey[acquisitionGameName]?.levelResolutionEffect?.kind === 'visibleChoice'
+  );
+}

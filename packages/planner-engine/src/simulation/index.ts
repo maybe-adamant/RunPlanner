@@ -380,6 +380,7 @@ export {
   type TimedPickupPlacementCommand,
   type LiveArtificerPick,
   type LiveGap,
+  type LivePickup,
   type LivePosition,
   type LiveRoom,
   type LiveSeaStarPick,

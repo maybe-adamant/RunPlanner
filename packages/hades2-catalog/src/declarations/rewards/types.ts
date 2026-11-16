@@ -124,6 +124,8 @@ export interface RawRewardStoreDeclaration {
   readonly entries: readonly RawRewardStoreEntryDeclaration[];
   /** Same-name entries whose exact identity has no distinct future once both are eligible. */
   readonly interchangeableRewardTypes?: readonly string[];
+  /** Native draws the store where the planner's reward is fixed. */
+  readonly countsUntracked?: true;
 }
 
 export interface RawShopOptionEntryDeclaration {
@@ -198,4 +200,8 @@ export interface RawRewardKernelInput {
   readonly shops: readonly RawShopProfileDeclaration[];
   readonly producerLifecycles: readonly RawProducerLifecycleProfileDeclaration[];
   readonly countedStoreFallbackRewardType: string;
+  readonly artificerRedraw: {
+    readonly storeKey: string;
+    readonly ineligibleRewardTypes: readonly string[];
+  };
 }

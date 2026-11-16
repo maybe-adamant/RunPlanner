@@ -525,7 +525,10 @@ export function applyAcquisitionSiteCommand(
       if (parsed === undefined || entry === undefined)
         failCommand(command, 'does not own an Artificer replacement entry');
       if (!artificerReplacementRewardTypes(catalog).includes(command.value.rewardType))
-        failCommand(command, 'must be an Artificer-eligible RunProgress reward');
+        failCommand(
+          command,
+          `must be an Artificer-eligible ${catalog.rewards.artificerRedraw.storeKey} reward`,
+        );
       const value = createUnresolvedAcquisitionRewardState(
         catalog,
         command.value,

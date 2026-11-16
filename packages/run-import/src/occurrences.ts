@@ -40,7 +40,7 @@ export class RecordOccurrences {
     private readonly record: RunRecord,
   ) {
     this.biomeOfRoom = recordRoomBiomeKeys(catalog, record);
-    this.prologue = recordPrologueLength(record);
+    this.prologue = recordPrologueLength(catalog, record);
     this.chaosRooms = new Set(
       catalog.rooms.values
         .filter((room) => room.roomSetKey === 'Chaos')
