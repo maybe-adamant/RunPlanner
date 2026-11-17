@@ -538,15 +538,19 @@ export function evaluateProgressiveBiomeAssembly(
   biome: BiomeAddress,
   plan: AuthoredBiomePlan,
   context: ProgressiveBiomeContext,
+  /** The plan's prefix when the caller already materialized it, so it is not built again. */
+  materialized?: MaterializedBiomePrefix,
 ): ProgressiveBiomeEvaluationAssembly | null {
-  const initial = materializeBiomePrefix(
-    catalog,
-    biome,
-    context.routePosition,
-    plan,
-    context.loadout,
-    context.planEnd,
-  );
+  const initial =
+    materialized ??
+    materializeBiomePrefix(
+      catalog,
+      biome,
+      context.routePosition,
+      plan,
+      context.loadout,
+      context.planEnd,
+    );
   if (initial?.entryRoom === undefined) return null;
   const authoredPrefix = Object.freeze({
     ...initial,
@@ -594,15 +598,10 @@ export function evaluateProgressiveBiomeAssemblyFromSelectedProducts(
   plan: AuthoredBiomePlan,
   context: ProgressiveBiomeContext,
   selectedProducts: ProgressiveBiomeSelectedProducts,
+  /** The plan's prefix the selected products were walked over. */
+  materialized: MaterializedBiomePrefix,
 ): ProgressiveBiomeEvaluationAssembly | null {
-  const initial = materializeBiomePrefix(
-    catalog,
-    biome,
-    context.routePosition,
-    plan,
-    context.loadout,
-    context.planEnd,
-  );
+  const initial = materialized;
   if (initial?.entryRoom === undefined) return null;
   const authoredPrefix = Object.freeze({
     ...initial,

@@ -34,6 +34,7 @@ import {
   type HistoryStateView,
 } from '../history';
 import {
+  canonicalBiomePrefix,
   materializeBiome,
   type CanonicalAuthoredRoom,
   type CanonicalBiome,
@@ -625,7 +626,13 @@ export function evaluateBiomeAssembly(
     effectiveShadowRank(context.loadout, context.seed?.rewardFrontier),
   );
   if (composed.kind !== 'complete') {
-    const progressive = evaluateProgressiveBiomeAssembly(catalog, origin, plan, context);
+    const progressive = evaluateProgressiveBiomeAssembly(
+      catalog,
+      origin,
+      plan,
+      context,
+      canonicalBiomePrefix(snapshot),
+    );
     if (progressive === null) {
       throw new ProjectSimulationContractError(
         `${plan.biomeKey} lifecycle block has no materialized progressive prefix`,
@@ -811,6 +818,7 @@ export function evaluateBiomeAssembly(
       rewardsThrough: rewards.through,
       reachedActions: composed.reachedActions,
     }),
+    canonicalBiomePrefix(snapshot),
   );
   if (progressive === null) {
     throw new ProjectSimulationContractError(
