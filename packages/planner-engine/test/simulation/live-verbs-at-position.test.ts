@@ -6,6 +6,7 @@ import {
   createAcquisitionRoleAddress,
   createBiomeAddress,
   createIncomingRewardAddress,
+  createLevelResolutionAddress,
   createOccurrenceAddress,
   createOccurrenceId,
   roomActionKey,
@@ -16,8 +17,10 @@ import {
 import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
   findingsAddedSince,
+  levelResolutionCandidateForProjectEvaluationAssembly,
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
+import { replaceTestPlacedItem } from '@run-planner/test-fixtures/shared';
 import { checkpointRegistry } from '@run-planner/test-fixtures/checkpoints/registry';
 import { loadSurfaceNCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 import { nBiome, nOccurrenceId } from '@run-planner/test-fixtures/surface';
@@ -98,6 +101,51 @@ describe('verbs at a position, settled with their results', () => {
     expect(placed.evaluation.findings.map((finding) => finding.code)).toEqual([
       'roomActionPlacementRequired',
     ]);
+  });
+
+  it('offers a Pom with and without Sea Star’s copy, each staging its level', () => {
+    const room = createOccurrenceAddress(nBiome, nOccurrenceId('combat11-sideDoor1'));
+    const pickup = {
+      kind: 'interactIncomingReward',
+      producerPoint: 'roomRewardPickup',
+      acquisitionRole: 'self',
+    } as const;
+    const pom = replaceTestPlacedItem(withSeaStar(loadSurfaceNCheckpoint()), {
+      kind: 'ReplaceIncomingReward',
+      reward: createIncomingRewardAddress(nBiome, nOccurrenceId('combat11-sideDoor1')),
+      value: { rewardType: 'StackUpgrade' },
+    });
+    const before = evaluate(unplace(pom, room, pickup));
+    const frontier = liveRoomForProjectEvaluationAssembly(catalog, before, room)!.frontier;
+    const verb = verbAt(before, room, frontier, pickup, 'pickUp');
+    if (verb.choice?.picker !== 'seaStar' || verb.choice.timing !== 'before')
+      throw new Error('expected Sea Star picks');
+    const [plain, copied] = verb.choice.values;
+    const owner = createLevelResolutionAddress(
+      verb.acquisition!.owner,
+      verb.acquisition!.acquisitionRole,
+    );
+    for (const pick of [plain!, copied!])
+      expect(pick.result).toEqual({ picker: 'levelResolution', timing: 'staged', owner });
+    expect(copied!.commands.at(-1)).toMatchObject({ kind: 'ReplaceSeaStarResult', procced: true });
+
+    // The level is read where the copy's edit leaves it, and Save settles both as one edit.
+    const staged = commit(before, copied!.commands);
+    const target = levelResolutionCandidateForProjectEvaluationAssembly(staged, owner)?.surface
+      .eligibleTargetTraitKeys[0];
+    expect(target).toBeDefined();
+    const saved = commit(before, [
+      ...copied!.commands,
+      {
+        kind: 'ReplaceLevelResolution',
+        levelResolution: owner,
+        value: { kind: 'choice', offeredTraitKeys: [target!], selectedTraitKey: target! },
+      },
+    ]);
+    expect(
+      acquisitionConversionCandidateForProjectEvaluationAssembly(saved, verb.acquisition!)
+        ?.seaStarAssessment?.supported,
+    ).toBe(true);
   });
 
   it('offers Sea Star’s copy on taking as is a pickup authored to be converted', () => {

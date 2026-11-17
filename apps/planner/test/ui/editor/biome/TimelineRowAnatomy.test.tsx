@@ -82,7 +82,7 @@ describe('Room Timeline row anatomy', () => {
     await view.user.click(within(boosted).getAllByRole('option')[0]!);
     openRoomTab('Room Timeline');
     await view.user.click(screen.getByRole('button', { name: 'World Shop' }));
-    const option = (await screen.findAllByRole('menuitem')).find((candidate) =>
+    const option = (await screen.findAllByRole('option')).find((candidate) =>
       /^Buy Boosted /.test(candidate.textContent ?? ''),
     );
     if (option === undefined) throw new Error('The World Shop offers no boon to buy');

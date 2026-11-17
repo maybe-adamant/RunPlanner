@@ -1,0 +1,717 @@
+import * as Popover from '@radix-ui/react-popover';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+
+import type {
+  AcquisitionRoleAddress,
+  AuthoredNemesisRandomEventOutcome,
+  LevelResolutionAddress,
+  ProjectCommand,
+  SemanticAddress,
+  TraitOfferAddress,
+} from '@run-planner/engine/authored-project';
+import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
+
+import {
+  declaredChoicesPicker,
+  type ContextualPickerModel,
+} from '@planner/projections/contextual/contextualPicker';
+import type { RewardPickerStep } from '@planner/projections/rewards/rewardPicker';
+import {
+  requireWorkspaceInteraction,
+  workspaceInteractionKey,
+  type WorkspaceInteractionCatalog,
+  type WorkspaceLoadable,
+  type WorkspaceRewardOfferResolver,
+  type WorkspaceStagedEdit,
+  type WorkspaceVerbMenuEntry,
+  type WorkspaceVerbMenus,
+} from '@planner/projections/structured-workspace';
+import { stagedEditOpened, type StagedEdit } from '@planner/state/editorSessionSlice';
+import { useAppDispatch } from '@planner/state/store';
+import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
+import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
+import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
+import { traitIcon } from '@planner/ui/artwork/traitArtwork';
+import { ContextualPickerList } from '@planner/ui/controls/ContextualPicker';
+import { useCommandsIntent } from '@planner/ui/controls/useCommandIntent';
+import {
+  useOptionalWorkspaceInteraction,
+  useWorkspaceInteraction,
+  useWorkspaceInteractionController,
+} from '@planner/ui/controls/useWorkspaceInteraction';
+import { pickerRowIcon, rewardPickerNext } from '../rewards/rewardPickerSteps';
+import { WorkspaceStageContext } from '../workspaceStage';
+import { faceIcon } from './liveThingIcon';
+import { actionRowElement, openPlacedRow } from './placedRow';
+
+/** A list shorter than this opens without a search field. */
+const SEARCH_FROM = 8;
+
+/** The heading of a list's open choices, which a step names by its own label. */
+const AVAILABLE = 'Available';
+
+/** One step of a verb's picker; each carries the commands every step before it chose. */
+type Step =
+  /** The position's verbs. */
+  | { readonly kind: 'verbs' }
+  | {
+      readonly kind: 'entries';
+      readonly choiceLabel: string;
+      readonly entries: readonly WorkspaceVerbMenuEntry[];
+      readonly said: string;
+    }
+  | {
+      readonly kind: 'fountain';
+      readonly commands: readonly ProjectCommand[];
+      readonly owner: SemanticAddress;
+      readonly said: string;
+    }
+  | {
+      readonly kind: 'rerollTarget';
+      readonly interactionKey: string;
+      readonly rowKey: string;
+      readonly said: string;
+    }
+  | {
+      readonly kind: 'rerollResult';
+      readonly commands: readonly ProjectCommand[];
+      readonly interactionKey?: string;
+      readonly rowKey: string;
+      readonly said: string;
+    }
+  | {
+      readonly kind: 'nemesisFamily';
+      readonly commands: readonly ProjectCommand[];
+      readonly owner: SemanticAddress;
+      readonly said: string;
+    }
+  | {
+      readonly kind: 'nemesisDetail';
+      readonly commands: readonly ProjectCommand[];
+      readonly owner: SemanticAddress;
+      readonly said: string;
+    };
+
+/** What a step does with a pick: the next step, the whole edit, or a staged result's dialog. */
+interface Flow {
+  readonly go: (step: Step) => void;
+  readonly finish: (commands: readonly ProjectCommand[], said: string) => void;
+  readonly dialog: (edit: StagedEdit) => void;
+}
+
+/** A staged verb whose result a dialog picks, for the dialog host. */
+function stagedEdit(
+  picker: 'traitOffer' | 'levelResolution' | 'anvilResult' | 'hexActivation',
+  owner: SemanticAddress,
+  commands: readonly ProjectCommand[],
+  rowKey: string | undefined,
+): StagedEdit {
+  const row = rowKey === undefined ? {} : { rowKey };
+  switch (picker) {
+    case 'traitOffer':
+      return { ...row, picker, owner: owner as TraitOfferAddress, commands };
+    case 'levelResolution':
+      return { ...row, picker, owner: owner as LevelResolutionAddress, commands };
+    case 'anvilResult':
+    case 'hexActivation':
+      return { ...row, picker, owner: owner as AcquisitionRoleAddress, commands };
+  }
+}
+
+/**
+ * One step's list under one heading, its step label: the label names the list's open choices in
+ * place of their "Available" heading, and stands above a list that has none.
+ */
+function StepList<T>({
+  choiceLabel,
+  itemIcon,
+  model,
+  onSelect,
+}: {
+  readonly choiceLabel: string;
+  readonly itemIcon?: (value: T) => ArtworkSource | undefined;
+  /** Absent while the step's options load. */
+  readonly model: ContextualPickerModel<T> | undefined;
+  readonly onSelect: (value: T) => void;
+}) {
+  const count = model?.sections.reduce((total, section) => total + section.items.length, 0) ?? 0;
+  const named = model?.sections.some((section) => section.label === AVAILABLE) === true;
+  const shown: ContextualPickerModel<T> | undefined =
+    model === undefined || !named
+      ? model
+      : {
+          ...model,
+          sections: model.sections.map((section) =>
+            section.label === AVAILABLE ? { ...section, label: choiceLabel } : section,
+          ),
+        };
+  return (
+    <>
+      {named ? null : <p className="contextual-picker-step-label">{choiceLabel}</p>}
+      <ContextualPickerList<T>
+        choicesLabel={choiceLabel}
+        {...(itemIcon === undefined ? {} : { itemIcon: (item) => itemIcon(item.value) })}
+        loading={shown === undefined}
+        model={shown ?? { sections: [] }}
+        onCancel={() => undefined}
+        onSelect={(item) => {
+          if (!item.disabled) onSelect(item.value);
+        }}
+        searchable={count >= SEARCH_FROM}
+      />
+    </>
+  );
+}
+
+/** The edit `commands` leave, settled and unpublished, read through the application's binders. */
+function useStaged(commands: readonly ProjectCommand[]): WorkspaceStagedEdit | undefined {
+  const stage = useContext(WorkspaceStageContext);
+  const loadable = useMemo(() => stage?.(commands), [commands, stage]);
+  const { activate, result } = useOptionalWorkspaceInteraction(loadable);
+  useEffect(() => {
+    activate();
+    // Stages once per edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadable]);
+  return result;
+}
+
+/** Picks among a position's verbs, or the values one of them continues with. */
+function EntriesStep({
+  biomeKey,
+  flow,
+  step,
+}: {
+  readonly biomeKey: string;
+  readonly flow: Flow & { readonly applied: (entry: WorkspaceVerbMenuEntry, said: string) => void };
+  readonly step: Extract<Step, { readonly kind: 'entries' }>;
+}) {
+  const byKey = new Map(step.entries.map((entry) => [entry.key, entry]));
+  const model = declaredChoicesPicker(
+    step.entries.map((entry) => ({
+      key: entry.key,
+      value: entry.key,
+      label: entry.label,
+      ...(entry.disabled === undefined
+        ? {}
+        : {
+            disabled: true,
+            ...(entry.disabled.reason === undefined ? {} : { explanation: entry.disabled.reason }),
+          }),
+    })),
+    step.entries.find((entry) => entry.current === true)?.key,
+  );
+  return (
+    <StepList
+      choiceLabel={step.choiceLabel}
+      itemIcon={(key) => {
+        const entry = byKey.get(key);
+        if (entry === undefined) return undefined;
+        return entry.offer !== undefined ? offerIcon(entry.offer) : faceIcon(entry, biomeKey);
+      }}
+      model={model}
+      onSelect={(key) => {
+        const entry = byKey.get(key);
+        if (entry === undefined) return;
+        const said = step.said === '' ? entry.label : `${step.said} ${entry.label}`;
+        const take = entry.take;
+        switch (take.kind) {
+          case 'current':
+            flow.finish([], '');
+            return;
+          case 'commit':
+          case 'apply':
+            flow.applied(entry, said);
+            return;
+          case 'next':
+            flow.go({
+              kind: 'entries',
+              choiceLabel: take.choiceLabel,
+              entries: take.entries,
+              said,
+            });
+            return;
+          case 'rerollPress':
+            if (take.rowKey !== undefined)
+              flow.go({
+                kind: 'rerollTarget',
+                interactionKey: take.interactionKey,
+                rowKey: take.rowKey,
+                said,
+              });
+            return;
+          case 'staged':
+            switch (take.picker) {
+              case 'traitOffer':
+              case 'levelResolution':
+              case 'anvilResult':
+              case 'hexActivation':
+                flow.dialog(stagedEdit(take.picker, take.owner, take.commands, take.rowKey));
+                return;
+              case 'fountainRarity':
+                flow.go({ kind: 'fountain', commands: take.commands, owner: take.owner, said });
+                return;
+              case 'nemesisEvent':
+                flow.go({
+                  kind: 'nemesisFamily',
+                  commands: take.commands,
+                  owner: take.owner,
+                  said,
+                });
+                return;
+              case 'rerollResult':
+                if (take.rowKey !== undefined)
+                  flow.go({
+                    kind: 'rerollResult',
+                    commands: take.commands,
+                    rowKey: take.rowKey,
+                    said,
+                  });
+                return;
+            }
+        }
+      }}
+    />
+  );
+}
+
+/** The Phial's target, read where using the fountain leaves it. */
+function FountainStep({
+  flow,
+  step,
+}: {
+  readonly flow: Flow;
+  readonly step: Extract<Step, { readonly kind: 'fountain' }>;
+}) {
+  const staged = useStaged(step.commands);
+  const fountain = staged?.workspace.interactions.fountainRarity.get(
+    workspaceInteractionKey(step.owner),
+  );
+  const loadable = useMemo(() => fountain?.forTarget(undefined), [fountain]);
+  const domain = useOptionalWorkspaceInteraction(loadable);
+  useEffect(() => {
+    domain.activate();
+    // Loads once per staged fountain.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadable]);
+  return (
+    <StepList
+      choiceLabel="Target"
+      model={domain.result?.picker}
+      onSelect={(target) => {
+        if (fountain !== undefined)
+          flow.finish([...step.commands, fountain.intentFor(target).command], step.said);
+      }}
+    />
+  );
+}
+
+/** A new press's target; its result is picked next, on the staged press. */
+function RerollTargetStep({
+  flow,
+  interactions,
+  step,
+}: {
+  readonly flow: Flow;
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly step: Extract<Step, { readonly kind: 'rerollTarget' }>;
+}) {
+  const rerolls = requireWorkspaceInteraction(interactions.roomRerolls, step.interactionKey);
+  return (
+    <StepList
+      choiceLabel="Reroll"
+      itemIcon={() => rerollDieArtwork}
+      model={rerolls.targets(undefined)}
+      onSelect={(target) => {
+        const intent = rerolls.pressIntent(target);
+        if (intent === undefined) return;
+        flow.go({
+          kind: 'rerollResult',
+          commands: [intent.command],
+          interactionKey: step.interactionKey,
+          rowKey: step.rowKey,
+          said: step.said,
+        });
+      }}
+    />
+  );
+}
+
+/** A press's drawn reward, read on the staged press: type, then a Boon's or Trial's gods. */
+function RerollResultStep({
+  flow,
+  step,
+}: {
+  readonly flow: Flow;
+  readonly step: Extract<Step, { readonly kind: 'rerollResult' }>;
+}) {
+  const staged = useStaged(step.commands);
+  const surfaces = staged?.workspace.interactions.roomRerolls;
+  const rerolls =
+    surfaces === undefined
+      ? undefined
+      : step.interactionKey !== undefined
+        ? surfaces.get(step.interactionKey)
+        : [...surfaces.values()].find((surface) => surface.holds(step.rowKey));
+  const resolver = useMemo(() => rerolls?.rowReward(step.rowKey), [rerolls, step.rowKey]);
+  if (rerolls === undefined || resolver === undefined)
+    return <StepList choiceLabel="Reward" model={undefined} onSelect={() => undefined} />;
+  return (
+    <RewardSteps
+      onCommit={(reward) =>
+        flow.finish(
+          [...step.commands, rerolls.replaceRewardIntent(step.rowKey, reward).command],
+          step.said,
+        )
+      }
+      resolver={resolver}
+    />
+  );
+}
+
+/** A reward picker's own steps over one resolver, as the reward picker takes them. */
+function RewardSteps({
+  onCommit,
+  resolver,
+}: {
+  readonly onCommit: (reward: ResolvedRewardOffer) => void;
+  readonly resolver: WorkspaceRewardOfferResolver;
+}) {
+  const domain = useWorkspaceInteraction(resolver);
+  useEffect(() => {
+    domain.activate();
+    // Loads once per resolver.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolver]);
+  const [at, setAt] = useState<{
+    readonly step: RewardPickerStep;
+    readonly seed?: ResolvedRewardOffer;
+  }>({ step: 'type' });
+  return (
+    <StepList
+      choiceLabel={resolver.choiceLabel(at.step, at.seed)}
+      itemIcon={(offer) => pickerRowIcon(offer, at.step)}
+      key={at.step}
+      model={
+        domain.result === undefined ? undefined : resolver.model(domain.result, at.step, at.seed)
+      }
+      onSelect={(offer) => {
+        const next = rewardPickerNext(at.step, offer);
+        if (next.kind === 'commit') onCommit(next.offer);
+        else setAt({ step: next.step, seed: offer });
+      }}
+    />
+  );
+}
+
+/** Nemesis's event, read where talking to her leaves it. */
+function NemesisFamilyStep({
+  flow,
+  step,
+}: {
+  readonly flow: Flow;
+  readonly step: Extract<Step, { readonly kind: 'nemesisFamily' }>;
+}) {
+  const staged = useStaged(step.commands);
+  const event = staged?.workspace.interactions.nemesisEvents.get(
+    workspaceInteractionKey(step.owner),
+  );
+  return (
+    <StepList
+      choiceLabel="Event"
+      model={event?.familyPicker}
+      onSelect={(family) => {
+        if (event === undefined) return;
+        flow.go({
+          kind: 'nemesisDetail',
+          commands: [...step.commands, event.familyIntentFor(family).command],
+          owner: step.owner,
+          said: step.said,
+        });
+      }}
+    />
+  );
+}
+
+type NemesisPart = 'response' | 'trait' | 'reward';
+
+/** Her chosen event's answer, traded boon and reward, read where choosing the event leaves it. */
+function NemesisDetailStep({
+  flow,
+  step,
+}: {
+  readonly flow: Flow;
+  readonly step: Extract<Step, { readonly kind: 'nemesisDetail' }>;
+}) {
+  const staged = useStaged(step.commands);
+  const event = staged?.workspace.interactions.nemesisEvents.get(
+    workspaceInteractionKey(step.owner),
+  );
+  const domain = useOptionalWorkspaceInteraction(event);
+  useEffect(() => {
+    domain.activate();
+    // Loads once per staged event.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [event]);
+  const [picked, setPicked] = useState<{
+    readonly response?: string;
+    readonly traitKey?: string;
+  }>({});
+  const value = event?.value ?? null;
+  const parts: readonly NemesisPart[] =
+    event === undefined || value === null || !event.contextReached
+      ? []
+      : [
+          ...(event.outcome !== undefined && event.outcome.choices.length > 1
+            ? (['response'] as const)
+            : []),
+          ...(value.kind === 'traitTrade' && domain.result?.traitPicker !== undefined
+            ? (['trait'] as const)
+            : []),
+          ...(event.fixedResultLabel === undefined && domain.result?.rewardPicker !== undefined
+            ? (['reward'] as const)
+            : []),
+        ];
+  /** The first part still unasked once these are picked. */
+  const unasked = (answers: typeof picked) =>
+    parts.find((candidate) =>
+      candidate === 'response'
+        ? answers.response === undefined
+        : candidate === 'trait'
+          ? answers.traitKey === undefined
+          : true,
+    );
+  const part = unasked(picked);
+  const settle = (answers: typeof picked, reward: ResolvedRewardOffer | null) => {
+    if (event === undefined || value === null) return;
+    const answered: AuthoredNemesisRandomEventOutcome =
+      answers.response === undefined
+        ? value
+        : value.kind === 'damageContest'
+          ? { ...value, result: answers.response as 'success' | 'failure' }
+          : value.kind === 'freeItem'
+            ? value
+            : { ...value, response: answers.response as 'accept' | 'decline' };
+    const traded =
+      answered.kind === 'traitTrade' && answers.traitKey !== undefined
+        ? { ...answered, traitKey: answers.traitKey }
+        : answered;
+    flow.finish(
+      [...step.commands, event.detailIntentFor({ ...traded, reward }).command],
+      step.said,
+    );
+  };
+  /** Records an answer, settling the event when nothing is left to ask. */
+  const answer = (answers: typeof picked) => {
+    if (unasked(answers) === undefined) settle(answers, event?.reward ?? null);
+    else setPicked(answers);
+  };
+  const ready = event !== undefined && (domain.result !== undefined || !event.contextReached);
+  // Nothing left to ask: the event is the whole edit.
+  useEffect(() => {
+    if (!ready || part !== undefined) return;
+    if (parts.length === 0) flow.finish(step.commands, step.said);
+    // Settles once the staged event is read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, part]);
+  if (!ready || part === undefined)
+    return <StepList choiceLabel="Event" model={undefined} onSelect={() => undefined} />;
+  switch (part) {
+    case 'response': {
+      const outcome = event.outcome!;
+      return (
+        <StepList
+          choiceLabel="Response"
+          key="response"
+          model={declaredChoicesPicker(
+            outcome.choices.map((choice) => ({
+              key: choice.value,
+              value: choice.value,
+              label: choice.label,
+            })),
+            undefined,
+          )}
+          onSelect={(response) => answer({ ...picked, response })}
+        />
+      );
+    }
+    case 'trait':
+      return (
+        <StepList
+          choiceLabel="Boon"
+          itemIcon={(traitKey) => traitIcon(traitKey)}
+          key="trait"
+          model={domain.result!.traitPicker}
+          onSelect={(traitKey) => answer({ ...picked, traitKey })}
+        />
+      );
+    case 'reward':
+      return (
+        <StepList
+          choiceLabel="Reward"
+          itemIcon={(rewardType) => rewardIcon(rewardType)}
+          key="reward"
+          model={domain.result!.rewardPicker}
+          onSelect={(rewardType) => settle(picked, { rewardType })}
+        />
+      );
+  }
+}
+
+/**
+ * The picker of a thing's verbs at one position: the live row's frontier, a gap, or a placed
+ * row, whose current way is selected and whose picks replace it in place. A verb with a result
+ * continues in the same list with that result's steps; a trait offer, Pom, Anvil or Path of
+ * Stars result opens its dialog on the staged verb. Every pick is the whole edit, dispatched
+ * once; closing the picker at any step drops it. It anchors on its trigger alone.
+ */
+export function VerbPicker({
+  announce,
+  applied = (label) => `${label} added to the timeline.`,
+  biomeKey,
+  children,
+  current,
+  interactions,
+  itemKey,
+  label,
+  menu,
+  onApplied,
+}: {
+  readonly announce: (message: string) => void;
+  /** What applying a verb of this label announces. */
+  readonly applied?: (label: string) => string;
+  readonly biomeKey: string;
+  /** The trigger, which keeps its own name and marks. */
+  readonly children: ReactElement;
+  /** A placed row's own way, listed alone where its position offers no other. */
+  readonly current?: string;
+  readonly interactions: WorkspaceInteractionCatalog;
+  /** The live thing whose verbs are listed; a row's picker lists its one thing. */
+  readonly itemKey?: string;
+  /** The list's name: the thing or row its verbs act on. */
+  readonly label: string;
+  readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
+  /** Called once a verb applies. */
+  readonly onApplied?: () => void;
+}) {
+  const dispatch = useAppDispatch();
+  const executeCommands = useCommandsIntent();
+  const controller = useWorkspaceInteractionController<WorkspaceVerbMenus | undefined>();
+  const observed = controller.observe(menu);
+  const loaded = observed.result;
+  // A change to the published plan drops the pick in progress.
+  const [opened, setAt] = useState<{
+    readonly step: Step;
+    readonly depth: number;
+    readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
+  }>();
+  const at = opened?.menu === menu ? opened : undefined;
+  const step = at?.step;
+  const anchor = useRef<HTMLSpanElement>(null);
+  const afterClose = useRef<() => boolean>(undefined);
+  const open = step !== undefined;
+  const entries =
+    loaded === undefined
+      ? []
+      : itemKey === undefined
+        ? ([...loaded.items.values()][0] ?? [])
+        : (loaded.items.get(itemKey) ?? []);
+  const shown: readonly WorkspaceVerbMenuEntry[] =
+    entries.length > 0 || current === undefined
+      ? entries
+      : [{ key: 'current', label: current, current: true, take: { kind: 'current' } }];
+  const close = () => setAt(undefined);
+  const finish = (commands: readonly ProjectCommand[], said: string) => {
+    close();
+    if (commands.length === 0) return;
+    executeCommands({ commands });
+    announce(applied(said));
+    onApplied?.();
+  };
+  const flow = {
+    go: (next: Step) => setAt({ step: next, depth: (at?.depth ?? 0) + 1, menu }),
+    finish,
+    dialog: (edit: StagedEdit) => {
+      close();
+      dispatch(stagedEditOpened(edit));
+    },
+    applied: (entry: WorkspaceVerbMenuEntry, said: string) => {
+      const take = entry.take;
+      if (take.kind !== 'commit' && take.kind !== 'apply') return;
+      const opens = take.kind === 'apply' ? take.opens : undefined;
+      const from = anchor.current;
+      // The placed row's own result opens once the Timeline shows it.
+      if (opens !== undefined && from !== null)
+        afterClose.current = () => {
+          const row = actionRowElement(from, opens.rowKey);
+          if (row === null) return false;
+          openPlacedRow(row, opens.choice);
+          return true;
+        };
+      finish(take.intent.commands, said);
+    },
+  };
+  const body = () => {
+    switch (step?.kind) {
+      case undefined:
+        return null;
+      case 'verbs':
+        // Activation is synchronous: once opened, an empty result is the position's answer.
+        return observed.pending ? (
+          <StepList choiceLabel={label} model={undefined} onSelect={() => undefined} />
+        ) : (
+          <EntriesStep
+            biomeKey={biomeKey}
+            flow={flow}
+            step={{ kind: 'entries', choiceLabel: label, entries: shown, said: '' }}
+          />
+        );
+      case 'entries':
+        return <EntriesStep biomeKey={biomeKey} flow={flow} step={step} />;
+      case 'fountain':
+        return <FountainStep flow={flow} step={step} />;
+      case 'rerollTarget':
+        return <RerollTargetStep flow={flow} interactions={interactions} step={step} />;
+      case 'rerollResult':
+        return <RerollResultStep flow={flow} step={step} />;
+      case 'nemesisFamily':
+        return <NemesisFamilyStep flow={flow} step={step} />;
+      case 'nemesisDetail':
+        return <NemesisDetailStep flow={flow} step={step} />;
+    }
+  };
+  return (
+    <span className="live-action-menu" ref={anchor}>
+      <Popover.Root
+        onOpenChange={(next) => {
+          if (!next) {
+            close();
+            return;
+          }
+          controller.activate(menu);
+          setAt({ step: { kind: 'verbs' }, depth: 0, menu });
+        }}
+        open={open}
+      >
+        <Popover.Trigger asChild>{children}</Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            align="start"
+            aria-label={label}
+            className="contextual-picker-popover"
+            collisionPadding={12}
+            onCloseAutoFocus={(event) => {
+              const next = afterClose.current;
+              afterClose.current = undefined;
+              if (next?.() === true) event.preventDefault();
+            }}
+            side="bottom"
+            sideOffset={6}
+          >
+            <div key={at?.depth}>{body()}</div>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    </span>
+  );
+}

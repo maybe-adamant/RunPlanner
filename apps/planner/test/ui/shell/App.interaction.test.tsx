@@ -1256,7 +1256,7 @@ describe('planner history interaction', () => {
     await waitFor(() => expect(verb().textContent).toBe('Collect'));
     const historyBefore = application.store.getState().projectWorkspace.history!.past.length;
     await view.user.click(verb());
-    await view.user.click(await screen.findByRole('menuitem', { name: 'Collect + Sea Star' }));
+    await view.user.click(await screen.findByRole('option', { name: 'Collect + Sea Star' }));
 
     await waitFor(() => expect(verb().textContent).toBe('Collect + Sea Star'));
     expect(application.store.getState().projectWorkspace.history!.past).toHaveLength(

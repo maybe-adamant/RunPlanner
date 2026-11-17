@@ -447,6 +447,32 @@ function seaStarArtificerFieldsProject() {
   });
 }
 
+/** Surface N with Sea Star from the pre-Hub's Poseidon boon and a Pom left on the ground. */
+function seaStarPomProject() {
+  const nBiome = createBiomeAddress('Surface', 'N');
+  const boon = (id: string) =>
+    ({
+      kind: 'ReplaceIncomingReward',
+      reward: createIncomingRewardAddress(nBiome, createOccurrenceId(`surface-n-${id}`)),
+      value: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'PoseidonUpgrade' } },
+    }) as const;
+  let project = replaceTestPlacedItem(loadSurfaceNCheckpoint(), boon('prehub'));
+  project = replaceTestPlacedItem(project, boon('combat10'));
+  const trait = createTraitOfferAddress(
+    createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-prehub')),
+    'source',
+  );
+  const value = supportedTraitOffer(project, trait, 'Poseidon', 'DoubleRewardBoon');
+  if (value === undefined) throw new Error('no supported Sea Star offer');
+  project = applyProjectCommand(project, catalog, { kind: 'ReplaceTraitOffer', trait, value });
+  project = replaceTestPlacedItem(project, {
+    kind: 'ReplaceIncomingReward',
+    reward: createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-combat11-sideDoor1')),
+    value: { rewardType: 'StackUpgrade' },
+  });
+  return withoutRoomActionOrder(project, 'N', 'surface-n-combat11-sideDoor1');
+}
+
 export const galleryCases: readonly GalleryCase[] = [
   // Rewards and their offers.
   {
@@ -1930,6 +1956,50 @@ export const galleryCases: readonly GalleryCase[] = [
         1,
       ),
     target: room('P', 'surface-p-1-1-p_combat03'),
+  },
+  {
+    id: 'live-row-pom-sea-star',
+    label: 'Live row: a Pom with Sea Star held, taken with or without its copy',
+    shows: ['live row', 'verb picker', 'Sea Star', 'Pom level'],
+    project: seaStarPomProject,
+    target: room('N', 'surface-n-combat11-sideDoor1'),
+  },
+  {
+    id: 'live-row-nemesis',
+    label: 'Live row: Nemesis not talked to yet, her event chosen in the verb picker',
+    shows: ['live row', 'verb picker', 'Nemesis event'],
+    project: () => withoutRoomActionOrder(loadNemesisTraitTradeCheckpoint(), 'F', 'golden-f-b5-e1'),
+    target: room('F', 'golden-f-b5-e1'),
+  },
+  {
+    id: 'live-row-fountain',
+    label: 'Live row: the fountain with the Phial held, its target chosen in the verb picker',
+    shows: ['live row', 'verb picker', 'Phial target'],
+    project: () =>
+      withoutRoomActionOrder(
+        applyProjectCommand(loadUnderworldTwistScyllaCheckpoint(), catalog, {
+          kind: 'ReplaceStartingKeepsake',
+          selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
+          keepsakeKey: 'FountainRarityKeepsake',
+        }),
+        'F',
+        'golden-f-preboss-shop:postboss',
+      ),
+    target: room('F', 'golden-f-preboss-shop:postboss'),
+  },
+  {
+    id: 'live-row-door-reroll',
+    label: 'Live row: the doors with a reroll held, its target then its result in the verb picker',
+    shows: ['live row', 'verb picker', 'door reroll'],
+    project: loadUnderworldFGCheckpoint,
+    commands: [
+      {
+        kind: 'ReplaceManualArcanaSelection',
+        route: createRouteAddress('Underworld'),
+        arcanaKeys: ['DoorReroll'],
+      },
+    ],
+    target: room('F', 'golden-f-b2-e1'),
   },
   // The gap menu.
   {

@@ -182,7 +182,18 @@ export function projectRoomLive(input: {
                 key: `${key}:seaStar:${value.procced}`,
                 label: value.procced ? `${label} + Sea Star` : label,
                 ...(value.current === true ? { current: true as const } : {}),
-                take: value.current === true ? { kind: 'current' } : commit(value.commands),
+                take:
+                  value.current === true
+                    ? { kind: 'current' }
+                    : value.result === undefined
+                      ? commit(value.commands)
+                      : Object.freeze({
+                          kind: 'staged' as const,
+                          picker: value.result.picker,
+                          owner: value.result.owner,
+                          commands: value.commands,
+                          ...(rowKey === undefined ? {} : { rowKey }),
+                        }),
               }),
             );
           case 'artificerReplacement': {
@@ -191,48 +202,46 @@ export function projectRoomLive(input: {
                 value.supported === false && value.exclusions !== undefined
                   ? rewardExclusionText(input.catalog, value.exclusions)
                   : undefined;
+              const current = value.current === true && verb.standing === true;
+              const payload = value.offer.payload;
               return entry({
                 key: `${key}:${offerLabel(value.offer)}`,
-                label: offerLabel(value.offer),
+                // A god's boon is named by its god, under its reward type.
+                label:
+                  payload?.kind === 'BoonSource'
+                    ? (input.catalog.rewards.rewardTypes.byKey[payload.source]?.label ??
+                      payload.source)
+                    : offerLabel(value.offer),
                 offer: value.offer,
-                ...(value.current === true && verb.standing === true
-                  ? { current: true as const }
-                  : {}),
+                ...(current ? { current: true as const } : {}),
                 ...(value.supported === false
                   ? { disabled: Object.freeze(reason === undefined ? {} : { reason }) }
                   : {}),
-                take:
-                  value.current === true && verb.standing === true
-                    ? { kind: 'current' }
-                    : commit(value.commands),
+                take: current ? { kind: 'current' } : commit(value.commands),
               });
             });
-            // A reward with several payloads (a boon's gods) is one more list.
+            // A reward with several payloads (a boon's gods) continues with its gods.
             const byType = new Map<string, WorkspaceVerbMenuEntry[]>();
             for (const pick of picks) {
               const type = pick.offer!.rewardType;
               byType.set(type, [...(byType.get(type) ?? []), pick]);
             }
-            const entries = [...byType.entries()].map(([type, group]) => {
-              if (group.length === 1) return group[0]!;
+            const types = [...byType.entries()].map(([type, group]) => {
               const typeLabel = input.catalog.rewards.rewardTypes.byKey[type]?.label ?? type;
-              const shorter = group.map((pick) =>
-                Object.freeze({
-                  ...pick,
-                  label: pick.label.startsWith(`${typeLabel} · `)
-                    ? pick.label.slice(typeLabel.length + 3)
-                    : pick.label,
-                }),
-              );
+              if (group.length === 1) return Object.freeze({ ...group[0]!, label: typeLabel });
               return entry({
                 key: `${key}:${type}`,
                 label: typeLabel,
                 offer: Object.freeze({ rewardType: type }),
                 ...(group.some((pick) => pick.current === true) ? { current: true as const } : {}),
                 ...(group.every((pick) => pick.disabled !== undefined)
-                  ? { disabled: Object.freeze({}) }
+                  ? { disabled: Object.freeze({ ...group[0]!.disabled }) }
                   : {}),
-                take: Object.freeze({ kind: 'submenu' as const, entries: Object.freeze(shorter) }),
+                take: Object.freeze({
+                  kind: 'next' as const,
+                  choiceLabel: 'God',
+                  entries: Object.freeze(group),
+                }),
               });
             });
             return [
@@ -240,7 +249,11 @@ export function projectRoomLive(input: {
                 key,
                 label: 'Transform',
                 ...(verb.standing === true ? { current: true as const } : {}),
-                take: Object.freeze({ kind: 'submenu' as const, entries: Object.freeze(entries) }),
+                take: Object.freeze({
+                  kind: 'next' as const,
+                  choiceLabel: 'Reward',
+                  entries: Object.freeze(types),
+                }),
               }),
             ];
           }
@@ -250,7 +263,8 @@ export function projectRoomLive(input: {
                 key,
                 label,
                 take: Object.freeze({
-                  kind: 'submenu' as const,
+                  kind: 'next' as const,
+                  choiceLabel: 'Side',
                   entries: Object.freeze(
                     choice.values.map((value) => {
                       const side = rewardWheelOfferLabel(value.offerKey, choice.values.length);
@@ -285,14 +299,13 @@ export function projectRoomLive(input: {
             ];
         }
       }
-      if (verb.standing === true)
-        return [entry({ key, label, current: true, take: { kind: 'current' } })];
-      if (verb.commands === undefined || verb.commands.length === 0) return [];
-      if (choice?.timing === 'staged')
+      // A standing row's staged result is read on the plan as it stands.
+      if (choice?.timing === 'staged' && verb.commands !== undefined)
         return [
           entry({
             key,
             label,
+            ...(verb.standing === true ? { current: true as const } : {}),
             take: Object.freeze({
               kind: 'staged' as const,
               picker: choice.picker,
@@ -302,6 +315,9 @@ export function projectRoomLive(input: {
             }),
           }),
         ];
+      if (verb.standing === true)
+        return [entry({ key, label, current: true, take: { kind: 'current' } })];
+      if (verb.commands === undefined || verb.commands.length === 0) return [];
       return [
         entry({
           key,
@@ -327,7 +343,8 @@ export function projectRoomLive(input: {
       take:
         action.kind === 'choose'
           ? Object.freeze({
-              kind: 'submenu' as const,
+              kind: 'next' as const,
+              choiceLabel: 'Side',
               entries: Object.freeze(
                 action.choices.map((choice) =>
                   Object.freeze({

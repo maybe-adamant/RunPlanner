@@ -259,6 +259,8 @@ export interface WorkspaceRoomRerolls {
 export interface WorkspaceRoomRerollsInteraction {
   readonly key: string;
   readonly owner: OccurrenceAddress | HubDecisionAddress;
+  /** Whether a press row of this surface has this key. */
+  readonly holds: (rowKey: string) => boolean;
   /** The targets a new press may name, by key; a refused one is listed with its reason. */
   readonly targets: (selectedKey: string | undefined) => ContextualPickerModel<string>;
   /** The reward picker of one authored press. */

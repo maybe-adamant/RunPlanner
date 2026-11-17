@@ -168,6 +168,23 @@ The work comes in two independent parts:
    opening the popup on a staged collect. The verb at the start of a settled
    row opens the same menu, built from what was possible at that row's moment,
    and a pick replaces the row in place, settled.
+
+   **8b refinement (owner, 2026-11-16).** The menu became the contextual
+   picker, with the verb as step 1 and every result a further step in the
+   same picker (Transform reward then god, reroll target then reward, Phial
+   target, Nemesis event, answer, boon and reward), or the staged popup for a
+   trait offer, Pom, Anvil or Path of Stars result. One settlement; Escape
+   drops it. The host anchors on any trigger, so step 9 reuses it. The Sea
+   Star toggle is gone: a Pom offers Collect and Collect + Sea Star, each
+   staging its level popup, and a copy no longer possible is repaired by
+   plain Collect. Sea Star's eligibility stays the catalog's `CanDuplicate`
+   set (owner confirmed). Engine gaps left:
+   - a Nemesis-traded Pom on the ground gets no placement conversions (no
+     Sea Star or Goldify): its generated site is not a pickup producer, so
+     only its placed row offers them;
+   - switching Sea Star on a placed Pom row commits without the level popup,
+     since no outcome picker reaches a standing pickup.
+
 9. **Map hotspots.** Clicking an object on the map offers the same verbs and
    settled choices in a popover on that object, or the same popup for the hard
    group. After the edit, the selection
@@ -185,18 +202,18 @@ The work comes in two independent parts:
 
 ## Tracker
 
-| Step                       | State       | Notes                                                                                                                                                                                                                      |
-| -------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 NPC spawn spots          | done        | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group.                                                                                                           |
-| 2 Catalog pickup spots     | done        | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3.                                                          |
-| 3 Engine placement query   | done        | 74f80aa4a + review fixes 92e1e723e. Untested: Preboss entry flush, live challenge switch (no fixtures).                                                                                                                    |
-| 4 Moment strip             | done        | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment".                                                                                                                     |
-| 5 Live map                 | done        | Map draws the engine's per-moment product: things, locks, Melinoë and the entry; legend above, strip below.                                                                                                                |
-| 6 Follow-up verb inventory | done        | 9 verbs leave a row open (see below); owner to confirm.                                                                                                                                                                    |
-| 7 Settle at a position     | done        | Engine only, reviewed per slice; contract below. Step 8 consumes it.                                                                                                                                                       |
-| 8 One verb menu (Timeline) | done        | Live row, `+` and row verbs share one menu on the position query; staged trait/Pom/Anvil/Path dialogs; old Sea Star and Artificer launchers retired. Nemesis has no popup, so its event is still picked on its placed row. |
-| 9 Map hotspots             | not started | Needs 5 and 8.                                                                                                                                                                                                             |
-| 10 Moment controls         | not started | Planner only; independent of 7 to 9, so it can run first.                                                                                                                                                                  |
+| Step                       | State       | Notes                                                                                                                                                                                                                            |
+| -------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 NPC spawn spots          | done        | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group.                                                                                                                 |
+| 2 Catalog pickup spots     | done        | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3.                                                                |
+| 3 Engine placement query   | done        | 74f80aa4a + review fixes 92e1e723e. Untested: Preboss entry flush, live challenge switch (no fixtures).                                                                                                                          |
+| 4 Moment strip             | done        | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment".                                                                                                                           |
+| 5 Live map                 | done        | Map draws the engine's per-moment product: things, locks, Melinoë and the entry; legend above, strip below.                                                                                                                      |
+| 6 Follow-up verb inventory | done        | 9 verbs leave a row open (see below); owner to confirm.                                                                                                                                                                          |
+| 7 Settle at a position     | done        | Engine only, reviewed per slice; contract below. Step 8 consumes it.                                                                                                                                                             |
+| 8 One verb menu (Timeline) | done        | Live row, `+` and row verbs share one contextual picker on the position query (8b): results as further steps, staged trait/Pom/Anvil/Path dialogs, Nemesis event in the picker; Sea Star toggle and Artificer launchers retired. |
+| 9 Map hotspots             | not started | Needs 5 and 8.                                                                                                                                                                                                                   |
+| 10 Moment controls         | not started | Planner only; independent of 7 to 9, so it can run first.                                                                                                                                                                        |
 
 ## Step 7 engine contract (2026-11-16)
 

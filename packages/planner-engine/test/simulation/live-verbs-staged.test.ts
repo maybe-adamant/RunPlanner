@@ -354,6 +354,45 @@ describe('staged results, read where the verb’s own edit leaves them', () => {
     );
   });
 
+  it('takes a Nemesis event with its answer, traded boon and reward as one edit', () => {
+    const found = stagedVerb('nemesis-f-trait-trade', 'nemesisEvent', 'talkTo');
+    const owner = found.choice.owner as NemesisRandomEventAddress;
+    const family: ProjectCommand = {
+      kind: 'SelectNemesisRandomEventFamily',
+      event: owner,
+      family: 'traitTrade',
+    };
+    // Her answer, boon and reward are read where the talk and her event leave them.
+    const chosen = settleEdit(found.before, [...found.verb.commands!, family]).assembly;
+    const support = nemesisRandomEventCandidateSupportForProjectEvaluationAssembly(chosen, owner);
+    expect(JSON.stringify(support)).toBe(
+      JSON.stringify(
+        nemesisRandomEventCandidateSupportForProjectEvaluationAssembly(
+          committedAfresh(found.before, [...found.verb.commands!, family]),
+          owner,
+        ),
+      ),
+    );
+    const traitKey = support?.assessment?.traitTradeTraitKeys[0];
+    if (support === undefined || traitKey === undefined) throw new Error('no traded boon');
+    const interaction: ProjectCommand = {
+      kind: 'ReplaceNemesisRandomEventInteraction',
+      event: owner,
+      value: {
+        kind: 'traitTrade',
+        traitKey,
+        response: support.traitTradeResponses[0]!,
+        reward: { rewardType: support.traitTradeRewardType },
+      },
+    };
+    const saved = settleEdit(found.before, [...found.verb.commands!, family, interaction]);
+    const separately = settleEdit(
+      settleEdit(settleEdit(found.before, found.verb.commands!).assembly, [family]).assembly,
+      [interaction],
+    );
+    expect(saved.assembly.project).toEqual(separately.assembly.project);
+  });
+
   it('stages a door press, then reads its result on the staged press', () => {
     const doorRoom = createOccurrenceAddress(
       createBiomeAddress('Underworld', 'F'),

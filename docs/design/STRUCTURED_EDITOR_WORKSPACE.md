@@ -547,31 +547,29 @@ changing catalog names; the levels a Pom adds sit on its target's chip (or its
 empty slot), never on the Pom. What produced a generated pickup is the engine's
 published source family: the row tells it as an origin hint shown on hover and
 focus and carried in its accessible description, and the Add area groups by
-it. The verb itself opens the row's verb menu (below), its current way
-checked; a Mystery Boon whose source the row authors shows its source picker in
+it. The verb itself opens the row's verb picker (below), its current way
+selected; a Mystery Boon whose source the row authors shows its source picker in
 place of its name. Headings, drag previews and action controls share the
 projected label.
 
-The Timeline has one verb menu, opened from three places: a thing's chip on the
-live row at the walk's frontier, a thing in the `+` menu above a row, and a
-placed row's verb. It lists what the engine publishes at that position, with
-each result the verb settles with (Collect, Collect + Sea Star, Goldify,
-Transform ▸ reward ▸ god; Reroll ▸ target). A result that can only be read once
-the verb's own edit settles is read on that staged edit: a fountain's Phial
-target as a short list in the menu, a press's reward in its reward picker, and a
-trait offer, Pom, Anvil or Path of Stars screen in its existing popup draft
-editor, which shows the findings the edit adds without blocking Save. A Nemesis
-event, which has no popup, is still chosen on its placed row. Nothing changes
-until the last pick or Save: the whole chain is one Timeline row and one Undo
-step, and Escape or Cancel leaves the plan as it was. On a placed row the menu
-reads that row's position and a pick replaces its verb in place, settled.
-Choices the engine refuses stay listed, disabled, with its reason on hover
-where the reason is not obvious. Collect + Sea Star records the copy only;
-collecting the copy is its own action. The menu is how a row changes the way it
-takes its item; the Artificer's result opens the same menu. Sea Star keeps a
-toggle on the row only where the menu cannot hold it: on a pickup whose verb
-settles an outcome of its own (a Pom's level, a boon's offer), and on a copy the
-engine marks as no longer possible, where turning it off is the repair.
+The Timeline has one verb picker, the contextual picker opened from three
+places: a thing's chip on the live row at the walk's frontier, a thing in the
+`+` menu above a row, and a placed row's verb. Its first step lists what the
+engine publishes at that position (Collect, Collect + Sea Star, Goldify,
+Transform, Reroll, Talk), and a verb with a result continues in the same picker
+(see [Popup Editors](CONTEXTUAL_EDITOR_UX.md#popup-editors)): Transform's reward
+then god, a reroll's target then reward, a fountain's Phial target, a Nemesis
+event's family, answer, traded boon and reward. A trait offer, Pom, Anvil or
+Path of Stars result opens its existing popup draft editor on the staged verb.
+Nothing changes until the last pick or Save: the whole chain is one Timeline
+row and one Undo step, and Escape or Cancel leaves the plan as it was. On a
+placed row the picker reads that row's position and a pick replaces its verb in
+place, settled. Choices the engine refuses stay listed in the unavailable
+section with the engine's reason. Collect + Sea Star records the copy only;
+collecting the copy is its own action. The picker is how a row changes the way
+it takes its item, Sea Star included: there is no Sea Star toggle. A copy the
+engine marks as no longer possible keeps Collect + Sea Star selected, its
+finding on the verb, and plain Collect is its repair.
 
 Decisions follow the label, each as wide as its value, in the order the
 pickup's outcome enables them: trait, Pom, Anvil and Path of Stars chips (each
@@ -643,7 +641,7 @@ to its collect row; an optional item not yet collected is dashed and one
 click places it, opening the row's unfinished choice (a Pom Slice's Pom) at
 once. Its hover says what clicking does. The
 Artificer's new reward reads under its Transform row, shown and changed through
-the row's verb menu, and a rushed Shrine item under its Rush row; a Sea Star
+the row's verb picker, and a rushed Shrine item under its Rush row; a Sea Star
 copy is instead a ×2 chip on the copied pickup's own row. A World Shop Travel Deal refill is a purchase, added from
 the World Shop.
 
@@ -885,7 +883,7 @@ state but publish no control, marker, or finding destination. A retained
 inactive chronology action alone remains visible as its explicit removal
 repair.
 
-Every reached acquisition role is taken through the Timeline's verb menu:
+Every reached acquisition role is taken through the Timeline's verb picker:
 ordinary acquisition, Time Piece, and supported Artificer, the Artificer with
 its replacement reward chosen in the same pick at its exact generated-acquisition
 owner. Ordered sites expose its later pickup through their existing
@@ -897,9 +895,10 @@ the owner-bound editor rather than duplicating it elsewhere. React renders the
 engine's support, replacement domain, and complete command intents and does not
 evaluate eligibility or bag state.
 
-The same verb menu offers Collect + Sea Star where the engine publishes Sea
-Star's copy for a reached supported normal free pickup (the row's toggle where
-the pickup settles an outcome of its own). Choosing it records
+The same verb picker offers Collect + Sea Star wherever the engine publishes Sea
+Star's copy for a reached supported normal free pickup; on a pickup that
+settles an outcome of its own (a Pom's level), each way opens that outcome's
+editor on the staged verb. Choosing it records
 the copy, which spawns one ordinary generated pickup after its source; choosing
 plain Collect takes it back through the source-scoped semantic command. The reused acquisition row owns a
 second-use consumable/resource's independent outcome detail or a fresh full

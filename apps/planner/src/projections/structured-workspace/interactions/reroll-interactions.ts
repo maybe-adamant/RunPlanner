@@ -79,6 +79,7 @@ function bindRoomRerolls(
   return Object.freeze({
     key: requirement.interactionKey,
     owner: requirement.owner,
+    holds: (rowKey: string) => requirement.rows.some((candidate) => candidate.key === rowKey),
     targets: (selectedKey: string | undefined) =>
       declaredChoicesPicker<string>(
         requirement.targets.map((target) =>

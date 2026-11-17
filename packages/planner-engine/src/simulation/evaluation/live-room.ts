@@ -287,6 +287,8 @@ export interface LiveSeaStarPick {
   /** The standing row's own result, which its pick keeps. */
   readonly current?: true;
   readonly commands: readonly ProjectCommand[];
+  /** The pickup's own outcome (a Pom's level), read where the pick's commands leave it. */
+  readonly result?: LiveStagedChoice;
 }
 
 /** One reward the Artificer's replacement takes, with the commands transforming into it. */
@@ -774,8 +776,16 @@ function standingDispositionVerbs(
         ? settled
           ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
           : after('artificerReplacement')
-        : kind === 'normal' && settled && outcome === undefined
-          ? standingSeaStarPicks(catalog, assembly, authored, acquisition, commands, standing)
+        : kind === 'normal' && settled
+          ? standingSeaStarPicks(
+              catalog,
+              assembly,
+              authored,
+              acquisition,
+              commands,
+              standing,
+              outcome,
+            )
           : undefined;
     return [
       frozen({
@@ -807,7 +817,11 @@ function standingSeaStarPicks(
   acquisition: AcquisitionRoleAddress,
   commands: readonly ProjectCommand[],
   standing: boolean,
+  /** The row's own outcome; Sea Star is offered with it only where it is staged. */
+  outcome: LiveVerbChoice | undefined,
 ): LiveVerbChoice | undefined {
+  const result = outcome === undefined ? undefined : pickupOutcome(outcome, acquisition);
+  if (outcome !== undefined && result === undefined) return undefined;
   const asIs =
     commands.length === 0
       ? assembly
@@ -825,13 +839,46 @@ function standingSeaStarPicks(
       ? undefined
       : acquisitionConversionCandidateForProjectEvaluationAssembly(asIs, acquisition)
           ?.seaStarAssessment;
-  if (assessment?.supported !== true) return undefined;
+  const observed = observedSeaStar(authored, acquisition);
+  // A copy the row no longer supports stays its current pick, taking it as is its repair.
+  if (assessment?.supported !== true && !(standing && observed)) return undefined;
   return seaStarPicks({
     acquisition,
     commands,
-    observed: observedSeaStar(authored, acquisition),
+    observed,
     standing,
+    ...(result === undefined ? {} : { result }),
   });
+}
+
+/**
+ * Where a pickup's own outcome is read once the edit taking it settles: the
+ * address its picker's command edits. Undefined for an outcome not staged.
+ */
+function pickupOutcome(
+  outcome: LiveVerbChoice,
+  acquisition: AcquisitionRoleAddress,
+): LiveStagedChoice | undefined {
+  if (outcome.timing !== 'after') return undefined;
+  switch (outcome.picker) {
+    case 'levelResolution':
+      return frozen({
+        picker: 'levelResolution' as const,
+        timing: 'staged' as const,
+        owner: createLevelResolutionAddress(acquisition.owner, acquisition.acquisitionRole),
+      });
+    case 'traitOffer':
+      return frozen({
+        picker: 'traitOffer' as const,
+        timing: 'staged' as const,
+        owner: createTraitOfferAddress(acquisition.owner, acquisition.acquisitionRole),
+      });
+    case 'anvilResult':
+    case 'hexActivation':
+      return frozen({ picker: outcome.picker, timing: 'staged' as const, owner: acquisition });
+    default:
+      return undefined;
+  }
 }
 
 /** Whether the room holds an observed Sea Star copy of the role, kept while its source converts. */
@@ -1002,25 +1049,27 @@ function placementDispositionVerbs(
               }),
             ],
       );
+      // A pickup with its own outcome (a Pom) offers the copy with that outcome staged.
+      const result = outcome === undefined ? undefined : pickupOutcome(outcome, acquisition);
       const seaStar =
-        kind === 'normal' && outcome === undefined && normalSeaStar?.supported === true;
+        kind === 'normal' &&
+        (outcome === undefined || result !== undefined) &&
+        normalSeaStar?.supported === true;
       const choice: LiveVerbChoice | undefined =
         kind === 'artificer'
           ? settled
             ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
             : after('artificerReplacement')
           : kind === 'normal'
-            ? (outcome ??
-              (!seaStar
-                ? undefined
-                : settled
-                  ? seaStarPicks({
-                      acquisition,
-                      commands,
-                      observed: observedSeaStar(authored, acquisition),
-                      standing: false,
-                    })
-                  : after('seaStar')))
+            ? seaStar && settled
+              ? seaStarPicks({
+                  acquisition,
+                  commands,
+                  observed: observedSeaStar(authored, acquisition),
+                  standing: false,
+                  ...(result === undefined ? {} : { result }),
+                })
+              : (outcome ?? (seaStar ? after('seaStar') : undefined))
             : undefined;
       return [
         frozen({
@@ -1044,6 +1093,7 @@ function seaStarPicks({
   acquisition,
   commands,
   observed,
+  result,
   standing,
 }: {
   readonly acquisition: AcquisitionRoleAddress;
@@ -1053,11 +1103,13 @@ function seaStarPicks({
   readonly observed: boolean;
   /** The row stands taken as is, so its observed result is current. */
   readonly standing: boolean;
+  readonly result?: LiveStagedChoice;
 }): LiveVerbChoice {
   const pick = (procced: boolean) =>
     frozen({
       procced,
       ...(standing && observed === procced ? { current: true as const } : {}),
+      ...(result === undefined ? {} : { result }),
       commands: frozen(
         observed === procced
           ? commands

@@ -213,8 +213,7 @@ describe('Stygian Well workbench', () => {
         )?.stygianWell?.travelDealRefillKey,
     ).toBe('ExtendedShopTrait');
     await view.user.click(screen.getByRole('button', { name: 'Stygian Well' }));
-    const menu = await screen.findByRole('menu');
-    await view.user.click(within(menu).getAllByRole('menuitem')[1]!);
+    await view.user.click((await screen.findAllByRole('option'))[1]!);
     openTimeline();
     expect(
       within(await screen.findByRole('listitem', { name: 'Restock' })).getByRole('button', {

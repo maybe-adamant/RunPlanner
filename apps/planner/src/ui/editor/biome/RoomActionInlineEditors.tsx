@@ -10,9 +10,6 @@ import {
 } from '@planner/projections/structured-workspace';
 import { useFindingMark, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { hintProps } from '@planner/ui/controls/hint';
-import { IconToggle } from '@planner/ui/controls/IconToggle';
-import { traitIcon } from '@planner/ui/artwork/traitArtwork';
-import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { PomResolutionLauncher } from '../rewards/PomResolutionEditor';
@@ -23,46 +20,7 @@ import { TraitOfferLauncher } from '../rewards/TraitOfferEditor';
 import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
 import { FountainRarityEffectRow } from './FountainRarityEffectRow';
 import { RowChoice } from './RowChoice';
-import { VerbMenu } from './LiveActions';
-
-/**
- * Sea Star's copy kept as a toggle where the verb menu cannot hold it: on a pickup whose
- * outcome (a Pom's level, a boon's offer) the verb settles, and on a copy the engine marks as no
- * longer possible, whose toggle takes it back. A plain pickup's copy is a verb menu pick.
- */
-function SeaStarToggle({
-  conversion,
-  interactions,
-  outcome,
-  roleNamed,
-}: {
-  readonly conversion: NonNullable<WorkspaceRewardControl['conversions']>[number];
-  readonly interactions: WorkspaceInteractionCatalog;
-  /** The role's pickup settles an outcome of its own. */
-  readonly outcome: boolean;
-  /** The row has more than one role, so the toggle names its own. */
-  readonly roleNamed: boolean;
-}) {
-  const executeIntent = useCommandIntent();
-  const findingMark = useFindingMark();
-  const interaction = requireWorkspaceInteraction(
-    interactions.acquisitionConversions,
-    workspaceInteractionKey(conversion.address),
-  );
-  const mark = findingMark(conversion.address, 'seaStar');
-  const stale = interaction.seaStarProcced && mark['data-has-findings'] === true;
-  const shown = interaction.visible && (interaction.seaStarSupported || interaction.seaStarProcced);
-  if (!stale && !(outcome && shown)) return null;
-  return (
-    <IconToggle
-      icon={traitIcon('DoubleRewardBoon')}
-      name={roleNamed ? `Double Up · ${conversion.acquisitionRoleLabel}` : 'Double Up'}
-      onToggle={(next) => executeIntent(interaction.seaStarIntentFor(next))}
-      pressed={interaction.seaStarProcced}
-      target={mark}
-    />
-  );
-}
+import { VerbPicker } from './VerbPicker';
 
 type Conversion = NonNullable<WorkspaceRewardControl['conversions']>[number];
 
@@ -107,9 +65,15 @@ export function RoomActionVerb({
     ).seaStarProcced;
   const shownLabel =
     current === 'normal' ? (procced ? `${verb} + Sea Star` : verb) : conversionWords[current];
-  const mark = shown === undefined ? undefined : findingMark(shown.address, 'pickupOutcome');
+  // The verb also repairs a Sea Star copy the row no longer supports.
+  const mark =
+    shown === undefined
+      ? undefined
+      : [findingMark(shown.address, 'pickupOutcome'), findingMark(shown.address, 'seaStar')].find(
+          (candidate) => candidate['data-has-findings'] === true,
+        );
   return (
-    <VerbMenu
+    <VerbPicker
       announce={announce}
       applied={(label) => `${name}: ${label}.`}
       biomeKey={biomeKey}
@@ -127,7 +91,7 @@ export function RoomActionVerb({
       >
         {shownLabel}
       </button>
-    </VerbMenu>
+    </VerbPicker>
   );
 }
 
@@ -202,7 +166,7 @@ export function RoomActionArtificerOutput({
       {live === undefined || row.rank === null ? (
         chip
       ) : (
-        <VerbMenu
+        <VerbPicker
           announce={announce}
           applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
           biomeKey={biomeKey}
@@ -211,7 +175,7 @@ export function RoomActionArtificerOutput({
           menu={live.menuAt({ kind: 'row', rowKey: row.key })}
         >
           {chip}
-        </VerbMenu>
+        </VerbPicker>
       )}
     </>
   );
@@ -284,21 +248,6 @@ export function RoomActionInlineEditors({
           />
         ))}
       </RowChoice>
-      {payload === undefined ? null : (
-        <RowChoice choice="seaStar" rowKey={row.key}>
-          {conversions.map((conversion) => (
-            <SeaStarToggle
-              conversion={conversion}
-              interactions={interactions}
-              key={workspaceInteractionKey(conversion.address)}
-              outcome={[...levels, ...traitControls].some(
-                (control) => control.address.acquisitionRole === conversion.address.acquisitionRole,
-              )}
-              roleNamed={conversions.length > 1}
-            />
-          ))}
-        </RowChoice>
-      )}
       {row.fountainRarity === undefined ? null : (
         <RowChoice choice="fountainRarity" rowKey={row.key}>
           <FountainRarityEffectRow control={row.fountainRarity} interactions={interactions} />

@@ -82,7 +82,7 @@ import {
   pickRoomObjectAction,
   threeCageFieldsProject,
 } from '@planner-test/support/occurrence-workbench';
-import { liveChip, takeLive } from '@planner-test/support/live-row';
+import { liveChip, pickerOptions, takeLive } from '@planner-test/support/live-row';
 
 import { hintOf, queryByHint } from '@planner-test/support/hints';
 
@@ -278,12 +278,12 @@ describe('OccurrenceRoomActions', () => {
     expect(within(actions).queryByRole('checkbox', { name: /^Double Up for / })).toBeNull();
     await view.user.click(outcome);
     // Only engine-supported outcomes are listed.
-    expect(
-      within(await screen.findByRole('menu'))
-        .getAllByRole('menuitem')
-        .map((option) => option.textContent?.replace('✓', '')),
-    ).toEqual(['Collect', 'Goldify']);
-    const timePiece = screen.getByRole('menuitem', { name: 'Goldify' });
+    await screen.findAllByRole('option');
+    expect(pickerOptions().map((option) => option.replace('✓', ''))).toEqual([
+      'Collect',
+      'Goldify',
+    ]);
+    const timePiece = screen.getByRole('option', { name: 'Goldify' });
 
     expect(timePiece.getAttribute('aria-disabled')).not.toBe('true');
     await view.user.click(timePiece);
@@ -952,9 +952,7 @@ describe('OccurrenceRoomActions', () => {
     openRoomTab('Room Timeline');
     const sell = async (name: RegExp) => {
       await view.user.click(screen.getByRole('button', { name: 'Pool of Purging' }));
-      const [option] = await within(await screen.findByRole('menu')).findAllByRole('menuitem', {
-        name,
-      });
+      const [option] = await screen.findAllByRole('option', { name });
       await view.user.click(option!);
     };
     const poolActionOrder = () =>
@@ -1019,17 +1017,18 @@ describe('OccurrenceRoomActions', () => {
 
     await view.user.click(disposition);
     // Transforming it takes its replacement reward in the same pick.
-    await view.user.click(await screen.findByRole('menuitem', { name: 'Transform' }));
-    const lists = await screen.findAllByRole('menu');
-    const replacement = within(lists.at(-1)!)
-      .getAllByRole('menuitem')
+    await view.user.click(await screen.findByRole('option', { name: 'Transform' }));
+    await screen.findByText('Reward');
+    // A reward with no gods to pick next.
+    const replacement = screen
+      .getAllByRole('option')
       .find(
         (item) =>
           item.getAttribute('aria-disabled') !== 'true' &&
-          item.getAttribute('aria-haspopup') === null,
+          !/Boon|Trial/.test(item.textContent ?? ''),
       );
     if (replacement === undefined) throw new Error('The Artificer offers no reward');
-    fireEvent.click(replacement);
+    await view.user.click(replacement);
     await waitFor(() => {
       const outcome = screen.getByRole('button', { name: /^How to take .+: Transform$/ });
       const sourceAction = outcome.closest<HTMLElement>('[data-room-action-key]');
@@ -1156,13 +1155,7 @@ describe('OccurrenceRoomActions', () => {
     expect(within(sourceAction).getByRole('button', { name: /^Artificer item/ })).toBeTruthy();
     // The replacement is taken only as it is: its verb offers no other way.
     await view.user.click(within(replacementAction).getByRole('button', { name: /^How to take / }));
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole('menu'))
-          .getAllByRole('menuitem')
-          .map((item) => item.textContent),
-      ).toEqual(['✓Collect']),
-    );
+    await waitFor(() => expect(pickerOptions()).toEqual(['✓Collect']));
     await view.user.keyboard('{Escape}');
     expect(within(replacementAction).queryByRole('button', { name: /^Artificer item/ })).toBeNull();
 
@@ -1625,14 +1618,13 @@ describe('OccurrenceRoomActions', () => {
         shopId,
       );
     await view.user.click(liveChip('World Shop'));
-    const options = within(await screen.findByRole('menu'))
-      .getAllByRole('menuitem')
-      .map((option) => option.textContent);
+    await screen.findAllByRole('option');
+    const options = pickerOptions();
     // Each unbought item is offered by the row it adds, the Travel Deal item once and last;
     // the bought Slot 2 item is not.
     expect(options).toEqual(['Buy Apollo', 'Buy Max Magick', 'Buy Armor · Travel Deal']);
     expect(options).not.toContain('Buy Heal');
-    await view.user.click(screen.getByRole('menuitem', { name: 'Buy Armor · Travel Deal' }));
+    await view.user.click(screen.getByRole('option', { name: 'Buy Armor · Travel Deal' }));
     expect(order()?.at(-1)).toEqual(recordedIn(view, goldenFBiome, shopId, [reference])[0]);
     const stocked = order()?.length ?? 0;
     await pickRoomObjectAction(view.user, 'World Shop', 'Buy Max Magick');

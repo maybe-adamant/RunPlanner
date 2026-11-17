@@ -14,6 +14,7 @@ import { loadSurfaceSeleneHexPathCheckpoint } from '@run-planner/test-fixtures/c
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  loadNemesisTraitTradeCheckpoint,
   loadUnderworldFGCheckpoint,
   underworldCheckpointArtifacts,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
@@ -76,20 +77,22 @@ function present(view: ReturnType<typeof renderOccurrenceWorkbench>) {
 
 const transformVerb = () => screen.getByRole('button', { name: /^How to take .+: Transform$/ });
 
-describe('Timeline verb menu', () => {
+/** The open picker's options by name, the selected one marked. */
+function options(): string[] {
+  return screen.getAllByRole('option').map((option) => {
+    const name = option.querySelector('.contextual-picker-item-label')?.textContent ?? '';
+    return option.getAttribute('data-selected-value') === 'true' ? `✓${name}` : name;
+  });
+}
+
+describe('Timeline verb picker', () => {
   it('reads a placed row’s ways at its own position and replaces its verb as one edit', async () => {
     const view = renderArtificerRoom();
     await view.user.click(transformVerb());
-    // Only the row's own item, its standing way checked.
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole('menu'))
-          .getAllByRole('menuitem')
-          .map((item) => item.textContent),
-      ).toEqual(['Collect', '✓Transform▸']),
-    );
+    // Only the row's own item, its standing way selected.
+    await waitFor(() => expect(options()).toEqual(['Collect', '✓Transform']));
     const before = edits(view);
-    await view.user.click(screen.getByRole('menuitem', { name: 'Collect' }));
+    await view.user.click(screen.getByRole('option', { name: 'Collect' }));
     // The pickup is now taken plainly in its place; the Artificer's replacement goes with it.
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /^How to take .+: Transform$/ })).toBeNull(),
@@ -99,15 +102,53 @@ describe('Timeline verb menu', () => {
     await waitFor(() => expect(transformVerb()).toBeTruthy());
   });
 
-  it('lists a reward the engine refuses, disabled with its reason', async () => {
+  it('lists a reward the engine refuses as unavailable, with its reason', async () => {
     const view = renderArtificerRoom();
     await view.user.click(transformVerb());
-    await view.user.click(await screen.findByRole('menuitem', { name: 'Transform' }));
-    const rewards = within((await screen.findAllByRole('menu')).at(-1)!).getAllByRole('menuitem');
-    const refused = rewards.filter((item) => item.getAttribute('aria-disabled') === 'true');
+    await view.user.click(await screen.findByRole('option', { name: 'Transform' }));
+    await view.user.click(await screen.findByRole('button', { name: /^Unavailable/ }));
+    const refused = screen
+      .getAllByRole('option')
+      .filter((option) => option.getAttribute('aria-disabled') === 'true');
     expect(refused.length).toBeGreaterThan(0);
-    expect(refused.length).toBeLessThan(rewards.length);
-    expect(refused.some((item) => (item.dataset.hint ?? '') !== '')).toBe(true);
+    expect(
+      refused.some(
+        (option) => option.querySelector('.contextual-picker-item-explanation') !== null,
+      ),
+    ).toBe(true);
+  });
+
+  it('escapes at any step without an edit', async () => {
+    const view = renderArtificerRoom();
+    const before = present(view);
+    await view.user.click(transformVerb());
+    await view.user.click(await screen.findByRole('option', { name: 'Transform' }));
+    await screen.findByText('Reward');
+    await view.user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+    expect(present(view)).toBe(before);
+  });
+
+  it('talks to Nemesis with her event, answer and traded boon as one edit', async () => {
+    const view = renderOccurrenceWorkbench(
+      withoutRoomActionOrder(loadNemesisTraitTradeCheckpoint(), 'F', 'golden-f-b5-e1'),
+      'Underworld',
+      'F',
+      occurrenceById(createOccurrenceId('golden-f-b5-e1')),
+    );
+    openRoomTab('Room Timeline');
+    const before = present(view);
+    const count = edits(view);
+    await takeLive(view.user, 'Nemesis', /^Talk/);
+    await view.user.click(await screen.findByRole('option', { name: 'Boon trade' }));
+    await view.user.click(await screen.findByRole('option', { name: 'Accepted' }));
+    // Nothing is published until her last answer is picked.
+    expect(present(view)).toBe(before);
+    const [boon] = await screen.findAllByRole('option');
+    await view.user.click(boon!);
+    await waitFor(() => expect(edits(view)).toBe(count + 1));
+    act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
+    await waitFor(() => expect(present(view)).toBe(before));
   });
 
   it('saves a staged boon offer with its collect as one edit', async () => {

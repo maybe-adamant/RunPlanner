@@ -1,5 +1,5 @@
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import type {
   CountedRewardCandidateOwner,
@@ -16,6 +16,7 @@ import {
 import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
+import { pickerRowIcon, rewardPickerNext } from './rewardPickerSteps';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
 import { useFindingTarget, type FindingTargetProps } from '@planner/ui/feedback/useFindingTarget';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
@@ -54,17 +55,6 @@ interface RewardInteraction {
 const emptyModel: ContextualPickerModel<ResolvedRewardOffer> = Object.freeze({
   sections: Object.freeze([]),
 });
-
-/** A picker row shows its reward type, or the Boon or Trial god the row picks. */
-function pickerRowIcon(
-  offer: ResolvedRewardOffer,
-  step: RewardPickerStep | undefined,
-): string | undefined {
-  const payload = offer.payload;
-  if (payload === undefined || step === 'type') return rewardIcon(offer.rewardType);
-  if (payload.kind === 'BoonSource') return rewardIcon(payload.source);
-  return rewardIcon(step === 'spurned' ? payload.spurnedSource : payload.chosenSource);
-}
 
 /** While picking a Trial, the trigger shows the Trial until its chosen god is picked, then that god. */
 function triggerIcon(
@@ -125,13 +115,11 @@ export function RewardValueEditor({
 /** A staged reward picker over one resolver: type first, then a Boon or Trial god. */
 export function RewardOfferPicker({
   ariaLabel,
-  defaultOpen = false,
   findingTarget,
   id,
   label,
   labelIcon,
   offer,
-  onDismiss,
   onReplace,
   initialStep = 'type',
   placeholder = 'Choose reward',
@@ -144,15 +132,11 @@ export function RewardOfferPicker({
   unresolvedSeed,
 }: {
   readonly ariaLabel?: string;
-  /** Opens on mount, continuing a pick that started in another picker. */
-  readonly defaultOpen?: boolean;
   readonly findingTarget?: FindingTargetProps;
   readonly id: string;
   readonly label: string;
   readonly labelIcon?: ArtworkSource | undefined;
   readonly offer: ResolvedRewardOffer | null;
-  /** Called when the planner closes the picker without choosing. */
-  readonly onDismiss?: () => void;
   readonly onReplace: (offer: ResolvedRewardOffer) => void;
   readonly initialStep?: RewardPickerStep;
   readonly placeholder?: string;
@@ -171,12 +155,7 @@ export function RewardOfferPicker({
     () => Object.freeze({ authoredOfferKey, resolver }),
     [authoredOfferKey, resolver],
   );
-  const [interaction, setInteraction] = useState<RewardInteraction | undefined>(() => {
-    const seed = offer ?? unresolvedSeed;
-    return defaultOpen
-      ? Object.freeze({ context, ...(seed === undefined ? {} : { seed }), step: initialStep })
-      : undefined;
-  });
+  const [interaction, setInteraction] = useState<RewardInteraction | undefined>();
   const interactionMatchesContext = interaction === undefined || interaction.context === context;
   const active = interactionMatchesContext ? interaction : undefined;
 
@@ -195,12 +174,6 @@ export function RewardOfferPicker({
     begin(offer ?? unresolvedSeed, initialStep);
   };
 
-  useEffect(() => {
-    if (defaultOpen) domain.activate();
-    // A picker that opens on mount loads its choices once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const cancelInteraction = (): void => {
     setInteraction(undefined);
   };
@@ -218,26 +191,9 @@ export function RewardOfferPicker({
     if (active === undefined) {
       return;
     }
-    switch (active.step) {
-      case 'type':
-        if (resolvesShopItem && resolver.resolvesAtAcquisition(value)) {
-          commit(Object.freeze({ rewardType: value.rewardType }));
-        } else if (value.payload === undefined) {
-          commit(value);
-        } else if (value.payload.kind === 'BoonSource') {
-          advance(value, 'source');
-        } else {
-          advance(value, 'chosen');
-        }
-        break;
-      case 'source':
-      case 'spurned':
-        commit(value);
-        break;
-      case 'chosen':
-        advance(value, 'spurned');
-        break;
-    }
+    const next = rewardPickerNext(active.step, value, resolvesShopItem ? resolver : undefined);
+    if (next.kind === 'commit') commit(next.offer);
+    else advance(value, next.step);
   };
 
   const model =
@@ -274,7 +230,6 @@ export function RewardOfferPicker({
             startInteraction();
           } else {
             cancelInteraction();
-            onDismiss?.();
           }
         }}
         onSelect={select}

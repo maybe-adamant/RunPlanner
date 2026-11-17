@@ -213,7 +213,8 @@ function PickerSection<T>({
   );
 }
 
-function PickerContent<T>({
+/** A picker's list alone, for a popover its caller hosts, such as one step of several. */
+export function ContextualPickerList<T>({
   cancelLabel,
   choicesLabel,
   insertion = false,
@@ -614,7 +615,7 @@ export function ContextualPicker<T>({
             side={side}
             sideOffset={6}
           >
-            <PickerContent
+            <ContextualPickerList
               {...(cancelLabel === undefined ? {} : { cancelLabel })}
               choicesLabel={choicesLabel}
               insertion={insertion}
@@ -704,7 +705,7 @@ export function ContextualPickerPopover<T>({
           sticky="always"
         >
           {heading === undefined ? null : <p className="contextual-picker-step-label">{heading}</p>}
-          <PickerContent
+          <ContextualPickerList
             choicesLabel={choiceLabel}
             itemFace={itemFace}
             itemHint={itemHint}

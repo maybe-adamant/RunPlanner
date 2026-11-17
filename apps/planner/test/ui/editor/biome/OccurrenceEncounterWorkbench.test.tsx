@@ -1757,7 +1757,7 @@ describe('OccurrenceEncounterWorkbench', () => {
     await view.user.click(
       within(orderedPsycheRow).getByRole('button', { name: /^How to take Psyche: Collect/ }),
     );
-    await view.user.click(screen.getByRole('menuitem', { name: 'Goldify' }));
+    await view.user.click(await screen.findByRole('option', { name: 'Goldify' }));
     expect(
       authoredOccurrence()?.acquisitionSites?.[narcissusSite]?.pickupEntries?.psyche
         ?.dispositionByAcquisitionRole.self,

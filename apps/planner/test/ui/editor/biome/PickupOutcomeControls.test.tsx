@@ -11,6 +11,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import { simulateProject } from '@run-planner/engine/simulation';
 import { cleanup, screen, within } from '@testing-library/react';
+import { pickerOptions } from '@planner-test/support/live-row';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadNemesisPomSeaStarCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import {
@@ -27,29 +28,29 @@ import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-wo
 
 afterEach(cleanup);
 
-function seaStarToggles(): HTMLButtonElement[] {
-  return within(screen.getByRole('region', { name: 'Room Timeline' })).queryAllByRole('button', {
-    name: /^Double Up/,
-  }) as HTMLButtonElement[];
+/** The row verb of the pickup named. */
+function verb(name: RegExp): HTMLButtonElement {
+  return within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+    name,
+  }) as HTMLButtonElement;
 }
 
 describe('Pickup outcome controls', () => {
-  it('keeps Sea Star as a toggle on a pickup whose outcome its verb settles', () => {
-    renderOccurrenceWorkbench(
+  it('offers a Pom’s Sea Star copy as a way to take it, its own way selected', async () => {
+    const view = renderOccurrenceWorkbench(
       loadNemesisPomSeaStarCheckpoint(),
       'Underworld',
       'F',
       occurrenceById(createOccurrenceId('golden-f-b5-e1')),
     );
     openRoomTab('Room Timeline');
-    // The traded Pom's verb settles its level, so its copy stays a toggle beside it.
-    const [seaStar, ...others] = seaStarToggles();
-    expect(others).toHaveLength(0);
-    expect(seaStar?.getAttribute('aria-pressed')).toBe('true');
-    expect(seaStar?.disabled).toBe(false);
+    const pom = verb(/^How to take .+: Collect \+ Sea Star$/);
+    await view.user.click(pom);
+    await screen.findAllByRole('option');
+    expect(pickerOptions()).toEqual(['Collect', '✓Collect + Sea Star']);
   });
 
-  it('keeps an unsupported authored proc as its own repair toggle', () => {
+  it('repairs an unsupported authored proc through the row’s verb', async () => {
     const shopId = pOccurrenceIds.prebossShop;
     const offer = createShopOfferAddress(pBiome, shopId, 'Minor');
     const acquisition = createAcquisitionRoleAddress(offer, 'self');
@@ -77,17 +78,13 @@ describe('Pickup outcome controls', () => {
           semanticAddressKey(finding.origin) === semanticAddressKey(acquisition),
       ),
     ).toBe(true);
-    renderOccurrenceWorkbench(project, 'Surface', 'P', occurrenceById(shopId));
+    const view = renderOccurrenceWorkbench(project, 'Surface', 'P', occurrenceById(shopId));
     openRoomTab('Room Timeline');
-    const [seaStar] = seaStarToggles();
-    expect(seaStar?.getAttribute('aria-pressed')).toBe('true');
-    expect(seaStar?.disabled).toBe(false);
-    // Turning Sea Star off repairs the stale proc; the pickup outcome picker is not marked.
-    expect(seaStar?.dataset.hasFindings).toBe('true');
-    expect(
-      [...document.querySelectorAll<HTMLElement>('[data-has-findings="true"]')].filter(
-        (element) => element !== seaStar,
-      ),
-    ).toEqual([]);
+    // The verb carries the stale copy's finding; taking the Pom as is repairs it.
+    const pom = verb(/: Buy \+ Sea Star$/);
+    expect(pom.dataset.hasFindings).toBe('true');
+    await view.user.click(pom);
+    await screen.findAllByRole('option');
+    expect(pickerOptions()).toEqual(['Buy Pom', '✓Buy Pom + Sea Star']);
   });
 });
