@@ -56,16 +56,16 @@ const pickup = {
 } as const;
 
 describe('item content', () => {
-  it('names a reward by its type and the gods its payload names', () => {
-    expect(rewardOfferToken({ rewardType: 'MaxHealthDrop' })).toEqual(['MaxHealthDrop']);
+  it('names a reward by its type and the gods its payload names, a Mystery Box by its type', () => {
+    expect(rewardOfferToken(catalog, { rewardType: 'MaxHealthDrop' })).toEqual(['MaxHealthDrop']);
     expect(
-      rewardOfferToken({
+      rewardOfferToken(catalog, {
         rewardType: 'Boon',
         payload: { kind: 'BoonSource', source: 'ZeusUpgrade' },
       }),
     ).toEqual(['Boon', 'ZeusUpgrade']);
     expect(
-      rewardOfferToken({
+      rewardOfferToken(catalog, {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
@@ -74,6 +74,13 @@ describe('item content', () => {
         },
       }),
     ).toEqual(['Devotion', 'ZeusUpgrade', 'HeraUpgrade']);
+    // A Mystery Box's god is what opening it resolves, not another item.
+    expect(
+      rewardOfferToken(catalog, {
+        rewardType: 'BlindBoxLoot',
+        payload: { kind: 'BoonSource', source: 'ZeusUpgrade' },
+      }),
+    ).toEqual(['BlindBoxLoot']);
   });
 
   describe('per item kind', () => {

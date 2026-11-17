@@ -25,6 +25,7 @@ import {
   stygianWellGenerationItemKey,
 } from '../feature-rolls';
 import { offerFor } from '../hermes-shrine-delivery';
+import { rewardSourceResolvesAtAcquisition } from '../acquisition/reward-state';
 import {
   authoredShopOffer,
   ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY,
@@ -62,10 +63,14 @@ export function roomActionCarriesContent(
   return CONTENT_KINDS.has(reference.kind);
 }
 
-/** A reward's identity: its type and the gods its payload names. */
-export function rewardOfferToken(offer: ResolvedRewardOffer): readonly string[] {
+/**
+ * A reward's identity: its type and the gods its payload names. A Mystery Box
+ * is its type alone: its god is what opening it resolves, not another item.
+ */
+export function rewardOfferToken(catalog: Catalog, offer: ResolvedRewardOffer): readonly string[] {
   const payload = offer.payload;
-  if (payload === undefined) return [offer.rewardType];
+  if (payload === undefined || rewardSourceResolvesAtAcquisition(catalog, offer))
+    return [offer.rewardType];
   return payload.kind === 'BoonSource'
     ? [offer.rewardType, payload.source]
     : [offer.rewardType, payload.chosenSource, payload.spurnedSource];
@@ -130,8 +135,10 @@ function pressedContent(
   const rerolled = source.rerolledOwners.get(semanticAddressKey(owner));
   const last = rerolled?.rerolls.at(-1);
   if (rerolled !== undefined && last !== undefined)
-    return [last.rerollId, ...rewardOfferToken(rerolled.effectiveOffer)];
-  return native === null || native === undefined ? null : ['native', ...rewardOfferToken(native)];
+    return [last.rerollId, ...rewardOfferToken(source.catalog, rerolled.effectiveOffer)];
+  return native === null || native === undefined
+    ? null
+    : ['native', ...rewardOfferToken(source.catalog, native)];
 }
 
 function incomingReward(
@@ -167,15 +174,17 @@ function declaredWheelOfferKeys(
 }
 
 function offerContent(
+  catalog: Catalog,
   optionKey: string | null | undefined,
   offer: ResolvedRewardOffer | null | undefined,
 ): RoomActionContent | null {
   return optionKey === null || optionKey === undefined || offer === null || offer === undefined
     ? null
-    : [optionKey, ...rewardOfferToken(offer)];
+    : [optionKey, ...rewardOfferToken(catalog, offer)];
 }
 
 function entryContent(
+  catalog: Catalog,
   occurrence: RoomOccurrence,
   reference: Extract<RoomActionReference, { readonly kind: 'interactAcquisitionEntry' }>,
 ): RoomActionContent | null {
@@ -183,7 +192,7 @@ function entryContent(
   if (siteKey === 'roomExit') {
     if (entryKey === TRAVEL_DEAL_REFILL_ENTRY_KEY && occurrence.state.kind === 'shop') {
       const refill = authoredShopOffer(occurrence, entryKey);
-      return offerContent(refill?.optionKey, refill?.reward?.offer);
+      return offerContent(catalog, refill?.optionKey, refill?.reward?.offer);
     }
     // Echo's replays copy history, so only their stored seed could be checked.
     if (
@@ -204,9 +213,9 @@ function entryContent(
     const outcome = occurrence.encounters.nemesisRandomEventByPhase?.[nemesisPhase];
     return outcome === null || outcome === undefined
       ? null
-      : [outcome.kind, ...rewardOfferToken(payload.offer)];
+      : [outcome.kind, ...rewardOfferToken(catalog, payload.offer)];
   }
-  return [...rewardOfferToken(payload.offer)];
+  return [...rewardOfferToken(catalog, payload.offer)];
 }
 
 /**
@@ -242,7 +251,7 @@ export function roomActionItemContent(
           );
         if (reference.groupKey === 'optionalRewards') {
           const offer = occurrence.state.optionalRewards[reference.slotKey]?.offer;
-          return offer === undefined ? null : [...rewardOfferToken(offer)];
+          return offer === undefined ? null : [...rewardOfferToken(source.catalog, offer)];
         }
         return null;
       }
@@ -272,10 +281,11 @@ export function roomActionItemContent(
       }
       case 'interactShopOffer': {
         const offer = authoredShopOffer(occurrence, reference.offerKey);
-        return offerContent(offer?.optionKey, offer?.reward?.offer);
+        return offerContent(source.catalog, offer?.optionKey, offer?.reward?.offer);
       }
       case 'interactInfernalContractPedestal':
         return offerContent(
+          source.catalog,
           occurrence.infernalContractPedestal?.optionKey,
           occurrence.infernalContractPedestal?.reward?.offer,
         );
@@ -297,7 +307,7 @@ export function roomActionItemContent(
         return traitKey === null || traitKey === undefined ? null : [traitKey];
       }
       case 'interactAcquisitionEntry':
-        return entryContent(occurrence, reference);
+        return entryContent(source.catalog, occurrence, reference);
       default:
         return null;
     }

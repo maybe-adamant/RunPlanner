@@ -99,7 +99,6 @@ import {
   initializeTestRewardBranchForRoute,
 } from '../support/arcana-fear';
 import { reachedFrontier } from '../support/reward-frontier';
-import { verbStep } from '../support/live-room';
 
 /** Picks up a rushed Shrine item right after its rush. */
 function takeRushedItem(
@@ -2533,9 +2532,9 @@ it('keeps an earlier proven same-room placement when a later sibling blocks', ()
       payload: { kind: 'BoonSource', source: 'AphroditeUpgrade' },
     },
   } as const;
-  // Another payload is a new item: its pickup goes, the Aphrodite payload stays live and
-  // unplaced, and the owner places it again at its Combat1 end, its screen still to be authored.
-  let project = settleTestEdit(complete, aphrodite);
+  // Another god opens the same box: its pickup stays placed at its Combat1 end, the new god's
+  // screen still to be authored.
+  const project = settleTestEdit(complete, aphrodite);
   const deliveryKey = roomActionKey({
     kind: 'interactAcquisitionEntry',
     siteKey: 'hermesShrineDelivery',
@@ -2548,31 +2547,7 @@ it('keeps an earlier proven same-room placement when a later sibling blocks', ()
   expect(
     hostRoom?.acquisitionSites?.hermesShrineDelivery?.pickupEntries?.[combatEntry.entryKey]?.offer,
   ).toEqual(aphrodite.value);
-  expect(hostRoom?.roomActions.order.map(roomActionKey)).not.toContain(deliveryKey);
-  const live = liveRoomForProjectEvaluationAssembly(
-    catalog,
-    simulateProjectAssembly(catalog, project),
-    host,
-    'placements',
-  );
-  expect(
-    live?.gaps.some((gap) =>
-      gap.items.some((item) =>
-        item.verbs.some(
-          (verb) => verbStep(verb) === 'place' && roomActionKey(verb.reference!) === deliveryKey,
-        ),
-      ),
-    ),
-  ).toBe(true);
-  project = applyProjectCommand(
-    project,
-    catalog,
-    timedPickupPlacementForProjectEvaluationAssembly(
-      catalog,
-      simulateProjectAssembly(catalog, project),
-      combatEntry,
-    )!,
-  );
+  expect(hostRoom?.roomActions.order.map(roomActionKey)).toContain(deliveryKey);
   const assembly = simulateProjectAssembly(catalog, project);
   const evaluation = assembly.evaluation.route.biomes.find((biome) => biome.biomeKey === 'O');
   if (evaluation === undefined || !('rewards' in evaluation))

@@ -42,7 +42,6 @@ import { createSurfaceOSameRoomHermesDeliveriesCheckpoint } from '@run-planner/t
 import { placeTestLivePickupsAtSite } from '@run-planner/test-fixtures/shared';
 import { roomActionsOnReplacedItems } from '../../../src/authored-project/room-actions/replaced-items';
 import { withArcana, withGoldenUnderworldJudgments, withJudgment } from '../../support/rerolls';
-import { verbStep } from '../../support/live-room';
 
 const f = createBiomeAddress('Underworld', 'F');
 const g = createBiomeAddress('Underworld', 'G');
@@ -678,44 +677,68 @@ describe('rows on a replaced item in edit settlement', () => {
       };
     };
 
-    it('keeps a new payload as the live item when its pickup goes', () => {
+    it('keeps its pickup when its Mystery Box resolves to another god', () => {
       const { project, combatEntry } = createSurfaceOSameRoomHermesDeliveriesCheckpoint();
       const host = combatEntry.site.owner as OccurrenceAddress;
       const aphrodite = {
         rewardType: 'BlindBoxLoot',
         payload: { kind: 'BoonSource', source: 'AphroditeUpgrade' },
       } as const;
-      expect(deliveryAt(project, combatEntry).placed).toBe(true);
+      const row = order(project, host).find(
+        (reference) =>
+          reference.kind === 'interactAcquisitionEntry' &&
+          reference.entryKey === combatEntry.entryKey,
+      )!;
+      expect(row).toMatchObject({ content: ['BlindBoxLoot'] });
+      // The god is what opening the box resolves: the same box, its row kept in place.
       const settled = settle(project, {
         kind: 'ReplaceAcquisitionEntryOffer',
         entry: combatEntry,
         value: aphrodite,
       });
       expect(settled.fault).toBeUndefined();
-      // Silent: the edit addresses the host.
       expect(settled.removedStaleActions).toBeUndefined();
+      expect(order(settled.assembly.project, host).map(roomActionKey)).toEqual(
+        order(project, host).map(roomActionKey),
+      );
       expect(deliveryAt(settled.assembly.project, combatEntry)).toEqual({
         offer: aphrodite,
-        placed: false,
+        placed: true,
       });
-      const key = roomActionKey({
-        kind: 'interactAcquisitionEntry',
-        siteKey: 'hermesShrineDelivery',
-        entryKey: combatEntry.entryKey,
-      });
-      const live = liveRoomForProjectEvaluationAssembly(
-        catalog,
-        settled.assembly,
-        host,
-        'placements',
-      )!;
-      const verbs = live.gaps.flatMap((gap) =>
-        gap.items.flatMap((item) =>
-          item.verbs.filter((verb) => roomActionKey(verb.reference!) === key),
+      expect(rosterRow(settled.assembly.project, host, row)?.stale).toBe(false);
+      expect(roomActionsOnReplacedItems(settled.assembly.project, catalog)).toEqual([]);
+    });
+
+    it('reads a god a row recorded after its Mystery Box before as the box alone', () => {
+      const { project, combatEntry } = createSurfaceOSameRoomHermesDeliveriesCheckpoint();
+      const host = combatEntry.site.owner as OccurrenceAddress;
+      const raw = JSON.parse(encodeProjectDocument(project)) as {
+        route: {
+          biomes: {
+            biomeKey: string;
+            topology: {
+              occurrences: {
+                occurrenceId: string;
+                roomActions: { order: { entryKey?: string; content?: string[] }[] };
+              }[];
+            };
+          }[];
+        };
+      };
+      const saved = raw.route.biomes
+        .find((plan) => plan.biomeKey === host.biomeKey)!
+        .topology.occurrences.find((room) => room.occurrenceId === host.occurrenceId)!
+        .roomActions.order.find((reference) => reference.entryKey === combatEntry.entryKey)!;
+      saved.content = ['BlindBoxLoot', 'HeraUpgrade'];
+      const loaded = decodeProjectDocument(raw, catalog);
+      expect(
+        order(loaded, host).find(
+          (reference) =>
+            reference.kind === 'interactAcquisitionEntry' &&
+            reference.entryKey === combatEntry.entryKey,
         ),
-      );
-      expect(verbs.length).toBeGreaterThan(0);
-      expect(verbs.every((verb) => verbStep(verb) === 'place')).toBe(true);
+      ).toMatchObject({ content: ['BlindBoxLoot'] });
+      expect(roomActionsOnReplacedItems(loaded, catalog)).toEqual([]);
     });
 
     const o = createBiomeAddress('Surface', 'O');

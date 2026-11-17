@@ -45,22 +45,38 @@ function decodeRerollTarget(value: unknown, path: string): RerollTarget {
   failProjectDocument(`${path}.kind`, `unknown reroll target ${kind}`);
 }
 
-/** The item content a row recorded: a non-empty list of non-blank strings. */
-function decodeRoomActionContent(value: unknown, path: string): RoomActionContent {
-  const content = expectArray(value, path);
+/**
+ * The item content a row recorded: a non-empty list of non-blank strings. A
+ * Mystery Box is named by its type alone; a god recorded after it, as rows
+ * placed before that rule did, is dropped.
+ */
+function decodeRoomActionContent(
+  value: unknown,
+  catalog: Catalog,
+  path: string,
+): RoomActionContent {
+  const content = expectArray(value, path).map((entry, index) =>
+    expectNonBlankString(entry, `${path}.${index}`),
+  );
   if (content.length === 0) failProjectDocument(path, 'must name the item content');
+  const gods = catalog.rewards.payloadDomains.byKey.BoonSource;
+  const god = (token: string | undefined) =>
+    token !== undefined && gods?.kind === 'oneOf' && gods.values.includes(token);
+  const hiddenSource = (token: string | undefined) =>
+    token !== undefined &&
+    catalog.rewards.rewardTypes.byKey[token]?.sourceResolution?.kind === 'acquisitionRole';
   return Object.freeze(
-    content.map((entry, index) => expectNonBlankString(entry, `${path}.${index}`)),
+    content.filter((token, index) => !(god(token) && hiddenSource(content[index - 1]))),
   );
 }
 
 /** The optional `content` key a row acting on an item may carry, and its decoded value. */
-function contentField(reference: Record<string, unknown>, path: string) {
+function contentField(reference: Record<string, unknown>, catalog: Catalog, path: string) {
   const hasContent = Object.hasOwn(reference, 'content');
   return {
     keys: hasContent ? ['content'] : [],
     value: hasContent
-      ? { content: decodeRoomActionContent(reference.content, `${path}.content`) }
+      ? { content: decodeRoomActionContent(reference.content, catalog, `${path}.content`) }
       : {},
   };
 }
@@ -82,7 +98,7 @@ function decodeRoomActionReference(
     expectExactKeys(reference, ['kind'], path);
     return Object.freeze({ kind });
   }
-  const content = contentField(reference, path);
+  const content = contentField(reference, catalog, path);
   if (kind === 'interactInfernalContractPedestal') {
     expectExactKeys(reference, ['kind', ...content.keys], path);
     return Object.freeze({ kind, ...content.value });

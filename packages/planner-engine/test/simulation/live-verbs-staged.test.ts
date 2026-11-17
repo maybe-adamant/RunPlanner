@@ -805,5 +805,12 @@ describe('a Mystery Box', () => {
     expect(other.commands).toEqual([
       { kind: 'ReplaceAcquisitionEntryOffer', entry: choice.owner, value: other.offer },
     ]);
+    // Another god opens the same box: the row stays in place, nothing announced.
+    const room = choice.owner.site.owner as OccurrenceAddress;
+    const changed = settleEdit(saved, other.commands);
+    expect(changed.removedStaleActions).toBeUndefined();
+    expect(roomOrder(changed.assembly.project, room).map(roomActionKey)).toEqual(
+      roomOrder(saved.project, room).map(roomActionKey),
+    );
   });
 });

@@ -988,7 +988,9 @@ kind:
 | Acquisition entry                             | its payload's reward; a Nemesis result also its event kind, a switch claim the switch's variant |
 
 A reward is named by its type and the gods its payload names (a Devotion
-pair's chosen and spurned gods both). An item not observed yet (an unpinned
+pair's chosen and spurned gods both). A Mystery Box is named by its type
+alone: its god is what opening it resolves, so another god opens the same
+box. An item not observed yet (an unpinned
 Well or Pool slot, an unset reward, a payload not authored, Echo's replays)
 has no content, and neither has the item of a stale row (one whose action the
 room no longer has, such as a pickup of a role its reward lacks). Every command
@@ -999,7 +1001,8 @@ stamping alone is not an edit of the room. Engine-built references (the
 roster's, the live room's) carry content; `InsertRoomAction` refuses a
 reference whose content its item does not hold, and placing the current item
 of an item-replaced row takes that row's place. The codec accepts any
-recorded content; a row whose item holds other content is
+recorded content, reading a god recorded after a Mystery Box as the box alone;
+a row whose item holds other content is
 [an item-replaced row](ROOM_LIFECYCLE_MODEL.md#rows-whose-context-or-source-is-gone).
 
 ### Room layout and positions
