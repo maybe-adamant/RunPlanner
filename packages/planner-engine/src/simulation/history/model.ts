@@ -88,16 +88,16 @@ export type RoomCreatedHistoryEvent =
       readonly additionalOrigin: AdditionalExitAddress;
     })
   | (RoomCreatedHistoryEventBase & {
+      /** A Hub board room, created on the Hub's first entry; visits only realize it. */
       readonly source: 'hubTarget';
-      readonly picked: boolean;
       readonly parentOrigin: RoomHistoryOrigin;
       readonly targetOrigin: HubSlotAddress;
       readonly generationIndex: number;
       readonly generationCount: number;
     })
   | (RoomCreatedHistoryEventBase & {
+      /** A side room, created on its main room's first entry; visits only realize it. */
       readonly source: 'localVisit';
-      readonly picked: boolean;
       readonly parentOrigin: RoomHistoryOrigin;
       readonly targetOrigin: LocalVisitSlotAddress;
       readonly generationIndex: number;

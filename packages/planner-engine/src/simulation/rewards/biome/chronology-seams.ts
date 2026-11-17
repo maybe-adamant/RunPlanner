@@ -1441,7 +1441,16 @@ const roomCreated: ChronologySeamHandler<'roomCreated'> = (context, state, event
   const checkpoint = transition.hubRunStateCheckpoint;
   return {
     leadingEmissions: [
-      mergedFindings(resourcePlacementFindingRegions(event, context.resourceFindings)),
+      mergedFindings(
+        resourcePlacementFindingRegions(
+          event,
+          context.resourceFindings,
+          // A Hub or side room is created before any visit decides it; the authored visits do.
+          event.source === 'hubTarget' || event.source === 'localVisit'
+            ? prepared.rooms.get(semanticAddressKey(event.origin))?.entered === true
+            : event.picked,
+        ),
+      ),
       ...(transition.keepsakeSelectionCandidate === undefined
         ? []
         : [
@@ -1826,7 +1835,7 @@ const roomEntered: ChronologySeamHandler<'roomEntered'> = (context, state, event
   return {
     leadingEmissions: [
       ...layoutEmissions,
-      mergedFindings(resourcePlacementFindingRegions(event, context.resourceFindings)),
+      mergedFindings(resourcePlacementFindingRegions(event, context.resourceFindings, true)),
       generationFindings(pedestal.findings),
       { kind: 'producerFrontiers', frontiers: pedestal.producerFrontiers },
       lifecycleFindings(flushed.findings),

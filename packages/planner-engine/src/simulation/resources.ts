@@ -123,14 +123,17 @@ export interface RouteResourceTargets {
 }
 
 /**
- * A picked host's placement is fixed on entry, so its legality belongs to the
- * room's Overview; an unpicked host has a structural repair at its door.
+ * A host the plan enters has its placement fixed on entry, so its legality
+ * belongs to the room's Overview; a host it never enters has a structural
+ * repair at its door. `enteredLater` says whether the plan enters the room a
+ * creation makes: its selected door, or for a Hub or side room an authored visit.
  */
 export function resourcePlacementFindingRegions(
   event: Extract<HistoryEvent, { readonly kind: 'roomCreated' | 'roomEntered' }>,
   findings: readonly SemanticFinding[],
+  enteredLater: boolean,
 ): readonly FindingRegionEntry[] {
-  if (event.kind === 'roomCreated' && event.picked) return Object.freeze([]);
+  if (event.kind === 'roomCreated' && enteredLater) return Object.freeze([]);
   return Object.freeze(
     findings
       .filter(

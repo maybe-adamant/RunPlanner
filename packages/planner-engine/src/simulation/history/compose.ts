@@ -195,7 +195,6 @@ function appendHubTargets(
       gameName: target.room.gameName,
       encounterEnvelopeKey: target.room.encounterEnvelopeKey,
       source: 'hubTarget',
-      picked: target.room.entered,
       parentOrigin: hub.origin,
       targetOrigin: target.origin,
       generationIndex: startIndex + index + 1,
@@ -235,7 +234,6 @@ function appendLocalTargets(
       gameName: room.gameName,
       encounterEnvelopeKey: room.encounterEnvelopeKey,
       source: 'localVisit',
-      picked: room.entered,
       parentOrigin: parent.origin,
       targetOrigin: room.localVisit.origin,
       generationIndex: index + 1,
@@ -373,7 +371,13 @@ function appendHubDecision(
       appendHubCreated(outgoingWriter, preHub, decision);
     },
   });
-  const generationCount = decision.board.targets.length + (handoff?.targets.length ?? 0);
+  // The Hub realizes its whole board and its declared completed exit on its first
+  // entry, whether or not the plan authors or reaches that exit.
+  const progression = catalog.biomeLayouts.byKey[decision.room.origin.biomeKey]?.progression;
+  if (progression?.kind !== 'hub') fail(`${decision.room.gameName} has no Hub declaration`);
+  const generationCount = decision.board.targets.length + 1;
+  if (handoff !== undefined && handoff.targets.length !== 1)
+    fail(`${progression.completedExit.exitKey} hands off to ${handoff.targets.length} targets`);
   appendCanonicalRoomLifecycle(writer, catalog, decision.room, fail, {
     outgoing(outgoingWriter) {
       appendHubTargets(outgoingWriter, decision.room, decision.board.targets, {
