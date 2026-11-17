@@ -43,7 +43,7 @@ const nLookbacks = { Pickaxe: 12, Exorcism: 16, Shovel: 12, Fishing: 14 } as con
 
 interface ResourcePointOptions {
   readonly ignoresBiomeLimit?: boolean;
-  /** `ResourcePointsIgnoredByBiomeRequirements`: the room's points are never tallied in RoomHistory. */
+  /** `ResourcePointsIgnoredByBiomeRequirements`: the room stays in RoomHistory, but its points never count toward later rooms' spacing or biome limit. */
   readonly ignoredByLaterRooms?: boolean;
   /**
    * Families whose point in this room has no spacing terms of its own: the room overrides their
