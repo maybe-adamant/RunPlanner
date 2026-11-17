@@ -464,6 +464,12 @@ publishes the same product:
 
 Selected-plan findings do not carry these exclusions.
 
+A Ship wheel offer also publishes its whole domain at its frontier, set or
+not: the wheel's store and every value of each reward type that store's
+counted domain holds, in declaration order, each with the result its own
+offer query gives. The wheel's authored store, offer count and side (its
+peers in draw order) are that frontier's context.
+
 ### Counted-store standing
 
 A reward-offer result whose producer draws from a counted store also carries

@@ -3,24 +3,18 @@ import {
   createOccurrenceAddress,
   createRewardWheelAddress,
   createRewardWheelOfferAddress,
-  routeRoomDeclaration,
   type OccurrenceId,
   type ProjectCommand,
   type RewardWheelOfferAddress,
   type RewardWheelState,
   type RoomOccurrence,
-  requireShipCombatWheels,
 } from '@run-planner/engine/authored-project';
 import {
   locallyValidRewardOffers,
   offerGod,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
-import {
-  countedRewardTypeDomain,
-  runStateStores,
-  type SemanticFinding,
-} from '@run-planner/engine/simulation';
+import { runStateStores, type SemanticFinding } from '@run-planner/engine/simulation';
 import type { RunRecordRoom, RunRecordWheel } from './run-record/model';
 import { entrySnapshot, recordedEntryStates } from './conformance';
 import {
@@ -237,9 +231,8 @@ export function answerWheels(context: RunImportContext, reason: SemanticFinding)
   const named = (source: string) =>
     (visit.room.uses[source] ?? 0) > 0 ||
     visit.room.traitScreens.some((screen) => screen.giver === source);
-  const values = locallyValidRewardOffers(context.catalog.rewards, type)
+  const values = (legalWheelValues(context, offer, type)?.values ?? [])
     .filter((value) => lootName === undefined || offerGod(value) === lootName)
-    .filter((value) => wheelOfferSupported(context, offer, value))
     .sort(
       (left, right) =>
         Number(offerGod(right) !== undefined && named(offerGod(right)!)) -
@@ -281,84 +274,69 @@ export function answerWheels(context: RunImportContext, reason: SemanticFinding)
   return true;
 }
 
-function wheelOfferSupported(
+/** The values the engine admits for a wheel offer, in its domain order, with the wheel's store. */
+function legalWheelValues(
   context: RunImportContext,
   offer: RewardWheelOfferAddress,
-  value: ResolvedRewardOffer,
-): boolean {
-  const evaluation = context.candidates().evaluate({ kind: 'rewardWheelOffer', offer, value });
-  return (
-    evaluation.kind === 'rewardWheelOffer' &&
-    evaluation.result.supported &&
-    evaluation.result.findings.length === 0
-  );
+  rewardType?: string,
+): { readonly storeKey: string; readonly values: readonly ResolvedRewardOffer[] } | undefined {
+  const evaluation = context.candidates().evaluate({
+    kind: 'rewardWheelOfferDomain',
+    offer,
+    ...(rewardType === undefined ? {} : { rewardType }),
+  });
+  if (evaluation.kind !== 'rewardWheelOfferDomain') return undefined;
+  return {
+    storeKey: evaluation.result.storeKey,
+    values: evaluation.result.candidates
+      .filter(({ result }) => result.supported && result.findings.length === 0)
+      .map(({ value }) => value),
+  };
 }
 
-/**
- * The first value of a type the engine supports for a wheel offer; a Boon
- * takes the first god in catalog order the wheel's peer rule admits.
- */
+/** The first legal value of a type for a wheel offer; a Boon takes the first god in catalog order. */
 function firstSupported(
   context: RunImportContext,
   offer: RewardWheelOfferAddress,
   rewardType: string,
 ): ResolvedRewardOffer | undefined {
-  return locallyValidRewardOffers(context.catalog.rewards, rewardType).find((value) =>
-    wheelOfferSupported(context, offer, value),
-  );
+  return legalWheelValues(context, offer, rewardType)?.values[0];
 }
 
 /**
- * An unpicked offer's provisional value: the first supported type of the
- * wheel's domain, so that a door or pick answered before the solve is less
- * likely to be refused: types the room's wheels picked last, then those the
- * saved store lost most of across the room first.
+ * An unpicked offer's provisional value: a legal value of the wheel's domain,
+ * so that a door or pick answered before the solve is less likely to be
+ * refused: types the room's wheels picked last, then those the saved store
+ * lost most of across the room first.
  */
 function answerProvisionally(
   context: RunImportContext,
   offer: RewardWheelOfferAddress,
   roomIndex: number,
 ): boolean {
-  const occurrence = authoredOccurrence(
-    context.assembly().project,
-    offer.biomeKey,
-    offer.occurrenceId,
-  );
-  const wheel =
-    occurrence?.state.kind === 'shipCombat' ? occurrence.state.wheels[offer.wheelKey] : undefined;
-  const room = routeRoomDeclaration(
-    context.catalog.rooms.byKey[occurrence?.gameName ?? ''],
-    offer.routeKey,
-  );
-  const binding =
-    room === undefined || occurrence === undefined
-      ? undefined
-      : requireShipCombatWheels(context.catalog, room, occurrence.gameName).find(
-          (attachment) => attachment.key === offer.wheelKey,
-        )?.reward;
-  if (wheel === undefined || binding === undefined) return false;
+  const legal = legalWheelValues(context, offer);
+  if (legal === undefined) return false;
   const saved = recordedEntryStates(context.record);
   const lost = (rewardType: string) =>
-    (saved[roomIndex]?.rewardStores.get(wheel.storeKey)?.[rewardType] ?? 0) -
-    (saved[roomIndex + 1]?.rewardStores.get(wheel.storeKey)?.[rewardType] ?? 0);
+    (saved[roomIndex]?.rewardStores.get(legal.storeKey)?.[rewardType] ?? 0) -
+    (saved[roomIndex + 1]?.rewardStores.get(legal.storeKey)?.[rewardType] ?? 0);
   const picked = new Set(
     context.record.rooms[roomIndex]?.wheels?.map((entry) => entry.picked.type),
   );
-  const types = [
-    ...countedRewardTypeDomain(context.catalog, context.assembly(), offer, binding),
-  ].sort(
-    (left, right) =>
-      Number(picked.has(left)) - Number(picked.has(right)) || lost(right) - lost(left),
-  );
-  for (const rewardType of types) {
-    const value = firstSupported(context, offer, rewardType);
-    if (
-      value !== undefined &&
-      context.applyValid({ kind: 'ReplaceRewardWheelOffer', offer, value })
+  // The first legal value of each type, its types in the order to try.
+  const values = legal.values
+    .filter(
+      (value, index, all) =>
+        all.findIndex((other) => other.rewardType === value.rewardType) === index,
     )
-      return true;
-  }
-  return false;
+    .sort(
+      (left, right) =>
+        Number(picked.has(left.rewardType)) - Number(picked.has(right.rewardType)) ||
+        lost(right.rewardType) - lost(left.rewardType),
+    );
+  return values.some((value) =>
+    context.applyValid({ kind: 'ReplaceRewardWheelOffer', offer, value }),
+  );
 }
 
 /** An unpicked offer of a wheel whose side the record names or the canonical split assumes. */
