@@ -17,7 +17,7 @@ import {
   type HistoryStateView,
 } from '@run-planner/engine/simulation';
 
-import { foldBiomeHistoryPrefixEvents } from '../../src/simulation/history/fold';
+import { foldBiomeHistoryPrefixEvents } from '../support/history-fold';
 
 const biome = createBiomeAddress('Underworld', 'F');
 const origin = createOccurrenceAddress(biome, createOccurrenceId('history-fold-combat'));

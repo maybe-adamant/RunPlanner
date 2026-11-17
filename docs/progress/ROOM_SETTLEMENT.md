@@ -121,6 +121,12 @@ Each slice is checked with:
      resuming from the room start equals fresh. It must exist before any
      resume code.
 5. **Room-start snapshot.**
+   - The history fold cannot resume from its seed alone. It needs a new
+     product, a fold started from either a seed or a snapshot: the full
+     in-biome working state, deep-copied with record identity kept (room
+     views are shared between its by-origin and ordered indexes), the
+     immutable events so far, and the composer's own state. A cut falls
+     only outside an open encounter.
    - An explicit, frozen product of the walk at each room's entry, the way
      `ProgressiveSeed` works at a biome boundary.
    - A resume-style evaluation takes it as input. It is not a side cache.
@@ -151,7 +157,7 @@ late rooms.
 | 0 Baseline                 | done        | Snapshot at 30d492663; imports 1030 about 20 s, 1035 about 24 s.                                                                                                                                   |
 | 1 Resource legality → walk | done        | Equivalence unchanged; edits -38%, imports -29%, same products.                                                                                                                                    |
 | 2 One materialization      | done        | One per walked biome in project evaluation; candidate replays (`evaluateSelectedProgressiveBiomeAssembly`, the Hub alternatives) still materialize their own region. Perf within noise of slice 1. |
-| 3 Incremental history fold | done        | One fold per composition answers every query; equivalence unchanged. Surface edit -26% vs slice 2; imports within noise.                                                                           |
+| 3 Incremental history fold | done        | One fold per composition answers every query; equivalence unchanged. Surface edit -26% vs slice 2; imports within noise. Fold witness per corpus entry, worst 4.7 s.                               |
 | 4 Invariant and witness    | not started | Doc amendment; witness before resume code.                                                                                                                                                         |
 | 5 Room-start snapshot      | not started | Explicit product; Undo retention policy.                                                                                                                                                           |
 | 6 Consumers                | not started | Importer, Draft, candidates, planner edits.                                                                                                                                                        |

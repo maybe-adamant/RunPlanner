@@ -1081,26 +1081,11 @@ export function createHistoryFold(seed?: HistoryStateView): HistoryFold {
   });
 }
 
-function foldHistoryEventStream(
-  events: readonly HistoryEvent[],
-  seed: HistoryStateView | undefined,
-  mode: 'complete' | 'prefix',
-): CanonicalBiomeHistory | BiomeHistoryPrefix {
-  const fold = createHistoryFold(seed);
-  for (const event of events) fold.append(event);
-  return mode === 'prefix' ? fold.prefix() : fold.complete();
-}
-
 export function foldHistoryEvents(
   events: readonly HistoryEvent[],
   seed?: HistoryStateView,
 ): CanonicalBiomeHistory {
-  return foldHistoryEventStream(events, seed, 'complete') as CanonicalBiomeHistory;
-}
-
-export function foldBiomeHistoryPrefixEvents(
-  events: readonly HistoryEvent[],
-  seed?: HistoryStateView,
-): BiomeHistoryPrefix {
-  return foldHistoryEventStream(events, seed, 'prefix') as BiomeHistoryPrefix;
+  const fold = createHistoryFold(seed);
+  for (const event of events) fold.append(event);
+  return fold.complete();
 }
