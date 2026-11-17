@@ -169,8 +169,27 @@ caching may reuse a complete assembly for the identical immutable project,
 including Undo/Redo. Within the engine, decoding and the route walk reuse
 untouched biome plans and complete biome results by identity, so a changed
 input misses for its biome and every later one and nothing is invalidated.
-There is no semantic dependence on a background worker, incremental
-invalidation graph or mutable application singleton.
+There is no semantic dependence on a background worker, invalidation graph or
+mutable application singleton.
+
+### Upstream precedence
+
+An edit never changes anything upstream of where it is made: what the walk
+reaches before a room is decided by the authored state before that room, never
+by anything authored inside or after it. An edit may invalidate what comes
+after it. A conflict between two authored things is reported on the later
+one, so the earlier stays valid and only the later carries the finding;
+things that settle together at one point, such as two resource targets in one
+room, each carry it.
+
+The walk's state at a room's start is therefore a complete product of the
+plan before that room. An edit inside a room is settled by resuming from that
+state and running forward until the first finding, and the result equals a
+fresh evaluation of the whole plan. Resumption is the engine's own explicit
+reuse of that product while everything upstream is identical, not an
+invalidation graph; a missing or inapplicable start state means a fresh walk.
+Rules that read ahead of the walk belong to execution publication, which may
+look downstream, never to legality.
 
 ## Authored State Is Not Evaluated Truth
 
