@@ -86,9 +86,9 @@ against 23 recorded runs:
 
 ## Tracker
 
-| Step                | State       | Notes                                  |
-| ------------------- | ----------- | -------------------------------------- |
-| 1 Forced points     | not started | Engine; independent review.            |
-| 2 "!" note          | not started | Planner; after step 1.                 |
-| 3 Tightening, 103.5 | not started | Engine; independent review; load step. |
-| 4 Closure           | not started | Corpus, gate, audit promotion, delete. |
+| Step                | State       | Notes                                                                                                         |
+| ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
+| 1 Forced points     | in review   | Engine; independent review pending. Condition on the placement's assessment; Draft skips conditional targets. |
+| 2 "!" note          | not started | Planner; after step 1.                                                                                        |
+| 3 Tightening, 103.5 | not started | Engine; independent review; load step.                                                                        |
+| 4 Closure           | not started | Corpus, gate, audit promotion, delete.                                                                        |

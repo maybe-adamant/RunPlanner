@@ -1,5 +1,5 @@
 import type { RawRoomDeclaration } from './types';
-import { underworldResourcePointSupport } from '../resources';
+import { lastRunForcedPoints, underworldResourcePointSupport } from '../resources';
 import { notFreshFileRoute } from '../routes';
 
 const wellHost = (challengeSwitchAnchorCount: number) => ({
@@ -1236,12 +1236,16 @@ export const gRooms = [
   },
   {
     gameName: 'G_PreBoss01',
-    resourcePointSupport: underworldResourcePointSupport([
-      'Pickaxe',
-      'Exorcism',
-      'Shovel',
-      'Fishing',
-    ]),
+    // Force requirements: RoomDataG.lua:457-486.
+    resourcePointSupport: underworldResourcePointSupport(
+      ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'],
+      {
+        forcedPoints: lastRunForcedPoints('Underworld', 'G_PreBoss01', {
+          seed: 'PlantGCattailSeed',
+          ore: 'OreGLime',
+        }),
+      },
+    ),
     label: 'Preboss',
     roomSetKey: 'G',
     advancesExperimentalHammerUses: true,

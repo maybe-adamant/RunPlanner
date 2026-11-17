@@ -2,6 +2,8 @@ import {
   HERMES_SHRINE_SHOP_PROFILE_KEY,
   STYGIAN_WELL_SHOP_PROFILE_KEY,
   type CatalogCollection,
+  type FamiliarDeclaration,
+  type ResourcePointForceBranch,
   type RoomDeclaration,
   type RouteDeclaration,
   type TraitDeclaration,
@@ -352,6 +354,67 @@ export function validateErisHosts(
   });
 }
 
+function normalizeForcedPoints(
+  support: NonNullable<RawRoomDeclaration['resourcePointSupport']>,
+  path: string,
+): NonNullable<RoomDeclaration['resourcePointSupport']['forcedPoints']> {
+  const forced = support.forcedPoints!;
+  const keys = Object.keys(forced);
+  if (keys.length === 0) fail(path, 'must force at least one family when present');
+  const normalized: Record<string, readonly ResourcePointForceBranch[]> = {};
+  for (const family of keys) {
+    if (family !== 'Shovel' && family !== 'Pickaxe')
+      fail(`${path}.${family}`, 'only Shovel and Pickaxe points can be forced');
+    if (!support.families.includes(family))
+      fail(`${path}.${family}`, 'must be a family the room hosts');
+    const branches = forced[family]!;
+    if (branches.length === 0) fail(`${path}.${family}`, 'must declare at least one branch');
+    normalized[family] = Object.freeze(
+      branches.map((branch, index) => {
+        const branchPath = `${path}.${family}[${index}]`;
+        if (branch.kind === 'familiar') {
+          if (Object.keys(branch).length !== 2 || typeof branch.familiarKey !== 'string')
+            fail(branchPath, 'must name exactly the familiar');
+          return Object.freeze({ kind: 'familiar' as const, familiarKey: branch.familiarKey });
+        }
+        if (branch.kind !== 'lastRun') fail(branchPath, 'must be a familiar or lastRun branch');
+        if (
+          Object.keys(branch).length !== 4 ||
+          (branch.realm !== 'Underworld' && branch.realm !== 'Surface') ||
+          typeof branch.enteredRoomKey !== 'string' ||
+          typeof branch.resourceKey !== 'string' ||
+          branch.resourceKey.trim() === ''
+        )
+          fail(branchPath, 'must name the realm, the entered room and the resource');
+        return Object.freeze({
+          kind: 'lastRun' as const,
+          realm: branch.realm,
+          enteredRoomKey: branch.enteredRoomKey,
+          resourceKey: branch.resourceKey,
+        });
+      }),
+    );
+  }
+  return Object.freeze(normalized);
+}
+
+/** Resolves each force branch's familiar and entered room against the built collections. */
+export function validateResourcePointForceReferences(
+  rooms: CatalogCollection<RoomDeclaration>,
+  familiars: CatalogCollection<FamiliarDeclaration>,
+): void {
+  rooms.values.forEach((room, index) => {
+    for (const [family, branches] of Object.entries(room.resourcePointSupport.forcedPoints ?? {}))
+      branches.forEach((branch, branchIndex) => {
+        const path = `rooms[${index}].resourcePointSupport.forcedPoints.${family}[${branchIndex}]`;
+        if (branch.kind === 'familiar' && familiars.byKey[branch.familiarKey] === undefined)
+          fail(path, `unknown familiar ${branch.familiarKey}`);
+        if (branch.kind === 'lastRun' && rooms.byKey[branch.enteredRoomKey] === undefined)
+          fail(path, `unknown room ${branch.enteredRoomKey}`);
+      });
+  });
+}
+
 /** Normalizes the complete declaration-backed resource support product. */
 export function normalizeRoomResourcePointSupport(
   raw: RawRoomDeclaration,
@@ -368,6 +431,7 @@ export function normalizeRoomResourcePointSupport(
     'excludedRouteKeys',
     'ignoresBiomeLimit',
     'ignoredByLaterRooms',
+    'forcedPoints',
     'rules',
   ]);
   if (Object.keys(support).some((key) => !supportKeys.has(key)))
@@ -453,6 +517,11 @@ export function normalizeRoomResourcePointSupport(
     rules: Object.freeze(rules),
     ...(support.ignoresBiomeLimit === true ? { ignoresBiomeLimit: true } : {}),
     ...(support.ignoredByLaterRooms === true ? { ignoredByLaterRooms: true } : {}),
+    ...(support.forcedPoints === undefined
+      ? {}
+      : {
+          forcedPoints: normalizeForcedPoints(support, `${path}.resourcePointSupport.forcedPoints`),
+        }),
     ...(support.excludedRouteKeys === undefined
       ? {}
       : {

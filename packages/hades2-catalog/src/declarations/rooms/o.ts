@@ -1,5 +1,5 @@
 import type { RawRoomDeclaration } from './types';
-import { normalResourcePointSupport } from '../resources';
+import { lastRunForcedPoints, normalResourcePointSupport } from '../resources';
 
 const surfaceShopHost = (
   spawnChance: number,
@@ -743,7 +743,13 @@ export const oRooms = [
   {
     gameName: 'O_Boss01',
     noReroll: true,
-    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
+    // Force requirements: RoomDataO.lua:1023-1052.
+    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'], {
+      forcedPoints: lastRunForcedPoints('Surface', 'O_PreBoss01', {
+        seed: 'PlantOMandrakeSeed',
+        ore: 'OreOIron',
+      }),
+    }),
     label: 'Eris',
     roomSetKey: 'O',
     advancesExperimentalHammerUses: true,
@@ -764,7 +770,13 @@ export const oRooms = [
   {
     gameName: 'O_Boss02',
     noReroll: true,
-    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
+    // Force requirements: RoomDataO.lua:1238-1267.
+    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'], {
+      forcedPoints: lastRunForcedPoints('Surface', 'O_PreBoss01', {
+        seed: 'PlantOMandrakeSeed',
+        ore: 'OreOIron',
+      }),
+    }),
     label: 'Eris',
     roomSetKey: 'O',
     advancesExperimentalHammerUses: true,

@@ -625,14 +625,16 @@ export class DraftWalk {
       return;
     const percent = this.spec.resourceRoomChance ?? DRAFT_OPTIONS.resourceRoomChance.default;
     if (this.rng() >= percent / 100) return;
-    const legal = routeResourceAuthoring(this.catalog, route).legalTargetsByFamily;
+    const authoring = routeResourceAuthoring(this.catalog, route);
+    const here = (target: { biomeKey: string; occurrenceId: OccurrenceId }) =>
+      target.biomeKey === biomeKey && target.occurrenceId === occurrenceId;
     const rules = support.rules;
+    // A target that holds only through a last-run force branch is never steered to.
     const families = RESOURCE_FAMILIES.filter(
       (family) =>
         route.resourcePlacements[family] === null &&
-        legal[family].some(
-          (target) => target.biomeKey === biomeKey && target.occurrenceId === occurrenceId,
-        ),
+        authoring.legalTargetsByFamily[family].some(here) &&
+        !authoring.conditionalTargetsByFamily[family].some(({ placement }) => here(placement)),
     );
     const wanted = this.steering.wantedElements(this.steering.progress());
     const preferred = (family: (typeof RESOURCE_FAMILIES)[number]) => {

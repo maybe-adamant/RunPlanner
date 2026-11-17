@@ -1,5 +1,5 @@
 import type { RawRoomDeclaration } from '../types';
-import { nResourcePointSupport } from '../../resources';
+import { lastRunForcedPoints, nResourcePointSupport } from '../../resources';
 import { surfaceShopHost } from './shared';
 
 export const nCompletionRooms = [
@@ -66,7 +66,13 @@ export const nCompletionRooms = [
   {
     gameName: 'N_Boss01',
     noReroll: true,
-    resourcePointSupport: nResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
+    // Force requirements: RoomDataN.lua:2204-2233.
+    resourcePointSupport: nResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel'], {
+      forcedPoints: lastRunForcedPoints('Surface', 'N_PreBoss01', {
+        seed: 'PlantNGarlicSeed',
+        ore: 'OreNBronze',
+      }),
+    }),
     label: 'Polyphemus',
     roomSetKey: 'N',
     advancesExperimentalHammerUses: true,
@@ -87,7 +93,13 @@ export const nCompletionRooms = [
   {
     gameName: 'N_Boss02',
     noReroll: true,
-    resourcePointSupport: nResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
+    // Force requirements: RoomDataN.lua:2368-2397.
+    resourcePointSupport: nResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel'], {
+      forcedPoints: lastRunForcedPoints('Surface', 'N_PreBoss01', {
+        seed: 'PlantNGarlicSeed',
+        ore: 'OreNBronze',
+      }),
+    }),
     label: 'Polyphemus',
     roomSetKey: 'N',
     advancesExperimentalHammerUses: true,

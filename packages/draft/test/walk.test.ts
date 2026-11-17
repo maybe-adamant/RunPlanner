@@ -19,6 +19,7 @@ import {
   selectedExitTarget,
 } from '@run-planner/engine/authored-project';
 import {
+  routeResourceAuthoring,
   liveRoomForProjectEvaluationAssembly,
   roomLayoutAuthoringForProjectEvaluationAssembly,
   simulateProjectAssembly,
@@ -37,6 +38,7 @@ import {
   loadUnderworldWorldShopTravelDealCheckpoint,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { loadCheckpoint } from '@run-planner/test-fixtures/checkpoints/registry';
+import { createCompleteFGProject } from '@run-planner/test-fixtures/underworld';
 
 const { startingReward: _startingReward, ...loadout } = createDefaultRouteLoadout(catalog);
 void _startingReward;
@@ -979,5 +981,41 @@ describe('filler take-back', () => {
     ).toEqual([
       createShopOfferAddress(createBiomeAddress('Underworld', 'F'), shop as never, 'MajorNonBoon'),
     ]);
+  });
+});
+
+describe('essence targets', () => {
+  it('never places a target that holds only through a last-run force branch', () => {
+    const project = applyProjectCommand(createCompleteFGProject(), catalog, {
+      kind: 'ReplaceResourcePlacement',
+      route: createRouteAddress('Underworld'),
+      family: 'Pickaxe',
+      value: { biomeKey: 'F', occurrenceId: createOccurrenceId('golden-f-preboss-shop') },
+    });
+    const boss = createOccurrenceId('golden-f-preboss-shop:boss');
+    // The engine admits a Shovel in F_Boss01 here only on its last-run condition.
+    expect(
+      routeResourceAuthoring(catalog, project.route).conditionalTargetsByFamily.Shovel.map(
+        ({ placement }) => placement.occurrenceId,
+      ),
+    ).toEqual([boss]);
+    const { startingReward: _start, ...projectLoadout } = project.route.loadout;
+    void _start;
+    const spec: DraftSpec = {
+      loadout: projectLoadout,
+      world: { godKeys: ['Zeus', 'Apollo', 'Hestia'], storyNpcByBiome: {}, fieldNpcsByBiome: {} },
+      basketByGiver: {},
+      rackKeepsakeKeys: [null, null, null],
+      resourceRoomChance: 100,
+    };
+    const walk = startDraftWalk(project, spec, 1, {
+      from: simulateProjectAssembly(catalog, project),
+    });
+    (
+      walk as unknown as {
+        rollEssence: (biomeKey: string, occurrenceId: string, gameName: string) => void;
+      }
+    ).rollEssence('F', boss, 'F_Boss01');
+    expect(walk.project.route.resourcePlacements.Shovel).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import type { RawRoomDeclaration } from './types';
-import { underworldResourcePointSupport } from '../resources';
+import { lastRunForcedPoints, underworldResourcePointSupport } from '../resources';
 import { notFreshFileRoute } from '../routes';
 
 const chaosHostOnlyExit = {
@@ -1443,7 +1443,13 @@ const fRoomDeclarations: readonly RawRoomDeclaration[] = [
   {
     gameName: 'F_Boss01',
     noReroll: true,
-    resourcePointSupport: underworldResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
+    // Force requirements: RoomDataF.lua:2050-2079.
+    resourcePointSupport: underworldResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel'], {
+      forcedPoints: lastRunForcedPoints('Underworld', 'F_PreBoss01', {
+        seed: 'PlantFNightshadeSeed',
+        ore: 'OreFSilver',
+      }),
+    }),
     label: 'Hecate',
     roomSetKey: 'F',
     advancesExperimentalHammerUses: true,
@@ -1464,12 +1470,16 @@ const fRoomDeclarations: readonly RawRoomDeclaration[] = [
   {
     gameName: 'F_Boss02',
     noReroll: true,
-    resourcePointSupport: underworldResourcePointSupport([
-      'Pickaxe',
-      'Exorcism',
-      'Shovel',
-      'Fishing',
-    ]),
+    // Force requirements: RoomDataF.lua:2304-2333.
+    resourcePointSupport: underworldResourcePointSupport(
+      ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'],
+      {
+        forcedPoints: lastRunForcedPoints('Underworld', 'F_PreBoss01', {
+          seed: 'PlantFNightshadeSeed',
+          ore: 'OreFSilver',
+        }),
+      },
+    ),
     label: 'Hecate',
     roomSetKey: 'F',
     advancesExperimentalHammerUses: true,

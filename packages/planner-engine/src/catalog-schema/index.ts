@@ -1066,9 +1066,32 @@ export const HERMES_SHRINE_SHOP_PROFILE_KEY = 'SurfaceShop';
 export const STYGIAN_WELL_SHOP_PROFILE_KEY = 'RoomShop';
 
 export type ResourceFamily = 'Pickaxe' | 'Exorcism' | 'Shovel' | 'Fishing';
+/** The families a room's `*PointForceRequirements` can force: the simple ones. */
+export type ForcedResourceFamily = 'Shovel' | 'Pickaxe';
+/** One branch of a force requirement; any passing branch forces the point. */
+export type ResourcePointForceBranch =
+  | {
+      /** The equipped familiar, while no point of the family was seen this biome. */
+      readonly kind: 'familiar';
+      readonly familiarKey: string;
+    }
+  | {
+      /** The realm's last run entered the room and gained none of the resource, nor has this run. */
+      readonly kind: 'lastRun';
+      readonly realm: 'Underworld' | 'Surface';
+      readonly enteredRoomKey: string;
+      readonly resourceKey: string;
+    };
 export interface ResourcePointSupport {
   readonly families: readonly ResourceFamily[];
   readonly capacity: 'simpleComplex' | 'allTools';
+  /**
+   * A forced point skips every spacing term and the biome limit, and two forced
+   * simple points share the room. Later rooms still count it.
+   */
+  readonly forcedPoints?: Readonly<
+    Partial<Record<ForcedResourceFamily, readonly ResourcePointForceBranch[]>>
+  >;
   readonly ignoresBiomeLimit?: boolean;
   /** This room's points never count toward later rooms' lookbacks or the biome limit. */
   readonly ignoredByLaterRooms?: boolean;

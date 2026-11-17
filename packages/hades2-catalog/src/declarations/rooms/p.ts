@@ -1,5 +1,9 @@
 import type { RawRoomDeclaration } from './types';
-import { normalResourcePointSupport } from '../resources';
+import {
+  familiarForcedPoints,
+  lastRunForcedPoints,
+  normalResourcePointSupport,
+} from '../resources';
 
 const surfaceShopHost = (
   spawnChance: number,
@@ -942,7 +946,10 @@ export const pRooms = [
   },
   {
     gameName: 'P_PreBoss01',
-    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
+    // Force requirements: RoomDataP.lua:767-774.
+    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'], {
+      forcedPoints: familiarForcedPoints,
+    }),
     label: 'Preboss',
     roomSetKey: 'P',
     advancesExperimentalHammerUses: true,
@@ -997,7 +1004,13 @@ export const pRooms = [
   {
     gameName: 'P_Boss01',
     noReroll: true,
-    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
+    // Force requirements: RoomDataP.lua:958-987.
+    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel'], {
+      forcedPoints: lastRunForcedPoints('Surface', 'P_PreBoss01', {
+        seed: 'PlantPOliveSeed',
+        ore: 'OrePAdamant',
+      }),
+    }),
     label: 'Prometheus',
     roomSetKey: 'P',
     advancesExperimentalHammerUses: true,

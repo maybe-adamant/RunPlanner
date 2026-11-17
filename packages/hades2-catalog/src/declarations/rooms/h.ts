@@ -1,5 +1,9 @@
 import type { RawRoomDeclaration } from './types';
-import { hResourcePointSupport } from '../resources';
+import {
+  familiarOrLastRunForcedPoints,
+  hResourcePointSupport,
+  lastRunForcedPoints,
+} from '../resources';
 import { hFieldsSpatial } from './h-spatial';
 
 const chaosExit = {
@@ -988,7 +992,15 @@ export const hRooms = [
   },
   {
     gameName: 'H_PreBoss01',
-    resourcePointSupport: hResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
+    // Force requirements: RoomDataH.lua:1317-1362.
+    resourcePointSupport: hResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'], {
+      forcedPoints: familiarOrLastRunForcedPoints(
+        lastRunForcedPoints('Underworld', 'H_PreBoss01', {
+          seed: 'PlantHWheatSeed',
+          ore: 'OreHGlassrock',
+        }),
+      ),
+    }),
     label: 'Preboss',
     roomSetKey: 'H',
     advancesExperimentalHammerUses: true,

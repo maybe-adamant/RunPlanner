@@ -1,4 +1,8 @@
-import type { ResourcePointSupport } from '@run-planner/engine/catalog-schema';
+import type {
+  ForcedResourceFamily,
+  ResourcePointForceBranch,
+  ResourcePointSupport,
+} from '@run-planner/engine/catalog-schema';
 
 export const resourceFamilies = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
 export type ResourceFamily = (typeof resourceFamilies)[number];
@@ -50,6 +54,47 @@ interface ResourcePointOptions {
    * requirements without SumPrevRooms. Later rooms' own rules still count a point placed here.
    */
   readonly unspacedFamilies?: readonly ResourceFamily[];
+  readonly forcedPoints?: Readonly<
+    Partial<Record<ForcedResourceFamily, readonly ResourcePointForceBranch[]>>
+  >;
+}
+
+type ForcedPoints = NonNullable<ResourcePointOptions['forcedPoints']>;
+
+/**
+ * `NoFamiliarShovelPointFoundThisBiome` / `NoFamiliarPickaxePointFoundThisBiome`
+ * (RequirementsData.lua:2548-2567): Hound forces a Shovel point and Raven a
+ * Pickaxe point while none of that family was seen this biome.
+ */
+export const familiarForcedPoints: ForcedPoints = Object.freeze({
+  Shovel: Object.freeze([Object.freeze({ kind: 'familiar', familiarKey: 'HoundFamiliar' })]),
+  Pickaxe: Object.freeze([Object.freeze({ kind: 'familiar', familiarKey: 'RavenFamiliar' })]),
+});
+
+/**
+ * The boss-area force branch: the tool is unlocked, the realm's last run entered
+ * `enteredRoomKey` and gained none of the biome's seed (Shovel) or ore (Pickaxe),
+ * and neither has this run.
+ */
+export function lastRunForcedPoints(
+  realm: 'Underworld' | 'Surface',
+  enteredRoomKey: string,
+  resources: { readonly seed: string; readonly ore: string },
+): ForcedPoints {
+  const branch = (resourceKey: string): ResourcePointForceBranch =>
+    Object.freeze({ kind: 'lastRun', realm, enteredRoomKey, resourceKey });
+  return Object.freeze({
+    Shovel: Object.freeze([branch(resources.seed)]),
+    Pickaxe: Object.freeze([branch(resources.ore)]),
+  });
+}
+
+/** An `OrRequirements` of the familiar branch and the last-run branch. */
+export function familiarOrLastRunForcedPoints(lastRun: ForcedPoints): ForcedPoints {
+  return Object.freeze({
+    Shovel: Object.freeze([...familiarForcedPoints.Shovel!, ...lastRun.Shovel!]),
+    Pickaxe: Object.freeze([...familiarForcedPoints.Pickaxe!, ...lastRun.Pickaxe!]),
+  });
 }
 
 const noLookback = Object.freeze({ Pickaxe: 0, Exorcism: 0, Shovel: 0, Fishing: 0 });
@@ -95,6 +140,7 @@ function support(
     rules,
     ...(options.ignoresBiomeLimit ? { ignoresBiomeLimit: true } : {}),
     ...(options.ignoredByLaterRooms ? { ignoredByLaterRooms: true } : {}),
+    ...(options.forcedPoints === undefined ? {} : { forcedPoints: options.forcedPoints }),
   });
 }
 

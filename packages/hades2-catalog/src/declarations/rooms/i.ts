@@ -1,5 +1,9 @@
 import type { RawRoomDeclaration } from './types';
-import { underworldResourcePointSupport } from '../resources';
+import {
+  familiarForcedPoints,
+  lastRunForcedPoints,
+  underworldResourcePointSupport,
+} from '../resources';
 import { notFreshFileRoute } from '../routes';
 
 const chaosExit = {
@@ -1007,12 +1011,11 @@ export const iRooms = [
   },
   {
     gameName: 'I_PreBoss01',
-    resourcePointSupport: underworldResourcePointSupport([
-      'Pickaxe',
-      'Exorcism',
-      'Shovel',
-      'Fishing',
-    ]),
+    // Force requirements: RoomDataI.lua:840-847.
+    resourcePointSupport: underworldResourcePointSupport(
+      ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'],
+      { forcedPoints: familiarForcedPoints },
+    ),
     label: 'Preboss',
     roomSetKey: 'I',
     advancesExperimentalHammerUses: true,
@@ -1050,12 +1053,11 @@ export const iRooms = [
   },
   {
     gameName: 'I_PreBoss02',
-    resourcePointSupport: underworldResourcePointSupport([
-      'Pickaxe',
-      'Exorcism',
-      'Shovel',
-      'Fishing',
-    ]),
+    // Force requirements inherited from I_PreBoss01 (RoomDataI.lua:1071).
+    resourcePointSupport: underworldResourcePointSupport(
+      ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'],
+      { forcedPoints: familiarForcedPoints },
+    ),
     label: 'Preboss',
     roomSetKey: 'I',
     advancesExperimentalHammerUses: true,
@@ -1093,12 +1095,16 @@ export const iRooms = [
   },
   {
     gameName: 'I_Boss01',
-    resourcePointSupport: underworldResourcePointSupport([
-      'Pickaxe',
-      'Exorcism',
-      'Shovel',
-      'Fishing',
-    ]),
+    // Force requirements: RoomDataI.lua:1220-1249.
+    resourcePointSupport: underworldResourcePointSupport(
+      ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'],
+      {
+        forcedPoints: lastRunForcedPoints('Underworld', 'I_Boss01', {
+          seed: 'PlantIPoppySeed',
+          ore: 'OreIMarble',
+        }),
+      },
+    ),
     label: 'Chronos',
     roomSetKey: 'I',
     advancesExperimentalHammerUses: true,

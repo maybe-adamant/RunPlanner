@@ -148,10 +148,28 @@ so no later room's window or biome limit sees a Chaos point.
 Individual room declarations override these defaults. N and O default
 Fishing to false but have specific positive rooms. Chaos disables Exorcism but
 can declare the other three. Source declaration contacts are
-`RoomDataF.lua` through `RoomDataQ.lua` and `RoomDataChaos.lua`; conditional
-`*PointForceRequirements` occur at F Opening/Boss, G/H/I/P/Q PreBoss, I Boss,
-N PreHub/Boss, and O Boss. Their profile, familiar, and meta-resource
-predicates remain unmodeled and do not become guaranteed points.
+`RoomDataF.lua` through `RoomDataQ.lua` and `RoomDataChaos.lua`.
+
+`CreateRoom` evaluates a room's `ShovelPointForceRequirements` and
+`PickaxePointForceRequirements` before its ordinary requirements
+(`RunLogic.lua:674-731`). A passing one sets the point's success with no
+spacing term and no biome limit (the limit lives in
+`GetHarvestPointSpawnChance`, `HarvestLogic.lua:244-252`), and the room keeps
+both simple points only when both are forced. A forced point spawns and is
+tallied like any other, so later rooms' windows count it. The branches are:
+
+| Branch      | Requirements                                                                                                                                                                                                                    | Rooms (entered room; seed, ore)                                                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Last run    | `WeaponsUnlocked` of the tool; the realm's `LastUnderworldRunRecord` or `LastSurfaceRunRecord` entered the room; neither that record's nor `CurrentRun`'s `ResourcesGained` holds the biome's seed (Shovel) or ore (Pickaxe)    | F_Boss01/02 (F_PreBoss01; Nightshade seed, Silver), G_PreBoss01 (G_PreBoss01; Cattail seed, Lime), I_Boss01 (I_Boss01; Poppy seed, Marble), N_Boss01/02 (N_PreBoss01; Garlic seed, Bronze), O_Boss01/02 (O_PreBoss01; Mandrake seed, Iron), P_Boss01 (P_PreBoss01; Olive seed, Adamant) |
+| Familiar    | `NoFamiliarShovelPointFoundThisBiome` / `NoFamiliarPickaxePointFoundThisBiome` (`RequirementsData.lua:2548-2567`): Hound (Shovel) or Raven (Pickaxe) equipped and no point of the family in `CurrentRun.BiomeHarvestPointsSeen` | I_PreBoss01, I_PreBoss02 (inherited, `RoomDataI.lua:1071`), P_PreBoss01                                                                                                                                                                                                                 |
+| Either      | An `OrRequirements` of the familiar and last-run branches                                                                                                                                                                       | H_PreBoss01 (H_PreBoss01; Wheat seed, Glassrock), Q_PreBoss01 (Q_PreBoss01; Snakereed seed, Scales)                                                                                                                                                                                     |
+| New profile | Lifetime Silver of at most 5 (Pickaxe) or lifetime Bronze below 1 (Pickaxe)                                                                                                                                                     | F_Opening01-03, N_PreHub01; not modeled, since a mature profile never meets them                                                                                                                                                                                                        |
+
+In a run, a biome's seed and ore come from that biome's Shovel and Pickaxe
+points, whose weighted options are one per `RoomSetName`
+(`HarvestData.lua`). The only other in-run source found is Narcissus' Silver
+gift (`TraitData_Narcissus.lua:246`), a Surface reward that never precedes the
+Underworld F force; other sources are not judged.
 
 | Room kind                                  | Declared families                                                              | Capacity after point generation                                                                                                                             |
 | ------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -185,6 +203,19 @@ points, familiar capacity, and manual-versus-auto choice are not modeled.
 If a fixed or separately modeled point cannot be suppressed, it makes an
 incompatible selected-success placement unavailable rather than being treated
 as a hidden failed roll.
+
+A target in a room with a force branch for its family is exempt from its own
+spacing and biome limit, and two forced targets share the room; later targets
+still count it. The familiar branch is decided from the loadout: a family has
+one target, so the plan has seen none of it earlier in the biome, and
+execution suppresses the incidental points a target's own rule sees, which
+also keeps the last-run branch's current-run term true. The last run is not a
+planner input, so a target legal only through the last-run branch is legal
+with its condition published (family, realm, entered room, seed or ore). It is
+guidance, never a finding, and Draft never places one. Every tool unlock is
+assumed, as for natural points. A point the game may force beside a target is
+still suppressed when the target's rule sees it; the module realizes points
+at `SetupHarvestPoints`, so the plan's points hold either way.
 
 Every raw room declaration explicitly names supported families, including an
 empty list; the normalized catalog owns support, mapping, lookback, and

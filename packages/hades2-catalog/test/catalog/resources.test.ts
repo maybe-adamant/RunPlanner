@@ -330,6 +330,126 @@ describe('selected resource-success catalog facts', () => {
     }
   });
 
+  it("declares each room's Shovel and Pickaxe force branches from its force requirements", () => {
+    const familiar = (familiarKey: string) => ({ kind: 'familiar', familiarKey });
+    const lastRun = (realm: string, enteredRoomKey: string, resourceKey: string) => ({
+      kind: 'lastRun',
+      realm,
+      enteredRoomKey,
+      resourceKey,
+    });
+    const bossArea = (realm: string, entered: string, seed: string, ore: string) => ({
+      Shovel: [lastRun(realm, entered, seed)],
+      Pickaxe: [lastRun(realm, entered, ore)],
+    });
+    const familiars = { Shovel: [familiar('HoundFamiliar')], Pickaxe: [familiar('RavenFamiliar')] };
+    const either = (realm: string, entered: string, seed: string, ore: string) => ({
+      Shovel: [familiar('HoundFamiliar'), lastRun(realm, entered, seed)],
+      Pickaxe: [familiar('RavenFamiliar'), lastRun(realm, entered, ore)],
+    });
+    const f = bossArea('Underworld', 'F_PreBoss01', 'PlantFNightshadeSeed', 'OreFSilver');
+    const n = bossArea('Surface', 'N_PreBoss01', 'PlantNGarlicSeed', 'OreNBronze');
+    const o = bossArea('Surface', 'O_PreBoss01', 'PlantOMandrakeSeed', 'OreOIron');
+    // F_Opening01 and N_PreHub01 force only on lifetime totals a mature profile never has.
+    expect(
+      Object.fromEntries(
+        catalog.rooms.values.flatMap((room) =>
+          room.resourcePointSupport.forcedPoints === undefined
+            ? []
+            : [[room.gameName, room.resourcePointSupport.forcedPoints]],
+        ),
+      ),
+    ).toEqual({
+      F_Boss01: f,
+      F_Boss02: f,
+      G_PreBoss01: bossArea('Underworld', 'G_PreBoss01', 'PlantGCattailSeed', 'OreGLime'),
+      H_PreBoss01: either('Underworld', 'H_PreBoss01', 'PlantHWheatSeed', 'OreHGlassrock'),
+      I_PreBoss01: familiars,
+      I_PreBoss02: familiars,
+      I_Boss01: bossArea('Underworld', 'I_Boss01', 'PlantIPoppySeed', 'OreIMarble'),
+      N_Boss01: n,
+      N_Boss02: n,
+      O_Boss01: o,
+      O_Boss02: o,
+      P_PreBoss01: familiars,
+      P_Boss01: bossArea('Surface', 'P_PreBoss01', 'PlantPOliveSeed', 'OrePAdamant'),
+      Q_PreBoss01: either('Surface', 'Q_PreBoss01', 'PlantQSnakereedSeed', 'OreQScales'),
+    });
+  });
+
+  it('validates force branches against the room, the familiars and the rooms', () => {
+    const forcing = (forcedPoints: unknown) => {
+      const base = input();
+      return {
+        ...base,
+        rooms: base.rooms.map((room) =>
+          room.gameName === 'F_Boss01'
+            ? ({
+                ...room,
+                resourcePointSupport: { ...room.resourcePointSupport, forcedPoints },
+              } as never)
+            : room,
+        ),
+      };
+    };
+    const valid = { kind: 'familiar', familiarKey: 'HoundFamiliar' };
+    expect(() => createCatalog(forcing({ Shovel: [valid] }))).not.toThrow();
+    for (const [forcedPoints, message] of [
+      [{}, 'must force at least one family'],
+      [{ Exorcism: [valid] }, 'only Shovel and Pickaxe points can be forced'],
+      [{ Shovel: [] }, 'must declare at least one branch'],
+      [
+        { Shovel: [{ kind: 'familiar', familiarKey: 'NoFamiliar' }] },
+        'unknown familiar NoFamiliar',
+      ],
+      [
+        {
+          Shovel: [
+            {
+              kind: 'lastRun',
+              realm: 'Underworld',
+              enteredRoomKey: 'F_Nowhere',
+              resourceKey: 'Ore',
+            },
+          ],
+        },
+        'unknown room F_Nowhere',
+      ],
+      [
+        {
+          Shovel: [
+            {
+              kind: 'lastRun',
+              realm: 'Elsewhere',
+              enteredRoomKey: 'F_PreBoss01',
+              resourceKey: 'Ore',
+            },
+          ],
+        },
+        'must name the realm, the entered room and the resource',
+      ],
+    ] as const)
+      expect(() => createCatalog(forcing(forcedPoints))).toThrow(message);
+    // A forced family must be one the room hosts.
+    const base = input();
+    const hostless = {
+      ...base,
+      rooms: base.rooms.map((room) =>
+        room.gameName === 'F_Boss01'
+          ? ({
+              ...room,
+              resourcePointSupport: {
+                ...room.resourcePointSupport,
+                families: ['Pickaxe', 'Exorcism'],
+                forcedPoints: { Shovel: [valid] },
+              },
+            } as never)
+          : room,
+      ),
+    };
+    expect(() => createCatalog(hostless)).toThrow('must be a family the room hosts');
+  });
+
   it('requires each raw room to declare closed resource support', () => {
     const missingBase = input();
     const missing = {

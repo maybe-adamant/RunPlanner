@@ -1,5 +1,9 @@
 import type { RawRoomDeclaration } from './types';
-import { normalResourcePointSupport } from '../resources';
+import {
+  familiarOrLastRunForcedPoints,
+  lastRunForcedPoints,
+  normalResourcePointSupport,
+} from '../resources';
 
 const surfaceShopHost = (
   spawnChance: number,
@@ -571,7 +575,15 @@ export const qRooms = [
   },
   {
     gameName: 'Q_PreBoss01',
-    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
+    // Force requirements: RoomDataQ.lua:1168-1213.
+    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'], {
+      forcedPoints: familiarOrLastRunForcedPoints(
+        lastRunForcedPoints('Surface', 'Q_PreBoss01', {
+          seed: 'PlantQSnakereedSeed',
+          ore: 'OreQScales',
+        }),
+      ),
+    }),
     label: 'Preboss',
     roomSetKey: 'Q',
     advancesExperimentalHammerUses: true,

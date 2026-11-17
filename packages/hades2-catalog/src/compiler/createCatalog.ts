@@ -30,7 +30,11 @@ import {
 import { normalizeHeroMetaRewardsTarget } from './layouts/generated-progression';
 import { normalizeBiomeLayouts } from './layouts/normalize';
 import { normalizeRoomLifecycleProfiles, validateLifecycleBindings } from './lifecycles';
-import { validateErisHosts, validateFirstRunOfferRules } from './rooms/feature-facts';
+import {
+  validateErisHosts,
+  validateFirstRunOfferRules,
+  validateResourcePointForceReferences,
+} from './rooms/feature-facts';
 import { validateRoomLayoutClosure } from './rooms/layout-closure';
 import { validateRoomRouteOverlayReferences } from './rooms/collection-closure';
 import { normalizeRooms } from './rooms/normalize';
@@ -149,6 +153,7 @@ export function createCatalog(input: RawCatalogInput): Catalog {
   );
   const requiredRewardDrops = normalizeRequiredRewardDrops(input.requiredRewardDrops);
   validateRoomRequiredRewardDrops(rooms, requiredRewardDrops);
+  validateResourcePointForceReferences(rooms, familiars);
   const routes = normalizeRoutes(input.routes, biomes, rooms, requiredRewardDrops);
   const challengeSwitches = normalizeChallengeSwitches(input.challengeSwitches, rooms, rewards, {
     definitions: encounterDefinitions,

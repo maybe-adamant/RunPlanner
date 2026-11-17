@@ -1,5 +1,10 @@
 import type { NotHostRefusal, ResourcePlacementRefusal } from './room-feature-refusals';
-import type { Catalog, ResourceFamily } from '../catalog-schema';
+import type {
+  Catalog,
+  ForcedResourceFamily,
+  ResourceFamily,
+  ResourcePointForceBranch,
+} from '../catalog-schema';
 import {
   createBiomeAddress,
   createOccurrenceAddress,
@@ -22,9 +27,21 @@ const resourceKindByFamily = Object.freeze({
   Fishing: 'complex',
 } as const);
 
+/**
+ * A legal placement that holds only if the room forces its point through the
+ * last-run branch: the realm's last run entered `enteredRoomKey` and gained
+ * none of `resourceKey`. It is guidance, never a finding.
+ */
+export type ResourcePlacementCondition = Extract<
+  ResourcePointForceBranch,
+  { readonly kind: 'lastRun' }
+> & { readonly family: ForcedResourceFamily };
+
 export interface ResourcePlacementLegality {
   readonly legal: boolean;
   readonly refusals: readonly ResourcePlacementRefusal[];
+  /** Present only on a legal placement that relies on the last-run force branch. */
+  readonly condition?: ResourcePlacementCondition;
 }
 
 /** One RoomHistory entry: a room's entry or a restore of it. */
@@ -55,6 +72,19 @@ export interface RouteResourceAuthoring {
   >;
   readonly legalTargetsByFamily: Readonly<Record<ResourceFamily, readonly ResourcePlacement[]>>;
   /**
+   * The legal targets that hold only through a last-run force branch, with
+   * every condition the placement would attach, its own or a placed family's.
+   */
+  readonly conditionalTargetsByFamily: Readonly<
+    Record<
+      ResourceFamily,
+      readonly {
+        readonly placement: ResourcePlacement;
+        readonly conditions: readonly ResourcePlacementCondition[];
+      }[]
+    >
+  >;
+  /**
    * Each entered host of a family it cannot take now, with every rule
    * refusing it. A room that never hosts the family is no target.
    */
@@ -67,6 +97,12 @@ export interface RouteResourceAuthoring {
       }[]
     >
   >;
+}
+
+interface AssessedTarget {
+  readonly placement: ResourcePlacement;
+  readonly refusals: readonly Exclude<ResourcePlacementRefusal, NotHostRefusal>[];
+  readonly conditions: readonly ResourcePlacementCondition[];
 }
 
 /** Route assessment retains each invalid selection's exact resource-feature repair owner. */
@@ -178,6 +214,7 @@ export function routeResourceAuthoring(
           : assessResourcePlacement(
               catalog,
               route.routeKey,
+              route.loadout.familiarKey,
               family,
               placement,
               appearances,
@@ -195,9 +232,10 @@ export function routeResourceAuthoring(
       assessmentByFamily[family]?.legal === true ? route.resourcePlacements[family] : null,
     ]),
   ) as Record<ResourceFamily, ResourcePlacement | null>;
+  const families = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
   const entered = enteredOccurrences(appearances);
   const assessedTargets = (family: ResourceFamily) =>
-    entered.flatMap((entry): RouteResourceAuthoring['refusedTargetsByFamily'][ResourceFamily] => {
+    entered.flatMap((entry): readonly AssessedTarget[] => {
       const room = catalog.rooms.byKey[entry.gameName];
       if (
         room?.resourcePointSupport.families.includes(family) !== true ||
@@ -209,20 +247,47 @@ export function routeResourceAuthoring(
         occurrenceId: entry.occurrenceId,
       });
       const proposal = { ...legalPlacements, [family]: placement };
-      const refusals = assessResourcePlacement(
+      const assessment = assessResourcePlacement(
         catalog,
         route.routeKey,
+        route.loadout.familiarKey,
         family,
         placement,
         appearances,
         proposal,
-      ).refusals.filter(
+      );
+      const refusals = assessment.refusals.filter(
         (refusal): refusal is Exclude<ResourcePlacementRefusal, NotHostRefusal> =>
           refusal.reason !== 'notHost',
       );
-      return [{ placement, refusals }];
+      if (refusals.length > 0) return [{ placement, refusals, conditions: [] }];
+      // A placed family's forced point may now hold only through its last-run branch.
+      const placedConditions = families.flatMap((other) => {
+        const placed = legalPlacements[other];
+        if (
+          other === family ||
+          placed === null ||
+          assessmentByFamily[other]?.condition !== undefined ||
+          !hasForcedPoint(catalog, appearances, other, placed)
+        )
+          return [];
+        const condition = assessResourcePlacement(
+          catalog,
+          route.routeKey,
+          route.loadout.familiarKey,
+          other,
+          placed,
+          appearances,
+          proposal,
+        ).condition;
+        return condition === undefined ? [] : [condition];
+      });
+      const conditions = [
+        ...(assessment.condition === undefined ? [] : [assessment.condition]),
+        ...placedConditions,
+      ];
+      return [{ placement, refusals, conditions }];
     });
-  const families = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
   const targetsByFamily = new Map(families.map((family) => [family, assessedTargets(family)]));
   const legalTargetsByFamily = Object.fromEntries(
     families.map((family) => [
@@ -241,10 +306,24 @@ export function routeResourceAuthoring(
         targetsByFamily
           .get(family)!
           .filter(({ refusals }) => refusals.length > 0)
-          .map((target) => Object.freeze(target)),
+          .map(({ placement, refusals }) => Object.freeze({ placement, refusals })),
       ),
     ]),
   ) as RouteResourceAuthoring['refusedTargetsByFamily'];
+  const conditionalTargetsByFamily = Object.fromEntries(
+    families.map((family) => [
+      family,
+      Object.freeze(
+        targetsByFamily
+          .get(family)!
+          .flatMap(({ placement, conditions }) =>
+            conditions.length === 0
+              ? []
+              : [Object.freeze({ placement, conditions: Object.freeze(conditions) })],
+          ),
+      ),
+    ]),
+  ) as RouteResourceAuthoring['conditionalTargetsByFamily'];
   return Object.freeze({
     routeKey: route.routeKey,
     appearances: Object.freeze(appearances),
@@ -252,6 +331,7 @@ export function routeResourceAuthoring(
     assessmentByFamily: Object.freeze(assessmentByFamily),
     legalTargetsByFamily: Object.freeze(legalTargetsByFamily),
     refusedTargetsByFamily: Object.freeze(refusedTargetsByFamily),
+    conditionalTargetsByFamily: Object.freeze(conditionalTargetsByFamily),
   });
 }
 
@@ -259,6 +339,7 @@ export function routeResourceAuthoring(
 export function assessResourcePlacement(
   catalog: Catalog,
   routeKey: string,
+  familiarKey: string | null,
   family: ResourceFamily,
   placement: ResourcePlacement,
   appearances: readonly ResourceRoomAppearance[],
@@ -291,6 +372,8 @@ export function assessResourcePlacement(
     appearances: indices,
     room,
   };
+  const targetForce = pointForce(targetCandidate, family, familiarKey);
+  let forcedByLastRun = false;
   for (const [otherFamily, other] of Object.entries(selected) as [
     ResourceFamily,
     ResourcePlacement | null,
@@ -313,22 +396,95 @@ export function assessResourcePlacement(
       appearances: otherIndices,
       room: otherRoom,
     };
-    for (const refusal of [
+    const otherForce = pointForce(otherCandidate, otherFamily, familiarKey);
+    const conflicts = [
       ...resourcePointConflicts(
         { family, candidate: targetCandidate },
         { family: otherFamily, candidate: otherCandidate },
-      ),
+      ).map((refusal) => ({ refusal, owner: 'target' as const })),
       // The other spot's own rule: this host lies before it, within its lookback.
       ...resourcePointConflicts(
         { family: otherFamily, candidate: otherCandidate },
         { family, candidate: targetCandidate },
-      ).map((refusal) =>
-        refusal.reason === 'resourceLookback' ? { ...refusal, order: 'after' as const } : refusal,
-      ),
-    ])
+      ).map((refusal) => ({
+        refusal:
+          refusal.reason === 'resourceLookback' ? { ...refusal, order: 'after' as const } : refusal,
+        owner: 'other' as const,
+      })),
+    ];
+    for (const { refusal, owner } of conflicts) {
+      // RunLogic.lua:674-731: a forced point skips spacing and the biome limit, and
+      // two forced simple points share the room.
+      if (refusal.reason === 'roomCapacity') {
+        if (
+          refusal.capacity === 'simpleComplex' &&
+          targetForce !== undefined &&
+          otherForce !== undefined
+        ) {
+          forcedByLastRun ||= targetForce.kind === 'lastRun';
+          continue;
+        }
+      } else if (owner === 'target' && targetForce !== undefined) {
+        forcedByLastRun ||= targetForce.kind === 'lastRun';
+        continue;
+      } else if (owner === 'other' && otherForce !== undefined) continue;
       refuse({ ...refusal, ...('family' in refusal ? { family: otherFamily } : {}) });
+    }
   }
-  return Object.freeze({ legal: refusals.length === 0, refusals: Object.freeze(refusals) });
+  const legal = refusals.length === 0;
+  return Object.freeze({
+    legal,
+    refusals: Object.freeze(refusals),
+    ...(legal && forcedByLastRun && targetForce?.kind === 'lastRun'
+      ? {
+          condition: Object.freeze({
+            ...targetForce.branch,
+            family: family as ForcedResourceFamily,
+          }),
+        }
+      : {}),
+  });
+}
+
+type PointForce =
+  | { readonly kind: 'familiar' }
+  | {
+      readonly kind: 'lastRun';
+      readonly branch: Extract<ResourcePointForceBranch, { readonly kind: 'lastRun' }>;
+    };
+
+/**
+ * How the room's force requirement can make this family's point. The familiar
+ * branch is decided exactly: a family has one target, so none of it was seen
+ * earlier this biome, and execution suppresses the incidental ones.
+ */
+function pointForce(
+  candidate: ResourceCandidate,
+  family: ResourceFamily,
+  familiarKey: string | null,
+): PointForce | undefined {
+  if (family !== 'Shovel' && family !== 'Pickaxe') return undefined;
+  const branches = candidate.room.resourcePointSupport.forcedPoints?.[family] ?? [];
+  if (branches.some((branch) => branch.kind === 'familiar' && branch.familiarKey === familiarKey))
+    return { kind: 'familiar' };
+  const lastRun = branches.find(
+    (branch): branch is Extract<ResourcePointForceBranch, { readonly kind: 'lastRun' }> =>
+      branch.kind === 'lastRun',
+  );
+  return lastRun === undefined ? undefined : { kind: 'lastRun', branch: lastRun };
+}
+
+function hasForcedPoint(
+  catalog: Catalog,
+  appearances: readonly ResourceRoomAppearance[],
+  family: ResourceFamily,
+  placement: ResourcePlacement,
+): boolean {
+  if (family !== 'Shovel' && family !== 'Pickaxe') return false;
+  const index = appearanceIndices(appearances, placement)[0];
+  const gameName = index === undefined ? undefined : appearances[index]!.gameName;
+  const room = gameName === undefined ? undefined : catalog.rooms.byKey[gameName];
+  return room?.resourcePointSupport.forcedPoints?.[family] !== undefined;
 }
 
 const resourceFamilies = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
@@ -517,27 +673,29 @@ export function deriveResourceExecutionPolicy(
       >,
     );
   }
-  const suppress = (
-    family: ResourceFamily,
-    candidate: ResourceCandidate,
-    target: ResourceCandidate,
-  ): void => {
+  for (const [targetFamily, target] of targets)
+    pointDispositions.get(target.occurrenceId)![targetFamily] = 'force';
+  // Assessment admitted every pair of legal targets, a forced pair included; any
+  // other point the target's own rule would see is suppressed, which also keeps
+  // a forced target's familiar and last-run branches true this run.
+  const suppress = (family: ResourceFamily, candidate: ResourceCandidate): void => {
     const points = pointDispositions.get(candidate.occurrenceId);
-    if (points === undefined || !candidate.room.resourcePointSupport.families.includes(family))
+    if (
+      points === undefined ||
+      !candidate.room.resourcePointSupport.families.includes(family) ||
+      points[family] === 'force'
+    )
       return;
-    if (points[family] === 'force')
-      throw new Error(`resource ${family} selected point conflicts with ${target.occurrenceId}`);
     points[family] = 'suppress';
   };
   for (const [targetFamily, target] of targets) {
-    pointDispositions.get(target.occurrenceId)![targetFamily] = 'force';
     for (const candidate of candidates) {
       for (const family of resourceFamilies) {
         if (
           resourcePointConflicts({ family: targetFamily, candidate: target }, { family, candidate })
             .length > 0
         )
-          suppress(family, candidate, target);
+          suppress(family, candidate);
       }
     }
   }
