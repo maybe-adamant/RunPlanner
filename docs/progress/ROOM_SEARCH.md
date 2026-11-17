@@ -1,105 +1,178 @@
-# Ship Room Search
+# Room Search
 
-Status: planned 2026-11-17 (owner-approved direction), targeting `dev`. This is a
-temporary plan: delete it at delivery after promoting its durable result into
+Status: planned 2026-11-17 (owner-approved direction), targeting `dev`.
+Reshaped 2026-11-17 from Ship-only to every room. This is a temporary plan:
+delete it at delivery, after promoting its durable result into
 docs/design/ENGINE_CONSUMERS.md.
 
 ## Objective
 
-The run import composes a Ship room by searching the engine's legal moves,
-constrained by the record's facts and accepted by the next entry save. It
-replaces the importer's fixed procedure order. No hard-coded order and no
-guesses: when nothing fits, the room is reported unresolved, which points at a
-record gap or a missing engine rule.
+The run import composes every room by searching the engine's legal moves.
+The record's facts constrain the moves, and the next entry save accepts the
+result. This replaces the importer's fixed procedure orders and per-feature
+candidate lists. Nothing is hard-coded and nothing is guessed: when nothing
+fits, the room is reported unresolved, which points at a record gap or a
+missing engine rule.
+
+The search is one mechanism, room-agnostic from the start. Cost follows a
+room's choices:
+
+- single-reward rooms try a few moves;
+- the multi-reward kinds (Ship O combat rooms, Fields H combat rooms, shops
+  and Shrines) get the full search.
+
+No room kind gets a mechanism the others lack.
 
 ## Why
 
 The importer reads every rule from the engine (Import on Engine Rules,
-delivered 2026-11-16), but still composes composite rooms in a fixed order:
+delivered 2026-11-16), but still composes rooms in fixed orders:
 
-1. the required-pickup sweep;
-2. conversions deferred to the wheel solve;
-3. the wheel solve with bracket draws;
-4. conversions applied last.
+- the required-pickup sweep;
+- deferred conversions;
+- the wheel solve;
+- purchase and cage order;
+- each feature's own candidate list.
 
-Every recent Ship failure was that order being wrong for one run:
+Nearly every recent import failure has been one of those orders being wrong
+for one run (1028, 1030, 1032), and each fix added another rule.
 
-- 1028: a Time Piece on the Artificer's replacement;
-- 1030: a forfeit Onion credited with a god's use;
-- 1032: a Path of Stars drop collected before the Time Piece could goldify it.
+## Priority: reliability first
 
-Each fix added another ordering rule.
+The import runs off the planner's main flow. A slower import that is
+reliable is a win: one or two minutes per run is acceptable. Optimization
+waits until the search is correct across the owner's runs. Keep only
+measures that cost nothing in correctness:
 
-## Evidence (spike, 2026-11-16/17)
+- dropping repeated states by state;
+- the record prunes.
 
-A read-only spike measured 24 judgeable Ship rooms (runs 1026 to 1032):
+Commutation and timestamp ordering are later optimizations, not
+prerequisites.
 
-- Every room reaches exactly one save-matching exit state.
-- Nodes per room: median 8, p95 78, max 84.
-- Time per room inside a real import walk: median 1.7 s, max about 27 s. The
-  cost is edit settlement, about 75 ms per command.
-- The prunes that keep it small are the recorded-purchases prune and
-  dropping repeated states.
-- Order sometimes matters (1026 r29: Mystery Box before the wheel), and the
-  search finds it.
+## Evidence (2026-11-17)
 
-The report and search code are outside the repo, in
+Two read-only measurements; reports and code are in
 `~/run-planner-investigations/ship-room-search/`.
+
+- **Ship spike:** 24 of 24 rooms reached one save-matching exit state.
+- **All-rooms measurement** (runs 1026–1035, 180 rooms): every room with a
+  result had exactly one exit state, and 169 matched today's import.
+
+| Kind                    | Rooms | Nodes (median / max) |
+| ----------------------- | ----: | -------------------- |
+| Ship                    |    26 | 8 / 84               |
+| Fields                  |     2 | 251, 298             |
+| Shrine                  |    31 | 8 / 80               |
+| Shop                    |    36 | 3.5 / 82             |
+| Well/Pool               |     4 | 3.5 / 4              |
+| Combat/boss/story/Chaos |    69 | 2 / 29               |
+
+The 11 misses:
+
+- **Ten opening rooms.** The harness named their pickup without the
+  engine's realized pickup. The opening boon becomes Forfeit's Red Onion,
+  `RoomRewardConsolationPrize`. This is a harness gap, not an engine gap.
+- **One harness artefact.**
+
+Cost: about 130 ms per node, mostly edit settlement. A 55-room run's import
+measured about 56–70 s against about 21–26 s today, before any deletion.
 
 ## Settled
 
-1. **The engine generates moves.** These are the live room's verbs per gap,
-   with their commands and picker values, settled through edit settlement.
-   Spawns and the wheels opening come from the engine.
-2. **The record constrains them,** pruned in this order:
-   - conversion counts (Artificer, Time Piece);
-   - use counts, named through the engine's realized pickup;
-   - wheel picks and known gods;
-   - recorded purchases, rushes and refills;
-   - Sea Star, reroll and sell by recorded counts;
+1. **The engine generates the moves:** the live room's verbs per gap, with
+   their commands and picker values, settled through `settleProjectEdits`.
+   Spawns and opened windows also come from the engine. The search starts
+   from the state the walk actually entered the room with. It never resets
+   a room, because some entry facts are engine-protected.
+2. **The record constrains them, keyed by record fact, never by room kind:**
+   - conversion counts;
+   - `uses[name]` on every pickup, required ones included, named through
+     the engine's realized pickup (`pickupUseNameOf`). A leaf check makes
+     taken equal recorded.
+   - trait-screen givers, to name gods;
+   - wheel picks;
+   - recorded purchases, with delivery, refill and unstocked purchases;
+   - Sea Star copies;
+   - rerolls;
    - the store delta, through the engine's store queries;
-   - forfeit skips.
-3. **The next entry save accepts.** The importer's existing room acceptance
-   is the judge.
+   - Fields cages and their opening;
+   - locked-door fights;
+   - forfeits.
+3. **The next entry save accepts,** using the importer's existing room
+   acceptance.
 4. **Repeated states are dropped by state, never by order.**
-5. **Node cap: 300.** A capped search is reported as an assumption.
+5. **Node cap.** It is a runaway guard, not a budget: set it well above
+   the worst measured room (Fields at about 300). A capped search is
+   reported as an assumption.
 6. **Several accepted sequences with one exit state are fine.** Where they
-   differ in what the player did, such as which wheel side was pressed, the
-   difference is reported as an assumption, not hidden.
-7. **What stays record reading:** the wheel store, the offer count, a known
-   side, encounters and topology, trait, Pom and Path of Stars answers, and
-   the save comparison.
+   differ in what the player did, such as which wheel side was pressed,
+   the difference is reported as an assumption, never hidden.
+7. **What stays record reading:**
+   - the wheel store, offer count and known side;
+   - encounters, topology and doors;
+   - resource placements;
+   - trait, Pom and Path of Stars answers;
+   - the save comparison.
+8. **Unknown values come from engine domains.** An unknown reward value
+   comes from the engine's `countedRewardDomain` (incoming, local and wheel
+   owners), never from an importer candidate list.
 
 ## Work
 
-1. **Wheel-offer candidates (engine).** Publish the legal values for an unset
-   wheel offer, with verdicts, as an engine product. Delete the importer's
-   candidate building (`answerWheels`, `answerProvisionally`).
-2. **Ship room search (run import).** It runs from the room's entry state and
-   authors the accepted sequence's commands. In the same slice, delete:
-   - the wheel solve (`solveWheelOffers`, `solveShip`);
-   - the conversion deferral (`deferredConversions`, `conversionWaits`,
-     `wheelAuthoringWaits`, `releaseOpenWheelWindows`);
-   - the post-solve `importWheelConversions`;
-   - the sweep exception for Ship rooms.
+1. **Counted-reward domain (engine).** Done: `countedRewardDomain` with
+   narrowing.
+2. **Room search core.** Applied to every room, it replaces:
+   - the required-pickup sweep;
+   - conversion deferral and ordering (Time Piece, Artificer, Mystery Box);
+   - the wheel solve (`solveWheelOffers`, `solveShip`, `placeOffers`,
+     `firstSupported`, `locallyValidRewardOffers`);
+   - the entered Fields room's cage order;
+   - shop and Shrine purchase order;
+   - trait action order.
 
-   Witnesses: runs 1028, 1029, 1030 and 1032 (re-imported in scratch; the
-   owner's records are never committed), the capture-fixture Ship tests, and
-   the wheel-side assumption.
+   Delete each in this step. Witnesses:
+   - every owner run 1026–1035 re-imports at least as far as today, with
+     the same project where it completes;
+   - the ten opening rooms match;
+   - 1032 reaches room 23;
+   - the capture-fixture tests pass.
 
-3. **Run 1032 room 23.** After the Mystery Box picker lands, the importer
-   answers a box's god from the record (the room's god screen) on its new god
-   step. Then 1032 must import to the end, with room 23 as the owner
-   described and the wheel sides reported as an assumption.
-4. **Other room kinds.** Re-measure each first, then move them one at a time:
-   probably Fields cages, then Shrine or shop order, then door and reroll
-   order.
+   Independent review.
+
+3. **Remaining choice domains (engine, then search).** Each gets an engine
+   domain, and the search then takes it over, deleting the importer's own
+   handling:
+   - Fields cages in rooms not yet entered;
+   - Well and Pool rolls (staged pickers);
+   - rerolls (a reroll press as an owner);
+   - Sea Star.
+
+   Measure each first; the records hold no rerolls or Sea Star yet.
+
+4. **Hidden facts.** These are picked as facts, not verbs:
+   - challenge-switch outcome;
+   - which doors were locked;
+   - open questions;
+   - door twins.
+
+   The engine publishes legal answers per finding; the search answers them
+   against the record. Measure first.
+
+5. **Run 1032 room 23.** The importer answers a Mystery Box's god from the
+   record on the picker's god step. 1032 then imports to the end.
+6. **Closure.**
+   - Promote the durable rule into ENGINE_CONSUMERS.md.
+   - Optimize only after this point, if import time warrants it.
+   - Delete this plan.
 
 ## Tracker
 
-| Step                     | State       | Notes                                         |
-| ------------------------ | ----------- | --------------------------------------------- |
-| 1 Wheel-offer candidates | done        | `countedRewardDomain`; importer consumes.     |
-| 2 Ship room search       | not started | Replaces the fixed order; independent review. |
-| 3 Run 1032 room 23       | not started | Needs step 2 and the Mystery Box picker.      |
-| 4 Other room kinds       | not started | Measure first.                                |
+| Step                       | State       | Notes                                    |
+| -------------------------- | ----------- | ---------------------------------------- |
+| 1 Counted-reward domain    | done        | `countedRewardDomain`; merged cddfd6297. |
+| 2 Room search core         | not started | All rooms; deletes fixed orders; review. |
+| 3 Remaining choice domains | not started | Measure first.                           |
+| 4 Hidden facts             | not started | Measure first.                           |
+| 5 Run 1032 room 23         | not started | After step 2.                            |
+| 6 Closure                  | not started | Optimize later only if needed.           |
