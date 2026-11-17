@@ -23,7 +23,7 @@ import {
   occurrenceIdOf,
 } from './occurrences';
 import { recordedEntryStates } from './conformance';
-import { chaosOffer, chaosUnpickedCurses } from './features';
+import { chaosOffer, chaosPick, chaosUnpickedCurses, type ChaosPick } from './features';
 import { applyScreenRerolls } from './rerolls';
 import { rarifyRerolledScreens, takeRarifyCharges, withRarifyAndHover } from './rarify';
 import { fountainRarityRise } from './vocabulary';
@@ -696,7 +696,8 @@ function answerTraitOfferScreens(context: RunImportContext, trait: TraitOfferAdd
 /**
  * A Chaos screen's pair offer. Its unpicked curses take the first pair the
  * engine admits; the other admitted orders of Denial's banned pair leave the
- * same state and are reported as alternatives.
+ * same state and are reported as alternatives. Chosen buttons the record never
+ * tells apart are tried in button order, the first that fits an assumption.
  */
 function answerChaosScreen(
   context: RunImportContext,
@@ -707,20 +708,11 @@ function answerChaosScreen(
   position: number,
 ): boolean {
   const record = { roomIndex, visit: 0 };
-  const domain = context.candidates().chaosOfferDomain(trait);
-  const unpicked = chaosUnpickedCurses(
-    context,
-    screen,
-    roomIndex,
-    domain?.curseOptions[0].availableCurseKeys ?? [],
-  );
-  if (unpicked === undefined) {
-    context.refuse();
-    return false;
-  }
-  const admitted = (pair: readonly [string, string]) => {
-    const built = chaosOffer(context, screen, roomIndex, pair);
-    if (built === undefined) return undefined;
+  const picked = chaosPick(context, screen, roomIndex);
+  const available =
+    context.candidates().chaosOfferDomain(trait)?.curseOptions[0].availableCurseKeys ?? [];
+  const admitted = (pick: ChaosPick, pair: readonly [string, string]) => {
+    const built = chaosOffer(context, pick, pair);
     const evaluation = context
       .candidates()
       .evaluate({ kind: 'traitOffer', trait, value: built.value });
@@ -732,38 +724,65 @@ function answerChaosScreen(
   };
   // The screen's domain already admits each unpicked curse, so a refusal past a
   // few pairs is the recorded pick's own.
-  for (const [index, pair] of unpicked.pairs.slice(0, 8).entries()) {
-    const built = admitted(pair);
-    const command = built && ({ kind: 'ReplaceTraitOffer', trait, value: built.value } as const);
-    if (built === undefined || command === undefined || !context.applyValid(command)) continue;
-    context.used.add(key);
-    applyTraitScreenRerolls(context, trait, built.value, roomIndex, position);
-    // Denial's other button order is the one alternative worth naming; without
-    // Denial every legal pair is inert, so none is listed.
-    const alternatives = unpicked.denial
-      ? unpicked.pairs.slice(index + 1).flatMap((other): ProjectCommand[] => {
-          const value = admitted(other)?.value;
-          return value === undefined ? [] : [{ kind: 'ReplaceTraitOffer', trait, value }];
-        })
-      : [];
-    // Unpicked durations are never saved.
-    context.note({
-      area: 'traitOffer',
-      reason: 'notInRecord',
-      address: trait,
-      applied: command,
-      ...(alternatives.length === 0 ? {} : { alternatives }),
-      record,
-    });
-    if (built.read === 'refused')
+  const candidates = (pick: ChaosPick) => {
+    const unpicked = chaosUnpickedCurses(context, screen, pick, roomIndex, available);
+    return unpicked === undefined ? undefined : { ...unpicked, pairs: unpicked.pairs.slice(0, 8) };
+  };
+  const picks = picked === undefined ? [] : [picked.pick, ...picked.others];
+  for (const pick of picks) {
+    const unpicked = candidates(pick);
+    if (unpicked === undefined) continue;
+    for (const [index, pair] of unpicked.pairs.entries()) {
+      const built = admitted(pick, pair);
+      const command = built && ({ kind: 'ReplaceTraitOffer', trait, value: built.value } as const);
+      if (built === undefined || command === undefined || !context.applyValid(command)) continue;
+      context.used.add(key);
+      applyTraitScreenRerolls(context, trait, built.value, roomIndex, position);
+      // Denial's other button order is the one alternative worth naming; without
+      // Denial every legal pair is inert, so none is listed.
+      const alternatives = unpicked.denial
+        ? unpicked.pairs.slice(index + 1).flatMap((other): ProjectCommand[] => {
+            const value = admitted(pick, other)?.value;
+            return value === undefined ? [] : [{ kind: 'ReplaceTraitOffer', trait, value }];
+          })
+        : [];
+      // Unpicked durations are never saved.
       context.note({
         area: 'traitOffer',
-        reason: 'refused',
+        reason: 'notInRecord',
         address: trait,
         applied: command,
+        ...(alternatives.length === 0 ? {} : { alternatives }),
         record,
       });
-    return true;
+      // The other chosen buttons, each with its first admitted pair.
+      const others = picks
+        .filter((other) => other !== pick)
+        .flatMap((other): ProjectCommand[] => {
+          const value = candidates(other)
+            ?.pairs.map((otherPair) => admitted(other, otherPair)?.value)
+            .find((found) => found !== undefined);
+          return value === undefined ? [] : [{ kind: 'ReplaceTraitOffer', trait, value }];
+        });
+      if (picked!.others.length > 0)
+        context.note({
+          area: 'traitOffer',
+          reason: 'assumption',
+          address: trait,
+          applied: command,
+          ...(others.length === 0 ? {} : { alternatives: others }),
+          record,
+        });
+      if (built.read === 'refused')
+        context.note({
+          area: 'traitOffer',
+          reason: 'refused',
+          address: trait,
+          applied: command,
+          record,
+        });
+      return true;
+    }
   }
   context.refuse();
   return false;

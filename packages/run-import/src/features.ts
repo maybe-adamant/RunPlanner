@@ -39,11 +39,13 @@ import {
 import type {
   RunRecordSpell,
   RunRecordTraitAcquisition,
+  RunRecordTraitOption,
   RunRecordTraitScreen,
 } from './run-record/model';
 import { insertRoomAction, removeRoomAction, roomActionAddress } from './actions';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, deliveredIncomingReward, occurrenceIdOf } from './occurrences';
+import { recordedEntryStates } from './conformance';
 import { collectedSources, pickupUseNameOf, unexplainedRoomUses } from './room-uses';
 import { isQuestionFinding } from './areas';
 import { wheelAuthoringWaits, wheelsSolved } from './wheels';
@@ -593,25 +595,88 @@ function answerEmbryoTransformation(
   return true;
 }
 
+/** One button a Chaos screen's pick may have been, with the one curse its room gained. */
+export interface ChaosPick {
+  readonly selected: number;
+  readonly chosen: RunRecordTraitOption;
+  readonly blessing: Catalog['chaos']['blessings']['values'][number];
+  readonly gained: RunRecordTraitAcquisition;
+}
+
 /**
- * A Chaos screen as its complete pair offer, with `unpicked` the curses of its
- * two unpicked buttons in button order. The picked curse is the one its room
- * gained; its duration is its saved remaining uses and the pair's rolled
- * values its saved fields; unpicked durations are not saved.
+ * A Chaos screen's pick. The game marks chosen every button that carried the
+ * picked curse, so several buttons can be; the picked one is then the button
+ * whose blessing the record holds first after the room. `others` are the
+ * chosen buttons the record never tells apart from `pick`, which is then the
+ * first.
  */
-export function chaosOffer(
+export function chaosPick(
   context: RunImportContext,
   screen: RunRecordTraitScreen,
   roomIndex: number,
-  unpicked: readonly [string, string],
-):
-  | {
-      readonly value: AuthoredChaosTraitOffer;
-      readonly read: SavedChaosValues['read'];
+): { readonly pick: ChaosPick; readonly others: readonly ChaosPick[] } | undefined {
+  const room = context.record.rooms[roomIndex]!;
+  const gained = room.traits.acquired.filter(
+    (trait) => context.catalog.chaos.curses.byKey[trait.name] !== undefined,
+  );
+  if (gained.length !== 1) return undefined;
+  const picks = screen.options.flatMap((chosen, selected): ChaosPick[] => {
+    const blessing = context.catalog.chaos.blessings.byKey[chosen.name];
+    return chosen.chosen && selected < OPTION_KEYS.length && blessing !== undefined
+      ? [{ selected, chosen, blessing, gained: gained[0]! }]
+      : [];
+  });
+  if (picks.length !== screen.options.filter((option) => option.chosen).length) return undefined;
+  if (picks.length <= 1) return picks[0] && { pick: picks[0], others: [] };
+  const held = laterHeldBlessing(
+    context,
+    roomIndex,
+    picks.map((pick) => pick.blessing.key),
+  );
+  const pick = picks.find((candidate) => candidate.blessing.key === held);
+  return pick === undefined ? { pick: picks[0]!, others: picks.slice(1) } : { pick, others: [] };
+}
+
+/**
+ * The first of `names` the record holds after `roomIndex` that it did not hold
+ * before, from the later entry saves and acquisitions; undefined when none, or
+ * several at once, appear.
+ */
+function laterHeldBlessing(
+  context: RunImportContext,
+  roomIndex: number,
+  names: readonly string[],
+): string | undefined {
+  const states = recordedEntryStates(context.record);
+  const before = states[roomIndex]?.traits;
+  const fresh = (found: readonly string[]) =>
+    names.filter((name) => found.includes(name) && before?.has(name) !== true);
+  for (let index = roomIndex + 1; index < context.record.rooms.length; index += 1) {
+    for (const found of [
+      [...(states[index]?.traits.keys() ?? [])],
+      context.record.rooms[index]!.traits.acquired.map((trait) => trait.name),
+    ]) {
+      const appeared = fresh(found);
+      if (appeared.length > 0) return appeared.length === 1 ? appeared[0] : undefined;
     }
-  | undefined {
-  const picked = chaosPick(context, screen, roomIndex);
-  if (picked === undefined) return undefined;
+  }
+  return undefined;
+}
+
+/**
+ * A Chaos screen as its complete pair offer for one `pick`, with `unpicked`
+ * the curses of its two unpicked buttons in button order. The picked curse is
+ * the one its room gained; its duration is its saved remaining uses and the
+ * pair's rolled values its saved fields; unpicked durations are not saved.
+ */
+export function chaosOffer(
+  context: RunImportContext,
+  picked: ChaosPick,
+  unpicked: readonly [string, string],
+): {
+  readonly value: AuthoredChaosTraitOffer;
+  readonly read: SavedChaosValues['read'];
+} {
   const { selected, chosen, blessing, gained } = picked;
   const curses = context.catalog.chaos.curses;
   const curse = curses.byKey[gained.name]!;
@@ -634,8 +699,8 @@ export function chaosOffer(
       ? 'Legendary'
       : curse.semanticTag === 'Barren'
         ? 'Heroic'
-        : chosen!.rarity === 'Rare' || chosen!.rarity === 'Epic'
-          ? chosen!.rarity
+        : chosen.rarity === 'Rare' || chosen.rarity === 'Epic'
+          ? chosen.rarity
           : 'Common';
   const curseValues = savedChaosValues(curse.operands, undefined, gained);
   const blessingValues = savedChaosValues(
@@ -664,37 +729,24 @@ export function chaosOffer(
   };
 }
 
-/** The screen's picked button, blessing and the one curse its room gained. */
-function chaosPick(context: RunImportContext, screen: RunRecordTraitScreen, roomIndex: number) {
-  const room = context.record.rooms[roomIndex]!;
-  const selected = screen.options.findIndex((option) => option.chosen);
-  const chosen = screen.options[selected];
-  const blessing =
-    chosen === undefined ? undefined : context.catalog.chaos.blessings.byKey[chosen.name];
-  const gained = room.traits.acquired.filter(
-    (trait) => context.catalog.chaos.curses.byKey[trait.name] !== undefined,
-  );
-  if (selected < 0 || selected > 2 || blessing === undefined || gained.length !== 1)
-    return undefined;
-  return { selected, chosen: chosen!, blessing, gained: gained[0]! };
-}
-
 /**
- * The unpicked buttons' curses a Chaos screen admits, in canonical order. They
- * matter only under Vow of Denial, which bans both; the save keeps the banned
- * names but not their buttons, so either order fits. Without Denial they leave
- * no run state, so any pair of curses the screen offers fits. `undefined` when
- * the record cannot name them: Denial banned other than two curses here.
+ * The unpicked buttons' curses a Chaos screen admits for one `pick`, in
+ * canonical order. A chosen unpicked button carried the picked curse. The
+ * others matter only under Vow of Denial, which bans each of their curses; the
+ * save keeps the banned names but not their buttons, so every placement of
+ * them fits. Without Denial they leave no run state, so any curses the screen
+ * offers fit. `undefined` when the record cannot name them: Denial bans fewer
+ * buttons than hold another curse, or no placement of its banned names fits
+ * them.
  */
 export function chaosUnpickedCurses(
   context: RunImportContext,
   screen: RunRecordTraitScreen,
+  picked: ChaosPick,
   roomIndex: number,
   available: readonly string[],
 ):
   { readonly pairs: readonly (readonly [string, string])[]; readonly denial: boolean } | undefined {
-  const picked = chaosPick(context, screen, roomIndex);
-  if (picked === undefined) return undefined;
   const curses = context.catalog.chaos.curses;
   const denial = context.catalog.fearVows.byKey['BanUnpickedBoonsShrineUpgrade'];
   const numBans =
@@ -703,27 +755,30 @@ export function chaosUnpickedCurses(
       ? denial.effect.count
       : 0;
   const order = (key: string) => curses.values.findIndex((entry) => entry.key === key);
+  const buttons = OPTION_KEYS.flatMap((_key, index) => (index === picked.selected ? [] : [index]));
+  // An unpicked button holds the picked curse where chosen, else one of `keys`.
+  const free = buttons.map((button) => screen.options[button]?.chosen !== true);
+  const pairs = (keys: readonly string[], fits: (placed: readonly string[]) => boolean) => {
+    const options = (position: number) => (free[position] ? keys : [picked.gained.name]);
+    return options(0)
+      .flatMap((first) => options(1).map((second) => [first, second] as const))
+      .filter((pair) => fits(pair.filter((_key, position) => free[position])));
+  };
   if (numBans > 0) {
     const banned = (context.record.rooms[roomIndex]!.bannedTraits ?? [])
       .filter((name) => curses.byKey[name] !== undefined && name !== picked.gained.name)
       .sort((left, right) => order(left) - order(right));
-    if (numBans < OPTION_KEYS.length - 1 || banned.length !== OPTION_KEYS.length - 1)
-      return undefined;
-    return {
-      pairs: [
-        [banned[0]!, banned[1]!],
-        [banned[1]!, banned[0]!],
-      ],
-      denial: true,
-    };
+    if (numBans < free.filter(Boolean).length) return undefined;
+    const fits = (placed: readonly string[]) =>
+      new Set(placed).size === banned.length && banned.every((name) => placed.includes(name));
+    const found = pairs(banned, fits);
+    return found.length === 0 ? undefined : { pairs: found, denial: true };
   }
   const keys = available.filter((key) => key !== picked.gained.name);
-  return {
-    pairs: keys.flatMap((first, index) =>
-      keys.slice(index + 1).map((second) => [first, second] as const),
-    ),
-    denial: false,
-  };
+  // Two free buttons take each unordered pair once: the order leaves no state.
+  const fits = (placed: readonly string[]) =>
+    placed.length < 2 || keys.indexOf(placed[0]!) < keys.indexOf(placed[1]!);
+  return { pairs: pairs(keys, fits), denial: false };
 }
 
 /**
