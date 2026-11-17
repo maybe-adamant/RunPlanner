@@ -1105,6 +1105,11 @@ export interface ResourcePointSupport {
         readonly element: 'Fire' | 'Air' | 'Earth' | 'Water';
         readonly sameFamilyLookback: number;
         readonly crossFamilyLookback: Readonly<Record<ResourceFamily, number>>;
+        /**
+         * The least `BiomeDepthCache` the point is rolled at: the depth of the
+         * room left before entry, which creates this room and its points.
+         */
+        readonly minimumBiomeDepth?: number;
       }
     >
   >;

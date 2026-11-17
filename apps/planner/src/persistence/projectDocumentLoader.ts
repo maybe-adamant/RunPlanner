@@ -10,6 +10,7 @@ import {
   dropAutomaticRewardRows,
   dropRouteExcludedObjects,
   dropUnduplicableSeaStarDuplicates,
+  dropUnhostedResourcePlacements,
   fillReachedBlanksProject,
 } from './project-102-to-103.js';
 import {
@@ -211,23 +212,26 @@ export function applyProjectDocumentTransitions(options: {
 const BLANKS_FILLED_REVISION = 2;
 // From this revision a plan holds no Well or Pool its route never spawns.
 const ROUTE_EXCLUDED_OBJECTS_DROPPED_REVISION = 3;
+// From this revision a plan places no resource on a room that never hosts its family.
+const UNHOSTED_RESOURCES_DROPPED_REVISION = 5;
 
 /**
  * State no plan can hold any more, removed on every load: a Well or Pool its
- * route never spawns (from a plan before 103.3) and, at any revision, a pickup
+ * route never spawns (from a plan before 103.3), a resource placed on a room
+ * that no longer hosts its family (before 103.5) and, at any revision, a pickup
  * row for a reward role granted with no pickup and a Sea Star copy of a reward
  * that cannot duplicate.
  */
 function dropImpossibleState(document: unknown, catalog: Catalog, revision: number): unknown {
-  return dropUnduplicableSeaStarDuplicates(
-    dropAutomaticRewardRows(
-      revision < ROUTE_EXCLUDED_OBJECTS_DROPPED_REVISION
-        ? dropRouteExcludedObjects(document, catalog)
-        : document,
-      catalog,
-    ),
-    catalog,
-  );
+  const objects =
+    revision < ROUTE_EXCLUDED_OBJECTS_DROPPED_REVISION
+      ? dropRouteExcludedObjects(document, catalog)
+      : document;
+  const resources =
+    revision < UNHOSTED_RESOURCES_DROPPED_REVISION
+      ? dropUnhostedResourcePlacements(objects, catalog)
+      : objects;
+  return dropUnduplicableSeaStarDuplicates(dropAutomaticRewardRows(resources, catalog), catalog);
 }
 
 function currentProject(

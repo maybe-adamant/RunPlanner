@@ -33,6 +33,17 @@ export type RequirementUnmetRefusal = {
   readonly requirement: 'SecretDoorRequirements' | 'ZagreusContractRequirement';
 };
 
+/**
+ * The feature's point is rolled at `biomeDepthCache`, shallower than the least
+ * one it appears at. A resource point is rolled as the room left before entry
+ * creates the room, at that room's depth.
+ */
+export type BiomeDepthFloorRefusal = {
+  readonly reason: 'biomeDepth';
+  readonly biomeDepthCache: number;
+  readonly minimumBiomeDepth: number;
+};
+
 /** The room's biome depth is past the deepest one the feature appears at. */
 export type BiomeDepthCeilingRefusal = {
   readonly reason: 'biomeDepthCeiling';
@@ -91,6 +102,7 @@ export type ZagreusContractRefusal =
 export type ResourcePlacementRefusal =
   | NotHostRefusal
   | RouteExcludedRefusal
+  | BiomeDepthFloorRefusal
   | ResourceLookbackRefusal
   | CapReachedRefusal
   | RoomCapacityRefusal;

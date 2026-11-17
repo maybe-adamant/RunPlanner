@@ -35,5 +35,6 @@ export function fillReachedBlanksProject(
 ): ProjectDocument;
 
 export function dropRouteExcludedObjects(document: unknown, catalog: Catalog): unknown;
+export function dropUnhostedResourcePlacements(document: unknown, catalog: Catalog): unknown;
 export function dropAutomaticRewardRows(document: unknown, catalog: Catalog): unknown;
 export function dropUnduplicableSeaStarDuplicates(document: unknown, catalog: Catalog): unknown;

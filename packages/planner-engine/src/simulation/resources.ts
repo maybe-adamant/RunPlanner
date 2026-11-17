@@ -17,6 +17,7 @@ import type { HistoryEvent } from './history';
 import type { AuthoredRoutePlan, OccurrenceId, ResourcePlacement } from '../authored-project/model';
 import { resolveRoutePosition } from '../authored-project/route-context';
 import { composeBiomeHistoryPrefix } from './history/compose';
+import type { BiomeHistoryPrefix } from './history/model';
 import type { RoomHistoryOrigin } from './lifecycle/model';
 import { materializeBiomePrefix } from './materialization';
 
@@ -49,6 +50,8 @@ export interface ResourceRoomAppearance {
   readonly biomeKey: string;
   readonly origin: RoomHistoryOrigin;
   readonly gameName: string;
+  /** The `BiomeDepthCache` CreateRoom read making the room, which rolled its points. */
+  readonly creationBiomeDepthCache: number;
 }
 
 export type ResourcePointDisposition = 'native' | 'suppress' | 'force';
@@ -202,8 +205,16 @@ export function routeResourceAuthoring(
     if (prefix?.entryRoom === undefined) break;
     const history = composeBiomeHistoryPrefix(catalog, prefix, routePosition);
     if (history === null) break;
+    const creationDepths = roomCreationBiomeDepths(history);
     for (const { origin, gameName } of history.ledgers.roomAppearances)
-      appearances.push(Object.freeze({ biomeKey: biome.biomeKey, origin, gameName }));
+      appearances.push(
+        Object.freeze({
+          biomeKey: biome.biomeKey,
+          origin,
+          gameName,
+          creationBiomeDepthCache: creationDepths.get(semanticAddressKey(origin))!,
+        }),
+      );
     if (prefix.frontier !== undefined) break;
   }
   const assessmentByFamily = Object.fromEntries(
@@ -338,6 +349,27 @@ export function routeResourceAuthoring(
   });
 }
 
+/**
+ * The depth cache each room was created at: the history's own view before its
+ * creation. A fixed link is composed after its source commits, while the game
+ * creates it among the source's doors, so it reads the source's entry view.
+ */
+function roomCreationBiomeDepths(history: BiomeHistoryPrefix): ReadonlyMap<string, number> {
+  const { roomAppearances, roomCreations } = history.ledgers;
+  return new Map(
+    roomCreations.map((creation) => {
+      const source =
+        creation.source === 'layoutCompletion'
+          ? roomAppearances.findLast((appearance) => appearance.sequence < creation.sequence)
+          : undefined;
+      const view = history.viewsBySequence[source?.sequence ?? creation.sequence - 1];
+      if (view === undefined)
+        throw new Error(`room ${semanticAddressKey(creation.origin)} has no creation view`);
+      return [semanticAddressKey(creation.origin), view.ledgers.counters.biomeDepthCache];
+    }),
+  );
+}
+
 /** The caller supplies the actual appearance order; topology storage order is never used as chronology. */
 export function assessResourcePlacement(
   catalog: Catalog,
@@ -369,6 +401,16 @@ export function assessResourcePlacement(
     });
   if (room.resourcePointSupport.excludedRouteKeys?.includes(routeKey) === true)
     refuse({ reason: 'routeExcluded' });
+  // No force branch covers a family with a depth floor, so nothing waives it.
+  if (
+    rule.minimumBiomeDepth !== undefined &&
+    target!.creationBiomeDepthCache < rule.minimumBiomeDepth
+  )
+    refuse({
+      reason: 'biomeDepth',
+      biomeDepthCache: target!.creationBiomeDepthCache,
+      minimumBiomeDepth: rule.minimumBiomeDepth,
+    });
   const targetCandidate: ResourceCandidate = {
     biomeKey: placement.biomeKey,
     occurrenceId: placement.occurrenceId,

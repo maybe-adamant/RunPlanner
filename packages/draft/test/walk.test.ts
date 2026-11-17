@@ -274,7 +274,7 @@ describe('draft Tartarus Goal steering', () => {
       rackKeepsakeKeys: [null, null, null],
     };
     // A seed whose Tartarus offers the Preboss beside a combat door and takes the combat.
-    const result = draftProject(catalog, practice, spec, 23);
+    const result = draftProject(catalog, practice, spec, 8);
     if (result.kind !== 'drafted') throw new Error(`draft ${result.kind}`);
     const biome = result.project.route.biomes.find((b) => b.biomeKey === 'I')!;
     const roomOf = (occurrenceId: string) =>

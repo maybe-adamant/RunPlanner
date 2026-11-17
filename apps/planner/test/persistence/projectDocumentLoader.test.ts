@@ -240,6 +240,44 @@ describe('project document loader', () => {
     expect(postboss(loaded(PROJECT_DOCUMENT_SCHEMA_REVISION))).toEqual(postboss(retained));
   });
 
+  it('drops a resource placed where its room no longer hosts it from a plan before 103.5, keeping a spacing or depth breach', () => {
+    const nopq = loadSurfaceNOPQProject();
+    const occurrenceOf = (biomeKey: string, gameName: string) =>
+      nopq.route.biomes
+        .find((biome) => biome.biomeKey === biomeKey)!
+        .topology!.occurrences.find((occurrence) => occurrence.gameName === gameName)!.occurrenceId;
+    const fishing = { biomeKey: 'Q', occurrenceId: occurrenceOf('Q', 'Q_Combat12') };
+    // N's Opening is rolled at biome depth 0, short of an Exorcism's 2.
+    const exorcism = { biomeKey: 'N', occurrenceId: occurrenceOf('N', 'N_Opening01') };
+    const saved = JSON.parse(encodeProjectDocument(nopq)) as {
+      route: { resourcePlacements: Record<string, unknown> };
+    };
+    saved.route.resourcePlacements = {
+      ...saved.route.resourcePlacements,
+      Fishing: fishing,
+      Exorcism: exorcism,
+    };
+    const loaded = (revision: number) =>
+      loadProjectDocument(JSON.stringify({ ...saved, schemaRevision: revision }), catalog).project;
+
+    const opened = loaded(4);
+    expect(opened.route.resourcePlacements.Fishing).toBeNull();
+    expect(opened.route.resourcePlacements.Exorcism).toEqual(exorcism);
+    expect(simulateProject(catalog, opened).findings).toContainEqual(
+      expect.objectContaining({
+        code: 'resourcePlacementUnavailable',
+        evidence: {
+          family: 'Exorcism',
+          refusals: [{ reason: 'biomeDepth', biomeDepthCache: 0, minimumBiomeDepth: 2 }],
+        },
+      }),
+    );
+    // A plan saved at the current revision loads as is.
+    expect(loaded(PROJECT_DOCUMENT_SCHEMA_REVISION).route.resourcePlacements.Fishing).toEqual(
+      fishing,
+    );
+  });
+
   describe("a Sea Star copy of an Anomaly's reward, which never duplicates", () => {
     const g = createBiomeAddress('Underworld', 'G');
     const anomalyId = createOccurrenceId('golden-g-b3-e2');

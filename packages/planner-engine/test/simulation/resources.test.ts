@@ -60,13 +60,19 @@ const at = (biomeKey: string, occurrenceId: string): ResourcePlacement => ({
   biomeKey,
   occurrenceId: occurrenceId as never,
 });
-const enteredAt = (biomeKey: string, occurrenceId: string, gameName: string) => ({
+const enteredAt = (
+  biomeKey: string,
+  occurrenceId: string,
+  gameName: string,
+  creationBiomeDepthCache = 4,
+) => ({
   biomeKey,
   origin: createOccurrenceAddress(
     createBiomeAddress('test-route', biomeKey),
     occurrenceId as never,
   ),
   gameName,
+  creationBiomeDepthCache,
 });
 
 const resourceFamilies = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
@@ -174,7 +180,8 @@ describe('selected resource success legality', () => {
       legal: false,
       refusals: [{ reason: 'notHost' }],
     });
-    expect(Object.values(unplaced).map((ids) => ids.length)).toEqual([24, 24, 24, 19]);
+    // Exorcism skips F's first three rooms and G's first two, rolled below depth 2.
+    expect(Object.values(unplaced).map((ids) => ids.length)).toEqual([24, 19, 24, 19]);
     expect(targetIds(authoring)).toEqual(unplaced);
   });
 
@@ -434,6 +441,7 @@ describe('selected resource success legality', () => {
       biomeKey: 'N',
       origin: { kind: 'hubRoom', routeKey: 'Surface', biomeKey: 'N', hubKey: 'hub' } as const,
       gameName: 'N_Hub',
+      creationBiomeDepthCache: 1,
     };
     const withHub: ResourceRoomAppearance[] = [
       ...Array.from({ length: 16 }, (_, index) => enteredAt('F', `prior-${index}`, 'F_Combat01')),
@@ -493,6 +501,7 @@ describe('selected resource success legality', () => {
       biomeKey: 'N',
       origin: { kind: 'hubRoom', routeKey: 'Surface', biomeKey: 'N', hubKey: 'hub' },
       gameName: 'N_Hub',
+      creationBiomeDepthCache: 1,
     });
     expect('occurrenceId' in authoring.appearances[hubIndex]!).toBe(false);
     expect([openingIndex, hubIndex, sideRoomIndex]).toEqual([0, 2, 4]);
@@ -592,6 +601,7 @@ describe('selected resource success legality', () => {
       biomeKey: 'N',
       origin: { kind: 'hubRoom', routeKey: 'Surface', biomeKey: 'N', hubKey: 'hub' } as const,
       gameName: 'N_Hub',
+      creationBiomeDepthCache: 1,
     };
     const main = enteredAt('N', 'main', 'N_Combat02');
     const target = enteredAt('N', 'target', 'N_Combat11');
@@ -679,6 +689,7 @@ describe('selected resource success legality', () => {
       biomeKey: 'N',
       origin: { kind: 'hubRoom', routeKey: 'Surface', biomeKey: 'N', hubKey: 'hub' } as const,
       gameName: 'N_Hub',
+      creationBiomeDepthCache: 1,
     };
     const target = enteredAt('N', 'target', 'N_Combat02');
     const later = enteredAt('N', 'later', 'N_Combat11');
@@ -1115,7 +1126,7 @@ describe('forced Shovel and Pickaxe points', () => {
         family: 'Shovel',
         scope: 'crossFamily',
         order: 'before',
-        rooms: 1,
+        rooms: 2,
       },
     ]);
   });
@@ -1221,7 +1232,7 @@ describe('forced Shovel and Pickaxe points', () => {
           family: 'Pickaxe',
           scope: 'crossFamily',
           order: 'before',
-          rooms: 1,
+          rooms: 2,
         },
       ],
     });
@@ -1260,7 +1271,7 @@ describe('forced Shovel and Pickaxe points', () => {
           family: 'Shovel',
           scope: 'crossFamily',
           order: 'before',
-          rooms: 1,
+          rooms: 2,
         },
       ],
     });
@@ -1333,5 +1344,139 @@ describe('forced Shovel and Pickaxe points', () => {
       refusals: [],
       condition: lastRun('Shovel', 'H_PreBoss01', 'PlantHWheatSeed'),
     });
+  });
+});
+
+describe('mature-profile resource rules', () => {
+  /** Each entered occurrence of `biomeKey` in entry order, with its creation depth. */
+  const biomeEntries = (authoring: RouteResourceAuthoring, biomeKey: string) =>
+    authoring.appearances.flatMap((appearance) =>
+      appearance.biomeKey === biomeKey && appearance.origin.kind === 'occurrence'
+        ? [
+            {
+              occurrenceId: appearance.origin.occurrenceId,
+              depth: appearance.creationBiomeDepthCache,
+            },
+          ]
+        : [],
+    );
+
+  it('refuses an Exorcism rolled below biome depth 2 and admits the first room past it', () => {
+    const authoring = routeResourceAuthoring(catalog, createCompleteFGProject().route);
+    const refused = (occurrenceId: string) =>
+      authoring.refusedTargetsByFamily.Exorcism.find(
+        (target) => target.placement.occurrenceId === occurrenceId,
+      )?.refusals;
+    const legal = (occurrenceId: string) =>
+      authoring.legalTargetsByFamily.Exorcism.some(
+        (target) => target.occurrenceId === occurrenceId,
+      );
+    // F's Opening runs at depth 0 and leaves at 1, so F's fourth room is the first rolled at 2.
+    const f = biomeEntries(authoring, 'F');
+    expect(f.slice(0, 4).map(({ depth }) => depth)).toEqual([0, 0, 1, 2]);
+    expect(refused(f[2]!.occurrenceId)).toEqual([
+      { reason: 'biomeDepth', biomeDepthCache: 1, minimumBiomeDepth: 2 },
+    ]);
+    expect(legal(f[3]!.occurrenceId)).toBe(true);
+    // A later biome's Intro stands at 1: its second room is refused, its third is the first.
+    const g = biomeEntries(authoring, 'G');
+    expect(g.slice(0, 3).map(({ depth }) => depth)).toEqual([1, 1, 2]);
+    expect(refused(g[1]!.occurrenceId)).toEqual([
+      { reason: 'biomeDepth', biomeDepthCache: 1, minimumBiomeDepth: 2 },
+    ]);
+    expect(legal(g[2]!.occurrenceId)).toBe(true);
+  });
+
+  /** A Pickaxe `gap` rooms before a Shovel, with ordinary rooms between. */
+  const pairGap = (biomeKey: string, room: string, gap: number) => {
+    const entries = Array.from({ length: gap + 1 }, (_, index) =>
+      enteredAt(biomeKey, `room-${index}`, room),
+    );
+    return assessResourcePlacement(
+      catalog,
+      'Surface',
+      null,
+      'Shovel',
+      at(biomeKey, `room-${gap}`),
+      entries,
+      { ...none(), Pickaxe: at(biomeKey, 'room-0'), Shovel: at(biomeKey, `room-${gap}`) },
+    );
+  };
+  const pairRefusal = (rooms: number) => ({
+    legal: false,
+    refusals: [
+      {
+        reason: 'resourceLookback',
+        family: 'Pickaxe',
+        scope: 'crossFamily',
+        order: 'before',
+        rooms,
+      },
+    ],
+  });
+
+  it('keeps the accumulation window between the paired families', () => {
+    expect(pairGap('O', 'O_Combat01', 2)).toEqual(pairRefusal(2));
+    expect(pairGap('O', 'O_Combat01', 3)).toEqual({ legal: true, refusals: [] });
+    expect(pairGap('N', 'N_Combat01', 5)).toEqual(pairRefusal(5));
+    expect(pairGap('N', 'N_Combat01', 6)).toEqual({ legal: true, refusals: [] });
+    // An unpaired family keeps the base window: an Exorcism two rooms after a Pickaxe.
+    const entries = [0, 1, 2].map((index) => enteredAt('O', `room-${index}`, 'O_Combat01'));
+    expect(
+      assessResourcePlacement(catalog, 'Surface', null, 'Exorcism', at('O', 'room-2'), entries, {
+        ...none(),
+        Pickaxe: at('O', 'room-0'),
+        Exorcism: at('O', 'room-2'),
+      }),
+    ).toEqual({ legal: true, refusals: [] });
+  });
+
+  it('lets a forced point waive the accumulation window', () => {
+    const entries = [
+      enteredAt('I', 'shovel', 'I_Combat01'),
+      enteredAt('I', 'between', 'I_Combat01'),
+      enteredAt('I', 'preboss', 'I_PreBoss01'),
+    ];
+    const assess = (familiarKey: string) =>
+      assessResourcePlacement(
+        catalog,
+        'Underworld',
+        familiarKey,
+        'Pickaxe',
+        at('I', 'preboss'),
+        entries,
+        {
+          ...none(),
+          Shovel: at('I', 'shovel'),
+          Pickaxe: at('I', 'preboss'),
+        },
+      );
+    expect(assess('RavenFamiliar')).toEqual({ legal: true, refusals: [] });
+    expect(assess('HoundFamiliar')).toEqual({
+      legal: false,
+      refusals: [
+        {
+          reason: 'resourceLookback',
+          family: 'Shovel',
+          scope: 'crossFamily',
+          order: 'before',
+          rooms: 2,
+        },
+      ],
+    });
+  });
+
+  it('places no Fishing in Q_Combat14, whose map has no FishingPoint', () => {
+    expect(
+      assessResourcePlacement(
+        catalog,
+        'Surface',
+        null,
+        'Fishing',
+        at('Q', 'combat14'),
+        [enteredAt('Q', 'combat14', 'Q_Combat14')],
+        { ...none(), Fishing: at('Q', 'combat14') },
+      ),
+    ).toEqual({ legal: false, refusals: [{ reason: 'notHost' }] });
   });
 });

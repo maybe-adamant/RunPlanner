@@ -316,7 +316,8 @@ export const qRooms = [
   {
     gameName: 'Q_Combat12',
     ...surfaceShopHost(0.1, false, 1),
-    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
+    // HasFishingPoint is inherited from BaseQ, but the map places no FishingPoint.
+    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
     label: 'Combat 12',
     roomSetKey: 'Q',
     advancesExperimentalHammerUses: true,
@@ -343,7 +344,8 @@ export const qRooms = [
   {
     gameName: 'Q_Combat13',
     ...surfaceShopHost(0.1, false, 1),
-    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
+    // HasFishingPoint is inherited from BaseQ, but the map places no FishingPoint.
+    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
     label: 'Combat 13',
     roomSetKey: 'Q',
     advancesExperimentalHammerUses: true,
@@ -370,7 +372,8 @@ export const qRooms = [
   {
     gameName: 'Q_Combat14',
     ...surfaceShopHost(0.1, false, 0),
-    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
+    // HasFishingPoint is inherited from BaseQ, but the map places no FishingPoint.
+    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
     label: 'Combat 14',
     roomSetKey: 'Q',
     advancesExperimentalHammerUses: true,
@@ -397,7 +400,8 @@ export const qRooms = [
   {
     gameName: 'Q_Combat15',
     ...surfaceShopHost(0.1, false, 0),
-    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
+    // HasFishingPoint is inherited from BaseQ, but the map places no FishingPoint.
+    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
     label: 'Combat 15',
     roomSetKey: 'Q',
     advancesExperimentalHammerUses: true,
@@ -424,7 +428,8 @@ export const qRooms = [
   {
     gameName: 'Q_Combat16',
     ...surfaceShopHost(0.1, false, 1),
-    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
+    // HasFishingPoint is inherited from BaseQ, but the map places no FishingPoint.
+    resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
     label: 'Combat 16',
     roomSetKey: 'Q',
     advancesExperimentalHammerUses: true,

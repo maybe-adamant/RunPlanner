@@ -107,7 +107,24 @@ lookback requirements are:
 | Fishing / Water | no Fishing point in the previous 5 rooms  |
 
 Every family also excludes every other tool-point family in the immediately
-previous room. "Rooms" are `RoomHistory` entries: `CreateRoom` rolls a point
+previous room. Each base list then ends with a collection-or-accumulation
+`OrRequirements`: the collection branch passes only below a lifetime-gain
+threshold (Nightshade 12, Silver 62, Psyche 1500, a fish not yet caught;
+`RoomDataF.lua:80-290`), so a mature profile passes only the accumulation
+branch, a `ChanceToPlay 0.5` with a longer window from the paired family:
+Shovel and Pickaxe, Exorcism and Fishing exclude each other in the previous 2
+rooms (`RoomDataF.lua:93,147,218,269`; same in G, I, O, P and Q), 5 in N
+(`RoomDataN.lua:102,159,233,287,2838`) and 1 in H, equal to its base. Every
+Exorcism list also holds `BiomeDepthCache >= 2` (`RoomDataF.lua:162-166`, G
+171, H 182, I 183, N 175, O 172, P 201, Q 211; `HarvestData.lua:620`). The
+cache `CreateRoom` reads is the depth of the room being left, which
+`GetBiomeDepth` counts back to the last `NextRoomSet` room and `LeaveRoom`
+recommits only after the doors were made (`RunLogic.lua:1893-1908`,
+`RoomLogic.lua:4373`). A later biome's Intro stands at 1, so its second room
+never holds an Exorcism; F's Opening stands at 0 (`RoomDataF.lua:409`, shared
+by F_Opening02 and 03 through inheritance) and leaves at 1, so F's first three
+rooms never do; N's Opening and PreHub are created at 0. Recorded runs agree:
+29 natural Exorcisms, none rolled below 2, across 116 rooms that were. "Rooms" are `RoomHistory` entries: `CreateRoom` rolls a point
 (`RunLogic.lua:647-705`) in the room left just before entry, which a restore
 re-creates for its untaken doors (`RoomLogic.lua:1577,3916`), so a
 `SumPrevRooms = n` window holds the room left just before the target's entry
@@ -187,7 +204,13 @@ Fishing disabled in Sub01-15, and Exorcism disabled in Combat08; O Fishing
 enabled only in Intro, Boss01, Devotion01, Reprieve01, Story01 and all
 PostBoss01 points disabled; P Fishing disabled in Combat02/04/08/09/12/18/19,
 MiniBoss01/02, Boss01 and Exorcism disabled in Combat09; Q Fishing disabled
-in Combat03/08 and all families in Boss01. Chaos_01-06 inherit the Chaos base
+in Combat03/08 and all families in Boss01. Q_Combat12-16 inherit
+`HasFishingPoint` from `BaseQ`, but their maps place no `FishingPoint`, and
+`SetupHarvestPoints` spawns nothing without one (`HarvestLogic.lua:176-184`):
+they host no Fishing. Every other declared room places at least one map
+object (`ShovelPoint`, `PickaxePoint`, `ExorcismPoint`, `FishingPoint`) for
+each family it declares, and none for a family it does not; a catalog test
+holds the declarations to the counts `catalog:map-points` extracts. Chaos_01-06 inherit the Chaos base
 table. F/G Reprieve and Story, N Story, and O Reprieve/Story ignore biome
 limits.
 
@@ -204,7 +227,10 @@ If a fixed or separately modeled point cannot be suppressed, it makes an
 incompatible selected-success placement unavailable rather than being treated
 as a hidden failed roll.
 
-A target in a room with a force branch for its family is exempt from its own
+The rules are a mature profile's: windows take the accumulation branch's
+paired values, and an Exorcism target needs its room created at
+`BiomeDepthCache` 2 or more, read from the walk's own depth at that room's
+creation (its source's entry depth for a fixed link). A target in a room with a force branch for its family is exempt from its own
 spacing and biome limit, and two forced targets share the room; later targets
 still count it. The familiar branch is decided from the loadout: a family has
 one target, so the plan has seen none of it earlier in the biome, and

@@ -22,28 +22,45 @@ const baseRules = Object.freeze({
     grantedTraitKey: 'FireEssence',
     element: 'Fire',
     sameFamilyLookback: 4,
-    crossFamilyLookback: Object.freeze({ Pickaxe: 0, Exorcism: 1, Shovel: 1, Fishing: 1 }),
   }),
-  Exorcism: Object.freeze({
-    grantedTraitKey: 'AirEssence',
-    element: 'Air',
-    sameFamilyLookback: 6,
-    crossFamilyLookback: Object.freeze({ Pickaxe: 1, Exorcism: 0, Shovel: 1, Fishing: 1 }),
-  }),
+  Exorcism: Object.freeze({ grantedTraitKey: 'AirEssence', element: 'Air', sameFamilyLookback: 6 }),
   Shovel: Object.freeze({
     grantedTraitKey: 'EarthEssence',
     element: 'Earth',
     sameFamilyLookback: 4,
-    crossFamilyLookback: Object.freeze({ Pickaxe: 1, Exorcism: 1, Shovel: 0, Fishing: 1 }),
   }),
   Fishing: Object.freeze({
     grantedTraitKey: 'WaterEssence',
     element: 'Water',
     sameFamilyLookback: 5,
-    crossFamilyLookback: Object.freeze({ Pickaxe: 1, Exorcism: 1, Shovel: 1, Fishing: 0 }),
   }),
 });
 const nLookbacks = { Pickaxe: 12, Exorcism: 16, Shovel: 12, Fishing: 14 } as const;
+/**
+ * Every biome's ExorcismPointRequirements hold `BiomeDepthCache >= 2`
+ * (RoomDataF.lua:162-166, G:171, H:182, I:183, N:175, O:172, P:201, Q:211).
+ */
+const exorcismMinimumBiomeDepth = 2;
+
+/** The family each one's accumulation branch keeps its longer window from. */
+const pairedFamily = {
+  Pickaxe: 'Shovel',
+  Exorcism: 'Fishing',
+  Shovel: 'Pickaxe',
+  Fishing: 'Exorcism',
+} as const satisfies Readonly<Record<ResourceFamily, ResourceFamily>>;
+
+/**
+ * Cross-family windows: `cross` from every base list, and `paired` from the
+ * accumulation branch of the closing `OrRequirements`, the only branch a mature
+ * profile passes (its lifetime gains are past every collection threshold).
+ * RoomDataF.lua:93,147,218,269 (2); H 1, equal to its base; N 5 (RoomDataN.lua:102,159,233,287).
+ */
+const crossWindows = {
+  normal: { cross: 1, paired: 2 },
+  h: { cross: 1, paired: 1 },
+  n: { cross: 3, paired: 5 },
+} as const;
 
 interface ResourcePointOptions {
   readonly ignoresBiomeLimit?: boolean;
@@ -117,17 +134,29 @@ function support(
             : profile === 'n'
               ? nLookbacks[family]
               : base.sameFamilyLookback;
-        const crossFamilyLookback = unspaced
-          ? noLookback
-          : profile === 'n'
-            ? Object.fromEntries(resourceFamilies.map((other) => [other, other === family ? 0 : 3]))
-            : base.crossFamilyLookback;
+        const crossFamilyLookback =
+          profile === 'chaos' || unspaced
+            ? noLookback
+            : Object.fromEntries(
+                resourceFamilies.map((other) => [
+                  other,
+                  other === family
+                    ? 0
+                    : other === pairedFamily[family]
+                      ? crossWindows[profile].paired
+                      : crossWindows[profile].cross,
+                ]),
+              );
         return [
           family,
           Object.freeze({
             ...base,
             sameFamilyLookback,
             crossFamilyLookback: Object.freeze(crossFamilyLookback),
+            // BaseChaos declares no Exorcism requirements, so no depth term.
+            ...(family === 'Exorcism' && profile !== 'chaos'
+              ? { minimumBiomeDepth: exorcismMinimumBiomeDepth }
+              : {}),
           }),
         ];
       }),
