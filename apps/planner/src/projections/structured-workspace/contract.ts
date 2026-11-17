@@ -274,6 +274,12 @@ export type WorkspaceFeatureLock =
   /** The rules refusing it here, each as one sentence. */
   | { readonly reason: 'refused'; readonly sentences: readonly string[] };
 
+/** A condition a placed resource success relies on; guidance, not a finding. */
+export interface WorkspaceResourceNote {
+  readonly title: string;
+  readonly description: string;
+}
+
 export type WorkspaceFeaturePresence =
   | {
       readonly kind: 'optionalAbsent';
@@ -732,6 +738,8 @@ export interface WorkspaceRoomSummary {
     readonly legal: boolean;
     /** Why the success cannot be placed here, while it is not legal. */
     readonly lock?: WorkspaceFeatureLock;
+    /** A condition the success placed here relies on. */
+    readonly note?: WorkspaceResourceNote;
     /** Only present when selecting this room would replace another placement. */
     readonly currentPlacement?: {
       readonly address: import('@run-planner/engine/authored-project').OccurrenceAddress;

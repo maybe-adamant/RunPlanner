@@ -11,6 +11,7 @@ import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import { IconToggle } from '@planner/ui/controls/IconToggle';
 import { hintProps } from '@planner/ui/controls/hint';
 import { featureLockHint } from '@planner/ui/feedback/candidatePresentation';
+import { ConditionMark } from '@planner/ui/feedback/OfferConditionMark';
 import { elementIcon, gatheringToolIcon } from '@planner/ui/artwork/roomArtwork';
 
 type RoomResource = NonNullable<WorkspaceRoomSummary['resources']>[number];
@@ -32,6 +33,11 @@ export function RoomResourceControls({
         {(room.resources ?? []).map((resource) => (
           <ResourceToggle interactions={interactions} key={resource.family} resource={resource} />
         ))}
+        {(room.resources ?? []).map((resource) =>
+          resource.note === undefined ? null : (
+            <ConditionMark key={resource.family} {...resource.note} />
+          ),
+        )}
       </div>
     </div>
   );

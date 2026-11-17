@@ -41,6 +41,7 @@ import type {
   WorkspaceInteractionChoice,
   WorkspaceRoomChoice,
   WorkspaceProjectionSource,
+  WorkspaceResourceNote,
   WorkspaceRoomSummary,
   WorkspaceStatus,
 } from '../contract';
@@ -1011,6 +1012,8 @@ export interface WorkspaceRoute {
       readonly pastPlanEnd?: true;
       /** The placement room's run depth on entry, where it is reached. */
       readonly runDepth?: number;
+      /** A condition the placement relies on. */
+      readonly note?: WorkspaceResourceNote;
     };
   }[];
   readonly routeKey: string;

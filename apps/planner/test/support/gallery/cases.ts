@@ -878,6 +878,28 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('O', 'surface-o-combat02'),
   },
   {
+    id: 'resource-last-run-note',
+    overview: true,
+    label: 'Boss room Overview: a Shovel success that holds on the previous run, marked !',
+    shows: ['Resources', 'condition mark'],
+    project: createCompleteFGProject,
+    commands: [
+      {
+        kind: 'ReplaceResourcePlacement',
+        route: createRouteAddress('Underworld'),
+        family: 'Pickaxe',
+        value: { biomeKey: 'F', occurrenceId: createOccurrenceId('golden-f-preboss-shop') },
+      },
+      {
+        kind: 'ReplaceResourcePlacement',
+        route: createRouteAddress('Underworld'),
+        family: 'Shovel',
+        value: { biomeKey: 'F', occurrenceId: createOccurrenceId('golden-f-preboss-shop:boss') },
+      },
+    ],
+    target: room('F', 'golden-f-preboss-shop:boss'),
+  },
+  {
     id: 'spawned-fields-entry',
     label: 'Fields room: cage rewards locked on entry, each unlocked at its cage fight’s end',
     shows: ['spawn notice', 'Fields slot marks', 'locked loot', 'unlocks row'],

@@ -117,6 +117,7 @@ import { assembleWheelRerolls, rerollMovedOnTimeline } from './reroll-assembly';
 import { occurrenceInteractionRequirements } from './occurrence-interaction-requirements';
 import { roomWorkbenchPresentation, workspaceDoorsTimelineTab } from './occurrence-room-workbench';
 import { resourceOutcomeLabel } from './resource-labels';
+import { projectResourcePlacementNote } from './resource-notes';
 
 function offerRewardRewards(
   input: WorkspaceOccurrenceAssemblyInput,
@@ -1037,7 +1038,15 @@ export function assembleWorkspaceOccurrence(
                         target.occurrenceId === occurrence.occurrenceId,
                     ),
                 ...(() => {
-                  if (here) return {};
+                  if (here) {
+                    const note = projectResourcePlacementNote(
+                      input.catalog,
+                      family,
+                      rule?.element,
+                      input.resourceAuthoring!.assessmentByFamily[family],
+                    );
+                    return note === undefined ? {} : { note };
+                  }
                   const atThisRoom = (target: { biomeKey: string; occurrenceId: string }) =>
                     target.biomeKey === input.biome.biomeKey &&
                     target.occurrenceId === occurrence.occurrenceId;

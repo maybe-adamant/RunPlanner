@@ -15,11 +15,22 @@ export function OfferConditionMark({
 }) {
   const condition = conditions.find((candidate) => candidate !== undefined);
   if (condition === undefined) return null;
-  const sentence = conditionSentence[condition];
+  return <ConditionMark title={conditionSentence[condition]} />;
+}
+
+/** A warning mark at the end of a line, naming a game condition the plan relies on. */
+export function ConditionMark({
+  description,
+  title,
+}: {
+  readonly title: string;
+  readonly description?: string;
+}) {
+  const text = description === undefined ? title : `${title}. ${description}`;
   return (
     <span
-      {...hintProps(sentence, undefined, sentence)}
-      aria-label={sentence}
+      {...hintProps(text, undefined, text)}
+      aria-label={text}
       className="navigation-status-marker offer-condition-mark"
       data-tone="incomplete"
       role="img"

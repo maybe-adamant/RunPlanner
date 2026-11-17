@@ -70,6 +70,7 @@ import {
 import { assembleWorkspaceBiomeSemantics } from './assembly/biome-semantic-assembly';
 import { requireWorkspaceRoom } from './assembly/catalog-room';
 import { projectRoutePlanEnd } from './assembly/plan-end-assembly';
+import { projectResourcePlacementNote } from './assembly/resource-notes';
 import { presentWorkspaceBiome } from './presentation/biome-presentation';
 import { roomPlace } from './presentation/room-location';
 import { registerWorkspaceFindingDestinations } from './navigation/finding-routing';
@@ -884,18 +885,6 @@ export function createStructuredWorkspaceProjection(
                     createBiomeAddress(routeSource.routeKey, placement.biomeKey),
                     placement.occurrenceId,
                   );
-            const presentedPlacement =
-              placement === null || placementAddress === undefined
-                ? undefined
-                : Object.freeze({
-                    ...placement,
-                    ...(routeSource.biomes
-                      .find((source) => source.biome.biomeKey === placement.biomeKey)
-                      ?.planEndRelation(placement.occurrenceId) === 'pastEnd'
-                      ? { pastPlanEnd: true as const }
-                      : {}),
-                    ...roomPlace(catalog, placementAddress, routeSource.roomLocation),
-                  });
             const placementRoom =
               placementAddress === undefined
                 ? undefined
@@ -907,6 +896,25 @@ export function createStructuredWorkspaceProjection(
                   )
                 : requireWorkspaceRoom(catalog, placementRoom)
             )?.resourcePointSupport?.rules[family]?.element;
+            const note = projectResourcePlacementNote(
+              catalog,
+              family,
+              element,
+              routeSource.resourceAuthoring.assessmentByFamily[family],
+            );
+            const presentedPlacement =
+              placement === null || placementAddress === undefined
+                ? undefined
+                : Object.freeze({
+                    ...placement,
+                    ...(routeSource.biomes
+                      .find((source) => source.biome.biomeKey === placement.biomeKey)
+                      ?.planEndRelation(placement.occurrenceId) === 'pastEnd'
+                      ? { pastPlanEnd: true as const }
+                      : {}),
+                    ...roomPlace(catalog, placementAddress, routeSource.roomLocation),
+                    ...(note === undefined ? {} : { note }),
+                  });
             return Object.freeze({
               family,
               ...(element === undefined ? {} : { element }),
