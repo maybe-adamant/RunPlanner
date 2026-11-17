@@ -86,9 +86,9 @@ against 23 recorded runs:
 
 ## Tracker
 
-| Step                | State       | Notes                                                                                                         |
-| ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
-| 1 Forced points     | in review   | Engine; independent review pending. Condition on the placement's assessment; Draft skips conditional targets. |
-| 2 "!" note          | not started | Planner; after step 1.                                                                                        |
-| 3 Tightening, 103.5 | not started | Engine; independent review; load step.                                                                        |
-| 4 Closure           | not started | Corpus, gate, audit promotion, delete.                                                                        |
+| Step                | State       | Notes                                                                                                                                                                                                                 |
+| ------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Forced points     | done        | Engine; reviewed, remediation follow-up landed. Condition on the placement's assessment; Draft skips conditional targets.                                                                                             |
+| 2 "!" note          | not started | Planner; after step 1.                                                                                                                                                                                                |
+| 3 Tightening, 103.5 | not started | Engine; independent review; load step.                                                                                                                                                                                |
+| 4 Closure           | not started | Corpus, gate, audit promotion, delete. Promote: a natively forced point with no target in conflict (Hound, no Shovel target, I_PreBoss01) stays `native`; harmless, the module grants no element from a native point. |

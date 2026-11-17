@@ -64,6 +64,8 @@ export interface ResourceExecutionPolicy {
 export interface RouteResourceAuthoring {
   /** Exact saved route identity used for declaration-owned point availability. */
   readonly routeKey: string;
+  /** The equipped familiar the force branches were judged with. */
+  readonly familiarKey: string | null;
   /** The route's room appearances in RoomHistory order, Hub and restores included. */
   readonly appearances: readonly ResourceRoomAppearance[];
   readonly placements: Readonly<Record<ResourceFamily, ResourcePlacement | null>>;
@@ -268,7 +270,7 @@ export function routeResourceAuthoring(
           other === family ||
           placed === null ||
           assessmentByFamily[other]?.condition !== undefined ||
-          !hasForcedPoint(catalog, appearances, other, placed)
+          !hasForcedPoint(catalog, appearances, other, placed, route.loadout.familiarKey)
         )
           return [];
         const condition = assessResourcePlacement(
@@ -326,6 +328,7 @@ export function routeResourceAuthoring(
   ) as RouteResourceAuthoring['conditionalTargetsByFamily'];
   return Object.freeze({
     routeKey: route.routeKey,
+    familiarKey: route.loadout.familiarKey,
     appearances: Object.freeze(appearances),
     placements: route.resourcePlacements,
     assessmentByFamily: Object.freeze(assessmentByFamily),
@@ -413,21 +416,15 @@ export function assessResourcePlacement(
       })),
     ];
     for (const { refusal, owner } of conflicts) {
-      // RunLogic.lua:674-731: a forced point skips spacing and the biome limit, and
-      // two forced simple points share the room.
-      if (refusal.reason === 'roomCapacity') {
-        if (
-          refusal.capacity === 'simpleComplex' &&
-          targetForce !== undefined &&
-          otherForce !== undefined
-        ) {
-          forcedByLastRun ||= targetForce.kind === 'lastRun';
-          continue;
-        }
-      } else if (owner === 'target' && targetForce !== undefined) {
-        forcedByLastRun ||= targetForce.kind === 'lastRun';
+      if (
+        owner === 'target'
+          ? forceWaives(refusal, targetForce, otherForce)
+          : forceWaives(refusal, otherForce, targetForce)
+      ) {
+        // The target's own rule or the shared room was waived by its force.
+        if (owner === 'target') forcedByLastRun ||= targetForce?.kind === 'lastRun';
         continue;
-      } else if (owner === 'other' && otherForce !== undefined) continue;
+      }
       refuse({ ...refusal, ...('family' in refusal ? { family: otherFamily } : {}) });
     }
   }
@@ -474,17 +471,46 @@ function pointForce(
   return lastRun === undefined ? undefined : { kind: 'lastRun', branch: lastRun };
 }
 
+/**
+ * Whether a forced point waives a conflict found by `ruleForce`'s point's rule
+ * (RunLogic.lua:674-731): a forced point skips its own spacing and biome limit,
+ * and two forced simple points share the room.
+ */
+function forceWaives(
+  refusal: ResourcePlacementRefusal,
+  ruleForce: PointForce | undefined,
+  otherForce: PointForce | undefined,
+): boolean {
+  if (refusal.reason === 'roomCapacity')
+    return (
+      refusal.capacity === 'simpleComplex' && ruleForce !== undefined && otherForce !== undefined
+    );
+  return ruleForce !== undefined;
+}
+
 function hasForcedPoint(
   catalog: Catalog,
   appearances: readonly ResourceRoomAppearance[],
   family: ResourceFamily,
   placement: ResourcePlacement,
+  familiarKey: string | null,
 ): boolean {
-  if (family !== 'Shovel' && family !== 'Pickaxe') return false;
-  const index = appearanceIndices(appearances, placement)[0];
-  const gameName = index === undefined ? undefined : appearances[index]!.gameName;
-  const room = gameName === undefined ? undefined : catalog.rooms.byKey[gameName];
-  return room?.resourcePointSupport.forcedPoints?.[family] !== undefined;
+  const indices = appearanceIndices(appearances, placement);
+  const room =
+    indices.length === 0 ? undefined : catalog.rooms.byKey[appearances[indices[0]!]!.gameName];
+  return (
+    room !== undefined &&
+    pointForce(
+      {
+        biomeKey: placement.biomeKey,
+        occurrenceId: placement.occurrenceId,
+        appearances: indices,
+        room,
+      },
+      family,
+      familiarKey,
+    ) !== undefined
+  );
 }
 
 const resourceFamilies = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
@@ -675,27 +701,33 @@ export function deriveResourceExecutionPolicy(
   }
   for (const [targetFamily, target] of targets)
     pointDispositions.get(target.occurrenceId)![targetFamily] = 'force';
-  // Assessment admitted every pair of legal targets, a forced pair included; any
-  // other point the target's own rule would see is suppressed, which also keeps
-  // a forced target's familiar and last-run branches true this run.
-  const suppress = (family: ResourceFamily, candidate: ResourceCandidate): void => {
-    const points = pointDispositions.get(candidate.occurrenceId);
-    if (
-      points === undefined ||
-      !candidate.room.resourcePointSupport.families.includes(family) ||
-      points[family] === 'force'
-    )
-      return;
-    points[family] = 'suppress';
-  };
+  // Any other point the target's own rule would see is suppressed, which also keeps
+  // a forced target's familiar and last-run branches true this run. Another
+  // target there must be a pair the force waiver admits, as assessment did.
   for (const [targetFamily, target] of targets) {
     for (const candidate of candidates) {
       for (const family of resourceFamilies) {
+        const conflicts = resourcePointConflicts(
+          { family: targetFamily, candidate: target },
+          { family, candidate },
+        );
+        const points = pointDispositions.get(candidate.occurrenceId);
         if (
-          resourcePointConflicts({ family: targetFamily, candidate: target }, { family, candidate })
-            .length > 0
+          conflicts.length === 0 ||
+          points === undefined ||
+          !candidate.room.resourcePointSupport.families.includes(family)
         )
-          suppress(family, candidate);
+          continue;
+        if (points[family] !== 'force') {
+          points[family] = 'suppress';
+          continue;
+        }
+        const targetForce = pointForce(target, targetFamily, authoring.familiarKey);
+        const otherForce = pointForce(candidate, family, authoring.familiarKey);
+        if (!conflicts.every((refusal) => forceWaives(refusal, targetForce, otherForce)))
+          throw new Error(
+            `resource ${family} selected point conflicts with ${target.occurrenceId}`,
+          );
       }
     }
   }

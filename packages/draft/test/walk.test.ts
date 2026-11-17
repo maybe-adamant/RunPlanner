@@ -1018,4 +1018,45 @@ describe('essence targets', () => {
     ).rollEssence('F', boss, 'F_Boss01');
     expect(walk.project.route.resourcePlacements.Shovel).toBeNull();
   });
+
+  it('steers to a familiar-forced target and skips the same room on its last-run branch', () => {
+    const preboss = createOccurrenceId('golden-h-preboss-shop');
+    const shovelAfterPickaxe = (familiarKey: string) => {
+      const checkpoint = loadUnderworldFGHICheckpoint();
+      const project = applyProjectCommand(
+        {
+          ...checkpoint,
+          route: { ...checkpoint.route, loadout: { ...checkpoint.route.loadout, familiarKey } },
+        },
+        catalog,
+        {
+          kind: 'ReplaceResourcePlacement',
+          route: createRouteAddress('Underworld'),
+          family: 'Pickaxe',
+          value: { biomeKey: 'H', occurrenceId: createOccurrenceId('golden-h-combat05') },
+        },
+      );
+      const { startingReward: _start, ...projectLoadout } = project.route.loadout;
+      void _start;
+      const spec: DraftSpec = {
+        loadout: projectLoadout,
+        world: { godKeys: ['Zeus', 'Apollo', 'Hestia'], storyNpcByBiome: {}, fieldNpcsByBiome: {} },
+        basketByGiver: {},
+        rackKeepsakeKeys: [null, null, null],
+        resourceRoomChance: 100,
+      };
+      const walk = startDraftWalk(project, spec, 1, {
+        from: simulateProjectAssembly(catalog, project),
+      });
+      (
+        walk as unknown as {
+          rollEssence: (biomeKey: string, occurrenceId: string, gameName: string) => void;
+        }
+      ).rollEssence('H', preboss, 'H_PreBoss01');
+      return walk.project.route.resourcePlacements.Shovel;
+    };
+    // Hound forces the Shovel in H_PreBoss01 with no condition.
+    expect(shovelAfterPickaxe('HoundFamiliar')).toEqual({ biomeKey: 'H', occurrenceId: preboss });
+    expect(shovelAfterPickaxe('FrogFamiliar')).toBeNull();
+  });
 });

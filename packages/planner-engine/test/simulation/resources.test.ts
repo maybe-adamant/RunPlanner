@@ -81,6 +81,7 @@ function directResourcePolicy(
   );
   const authoring: RouteResourceAuthoring = {
     routeKey: 'Underworld',
+    familiarKey: null,
     appearances,
     placements,
     assessmentByFamily: Object.fromEntries(
@@ -1178,7 +1179,33 @@ describe('forced Shovel and Pickaxe points', () => {
         condition: lastRun('Shovel', 'F_PreBoss01', 'PlantFNightshadeSeed'),
       },
     });
-    expect(simulateProject(catalog, project).status).toBe('valid');
+    const evaluation = simulateProject(catalog, project);
+    expect(evaluation.status).toBe('valid');
+    const f = evaluation.route.biomes[0];
+    if (f === undefined || !('history' in f)) throw new Error('F has no history');
+    expect(
+      deriveResourceExecutionPolicy(catalog, [f], authoring).occurrences.find(
+        (row) => row.occurrenceId === fBoss,
+      )?.pointDispositions,
+    ).toMatchObject({ Shovel: 'force', Pickaxe: 'force' });
+  });
+
+  it('refuses to derive a target pair the force waiver does not admit', () => {
+    const entries = [enteredAt('F', 'ordinary', 'F_Combat01')];
+    expect(() =>
+      directResourcePolicy(entries, {
+        ...none(),
+        Pickaxe: at('F', 'ordinary'),
+        Shovel: at('F', 'ordinary'),
+      }),
+    ).toThrow('selected point conflicts');
+    expect(
+      directResourcePolicy([enteredAt('F', 'boss', 'F_Boss01')], {
+        ...none(),
+        Pickaxe: at('F', 'boss'),
+        Shovel: at('F', 'boss'),
+      }).occurrences[0]?.pointDispositions,
+    ).toMatchObject({ Pickaxe: 'force', Shovel: 'force' });
   });
 
   it('still refuses the same pair in an ordinary room', () => {
@@ -1236,6 +1263,52 @@ describe('forced Shovel and Pickaxe points', () => {
           rooms: 1,
         },
       ],
+    });
+  });
+
+  it('refuses a forced target beside a natural target of the other simple family', () => {
+    const pair = { ...none(), Shovel: at('I', 'preboss'), Pickaxe: at('I', 'preboss') };
+    // Raven forces the Pickaxe; no Hound, so the Shovel is natural.
+    for (const [family, other] of [
+      ['Pickaxe', 'Shovel'],
+      ['Shovel', 'Pickaxe'],
+    ] as const)
+      expect(
+        assessResourcePlacement(
+          catalog,
+          'Underworld',
+          'RavenFamiliar',
+          family,
+          at('I', 'preboss'),
+          iEntries,
+          pair,
+        ),
+      ).toEqual({
+        legal: false,
+        refusals: [{ reason: 'roomCapacity', family: other, capacity: 'simpleComplex' }],
+      });
+  });
+
+  it('publishes a Surface last-run condition in N_Boss01', () => {
+    const entries = [enteredAt('N', 'preboss', 'N_PreBoss01'), enteredAt('N', 'boss', 'N_Boss01')];
+    expect(
+      assessResourcePlacement(
+        catalog,
+        'Surface',
+        'FrogFamiliar',
+        'Shovel',
+        at('N', 'boss'),
+        entries,
+        {
+          ...none(),
+          Pickaxe: at('N', 'preboss'),
+          Shovel: at('N', 'boss'),
+        },
+      ),
+    ).toEqual({
+      legal: true,
+      refusals: [],
+      condition: lastRun('Shovel', 'N_PreBoss01', 'PlantNGarlicSeed', 'Surface'),
     });
   });
 
