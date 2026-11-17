@@ -710,7 +710,7 @@ describe('draftProject', () => {
         )!,
       );
       const attempts = (retriesPerBiome: number) => {
-        const result = draftProject(catalog, entry.base, { ...entry.spec, retriesPerBiome }, 2);
+        const result = draftProject(catalog, entry.base, { ...entry.spec, retriesPerBiome }, 3);
         if (result.kind !== 'drafted') throw new Error(`draft ${result.kind}`);
         return result.attempts;
       };
@@ -778,7 +778,7 @@ describe('draftProject', () => {
           catalog,
           practice,
           { ...spec, ...(pursue ? { pursueTartarusGoal: true } : {}) },
-          2,
+          3,
         );
         if (result.kind !== 'drafted') throw new Error(`draft ${result.kind}`);
         const drafted = applyProjectCommand(practice, catalog, result.command);

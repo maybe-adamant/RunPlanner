@@ -463,6 +463,7 @@ export function normalizeRoomResourcePointSupport(
       'element',
       'sameFamilyLookback',
       'crossFamilyLookback',
+      'minimumBiomeDepth',
     ]);
     if (Object.keys(rule ?? {}).some((key) => !ruleKeys.has(key)))
       fail(`${path}.resourcePointSupport.rules.${family}`, 'contains unknown field');
@@ -494,6 +495,14 @@ export function normalizeRoomResourcePointSupport(
         'must contain exactly every resource family',
       );
     }
+    if (
+      rule.minimumBiomeDepth !== undefined &&
+      (!Number.isInteger(rule.minimumBiomeDepth) || rule.minimumBiomeDepth < 1)
+    )
+      fail(
+        `${path}.resourcePointSupport.rules.${family}.minimumBiomeDepth`,
+        'must be a positive integer when present',
+      );
     const crossFamilyLookback: Record<string, number> = {};
     for (const other of families) {
       const value = cross[other];
@@ -509,6 +518,9 @@ export function normalizeRoomResourcePointSupport(
       element: rule.element,
       sameFamilyLookback: rule.sameFamilyLookback,
       crossFamilyLookback: Object.freeze(crossFamilyLookback),
+      ...(rule.minimumBiomeDepth === undefined
+        ? {}
+        : { minimumBiomeDepth: rule.minimumBiomeDepth }),
     });
   }
   return Object.freeze({

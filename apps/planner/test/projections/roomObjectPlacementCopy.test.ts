@@ -31,6 +31,14 @@ describe('room feature refusal copy', () => {
     ]);
   });
 
+  it('words a resource rolled too early in its biome without the depth of the room before it', () => {
+    expect(
+      sentences({ resource: 'Exorcism' }, [
+        { reason: 'biomeDepth', biomeDepthCache: 1, minimumBiomeDepth: 2 },
+      ]),
+    ).toEqual(['Spirit spots don’t appear this early in a biome.']);
+  });
+
   it('words the Chaos gate, Contract, Pool and resource refusals from their values', () => {
     expect(
       sentences('chaosGate', [

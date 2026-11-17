@@ -451,7 +451,15 @@ describe('Biome inspector controls', () => {
   });
 
   it('marks a resource placed in another room and confirms before moving it here', async () => {
-    const view = renderWorkspace(loadSurfaceNResourcesProject(), 'Surface', 'N');
+    // The Entrance gives up its Pickaxe so the Boss's Shovel may move in; an
+    // Exorcism, rolled there at biome depth 0, may not.
+    const project = applyProjectCommand(loadSurfaceNResourcesProject(), catalog, {
+      kind: 'ReplaceResourcePlacement',
+      route: createRouteAddress('Surface'),
+      family: 'Pickaxe',
+      value: null,
+    });
+    const view = renderWorkspace(project, 'Surface', 'N');
     await view.user.click(screen.getByRole('button', { name: /^Entrance/ }));
     await view.user.click(screen.getByRole('tab', { name: 'Room Overview' }));
     const resources = screen.getByRole('region', { name: 'Resources' });

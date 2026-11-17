@@ -44,7 +44,10 @@ export function roomFeatureRefusalSentence(
     case 'noFreeAnchor':
       return 'The room’s other objects take every spot.';
     case 'biomeDepth':
-      return `${many} need biome depth ${refusal.minimumBiomeDepth}; this room is at ${refusal.biomeDepthCache}.`;
+      // A resource's depth is the room before it, which made it, so no number is shown.
+      return typeof feature === 'object'
+        ? `${many} don’t appear this early in a biome.`
+        : `${many} need biome depth ${refusal.minimumBiomeDepth}; this room is at ${refusal.biomeDepthCache}.`;
     case 'biomeDepthCeiling':
       return `${many} need biome depth ${refusal.maximumBiomeDepth} or less; this room is at ${refusal.biomeDepthCache}.`;
     case 'recentWell':

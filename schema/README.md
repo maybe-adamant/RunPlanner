@@ -31,6 +31,16 @@ npm run test:schema:migrate
 
 ## History
 
+Revision 103.5 holds resource placements to a mature profile's rules: an
+Exorcism needs the room left before it at biome depth 2, and the paired
+families (Shovel and Pickaxe, Exorcism and Fishing) keep their accumulation
+window, 2 rooms and 5 in Ephyra. Q_Combat12–16 no longer host Fishing, since
+their maps place no `FishingPoint`. A plan saved under 103.4 or earlier loses
+its Fishing on those rooms when it opens; a placement that breaks only depth or
+spacing, or stands on a room a replacement left without the family, stays with
+its finding. A revision changes no saved shape, so it has no transition; plans
+sent under 103.4 read as outdated.
+
 Revision 103.4 records a Mystery Box row's item without the god the box
 resolves to, and loading reads a god recorded after a box as the box alone. An
 earlier build would read such a row as item-replaced and drop it on its next

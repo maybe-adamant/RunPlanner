@@ -153,13 +153,31 @@ describe('selected resource-success catalog facts', () => {
     const n = catalog.rooms.byKey.N_Combat01?.resourcePointSupport;
     const chaos = catalog.rooms.byKey.Chaos_01?.resourcePointSupport;
     expect(normal?.families).toEqual(families);
+    // The accumulation branch keeps a longer window from each family's pair.
+    const paired = {
+      Pickaxe: 'Shovel',
+      Exorcism: 'Fishing',
+      Shovel: 'Pickaxe',
+      Fishing: 'Exorcism',
+    };
+    const window = (same: number, pair: number, other: number) => (family: string, to: string) =>
+      family === to ? same : paired[family as keyof typeof paired] === to ? pair : other;
     for (const family of families) {
       for (const other of families) {
-        expect(normal?.rules[family].crossFamilyLookback[other]).toBe(family === other ? 0 : 1);
-        expect(n?.rules[family].crossFamilyLookback[other]).toBe(family === other ? 0 : 3);
+        expect(normal?.rules[family].crossFamilyLookback[other]).toBe(
+          window(0, 2, 1)(family, other),
+        );
+        expect(h?.rules[family].crossFamilyLookback[other]).toBe(window(0, 1, 1)(family, other));
+        expect(n?.rules[family].crossFamilyLookback[other]).toBe(window(0, 5, 3)(family, other));
         expect(chaos?.rules[family].crossFamilyLookback[other]).toBe(0);
       }
       expect(h?.rules[family].sameFamilyLookback).toBe(2);
+      // Exorcism alone needs the room left before entry at BiomeDepthCache 2.
+      for (const support of [normal, h, n])
+        expect(support?.rules[family].minimumBiomeDepth).toBe(
+          family === 'Exorcism' ? 2 : undefined,
+        );
+      expect(chaos?.rules[family].minimumBiomeDepth).toBeUndefined();
     }
     expect(n?.rules).toMatchObject({
       Pickaxe: { sameFamilyLookback: 12 },
@@ -252,7 +270,20 @@ describe('selected resource-success catalog facts', () => {
     expect(namesWithFishing('N_')).toEqual(sorted(nFishingEnabled));
     expect(namesWithFishing('O_')).toEqual(sorted([...oFishingEnabled, 'O_Boss02']));
     expect(namesWithoutFishing('P_')).toEqual(sorted(pFishingDisabled));
-    expect(namesWithoutFishing('Q_')).toEqual(['Q_Boss01', 'Q_Boss02', 'Q_Combat03', 'Q_Combat08']);
+    // Q_Combat12-16 inherit HasFishingPoint, but their maps place no FishingPoint.
+    expect(namesWithoutFishing('Q_')).toEqual(
+      sorted([
+        'Q_Boss01',
+        'Q_Boss02',
+        'Q_Combat03',
+        'Q_Combat08',
+        'Q_Combat12',
+        'Q_Combat13',
+        'Q_Combat14',
+        'Q_Combat15',
+        'Q_Combat16',
+      ]),
+    );
 
     for (const gameName of nFishingEnabled)
       expect(catalog.rooms.byKey[gameName]?.resourcePointSupport.families).toEqual(families);
@@ -501,5 +532,17 @@ describe('selected resource-success catalog facts', () => {
     expect(() =>
       createCatalog(invalidSupport((support) => ({ ...support, ignoredByLaterRooms: false }))),
     ).toThrow(CatalogContractError);
+    const exorcismDepth = (minimumBiomeDepth: number) =>
+      invalidSupport((support) => {
+        const rules = support.rules as Record<string, Record<string, unknown>>;
+        return {
+          ...support,
+          rules: { ...rules, Exorcism: { ...rules.Exorcism, minimumBiomeDepth } },
+        };
+      });
+    expect(() => createCatalog(exorcismDepth(0))).toThrow(
+      'must be a positive integer when present',
+    );
+    expect(() => createCatalog(exorcismDepth(1.5))).toThrow(CatalogContractError);
   });
 });

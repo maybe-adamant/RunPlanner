@@ -181,6 +181,13 @@ export function fillReachedBlanksProject(project, catalog) {
 export { dropRouteExcludedObjects } from '@run-planner/engine/project-migration';
 
 /**
+ * Schema 103 revision 5 holds no Fishing on Q_Combat12-16, which lost it then:
+ * a plan saved earlier loses it on load. A placement that only breaks spacing or
+ * depth, or stands on a replaced room, stays with its finding.
+ */
+export { dropUnhostedResourcePlacements } from '@run-planner/engine/project-migration';
+
+/**
  * No plan holds a pickup row for a reward granted with no pickup: a plan that
  * does, such as one with the Zagreus contract's Champion row, loses it on load.
  */
