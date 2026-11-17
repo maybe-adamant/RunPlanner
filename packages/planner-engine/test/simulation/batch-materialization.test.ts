@@ -24,6 +24,9 @@ import {
 import { loadSurfaceNProject, nOccurrenceIds } from '@run-planner/test-fixtures/surface';
 
 import { orderedTargets } from '../../src/authored-project/topology/query';
+import { resolveRoutePosition } from '../../src/authored-project/route-context';
+import { canonicalBiomePrefix } from '../../src/simulation/materialization';
+import { equivalenceCorpus } from '../equivalence/corpus';
 import {
   createCompleteFTakeoverProject,
   fBiome,
@@ -306,5 +309,30 @@ describe('batch materialization', () => {
         room: { occurrenceId: contract, gameName: 'C_Boss01' },
       },
     ]);
+  });
+});
+
+describe('canonical biome prefix', () => {
+  it('is the prefix materialization of every complete corpus biome', () => {
+    let compared = 0;
+    const differing: string[] = [];
+    for (const entry of equivalenceCorpus()) {
+      const { route } = entry.project();
+      for (const plan of route.biomes) {
+        const origin = createBiomeAddress(route.routeKey, plan.biomeKey);
+        const completeness = evaluateBiomeCompleteness(entry.catalog, origin, plan);
+        if (completeness.completion !== 'complete') continue;
+        const position = resolveRoutePosition(entry.catalog, route, plan.biomeKey);
+        const prefix = materializeBiomePrefix(entry.catalog, origin, position, plan, route.loadout);
+        const derived = canonicalBiomePrefix(
+          materializeBiome(entry.catalog, origin, position, completeness, route.loadout),
+        );
+        compared += 1;
+        if (JSON.stringify(derived) !== JSON.stringify(prefix))
+          differing.push(`${entry.name} ${plan.biomeKey}`);
+      }
+    }
+    expect(differing).toEqual([]);
+    expect(compared).toBeGreaterThan(150);
   });
 });

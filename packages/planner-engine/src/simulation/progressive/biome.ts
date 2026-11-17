@@ -602,7 +602,7 @@ export function evaluateProgressiveBiomeAssemblyFromSelectedProducts(
   materialized: MaterializedBiomePrefix,
 ): ProgressiveBiomeEvaluationAssembly | null {
   const initial = materialized;
-  if (initial?.entryRoom === undefined) return null;
+  if (initial.entryRoom === undefined) return null;
   const authoredPrefix = Object.freeze({
     ...initial,
     ...(plan.echoKeepsakeReplayResults === undefined

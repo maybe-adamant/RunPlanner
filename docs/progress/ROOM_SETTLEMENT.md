@@ -44,8 +44,14 @@ It profiled search nodes in a Ship room and a Fields room, about 60 ms each.
 - Avoidable costs:
   - materialization runs 3–4 times per evaluation;
   - the history fold restarts from the beginning on every query (quadratic).
-- An earlier biome was re-walked 3 times per search in run 1030, cause
-  unknown.
+- An earlier biome was re-walked 3 times per search in run 1030. Slice 2
+  traced the re-walks in the dev importer: not a cache defect, by
+  observation. Each changes only that biome's plan, edited after the next
+  biome's walk began: 20 of 533 evaluations in 1030, N 6, O 9, P 9 re-walks,
+  mostly the Postboss room (keepsake rack, Hermes Shrine offers and delays,
+  its actions) and, in P, a Steady Growth target and an offer-order backfill.
+  `biome-evaluation-cache` holds the key: an unchanged upstream biome is
+  reused while the edited one is walked again.
 
 ## Why resources are the exception
 
@@ -140,13 +146,13 @@ late rooms.
 
 ## Tracker
 
-| Slice                      | State       | Notes                                                                       |
-| -------------------------- | ----------- | --------------------------------------------------------------------------- |
-| 0 Baseline                 | done        | Snapshot at 30d492663; imports 1030 about 20 s, 1035 about 24 s.            |
-| 1 Resource legality → walk | done        | Equivalence unchanged; edits -38%, imports -29%, same products.             |
-| 2 One materialization      | done        | One per biome per evaluation; the 1030 re-walks are genuine upstream edits. |
-| 3 Incremental history fold | not started | Behaviour-preserving.                                                       |
-| 4 Invariant and witness    | not started | Doc amendment; witness before resume code.                                  |
-| 5 Room-start snapshot      | not started | Explicit product; Undo retention policy.                                    |
-| 6 Consumers                | not started | Importer, Draft, candidates, planner edits.                                 |
-| 7 Closure                  | not started | Corpus, gate, promote, delete.                                              |
+| Slice                      | State       | Notes                                                                                                                                                                                              |
+| -------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 Baseline                 | done        | Snapshot at 30d492663; imports 1030 about 20 s, 1035 about 24 s.                                                                                                                                   |
+| 1 Resource legality → walk | done        | Equivalence unchanged; edits -38%, imports -29%, same products.                                                                                                                                    |
+| 2 One materialization      | done        | One per walked biome in project evaluation; candidate replays (`evaluateSelectedProgressiveBiomeAssembly`, the Hub alternatives) still materialize their own region. Perf within noise of slice 1. |
+| 3 Incremental history fold | not started | Behaviour-preserving.                                                                                                                                                                              |
+| 4 Invariant and witness    | not started | Doc amendment; witness before resume code.                                                                                                                                                         |
+| 5 Room-start snapshot      | not started | Explicit product; Undo retention policy.                                                                                                                                                           |
+| 6 Consumers                | not started | Importer, Draft, candidates, planner edits.                                                                                                                                                        |
+| 7 Closure                  | not started | Corpus, gate, promote, delete.                                                                                                                                                                     |
