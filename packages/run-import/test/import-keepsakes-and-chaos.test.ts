@@ -104,12 +104,113 @@ describe('run import of Chaos under Vow of Denial', () => {
     ).toEqual([['ChaosDashCurse', 'ChaosHealthCurse', 'ChaosNoMoneyCurse']]);
   });
 
-  it('leaves the screen open when Denial banned fewer curses than unpicked buttons', () => {
+  // Two unpicked buttons whose curses were not the picked one share the one banned name.
+  it('places one banned curse on both buttons that did not carry the picked curse', () => {
     const imported = projectFromRunRecord(catalog, erebusUnderDenial(['ChaosHealthCurse']));
+    expect(chaosLines(imported)).toEqual({
+      curses: ['ChaosDashCurse', 'ChaosHealthCurse', 'ChaosHealthCurse'],
+      reasons: ['notInRecord'],
+    });
+  });
+
+  it('leaves the screen open when Denial banned more curses than its buttons could carry', () => {
+    const record = erebusUnderDenial(['ChaosHealthCurse', 'ChaosNoMoneyCurse']);
+    const imported = projectFromRunRecord(catalog, {
+      ...record,
+      rooms: record.rooms.map((room, index) => (index === 1 ? chosenAt(room, [0, 1]) : room)),
+    });
     expect(imported.kind).toBe('stopped');
     expect(chaosLines(imported).curses).toEqual([]);
   });
+
+  /*
+   * The game marks chosen every button carrying the picked curse, and Denial
+   * skips the picked curse's name: here buttons 1 and 3 carried Dash and only
+   * button 2's Health was banned. Button 3's Epic Ex Speed blessing is the one
+   * the record holds once the curse matures.
+   */
+  function duplicateCurse(rooms: number): RunRecord {
+    const record = erebusUnderDenial(['ChaosHealthCurse']);
+    const full = fixture('underworld');
+    return {
+      ...record,
+      rooms: full.rooms.slice(0, rooms).map((room, index) => {
+        // The opening's unpicked Hera boons, banned before the Chaos screen.
+        const hera = ['HeraCastBoon', 'HeraSprintBoon'];
+        if (index === 0) return { ...room, bannedTraits: hera };
+        if (index === 1) {
+          const [exSpeed, harvest, doorHeal] = room.traitScreens[0]!.options;
+          return {
+            ...record.rooms[1]!,
+            entry: { ...room.entry!, bannedTraits: hera },
+            traitScreens: [
+              {
+                ...room.traitScreens[0]!,
+                options: [
+                  { ...harvest!, chosen: true },
+                  { ...doorHeal!, chosen: false },
+                  { ...exSpeed!, chosen: true },
+                ],
+              },
+            ],
+          };
+        }
+        return { ...room, entry: { ...room.entry!, bannedTraits: [...hera, 'ChaosHealthCurse'] } };
+      }),
+    };
+  }
+
+  const chaosPick = (imported: RunImport) => {
+    const chaos = reward(imported.project, 'F-r1').traitOffersByAcquisitionRole['self'];
+    return chaos?.kind === 'chaos'
+      ? [chaos.selectedOptionKey, chaos.blessingKey, chaos.rarity]
+      : undefined;
+  };
+
+  it('picks the chosen button whose blessing the record later holds', () => {
+    const imported = projectFromRunRecord(catalog, duplicateCurse(10));
+    expect(chaosLines(imported)).toEqual({
+      curses: ['ChaosDashCurse', 'ChaosHealthCurse', 'ChaosDashCurse'],
+      reasons: ['notInRecord'],
+    });
+    expect(chaosPick(imported)).toEqual(['option3', 'ChaosExSpeedBlessing', 'Epic']);
+    expect(imported.report.rooms?.[1]?.verdict).toBe('accepted');
+  });
+
+  it('assumes the first chosen button when the record never holds either blessing', () => {
+    const imported = projectFromRunRecord(catalog, duplicateCurse(2));
+    expect(chaosLines(imported)).toEqual({
+      curses: ['ChaosDashCurse', 'ChaosHealthCurse', 'ChaosDashCurse'],
+      reasons: ['notInRecord', 'assumption'],
+    });
+    expect(chaosPick(imported)).toEqual(['option1', 'ChaosHarvestBlessing', 'Rare']);
+    const assumed = imported.report.entries.find((line) => line.reason === 'assumption')!;
+    expect(
+      assumed.alternatives?.map((command) =>
+        command.kind === 'ReplaceTraitOffer' && command.value.kind === 'chaos'
+          ? [command.value.selectedOptionKey, command.value.blessingKey]
+          : [],
+      ),
+    ).toEqual([['option3', 'ChaosExSpeedBlessing']]);
+  });
 });
+
+/** A trait screen whose `chosen` buttons are those at `indexes`. */
+function chosenAt(room: RunRecord['rooms'][number], indexes: readonly number[]) {
+  const [screen] = room.traitScreens;
+  return {
+    ...room,
+    traitScreens: [
+      {
+        ...screen!,
+        options: screen!.options.map((option, index) => ({
+          ...option,
+          chosen: indexes.includes(index),
+        })),
+      },
+    ],
+  };
+}
 
 describe('run import of Chaos without Vow of Denial', () => {
   // The unpicked curses leave no run state, so the first legal pair stands and no guess is noted.
