@@ -261,10 +261,35 @@ function ownerFor(query: RewardProducerCandidateQuery): RewardProducerOwnerAddre
             : query.offer;
 }
 
-function checkpointFor(query: RewardProducerCandidateQuery) {
-  return query.kind === 'incomingReward' || query.kind === 'localReward'
+/** Where a producer's candidate context is captured: a room's own rewards at generation, the rest after its lifecycle. */
+export function producerCheckpoint(owner: { readonly kind: string }) {
+  return owner.kind === 'incomingReward' || owner.kind === 'localReward'
     ? ('afterTargetGeneration' as const)
     : ('afterRoomLifecycle' as const);
+}
+
+const checkpointFor = (query: RewardProducerCandidateQuery) => producerCheckpoint(query);
+
+/** The captured frontier of one room-owned producer, or why its candidate context is unavailable. */
+export function reachedRewardProducer(
+  evaluation: ProjectEvaluation,
+  selectedArtifacts: RewardProducerCandidateArtifacts | undefined,
+  owner: RewardProducerOwnerAddress,
+  checkpoint: 'afterTargetGeneration' | 'afterRoomLifecycle',
+):
+  | { readonly kind: 'reached'; readonly capability: RewardProducerCandidateCapability }
+  | CandidateContextUnavailable {
+  const selected = selectedRewardProducerSource(evaluation, selectedArtifacts, owner);
+  if (selected === undefined) {
+    return unavailableForBiome(evaluation, owner.routeKey, owner.biomeKey, owner, checkpoint);
+  }
+  const capability = selected.artifacts?.at(owner);
+  if (capability === undefined) {
+    return selected.evaluation.coverage.kind === 'prefix'
+      ? coverageUnavailable(evaluation, owner, checkpoint)
+      : producerUnavailable(owner);
+  }
+  return Object.freeze({ kind: 'reached', capability });
 }
 
 export function evaluateRewardProducerCandidate(
@@ -289,22 +314,9 @@ export function evaluateRewardProducerCandidate(
     wheelState(catalog, project, query.offer);
   }
   const owner = ownerFor(query);
-  const selected = selectedRewardProducerSource(evaluation, selectedArtifacts, owner);
-  if (selected === undefined) {
-    return unavailableForBiome(
-      evaluation,
-      owner.routeKey,
-      owner.biomeKey,
-      owner,
-      checkpointFor(query),
-    );
-  }
-  const capability: RewardProducerCandidateCapability | undefined = selected.artifacts?.at(owner);
-  if (capability === undefined) {
-    return selected.evaluation.coverage.kind === 'prefix'
-      ? coverageUnavailable(evaluation, owner, checkpointFor(query))
-      : producerUnavailable(owner);
-  }
+  const reached = reachedRewardProducer(evaluation, selectedArtifacts, owner, checkpointFor(query));
+  if (reached.kind === 'unavailable') return reached;
+  const { capability } = reached;
   if (query.kind === 'shopOfferOption') {
     const evaluate = capability.evaluateShopOption;
     if (evaluate === undefined) return producerUnavailable(owner);

@@ -3,13 +3,11 @@ import {
   createOccurrenceAddress,
   createRewardWheelAddress,
   createRewardWheelOfferAddress,
-  routeRoomDeclaration,
   type OccurrenceId,
   type ProjectCommand,
   type RewardWheelOfferAddress,
   type RewardWheelState,
   type RoomOccurrence,
-  requireShipCombatWheels,
 } from '@run-planner/engine/authored-project';
 import {
   locallyValidRewardOffers,
@@ -17,8 +15,9 @@ import {
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
 import {
-  countedRewardTypeDomain,
   runStateStores,
+  type CountedRewardDomainQuery,
+  type EvaluatedCountedRewardDomain,
   type SemanticFinding,
 } from '@run-planner/engine/simulation';
 import type { RunRecordRoom, RunRecordWheel } from './run-record/model';
@@ -237,14 +236,16 @@ export function answerWheels(context: RunImportContext, reason: SemanticFinding)
   const named = (source: string) =>
     (visit.room.uses[source] ?? 0) > 0 ||
     visit.room.traitScreens.some((screen) => screen.giver === source);
-  const values = locallyValidRewardOffers(context.catalog.rewards, type)
-    .filter((value) => lootName === undefined || offerGod(value) === lootName)
-    .filter((value) => wheelOfferSupported(context, offer, value))
-    .sort(
-      (left, right) =>
-        Number(offerGod(right) !== undefined && named(offerGod(right)!)) -
-        Number(offerGod(left) !== undefined && named(offerGod(left)!)),
-    );
+  const values = legalValues(
+    wheelOfferDomain(context, offer, {
+      rewardTypes: [type],
+      ...(lootName === undefined ? {} : { source: lootName }),
+    }),
+  ).sort(
+    (left, right) =>
+      Number(offerGod(right) !== undefined && named(offerGod(right)!)) -
+      Number(offerGod(left) !== undefined && named(offerGod(left)!)),
+  );
   const commands = values.map((value): ProjectCommand => ({
     kind: 'ReplaceRewardWheelOffer',
     offer,
@@ -281,72 +282,55 @@ export function answerWheels(context: RunImportContext, reason: SemanticFinding)
   return true;
 }
 
-function wheelOfferSupported(
+/** The engine's judged domain of a wheel offer, narrowed before anything is judged. */
+function wheelOfferDomain(
   context: RunImportContext,
   offer: RewardWheelOfferAddress,
-  value: ResolvedRewardOffer,
-): boolean {
-  const evaluation = context.candidates().evaluate({ kind: 'rewardWheelOffer', offer, value });
-  return (
-    evaluation.kind === 'rewardWheelOffer' &&
-    evaluation.result.supported &&
-    evaluation.result.findings.length === 0
-  );
+  narrowing: Omit<CountedRewardDomainQuery, 'kind' | 'owner'>,
+): EvaluatedCountedRewardDomain['result'] | undefined {
+  const evaluation = context.candidates().evaluate({
+    kind: 'countedRewardDomain',
+    owner: offer,
+    ...narrowing,
+  });
+  return evaluation.kind === 'countedRewardDomain' ? evaluation.result : undefined;
 }
 
-/**
- * The first value of a type the engine supports for a wheel offer; a Boon
- * takes the first god in catalog order the wheel's peer rule admits.
- */
+const legalValues = (domain: EvaluatedCountedRewardDomain['result'] | undefined) =>
+  (domain?.candidates ?? []).filter(({ legal }) => legal).map(({ value }) => value);
+
+/** The first legal value of a type for a wheel offer; a Boon takes the first god in catalog order. */
 function firstSupported(
   context: RunImportContext,
   offer: RewardWheelOfferAddress,
   rewardType: string,
 ): ResolvedRewardOffer | undefined {
-  return locallyValidRewardOffers(context.catalog.rewards, rewardType).find((value) =>
-    wheelOfferSupported(context, offer, value),
-  );
+  return legalValues(
+    wheelOfferDomain(context, offer, { rewardTypes: [rewardType], firstLegal: true }),
+  )[0];
 }
 
 /**
- * An unpicked offer's provisional value: the first supported type of the
- * wheel's domain, so that a door or pick answered before the solve is less
- * likely to be refused: types the room's wheels picked last, then those the
- * saved store lost most of across the room first.
+ * An unpicked offer's provisional value: the first legal value of a type of
+ * the wheel's domain, so that a door or pick answered before the solve is
+ * less likely to be refused: types the room's wheels picked last, then those
+ * the saved store lost most of across the room first.
  */
 function answerProvisionally(
   context: RunImportContext,
   offer: RewardWheelOfferAddress,
   roomIndex: number,
 ): boolean {
-  const occurrence = authoredOccurrence(
-    context.assembly().project,
-    offer.biomeKey,
-    offer.occurrenceId,
-  );
-  const wheel =
-    occurrence?.state.kind === 'shipCombat' ? occurrence.state.wheels[offer.wheelKey] : undefined;
-  const room = routeRoomDeclaration(
-    context.catalog.rooms.byKey[occurrence?.gameName ?? ''],
-    offer.routeKey,
-  );
-  const binding =
-    room === undefined || occurrence === undefined
-      ? undefined
-      : requireShipCombatWheels(context.catalog, room, occurrence.gameName).find(
-          (attachment) => attachment.key === offer.wheelKey,
-        )?.reward;
-  if (wheel === undefined || binding === undefined) return false;
+  const domain = wheelOfferDomain(context, offer, { rewardTypes: [] });
+  if (domain === undefined) return false;
   const saved = recordedEntryStates(context.record);
   const lost = (rewardType: string) =>
-    (saved[roomIndex]?.rewardStores.get(wheel.storeKey)?.[rewardType] ?? 0) -
-    (saved[roomIndex + 1]?.rewardStores.get(wheel.storeKey)?.[rewardType] ?? 0);
+    (saved[roomIndex]?.rewardStores.get(domain.storeKey)?.[rewardType] ?? 0) -
+    (saved[roomIndex + 1]?.rewardStores.get(domain.storeKey)?.[rewardType] ?? 0);
   const picked = new Set(
     context.record.rooms[roomIndex]?.wheels?.map((entry) => entry.picked.type),
   );
-  const types = [
-    ...countedRewardTypeDomain(context.catalog, context.assembly(), offer, binding),
-  ].sort(
+  const types = [...domain.rewardTypes].sort(
     (left, right) =>
       Number(picked.has(left)) - Number(picked.has(right)) || lost(right) - lost(left),
   );
