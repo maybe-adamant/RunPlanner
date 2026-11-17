@@ -246,7 +246,9 @@ are the owner's Gate A approvals; the engine owns every product named here.
   - `before`: the result is chosen in the menu and each value carries the
     whole edit's commands (wheel pick, reroll press target, Sea Star copy,
     Artificer transform reward with the replacement's own verdict and reason;
-    unsupported rewards are shown, disabled with that reason).
+    unsupported rewards are shown, disabled with that reason; a Mystery Box's
+    god, judged as the reward picker judges its hidden source, each god then
+    staging its boon offer).
   - `staged`: the result is read where the verb's own edit leaves it. The
     choice names the picker and its `owner` (the address the picker's command
     edits): trait offers, Pom level, Anvil, Path of Stars, fountain rarity (a

@@ -64,7 +64,7 @@ import {
   workspaceProjection,
 } from '@planner-test/support/biome-workbench';
 import { RouteShrinesPanel } from '@planner/ui/shell/RouteShrinesPanel';
-import { liveChip, takeLive } from '@planner-test/support/live-row';
+import { liveChip, takeLive, takeMysteryBox } from '@planner-test/support/live-row';
 import { pickRoomObjectAction } from '@planner-test/support/occurrence-workbench';
 import {
   findTimelineRow,
@@ -274,8 +274,8 @@ describe('Hermes Shrine workbench', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Timeline$/ }));
     await pickRoomObjectAction(view.user, 'Hermes Shrine', 'Buy Mystery Boon');
     await pickRoomObjectAction(view.user, 'Hermes Shrine', 'Rush Mystery Boon');
-    // The rushed item is picked up from the live row.
-    await takeLive(view.user, 'Mystery Boon', 'Collect');
+    // The rushed item is picked up from the live row at its god, with that god's offer.
+    await takeMysteryBox(view.user, 'Mystery Boon', 'Collect', 'Apollo');
     const entryKey = hermesShrineDeliveryEntryKey(owner, 'initial:secondRight');
     const entry = createAcquisitionEntryAddress(
       createAcquisitionSiteAddress(owner, 'hermesShrineDelivery'),
@@ -403,7 +403,7 @@ describe('Hermes Shrine workbench', () => {
       occurrence(oOccurrenceIds.devotion),
     );
     fireEvent.click(screen.getByRole('tab', { name: /Timeline$/ }));
-    await takeLive(view.user, 'Mystery Boon', 'Collect');
+    await takeMysteryBox(view.user, 'Mystery Boon', 'Collect', 'Apollo');
     const placedDeliveryRow = await findTimelineRow('Collect Mystery Boon');
     if (placedDeliveryRow === null) throw new Error('placed Mystery delivery row is missing');
 
@@ -464,7 +464,7 @@ describe('Hermes Shrine workbench', () => {
     });
     const view = renderOccurrenceWorkbench(project, 'Surface', 'Q', occurrence(host.occurrenceId));
     fireEvent.click(screen.getByRole('tab', { name: 'Room Timeline' }));
-    await takeLive(view.user, 'Mystery Boon', 'Collect');
+    await takeMysteryBox(view.user, 'Mystery Boon', 'Collect', 'Apollo');
     const placed = view.application.store.getState().projectWorkspace.history!.present;
     act(() =>
       view.application.store.dispatch(

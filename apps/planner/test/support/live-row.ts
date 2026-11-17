@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
+import { expect } from 'vitest';
 
 /** The Room Timeline's live row, where the room's live things are taken. */
 export function liveRow(container: ParentNode = document): HTMLElement {
@@ -64,4 +65,32 @@ export function pickerOptions(): string[] {
     const name = option.querySelector('.contextual-picker-item-label')?.textContent ?? '';
     return option.getAttribute('data-selected-value') === 'true' ? `✓${name}` : name;
   });
+}
+
+/**
+ * Takes a Mystery Box as the author does: the verb, then a god (the first open one unless named),
+ * then saves that god's boon offer as it opens. Returns the god taken.
+ */
+export async function takeMysteryBox(
+  user: UserEvent,
+  thing: string | RegExp,
+  verb: string | RegExp,
+  god?: string,
+): Promise<string> {
+  await user.click(await waitFor(() => liveChip(thing)));
+  await user.click(await screen.findByRole('option', { name: verb }));
+  await screen.findByText('God');
+  const option =
+    god === undefined
+      ? screen
+          .getAllByRole('option')
+          .find((candidate) => candidate.getAttribute('aria-disabled') !== 'true')
+      : screen.getByRole('option', { name: god });
+  if (option === undefined) throw new Error('The Mystery Box has no open god');
+  const taken = option.querySelector('.contextual-picker-item-label')?.textContent ?? '';
+  await user.click(option);
+  // The god's offer opens once its stage is read, after the picker closes.
+  await user.click(await screen.findByRole('button', { name: /^Save/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  return taken;
 }

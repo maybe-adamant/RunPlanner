@@ -1,5 +1,7 @@
 import { isAspectSpellDropDormant } from '../traits/offers';
 import {
+  createAcquisitionEntryAddress,
+  createAcquisitionSiteAddress,
   createBiomeAddress,
   createEncounterPhaseAddress,
   type AcquisitionEntryAddress,
@@ -25,6 +27,7 @@ import {
   type AuthoredAcquisitionSource,
 } from '../../authored-project/acquisition/acquisition-sources';
 import {
+  acquisitionSiteFromStorageKey,
   acquisitionSiteStorageKey,
   artificerReplacementEntryAddress,
   artificerReplacementOffers,
@@ -67,10 +70,20 @@ import {
   waitsForRequiredObjects,
 } from '../../authored-project/room-actions/required-object-gate';
 import { composeStartingReward } from '../../authored-project/room-state/starting-reward';
+import {
+  HERMES_SHRINE_DELIVERY_SITE_KEY,
+  hermesShrineDeliverySourceAddress,
+  offerFor,
+  parseHermesShrineDeliveryEntryKey,
+} from '../../authored-project/hermes-shrine-delivery';
+import {
+  INFERNAL_CONTRACT_ENTRY_KEY,
+  INFERNAL_CONTRACT_PEDESTAL_SITE_KEY,
+} from '../../authored-project/infernal-contract-pedestal';
 import { TRAVEL_DEAL_REFILL_ENTRY_KEY } from '../../authored-project/shop';
 import type { Catalog } from '../../catalog-schema';
 import type { ResolvedRewardOffer } from '../../reward-kernel/model';
-import { sameRewardOffer } from '../../reward-kernel';
+import { locallyValidRewardOffers, sameRewardOffer } from '../../reward-kernel';
 import {
   SEA_STAR_DUPLICATE_ENTRY_KEY,
   seaStarDuplicateSiteKey,
@@ -209,6 +222,17 @@ export type LiveVerbChoice =
       readonly timing: 'before';
       readonly values: readonly LiveArtificerPick[];
     }
+  /**
+   * The god a Mystery Box opens to, each with the commands taking the box that
+   * way, then that god's boon offer staged.
+   */
+  | {
+      readonly picker: 'mysterySource';
+      readonly timing: 'before';
+      /** The entry where the box's hidden source resolves, which each pick's source command edits. */
+      readonly owner: AcquisitionEntryAddress;
+      readonly values: readonly LiveMysterySourcePick[];
+    }
   /** The list a Well or Pool reroll restocks, pinned slot by slot. */
   | { readonly picker: 'stygianWellRoll' | 'purgingPoolRoll'; readonly timing: 'after' }
   /** The keepsake the rack swaps in; with none chosen the held keepsake stays. */
@@ -301,6 +325,21 @@ export interface LiveArtificerPick {
   /** Why it cannot, when unsupported and explained. */
   readonly exclusions?: readonly RewardOfferExclusionReason[];
   readonly commands: readonly ProjectCommand[];
+}
+
+/** One god a Mystery Box opens to, with the commands taking the box that way. */
+export interface LiveMysterySourcePick {
+  /** The box with its hidden source set to the god. */
+  readonly offer: ResolvedRewardOffer;
+  /** The box's authored god, which its pick keeps with no source command. */
+  readonly current?: true;
+  /** Whether the box can open to it where the verb's edit leaves it; absent while unreached. */
+  readonly supported?: boolean;
+  /** Why it cannot, when unsupported and explained. */
+  readonly exclusions?: readonly RewardOfferExclusionReason[];
+  readonly commands: readonly ProjectCommand[];
+  /** The god's boon offer, read where the pick's commands leave it. */
+  readonly result: LiveStagedChoice;
 }
 
 /** One interaction available on an item at a gap. */
@@ -1190,6 +1229,116 @@ function artificerPicks(
   });
 }
 
+/** The role whose source a reward resolves only when acquired (a Mystery Box's hidden source). */
+function hiddenSourceRole(catalog: Catalog, offer: ResolvedRewardOffer): string | undefined {
+  const resolution = catalog.rewards.rewardTypes.byKey[offer.rewardType]?.sourceResolution;
+  return resolution?.kind === 'acquisitionRole' ? resolution.role : undefined;
+}
+
+/**
+ * The acquisition entry a row takes, where a Mystery Box it opens resolves:
+ * a bought World Shop item's or the collected Contract pedestal's, else the
+ * entry the row collects.
+ */
+function takenEntry(
+  occurrence: OccurrenceAddress,
+  reference: RoomActionReference,
+): AcquisitionEntryAddress | undefined {
+  switch (reference.kind) {
+    case 'interactShopOffer':
+      return createAcquisitionEntryAddress(
+        createAcquisitionSiteAddress(occurrence, 'roomExit'),
+        reference.offerKey,
+      );
+    case 'interactInfernalContractPedestal':
+      return createAcquisitionEntryAddress(
+        createAcquisitionSiteAddress(occurrence, INFERNAL_CONTRACT_PEDESTAL_SITE_KEY),
+        INFERNAL_CONTRACT_ENTRY_KEY,
+      );
+    case 'interactAcquisitionEntry': {
+      const site = acquisitionSiteFromStorageKey(occurrence, reference.siteKey);
+      return site === undefined
+        ? undefined
+        : createAcquisitionEntryAddress(site, reference.entryKey);
+    }
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Taking a Mystery Box at each god it may open to: the verb's edit, then the
+ * entry where the box resolves set to that god, whose boon offer is staged
+ * next. Each god's verdict is the entry's own, judged where the verb's edit
+ * leaves it, as the committed row's is. Undefined where that edit leaves no
+ * such entry.
+ */
+function mysterySourcePicks(
+  catalog: Catalog,
+  assembly: ProjectEvaluationAssembly,
+  occurrence: OccurrenceAddress,
+  reference: RoomActionReference,
+  /** The box the row takes, with no source while it is not opened. */
+  box: ResolvedRewardOffer,
+  role: string,
+  commands: readonly ProjectCommand[],
+): LiveVerbChoice | undefined {
+  const entry = takenEntry(occurrence, reference);
+  if (entry === undefined) return undefined;
+  const settled =
+    commands.length === 0
+      ? undefined
+      : settleProjectEdits({
+          catalog,
+          before: assembly,
+          commands,
+          evaluate: (project) => simulateProjectAssembly(catalog, project),
+        });
+  const stage =
+    settled === undefined ? assembly : settled.kind === 'settled' ? settled.assembly : undefined;
+  const entries = (stage === undefined ? undefined : authoredOccurrence(stage.project, occurrence))
+    ?.acquisitionSites?.[acquisitionSiteStorageKey(entry.site)]?.pickupEntries;
+  if (stage === undefined || entries === undefined || !Object.hasOwn(entries, entry.entryKey))
+    return undefined;
+  const authored = entries[entry.entryKey]?.offer;
+  // An entry holding another reward (a box the walk replaced) is no Mystery Box to open.
+  if (authored !== undefined && authored.rewardType !== box.rewardType) return undefined;
+  const held = authored?.payload === undefined ? undefined : authored;
+  const candidates = createPreparedProjectCandidateSession(catalog, stage);
+  const result = frozen({
+    picker: 'traitOffer' as const,
+    timing: 'staged' as const,
+    owner: createTraitOfferAddress(entry, role),
+  });
+  return frozen({
+    picker: 'mysterySource' as const,
+    timing: 'before' as const,
+    owner: entry,
+    values: frozen(
+      locallyValidRewardOffers(catalog.rewards, box.rewardType).map((offer) => {
+        const verdict = candidates.evaluate({ kind: 'acquisitionEntryOffer', entry, value: offer });
+        const judged = verdict.kind === 'acquisitionEntryOffer' ? verdict.result : undefined;
+        const current = held !== undefined && sameRewardOffer(held, offer);
+        return frozen({
+          offer,
+          ...(current ? { current: true as const } : {}),
+          ...(judged === undefined ? {} : { supported: judged.supported }),
+          ...(judged?.exclusions === undefined ? {} : { exclusions: judged.exclusions }),
+          commands: frozen(
+            current
+              ? commands
+              : [
+                  ...commands,
+                  frozen({ kind: 'ReplaceAcquisitionEntryOffer' as const, entry, value: offer }),
+                ],
+          ),
+          result,
+        });
+      }),
+    ),
+  });
+}
+
 const after = (picker: Extract<LiveVerbChoice, { readonly timing: 'after' }>['picker']) =>
   frozen({ picker, timing: 'after' as const }) as LiveVerbChoice;
 
@@ -1533,8 +1682,9 @@ export type LivePosition =
 
 /**
  * What is live at one position of a room, every verb with the results it
- * settles with: Sea Star's copy of a plain pickup and the reward an Artificer
- * transform makes, each with the commands of its whole edit. Read when a verb
+ * settles with: Sea Star's copy of a plain pickup, the reward an Artificer
+ * transform makes and the god a Mystery Box opens to, each with the commands
+ * of its whole edit. Read when a verb
  * is opened, never per rebuild. Undefined past the walk's frontier, for a room
  * the live room does not cover, and at the frontier of a room the walk stopped
  * in on a block no live item answers, where a placed row may lie past the stop.
@@ -2047,17 +2197,78 @@ function buildLiveRoom(
           : undefined;
     }
   };
+  /** The reward a verb takes, as spawned or stocked, where it may be a Mystery Box. */
+  const takenOffer = (
+    item: LiveItem,
+    reference: RoomActionReference,
+  ): ResolvedRewardOffer | undefined => {
+    if (item.kind === 'pickup' && item.reward !== undefined)
+      return item.reward.kind === 'offer' ? item.reward.offer : undefined;
+    // A Shrine delivery names its item only once placed: the Shrine's stocked item.
+    const delivery =
+      reference.kind === 'interactAcquisitionEntry' &&
+      reference.siteKey === HERMES_SHRINE_DELIVERY_SITE_KEY
+        ? parseHermesShrineDeliveryEntryKey(reference.entryKey)
+        : undefined;
+    if (delivery !== undefined) {
+      const rewardType = offerFor(
+        authoredOccurrence(assembly.project, hermesShrineDeliverySourceAddress(delivery))
+          ?.hermesShrine,
+        delivery.generationKey,
+      )?.rewardType;
+      return rewardType === undefined ? undefined : frozen({ rewardType });
+    }
+    if (item.kind === 'pickup') return undefined;
+    const authored = authoredOccurrence(assembly.project, occurrence);
+    const shop = authored?.state.kind === 'shop' ? authored.state.shop : undefined;
+    switch (reference.kind) {
+      case 'interactShopOffer':
+        return shop?.offers[reference.offerKey]?.reward?.offer;
+      case 'interactAcquisitionEntry':
+        return reference.siteKey === 'roomExit' &&
+          reference.entryKey === TRAVEL_DEAL_REFILL_ENTRY_KEY
+          ? shop?.travelDealRefill?.reward?.offer
+          : undefined;
+      case 'interactInfernalContractPedestal':
+        return authored?.infernalContractPedestal?.reward?.offer;
+      default:
+        return undefined;
+    }
+  };
   /** At the focus, a result read after its row stands is read on the staged edit instead. */
   const staged = (item: LiveItem): LiveItem => {
     const verbs = item.verbs.map((verb): LiveVerb => {
       const choice = verb.choice;
-      if (choice === undefined) return verb;
       // A row's position stages its own item alone.
       if (
         focus?.actionKey !== undefined &&
         (verb.reference === undefined || roomActionKey(verb.reference) !== focus.actionKey)
       )
         return verb;
+      // A Mystery Box takes its god with the verb, then that god's boon offer.
+      const offer =
+        verb.reference === undefined || verb.commands === undefined
+          ? undefined
+          : takenOffer(item, verb.reference);
+      const role = offer === undefined ? undefined : hiddenSourceRole(catalog, offer);
+      if (role !== undefined) {
+        const mystery = mysterySourcePicks(
+          catalog,
+          assembly,
+          occurrence,
+          verb.reference!,
+          offer!,
+          role,
+          verb.commands!,
+        );
+        if (mystery !== undefined) {
+          // The god's pick supplies the verb's commands.
+          const { commands: _commands, ...rest } = verb;
+          void _commands;
+          return frozen({ ...rest, choice: mystery });
+        }
+      }
+      if (choice === undefined) return verb;
       if (choice.picker === 'rerollPress' && verb.rerollId !== undefined)
         return frozen({
           ...verb,

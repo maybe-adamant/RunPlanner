@@ -38,6 +38,7 @@ import {
   semanticOwnerFocused,
   semanticOwnerNavigated,
   settingsSelected,
+  stagedEditOpened,
   traitOfferDialogClosed,
   traitOfferDialogOpened,
 } from '@planner/state/editorSessionSlice';
@@ -125,6 +126,22 @@ describe('editor session navigation', () => {
     expect(explicit.focusedSemanticOwner).toEqual(trait);
     expect(explicit.traitDialogTarget).toEqual(trait);
     expect(explicit.selectedFinding).toBeNull();
+  });
+
+  it('opens a staged boon offer over the focused room, whose offer the plan may not hold yet', () => {
+    const biome = createBiomeAddress('Underworld', 'F');
+    const room = createOccurrenceAddress(biome, createOccurrenceId('preboss'));
+    const trait = createTraitOfferAddress(
+      createIncomingRewardAddress(biome, room.occurrenceId),
+      'source',
+    );
+    const focused = reducer(undefined, semanticOwnerFocused(room));
+    const staged = reducer(
+      focused,
+      stagedEditOpened({ picker: 'traitOffer', owner: trait, commands: [] }),
+    );
+    expect(staged.traitDialogTarget).toEqual(trait);
+    expect(staged.focusedSemanticOwner).toEqual(room);
   });
 
   it('derives the finding panel from its origin while using focus only for the visible marker', () => {

@@ -2228,6 +2228,23 @@ export const galleryCases: readonly GalleryCase[] = [
     openPicker: 'World Shop',
   },
   {
+    id: 'live-row-mystery-box-god',
+    label: 'Live row: collecting a Mystery Box asks its god in the same picker',
+    shows: ['live row', 'Mystery Box god step', 'unavailable gods with reasons'],
+    project: () =>
+      applyProjectCommand(loadTraitOrderChecks(), catalog, {
+        kind: 'ResetRoomActionsAfter',
+        occurrence: createOccurrenceAddress(
+          createBiomeAddress('Underworld', 'F'),
+          createOccurrenceId(traitOrderChecks.preboss),
+        ),
+        afterActionKey: null,
+      }),
+    target: room('F', traitOrderChecks.preboss),
+    openPicker: 'Pedestal',
+    openVerb: 'Collect',
+  },
+  {
     id: 'pool-sell',
     overview: true,
     label: 'Purging Pool sales',

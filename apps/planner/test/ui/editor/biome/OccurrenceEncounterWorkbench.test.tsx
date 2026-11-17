@@ -82,7 +82,7 @@ import {
   workspaceBiome,
   workspaceProjection,
 } from '@planner-test/support/biome-workbench';
-import { liveChip, takeAtStop, takeLive } from '@planner-test/support/live-row';
+import { liveChip, takeAtStop, takeLive, takeMysteryBox } from '@planner-test/support/live-row';
 import {
   dormantShopProject,
   insertRoomAction,
@@ -1445,7 +1445,7 @@ describe('OccurrenceEncounterWorkbench', () => {
     });
   });
 
-  it('places a Narcissus Mystery Boon before resolving its source and traits', async () => {
+  it('places a Narcissus Mystery Boon at its god and that god’s offer', async () => {
     let project = createCompleteFGProject();
     const occurrence = project.route.biomes
       .find((biome) => biome.biomeKey === 'G')
@@ -1529,16 +1529,14 @@ describe('OccurrenceEncounterWorkbench', () => {
     expect(
       authoredOccurrence()?.acquisitionSites?.[narcissusSite]?.pickupEntries?.mysteryBoon,
     ).toBeNull();
-    await addOptionalAction(view.user, 'Mystery Boon');
-    const placedRow = timelineRow(/^Collect Mystery Boon/);
-    await view.user.click(within(placedRow).getByRole('button', { name: 'Reward' }));
-    await view.user.click(await within(await screen.findByRole('listbox')).findByText('Hestia'));
+    await takeMysteryBox(view.user, 'Mystery Boon', 'Collect', 'Hestia');
+    expect(timelineRow(/^Collect Mystery Boon/)).toBeTruthy();
     await waitFor(() =>
       expect(
         authoredOccurrence()?.acquisitionSites?.[narcissusSite]?.pickupEntries?.mysteryBoon,
       ).toMatchObject({
         offer: { payload: { kind: 'BoonSource', source: 'HestiaUpgrade' } },
-        traitOffersByAcquisitionRole: { hiddenSource: null },
+        traitOffersByAcquisitionRole: { hiddenSource: { giverKey: 'Hestia' } },
       }),
     );
     expect(authoredOccurrence()?.roomActions.order).toEqual(
@@ -2950,7 +2948,7 @@ describe('OccurrenceEncounterWorkbench', () => {
     expect(within(inventory).getByRole('group', { name: 'Boosted Boon' })).toBeTruthy();
   });
 
-  it('authors a World Shop Mystery Boon source only after purchasing it', async () => {
+  it('authors a World Shop Mystery Boon source with its purchase', async () => {
     const view = renderOccurrenceWorkbench(
       loadSurfaceNOPQProject(),
       'Surface',
@@ -2972,7 +2970,7 @@ describe('OccurrenceEncounterWorkbench', () => {
     await view.user.keyboard('{Escape}');
 
     openRoomTab('Room Timeline');
-    await pickRoomObjectAction(view.user, 'World Shop', 'Buy Mystery Boon');
+    await takeMysteryBox(view.user, 'World Shop', 'Buy Mystery Boon', 'Apollo');
     expect(queryTimelineRow(/^Collect Mystery Boon/)).toBeNull();
     const purchase = timelineRow('Buy Mystery Boon');
     expect(purchase.textContent).toContain('slot 1');
@@ -3024,15 +3022,9 @@ describe('OccurrenceEncounterWorkbench', () => {
     });
     expect(room().acquisitionSites?.roomExit?.pickupEntries?.travelDealRefill).toBeUndefined();
     expect(screen.queryByText('Eventual God')).toBeNull();
-    await pickRoomObjectAction(view.user, 'World Shop', /Travel Deal$/);
+    // Buying it takes its god and that god's offer with it.
+    await takeMysteryBox(view.user, 'World Shop', /Travel Deal$/);
     const purchase = () => timelineRow('Buy Mystery Boon · Travel Deal Offer');
-    await view.user.click(within(purchase()).getByRole('button', { name: 'Reward' }));
-    const options = within(await screen.findByRole('listbox')).getAllByRole('option');
-    await view.user.click(
-      options.find((option) => option.getAttribute('aria-disabled') !== 'true')!,
-    );
-    await view.user.click(within(purchase()).getByRole('button', { name: /Trait/ }));
-    await view.user.click(await screen.findByRole('button', { name: 'Save trait offer' }));
     expect(
       room().acquisitionSites?.roomExit?.pickupEntries?.travelDealRefill
         ?.traitOffersByAcquisitionRole.hiddenSource,

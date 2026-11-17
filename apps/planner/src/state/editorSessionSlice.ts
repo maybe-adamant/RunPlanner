@@ -372,10 +372,9 @@ const editorSessionSlice = createSlice({
       state.stagedEdit = action.payload as never;
       state.selectedFinding = null;
       // The trait and Pom dialogs close through their own targets; the others close the stage.
-      if (action.payload.picker === 'traitOffer') {
-        state.traitDialogTarget = action.payload.owner;
-        state.focusedSemanticOwner = action.payload.owner;
-      } else if (action.payload.picker === 'levelResolution')
+      // Focus stays put: a staged owner, such as a box's god offer, may not exist in the plan yet.
+      if (action.payload.picker === 'traitOffer') state.traitDialogTarget = action.payload.owner;
+      else if (action.payload.picker === 'levelResolution')
         state.levelResolutionDialogTarget = action.payload.owner;
     },
     stagedEditClosed(state) {

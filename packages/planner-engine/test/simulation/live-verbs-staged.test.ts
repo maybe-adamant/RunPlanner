@@ -20,6 +20,7 @@ import {
   type RoomActionAddress,
   type SemanticAddress,
   type TraitOfferAddress,
+  createTraitOfferAddress,
 } from '@run-planner/engine/authored-project';
 import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
@@ -34,6 +35,13 @@ import {
 } from '@run-planner/engine/simulation';
 import { checkpointRegistry } from '@run-planner/test-fixtures/checkpoints/registry';
 import { loadUnderworldFGCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
+import { purchaseTestHermesShrineOffer } from '@run-planner/test-fixtures/shared';
+import { loadSurfaceNOProject } from '@run-planner/test-fixtures/surface';
+import {
+  createFMidshopUnresolvedBlindBoxBeforePomProject,
+  fMidshopPomShopId,
+  goldenFBiome,
+} from '@run-planner/test-fixtures/underworld';
 import {
   liveRoomForProjectEvaluationAssembly,
   liveVerbsAtPositionForProjectEvaluationAssembly,
@@ -639,5 +647,163 @@ describe('replacing a staged result in place', () => {
     ]);
     expect(resultRows(changed.assembly)).toEqual([]);
     expect(changed.removedStaleActions).toBeUndefined();
+  });
+});
+
+describe('a Mystery Box', () => {
+  /** A room taken back to its entry, and the frontier verb that opens its Mystery Box. */
+  function mysteryVerb(project: ProjectDocument, room: OccurrenceAddress, reset = true) {
+    const before = evaluate(
+      reset
+        ? applyProjectCommand(project, catalog, {
+            kind: 'ResetRoomActionsAfter',
+            occurrence: room,
+            afterActionKey: null,
+          })
+        : project,
+    );
+    const live = liveRoomForProjectEvaluationAssembly(catalog, before, room)!;
+    const verb = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, before, {
+      kind: 'gap',
+      occurrence: room,
+      index: live.frontier,
+    })
+      ?.items.flatMap((item) => item.verbs)
+      .find((candidate) => candidate.choice?.picker === 'mysterySource');
+    if (verb?.choice?.picker !== 'mysterySource') throw new Error('no Mystery Box verb');
+    return { before, verb, choice: verb.choice };
+  }
+
+  function pedestal() {
+    const project = checkpointRegistry
+      .find(({ entry }) => entry.id === 'underworld-f-trait-order-checks')!
+      .load();
+    const biome = project.route.biomes.find((candidate) => candidate.biomeKey === 'F')!;
+    const occurrence = biome.topology!.occurrences.find(
+      (candidate) => candidate.infernalContractPedestal?.optionKey === 'BlindBoxLoot',
+    )!;
+    return mysteryVerb(
+      project,
+      createOccurrenceAddress(
+        createBiomeAddress(project.route.routeKey, 'F'),
+        occurrence.occurrenceId,
+      ),
+    );
+  }
+
+  function shop() {
+    return mysteryVerb(
+      createFMidshopUnresolvedBlindBoxBeforePomProject(),
+      createOccurrenceAddress(goldenFBiome, fMidshopPomShopId),
+    );
+  }
+
+  /** A Hermes Shrine box bought and rushed, whose delivery names its item only once placed. */
+  function rushedDelivery() {
+    const room = createOccurrenceAddress(
+      createBiomeAddress('Surface', 'N'),
+      createOccurrenceId('surface-n-preboss:postboss'),
+    );
+    let project = applyProjectCommand(loadSurfaceNOProject(), catalog, {
+      kind: 'ReplaceHermesShrineOffer',
+      occurrence: room,
+      slotKey: 'secondRight',
+      value: { rewardType: 'BlindBoxLoot' },
+    });
+    project = purchaseTestHermesShrineOffer(project, catalog, room, 'initial:secondRight', {
+      delay: 2,
+      rushed: true,
+    });
+    return mysteryVerb(project, room, false);
+  }
+
+  it.each([
+    ['collecting the Contract pedestal’s box', pedestal],
+    ['buying a World Shop box', shop],
+    ['collecting a rushed Hermes Shrine box', rushedDelivery],
+  ] as const)('%s: the god with the verb, then its boon offer, as one edit', (_label, load) => {
+    const { before, verb, choice } = load();
+    expect(verb.commands).toBeUndefined();
+    const gods = catalog.rewards.payloadDomains.byKey.BoonSource;
+    expect(choice.values.map((value) => value.offer.payload)).toEqual(
+      (gods?.kind === 'oneOf' ? gods.values : []).map((source) => ({
+        kind: 'BoonSource',
+        source,
+      })),
+    );
+    // Every god's commands are the verb's edit, then the source the pick edits.
+    const [verbCommands] = choice.values.map((value) => value.commands.slice(0, -1));
+    for (const value of choice.values) {
+      expect(value.current).toBeUndefined();
+      expect(value.commands.slice(0, -1)).toEqual(verbCommands);
+      expect(value.commands.at(-1)).toEqual({
+        kind: 'ReplaceAcquisitionEntryOffer',
+        entry: choice.owner,
+        value: value.offer,
+      });
+    }
+    // Each verdict is the candidate the reward picker reads where the verb's edit leaves it.
+    const taken = settleEdit(before, verbCommands!).assembly;
+    expect(pickEditsOwner(choice.values[0]!.commands.at(-1)!, taken.project, choice.owner)).toBe(
+      true,
+    );
+    const session = createPreparedProjectCandidateSession(catalog, taken);
+    for (const value of choice.values) {
+      const verdict = session.evaluate({
+        kind: 'acquisitionEntryOffer',
+        entry: choice.owner,
+        value: value.offer,
+      });
+      expect(value.supported).toBe(
+        verdict.kind === 'acquisitionEntryOffer' ? verdict.result.supported : undefined,
+      );
+    }
+    // The chosen god's boon offer stages on the god's edit and saves as the separate edits.
+    const god = choice.values.find((value) => value.supported === true)!;
+    const owner = god.result.owner as TraitOfferAddress;
+    expect(owner).toEqual(createTraitOfferAddress(choice.owner, 'hiddenSource'));
+    const { saved } = witness(
+      {
+        before,
+        room: choice.owner.site.owner as OccurrenceAddress,
+        verb: { ...verb, commands: god.commands },
+        choice: god.result,
+      },
+      (staged) => traitOfferPick(staged, owner),
+      (staged) => traitOfferPick(staged, owner),
+    );
+    const source = god.offer.payload?.kind === 'BoonSource' ? god.offer.payload.source : '';
+    const held = saved.project.route.biomes
+      .find((biome) => biome.biomeKey === choice.owner.biomeKey)
+      ?.topology?.occurrences.find(
+        (occurrence) =>
+          choice.owner.site.owner.kind === 'occurrence' &&
+          occurrence.occurrenceId === choice.owner.site.owner.occurrenceId,
+      )?.acquisitionSites?.[choice.owner.site.pointKey]?.pickupEntries?.[choice.owner.entryKey];
+    expect(held?.offer).toEqual(god.offer);
+    expect(held?.traitOffersByAcquisitionRole.hiddenSource).toMatchObject({
+      giverKey: catalog.rewards.rewardTypes.byKey[source]?.label,
+    });
+
+    // The placed row offers its gods again, its own current, each replacing it in place.
+    const row = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, saved, {
+      kind: 'row',
+      action: createRoomActionAddress(
+        createBiomeAddress(choice.owner.routeKey, choice.owner.biomeKey),
+        (choice.owner.site.owner as OccurrenceAddress).occurrenceId,
+        roomActionKey(verb.reference!),
+      ),
+    })
+      ?.items.flatMap((item) => item.verbs)
+      .find((candidate) => candidate.choice?.picker === 'mysterySource');
+    if (row?.choice?.picker !== 'mysterySource') throw new Error('no standing Mystery Box');
+    expect(row.standing).toBe(true);
+    const current = row.choice.values.filter((value) => value.current === true);
+    expect(current.map((value) => value.offer)).toEqual([god.offer]);
+    expect(current[0]!.commands).toEqual([]);
+    const other = row.choice.values.find((value) => value.current === undefined)!;
+    expect(other.commands).toEqual([
+      { kind: 'ReplaceAcquisitionEntryOffer', entry: choice.owner, value: other.offer },
+    ]);
   });
 });

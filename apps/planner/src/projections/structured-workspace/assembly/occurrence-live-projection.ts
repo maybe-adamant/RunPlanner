@@ -258,6 +258,53 @@ export function projectRoomLive(input: {
               }),
             ];
           }
+          case 'mysterySource': {
+            const gods = choice.values.map((value) => {
+              const reason =
+                value.supported === false && value.exclusions !== undefined
+                  ? rewardExclusionText(input.catalog, value.exclusions)
+                  : undefined;
+              const current = value.current === true && verb.standing === true;
+              const payload = value.offer.payload;
+              const source = payload?.kind === 'BoonSource' ? payload.source : undefined;
+              return entry({
+                key: `${key}:${offerLabel(value.offer)}`,
+                label:
+                  source === undefined
+                    ? offerLabel(value.offer)
+                    : (input.catalog.rewards.rewardTypes.byKey[source]?.label ?? source),
+                // The box hides its god, so the god is pictured by its boons.
+                ...(payload === undefined
+                  ? {}
+                  : { offer: Object.freeze({ rewardType: 'Boon', payload }) }),
+                ...(current ? { current: true as const } : {}),
+                ...(value.supported === false
+                  ? { disabled: Object.freeze(reason === undefined ? {} : { reason }) }
+                  : {}),
+                take: current
+                  ? { kind: 'current' }
+                  : Object.freeze({
+                      kind: 'staged' as const,
+                      picker: value.result.picker,
+                      owner: value.result.owner,
+                      commands: value.commands,
+                      ...(rowKey === undefined ? {} : { rowKey }),
+                    }),
+              });
+            });
+            return [
+              entry({
+                key,
+                label,
+                ...(verb.standing === true ? { current: true as const } : {}),
+                take: Object.freeze({
+                  kind: 'next' as const,
+                  choiceLabel: 'God',
+                  entries: Object.freeze(gods),
+                }),
+              }),
+            ];
+          }
           case 'rewardWheelPick':
             return [
               entry({

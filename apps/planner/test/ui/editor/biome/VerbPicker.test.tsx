@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {
+  applyProjectCommand,
   createBiomeAddress,
   createIncomingRewardAddress,
   createOccurrenceAddress,
@@ -48,6 +49,29 @@ function renderUncollectedBoon() {
     'Underworld',
     'F',
     occurrenceById(createOccurrenceId('golden-f-start')),
+  );
+  openRoomTab('Room Timeline');
+  return view;
+}
+
+const mysteryRoom = createOccurrenceId('e157e3cb-37ae-40d9-92b0-f22621b672c3');
+
+/** An Erebus Preboss whose Contract pedestal holds a Mystery Box, left uncollected. */
+function renderUncollectedMysteryBox() {
+  const room = mysteryRoom;
+  const view = renderOccurrenceWorkbench(
+    applyProjectCommand(
+      underworldCheckpointArtifacts['underworld-f-trait-order-checks'].load(),
+      catalog,
+      {
+        kind: 'ResetRoomActionsAfter',
+        occurrence: createOccurrenceAddress(createBiomeAddress('Underworld', 'F'), room),
+        afterActionKey: null,
+      },
+    ),
+    'Underworld',
+    'F',
+    occurrenceById(createOccurrenceId(room)),
   );
   openRoomTab('Room Timeline');
   return view;
@@ -177,6 +201,43 @@ describe('Timeline verb picker', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(present(view)).toBe(before);
     expect(liveChip(/Apollo/)).toBeTruthy();
+  });
+
+  it('collects a Mystery Box at its god, then its boon offer, as one edit', async () => {
+    const view = renderUncollectedMysteryBox();
+    const before = present(view);
+    const count = edits(view);
+    await takeLive(view.user, 'Pedestal', /^Collect/);
+    // The god is a step of the same picker, every god listed.
+    await screen.findByText('God');
+    expect(options()).toEqual(expect.arrayContaining(['Zeus', 'Hera', 'Hestia']));
+    await view.user.click(screen.getByRole('option', { name: 'Hera' }));
+    const dialog = await screen.findByRole('dialog');
+    // Nothing is published while the god's offer is open.
+    expect(present(view)).toBe(before);
+    await view.user.click(within(dialog).getByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(edits(view)).toBe(count + 1));
+    const box = present(view)
+      .route.biomes.find((biome) => biome.biomeKey === 'F')!
+      .topology!.occurrences.find((occurrence) => occurrence.occurrenceId === mysteryRoom)!
+      .acquisitionSites?.infernalContractPedestal?.pickupEntries?.infernalContractReward;
+    expect(box?.offer).toEqual({
+      rewardType: 'BlindBoxLoot',
+      payload: { kind: 'BoonSource', source: 'HeraUpgrade' },
+    });
+    expect(box?.traitOffersByAcquisitionRole.hiddenSource).toMatchObject({ giverKey: 'Hera' });
+    act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
+    await waitFor(() => expect(present(view)).toBe(before));
+  });
+
+  it('drops a Mystery Box collect when its boon offer is cancelled', async () => {
+    const view = renderUncollectedMysteryBox();
+    const before = present(view);
+    await takeLive(view.user, 'Pedestal', /^Collect/, 'Zeus');
+    const dialog = await screen.findByRole('dialog');
+    await view.user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(present(view)).toBe(before);
   });
 
   it('opens Selene’s Gift on its Path of Stars screen where the aspect holds its Hex', async () => {
