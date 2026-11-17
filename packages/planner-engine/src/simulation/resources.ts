@@ -206,15 +206,15 @@ export function routeResourceAuthoring(
     const history = composeBiomeHistoryPrefix(catalog, prefix, routePosition);
     if (history === null) break;
     const creationDepths = roomCreationBiomeDepths(history);
-    for (const { origin, gameName } of history.ledgers.roomAppearances)
+    for (const { origin, gameName } of history.ledgers.roomAppearances) {
+      const creationBiomeDepthCache = creationDepths.get(semanticAddressKey(origin));
+      // A missing creation would read as no depth and pass every depth floor.
+      if (creationBiomeDepthCache === undefined)
+        throw new Error(`room ${semanticAddressKey(origin)} appears without its creation`);
       appearances.push(
-        Object.freeze({
-          biomeKey: biome.biomeKey,
-          origin,
-          gameName,
-          creationBiomeDepthCache: creationDepths.get(semanticAddressKey(origin))!,
-        }),
+        Object.freeze({ biomeKey: biome.biomeKey, origin, gameName, creationBiomeDepthCache }),
       );
+    }
     if (prefix.frontier !== undefined) break;
   }
   const assessmentByFamily = Object.fromEntries(

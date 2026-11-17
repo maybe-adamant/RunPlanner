@@ -240,7 +240,7 @@ describe('project document loader', () => {
     expect(postboss(loaded(PROJECT_DOCUMENT_SCHEMA_REVISION))).toEqual(postboss(retained));
   });
 
-  it('drops a resource placed where its room no longer hosts it from a plan before 103.5, keeping a spacing or depth breach', () => {
+  describe('a resource placed on a room that lost it at 103.5', () => {
     const nopq = loadSurfaceNOPQProject();
     const occurrenceOf = (biomeKey: string, gameName: string) =>
       nopq.route.biomes
@@ -249,33 +249,51 @@ describe('project document loader', () => {
     const fishing = { biomeKey: 'Q', occurrenceId: occurrenceOf('Q', 'Q_Combat12') };
     // N's Opening is rolled at biome depth 0, short of an Exorcism's 2.
     const exorcism = { biomeKey: 'N', occurrenceId: occurrenceOf('N', 'N_Opening01') };
-    const saved = JSON.parse(encodeProjectDocument(nopq)) as {
-      route: { resourcePlacements: Record<string, unknown> };
+    const saved = (placements: Record<string, unknown>, envelope: Record<string, unknown>) => {
+      const document = JSON.parse(encodeProjectDocument(nopq)) as {
+        route: { resourcePlacements: Record<string, unknown> };
+      };
+      document.route.resourcePlacements = { ...document.route.resourcePlacements, ...placements };
+      return JSON.stringify({ ...document, ...envelope });
     };
-    saved.route.resourcePlacements = {
-      ...saved.route.resourcePlacements,
-      Fishing: fishing,
-      Exorcism: exorcism,
-    };
-    const loaded = (revision: number) =>
-      loadProjectDocument(JSON.stringify({ ...saved, schemaRevision: revision }), catalog).project;
-
-    const opened = loaded(4);
-    expect(opened.route.resourcePlacements.Fishing).toBeNull();
-    expect(opened.route.resourcePlacements.Exorcism).toEqual(exorcism);
-    expect(simulateProject(catalog, opened).findings).toContainEqual(
+    const loaded = (placements: Record<string, unknown>, revision: number) =>
+      loadProjectDocument(saved(placements, { schemaRevision: revision }), catalog).project;
+    const findingOf = (family: string, refusals: unknown) =>
       expect.objectContaining({
         code: 'resourcePlacementUnavailable',
-        evidence: {
-          family: 'Exorcism',
-          refusals: [{ reason: 'biomeDepth', biomeDepthCache: 0, minimumBiomeDepth: 2 }],
-        },
-      }),
-    );
-    // A plan saved at the current revision loads as is.
-    expect(loaded(PROJECT_DOCUMENT_SCHEMA_REVISION).route.resourcePlacements.Fishing).toEqual(
-      fishing,
-    );
+        evidence: { family, refusals },
+      });
+
+    it('drops Fishing on Q_Combat12 before 103.5, keeping a depth breach as a finding', () => {
+      const opened = loaded({ Fishing: fishing, Exorcism: exorcism }, 4);
+      expect(opened.route.resourcePlacements.Fishing).toBeNull();
+      expect(opened.route.resourcePlacements.Exorcism).toEqual(exorcism);
+      expect(simulateProject(catalog, opened).findings).toContainEqual(
+        findingOf('Exorcism', [{ reason: 'biomeDepth', biomeDepthCache: 0, minimumBiomeDepth: 2 }]),
+      );
+      // A plan saved at the current revision loads as is.
+      expect(
+        loaded({ Fishing: fishing }, PROJECT_DOCUMENT_SCHEMA_REVISION).route.resourcePlacements
+          .Fishing,
+      ).toEqual(fishing);
+    });
+
+    it('keeps Fishing on a room that never hosted it, such as a replaced P_Combat02', () => {
+      const replaced = { biomeKey: 'P', occurrenceId: occurrenceOf('P', 'P_Combat02') };
+      const opened = loaded({ Fishing: replaced }, 4);
+      expect(opened.route.resourcePlacements.Fishing).toEqual(replaced);
+      expect(simulateProject(catalog, opened).findings).toContainEqual(
+        findingOf('Fishing', [{ reason: 'notHost' }]),
+      );
+    });
+
+    it('drops it from a plan upgraded from an older major', () => {
+      const upgraded = loadProjectDocument(
+        saved({ Fishing: fishing }, { schemaVersion: 102, schemaRevision: 1 }),
+        catalog,
+      ).project;
+      expect(upgraded.route.resourcePlacements.Fishing).toBeNull();
+    });
   });
 
   describe("a Sea Star copy of an Anomaly's reward, which never duplicates", () => {

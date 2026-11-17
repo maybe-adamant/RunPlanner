@@ -181,9 +181,9 @@ export function fillReachedBlanksProject(project, catalog) {
 export { dropRouteExcludedObjects } from '@run-planner/engine/project-migration';
 
 /**
- * Schema 103 revision 5 holds no resource placement on a room that never hosts
- * its family: a plan saved earlier, such as Fishing on Q_Combat12-16, loses it
- * on load. A placement that only breaks spacing or depth stays with its finding.
+ * Schema 103 revision 5 holds no Fishing on Q_Combat12-16, which lost it then:
+ * a plan saved earlier loses it on load. A placement that only breaks spacing or
+ * depth, or stands on a replaced room, stays with its finding.
  */
 export { dropUnhostedResourcePlacements } from '@run-planner/engine/project-migration';
 

@@ -120,11 +120,13 @@ Exorcism list also holds `BiomeDepthCache >= 2` (`RoomDataF.lua:162-166`, G
 cache `CreateRoom` reads is the depth of the room being left, which
 `GetBiomeDepth` counts back to the last `NextRoomSet` room and `LeaveRoom`
 recommits only after the doors were made (`RunLogic.lua:1893-1908`,
-`RoomLogic.lua:4373`). A later biome's Intro stands at 1, so its second room
-never holds an Exorcism; F's Opening stands at 0 (`RoomDataF.lua:409`, shared
+`RoomLogic.lua:4373`). A later biome's Intro is created from the previous
+Postboss at 1 and stands at 1, so neither the Intro nor its second room ever
+holds an Exorcism; F's Opening stands at 0 (`RoomDataF.lua:409`, shared
 by F_Opening02 and 03 through inheritance) and leaves at 1, so F's first three
 rooms never do; N's Opening and PreHub are created at 0. Recorded runs agree:
-29 natural Exorcisms, none rolled below 2, across 116 rooms that were. "Rooms" are `RoomHistory` entries: `CreateRoom` rolls a point
+29 natural Exorcisms, none rolled below 2, across 116 rooms that were.
+"Rooms" are `RoomHistory` entries: `CreateRoom` rolls a point
 (`RunLogic.lua:647-705`) in the room left just before entry, which a restore
 re-creates for its untaken doors (`RoomLogic.lua:1577,3916`), so a
 `SumPrevRooms = n` window holds the room left just before the target's entry
@@ -210,9 +212,9 @@ in Combat03/08 and all families in Boss01. Q_Combat12-16 inherit
 they host no Fishing. Every other declared room places at least one map
 object (`ShovelPoint`, `PickaxePoint`, `ExorcismPoint`, `FishingPoint`) for
 each family it declares, and none for a family it does not; a catalog test
-holds the declarations to the counts `catalog:map-points` extracts. Chaos_01-06 inherit the Chaos base
-table. F/G Reprieve and Story, N Story, and O Reprieve/Story ignore biome
-limits.
+holds the declarations to the counts `catalog:map-points` extracts.
+Chaos_01-06 inherit the Chaos base table. F/G Reprieve and Story, N Story, and
+O Reprieve/Story ignore biome limits.
 
 ### Current planner disposition
 
@@ -230,10 +232,11 @@ as a hidden failed roll.
 The rules are a mature profile's: windows take the accumulation branch's
 paired values, and an Exorcism target needs its room created at
 `BiomeDepthCache` 2 or more, read from the walk's own depth at that room's
-creation (its source's entry depth for a fixed link). A target in a room with a force branch for its family is exempt from its own
-spacing and biome limit, and two forced targets share the room; later targets
-still count it. The familiar branch is decided from the loadout: a family has
-one target, so the plan has seen none of it earlier in the biome, and
+creation (its source's entry depth for a fixed link). A target in a room with
+a force branch for its family is exempt from its own spacing and biome limit,
+and two forced targets share the room; later targets still count it. The
+familiar branch is decided from the loadout: a family has one target, so the
+plan has seen none of it earlier in the biome, and
 execution suppresses the incidental points a target's own rule sees, which
 also keeps the last-run branch's current-run term true. The last run is not a
 planner input, so a target legal only through the last-run branch is legal

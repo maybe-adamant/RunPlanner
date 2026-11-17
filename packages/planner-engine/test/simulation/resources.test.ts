@@ -1378,12 +1378,13 @@ describe('mature-profile resource rules', () => {
       { reason: 'biomeDepth', biomeDepthCache: 1, minimumBiomeDepth: 2 },
     ]);
     expect(legal(f[3]!.occurrenceId)).toBe(true);
-    // A later biome's Intro stands at 1: its second room is refused, its third is the first.
+    // A later biome's Intro is created and stands at 1: it and its second room are refused.
     const g = biomeEntries(authoring, 'G');
     expect(g.slice(0, 3).map(({ depth }) => depth)).toEqual([1, 1, 2]);
-    expect(refused(g[1]!.occurrenceId)).toEqual([
-      { reason: 'biomeDepth', biomeDepthCache: 1, minimumBiomeDepth: 2 },
-    ]);
+    for (const entry of g.slice(0, 2))
+      expect(refused(entry.occurrenceId)).toEqual([
+        { reason: 'biomeDepth', biomeDepthCache: 1, minimumBiomeDepth: 2 },
+      ]);
     expect(legal(g[2]!.occurrenceId)).toBe(true);
   });
 

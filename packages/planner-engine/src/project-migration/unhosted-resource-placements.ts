@@ -1,5 +1,3 @@
-import type { Catalog } from '../catalog-schema';
-
 type RawRecord = Record<string, unknown>;
 
 function rawRecord(value: unknown): RawRecord | undefined {
@@ -7,6 +5,14 @@ function rawRecord(value: unknown): RawRecord | undefined {
     ? (value as RawRecord)
     : undefined;
 }
+
+/**
+ * The rooms each family stopped being hosted in at revision 103.5: Q_Combat12-16
+ * inherit `HasFishingPoint`, but their maps place no FishingPoint.
+ */
+const unhostedSinceRevision5: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  Fishing: Object.freeze(['Q_Combat12', 'Q_Combat13', 'Q_Combat14', 'Q_Combat15', 'Q_Combat16']),
+});
 
 /** The game name of the occurrence a raw placement names, when the plan holds it. */
 function placedGameName(route: RawRecord, placement: RawRecord): string | undefined {
@@ -25,12 +31,12 @@ function placedGameName(route: RawRecord, placement: RawRecord): string | undefi
 }
 
 /**
- * A plan saved before its room stopped hosting a family (Q_Combat12-16 lost
- * Fishing in 103.5, their maps holding no FishingPoint) can still place that
- * family there: the placement goes. A placement that only breaks a spacing or
- * depth rule is context-invalid and stays with its finding.
+ * A plan saved before 103.5 can place a family on a room that lost it then: the
+ * placement goes. Any other placement on a room that does not host its family
+ * (left by a room replacement) and any spacing or depth breach stay with their
+ * findings.
  */
-export function dropUnhostedResourcePlacements(raw: unknown, catalog: Catalog): unknown {
+export function dropUnhostedResourcePlacements(raw: unknown): unknown {
   const document = rawRecord(raw);
   const route = rawRecord(document?.route);
   const placements = rawRecord(route?.resourcePlacements);
@@ -41,9 +47,8 @@ export function dropUnhostedResourcePlacements(raw: unknown, catalog: Catalog): 
     const placement = rawRecord(value);
     if (placement === undefined) continue;
     const gameName = placedGameName(route, placement);
-    const room = gameName === undefined ? undefined : catalog.rooms.byKey[gameName];
-    if (room === undefined) continue;
-    if ((room.resourcePointSupport.families as readonly string[]).includes(family)) continue;
+    if (gameName === undefined || unhostedSinceRevision5[family]?.includes(gameName) !== true)
+      continue;
     next[family] = null;
     changed = true;
   }
