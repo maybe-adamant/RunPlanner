@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeExecutionPlan } from '@run-planner/engine/execution-plan';
 import underworldFghFixture from './fixtures/underworld-fgh.execution.json';
 import { overview } from '../../src/execution-plan/codec/overview';
+import { currentSchemaWire } from './support/current-schema-wire';
 
 const decode = (fields: Record<string, unknown>) =>
   overview({ encounterPhases: [], requiredObjects: [], ...fields }, 'overview');
@@ -57,7 +58,7 @@ describe('execution codec required positions and stock', () => {
   it('requires a point for every active cage and a Nemesis point exactly with a Nemesis', () => {
     // A decoded plan's checks run before its fingerprint, so an edited copy reports by field.
     const edited = (edit: (fields: Record<string, unknown>) => void) => {
-      const plan = structuredClone(underworldFghFixture) as {
+      const plan = structuredClone(currentSchemaWire(underworldFghFixture)) as {
         occurrences: { id: string; overview: { fields?: Record<string, unknown> } }[];
       };
       edit(plan.occurrences.find((room) => room.id === 'golden-h-combat02')!.overview.fields!);

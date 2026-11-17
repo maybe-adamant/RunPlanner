@@ -31,6 +31,12 @@ npm run test:schema:migrate
 
 ## History
 
+Revision 103.4 records a Mystery Box row's item without the god the box
+resolves to, and loading reads a god recorded after a box as the box alone. An
+earlier build would read such a row as item-replaced and drop it on its next
+edit, so it refuses the plan as newer. A revision changes no saved shape, so it
+has no transition; plans sent under 103.3 read as outdated.
+
 Revision 103.2 stores every position the game would place at random once the
 walk reaches its room: a rolled flip, an entry the game picks among several,
 an anchor object's anchor, a Fields cage, optional reward or Nemesis point and
