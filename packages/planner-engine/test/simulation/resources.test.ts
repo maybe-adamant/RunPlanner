@@ -15,7 +15,6 @@ import {
   type ResourcePlacements,
 } from '@run-planner/engine/authored-project';
 import {
-  assessResourcePlacement,
   assessTraitOption,
   boonRarityFactsForOffer,
   composeBiomeHistory,
@@ -24,14 +23,20 @@ import {
   evaluateBiomeRewards,
   foldTraitHistoryEvents,
   materializeBiome,
-  routeResourceAuthoring,
+  routeResourceTargets,
   simulateProject,
   type ResourceRoomAppearance,
-  type RouteResourceAuthoring,
+  type RouteResourceTargets,
   type TraitHistoryEvent,
 } from '@run-planner/engine/simulation';
-import { effectiveRouteResourcePlacements } from '../../src/simulation/resources';
+import { assessResourcePlacement } from '../../src/simulation/resources';
 import {
+  decodeProjectDocument,
+  encodeProjectDocument,
+  type ProjectDocument,
+} from '@run-planner/engine/authored-project';
+import {
+  loadSurfaceNOProject,
   loadSurfaceNProject,
   loadSurfaceNResourcesProject,
   nLocalOccurrenceId,
@@ -77,38 +82,17 @@ const enteredAt = (
 
 const resourceFamilies = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
 
+/** The publication policy over published appearances, every placement taken as judged legal. */
 function directResourcePolicy(
   appearances: readonly ResourceRoomAppearance[],
   placements: ReturnType<typeof none>,
 ) {
-  const occurrences = appearances.filter(
-    (entry): entry is ResourceRoomAppearance & { origin: { kind: 'occurrence' } } =>
-      entry.origin.kind === 'occurrence',
-  );
-  const authoring: RouteResourceAuthoring = {
-    routeKey: 'Underworld',
-    familiarKey: null,
-    appearances,
-    placements,
-    assessmentByFamily: Object.fromEntries(
-      resourceFamilies.map((family) => [
-        family,
-        placements[family] === null ? undefined : { legal: true, refusals: [] },
-      ]),
-    ) as RouteResourceAuthoring['assessmentByFamily'],
-    refusedTargetsByFamily: { Pickaxe: [], Exorcism: [], Shovel: [], Fishing: [] },
-    conditionalTargetsByFamily: { Pickaxe: [], Exorcism: [], Shovel: [], Fishing: [] },
-    legalTargetsByFamily: {
-      Pickaxe: [],
-      Exorcism: [],
-      Shovel: [],
-      Fishing: [],
-    },
-  };
-  const evaluation = {
-    history: { rooms: occurrences.map(({ origin }) => ({ origin })) },
-  };
-  return deriveResourceExecutionPolicy(catalog, [evaluation], authoring);
+  return deriveResourceExecutionPolicy(catalog, 'Underworld', null, appearances, placements);
+}
+
+/** The engine's resource-target query over the project's own walk. */
+function targetsOf(project: ProjectDocument): RouteResourceTargets {
+  return routeResourceTargets(catalog, project, simulateProject(catalog, project));
 }
 
 describe('selected resource success legality', () => {
@@ -161,7 +145,7 @@ describe('selected resource success legality', () => {
         }),
       createCompleteFGProject(),
     );
-  const targetIds = (authoring: RouteResourceAuthoring) =>
+  const targetIds = (authoring: RouteResourceTargets) =>
     Object.fromEntries(
       resourceFamilies.map((family) => [
         family,
@@ -169,12 +153,27 @@ describe('selected resource success legality', () => {
       ]),
     );
 
-  it("never locks other families' targets on an unreached placement", () => {
-    const unplaced = targetIds(routeResourceAuthoring(catalog, placeAll({}).route));
-    const authoring = routeResourceAuthoring(
-      catalog,
-      placeAll({ Pickaxe: at('F', goldenFOccurrenceId(3, 2)) }).route,
+  /** The unplaced route's targets in the rooms `authoring`'s walk reached. */
+  const reachedOf = (
+    unplaced: ReturnType<typeof targetIds>,
+    authoring: RouteResourceTargets,
+  ): ReturnType<typeof targetIds> => {
+    const reached = new Set(
+      authoring.appearances.flatMap((appearance) =>
+        appearance.origin.kind === 'occurrence' ? [appearance.origin.occurrenceId as string] : [],
+      ),
     );
+    return Object.fromEntries(
+      Object.entries(unplaced).map(([family, ids]) => [
+        family,
+        ids.filter((id) => reached.has(id)),
+      ]),
+    );
+  };
+
+  it("never locks other families' targets on an unreached placement", () => {
+    const unplaced = targetIds(targetsOf(placeAll({})));
+    const authoring = targetsOf(placeAll({ Pickaxe: at('F', goldenFOccurrenceId(3, 2)) }));
 
     expect(authoring.assessmentByFamily.Pickaxe).toEqual({
       legal: false,
@@ -182,14 +181,16 @@ describe('selected resource success legality', () => {
     });
     // Exorcism skips F's first three rooms and G's first two, rolled below depth 2.
     expect(Object.values(unplaced).map((ids) => ids.length)).toEqual([24, 19, 24, 19]);
-    expect(targetIds(authoring)).toEqual(unplaced);
+    // The walk stops at the unpicked host's door; the rooms before it keep every target.
+    expect(authoring.appearances).toHaveLength(3);
+    expect(targetIds(authoring)).toEqual(reachedOf(unplaced, authoring));
   });
 
   it('keeps conflicting reached placements as findings without locking any target', () => {
-    const unplaced = targetIds(routeResourceAuthoring(catalog, placeAll({}).route));
+    const unplaced = targetIds(targetsOf(placeAll({})));
     const host = at('F', goldenFOccurrenceId(3, 1));
     const project = placeAll({ Pickaxe: host, Shovel: host });
-    const authoring = routeResourceAuthoring(catalog, project.route);
+    const authoring = targetsOf(project);
 
     for (const [family, other] of [
       ['Pickaxe', 'Shovel'],
@@ -204,14 +205,21 @@ describe('selected resource success legality', () => {
         (finding) => finding.code === 'resourcePlacementUnavailable',
       ),
     ).toHaveLength(2);
-    expect(targetIds(authoring)).toEqual(unplaced);
+    // The pair's room is where the walk stops. Neither family's present spot is a legal
+    // target there, since the other still shares it; every other target stands.
+    const reached = reachedOf(unplaced, authoring);
+    expect(targetIds(authoring)).toEqual({
+      ...reached,
+      Pickaxe: reached.Pickaxe!.filter((id) => id !== host.occurrenceId),
+      Shovel: reached.Shovel!.filter((id) => id !== host.occurrenceId),
+    });
   });
 
   it('excludes targets that conflict with a legal placement of another family', () => {
     const before = goldenFOccurrenceId(2, 1);
     const host = goldenFOccurrenceId(3, 1);
     const after = goldenFOccurrenceId(4, 1);
-    const authoring = routeResourceAuthoring(catalog, placeAll({ Pickaxe: at('F', host) }).route);
+    const authoring = targetsOf(placeAll({ Pickaxe: at('F', host) }));
     const ids = targetIds(authoring);
 
     expect(authoring.assessmentByFamily.Pickaxe?.legal).toBe(true);
@@ -251,24 +259,29 @@ describe('selected resource success legality', () => {
       family: 'Pickaxe',
       value: { biomeKey: 'F', occurrenceId },
     });
-    const authoring = routeResourceAuthoring(catalog, project.route);
+    const evaluation = simulateProject(catalog, project);
+    const authoring = routeResourceTargets(catalog, project, evaluation);
 
     expect(authoring.assessmentByFamily.Pickaxe).toEqual({
       legal: false,
       refusals: [{ reason: 'routeExcluded' }],
     });
+    expect(evaluation.findings).toContainEqual(
+      expect.objectContaining({
+        code: 'resourcePlacementUnavailable',
+        evidence: { family: 'Pickaxe', refusals: [{ reason: 'routeExcluded' }] },
+      }),
+    );
     expect(authoring.legalTargetsByFamily.Pickaxe).toEqual([]);
     expect(authoring.refusedTargetsByFamily.Pickaxe).toContainEqual({
       placement: { biomeKey: 'F', occurrenceId },
       refusals: [{ reason: 'routeExcluded' }],
     });
-    expect(effectiveRouteResourcePlacements(authoring).Pickaxe).toBeNull();
     expect(
-      deriveResourceExecutionPolicy(
-        catalog,
-        [{ history: { rooms: authoring.appearances.map(({ origin }) => ({ origin })) } }],
-        authoring,
-      ).occurrences,
+      deriveResourceExecutionPolicy(catalog, 'Dream', null, authoring.appearances, {
+        ...none(),
+        Pickaxe: at('F', occurrenceId),
+      }).occurrences,
     ).toEqual([]);
   });
   it('derives same-family lookback suppression while keeping the outside point native', () => {
@@ -334,11 +347,24 @@ describe('selected resource success legality', () => {
         .Exorcism,
     ).toBe('force');
     expect(
+      assessResourcePlacement(catalog, 'Underworld', null, 'Exorcism', at('N', 'target'), entered, {
+        ...none(),
+        Pickaxe: at('F', 'pickaxe'),
+      }).refusals,
+    ).toContainEqual(
+      expect.objectContaining({
+        reason: 'resourceLookback',
+        scope: 'crossFamily',
+        order: 'before',
+      }),
+    );
+    // The earlier spot's own rule never sees the later one: the later target owns the conflict.
+    expect(
       assessResourcePlacement(catalog, 'Underworld', null, 'Pickaxe', at('F', 'pickaxe'), entered, {
         ...none(),
         Exorcism: at('N', 'target'),
-      }).refusals,
-    ).toContainEqual(expect.objectContaining({ reason: 'resourceLookback', scope: 'crossFamily' }));
+      }),
+    ).toEqual({ legal: true, refusals: [] });
   });
 
   it('derives same-room simple/complex capacity and Chaos all-tool suppression', () => {
@@ -406,7 +432,7 @@ describe('selected resource success legality', () => {
     const n = evaluated.route.biomes.find((biome) => biome.biomeKey === 'N');
     if (n?.authoring !== 'complete' || n.validity !== 'valid')
       throw new Error('expected complete-valid N resource checkpoint');
-    const authoring = routeResourceAuthoring(catalog, loadSurfaceNResourcesProject().route);
+    const authoring = targetsOf(loadSurfaceNResourcesProject());
     const sideRoomId = 'surface-n-combat11-sideDoor1';
     const sideIndex = authoring.appearances.findIndex(
       (entry) => entry.origin.kind === 'occurrence' && entry.origin.occurrenceId === sideRoomId,
@@ -486,7 +512,7 @@ describe('selected resource success legality', () => {
     const project = loadSurfaceNProject();
     const route = project.route;
     if (route === undefined) throw new Error('expected Surface fixture route');
-    const authoring = routeResourceAuthoring(catalog, route);
+    const authoring = targetsOf(project);
     const openingIndex = authoring.appearances.findIndex(
       (entry) =>
         entry.origin.kind === 'occurrence' && entry.origin.occurrenceId === nOccurrenceIds.opening,
@@ -564,7 +590,7 @@ describe('selected resource success legality', () => {
         }),
       base,
     );
-    const authoring = routeResourceAuthoring(catalog, project.route!);
+    const authoring = targetsOf(project);
     const indexOf = (occurrenceId: string) =>
       authoring.appearances.findIndex(
         (entry) => entry.origin.kind === 'occurrence' && entry.origin.occurrenceId === occurrenceId,
@@ -693,34 +719,26 @@ describe('selected resource success legality', () => {
     };
     const target = enteredAt('N', 'target', 'N_Combat02');
     const later = enteredAt('N', 'later', 'N_Combat11');
-    const exorcismAtTarget = (appearances: readonly ResourceRoomAppearance[]) =>
-      assessResourcePlacement(
-        catalog,
-        'Surface',
-        null,
-        'Exorcism',
-        at('N', 'target'),
-        appearances,
-        {
-          ...none(),
-          Shovel: at('N', 'later'),
-        },
-      );
+    const shovelAtLater = (appearances: readonly ResourceRoomAppearance[]) =>
+      assessResourcePlacement(catalog, 'Surface', null, 'Shovel', at('N', 'later'), appearances, {
+        ...none(),
+        Exorcism: at('N', 'target'),
+      });
     // The target's first entry is four back from the later spot; its restore is two back.
     expect(
-      exorcismAtTarget([target, enteredAt('N', 'side', 'N_Sub01'), target, hub, later]).refusals,
+      shovelAtLater([target, enteredAt('N', 'side', 'N_Sub01'), target, hub, later]).refusals,
     ).toEqual([
       {
         reason: 'resourceLookback',
-        family: 'Shovel',
+        family: 'Exorcism',
         scope: 'crossFamily',
-        order: 'after',
+        order: 'before',
         rooms: 3,
       },
     ]);
-    expect(
-      exorcismAtTarget([target, hub, enteredAt('N', 'visit', 'N_Combat05'), hub, later]),
-    ).toEqual({ legal: true, refusals: [] });
+    expect(shovelAtLater([target, hub, enteredAt('N', 'visit', 'N_Combat05'), hub, later])).toEqual(
+      { legal: true, refusals: [] },
+    );
   });
 
   it("drops a Story room's own Pickaxe and Shovel spacing while later rooms still count it", () => {
@@ -1095,7 +1113,7 @@ describe('forced Shovel and Pickaxe points', () => {
 
   it('admits a Shovel in F_Boss01 right after a Pickaxe in F_PreBoss01, on its last-run condition', () => {
     const project = place({ Pickaxe: at('F', fPreboss), Shovel: at('F', fBoss) });
-    const authoring = routeResourceAuthoring(catalog, project.route);
+    const authoring = targetsOf(project);
     expect(authoring.assessmentByFamily.Pickaxe).toEqual({ legal: true, refusals: [] });
     expect(authoring.assessmentByFamily.Shovel).toEqual({
       legal: true,
@@ -1108,16 +1126,13 @@ describe('forced Shovel and Pickaxe points', () => {
     // Both targets stay forced; the game tallies the forced Shovel for later rooms.
     const f = evaluation.route.biomes[0];
     if (f === undefined || !('history' in f)) throw new Error('F has no history');
-    const policy = deriveResourceExecutionPolicy(catalog, [f], authoring);
     const dispositions = (occurrenceId: string) =>
-      policy.occurrences.find((row) => row.occurrenceId === occurrenceId)?.pointDispositions;
+      evaluation.route.resources.occurrences.find((row) => row.occurrenceId === occurrenceId)
+        ?.pointDispositions;
     expect(dispositions(fPreboss)).toMatchObject({ Pickaxe: 'force' });
     expect(dispositions(fBoss)).toMatchObject({ Shovel: 'force', Pickaxe: 'suppress' });
     expect(
-      routeResourceAuthoring(
-        catalog,
-        place({ Shovel: at('F', fBoss) }).route,
-      ).refusedTargetsByFamily.Pickaxe.find(
+      targetsOf(place({ Shovel: at('F', fBoss) })).refusedTargetsByFamily.Pickaxe.find(
         (target) => target.placement.occurrenceId === 'golden-f-preboss-shop:postboss',
       )?.refusals,
     ).toEqual([
@@ -1132,10 +1147,7 @@ describe('forced Shovel and Pickaxe points', () => {
   });
 
   it('marks the targets that would hold only through a last-run branch', () => {
-    const afterPickaxe = routeResourceAuthoring(
-      catalog,
-      place({ Pickaxe: at('F', fPreboss) }).route,
-    );
+    const afterPickaxe = targetsOf(place({ Pickaxe: at('F', fPreboss) }));
     expect(afterPickaxe.legalTargetsByFamily.Shovel).toContainEqual(at('F', fBoss));
     expect(afterPickaxe.conditionalTargetsByFamily.Shovel).toEqual([
       {
@@ -1145,8 +1157,7 @@ describe('forced Shovel and Pickaxe points', () => {
     ]);
     // Beside a placed Shovel in F_Boss01, a Pickaxe there makes the forced pair.
     expect(
-      routeResourceAuthoring(catalog, place({ Shovel: at('F', fBoss) }).route)
-        .conditionalTargetsByFamily.Pickaxe,
+      targetsOf(place({ Shovel: at('F', fBoss) })).conditionalTargetsByFamily.Pickaxe,
     ).toContainEqual({
       placement: at('F', fBoss),
       conditions: [
@@ -1155,7 +1166,7 @@ describe('forced Shovel and Pickaxe points', () => {
       ],
     });
     // A Pickaxe before a placed Shovel leaves the Shovel holding on its condition.
-    const beforeShovel = routeResourceAuthoring(catalog, place({ Shovel: at('F', fBoss) }).route);
+    const beforeShovel = targetsOf(place({ Shovel: at('F', fBoss) }));
     expect(beforeShovel.assessmentByFamily.Shovel).toEqual({ legal: true, refusals: [] });
     expect(beforeShovel.conditionalTargetsByFamily.Pickaxe).toContainEqual({
       placement: at('F', fPreboss),
@@ -1164,9 +1175,8 @@ describe('forced Shovel and Pickaxe points', () => {
   });
 
   it('admits a Shovel in G_PreBoss01 right after a Pickaxe, on its last-run condition', () => {
-    const authoring = routeResourceAuthoring(
-      catalog,
-      place({ Pickaxe: at('G', 'golden-g-b7-e1'), Shovel: at('G', 'golden-g-preboss-shop') }).route,
+    const authoring = targetsOf(
+      place({ Pickaxe: at('G', 'golden-g-b7-e1'), Shovel: at('G', 'golden-g-preboss-shop') }),
     );
     expect(authoring.assessmentByFamily.Shovel).toEqual({
       legal: true,
@@ -1177,7 +1187,7 @@ describe('forced Shovel and Pickaxe points', () => {
 
   it('lets both forced families share F_Boss01, each on its own condition', () => {
     const project = place({ Pickaxe: at('F', fBoss), Shovel: at('F', fBoss) });
-    const authoring = routeResourceAuthoring(catalog, project.route);
+    const authoring = targetsOf(project);
     expect(authoring.assessmentByFamily).toMatchObject({
       Pickaxe: {
         legal: true,
@@ -1195,9 +1205,8 @@ describe('forced Shovel and Pickaxe points', () => {
     const f = evaluation.route.biomes[0];
     if (f === undefined || !('history' in f)) throw new Error('F has no history');
     expect(
-      deriveResourceExecutionPolicy(catalog, [f], authoring).occurrences.find(
-        (row) => row.occurrenceId === fBoss,
-      )?.pointDispositions,
+      evaluation.route.resources.occurrences.find((row) => row.occurrenceId === fBoss)
+        ?.pointDispositions,
     ).toMatchObject({ Shovel: 'force', Pickaxe: 'force' });
   });
 
@@ -1220,9 +1229,8 @@ describe('forced Shovel and Pickaxe points', () => {
   });
 
   it('still refuses the same pair in an ordinary room', () => {
-    const authoring = routeResourceAuthoring(
-      catalog,
-      place({ Pickaxe: at('F', 'golden-f-b9-e1'), Shovel: at('F', 'golden-f-b10-e1') }).route,
+    const authoring = targetsOf(
+      place({ Pickaxe: at('F', 'golden-f-b9-e1'), Shovel: at('F', 'golden-f-b10-e1') }),
     );
     expect(authoring.assessmentByFamily.Shovel).toEqual({
       legal: false,
@@ -1349,7 +1357,7 @@ describe('forced Shovel and Pickaxe points', () => {
 
 describe('mature-profile resource rules', () => {
   /** Each entered occurrence of `biomeKey` in entry order, with its creation depth. */
-  const biomeEntries = (authoring: RouteResourceAuthoring, biomeKey: string) =>
+  const biomeEntries = (authoring: RouteResourceTargets, biomeKey: string) =>
     authoring.appearances.flatMap((appearance) =>
       appearance.biomeKey === biomeKey && appearance.origin.kind === 'occurrence'
         ? [
@@ -1362,7 +1370,7 @@ describe('mature-profile resource rules', () => {
     );
 
   it('refuses an Exorcism rolled below biome depth 2 and admits the first room past it', () => {
-    const authoring = routeResourceAuthoring(catalog, createCompleteFGProject().route);
+    const authoring = targetsOf(createCompleteFGProject());
     const refused = (occurrenceId: string) =>
       authoring.refusedTargetsByFamily.Exorcism.find(
         (target) => target.placement.occurrenceId === occurrenceId,
@@ -1479,5 +1487,148 @@ describe('mature-profile resource rules', () => {
         { ...none(), Fishing: at('Q', 'combat14') },
       ),
     ).toEqual({ legal: false, refusals: [{ reason: 'notHost' }] });
+  });
+});
+
+describe('the later target owns a conflict', () => {
+  const pickaxeRoom = 'golden-f-b9-e1';
+  const shovelRoom = 'golden-f-b10-e1';
+  const place = (placements: Partial<ResourcePlacements>) =>
+    Object.entries(placements).reduce(
+      (project, [family, value]) =>
+        applyProjectCommand(project, catalog, {
+          kind: 'ReplaceResourcePlacement',
+          route: createRouteAddress('Underworld'),
+          family: family as keyof ResourcePlacements,
+          value: value ?? null,
+        }),
+      createCompleteFGProject(),
+    );
+  const feature = (occurrenceId: string, family: 'Pickaxe' | 'Shovel') =>
+    createRoomFeatureAddress(
+      createOccurrenceAddress(createBiomeAddress('Underworld', 'F'), occurrenceId as never),
+      { kind: 'resource', family },
+    );
+
+  it('reports the pair on the later target and keeps the earlier one legal', () => {
+    const project = place({ Pickaxe: at('F', pickaxeRoom), Shovel: at('F', shovelRoom) });
+    const evaluation = simulateProject(catalog, project);
+    const refusal = {
+      reason: 'resourceLookback',
+      family: 'Pickaxe',
+      scope: 'crossFamily',
+      order: 'before',
+      rooms: 2,
+    };
+    expect(
+      evaluation.findings.filter((finding) => finding.code === 'resourcePlacementUnavailable'),
+    ).toEqual([
+      {
+        code: 'resourcePlacementUnavailable',
+        phase: 'roomGeneration',
+        origin: feature(shovelRoom, 'Shovel'),
+        evidence: { family: 'Shovel', refusals: [refusal] },
+      },
+    ]);
+    expect(evaluation.issue?.owner).toEqual(feature(shovelRoom, 'Shovel'));
+    const targets = routeResourceTargets(catalog, project, evaluation);
+    expect(targets.assessmentByFamily.Pickaxe).toEqual({ legal: true, refusals: [] });
+    expect(targets.assessmentByFamily.Shovel).toEqual({ legal: false, refusals: [refusal] });
+    // The earlier target is physical: its element is granted as its room exits.
+    const f = evaluation.route.biomes[0];
+    if (f === undefined || !('rewards' in f)) throw new Error('F has no rewards');
+    expect(
+      reachedFrontier(f.rewards)
+        .flatMap((branch) => branch.state.traitHistory.events)
+        .filter(
+          (event) =>
+            event.kind === 'elementContribution' && event.acquisitionRole.startsWith('resource:'),
+        )
+        .map((event) => event.owner),
+    ).toEqual([
+      createOccurrenceAddress(createBiomeAddress('Underworld', 'F'), pickaxeRoom as never),
+    ]);
+  });
+
+  it('refuses a target that would break a later legal one, naming that spot', () => {
+    const targets = targetsOf(place({ Shovel: at('F', shovelRoom) }));
+    expect(targets.assessmentByFamily.Shovel).toEqual({ legal: true, refusals: [] });
+    expect(targets.legalTargetsByFamily.Pickaxe).not.toContainEqual(at('F', pickaxeRoom));
+    expect(
+      targets.refusedTargetsByFamily.Pickaxe.find(
+        (target) => target.placement.occurrenceId === pickaxeRoom,
+      )?.refusals,
+    ).toEqual([
+      {
+        reason: 'resourceLookback',
+        family: 'Shovel',
+        scope: 'crossFamily',
+        order: 'after',
+        rooms: 2,
+      },
+    ]);
+  });
+
+  it('walks no later biome past an illegal earlier-biome target', () => {
+    // Later biomes take an earlier biome's targets as standing, which only its halt makes true.
+    const project = place({
+      Exorcism: at('F', 'golden-f-start'),
+      Pickaxe: at('G', 'golden-g-b2-e1'),
+    });
+    const evaluation = simulateProject(catalog, project);
+    expect(evaluation.route.biomes.map((biome) => biome.biomeKey)).toEqual(['F']);
+    expect(evaluation.issue?.owner).toEqual(
+      createRoomFeatureAddress(
+        createOccurrenceAddress(createBiomeAddress('Underworld', 'F'), 'golden-f-start' as never),
+        { kind: 'resource', family: 'Exorcism' },
+      ),
+    );
+    expect(evaluation.route.resources.occurrences).toEqual([]);
+    const targets = routeResourceTargets(catalog, project, evaluation);
+    expect(targets.appearances.every((appearance) => appearance.biomeKey === 'F')).toBe(true);
+    expect(targets.assessmentByFamily.Pickaxe).toEqual({
+      legal: false,
+      refusals: [{ reason: 'notHost' }],
+    });
+  });
+
+  it('never judges a later biome from an incomplete earlier one', () => {
+    // N stops in N_Combat11, whose reward pickup is no longer collected.
+    const raw = JSON.parse(encodeProjectDocument(loadSurfaceNOProject())) as {
+      route: { biomes: { topology: { occurrences: Record<string, unknown>[] } }[] };
+    };
+    const combat11 = raw.route.biomes[0]!.topology.occurrences.find(
+      (occurrence) => occurrence.occurrenceId === 'surface-n-combat11',
+    )!;
+    combat11.roomActions = { order: [] };
+    const project = (
+      [
+        ['Exorcism', at('N', 'surface-n-combat11')],
+        ['Fishing', at('O', 'surface-o-intro')],
+      ] as const
+    ).reduce(
+      (current, [family, value]) =>
+        applyProjectCommand(current, catalog, {
+          kind: 'ReplaceResourcePlacement',
+          route: createRouteAddress('Surface'),
+          family,
+          value,
+        }),
+      decodeProjectDocument(raw, catalog),
+    );
+    const evaluation = simulateProject(catalog, project);
+    expect(evaluation.route.biomes.map((biome) => biome.biomeKey)).toEqual(['N']);
+    expect(evaluation.issue?.owner.kind).toBe('roomAction');
+    expect(
+      evaluation.findings.filter((finding) => finding.code === 'resourcePlacementUnavailable'),
+    ).toEqual([]);
+    const targets = routeResourceTargets(catalog, project, evaluation);
+    expect(targets.assessmentByFamily.Exorcism).toEqual({ legal: true, refusals: [] });
+    // O_Intro is not walked, so nothing judges its target yet.
+    expect(targets.assessmentByFamily.Fishing).toEqual({
+      legal: false,
+      refusals: [{ reason: 'notHost' }],
+    });
+    expect(targets.appearances.every((appearance) => appearance.biomeKey === 'N')).toBe(true);
   });
 });

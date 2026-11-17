@@ -13,6 +13,8 @@ import {
   type OccurrenceAddress,
   type ProjectDocument,
   type RoomActionReference,
+  decodeProjectDocument,
+  encodeProjectDocument,
 } from '@run-planner/engine/authored-project';
 import {
   encounterOutcomesForProjectEvaluationAssembly,
@@ -51,7 +53,12 @@ interface Simulated {
   readonly fragments: readonly RoomHistoryFragment[];
 }
 
-function simulate(project: ProjectDocument): Simulated {
+function simulate(authored: ProjectDocument): Simulated {
+  // A freshly decoded copy shares no plan with an earlier walk, so every room is walked here.
+  const project = decodeProjectDocument(
+    JSON.parse(encodeProjectDocument(authored)) as unknown,
+    catalog,
+  );
   fragments.length = 0;
   const assembly = simulateProjectAssembly(catalog, project);
   return { project, assembly, fragments: [...fragments] };

@@ -1,4 +1,4 @@
-export { materializeBiome, materializeBiomePrefix } from './biome';
+export { canonicalBiomePrefix, materializeBiome, materializeBiomePrefix } from './biome';
 export {
   BiomeMaterializationContractError,
   selectedBatchContinuation,

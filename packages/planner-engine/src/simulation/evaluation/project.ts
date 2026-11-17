@@ -15,6 +15,7 @@ import type {
   AuthoredBiomePlan,
   AuthoredRoutePlan,
   ProjectDocument,
+  ResourcePlacements,
   RouteLoadout,
 } from '../../authored-project/model';
 import { resolveRoutePosition } from '../../authored-project/route-context';
@@ -47,9 +48,8 @@ import { resolveAuthoringBoundary } from '../progressive/authoring-boundary';
 import { progressiveSeed } from '../progressive/biome';
 import {
   deriveResourceExecutionPolicy,
-  effectiveRouteResourcePlacements,
-  routeResourceAuthoring,
-  resourcePlacementFindings,
+  legalResourceTargets,
+  walkedResourceAppearances,
 } from '../resources';
 import {
   candidateArtifactsForProjectEvaluationAssembly,
@@ -184,16 +184,8 @@ function evaluateCachedBiomeAssembly(
   const placements = Object.entries(context.resourcePlacements).filter(
     ([, placement]) => placement?.biomeKey === plan.biomeKey,
   );
-  const findings = (context.resourceFindings ?? []).filter(
-    (finding) => finding.origin.kind === 'roomFeature' && finding.origin.biomeKey === plan.biomeKey,
-  );
-  const key = JSON.stringify([
-    context.routePosition,
-    forcedChaos,
-    placements,
-    findings,
-    end ?? null,
-  ]);
+  // Earlier biomes' targets reach this one through its predecessor's history.
+  const key = JSON.stringify([context.routePosition, forcedChaos, placements, end ?? null]);
   const owner = predecessor ?? catalog;
   let byPlan = biomeAssemblies.get(owner);
   if (byPlan === undefined) biomeAssemblies.set(owner, (byPlan = new WeakMap()));
@@ -213,17 +205,30 @@ function evaluateCachedBiomeAssembly(
 
 /** A placement in a room behind the end room's doors is past the end, like the room. */
 function withoutPlacementsBehindEndDoors<
-  Context extends { readonly resourceFindings?: readonly SemanticFinding[] },
+  Context extends { readonly resourcePlacements: ResourcePlacements },
 >(context: Context, plan: AuthoredBiomePlan, end: OccurrenceId): Context {
-  if (plan.topology === null || context.resourceFindings === undefined) return context;
+  if (plan.topology === null) return context;
   const behind = roomsBehindEndDoors(plan.topology, end);
-  const kept = context.resourceFindings.filter(
-    (finding) =>
-      !(finding.origin.kind === 'roomFeature' && behind.has(finding.origin.occurrenceId)),
-  );
-  return kept.length === context.resourceFindings.length
-    ? context
-    : Object.freeze({ ...context, resourceFindings: Object.freeze(kept) });
+  const placements = context.resourcePlacements;
+  if (
+    !Object.values(placements).some(
+      (placement) => placement?.biomeKey === plan.biomeKey && behind.has(placement.occurrenceId),
+    )
+  )
+    return context;
+  return Object.freeze({
+    ...context,
+    resourcePlacements: Object.freeze(
+      Object.fromEntries(
+        Object.entries(placements).map(([family, placement]) => [
+          family,
+          placement?.biomeKey === plan.biomeKey && behind.has(placement.occurrenceId)
+            ? null
+            : placement,
+        ]),
+      ),
+    ) as ResourcePlacements,
+  });
 }
 
 function evaluateRouteAssembly(
@@ -266,8 +271,6 @@ function evaluateRouteAssembly(
     string,
     import('../candidates/reward-producer').StartingRewardCandidateCapability
   >();
-  const resourceAuthoring = routeResourceAuthoring(catalog, route);
-  const resourceFindings = resourcePlacementFindings(route.routeKey, resourceAuthoring);
   const startingReward = createStartingRewardAddress(route.routeKey);
   const routeStart = createRouteStartKeepsakeSelectionAddress(route.routeKey);
   const runStartReward = routeBindsRunStartReward(catalog, route.routeKey);
@@ -445,8 +448,7 @@ function evaluateRouteAssembly(
       routePosition,
       forcedChaosOccurrenceKeys: forcedChaos,
       loadout: route.loadout,
-      resourcePlacements: effectiveRouteResourcePlacements(resourceAuthoring),
-      resourceFindings,
+      resourcePlacements: route.resourcePlacements,
       ...(seed === undefined ? {} : { seed }),
     });
     const assembled =
@@ -524,10 +526,19 @@ function evaluateRouteAssembly(
   const completeValidEvaluations = frozenEvaluations.filter(
     (evaluation): evaluation is PublishedBiomeEvaluation => 'snapshot' in evaluation,
   );
+  const publishedAppearances = walkedResourceAppearances(completeValidEvaluations);
   const resources = deriveResourceExecutionPolicy(
     catalog,
-    completeValidEvaluations,
-    resourceAuthoring,
+    route.routeKey,
+    route.loadout.familiarKey,
+    publishedAppearances,
+    legalResourceTargets(
+      catalog,
+      route.routeKey,
+      route.loadout.familiarKey,
+      route.resourcePlacements,
+      publishedAppearances,
+    ),
   );
   const processing = Object.freeze({
     completeValidPrefix: Object.freeze(completeValidPrefix),

@@ -19,7 +19,7 @@ import {
   selectedExitTarget,
 } from '@run-planner/engine/authored-project';
 import {
-  routeResourceAuthoring,
+  routeResourceTargets,
   liveRoomForProjectEvaluationAssembly,
   roomLayoutAuthoringForProjectEvaluationAssembly,
   simulateProjectAssembly,
@@ -993,11 +993,14 @@ describe('essence targets', () => {
       value: { biomeKey: 'F', occurrenceId: createOccurrenceId('golden-f-preboss-shop') },
     });
     const boss = createOccurrenceId('golden-f-preboss-shop:boss');
-    // The engine admits a Shovel in F_Boss01 here only on its last-run condition.
+    // The engine's query admits a Shovel in F_Boss01 here only on its last-run condition.
+    const assembly = simulateProjectAssembly(catalog, project);
     expect(
-      routeResourceAuthoring(catalog, project.route).conditionalTargetsByFamily.Shovel.map(
-        ({ placement }) => placement.occurrenceId,
-      ),
+      routeResourceTargets(
+        catalog,
+        project,
+        assembly.evaluation,
+      ).conditionalTargetsByFamily.Shovel.map(({ placement }) => placement.occurrenceId),
     ).toEqual([boss]);
     const { startingReward: _start, ...projectLoadout } = project.route.loadout;
     void _start;
@@ -1008,9 +1011,7 @@ describe('essence targets', () => {
       rackKeepsakeKeys: [null, null, null],
       resourceRoomChance: 100,
     };
-    const walk = startDraftWalk(project, spec, 1, {
-      from: simulateProjectAssembly(catalog, project),
-    });
+    const walk = startDraftWalk(project, spec, 1, { from: assembly });
     (
       walk as unknown as {
         rollEssence: (biomeKey: string, occurrenceId: string, gameName: string) => void;

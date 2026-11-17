@@ -63,7 +63,7 @@ import {
   type SettlementFault,
   type RewardOfferExclusionReason,
   prepareRouteStartTraitRequirements,
-  routeResourceAuthoring,
+  routeResourceTargets,
   nextRequiredPlacement,
   liveRoomForProjectEvaluationAssembly,
   reachedEncounterPhasesForProjectEvaluationAssembly,
@@ -625,7 +625,11 @@ export class DraftWalk {
       return;
     const percent = this.spec.resourceRoomChance ?? DRAFT_OPTIONS.resourceRoomChance.default;
     if (this.rng() >= percent / 100) return;
-    const authoring = routeResourceAuthoring(this.catalog, route);
+    const targets = routeResourceTargets(
+      this.catalog,
+      this.assembly.project,
+      this.assembly.evaluation,
+    );
     const here = (target: { biomeKey: string; occurrenceId: OccurrenceId }) =>
       target.biomeKey === biomeKey && target.occurrenceId === occurrenceId;
     const rules = support.rules;
@@ -633,8 +637,8 @@ export class DraftWalk {
     const families = RESOURCE_FAMILIES.filter(
       (family) =>
         route.resourcePlacements[family] === null &&
-        authoring.legalTargetsByFamily[family].some(here) &&
-        !authoring.conditionalTargetsByFamily[family].some(({ placement }) => here(placement)),
+        targets.legalTargetsByFamily[family].some(here) &&
+        !targets.conditionalTargetsByFamily[family].some(({ placement }) => here(placement)),
     );
     const wanted = this.steering.wantedElements(this.steering.progress());
     const preferred = (family: (typeof RESOURCE_FAMILIES)[number]) => {

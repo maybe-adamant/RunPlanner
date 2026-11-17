@@ -12,7 +12,7 @@ import {
   createOccurrenceAddress,
 } from '@run-planner/engine/authored-project';
 import { catalog } from '@run-planner/hades2-catalog';
-import { routeResourceAuthoring, simulateProject } from '@run-planner/engine/simulation';
+import { routeResourceTargets, simulateProject } from '@run-planner/engine/simulation';
 import { checkpointManifest, checkpointSpellDropIntents } from './manifest';
 import { checkpointRegistry, loadCheckpoint } from './registry';
 import { withoutSchemaRevision } from './loader';
@@ -280,16 +280,16 @@ describe('authored-project checkpoint integrity', () => {
     const project = loadCheckpoint('surface-n-resources');
     if (project.route.routeKey !== 'Surface') throw new Error('Surface route is missing');
     const route = project.route;
-    const authoring = routeResourceAuthoring(catalog, route);
+    const evaluation = simulateProject(catalog, project);
+    const authoring = routeResourceTargets(catalog, project, evaluation);
     expect(authoring.assessmentByFamily.Pickaxe).toEqual({ legal: true, refusals: [] });
     expect(authoring.assessmentByFamily.Exorcism).toEqual({ legal: true, refusals: [] });
     expect(authoring.assessmentByFamily.Shovel).toEqual({ legal: true, refusals: [] });
-    expect(authoring.placements.Exorcism).toEqual({
+    expect(route.resourcePlacements.Exorcism).toEqual({
       biomeKey: 'N',
       occurrenceId: 'surface-n-combat11-sideDoor1',
     });
 
-    const evaluation = simulateProject(catalog, project);
     const n =
       evaluation.route.routeKey === 'Surface'
         ? evaluation.route.biomes.find((candidate) => candidate.origin.biomeKey === 'N')

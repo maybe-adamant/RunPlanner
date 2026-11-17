@@ -494,26 +494,30 @@ describe('structured workspace biome semantic assembly', () => {
       catalog,
       biomeSource(project, 'Underworld', 'F'),
     );
-    const room = semantic.nodes.find(
-      (
-        node,
-      ): node is Extract<
-        (typeof semantic.nodes)[number],
-        { readonly kind: 'occurrenceWorkbench' }
-      > =>
-        node.kind === 'occurrenceWorkbench' && node.room.occurrenceId === goldenFOccurrenceId(3, 1),
-    );
-    if (room === undefined) throw new Error('F Combat04 is missing');
+    const roomAt = (occurrenceId: string) => {
+      const room = semantic.nodes.find(
+        (
+          node,
+        ): node is Extract<
+          (typeof semantic.nodes)[number],
+          { readonly kind: 'occurrenceWorkbench' }
+        > => node.kind === 'occurrenceWorkbench' && node.room.occurrenceId === occurrenceId,
+      );
+      if (room === undefined) throw new Error(`${occurrenceId} is missing`);
+      return room.room;
+    };
 
-    expect(room.room.resources).toEqual(
-      expect.arrayContaining(
-        (['Exorcism', 'Shovel', 'Fishing'] as const).map((family) =>
-          expect.objectContaining({ family, action: 'add', legal: true }),
-        ),
-      ),
+    // The room before the unpicked host's door keeps its toggles; its Exorcism is too shallow.
+    const reached = roomAt(goldenFOccurrenceId(2, 1));
+    expect(reached.resources).toContainEqual(
+      expect.objectContaining({ family: 'Shovel', action: 'add', legal: true }),
     );
-    expect(room.room.resources).toContainEqual(
+    expect(reached.resources).toContainEqual(
       expect.objectContaining({ family: 'Pickaxe', action: 'move', legal: true }),
+    );
+    // The walk stops at that door, so the room entered through it waits on the repair.
+    expect(roomAt(goldenFOccurrenceId(3, 1)).resources).toContainEqual(
+      expect.objectContaining({ family: 'Shovel', legal: false, lock: { reason: 'unreached' } }),
     );
   });
 

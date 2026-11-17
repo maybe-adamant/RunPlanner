@@ -223,7 +223,12 @@ family. An authored `Add` for Mine, Exorcism, Dig, or Fish means the selected
 successful interaction, not an arbitrary physical point or a free probability
 checkbox. The selected room must be declaration-eligible, reserve its
 source-required lookback and room-local capacity, and acquire exactly one
-matching element at the automatic room-exit checkpoint. Failed rolls, meta-only
+matching element at the automatic room-exit checkpoint. As in `CreateRoom`, the
+walk judges each target when it reaches the target's room, by that room's own
+rules against the targets before it and those sharing the room: a conflicting
+pair is a finding of the later target alone, and of both when they share a
+room. Only a legal target is a physical point. Execution may still look past a
+target, suppressing every point its rule sees. Failed rolls, meta-only
 points, familiar capacity, and manual-versus-auto choice are not modeled.
 If a fixed or separately modeled point cannot be suppressed, it makes an
 incompatible selected-success placement unavailable rather than being treated

@@ -76,7 +76,7 @@ import type {
   RunStateSnapshot,
   SelectedLevelResolutionAssessment,
   OccurrenceOutgoingStatus,
-  RouteResourceAuthoring,
+  RouteResourceTargets,
   AcquisitionConversionCandidateCapability,
   AssessmentIssue,
   PlanEndAvailability,
@@ -87,7 +87,7 @@ import {
   evaluateOccurrenceOutgoingStatus,
   hubBoardDrawPositions,
   materializedBiomePrefixCoveragePoint,
-  routeResourceAuthoring,
+  routeResourceTargets,
 } from '@run-planner/engine/simulation';
 
 import { StructuredWorkspaceProjectionContractError } from './contract';
@@ -335,7 +335,7 @@ export interface WorkspaceBiomeSource {
         readonly reason?: RunStateAvailability['reason'];
       }
     | undefined;
-  readonly resourceAuthoring: RouteResourceAuthoring;
+  readonly resourceAuthoring: WorkspaceResourceAuthoring;
   /**
    * Any authored room of the route: its game room, and its run depth (its
    * Location) on entry where the plan reaches it. Undefined for an unknown room.
@@ -355,6 +355,11 @@ export interface WorkspaceBiomeSource {
   readonly planEndAvailability: (occurrenceId: OccurrenceId) => PlanEndAvailability | undefined;
 }
 
+/** The route's authored resource targets beside the engine's query over the walk. */
+export interface WorkspaceResourceAuthoring extends RouteResourceTargets {
+  readonly placements: ProjectDocument['route']['resourcePlacements'];
+}
+
 /** `end`: the plan ends after this room; `pastEnd`: the room lies past that end. */
 export type WorkspacePlanEndRelation = 'end' | 'pastEnd';
 
@@ -370,7 +375,7 @@ interface WorkspaceRoutePlanEndSource {
 export interface WorkspaceRouteSource {
   readonly biomes: readonly WorkspaceBiomeSource[];
   readonly evaluation: ProjectEvaluation['route'] | undefined;
-  readonly resourceAuthoring: RouteResourceAuthoring;
+  readonly resourceAuthoring: WorkspaceResourceAuthoring;
   readonly roomLocation: WorkspaceBiomeSource['roomLocation'];
   readonly routeKey: string;
 }
@@ -845,7 +850,7 @@ function createWorkspaceBiomeSource(
   purgingPoolAssessment: WorkspaceBiomeSource['purgingPoolAssessment'],
   hermesShrineAssessment: WorkspaceBiomeSource['hermesShrineAssessment'],
   stygianWellAssessment: WorkspaceBiomeSource['stygianWellAssessment'],
-  resourceAuthoring: RouteResourceAuthoring,
+  resourceAuthoring: WorkspaceResourceAuthoring,
   roomLocation: WorkspaceBiomeSource['roomLocation'],
   hubRunDepth: WorkspaceBiomeSource['hubRunDepth'],
   acquisitionConversionCandidate: WorkspaceBiomeSource['acquisitionConversionCandidate'],
@@ -1310,7 +1315,10 @@ export function createWorkspaceProjectSourceIndex(
 ): WorkspaceProjectSourceIndex {
   const ixionGeneratedChaos = ixionGeneratedChaosOccurrenceKeys(project);
   const route = project.route;
-  const resources = routeResourceAuthoring(catalog, route);
+  const resources: WorkspaceResourceAuthoring = Object.freeze({
+    ...routeResourceTargets(catalog, project, evaluation),
+    placements: route.resourcePlacements,
+  });
   const routeEvaluation =
     evaluation.route.routeKey === route.routeKey ? evaluation.route : undefined;
   const enteredRunDepths = new Map<string, number>(

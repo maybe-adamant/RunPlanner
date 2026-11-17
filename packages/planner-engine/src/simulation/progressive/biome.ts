@@ -59,6 +59,7 @@ import { materializeBiomePrefix } from '../materialization';
 import { assessmentRepairOwner, findingRegion, type FindingRegionEntry } from '../finding-regions';
 import { createAssessmentIssue } from '../assessment-issue';
 import { evaluateBiomeRewardsAssemblyInternal } from '../rewards/biome';
+import { judgeBiomeResourceTargets } from '../resources';
 import type { BiomeRewardSimulation, RewardBranch } from '../rewards';
 import type { RewardProducerCandidateArtifacts } from '../rewards/producer-frontiers';
 import type { RoomLifecycleCandidateArtifacts } from '../rewards/lifecycle-artifacts';
@@ -102,9 +103,11 @@ export interface ProgressiveBiomeContext {
   readonly routePosition: ResolvedRoutePosition;
   readonly forcedChaosOccurrenceKeys?: ReadonlySet<string>;
   readonly loadout: RouteLoadout;
-  /** Direct biome evaluators supply the explicit empty record; route simulation supplies its owned record. */
+  /**
+   * The route's authored resource targets; the walk judges the ones this biome
+   * hosts. Direct biome evaluators supply the explicit empty record.
+   */
   readonly resourcePlacements: ResourcePlacements;
-  readonly resourceFindings?: readonly import('../model').SemanticFinding[];
   readonly seed?: ProgressiveSeed;
   /** A mid-biome plan end: that room exits with no doors and nothing follows it. */
   readonly planEnd?: import('../../authored-project/model').OccurrenceId;
@@ -385,6 +388,13 @@ function products(
           sequence: lastSequence,
           boundary: 'after' as const,
         });
+  const resources = judgeBiomeResourceTargets(
+    catalog,
+    prefix.routeKey,
+    context.loadout.familiarKey,
+    context.resourcePlacements,
+    history,
+  );
   const rewards = evaluateBiomeRewardsAssemblyInternal(
     catalog,
     prefix,
@@ -392,8 +402,8 @@ function products(
     context.routePosition,
     context.loadout,
     context.seed?.rewardFrontier,
-    context.resourcePlacements,
-    context.resourceFindings,
+    resources.effective,
+    resources.findings,
     composed.reachedActions,
   );
   const roomGeneration = generation(
@@ -528,15 +538,19 @@ export function evaluateProgressiveBiomeAssembly(
   biome: BiomeAddress,
   plan: AuthoredBiomePlan,
   context: ProgressiveBiomeContext,
+  /** The plan's prefix when the caller already materialized it, so it is not built again. */
+  materialized?: MaterializedBiomePrefix,
 ): ProgressiveBiomeEvaluationAssembly | null {
-  const initial = materializeBiomePrefix(
-    catalog,
-    biome,
-    context.routePosition,
-    plan,
-    context.loadout,
-    context.planEnd,
-  );
+  const initial =
+    materialized ??
+    materializeBiomePrefix(
+      catalog,
+      biome,
+      context.routePosition,
+      plan,
+      context.loadout,
+      context.planEnd,
+    );
   if (initial?.entryRoom === undefined) return null;
   const authoredPrefix = Object.freeze({
     ...initial,
@@ -584,16 +598,11 @@ export function evaluateProgressiveBiomeAssemblyFromSelectedProducts(
   plan: AuthoredBiomePlan,
   context: ProgressiveBiomeContext,
   selectedProducts: ProgressiveBiomeSelectedProducts,
+  /** The plan's prefix the selected products were walked over. */
+  materialized: MaterializedBiomePrefix,
 ): ProgressiveBiomeEvaluationAssembly | null {
-  const initial = materializeBiomePrefix(
-    catalog,
-    biome,
-    context.routePosition,
-    plan,
-    context.loadout,
-    context.planEnd,
-  );
-  if (initial?.entryRoom === undefined) return null;
+  const initial = materialized;
+  if (initial.entryRoom === undefined) return null;
   const authoredPrefix = Object.freeze({
     ...initial,
     ...(plan.echoKeepsakeReplayResults === undefined

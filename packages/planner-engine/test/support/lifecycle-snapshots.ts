@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { format, resolveConfig } from 'prettier';
 
-import type { ProjectDocument } from '@run-planner/engine/authored-project';
+import { semanticAddressKey, type ProjectDocument } from '@run-planner/engine/authored-project';
 import {
   simulateProjectAssembly,
   type ProjectEvaluationAssembly,
@@ -42,6 +42,26 @@ export function corpusRooms(assembly: ProjectEvaluationAssembly): readonly Canon
     const evaluated = candidateBiome(assembly.evaluation, route.routeKey, biome.biomeKey);
     return evaluated === undefined ? [] : candidateBiomeRooms(evaluated);
   });
+}
+
+/**
+ * The rooms an assembly's published histories entered that `walked` holds no
+ * walk for: a spy harness that misses one observes less than the walk did.
+ */
+export function unwalkedEnteredRooms(
+  assembly: ProjectEvaluationAssembly,
+  walked: ReadonlySet<string>,
+): readonly string[] {
+  return assembly.evaluation.route.biomes.flatMap((biome) =>
+    'history' in biome
+      ? biome.history.ledgers.roomAppearances.flatMap((appearance) =>
+          appearance.origin.biomeKey === biome.biomeKey &&
+          !walked.has(semanticAddressKey(appearance.origin))
+            ? [semanticAddressKey(appearance.origin)]
+            : [],
+        )
+      : [],
+  );
 }
 
 /** A room's stable label within its entry: its biome, occurrence and game name. */

@@ -5,6 +5,7 @@ import type {
   RoomDeclaration,
 } from '../../catalog-schema';
 import {
+  createBiomeAddress,
   createBatchRewardStoreAddress,
   createExitDecisionAddress,
   createExitSelectionAddress,
@@ -814,6 +815,21 @@ export function materializeBiomePrefix(
     current = selected.kind === 'normal' ? selected.target.room : selected.continuation.room;
   }
   fail(`${layout.biomeKey} prefix selected spine contains a cycle`);
+}
+
+/**
+ * A complete biome's materialization as the selected prefix it is: the same
+ * rooms and decisions, with no frontier.
+ */
+export function canonicalBiomePrefix(biome: CanonicalBiome): MaterializedBiomePrefix {
+  return prefix(
+    createBiomeAddress(biome.routeKey, biome.biomeKey),
+    biome.biomeState,
+    biome.entryRoom,
+    biome.decisions,
+    undefined,
+    biome.fixedRoomLinks.length === 0 ? undefined : biome.fixedRoomLinks,
+  );
 }
 
 export function materializeBiome(

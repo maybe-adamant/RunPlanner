@@ -7,14 +7,13 @@ export { type PurgingPoolCandidateCapability } from './commerce/purging-pool';
 export { type FeatureRerollOption } from './commerce/feature-rolls';
 export { assessStygianWellPlacement } from './commerce/stygian-well';
 export {
-  assessResourcePlacement,
   deriveResourceExecutionPolicy,
-  routeResourceAuthoring,
+  routeResourceTargets,
   type ResourceRoomAppearance,
   type ResourceExecutionPolicy,
   type ResourcePlacementLegality,
   type ResourcePlacementCondition,
-  type RouteResourceAuthoring,
+  type RouteResourceTargets,
 } from './resources';
 export {
   fieldsOptionalRewardCountSupport,
