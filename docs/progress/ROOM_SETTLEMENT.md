@@ -60,11 +60,11 @@ work, and those are judged inside the walk.
 
 The route pass mixes three jobs:
 
-| Job                                                           | Home                                                                                                                                  |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Is this target legal?                                         | **The walk.** Judged against upstream history when the target's room is reached. On a conflict, the later target carries the finding. |
-| Where could this family go? (picker, Draft)                   | **A candidate query** over the route, computed on demand. "Legal" still means it adds no finding anywhere.                            |
-| Which native points must the module suppress, which to force? | **Plan publication**, after the walk. It is an execution instruction and may look downstream.                                         |
+| Job                                                           | Home                                                                                                                                                           |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is this target legal?                                         | **The walk.** Judged against upstream history when the target's room is reached. On a conflict, the later target carries the finding.                          |
+| Where could this family go? (picker, Draft)                   | **A query** over the walked route, computed when a consumer calls it (the planner once per projection build). "Legal" still means it adds no finding anywhere. |
+| Which native points must the module suppress, which to force? | **Plan publication**, after the walk. It is an execution instruction and may look downstream.                                                                  |
 
 A route-wide view of the allocations stays available as a projection; it
 never feeds legality.

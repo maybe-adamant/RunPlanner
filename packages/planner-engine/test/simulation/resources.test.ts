@@ -15,7 +15,6 @@ import {
   type ResourcePlacements,
 } from '@run-planner/engine/authored-project';
 import {
-  assessResourcePlacement,
   assessTraitOption,
   boonRarityFactsForOffer,
   composeBiomeHistory,
@@ -30,6 +29,7 @@ import {
   type RouteResourceTargets,
   type TraitHistoryEvent,
 } from '@run-planner/engine/simulation';
+import { assessResourcePlacement } from '../../src/simulation/resources';
 import {
   decodeProjectDocument,
   encodeProjectDocument,
@@ -1567,6 +1567,29 @@ describe('the later target owns a conflict', () => {
         rooms: 2,
       },
     ]);
+  });
+
+  it('walks no later biome past an illegal earlier-biome target', () => {
+    // Later biomes take an earlier biome's targets as standing, which only its halt makes true.
+    const project = place({
+      Exorcism: at('F', 'golden-f-start'),
+      Pickaxe: at('G', 'golden-g-b2-e1'),
+    });
+    const evaluation = simulateProject(catalog, project);
+    expect(evaluation.route.biomes.map((biome) => biome.biomeKey)).toEqual(['F']);
+    expect(evaluation.issue?.owner).toEqual(
+      createRoomFeatureAddress(
+        createOccurrenceAddress(createBiomeAddress('Underworld', 'F'), 'golden-f-start' as never),
+        { kind: 'resource', family: 'Exorcism' },
+      ),
+    );
+    expect(evaluation.route.resources.occurrences).toEqual([]);
+    const targets = routeResourceTargets(catalog, project, evaluation);
+    expect(targets.appearances.every((appearance) => appearance.biomeKey === 'F')).toBe(true);
+    expect(targets.assessmentByFamily.Pickaxe).toEqual({
+      legal: false,
+      refusals: [{ reason: 'notHost' }],
+    });
   });
 
   it('never judges a later biome from an incomplete earlier one', () => {

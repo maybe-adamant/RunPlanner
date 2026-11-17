@@ -7,7 +7,6 @@ export { type PurgingPoolCandidateCapability } from './commerce/purging-pool';
 export { type FeatureRerollOption } from './commerce/feature-rolls';
 export { assessStygianWellPlacement } from './commerce/stygian-well';
 export {
-  assessResourcePlacement,
   deriveResourceExecutionPolicy,
   routeResourceTargets,
   type ResourceRoomAppearance,

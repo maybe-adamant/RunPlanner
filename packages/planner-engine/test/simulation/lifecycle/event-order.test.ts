@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   decodeProjectDocument,
@@ -24,6 +24,7 @@ import {
   readable,
   roomLabel,
   type RoomWitness,
+  unwalkedEnteredRooms,
 } from '../../support/lifecycle-snapshots';
 
 const fragments = vi.hoisted(() => [] as RoomHistoryFragment[]);
@@ -144,6 +145,7 @@ interface RoomOrder {
 describe('room lifecycle event order', () => {
   it('matches the checked-in snapshot for every walked corpus room', async () => {
     const witnesses: RoomWitness<RoomOrder>[] = [];
+    const unwalked: string[] = [];
     for (const entry of equivalenceCorpus()) {
       // A freshly decoded copy shares no plan with an earlier walk, so every room is walked here.
       const project = decodeProjectDocument(
@@ -155,6 +157,11 @@ describe('room lifecycle event order', () => {
       // A room walked again (a progressive prefix after a block) keeps its last walk.
       const walked = new Map<string, RoomHistoryFragment>();
       for (const fragment of fragments) walked.set(semanticAddressKey(fragment.origin), fragment);
+      unwalked.push(
+        ...unwalkedEnteredRooms(assembly, new Set(walked.keys())).map(
+          (room) => `${entry.name} ${room}`,
+        ),
+      );
       const canonical = new Map(
         corpusRooms(assembly).map((room) => [semanticAddressKey(room.origin), room]),
       );
@@ -199,6 +206,8 @@ describe('room lifecycle event order', () => {
         });
       }
     }
+    // Every room the walk entered is witnessed; a room past a plan end or a block is not walked.
+    expect(unwalked).toEqual([]);
     await assertLifecycleSnapshot(snapshotPath, byRoomVariant(witnesses));
   });
 });

@@ -34,7 +34,7 @@ import type { RoomHistoryFragment } from '../../src/simulation/lifecycle';
 import type { CanonicalAuthoredRoom } from '../../src/simulation/materialization';
 import type { RoomActionRow } from '../../src/simulation/room-actions';
 import { equivalenceCorpus } from '../equivalence/corpus';
-import { corpusRooms, roomLabel } from '../support/lifecycle-snapshots';
+import { corpusRooms, roomLabel, unwalkedEnteredRooms } from '../support/lifecycle-snapshots';
 
 const fragments = vi.hoisted(() => [] as RoomHistoryFragment[]);
 
@@ -338,6 +338,8 @@ function witnessProject(name: string, catalog: Catalog, authored: ProjectDocumen
   // A room walked again (a progressive prefix after a block) keeps its last walk.
   const walked = new Map<string, RoomHistoryFragment>();
   for (const fragment of fragments) walked.set(semanticAddressKey(fragment.origin), fragment);
+  const unwalked = unwalkedEnteredRooms(assembly, new Set(walked.keys()));
+  if (unwalked.length > 0) throw new Error(`${name} entered ${unwalked.join(', ')} unobserved`);
   return corpusRooms(assembly).flatMap((room) => {
     const fragment = walked.get(semanticAddressKey(room.origin));
     if (fragment === undefined) return [];
