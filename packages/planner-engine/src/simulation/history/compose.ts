@@ -770,7 +770,7 @@ function composeBiomeHistoryPrefixResult(
         if (semanticAddressKey(frontier.parent.origin) !== semanticAddressKey(end.origin)) {
           fail('a completion-chain frontier does not end its chain');
         }
-        appendCanonicalRoomLifecycle(writer, catalog, current, fail);
+        appendEnteredPreboss(writer, catalog, current);
         appendFixedRoomLinks(
           writer,
           catalog,
@@ -795,7 +795,7 @@ function composeBiomeHistoryPrefixResult(
         if (current.kind !== 'authored') {
           fail('fixed completion links do not follow an authored Preboss room');
         }
-        appendCanonicalRoomLifecycle(writer, catalog, current, fail);
+        appendEnteredPreboss(writer, catalog, current);
         appendFixedRoomLinks(
           writer,
           catalog,
