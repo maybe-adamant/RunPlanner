@@ -23,6 +23,37 @@ room's choices:
 
 No room kind gets a mechanism the others lack.
 
+## Model (owner-settled 2026-11-17)
+
+Each room is imported in four stages, matching when the game decides each
+fact.
+
+1. **Overview from the entry save.** Every room fact is fixed before the
+   entry save is written: encounter, Fields cage encounters, shop, Well and
+   Shrine stock, layout and resources (`LeaveRoom` decides them, then
+   saves). They are read directly; nothing is deduced. Menace counts start
+   at 0, which is a legal state that affects no room legality and no save
+   acceptance.
+2. **Run-state bracket and record facts.**
+   - The bracket: the state before (the walk's entry state) and the state
+     after (the next entry save).
+   - Constraints:
+     - exact timestamps (traits, purchases);
+     - uses;
+     - conversion charges;
+     - store shifts;
+     - purchases;
+     - picks.
+3. **Timeline solve.** A bounded search over the room's envelope (the
+   engine's live verbs) under those facts reaches the after state. Door
+   locks and unlocks, switch outcomes, the Travel Deal refill and every
+   action are Timeline facts, solved here.
+4. **Backfill.** Details that need the solved room are filled after the
+   solve. Menace conversions are matched from the room's kills once the
+   phases that ran are known. Any future fact of that kind goes here.
+
+Nothing in the Overview is left for the solver to find.
+
 ## Why
 
 The importer reads every rule from the engine (Import on Engine Rules,
@@ -47,8 +78,8 @@ measures that cost nothing in correctness:
 - dropping repeated states by state;
 - the record prunes.
 
-Commutation and timestamp ordering are later optimizations, not
-prerequisites.
+Exact timestamps are record facts and constrain the solve. Commutation and
+other speed-ups are later optimizations, not prerequisites.
 
 ## Evidence (2026-11-17)
 
@@ -150,14 +181,13 @@ measured about 56–70 s against about 21–26 s today, before any deletion.
 
    Measure each first; the records hold no rerolls or Sea Star yet.
 
-4. **Hidden facts.** These are picked as facts, not verbs:
-   - challenge-switch outcome;
-   - which doors were locked;
-   - open questions;
-   - door twins.
-
-   The engine publishes legal answers per finding; the search answers them
-   against the record. Measure first.
+4. **Backfill stage and residual searches.**
+   - Move Menace matching after the solve, as stage 4 of the Model.
+   - Each question search that the Model makes a direct read gets deleted:
+     - any shop-slot fallback in `open-questions.ts` (stock is in the entry
+       save);
+     - door twins and locks, which become Timeline facts solved in stage 3.
+   - Inventory first.
 
 5. **Run 1032 room 23.** The importer answers a Mystery Box's god from the
    record on the picker's god step. 1032 then imports to the end.
@@ -168,11 +198,11 @@ measured about 56–70 s against about 21–26 s today, before any deletion.
 
 ## Tracker
 
-| Step                       | State       | Notes                                    |
-| -------------------------- | ----------- | ---------------------------------------- |
-| 1 Counted-reward domain    | done        | `countedRewardDomain`; merged cddfd6297. |
-| 2 Room search core         | not started | All rooms; deletes fixed orders; review. |
-| 3 Remaining choice domains | not started | Measure first.                           |
-| 4 Hidden facts             | not started | Measure first.                           |
-| 5 Run 1032 room 23         | not started | After step 2.                            |
-| 6 Closure                  | not started | Optimize later only if needed.           |
+| Step                       | State       | Notes                                            |
+| -------------------------- | ----------- | ------------------------------------------------ |
+| 1 Counted-reward domain    | done        | `countedRewardDomain`; merged cddfd6297.         |
+| 2 Room search core         | not started | All rooms; deletes fixed orders; review.         |
+| 3 Remaining choice domains | not started | Measure first.                                   |
+| 4 Backfill and residuals   | not started | Menace after solve; delete direct-read searches. |
+| 5 Run 1032 room 23         | not started | After step 2.                                    |
+| 6 Closure                  | not started | Optimize later only if needed.                   |
