@@ -164,7 +164,7 @@ function clicksHold(evaluation: EvaluatedTraitOfferCandidate | undefined): boole
 }
 
 /** The final screen's Rarify clicks the record's spent charges explain, and the rows they took. */
-export interface FinalScreenClicks {
+interface FinalScreenClicks {
   readonly value: AuthoredTraitOfferTraits;
   readonly clicked: ReadonlySet<number>;
 }
@@ -177,7 +177,7 @@ export interface FinalScreenClicks {
  * Each placement is kept only where the engine replays it and admits the
  * row's rolled rarity.
  */
-export function withRarifyClicks(
+function withRarifyClicks(
   context: RunImportContext,
   trait: TraitOfferAddress,
   value: AuthoredTraitOffer,
@@ -243,6 +243,103 @@ export function withRarifyClicks(
     }
   }
   return clicked.size === 0 ? undefined : { value: current, clicked };
+}
+
+/** A screen's rows corrected for Rarify clicks and hover, as `withRarifyAndHover` returns them. */
+export interface RarifiedScreen {
+  readonly value: AuthoredTraitOffer;
+  /** The unpicked rows lowered for hover with no click to explain them. */
+  readonly lowered: readonly number[];
+  /** Another correction the engine accepts as well fits the record. */
+  readonly ambiguous: boolean;
+}
+
+/** The subsets of `rows`, fewest rows first. */
+function subsetsBySize(rows: readonly number[]): readonly (readonly number[])[][] {
+  const tiers: number[][][] = Array.from({ length: rows.length + 1 }, () => []);
+  for (let mask = 0; mask < 1 << rows.length; mask += 1) {
+    const subset = rows.filter((_row, bit) => (mask & (1 << bit)) !== 0);
+    tiers[subset.length]!.push(subset);
+  }
+  return tiers;
+}
+
+/**
+ * A final screen's rows with the room's spent Rarify charges and hover judged
+ * together, since each needs the other's result. Hovering a row while a
+ * rarify source with uses is held logs it one rarity step high, Rarify clicked
+ * or not. Each candidate lowers a set of rows one step, fewest rows first, and
+ * places the charges as clicks; it holds where the engine finds every row
+ * legal, replays every click, and could rarify each lowered row no click
+ * explains before any click. A candidate whose pick yields the rarity the room
+ * acquired comes first. With none holding, the logged rows are returned.
+ */
+export function withRarifyAndHover(
+  context: RunImportContext,
+  trait: TraitOfferAddress,
+  value: AuthoredTraitOffer,
+  roomIndex: number,
+  logged: ReadonlyMap<string, string | undefined>,
+): RarifiedScreen {
+  const unresolved = { value, lowered: [], ambiguous: false };
+  if (value.kind !== 'traits') return unresolved;
+  const order = context.catalog.traitRarityOrder as readonly TraitRarity[];
+  const lower = (rarity: TraitRarity | undefined): TraitRarity | undefined =>
+    rarity === undefined ? undefined : order[order.indexOf(rarity) - 1];
+  const selected = OPTION_KEYS.indexOf(value.selectedOptionKey);
+  const grants = context.record.rooms[roomIndex]!.traits.acquired.filter(
+    (entry) => entry.name === value.options[selected]?.traitKey,
+  );
+  const acquired = grants.length === 1 ? grants[0]!.rarity : undefined;
+  const judged = (rows: readonly number[]) => {
+    const hovered: AuthoredTraitOfferTraits = {
+      ...value,
+      options: value.options.map((option, index) =>
+        rows.includes(index) ? { ...option, rarity: lower(option.rarity)! } : option,
+      ) as unknown as AuthoredTraitOfferTraits['options'],
+    };
+    const clicks = withRarifyClicks(context, trait, hovered, roomIndex, logged);
+    // A click, not the hover, explains a clicked row.
+    if (rows.some((row) => clicks?.clicked.has(row) === true)) return undefined;
+    const candidate = clicks?.value ?? hovered;
+    const evaluation = evaluated(context, trait, candidate);
+    if (
+      evaluation === undefined ||
+      !evaluation.result.assessments.every((assessment) => assessment.legal) ||
+      (clicks !== undefined && !clicksHold(evaluation))
+    )
+      return undefined;
+    if (rows.length > 0) {
+      const before = evaluated(context, trait, { ...candidate, rarificationActions: [] });
+      const rarifiable = before?.result.callingCard?.rarifiableOptionKeys ?? [];
+      if (!rows.every((row) => rarifiable.includes(OPTION_KEYS[row]!))) return undefined;
+    }
+    const picked =
+      evaluation.result.callingCard?.effectiveRarities[selected] ??
+      candidate.options[selected]?.rarity;
+    return {
+      value: candidate,
+      lowered: rows.filter((row) => row !== selected),
+      pickAcquired: acquired === undefined || picked === acquired,
+    };
+  };
+  const hoverable = value.options.flatMap((option, index) =>
+    lower(option.rarity) === undefined ? [] : [index],
+  );
+  let fallback: RarifiedScreen | undefined;
+  for (const tier of subsetsBySize(hoverable)) {
+    const held = tier.flatMap((rows) => judged(rows) ?? []);
+    const fitting = held.filter((candidate) => candidate.pickAcquired);
+    if (fitting.length > 0)
+      return {
+        value: fitting[0]!.value,
+        lowered: fitting[0]!.lowered,
+        ambiguous: fitting.length > 1,
+      };
+    if (fallback === undefined && held.length > 0)
+      fallback = { value: held[0]!.value, lowered: held[0]!.lowered, ambiguous: held.length > 1 };
+  }
+  return fallback ?? unresolved;
 }
 
 /**

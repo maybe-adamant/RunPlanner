@@ -25,7 +25,7 @@ import {
 import { recordedEntryStates } from './conformance';
 import { chaosOffer, chaosUnpickedCurses } from './features';
 import { applyScreenRerolls } from './rerolls';
-import { rarifyRerolledScreens, takeRarifyCharges, withRarifyClicks } from './rarify';
+import { rarifyRerolledScreens, takeRarifyCharges, withRarifyAndHover } from './rarify';
 import { fountainRarityRise } from './vocabulary';
 import {
   awaitMaxHealthRolls,
@@ -316,102 +316,6 @@ function ownerGiver(context: RunImportContext, trait: TraitOfferAddress): string
   return loot === undefined ? undefined : context.catalog.traitGiverByAcquisitionGameName[loot];
 }
 
-const RARITY_ROLL_CODES: ReadonlySet<string> = new Set([
-  'freshRarityUnavailable',
-  'rarityRollUnavailable',
-]);
-
-/** The offer without its final screen's Rarify clicks. */
-function withoutClicks(value: AuthoredTraitOffer): AuthoredTraitOffer {
-  return value.kind !== 'traits' || (value.rarificationActions?.length ?? 0) === 0
-    ? value
-    : { ...value, rarificationActions: [] };
-}
-
-/**
- * Hovering a row while a rarify source with uses is held logs it one rarity
- * step high, Rarify clicked or not. Of `rows`, each row no authored click
- * explains is lowered one step where every branch could rarify it from there
- * before any click: the picked row when its acquired trait holds the lower
- * rarity, an unpicked row whose logged rarity alone the engine refuses and
- * whose lower rarity it admits. Returns the corrected offer and the rows lowered.
- */
-function withoutHoverRarify(
-  context: RunImportContext,
-  trait: TraitOfferAddress,
-  value: AuthoredTraitOffer,
-  roomIndex: number,
-  rows: 'picked' | 'unpicked',
-  clicked: ReadonlySet<number> = new Set(),
-): { readonly value: AuthoredTraitOffer; readonly lowered: readonly number[] } | undefined {
-  if (value.kind !== 'traits') return undefined;
-  const evaluation = context
-    .candidates()
-    .evaluate({ kind: 'traitOffer', trait, value: withoutClicks(value) });
-  if (evaluation.kind !== 'traitOffer') return undefined;
-  const order = context.catalog.traitRarityOrder;
-  const lower = (rarity: TraitRarity | undefined): TraitRarity | undefined =>
-    rarity === undefined ? undefined : order[(order as readonly string[]).indexOf(rarity) - 1];
-  const selected = OPTION_KEYS.indexOf(value.selectedOptionKey);
-  const acquired = context.record.rooms[roomIndex]!.traits.acquired;
-  const lowering = value.options.flatMap((option, index) => {
-    const rarity = lower(option.rarity);
-    if (rarity === undefined || clicked.has(index) || (index === selected) !== (rows === 'picked'))
-      return [];
-    if (index !== selected) {
-      const findings = evaluation.result.assessments[index]?.findings ?? [];
-      return findings.length > 0 && findings.every((finding) => RARITY_ROLL_CODES.has(finding.code))
-        ? [index]
-        : [];
-    }
-    const grants = acquired.filter((entry) => entry.name === option.traitKey);
-    return grants.length === 1 && grants[0]!.rarity === rarity ? [index] : [];
-  });
-  if (lowering.length === 0) return undefined;
-  const lowered = {
-    ...value,
-    options: value.options.map((option, index) =>
-      lowering.includes(index) ? { ...option, rarity: lower(option.rarity)! } : option,
-    ) as unknown as typeof value.options,
-  };
-  const retry = context
-    .candidates()
-    .evaluate({ kind: 'traitOffer', trait, value: withoutClicks(lowered) });
-  if (retry.kind !== 'traitOffer') return undefined;
-  const replay = retry.result.callingCard;
-  const confirmed = lowering.every(
-    (index) =>
-      replay?.rarifiableOptionKeys.includes(OPTION_KEYS[index]!) === true &&
-      (index === selected || retry.result.assessments[index]?.legal === true),
-  );
-  return confirmed ? { value: lowered, lowered: lowering } : undefined;
-}
-
-/**
- * A screen's rows with its spent Rarify charges and hover corrections: the
- * unpicked rows' hover first, as the hover preceded any click; then the
- * clicks, judged from each row's logged rarity; then the pick's hover where
- * no click explains it. Returns the offer and the unpicked rows lowered with
- * no click to explain them.
- */
-function withRarifyAndHover(
-  context: RunImportContext,
-  trait: TraitOfferAddress,
-  value: AuthoredTraitOffer,
-  roomIndex: number,
-  logged: ReadonlyMap<string, string | undefined>,
-): { readonly value: AuthoredTraitOffer; readonly lowered: readonly number[] } {
-  const unpicked = withoutHoverRarify(context, trait, value, roomIndex, 'unpicked');
-  const hovered = unpicked?.value ?? value;
-  const clicks = withRarifyClicks(context, trait, hovered, roomIndex, logged);
-  const clicked = clicks?.value ?? hovered;
-  const picked = withoutHoverRarify(context, trait, clicked, roomIndex, 'picked', clicks?.clicked);
-  return {
-    value: picked?.value ?? clicked,
-    lowered: (unpicked?.lowered ?? []).filter((index) => clicks?.clicked.has(index) !== true),
-  };
-}
-
 /**
  * Rejected blocks one row of a full god screen and the game logs only the rows
  * left, so a two-row screen under it showed a third, blocked row. That row is
@@ -589,8 +493,9 @@ function applyScreenOffer(
   const failed = { stone: stoneProc(value) };
   const evaluation = context.candidates().evaluate({ kind: 'traitOffer', trait, value });
   if (evaluation.kind !== 'traitOffer') return failed;
-  // An unpicked row's rarity lowered from the logged one is an assumption.
-  const assumed = ambiguous || corrected.lowered.length > 0;
+  // An unpicked row's rarity lowered from the logged one is an assumption, as
+  // is a correction another fits as well.
+  const assumed = ambiguous || corrected.ambiguous || corrected.lowered.length > 0;
   const command = { kind: 'ReplaceTraitOffer', trait, value } as const;
   // A child left open is the evaluation's only finding, and its only reason for no support.
   if (
@@ -622,10 +527,11 @@ function applyScreenOffer(
   // others, whose clicks, hover and children are judged again once the offer is legal.
   const kept = withoutIllegalRows(recorded, evaluation.result.assessments);
   if (kept === undefined) return failed;
+  const reducedCorrected = withRarifyAndHover(context, trait, kept, record.roomIndex, logged);
   const reducedChildren = completeRecordedCarrierChildren(
     context,
     trait,
-    withRarifyAndHover(context, trait, kept, record.roomIndex, logged).value,
+    reducedCorrected.value,
     record.roomIndex,
     stoneFromRecord,
   );
@@ -652,8 +558,7 @@ function applyScreenOffer(
     applied: reducedCommand,
     record,
   });
-  // Every lowered row is legal in this evaluation, so the reduction keeps it.
-  if (corrected.lowered.length > 0)
+  if (reducedCorrected.ambiguous || reducedCorrected.lowered.length > 0)
     context.note({
       area: 'traitOffer',
       reason: 'assumption',
