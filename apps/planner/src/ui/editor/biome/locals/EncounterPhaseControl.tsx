@@ -16,6 +16,7 @@ import {
 import {
   useCustomizationFindingExplanations,
   useFindingAnchor,
+  useControlElementId,
   useFindingTarget,
   type FindingTargetFilter,
 } from '@planner/ui/feedback/useFindingTarget';
@@ -411,11 +412,11 @@ export function EncounterCustomizationLauncher({
   // A retained removal-only decision on a fixed identity is still an edit.
   const editable = composition?.editable === true || subject.customization !== undefined;
   const findingTarget = useFindingTarget();
-  const customizationId = subject.controlId;
+  const customizationId = useControlElementId()(subject.controlId);
   const triggerTarget =
     interaction === undefined
       ? { id: customizationId }
-      : findingTarget(subject.address, customizationId, subject.address, subject.findingFilter);
+      : findingTarget(subject.address, subject.controlId, subject.address, subject.findingFilter);
   const generatedDecision = subject.customization?.find(isGeneratedEncounterDecision);
   // A decision whose candidate support is unreached waits on an earlier choice: a
   // generating composition without its assessment, or a roster without its drafts.
@@ -748,14 +749,19 @@ export function EncounterOutcomeControls({
           const selected = aetosInteraction.selectedWave;
           const reached = aetosInteraction.contextReached;
           const waveLabel = (wave: number) => `Wave ${wave}`;
-          const id = semanticOwnerControlElementId(aetos.address);
+          const target = findingTarget(
+            aetos.address,
+            semanticOwnerControlElementId(aetos.address),
+            phase.address,
+          );
+          const id = target.id;
           const retainedUnavailable =
             selected !== undefined && !aetosInteraction.waves.includes(selected);
           return (
             <span className="encounter-aetos-picker" key="aetos">
               <ContextualPicker<string>
                 ariaLabel={`Aetos appearance: ${selected === undefined ? 'No' : waveLabel(selected)}`}
-                findingTarget={findingTarget(aetos.address, id, phase.address)}
+                findingTarget={target}
                 id={id}
                 {...(selected !== undefined
                   ? {}

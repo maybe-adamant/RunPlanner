@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import {
+  applyProjectCommand,
+  createOccurrenceAddress,
+  createOccurrenceId,
+  createRouteStartKeepsakeSelectionAddress,
+} from '@run-planner/engine/authored-project';
+import { catalog } from '@run-planner/hades2-catalog';
+import { createGoldenFGHIProject, goldenGBiome } from '@run-planner/test-fixtures/underworld';
+import { loadSurfaceNProject, nOccurrenceIds } from '@run-planner/test-fixtures/surface';
+import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
+import { renderOccurrenceWorkbench, renderWorkspace } from '@planner-test/support/biome-workbench';
+import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
+import { takeLive } from '@planner-test/support/live-row';
+
+afterEach(() => cleanup());
+
+const timeline = () => within(screen.getByRole('region', { name: 'Room Timeline' }));
+const momentChoices = () => screen.queryByRole('group', { name: 'Moment choices' });
+const strip = () => screen.getByRole('slider', { name: 'Moment' });
+
+/** Steps the moment strip until its caption names the wanted moment. */
+async function selectMoment(
+  user: ReturnType<typeof renderWorkspace>['user'],
+  caption: string,
+): Promise<void> {
+  strip().focus();
+  for (let step = 0; step < 40; step += 1) {
+    if (strip().getAttribute('aria-valuetext') === caption) return;
+    await user.keyboard('{ArrowRight}');
+  }
+  throw new Error(`no moment ${caption}`);
+}
+
+describe('room moment controls', () => {
+  it("mirrors the Timeline's Fig Leaf at its moment, and nothing at Now", async () => {
+    const project = applyProjectCommand(loadSurfaceNProject(), catalog, {
+      kind: 'ReplaceStartingKeepsake',
+      selection: createRouteStartKeepsakeSelectionAddress('Surface'),
+      keepsakeKey: 'SkipEncounterKeepsake',
+    });
+    const view = renderOccurrenceWorkbench(
+      project,
+      'Surface',
+      'N',
+      occurrenceById(nOccurrenceIds.preHub),
+    );
+    openRoomTab('Room Timeline');
+    expect(strip().getAttribute('aria-valuetext')).toBe('Now');
+    expect(momentChoices()).toBeNull();
+
+    // Room entered holds no Timeline choice here: the encounter's customization stays in Overview.
+    await selectMoment(view.user, 'At: Room entered');
+    expect(momentChoices()).toBeNull();
+
+    await selectMoment(view.user, 'At: Encounter started');
+    const mirrored = within(momentChoices()!).getByRole('button', { name: 'Fig Leaf skip' });
+    const original = timeline().getByRole('button', { name: 'Fig Leaf skip' });
+    expect(mirrored).not.toBe(original);
+    expect(mirrored.id).not.toBe(original.id);
+    expect(mirrored.getAttribute('aria-pressed')).toBe('false');
+
+    await view.user.click(mirrored);
+    expect(
+      view.application.store
+        .getState()
+        .projectWorkspace.history!.present.route.biomes.find((biome) => biome.biomeKey === 'N')
+        ?.topology?.occurrences.find((room) => room.occurrenceId === nOccurrenceIds.preHub)
+        ?.encounters.figLeafSkipByPhase,
+    ).toMatchObject({ Encounter: true });
+    expect(
+      within(momentChoices()!)
+        .getByRole('button', { name: 'Fig Leaf skip' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      timeline().getByRole('button', { name: 'Fig Leaf skip' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
+  it("mirrors a locked door's fight launcher at its Unlock row", async () => {
+    const host = createOccurrenceAddress(goldenGBiome, createOccurrenceId('golden-g-b1-e1'));
+    const locked = applyProjectCommand(createGoldenFGHIProject(), catalog, {
+      kind: 'ReplaceLockedExit',
+      occurrence: host,
+      exitKey: 'exit2',
+      locked: true,
+    });
+    const { application, user } = renderWorkspace(locked, 'Underworld', 'G');
+    act(() => {
+      application.store.dispatch(semanticOwnerFocused(host));
+    });
+    await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
+    await takeLive(user, 'Locked doors', 'Unlock Door 2');
+    const launcher = (scope: HTMLElement) =>
+      within(scope)
+        .getAllByRole('button')
+        .filter((button) => button.id.startsWith('unlock-exit-customization-'));
+    const unlockRow = [...screen.getByRole('list', { name: 'Room timeline' }).children].find(
+      (row) => row.getAttribute('data-room-action-key')?.includes('exit2'),
+    ) as HTMLElement;
+    const original = launcher(unlockRow);
+    expect(original).toHaveLength(1);
+
+    await user.click(unlockRow);
+    const mirrored = launcher(momentChoices()!);
+    expect(mirrored).toHaveLength(1);
+    expect(mirrored[0]!.getAttribute('aria-label')).toBe(original[0]!.getAttribute('aria-label'));
+    expect(mirrored[0]!.id).not.toBe(original[0]!.id);
+  });
+});

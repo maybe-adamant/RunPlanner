@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { TimelineEventIcon } from '../TimelineEventIcon';
 
@@ -11,10 +11,13 @@ const MOMENT_STRIP_CAP = 14;
  * moment the map shows named in the caption.
  */
 export function RoomMomentStrip({
+  controls,
   moments,
   onSelect,
   selected,
 }: {
+  /** The selected moment's own choices, beside its caption. */
+  readonly controls?: ReactNode;
   readonly moments: readonly RoomMoment[];
   readonly onSelect: (key: string) => void;
   /** The moment the map shows; none while the map shows the room as planned. */
@@ -145,20 +148,23 @@ export function RoomMomentStrip({
           </button>
         ) : null}
       </div>
-      <p
-        aria-live="polite"
-        className="moment-strip-caption"
-        data-selected={current === undefined ? undefined : ''}
-      >
-        <span className="moment-strip-caption-text">
-          {current === undefined ? 'Now' : current.caption}
-        </span>
-        {paged ? (
-          <span className="moment-strip-count">
-            {selectedIndex < 0 ? moments.length : `${selectedIndex + 1} / ${moments.length}`}
+      <div className="moment-strip-caption-row">
+        <p
+          aria-live="polite"
+          className="moment-strip-caption"
+          data-selected={current === undefined ? undefined : ''}
+        >
+          <span className="moment-strip-caption-text">
+            {current === undefined ? 'Now' : current.caption}
           </span>
-        ) : null}
-      </p>
+          {paged ? (
+            <span className="moment-strip-count">
+              {selectedIndex < 0 ? moments.length : `${selectedIndex + 1} / ${moments.length}`}
+            </span>
+          ) : null}
+        </p>
+        {controls}
+      </div>
     </div>
   );
 }

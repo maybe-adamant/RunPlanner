@@ -4078,3 +4078,23 @@ span.hub-board-status-line {
 .timeline-gap-reset:is(:hover, :focus-visible) {
   background: rgb(255 255 255 / 6%);
 }
+
+/* The selected moment's caption and, beside it, the choices it settles. */
+.moment-strip-caption-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.moment-strip-caption-row > .moment-strip-caption {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.moment-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}

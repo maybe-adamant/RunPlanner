@@ -46,6 +46,7 @@ import { RoomMapColumn, type RoomMapStage } from './room-map/RoomMapColumn';
 import { RoomMapHighlightScope } from './room-map/RoomMapHighlightScope';
 import { roomMapPlacements } from './room-map/roomMapPlacements';
 import { RoomMomentStrip } from './room-map/RoomMomentStrip';
+import { RoomMomentControls } from './room-map/RoomMomentControls';
 import { roomMoments, roomTimelineSequence } from '@planner/projections/timelineSequence';
 import { liveMapMomentAt } from './room-map/liveMapMoment';
 
@@ -454,6 +455,17 @@ export function OccurrenceWorkbench({
                 : {
                     strip: (
                       <RoomMomentStrip
+                        controls={
+                          <RoomMomentControls
+                            interactions={interactions}
+                            moment={
+                              mapStageShown
+                                ? moments.find((moment) => moment.key === mapStage.moment)
+                                : undefined
+                            }
+                            room={room}
+                          />
+                        }
                         moments={moments}
                         onSelect={selectMoment}
                         selected={mapStageShown ? mapStage.moment : undefined}

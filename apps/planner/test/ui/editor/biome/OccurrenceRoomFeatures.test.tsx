@@ -331,7 +331,11 @@ describe('OccurrenceRoomFeatures', () => {
     );
     // Her answer is observed on her row.
     expect(within(actionRow).getByRole('button', { name: /^Nemesis outcome/ })).toBeTruthy();
-    const outcome = () => screen.getByRole('button', { name: /^Nemesis outcome/ });
+    // The Timeline's own picker; the map mirrors it at the talk row's moment.
+    const outcome = () =>
+      within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+        name: /^Nemesis outcome/,
+      });
     expect(outcome().textContent).toBe('Declined');
     await view.user.click(outcome());
     await view.user.click(await screen.findByRole('option', { name: 'Accepted' }));
@@ -575,7 +579,11 @@ describe('OccurrenceRoomFeatures', () => {
     openRoomTab('Room Timeline');
     const sentence = () =>
       screen.getByText('to get').closest<HTMLElement>('[data-room-action-key]')!;
-    const result = () => screen.getByRole('button', { name: /^Nemesis outcome/ });
+    // The Timeline's own picker; the map mirrors it at the talk row's moment.
+    const result = () =>
+      within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+        name: /^Nemesis outcome/,
+      });
     const choose = async (label: string) => {
       await view.user.click(result());
       await view.user.click(await screen.findByRole('option', { name: label }));

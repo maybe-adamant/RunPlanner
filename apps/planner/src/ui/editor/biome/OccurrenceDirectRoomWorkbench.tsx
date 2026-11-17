@@ -155,6 +155,33 @@ export function BossDoorRewardPoolRow({
   }
 }
 
+/** The encounter choices one Timeline moment settles: its Fig Leaf skip and its outcome's. */
+export function EncounterEventControls({
+  controls,
+  interactions,
+  room,
+}: {
+  readonly controls: WorkspaceEncounterEvents;
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly room: WorkspaceRoomSummary;
+}) {
+  return (
+    <>
+      {controls.start === true ? (
+        <EncounterStartControls interactions={interactions} phase={controls.phase} />
+      ) : null}
+      {controls.choices.length === 0 ? null : (
+        <EncounterOutcomeControls
+          choices={new Set(controls.choices)}
+          interactions={interactions}
+          phase={controls.phase}
+        />
+      )}
+      {controls.choices.includes('anomalyCleared') ? <AnomalyClearedControl room={room} /> : null}
+    </>
+  );
+}
+
 export function DirectRoomWorkbench({
   doors,
   idPrefix,
@@ -188,19 +215,7 @@ export function DirectRoomWorkbench({
 }) {
   const workbench = room.workbench;
   const renderEncounterControls = (controls: WorkspaceEncounterEvents): ReactNode => (
-    <>
-      {controls.start === true ? (
-        <EncounterStartControls interactions={interactions} phase={controls.phase} />
-      ) : null}
-      {controls.choices.length === 0 ? null : (
-        <EncounterOutcomeControls
-          choices={new Set(controls.choices)}
-          interactions={interactions}
-          phase={controls.phase}
-        />
-      )}
-      {controls.choices.includes('anomalyCleared') ? <AnomalyClearedControl room={room} /> : null}
-    </>
+    <EncounterEventControls controls={controls} interactions={interactions} room={room} />
   );
   // Every phase's identity and customization are fixed on entry: the room Overview.
   const renderOverviewEncounterPhases = (): ReactNode =>

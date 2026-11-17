@@ -3,7 +3,7 @@ import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspac
 import { useAppDispatch } from '@planner/state/store';
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import { declaredChoicesPicker } from '@planner/projections/contextual/contextualPicker';
-import { useFindingMark } from '@planner/ui/feedback/useFindingTarget';
+import { useControlElementId, useFindingMark } from '@planner/ui/feedback/useFindingTarget';
 import { roomKindIcon } from '../roomIcon';
 import { RoomOptionFace } from '../RoomNumberIcon';
 import { WordOutcomePicker } from '../NemesisEventEditor';
@@ -70,12 +70,13 @@ const anomalyOutcomes = [
 
 export function AnomalyClearedControl({ room }: { readonly room: WorkspaceRoomSummary }) {
   const dispatch = useAppDispatch();
+  const controlId = useControlElementId();
   const anomaly = room.anomaly;
   if (anomaly === undefined) return null;
   return (
     <WordOutcomePicker
       choices={anomalyOutcomes}
-      id={`anomaly-cleared-${semanticAddressKey(room.address)}`}
+      id={controlId(`anomaly-cleared-${semanticAddressKey(room.address)}`)}
       name="Anomaly outcome"
       onSelect={(value) =>
         dispatch(

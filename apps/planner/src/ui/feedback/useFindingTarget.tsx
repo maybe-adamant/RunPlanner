@@ -28,6 +28,8 @@ interface TargetFeedback {
   readonly revision: number;
   /** Set inside an open dialog whose findings map holds only that dialog's findings. */
   readonly dialog?: true;
+  /** Set on a second copy of controls shown elsewhere: the suffix its element ids take. */
+  readonly copy?: string;
   /** Names catalog entries in finding copy. */
   readonly labels?: FindingLabels;
   /** Where the walk stops, for the notices that lead there. */
@@ -104,6 +106,29 @@ export function ReadOnlyFindingScope({ children }: { readonly children: ReactNod
   const outer = useContext(feedback);
   const value = useMemo(() => ({ ...outer, authoringReadiness: alwaysLocked }), [outer]);
   return <feedback.Provider value={value}>{children}</feedback.Provider>;
+}
+
+/**
+ * A second copy of controls the page already shows (the map's moment controls mirror the
+ * Timeline's): its element ids take a suffix, and finding navigation lands on the original.
+ */
+export function CopiedControlsScope({
+  children,
+  suffix,
+}: {
+  readonly children: ReactNode;
+  readonly suffix: string;
+}) {
+  const outer = useContext(feedback);
+  const value = useMemo(() => ({ ...outer, copy: suffix }), [outer, suffix]);
+  return <feedback.Provider value={value}>{children}</feedback.Provider>;
+}
+
+/** A control's element id, suffixed inside a copy of controls shown elsewhere. */
+// eslint-disable-next-line react-refresh/only-export-components -- Reads the same feedback boundary.
+export function useControlElementId(): (id: string) => string {
+  const { copy } = useContext(feedback);
+  return (id) => (copy === undefined ? id : `${id}${copy}`);
 }
 
 export interface FindingTargetProps {
@@ -313,6 +338,7 @@ function useTargetBinder() {
     focusKey,
     revision,
     labels,
+    copy,
   } = useContext(feedback);
   const handledRequest = useRef<string | undefined>(undefined);
   return (
@@ -336,7 +362,7 @@ function useTargetBinder() {
         findings.some((finding) => semanticFindingKey(finding) === selectedKey));
     const request = `${revision}:${selectedKey ?? ''}:${key}`;
     return {
-      id,
+      id: copy === undefined ? id : `${id}${copy}`,
       'aria-disabled': locked || undefined,
       'data-authoring-locked': locked || undefined,
       inert: locked,
@@ -350,6 +376,7 @@ function useTargetBinder() {
               .map((finding) => formatFindingSentence(presentFinding(finding, labels)))
               .join(' '),
       ref: (element) => {
+        if (copy !== undefined) return;
         if (element === null || !selectedAtTarget || handledRequest.current === request) return;
         handledRequest.current = request;
         const markKeys = new Set(

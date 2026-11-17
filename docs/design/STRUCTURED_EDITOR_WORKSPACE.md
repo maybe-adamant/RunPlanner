@@ -520,7 +520,12 @@ key stands above it, so the map keeps its place across the room's tabs. The stri
 and the Timeline share one selected moment: choosing it in either selects, shows
 and scrolls to it in the other. It is session state, never history or the saved
 plan. The live row belongs to the last moment, which is also what the map shows
-with nothing selected: the room as it stands now.
+with nothing selected: the room as it stands now. Beside the strip's caption, the
+selected moment offers the choices its Timeline entry holds, as the same controls
+editing the same values: a phase's Fig Leaf skip, Gorgon condition and Aetos wave,
+the Nemesis bet or event result, Anomaly cleared, and a locked door's fight on its
+Unlock row. Only Timeline choices mirror there; an encounter's identity and
+customization stay in Overview, and nothing shows with no moment selected.
 
 At the selected moment the map draws what the engine publishes as standing in the
 room right after that Timeline entry, each thing at its spot and pictured as the

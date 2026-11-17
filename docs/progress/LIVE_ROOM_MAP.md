@@ -60,18 +60,17 @@ The work comes in two independent parts:
     ends in a settled result: a follow-up choice, such as what an Artificer
     transform becomes, is offered with the verb and authored as one edit. It is
     never a row left open for later.
-12. Encounter choices are edited under the map, beside the strip caption, at
-    the moment the game decides them. Nothing is added to the map for them.
+12. Under the map, beside the strip caption, the selected moment mirrors the
+    choices its Timeline entry holds, with the Timeline's controls and commands.
+    Nothing is added to the map for them, and nothing shows at "Now".
+    - Fig Leaf at Encounter started; the Gorgon condition and the Aetos wave at
+      the encounter's marker; the Nemesis bet and Anomaly cleared at Combat; the
+      Nemesis event result on her talk row; a locked door's fight on its Unlock
+      row.
     - Encounter customization (composition, waves, fixed enemies, Fangs,
-      Cocoons) is baked in when the room is entered. It is offered at Room
-      entered.
-    - Chance-based modifiers rolled while the encounter plays are offered at
-      their own moments, with the Timeline's controls and commands:
-      - Fig Leaf at Encounter started;
-      - the Gorgon condition and the Aetos wave at the encounter's marker;
-      - the Nemesis bet and Anomaly cleared at Combat.
-    - Customization and modifiers stay separate on purpose (owner,
-      2026-11-16).
+      Cocoons) and a fixed roster's view are Overview concerns and stay there
+      (owner, 2026-11-16). Rule: anything on the Timeline appears under the map
+      at its moment; anything only in Overview stays in Overview.
     - A post-collect modifier such as Sea Star is a choice on the collect
       verb, not a moment control. "Collect + Sea Star" records the copy only.
       Collecting the copy is a separate action (owner, 2026-11-16).
@@ -189,16 +188,11 @@ The work comes in two independent parts:
    settled choices in a popover on that object, or the same popup for the hard
    group. After the edit, the selection
    moves to just after the new row.
-10. **Moment controls.** Under the map, beside the strip caption, show the
-    selected moment's existing choices. This reuses the Timeline's event
-    supplement, its controls and its command bindings:
-    - Room entered: Customize encounter, for each phase;
-    - Encounter started: Fig Leaf;
-    - the encounter's marker: the Gorgon condition and the Aetos wave;
-    - Combat: the Nemesis bet and Anomaly cleared.
-
-    Planner only; there is no engine work and no second policy. It does not
-    depend on steps 7 to 9, so it can run first.
+10. **Moment controls.** Under the map, beside the strip caption, the selected
+    moment mirrors its Timeline entry's choices (Settled 12), reusing the
+    Timeline's event supplement, controls and command bindings. Customization
+    stays in Overview. Planner only; there is no engine work and no second
+    policy.
 
 ## Tracker
 
@@ -213,7 +207,7 @@ The work comes in two independent parts:
 | 7 Settle at a position     | done        | Engine only, reviewed per slice; contract below. Step 8 consumes it.                                                                                                                                                             |
 | 8 One verb menu (Timeline) | done        | Live row, `+` and row verbs share one contextual picker on the position query (8b): results as further steps, staged trait/Pom/Anvil/Path dialogs, Nemesis event in the picker; Sea Star toggle and Artificer launchers retired. |
 | 9 Map hotspots             | not started | Needs 5 and 8.                                                                                                                                                                                                                   |
-| 10 Moment controls         | not started | Planner only; independent of 7 to 9, so it can run first.                                                                                                                                                                        |
+| 10 Moment controls         | done        | The moment's Timeline choices mirrored beside the caption (copied ids; navigation lands on the Timeline); customization stays in Overview.                                                                                       |
 
 ## Step 7 engine contract (2026-11-16)
 

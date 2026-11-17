@@ -1,8 +1,10 @@
 import type {
+  WorkspaceEncounterEvents,
   WorkspaceRoomActions,
   WorkspaceRoomLifecycleBoundary,
   WorkspaceRoomLifecycleTimelineEntry,
   WorkspaceShipPhasePresentation,
+  WorkspaceUnlockExitEncounter,
 } from '@planner/projections/structured-workspace';
 
 type BoundaryEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'boundary' }>;
@@ -179,6 +181,10 @@ export interface RoomMoment {
    * the way out, which show the room as it is left.
    */
   readonly shows?: string;
+  /** The encounter choices the Timeline settles at this moment, as its row hosts them. */
+  readonly encounter?: WorkspaceEncounterEvents;
+  /** The fight a locked door's Unlock row starts, customized on that row. */
+  readonly unlockExitFight?: WorkspaceUnlockExitEncounter;
 }
 
 /** The moments of a Timeline sequence: every row that is its own moment, in order. */
@@ -186,7 +192,7 @@ export function roomMoments(
   sequence: readonly TimelineSequenceItem[],
   actions: WorkspaceRoomActions | undefined,
 ): readonly RoomMoment[] {
-  const rowLabel = new Map((actions?.rows ?? []).map((row) => [row.key, row.label]));
+  const rowByKey = new Map((actions?.rows ?? []).map((row) => [row.key, row]));
   // A group is named by its phase chip or its Fields cage, which only rooms of several carry.
   const groupLabel = new Map<string, string>();
   for (const item of sequence) {
@@ -211,6 +217,7 @@ export function roomMoments(
       shows: key,
       caption: `At: ${entry.phaseTitle === undefined ? name : `${name} · ${entry.phaseTitle.phase}`}`,
       ...group('phaseKey' in entry.boundary ? entry.boundary.phaseKey : undefined),
+      ...(entry.supplement === undefined ? {} : { encounter: entry.supplement }),
     };
   };
   let wheelsOpened: string | undefined;
@@ -225,7 +232,12 @@ export function roomMoments(
         const entry = item.entry;
         if (entry.kind === 'boundary') return [event(entry, key)];
         if (entry.kind !== 'action') return [];
-        const label = rowLabel.get(entry.actionKey) ?? '';
+        const row = rowByKey.get(entry.actionKey);
+        const label = row?.label ?? '';
+        const encounter = entry.supplement?.events;
+        // The Timeline hosts the fight's launcher beside the door its Unlock row names.
+        const unlockExitFight =
+          row?.unlockDoorLabel === undefined ? undefined : row.unlockExitEncounter;
         return [
           {
             key,
@@ -234,6 +246,8 @@ export function roomMoments(
             caption: `After: ${label}`,
             ...group(entry.phaseKey),
             shows: key,
+            ...(encounter === undefined ? {} : { encounter }),
+            ...(unlockExitFight === undefined ? {} : { unlockExitFight }),
           },
         ];
       }

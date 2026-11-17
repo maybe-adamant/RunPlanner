@@ -62,8 +62,11 @@ describe('locked doors', () => {
     expect(hostRoom(application).lockedExits).toEqual(['exit2']);
     expect(lock().getAttribute('aria-pressed')).toBe('true');
     // Its fight is customized on its press row only, never among the doors.
+    // The Timeline's own launcher; the map mirrors it at the Unlock row's moment.
     const customize = () =>
-      screen.queryAllByRole('button', { name: /Customize locked door fight/ });
+      within(screen.getByRole('region', { name: 'Room Timeline' })).queryAllByRole('button', {
+        name: /Customize locked door fight/,
+      });
     expect(customize()).toHaveLength(0);
     // The Doors opened line shows the door locked.
     expect(

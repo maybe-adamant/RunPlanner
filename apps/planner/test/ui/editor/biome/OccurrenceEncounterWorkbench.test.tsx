@@ -109,6 +109,9 @@ afterEach(() => {
     .elementFromPoint;
 });
 
+/** The Room Timeline itself: the map mirrors its controls at the selected moment. */
+const timeline = () => within(screen.getByRole('region', { name: 'Room Timeline' }));
+
 /** The ordered timeline row whose reorder handle names it. */
 function timelineRow(label: string | RegExp): HTMLElement {
   const matches = (name: string) => (typeof label === 'string' ? name === label : label.test(name));
@@ -238,7 +241,7 @@ describe('OccurrenceEncounterWorkbench', () => {
       occurrenceById(occurrenceId),
     );
     openRoomTab('Room Timeline');
-    const aetos = () => screen.getByRole('button', { name: /^Aetos appearance: / });
+    const aetos = () => timeline().getByRole('button', { name: /^Aetos appearance: / });
     const pick = async (option: string) => {
       await view.user.click(aetos());
       await view.user.click(await screen.findByRole('option', { name: option }));
@@ -327,7 +330,7 @@ describe('OccurrenceEncounterWorkbench', () => {
       occurrenceById(occurrenceId),
     );
     openRoomTab('Room Timeline');
-    const outcome = () => screen.getByRole('button', { name: /^Outcome/ });
+    const outcome = () => timeline().getByRole('button', { name: /^Outcome/ });
     expect(outcome().textContent).toBe('Win');
     await view.user.click(outcome());
     await view.user.click(await screen.findByRole('option', { name: 'Loss' }));
@@ -383,12 +386,12 @@ describe('OccurrenceEncounterWorkbench', () => {
         findingSelected({ key: semanticFindingKey(finding), origin: finding.origin }),
       );
     });
-    const picker = screen.getByRole('button', { name: /^Aetos appearance: / });
+    const picker = timeline().getByRole('button', { name: /^Aetos appearance: / });
     expect(picker.textContent).toBe('Wave 2');
     await waitFor(() => expect(document.activeElement).toBe(picker));
     await view.user.click(picker);
     await view.user.click(await screen.findByRole('option', { name: 'No' }));
-    expect(screen.queryByRole('button', { name: /^Aetos appearance: / })).toBeNull();
+    expect(timeline().queryByRole('button', { name: /^Aetos appearance: / })).toBeNull();
   });
 
   it('exposes generated customization on a fixed opening encounter', async () => {
@@ -1392,7 +1395,7 @@ describe('OccurrenceEncounterWorkbench', () => {
         findingSelected({ key: semanticFindingKey(finding), origin: finding.origin }),
       );
     });
-    const skip = screen.getByRole('button', { name: 'Fig Leaf skip' });
+    const skip = timeline().getByRole('button', { name: 'Fig Leaf skip' });
     expect(skip.dataset.hasFindings).toBe('true');
     await waitFor(() => expect(document.activeElement).toBe(skip));
   });

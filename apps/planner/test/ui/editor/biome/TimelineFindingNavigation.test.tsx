@@ -209,7 +209,10 @@ it.each([
   );
   await view.user.click(findings.container.querySelector('button')!);
   expect(screen.getByRole('tab', { name: tab }).getAttribute('aria-selected')).toBe('true');
-  const target = screen.getByRole('button', { name: control });
+  // The map mirrors the Timeline's control at its moment; navigation lands on the Timeline's.
+  const target = (
+    kind === 'figLeaf' ? within(screen.getByRole('region', { name: 'Room Timeline' })) : screen
+  ).getByRole('button', { name: control });
   expect(target.dataset.hasFindings).toBe('true');
   expect(view.application.store.getState().editorSession.focusedSemanticOwner).toEqual(
     workspace.focusByOwner.get(semanticAddressKey(issue!.owner))!.focusAddress,
@@ -259,7 +262,10 @@ it.each([
   expect(screen.getByRole('tab', { name: 'Room Timeline' }).getAttribute('aria-selected')).toBe(
     'true',
   );
-  const target = screen.getByRole('button', { name: control });
+  const target = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole(
+    'button',
+    { name: control },
+  );
   expect(target.dataset.hasFindings).toBe('true');
   await waitFor(() => expect(document.activeElement).toBe(target));
 });
