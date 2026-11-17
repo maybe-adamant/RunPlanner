@@ -1070,6 +1070,8 @@ export interface ResourcePointSupport {
   readonly families: readonly ResourceFamily[];
   readonly capacity: 'simpleComplex' | 'allTools';
   readonly ignoresBiomeLimit?: boolean;
+  /** This room's points never count toward later rooms' lookbacks or the biome limit. */
+  readonly ignoredByLaterRooms?: boolean;
   /** Route identities excluded from native point setup for this support profile. */
   readonly excludedRouteKeys?: readonly string[];
   readonly rules: Readonly<

@@ -14,8 +14,10 @@ export const chaosRooms = chaosMaps.map(
   ({ gameName, exitCount }, index) =>
     ({
       gameName,
+      // RoomDataChaos.lua:17-18; HarvestLogic.lua:60,91,133,174 skip the room's point counts.
       resourcePointSupport: chaosResourcePointSupport(['Pickaxe', 'Shovel', 'Fishing'], {
         ignoresBiomeLimit: true,
+        ignoredByLaterRooms: true,
       }),
       label: `Chaos ${String(index + 1).padStart(2, '0')}`,
       roomSetKey: 'Chaos',

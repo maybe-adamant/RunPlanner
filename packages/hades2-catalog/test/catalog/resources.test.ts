@@ -171,6 +171,7 @@ describe('selected resource-success catalog facts', () => {
       families: chaosFamilies,
       capacity: 'allTools',
       ignoresBiomeLimit: true,
+      ignoredByLaterRooms: true,
     });
     expect(normal?.excludedRouteKeys).toEqual(['Dream', 'FreshFile']);
     expect(h?.excludedRouteKeys).toEqual(['Dream', 'FreshFile']);
@@ -306,6 +307,13 @@ describe('selected resource-success catalog facts', () => {
         .map((room) => room.gameName)
         .sort(),
     ).toEqual(sorted(roomsIgnoringBiomeLimit));
+    // Only BaseChaos sets ResourcePointsIgnoredByBiomeRequirements (RoomDataChaos.lua:17).
+    expect(
+      catalog.rooms.values
+        .filter((room) => room.resourcePointSupport.ignoredByLaterRooms === true)
+        .map((room) => room.gameName)
+        .sort(),
+    ).toEqual(sorted(chaosRooms));
   });
 
   it('publishes a closed four-family rule record for every room', () => {
@@ -369,6 +377,9 @@ describe('selected resource-success catalog facts', () => {
     ).toThrow(CatalogContractError);
     expect(() =>
       createCatalog(invalidSupport((support) => ({ ...support, ignoresBiomeLimit: false }))),
+    ).toThrow(CatalogContractError);
+    expect(() =>
+      createCatalog(invalidSupport((support) => ({ ...support, ignoredByLaterRooms: false }))),
     ).toThrow(CatalogContractError);
   });
 });

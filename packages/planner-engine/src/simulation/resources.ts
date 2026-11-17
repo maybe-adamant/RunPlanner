@@ -403,7 +403,11 @@ function resourcePointConflicts(
   const refusals: ResourcePlacementRefusal[] = [];
   const targetEntry = target.candidate.appearances[0]!;
   const candidateEntry = candidate.candidate.appearances[0]!;
-  if (candidateEntry < targetEntry) {
+  // A room whose points the game never tallies (Chaos) is invisible to later rooms' rules.
+  if (
+    candidateEntry < targetEntry &&
+    candidate.candidate.room.resourcePointSupport.ignoredByLaterRooms !== true
+  ) {
     const targetRule = target.candidate.room.resourcePointSupport.rules[target.family];
     if (targetRule !== undefined) {
       // CreateRoom rolls the point in the room left before entry (restores re-create doors,
