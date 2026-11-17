@@ -255,8 +255,8 @@ export interface RarifiedScreen {
 }
 
 /** The subsets of `rows`, fewest rows first. */
-function subsetsBySize(rows: readonly number[]): readonly (readonly number[])[][] {
-  const tiers: number[][][] = Array.from({ length: rows.length + 1 }, () => []);
+function subsetsBySize<Row>(rows: readonly Row[]): readonly (readonly Row[])[][] {
+  const tiers: Row[][][] = Array.from({ length: rows.length + 1 }, () => []);
   for (let mask = 0; mask < 1 << rows.length; mask += 1) {
     const subset = rows.filter((_row, bit) => (mask & (1 << bit)) !== 0);
     tiers[subset.length]!.push(subset);
@@ -291,12 +291,21 @@ export function withRarifyAndHover(
     (entry) => entry.name === value.options[selected]?.traitKey,
   );
   const acquired = grants.length === 1 ? grants[0]!.rarity : undefined;
-  const judged = (rows: readonly number[]) => {
+  // Each row a hover may have raised, with the rarity one step below its logged one.
+  const hoverable = value.options.flatMap((option, index) => {
+    const rarity = lower(option.rarity);
+    return rarity === undefined ? [] : [{ index, rarity }];
+  });
+  const judged = (
+    lowering: readonly { readonly index: number; readonly rarity: TraitRarity }[],
+  ) => {
+    const rows = lowering.map((row) => row.index);
     const hovered: AuthoredTraitOfferTraits = {
       ...value,
-      options: value.options.map((option, index) =>
-        rows.includes(index) ? { ...option, rarity: lower(option.rarity)! } : option,
-      ) as unknown as AuthoredTraitOfferTraits['options'],
+      options: value.options.map((option, index) => {
+        const rarity = lowering.find((row) => row.index === index)?.rarity;
+        return rarity === undefined ? option : { ...option, rarity };
+      }) as unknown as AuthoredTraitOfferTraits['options'],
     };
     const clicks = withRarifyClicks(context, trait, hovered, roomIndex, logged);
     // A click, not the hover, explains a clicked row.
@@ -323,12 +332,9 @@ export function withRarifyAndHover(
       pickAcquired: acquired === undefined || picked === acquired,
     };
   };
-  const hoverable = value.options.flatMap((option, index) =>
-    lower(option.rarity) === undefined ? [] : [index],
-  );
   let fallback: RarifiedScreen | undefined;
   for (const tier of subsetsBySize(hoverable)) {
-    const held = tier.flatMap((rows) => judged(rows) ?? []);
+    const held = tier.flatMap((lowering) => judged(lowering) ?? []);
     const fitting = held.filter((candidate) => candidate.pickAcquired);
     if (fitting.length > 0)
       return {
@@ -337,7 +343,11 @@ export function withRarifyAndHover(
         ambiguous: fitting.length > 1,
       };
     if (fallback === undefined && held.length > 0)
-      fallback = { value: held[0]!.value, lowered: held[0]!.lowered, ambiguous: held.length > 1 };
+      fallback = {
+        value: held[0]!.value,
+        lowered: held[0]!.lowered,
+        ambiguous: held.length > 1,
+      };
   }
   return fallback ?? unresolved;
 }

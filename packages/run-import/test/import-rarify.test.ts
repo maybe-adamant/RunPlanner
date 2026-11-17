@@ -172,6 +172,53 @@ describe('run import of Rarify clicks and rows a held rarify source logged one r
     expect(mismatchLines(imported.report)).toEqual([]);
   });
 
+  it('keeps the first legal correction when none explains the rarity the pick acquired', () => {
+    // The Conch Shell's charge left unspent; the pick logs Epic but acquired
+    // Common, two steps below, and the Cast row logs Heroic, one step high.
+    let record = withScreenRows(oceanusOpening(), 21, {
+      PoseidonCastBoon: 'Heroic',
+      DoubleRewardBoon: 'Epic',
+    });
+    record = {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index !== 21
+          ? room
+          : {
+              ...room,
+              traits: {
+                ...room.traits,
+                acquired: room.traits.acquired.map((trait) =>
+                  trait.name === 'DoubleRewardBoon' ? { ...trait, rarity: 'Common' } : trait,
+                ),
+              },
+            },
+      ),
+    };
+    record = withHeld(record, 22, 'ForcePoseidonBoonKeepsake', {
+      rarity: 'Epic',
+      rarityUpgradeUses: 1,
+    });
+    record = withHeld(record, 22, 'DoubleRewardBoon', { rarity: 'Common' });
+    record = withHeld(record, 23, 'DoubleRewardBoon', { rarity: 'Common', level: 2 });
+    const imported = projectFromRunRecord(catalog, record);
+    expect(poseidonScreen(imported)).toEqual([
+      {
+        reason: 'assumption',
+        value: {
+          kind: 'traits',
+          giverKey: 'Poseidon',
+          options: [
+            { traitKey: 'PoseidonCastBoon', rarity: 'Epic' },
+            { traitKey: 'PoseidonManaBoon', rarity: 'Epic' },
+            { traitKey: 'DoubleRewardBoon', rarity: 'Epic' },
+          ],
+          selectedOptionKey: 'option3',
+        },
+      },
+    ]);
+  });
+
   it('keeps the logged pick and reports a charge spent where no screen could take it', () => {
     // The charge is gone at O_Combat07's entry save: spent in O_Intro, which shows no screen.
     const imported = projectFromRunRecord(
