@@ -393,7 +393,7 @@ export interface WorkspaceOccurrenceAssemblyInput {
         readonly reason?: RunStateAvailability['reason'];
       }
     | undefined;
-  readonly resourceAuthoring?: import('@run-planner/engine/simulation').RouteResourceAuthoring;
+  readonly resourceAuthoring?: import('../source-index').WorkspaceResourceAuthoring;
   readonly roomLocation?: import('../source-index').WorkspaceBiomeSource['roomLocation'];
   readonly startingReward?:
     import('@run-planner/engine/authored-project').AuthoredRewardState | null;

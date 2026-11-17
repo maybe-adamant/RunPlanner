@@ -33,11 +33,11 @@ import { startDraftWalk } from './support/draft-walk';
  * resolve their placement finding but are not checked row by row.
  */
 const PINNED_COUNTS = {
-  rooms: 107,
-  restored: 97,
+  rooms: 109,
+  restored: 98,
   stoppedInRoom: 0,
-  encounterChosen: 10,
-  livePlacements: 134,
+  encounterChosen: 11,
+  livePlacements: 136,
 };
 
 const PLACEMENT_FINDINGS: ReadonlySet<string> = new Set([

@@ -118,6 +118,9 @@ A consumer asks the engine what is possible; it never decides it.
   required row by the engine's next required placement, the same query
   collecting a room's required items plays forward with. The run import
   collects a room's required rows through that collection.
+- Which entered hosts each resource family can take, and the last-run
+  condition a target would hold on, is a query over the walk; Draft's essence
+  placement reads it, and never takes a conditional target.
 - Which reward each door of a Clockwork exit decision derives, the forced Goal
   or a reward counted toward it, is a query over authored structure; Draft's
   Goal steering reads it.

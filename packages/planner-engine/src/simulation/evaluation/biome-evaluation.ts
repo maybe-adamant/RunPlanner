@@ -57,11 +57,7 @@ import type {
   BiomeGenerationValidation,
   ProgressiveBiomeEvaluation,
 } from '../progressive/products';
-import {
-  effectiveRouteResourcePlacements,
-  resourcePlacementFindings,
-  routeResourceAuthoring,
-} from '../resources';
+import { judgeBiomeResourceTargets } from '../resources';
 import { evaluateBiomeRewardsAssemblyInternal } from '../rewards/biome';
 import type { BiomeRewardSimulation } from '../rewards/model';
 import {
@@ -442,13 +438,11 @@ export function replayProjectBiomeFromEvaluatedPredecessor(
       `${biome.biomeKey} candidate replay predecessor is not complete and valid`,
     );
   }
-  const resourceAuthoring = routeResourceAuthoring(catalog, route);
   const routePosition = resolveRoutePosition(catalog, route, plan.biomeKey);
   return evaluateBiome(catalog, route.routeKey, plan, {
     routePosition,
     loadout: route.loadout,
-    resourcePlacements: effectiveRouteResourcePlacements(resourceAuthoring),
-    resourceFindings: resourcePlacementFindings(route.routeKey, resourceAuthoring),
+    resourcePlacements: route.resourcePlacements,
     ...(previous === undefined
       ? {}
       : {
@@ -690,6 +684,13 @@ export function evaluateBiomeAssembly(
     });
   }
   const history = composed.history;
+  const resources = judgeBiomeResourceTargets(
+    catalog,
+    routeKey,
+    context.loadout.familiarKey,
+    context.resourcePlacements,
+    history,
+  );
   const rewards = evaluateBiomeRewardsAssemblyInternal(
     catalog,
     snapshot,
@@ -697,8 +698,8 @@ export function evaluateBiomeAssembly(
     context.routePosition,
     context.loadout,
     context.seed?.rewardFrontier,
-    context.resourcePlacements,
-    context.resourceFindings,
+    resources.effective,
+    resources.findings,
     composed.reachedActions,
   );
   const roomGeneration = generation(

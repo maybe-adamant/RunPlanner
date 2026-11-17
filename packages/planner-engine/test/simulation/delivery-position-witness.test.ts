@@ -11,6 +11,8 @@ import {
   roomActionKey,
   semanticAddressKey,
   type ProjectDocument,
+  decodeProjectDocument,
+  encodeProjectDocument,
 } from '@run-planner/engine/authored-project';
 import { createAuthoringSession } from '@run-planner/engine/authoring';
 import {
@@ -325,7 +327,12 @@ function witnessRoom(
   });
 }
 
-function witnessProject(name: string, catalog: Catalog, project: ProjectDocument): RowWitness[] {
+function witnessProject(name: string, catalog: Catalog, authored: ProjectDocument): RowWitness[] {
+  // A freshly decoded copy shares no plan with an earlier walk, so every room is walked here.
+  const project = decodeProjectDocument(
+    JSON.parse(encodeProjectDocument(authored)) as unknown,
+    catalog,
+  );
   fragments.length = 0;
   const assembly = simulateProjectAssembly(catalog, project);
   // A room walked again (a progressive prefix after a block) keeps its last walk.

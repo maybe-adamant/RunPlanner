@@ -17,6 +17,7 @@ import {
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import {
   createPreparedProjectCandidateSession,
+  routeResourceTargets,
   simulateProject,
   simulateProjectAssembly,
 } from '@run-planner/engine/simulation';
@@ -27,7 +28,6 @@ import {
   goldenHBiome,
 } from '@run-planner/test-fixtures/underworld';
 
-import { routeResourceAuthoring } from '../../src/simulation/resources';
 import { equivalenceCorpus } from '../equivalence/corpus';
 import { createHammerBridgeRouteProject } from '../equivalence/corpus-support';
 
@@ -111,9 +111,11 @@ describe('biome evaluation cache', () => {
   it('re-simulates the biome whose resource placement changed and its successors', () => {
     const before = createGoldenFGHIProject();
     const first = biomes(before);
-    const target = routeResourceAuthoring(catalog, before.route).legalTargetsByFamily.Pickaxe.find(
-      (placement) => placement.biomeKey === 'G',
-    );
+    const target = routeResourceTargets(
+      catalog,
+      before,
+      simulateProject(catalog, before),
+    ).legalTargetsByFamily.Pickaxe.find((placement) => placement.biomeKey === 'G');
     if (target === undefined) throw new Error('golden G has no legal Pickaxe target');
     const placed = applyProjectCommand(before, catalog, {
       kind: 'ReplaceResourcePlacement',

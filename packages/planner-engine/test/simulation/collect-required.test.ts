@@ -60,7 +60,7 @@ import { collectTestRequiredItems } from '@run-planner/test-fixtures/shared';
  * The golden witness's tally. A room is set-restored when its rows come back
  * as a set, in whatever order collection places them.
  */
-const PINNED_COUNTS = { rooms: 107, setRestored: 107 };
+const PINNED_COUNTS = { rooms: 109, setRestored: 109 };
 
 const PLACEMENT_FINDINGS: ReadonlySet<string> = new Set([
   'roomActionPlacementRequired',

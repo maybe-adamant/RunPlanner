@@ -2,7 +2,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, vi } from 'vitest';
 
-import { roomActionKey, semanticAddressKey } from '@run-planner/engine/authored-project';
+import {
+  decodeProjectDocument,
+  encodeProjectDocument,
+  roomActionKey,
+  semanticAddressKey,
+} from '@run-planner/engine/authored-project';
 import {
   simulateProjectAssembly,
   spawnedLootForProjectEvaluationAssembly,
@@ -140,7 +145,11 @@ describe('room lifecycle event order', () => {
   it('matches the checked-in snapshot for every walked corpus room', async () => {
     const witnesses: RoomWitness<RoomOrder>[] = [];
     for (const entry of equivalenceCorpus()) {
-      const project = entry.project();
+      // A freshly decoded copy shares no plan with an earlier walk, so every room is walked here.
+      const project = decodeProjectDocument(
+        JSON.parse(encodeProjectDocument(entry.project())) as unknown,
+        entry.catalog,
+      );
       fragments.length = 0;
       const assembly = simulateProjectAssembly(entry.catalog, project);
       // A room walked again (a progressive prefix after a block) keeps its last walk.

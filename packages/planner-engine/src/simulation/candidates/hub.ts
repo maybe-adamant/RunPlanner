@@ -47,11 +47,6 @@ import {
 import { ownsOccurrence } from '../progressive/finding-location';
 import { resolveBiomePlanEnd } from '../plan-end';
 import {
-  effectiveRouteResourcePlacements,
-  resourcePlacementFindings,
-  routeResourceAuthoring,
-} from '../resources';
-import {
   coverageUnavailable,
   unavailableForBiome,
   type CandidateContextUnavailable,
@@ -198,12 +193,10 @@ function hubAlternativeContext(
     throw new CandidateEvaluationContractError(`project has no configured ${routeKey} route`);
   }
   const previous = previousCompleteValidBiome(evaluation, routeKey, biomeKey);
-  const resourceAuthoring = routeResourceAuthoring(catalog, route);
   return Object.freeze({
     routePosition: resolveRoutePosition(catalog, route, biomeKey),
     loadout: route.loadout,
-    resourcePlacements: effectiveRouteResourcePlacements(resourceAuthoring),
-    resourceFindings: resourcePlacementFindings(routeKey, resourceAuthoring),
+    resourcePlacements: route.resourcePlacements,
     ...(previous === undefined
       ? {}
       : {

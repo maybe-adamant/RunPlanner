@@ -14,12 +14,15 @@ import {
 import type { SemanticFinding } from './model';
 import { findingRegion, ownerRegion, type FindingRegionEntry } from './finding-regions';
 import type { HistoryEvent } from './history';
-import type { AuthoredRoutePlan, OccurrenceId, ResourcePlacement } from '../authored-project/model';
-import { resolveRoutePosition } from '../authored-project/route-context';
-import { composeBiomeHistoryPrefix } from './history/compose';
+import type {
+  OccurrenceId,
+  ProjectDocument,
+  ResourcePlacement,
+  ResourcePlacements,
+} from '../authored-project/model';
 import type { BiomeHistoryPrefix } from './history/model';
 import type { RoomHistoryOrigin } from './lifecycle/model';
-import { materializeBiomePrefix } from './materialization';
+import type { ProjectEvaluation } from './evaluation/evaluation-products';
 
 const resourceKindByFamily = Object.freeze({
   Pickaxe: 'simple',
@@ -27,6 +30,8 @@ const resourceKindByFamily = Object.freeze({
   Shovel: 'simple',
   Fishing: 'complex',
 } as const);
+
+const resourceFamilies = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
 
 /**
  * A legal placement that holds only if the room forces its point through the
@@ -50,8 +55,12 @@ export interface ResourceRoomAppearance {
   readonly biomeKey: string;
   readonly origin: RoomHistoryOrigin;
   readonly gameName: string;
-  /** The `BiomeDepthCache` CreateRoom read making the room, which rolled its points. */
-  readonly creationBiomeDepthCache: number;
+  /**
+   * The `BiomeDepthCache` CreateRoom read making the room, which rolled its
+   * points. A target's own is required wherever its rule has a depth floor;
+   * the walk reads it for its own biome's rooms only.
+   */
+  readonly creationBiomeDepthCache?: number;
 }
 
 export type ResourcePointDisposition = 'native' | 'suppress' | 'force';
@@ -64,17 +73,26 @@ export interface ResourceExecutionPolicy {
   }[];
 }
 
-export interface RouteResourceAuthoring {
-  /** Exact saved route identity used for declaration-owned point availability. */
-  readonly routeKey: string;
-  /** The equipped familiar the force branches were judged with. */
-  readonly familiarKey: string | null;
-  /** The route's room appearances in RoomHistory order, Hub and restores included. */
+/** What the walk of one biome decided about the resource targets it hosts. */
+export interface BiomeResourceTargets {
+  /** The biome's targets judged legal: each grants its element at its room's exit. */
+  readonly effective: ResourcePlacements;
+  /** One finding per target of the biome judged illegal, at its resource feature. */
+  readonly findings: readonly SemanticFinding[];
+}
+
+/**
+ * The route's resource targets over what the walk reached: each placed target
+ * as the walk judged it, and every entered host a family could take instead.
+ */
+export interface RouteResourceTargets {
+  /** The walked rooms' RoomHistory entries in order, Hub and restores included. */
   readonly appearances: readonly ResourceRoomAppearance[];
-  readonly placements: Readonly<Record<ResourceFamily, ResourcePlacement | null>>;
+  /** Each placed target as the walk judged it at its room; a host it never entered is `notHost`. */
   readonly assessmentByFamily: Readonly<
     Record<ResourceFamily, ResourcePlacementLegality | undefined>
   >;
+  /** Each entered host where placing the family adds no finding anywhere. */
   readonly legalTargetsByFamily: Readonly<Record<ResourceFamily, readonly ResourcePlacement[]>>;
   /**
    * The legal targets that hold only through a last-run force branch, with
@@ -91,7 +109,7 @@ export interface RouteResourceAuthoring {
   >;
   /**
    * Each entered host of a family it cannot take now, with every rule
-   * refusing it. A room that never hosts the family is no target.
+   * refusing it: its own, or a later target's that it would break.
    */
   readonly refusedTargetsByFamily: Readonly<
     Record<
@@ -102,40 +120,6 @@ export interface RouteResourceAuthoring {
       }[]
     >
   >;
-}
-
-interface AssessedTarget {
-  readonly placement: ResourcePlacement;
-  readonly refusals: readonly Exclude<ResourcePlacementRefusal, NotHostRefusal>[];
-  readonly conditions: readonly ResourcePlacementCondition[];
-}
-
-/** Route assessment retains each invalid selection's exact resource-feature repair owner. */
-export function resourcePlacementFindings(
-  routeKey: string,
-  authoring: RouteResourceAuthoring,
-): readonly SemanticFinding[] {
-  return Object.freeze(
-    (['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const).flatMap((family) => {
-      const placement = authoring.placements[family];
-      const assessment = authoring.assessmentByFamily[family];
-      if (placement === null || assessment?.legal === true) return [];
-      return [
-        Object.freeze({
-          code: 'resourcePlacementUnavailable' as const,
-          phase: 'roomGeneration' as const,
-          origin: createRoomFeatureAddress(
-            createOccurrenceAddress(
-              createBiomeAddress(routeKey, placement.biomeKey),
-              placement.occurrenceId,
-            ),
-            { kind: 'resource', family },
-          ),
-          evidence: Object.freeze({ family, refusals: assessment?.refusals ?? [] }),
-        }),
-      ];
-    }),
-  );
 }
 
 /**
@@ -167,210 +151,207 @@ export function resourcePlacementFindingRegions(
   );
 }
 
+const noPlacements: ResourcePlacements = Object.freeze({
+  Pickaxe: null,
+  Exorcism: null,
+  Shovel: null,
+  Fishing: null,
+});
+
 /**
- * Context-invalid retained selections remain visible to authoring but never
- * become physical successful points in any simulation or candidate replay.
+ * The walk's judgment of the targets `history`'s biome hosts. Each is judged
+ * at its room's entry against the RoomHistory before it (an earlier biome's
+ * targets stand, as its complete-valid walk left them) and the targets sharing
+ * its room; a target of a later room never refuses it. Only a legal target
+ * becomes a physical point.
  */
-export function effectiveRouteResourcePlacements(
-  authoring: RouteResourceAuthoring,
-): Readonly<Record<ResourceFamily, ResourcePlacement | null>> {
+export function judgeBiomeResourceTargets(
+  catalog: Catalog,
+  routeKey: string,
+  familiarKey: string | null,
+  placements: ResourcePlacements,
+  history: Pick<BiomeHistoryPrefix, 'biomeKey' | 'ledgers' | 'viewsBySequence'>,
+): BiomeResourceTargets {
+  const hosted = resourceFamilies.filter(
+    (family) => placements[family]?.biomeKey === history.biomeKey,
+  );
+  if (hosted.length === 0)
+    return Object.freeze({ effective: noPlacements, findings: Object.freeze([]) });
+  const judged = judgeResourceTargets(
+    catalog,
+    routeKey,
+    familiarKey,
+    placements,
+    historyAppearances(history),
+    hosted,
+  );
+  return Object.freeze({
+    effective: Object.freeze(
+      Object.fromEntries(
+        resourceFamilies.map((family) => [
+          family,
+          judged[family]?.legal === true ? placements[family] : null,
+        ]),
+      ) as Record<ResourceFamily, ResourcePlacement | null>,
+    ),
+    findings: Object.freeze(
+      hosted.flatMap((family) => {
+        const placement = placements[family]!;
+        const assessment = judged[family]!;
+        if (assessment.legal) return [];
+        return [
+          Object.freeze({
+            code: 'resourcePlacementUnavailable' as const,
+            phase: 'roomGeneration' as const,
+            origin: createRoomFeatureAddress(
+              createOccurrenceAddress(
+                createBiomeAddress(routeKey, placement.biomeKey),
+                placement.occurrenceId,
+              ),
+              { kind: 'resource', family },
+            ),
+            evidence: Object.freeze({ family, refusals: assessment.refusals }),
+          }),
+        ];
+      }),
+    ),
+  });
+}
+
+/** The RoomHistory entries of the walked biomes, each biome's own read from its own history. */
+export function walkedResourceAppearances(
+  biomes: readonly {
+    readonly history: Pick<BiomeHistoryPrefix, 'biomeKey' | 'ledgers' | 'viewsBySequence'>;
+  }[],
+): readonly ResourceRoomAppearance[] {
   return Object.freeze(
-    Object.fromEntries(
-      (['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const).map((family) => [
-        family,
-        authoring.assessmentByFamily[family]?.legal === true ? authoring.placements[family] : null,
-      ]),
-    ) as Record<ResourceFamily, ResourcePlacement | null>,
+    biomes.flatMap(({ history }) =>
+      historyAppearances(history).filter((appearance) => appearance.biomeKey === history.biomeKey),
+    ),
   );
 }
 
 /**
- * Materialization and history composition own selected chronology. This query
- * only projects their room-appearance ledger into resource candidate addresses.
+ * Every RoomHistory entry `history` holds, earlier biomes' included, with the
+ * creation depth of its own biome's rooms.
  */
-export function routeResourceAuthoring(
-  catalog: Catalog,
-  route: AuthoredRoutePlan,
-): RouteResourceAuthoring {
-  const appearances: ResourceRoomAppearance[] = [];
-  for (const biome of route.biomes) {
-    const routePosition = resolveRoutePosition(catalog, route, biome.biomeKey);
-    const prefix = materializeBiomePrefix(
-      catalog,
-      createBiomeAddress(route.routeKey, biome.biomeKey),
-      routePosition,
-      biome,
-      route.loadout,
-    );
-    if (prefix?.entryRoom === undefined) break;
-    const history = composeBiomeHistoryPrefix(catalog, prefix, routePosition);
-    if (history === null) break;
-    const creationDepths = roomCreationBiomeDepths(history);
-    for (const { origin, gameName } of history.ledgers.roomAppearances) {
-      const creationBiomeDepthCache = creationDepths.get(semanticAddressKey(origin));
-      // A missing creation would read as no depth and pass every depth floor.
-      if (creationBiomeDepthCache === undefined)
-        throw new Error(`room ${semanticAddressKey(origin)} appears without its creation`);
-      appearances.push(
-        Object.freeze({ biomeKey: biome.biomeKey, origin, gameName, creationBiomeDepthCache }),
-      );
-    }
-    if (prefix.frontier !== undefined) break;
-  }
-  const assessmentByFamily = Object.fromEntries(
-    (['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const).map((family) => {
-      const placement = route.resourcePlacements[family];
-      return [
-        family,
-        placement === null
-          ? undefined
-          : assessResourcePlacement(
-              catalog,
-              route.routeKey,
-              route.loadout.familiarKey,
-              family,
-              placement,
-              appearances,
-              route.resourcePlacements,
-            ),
-      ] as const;
-    }),
-  ) as RouteResourceAuthoring['assessmentByFamily'];
-  // Another family's invalid placement keeps its own finding and never locks
-  // this family's targets; conflicts are pairwise, so the target's own
-  // assessment against the legal placements covers both directions.
-  const legalPlacements = Object.fromEntries(
-    (['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const).map((family) => [
-      family,
-      assessmentByFamily[family]?.legal === true ? route.resourcePlacements[family] : null,
-    ]),
-  ) as Record<ResourceFamily, ResourcePlacement | null>;
-  const families = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
-  const entered = enteredOccurrences(appearances);
-  const assessedTargets = (family: ResourceFamily) =>
-    entered.flatMap((entry): readonly AssessedTarget[] => {
-      const room = catalog.rooms.byKey[entry.gameName];
-      if (
-        room?.resourcePointSupport.families.includes(family) !== true ||
-        room.resourcePointSupport.rules[family] === undefined
-      )
-        return [];
-      const placement = Object.freeze({
-        biomeKey: entry.biomeKey,
-        occurrenceId: entry.occurrenceId,
-      });
-      const proposal = { ...legalPlacements, [family]: placement };
-      const assessment = assessResourcePlacement(
-        catalog,
-        route.routeKey,
-        route.loadout.familiarKey,
-        family,
-        placement,
-        appearances,
-        proposal,
-      );
-      const refusals = assessment.refusals.filter(
-        (refusal): refusal is Exclude<ResourcePlacementRefusal, NotHostRefusal> =>
-          refusal.reason !== 'notHost',
-      );
-      if (refusals.length > 0) return [{ placement, refusals, conditions: [] }];
-      // A placed family's forced point may now hold only through its last-run branch.
-      const placedConditions = families.flatMap((other) => {
-        const placed = legalPlacements[other];
-        if (
-          other === family ||
-          placed === null ||
-          assessmentByFamily[other]?.condition !== undefined ||
-          !hasForcedPoint(catalog, appearances, other, placed, route.loadout.familiarKey)
-        )
-          return [];
-        const condition = assessResourcePlacement(
-          catalog,
-          route.routeKey,
-          route.loadout.familiarKey,
-          other,
-          placed,
-          appearances,
-          proposal,
-        ).condition;
-        return condition === undefined ? [] : [condition];
-      });
-      const conditions = [
-        ...(assessment.condition === undefined ? [] : [assessment.condition]),
-        ...placedConditions,
-      ];
-      return [{ placement, refusals, conditions }];
-    });
-  const targetsByFamily = new Map(families.map((family) => [family, assessedTargets(family)]));
-  const legalTargetsByFamily = Object.fromEntries(
-    families.map((family) => [
-      family,
-      Object.freeze(
-        targetsByFamily
-          .get(family)!
-          .flatMap(({ placement, refusals }) => (refusals.length === 0 ? [placement] : [])),
-      ),
-    ]),
-  ) as RouteResourceAuthoring['legalTargetsByFamily'];
-  const refusedTargetsByFamily = Object.fromEntries(
-    families.map((family) => [
-      family,
-      Object.freeze(
-        targetsByFamily
-          .get(family)!
-          .filter(({ refusals }) => refusals.length > 0)
-          .map(({ placement, refusals }) => Object.freeze({ placement, refusals })),
-      ),
-    ]),
-  ) as RouteResourceAuthoring['refusedTargetsByFamily'];
-  const conditionalTargetsByFamily = Object.fromEntries(
-    families.map((family) => [
-      family,
-      Object.freeze(
-        targetsByFamily
-          .get(family)!
-          .flatMap(({ placement, conditions }) =>
-            conditions.length === 0
-              ? []
-              : [Object.freeze({ placement, conditions: Object.freeze(conditions) })],
-          ),
-      ),
-    ]),
-  ) as RouteResourceAuthoring['conditionalTargetsByFamily'];
-  return Object.freeze({
-    routeKey: route.routeKey,
-    familiarKey: route.loadout.familiarKey,
-    appearances: Object.freeze(appearances),
-    placements: route.resourcePlacements,
-    assessmentByFamily: Object.freeze(assessmentByFamily),
-    legalTargetsByFamily: Object.freeze(legalTargetsByFamily),
-    refusedTargetsByFamily: Object.freeze(refusedTargetsByFamily),
-    conditionalTargetsByFamily: Object.freeze(conditionalTargetsByFamily),
+function historyAppearances(
+  history: Pick<BiomeHistoryPrefix, 'biomeKey' | 'ledgers' | 'viewsBySequence'>,
+): readonly ResourceRoomAppearance[] {
+  const creationDepths = roomCreationBiomeDepths(history);
+  return history.ledgers.roomAppearances.map(({ origin, gameName }) => {
+    if (origin.biomeKey !== history.biomeKey)
+      return Object.freeze({ biomeKey: origin.biomeKey, origin, gameName });
+    const creationBiomeDepthCache = creationDepths.get(semanticAddressKey(origin));
+    // A missing creation would read as no depth and pass every depth floor.
+    if (creationBiomeDepthCache === undefined)
+      throw new Error(`room ${semanticAddressKey(origin)} appears without its creation`);
+    return Object.freeze({ biomeKey: origin.biomeKey, origin, gameName, creationBiomeDepthCache });
   });
 }
 
 /**
- * The depth cache each room was created at: the history's own view before its
- * creation. A fixed link is composed after its source commits, while the game
- * creates it among the source's doors, so it reads the source's entry view.
+ * The depth cache each of the biome's rooms was created at: the history's own
+ * view before its creation. A fixed link is composed after its source commits,
+ * while the game creates it among the source's doors, so it reads the source's
+ * entry view.
  */
-function roomCreationBiomeDepths(history: BiomeHistoryPrefix): ReadonlyMap<string, number> {
+function roomCreationBiomeDepths(
+  history: Pick<BiomeHistoryPrefix, 'biomeKey' | 'ledgers' | 'viewsBySequence'>,
+): ReadonlyMap<string, number> {
   const { roomAppearances, roomCreations } = history.ledgers;
   return new Map(
-    roomCreations.map((creation) => {
-      const source =
-        creation.source === 'layoutCompletion'
-          ? roomAppearances.findLast((appearance) => appearance.sequence < creation.sequence)
-          : undefined;
-      const view = history.viewsBySequence[source?.sequence ?? creation.sequence - 1];
-      if (view === undefined)
-        throw new Error(`room ${semanticAddressKey(creation.origin)} has no creation view`);
-      return [semanticAddressKey(creation.origin), view.ledgers.counters.biomeDepthCache];
-    }),
+    roomCreations
+      .filter((creation) => creation.origin.biomeKey === history.biomeKey)
+      .map((creation) => {
+        const source =
+          creation.source === 'layoutCompletion'
+            ? roomAppearances.findLast((appearance) => appearance.sequence < creation.sequence)
+            : undefined;
+        const view = history.viewsBySequence[source?.sequence ?? creation.sequence - 1];
+        if (view === undefined)
+          throw new Error(`room ${semanticAddressKey(creation.origin)} has no creation view`);
+        return [semanticAddressKey(creation.origin), view.ledgers.counters.biomeDepthCache];
+      }),
   );
 }
 
-/** The caller supplies the actual appearance order; topology storage order is never used as chronology. */
+/** Ascending appearance indices of each entered occurrence, by biome and occurrence. */
+type AppearanceIndex = ReadonlyMap<string, readonly number[]>;
+
+function indexAppearances(appearances: readonly ResourceRoomAppearance[]): AppearanceIndex {
+  const index = new Map<string, number[]>();
+  appearances.forEach((appearance, position) => {
+    if (appearance.origin.kind !== 'occurrence') return;
+    const key = placementKey(appearance.origin);
+    const known = index.get(key);
+    if (known === undefined) index.set(key, [position]);
+    else known.push(position);
+  });
+  return index;
+}
+
+function placementKey(placement: {
+  readonly biomeKey: string;
+  readonly occurrenceId: string;
+}): string {
+  return `${placement.biomeKey}/${placement.occurrenceId}`;
+}
+
+/**
+ * Judges `judged`'s targets in RoomHistory order, each against the legal
+ * targets before its room, the targets not judged here (taken as standing) and
+ * every target sharing its room.
+ */
+function judgeResourceTargets(
+  catalog: Catalog,
+  routeKey: string,
+  familiarKey: string | null,
+  placements: ResourcePlacements,
+  appearances: readonly ResourceRoomAppearance[],
+  judged: readonly ResourceFamily[],
+  index: AppearanceIndex = indexAppearances(appearances),
+): Readonly<Partial<Record<ResourceFamily, ResourcePlacementLegality>>> {
+  const entryOf = (family: ResourceFamily): number | undefined => {
+    const placement = placements[family];
+    return placement === null ? undefined : index.get(placementKey(placement))?.[0];
+  };
+  const order = [...judged].sort((a, b) => (entryOf(a) ?? Infinity) - (entryOf(b) ?? Infinity));
+  const result: Partial<Record<ResourceFamily, ResourcePlacementLegality>> = {};
+  for (const family of order) {
+    const entry = entryOf(family);
+    const seen = Object.fromEntries(
+      resourceFamilies.map((other) => {
+        const placement = placements[other];
+        if (other === family || placement === null || entry === undefined) return [other, null];
+        const otherEntry = entryOf(other);
+        const counts =
+          otherEntry === entry ||
+          (otherEntry !== undefined &&
+            otherEntry < entry &&
+            (!judged.includes(other) || result[other]?.legal === true));
+        return [other, counts ? placement : null];
+      }),
+    ) as Record<ResourceFamily, ResourcePlacement | null>;
+    result[family] = assessIndexedPlacement(
+      catalog,
+      routeKey,
+      familiarKey,
+      family,
+      placements[family]!,
+      appearances,
+      index,
+      seen,
+    );
+  }
+  return result;
+}
+
+/**
+ * The target's own rules at its room's entry, against `selected`'s spots that
+ * appeared before it or share its room. The caller supplies the actual
+ * appearance order; topology storage order is never used as chronology.
+ */
 export function assessResourcePlacement(
   catalog: Catalog,
   routeKey: string,
@@ -380,7 +361,29 @@ export function assessResourcePlacement(
   appearances: readonly ResourceRoomAppearance[],
   selected: Readonly<Record<ResourceFamily, ResourcePlacement | null>>,
 ): ResourcePlacementLegality {
-  const indices = appearanceIndices(appearances, placement);
+  return assessIndexedPlacement(
+    catalog,
+    routeKey,
+    familiarKey,
+    family,
+    placement,
+    appearances,
+    indexAppearances(appearances),
+    selected,
+  );
+}
+
+function assessIndexedPlacement(
+  catalog: Catalog,
+  routeKey: string,
+  familiarKey: string | null,
+  family: ResourceFamily,
+  placement: ResourcePlacement,
+  appearances: readonly ResourceRoomAppearance[],
+  index: AppearanceIndex,
+  selected: Readonly<Record<ResourceFamily, ResourcePlacement | null>>,
+): ResourcePlacementLegality {
+  const indices = index.get(placementKey(placement)) ?? [];
   const target = indices.length === 0 ? undefined : appearances[indices[0]!];
   const refusals: ResourcePlacementRefusal[] = [];
   const refuse = (refusal: ResourcePlacementRefusal) => {
@@ -402,15 +405,17 @@ export function assessResourcePlacement(
   if (room.resourcePointSupport.excludedRouteKeys?.includes(routeKey) === true)
     refuse({ reason: 'routeExcluded' });
   // No force branch covers a family with a depth floor, so nothing waives it.
-  if (
-    rule.minimumBiomeDepth !== undefined &&
-    target!.creationBiomeDepthCache < rule.minimumBiomeDepth
-  )
-    refuse({
-      reason: 'biomeDepth',
-      biomeDepthCache: target!.creationBiomeDepthCache,
-      minimumBiomeDepth: rule.minimumBiomeDepth,
-    });
+  if (rule.minimumBiomeDepth !== undefined) {
+    const depth = target!.creationBiomeDepthCache;
+    if (depth === undefined)
+      throw new Error(`resource target ${placementKey(placement)} has no creation depth`);
+    if (depth < rule.minimumBiomeDepth)
+      refuse({
+        reason: 'biomeDepth',
+        biomeDepthCache: depth,
+        minimumBiomeDepth: rule.minimumBiomeDepth,
+      });
+  }
   const targetCandidate: ResourceCandidate = {
     biomeKey: placement.biomeKey,
     occurrenceId: placement.occurrenceId,
@@ -419,10 +424,8 @@ export function assessResourcePlacement(
   };
   const targetForce = pointForce(targetCandidate, family, familiarKey);
   let forcedByLastRun = false;
-  for (const [otherFamily, other] of Object.entries(selected) as [
-    ResourceFamily,
-    ResourcePlacement | null,
-  ][]) {
+  for (const otherFamily of resourceFamilies) {
+    const other = selected[otherFamily];
     if (
       other === null ||
       (otherFamily === family &&
@@ -430,7 +433,7 @@ export function assessResourcePlacement(
         other.occurrenceId === placement.occurrenceId)
     )
       continue;
-    const otherIndices = appearanceIndices(appearances, other);
+    const otherIndices = index.get(placementKey(other)) ?? [];
     const otherEntry = otherIndices.length === 0 ? undefined : appearances[otherIndices[0]!];
     const otherRoom =
       otherEntry === undefined ? undefined : catalog.rooms.byKey[otherEntry.gameName];
@@ -442,29 +445,13 @@ export function assessResourcePlacement(
       room: otherRoom,
     };
     const otherForce = pointForce(otherCandidate, otherFamily, familiarKey);
-    const conflicts = [
-      ...resourcePointConflicts(
-        { family, candidate: targetCandidate },
-        { family: otherFamily, candidate: otherCandidate },
-      ).map((refusal) => ({ refusal, owner: 'target' as const })),
-      // The other spot's own rule: this host lies before it, within its lookback.
-      ...resourcePointConflicts(
-        { family: otherFamily, candidate: otherCandidate },
-        { family, candidate: targetCandidate },
-      ).map((refusal) => ({
-        refusal:
-          refusal.reason === 'resourceLookback' ? { ...refusal, order: 'after' as const } : refusal,
-        owner: 'other' as const,
-      })),
-    ];
-    for (const { refusal, owner } of conflicts) {
-      if (
-        owner === 'target'
-          ? forceWaives(refusal, targetForce, otherForce)
-          : forceWaives(refusal, otherForce, targetForce)
-      ) {
-        // The target's own rule or the shared room was waived by its force.
-        if (owner === 'target') forcedByLastRun ||= targetForce?.kind === 'lastRun';
+    // Only the target's own rule: a spot after it judges the pair at its own room.
+    for (const refusal of resourcePointConflicts(
+      { family, candidate: targetCandidate },
+      { family: otherFamily, candidate: otherCandidate },
+    )) {
+      if (forceWaives(refusal, targetForce, otherForce)) {
+        forcedByLastRun ||= targetForce?.kind === 'lastRun';
         continue;
       }
       refuse({ ...refusal, ...('family' in refusal ? { family: otherFamily } : {}) });
@@ -483,6 +470,124 @@ export function assessResourcePlacement(
         }
       : {}),
   });
+}
+
+type ExplainedRefusal = Exclude<ResourcePlacementRefusal, NotHostRefusal>;
+
+/**
+ * The route's resource targets over the rooms the walk reached. Placing a
+ * family at a host is legal when it adds no finding anywhere: the host's own
+ * rules hold, and no placed target the walk judged legal breaks at its room.
+ */
+export function routeResourceTargets(
+  catalog: Catalog,
+  project: ProjectDocument,
+  evaluation: ProjectEvaluation,
+): RouteResourceTargets {
+  const route = project.route;
+  const placements = route.resourcePlacements;
+  const appearances =
+    evaluation.route.routeKey === route.routeKey
+      ? walkedResourceAppearances(
+          evaluation.route.biomes.flatMap((biome) => ('history' in biome ? [biome] : [])),
+        )
+      : Object.freeze([]);
+  const index = indexAppearances(appearances);
+  const judgeAll = (proposal: ResourcePlacements) =>
+    judgeResourceTargets(
+      catalog,
+      route.routeKey,
+      route.loadout.familiarKey,
+      proposal,
+      appearances,
+      resourceFamilies.filter((family) => proposal[family] !== null),
+      index,
+    );
+  const current = judgeAll(placements);
+  const legalTargets = familyLists<ResourcePlacement>();
+  const conditionalTargets =
+    familyLists<RouteResourceTargets['conditionalTargetsByFamily'][ResourceFamily][number]>();
+  const refusedTargets =
+    familyLists<RouteResourceTargets['refusedTargetsByFamily'][ResourceFamily][number]>();
+  for (const entry of enteredOccurrences(appearances)) {
+    const room = catalog.rooms.byKey[entry.gameName];
+    for (const family of resourceFamilies) {
+      if (
+        room?.resourcePointSupport.families.includes(family) !== true ||
+        room.resourcePointSupport.rules[family] === undefined
+      )
+        continue;
+      const placement: ResourcePlacement = Object.freeze({
+        biomeKey: entry.biomeKey,
+        occurrenceId: entry.occurrenceId,
+      });
+      const proposed = judgeAll(Object.freeze({ ...placements, [family]: placement }));
+      const own = proposed[family]!;
+      const refusals: ExplainedRefusal[] = [];
+      const add = (refusal: ResourcePlacementRefusal) => {
+        if (refusal.reason === 'notHost') return;
+        const key = JSON.stringify(refusal);
+        if (!refusals.some((existing) => JSON.stringify(existing) === key))
+          refusals.push(Object.freeze(refusal));
+      };
+      own.refusals.forEach(add);
+      const conditions = own.condition === undefined ? [] : [own.condition];
+      for (const other of resourceFamilies) {
+        const before = current[other];
+        const after = proposed[other];
+        if (other === family || before === undefined || after === undefined) continue;
+        // The later spot's own rule now refuses it: placing here adds its finding.
+        if (before.legal && !after.legal)
+          for (const refusal of after.refusals)
+            add(
+              'family' in refusal
+                ? {
+                    ...refusal,
+                    family: other,
+                    ...(refusal.reason === 'resourceLookback' ? { order: 'after' as const } : {}),
+                  }
+                : refusal,
+            );
+        // A placed family's forced point may now hold only through its last-run branch.
+        else if (before.condition === undefined && after.condition !== undefined)
+          conditions.push(after.condition);
+      }
+      if (refusals.length > 0) {
+        refusedTargets
+          .get(family)!
+          .push(Object.freeze({ placement, refusals: Object.freeze(refusals) }));
+        continue;
+      }
+      legalTargets.get(family)!.push(placement);
+      if (conditions.length > 0)
+        conditionalTargets
+          .get(family)!
+          .push(Object.freeze({ placement, conditions: Object.freeze(conditions) }));
+    }
+  }
+  return Object.freeze({
+    appearances,
+    assessmentByFamily: Object.freeze(
+      Object.fromEntries(resourceFamilies.map((family) => [family, current[family]])),
+    ) as RouteResourceTargets['assessmentByFamily'],
+    legalTargetsByFamily: frozenByFamily(legalTargets),
+    conditionalTargetsByFamily: frozenByFamily(conditionalTargets),
+    refusedTargetsByFamily: frozenByFamily(refusedTargets),
+  });
+}
+
+function familyLists<Value>(): Map<ResourceFamily, Value[]> {
+  return new Map(resourceFamilies.map((family) => [family, []]));
+}
+
+function frozenByFamily<Value>(
+  lists: ReadonlyMap<ResourceFamily, readonly Value[]>,
+): Readonly<Record<ResourceFamily, readonly Value[]>> {
+  return Object.freeze(
+    Object.fromEntries(
+      resourceFamilies.map((family) => [family, Object.freeze([...lists.get(family)!])]),
+    ),
+  ) as Readonly<Record<ResourceFamily, readonly Value[]>>;
 }
 
 type PointForce =
@@ -530,32 +635,6 @@ function forceWaives(
   return ruleForce !== undefined;
 }
 
-function hasForcedPoint(
-  catalog: Catalog,
-  appearances: readonly ResourceRoomAppearance[],
-  family: ResourceFamily,
-  placement: ResourcePlacement,
-  familiarKey: string | null,
-): boolean {
-  const indices = appearanceIndices(appearances, placement);
-  const room =
-    indices.length === 0 ? undefined : catalog.rooms.byKey[appearances[indices[0]!]!.gameName];
-  return (
-    room !== undefined &&
-    pointForce(
-      {
-        biomeKey: placement.biomeKey,
-        occurrenceId: placement.occurrenceId,
-        appearances: indices,
-        room,
-      },
-      family,
-      familiarKey,
-    ) !== undefined
-  );
-}
-
-const resourceFamilies = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
 type ResourceCandidate = {
   readonly biomeKey: string;
   readonly occurrenceId: string;
@@ -563,19 +642,6 @@ type ResourceCandidate = {
   readonly appearances: readonly number[];
   readonly room: NonNullable<Catalog['rooms']['byKey'][string]>;
 };
-
-function appearanceIndices(
-  appearances: readonly ResourceRoomAppearance[],
-  placement: ResourcePlacement,
-): readonly number[] {
-  return appearances.flatMap((appearance, index) =>
-    appearance.origin.kind === 'occurrence' &&
-    appearance.biomeKey === placement.biomeKey &&
-    appearance.origin.occurrenceId === placement.occurrenceId
-      ? [index]
-      : [],
-  );
-}
 
 /** Each entered occurrence once, in entry order, with every appearance of it. */
 function enteredOccurrences(appearances: readonly ResourceRoomAppearance[]): readonly {
@@ -607,13 +673,6 @@ function enteredOccurrences(appearances: readonly ResourceRoomAppearance[]): rea
 interface ResourcePointReference {
   readonly family: ResourceFamily;
   readonly candidate: ResourceCandidate;
-}
-
-/** The narrow evaluation surface needed to publish the route resource product. */
-interface ResourcePolicyEvaluation {
-  readonly history: {
-    readonly rooms: readonly { readonly origin: RoomHistoryOrigin }[];
-  };
 }
 
 /**
@@ -679,45 +738,62 @@ function resourcePointConflicts(
 }
 
 /**
- * Derive the complete point/roll envelope after route chronology and reward
- * settlement have been evaluated. This is the sole producer consumed by the
- * execution-plan assembler.
+ * The targets among `placements` the walk judged legal over `appearances`:
+ * an illegal target never becomes a physical point.
+ */
+export function legalResourceTargets(
+  catalog: Catalog,
+  routeKey: string,
+  familiarKey: string | null,
+  placements: ResourcePlacements,
+  appearances: readonly ResourceRoomAppearance[],
+): ResourcePlacements {
+  const judged = judgeResourceTargets(
+    catalog,
+    routeKey,
+    familiarKey,
+    placements,
+    appearances,
+    resourceFamilies.filter((family) => placements[family] !== null),
+  );
+  return Object.freeze(
+    Object.fromEntries(
+      resourceFamilies.map((family) => [
+        family,
+        judged[family]?.legal === true ? placements[family] : null,
+      ]),
+    ) as Record<ResourceFamily, ResourcePlacement | null>,
+  );
+}
+
+/**
+ * Derive the complete point/roll envelope at plan publication from the
+ * published biomes' walks. It may look past a target: every other point the
+ * target's own rule sees is suppressed. This is the sole producer consumed by
+ * the execution-plan assembler.
  */
 export function deriveResourceExecutionPolicy(
   catalog: Catalog,
-  evaluations: readonly ResourcePolicyEvaluation[],
-  authoring: RouteResourceAuthoring,
+  routeKey: string,
+  familiarKey: string | null,
+  /** The published biomes' RoomHistory entries in order. */
+  appearances: readonly ResourceRoomAppearance[],
+  /** The targets the walk judged legal. */
+  placements: ResourcePlacements,
 ): ResourceExecutionPolicy {
-  const enteredOccurrenceIds = new Set(
-    evaluations.flatMap((evaluation) =>
-      evaluation.history.rooms.flatMap((view) =>
-        view.origin.kind === 'occurrence' ? [view.origin.occurrenceId] : [],
-      ),
-    ),
-  );
-  const candidates: ResourceCandidate[] = enteredOccurrences(authoring.appearances).flatMap(
-    (entry) => {
-      if (!enteredOccurrenceIds.has(entry.occurrenceId)) return [];
-      const room = catalog.rooms.byKey[entry.gameName];
-      return room === undefined ||
-        room.resourcePointSupport.excludedRouteKeys?.includes(authoring.routeKey)
-        ? []
-        : [
-            {
-              biomeKey: entry.biomeKey,
-              occurrenceId: entry.occurrenceId,
-              appearances: entry.appearances,
-              room,
-            },
-          ];
-    },
-  );
-  const placements = Object.fromEntries(
-    resourceFamilies.map((family) => [
-      family,
-      authoring.assessmentByFamily[family]?.legal === true ? authoring.placements[family] : null,
-    ]),
-  ) as Record<ResourceFamily, ResourcePlacement | null>;
+  const candidates: ResourceCandidate[] = enteredOccurrences(appearances).flatMap((entry) => {
+    const room = catalog.rooms.byKey[entry.gameName];
+    return room === undefined || room.resourcePointSupport.excludedRouteKeys?.includes(routeKey)
+      ? []
+      : [
+          {
+            biomeKey: entry.biomeKey,
+            occurrenceId: entry.occurrenceId,
+            appearances: entry.appearances,
+            room,
+          },
+        ];
+  });
   const targets = new Map<ResourceFamily, ResourceCandidate>();
   for (const family of resourceFamilies) {
     const placement = placements[family];
@@ -745,7 +821,7 @@ export function deriveResourceExecutionPolicy(
     pointDispositions.get(target.occurrenceId)![targetFamily] = 'force';
   // Any other point the target's own rule would see is suppressed, which also keeps
   // a forced target's familiar and last-run branches true this run. Another
-  // target there must be a pair the force waiver admits, as assessment did.
+  // target there must be a pair the force waiver admits, as the walk judged.
   for (const [targetFamily, target] of targets) {
     for (const candidate of candidates) {
       for (const family of resourceFamilies) {
@@ -764,8 +840,8 @@ export function deriveResourceExecutionPolicy(
           points[family] = 'suppress';
           continue;
         }
-        const targetForce = pointForce(target, targetFamily, authoring.familiarKey);
-        const otherForce = pointForce(candidate, family, authoring.familiarKey);
+        const targetForce = pointForce(target, targetFamily, familiarKey);
+        const otherForce = pointForce(candidate, family, familiarKey);
         if (!conflicts.every((refusal) => forceWaives(refusal, targetForce, otherForce)))
           throw new Error(
             `resource ${family} selected point conflicts with ${target.occurrenceId}`,
