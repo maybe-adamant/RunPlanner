@@ -172,6 +172,53 @@ describe('run import of Rarify clicks and rows a held rarify source logged one r
     expect(mismatchLines(imported.report)).toEqual([]);
   });
 
+  it('keeps the first legal correction when none explains the rarity the pick acquired', () => {
+    // The Conch Shell's charge left unspent; the pick logs Epic but acquired
+    // Common, two steps below, and the Cast row logs Heroic, one step high.
+    let record = withScreenRows(oceanusOpening(), 21, {
+      PoseidonCastBoon: 'Heroic',
+      DoubleRewardBoon: 'Epic',
+    });
+    record = {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index !== 21
+          ? room
+          : {
+              ...room,
+              traits: {
+                ...room.traits,
+                acquired: room.traits.acquired.map((trait) =>
+                  trait.name === 'DoubleRewardBoon' ? { ...trait, rarity: 'Common' } : trait,
+                ),
+              },
+            },
+      ),
+    };
+    record = withHeld(record, 22, 'ForcePoseidonBoonKeepsake', {
+      rarity: 'Epic',
+      rarityUpgradeUses: 1,
+    });
+    record = withHeld(record, 22, 'DoubleRewardBoon', { rarity: 'Common' });
+    record = withHeld(record, 23, 'DoubleRewardBoon', { rarity: 'Common', level: 2 });
+    const imported = projectFromRunRecord(catalog, record);
+    expect(poseidonScreen(imported)).toEqual([
+      {
+        reason: 'assumption',
+        value: {
+          kind: 'traits',
+          giverKey: 'Poseidon',
+          options: [
+            { traitKey: 'PoseidonCastBoon', rarity: 'Epic' },
+            { traitKey: 'PoseidonManaBoon', rarity: 'Epic' },
+            { traitKey: 'DoubleRewardBoon', rarity: 'Epic' },
+          ],
+          selectedOptionKey: 'option3',
+        },
+      },
+    ]);
+  });
+
   it('keeps the logged pick and reports a charge spent where no screen could take it', () => {
     // The charge is gone at O_Combat07's entry save: spent in O_Intro, which shows no screen.
     const imported = projectFromRunRecord(
@@ -227,9 +274,11 @@ describe('run import of Rarify clicks and rows a held rarify source logged one r
     expect(mismatchLines(imported.report)).toEqual([]);
   });
 
-  it("clicks a Calling Card's picked row once per spent charge, up to Heroic", () => {
-    // Calling Card from the start in the Phial's place, through N_Story01: two
-    // charges on N_Combat03's pick acquired Epic, one on N_MiniBoss01's acquired Heroic.
+  /**
+   * Calling Card from the start in the Phial's place, through N_Story01: two
+   * charges on N_Combat03's pick acquired Epic, and `left` at N_MiniBoss01's next room.
+   */
+  function callingCardOpening(left: number): RunRecord {
     const fixtureRecord = fixture('surface-victory');
     const rooms = fixtureRecord.rooms.slice(0, 12);
     const { exit: _exit, ...last } = rooms[11]!;
@@ -248,7 +297,12 @@ describe('run import of Rarify clicks and rows a held rarify source logged one r
     );
     record = withHeld(record, 0, 'RarifyKeepsake', { rarity: 'Epic', rarityUpgradeUses: 6 });
     record = withHeld(record, 4, 'RarifyKeepsake', { rarity: 'Epic', rarityUpgradeUses: 4 });
-    record = withHeld(record, 10, 'RarifyKeepsake', { rarity: 'Epic', rarityUpgradeUses: 3 });
+    return withHeld(record, 10, 'RarifyKeepsake', { rarity: 'Epic', rarityUpgradeUses: left });
+  }
+
+  it("clicks a Calling Card's picked row once per spent charge, up to Heroic", () => {
+    // One charge on N_MiniBoss01's pick acquired Heroic.
+    let record = callingCardOpening(3);
     record = withHeld(record, 10, 'AntiArmorBoon', { rarity: 'Heroic' });
     record = withScreenRows(record, 9, { AntiArmorBoon: 'Heroic' });
     record = {
@@ -281,6 +335,54 @@ describe('run import of Rarify clicks and rows a held rarify source logged one r
     expect(
       mismatchLines(imported.report).filter((line) => line.includes('RarifyKeepsake')),
     ).toEqual([]);
+  });
+
+  it('places the clicks a pick needs together with a hovered replacement row', () => {
+    // N_MiniBoss01's Hephaestus Special replaces the held Zeus Special, Common,
+    // so it rolls Rare and, hovered, logs Epic; Hephaestus Armor rolls Rare and
+    // two clicks raise it to Heroic. Neither row is legal as logged until the
+    // other is corrected. Without the Phial, N_Hub's fountain leaves Apollo Sprint Common.
+    let record = callingCardOpening(2);
+    record = withScreenRows(record, 9, { AntiArmorBoon: 'Heroic', HephaestusSpecialBoon: 'Epic' });
+    record = {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === 6
+          ? { ...room, traits: { ...room.traits, upgraded: [] } }
+          : index === 9
+            ? {
+                ...room,
+                traits: {
+                  ...room.traits,
+                  acquired: room.traits.acquired.map((trait) =>
+                    trait.name === 'AntiArmorBoon' ? { ...trait, rarity: 'Heroic' } : trait,
+                  ),
+                },
+              }
+            : room,
+      ),
+    };
+    record = withHeld(record, 7, 'ApolloSprintBoon', { rarity: 'Common', level: 1 });
+    record = withHeld(record, 10, 'AntiArmorBoon', { rarity: 'Heroic' });
+    const imported = projectFromRunRecord(catalog, record);
+    expect(screenOffer(imported, 'N-r9')).toEqual({
+      kind: 'traits',
+      giverKey: 'Hephaestus',
+      options: [
+        { traitKey: 'HephaestusSpecialBoon', rarity: 'Rare' },
+        { traitKey: 'AntiArmorBoon', rarity: 'Rare' },
+        { traitKey: 'EncounterStartDefenseBuffBoon', rarity: 'Common' },
+      ],
+      selectedOptionKey: 'option2',
+      rarificationActions: ['option2', 'option2'],
+    });
+    // The Special row's lowered rarity is the assumption.
+    expect(
+      imported.report.entries
+        .filter((entry) => entry.area === 'traitOffer' && entry.record?.roomIndex === 9)
+        .map((entry) => entry.reason),
+    ).toEqual(['assumption']);
+    expect(mismatchLines(imported.report)).toEqual([]);
   });
 
   /**
