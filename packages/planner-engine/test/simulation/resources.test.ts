@@ -730,24 +730,68 @@ describe('selected resource success legality', () => {
     });
   });
 
-  it('uses a Chaos target zero lookback while a later ordinary target sees Chaos', () => {
-    const entered = [
-      enteredAt('F', 'f0', 'F_Combat01'),
-      enteredAt('F', 'c0', 'Chaos_01'),
-      enteredAt('F', 'f1', 'F_Combat04'),
-    ];
+  it('uses a Chaos target zero lookback', () => {
+    const entered = [enteredAt('F', 'f0', 'F_Combat01'), enteredAt('F', 'c0', 'Chaos_01')];
     expect(
       assessResourcePlacement(catalog, 'Underworld', 'Shovel', at('F', 'c0'), entered, {
         ...none(),
         Pickaxe: at('F', 'f0'),
       }).legal,
     ).toBe(true);
-    expect(
-      assessResourcePlacement(catalog, 'Underworld', 'Shovel', at('F', 'f1'), entered, {
+  });
+
+  it("hides a Chaos room's points from later rooms' lookbacks and biome cap", () => {
+    const after = (gameName: string) => [
+      enteredAt('F', 'f0', 'F_Combat01'),
+      enteredAt('F', 'prior', gameName),
+      enteredAt('F', 'f1', 'F_Combat04'),
+      enteredAt('F', 'f2', 'F_Combat05'),
+      enteredAt('F', 'f3', 'F_Combat06'),
+      enteredAt('F', 'f4', 'F_Combat07'),
+      enteredAt('F', 'f5', 'F_Combat08'),
+    ];
+    const assess = (
+      gameName: string,
+      family: (typeof resourceFamilies)[number],
+      target: string,
+      prior: (typeof resourceFamilies)[number],
+    ) =>
+      assessResourcePlacement(catalog, 'Underworld', family, at('F', target), after(gameName), {
         ...none(),
-        Pickaxe: at('F', 'c0'),
-      }).legal,
-    ).toBe(false);
+        [prior]: at('F', 'prior'),
+      });
+    // The next room's Exorcism or Pickaxe after a Shovel; a Shovel past its window but in its biome.
+    const cases = [
+      ['Exorcism', 'f1', 'Shovel'],
+      ['Pickaxe', 'f1', 'Shovel'],
+      ['Shovel', 'f5', 'Shovel'],
+    ] as const;
+    for (const [family, target, prior] of cases) {
+      expect(assess('Chaos_01', family, target, prior)).toEqual({ legal: true, refusals: [] });
+      // The Chaos point's own assessment no longer sees the later point either.
+      expect(
+        assessResourcePlacement(catalog, 'Underworld', prior, at('F', 'prior'), after('Chaos_01'), {
+          ...none(),
+          [family]: at('F', target),
+        }),
+      ).toEqual({ legal: true, refusals: [] });
+      expect(assess('F_Combat02', family, target, prior).legal).toBe(false);
+    }
+    expect(assess('F_Combat02', 'Exorcism', 'f1', 'Shovel').refusals).toContainEqual(
+      expect.objectContaining({ reason: 'resourceLookback', scope: 'crossFamily', rooms: 1 }),
+    );
+    expect(assess('F_Combat02', 'Shovel', 'f5', 'Shovel').refusals).toContainEqual(
+      expect.objectContaining({ reason: 'capReached', per: 'biome' }),
+    );
+
+    // Execution leaves a Chaos room's native point before a forced ordinary one.
+    const disposition = (gameName: string) =>
+      directResourcePolicy(after(gameName), {
+        ...none(),
+        Exorcism: at('F', 'f1'),
+      }).occurrences.find((entry) => entry.occurrenceId === 'prior')!.pointDispositions.Shovel;
+    expect(disposition('Chaos_01')).toBe('native');
+    expect(disposition('F_Combat02')).toBe('suppress');
   });
 
   it('credits a selected resource at room exit before the next room rarity frontier', () => {

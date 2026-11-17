@@ -367,6 +367,7 @@ export function normalizeRoomResourcePointSupport(
     'capacity',
     'excludedRouteKeys',
     'ignoresBiomeLimit',
+    'ignoredByLaterRooms',
     'rules',
   ]);
   if (Object.keys(support).some((key) => !supportKeys.has(key)))
@@ -379,6 +380,8 @@ export function normalizeRoomResourcePointSupport(
     fail(`${path}.resourcePointSupport.capacity`, 'must be simpleComplex or allTools');
   if (support.ignoresBiomeLimit !== undefined && support.ignoresBiomeLimit !== true)
     fail(`${path}.resourcePointSupport.ignoresBiomeLimit`, 'must be true when present');
+  if (support.ignoredByLaterRooms !== undefined && support.ignoredByLaterRooms !== true)
+    fail(`${path}.resourcePointSupport.ignoredByLaterRooms`, 'must be true when present');
   if (
     Object.keys(support.rules).length !== families.length ||
     families.some((family) => !(family in support.rules))
@@ -449,6 +452,7 @@ export function normalizeRoomResourcePointSupport(
     capacity: support.capacity,
     rules: Object.freeze(rules),
     ...(support.ignoresBiomeLimit === true ? { ignoresBiomeLimit: true } : {}),
+    ...(support.ignoredByLaterRooms === true ? { ignoredByLaterRooms: true } : {}),
     ...(support.excludedRouteKeys === undefined
       ? {}
       : {

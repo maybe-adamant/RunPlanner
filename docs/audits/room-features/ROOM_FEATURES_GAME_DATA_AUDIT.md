@@ -133,6 +133,10 @@ while the rooms' Exorcism and Fishing keep the base lists and later rooms'
 own windows still count a point placed there. `BaseChaos` likewise drops all
 windows for its three families (`RoomDataChaos.lua:50,71,97`). No runtime code
 rewrites these lists (`RunLogic.lua:680,691` only falls back to the defaults).
+`BaseChaos` also sets `ResourcePointsIgnoredByBiomeRequirements`
+(`RoomDataChaos.lua:17`), the only room to do so: its points never increment the
+room's `Num*Points` or `BiomeHarvestPointsSeen` (`HarvestLogic.lua:60,91,133,174`),
+so no later room's window or biome limit sees a Chaos point.
 
 | Tool-point family | Default ordinary room families | Chaos declaration |
 | ----------------- | ------------------------------ | ----------------- |
