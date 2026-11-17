@@ -8,6 +8,11 @@ import {
   type HistoryStateView,
 } from '@run-planner/engine/simulation';
 
+import {
+  applyProjectCommand,
+  createRouteAddress,
+  semanticAddressKey,
+} from '@run-planner/engine/authored-project';
 import { resolveRoutePosition } from '../../src/authored-project/route-context';
 import { canonicalBiomePrefix } from '../../src/simulation/materialization';
 import { equivalenceCorpus } from '../equivalence/corpus';
@@ -41,6 +46,38 @@ describe('history composition paths', () => {
           complete.events.filter((event) => !closing.has(event.kind)),
         );
         seed = biome.history.afterTransition;
+      }
+    },
+  );
+
+  it.each(equivalenceCorpus().map((entry) => [entry.name, entry] as const))(
+    '%s: a plan ending inside the completion chain composes the Preboss as the complete path',
+    (_, entry) => {
+      const project = entry.project();
+      const fresh = simulateProjectAssembly(entry.catalog, project).evaluation.route.biomes;
+      for (const biome of fresh) {
+        if (!('snapshot' in biome) || biome.snapshot.fixedRoomLinks.length < 2) continue;
+        // Ending at the chain's first linked room cuts the chain, a real frontier past the Preboss.
+        const boss = biome.snapshot.fixedRoomLinks[0]!.target;
+        const ended = applyProjectCommand(project, entry.catalog, {
+          kind: 'ReplacePlanEnd',
+          route: createRouteAddress(project.route.routeKey),
+          planEnd: { biomeKey: biome.biomeKey, occurrenceId: boss.occurrenceId },
+        });
+        const cut = simulateProjectAssembly(entry.catalog, ended).evaluation.route.biomes.find(
+          (candidate) => candidate.biomeKey === biome.biomeKey,
+        );
+        if (cut === undefined || !('history' in cut))
+          throw new Error(`${biome.biomeKey} not walked`);
+        const created = biome.history.events.find(
+          (event) =>
+            event.kind === 'roomCreated' &&
+            semanticAddressKey(event.origin) === semanticAddressKey(boss.origin),
+        )!.sequence;
+        expect(
+          cut.history.events.filter((event) => event.sequence < created),
+          biome.biomeKey,
+        ).toEqual(biome.history.events.filter((event) => event.sequence < created));
       }
     },
   );

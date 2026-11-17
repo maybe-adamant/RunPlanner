@@ -168,7 +168,9 @@ Evaluation rebuilds synchronously for a new authored snapshot. Application
 caching may reuse a complete assembly for the identical immutable project,
 including Undo/Redo. Within the engine, decoding and the route walk reuse
 untouched biome plans and complete biome results by identity, so a changed
-input misses for its biome and every later one and nothing is invalidated.
+input misses for its biome and every later one and nothing is invalidated;
+reuse inside a biome is what [upstream precedence](#upstream-precedence)
+allows.
 There is no semantic dependence on a background worker, invalidation graph or
 mutable application singleton.
 
@@ -183,13 +185,14 @@ things that settle together at one point, such as two resource targets in one
 room, each carry it.
 
 The walk's state at a room's start is therefore a complete product of the
-plan before that room. An edit inside a room is settled by resuming from that
-state and running forward until the first finding, and the result equals a
-fresh evaluation of the whole plan. Resumption is the engine's own explicit
-reuse of that product while everything upstream is identical, not an
-invalidation graph; a missing or inapplicable start state means a fresh walk.
-Rules that read ahead of the walk belong to execution publication, which may
-look downstream, never to legality.
+plan before that room, which a corpus witness holds for every walked room:
+editing the room or anything after it leaves everything the walk published
+before the room's start unchanged. That contract is what allows the engine to
+reuse the state from a room's start for an edit inside the room, running
+forward from it to the first finding with the result a fresh evaluation
+gives, as its own explicit reuse while everything upstream is identical,
+never an invalidation graph. Rules that read ahead of the walk belong to
+execution publication, which may look downstream, never to legality.
 
 ## Authored State Is Not Evaluated Truth
 

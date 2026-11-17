@@ -174,7 +174,11 @@ order is the evidence for the availability-rank input used by those rules.
 
 ### Persistent board generation
 
-The Ephyra board is generated once when the Hub opens. The supported outcome
+The Ephyra board is generated once when the Hub is first entered: all its
+doors, the completed-Hub exit included, are realized then, and each main
+room's side rooms when that main room is first entered. Visits and the plan's
+end only decide how what already exists is realized; nothing authored after
+the Hub's first entry changes what it created. The supported outcome
 contains nine or ten open declaration-fixed slots, at most one of the two
 miniboss slots, and any eligible Story slot under the canonical baseline.
 Opening a slot creates a real occurrence and its complete incoming offer even
