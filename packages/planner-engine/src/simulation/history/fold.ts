@@ -218,7 +218,10 @@ function requiredObjectKey(event: {
   return JSON.stringify([semanticAddressKey(event.origin), event.objectKey]);
 }
 
-function freezeProgressiveRoomViews(views: MutableRoomViews): ProgressiveRoomHistoryViews {
+function assertProgressiveRoomViews(views: MutableRoomViews): asserts views is MutableRoomViews & {
+  readonly preparation: HistoryStateView;
+  readonly entry: HistoryStateView;
+} {
   if (views.preparation === undefined || views.entry === undefined) {
     throw new HistoryFoldContractError(
       `room ${semanticAddressKey(views.origin)} has an incomplete lifecycle view set`,
@@ -229,6 +232,10 @@ function freezeProgressiveRoomViews(views: MutableRoomViews): ProgressiveRoomHis
       `room ${semanticAddressKey(views.origin)} has an incomplete outgoing-generation view set`,
     );
   }
+}
+
+function freezeProgressiveRoomViews(views: MutableRoomViews): ProgressiveRoomHistoryViews {
+  assertProgressiveRoomViews(views);
   return Object.freeze({
     origin: views.origin,
     preparation: views.preparation,
@@ -265,18 +272,26 @@ function freezeRoomViews(views: MutableRoomViews): RoomHistoryViews {
   return progressive as RoomHistoryViews;
 }
 
-function foldHistoryEventStream(
-  events: readonly HistoryEvent[],
-  seed?: HistoryStateView,
-  mode: 'complete' | 'prefix' = 'complete',
-): CanonicalBiomeHistory | BiomeHistoryPrefix {
-  const immutableEvents = Object.freeze(
-    events.map((event) =>
-      event.kind === 'biomeStarted'
-        ? Object.freeze({ ...event, counters: Object.freeze({ ...event.counters }) })
-        : Object.freeze({ ...event }),
-    ),
-  );
+/**
+ * A biome history folded forward one event at a time. It holds the fold's
+ * working state inside its composition stage; every product it returns is
+ * frozen and equals a fold of the whole stream so far.
+ */
+export interface HistoryFold {
+  /** Folds the next event; its sequence must follow the last one. */
+  append(event: HistoryEvent): void;
+  /** The state after the last folded event, as a prefix history's `current`. */
+  current(): HistoryStateView;
+  /** The rooms entered so far, as a prefix history's `rooms` holds them. */
+  enteredRooms(): readonly ProgressiveRoomHistoryViews[];
+  /** The folded stream as a prefix history. */
+  prefix(): BiomeHistoryPrefix;
+  /** The folded stream as a complete history; it must close the biome. */
+  complete(): CanonicalBiomeHistory;
+}
+
+export function createHistoryFold(seed?: HistoryStateView): HistoryFold {
+  const immutableEvents: HistoryEvent[] = [];
   const ledgers: MutableLedgers = {
     roomCreations: [...(seed?.ledgers.roomCreations ?? [])],
     phantomExitCreations: [...(seed?.ledgers.phantomExitCreations ?? [])],
@@ -324,7 +339,14 @@ function foldHistoryEventStream(
   const viewsBySequence = new Map<number, HistoryStateView>();
   let biomeStart: HistoryStateView | undefined;
 
-  for (const [index, event] of immutableEvents.entries()) {
+  function append(raw: HistoryEvent): void {
+    const event = (
+      raw.kind === 'biomeStarted'
+        ? Object.freeze({ ...raw, counters: Object.freeze({ ...raw.counters }) })
+        : Object.freeze({ ...raw })
+    ) as HistoryEvent;
+    const index = immutableEvents.length;
+    immutableEvents.push(event);
     const expectedSequence = (seed?.sequence ?? 0) + index + 1;
     if (event.sequence !== expectedSequence) {
       throw new HistoryFoldContractError(
@@ -943,20 +965,22 @@ function foldHistoryEventStream(
     stateView(event.sequence, ledgers, viewsBySequence);
   }
 
-  if (!biomeStarted) {
-    throw new HistoryFoldContractError('history has no biome start event');
+  function assertClosable(): void {
+    if (!biomeStarted) {
+      throw new HistoryFoldContractError('history has no biome start event');
+    }
+    // A switch left mid-fight ends early, never completed (RoomLogic.lua:4213-4216).
+    if ([...activeEncounters.keys()].some((key) => !pressFights.has(key))) {
+      throw new HistoryFoldContractError('history ended with an active encounter');
+    }
+    if (pendingTargetGeneration !== undefined) {
+      throw new HistoryFoldContractError('history ended during target generation');
+    }
   }
-  // A switch left mid-fight ends early, never completed (RoomLogic.lua:4213-4216).
-  if ([...activeEncounters.keys()].some((key) => !pressFights.has(key))) {
-    throw new HistoryFoldContractError('history ended with an active encounter');
-  }
-  if (mode === 'complete' && activeRequiredObjects.size !== 0) {
-    throw new HistoryFoldContractError('history ended with an active required object');
-  }
-  if (pendingTargetGeneration !== undefined) {
-    throw new HistoryFoldContractError('history ended during target generation');
-  }
-  if (mode === 'prefix') {
+
+  /** The checks a prefix product makes, without building it; returns the biome's start origin. */
+  function assertPrefix(): NonNullable<typeof biomeStartOrigin> {
+    assertClosable();
     if (
       biomeCompletion !== undefined ||
       biomeCompletionOrigin !== undefined ||
@@ -986,41 +1010,85 @@ function foldHistoryEventStream(
         'prefix history has an unentered room outside its terminal preparation record',
       );
     }
-    const lastSequence = immutableEvents.at(-1)?.sequence ?? seed?.sequence ?? 0;
-    return Object.freeze({
-      routeKey: biomeStartOrigin.routeKey,
-      biomeKey: biomeStartOrigin.biomeKey,
-      events: immutableEvents,
-      ledgers: frozenLedgers(ledgers),
-      // A blocked encounter can legitimately finish preparation and record a
-      // valid earlier phase without entering its room. Its records remain in
-      // the current history view, but it has not established a room lifecycle
-      // view for downstream traversal yet.
-      rooms: Object.freeze(
-        orderedViews.filter((views) => views.entry !== undefined).map(freezeProgressiveRoomViews),
-      ),
-      viewsBySequence: Object.freeze(Object.fromEntries(viewsBySequence)),
-      biomeStart: biomeStart!,
-      current: stateView(lastSequence, ledgers, viewsBySequence),
-    });
+    for (const views of orderedViews)
+      if (views.entry !== undefined) assertProgressiveRoomViews(views);
+    return biomeStartOrigin;
   }
-  if (biomeCompletion === undefined || biomeCompletionOrigin === undefined) {
-    throw new HistoryFoldContractError('history has no biome completion event');
+
+  function enteredRooms(): readonly ProgressiveRoomHistoryViews[] {
+    return Object.freeze(
+      orderedViews.filter((views) => views.entry !== undefined).map(freezeProgressiveRoomViews),
+    );
   }
-  if (resetAxes.length !== 2) {
-    throw new HistoryFoldContractError('history has an incomplete biome reset sequence');
-  }
+
   return Object.freeze({
-    routeKey: biomeCompletionOrigin.routeKey,
-    biomeKey: biomeCompletionOrigin.biomeKey,
-    events: immutableEvents,
-    ledgers: frozenLedgers(ledgers),
-    rooms: Object.freeze(orderedViews.map(freezeRoomViews)),
-    biomeCompletion,
-    viewsBySequence: Object.freeze(Object.fromEntries(viewsBySequence)),
-    biomeStart: biomeStart!,
-    afterTransition: stateView(immutableEvents.at(-1)!.sequence, ledgers, viewsBySequence),
+    append,
+    current(): HistoryStateView {
+      assertPrefix();
+      return stateView(
+        immutableEvents.at(-1)?.sequence ?? seed?.sequence ?? 0,
+        ledgers,
+        viewsBySequence,
+      );
+    },
+    enteredRooms(): readonly ProgressiveRoomHistoryViews[] {
+      assertPrefix();
+      return enteredRooms();
+    },
+    prefix(): BiomeHistoryPrefix {
+      const origin = assertPrefix();
+      const events = Object.freeze([...immutableEvents]);
+      const lastSequence = events.at(-1)?.sequence ?? seed?.sequence ?? 0;
+      return Object.freeze({
+        routeKey: origin.routeKey,
+        biomeKey: origin.biomeKey,
+        events,
+        ledgers: frozenLedgers(ledgers),
+        // A blocked encounter can legitimately finish preparation and record a
+        // valid earlier phase without entering its room. Its records remain in
+        // the current history view, but it has not established a room lifecycle
+        // view for downstream traversal yet.
+        rooms: enteredRooms(),
+        viewsBySequence: Object.freeze(Object.fromEntries(viewsBySequence)),
+        biomeStart: biomeStart!,
+        current: stateView(lastSequence, ledgers, viewsBySequence),
+      });
+    },
+    complete(): CanonicalBiomeHistory {
+      assertClosable();
+      if (activeRequiredObjects.size !== 0) {
+        throw new HistoryFoldContractError('history ended with an active required object');
+      }
+      const events = Object.freeze([...immutableEvents]);
+      if (biomeCompletion === undefined || biomeCompletionOrigin === undefined) {
+        throw new HistoryFoldContractError('history has no biome completion event');
+      }
+      if (resetAxes.length !== 2) {
+        throw new HistoryFoldContractError('history has an incomplete biome reset sequence');
+      }
+      return Object.freeze({
+        routeKey: biomeCompletionOrigin.routeKey,
+        biomeKey: biomeCompletionOrigin.biomeKey,
+        events,
+        ledgers: frozenLedgers(ledgers),
+        rooms: Object.freeze(orderedViews.map(freezeRoomViews)),
+        biomeCompletion,
+        viewsBySequence: Object.freeze(Object.fromEntries(viewsBySequence)),
+        biomeStart: biomeStart!,
+        afterTransition: stateView(events.at(-1)!.sequence, ledgers, viewsBySequence),
+      });
+    },
   });
+}
+
+function foldHistoryEventStream(
+  events: readonly HistoryEvent[],
+  seed: HistoryStateView | undefined,
+  mode: 'complete' | 'prefix',
+): CanonicalBiomeHistory | BiomeHistoryPrefix {
+  const fold = createHistoryFold(seed);
+  for (const event of events) fold.append(event);
+  return mode === 'prefix' ? fold.prefix() : fold.complete();
 }
 
 export function foldHistoryEvents(

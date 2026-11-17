@@ -16,8 +16,7 @@ import {
   resolveMaterializedEncounterPhases,
 } from '../encounters/resolve';
 import type { CanonicalFixedRoomLink } from '../materialization';
-import { foldHistoryEvents } from './fold';
-import { foldBiomeHistoryPrefixEvents } from './fold';
+import { createHistoryFold, type HistoryFold } from './fold';
 import { projectRoomPreparationCheckpoint, projectRouteEncounterKeyCounts } from './facts';
 import {
   createRoomLifecycleInput,
@@ -58,9 +57,10 @@ type SegmentHistoryEventData = HistoryEventData<SegmentHistoryEvent>;
 
 interface EventBuilder {
   readonly events: HistoryEvent[];
+  /** The stream folded as it grows, so a query never refolds it. */
+  readonly fold: HistoryFold;
   readonly reachedActions: ReachedHistoryRoomAction[];
   readonly sequenceBase: number;
-  readonly seed?: HistoryStateView;
   readonly validateEncounterResolution: boolean;
   readonly pendingSpellDrop: boolean;
   readonly allSpellInvested: boolean;
@@ -183,23 +183,23 @@ function appendEnvelope(
   builder: EventBuilder,
   event: HistoryEventData<EnvelopeHistoryEvent>,
 ): void {
-  builder.events.push(
-    Object.freeze({
-      ...event,
-      sequence: builder.sequenceBase + builder.events.length + 1,
-    }) as EnvelopeHistoryEvent,
-  );
+  const appended = Object.freeze({
+    ...event,
+    sequence: builder.sequenceBase + builder.events.length + 1,
+  }) as EnvelopeHistoryEvent;
+  builder.events.push(appended);
+  builder.fold.append(appended);
 }
 
 function segmentWriter(builder: EventBuilder): HistorySegmentWriter {
   return Object.freeze({
     append(event: SegmentHistoryEventData): void {
-      builder.events.push(
-        Object.freeze({
-          ...event,
-          sequence: builder.sequenceBase + builder.events.length + 1,
-        }) as SegmentHistoryEvent,
-      );
+      const appended = Object.freeze({
+        ...event,
+        sequence: builder.sequenceBase + builder.events.length + 1,
+      }) as SegmentHistoryEvent;
+      builder.events.push(appended);
+      builder.fold.append(appended);
     },
     nextSequence(): number {
       return builder.sequenceBase + builder.events.length + 1;
@@ -208,19 +208,15 @@ function segmentWriter(builder: EventBuilder): HistorySegmentWriter {
       builder.reachedActions.push(...actions);
     },
     current(): HistoryStateView {
-      return foldBiomeHistoryPrefixEvents(builder.events, builder.seed).current;
+      return builder.fold.current();
     },
     rewardGeneration(origin: CanonicalLifecycleRoom['origin']): HistoryStateView | undefined {
-      return targetRewardGenerationCheckpoint(
-        foldBiomeHistoryPrefixEvents(builder.events, builder.seed).rooms,
-        origin,
-      );
+      return targetRewardGenerationCheckpoint(builder.fold.enteredRooms(), origin);
     },
     roomEntry(origin: CanonicalLifecycleRoom['origin']): HistoryStateView | undefined {
       const key = semanticAddressKey(origin);
-      return foldBiomeHistoryPrefixEvents(builder.events, builder.seed).rooms.find(
-        (room) => semanticAddressKey(room.origin) === key,
-      )?.entry;
+      return builder.fold.enteredRooms().find((room) => semanticAddressKey(room.origin) === key)
+        ?.entry;
     },
     validatesEncounterResolution: builder.validateEncounterResolution,
     pendingSpellDrop: builder.pendingSpellDrop,
@@ -593,9 +589,9 @@ function composeBiomeHistoryPrefixResult({
 }: BiomeHistoryPrefixOptions): EncounterValidatedBiomeHistoryPrefix {
   const builder: EventBuilder = {
     events: [],
+    fold: createHistoryFold(seed),
     reachedActions: [],
     sequenceBase: seed?.sequence ?? 0,
-    ...(seed === undefined ? {} : { seed }),
     validateEncounterResolution,
     pendingSpellDrop,
     allSpellInvested,
@@ -621,14 +617,14 @@ function composeBiomeHistoryPrefixResult({
   } catch (error) {
     if (!(error instanceof RewardAuthorshipBlocked)) throw error;
     return Object.freeze({
-      history: foldBiomeHistoryPrefixEvents(builder.events, seed),
+      history: builder.fold.prefix(),
       reachedActions: Object.freeze([...builder.reachedActions]),
       blockedAt: error.blockedAt,
       ...(error.blockedDeadline === undefined ? {} : { blockedDeadline: error.blockedDeadline }),
     });
   }
   return Object.freeze({
-    history: foldBiomeHistoryPrefixEvents(builder.events, seed),
+    history: builder.fold.prefix(),
     reachedActions: Object.freeze([...builder.reachedActions]),
   });
 }
@@ -741,9 +737,9 @@ function composeBiomeHistoryEnvelopeResult<
   const biome = createBiomeAddress(routeKey, biomeKey);
   const builder: EventBuilder = {
     events: [],
+    fold: createHistoryFold(seed),
     reachedActions: [],
     sequenceBase: seed?.sequence ?? 0,
-    ...(seed === undefined ? {} : { seed }),
     validateEncounterResolution,
     pendingSpellDrop,
     allSpellInvested,
@@ -792,7 +788,7 @@ function composeBiomeHistoryEnvelopeResult<
     if (error instanceof RewardAuthorshipBlocked) {
       return Object.freeze({
         kind: 'rewardBlocked',
-        history: foldBiomeHistoryPrefixEvents(builder.events, seed),
+        history: builder.fold.prefix(),
         blockedAt: error.blockedAt,
         ...(error.blockedDeadline === undefined ? {} : { blockedDeadline: error.blockedDeadline }),
       });
@@ -801,7 +797,7 @@ function composeBiomeHistoryEnvelopeResult<
   }
   return Object.freeze({
     kind: 'complete',
-    history: foldHistoryEvents(builder.events, seed),
+    history: builder.fold.complete(),
     reachedActions: Object.freeze([...builder.reachedActions]),
   });
 }
