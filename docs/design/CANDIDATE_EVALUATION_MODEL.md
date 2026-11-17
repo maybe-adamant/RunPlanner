@@ -464,11 +464,15 @@ publishes the same product:
 
 Selected-plan findings do not carry these exclusions.
 
-A Ship wheel offer also publishes its whole domain at its frontier, set or
-not: the wheel's store and every value of each reward type that store's
-counted domain holds, in declaration order, each with the result its own
-offer query gives. The wheel's authored store, offer count and side (its
-peers in draw order) are that frontier's context.
+A counted producer (a room's incoming reward, a local reward or a Ship wheel
+offer) also publishes its domain at its frontier, set or not: its store, the
+reward types that store's counted domain holds in declaration order, and each
+type's values judged with the result the producer's own offer query gives and
+whether that value is legal there. Its authored store and peers, such as a
+wheel's offer count and side, are that frontier's context. A consumer may
+narrow what is judged, before anything is judged, to some reward types, one
+god's values, or the first legal value. An address that names no such
+producer is a contract error, not an unavailable context.
 
 ### Counted-store standing
 

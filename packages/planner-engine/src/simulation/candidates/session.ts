@@ -73,11 +73,11 @@ import {
   type RerollRewardCandidateQuery,
 } from './reward-producer';
 import {
-  evaluateRewardWheelOfferDomain,
-  type EvaluatedRewardWheelOfferDomain,
-  type RewardWheelOfferDomainEvaluation,
-  type RewardWheelOfferDomainQuery,
-} from './reward-wheel-offer-domain';
+  evaluateCountedRewardDomain,
+  type EvaluatedCountedRewardDomain,
+  type CountedRewardDomainEvaluation,
+  type CountedRewardDomainQuery,
+} from './counted-reward-domain';
 import {
   rewardWheelContextReached,
   shipEncounterCountContextReached,
@@ -258,7 +258,7 @@ export type ProjectCandidateSessionQuery =
   | NaturalSelectionResultCandidateQuery
   | EchoLastRunBoonDomainQuery
   | AllTogetherSetDomainQuery
-  | RewardWheelOfferDomainQuery
+  | CountedRewardDomainQuery
   | SteadyGrowthOutcomeCandidateQuery;
 
 export type ProjectCandidateEvaluation =
@@ -311,7 +311,7 @@ export type ProjectCandidateSessionEvaluation =
   | EvaluatedEchoLastRunBoonDomain
   | EvaluatedAllTogetherSetDomain
   | EvaluatedConcaveStoneCarrierDomain
-  | EvaluatedRewardWheelOfferDomain;
+  | EvaluatedCountedRewardDomain;
 
 export type CandidateEvaluationEvent =
   | {
@@ -379,8 +379,8 @@ export interface ProjectCandidateSession {
     (queries: readonly EchoLastRunBoonDomainQuery[]): readonly EchoLastRunBoonDomainEvaluation[];
     (query: AllTogetherSetDomainQuery): AllTogetherSetDomainEvaluation;
     (queries: readonly AllTogetherSetDomainQuery[]): readonly AllTogetherSetDomainEvaluation[];
-    (query: RewardWheelOfferDomainQuery): RewardWheelOfferDomainEvaluation;
-    (queries: readonly RewardWheelOfferDomainQuery[]): readonly RewardWheelOfferDomainEvaluation[];
+    (query: CountedRewardDomainQuery): CountedRewardDomainEvaluation;
+    (queries: readonly CountedRewardDomainQuery[]): readonly CountedRewardDomainEvaluation[];
     (query: ProjectCandidateQuery): ProjectCandidateEvaluation;
     (queries: readonly ProjectCandidateQuery[]): readonly ProjectCandidateEvaluation[];
     (query: ProjectCandidateSessionQuery): ProjectCandidateSessionEvaluation;
@@ -570,12 +570,12 @@ function evaluateCandidateQuery(
         undefined,
         query,
       );
-    case 'rewardWheelOfferDomain':
-      return evaluateRewardWheelOfferDomain(
+    case 'countedRewardDomain':
+      return evaluateCountedRewardDomain(
         catalog,
         project,
         evaluation,
-        candidateArtifacts.biomeAt(createBiomeAddress(query.offer.routeKey, query.offer.biomeKey))
+        candidateArtifacts.biomeAt(createBiomeAddress(query.owner.routeKey, query.owner.biomeKey))
           ?.rewardProducers,
         query,
       );
@@ -813,10 +813,10 @@ export function createPreparedProjectCandidateSession(
   function evaluate(
     queries: readonly AllTogetherSetDomainQuery[],
   ): readonly AllTogetherSetDomainEvaluation[];
-  function evaluate(query: RewardWheelOfferDomainQuery): RewardWheelOfferDomainEvaluation;
+  function evaluate(query: CountedRewardDomainQuery): CountedRewardDomainEvaluation;
   function evaluate(
-    queries: readonly RewardWheelOfferDomainQuery[],
-  ): readonly RewardWheelOfferDomainEvaluation[];
+    queries: readonly CountedRewardDomainQuery[],
+  ): readonly CountedRewardDomainEvaluation[];
   function evaluate(query: ProjectCandidateSessionQuery): ProjectCandidateSessionEvaluation;
   function evaluate(
     queries: readonly ProjectCandidateSessionQuery[],

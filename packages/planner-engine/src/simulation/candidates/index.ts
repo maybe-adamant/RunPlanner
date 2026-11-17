@@ -62,11 +62,11 @@ export type {
   ShipEncounterCountCandidateSupport,
 } from './room-lifecycle';
 export type {
-  EvaluatedRewardWheelOfferDomain,
-  RewardWheelOfferDomainCandidate,
-  RewardWheelOfferDomainEvaluation,
-  RewardWheelOfferDomainQuery,
-} from './reward-wheel-offer-domain';
+  EvaluatedCountedRewardDomain,
+  CountedRewardDomainCandidate,
+  CountedRewardDomainEvaluation,
+  CountedRewardDomainQuery,
+} from './counted-reward-domain';
 export type { EvaluatedRoomTargetCandidate, RoomTargetCandidateQuery } from './room-target';
 export {
   createPreparedProjectCandidateSession,

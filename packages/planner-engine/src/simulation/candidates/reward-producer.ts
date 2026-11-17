@@ -261,11 +261,14 @@ function ownerFor(query: RewardProducerCandidateQuery): RewardProducerOwnerAddre
             : query.offer;
 }
 
-function checkpointFor(query: RewardProducerCandidateQuery) {
-  return query.kind === 'incomingReward' || query.kind === 'localReward'
+/** Where a producer's candidate context is captured: a room's own rewards at generation, the rest after its lifecycle. */
+export function producerCheckpoint(owner: { readonly kind: string }) {
+  return owner.kind === 'incomingReward' || owner.kind === 'localReward'
     ? ('afterTargetGeneration' as const)
     : ('afterRoomLifecycle' as const);
 }
+
+const checkpointFor = (query: RewardProducerCandidateQuery) => producerCheckpoint(query);
 
 /** The captured frontier of one room-owned producer, or why its candidate context is unavailable. */
 export function reachedRewardProducer(

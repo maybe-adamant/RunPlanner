@@ -99,7 +99,7 @@ The report and search code are outside the repo, in
 
 | Step                     | State       | Notes                                         |
 | ------------------------ | ----------- | --------------------------------------------- |
-| 1 Wheel-offer candidates | done        | `rewardWheelOfferDomain`; importer consumes.  |
+| 1 Wheel-offer candidates | done        | `countedRewardDomain`; importer consumes.     |
 | 2 Ship room search       | not started | Replaces the fixed order; independent review. |
 | 3 Run 1032 room 23       | not started | Needs step 2 and the Mystery Box picker.      |
 | 4 Other room kinds       | not started | Measure first.                                |

@@ -15,6 +15,8 @@ import type {
 import { legalTopologyOccurrenceRoom } from '../../authored-project/topology/room-ownership';
 import type { Catalog, RoomDeclaration } from '../../catalog-schema';
 import type { CountedRewardBinding } from '../../reward-kernel';
+import { requireShipCombatWheels } from '../../authored-project/room-state/declaration';
+import { countedRewardBinding } from '../../authored-project/room-state/reward-binding';
 import { finalSharedBatchStoreKey } from '../materialization/batch';
 import { orderedTargets } from '../../authored-project/topology/query';
 import { resolvedStoreKey } from '../materialization/rooms/templates';
@@ -193,6 +195,24 @@ function authoredStoreKey(
       return wheel.storeKey;
     }
   }
+}
+
+/** The counted binding an owner's room declares for it: the wheel's, the room's incoming reward's or the local group's. */
+export function countedRewardOwnerBinding(
+  catalog: Catalog,
+  project: ProjectDocument,
+  owner: CountedRewardOwnerAddress,
+): CountedRewardBinding {
+  const plan = planFor(project, owner);
+  const occurrence = occurrenceFor(plan, owner);
+  const declaration = declarationFor(catalog, plan, occurrence, owner);
+  const binding =
+    owner.kind === 'rewardWheelOffer'
+      ? requireShipCombatWheels(catalog, declaration, declaration.gameName).find(
+          (wheel) => wheel.key === owner.wheelKey && wheel.offerKeys.includes(owner.offerKey),
+        )?.reward
+      : countedRewardBinding(declaration, occurrence.state.kind, owner);
+  return binding ?? fail(`reward producer ${semanticAddressKey(owner)} has no counted binding`);
 }
 
 /**

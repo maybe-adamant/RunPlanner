@@ -86,7 +86,7 @@ export function candidateOptionEvaluation(
     evaluation.kind === 'echoLastRunBoonDomain' ||
     evaluation.kind === 'allTogetherSetDomain' ||
     evaluation.kind === 'concaveStone' ||
-    evaluation.kind === 'rewardWheelOfferDomain'
+    evaluation.kind === 'countedRewardDomain'
   ) {
     throw new Error('a target-domain aggregate cannot be projected as one candidate option');
   }
