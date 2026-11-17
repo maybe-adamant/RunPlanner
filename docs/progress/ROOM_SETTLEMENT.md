@@ -140,13 +140,13 @@ late rooms.
 
 ## Tracker
 
-| Slice                      | State       | Notes                                                            |
-| -------------------------- | ----------- | ---------------------------------------------------------------- |
-| 0 Baseline                 | done        | Snapshot at 30d492663; imports 1030 about 20 s, 1035 about 24 s. |
-| 1 Resource legality → walk | done        | Equivalence unchanged; edits -38%, imports -29%, same products.  |
-| 2 One materialization      | not started | Includes the 1030 re-walk.                                       |
-| 3 Incremental history fold | not started | Behaviour-preserving.                                            |
-| 4 Invariant and witness    | not started | Doc amendment; witness before resume code.                       |
-| 5 Room-start snapshot      | not started | Explicit product; Undo retention policy.                         |
-| 6 Consumers                | not started | Importer, Draft, candidates, planner edits.                      |
-| 7 Closure                  | not started | Corpus, gate, promote, delete.                                   |
+| Slice                      | State       | Notes                                                                       |
+| -------------------------- | ----------- | --------------------------------------------------------------------------- |
+| 0 Baseline                 | done        | Snapshot at 30d492663; imports 1030 about 20 s, 1035 about 24 s.            |
+| 1 Resource legality → walk | done        | Equivalence unchanged; edits -38%, imports -29%, same products.             |
+| 2 One materialization      | done        | One per biome per evaluation; the 1030 re-walks are genuine upstream edits. |
+| 3 Incremental history fold | not started | Behaviour-preserving.                                                       |
+| 4 Invariant and witness    | not started | Doc amendment; witness before resume code.                                  |
+| 5 Room-start snapshot      | not started | Explicit product; Undo retention policy.                                    |
+| 6 Consumers                | not started | Importer, Draft, candidates, planner edits.                                 |
+| 7 Closure                  | not started | Corpus, gate, promote, delete.                                              |
