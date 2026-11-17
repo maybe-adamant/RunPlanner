@@ -53,6 +53,7 @@ import { BiomeWorkspaceContractError } from './workspaceContract';
 import { BiomeEntryPicker } from './BiomeEntryPicker';
 import { doorChipMapLink, type DoorChip } from './doorSummary';
 import { DoorRows } from './DoorRows';
+import type { TimelineDoorPart } from './TimelineDoors';
 import type { DoorNoteFor } from './doorNotes';
 import { hintProps } from '@planner/ui/controls/hint';
 import { IconToggle } from '@planner/ui/controls/IconToggle';
@@ -912,6 +913,7 @@ export function BatchDoorsDetail({
   noteFor,
   node,
   repair,
+  shows,
 }: {
   readonly interactions: WorkspaceInteractionCatalog;
   /** The room's lockable doors, each toggled on its row. */
@@ -920,8 +922,21 @@ export function BatchDoorsDetail({
   readonly node: BatchNode;
   /** The doors' repair or removal, where it sits under the doors. */
   readonly repair?: ReactNode;
+  /** One way out's row alone under the batch rules, as its map mark opens it; else every row. */
+  readonly shows?: TimelineDoorPart;
 }) {
   const findingAnchor = useFindingAnchor();
+  const showsDoor = (index: number) =>
+    shows === undefined || (shows.kind === 'door' && shows.index === index);
+  const shownTargets = node.targets.filter((target) => showsDoor(target.index));
+  const shownMissing =
+    node.kind === 'takeoverBatch'
+      ? []
+      : node.missingTargets.filter((target) => showsDoor(target.index));
+  const shownExits = [
+    shows === undefined || shows.kind === 'contract' ? node.zagreusContract : undefined,
+    shows === undefined || shows.kind === 'chaos' ? node.chaos : undefined,
+  ];
   // Where the doors lie past the plan end every door row is read-only together;
   // the end room's own doors still open inside the plan.
   const locked = useAuthoringLocked(node.owner);
@@ -954,7 +969,7 @@ export function BatchDoorsDetail({
             {...(repair === undefined ? {} : { action: repair })}
             rewardNote={noteFor('rewardColumn')}
           />
-          {node.targets.map((target) => (
+          {shownTargets.map((target) => (
             <TargetRow
               interactions={interactions}
               key={target.exitKey}
@@ -965,7 +980,7 @@ export function BatchDoorsDetail({
           ))}
           {node.kind === 'takeoverBatch'
             ? null
-            : node.missingTargets.map((target) => (
+            : shownMissing.map((target) => (
                 <MissingTargetRow
                   interactions={interactions}
                   key={target.exitKey}
@@ -973,7 +988,7 @@ export function BatchDoorsDetail({
                   target={target}
                 />
               ))}
-          {[node.zagreusContract, node.chaos].map((control) =>
+          {shownExits.map((control) =>
             control === undefined ? null : (
               <AdditionalExitRow
                 control={control}

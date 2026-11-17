@@ -60,20 +60,41 @@ The work comes in two independent parts:
     ends in a settled result: a follow-up choice, such as what an Artificer
     transform becomes, is offered with the verb and authored as one edit. It is
     never a row left open for later.
+    - Things with a spot in the room are map hotspots (owner, 2026-11-16):
+      pickups, objects and NPCs open the Timeline's verb picker on their spot;
+      a door, the Chaos gate and the Contract door open their row at Doors
+      opened; a Ship wheel offer opens its row at Wheels opened; a cage and the
+      wheel open from a ring over their own mark. A thing with no verb at the
+      moment is not clickable.
+    - A shared contract shows at the top of each of its members' popovers: a
+      door batch's rules above each door's row, a wheel's settings above each
+      offer's row. Changing it from any member changes it for all.
+    - A thing whose own row is the selected moment lists that row's verbs, and
+      a pick replaces it in place; any other thing lists the gap after the
+      moment. After an edit the selection moves to the row it placed.
 12. Under the map, beside the strip caption, the selected moment mirrors the
-    choices its Timeline entry holds, with the Timeline's controls and commands.
-    Nothing is added to the map for them, and nothing shows at "Now".
-    - Fig Leaf at Encounter started; the Gorgon condition and the Aetos wave at
-      the encounter's marker; the Nemesis bet and Anomaly cleared at Combat; the
-      Nemesis event result on her talk row; a locked door's fight on its Unlock
-      row.
+    choices its Timeline line holds, with the Timeline's controls and commands,
+    each as one compact line. Nothing is added to the map for them, and nothing
+    shows at "Now".
+    - Encounter choices: Fig Leaf at Encounter started; the Gorgon condition
+      and the Aetos wave at the encounter's marker; the Nemesis bet and Anomaly
+      cleared at Combat; the Nemesis event result on her talk row; a locked
+      door's fight on its Unlock row.
+    - Automatic events and results with a choice go under the map at their
+      moment (owner, 2026-11-16): Steady Growth and Transcendent Embryo at the
+      moment they settle with; Judgment and Crystal Figurine at their own Boss
+      defeat; a Travel Deal restock, the Phial target, the Pool's refreshed
+      list, a Fateful Twist's result, a challenge switch's outcome and a Well
+      or Pool reroll's results at their action's moment.
     - Encounter customization (composition, waves, fixed enemies, Fangs,
-      Cocoons) and a fixed roster's view are Overview concerns and stay there
-      (owner, 2026-11-16). Rule: anything on the Timeline appears under the map
-      at its moment; anything only in Overview stays in Overview.
+      Cocoons) and a fixed roster's view are Overview concerns and stay there.
+      Rule: anything on the Timeline appears under the map at its moment;
+      anything only in Overview stays in Overview.
     - A post-collect modifier such as Sea Star is a choice on the collect
       verb, not a moment control. "Collect + Sea Star" records the copy only.
       Collecting the copy is a separate action (owner, 2026-11-16).
+13. Every way to a moment draws one map: the live row, which stands under its
+    moment, shows that moment's picture, as its own row and the strip do.
 
 ## Open questions
 
@@ -184,30 +205,29 @@ The work comes in two independent parts:
    - switching Sea Star on a placed Pom row commits without the level popup,
      since no outcome picker reaches a standing pickup.
 
-9. **Map hotspots.** Clicking an object on the map offers the same verbs and
-   settled choices in a popover on that object, or the same popup for the hard
-   group. After the edit, the selection
-   moves to just after the new row.
+9. **Map hotspots.** Things with a spot open the Timeline's verbs, or a way
+   out's or wheel offer's row under its shared rules, in a popover on their
+   mark (Settled 11). Planner only; the live menus gain a moment position.
 10. **Moment controls.** Under the map, beside the strip caption, the selected
-    moment mirrors its Timeline entry's choices (Settled 12), reusing the
-    Timeline's event supplement, controls and command bindings. Customization
-    stays in Overview. Planner only; there is no engine work and no second
-    policy.
+    moment mirrors its Timeline line's choices, encounter choices and automatic
+    results alike (Settled 12), reusing the Timeline's controls and command
+    bindings. Customization stays in Overview. Planner only; there is no
+    engine work and no second policy.
 
 ## Tracker
 
-| Step                       | State       | Notes                                                                                                                                                                                                                            |
-| -------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 NPC spawn spots          | done        | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group.                                                                                                                 |
-| 2 Catalog pickup spots     | done        | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3.                                                                |
-| 3 Engine placement query   | done        | 74f80aa4a + review fixes 92e1e723e. Untested: Preboss entry flush, live challenge switch (no fixtures).                                                                                                                          |
-| 4 Moment strip             | done        | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment".                                                                                                                           |
-| 5 Live map                 | done        | Map draws the engine's per-moment product: things, locks, Melinoë and the entry; legend above, strip below.                                                                                                                      |
-| 6 Follow-up verb inventory | done        | 9 verbs leave a row open (see below); owner to confirm.                                                                                                                                                                          |
-| 7 Settle at a position     | done        | Engine only, reviewed per slice; contract below. Step 8 consumes it.                                                                                                                                                             |
-| 8 One verb menu (Timeline) | done        | Live row, `+` and row verbs share one contextual picker on the position query (8b): results as further steps, staged trait/Pom/Anvil/Path dialogs, Nemesis event in the picker; Sea Star toggle and Artificer launchers retired. |
-| 9 Map hotspots             | not started | Needs 5 and 8.                                                                                                                                                                                                                   |
-| 10 Moment controls         | done        | The moment's Timeline choices mirrored beside the caption (copied ids; navigation lands on the Timeline); customization stays in Overview.                                                                                       |
+| Step                       | State | Notes                                                                                                                                                                                                                            |
+| -------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 NPC spawn spots          | done  | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group.                                                                                                                 |
+| 2 Catalog pickup spots     | done  | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3.                                                                |
+| 3 Engine placement query   | done  | 74f80aa4a + review fixes 92e1e723e. Untested: Preboss entry flush, live challenge switch (no fixtures).                                                                                                                          |
+| 4 Moment strip             | done  | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment".                                                                                                                           |
+| 5 Live map                 | done  | Map draws the engine's per-moment product: things, locks, Melinoë and the entry; legend above, strip below.                                                                                                                      |
+| 6 Follow-up verb inventory | done  | 9 verbs leave a row open (see below); owner to confirm.                                                                                                                                                                          |
+| 7 Settle at a position     | done  | Engine only, reviewed per slice; contract below. Step 8 consumes it.                                                                                                                                                             |
+| 8 One verb menu (Timeline) | done  | Live row, `+` and row verbs share one contextual picker on the position query (8b): results as further steps, staged trait/Pom/Anvil/Path dialogs, Nemesis event in the picker; Sea Star toggle and Artificer launchers retired. |
+| 9 Map hotspots             | done  | Things, ways out and wheel offers open their Timeline editors on their marks; shared batch and wheel rules head each member's popover.                                                                                           |
+| 10 Moment controls         | done  | The moment's Timeline choices, encounter and automatic alike, mirrored beside the caption as compact lines; customization stays in Overview.                                                                                     |
 
 ## Step 7 engine contract (2026-11-16)
 

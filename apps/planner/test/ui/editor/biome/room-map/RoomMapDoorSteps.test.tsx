@@ -47,9 +47,10 @@ function mapDoor(doorIndex: number): HTMLElement {
   const map = screen
     .getAllByRole('region')
     .find((region) => region.getAttribute('aria-label')?.endsWith(' map'))!;
-  return within(map)
-    .getAllByRole('img')
-    .find((point) => point.getAttribute('aria-label')?.startsWith(`Door ${doorIndex}`))!;
+  // At Doors opened a door's mark is a button opening its row; otherwise a picture.
+  return [...within(map).queryAllByRole('img'), ...within(map).queryAllByRole('button')].find(
+    (point) => point.getAttribute('aria-label')?.startsWith(`Door ${doorIndex}`),
+  )!;
 }
 
 const mapFace = (doorIndex: number) =>

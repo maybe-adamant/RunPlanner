@@ -413,6 +413,8 @@ export interface WorkspaceVerbMenuEntry extends WorkspaceLiveFace {
   /** The engine refuses it; `reason` says why where the engine explains it. */
   readonly disabled?: { readonly reason?: string };
   readonly take: WorkspaceVerbMenuTake;
+  /** The row the pick acts on, which names one part of an object. */
+  readonly acts?: string;
 }
 
 /** A position's verb menus, by live thing key. */
@@ -423,12 +425,14 @@ export interface WorkspaceVerbMenus {
 export interface WorkspaceRoomLive {
   /**
    * The verbs at one position, read when its menu opens: a gap by index, or a placed row by
-   * its key, whose picks replace its verb in place.
+   * its key, whose picks replace its verb in place; or a map moment, where the thing its own
+   * row acts on lists that row's verbs and every other thing the gap's after it.
    */
   readonly menuAt: (
     position:
       | { readonly kind: 'gap'; readonly index: number }
-      | { readonly kind: 'row'; readonly rowKey: string },
+      | { readonly kind: 'row'; readonly rowKey: string }
+      | { readonly kind: 'moment'; readonly index: number; readonly rowKey?: string },
   ) => import('./structure').WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
   /** The gap the walk stands at. */
   readonly frontier: number;
@@ -447,6 +451,13 @@ export interface WorkspaceLiveMapThing extends WorkspaceLiveFace {
   /** Caged at this moment, as its Spawned chip shows it. */
   readonly locked?: true;
   readonly spot: import('@run-planner/engine/simulation').RoomMapSpot;
+  /**
+   * Where its verbs are listed: the live thing whose menu holds them and, for one part of an
+   * object (a World Shop item, the Travel Deal refill), the row its own verbs act on.
+   */
+  readonly verbs?: { readonly item: string; readonly acts?: string };
+  /** The map draws it as its own mark (the Ship wheel, a Fields cage); only its verbs open here. */
+  readonly ownMark?: true;
 }
 
 /** What stands in the room right after one Timeline entry, and where Melinoë is. */

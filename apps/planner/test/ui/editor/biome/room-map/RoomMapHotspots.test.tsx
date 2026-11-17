@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import {
+  createOccurrenceAddress,
+  createOccurrenceId,
+  type ProjectDocument,
+} from '@run-planner/engine/authored-project';
+import {
+  createGoldenFGHIProject,
+  goldenFBiome,
+  goldenGBiome,
+} from '@run-planner/test-fixtures/underworld';
+import {
+  loadUnderworldWorldShopTravelDealCheckpoint,
+  loadUnderworldZagreusContractCheckpoint,
+} from '@run-planner/test-fixtures/checkpoints/underworld';
+import { renderOccurrenceWorkbench, renderWorkspace } from '@planner-test/support/biome-workbench';
+import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
+import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
+import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
+
+afterEach(() => cleanup());
+
+type User = ReturnType<typeof renderOccurrenceWorkbench>['user'];
+
+const map = () =>
+  screen
+    .getAllByRole('region')
+    .find((region) => region.getAttribute('aria-label')?.endsWith(' map'))!;
+const hotspot = (name: string | RegExp) => within(map()).getByRole('button', { name });
+const strip = () => screen.getByRole('slider', { name: 'Moment' });
+const caption = () => strip().getAttribute('aria-valuetext');
+
+/** Steps the moment strip until its caption names the wanted moment. */
+async function selectMoment(user: User, wanted: string): Promise<void> {
+  strip().focus();
+  for (let step = 0; step < 40; step += 1) {
+    if (caption() === wanted) return;
+    await user.keyboard('{ArrowRight}');
+  }
+  throw new Error(`no moment ${wanted}`);
+}
+
+/** The marks the map draws: each name, and whether it shows its reward face. */
+const marks = () =>
+  [
+    ...map().querySelectorAll<HTMLElement>('.room-map-door, .room-map-point[data-point="live"]'),
+  ].map(
+    (mark) =>
+      `${mark.getAttribute('aria-label')}${mark.querySelector('.room-map-door-face') === null ? '' : ' [face]'}`,
+  );
+
+const timelineRows = () => [
+  ...screen
+    .getByRole('list', { name: 'Room timeline' })
+    .querySelectorAll<HTMLElement>(':scope > li'),
+];
+
+/** The room's Timeline in the biome workspace, whose rooms carry their doors. */
+async function roomTimeline(
+  project: ProjectDocument,
+  biome: typeof goldenFBiome,
+  occurrenceId: string,
+): Promise<User> {
+  const view = renderWorkspace(project, 'Underworld', biome.biomeKey);
+  act(() => {
+    view.application.store.dispatch(
+      semanticOwnerFocused(createOccurrenceAddress(biome, createOccurrenceId(occurrenceId))),
+    );
+  });
+  await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
+  return view.user;
+}
+
+describe('room map hotspots', () => {
+  it("opens a thing's Timeline verbs on its spot and selects the row an edit places", async () => {
+    const view = renderOccurrenceWorkbench(
+      withoutRoomActionOrder(
+        loadUnderworldWorldShopTravelDealCheckpoint(),
+        'F',
+        'golden-f-preboss-shop',
+      ),
+      'Underworld',
+      'F',
+      occurrenceById('golden-f-preboss-shop'),
+    );
+    openRoomTab('Room Timeline');
+    expect(caption()).toBe('Now');
+    await view.user.click(hotspot('Max Health'));
+    // The shop item lists only its own purchase, as the Timeline's World Shop does for it.
+    const picker = screen.getByRole('dialog', { name: 'Max Health' });
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Buy Max Health']);
+    await view.user.click(within(picker).getByRole('option', { name: 'Buy Max Health' }));
+    await view.user.keyboard('{Escape}');
+    expect(caption()).toBe('After: Buy Max Health');
+    // The purchase's Travel Deal restock is chosen under the map at its moment.
+    const choices = screen.getByRole('group', { name: 'Moment choices' });
+    expect(within(choices).getByRole('group', { name: 'Restock' })).toBeTruthy();
+  });
+
+  it('opens a door, under the batch rules, only at Doors opened', async () => {
+    const user = await roomTimeline(createGoldenFGHIProject(), goldenFBiome, 'golden-f-b5-e1');
+    await selectMoment(user, 'At: Room entered');
+    expect(within(map()).queryAllByRole('button', { name: /^Door / })).toHaveLength(0);
+    await selectMoment(user, 'At: Doors opened');
+    await user.click(hotspot(/^Door 1/));
+    const popover = screen.getByRole('dialog', { name: 'Door 1' });
+    expect(within(popover).getByText('Reward Pool')).toBeTruthy();
+    expect(within(popover).getAllByRole('article')).toHaveLength(1);
+    expect(popover.querySelector('[data-map-pointed]')).toBeNull();
+  });
+
+  it('draws the live row as the moment it stands under', async () => {
+    await roomTimeline(loadUnderworldZagreusContractCheckpoint(), goldenGBiome, 'golden-g-b5-e1');
+    const live = timelineRows().find((row) => row.classList.contains('timeline-live-row'))!;
+    fireEvent.pointerDown(live);
+    const fromLive = { caption: caption(), marks: marks() };
+    const doorsOpened = timelineRows().find((row) => row.textContent?.includes('Doors opened'))!;
+    fireEvent.pointerDown(doorsOpened);
+    expect(fromLive).toEqual({ caption: 'At: Doors opened', marks: marks() });
+    expect(
+      fromLive.marks.some((mark) => mark.startsWith('Door 1') && mark.endsWith('[face]')),
+    ).toBe(true);
+  });
+});

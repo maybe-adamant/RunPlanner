@@ -1,3 +1,4 @@
+import { useControlCopy } from '@planner/ui/feedback/useFindingTarget';
 import { semanticAddressKey } from '@run-planner/engine/authored-project';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -24,6 +25,7 @@ export function SteadyGrowthEffectRow({
   readonly interactions: WorkspaceInteractionCatalog;
 }) {
   const executeIntent = useCommandIntent();
+  const copy = useControlCopy();
   const focusedSemanticOwner = useAppSelector((state) => state.editorSession.focusedSemanticOwner);
   const semanticNavigationRevision = useAppSelector(
     (state) => state.editorSession.semanticNavigationRevision,
@@ -45,7 +47,9 @@ export function SteadyGrowthEffectRow({
   }, [controller, loadable]);
   const domain = loaded.result;
   const selected = control.targetTraitKey ?? '';
+  // A copy under the map never opens on navigation; the Timeline's own does.
   const focused =
+    !copy &&
     focusedSemanticOwner?.kind === 'steadyGrowthOutcome' &&
     semanticAddressKey(focusedSemanticOwner) === semanticAddressKey(control.address);
   const open = manualOpen || (focused && closedAtNavigationRevision !== semanticNavigationRevision);

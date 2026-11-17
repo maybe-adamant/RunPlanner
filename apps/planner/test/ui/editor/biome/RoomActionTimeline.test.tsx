@@ -951,7 +951,12 @@ describe('OccurrenceRoomActions', () => {
     // Each sale is appended from the Pool's Timeline entry at the end of the room's actions.
     openRoomTab('Room Timeline');
     const sell = async (name: RegExp) => {
-      await view.user.click(screen.getByRole('button', { name: 'Pool of Purging' }));
+      // The Pool's live chip; its map mark opens the same verbs.
+      await view.user.click(
+        within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+          name: 'Pool of Purging',
+        }),
+      );
       const [option] = await screen.findAllByRole('option', { name });
       await view.user.click(option!);
     };

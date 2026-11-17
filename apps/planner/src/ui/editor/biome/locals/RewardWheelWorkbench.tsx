@@ -38,9 +38,12 @@ export function RewardWheelWorkbench({
   inTimeline = false,
   interactions,
   occurrence,
+  offerKey,
   rerolls,
   wheel,
 }: {
+  /** One offer's row alone under the wheel's settings, as its map mark opens it. */
+  readonly offerKey?: string;
   /** On its phase's Timeline the wheel shows its offers as first drawn; the pick has its own row. */
   readonly inTimeline?: boolean;
   readonly interactions: WorkspaceInteractionCatalog;
@@ -140,6 +143,7 @@ export function RewardWheelWorkbench({
           {wheel.offers
             .filter((offer) => offer.active)
             .map((offer, index) => {
+              if (offerKey !== undefined && offer.key !== offerKey) return null;
               const offerIndex = index + 1;
               const picked = offerIndex === wheel.pickedOfferIndex;
               const pickWaits =

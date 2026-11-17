@@ -4098,3 +4098,21 @@ span.hub-board-status-line {
   align-items: center;
   gap: 6px 10px;
 }
+
+/* A Timeline line shown under the map: its label then its decisions, on one compact line. */
+.moment-controls-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+
+.moment-controls-row strong {
+  color: var(--timeline-marker-text, #b9b4a6);
+  font-weight: 600;
+}
+
+.moment-controls-row .artwork-label-icon {
+  width: 22px;
+  height: 22px;
+}

@@ -204,6 +204,10 @@ function keyboardReorder(scope: HTMLElement, row: string, place: RegExp): void {
   fireEvent.click(handle);
 }
 
+/** The Room Timeline in a scope; the map mirrors its moment's controls beside it. */
+const timelineIn = (scope: HTMLElement) =>
+  within(within(scope).getByRole('region', { name: 'Room Timeline' }));
+
 describe('Biome inspector controls', () => {
   it('shows only that the F opening is not reached behind an incomplete route-start result', () => {
     const occurrenceId = createOccurrenceId('locked-start-identity');
@@ -690,12 +694,12 @@ describe('Biome inspector controls', () => {
 
     act(() => view.application.store.dispatch(semanticOwnerFocused(judgmentOwner)));
     const inspector = screen.getByRole('complementary', { name: 'Details' });
-    act(() => within(inspector).getByRole('button', { name: 'Edit Judgment' }).click());
+    act(() => timelineIn(inspector).getByRole('button', { name: 'Edit Judgment' }).click());
     const judgmentPopup = within(inspector).getByRole('dialog', { name: 'Judgment editor' });
     // The board renders inside the fixed-height choice region the loader also fills.
     expect(judgmentPopup.querySelector('.trait-choice-region .arcana-board')).toBeTruthy();
     // At rest the header shows the Judgment's own findings, as its launcher marks them.
-    const launcherDescription = within(inspector)
+    const launcherDescription = timelineIn(inspector)
       .getByRole('button', { name: 'Edit Judgment' })
       .getAttribute('aria-description');
     expect(launcherDescription).toBe('Choose Judgment cards: Choose inactive Arcana.');
@@ -723,7 +727,7 @@ describe('Biome inspector controls', () => {
     expect(within(judgmentPopup).getByRole('button', { name: 'Cancel' })).toBeTruthy();
     act(() => within(judgmentPopup).getByRole('button', { name: 'Save' }).click());
     expect(within(inspector).queryByRole('dialog', { name: 'Judgment editor' })).toBeNull();
-    act(() => within(inspector).getByRole('button', { name: 'Edit Judgment' }).click());
+    act(() => timelineIn(inspector).getByRole('button', { name: 'Edit Judgment' }).click());
     const reopenedJudgment = within(inspector).getByRole('dialog', { name: 'Judgment editor' });
     act(() => within(reopenedJudgment).getByRole('button', { name: 'Reset' }).click());
     expect(within(reopenedJudgment).queryAllByRole('button', { pressed: true })).toHaveLength(0);
@@ -733,7 +737,7 @@ describe('Biome inspector controls', () => {
       updatedWorkspace.interactions.figurineArcana.has(semanticAddressKey(figurineOwner)),
     ).toBe(true);
 
-    act(() => within(inspector).getByRole('button', { name: 'Edit Crystal Figurine' }).click());
+    act(() => timelineIn(inspector).getByRole('button', { name: 'Edit Crystal Figurine' }).click());
     const figurinePopup = within(inspector).getByRole('dialog', {
       name: 'Crystal Figurine editor',
     });

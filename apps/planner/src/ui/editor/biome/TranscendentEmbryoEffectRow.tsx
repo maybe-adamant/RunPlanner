@@ -1,3 +1,4 @@
+import { useControlCopy } from '@planner/ui/feedback/useFindingTarget';
 import { semanticAddressKey } from '@run-planner/engine/authored-project';
 import * as Popover from '@radix-ui/react-popover';
 import { useLayoutEffect, useMemo, useState } from 'react';
@@ -27,6 +28,7 @@ export function TranscendentEmbryoEffectRow({
   readonly interactions: WorkspaceInteractionCatalog;
 }) {
   const executeIntent = useCommandIntent();
+  const copy = useControlCopy();
   const focusedSemanticOwner = useAppSelector((state) => state.editorSession.focusedSemanticOwner);
   const semanticNavigationRevision = useAppSelector(
     (state) => state.editorSession.semanticNavigationRevision,
@@ -61,7 +63,9 @@ export function TranscendentEmbryoEffectRow({
   const domain = loaded.result;
   const { interaction, outcome } = binding;
   const selected = outcome?.blessingKey ?? '';
+  // A copy under the map never opens on navigation; the Timeline's own does.
   const focused =
+    !copy &&
     focusedSemanticOwner?.kind === 'transcendentEmbryoOutcome' &&
     semanticAddressKey(focusedSemanticOwner) === semanticAddressKey(control.address);
   const open = manualOpen || (focused && closedAtNavigationRevision !== semanticNavigationRevision);

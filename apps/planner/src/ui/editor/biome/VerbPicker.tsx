@@ -566,6 +566,7 @@ function NemesisDetailStep({
  * once; closing the picker at any step drops it. It anchors on its trigger alone.
  */
 export function VerbPicker({
+  acts,
   announce,
   applied = (label) => `${label} added to the timeline.`,
   biomeKey,
@@ -577,6 +578,8 @@ export function VerbPicker({
   menu,
   onApplied,
 }: {
+  /** One part of an object: only the picks acting on its row are listed. */
+  readonly acts?: string;
   readonly announce: (message: string) => void;
   /** What applying a verb of this label announces. */
   readonly applied?: (label: string) => string;
@@ -610,12 +613,16 @@ export function VerbPicker({
   const anchor = useRef<HTMLSpanElement>(null);
   const afterClose = useRef<() => boolean>(undefined);
   const open = step !== undefined;
-  const entries =
+  const listed =
     loaded === undefined
       ? []
       : itemKey === undefined
         ? ([...loaded.items.values()][0] ?? [])
         : (loaded.items.get(itemKey) ?? []);
+  const entries =
+    acts === undefined
+      ? listed
+      : listed.filter((entry) => entry.acts === undefined || entry.acts === acts);
   const shown: readonly WorkspaceVerbMenuEntry[] =
     entries.length > 0 || current === undefined
       ? entries

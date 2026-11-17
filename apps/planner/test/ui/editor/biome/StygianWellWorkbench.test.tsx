@@ -212,7 +212,12 @@ describe('Stygian Well workbench', () => {
           (room) => room.occurrenceId === postbossId,
         )?.stygianWell?.travelDealRefillKey,
     ).toBe('ExtendedShopTrait');
-    await view.user.click(screen.getByRole('button', { name: 'Stygian Well' }));
+    // The Well's live chip; its map mark opens the same verbs.
+    await view.user.click(
+      within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+        name: 'Stygian Well',
+      }),
+    );
     await view.user.click((await screen.findAllByRole('option'))[1]!);
     openTimeline();
     expect(
@@ -258,9 +263,13 @@ describe('Stygian Well workbench', () => {
       expect(
         screen.queryByRole('button', { name: 'Stygian Well Offer 2 Twist result' }),
       ).toBeNull();
-      const picker = screen.getByRole('button', {
-        name: `${label} Twist result`,
-      });
+      // The Timeline's own picker; the map mirrors it at the purchase's moment.
+      const picker = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole(
+        'button',
+        {
+          name: `${label} Twist result`,
+        },
+      );
       // The bought item is its own picker, before the item it turned into.
       const bought = within(picker.closest<HTMLElement>('[data-room-action-key]')!).getByRole(
         'button',
@@ -279,7 +288,12 @@ describe('Stygian Well workbench', () => {
         throw new Error('Twist result missing');
       const resultLabel = result.textContent;
       await view.user.click(result);
-      const settled = screen.getByRole('button', { name: `${label} Twist result` });
+      const settled = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole(
+        'button',
+        {
+          name: `${label} Twist result`,
+        },
+      );
       expect(hintOf(settled)).toContain(resultLabel);
       await view.user.click(settled);
       expect(

@@ -13,6 +13,12 @@ import { TimelineMapStageContext } from './timelineMapStage';
 import { doorChipMapLink, type DoorChip } from './doorSummary';
 import { TimelineEventIcon } from './TimelineEventIcon';
 
+/** One way out of a room, as its map mark names it: a door by number, the Chaos gate or the Contract door. */
+export type TimelineDoorPart =
+  | { readonly kind: 'door'; readonly index: number }
+  | { readonly kind: 'chaos' }
+  | { readonly kind: 'contract' };
+
 /**
  * A room's doors on its Timeline: the Doors open row (a compact state that
  * opens the doors' editor), the room's last row saying how it is left.
@@ -33,6 +39,11 @@ export interface TimelineDoorsContent {
   }[];
   /** The doors' editor, opened from the Doors open row. */
   readonly detail?: ReactNode;
+  /**
+   * One way out's row under the batch rules, opened from its mark on the map; absent where
+   * the room holds no such way out.
+   */
+  readonly doorDetail?: (part: TimelineDoorPart) => ReactNode;
   /** The room's last row: how the room is left, or where the plan ends. */
   readonly leave?: ReactNode;
   /** The plan's saved end: its last row stays, to continue from, while the room is unsettled. */

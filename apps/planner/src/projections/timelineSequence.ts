@@ -9,6 +9,10 @@ import type {
 
 type BoundaryEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'boundary' }>;
 type ActionEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'action' }>;
+type AutomaticEffectEntry = Extract<
+  WorkspaceRoomLifecycleTimelineEntry,
+  { readonly kind: 'automaticEffect' }
+>;
 
 /**
  * One row of a room's Timeline (or a Ship phase's), in the order the Timeline shows them.
@@ -185,6 +189,17 @@ export interface RoomMoment {
   readonly encounter?: WorkspaceEncounterEvents;
   /** The fight a locked door's Unlock row starts, customized on that row. */
   readonly unlockExitFight?: WorkspaceUnlockExitEncounter;
+  /**
+   * The gap right after the moment, where an action added at it goes; absent for the doors
+   * and the way out, which stand at the walk's frontier.
+   */
+  readonly gap?: number;
+  /** The action row the moment is, whose verb can be replaced in place. */
+  readonly row?: string;
+  /** The room event the moment is, whose own content its Timeline line hosts. */
+  readonly boundary?: WorkspaceRoomLifecycleBoundary;
+  /** The automatic effects that settle at the moment, as the Timeline lists them under it. */
+  readonly effects?: readonly AutomaticEffectEntry[];
 }
 
 /** The moments of a Timeline sequence: every row that is its own moment, in order. */
@@ -218,10 +233,23 @@ export function roomMoments(
       caption: `At: ${entry.phaseTitle === undefined ? name : `${name} · ${entry.phaseTitle.phase}`}`,
       ...group('phaseKey' in entry.boundary ? entry.boundary.phaseKey : undefined),
       ...(entry.supplement === undefined ? {} : { encounter: entry.supplement }),
+      gap: entry.dropIndex,
+      boundary: entry.boundary,
     };
   };
+  // A timed growth stands under the moment before it, which settles it.
+  const effects = new Map<string, AutomaticEffectEntry[]>();
+  for (const item of sequence) {
+    if (item.kind !== 'entry' || item.entry.kind !== 'automaticEffect' || item.moment === undefined)
+      continue;
+    effects.set(item.moment, [...(effects.get(item.moment) ?? []), item.entry]);
+  }
+  const withEffects = (moment: RoomMoment): RoomMoment => {
+    const settled = effects.get(moment.key);
+    return settled === undefined ? moment : { ...moment, effects: settled };
+  };
   let wheelsOpened: string | undefined;
-  return sequence.flatMap((item): RoomMoment[] => {
+  const moments = sequence.flatMap((item): RoomMoment[] => {
     const key = item.moment;
     if (key === undefined) return [];
     switch (item.kind) {
@@ -248,6 +276,8 @@ export function roomMoments(
             shows: key,
             ...(encounter === undefined ? {} : { encounter }),
             ...(unlockExitFight === undefined ? {} : { unlockExitFight }),
+            gap: entry.rank,
+            row: entry.actionKey,
           },
         ];
       }
@@ -260,7 +290,11 @@ export function roomMoments(
             caption: 'After: Select wheel',
             ...group(item.anchor?.phaseKey),
             ...(item.anchor !== undefined
-              ? { shows: timelineMomentKey.action(item.anchor.actionKey) }
+              ? {
+                  shows: timelineMomentKey.action(item.anchor.actionKey),
+                  gap: item.anchor.rank,
+                  row: item.anchor.actionKey,
+                }
               : wheelsOpened === undefined
                 ? {}
                 : { shows: wheelsOpened }),
@@ -282,4 +316,5 @@ export function roomMoments(
         return [{ key, kind: 'event', label: 'Leave room', end: true, caption: 'At: Leave room' }];
     }
   });
+  return moments.map(withEffects);
 }

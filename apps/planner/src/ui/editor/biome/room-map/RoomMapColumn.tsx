@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactElement, type ReactNode } from 'react';
 import type { RoomMapSpot } from '@run-planner/engine/simulation';
 import type {
   WorkspaceLiveMapThing,
@@ -13,6 +13,7 @@ import { roomMapImageFor } from '@planner/ui/room-maps/roomMapAssets';
 import { DoorChipFace } from '../DecisionWorkbench';
 import { liveThingIcon } from '../liveThingIcon';
 import type { DoorChip } from '../doorSummary';
+import type { TimelineDoorPart } from '../TimelineDoors';
 import {
   ContractDoorMark,
   RoomMapArrival,
@@ -52,13 +53,19 @@ const chipName = (chip: DoorChip): string =>
  * Fields points and Shop stock, mirrored when the room is flipped. A Ship phase a wheel
  * follows shows the wheel's offers in place of the doors.
  */
+/** A mark on the map whose editor can open from it: a way out of the room, or a wheel offer. */
+export type RoomMapMarkPart =
+  TimelineDoorPart | { readonly kind: 'wheelOffer'; readonly offerKey: string };
+
 export function RoomMapColumn({
   chips = [],
   flipped = false,
   wheelChips,
   gameName,
   heroSideDoor,
+  hotspot,
   live,
+  markHotspot,
   map,
   placements,
   roomIdentity,
@@ -91,6 +98,20 @@ export function RoomMapColumn({
         readonly things: readonly WorkspaceLiveMapThing[];
       }
     | undefined;
+  /**
+   * A way out or a wheel offer whose editor opens from its mark at the moment shown: given
+   * its trigger, the editor; absent where the mark opens nothing.
+   */
+  readonly markHotspot?: (
+    mark: RoomMapMarkPart,
+  ) => ((trigger: ReactElement) => ReactNode) | undefined;
+  /**
+   * A live thing with verbs at the moment shown opens them from its spot: given its trigger,
+   * the picker anchored on it; absent where the thing has none.
+   */
+  readonly hotspot?: (
+    thing: WorkspaceLiveMapThing,
+  ) => ((trigger: ReactElement) => ReactNode) | undefined;
   /** The wheel's active offers, shown instead of the doors: one on the wheel, two on its sides. */
   readonly wheelChips?: readonly DoorChip[] | undefined;
   readonly gameName: string;
@@ -158,14 +179,45 @@ export function RoomMapColumn({
     heroSideDoor !== undefined &&
     markers.sideDoors.some((marker) => marker.slotKey === heroSideDoor) &&
     sideDoors.some((door) => door.slotKey === heroSideDoor);
+  // A mark with an editor at the moment shown is a button opening it; else a picture.
+  const markElement = (
+    part: RoomMapMarkPart | undefined,
+    key: string,
+    label: string,
+    attributes: Record<string, unknown>,
+    children: ReactNode,
+  ): ReactNode => {
+    const opens = part === undefined ? undefined : markHotspot?.(part);
+    return opens === undefined ? (
+      <span {...attributes} aria-label={label} className="room-map-door" key={key} role="img">
+        {children}
+      </span>
+    ) : (
+      <Fragment key={key}>
+        {opens(
+          <button
+            {...attributes}
+            aria-label={label}
+            className="room-map-door"
+            data-hotspot
+            type="button"
+          >
+            {children}
+          </button>,
+        )}
+      </Fragment>
+    );
+  };
   return (
     <section aria-label={`${title} map`} className="room-map-column">
       <RoomMapLegend
         arranged={
           live !== undefined &&
-          [...live.things.map((thing) => thing.spot), live.hero, live.entry].some(
-            (spot) => spot?.precision === 'arranged',
-          )
+          [
+            ...live.things.flatMap((thing) => (thing.ownMark ? [] : [thing.spot])),
+            live.hero,
+            live.entry,
+          ].some((spot) => spot?.precision === 'arranged')
         }
         chaos={markers.chaosGate !== undefined || chaosPoints.length > 0}
         markers={wheelSpots === undefined ? markers : { ...markers, doors }}
@@ -214,17 +266,9 @@ export function RoomMapColumn({
             )}
             {live?.things.map((thing) => {
               const icon = liveThingIcon(thing, live.biomeKey);
-              return (
-                <span
-                  aria-label={thing.locked === true ? `${thing.label}, locked` : thing.label}
-                  className="room-map-point"
-                  data-arranged={thing.spot.precision === 'arranged' || undefined}
-                  data-occupied
-                  data-point="live"
-                  key={`live:${thing.key}`}
-                  role="img"
-                  style={position(roomMapPlace(thing.spot, calibration, shownFlip))}
-                >
+              const label = thing.locked === true ? `${thing.label}, locked` : thing.label;
+              const face = (
+                <>
                   {icon === undefined ? (
                     <span aria-hidden="true" className="room-map-live-text">
                       {thing.label.slice(0, 1)}
@@ -238,7 +282,55 @@ export function RoomMapColumn({
                       {thing.place.badge}
                     </span>
                   )}
+                </>
+              );
+              const point = {
+                'data-arranged': thing.spot.precision === 'arranged' || undefined,
+                'data-occupied': true,
+                'data-point': 'live',
+                style: position(roomMapPlace(thing.spot, calibration, shownFlip)),
+              };
+              const opens = hotspot?.(thing);
+              // The map's own mark stands there already; its verbs open from a ring over it.
+              if (thing.ownMark === true)
+                return opens === undefined ? null : (
+                  <Fragment key={`live:${thing.key}`}>
+                    {opens(
+                      <button
+                        {...point}
+                        aria-label={label}
+                        className="room-map-point"
+                        data-hotspot
+                        data-own-mark
+                        type="button"
+                      />,
+                    )}
+                  </Fragment>
+                );
+              return opens === undefined ? (
+                <span
+                  {...point}
+                  aria-label={label}
+                  className="room-map-point"
+                  key={`live:${thing.key}`}
+                  role="img"
+                >
+                  {face}
                 </span>
+              ) : (
+                <Fragment key={`live:${thing.key}`}>
+                  {opens(
+                    <button
+                      {...point}
+                      aria-label={label}
+                      className="room-map-point"
+                      data-hotspot
+                      type="button"
+                    >
+                      {face}
+                    </button>,
+                  )}
+                </Fragment>
               );
             })}
             {chaosPoints.map((point, index) =>
@@ -264,76 +356,79 @@ export function RoomMapColumn({
               open={open}
               taken={taken}
             />
-            {markers.chaosGate === undefined ? null : (
-              <span
-                aria-label={chaosChip === undefined ? 'Chaos gate' : chipName(chaosChip)}
-                className="room-map-door"
-                data-chaos
-                data-closed={!open || undefined}
-                data-preview={
-                  highlight?.kind === 'chaosGate' ||
-                  (previewedChaosPoint !== undefined &&
-                    previewedChaosPoint.id === markers.chaosGate.id) ||
-                  undefined
-                }
-                data-ring={(open && chaosChip === undefined) || undefined}
-                data-taken={(taken && chaosChip?.picked) || undefined}
-                role="img"
-                {...markerPlacement(markers.chaosGate, open && chaosChip !== undefined)}
-                {...pointers({ kind: 'chaosGate' })}
-              >
-                {!open || chaosChip === undefined ? null : (
-                  <span aria-hidden="true" className="room-map-door-face">
-                    <DoorChipFace chip={chaosChip} />
-                  </span>
+            {markers.chaosGate === undefined
+              ? null
+              : markElement(
+                  { kind: 'chaos' },
+                  'chaos',
+                  chaosChip === undefined ? 'Chaos gate' : chipName(chaosChip),
+                  {
+                    'data-chaos': true,
+                    'data-closed': !open || undefined,
+                    'data-preview':
+                      highlight?.kind === 'chaosGate' ||
+                      (previewedChaosPoint !== undefined &&
+                        previewedChaosPoint.id === markers.chaosGate.id) ||
+                      undefined,
+                    'data-ring': (open && chaosChip === undefined) || undefined,
+                    'data-taken': (taken && chaosChip?.picked) || undefined,
+                    ...markerPlacement(markers.chaosGate, open && chaosChip !== undefined),
+                    ...pointers({ kind: 'chaosGate' }),
+                  },
+                  <>
+                    {!open || chaosChip === undefined ? null : (
+                      <span aria-hidden="true" className="room-map-door-face">
+                        <DoorChipFace chip={chaosChip} />
+                      </span>
+                    )}
+                    <RoomMapNumber value={gatePosition} />
+                  </>,
                 )}
-                <RoomMapNumber value={gatePosition} />
-              </span>
-            )}
-            {markers.contractExit === undefined ? null : (
-              <span
-                aria-label={contractChip === undefined ? 'Contract door' : chipName(contractChip)}
-                className="room-map-door"
-                data-closed={!open || undefined}
-                data-contract
-                data-preview={highlight?.kind === 'contractExit' || undefined}
-                data-ring={(open && contractChip === undefined) || undefined}
-                data-taken={(taken && contractChip?.picked) || undefined}
-                role="img"
-                {...markerPlacement(markers.contractExit, open && contractChip !== undefined)}
-                {...pointers({ kind: 'contractExit' })}
-              >
-                {!open || contractChip === undefined ? (
-                  <ContractDoorMark />
-                ) : (
-                  <span aria-hidden="true" className="room-map-door-face">
-                    <DoorChipFace chip={contractChip} />
-                  </span>
+            {markers.contractExit === undefined
+              ? null
+              : markElement(
+                  { kind: 'contract' },
+                  'contract',
+                  contractChip === undefined ? 'Contract door' : chipName(contractChip),
+                  {
+                    'data-closed': !open || undefined,
+                    'data-contract': true,
+                    'data-preview': highlight?.kind === 'contractExit' || undefined,
+                    'data-ring': (open && contractChip === undefined) || undefined,
+                    'data-taken': (taken && contractChip?.picked) || undefined,
+                    ...markerPlacement(markers.contractExit, open && contractChip !== undefined),
+                    ...pointers({ kind: 'contractExit' }),
+                  },
+                  !open || contractChip === undefined ? (
+                    <ContractDoorMark />
+                  ) : (
+                    <span aria-hidden="true" className="room-map-door-face">
+                      <DoorChipFace chip={contractChip} />
+                    </span>
+                  ),
                 )}
-              </span>
-            )}
-            {(wheelSpots ?? []).map(({ at, chip }) => (
-              <span
-                aria-label={open ? chip.label : `${chip.label} · Closed`}
-                className="room-map-door"
-                data-closed={!open || undefined}
-                data-preview={
-                  (highlight?.kind === 'wheelOffer' && highlight.offerKey === chip.key) || undefined
-                }
-                data-taken={(taken && chip.picked) || undefined}
-                data-wheel
-                key={`wheel:${chip.key}`}
-                role="img"
-                {...markerPlacement(at, open)}
-                {...pointers({ kind: 'wheelOffer', offerKey: chip.key })}
-              >
-                {open ? (
+            {(wheelSpots ?? []).map(({ at, chip }) =>
+              markElement(
+                { kind: 'wheelOffer', offerKey: chip.key },
+                `wheel:${chip.key}`,
+                open ? chip.label : `${chip.label} · Closed`,
+                {
+                  'data-closed': !open || undefined,
+                  'data-preview':
+                    (highlight?.kind === 'wheelOffer' && highlight.offerKey === chip.key) ||
+                    undefined,
+                  'data-taken': (taken && chip.picked) || undefined,
+                  'data-wheel': true,
+                  ...markerPlacement(at, open),
+                  ...pointers({ kind: 'wheelOffer', offerKey: chip.key }),
+                },
+                open ? (
                   <span aria-hidden="true" className="room-map-door-face">
                     <DoorChipFace chip={chip} />
                   </span>
-                ) : null}
-              </span>
-            ))}
+                ) : null,
+              ),
+            )}
             {doors.map((door) => {
               const chip = chipFor(door.doorIndex);
               const name =
@@ -342,35 +437,34 @@ export function RoomMapColumn({
                     ? 'Door'
                     : `Door ${door.doorIndex}`
                   : chipName(chip);
-              return (
-                <span
-                  aria-label={open ? name : `${name} · Closed`}
-                  className="room-map-door"
-                  data-closed={!open || undefined}
-                  data-hidden={chip?.hidden}
-                  data-locked={(open && chip?.locked) || undefined}
-                  data-preview={
+              return markElement(
+                door.doorIndex === undefined ? undefined : { kind: 'door', index: door.doorIndex },
+                `door:${door.id}`,
+                open ? name : `${name} · Closed`,
+                {
+                  'data-closed': !open || undefined,
+                  'data-hidden': chip?.hidden,
+                  'data-locked': (open && chip?.locked) || undefined,
+                  'data-preview':
                     (highlight?.kind === 'door' && highlight.doorIndex === door.doorIndex) ||
-                    undefined
-                  }
-                  data-ring={(open && chip === undefined) || undefined}
-                  data-taken={(taken && chip?.picked) || undefined}
-                  key={`door:${door.id}`}
-                  role="img"
-                  {...markerPlacement(door, open && chip !== undefined)}
-                  {...pointers(
+                    undefined,
+                  'data-ring': (open && chip === undefined) || undefined,
+                  'data-taken': (taken && chip?.picked) || undefined,
+                  ...markerPlacement(door, open && chip !== undefined),
+                  ...pointers(
                     door.doorIndex === undefined
                       ? undefined
                       : { kind: 'door', doorIndex: door.doorIndex },
-                  )}
-                >
+                  ),
+                },
+                <>
                   {open && chip !== undefined ? (
                     <span aria-hidden="true" className="room-map-door-face">
                       <DoorChipFace chip={chip} />
                     </span>
                   ) : null}
                   <RoomMapNumber value={door.doorIndex} />
-                </span>
+                </>,
               );
             })}
           </div>

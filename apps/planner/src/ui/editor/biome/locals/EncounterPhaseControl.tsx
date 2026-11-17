@@ -749,12 +749,8 @@ export function EncounterOutcomeControls({
           const selected = aetosInteraction.selectedWave;
           const reached = aetosInteraction.contextReached;
           const waveLabel = (wave: number) => `Wave ${wave}`;
-          const target = findingTarget(
-            aetos.address,
-            semanticOwnerControlElementId(aetos.address),
-            phase.address,
-          );
-          const id = target.id;
+          const id = semanticOwnerControlElementId(aetos.address);
+          const target = findingTarget(aetos.address, id, phase.address);
           const retainedUnavailable =
             selected !== undefined && !aetosInteraction.waves.includes(selected);
           return (

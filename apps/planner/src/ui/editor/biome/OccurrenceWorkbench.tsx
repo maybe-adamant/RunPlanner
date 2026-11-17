@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactElement,
   type ReactNode,
   type SyntheticEvent,
 } from 'react';
@@ -42,12 +43,19 @@ import type { TimelineDoors, TimelineDoorsContent } from './TimelineDoors';
 import { doorChipsAt, wheelOfferChips, wheelOfferSteps } from './doorSummary';
 import { createRouteAddress } from '@run-planner/engine/authored-project';
 import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
-import { RoomMapColumn, type RoomMapStage } from './room-map/RoomMapColumn';
+import { RoomMapColumn, type RoomMapMarkPart, type RoomMapStage } from './room-map/RoomMapColumn';
+import { RewardWheelWorkbench } from './locals/RewardWheelWorkbench';
 import { RoomMapHighlightScope } from './room-map/RoomMapHighlightScope';
 import { roomMapPlacements } from './room-map/roomMapPlacements';
 import { RoomMomentStrip } from './room-map/RoomMomentStrip';
 import { RoomMomentControls } from './room-map/RoomMomentControls';
-import { roomMoments, roomTimelineSequence } from '@planner/projections/timelineSequence';
+import { useRoomMapHotspots } from './room-map/useRoomMapHotspots';
+import { RoomMapDoorEditor } from './room-map/RoomMapDoorEditor';
+import {
+  roomMoments,
+  roomTimelineSequence,
+  timelineMomentKey,
+} from '@planner/projections/timelineSequence';
 import { liveMapMomentAt } from './room-map/liveMapMoment';
 
 /**
@@ -322,13 +330,22 @@ export function OccurrenceWorkbench({
     if (row !== undefined) row.dataset.mapShown = '';
     mapRow.current = row;
   };
-  const showMapRow = (row: HTMLElement): void => {
+  const showMapRow = (worked: HTMLElement): void => {
+    markMapRow(worked);
+    // A row with no stage of its own (the live row) stands under its moment and shows it: the
+    // map is read from the moment's own row, so every way to it gives one picture.
+    const moment = timelineRowMoment(worked);
+    const row =
+      moment === undefined || worked.dataset.mapStage !== undefined
+        ? worked
+        : ([...(worked.parentElement?.children ?? [])].find(
+            (candidate): candidate is HTMLElement =>
+              candidate instanceof HTMLElement && timelineRowMoment(candidate) === moment,
+          ) ?? worked);
     const stage = timelineMapStage(row);
-    markMapRow(row);
     const step = timelineDoorStep(row, new Set(stepsShown.map((candidate) => candidate.actionKey)));
     const heroDoor = timelineHeroDoor(row);
     const made = timelineMadeRows(row);
-    const moment = timelineRowMoment(row);
     if (
       stage !== mapStage?.stage ||
       made.join('\n') !== mapStage.made.join('\n') ||
@@ -386,6 +403,36 @@ export function OccurrenceWorkbench({
     if (liveMapLoader !== undefined && !liveMapLoaded) loadLiveMap();
   });
   const liveMap = liveMapInteraction.result;
+  const selectedMoment = mapStageShown
+    ? moments.find((moment) => moment.key === mapStage.moment)
+    : undefined;
+  // After a map edit, the selection moves to just after the row it placed or replaced.
+  const rowKeyAt = (rank: number) =>
+    roomActions?.rows.find((candidate) => candidate.rank === rank)?.key;
+  const selectAfterEdit = useRef<{
+    readonly gap: number;
+    readonly next: string | undefined;
+    readonly rows: unknown;
+  }>(undefined);
+  useEffect(() => {
+    const edit = selectAfterEdit.current;
+    // Waits for the edit's rebuilt rows.
+    if (edit === undefined || edit.rows === roomActions?.rows) return;
+    selectAfterEdit.current = undefined;
+    // A row added or moved into the gap takes its next rank; a row replaced in place keeps its own.
+    const placed = rowKeyAt(edit.gap + 1);
+    const key = placed !== undefined && placed !== edit.next ? placed : rowKeyAt(edit.gap);
+    if (key !== undefined) selectMoment(timelineMomentKey.action(key));
+  });
+  const mapHotspots = useRoomMapHotspots({
+    biomeKey: room.address.biomeKey,
+    interactions,
+    live: liveMap === undefined ? undefined : roomActions?.live,
+    moment: selectedMoment,
+    onApplied: (gap) => {
+      selectAfterEdit.current = { gap, next: rowKeyAt(gap + 1), rows: roomActions?.rows };
+    },
+  });
   const liveMoment =
     liveMap === undefined
       ? undefined
@@ -416,6 +463,38 @@ export function OccurrenceWorkbench({
       mapRow.current = undefined;
     }
   });
+  // A way out opens its row under the batch rules at Doors opened; a wheel offer its row under
+  // the wheel's settings at Wheels opened: the same pieces as the Timeline's popovers.
+  const markHotspot = (part: RoomMapMarkPart) => {
+    const editor =
+      part.kind === 'wheelOffer' ? (
+        selectedMoment?.event !== 'wheelsOpen' || wheelPhase?.wheel === undefined ? undefined : (
+          <RewardWheelWorkbench
+            inTimeline
+            interactions={interactions}
+            occurrence={room.address}
+            offerKey={part.offerKey}
+            wheel={wheelPhase.wheel}
+          />
+        )
+      ) : selectedMoment?.event !== 'doorsOpened' ? undefined : (
+        doors?.doorDetail?.(part)
+      );
+    if (editor === undefined || editor === null) return undefined;
+    const label =
+      part.kind === 'door'
+        ? `Door ${part.index}`
+        : part.kind === 'chaos'
+          ? 'Chaos gate'
+          : part.kind === 'contract'
+            ? 'Contract door'
+            : 'Wheel offer';
+    return (trigger: ReactElement) => (
+      <RoomMapDoorEditor label={label} trigger={trigger}>
+        {editor}
+      </RoomMapDoorEditor>
+    );
+  };
   const withRoomMap = (controls: ReactNode): ReactNode =>
     room.map === undefined || roomMapCalibrations[room.gameName] === undefined ? (
       controls
@@ -436,6 +515,8 @@ export function OccurrenceWorkbench({
               {...(wheelPhase === undefined ? { chips: mapChips } : { wheelChips: mapChips })}
               flipped={room.layout?.flipped === true}
               gameName={room.gameName}
+              hotspot={mapHotspots.hotspot}
+              markHotspot={markHotspot}
               {...(mapStageShown && mapStage.heroDoor !== undefined
                 ? { heroSideDoor: mapStage.heroDoor }
                 : {})}
@@ -456,15 +537,23 @@ export function OccurrenceWorkbench({
                     strip: (
                       <RoomMomentStrip
                         controls={
-                          <RoomMomentControls
-                            interactions={interactions}
-                            moment={
-                              mapStageShown
-                                ? moments.find((moment) => moment.key === mapStage.moment)
-                                : undefined
-                            }
-                            room={room}
-                          />
+                          <>
+                            <RoomMomentControls
+                              {...(selectedMoment?.boundary === undefined
+                                ? {}
+                                : {
+                                    boundaryContent: renderLifecycleBoundaryContent?.(
+                                      selectedMoment.boundary,
+                                    )?.rows,
+                                  })}
+                              interactions={interactions}
+                              moment={selectedMoment}
+                              room={room}
+                            />
+                            <span aria-live="polite" className="visually-hidden">
+                              {mapHotspots.announcement}
+                            </span>
+                          </>
                         }
                         moments={moments}
                         onSelect={selectMoment}

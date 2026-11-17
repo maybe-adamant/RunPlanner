@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -138,7 +138,12 @@ describe('challenge switch rows on the room Overview', () => {
       nectarDropped: true,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Switch outcome: succeed with Nectar' }));
+    // The Timeline's own control; the map mirrors it at the press's moment.
+    await user.click(
+      within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+        name: 'Switch outcome: succeed with Nectar',
+      }),
+    );
     await user.click(screen.getByRole('option', { name: 'fail' }));
     expect(hostRoom(application).challengeSwitch).toMatchObject({
       outcome: 'failed',

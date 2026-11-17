@@ -1,0 +1,75 @@
+import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import type {
+  WorkspaceInteractionCatalog,
+  WorkspaceLiveMapThing,
+  WorkspaceRoomLive,
+} from '@planner/projections/structured-workspace';
+import type { RoomMoment } from '@planner/projections/timelineSequence';
+import { VerbPicker } from '../VerbPicker';
+
+/**
+ * The map's live things as the Timeline's verb pickers, at the moment shown: a thing whose
+ * row is that moment's own lists that row's verbs, replaced in place; any other thing lists
+ * what the Timeline adds in the gap right after the moment (the live row's, at the frontier).
+ * A thing with no verb there opens nothing. `onApplied` gets the gap the edit was made at.
+ */
+export function useRoomMapHotspots({
+  biomeKey,
+  interactions,
+  live,
+  moment,
+  onApplied,
+}: {
+  readonly biomeKey: string;
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly live: WorkspaceRoomLive | undefined;
+  /** The selected moment; none is the room as it stands now. */
+  readonly moment: RoomMoment | undefined;
+  readonly onApplied: (gap: number) => void;
+}): {
+  readonly hotspot: (
+    thing: WorkspaceLiveMapThing,
+  ) => ((trigger: ReactElement) => ReactNode) | undefined;
+  readonly announcement: string;
+} {
+  const [announcement, setAnnouncement] = useState('');
+  const frontier = live?.frontier;
+  const gap = moment?.gap ?? frontier;
+  const row = moment?.row;
+  const position = useMemo(() => {
+    if (live === undefined || gap === undefined || gap > live.frontier) return undefined;
+    const items =
+      gap === live.frontier && live.items.length > 0
+        ? live.items
+        : (live.gaps.find((candidate) => candidate.index === gap)?.items ?? []);
+    return {
+      gap,
+      keys: new Set(items.map((item) => item.key)),
+      menu: live.menuAt({
+        kind: 'moment',
+        index: gap,
+        ...(row === undefined ? {} : { rowKey: row }),
+      }),
+    };
+  }, [live, gap, row]);
+  const hotspot = (thing: WorkspaceLiveMapThing) => {
+    const verbs = thing.verbs;
+    if (position === undefined || verbs === undefined || !position.keys.has(verbs.item))
+      return undefined;
+    return (trigger: ReactElement): ReactNode => (
+      <VerbPicker
+        {...(verbs.acts === undefined ? {} : { acts: verbs.acts })}
+        announce={setAnnouncement}
+        biomeKey={biomeKey}
+        interactions={interactions}
+        itemKey={verbs.item}
+        label={thing.label}
+        menu={position.menu}
+        onApplied={() => onApplied(position.gap)}
+      >
+        {trigger}
+      </VerbPicker>
+    );
+  };
+  return { hotspot, announcement };
+}

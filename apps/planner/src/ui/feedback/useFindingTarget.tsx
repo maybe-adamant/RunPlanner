@@ -131,6 +131,12 @@ export function useControlElementId(): (id: string) => string {
   return (id) => (copy === undefined ? id : `${id}${copy}`);
 }
 
+/** Inside a copy of controls shown elsewhere: navigation and shared dialogs belong to the original. */
+// eslint-disable-next-line react-refresh/only-export-components -- Reads the same feedback boundary.
+export function useControlCopy(): boolean {
+  return useContext(feedback).copy !== undefined;
+}
+
 export interface FindingTargetProps {
   readonly 'aria-disabled': true | undefined;
   readonly 'data-authoring-locked': true | undefined;

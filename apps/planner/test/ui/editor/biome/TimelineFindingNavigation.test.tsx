@@ -144,7 +144,7 @@ it.each([
     const repair =
       kind === 'delivery' || kind === 'ship'
         ? within(target!).getByRole('button')
-        : screen.getByRole('button', {
+        : within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
             name: kind === 'artificer' ? 'Artificer item' : 'Phial target',
           });
     expect(target?.contains(repair)).toBe(true);
@@ -262,10 +262,9 @@ it.each([
   expect(screen.getByRole('tab', { name: 'Room Timeline' }).getAttribute('aria-selected')).toBe(
     'true',
   );
-  const target = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole(
-    'button',
-    { name: control },
-  );
+  const target = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+    name: control,
+  });
   expect(target.dataset.hasFindings).toBe('true');
   await waitFor(() => expect(document.activeElement).toBe(target));
 });

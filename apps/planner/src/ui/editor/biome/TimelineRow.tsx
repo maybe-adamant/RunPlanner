@@ -1,5 +1,9 @@
 import { useContext, type LiHTMLAttributes, type ReactNode } from 'react';
-import { TimelineMapStageContext, TimelineMomentContext } from './timelineMapStage';
+import {
+  TimelineMapStageContext,
+  TimelineMomentContext,
+  TimelineRowCompactContext,
+} from './timelineMapStage';
 
 export type TimelineRowKind = 'action' | 'boundary' | 'continuation' | 'effect' | 'insertion';
 
@@ -44,6 +48,14 @@ export function TimelineRow({
   const classes = ['timeline-row', notice ? 'timeline-row-notice' : undefined, className];
   const mapStage = useContext(TimelineMapStageContext);
   const moment = useContext(TimelineMomentContext);
+  if (useContext(TimelineRowCompactContext))
+    return (
+      <span aria-label={item['aria-label']} className="moment-controls-row" role="group">
+        {label}
+        {editors}
+        {placement}
+      </span>
+    );
   return (
     <li
       {...item}

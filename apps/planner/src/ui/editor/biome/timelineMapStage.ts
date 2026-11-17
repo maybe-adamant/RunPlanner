@@ -10,3 +10,6 @@ export const TimelineMapStageContext = createContext<TimelineMapStage | undefine
 
 /** The moment a Timeline row belongs to, shared with the room's moment strip. */
 export const TimelineMomentContext = createContext<string | undefined>(undefined);
+
+/** Rows shown under the map at their moment: each one compact line, its label then its decisions. */
+export const TimelineRowCompactContext = createContext(false);

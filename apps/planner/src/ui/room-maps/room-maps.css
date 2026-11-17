@@ -994,3 +994,35 @@
   width: 16px;
   height: 16px;
 }
+
+/* A live thing with verbs at the moment opens them: a button drawn as its point. */
+button.room-map-point[data-hotspot] {
+  /* The picker's anchor wraps it, so it is not the marker layer's own child. */
+  pointer-events: auto;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Over the map's own mark (a cage, the wheel), only a ring that opens its verbs. */
+button.room-map-point[data-own-mark] {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+button.room-map-point[data-hotspot]:is(:hover, :focus-visible, [data-state='open']) {
+  z-index: 3;
+  outline: 3px dashed #fff4c7;
+  outline-offset: 3px;
+}
+
+/* A door whose row opens from its mark: a button drawn as the mark. */
+button.room-map-door[data-hotspot] {
+  pointer-events: auto;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

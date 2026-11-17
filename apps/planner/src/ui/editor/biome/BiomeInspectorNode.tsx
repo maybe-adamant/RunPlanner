@@ -37,7 +37,7 @@ import { ReadOnlyFindingScope } from '@planner/ui/feedback/useFindingTarget';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { BatchExitPicker, LeavePicker, type LeaveOption } from './LeavePicker';
 import { HubRoomLeave, SideRoomLeave, SideVisitLeaves } from './SideVisitLeaves';
-import { LeaveRow, type TimelineDoorsContent } from './TimelineDoors';
+import { LeaveRow, type TimelineDoorPart, type TimelineDoorsContent } from './TimelineDoors';
 import { BiomeWorkspaceContractError } from './workspaceContract';
 
 type OccurrenceNode = Extract<WorkspaceNode, { readonly kind: 'occurrenceWorkbench' }>;
@@ -229,6 +229,26 @@ function roomTimelineDoors({
             : {})}
         />
       ),
+      doorDetail: (part: TimelineDoorPart) =>
+        (
+          part.kind === 'door'
+            ? [
+                ...batch.targets,
+                ...(batch.kind === 'takeoverBatch' ? [] : batch.missingTargets),
+              ].some((target) => target.index === part.index)
+            : (part.kind === 'chaos' ? batch.chaos : batch.zagreusContract) !== undefined
+        ) ? (
+          <BatchDoorsDetail
+            interactions={interactions}
+            lockedDoors={lockedDoors}
+            noteFor={noteFor}
+            node={batch}
+            {...(batch.persistence === 'authored'
+              ? { repair: <BatchDoorsRepair interactions={interactions} node={batch} /> }
+              : {})}
+            shows={part}
+          />
+        ) : undefined,
       leave: leaveRow(
         <BatchExitPicker
           interactions={interactions}

@@ -22,7 +22,7 @@ import {
 } from '@planner/state/editorSessionSlice';
 import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch, useAppSelector } from '@planner/state/store';
-import { useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
+import { useControlCopy, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { RoomSelector } from './RoomSelector';
 import { TimelineRow } from './TimelineRow';
 import type { TimelineBoundaryContent } from './OccurrenceRoomActions';
@@ -171,6 +171,8 @@ function JudgmentArcanaControl({
   readonly judgment: NonNullable<WorkspaceRoomSummary['judgment']>;
 }) {
   const findingTarget = useFindingTarget();
+  // The dialog is shared session state: the Timeline's own control hosts it.
+  const copy = useControlCopy();
   const { close, open, show } = useArcanaActivationDialog(judgment.address);
   const control = interactions.judgmentArcana.get(workspaceInteractionKey(judgment.address));
   // The system closes a dialog whose owner is no longer projected.
@@ -191,7 +193,7 @@ function JudgmentArcanaControl({
             onEdit={show}
             requiredCount={judgment.requiredCount}
           />
-          {open ? (
+          {open && !copy ? (
             <ArcanaActivationEditor
               control={control}
               title="Judgment editor"
@@ -217,6 +219,8 @@ function FigurineArcanaControl({
   readonly figurine: NonNullable<WorkspaceRoomSummary['figurine']>;
 }) {
   const findingTarget = useFindingTarget();
+  // The dialog is shared session state: the Timeline's own control hosts it.
+  const copy = useControlCopy();
   const { close, open, show } = useArcanaActivationDialog(figurine.address);
   const control = interactions.figurineArcana.get(workspaceInteractionKey(figurine.address));
   // The system closes a dialog whose owner is no longer projected.
@@ -238,7 +242,7 @@ function FigurineArcanaControl({
             rarity={figurine.rarity}
             requiredCount={figurine.requiredCount}
           />
-          {open ? (
+          {open && !copy ? (
             <ArcanaActivationEditor
               title="Crystal Figurine editor"
               control={control}
@@ -275,14 +279,20 @@ export function inspectorLifecycleBoundaryContent(
   boundary: WorkspaceRoomLifecycleBoundary,
 ): TimelineBoundaryContent | undefined {
   if (boundary.kind !== 'bossDefeated') return undefined;
+  // Each draw follows the one Boss defeat its phase owns, not every defeat in the room.
+  const judgment =
+    room.judgment?.address.phaseKey === boundary.phaseKey ? room.judgment : undefined;
+  const figurine =
+    room.figurine?.address.phaseKey === boundary.phaseKey ? room.figurine : undefined;
+  if (judgment === undefined && figurine === undefined) return undefined;
   return {
     rows: (
       <>
-        {room.judgment === undefined ? null : (
-          <JudgmentArcanaControl interactions={interactions} judgment={room.judgment} />
+        {judgment === undefined ? null : (
+          <JudgmentArcanaControl interactions={interactions} judgment={judgment} />
         )}
-        {room.figurine === undefined ? null : (
-          <FigurineArcanaControl interactions={interactions} figurine={room.figurine} />
+        {figurine === undefined ? null : (
+          <FigurineArcanaControl interactions={interactions} figurine={figurine} />
         )}
       </>
     ),

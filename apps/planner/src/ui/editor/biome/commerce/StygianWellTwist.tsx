@@ -37,13 +37,6 @@ export function StygianWellTwistChips({
   readonly rowKey: string;
   readonly twist: NonNullable<WorkspaceRoomActionRow['stygianWellTwist']>;
 }) {
-  const interaction = requireWorkspaceInteraction(
-    interactions.stygianWellTwistResults,
-    twist.interactionKey,
-  );
-  const picker = useWorkspaceInteraction(interaction);
-  const findingTarget = useFindingTarget();
-  const executeIntent = useCommandIntent();
   return (
     <>
       {twist.boughtSlot === undefined ? (
@@ -54,6 +47,38 @@ export function StygianWellTwistChips({
       <span aria-hidden="true" className="row-reward-arrow">
         →
       </span>
+      <StygianWellTwistResult
+        interactions={interactions}
+        label={label}
+        rowKey={rowKey}
+        twist={twist}
+      />
+    </>
+  );
+}
+
+/** What a Fateful Twist turned the bought item into, picked on its own chip. */
+export function StygianWellTwistResult({
+  interactions,
+  label,
+  rowKey,
+  twist,
+}: {
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly label: string;
+  /** The purchase row, whose placement opens the result. */
+  readonly rowKey: string;
+  readonly twist: NonNullable<WorkspaceRoomActionRow['stygianWellTwist']>;
+}) {
+  const interaction = requireWorkspaceInteraction(
+    interactions.stygianWellTwistResults,
+    twist.interactionKey,
+  );
+  const picker = useWorkspaceInteraction(interaction);
+  const findingTarget = useFindingTarget();
+  const executeIntent = useCommandIntent();
+  return (
+    <>
       <RowChoice choice="stygianWellTwist" rowKey={rowKey}>
         <ContextualPicker
           findingTarget={findingTarget(twist.address)}

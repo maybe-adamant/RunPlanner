@@ -520,12 +520,25 @@ key stands above it, so the map keeps its place across the room's tabs. The stri
 and the Timeline share one selected moment: choosing it in either selects, shows
 and scrolls to it in the other. It is session state, never history or the saved
 plan. The live row belongs to the last moment, which is also what the map shows
-with nothing selected: the room as it stands now. Beside the strip's caption, the
-selected moment offers the choices its Timeline entry holds, as the same controls
-editing the same values: a phase's Fig Leaf skip, Gorgon condition and Aetos wave,
-the Nemesis bet or event result, Anomaly cleared, and a locked door's fight on its
-Unlock row. Only Timeline choices mirror there; an encounter's identity and
-customization stay in Overview, and nothing shows with no moment selected.
+with nothing selected: the room as it stands now. Every way to a moment draws one
+map: the live row, which stands under its moment, shows that moment.
+
+The map edits through the Timeline's own editors. Things with a spot in the room
+open them on their mark: a pickup, object or NPC lists its verbs at the selected
+moment (its own row's in place when that row is the moment, else the gap after
+the moment), and a thing with no verb there opens nothing; a door, the Chaos gate
+and the Contract door open their row at Doors opened, and a Ship wheel offer its
+row at Wheels opened. A shared contract heads each of its members' popovers: a
+door batch's rules above each door, a wheel's settings above each offer. Beside
+the strip's caption, the selected moment offers the choices its Timeline line
+holds, as the same controls editing the same values: its encounter choices (Fig
+Leaf, the Gorgon condition, the Aetos wave, the Nemesis bet or event result,
+Anomaly cleared, a locked door's fight) and the automatic events and results that
+carry a choice (timed growths, a Boss defeat's draws, a Travel Deal restock, the
+Phial target, a Pool's refreshed list, a Fateful Twist's result, a challenge
+switch's outcome, a reroll's results). Only Timeline choices mirror there; an
+encounter's identity and customization stay in Overview, and nothing shows with
+no moment selected.
 
 At the selected moment the map draws what the engine publishes as standing in the
 room right after that Timeline entry, each thing at its spot and pictured as the

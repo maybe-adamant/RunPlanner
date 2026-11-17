@@ -171,7 +171,8 @@ export function projectRoomLive(input: {
       const choice = verb.choice;
       const entry = (
         fields: Omit<WorkspaceVerbMenuEntry, keyof WorkspaceLiveFace>,
-      ): WorkspaceVerbMenuEntry => Object.freeze({ ...face, ...fields });
+      ): WorkspaceVerbMenuEntry =>
+        Object.freeze({ ...face, ...(rowKey === undefined ? {} : { acts: rowKey }), ...fields });
       const commit = (commands: readonly ProjectCommand[]) =>
         Object.freeze({ kind: 'commit' as const, intent: Object.freeze({ commands }) });
       if (choice?.timing === 'before') {
@@ -366,6 +367,32 @@ export function projectRoomLive(input: {
     });
   const menus = new Map<string, WorkspaceLoadable<WorkspaceVerbMenus | undefined>>();
   const menuAt: WorkspaceRoomLive['menuAt'] = (position) => {
+    if (position.kind !== 'moment') return positionMenu(position);
+    const cacheKey = `moment:${position.index}:${position.rowKey ?? ''}`;
+    const existing = menus.get(cacheKey);
+    if (existing !== undefined) return existing;
+    const gapMenu = positionMenu({ kind: 'gap', index: position.index });
+    const rowMenu =
+      position.rowKey === undefined
+        ? undefined
+        : positionMenu({ kind: 'row', rowKey: position.rowKey });
+    const loadable = Object.freeze({
+      // The moment's own row lists its thing's verbs in place; every other thing, the gap's.
+      load: (): WorkspaceVerbMenus | undefined => {
+        const atGap = gapMenu.load();
+        const atRow = rowMenu?.load();
+        if (atRow === undefined) return atGap;
+        return Object.freeze({ items: new Map([...(atGap?.items ?? []), ...atRow.items]) });
+      },
+    });
+    menus.set(cacheKey, loadable);
+    return loadable;
+  };
+  const positionMenu = (
+    position:
+      | { readonly kind: 'gap'; readonly index: number }
+      | { readonly kind: 'row'; readonly rowKey: string },
+  ): WorkspaceLoadable<WorkspaceVerbMenus | undefined> => {
     const cacheKey = position.kind === 'gap' ? `gap:${position.index}` : `row:${position.rowKey}`;
     const existing = menus.get(cacheKey);
     if (existing !== undefined) return existing;
@@ -658,19 +685,37 @@ export function projectRoomLive(input: {
     const locked = thing.locked === true ? { locked: true as const } : {};
     if (item.kind === 'pickup') {
       const { face, name } = named(item.reference);
+      const rowKey = roomActionKey(item.reference);
+      const pickup = live.gaps
+        .flatMap((gap) => gap.items)
+        .find(
+          (candidate) =>
+            candidate.kind === 'pickup' && roomActionKey(candidate.reference) === rowKey,
+        );
       return Object.freeze({
         ...face,
         ...locked,
-        key: `pickup:${roomActionKey(item.reference)}`,
+        key: `pickup:${rowKey}`,
         label: face.place === undefined ? name : `${name} · ${face.place.label}`,
         spot: thing.spot,
+        ...(pickup === undefined ? {} : { verbs: Object.freeze({ item: itemKey(pickup) }) }),
       });
     }
-    if (item.object === 'rewardWheel' || item.object === 'fieldsCage') return undefined;
     const ownerKey = semanticAddressKey(item.owner);
     const object = liveObject(item);
     if (object === undefined) return undefined;
     const part = thing.part;
+    if (item.object === 'rewardWheel' || item.object === 'fieldsCage')
+      return part !== undefined
+        ? undefined
+        : Object.freeze({
+            key: `${item.object}:${ownerKey}`,
+            label: objectFace(object).label,
+            object: item.object,
+            spot: thing.spot,
+            verbs: Object.freeze({ item: itemKey(object) }),
+            ownMark: true as const,
+          });
     if (part !== undefined) {
       // A Shop item or the Travel Deal refill is pictured as the item it sells.
       const reference = object.verbs.find((verb) =>
@@ -686,6 +731,7 @@ export function projectRoomLive(input: {
         key: `${item.object}:${ownerKey}:${part.kind === 'travelDealRefill' ? part.kind : part.offerKey}`,
         label: name,
         spot: thing.spot,
+        verbs: Object.freeze({ item: itemKey(object), acts: roomActionKey(reference) }),
       });
     }
     const { label, portrait } = objectFace(object);
@@ -695,6 +741,7 @@ export function projectRoomLive(input: {
       label,
       object: item.object,
       spot: thing.spot,
+      verbs: Object.freeze({ item: itemKey(object) }),
     });
   };
   const mapMoment = (moment: Omit<LiveMapMoment, 'entry'>): WorkspaceLiveMapMoment =>

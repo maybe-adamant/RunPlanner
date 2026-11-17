@@ -81,7 +81,8 @@ function mapPoints(): HTMLElement[] {
   const map = screen
     .getAllByRole('region')
     .find((region) => region.getAttribute('aria-label')?.endsWith(' map'))!;
-  return within(map).getAllByRole('img');
+  // At Wheels opened an offer's mark is a button opening its row; otherwise a picture.
+  return [...within(map).queryAllByRole('img'), ...within(map).queryAllByRole('button')];
 }
 
 const wheelOffers = () => mapPoints().filter((point) => point.hasAttribute('data-wheel'));

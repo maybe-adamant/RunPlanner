@@ -10,7 +10,11 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import type { FindingMarkProps, FindingTargetProps } from '@planner/ui/feedback/useFindingTarget';
+import {
+  useControlElementId,
+  type FindingMarkProps,
+  type FindingTargetProps,
+} from '@planner/ui/feedback/useFindingTarget';
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { showTruncatedTitle } from './truncatedTitle';
 import { hintProps } from './hint';
@@ -394,7 +398,7 @@ export function ContextualPicker<T>({
   disabled = false,
   disabledHint,
   locked = false,
-  id,
+  id: ownId,
   label,
   labelHint,
   labelNote,
@@ -429,6 +433,8 @@ export function ContextualPicker<T>({
   hasIssues,
   findingMark,
 }: ContextualPickerProps<T>) {
+  // A copy shown elsewhere (the map's moment controls) keeps its element ids apart.
+  const id = useControlElementId()(ownId);
   const [internalOpen, setInternalOpen] = useState(false);
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const captureTrigger = useCallback((node: HTMLButtonElement | null): void => {

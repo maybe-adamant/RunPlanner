@@ -10,7 +10,12 @@ import {
   createRouteStartKeepsakeSelectionAddress,
 } from '@run-planner/engine/authored-project';
 import { catalog } from '@run-planner/hades2-catalog';
-import { createGoldenFGHIProject, goldenGBiome } from '@run-planner/test-fixtures/underworld';
+import {
+  createGoldenFGHIProject,
+  goldenFBiome,
+  goldenGBiome,
+} from '@run-planner/test-fixtures/underworld';
+import { loadUnderworldAutomaticBossCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { loadSurfaceNProject, nOccurrenceIds } from '@run-planner/test-fixtures/surface';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { renderOccurrenceWorkbench, renderWorkspace } from '@planner-test/support/biome-workbench';
@@ -111,5 +116,31 @@ describe('room moment controls', () => {
     expect(mirrored).toHaveLength(1);
     expect(mirrored[0]!.getAttribute('aria-label')).toBe(original[0]!.getAttribute('aria-label'));
     expect(mirrored[0]!.id).not.toBe(original[0]!.id);
+  });
+
+  it("mirrors a Boss defeat's draws once, at its own defeat", async () => {
+    const { application, user } = renderWorkspace(
+      loadUnderworldAutomaticBossCheckpoint(),
+      'Underworld',
+      'F',
+    );
+    act(() => {
+      application.store.dispatch(
+        semanticOwnerFocused(
+          createOccurrenceAddress(goldenFBiome, createOccurrenceId('golden-f-preboss-shop:boss')),
+        ),
+      );
+    });
+    await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
+    expect(timeline().getAllByRole('button', { name: 'Edit Judgment' })).toHaveLength(1);
+    await selectMoment(user, 'At: Boss defeated');
+    const choices = momentChoices()!;
+    expect(within(choices).getAllByRole('button', { name: 'Edit Judgment' })).toHaveLength(1);
+    expect(within(choices).getAllByRole('button', { name: 'Edit Crystal Figurine' })).toHaveLength(
+      1,
+    );
+    // The draws' dialog is the Timeline's: the copy opens it there, never a second one.
+    await user.click(within(choices).getByRole('button', { name: 'Edit Judgment' }));
+    expect(screen.getAllByRole('dialog', { name: 'Judgment editor' })).toHaveLength(1);
   });
 });
