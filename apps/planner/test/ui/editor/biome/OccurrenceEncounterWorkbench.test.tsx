@@ -82,7 +82,13 @@ import {
   workspaceBiome,
   workspaceProjection,
 } from '@planner-test/support/biome-workbench';
-import { liveChip, takeAtStop, takeLive, takeMysteryBox } from '@planner-test/support/live-row';
+import {
+  changeMysteryGod,
+  liveChip,
+  takeAtStop,
+  takeLive,
+  takeMysteryBox,
+} from '@planner-test/support/live-row';
 import {
   dormantShopProject,
   insertRoomAction,
@@ -2974,12 +2980,12 @@ describe('OccurrenceEncounterWorkbench', () => {
     expect(queryTimelineRow(/^Collect Mystery Boon/)).toBeNull();
     const purchase = timelineRow('Buy Mystery Boon');
     expect(purchase.textContent).toContain('slot 1');
-    await view.user.click(within(purchase).getByRole('button', { name: 'Reward' }));
-    expect(await screen.findByText('Eventual God')).toBeTruthy();
-    await view.user.click(within(await screen.findByRole('listbox')).getByText('Apollo'));
-    expect(
-      within(timelineRow('Buy Mystery Boon')).getByRole('button', { name: /Trait/ }),
-    ).toBeTruthy();
+    // The bought box changes its god in place, through its row's verb menu.
+    expect(within(purchase).queryByRole('button', { name: 'Reward' })).toBeNull();
+    await changeMysteryGod(view.user, purchase, /^Buy/, 'Zeus');
+    const bought = timelineRow('Buy Mystery Boon');
+    expect(within(bought).getByRole('button', { name: 'Mystery Boon god: Zeus' })).toBeTruthy();
+    expect(within(bought).getByRole('button', { name: /Trait/ })).toBeTruthy();
   });
 
   it('authors Travel inventory on its source purchase line and preserves repair through Undo and reload', async () => {

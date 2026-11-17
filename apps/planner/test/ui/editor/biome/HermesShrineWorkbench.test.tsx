@@ -64,7 +64,12 @@ import {
   workspaceProjection,
 } from '@planner-test/support/biome-workbench';
 import { RouteShrinesPanel } from '@planner/ui/shell/RouteShrinesPanel';
-import { liveChip, takeLive, takeMysteryBox } from '@planner-test/support/live-row';
+import {
+  changeMysteryGod,
+  liveChip,
+  takeLive,
+  takeMysteryBox,
+} from '@planner-test/support/live-row';
 import { pickRoomObjectAction } from '@planner-test/support/occurrence-workbench';
 import {
   findTimelineRow,
@@ -296,10 +301,10 @@ describe('Hermes Shrine workbench', () => {
         .find((item) => item.label === 'Apollo'),
     ).toMatchObject({ state: 'possible', disabled: false });
 
+    // The placed delivery resolves to another god in place: the same box, its row kept.
     const deliveryRow = await findTimelineRow('Collect Mystery Boon');
-    await view.user.click(within(deliveryRow).getByRole('button', { name: 'Reward' }));
-    expect(await screen.findByText('Eventual God')).toBeTruthy();
-    await view.user.click(within(await screen.findByRole('listbox')).getByText('Apollo'));
+    if (deliveryRow === null) throw new Error('rushed Mystery delivery row is missing');
+    await changeMysteryGod(view.user, deliveryRow, 'Collect', 'Zeus');
 
     await waitFor(() =>
       expect(
@@ -307,13 +312,17 @@ describe('Hermes Shrine workbench', () => {
           ?.offer,
       ).toEqual({
         rewardType: 'BlindBoxLoot',
-        payload: { kind: 'BoonSource', source: 'ApolloUpgrade' },
+        payload: { kind: 'BoonSource', source: 'ZeusUpgrade' },
       }),
     );
+    expect(
+      currentOccurrence()?.acquisitionSites?.hermesShrineDelivery?.pickupEntries?.[entryKey]
+        ?.traitOffersByAcquisitionRole.hiddenSource,
+    ).toMatchObject({ giverKey: 'Zeus' });
 
     const resolvedDeliveryRow = timelineRow(/^Collect Mystery Boon/);
-    expect(within(resolvedDeliveryRow).queryByText('Collect Mystery Boon · Apollo')).toBeNull();
-    // The god picker stands in the label after the Mystery Boon; decisions follow it.
+    expect(within(resolvedDeliveryRow).queryByText('Collect Mystery Boon · Zeus')).toBeNull();
+    // The god stands in the label after the Mystery Boon; decisions follow it.
     const label = resolvedDeliveryRow.querySelector<HTMLElement>(
       ':scope > [data-timeline-cell="sentence"] > [data-timeline-cell="label"]',
     );
@@ -323,9 +332,9 @@ describe('Hermes Shrine workbench', () => {
     if (label === null || inlineEditors === null)
       throw new Error('Mystery Boon label or inline editors are missing');
     expect(within(label).getByRole('img', { name: 'Mystery Boon' })).toBeTruthy();
-    const sourcePicker = within(label).getByRole('button', { name: 'Reward' });
-    expect(sourcePicker.getAttribute('data-hint')).toContain('Apollo');
-    expect(sourcePicker.getAttribute('data-hint')).not.toContain('Mystery Boon');
+    const sourcePicker = within(label).getByRole('button', { name: 'Mystery Boon god: Zeus' });
+    // Its god changes only through the row's verb menu.
+    expect(within(resolvedDeliveryRow).queryByRole('button', { name: 'Reward' })).toBeNull();
     expect(within(inlineEditors).getByRole('button', { name: /Trait/ })).toBeTruthy();
     const handle = resolvedDeliveryRow.querySelector<HTMLElement>(
       ':scope > [data-timeline-cell="handle"]',
@@ -348,11 +357,6 @@ describe('Hermes Shrine workbench', () => {
         .querySelector('.acquisition-entry-resolution')
         ?.getAttribute('data-empty'),
     ).toBe('true');
-    await view.user.click(within(resolvedDeliveryRow).getByRole('button', { name: 'Reward' }));
-    expect(await screen.findByText('Eventual God')).toBeTruthy();
-    expect(screen.queryByText('Reward type')).toBeNull();
-    await view.user.click(screen.getByRole('button', { name: 'Cancel' }));
-
     const hiddenSource = workspaceProjection(application).interactions.traitOffers.get(
       semanticAddressKey(createTraitOfferAddress(entry, 'hiddenSource')),
     );
@@ -422,8 +426,13 @@ describe('Hermes Shrine workbench', () => {
         .find((item) => item.label === 'Apollo'),
     ).toMatchObject({ state: 'possible', disabled: false });
 
-    await view.user.click(within(placedDeliveryRow).getByRole('button', { name: 'Reward' }));
-    await view.user.click(within(await screen.findByRole('listbox')).getByText('Apollo'));
+    // The placed countdown delivery resolves to another god at its host, its row kept.
+    await changeMysteryGod(view.user, placedDeliveryRow, 'Collect', 'Hera');
+    expect(
+      within(timelineRow(/^Collect Mystery Boon/)).getByRole('button', {
+        name: 'Mystery Boon god: Hera',
+      }),
+    ).toBeTruthy();
     const hiddenSource = workspaceProjection(view.application).interactions.traitOffers.get(
       semanticAddressKey(createTraitOfferAddress(entry, 'hiddenSource')),
     );
@@ -476,12 +485,11 @@ describe('Hermes Shrine workbench', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Room Timeline' }));
     const delivery = timelineRow('Collect Mystery Boon');
     if (delivery === null) throw new Error('flushed Mystery delivery row is missing');
-    await view.user.click(within(delivery).getByRole('button', { name: 'Reward' }));
-    await view.user.click(within(await screen.findByRole('listbox')).getByText('Apollo'));
-    expect(within(delivery).getByRole('button', { name: /Trait/ })).toHaveProperty(
-      'disabled',
-      false,
-    );
+    // The flushed delivery resolves to another god on its own row, which stays placed.
+    await changeMysteryGod(view.user, delivery, 'Collect', 'Zeus');
+    expect(
+      within(timelineRow('Collect Mystery Boon')).getByRole('button', { name: /Trait/ }),
+    ).toHaveProperty('disabled', false);
     const entry = createAcquisitionEntryAddress(
       createAcquisitionSiteAddress(host, 'hermesShrineDelivery'),
       entryKey,
@@ -507,11 +515,13 @@ describe('Hermes Shrine workbench', () => {
       ?.acquisitionSites?.hermesShrineDelivery?.pickupEntries?.[entryKey];
     expect(reward?.offer).toEqual({
       rewardType: 'BlindBoxLoot',
-      payload: { kind: 'BoonSource', source: 'ApolloUpgrade' },
+      payload: { kind: 'BoonSource', source: 'ZeusUpgrade' },
     });
     expect(reward?.traitOffersByAcquisitionRole.hiddenSource).toMatchObject({ kind: 'traits' });
     expect(settled.assembly.evaluation.status).toBe('valid');
-    expect(within(delivery).getByRole('button', { name: /Edit Trait/ })).toBeTruthy();
+    expect(
+      within(timelineRow('Collect Mystery Boon')).getByRole('button', { name: /Edit Trait/ }),
+    ).toBeTruthy();
   });
 
   it('keeps a reloaded Mystery delivery repairable after its earlier God leaves the pool', async () => {
@@ -618,19 +628,23 @@ describe('Hermes Shrine workbench', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Timeline$/ }));
     const delivery = timelineRow(/^Collect Mystery Boon/);
     if (delivery === null) throw new Error('reloaded Mystery delivery row is missing');
-    await view.user.click(within(delivery).getByRole('button', { name: 'Reward' }));
-    await view.user.click(within(await screen.findByRole('listbox')).getByText('Zeus'));
+    await changeMysteryGod(view.user, delivery, 'Collect', 'Zeus');
+    const hostRoom = () =>
+      application.store
+        .getState()
+        .projectWorkspace.history!.present.route?.biomes.find((biome) => biome.biomeKey === 'O')
+        ?.topology?.occurrences.find((candidate) => candidate.occurrenceId === hostId);
     await waitFor(() =>
       expect(
-        application.store
-          .getState()
-          .projectWorkspace.history!.present.route?.biomes.find((biome) => biome.biomeKey === 'O')
-          ?.topology?.occurrences.find((candidate) => candidate.occurrenceId === hostId)
-          ?.acquisitionSites?.hermesShrineDelivery?.pickupEntries?.[entryKey]?.offer,
+        hostRoom()?.acquisitionSites?.hermesShrineDelivery?.pickupEntries?.[entryKey]?.offer,
       ).toMatchObject({
         rewardType: 'BlindBoxLoot',
         payload: { kind: 'BoonSource', source: 'ZeusUpgrade' },
       }),
+    );
+    // The reloaded row recorded the box with its earlier god; another god keeps it placed.
+    expect(hostRoom()?.roomActions.order).toContainEqual(
+      expect.objectContaining({ kind: 'interactAcquisitionEntry', entryKey }),
     );
   });
 

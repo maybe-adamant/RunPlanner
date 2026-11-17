@@ -94,3 +94,33 @@ export async function takeMysteryBox(
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   return taken;
 }
+
+/**
+ * Changes a placed Mystery Box's god as the author does: its god chip opens the row's verb menu,
+ * the row's own verb then the god (the first open one unless named) are chosen, and that god's
+ * boon offer is saved as it opens.
+ */
+export async function changeMysteryGod(
+  user: UserEvent,
+  row: HTMLElement,
+  verb: string | RegExp,
+  god?: string,
+): Promise<void> {
+  await user.click(within(row).getByRole('button', { name: /^Mystery Boon god/ }));
+  await user.click(await screen.findByRole('option', { name: verb }));
+  await screen.findByText('God');
+  const option =
+    god === undefined
+      ? screen
+          .getAllByRole('option')
+          .find(
+            (candidate) =>
+              candidate.getAttribute('aria-disabled') !== 'true' &&
+              candidate.getAttribute('data-selected-value') !== 'true',
+          )
+      : screen.getByRole('option', { name: god });
+  if (option === undefined) throw new Error('The Mystery Box has no other open god');
+  await user.click(option);
+  await user.click(await screen.findByRole('button', { name: /^Save/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+}

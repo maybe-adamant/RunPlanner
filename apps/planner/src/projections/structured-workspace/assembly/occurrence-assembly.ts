@@ -1324,6 +1324,7 @@ export function assembleWorkspaceOccurrence(
         ...(row.traitOffer === undefined ? [] : traitOfferMarkers(row.traitOffer)),
         ...(row.rewardPayload !== undefined &&
         !row.rewardPayload.showOffer &&
+        row.rewardPayload.mysteryGod === undefined &&
         !artificerOfferTargets.has(row.rewardPayload.control.marker.focusKey) &&
         row.rewardPayload.control.owner.address.kind === 'acquisitionEntry'
           ? [row.rewardPayload.control.marker]
@@ -1428,7 +1429,10 @@ export function assembleWorkspaceOccurrence(
           row.marker,
           ...(row.fountainRarity === undefined ? [] : [row.fountainRarity.marker]),
           ...(row.artificerOutput === undefined ? [] : [row.artificerOutput.control.marker]),
-          ...(row.rewardPayload?.showOffer === true ? [row.rewardPayload.control.marker] : []),
+          // A Mystery Box's god chip stands for its offer control.
+          ...(row.rewardPayload?.showOffer === true || row.rewardPayload?.mysteryGod !== undefined
+            ? [row.rewardPayload.control.marker]
+            : []),
           ...acquisitionMarkers,
         ],
         tab,

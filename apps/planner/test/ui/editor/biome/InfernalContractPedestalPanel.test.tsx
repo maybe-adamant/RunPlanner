@@ -17,7 +17,7 @@ import type {
 import { loadUnderworldZagreusContractCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { goldenGBiome } from '@run-planner/test-fixtures/underworld';
 import { renderOccurrenceWorkbench } from '@planner-test/support/biome-workbench';
-import { saveStaged } from '@planner-test/support/live-row';
+import { changeMysteryGod, saveStaged } from '@planner-test/support/live-row';
 import { pickRoomObjectAction } from '@planner-test/support/occurrence-workbench';
 import { queryTimelineRow, timelineRow } from '@planner-test/support/timeline-rows';
 
@@ -107,15 +107,10 @@ describe('Pedestal panel', () => {
     await view.user.click(await screen.findByRole('option', { name: 'Hera' }));
     await saveStaged(view.user);
     const row = timelineRow(/^Collect Mystery Boon/);
-    expect(within(row).getByRole('button', { name: 'Reward' }).getAttribute('data-hint')).toContain(
-      'Hera',
-    );
-    // The row changes its god in place.
-    await view.user.click(within(row).getByRole('button', { name: 'Reward' }));
-    await view.user.click(within(await screen.findByRole('listbox')).getByText('Zeus'));
+    expect(within(row).getByRole('button', { name: 'Mystery Boon god: Hera' })).toBeTruthy();
+    // The row changes its god in place, through its verb menu.
+    await changeMysteryGod(view.user, row, /^Collect/, 'Zeus');
     const resolved = timelineRow(/^Collect Mystery Boon/);
-    expect(
-      within(resolved).getByRole('button', { name: 'Reward' }).getAttribute('data-hint'),
-    ).toContain('Zeus');
+    expect(within(resolved).getByRole('button', { name: 'Mystery Boon god: Zeus' })).toBeTruthy();
   });
 });

@@ -50,7 +50,7 @@ import { RoomActionAcquisitionRow } from './RoomActionAcquisitionRow';
 import {
   RoomActionArtificerOutput,
   RoomActionInlineEditors,
-  RoomActionInlineReward,
+  RoomActionMysteryGod,
   RoomActionVerb,
 } from './RoomActionInlineEditors';
 import { RoomActionRemovalControl } from './RoomActionOrderingControls';
@@ -80,15 +80,6 @@ import { TextGlyph } from '@planner/ui/controls/TextGlyph';
 export interface TimelineBoundaryContent {
   readonly editors?: ReactNode;
   readonly rows?: ReactNode;
-}
-
-/** A Mystery Boon whose source the row authors: its picker replaces the name after the verb. */
-function inlineMysteryBoonOfferVerb(row: WorkspaceRoomActions['rows'][number]) {
-  const mystery =
-    row.rewardPayload?.showOffer === true &&
-    (row.rewardPayload.control.offer?.rewardType ??
-      row.rewardPayload.control.authoringSeed?.rewardType) === 'BlindBoxLoot';
-  return mystery ? row.labelParts : undefined;
 }
 
 /**
@@ -621,7 +612,7 @@ export function RoomActionsWorkbench({
             row.challengeSwitchKind,
           )
         : undefined;
-    const mysteryVerb = inlineMysteryBoonOfferVerb(row);
+    const mysteryGod = row.labelParts === undefined ? undefined : row.rewardPayload?.mysteryGod;
     // A press on a door reads as its verb, then the door and its new reward as chips.
     const reference = row.reference;
     const pressedWheelPhase =
@@ -792,7 +783,7 @@ export function RoomActionsWorkbench({
                       verb={row.labelParts.verb}
                     />
                   )}
-                  {mysteryVerb === undefined ? (
+                  {mysteryGod === undefined ? (
                     row.stygianWellTwist === undefined ? (
                       rowName
                     ) : (
@@ -807,11 +798,13 @@ export function RoomActionsWorkbench({
                   ) : (
                     <>
                       <RowRewardName name="Mystery Boon" offer={{ rewardType: 'BlindBoxLoot' }} />
-                      <span aria-hidden="true" className="row-reward-arrow">
-                        →
-                      </span>
-                      <span className="visually-hidden">resolved to</span>
-                      <RoomActionInlineReward interactions={interactions} row={row} />
+                      <RoomActionMysteryGod
+                        announce={setAnnouncement}
+                        biomeKey={actions.owner.biomeKey}
+                        interactions={interactions}
+                        {...(actions.live === undefined ? {} : { live: actions.live })}
+                        row={row}
+                      />
                     </>
                   )}
                   {row.labelParts.tag === undefined ||
@@ -902,11 +895,7 @@ export function RoomActionsWorkbench({
                 />
               )}
               <RoomActionInlineEditors interactions={interactions} row={row} />
-              <RoomActionAcquisitionRow
-                hideOffer={mysteryVerb !== undefined}
-                interactions={interactions}
-                row={row}
-              />
+              <RoomActionAcquisitionRow interactions={interactions} row={row} />
               {nemesisInteraction?.value === null ? <NemesisEventPending /> : null}
               {renderSupplement(supplement)}
               {/* Sea Star's copy follows the pickup and its decisions. */}

@@ -15,7 +15,6 @@ import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { PomResolutionLauncher } from '../rewards/PomResolutionEditor';
 import { AnvilResultLauncher } from '../rewards/AnvilResultEditor';
 import { HexActivationLauncher } from '../rewards/HexActivationEditor';
-import { RewardControlEditor } from '../rewards/RewardControlEditor';
 import { TraitOfferLauncher } from '../rewards/TraitOfferEditor';
 import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
 import { FountainRarityEffectRow } from './FountainRarityEffectRow';
@@ -95,28 +94,63 @@ export function RoomActionVerb({
   );
 }
 
-/** The row's own source picker, standing in its label where the Mystery Boon's name would be. */
-export function RoomActionInlineReward({
-  row,
+/**
+ * A Mystery Box's god after the box: an arrow, then its chip, which opens the row's verb menu
+ * where the god is changed.
+ */
+export function RoomActionMysteryGod({
+  announce,
+  biomeKey,
   interactions,
+  live,
+  row,
 }: {
-  readonly row: WorkspaceRoomActionRow;
+  readonly announce: (message: string) => void;
+  readonly biomeKey: string;
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly live?: WorkspaceRoomLive;
+  readonly row: WorkspaceRoomActionRow;
 }) {
-  if (row.rewardPayload === undefined) return null;
+  const findingTarget = useFindingTarget();
+  const payload = row.rewardPayload;
+  const god = payload?.mysteryGod;
+  if (payload === undefined || god === undefined) return null;
+  const name = god.label === undefined ? 'Mystery Boon god' : `Mystery Boon god: ${god.label}`;
+  const chip = (
+    <button
+      {...findingTarget(payload.control.marker.address)}
+      aria-label={name}
+      className="timeline-chip room-action-mystery-god"
+      type="button"
+    >
+      {god.offer === undefined ? (
+        <span aria-hidden="true">?</span>
+      ) : (
+        <ArtworkIcon className="artwork-label-icon" source={offerIcon(god.offer)} />
+      )}
+    </button>
+  );
   return (
-    <div className="room-action-inline-reward">
-      <RewardControlEditor
-        control={row.rewardPayload.control}
-        idPrefix={`room-action-inline-${row.rewardPayload.control.marker.focusKey}`}
-        interactions={interactions}
-        offerSummaryMode="source"
-        triggerSize="icon"
-        {...(row.rewardPayload.control.offerEditStartStep === undefined
-          ? {}
-          : { offerStartStep: row.rewardPayload.control.offerEditStartStep })}
-      />
-    </div>
+    <>
+      <span aria-hidden="true" className="row-reward-arrow">
+        →
+      </span>
+      <span className="visually-hidden">resolved to</span>
+      {live === undefined || row.rank === null ? (
+        chip
+      ) : (
+        <VerbPicker
+          announce={announce}
+          applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
+          biomeKey={biomeKey}
+          interactions={interactions}
+          label={row.labelParts?.name ?? row.label}
+          menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+        >
+          {chip}
+        </VerbPicker>
+      )}
+    </>
   );
 }
 

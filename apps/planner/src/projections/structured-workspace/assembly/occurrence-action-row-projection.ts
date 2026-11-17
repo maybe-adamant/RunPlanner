@@ -170,6 +170,46 @@ export interface WorkspaceOccurrenceActionAssembly {
   readonly runStateLaunchers: readonly WorkspaceRunStateLauncher[];
   readonly runStateByTab: Readonly<Partial<Record<WorkspaceRoomTab, WorkspaceRunStateLauncher>>>;
 }
+
+type RowRewardPayload = NonNullable<WorkspaceRoomActionRow['rewardPayload']>;
+
+/**
+ * A row's reward payload. A Mystery Box's god is changed only in the row's verb menu, so a
+ * box whose offer the row would show names its god instead of offering a picker.
+ */
+function rowRewardPayload(
+  catalog: Catalog,
+  control: WorkspaceRewardControl,
+  inlineLevelResolutions: RowRewardPayload['inlineLevelResolutions'],
+  inlineTraitOffers: RowRewardPayload['inlineTraitOffers'],
+  showOffer: boolean,
+): RowRewardPayload {
+  const offer = control.offer ?? control.authoringSeed;
+  const box =
+    showOffer &&
+    !control.retainedSourceMismatch &&
+    offer !== undefined &&
+    catalog.rewards.rewardTypes.byKey[offer.rewardType]?.sourceResolution?.kind ===
+      'acquisitionRole';
+  const payload = offer?.payload;
+  const mysteryGod = !box
+    ? undefined
+    : payload?.kind !== 'BoonSource'
+      ? Object.freeze({})
+      : Object.freeze({
+          label: catalog.rewards.rewardTypes.byKey[payload.source]?.label ?? payload.source,
+          // The box hides its god, so the god is pictured by its boons.
+          offer: Object.freeze({ rewardType: 'Boon', payload }),
+        });
+  return Object.freeze({
+    control,
+    inlineLevelResolutions,
+    inlineTraitOffers,
+    ...(mysteryGod === undefined ? {} : { mysteryGod }),
+    showOffer: showOffer && !box,
+  });
+}
+
 function roomActionsForOccurrence(
   input: WorkspaceOccurrenceActionsInput,
   roomLocal: WorkspaceRoomLocal,
@@ -654,12 +694,12 @@ function roomActionsForOccurrence(
         resolvedRewardControl === undefined
           ? {}
           : {
-              rewardPayload: Object.freeze({
-                control: resolvedRewardControl,
+              rewardPayload: rowRewardPayload(
+                input.catalog,
+                resolvedRewardControl,
                 inlineLevelResolutions,
                 inlineTraitOffers,
-                showOffer:
-                  !isArtificerReplacement &&
+                !isArtificerReplacement &&
                   ((row.reference.kind === 'interactLocalReward' && roomLocal.kind !== 'fields') ||
                     ((row.reference.kind === 'interactShopOffer' ||
                       row.reference.kind === 'interactInfernalContractPedestal') &&
@@ -670,7 +710,7 @@ function roomActionsForOccurrence(
                       (sourceFamily?.kind !== 'shopTravelDealRefill' ||
                         resolvedRewardControl.owner.kind === 'acquisitionEntry') &&
                       resolvedRewardControl.offerEditVisibility === 'visible')),
-              }),
+              ),
             }),
         ...(row.placementAssessment === undefined
           ? {}

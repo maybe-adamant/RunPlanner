@@ -152,6 +152,11 @@ export interface WorkspaceRoomActionRow {
     /** Trait/Pom editing shown beside the action only while this role is actually acquired. */
     readonly inlineLevelResolutions: readonly WorkspaceLevelResolutionControl[];
     readonly inlineTraitOffers: readonly WorkspaceTraitOfferControl[];
+    /** A Mystery Box's god, which only the row's verb menu changes; empty until chosen. */
+    readonly mysteryGod?: {
+      readonly label?: string;
+      readonly offer?: import('@run-planner/engine/reward-kernel').ResolvedRewardOffer;
+    };
     readonly showOffer: boolean;
   };
   readonly placementAssessment?: import('@run-planner/engine/simulation').RoomActionRow['placementAssessment'];

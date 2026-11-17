@@ -7,18 +7,16 @@ import { useFindingAnchor } from '@planner/ui/feedback/useFindingTarget';
 
 /** Reward authoring on one action's pickup line: the offer picker when the row exposes it. */
 export function RoomActionAcquisitionRow({
-  hideOffer = false,
   row,
   interactions,
 }: {
-  readonly hideOffer?: boolean;
   readonly row: WorkspaceRoomActionRow;
   readonly interactions: WorkspaceInteractionCatalog;
 }) {
   const findingAnchor = useFindingAnchor();
   const payload = row.rewardPayload;
   if (payload === undefined) return null;
-  const showOffer = payload.showOffer && !hideOffer;
+  const showOffer = payload.showOffer;
   return (
     <div
       className="acquisition-entry-resolution"

@@ -18,7 +18,13 @@ import { authorLegalTraitOffers } from '@run-planner/test-fixtures/shared';
 import { act, cleanup, screen, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { slotRow } from '@planner-test/support/timeline-rows';
-import { liveChip, saveStaged, takeLive, takeMysteryBox } from '@planner-test/support/live-row';
+import {
+  changeMysteryGod,
+  liveChip,
+  saveStaged,
+  takeLive,
+  takeMysteryBox,
+} from '@planner-test/support/live-row';
 import {
   createEchoGoldHPrebossProject,
   createEchoGoldIAnvilDuplicateProject,
@@ -191,34 +197,11 @@ it('leaves a Gold Mystery Boon optional and authors its hidden source with its p
     purchased: true,
   });
   const view = renderOccurrenceWorkbench(project, 'Underworld', 'H', occurrenceById(shopId));
-  const settleTrait = (entryKey: string) => {
-    const trait = workspaceProjection(view.application).interactions.traitOffers.get(
-      semanticAddressKey(
-        createTraitOfferAddress(createAcquisitionEntryAddress(site, entryKey), 'hiddenSource'),
-      ),
-    );
-    const draft = trait?.traitOfferStartingOutcome?.();
-    if (trait === undefined || draft === undefined)
-      throw new Error(`${entryKey} has no supported trait draft`);
-    act(() =>
-      view.application.store.dispatch(
-        authoredProjectCommandDispatched(trait.intentFor(draft).command),
-      ),
-    );
-  };
-  const selectGod = async (row: ReturnType<typeof within>) => {
-    await view.user.click(row.getByRole('button', { name: 'Reward' }));
-    const option = within(await screen.findByRole('listbox'))
-      .getAllByRole('option')
-      .find((candidate) => candidate.getAttribute('aria-disabled') !== 'true');
-    if (option === undefined) throw new Error('Mystery Boon has no eligible god');
-    await view.user.click(option);
-  };
   openRoomTab('Room Timeline');
   const purchase = slotRow(1);
   expect(within(purchase).getByRole('img', { name: 'Mystery Boon' })).toBeTruthy();
-  await selectGod(within(purchase));
-  settleTrait('Boon');
+  // The bought box takes its god, and that god's offer, through its row's verb menu.
+  await changeMysteryGod(view.user, purchase, /^Buy/);
   const findings = () =>
     view.application.store.getState().projectWorkspace.assembly!.evaluation.findings;
   expect(
