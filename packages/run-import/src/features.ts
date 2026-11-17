@@ -44,7 +44,7 @@ import type {
 import { insertRoomAction, removeRoomAction, roomActionAddress } from './actions';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, deliveredIncomingReward, occurrenceIdOf } from './occurrences';
-import { collectedSources, unexplainedRoomUses } from './room-uses';
+import { collectedSources, pickupUseNameOf, unexplainedRoomUses } from './room-uses';
 import { isQuestionFinding } from './areas';
 import { wheelAuthoringWaits, wheelsSolved } from './wheels';
 import { fountainRarityRise, usedFountain as usedRoomFountain } from './vocabulary';
@@ -799,11 +799,7 @@ function importSeaStar(
       (owner.kind === 'acquisitionEntry' && owner.entryKey === SEA_STAR_DUPLICATE_ENTRY_KEY)
     )
       continue;
-    const name = pickupUseName(
-      context.catalog.rewards,
-      source.reward.offer,
-      source.acquisition.acquisitionRole,
-    );
+    const name = pickupUseNameOf(context, source.acquisition, source.reward.offer);
     if (name === undefined || (unexplained.get(name) ?? 0) <= 0) continue;
     byName.set(name, [...(byName.get(name) ?? []), source]);
   }

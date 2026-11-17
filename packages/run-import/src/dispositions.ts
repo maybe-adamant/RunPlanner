@@ -25,6 +25,7 @@ import {
 import { recordedEntryStates } from './conformance';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, occurrenceIdOf, recordHubStay } from './occurrences';
+import { pickupUseNameOf } from './room-uses';
 import type { RunRecordRoom } from './run-record/model';
 
 export type ConversionKind = 'artificer' | 'timePiece';
@@ -592,10 +593,7 @@ function conversionPickups(
     // The authored reward, else the one the walk spawned it with.
     const offer =
       source?.reward.offer ?? (item.reward?.kind === 'offer' ? item.reward.offer : undefined);
-    const name =
-      offer === undefined
-        ? undefined
-        : pickupUseName(context.catalog.rewards, offer, acquisition?.acquisitionRole);
+    const name = pickupUseNameOf(context, acquisition, offer);
     // The plan takes a required pickup, and an optional one only once its row is placed: one
     // it leaves in the room explains no use and takes no conversion.
     const taken = item.participation === 'required' || item.placed === true;

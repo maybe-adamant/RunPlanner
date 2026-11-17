@@ -3,10 +3,12 @@ import {
   type RoomOccurrence,
   acquisitionSourceIsParticipating,
   authoredAcquisitionSources,
+  type AcquisitionRoleAddress,
   type AuthoredAcquisitionSource,
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
-import { pickupUseName } from '@run-planner/engine/reward-kernel';
+import { pickupUseName, type ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
+import { acquisitionConversionCandidateForProjectEvaluationAssembly } from '@run-planner/engine/simulation';
 import type { RunImportContext } from './import';
 import type { RunRecordRoom } from './run-record/model';
 
@@ -26,6 +28,26 @@ export function collectedSources(
 }
 
 /**
+ * The object a pickup is used as: the pickup its reward was realized as (a
+ * forfeited boon's Red Onion), else the one its offer names for the role.
+ */
+export function pickupUseNameOf(
+  context: RunImportContext,
+  acquisition: AcquisitionRoleAddress | undefined,
+  offer: ResolvedRewardOffer | undefined,
+): string | undefined {
+  const realized =
+    acquisition === undefined
+      ? undefined
+      : acquisitionConversionCandidateForProjectEvaluationAssembly(context.assembly(), acquisition)
+          ?.realizedAcquisition;
+  if (realized !== undefined) return realized.acquisition.gameName;
+  return offer === undefined
+    ? undefined
+    : pickupUseName(context.catalog.rewards, offer, acquisition?.acquisitionRole);
+}
+
+/**
  * A room's recorded uses the plan's collected pickups leave, by object name,
  * challenge switches' own presses excluded. Each collected pickup explains one
  * use of its object; a consumable's Sea Star duplicate is the same object used
@@ -42,11 +64,7 @@ export function usesLeftByPlan(
     Object.entries(room.uses).filter(([name]) => !isChallengeSwitch(context.catalog, name)),
   );
   for (const source of collectedSources(context, biomeKey, occurrence)) {
-    const name = pickupUseName(
-      context.catalog.rewards,
-      source.reward.offer,
-      source.acquisition.acquisitionRole,
-    );
+    const name = pickupUseNameOf(context, source.acquisition, source.reward.offer);
     const count = name === undefined ? undefined : left.get(name);
     if (count !== undefined) left.set(name!, count - 1);
   }
