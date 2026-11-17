@@ -1,0 +1,152 @@
+# Room Settlement
+
+Status: approved 2026-11-17, targeting `dev`, in its own worktree. This is a
+temporary plan: delete it at delivery, after promoting the invariant and the
+snapshot contract into docs/design/SIMULATION_AND_VALIDATION.md.
+
+## Objective
+
+Settling an edit inside a room costs work proportional to that room, not to
+the biome or route before it. The route itself stays correct.
+
+The importer's solver, Draft's frontier walk, candidate replays and planner
+edits all settle edits inside one room, so all of them get faster.
+
+## Principle: upstream precedence
+
+**An edit never changes anything upstream of where it is made.** It may
+invalidate what comes after it. A conflict between two authored things is
+reported on the later one.
+
+The engine already follows this, with one exception: resource targets. An
+edit inside a room is therefore fully settled by resuming from the state at
+that room's start and running forward until the first finding. Evaluation
+already stops there.
+
+The principle becomes an engine invariant, and a differential witness
+proves it: resuming from any room's start equals a fresh evaluation, across
+the corpus.
+
+## Evidence (2026-11-17)
+
+The full report is ~/run-planner-investigations/room-checkpoint/REPORT.md.
+It profiled search nodes in a Ship room and a Fields room, about 60 ms each.
+
+| Part of a settled edit                             | Share |
+| -------------------------------------------------- | ----- |
+| Current biome walk up to and through the room      | ~50%  |
+| Route-wide resource pass (every biome, every edit) | ~29%  |
+| Settlement outside the simulation                  | ~12%  |
+| Later rooms, findings                              | ~6%   |
+| Candidate-session rebuilds                         | ~0%   |
+
+- The biome walk grows by about 3–5 ms per earlier room in the biome.
+- Avoidable costs:
+  - materialization runs 3–4 times per evaluation;
+  - the history fold restarts from the beginning on every query (quadratic).
+- An earlier biome was re-walked 3 times per search in run 1030, cause
+  unknown.
+
+## Why resources are the exception
+
+Resource targets are route-owned: one per family across the route. The
+engine judges all of them before the walk, in both directions, by
+re-materializing every biome. It then hands the walk only the surviving
+targets.
+
+The game does not do this. It rolls each point at room creation from
+upstream history, the same way the Chaos gate and Well or Shrine spacing
+work, and those are judged inside the walk.
+
+The route pass mixes three jobs:
+
+| Job                                                           | Home                                                                                                                                  |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Is this target legal?                                         | **The walk.** Judged against upstream history when the target's room is reached. On a conflict, the later target carries the finding. |
+| Where could this family go? (picker, Draft)                   | **A candidate query** over the route, computed on demand. "Legal" still means it adds no finding anywhere.                            |
+| Which native points must the module suppress, which to force? | **Plan publication**, after the walk. It is an execution instruction and may look downstream.                                         |
+
+A route-wide view of the allocations stays available as a projection; it
+never feeds legality.
+
+## Behaviour
+
+Everything is behaviour-preserving except one visible change, in the first
+slice. When two resource targets conflict, the finding now always sits on
+the later target. Before, a later target's window could refuse the earlier
+one.
+
+- No previously valid project becomes invalid: a conflicting pair was
+  already invalid.
+- The saved shape and the plan wire are unchanged.
+- No schema revision.
+
+## Work
+
+Each slice is checked with:
+
+- the equivalence lane (no drift unless stated);
+- the performance snapshot, compared against the baseline;
+- an independent review.
+
+0. **Baseline.** Take `test:performance:snapshot` on a quiet machine, and
+   time two owner-run imports in scratch.
+1. **Resource legality in the walk.**
+   - Judge each target as its room is reached, against upstream appearances
+     only.
+   - The picker's and Draft's legal targets become a candidate query.
+   - Suppression and forcing are derived at plan assembly.
+   - Delete the pre-walk route pass, and its incomplete-biome append bug
+     with it (RESOURCE_SPACING closure note).
+   - Witnesses: the resource tests, re-pointed where the finding moves to
+     the later target; the force and condition cases; Draft's conditional
+     filter through the query.
+2. **One materialization per evaluation.** Remove the repeated
+   materialization of one plan within an evaluation, and find the 1030
+   earlier-biome re-walk.
+3. **Incremental history fold.** Composition folds forward from its last
+   point instead of refolding the whole stream per query. Behaviour is
+   preserved.
+4. **Invariant and witness.**
+   - State upstream precedence and room-start resumption in
+     SIMULATION_AND_VALIDATION.md and the candidate model, amending
+     "no incremental invalidation" and the non-goal.
+   - Add the differential witness: for every corpus project and every room,
+     resuming from the room start equals fresh. It must exist before any
+     resume code.
+5. **Room-start snapshot.**
+   - An explicit, frozen product of the walk at each room's entry, the way
+     `ProgressiveSeed` works at a biome boundary.
+   - A resume-style evaluation takes it as input. It is not a side cache.
+   - It is valid while everything upstream of the room is identical:
+     catalog, loadout, the predecessor biome, prefix occurrences and
+     batches, and route inputs.
+   - Hub biomes and Ship phases need their own cut points.
+   - Retention under Undo is bounded; decide the policy in this slice.
+6. **Consumers.** Settlement resumes from the room snapshot for edits inside
+   one room. Measure each:
+   - the importer's solver;
+   - Draft's walk (frontier-append);
+   - candidate replays;
+   - planner edits.
+7. **Closure.**
+   - Run the Draft corpus once and the full gate once.
+   - Promote the invariant and contract into the design docs.
+   - Delete this plan.
+
+Estimated per-node gain (settlement only): slice 1 removes about 29%;
+slices 1–3 together about 1.5–2×; with slice 5, about 2.5–3.5×, more for
+late rooms.
+
+## Tracker
+
+| Slice                      | State       | Notes                                        |
+| -------------------------- | ----------- | -------------------------------------------- |
+| 0 Baseline                 | not started | Quiet machine.                               |
+| 1 Resource legality → walk | not started | Only visible change: later target's finding. |
+| 2 One materialization      | not started | Includes the 1030 re-walk.                   |
+| 3 Incremental history fold | not started | Behaviour-preserving.                        |
+| 4 Invariant and witness    | not started | Doc amendment; witness before resume code.   |
+| 5 Room-start snapshot      | not started | Explicit product; Undo retention policy.     |
+| 6 Consumers                | not started | Importer, Draft, candidates, planner edits.  |
+| 7 Closure                  | not started | Corpus, gate, promote, delete.               |
