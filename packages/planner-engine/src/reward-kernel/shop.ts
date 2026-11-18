@@ -42,7 +42,7 @@ function shopOptionExclusion(
     option.rewardType !== authored.offer.rewardType
   )
     return 'optionMismatch';
-  if (excludedPurchaseName(option, authored, constraints) !== undefined) return 'shopExcluded';
+  if (excludedPurchaseName(option, constraints) !== undefined) return 'shopExcluded';
   if (unmetShopOptionRequirement(option, facts, additionalOptionRequirements) !== undefined)
     return 'shopOptionRequirement';
   return isOfferSupportedAtResolutionPoint(catalog, authored.offer, facts, 'offer', { priorOffers })
@@ -50,21 +50,13 @@ function shopOptionExclusion(
     : 'source';
 }
 
-/** The Travel Deal or Echo exclusion that removes this option's purchase. */
+/** The Travel Deal exclusion: a refill never repeats the bought option's own name. */
 function excludedPurchaseName(
   option: ShopOptionEntry,
-  authored: AuthoredShopOffer,
   constraints: ShopGenerationConstraints,
 ): string | undefined {
   const excluded = constraints.excludedPurchaseInteractionNames;
-  if (excluded === undefined) return undefined;
-  if (excluded.has(option.rewardType)) return option.rewardType;
-  const resolvedSource =
-    option.purchaseInteraction.kind === 'resolvedOfferSource' &&
-    authored.offer.payload?.kind === 'BoonSource'
-      ? authored.offer.payload.source
-      : undefined;
-  return resolvedSource !== undefined && excluded.has(resolvedSource) ? resolvedSource : undefined;
+  return excluded?.has(option.rewardType) === true ? option.rewardType : undefined;
 }
 
 function unmetShopOptionRequirement(
@@ -776,7 +768,7 @@ export function shopSlotExclusion(
     case 'optionMismatch':
       return undefined;
     case 'shopExcluded': {
-      const name = excludedPurchaseName(furthest.option, authored, constraints);
+      const name = excludedPurchaseName(furthest.option, constraints);
       return name === undefined ? undefined : { kind: 'shopExcluded', name };
     }
     case 'shopOptionRequirement': {

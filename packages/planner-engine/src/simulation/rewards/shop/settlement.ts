@@ -19,7 +19,6 @@ import {
 } from '../../../authored-project/shop';
 import {
   evaluateShopPurchaseGateAtSlot,
-  purchaseInteractionName,
   type ProducerLifecyclePointKey,
   type ShopGenerationWitness,
 } from '../../../reward-kernel';
@@ -650,10 +649,11 @@ export function settleShopAcquisitionSite(
           const slot = profile.slots.values[slotIndex]!;
           const optionKey = execution.witness.optionKeys[slotIndex];
           const option = profile.groups.byKey[slot.groupKey]?.options.byKey[optionKey ?? ''];
+          // A god pack's own name matches no shop option, so only a fixed item excludes itself.
           const interaction =
-            option === undefined
-              ? undefined
-              : purchaseInteractionName(option, inventoryOffer.offer);
+            option?.purchaseInteraction.kind === 'fixed'
+              ? option.purchaseInteraction.gameName
+              : undefined;
           const excludedNames = new Set<string>();
           if (interaction !== undefined) {
             excludedNames.add(interaction);

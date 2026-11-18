@@ -1382,7 +1382,7 @@ describe('Infernal Contract pedestal and Travel Deal chronology', () => {
     );
     expect(
       concreteGodExcluded.witnesses.some((witness) => witness.optionKeys.includes('RandomLoot')),
-    ).toBe(false);
+    ).toBe(true);
 
     const majorGroup = profile.groups.byKey.MajorNonBoon;
     if (majorGroup === undefined) throw new Error('missing World Shop major group');
@@ -1408,7 +1408,7 @@ describe('Infernal Contract pedestal and Travel Deal chronology', () => {
     ['I_WorldShop', 0, 'BoostedRandomLoot'],
     ['Q_WorldShop', 0, 'BoostedRandomLoot'],
   ] as const)(
-    'keeps the %s boosted wrapper available while excluding only its concrete source',
+    'keeps the %s boosted wrapper available to the god whose pack was bought',
     (profileKey, slotIndex, optionKey) => {
       const profile = catalog.rewards.shops.byKey[profileKey];
       if (profile === undefined) throw new Error(`missing ${profileKey}`);
@@ -1421,17 +1421,6 @@ describe('Infernal Contract pedestal and Travel Deal chronology', () => {
           profile,
           slotIndex,
           { rewardType: 'RandomLoot', payload: { kind: 'BoonSource', source: 'ApolloUpgrade' } },
-          baseFacts(),
-          {},
-          constraints,
-        ),
-      ).toEqual([]);
-      expect(
-        findShopIndexedGenerationWitnesses(
-          catalog.rewards,
-          profile,
-          slotIndex,
-          { rewardType: 'RandomLoot', payload: { kind: 'BoonSource', source: 'ZeusUpgrade' } },
           baseFacts(),
           {},
           constraints,
