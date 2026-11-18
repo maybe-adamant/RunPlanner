@@ -7,7 +7,7 @@ import { LongestFirstSequencer } from './vitest.sequencer';
 export const correctnessTestTimeoutMs = 120_000;
 export const correctnessHookTimeoutMs = 120_000;
 export const correctnessTeardownTimeoutMs = 30_000;
-export const correctnessMaxWorkers = 8;
+export const correctnessMaxWorkers = 12;
 
 export const sharedVitestConfig = defineConfig({
   resolve: {

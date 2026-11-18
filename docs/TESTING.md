@@ -10,7 +10,7 @@ All package and application Vitest files run through the single
 `npm run test:correctness` lane; the performance witness and the opt-in
 equivalence, engine corpus, draft corpus and heavy run import lanes are its
 only excluded files. The repository
-uses the calibrated eight-worker setting, 120-second test and hook watchdogs, a
+uses the calibrated twelve-worker setting, 120-second test and hook watchdogs, a
 30-second teardown watchdog, and zero retries. These values detect probable
 hangs; they are not correctness performance budgets. Fixture integrity
 intentionally remains a one-worker command, and all correctness tests use the
@@ -18,6 +18,26 @@ shared watchdogs. Do not add local timeout or retry overrides. Testing Library
 asynchronous queries use the shared ten-second functional wait. The progress
 reporter's heartbeat and slowest-file output are diagnostic and never determine
 pass/fail.
+
+### Worker calibration
+
+The worker count was calibrated on 2026-11-18 on the 32-core, 31 GB WSL
+machine with nothing else running, by running `npm run test` twice at each
+setting (765 files; the 8 GB swap held its idle 0.5 GB throughout):
+
+| Workers | Wall (s) | Peak memory used (GB) | Least available (GB) | Longest test (s) | Failures |
+| ------- | -------- | --------------------- | -------------------- | ---------------- | -------- |
+| 8       | 694, 688 | 13.8, 13.6            | 18.3, 18.5           | 57, 56           | none     |
+| 12      | 559, 551 | 16.1, 16.2            | 15.9, 15.9           | 73, 71           | none     |
+| 16      | 535, 508 | 19.8, 18.8            | 12.3, 13.2           | 93, 90           | none     |
+
+Twelve is the setting. Every run passed with no worker crash, timeout or swap
+growth, but sixteen gains only about 6 % over twelve while its longest test reaches
+three quarters of the 120-second watchdog with the machine otherwise idle; the
+gate's concurrent steps and other work on the machine would likely push it over.
+Twelve cuts the wall by a fifth against eight, keeps about 16 GB available and
+leaves the longest test under two thirds of the watchdog. WSL stability comes
+first: recalibrate before raising it, and never run two heavy lanes at once.
 
 ### Scheduling, shards and shared setup
 

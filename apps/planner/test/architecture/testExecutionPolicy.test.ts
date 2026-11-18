@@ -186,7 +186,7 @@ describe('repository test execution policy', () => {
     expect(sharedConfig).toContain('correctnessTestTimeoutMs = 120_000');
     expect(sharedConfig).toContain('correctnessHookTimeoutMs = 120_000');
     expect(sharedConfig).toContain('correctnessTeardownTimeoutMs = 30_000');
-    expect(sharedConfig).toContain('correctnessMaxWorkers = 8');
+    expect(sharedConfig).toContain('correctnessMaxWorkers = 12');
     expect(sharedConfig).toContain('sequence: { sequencer: LongestFirstSequencer }');
   });
 
