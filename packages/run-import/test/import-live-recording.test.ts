@@ -299,13 +299,12 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
 
   it('reports every value the record did not answer exactly', () => {
     expect(grouped(imported.report)).toEqual({
-      // G_PreBoss01's Travel Deal refill is the Poseidon boon its room used beyond its stock.
+      // G_PreBoss01's Travel Deal refill is the one value its room's uses and save fit: no assumption.
       // Artificer replacements follow from the rooms' uses and saves through the room search.
       assumption: {
         fields: 4,
         reroll: 1,
         roomActionOrder: 3,
-        shop: 1,
         traitOffer: 1,
       },
       notInRecord: {
@@ -322,7 +321,6 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
       'assumption traitOffer r22 traitOffer@G-r22:source -> ReplaceTraitOffer(G-r22 ZeusManaBoon|CastAnywhereBoon|ElementalDamageFloorBoon#option3)',
       // Its one screen reroll names a loot object id; the first rerollable screen takes it.
       'assumption reroll r22 traitOffer@G-r22:source -> ReplaceTraitOffer(G-r22 ZeusManaBoon|CastAnywhereBoon|ElementalDamageFloorBoon#option3)',
-      'assumption shop r22 shopOffer@G-r22 -> ReplaceShopOfferOption(G-r22)',
       // An optional reward collected in combat has no saved point.
       'assumption fields r26 fieldsSpatial@H-r26 -> ReplaceFieldsSpatialPoint(H-r26)',
       'assumption fields r26 localReward@H-r26-d564448:cage1 -> ReplaceLocalReward(H-r26-d564448 MaxManaDrop)',

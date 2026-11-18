@@ -429,12 +429,13 @@ describe('run import of the Surface victory', () => {
   it('reports every value the record did not answer exactly', () => {
     // The room search judges room 14's Artificer replacement by the stores and next entry
     // save, which leave one exit state; the stamps and one-play chains fix twelve rooms' order.
+    // A Travel Deal refill is an assumption only where another value also fits (N-r17, Q-r49).
     expect(grouped(imported.report)).toEqual({
       assumption: {
         encounter: 1,
         reward: 2,
         roomActionOrder: 7,
-        shop: 4,
+        shop: 2,
         traitOffer: 5,
       },
     });
@@ -447,12 +448,10 @@ describe('run import of the Surface victory', () => {
       'assumption roomActionOrder r23 occurrence@O-r23',
       'assumption reward r23 acquisitionRole@O-r23:self -> ReplaceSeaStarResult(O-r23)',
       'assumption traitOffer r27 traitOffer@O-r27:source -> ReplaceTraitOffer(O-r27 PoseidonManaBoon|OmegaPoseidonProjectileBoon|PoseidonExCastBoon#option2)',
-      'assumption shop r27 shopOffer@O-r27 -> ReplaceShopOfferOption(O-r27)',
       'assumption roomActionOrder r29 occurrence@O-r27:postboss',
       'assumption roomActionOrder r35 occurrence@P-r35',
       'assumption encounter r38 encounterPhase@P-r38:Combat -> ReplaceAetosWave(P-r38)',
       'assumption traitOffer r39 traitOffer@P-r39:source -> ReplaceTraitOffer(P-r39 HeraCastBoon|HeraManaBoon|LinkedDeathDamageBoon#option3)',
-      'assumption shop r39 shopOffer@P-r39 -> ReplaceShopOfferOption(P-r39)',
       'assumption roomActionOrder r41 occurrence@P-r39:postboss',
       'assumption roomActionOrder r45 occurrence@Q-r45',
       'assumption traitOffer r49 traitOffer@Q-r49:source -> ReplaceTraitOffer(Q-r49 PoseidonManaBoon|RoomRewardBonusBoon|EncounterStartOffenseBuffBoon#option2)',

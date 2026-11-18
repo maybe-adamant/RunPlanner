@@ -1,7 +1,9 @@
 import {
+  applyProjectCommand,
   createBiomeAddress,
   createOccurrenceAddress,
   createRewardWheelAddress,
+  createShopOfferAddress,
   isTraitGeneratedPickupSiteKey,
   roomActionKey,
   semanticAddressKey,
@@ -11,8 +13,9 @@ import {
   type RewardWheelOfferAddress,
   type RoomActionReference,
   type SemanticAddress,
+  TRAVEL_DEAL_REFILL_ENTRY_KEY,
 } from '@run-planner/engine/authored-project';
-import { offerGod } from '@run-planner/engine/reward-kernel';
+import { offerGod, pickupUseName } from '@run-planner/engine/reward-kernel';
 import {
   liveRoomForProjectEvaluationAssembly,
   findingsAddedSince,
@@ -30,7 +33,7 @@ import {
   type AppendedAction,
 } from './action-order';
 import { areaOfFinding, isQuestionFinding } from './areas';
-import { recordedPedestalTaken, recordedPurchases } from './commerce';
+import { recordedPedestalTaken, recordedPurchases, travelDealRefillValues } from './commerce';
 import { entrySnapshot } from './conformance';
 import { hostsObject, placeSeaStarDuplicates, recordedObjectUses } from './features';
 import { recordedCageOffers, recordedCageOpening } from './fields';
@@ -128,6 +131,8 @@ type Step =
       readonly unread?: Unread;
       /** A value only the next entry save confirms. */
       readonly guess?: Unread;
+      /** The Travel Deal refill value a bought refill takes, which other fits may differ on. */
+      readonly refill?: RefillValue;
     }
   | { readonly op: 'answer' }
   | { readonly op: 'sweep' };
@@ -141,7 +146,25 @@ interface Tally {
   readonly rushed: Readonly<Record<string, number>>;
   /** Draws the record leaves unknown: unpicked wheel offers and Artificer replacements. */
   readonly draws: readonly Replaced[];
+  /** Whether the room's Travel Deal refill was bought, decided once a purchase stocks it. */
+  readonly refill?: RefillDecision;
 }
+
+/**
+ * A stocked Travel Deal refill's decision: bought, or left in the Shop. The
+ * objects its domain may be are the uses only it can explain once the room's
+ * other pickups are counted.
+ */
+interface RefillDecision {
+  readonly bought: boolean;
+  readonly names: readonly string[];
+}
+
+/** The command a bought Travel Deal refill's value is authored by. */
+type RefillValue = Extract<ProjectCommand, { readonly kind: 'ReplaceShopOfferOption' }>;
+
+/** The record key of the Travel Deal refill's purchase, which no record purchase list holds. */
+const REFILL_PURCHASE = `shop:${TRAVEL_DEAL_REFILL_ENTRY_KEY}`;
 
 interface Path {
   readonly steps: readonly Step[];
@@ -699,6 +722,81 @@ function unpickedOfferValues(
   });
 }
 
+/** One way a stocked Travel Deal refill is decided. */
+interface RefillBranch {
+  readonly label: string;
+  readonly commands: readonly ProjectCommand[];
+  readonly decision: RefillDecision;
+  /** The value a bought refill takes. */
+  readonly value?: RefillValue;
+  /** An unbought refill keeps settlement's draw, which the record does not name. */
+  readonly unread?: Unread;
+}
+
+/**
+ * The decisions a stocked Travel Deal refill branches on once the purchase
+ * that triggers it is made: bought as each value of the engine's domain whose
+ * object the room used, or left in the Shop with settlement's draw. Undefined
+ * when the room holds no stocked refill or the path already decided it.
+ */
+function refillBranches(
+  context: RunImportContext,
+  facts: RoomFacts,
+  tally: Tally,
+): readonly RefillBranch[] | undefined {
+  if (tally.refill !== undefined) return undefined;
+  const project = context.assembly().project;
+  const occurrence = authoredOccurrence(project, facts.biomeKey, facts.occurrenceId);
+  const shop = occurrence?.state.kind === 'shop' ? occurrence.state.shop : undefined;
+  if ((shop?.travelDealRefill?.reward ?? null) === null) return undefined;
+  const offer = createShopOfferAddress(
+    createBiomeAddress(facts.address.routeKey, facts.biomeKey),
+    facts.occurrenceId,
+    TRAVEL_DEAL_REFILL_ENTRY_KEY,
+  );
+  const values = travelDealRefillValues(context, offer);
+  if (values === undefined) return undefined;
+  const nameOf = (value: (typeof values)[number]) =>
+    pickupUseName(context.catalog.rewards, value.offer);
+  const names = [
+    ...new Set(
+      values.flatMap((value) => {
+        const name = nameOf(value);
+        return name === undefined ? [] : [name];
+      }),
+    ),
+  ];
+  const holds = (command: ProjectCommand) => {
+    try {
+      return applyProjectCommand(project, context.catalog, command) === project;
+    } catch {
+      return false;
+    }
+  };
+  const bought = values.flatMap((value): RefillBranch[] => {
+    const name = nameOf(value);
+    if (name !== undefined && (facts.uses.get(name) ?? 0) <= 0) return [];
+    const command: RefillValue = { kind: 'ReplaceShopOfferOption', offer, value };
+    return [
+      {
+        label: `refill = ${value.optionKey} ${offerGod(value.offer) ?? value.offer.rewardType}`,
+        commands: holds(command) ? [] : [command],
+        decision: { bought: true, names },
+        value: command,
+      },
+    ];
+  });
+  return [
+    ...bought,
+    {
+      label: 'refill unbought',
+      commands: [],
+      decision: { bought: false, names },
+      unread: { area: 'shop', address: offer },
+    },
+  ];
+}
+
 /** How a room search runs: its node guard, and whether the save's trait stamps order its moves. */
 export interface RoomSearchOptions {
   readonly limit?: number;
@@ -780,6 +878,7 @@ export function searchRoomMoves(
     tally: Tally,
     unread?: Unread,
     guess?: Unread,
+    refill?: RefillValue,
   ) =>
     applyMove(context, commands, inRoom)
       ? sweep({
@@ -792,6 +891,7 @@ export function searchRoomMoves(
               commands,
               ...(unread === undefined ? {} : { unread }),
               ...(guess === undefined ? {} : { guess }),
+              ...(refill === undefined ? {} : { refill }),
             },
           ],
           tally,
@@ -953,6 +1053,24 @@ export function searchRoomMoves(
       }
       path = sweep({ ...path, steps: [...path.steps, { op: 'answer' }] });
     }
+    // A purchase stocked the Travel Deal refill: whether it was bought, and as what, branches.
+    const refill = refillBranches(context, facts, path.tally);
+    if (refill !== undefined) {
+      for (const branch of refill)
+        context.probe(() => {
+          const next = apply(
+            path,
+            branch.label,
+            branch.commands,
+            { ...path.tally, refill: branch.decision },
+            branch.unread,
+            undefined,
+            branch.value,
+          );
+          if (next !== undefined) visit(next);
+        });
+      return;
+    }
     // The save's trait stamps fix the order of the actions that granted them.
     rootInversions ??= stampInversions(context, facts.biomeKey, facts.occurrenceId);
     if (stampsOrder()) {
@@ -1044,7 +1162,9 @@ export function searchRoomMoves(
           // be, and a use the record lacks for it is reported with the room's counts.
           if (
             next !== undefined &&
-            (move.use === undefined || move.required === true || !usesExceeded()) &&
+            ((move.use === undefined && move.purchase?.key !== REFILL_PURCHASE) ||
+              move.required === true ||
+              !usesExceeded()) &&
             (move.purchase === undefined || placedRow(context, facts, move))
           )
             visit(next);
@@ -1141,7 +1261,9 @@ function purchaseSpent(
   tally: Tally,
   purchase: { readonly key: string; readonly rush: boolean },
 ): boolean {
-  // Read when the move is offered: a bought refill is known once its item is.
+  // The record lists no Travel Deal refill purchase: the path's decision buys it once.
+  if (purchase.key === REFILL_PURCHASE)
+    return tally.refill?.bought !== true || (tally.bought[purchase.key] ?? 0) >= 1;
   const recorded = recordedPurchases(context, facts.occurrenceId).get(purchase.key);
   if (recorded === undefined) return true;
   return purchase.rush
@@ -1205,6 +1327,8 @@ function uncountedFacts(
       (tally.rushed[key] ?? 0) !== recorded.rushed
     )
       uncounted.push({ area: 'shop', count: 1 });
+  if (tally.refill?.bought === true && (tally.bought[REFILL_PURCHASE] ?? 0) !== 1)
+    uncounted.push({ area: 'shop', count: 1 });
   const occurrence = authoredOccurrence(
     context.assembly().project,
     facts.biomeKey,
@@ -1245,6 +1369,9 @@ function uncountedFacts(
     return name !== undefined && (left.get(name) ?? 0) > 0;
   }).length;
   if (overused + unused > 0) uncounted.push({ area: 'reward', count: overused + unused });
+  // A use of an object the refill may be that nothing else in the room explains is the refill's.
+  if (tally.refill !== undefined && tally.refill.names.some((name) => (left.get(name) ?? 0) > 0))
+    uncounted.push({ area: 'shop', count: 1 });
   return uncounted;
 }
 
@@ -1295,6 +1422,7 @@ function nodeKey(
     tally.bought,
     tally.rushed,
     tally.draws.map((draw) => `${draw.storeKey}:${draw.rewardType}`).sort(),
+    tally.refill?.bought ?? null,
   ]);
 }
 
@@ -1397,17 +1525,56 @@ export function roomSearchEntries(
     if (step.op !== 'apply') continue;
     const unread = step.unread ?? (chosen.checked ? undefined : step.guess);
     if (unread !== undefined)
-      entries.push({ ...unread, reason: 'notInRecord', applied: step.commands[0]! });
+      entries.push({
+        ...unread,
+        reason: 'notInRecord',
+        ...(step.commands[0] === undefined ? {} : { applied: step.commands[0] }),
+      });
   }
-  if (choice.otherStates.length > 0)
+  // Other fitting sequences buy the Travel Deal refill as another value; one that differs
+  // from the chosen sequence in nothing else is reported with the refill alone.
+  const refillOf = (leaf: RoomLeaf) =>
+    leaf.steps.flatMap((step) =>
+      step.op === 'apply' && step.refill !== undefined ? [step.refill] : [],
+    )[0];
+  const refill = refillOf(chosen);
+  const refillOnly = (leaf: RoomLeaf) =>
+    refill !== undefined &&
+    refillOf(leaf) !== undefined &&
+    otherCommands(chosen, [leaf]).every(
+      (command) =>
+        command.kind === 'ReplaceShopOfferOption' &&
+        command.offer.offerKey === TRAVEL_DEAL_REFILL_ENTRY_KEY,
+    );
+  const otherStates = choice.otherStates.filter((leaf) => !refillOnly(leaf));
+  const otherPlays = choice.otherPlays.filter((leaf) => !refillOnly(leaf));
+  if (refill !== undefined) {
+    const seen = new Set([JSON.stringify(refill)]);
+    const alternatives = [...choice.otherStates, ...choice.otherPlays].flatMap((leaf) => {
+      const other = refillOf(leaf);
+      const key = JSON.stringify(other);
+      if (other === undefined || seen.has(key)) return [];
+      seen.add(key);
+      return [other];
+    });
+    if (alternatives.length > 0)
+      entries.push({
+        area: 'shop',
+        reason: 'assumption',
+        address: refill.offer,
+        applied: refill,
+        alternatives,
+      });
+  }
+  if (otherStates.length > 0)
     entries.push({
       area: 'roomActionOrder',
       reason: 'assumption',
       address: room,
-      alternatives: otherCommands(chosen, choice.otherStates),
+      alternatives: otherCommands(chosen, otherStates),
     });
   const sides = new Map<string, Set<number>>();
-  for (const leaf of choice.otherPlays)
+  for (const leaf of otherPlays)
     for (const [wheelKey, picked] of Object.entries(leaf.picks))
       if (picked !== chosen.picks[wheelKey])
         sides.set(wheelKey, (sides.get(wheelKey) ?? new Set()).add(picked));
@@ -1432,7 +1599,7 @@ export function roomSearchEntries(
   }
   // Another play on the same sides, or a state the chosen sequence passed that
   // another order of the same moves also reached.
-  const samePicks = choice.otherPlays.filter((leaf) =>
+  const samePicks = otherPlays.filter((leaf) =>
     Object.entries(leaf.picks).every(([wheelKey, picked]) => picked === chosen.picks[wheelKey]),
   );
   if (samePicks.length > 0 || chosen.nodes.some((key) => search.reordered.has(key))) {
