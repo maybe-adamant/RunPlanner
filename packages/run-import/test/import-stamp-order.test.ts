@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+
+import { catalog } from '@run-planner/hades2-catalog';
+import type { ProjectDocument } from '@run-planner/engine/authored-project';
+import { projectFromRunRecord, type RunImport } from '../src/import';
+import { fixture } from './support/run-import';
+
+/**
+ * Stamp ordering only drops orders the save's trait stamps contradict: each
+ * capture fixture imports with it on and off to the same room verdicts and the
+ * same authored project, its rooms' rows in no order. A heavy witness (two
+ * imports of every fixture, several minutes): it runs only with
+ * `RUN_IMPORT_HEAVY=1`, outside the everyday lane.
+ */
+const FIXTURES = [
+  'dream',
+  'fresh',
+  'fresh-oceanus',
+  'oceanus-locks',
+  'surface',
+  'surface-circe',
+  'surface-victory',
+  'underworld',
+  'underworld-1010',
+  'underworld-1020',
+  'underworld-circe',
+  'underworld-live',
+] as const;
+
+/**
+ * Fixtures whose two imports may differ, with the reason. None today; an entry
+ * here names a room whose stamps choose between plays the save cannot tell apart.
+ */
+const DIFFERENCES: Readonly<Partial<Record<(typeof FIXTURES)[number], string>>> = {};
+
+/** The project with every occurrence's rows in no order. */
+function unordered(project: ProjectDocument): unknown {
+  return {
+    ...project,
+    route: {
+      ...project.route,
+      biomes: project.route.biomes.map((biome) => ({
+        ...biome,
+        topology:
+          biome.topology === undefined || biome.topology === null
+            ? undefined
+            : {
+                ...biome.topology,
+                occurrences: biome.topology.occurrences.map((occurrence) => ({
+                  ...occurrence,
+                  roomActions: {
+                    ...occurrence.roomActions,
+                    order: occurrence.roomActions.order.map((row) => JSON.stringify(row)).sort(),
+                  },
+                })),
+              },
+      })),
+    },
+  };
+}
+
+describe.skipIf(process.env['RUN_IMPORT_HEAVY'] !== '1')(
+  'run import with and without stamp ordering',
+  () => {
+    const imports = new Map<string, RunImport>();
+    const both = FIXTURES.flatMap((name) =>
+      [true, false].map((stampOrder) => [name, stampOrder] as const),
+    );
+
+    it.each(both)('imports %s, stamp order %s', (name, stampOrder) => {
+      imports.set(
+        `${name}:${stampOrder}`,
+        projectFromRunRecord(catalog, fixture(name), { stampOrder }),
+      );
+    });
+
+    it.each(FIXTURES.filter((name) => DIFFERENCES[name] === undefined))(
+      'imports %s to the same rooms and rows either way',
+      (name) => {
+        const on = imports.get(`${name}:true`)!;
+        const off = imports.get(`${name}:false`)!;
+        expect(off.report.rooms).toEqual(on.report.rooms);
+        expect(unordered(off.project)).toEqual(unordered(on.project));
+      },
+    );
+  },
+);
