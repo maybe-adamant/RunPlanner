@@ -151,6 +151,24 @@ export function challengeSwitchClaimPickups(
 }
 
 /**
+ * The pickups a claim leaves to collect, by entry key: its consumables. A
+ * gold claim's gold is gushed at the switch (`HandleChallengeLoot` `GushMoney`),
+ * so it leaves only the bonus Nectar.
+ */
+export function challengeSwitchClaimConsumables(
+  catalog: Catalog,
+  challengeSwitch: AuthoredChallengeSwitch,
+): readonly { readonly key: string; readonly rewardType: string }[] {
+  const gold =
+    resolveChallengeSwitch(catalog, challengeSwitch.variantKey)?.kind.goldReward === true;
+  return Object.freeze(
+    challengeSwitchClaimPickups(catalog, challengeSwitch).filter(
+      (pickup) => !(gold && pickup.key === CHALLENGE_SWITCH_REWARD_ENTRY_KEY),
+    ),
+  );
+}
+
+/**
  * Why a claim outcome cannot be authored: the outcome must be one the kind's
  * fight can end with, and the bonus Nectar needs a claim with no damage taken.
  */

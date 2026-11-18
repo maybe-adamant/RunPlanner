@@ -760,7 +760,9 @@ lockable doors with each one's lock command (from entry), each locked door's
 press, placed last or before the door's first reroll, which its fight must
 open, and its fight, generated at the press or, before the press is placed,
 where the room's actions end, and the doors still locked when the room is
-left. A room's anchor query publishes its `ChallengeSwitchBase`
+left. A challenge switch's claims publish, for each outcome, whether the claim
+is opened by a second press and the pickups it leaves (a Time claim's gold is
+gushed, not left). A room's anchor query publishes its `ChallengeSwitchBase`
 anchors: each object it can hold in native spawn order (Well, Pool, Shrine,
 then switch, and a Pool its route excludes), whether it is fixed, the anchor
 it takes, why native could not spawn it and the commands placing or removing

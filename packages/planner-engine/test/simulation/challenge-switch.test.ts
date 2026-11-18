@@ -717,6 +717,23 @@ describe('challenge switch outcome product', () => {
       ['hitless', false],
       ['hitless', true],
     ]);
+    // A left fight opens no claim; a Time claim gushes its gold, leaving only the Nectar.
+    const opened = (interaction: ReturnType<typeof product>) =>
+      interaction?.choices.map((choice) => [
+        choice.opened,
+        choice.consumables.map((pickup) => pickup.rewardType),
+      ]);
+    expect(opened(finished)).toEqual([
+      [false, []],
+      [true, []],
+      [true, ['GiftDrop']],
+    ]);
+    expect(opened(perfect)).toEqual([
+      [false, []],
+      [true, ['RoomRewardConsolationPrize']],
+      [true, ['MaxHealthDrop']],
+      [true, ['MaxHealthDrop', 'GiftDrop']],
+    ]);
   });
 });
 

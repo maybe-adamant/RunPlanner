@@ -115,7 +115,7 @@ export function importChallengeSwitches(context: RunImportContext): void {
     });
     return;
   }
-  const pinned = claimedOutcome(context, biomeKey, occurrence, roomIndex, variantKey);
+  const pinned = claimedOutcome(context, biomeKey, occurrence, roomIndex, address);
   const chosen =
     pinned ??
     unclaimedCandidates(context, roomIndex, address).find((candidate) =>
@@ -145,7 +145,7 @@ export function challengeSwitchChoices(
   if (
     settled === undefined ||
     settled.occurrence.challengeSwitch?.variantKey !== settled.variantKey ||
-    claimedOutcome(context, settled.biomeKey, settled.occurrence, roomIndex, settled.variantKey) !==
+    claimedOutcome(context, settled.biomeKey, settled.occurrence, roomIndex, settled.address) !==
       undefined
   )
     return undefined;
@@ -311,67 +311,61 @@ function collectClaim(context: RunImportContext, biomeKey: string, occurrenceId:
   return true;
 }
 
-const switchKind = (context: RunImportContext, variantKey: string) => {
-  const variant = context.catalog.challengeSwitches.variants.byKey[variantKey];
-  return variant === undefined
-    ? undefined
-    : context.catalog.challengeSwitches.kinds.byKey[variant.switchKind];
-};
-
 /**
- * The claim the room's uses pin: a hit reward left over is a failed Perfect
- * Clear, the variant's reward a clean claim, and for a Time switch, which
- * gushes gold, the bonus Nectar alone; the Nectar rides a clean claim.
+ * The claim the room's uses pin: the first of the engine's outcomes whose
+ * claim leaves pickups the plan's other pickups all leave over in the record,
+ * with the bonus Nectar where it is left over too (a leftover Onion is a
+ * failed Perfect Clear, the variant's reward a clean claim, and the Nectar
+ * alone a clean Time claim, whose gold is gushed).
  */
 function claimedOutcome(
   context: RunImportContext,
   biomeKey: string,
   occurrence: RoomOccurrence,
   roomIndex: number,
-  variantKey: string,
+  address: OccurrenceAddress,
 ): SwitchCandidate | undefined {
-  const switches = context.catalog.challengeSwitches;
-  const variant = switches.variants.byKey[variantKey];
-  const kind = switchKind(context, variantKey);
-  if (variant === undefined || kind === undefined) return undefined;
   const left = usesLeftByPlan(context, biomeKey, occurrence, roomIndex);
-  const leftOver = (name: string) => (left.get(name) ?? 0) > 0;
-  const nectar = leftOver(switches.bonusReward.rewardType);
-  if (kind.hitRewardType !== undefined && leftOver(kind.hitRewardType))
-    return { outcome: 'failed', nectarDropped: false };
-  const clean = kind.hitRewardType === undefined ? 'finished' : 'hitless';
-  if (kind.goldReward ? nectar : leftOver(variant.rewardType))
-    return { outcome: clean, nectarDropped: nectar };
-  return undefined;
+  const choices =
+    roomObjectInteractionsForProjectEvaluationAssembly(context.assembly(), address)?.challengeSwitch
+      ?.outcome?.choices ?? [];
+  let claimed: (typeof choices)[number] | undefined;
+  for (const choice of choices)
+    if (
+      choice.consumables.length > 0 &&
+      choice.consumables.every((pickup) => (left.get(pickup.rewardType) ?? 0) > 0) &&
+      (claimed === undefined || claimed.outcome === choice.outcome)
+    )
+      claimed = choice;
+  return claimed === undefined
+    ? undefined
+    : { outcome: claimed.outcome, nectarDropped: claimed.nectarDropped };
 }
 
 /**
- * A press no claim shows, in the engine's outcome order: each outcome the
- * switch offers whose claim takes nothing (a fight left before it ended, and
- * a finished Time fight, whose claim is a second press), then a press refused
- * before the doors opened, which starts nothing.
+ * A press no claim shows, in the engine's outcome order: each outcome whose
+ * claim leaves no pickup to collect, opened only where the record shows the
+ * second press it takes, then a press refused before the doors opened, which
+ * starts nothing.
  */
 function unclaimedCandidates(
   context: RunImportContext,
   roomIndex: number,
   address: OccurrenceAddress,
 ): readonly SwitchCandidate[] {
-  const variantKey = Object.keys(context.record.rooms[roomIndex]!.uses).find(
+  const uses = context.record.rooms[roomIndex]!.uses;
+  const variantKey = Object.keys(uses).find(
     (name) => context.catalog.challengeSwitches.variants.byKey[name] !== undefined,
   );
-  const presses =
-    variantKey === undefined ? 0 : (context.record.rooms[roomIndex]!.uses[variantKey] ?? 0);
-  const gold = variantKey !== undefined && switchKind(context, variantKey)?.goldReward === true;
+  const presses = variantKey === undefined ? 0 : (uses[variantKey] ?? 0);
   const choices =
     roomObjectInteractionsForProjectEvaluationAssembly(context.assembly(), address)?.challengeSwitch
       ?.outcome?.choices ?? [];
   return [
     ...choices.flatMap((choice): SwitchCandidate[] =>
-      choice.nectarDropped
-        ? []
-        : choice.outcome === 'left' || (choice.outcome === 'finished' && gold && presses >= 2)
-          ? [{ outcome: choice.outcome, nectarDropped: false }]
-          : [],
+      choice.consumables.length === 0 && (!choice.opened || presses >= 2)
+        ? [{ outcome: choice.outcome, nectarDropped: choice.nectarDropped }]
+        : [],
     ),
     { outcome: 'unpressed', nectarDropped: false },
   ];

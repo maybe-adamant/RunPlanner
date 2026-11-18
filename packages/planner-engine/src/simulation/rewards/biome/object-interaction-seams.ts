@@ -44,6 +44,7 @@ import type { HistoryEvent } from '../../history';
 import type { CanonicalAuthoredRoom } from '../../materialization';
 import type { PreparedChallengeSwitchEncounter } from '../../encounters/challenge-switch';
 import {
+  challengeSwitchClaimConsumables,
   challengeSwitchOutcomeChoices,
   resolveChallengeSwitch,
 } from '../../../authored-project/acquisition/challenge-switch';
@@ -332,6 +333,12 @@ function challengeSwitchOutcomeInteraction(
           command: Object.freeze({
             kind: 'ReplaceChallengeSwitchOutcome' as const,
             occurrence,
+            outcome,
+            nectarDropped,
+          }),
+          opened: outcome !== 'left',
+          consumables: challengeSwitchClaimConsumables(catalog, {
+            ...observed,
             outcome,
             nectarDropped,
           }),

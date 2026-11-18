@@ -156,6 +156,13 @@ export interface ChallengeSwitchOutcomeInteraction {
     readonly outcome: import('../../authored-project/model').ChallengeSwitchOutcome;
     readonly nectarDropped: boolean;
     readonly command: CommandOf<'ReplaceChallengeSwitchOutcome'>;
+    /**
+     * The claim is opened by pressing the switch again (`UseChallengeSwitch`);
+     * a left fight's never is.
+     */
+    readonly opened: boolean;
+    /** The pickups the opened claim leaves to collect, by entry key; none for gushed gold. */
+    readonly consumables: readonly { readonly key: string; readonly rewardType: string }[];
   }[];
 }
 
