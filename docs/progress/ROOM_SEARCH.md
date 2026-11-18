@@ -198,11 +198,11 @@ measured about 56–70 s against about 21–26 s today, before any deletion.
 
 ## Tracker
 
-| Step                       | State       | Notes                                            |
-| -------------------------- | ----------- | ------------------------------------------------ |
-| 1 Counted-reward domain    | done        | `countedRewardDomain`; merged cddfd6297.         |
-| 2 Room search core         | not started | All rooms; deletes fixed orders; review.         |
-| 3 Remaining choice domains | not started | Measure first.                                   |
-| 4 Backfill and residuals   | not started | Menace after solve; delete direct-read searches. |
-| 5 Run 1032 room 23         | not started | After step 2.                                    |
-| 6 Closure                  | not started | Optimize later only if needed.                   |
+| Step                       | State       | Notes                                                                                                                                                                                                                                                     |
+| -------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Counted-reward domain    | done        | `countedRewardDomain`; merged cddfd6297.                                                                                                                                                                                                                  |
+| 2 Room search core         | done        | Room-by-room driver, search core, stamp ordering with a delayed-purchase lookahead, Shrine stock read in its room's Overview. Late edits 0 on every fixture and owner run (asserted on the fixtures). The model's four stages are in ENGINE_CONSUMERS.md. |
+| 3 Remaining choice domains | not started | Measure first.                                                                                                                                                                                                                                            |
+| 4 Backfill and residuals   | not started | Shrine stock and delays already read in stage 1; Menace still matched before the solve.                                                                                                                                                                   |
+| 5 Run 1032 room 23         | done        | 1032 imports to the end under the room search (39 of 41 rooms accepted).                                                                                                                                                                                  |
+| 6 Closure                  | not started | Optimize later only if needed.                                                                                                                                                                                                                            |
