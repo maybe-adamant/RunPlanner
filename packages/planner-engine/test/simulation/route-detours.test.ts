@@ -695,7 +695,7 @@ describe('route-detour simulation', () => {
     encodedChaos.gameName = 'Chaos_01';
     const retained = decodeProjectDocument(encoded, catalog);
     const { snapshot, history } = prefix(retained, nBiome);
-    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 1);
+    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 1, {});
 
     expect(
       snapshot.frontier?.kind === 'exitDecision'
@@ -750,7 +750,8 @@ describe('route-detour simulation', () => {
         new Set([semanticAddressKey(createOccurrenceAddress(fBiome, built.opening))]),
       ]) {
         expect(
-          evaluateBiomeRoomGeneration(catalog, snapshot, history, 1, undefined, forced).findings,
+          evaluateBiomeRoomGeneration(catalog, snapshot, history, 1, {}, undefined, forced)
+            .findings,
         ).toContainEqual(
           expect.objectContaining({
             code: 'targetRoomUnavailable',
@@ -770,7 +771,7 @@ describe('route-detour simulation', () => {
       });
       const repair = prefix(repaired, fBiome);
       expect(
-        evaluateBiomeRoomGeneration(catalog, repair.snapshot, repair.history, 1).findings,
+        evaluateBiomeRoomGeneration(catalog, repair.snapshot, repair.history, 1, {}).findings,
       ).not.toContainEqual(
         expect.objectContaining({
           evidence: expect.objectContaining({ failedConditions: ['spawnPointIndex'] }),
@@ -846,7 +847,7 @@ describe('route-detour simulation', () => {
     project = addTarget(project, fBiome, firstCombat, 'exit1', secondCombat, 'F_Combat03');
     project = replaceIncomingReward(project, fBiome, secondCombat, 'MaxManaDrop');
     const { snapshot, history } = prefix(project, fBiome);
-    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 1);
+    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 1, {});
     const generationAssembly = simulateProjectAssembly(catalog, collectTestRequiredItems(project));
 
     expect(
@@ -947,7 +948,7 @@ describe('route-detour simulation', () => {
     const first = prefix(project, goldenFBiome);
     const second = prefix(project, goldenGBiome, first.history.current);
     expect(
-      evaluateBiomeRoomGeneration(catalog, second.snapshot, second.history, 2).findings,
+      evaluateBiomeRoomGeneration(catalog, second.snapshot, second.history, 2, {}).findings,
     ).toContainEqual(
       expect.objectContaining({
         code: 'targetRoomUnavailable',
@@ -969,6 +970,7 @@ describe('route-detour simulation', () => {
         second.snapshot,
         second.history,
         2,
+        {},
         undefined,
         forcedHosts,
       ).findings,
@@ -1164,7 +1166,7 @@ describe('route-detour simulation', () => {
         ),
       ).toBe(true);
 
-      const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 1);
+      const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 1, {});
       const anomalyTarget = snapshot.decisions
         .filter((decision) => decision.kind === 'batch')
         .flatMap((decision) => decision.targets)
@@ -1544,7 +1546,7 @@ describe('route-detour simulation', () => {
       },
     ]);
 
-    const generation = evaluateBiomeRoomGeneration(catalog, second.snapshot, second.history, 2);
+    const generation = evaluateBiomeRoomGeneration(catalog, second.snapshot, second.history, 2, {});
     expect(generation.findings).toContainEqual(
       expect.objectContaining({
         code: 'targetRoomUnavailable',
@@ -1572,7 +1574,7 @@ describe('route-detour simulation', () => {
 
     const later = buildUnpickedGContractProject();
     const second = prefix(later.project, gBiome, first.history.current);
-    const generation = evaluateBiomeRoomGeneration(catalog, second.snapshot, second.history, 2);
+    const generation = evaluateBiomeRoomGeneration(catalog, second.snapshot, second.history, 2, {});
     expect(
       generation.findings.some(
         (finding) =>
@@ -1596,6 +1598,7 @@ describe('route-detour simulation', () => {
         second.snapshot,
         second.history,
         2,
+        {},
       ).zagreusContracts.at(createOccurrenceAddress(gBiome, later.shop));
     };
     expect(laterCapability(true)).toMatchObject({

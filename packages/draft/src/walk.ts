@@ -633,12 +633,10 @@ export class DraftWalk {
     const here = (target: { biomeKey: string; occurrenceId: OccurrenceId }) =>
       target.biomeKey === biomeKey && target.occurrenceId === occurrenceId;
     const rules = support.rules;
-    // A target that holds only through a last-run force branch is never steered to.
     const families = RESOURCE_FAMILIES.filter(
       (family) =>
         route.resourcePlacements[family] === null &&
-        targets.legalTargetsByFamily[family].some(here) &&
-        !targets.conditionalTargetsByFamily[family].some(({ placement }) => here(placement)),
+        targets.legalTargetsByFamily[family].some(here),
     );
     const wanted = this.steering.wantedElements(this.steering.progress());
     const preferred = (family: (typeof RESOURCE_FAMILIES)[number]) => {

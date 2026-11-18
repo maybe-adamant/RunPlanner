@@ -60,7 +60,7 @@ flags like any input.
 override a forced opening reward or a forced room when a plan picks
 otherwise. If it can't, the result is a run-start conformance report.
 
-## Step 1 design (proposed 2026-11-18, awaiting owner approval)
+## Step 1 design (approved 2026-11-18)
 
 ### Which Story rooms get a flag
 
@@ -278,11 +278,11 @@ it are migrated with `schema:migrate` and pass the fixtures check.
 
 ## Tracker
 
-| Step                 | State       | Notes                    |
-| -------------------- | ----------- | ------------------------ |
-| 1 Design             | proposed    | Awaiting owner approval. |
-| 2 Engine and catalog | not started |                          |
-| 3 Planner            | not started |                          |
-| 4 Importer           | not started |                          |
-| 5 Execution check    | not started |                          |
-| 6 Closure            | not started |                          |
+| Step                 | State       | Notes                                                    |
+| -------------------- | ----------- | -------------------------------------------------------- |
+| 1 Design             | done        | Approved with all four decisions.                        |
+| 2 Engine and catalog | done        | Schema 104.1; load step; refused hosts name their flags. |
+| 3 Planner            | not started |                                                          |
+| 4 Importer           | not started |                                                          |
+| 5 Execution check    | not started |                                                          |
+| 6 Closure            | not started |                                                          |

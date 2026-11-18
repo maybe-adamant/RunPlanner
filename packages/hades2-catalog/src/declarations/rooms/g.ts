@@ -1134,6 +1134,8 @@ export const gRooms = [
         },
       ],
     },
+    // RoomDataG.lua:2542 `ForceIfUnseenForRuns`; the plan's previous-run flag says whether it holds.
+    force: { kind: 'unseenForRuns', runs: 6 },
   },
   {
     gameName: 'G_Reprieve01',

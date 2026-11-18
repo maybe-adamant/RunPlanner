@@ -171,6 +171,7 @@ function applyUnchecked(
     case 'ReplaceRunModifiers':
     case 'ReplacePracticeStart':
     case 'ReplacePlanEnd':
+    case 'ReplacePreviousRuns':
     case 'ReplaceDraftSpec':
     case 'ReplaceManualArcanaSelection':
     case 'ReplaceFearVowRank':

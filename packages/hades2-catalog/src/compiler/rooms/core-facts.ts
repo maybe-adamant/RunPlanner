@@ -333,6 +333,11 @@ export function normalizeRoomForce(
     rejectEncounterHistoryRequirements(requirement, `${path}.requirement`);
     return Object.freeze({ kind: 'requirement', requirement });
   }
+  if (force.kind === 'unseenForRuns') {
+    const runs = requireNonNegativeInteger(force.runs, `${path}.runs`);
+    if (runs < 1) fail(`${path}.runs`, 'must be at least 1');
+    return Object.freeze({ kind: 'unseenForRuns', runs });
+  }
   if (force.kind !== 'depthWindow') {
     fail(`${path}.kind`, `unknown room force ${String((force as { kind?: unknown }).kind)}`);
   }

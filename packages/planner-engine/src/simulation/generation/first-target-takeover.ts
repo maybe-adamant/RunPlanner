@@ -1,4 +1,5 @@
 import type { BiomeLayout, Catalog, RoomDeclaration } from '../../catalog-schema';
+import type { PreviousRuns } from '../../authored-project/previous-runs';
 import { directEncounterDefinitionKeyForSlot } from '../../authored-project/room-state/encounter-envelope';
 import type { RequirementEvaluationContext } from '../../requirements/evaluator';
 import { requirementEvidence } from '../../requirements/evidence';
@@ -144,9 +145,11 @@ function candidatePressure(
     !support.supportGameNames.has(selectedGameName)
   ) {
     reasons.push('forcedPool');
+    const force = selected.room.force;
     exclusions.push({
       kind: 'forcedPool',
       requiredRoomGameNames: support.requiredForcedGameNames,
+      ...(force?.kind === 'unseenForRuns' ? { unseenForRuns: force.runs } : {}),
     });
   }
   return Object.freeze({
@@ -220,6 +223,7 @@ function prepareTargetGameNameContext(
   exit: CanonicalPhysicalExit,
   before: HistoryStateView,
   enteredBiomeCount: number,
+  previousRuns: PreviousRuns,
   rewardFacts: TargetRewardRequirementFacts | undefined,
   initialRewardLookups: Readonly<Record<string, ReadonlySet<string>>> = Object.freeze({}),
 ): RoomTargetCandidateContext {
@@ -232,6 +236,7 @@ function prepareTargetGameNameContext(
     sourceDeclaration,
     before,
     enteredBiomeCount,
+    previousRuns,
     rewardFacts?.history,
     rewardFacts?.pendingSpellDrop,
     rewardFacts?.allSpellInvested,
@@ -363,6 +368,7 @@ function firstTargetGenerationSupport(
   exit: CanonicalPhysicalExit,
   before: HistoryStateView,
   enteredBiomeCount: number,
+  previousRuns: PreviousRuns,
   rewardFacts?: TargetRewardRequirementFacts,
   initialRewardLookups: Readonly<Record<string, ReadonlySet<string>>> = Object.freeze({}),
 ): FirstTargetGenerationSupport {
@@ -381,6 +387,7 @@ function firstTargetGenerationSupport(
     sourceDeclaration,
     before,
     enteredBiomeCount,
+    previousRuns,
     rewardFacts?.history,
     rewardFacts?.pendingSpellDrop,
     rewardFacts?.allSpellInvested,
@@ -437,6 +444,7 @@ function firstTargetRoomCandidateContext(
   exit: CanonicalPhysicalExit,
   before: HistoryStateView,
   enteredBiomeCount: number,
+  previousRuns: PreviousRuns,
   rewardFacts?: TargetRewardRequirementFacts,
   initialRewardLookups: Readonly<Record<string, ReadonlySet<string>>> = Object.freeze({}),
 ): RoomTargetCandidateContext {
@@ -448,6 +456,7 @@ function firstTargetRoomCandidateContext(
     exit,
     before,
     enteredBiomeCount,
+    previousRuns,
     rewardFacts,
     initialRewardLookups,
   );
@@ -479,6 +488,7 @@ export function roomTargetCandidateContextAtFrontier(
   exit: CanonicalPhysicalExit,
   before: HistoryStateView,
   enteredBiomeCount: number,
+  previousRuns: PreviousRuns,
   includeTakeoverSupport = false,
   rewardHistoryCheckpoints?: readonly TargetRewardHistoryCheckpoint[],
   initialRewardLookups: Readonly<Record<string, ReadonlySet<string>>> = Object.freeze({}),
@@ -500,6 +510,7 @@ export function roomTargetCandidateContextAtFrontier(
       exit,
       before,
       enteredBiomeCount,
+      previousRuns,
       rewardFacts,
       initialRewardLookups,
     );
@@ -517,6 +528,7 @@ export function roomTargetCandidateContextAtFrontier(
     exit,
     before,
     enteredBiomeCount,
+    previousRuns,
     rewardFacts,
     initialRewardLookups,
   );
@@ -710,6 +722,7 @@ export function evaluateTargetSlots(
   findings: SemanticFinding[],
   findingRegions: FindingRegionEntry[],
   enteredBiomeCount: number,
+  previousRuns: PreviousRuns,
   rewardHistories: ReadonlyMap<string, TargetRewardRequirementFacts>,
   initialRewardLookups: Readonly<Record<string, ReadonlySet<string>>>,
 ): readonly OrdinaryTargetGenerationAssessment[] {
@@ -737,6 +750,7 @@ export function evaluateTargetSlots(
       target.exit,
       before,
       enteredBiomeCount,
+      previousRuns,
       rewardFacts,
       initialRewardLookups,
     );
@@ -798,6 +812,7 @@ export function evaluateTargetSlots(
           exit,
           before,
           enteredBiomeCount,
+          previousRuns,
           rewardFacts,
           initialRewardLookups,
         ),
@@ -823,6 +838,7 @@ function evaluateTakeoverAgainstSource(
   ownerHistory: HistoryStateView,
   gameName: string,
   enteredBiomeCount: number,
+  previousRuns: PreviousRuns,
   ordinaryBatchIndex: number,
   rewardFacts?: TargetRewardRequirementFacts,
 ): TakeoverPrebossBatchCandidateSupport {
@@ -862,6 +878,7 @@ function evaluateTakeoverAgainstSource(
     firstExit,
     ownerHistory,
     enteredBiomeCount,
+    previousRuns,
     rewardFacts,
   );
   const shape = support.takeoverCandidates.get(gameName);
@@ -928,6 +945,7 @@ export function evaluateTakeoverPrebossBatchCandidateAtFrontier(
   ownerHistory: HistoryStateView,
   gameName: string,
   enteredBiomeCount: number,
+  previousRuns: PreviousRuns,
   ordinaryBatchIndex: number,
   rewardHistoryCheckpoints?: readonly TargetRewardHistoryCheckpoint[],
 ): TakeoverPrebossBatchCandidateSupport {
@@ -956,6 +974,7 @@ export function evaluateTakeoverPrebossBatchCandidateAtFrontier(
     ownerHistory,
     gameName,
     enteredBiomeCount,
+    previousRuns,
     ordinaryBatchIndex,
     targetRewardHistories(rewardHistoryCheckpoints).get(semanticAddressKey(targetOrigin)),
   );
@@ -999,6 +1018,7 @@ export function hubTerminalTakeoverCandidateSupportAtFrontier(
     sourceDeclaration,
     ownerHistory,
     enteredBiomeCount,
+    undefined,
   );
   const eligibility = requirementEvidence(terminal.eligibility, context);
   const selectedPossible = eligibility.satisfied;
@@ -1047,6 +1067,7 @@ export function evaluateTakeoverPrebossBatchCandidate(
   source: ExitDecisionAddress,
   gameName: string,
   enteredBiomeCount: number,
+  previousRuns: PreviousRuns,
   rewardHistoryCheckpoints?: readonly TargetRewardHistoryCheckpoint[],
 ): TakeoverPrebossBatchCandidateSupport {
   const batch = generationDecisions(snapshot).find(
@@ -1100,6 +1121,7 @@ export function evaluateTakeoverPrebossBatchCandidate(
     ownerHistory,
     gameName,
     enteredBiomeCount,
+    previousRuns,
     ordinaryBatchIndexBeforeSource(catalog, snapshot, source),
     targetRewardHistories(rewardHistoryCheckpoints).get(semanticAddressKey(target.origin)),
   );

@@ -12,7 +12,7 @@ export {
   type ResourceRoomAppearance,
   type ResourceExecutionPolicy,
   type ResourcePlacementLegality,
-  type ResourcePlacementCondition,
+  type PreviousRunToolForce,
   type RouteResourceTargets,
 } from './resources';
 export {

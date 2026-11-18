@@ -286,3 +286,17 @@ describe('Summit exact ordinary depth eligibility', () => {
     });
   });
 });
+
+describe('previous-run Story forces', () => {
+  it('declare ForceIfUnseenForRuns only where it can make a refused door legal', () => {
+    // I_Story01's own depth window and N_Story01's Hub door already admit them.
+    expect(
+      catalog.rooms.values
+        .filter((room) => room.force?.kind === 'unseenForRuns')
+        .map((room) => [room.gameName, room.force]),
+    ).toEqual([
+      ['F_Story01', { kind: 'unseenForRuns', runs: 3 }],
+      ['G_Story01', { kind: 'unseenForRuns', runs: 6 }],
+    ]);
+  });
+});

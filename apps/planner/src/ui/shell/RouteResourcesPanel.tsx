@@ -5,7 +5,6 @@ import { useAppDispatch } from '@planner/state/store';
 import { semanticOwnerNavigated } from '@planner/state/editorSessionSlice';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { navigationArtwork } from '@planner/ui/artwork/navigation/navigationArtwork';
-import { ConditionMark } from '@planner/ui/feedback/OfferConditionMark';
 import { elementIcon, gatheringToolIcon } from '@planner/ui/artwork/roomArtwork';
 import { IndexRoom, RouteIndexHeader } from './RouteIndexParts';
 
@@ -108,7 +107,6 @@ export function RouteResourcesPanel({ route }: { readonly route: WorkspaceRoute 
                   {placement.pastPlanEnd === true ? (
                     <span className="route-index-unset">Past the plan end</span>
                   ) : null}
-                  {placement.note === undefined ? null : <ConditionMark {...placement.note} />}
                 </button>
               )}
             </li>

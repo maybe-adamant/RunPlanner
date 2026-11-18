@@ -53,6 +53,8 @@ export interface RequirementEvaluationContext {
   readonly flags: Readonly<Record<CurrentRunFlag, boolean>>;
   /** Present where reward facts reach the loadout; null for an aspectless weapon. */
   readonly equippedAspectKey?: string | null;
+  /** Present in room generation: the Story rooms the plan's previous runs force. */
+  readonly forcedStoryRoomGameNames?: ReadonlySet<string>;
 }
 
 type RequirementOfKind<Kind extends RequirementKind> = Extract<

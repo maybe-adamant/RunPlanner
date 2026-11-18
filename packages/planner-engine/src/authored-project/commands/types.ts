@@ -78,6 +78,12 @@ export type ProjectStateCommand =
       readonly planEnd: import('../plan-end').PlanEnd | null;
     }
   | {
+      readonly kind: 'ReplacePreviousRuns';
+      readonly route: RouteAddress;
+      /** Every flag; one left out is off. */
+      readonly previousRuns: import('../previous-runs').PreviousRuns;
+    }
+  | {
       readonly kind: 'ReplaceDraftSpec';
       readonly route: RouteAddress;
       readonly draft: import('../model').AuthoredDraftSpec;

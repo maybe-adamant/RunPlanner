@@ -25,6 +25,12 @@ import { startingRewardAcquisitionFrom } from '../room-state/starting-reward';
 import type { ProjectDocument } from '../model';
 import { decodePracticeStart, samePracticeStart } from '../practice-start';
 import { decodePlanEnd, samePlanEnd } from '../plan-end';
+import {
+  normalizePreviousRuns,
+  previousRunsDomain,
+  previousRunsWithin,
+  samePreviousRuns,
+} from '../previous-runs';
 import { decodeDraftSpec, sameDraftSpec } from '../draft-spec';
 import { EMPTY_RESOURCE_PLACEMENTS } from '../defaults';
 import { normalizeProjectName, PROJECT_NAME_MAX } from '../project-name';
@@ -233,7 +239,12 @@ function replaceDreamItinerary(
       : withoutBiomeKeys(draft.godBoonsByBiome, dropped);
   const { godBoonsByBiome: _previousGodBoons, ...draftRest } = draft;
   void _previousGodBoons;
-  const { practiceStart, ...routeRest } = nextRoute;
+  const { practiceStart, previousRuns: previousFlags, ...routeRest } = nextRoute;
+  // Previous-run flags of biomes that leave the itinerary go with them.
+  const previousRuns =
+    previousFlags === undefined
+      ? undefined
+      : normalizePreviousRuns(previousFlags, previousRunsDomain(catalog, nextRoute));
   return Object.freeze({
     ...document,
     route: Object.freeze({
@@ -241,6 +252,7 @@ function replaceDreamItinerary(
       ...(practiceStart === undefined || dropped.has(practiceStart.biomeKey)
         ? {}
         : { practiceStart }),
+      ...(previousRuns === undefined ? {} : { previousRuns }),
       resourcePlacements: placements,
       draft: Object.freeze({
         ...draftRest,
@@ -556,6 +568,25 @@ export function applyProjectStateCommand(
         route: Object.freeze({
           ...rest,
           ...(planEnd === undefined ? {} : { planEnd }),
+        }) as typeof route,
+      };
+    }
+    case 'ReplacePreviousRuns': {
+      if (document.route.routeKey !== command.route.routeKey)
+        failCommand(command, `project is missing route ${command.route.routeKey}`);
+      const route = document.route;
+      const domain = previousRunsDomain(catalog, route);
+      const previousRuns = normalizePreviousRuns(command.previousRuns, domain);
+      if (!previousRunsWithin(command.previousRuns, domain))
+        failCommand(command, 'names a flag the route cannot hold');
+      if (samePreviousRuns(route.previousRuns, previousRuns)) return document;
+      const { previousRuns: _previous, ...rest } = route;
+      void _previous;
+      return {
+        ...document,
+        route: Object.freeze({
+          ...rest,
+          ...(previousRuns === undefined ? {} : { previousRuns }),
         }) as typeof route,
       };
     }

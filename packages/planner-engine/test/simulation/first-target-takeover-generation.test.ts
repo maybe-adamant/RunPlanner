@@ -138,6 +138,7 @@ describe('first-target and takeover generation support', () => {
       }),
       'F_PreBoss01',
       1,
+      {},
     );
 
     expect(takeover.pressure.map((entry) => entry.beforeSequence)).toEqual(
@@ -232,7 +233,7 @@ describe('first-target and takeover generation support', () => {
     (firstAnomalySelected) => {
       const { project, laterTarget } = buildAnomalyCapProject(firstAnomalySelected);
       const { snapshot, history } = prefix(project);
-      const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 2);
+      const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 2, {});
       const unavailable = generation.findings.find(
         (finding) =>
           finding.code === 'targetRoomUnavailable' &&
@@ -278,7 +279,7 @@ describe('first-target and takeover generation support', () => {
   it('publishes a below-depth normal target takeover as unavailable before it is authored', () => {
     const { project, earlyTarget } = buildBelowDepthAnomalyProject();
     const { snapshot, history } = prefix(project);
-    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 2);
+    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 2, {});
     expect(
       generation.ordinaryBatches.flatMap((batch) =>
         batch.targets.flatMap((target) => (target.anomaly === undefined ? [] : [target.anomaly])),
@@ -300,6 +301,7 @@ describe('first-target and takeover generation support', () => {
       ordinaryPrefix.snapshot,
       ordinaryPrefix.history,
       2,
+      {},
     );
     const ordinarySupport = ordinaryGeneration.ordinaryBatches
       .flatMap((batch) => batch.targets.map((target) => target.anomaly))
@@ -312,7 +314,7 @@ describe('first-target and takeover generation support', () => {
 
     const { project, target } = buildDreamAnomalyProject();
     const { snapshot, history } = dreamPrefix(project);
-    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 1);
+    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 1, {});
     const dreamSupport = generation.ordinaryBatches
       .flatMap((batch) => batch.targets.map((candidate) => candidate.anomaly))
       .find(
@@ -341,7 +343,7 @@ describe('first-target and takeover generation support', () => {
   it('keeps an Anomaly authored and finding-backed when its G_Shop source is excluded', () => {
     const { project, target } = buildShopSourceAnomalyProject();
     const { snapshot, history } = prefix(project);
-    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 2);
+    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 2, {});
     expect(
       generation.ordinaryBatches.flatMap((batch) =>
         batch.targets.flatMap((target) => (target.anomaly === undefined ? [] : [target.anomaly])),
@@ -369,7 +371,7 @@ describe('first-target and takeover generation support', () => {
   it('keeps an Anomaly authored and finding-backed when its source selected Artemis', () => {
     const { project, target } = buildArtemisSourceAnomalyProject();
     const { snapshot, history } = prefix(project);
-    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 2);
+    const generation = evaluateBiomeRoomGeneration(catalog, snapshot, history, 2, {});
     expect(generation.findings).toContainEqual(
       expect.objectContaining({
         code: 'targetRoomUnavailable',

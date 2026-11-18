@@ -9,11 +9,12 @@ import type {
 import type { RunModifiersRecord } from './run-modifiers';
 import type { RunStartPoint } from './practice-start';
 import type { PlanEnd } from './plan-end';
+import type { PreviousRuns } from './previous-runs';
 import { stableHash } from './stable-hash';
 
 export const PROJECT_DOCUMENT_SCHEMA_VERSION = 104 as const;
 /** The minor version within the current major; a saved document omits it at 0. */
-export const PROJECT_DOCUMENT_SCHEMA_REVISION: number = 0;
+export const PROJECT_DOCUMENT_SCHEMA_REVISION: number = 1;
 export type ResourceFamily = import('../catalog-schema').ResourceFamily;
 /** Route ownership supplies the route key; the selected host is exact and durable. */
 export interface ResourcePlacement {
@@ -933,6 +934,8 @@ export interface AuthoredRoutePlan {
   readonly practiceStart?: RunStartPoint;
   /** The room the plan ends after; absent ends at the configured prefix. */
   readonly planEnd?: PlanEnd;
+  /** What the player's recent runs force; absent is every flag off. */
+  readonly previousRuns?: PreviousRuns;
   readonly draft: AuthoredDraftSpec;
   readonly biomes: readonly AuthoredBiomePlan[];
 }

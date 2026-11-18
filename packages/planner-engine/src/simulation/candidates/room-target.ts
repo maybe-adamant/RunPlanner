@@ -1,3 +1,4 @@
+import { routePreviousRuns } from '../../authored-project/previous-runs';
 import { resolveRoutePosition } from '../../authored-project/route-context';
 import type { Catalog } from '../../catalog-schema';
 import {
@@ -263,6 +264,7 @@ function evaluatePrefixRoomTarget(
     physicalExit,
     sourceHistory,
     resolveRoutePosition(catalog, project.route, query.target.biomeKey).ordinal,
+    routePreviousRuns(project.route),
     frontier.targets.length === 0,
     biome.rewards.targetHistory,
   );

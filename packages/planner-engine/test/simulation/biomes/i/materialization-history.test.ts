@@ -700,7 +700,7 @@ describe('canonical I Clockwork materialization and history', () => {
       carriedHHistory().afterTransition,
     );
     if (history === null) throw new Error('exhausted Clockwork fixture has no history');
-    const generation = evaluateBiomeRoomGeneration(catalog, prefix, history, 4);
+    const generation = evaluateBiomeRoomGeneration(catalog, prefix, history, 4, {});
     const target = createTargetAddress(
       biome,
       { kind: 'occurrence', occurrenceId: occurrence('exhausted-combat18') },

@@ -31,6 +31,17 @@ Creation cap, appearance cap, force window, eligibility, and entered history
 are different predicates. Production declarations must not smuggle an
 unmodeled external save or profile predicate into one of them.
 
+The game forces a room when any of its triggers holds and draws each door
+uniformly among the forced eligible rooms. Forcing applies only within
+eligibility. A Story room whose `ForceIfUnseenForRuns` makes a refused door
+legal (Arachne, Narcissus) is forced at every door where it is eligible while
+the route's previous-run flag says it is unseen, and joins the forced set
+equally with depth-forced rooms; with the flag off it is an ordinary room.
+Hades in Tartarus and Medea in Ephyra carry the same force but stay
+unmodelled, since it can only narrow their doors: Hades's own depth window
+already admits him, and Medea's Hub door is open or closed freely. The flags
+are owned by [Route Loadout](AUTHORED_PROJECT_MODEL.md#route-loadout).
+
 ### Sequential creation and lifecycle boundary
 
 Normal exits are created in physical declaration order. A target created for

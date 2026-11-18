@@ -13,6 +13,7 @@ import {
   createOccurrenceAddress,
   createOccurrenceId,
   createProjectDocument,
+  createRouteAddress,
   createStartingRewardAddress,
   createShopOfferAddress,
   createTargetAddress,
@@ -414,6 +415,134 @@ describe('F candidate support', () => {
         requiredExitKeys: ['exit1', 'exit2'],
       },
     });
+  });
+
+  it('forces Arachne by her previous-run flag only within her eligibility, equal with the depth-forced rooms', () => {
+    const withFlag = (project: ProjectDocument) =>
+      applyProjectCommand(project, catalog, {
+        kind: 'ReplacePreviousRuns',
+        route: createRouteAddress('Underworld'),
+        previousRuns: { forcedStoryRooms: ['F_Story01'] },
+      });
+    const pressures = (batches: number, project: ProjectDocument) => {
+      const target = fGenerationTargetAddress(validPrefixBatches.slice(0, batches), batches, 1);
+      return candidateSession(project)
+        .evaluate(
+          ['F_Story01', 'F_MiniBoss03', 'F_Combat20'].map((gameName) => ({
+            kind: 'roomTarget' as const,
+            target,
+            gameName,
+          })),
+        )
+        .map((candidate) =>
+          candidate.kind === 'roomTarget' ? candidate.result.pressure : undefined,
+        );
+    };
+    const prefix = (batches: number) =>
+      authorLegalTraitOffers(
+        createFGenerationProject(validPrefixBatches.slice(0, batches), { includeTakeover: false }),
+      );
+
+    // Depth 3: Arachne is not eligible yet, so her flag forces nothing.
+    const early = pressures(4, withFlag(prefix(4)));
+    expect(early[0]).toMatchObject({ biomeDepthCache: 3, selectedPossible: false });
+    expect(early[0]?.selectedExclusionReasons).not.toContain('forcedPool');
+    expect(early[2]).toMatchObject({ selectedPossible: true, requiredForcedRoomGameNames: [] });
+
+    // Depth 4, her first eligible door: on, she is the only forced room; off, she is ordinary.
+    expect(pressures(5, prefix(5))).toMatchObject([
+      { biomeDepthCache: 4, selectedPossible: true, requiredForcedRoomGameNames: [] },
+      { selectedPossible: true },
+      { selectedPossible: true },
+    ]);
+    expect(pressures(5, withFlag(prefix(5)))).toMatchObject([
+      { selectedPossible: true, requiredForcedRoomGameNames: ['F_Story01'] },
+      { selectedPossible: true },
+      { selectedPossible: false, selectedExclusionReasons: ['forcedPool'] },
+    ]);
+
+    // Depth 4 offered a Miniboss and the Shop but not her, which her flag allows: the
+    // two doors draw among every forced room. From the Shop (depth 5) the Minibosses are
+    // certain: off, she is refused; on, she joins them equally.
+    const shopBatches: readonly FGenerationBatchSpec[] = [
+      ...validPrefixBatches.slice(0, 2),
+      {
+        targets: ['F_Combat04', 'F_Combat04'],
+        pickedExitIndex: 1,
+        storeKey: 'MetaProgress',
+        offers: [{ rewardType: 'MetaCurrencyDrop' }, { rewardType: 'MetaCardPointsCommonDrop' }],
+      },
+      validPrefixBatches[3]!,
+      {
+        targets: ['F_MiniBoss03', 'F_Shop01'],
+        pickedExitIndex: 2,
+        offers: [
+          { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'AresUpgrade' } },
+          undefined,
+        ],
+      },
+    ];
+    const fromShop = (project: ProjectDocument) => {
+      const target = fGenerationTargetAddress(shopBatches, 6, 1);
+      return candidateSession(project)
+        .evaluate(
+          ['F_Story01', 'F_MiniBoss01', 'F_Combat20'].map((gameName) => ({
+            kind: 'roomTarget' as const,
+            target,
+            gameName,
+          })),
+        )
+        .map((candidate) =>
+          candidate.kind === 'roomTarget' ? candidate.result.pressure : undefined,
+        );
+    };
+    const shopPrefix = authorLegalTraitOffers(
+      createFGenerationProject(shopBatches, { includeTakeover: false }),
+    );
+    const off = fromShop(shopPrefix);
+    expect(off[0]).toMatchObject({
+      biomeDepthCache: 5,
+      selectedPossible: false,
+      selectedExclusions: [
+        {
+          kind: 'forcedPool',
+          requiredRoomGameNames: ['F_MiniBoss01', 'F_MiniBoss02'],
+          unseenForRuns: 3,
+        },
+      ],
+    });
+    const on = fromShop(withFlag(shopPrefix));
+    expect(on).toMatchObject([
+      {
+        selectedPossible: true,
+        requiredForcedRoomGameNames: ['F_MiniBoss01', 'F_MiniBoss02', 'F_Story01'],
+      },
+      { selectedPossible: true },
+      { selectedPossible: false, selectedExclusionReasons: ['forcedPool'] },
+    ]);
+
+    // The recorded shape: from the Shop, doors to a Miniboss and to Arachne.
+    const recorded = [
+      ...shopBatches,
+      {
+        targets: ['F_MiniBoss02', 'F_Story01'],
+        offers: [
+          { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'AresUpgrade' } },
+          undefined,
+        ],
+      },
+    ] satisfies readonly FGenerationBatchSpec[];
+    const recordedProject = authorLegalTraitOffers(
+      createFGenerationProject(recorded, { includeTakeover: false }),
+    );
+    const unavailable = (project: ProjectDocument) =>
+      simulateProject(catalog, project).findings.filter(
+        (finding) => finding.code === 'targetRoomUnavailable',
+      );
+    expect(unavailable(recordedProject)).toMatchObject([
+      { origin: fGenerationTargetAddress(recorded, 6, 2) },
+    ]);
+    expect(unavailable(withFlag(recordedProject))).toEqual([]);
   });
 
   it('keeps a reward-valid selected prefix live at its next ordinary target frontier', () => {

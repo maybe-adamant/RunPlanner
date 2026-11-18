@@ -1,3 +1,4 @@
+import { routePreviousRuns, type PreviousRuns } from '../../authored-project/previous-runs';
 import { roomOpensRewardWheels } from '../encounters/model';
 import type { ResolvedRoutePosition } from '../../authored-project/route-context';
 import type { Catalog } from '../../catalog-schema';
@@ -59,6 +60,7 @@ import type {
   ProgressiveBiomeEvaluation,
 } from '../progressive/products';
 import { judgeBiomeResourceTargets } from '../resources';
+import { resourcePointForces } from '../resources';
 import {
   biomeRoomStarts,
   resumeBiomeWalk,
@@ -210,6 +212,7 @@ function generation(
     CanonicalBiome | (MaterializedBiomePrefix & { readonly entryRoom: CanonicalAuthoredRoom }),
   history: CanonicalBiomeHistory | BiomeHistoryPrefix,
   routePosition: ResolvedRoutePosition,
+  previousRuns: PreviousRuns,
   rewards: BiomeRewardSimulation,
   rewardProducers: RewardProducerCandidateArtifacts,
   roomLifecycles: RoomLifecycleCandidateArtifacts,
@@ -224,6 +227,7 @@ function generation(
     snapshot,
     history,
     routePosition.ordinal,
+    previousRuns,
     rewards.targetHistory,
     forcedChaosOccurrenceKeys,
     carriedRewardLookups,
@@ -453,6 +457,7 @@ export function replayProjectBiomeFromEvaluatedPredecessor(
     routePosition,
     loadout: route.loadout,
     resourcePlacements: route.resourcePlacements,
+    previousRuns: routePreviousRuns(route),
     ...(previous === undefined
       ? {}
       : {
@@ -739,7 +744,7 @@ function walkBiomeAssembly(
   const resources = judgeBiomeResourceTargets(
     catalog,
     routeKey,
-    context.loadout.familiarKey,
+    resourcePointForces(context),
     context.resourcePlacements,
     history,
   );
@@ -763,6 +768,7 @@ function walkBiomeAssembly(
     snapshot,
     history,
     context.routePosition,
+    routePreviousRuns(context),
     rewards.simulation,
     rewards.producerArtifacts,
     rewards.lifecycleArtifacts,

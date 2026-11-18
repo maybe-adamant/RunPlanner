@@ -1,3 +1,4 @@
+import { routePreviousRuns } from '../../authored-project/previous-runs';
 import type { Catalog } from '../../catalog-schema';
 import {
   createBiomeAddress,
@@ -197,6 +198,7 @@ function hubAlternativeContext(
     routePosition: resolveRoutePosition(catalog, route, biomeKey),
     loadout: route.loadout,
     resourcePlacements: route.resourcePlacements,
+    previousRuns: routePreviousRuns(route),
     ...(previous === undefined
       ? {}
       : {

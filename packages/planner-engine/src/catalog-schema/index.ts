@@ -1129,7 +1129,16 @@ export type RoomForce =
       readonly deadline: number;
     }
   | { readonly kind: 'requirement'; readonly requirement: RequirementExpression }
-  | { readonly kind: 'always' };
+  | { readonly kind: 'always' }
+  | {
+      /**
+       * `ForceIfUnseenForRuns`: forced wherever eligible while no run of the
+       * last `runs` completed runs entered it. The plan's previous-run flags
+       * say whether that holds.
+       */
+      readonly kind: 'unseenForRuns';
+      readonly runs: number;
+    };
 
 type RemainingPrebossOfferPolicy =
   { readonly kind: 'none' } | { readonly kind: 'counted'; readonly reward: CountedRewardBinding };
