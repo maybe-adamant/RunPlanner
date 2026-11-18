@@ -199,8 +199,10 @@ room's phases lie inside its own start. When an edit is settled, the engine
 evaluates the edited plan from the assembly it last evaluated: each biome
 walked from the same predecessor, loadout and route inputs continues from its
 latest room start whose upstream the edit left unchanged (every room entered
-before it, every door its walk created that the plan does not take, the
-decisions those rooms own and the biome's own state), and otherwise walks
+before it, every door its walk created that the plan does not take, what each
+taken door's creation drew for the room it leads to, such as its reward and
+Fields cages, the decisions those rooms own and the biome's own state), and
+otherwise walks
 fresh. The result is the one a fresh evaluation gives, which the same witness
 checks for every edit it makes. This is the engine's own explicit reuse of a
 product of its walk, never an invalidation graph; consumers only hand the
