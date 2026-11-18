@@ -154,8 +154,8 @@ sequenceDiagram
 ```
 
 The upgrade settlement settles a plan saved before schema 103 the same way,
-once, silently, inside its 102 → 103 migration and with no command, after a
-plan saved before 99 has its timed outcomes recovered. With no walk before an
+once, silently, inside its migration to the current schema and with no
+command, after a plan saved before 99 has its timed outcomes recovered. With no walk before an
 edit, it removes only rows the plan itself shows lost their context or source,
 as the
 [policy's upgrade paragraph](ROOM_LIFECYCLE_MODEL.md#rows-whose-context-or-source-is-gone)
@@ -302,8 +302,8 @@ readiness.
 
 The same semantic chronology locates the missing owner, normalized horizon and
 queried command owners. A timed outcome (Steady Growth, Transcendent Embryo)
-is addressed by its source but located where its cycle lands, for the horizon
-and its own edits alike; a cycle the walk has not landed lies past the horizon.
+is addressed and located by the room it lands at, for the horizon and its own
+edits alike.
 Jointly generated products, such as a Hub board or
 side-room sibling generation set, remain atomic. A Hub's missing next visit or
 fountain use is its outgoing decision: the Hub's board, stays and fountain and
