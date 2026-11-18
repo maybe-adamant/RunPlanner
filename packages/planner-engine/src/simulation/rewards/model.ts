@@ -440,6 +440,13 @@ export interface BiomeRewardSimulation extends RewardSimulationBase {
     readonly rarityBefore?: import('../../catalog-schema').TraitRarity;
     readonly rarityAfter?: import('../../catalog-schema').TraitRarity;
   }[];
+  /**
+   * Each timed outcome a room held for a source the walk carried that did not
+   * land there, in walk order; edit settlement removes them. Absent when none.
+   */
+  readonly unlandedTimedOutcomes?: readonly (
+    SteadyGrowthOutcomeAddress | TranscendentEmbryoOutcomeAddress
+  )[];
   /** Exact reached automatic Transcendent Embryo checkpoints, each at its landing. */
   readonly transcendentEmbryoOutcomes: readonly {
     readonly address: TranscendentEmbryoOutcomeAddress;

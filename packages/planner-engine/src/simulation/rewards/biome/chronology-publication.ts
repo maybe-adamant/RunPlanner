@@ -311,6 +311,9 @@ export function publishChronology(
         Object.freeze({ address, ...rarity }),
       ),
     ),
+    ...(accumulation.unlandedTimedOutcomes.length === 0
+      ? {}
+      : { unlandedTimedOutcomes: accumulation.unlandedTimedOutcomes }),
     transcendentEmbryoOutcomes: Object.freeze(
       [...accumulation.transcendentEmbryoOutcomes.values()].map(
         ({ address, landing, threshold }) => {

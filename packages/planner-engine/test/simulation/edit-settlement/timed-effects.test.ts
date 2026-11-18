@@ -285,52 +285,14 @@ describe('timed-effect edit settlement', () => {
     });
     expect(steadyGrowthTargets(settled.project)['surface-p-3-1-p_combat04']).toBe('ZeusWeaponBoon');
   });
-  it('finds an outcome held where its installed source does not land, and leaves one dormant', () => {
-    const o = createBiomeAddress('Surface', 'O');
-    const elsewhere = createOccurrenceAddress(o, createOccurrenceId('surface-o-combat07'));
-    const stale = createSteadyGrowthOutcomeAddress(elsewhere, steadyGrowthSource);
-    const embryo = createTranscendentEmbryoOutcomeAddress(
-      elsewhere,
-      createRouteStartKeepsakeSelectionAddress('Surface'),
-    );
-    let project = applyProjectCommand(loadSurfaceScheduledLifecycleCheckpoint(), catalog, {
-      kind: 'ReplaceSteadyGrowthTarget',
-      outcome: stale,
-      targetTraitKey: 'ApolloWeaponBoon',
-    });
-    project = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceTranscendentEmbryoTransformation',
-      outcome: embryo,
-      value: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
-    });
-    const held = evaluate(project);
-    expect(
-      held.evaluation.findings.map(({ code, origin }) => [code, semanticAddressKey(origin)]),
-    ).toEqual([
-      ['steadyGrowthOutcomeUnlanded', semanticAddressKey(stale)],
-      ['transcendentEmbryoOutcomeUnlanded', semanticAddressKey(embryo)],
-    ]);
-    // Like any context-invalid value, the leftover holds the walk until it is cleared.
-    const cleared = settle(
-      settle(project, {
-        kind: 'ReplaceSteadyGrowthTarget',
-        outcome: stale,
-        targetTraitKey: null,
-      }).project,
-      { kind: 'ReplaceTranscendentEmbryoTransformation', outcome: embryo, value: null },
-    );
-    expect(cleared.evaluation.findings).toEqual([]);
-    // An outcome whose source the walk does not carry waits without a finding.
-    const dormant = applyProjectCommand(project, catalog, {
+  it('leaves an outcome dormant while its source is not installed', () => {
+    const project = loadSurfaceScheduledLifecycleCheckpoint();
+    const swapped = settle(project, {
       kind: 'ReplaceStartingKeepsake',
       selection: createRouteStartKeepsakeSelectionAddress('Surface'),
       keepsakeKey: 'GoldifyKeepsake',
     });
-    expect(
-      evaluate(dormant).evaluation.findings.some(
-        (finding) => finding.code === 'transcendentEmbryoOutcomeUnlanded',
-      ),
-    ).toBe(false);
+    expect(embryoTransformations(swapped.project)).toEqual(embryoTransformations(project));
   });
   it('keeps every source-owned outcome when replacing combat with story', () => {
     const project = loadSurfaceScheduledLifecycleCheckpoint();
@@ -436,24 +398,43 @@ describe('timed-effect edit settlement', () => {
     );
     expect(steadyGrowthTargets(settled.project)).toEqual(steadyGrowthTargets(project));
   });
-  it('keeps every Steady Growth target when its acquired interval changes', () => {
+  it('removes a target its source no longer lands at, with a notice, and asks at the new landing', () => {
     const project = loadSurfaceScheduledLifecycleCheckpoint();
     const source = occurrence(project, 'surface-n-combat23');
     if (source.state.kind !== 'ephyraCombat') throw new Error('Steady Growth source missing');
     const offer = source.state.reward?.traitOffersByAcquisitionRole.source;
     if (offer?.kind !== 'traits') throw new Error('Steady Growth offer missing');
-    const settled = settle(project, {
-      kind: 'ReplaceTraitOffer',
-      trait: createTraitOfferAddress(
-        createIncomingRewardAddress(createBiomeAddress('Surface', 'N'), source.occurrenceId),
-        'source',
-      ),
-      value: {
-        ...offer,
-        options: [{ ...offer.options[0], rarity: 'Rare' }, offer.options[1]!, offer.options[2]!],
+    // A Rare Steady Growth grows every five rooms, not six, so its landings move.
+    const settled = settleProjectEdit({
+      catalog,
+      before: evaluate(project),
+      command: {
+        kind: 'ReplaceTraitOffer',
+        trait: createTraitOfferAddress(
+          createIncomingRewardAddress(createBiomeAddress('Surface', 'N'), source.occurrenceId),
+          'source',
+        ),
+        value: {
+          ...offer,
+          options: [{ ...offer.options[0], rarity: 'Rare' }, offer.options[1]!, offer.options[2]!],
+        },
       },
+      evaluate,
     });
-    expect(steadyGrowthTargets(settled.project)).toEqual(steadyGrowthTargets(project));
+    const before = steadyGrowthTargets(project);
+    const kept = steadyGrowthTargets(settled.assembly.project);
+    const removed = Object.keys(before).filter((room) => !(room in kept));
+    expect(removed.length).toBeGreaterThan(0);
+    for (const [room, target] of Object.entries(kept)) expect(before[room]).toBe(target);
+    // Each removal is announced at its room as the item it was.
+    const announced = (settled.removedStaleActions ?? []).flatMap(({ occurrence, discarded }) =>
+      (discarded ?? []).map(({ item }) => [occurrence.occurrenceId as string, item.kind]),
+    );
+    for (const room of removed) expect(announced).toContainEqual([room, 'steadyGrowthOutcome']);
+    // The room where the source now lands asks for its own target.
+    expect(settled.assembly.evaluation.findings.map(({ code }) => code)).toContain(
+      'steadyGrowthOutcomeMissing',
+    );
   });
   it('keeps newly reached inherited choices after an ordinary blocker repair', () => {
     const original = loadSurfaceScheduledLifecycleCheckpoint();

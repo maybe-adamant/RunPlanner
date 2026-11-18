@@ -29,7 +29,7 @@ import {
   settleTestEdit,
 } from '@run-planner/test-fixtures/shared';
 import { oBiome, oOccurrenceIds } from '@run-planner/test-fixtures/surface';
-import { repairShiftedTimedOutcomes } from '../support/timed-outcomes';
+import { authorShiftedTimedOutcomes } from '../support/timed-outcomes';
 import { allTogetherOffer, allTogetherResult } from '../simulation/shop-trait-purchase-support';
 import {
   applyProjectCommand,
@@ -663,10 +663,10 @@ describe('execution-plan compiler and codec', () => {
           value: { blessingKey, blessingValues },
         }),
       );
-      // The shift moves later landings: each new one takes a value, each left one is cleared,
-      // alternating with the trait rows a repaired landing lets the walk reach.
+      // The shift moves later landings: each new one takes a value, alternating with the
+      // trait rows an answered landing lets the walk reach.
       for (let pass = 0; pass < 4; pass += 1) {
-        const repaired = authorTestTraitsAndRequiredItems(repairShiftedTimedOutcomes(authored));
+        const repaired = authorTestTraitsAndRequiredItems(authorShiftedTimedOutcomes(authored));
         if (repaired === authored) break;
         authored = repaired;
       }

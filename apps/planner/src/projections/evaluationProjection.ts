@@ -463,14 +463,8 @@ export const findingCopy = {
     title: 'Steady Growth target unavailable',
     description: 'Choose a trait that can gain rarity.',
   },
-  steadyGrowthOutcomeUnlanded: {
-    title: 'Steady Growth no longer triggers in this room',
-  },
   transcendentEmbryoOutcomeMissing: embryoBlessingMissing,
   transcendentEmbryoOutcomeUnavailable: embryoBlessingUnavailable,
-  transcendentEmbryoOutcomeUnlanded: {
-    title: 'Embryo no longer transforms in this room',
-  },
   fountainRarityResultMissing: {
     title: 'Choose Phial target',
     description: 'Choose a Common boon.',

@@ -629,16 +629,10 @@ export function createStructuredWorkspaceProjection(
                 node.room.figurine,
               );
             }
-            for (const control of [
-              ...(node.room.roomActions?.steadyGrowth ?? []),
-              ...(node.room.roomActions?.unlandedSteadyGrowth ?? []),
-            ]) {
+            for (const control of node.room.roomActions?.steadyGrowth ?? []) {
               steadyGrowthControls.set(semanticAddressKey(control.address), control);
             }
-            for (const control of [
-              ...(node.room.roomActions?.transcendentEmbryo ?? []),
-              ...(node.room.roomActions?.unlandedTranscendentEmbryo ?? []),
-            ]) {
+            for (const control of node.room.roomActions?.transcendentEmbryo ?? []) {
               transcendentEmbryoControls.set(semanticAddressKey(control.address), control);
             }
             for (const row of node.room.roomActions?.rows ?? []) {

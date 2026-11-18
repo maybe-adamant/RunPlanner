@@ -408,11 +408,13 @@ outcomes, each authored at the room where its source lands:
   moves the landing to another room, which then asks for its own outcome.
 - **Findings.** A reached landing without a value is `…OutcomeMissing` (an
   empty Steady Growth target domain is a legal no-op); a value illegal where
-  it lands is `…OutcomeUnavailable` and stays for repair. An outcome held at a
-  room the walk leaves without its source landing there, while the source is
-  installed, is `…OutcomeUnlanded` and stays at that room for removal. An
-  outcome whose source the walk does not carry, or never reaches, stays
-  dormant. Progress and thresholds derive from trait history.
+  it lands is `…OutcomeUnavailable` and stays for repair. Progress and
+  thresholds derive from trait history.
+- **Shifts.** An outcome held at a room the walk leaves without its installed
+  source landing there has no effect; edit settlement removes it and
+  announces the room's reset item, as it does a Hermes delivery that moved,
+  and the room where the source now lands asks for its own. An outcome whose
+  source the walk does not carry, or never reaches, stays dormant.
 - **Source changes.** Picking a trait that no longer gives Steady Growth, or
   another rack keepsake, removes that source's outcomes from every room as a
   consequence of that command; a changed route-start keepsake leaves them

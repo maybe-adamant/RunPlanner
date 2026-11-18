@@ -47,8 +47,6 @@ export function SteadyGrowthEffectRow({
   }, [controller, loadable]);
   const domain = loaded.result;
   const selected = control.targetTraitKey ?? '';
-  // An outcome held where its source does not land is cleared whatever it holds.
-  const clearable = control.unlanded === true || domain?.selectedPossible === false;
   // A copy under the map never opens on navigation; the Timeline's own does.
   const focused =
     !copy &&
@@ -94,10 +92,12 @@ export function SteadyGrowthEffectRow({
           <button
             aria-label="Clear recorded target"
             className="quiet-action action-compact effect-repair-action"
-            disabled={!clearable}
-            data-inactive={!clearable || undefined}
+            disabled={domain?.selectedPossible !== false}
+            data-inactive={domain?.selectedPossible !== false || undefined}
             {...hintProps(
-              clearable ? undefined : 'Nothing to clear; the recorded choice is still possible.',
+              domain?.selectedPossible === false
+                ? undefined
+                : 'Nothing to clear; the recorded choice is still possible.',
             )}
             onClick={() => executeIntent(interaction.intentFor(null))}
             type="button"

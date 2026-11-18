@@ -3,7 +3,7 @@
  * workspace. Construction and contract implementation remain private to this
  * directory so consumers depend on one deliberate projection boundary.
  */
-export { hasShipRepairs, requireWorkspaceInteraction, workspaceInteractionKey } from './contract';
+export { requireWorkspaceInteraction, workspaceInteractionKey } from './contract';
 export {
   dropRankedPrefixItem,
   moveRankedPrefixItem,

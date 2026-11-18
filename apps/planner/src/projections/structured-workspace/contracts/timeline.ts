@@ -257,9 +257,6 @@ export interface WorkspaceRoomActions {
   readonly repairRows: readonly WorkspaceRoomActionRow[];
   readonly steadyGrowth?: readonly WorkspaceSteadyGrowthControl[];
   readonly transcendentEmbryo?: readonly WorkspaceTranscendentEmbryoControl[];
-  /** Timed outcomes held for a source that did not land here: repairs outside the Timeline. */
-  readonly unlandedSteadyGrowth?: readonly WorkspaceSteadyGrowthControl[];
-  readonly unlandedTranscendentEmbryo?: readonly WorkspaceTranscendentEmbryoControl[];
   /** The room's urn gold, shown on its Room entered banner. */
   readonly entryGold?: WorkspaceFightGold;
   /** Each encounter phase's fight gold with the Nemesis bet it settles, shown on its end banner. */
@@ -652,8 +649,6 @@ export interface WorkspaceSteadyGrowthControl {
   readonly targetTraitKey?: string;
   /** Present only when this cycle settled its target. */
   readonly settledRarity?: WorkspaceSettledRarity;
-  /** Held for a source that did not land in this room: a repair, outside the Timeline. */
-  readonly unlanded?: true;
 }
 
 export interface WorkspaceSteadyGrowthDomain {
@@ -681,8 +676,6 @@ export interface WorkspaceTranscendentEmbryoControl {
   readonly marker: WorkspaceMarker;
   readonly phaseKey: string;
   readonly value?: AuthoredTranscendentEmbryoOutcome | undefined;
-  /** Held for a source that did not land in this room: a repair, outside the Timeline. */
-  readonly unlanded?: true;
 }
 
 export interface WorkspaceTranscendentEmbryoDomain {

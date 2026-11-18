@@ -19,6 +19,8 @@ import {
   type HubDecisionAddress,
   type OccurrenceAddress,
   type SemanticAddress,
+  type SteadyGrowthOutcomeAddress,
+  type TranscendentEmbryoOutcomeAddress,
 } from '../authored-project/addresses';
 import {
   ProjectCommandContractError,
@@ -1487,9 +1489,19 @@ function settleProject(options: {
       if (fault !== undefined) return settled(assembly, fault);
       discarded.push({ owner: item.room, item: address });
     }
+    // A timed outcome held where its installed source no longer lands goes, as a moved
+    // delivery's item does; the room where the source now lands asks for its own.
+    const unlanded = items.length > 0 ? [] : unlandedTimedOutcomesOf(assembly);
+    for (const outcome of unlanded) {
+      const fault = repair(`unlanded:${semanticAddressKey(outcome)}`, outcome, (plan) =>
+        applyProjectCommand(plan, catalog, withoutTimedOutcome(outcome)),
+      );
+      if (fault !== undefined) return settled(assembly, fault);
+      discarded.push({ owner: outcome.owner, item: outcome });
+    }
     // A row with no context or source has nothing to repair: the edit that orphans it removes it.
     const removals: RowRemoval[] =
-      items.length > 0
+      items.length > 0 || unlanded.length > 0
         ? []
         : [
             ...staleRowsToRemove(edited, beforeRosters, assembly, upgrade).map((row) =>
@@ -1504,7 +1516,7 @@ function settleProject(options: {
             ...cageGoneRerolls(before, assembly, upgrade).map(fated('taken')),
             ...(upgrade ? sourceGonePickups(catalog, assembly, evaluate) : []).map(fated('taken')),
           ];
-    if (items.length === 0 && removals.length === 0) {
+    if (items.length === 0 && unlanded.length === 0 && removals.length === 0) {
       // Once nothing else is repaired, the edit fills every blank the walk reached.
       const { positions, fills } = reachedFills(catalog, assembly, artifacts, poolValuesBefore);
       if (fills.length === 0) return settled(assembly);
@@ -1552,6 +1564,24 @@ function settleProject(options: {
     removedStale.push(...taken);
     discardedObservations.push(...discarded);
   }
+}
+
+/** The timed outcomes the walk found held where their installed source did not land. */
+function unlandedTimedOutcomesOf(
+  assembly: ProjectEvaluationAssembly,
+): readonly (SteadyGrowthOutcomeAddress | TranscendentEmbryoOutcomeAddress)[] {
+  return assembly.evaluation.route.biomes.flatMap((biome) =>
+    'rewards' in biome ? (biome.rewards.unlandedTimedOutcomes ?? []) : [],
+  );
+}
+
+/** The command clearing one timed outcome at its room. */
+function withoutTimedOutcome(
+  outcome: SteadyGrowthOutcomeAddress | TranscendentEmbryoOutcomeAddress,
+): ProjectCommand {
+  return outcome.kind === 'steadyGrowthOutcome'
+    ? { kind: 'ReplaceSteadyGrowthTarget', outcome, targetTraitKey: null }
+    : { kind: 'ReplaceTranscendentEmbryoTransformation', outcome, value: null };
 }
 
 /** The earlier-screen count of the trait offer or Pom choice a screen command addresses. */

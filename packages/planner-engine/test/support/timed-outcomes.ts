@@ -1,8 +1,7 @@
 import { catalog } from '@run-planner/hades2-catalog';
 import {
-  applyProjectCommand,
   semanticAddressKey,
-  type AuthoredTranscendentEmbryoOutcome,
+  type ProjectCommand,
   type EchoKeepsakeReplayAddress,
   type KeepsakeSelectionAddress,
   type OccurrenceAddress,
@@ -13,6 +12,7 @@ import {
 } from '../../src/authored-project';
 import {
   createPreparedProjectCandidateSession,
+  settleProjectEdit,
   simulateProjectAssembly,
 } from '../../src/simulation';
 import { transcendentEmbryoBlessingValues } from '../../src/simulation/keepsakes/trait-effects';
@@ -89,71 +89,66 @@ export function transcendentEmbryoLanding(
 }
 
 /**
- * The plan after a timing shift, with each Steady Growth or Embryo landing it
- * moved repaired as an author would: an outcome left where its source no
- * longer lands is cleared, and a new landing takes its first eligible value.
+ * The plan after a timing shift with each new landing given its first
+ * eligible value, as an author answers it; settlement removes the outcomes
+ * left where their source no longer lands.
  */
-export function repairShiftedTimedOutcomes(project: ProjectDocument): ProjectDocument {
+export function authorShiftedTimedOutcomes(project: ProjectDocument): ProjectDocument {
   let current = project;
-  for (let repairs = 0; repairs < 16; repairs += 1) {
+  for (let answers = 0; answers < 16; answers += 1) {
     const assembly = simulateProjectAssembly(catalog, current);
-    const finding = assembly.evaluation.findings.find((candidate) =>
-      [
-        'steadyGrowthOutcomeMissing',
-        'steadyGrowthOutcomeUnlanded',
-        'transcendentEmbryoOutcomeMissing',
-        'transcendentEmbryoOutcomeUnlanded',
-      ].includes(candidate.code),
+    const finding = assembly.evaluation.findings.find(
+      (candidate) =>
+        candidate.code === 'steadyGrowthOutcomeMissing' ||
+        candidate.code === 'transcendentEmbryoOutcomeMissing',
     );
     if (finding === undefined) return current;
     const origin = finding.origin;
     const session = createPreparedProjectCandidateSession(catalog, assembly);
+    let command: ProjectCommand | undefined;
     if (origin.kind === 'steadyGrowthOutcome') {
-      let target: string | null = null;
-      if (finding.code === 'steadyGrowthOutcomeMissing') {
-        const candidate = session.evaluate({
-          kind: 'steadyGrowthOutcome',
-          outcome: origin,
-          targetTraitKey: undefined,
-        });
-        if (candidate.kind !== 'steadyGrowthOutcome') return current;
-        target = candidate.result.eligibleTargetKeys[0] ?? null;
-        if (target === null) return current;
-      }
-      current = applyProjectCommand(current, catalog, {
-        kind: 'ReplaceSteadyGrowthTarget',
+      const candidate = session.evaluate({
+        kind: 'steadyGrowthOutcome',
         outcome: origin,
-        targetTraitKey: target,
+        targetTraitKey: undefined,
       });
+      const target =
+        candidate.kind === 'steadyGrowthOutcome'
+          ? candidate.result.eligibleTargetKeys[0]
+          : undefined;
+      if (target !== undefined)
+        command = { kind: 'ReplaceSteadyGrowthTarget', outcome: origin, targetTraitKey: target };
     } else if (origin.kind === 'transcendentEmbryoOutcome') {
-      let value: AuthoredTranscendentEmbryoOutcome | null = null;
-      if (finding.code === 'transcendentEmbryoOutcomeMissing') {
-        const candidate = session.evaluate({
-          kind: 'transcendentEmbryoOutcome',
-          outcome: origin,
-          value: undefined,
-        });
-        const blessingKey =
-          candidate.kind === 'transcendentEmbryoOutcome'
-            ? candidate.result.eligibleBlessingKeys[0]
-            : undefined;
-        if (candidate.kind !== 'transcendentEmbryoOutcome' || blessingKey === undefined)
-          return current;
-        value = {
-          blessingKey,
-          blessingValues: transcendentEmbryoBlessingValues(
-            catalog,
-            blessingKey,
-            candidate.result.rarity,
-          ),
-        };
-      }
-      current = applyProjectCommand(current, catalog, {
-        kind: 'ReplaceTranscendentEmbryoTransformation',
+      const candidate = session.evaluate({
+        kind: 'transcendentEmbryoOutcome',
         outcome: origin,
-        value,
+        value: undefined,
       });
-    } else return current;
+      const blessingKey =
+        candidate.kind === 'transcendentEmbryoOutcome'
+          ? candidate.result.eligibleBlessingKeys[0]
+          : undefined;
+      if (candidate.kind === 'transcendentEmbryoOutcome' && blessingKey !== undefined)
+        command = {
+          kind: 'ReplaceTranscendentEmbryoTransformation',
+          outcome: origin,
+          value: {
+            blessingKey,
+            blessingValues: transcendentEmbryoBlessingValues(
+              catalog,
+              blessingKey,
+              candidate.result.rarity,
+            ),
+          },
+        };
+    }
+    if (command === undefined) return current;
+    current = settleProjectEdit({
+      catalog,
+      before: assembly,
+      command,
+      evaluate: (document, previous) => simulateProjectAssembly(catalog, document, previous),
+    }).assembly.project;
   }
   return current;
 }

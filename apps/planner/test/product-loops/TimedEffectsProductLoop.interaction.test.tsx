@@ -222,26 +222,3 @@ it('opens a route-start Embryo cycle at its landing room rather than the Loadout
   expect(row).toBeTruthy();
   application.dispose();
 });
-
-it('opens an outcome held where its source does not land among the repairs, and clears it', async () => {
-  const outcome = createSteadyGrowthOutcomeAddress(
-    createOccurrenceAddress(oBiome, oOccurrenceIds.combat07),
-    createTraitOfferAddress(
-      createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-combat23')),
-      'source',
-    ),
-  );
-  const { application, destination } = selectClearedOutcomeRepair(
-    { kind: 'ReplaceSteadyGrowthTarget', outcome, targetTraitKey: 'ApolloWeaponBoon' },
-    outcome,
-  );
-  // O's Combat07 is a Ship: its repairs have their own tab.
-  expect(destination).toMatchObject({ biomeKey: 'O', roomTab: 'shipInactiveRepair' });
-  const repairs = screen.getByRole('list', { name: 'Inactive Ship actions' });
-  const row = within(repairs).getByLabelText('Steady Growth');
-  const clear = within(row).getByRole('button', { name: 'Clear recorded target' });
-  expect(clear.hasAttribute('disabled')).toBe(false);
-  await act(async () => clear.click());
-  expect(application.store.getState().projectWorkspace.assembly!.evaluation.findings).toEqual([]);
-  application.dispose();
-});

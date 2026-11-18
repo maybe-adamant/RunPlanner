@@ -1261,7 +1261,9 @@ keepsake, remove that source's outcomes from every room as their own
 consequence. Hermes deliveries and clocked pickups are likewise keyed by their
 source. Room replacement and other unrelated edits therefore retain all of
 them; edit settlement resets no inherited choice, and one that is invalid where
-it lands, or held where its source no longer lands, keeps its finding. Only a changed purchase or a changed
+it lands keeps its finding. A timed outcome held where its installed source no
+longer lands is removed by settlement with a notice, as a moved Hermes
+delivery's item is. Only a changed purchase or a changed
 arrival host re-places a Hermes delivery without its old payload. Vanished
 structural phases are removed under the existing codec and remain recoverable
 through Undo.

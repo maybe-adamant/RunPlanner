@@ -246,6 +246,12 @@ export type ChronologyEmission =
       }[];
     }
   | {
+      readonly kind: 'unlandedTimedOutcomes';
+      readonly addresses: readonly (
+        SteadyGrowthOutcomeAddress | TranscendentEmbryoOutcomeAddress
+      )[];
+    }
+  | {
       readonly kind: 'fountainRarityCandidate';
       readonly key: string;
       readonly candidate: FountainRarityCandidateCapability;
@@ -301,6 +307,10 @@ export interface ChronologyAccumulation {
     string,
     LandedOutcome<TranscendentEmbryoOutcomeAddress, ReachedTranscendentEmbryoThreshold>
   >;
+  /** Timed outcomes held where their installed source did not land, in walk order. */
+  readonly unlandedTimedOutcomes: readonly (
+    SteadyGrowthOutcomeAddress | TranscendentEmbryoOutcomeAddress
+  )[];
   readonly fountainRarityCandidateContexts: ReadonlyMap<string, FountainRarityCandidateCapability>;
   readonly fountainRaritySettlements: ReadonlyMap<string, FountainRaritySettlement>;
 }
@@ -442,6 +452,8 @@ export function createChronologyAccumulator(
     string,
     LandedOutcome<TranscendentEmbryoOutcomeAddress, ReachedTranscendentEmbryoThreshold>
   >();
+  const unlandedTimedOutcomes: (SteadyGrowthOutcomeAddress | TranscendentEmbryoOutcomeAddress)[] =
+    [];
   const fountainRarityCandidateContexts = new Map<string, FountainRarityCandidateCapability>();
   const fountainRaritySettlements = new Map<string, FountainRaritySettlement>();
 
@@ -866,6 +878,9 @@ export function createChronologyAccumulator(
         for (const outcome of emission.thresholds)
           recordLanding(transcendentEmbryoOutcomes, outcome);
         return;
+      case 'unlandedTimedOutcomes':
+        unlandedTimedOutcomes.push(...emission.addresses);
+        return;
       case 'fountainRarityCandidate':
         fountainRarityCandidateContexts.set(emission.key, emission.candidate);
         return;
@@ -953,6 +968,7 @@ export function createChronologyAccumulator(
         ),
         steadyGrowthOutcomes,
         transcendentEmbryoOutcomes,
+        unlandedTimedOutcomes: Object.freeze([...unlandedTimedOutcomes]),
         fountainRarityCandidateContexts,
         fountainRaritySettlements,
       });

@@ -289,8 +289,6 @@ export interface WorkspaceBiomeSource {
   ) => import('@run-planner/engine/simulation').ZagreusContractCandidateCapability | undefined;
   readonly steadyGrowthOutcomes: readonly import('@run-planner/engine/simulation').BiomeRewardSimulation['steadyGrowthOutcomes'][number][];
   readonly transcendentEmbryoOutcomes: readonly import('@run-planner/engine/simulation').BiomeRewardSimulation['transcendentEmbryoOutcomes'][number][];
-  /** Each timed outcome a room holds for a source that did not land there, as its finding. */
-  readonly unlandedTimedOutcomes: readonly SemanticFinding[];
   /** The settled Phial target of one reached fountain use, with its rarity before and after. */
   readonly fountainRarityOutcome: (
     address: FountainRarityOutcomeAddress,
@@ -1222,13 +1220,6 @@ function createWorkspaceBiomeSource(
     zagreusContractAssessment,
     steadyGrowthOutcomes,
     transcendentEmbryoOutcomes,
-    unlandedTimedOutcomes: Object.freeze(
-      (evaluation?.findings ?? []).filter(
-        (finding) =>
-          finding.code === 'steadyGrowthOutcomeUnlanded' ||
-          finding.code === 'transcendentEmbryoOutcomeUnlanded',
-      ),
-    ),
     fountainRarityOutcome: (address: FountainRarityOutcomeAddress) =>
       fountainRarityOutcomes.get(semanticAddressKey(address)),
     layout,

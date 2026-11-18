@@ -90,7 +90,7 @@ import { rewardFindingChronologyForRoom } from './finding-chronology';
 import { rewardFinding } from '../findings';
 import { ownerRegion, type FindingChronology } from '../../finding-regions';
 import type { LifecycleFinding } from './lifecycle-transitions/types';
-import { unlandedTimedOutcomeFindings } from './lifecycle-transitions/unlanded-timed-outcomes';
+import { unlandedTimedOutcomes } from './lifecycle-transitions/unlanded-timed-outcomes';
 import { flushHubBoard } from './generation/hub-board';
 import { applyOutgoingGenerationTransition } from './generation/outgoing-generation';
 import { applyPhantomExitTransition } from './generation/phantom-exit';
@@ -834,19 +834,11 @@ const roomDeparted: ChronologySeamHandler<'roomDeparted'> = (context, state, eve
   const unlanded =
     room === undefined || event.origin.kind !== 'occurrence' || event.leavesRestoredRoom === true
       ? []
-      : unlandedTimedOutcomeFindings(
-          room,
-          event.origin,
-          state.branch,
-          state.landedTimedOutcomes,
-          event.sequence,
-        );
-  const closing = [
-    ...(closed.size === 0
+      : unlandedTimedOutcomes(room, event.origin, state.branch, state.landedTimedOutcomes);
+  const closing =
+    closed.size === 0
       ? []
-      : [mergedFindings(resourcePlacementClosingRegions(event, context.resourceFindings, closed))]),
-    ...(unlanded.length === 0 ? [] : [lifecycleFindings(unlanded)]),
-  ];
+      : [mergedFindings(resourcePlacementClosingRegions(event, context.resourceFindings, closed))];
   return {
     ...(event.origin.kind === 'hubRoom'
       ? {
@@ -862,7 +854,8 @@ const roomDeparted: ChronologySeamHandler<'roomDeparted'> = (context, state, eve
       ...withBranch(state, departed),
       ...(event.origin.kind === 'hubRoom' ? { hubStay: undefined } : {}),
     }),
-    emissions: [],
+    emissions:
+      unlanded.length === 0 ? [] : [{ kind: 'unlandedTimedOutcomes', addresses: unlanded }],
   };
 };
 

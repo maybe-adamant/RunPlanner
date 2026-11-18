@@ -799,14 +799,3 @@ export interface StructuredWorkspaceContextualServices {
   readonly rewardPicker: RewardPickerProjectionService;
   readonly traitDomain: TraitDomainProjectionService;
 }
-
-/** Whether a Ship room has repairs to show on its own tab: retained rows or unlanded outcomes. */
-export function hasShipRepairs(
-  workbench: Extract<WorkspaceRoomWorkbenchPresentation, { readonly kind: 'ship' }>,
-): boolean {
-  return (
-    workbench.repairRows.length > 0 ||
-    (workbench.roomActions?.unlandedSteadyGrowth?.length ?? 0) > 0 ||
-    (workbench.roomActions?.unlandedTranscendentEmbryo?.length ?? 0) > 0
-  );
-}

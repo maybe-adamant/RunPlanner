@@ -23,7 +23,6 @@ import {
   type WorkspaceRoomLifecycleBoundary,
   type WorkspaceRoomTab,
   type WorkspaceRunStateLauncher,
-  hasShipRepairs,
 } from '@planner/projections/structured-workspace';
 import {
   ReadOnlyFindingScope,
@@ -237,7 +236,7 @@ export function OccurrenceWorkbench({
     ...(room.workbench.kind === 'ship'
       ? room.workbench.phases.map((phase) => phase.tab)
       : ['actions' as const]),
-    ...(room.workbench.kind === 'ship' && hasShipRepairs(room.workbench)
+    ...(room.workbench.kind === 'ship' && room.workbench.repairRows.length > 0
       ? (['shipInactiveRepair'] as const)
       : []),
   ];
@@ -675,7 +674,7 @@ export function OccurrenceWorkbench({
                 tabButton(phase.tab, `${phase.label} Timeline`, phase.key, phase.label),
               )
             : tabButton('actions', 'Room Timeline', undefined, 'Timeline')}
-          {room.workbench.kind === 'ship' && hasShipRepairs(room.workbench)
+          {room.workbench.kind === 'ship' && room.workbench.repairRows.length > 0
             ? tabButton('shipInactiveRepair', 'Inactive Actions')
             : null}
         </nav>
