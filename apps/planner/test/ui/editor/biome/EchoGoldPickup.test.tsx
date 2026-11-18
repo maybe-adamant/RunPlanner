@@ -157,7 +157,7 @@ it('restores an imported missing duplicated Boon and exposes its fresh trait edi
   expect(screen.queryByText(/^Gold Gold Gold duplicate of/)).toBeNull();
   openRoomTab('Room Timeline');
   expect(queryGoldRow()).toBeNull();
-  await takeLive(view.user, /^Gold Gold Gold duplicate/, 'Collect');
+  await takeLive(view.user, 'Boon', 'Collect');
   expect(findings().some((finding) => finding.code === 'echoGoldPickupPlacementRequired')).toBe(
     false,
   );
@@ -212,7 +212,7 @@ it('leaves a Gold Mystery Boon optional and authors its hidden source with its p
   // The optional Gold pickup waits on the live row, with no reward editor, until taken; taking
   // it picks its god and that god's offer with it.
   expect(queryGoldRow()).toBeNull();
-  await takeMysteryBox(view.user, /^Gold Gold Gold duplicate/, 'Collect');
+  await takeMysteryBox(view.user, 'Mystery Boon', 'Collect');
   expect(
     findings().some((finding) =>
       semanticAddressKey(finding.origin).includes('echoDoubleShopReward'),
@@ -221,7 +221,7 @@ it('leaves a Gold Mystery Boon optional and authors its hidden source with its p
   await view.user.click(goldRow().getByRole('button', { name: /Remove .* from timeline/ }));
   // Removed, it waits on the live row again and its reward editor leaves with the row.
   expect(queryGoldRow()).toBeNull();
-  expect(liveChip(/^Gold Gold Gold duplicate/)).toBeTruthy();
+  expect(liveChip('Mystery Boon')).toBeTruthy();
   expect(
     workspaceProjection(view.application).interactions.traitOffers.has(
       semanticAddressKey(createTraitOfferAddress(gold, 'hiddenSource')),

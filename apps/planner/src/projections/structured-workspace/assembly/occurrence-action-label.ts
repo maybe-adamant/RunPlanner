@@ -548,14 +548,6 @@ export function occurrenceActionLabelParts(
           supplemental?.kind === 'travelDealRefill' ? supplemental.rewardControl : rewardControl,
         );
       }
-      // Echo's duplicate of a Shop purchase is named by the Shop's own supplemental offer.
-      if (
-        sourceFamily?.kind === 'echo' &&
-        sourceFamily.effect === 'doubleShop' &&
-        supplemental !== undefined
-      ) {
-        return actionLabel(supplemental.label);
-      }
       const explicitRewardType =
         rewardControl?.offer?.rewardType ??
         (rewardControl?.kind === 'explicitReward' && rewardControl.rewardTypes.length === 1
