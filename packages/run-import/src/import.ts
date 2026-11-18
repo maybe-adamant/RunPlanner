@@ -50,7 +50,7 @@ import {
 } from './carrier-children';
 import { reportUnplacedDispositions } from './dispositions';
 import { answerRequiredPlacement } from './actions';
-import { importEncounters } from './encounters';
+import { backfillMenace, importEncounters } from './encounters';
 import { answerCommerce, importCommerce } from './commerce';
 import {
   answerFeatures,
@@ -169,8 +169,6 @@ export interface RunImportContext {
   readonly used: Set<string>;
   /** Picked max-health rolls waiting for their room's next entry save, by offer and row. */
   readonly maxHealthRolls: Map<string, MaxHealthRollQuestion>;
-  /** Next-biome kills not yet claimed by a Menace conversion, per record room. */
-  readonly unclaimedKills: Map<number, Map<string, number>>;
   /**
    * Judges a record room at its next entry save against the plan as it
    * stands; inside `probe`, it tests a candidate authoring of the room.
@@ -396,7 +394,6 @@ export class RunImportWalk {
       note: (entry) => this.entries.push(entry),
       used: new Set(),
       maxHealthRolls: new Map(),
-      unclaimedKills: new Map(),
       acceptance: (roomIndex) => this.judge(roomIndex),
       refuse: () => {
         this.refusedAnswer = true;
@@ -556,9 +553,6 @@ export class RunImportWalk {
     const halted = this.halted;
     const used = new Set(this.context.used);
     const maxHealthRolls = new Map(this.context.maxHealthRolls);
-    const unclaimedKills = [...this.context.unclaimedKills].map(
-      ([roomIndex, kills]) => [roomIndex, new Map(kills)] as const,
-    );
     const restoreBindings = this.occurrences.savepoint();
     const dirty = this.dirty;
     const seen = new Map(this.seen);
@@ -576,9 +570,6 @@ export class RunImportWalk {
       for (const key of used) this.context.used.add(key);
       this.context.maxHealthRolls.clear();
       for (const [key, roll] of maxHealthRolls) this.context.maxHealthRolls.set(key, roll);
-      this.context.unclaimedKills.clear();
-      for (const [roomIndex, kills] of unclaimedKills)
-        this.context.unclaimedKills.set(roomIndex, new Map(kills));
       restoreBindings();
       this.dirty = dirty;
       this.seen.clear();
@@ -913,12 +904,15 @@ export class RunImportWalk {
       this.sweep();
       this.acceptReachedRooms();
       if (this.halted !== undefined) {
+        backfillMenace(this.context, this.turnRoom);
         if (this.halted.record !== undefined)
           reportUnplacedDispositions(this.context, this.halted.record.roomIndex);
         return this.halted;
       }
       const issue = this.assembly.evaluation.issue;
       if (issue === undefined) {
+        // Stage 4: the turn's room is solved once the walk leaves it.
+        backfillMenace(this.context, this.turnRoom);
         if (this.turnRoom < last) {
           this.turnRoom += 1;
           continue;
@@ -935,6 +929,7 @@ export class RunImportWalk {
         this.turnRoom < last &&
         (room > this.turnRoom + 1 || this.nextReached())
       ) {
+        backfillMenace(this.context, this.turnRoom);
         this.turnRoom += 1;
         continue;
       }
@@ -963,6 +958,7 @@ export class RunImportWalk {
         this.chooseByAcceptance(reason, refused.has(key) ? 'refused' : 'notInRecord')
       )
         continue;
+      backfillMenace(this.context, this.turnRoom);
       const record = this.occurrences.locationOf(reason.origin);
       if (record !== undefined) reportUnplacedDispositions(this.context, record.roomIndex);
       return {

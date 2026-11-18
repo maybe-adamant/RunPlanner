@@ -462,26 +462,66 @@ function customizeEncounter(
     })
   ) {
     context.note({ area: 'encounter', reason: 'inverseMismatch', address: phase, record });
-    return;
   }
-  if (customization.kind === 'generated' && customization.inverse.kind === 'match')
+}
+
+/**
+ * Stage 4, Vow of Menace, once the room's solve is authored: its conversions
+ * are matched from the room's kills against the phases that ran there, the
+ * solved room's started phases that Fig Leaf did not skip. Menace stays at 0
+ * through the room's solve, which never reads it.
+ */
+export function backfillMenace(context: RunImportContext, roomIndex: number): void {
+  const used = `menace:${roomIndex}`;
+  if (context.used.has(used)) return;
+  const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
+  if (context.occurrences.visitsOf(occurrenceId)[0] !== roomIndex || !context.entered(occurrenceId))
+    return;
+  context.used.add(used);
+  const ran = reachedEncounterPhasesForProjectEvaluationAssembly(context.assembly()).flatMap(
+    (phase) => {
+      if (phase.owner.occurrenceId !== occurrenceId) return [];
+      const status = encounterPhaseSequenceStatusForProjectEvaluationAssembly(
+        context.assembly(),
+        phase,
+      );
+      const recorded = recordedEncounter(context, phase);
+      return status?.kind === 'active' && status.execution === 'normal' && recorded !== undefined
+        ? [{ phase, ...recorded }]
+        : [];
+    },
+  );
+  const encounters = ran.map((entry) => entry.encounter);
+  // Next-biome kills not yet claimed by a conversion of the room.
+  const unclaimed = new Map<string, number>();
+  for (const { phase, encounter, roomIndex: index } of ran) {
+    const customization = observedEncounterCustomizationForProjectEvaluationAssembly(
+      context.catalog,
+      context.assembly(),
+      phase,
+      encounter,
+    );
+    if (customization?.kind !== 'generated' || customization.inverse.kind !== 'match') continue;
     importMenace(
       context,
       phase,
       customization.selection,
-      record,
+      { roomIndex: index, visit: 0 },
       customization.inverse.customization,
+      encounters,
+      unclaimed,
     );
+  }
 }
 
 /**
  * Vow of Menace swaps spawn requests without rewriting the saved waves, so a
  * conversion shows as a rolled type killed fewer times than rolled, matched by
  * kills of its next-biome replacement that no wave rolled. Kills are per room:
- * a conversion is authored only on the one wave of the room that rolled its
- * source, its replacement kills are claimed once across the room's phases,
- * and it is kept only when the replay converts exactly what the kills show.
- * Every conversion is inferred, so each is reported.
+ * a conversion is authored only on the one wave of the phases that ran that
+ * rolled its source, its replacement kills are claimed once across those
+ * phases (`unclaimed`), and it is kept only when the replay converts exactly
+ * what the kills show. Every conversion is inferred, so each is reported.
  */
 function importMenace(
   context: RunImportContext,
@@ -489,6 +529,8 @@ function importMenace(
   policy: GeneratedEncounterSelection,
   record: { readonly roomIndex: number; readonly visit: number },
   customization: AuthoredGeneratedEncounterCustomization,
+  ran: readonly RunRecordEncounter[],
+  unclaimed: Map<string, number>,
 ): void {
   const generated = generatedEncounterSupportForProjectEvaluationAssembly(
     context.assembly(),
@@ -502,11 +544,8 @@ function importMenace(
     (wave.menaceSources ?? []).map((source) => ({ waveIndex: wave.waveIndex, ...source })),
   );
   if (sources.length === 0) return;
-  // Every wave the room saved, across its phases and cages, by native enemy.
-  const roomWaves = [
-    ...room.encounters,
-    ...(room.fields?.cages.map((cage) => cage.encounter) ?? []),
-  ].flatMap((encounter) => encounter.waves ?? []);
+  // Every wave the phases that ran saved, cages included, by native enemy.
+  const roomWaves = ran.flatMap((encounter) => encounter.waves ?? []);
   const rolled = new Map<string, number>();
   const wavesRolling = new Map<string, number>();
   for (const wave of roomWaves)
@@ -517,8 +556,6 @@ function importMenace(
   const choices = new Map(
     [...policy.choices, ...policy.fixedEnemies].map((choice) => [choice.key, choice]),
   );
-  const unclaimed = context.unclaimedKills.get(record.roomIndex) ?? new Map<string, number>();
-  context.unclaimedKills.set(record.roomIndex, unclaimed);
   // Only next-biome kills no wave rolled can be replacements; summons and props never qualify.
   const surplusOf = (target: string) =>
     unclaimed.get(target) ?? Math.max(0, (kills[target] ?? 0) - (rolled.get(target) ?? 0));
