@@ -3,9 +3,12 @@ import {
   createBiomeAddress,
   createOccurrenceAddress,
   createRewardWheelAddress,
+  createRoomActionAddress,
   createShopOfferAddress,
   isTraitGeneratedPickupSiteKey,
   roomActionKey,
+  SEA_STAR_DUPLICATE_ENTRY_KEY,
+  seaStarDuplicateSiteKey,
   semanticAddressKey,
   type LocalRewardAddress,
   type OccurrenceAddress,
@@ -13,6 +16,7 @@ import {
   type ProjectCommand,
   type RewardWheelOfferAddress,
   type RoomActionReference,
+  type RoomOccurrence,
   type SemanticAddress,
   type TargetAddress,
   TRAVEL_DEAL_REFILL_ENTRY_KEY,
@@ -46,7 +50,7 @@ import {
   unknownShopSlots,
 } from './commerce';
 import { entrySnapshot } from './conformance';
-import { hostsObject, placeSeaStarDuplicates, recordedObjectUses } from './features';
+import { hostsObject, recordedObjectUses, unplacedCopyReason } from './features';
 import { recordedCageOffers, recordedCageOpening } from './fields';
 import { lockedDoorChoices, lockedDoorsEntry, lockedDoorsPin } from './locked-doors';
 import {
@@ -98,11 +102,8 @@ const PLACEMENT_REQUIRED: ReadonlySet<string> = new Set([
   'echoGoldPickupPlacementRequired',
 ]);
 
-/**
- * Generated pickups another record reading takes: a selected trait's drops,
- * Sea Star's copies and a challenge switch's claims.
- */
-const KEPT_PICKUP_FAMILIES: ReadonlySet<string> = new Set(['trait', 'seaStar', 'challengeSwitch']);
+/** Generated pickups another record reading takes: a selected trait's drops and a challenge switch's claims. */
+const KEPT_PICKUP_FAMILIES: ReadonlySet<string> = new Set(['trait', 'challengeSwitch']);
 
 /**
  * Objects whose optional verbs the search takes: purchases, a Ship wheel's
@@ -131,6 +132,8 @@ const USED_OBJECTS = { fountain: 'useFountain', keepsakeRack: 'interactKeepsakeR
 interface Uncounted {
   readonly area: RunImportArea;
   readonly count: number;
+  /** Sea Star copies the sequence did not make, which the room reports on its own. */
+  readonly copies?: true;
 }
 
 /** The decision a value the record does not name answers, by its report area and owner. */
@@ -204,6 +207,8 @@ interface Tally {
   readonly refill?: RefillDecision;
   /** Untaken doors' cage rewards the path drew, each slot's own. */
   readonly cages: readonly string[];
+  /** Pickups Sea Star copied. */
+  readonly copies: number;
 }
 
 /**
@@ -227,6 +232,11 @@ interface Path {
   readonly tally: Tally;
   /** The states the path stood in, by node key. */
   readonly nodes: readonly string[];
+  /**
+   * Rows of pickups another record reading took since the path's last move,
+   * which Sea Star may copy as they are taken.
+   */
+  readonly copyable?: readonly string[];
 }
 
 /** One sequence that passes the room, judged. */
@@ -244,6 +254,10 @@ export interface RoomLeaf {
   readonly exitState: string;
   /** What the player did there, in no order: the room's authored record. */
   readonly visible: string;
+  /** The pickups Sea Star copied, in no order. */
+  readonly copies?: string;
+  /** `visible` without Sea Star's copies. */
+  readonly copyFree?: string;
   /** The side each wheel's choice picked. */
   readonly picks: Readonly<Record<string, number>>;
   /** The states the sequence stood in, by node key. */
@@ -268,6 +282,8 @@ interface RoomFacts {
   readonly timePiece: number;
   /** Gods the room's uses or trait screens name. */
   readonly namedGods: ReadonlySet<string>;
+  /** Pickups Sea Star copied there. */
+  readonly copies: number;
 }
 
 /** A move at the frontier, with the record facts it spends. */
@@ -289,6 +305,10 @@ interface Move {
   readonly reference?: RoomActionReference;
   /** A value the record does not name, taken as the engine's first. */
   readonly unread?: Unread;
+  /** Sea Star copies the pickup, one more use of its object, taken as its own pickup. */
+  readonly copy?: true;
+  /** The copied pickup's row stands already, its use counted. */
+  readonly standing?: true;
 }
 
 const EMPTY_TALLY: Tally = Object.freeze({
@@ -298,6 +318,7 @@ const EMPTY_TALLY: Tally = Object.freeze({
   rushed: Object.freeze({}),
   draws: Object.freeze([]),
   cages: Object.freeze([]),
+  copies: 0,
 });
 
 const recordAt = (roomIndex: number) => ({ roomIndex, visit: 0 });
@@ -409,6 +430,7 @@ function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
   const namedGods = new Set<string>();
   let artificer = 0;
   let timePiece = 0;
+  let copies = 0;
   for (const index of visits) {
     const room = context.record.rooms[index]!;
     for (const [name, count] of Object.entries(room.uses)) {
@@ -418,6 +440,7 @@ function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
     for (const screen of room.traitScreens) namedGods.add(screen.giver);
     artificer += room.conversions?.artificer ?? 0;
     timePiece += room.conversions?.timePiece ?? 0;
+    copies += room.doubleRewards ?? 0;
   }
   return {
     roomIndex,
@@ -432,6 +455,7 @@ function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
     artificer,
     timePiece,
     namedGods,
+    copies,
   };
 }
 
@@ -650,9 +674,14 @@ function itemMoves(context: RunImportContext, facts: RoomFacts, item: LiveItem):
           }
           break;
         case 'seaStar':
-          // Sea Star's copies are another record reading's: the pickup is taken without one.
+          // The record counts the room's copies, never which pickup each copied.
           for (const value of choice.values)
-            if (!value.procced) moves.push({ ...counted, label: base, commands: value.commands });
+            moves.push({
+              ...counted,
+              label: value.procced ? `${base} copied` : base,
+              commands: value.commands,
+              ...(value.procced ? { copy: true as const } : {}),
+            });
           break;
         case 'rewardWheelPick':
           for (const value of choice.values)
@@ -675,6 +704,74 @@ function itemMoves(context: RunImportContext, facts: RoomFacts, item: LiveItem):
     moves.push({ ...counted, label: base, commands: verb.commands });
   }
   return moves;
+}
+
+/** A row taking a trait's drop, a pickup another record reading takes. */
+const keptRow = (reference: RoomActionReference) =>
+  reference.kind === 'interactAcquisitionEntry' && isTraitGeneratedPickupSiteKey(reference.siteKey);
+
+/** The room's rows taking a trait's drops, by key. */
+function keptRows(context: RunImportContext, facts: RoomFacts): readonly string[] {
+  return (
+    authoredOccurrence(context.assembly().project, facts.biomeKey, facts.occurrenceId)
+      ?.roomActions.order.filter(keptRow)
+      .map(roomActionKey) ?? []
+  );
+}
+
+/**
+ * Sea Star's copies of pickups another record reading took, a trait's drops,
+ * each made on the pickup's standing row: the duplicate it leaves is then the
+ * search's to take.
+ */
+function standingCopyMoves(
+  context: RunImportContext,
+  facts: RoomFacts,
+  copyable: readonly string[],
+): readonly Move[] {
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  const biome = createBiomeAddress(facts.address.routeKey, facts.biomeKey);
+  // Pickups of one object are interchangeable: a copy goes on the first of them it can.
+  const offered = new Set<string>();
+  return (occurrence?.roomActions.order ?? []).flatMap((reference): Move[] => {
+    if (!keptRow(reference) || !copyable.includes(roomActionKey(reference))) return [];
+    const row = liveVerbsAtPositionForProjectEvaluationAssembly(
+      context.catalog,
+      context.assembly(),
+      {
+        kind: 'row',
+        action: createRoomActionAddress(biome, facts.occurrenceId, roomActionKey(reference)),
+      },
+    );
+    return (row?.items ?? []).flatMap((item) => {
+      if (item.kind !== 'pickup') return [];
+      const use = pickupName(context, item);
+      if (use === undefined || offered.has(use)) return [];
+      offered.add(use);
+      return item.verbs.flatMap((verb) =>
+        verb.choice?.picker === 'seaStar' && verb.choice.timing === 'before'
+          ? verb.choice.values.flatMap((value): Move[] =>
+              value.procced && value.current !== true
+                ? [
+                    {
+                      label: `copy ${roomActionKey(reference)}`,
+                      commands: value.commands,
+                      copy: true,
+                      standing: true,
+                      row: roomActionKey(reference),
+                      ...(use === undefined ? {} : { use }),
+                    },
+                  ]
+                : [],
+            )
+          : [],
+      );
+    });
+  });
 }
 
 /** One value a question the record leaves open may take, as the commands that author it. */
@@ -1064,13 +1161,52 @@ export function searchRoomMoves(
     marks: StepMarks = {},
   ) => {
     if (marks.pin !== undefined) context.used.add(marks.pin.key);
-    return applyMove(context, commands, inRoom)
-      ? sweep({
-          ...path,
-          steps: [...path.steps, { op: 'apply', label, commands, ...marks }],
-          tally,
-        })
-      : undefined;
+    const kept = new Set(keptRows(context, facts));
+    if (!applyMove(context, commands, inRoom)) return undefined;
+    const next = sweep({
+      ...path,
+      steps: [...path.steps, { op: 'apply', label, commands, ...marks }],
+      tally,
+    });
+    const taken = keptRows(context, facts).filter((key) => !kept.has(key));
+    return taken.length === 0 ? next : { ...next, copyable: [...(path.copyable ?? []), ...taken] };
+  };
+
+  /**
+   * Takes the duplicate a Sea Star copy just left, right after the pickup it
+   * copies (`after`, a standing row) or at the frontier; undefined where none is live.
+   */
+  const takeDuplicate = (path: Path, after?: string): Path | undefined => {
+    const live = liveRoomForProjectEvaluationAssembly(
+      context.catalog,
+      context.assembly(),
+      facts.address,
+    );
+    const duplicate = (live?.gaps[live.frontier]?.items ?? []).find(
+      (item) =>
+        item.kind === 'pickup' &&
+        item.reference.kind === 'interactAcquisitionEntry' &&
+        item.reference.entryKey === SEA_STAR_DUPLICATE_ENTRY_KEY,
+    );
+    const verb = duplicate?.verbs.find(
+      (entry) => entry.verb === 'pickUp' && entry.commands !== undefined,
+    );
+    if (verb?.commands === undefined) return undefined;
+    const source =
+      after === undefined
+        ? -1
+        : (authoredOccurrence(
+            context.assembly().project,
+            facts.biomeKey,
+            facts.occurrenceId,
+          )?.roomActions.order.findIndex((reference) => roomActionKey(reference) === after) ?? -1);
+    const commands =
+      source < 0
+        ? verb.commands
+        : verb.commands.map((command) =>
+            command.kind === 'InsertRoomAction' ? { ...command, index: source + 1 } : command,
+          );
+    return apply(path, `pickUp ${roomActionKey(verb.reference!)}`, commands, path.tally);
   };
 
   /** Authors one value of a question the record leaves open, continuing from it. */
@@ -1148,14 +1284,6 @@ export function searchRoomMoves(
   };
 
   const judge = (path: Path): RoomLeaf => {
-    // Sea Star's duplicates follow the composed room: a sequence is judged with them placed.
-    const seaStar = authoredOccurrence(
-      context.assembly().project,
-      facts.biomeKey,
-      facts.occurrenceId,
-    );
-    if (seaStar !== undefined)
-      placeSeaStarDuplicates(context, facts.biomeKey, seaStar, facts.visits[0]!);
     const acceptance = context.acceptance(facts.roomIndex);
     const checked = acceptance.verdict !== 'unchecked';
     const uncounted = uncountedFacts(context, facts, path.tally, rootLeft);
@@ -1193,6 +1321,8 @@ export function searchRoomMoves(
       uncounted,
       exitState: stateFingerprint(context, facts, 'beforeRoomExit') ?? '',
       visible: roomRecordKey(occurrence),
+      copies: JSON.stringify(copiedSources(occurrence)),
+      copyFree: roomRecordKey(withoutCopies(occurrence)),
       picks:
         occurrence?.state.kind === 'shipCombat'
           ? Object.fromEntries(
@@ -1318,8 +1448,12 @@ export function searchRoomMoves(
         : move.required === true
           ? 1
           : 2;
-    const moves = (gap?.items ?? [])
-      .flatMap((item) => itemMoves(context, facts, item))
+    const moves = [
+      ...(gap?.items ?? []).flatMap((item) => itemMoves(context, facts, item)),
+      ...(path.tally.copies < facts.copies
+        ? standingCopyMoves(context, facts, path.copyable ?? [])
+        : []),
+    ]
       .map((move, index) => ({ move, index }))
       .sort((left, right) => rank(left.move) - rank(right.move) || left.index - right.index)
       .map(({ move }) => move);
@@ -1339,6 +1473,14 @@ export function searchRoomMoves(
           continue;
         if (move.purchase !== undefined && purchaseSpent(context, facts, path.tally, move.purchase))
           continue;
+        // A copy is the room's last counted one at most, and one more use of its pickup's object.
+        if (
+          move.copy === true &&
+          (path.tally.copies >= facts.copies ||
+            move.use === undefined ||
+            (usesLeft(context, facts).get(move.use) ?? 0) < (move.standing === true ? 1 : 2))
+        )
+          continue;
         if (drawPruned(path.tally, move.draw)) continue;
         // A row whose stamped trait the record already names is checked before it is settled.
         const predicted = appends ? predictedTraits(context, facts, move) : undefined;
@@ -1356,13 +1498,31 @@ export function searchRoomMoves(
         }
         const tally = takeMove(path.tally, move);
         context.probe(() => {
-          const next = apply(
+          const applied = apply(
             path,
             move.label,
             move.commands,
             tally,
             move.unread === undefined ? {} : { unread: move.unread },
           );
+          // A copy is made as its pickup is taken, and its duplicate taken right after.
+          const copied =
+            applied === undefined || move.copy !== true
+              ? applied
+              : takeDuplicate(applied, move.standing === true ? move.row : undefined);
+          // A later move closes the window copies of other readings' pickups are made in.
+          const next =
+            copied === undefined
+              ? undefined
+              : {
+                  ...copied,
+                  // Copies of one window are made in row order: another order is the same play.
+                  copyable: (copied.copyable ?? []).filter((key, index, window) =>
+                    move.standing === true
+                      ? index > window.indexOf(move.row!)
+                      : !(path.copyable ?? []).includes(key),
+                  ),
+                };
           // A pickup is named by what it was realized as once taken, so its use is counted after.
           // An optional pickup the record used no more of is not taken; a required one must
           // be, and a use the record lacks for it is reported with the room's counts.
@@ -1496,6 +1656,7 @@ function takeMove(tally: Tally, move: Move): Tally {
         ? { rushed: addCount(tally.rushed, move.purchase.key) }
         : { bought: addCount(tally.bought, move.purchase.key) }),
     ...(move.draw === undefined ? {} : { draws: [...tally.draws, move.draw] }),
+    ...(move.copy === true ? { copies: tally.copies + 1 } : {}),
   };
 }
 
@@ -1632,7 +1793,36 @@ function uncountedFacts(
   // A use of an object the refill may be that nothing else in the room explains is the refill's.
   if (tally.refill !== undefined && tally.refill.names.some((name) => (left.get(name) ?? 0) > 0))
     uncounted.push({ area: 'shop', count: 1 });
+  if (tally.copies < facts.copies)
+    uncounted.push({ area: 'reward', count: facts.copies - tally.copies, copies: true });
   return uncounted;
+}
+
+/** The acquisitions whose pickup Sea Star copied in an occurrence, by their duplicate's site. */
+function copiedSources(occurrence: RoomOccurrence | undefined): readonly string[] {
+  return Object.entries(occurrence?.acquisitionSites ?? {})
+    .filter(([, site]) => site?.pickupEntries?.[SEA_STAR_DUPLICATE_ENTRY_KEY] != null)
+    .map(([siteKey]) => siteKey)
+    .sort();
+}
+
+/** An occurrence without Sea Star's copies: their sites and the rows taking them. */
+function withoutCopies(occurrence: RoomOccurrence | undefined): RoomOccurrence | undefined {
+  if (occurrence === undefined) return undefined;
+  const copied = new Set(copiedSources(occurrence));
+  return {
+    ...occurrence,
+    acquisitionSites: Object.fromEntries(
+      Object.entries(occurrence.acquisitionSites ?? {}).filter(([siteKey]) => !copied.has(siteKey)),
+    ),
+    roomActions: {
+      ...occurrence.roomActions,
+      order: occurrence.roomActions.order.filter(
+        (reference) =>
+          reference.kind !== 'interactAcquisitionEntry' || !copied.has(reference.siteKey),
+      ),
+    },
+  };
 }
 
 /** An occurrence's authored record with its actions in no order. */
@@ -1684,6 +1874,7 @@ function nodeKey(
     tally.draws.map((draw) => `${draw.storeKey}:${draw.rewardType}`).sort(),
     tally.refill?.bought ?? null,
     [...tally.cages].sort(),
+    tally.copies,
   ]);
 }
 
@@ -1704,7 +1895,7 @@ export function chooseRoomSequence(leaves: readonly RoomLeaf[]):
     }
   | undefined {
   const anyChecked = leaves.some((leaf) => leaf.checked);
-  const fits = leaves.filter(
+  const fitting = leaves.filter(
     (leaf) => leaf.counted && (anyChecked ? leaf.accepted : !leaf.checked),
   );
   // The save accepts no sequence doing all the record counts: one it accepts, reporting what
@@ -1719,13 +1910,20 @@ export function chooseRoomSequence(leaves: readonly RoomLeaf[]):
       (best, leaf) => (best === undefined || undone(leaf) < undone(best) ? leaf : best),
       undefined,
     );
-  const chosen = fits[0] ?? accepted ?? closest;
+  const chosen = fitting[0] ?? accepted ?? closest;
   if (chosen === undefined) return undefined;
+  // Which of several pickups Sea Star copied is no saved fact: a sequence that differs from one
+  // copying what the chosen one copies only in its copies is no other play.
+  const fits = fitting.filter(
+    (leaf) =>
+      leaf.copies === chosen.copies ||
+      !fitting.some((other) => other.copyFree === leaf.copyFree && other.copies === chosen.copies),
+  );
   const firstOf = (key: (leaf: RoomLeaf) => string) => (leaf: RoomLeaf, index: number) =>
     fits.findIndex((other) => key(other) === key(leaf)) === index;
   return {
     chosen,
-    resolved: fits.length > 0 || chosen === accepted,
+    resolved: fitting.length > 0 || chosen === accepted,
     otherStates: fits.filter(
       (leaf, index) =>
         leaf.exitState !== chosen.exitState && firstOf((entry) => entry.exitState)(leaf, index),
@@ -1775,16 +1973,18 @@ export function roomSearchEntries(
   // walk's stop, reports it.
   if (choice === undefined) return entries;
   const { chosen } = choice;
+  // Copies Sea Star made that no sequence places are reported with the composed room.
+  const uncounted = chosen.uncounted.filter((entry) => entry.copies !== true);
   // No sequence fits: the one standing in is an assumption, named by the record's counts it
   // leaves undone, whether or not a save judges the room.
   if (!choice.resolved) {
-    if (chosen.uncounted.length === 0)
+    if (uncounted.length === 0)
       entries.push({ area: 'roomActionOrder', reason: 'assumption', address: room });
-    for (const { area, count } of chosen.uncounted)
+    for (const { area, count } of uncounted)
       entries.push({ area, reason: 'assumption', address: room, ...(count > 1 ? { count } : {}) });
     return entries;
   }
-  for (const { area, count } of chosen.uncounted)
+  for (const { area, count } of uncounted)
     entries.push({ area, reason: 'refused', address: room, ...(count > 1 ? { count } : {}) });
   for (const step of chosen.steps) {
     if (step.op !== 'apply') continue;
@@ -1882,6 +2082,69 @@ export function roomSearchEntries(
     });
   }
   return entries;
+}
+
+/** Each Sea Star copy the record counts in the room that the composed room does not hold. */
+function unplacedCopies(context: RunImportContext, facts: RoomFacts): readonly RoomEntry[] {
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  if (occurrence === undefined || facts.copies === 0) return [];
+  const placed = copiedSources(occurrence).length;
+  if (placed >= facts.copies) return [];
+  const reason = unplacedCopyReason(context, facts.biomeKey, occurrence);
+  return Array.from({ length: facts.copies - placed }, () => ({
+    area: 'reward' as const,
+    reason,
+    address: facts.address,
+  }));
+}
+
+/**
+ * Each Sea Star copy whose object the room collected more pickups of than it
+ * copied: which of them was copied is no saved fact.
+ */
+function tiedCopies(context: RunImportContext, facts: RoomFacts): readonly RoomEntry[] {
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  if (occurrence === undefined || facts.copies === 0) return [];
+  const copied = new Map<string, number>();
+  const sources = new Map<string, number>();
+  const copies: {
+    readonly name: string;
+    readonly command: ProjectCommand;
+    readonly address: SemanticAddress;
+  }[] = [];
+  for (const source of collectedSources(context, facts.biomeKey, occurrence)) {
+    const owner = source.acquisition.owner;
+    if (owner.kind === 'acquisitionEntry' && owner.entryKey === SEA_STAR_DUPLICATE_ENTRY_KEY)
+      continue;
+    const name = pickupUseNameOf(context, source.acquisition, source.reward.offer);
+    if (name === undefined) continue;
+    sources.set(name, (sources.get(name) ?? 0) + 1);
+    if (
+      occurrence.acquisitionSites?.[seaStarDuplicateSiteKey(source.acquisition)]?.pickupEntries?.[
+        SEA_STAR_DUPLICATE_ENTRY_KEY
+      ] == null
+    )
+      continue;
+    copied.set(name, (copied.get(name) ?? 0) + 1);
+    copies.push({
+      name,
+      address: source.acquisition,
+      command: { kind: 'ReplaceSeaStarResult', acquisition: source.acquisition, procced: true },
+    });
+  }
+  return copies.flatMap(({ name, address, command }): RoomEntry[] =>
+    (copied.get(name) ?? 0) < (sources.get(name) ?? 0)
+      ? [{ area: 'reward', reason: 'assumption', address, applied: command }]
+      : [],
+  );
 }
 
 /** The untaken doors' cages a sequence drew, by door occurrence, in the order it drew them. */
@@ -1982,6 +2245,8 @@ export function composeRoom(
     ...untakenCageEntries(search, choice),
     ...fallbacks,
     ...roomSearchEntries(facts.address, search, choice),
+    ...tiedCopies(context, facts),
+    ...unplacedCopies(context, facts),
   ])
     context.note({ ...entry, record: recordAt(roomIndex) });
   for (const entry of pinEntries(context, roomIndex, search, choice)) context.note(entry);

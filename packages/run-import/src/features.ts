@@ -12,9 +12,6 @@ import {
   type SemanticAddress,
   roomActionKey,
   SEA_STAR_DUPLICATE_ENTRY_KEY,
-  seaStarDuplicateAcquisitionSite,
-  acquisitionSiteStorageKey,
-  type AuthoredAcquisitionSource,
   chaosOperandAuthoringValues,
   chaosOperandsAtRarity,
   type AuthoredChaosTraitOffer,
@@ -44,9 +41,9 @@ import type {
   RunRecordTraitOption,
   RunRecordTraitScreen,
 } from './run-record/model';
-import { insertRoomAction, removeRoomAction, roomActionAddress } from './actions';
+import { insertRoomAction, removeRoomAction } from './actions';
 import type { RunImportContext } from './import';
-import { authoredOccurrence, deliveredIncomingReward, occurrenceIdOf } from './occurrences';
+import { occurrenceIdOf } from './occurrences';
 import { recordedEntryStates } from './conformance';
 import { collectedSources, pickupUseNameOf, unexplainedRoomUses } from './room-uses';
 import { isQuestionFinding } from './areas';
@@ -850,7 +847,7 @@ export function importKeepsakeRacks(context: RunImportContext): void {
     }
 }
 
-/** Fountains, trait pickups and Sea Star duplicates, authored once their room is entered. */
+/** Fountains and trait pickups, authored once their room is entered. */
 export function importFeatures(context: RunImportContext): void {
   const project = context.assembly().project;
   for (const biome of project.route.biomes)
@@ -859,105 +856,29 @@ export function importFeatures(context: RunImportContext): void {
       if (roomIndex === undefined || !context.pending(occurrence.occurrenceId)) continue;
       importFountain(context, biome.biomeKey, occurrence, roomIndex);
       importTraitPickups(context, biome.biomeKey, occurrence, roomIndex);
-      importSeaStar(context, biome.biomeKey, occurrence, roomIndex);
     }
-}
-
-/** Sea Star duplicates, placed once the room's search composed it, its trait drops among them. */
-function importSeaStar(
-  context: RunImportContext,
-  biomeKey: string,
-  occurrence: RoomOccurrence,
-  roomIndex: number,
-): void {
-  if (context.composed(occurrence.occurrenceId))
-    placeSeaStarDuplicates(context, biomeKey, occurrence, roomIndex);
 }
 
 /**
- * Sea Star duplicates counted in a room (`PoseidonDoubleRewardCount`). Which
- * pickups were duplicated is not saved, but a duplicate is one more use of its
- * object: it goes on the pickups whose objects the room used more often than
- * the plan collects them. Several pickups of one object tie, an assumption; a
- * duplicate no leftover use explains is not placed. Generated pickups are
- * collected first, so a duplicate they could have explained instead is assumed.
+ * How a Sea Star copy the record counts but no sequence of its room places is
+ * reported: an assumption where it could have been one more use of a
+ * collected generated pickup's object, with one fewer of those collected;
+ * otherwise not in the record.
  */
-export function placeSeaStarDuplicates(
+export function unplacedCopyReason(
   context: RunImportContext,
   biomeKey: string,
   occurrence: RoomOccurrence,
-  roomIndex: number,
-): void {
-  const count = context.record.rooms[roomIndex]!.doubleRewards ?? 0;
-  const used = `seaStar:${roomIndex}`;
-  if (count === 0 || context.used.has(used)) return;
-  // The room's own questions settle its pickups first; the duplicates wait for them.
-  const issue = context.assembly().evaluation.issue?.reasons[0];
-  if (
-    deliveredIncomingReward(
-      createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
-      occurrence,
-    ) === null ||
-    (issue !== undefined && occurrenceIdOf(issue.origin) === occurrence.occurrenceId)
-  )
-    return;
-  context.used.add(used);
-  const unexplained = unexplainedRoomUses(context, biomeKey, occurrence, roomIndex);
+): 'assumption' | 'notInRecord' {
   const collected = collectedSources(context, biomeKey, occurrence);
-  const byName = new Map<string, AuthoredAcquisitionSource[]>();
+  const copiedByName = new Map<string, number>();
   for (const source of collected) {
     const owner = source.acquisition.owner;
-    if (
-      owner.kind === 'shopOffer' ||
-      owner.kind === 'infernalContractPedestal' ||
-      (owner.kind === 'acquisitionEntry' && owner.entryKey === SEA_STAR_DUPLICATE_ENTRY_KEY)
-    )
+    if (owner.kind !== 'acquisitionEntry' || owner.entryKey !== SEA_STAR_DUPLICATE_ENTRY_KEY)
       continue;
     const name = pickupUseNameOf(context, source.acquisition, source.reward.offer);
-    if (name === undefined || (unexplained.get(name) ?? 0) <= 0) continue;
-    byName.set(name, [...(byName.get(name) ?? []), source]);
+    if (name !== undefined) copiedByName.set(name, (copiedByName.get(name) ?? 0) + 1);
   }
-  let placed = 0;
-  const placedByName = new Map<string, number>();
-  for (const [name, sources] of byName) {
-    const wanted = Math.min(unexplained.get(name)!, count - placed);
-    const placements: AuthoredAcquisitionSource[] = [];
-    for (const source of sources) {
-      if (placements.length >= wanted) break;
-      const evaluation = context
-        .candidates()
-        .evaluate({ kind: 'acquisitionConversion', acquisition: source.acquisition });
-      if (
-        evaluation.kind !== 'acquisitionConversion' ||
-        !evaluation.result.seaStarSupported ||
-        !context.transaction(() => placeSeaStarDuplicate(context, biomeKey, occurrence, source))
-      )
-        continue;
-      placements.push(source);
-      context.retractable([source.acquisition], seaStarResult(source, false), {
-        area: 'reward',
-        reason: 'refused',
-        address: source.acquisition,
-        record: record(roomIndex),
-      });
-    }
-    placed += placements.length;
-    placedByName.set(name, placements.length);
-    // Which of several pickups of one object was duplicated is not saved.
-    if (placements.length < sources.length)
-      for (const source of placements)
-        context.note({
-          area: 'reward',
-          reason: 'assumption',
-          address: source.acquisition,
-          applied: seaStarResult(source, true),
-          record: record(roomIndex),
-        });
-    if (placed >= count) break;
-  }
-  if (placed >= count) return;
-  // A spare duplicate could have been one more use of a collected generated
-  // pickup's object, with one fewer of those collected.
   const generatedNames = collected.flatMap((source) => {
     const owner = source.acquisition.owner;
     const name =
@@ -970,74 +891,13 @@ export function placeSeaStarDuplicates(
         : undefined;
     return name === undefined ? [] : [name];
   });
-  const exchangeable = [...new Set(generatedNames)].some(
+  return [...new Set(generatedNames)].some(
     (name) =>
       context.catalog.rewards.acquisitions.byKey[name]?.canDuplicate === true &&
-      generatedNames.filter((entry) => entry === name).length >= (placedByName.get(name) ?? 0) + 2,
-  );
-  const address = createOccurrenceAddress(
-    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
-    occurrence.occurrenceId,
-  );
-  for (let index = placed; index < count; index += 1)
-    context.note({
-      area: 'reward',
-      reason: exchangeable ? 'assumption' : 'notInRecord',
-      address,
-      record: record(roomIndex),
-    });
-}
-
-const seaStarResult = (source: AuthoredAcquisitionSource, procced: boolean): ProjectCommand => ({
-  kind: 'ReplaceSeaStarResult',
-  acquisition: source.acquisition,
-  procced,
-});
-
-/** Duplicates a source's pickup, used right after the source itself. */
-function placeSeaStarDuplicate(
-  context: RunImportContext,
-  biomeKey: string,
-  occurrence: RoomOccurrence,
-  source: AuthoredAcquisitionSource,
-): boolean {
-  if (!context.apply(seaStarResult(source, true))) return false;
-  const occurrenceAddress = createOccurrenceAddress(
-    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
-    occurrence.occurrenceId,
-  );
-  const siteKey = acquisitionSiteStorageKey(
-    seaStarDuplicateAcquisitionSite(occurrenceAddress, source.acquisition),
-  );
-  const order =
-    authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId)?.roomActions
-      .order ?? [];
-  const sourceIndex =
-    source.action === undefined
-      ? -1
-      : order.findIndex((entry) => roomActionKey(entry) === roomActionKey(source.action!));
-  const duplicate: RoomActionReference = {
-    kind: 'interactAcquisitionEntry',
-    siteKey,
-    entryKey: SEA_STAR_DUPLICATE_ENTRY_KEY,
-  };
-  const duplicateIndex = order.findIndex(
-    (entry) => roomActionKey(entry) === roomActionKey(duplicate),
-  );
-  if (sourceIndex < 0 || duplicateIndex === sourceIndex + 1) return true;
-  // The proc leaves its duplicate lying live; it is picked up right after its source.
-  if (duplicateIndex < 0)
-    return context.apply({
-      kind: 'InsertRoomAction',
-      action: roomActionAddress(context, biomeKey, occurrence.occurrenceId, duplicate),
-      reference: duplicate,
-      index: sourceIndex + 1,
-    });
-  return context.apply({
-    kind: 'MoveRoomAction',
-    action: roomActionAddress(context, biomeKey, occurrence.occurrenceId, order[duplicateIndex]!),
-    toIndex: duplicateIndex < sourceIndex ? sourceIndex : sourceIndex + 1,
-  });
+      generatedNames.filter((entry) => entry === name).length >= (copiedByName.get(name) ?? 0) + 2,
+  )
+    ? 'assumption'
+    : 'notInRecord';
 }
 
 /** The reward type a selected trait declares for one of its pickups. */
