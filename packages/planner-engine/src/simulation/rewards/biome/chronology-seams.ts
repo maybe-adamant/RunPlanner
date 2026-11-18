@@ -26,9 +26,13 @@ import type { HistoryEvent } from '../../history';
 import { HERMES_SHRINE_DELIVERY_SITE_KEY } from '../../../authored-project/hermes-shrine-delivery';
 import { parseClockedTraitGeneratedPickupEntryKey } from '../../../authored-project/acquisition/pickup-producers';
 import { projectRoomEncounterRecords } from '../../history/facts';
-import type { CanonicalAuthoredRoom, CanonicalHubDecision } from '../../materialization';
+import type {
+  CanonicalAuthoredRoom,
+  CanonicalHubDecision,
+  CanonicalLocalVisitRoom,
+} from '../../materialization';
 import { forGeneration } from '../../materialization';
-import { resourcePlacementFindingRegions } from '../../resources';
+import { resourcePlacementClosingRegions, resourcePlacementFindingRegions } from '../../resources';
 import { addHubBoardRewardLookup, replaceHubBoardRewardLookup } from '../../state/reward-lookups';
 import {
   normalizeOfferedRewardTypes,
@@ -823,10 +827,22 @@ const roomDeparted: ChronologySeamHandler<'roomDeparted'> = (context, state, eve
             state: Object.freeze({ ...branch.state, lastDeparture: departure }),
           }),
   );
+  const closed = closedResourceHosts(context, event);
+  const closing =
+    closed.size === 0
+      ? []
+      : [mergedFindings(resourcePlacementClosingRegions(event, context.resourceFindings, closed))];
   return {
     ...(event.origin.kind === 'hubRoom'
-      ? { leadingEmissions: hubDepartureEmissions(context, state, event.origin, event.sequence) }
-      : {}),
+      ? {
+          leadingEmissions: [
+            ...closing,
+            ...hubDepartureEmissions(context, state, event.origin, event.sequence),
+          ],
+        }
+      : closing.length === 0
+        ? {}
+        : { leadingEmissions: closing }),
     state: Object.freeze({
       ...withBranch(state, departed),
       ...(event.origin.kind === 'hubRoom' ? { hubStay: undefined } : {}),
@@ -834,6 +850,42 @@ const roomDeparted: ChronologySeamHandler<'roomDeparted'> = (context, state, eve
     emissions: [],
   };
 };
+
+/**
+ * The Hub or side rooms whose last chance to be entered closes with this
+ * departure and that no visit entered: every board room as the Hub leaves
+ * through its completed exit, and a main room's side rooms as it returns to
+ * the Hub.
+ */
+function closedResourceHosts(
+  context: Parameters<ChronologySeamHandler<'roomDeparted'>>[0],
+  event: Extract<HistoryEvent, { readonly kind: 'roomDeparted' }>,
+): ReadonlySet<string> {
+  const unentered = (room: CanonicalAuthoredRoom) =>
+    context.views.get(semanticAddressKey(room.origin)) === undefined;
+  if (event.origin.kind === 'hubRoom') {
+    const completedExit = context.views.get(semanticAddressKey(event.origin))?.outgoingGeneration;
+    if (completedExit === undefined || completedExit.sequence > event.sequence) return new Set();
+    return new Set(
+      [...context.prepared.hubTargetByOrigin.values()]
+        .map((target) => target.room)
+        .filter(unentered)
+        .map((room) => room.occurrenceId),
+    );
+  }
+  if (event.destination !== 'restore') return new Set();
+  const main = event.origin.occurrenceId;
+  return new Set(
+    [...context.prepared.rooms.values()]
+      .filter(
+        (room): room is CanonicalLocalVisitRoom =>
+          'localVisit' in room &&
+          (room as CanonicalLocalVisitRoom).localVisit.origin.sourceOccurrenceId === main,
+      )
+      .filter(unentered)
+      .map((room) => room.occurrenceId),
+  );
+}
 
 /** A Hermes Shrine delivery that still needs a placement halts the walk at its deadline. */
 const encounterEndEffectsApplied: ChronologySeamHandler<'encounterEndEffectsApplied'> = (
@@ -1441,16 +1493,7 @@ const roomCreated: ChronologySeamHandler<'roomCreated'> = (context, state, event
   const checkpoint = transition.hubRunStateCheckpoint;
   return {
     leadingEmissions: [
-      mergedFindings(
-        resourcePlacementFindingRegions(
-          event,
-          context.resourceFindings,
-          // A Hub or side room is created before any visit decides it; the authored visits do.
-          event.source === 'hubTarget' || event.source === 'localVisit'
-            ? prepared.rooms.get(semanticAddressKey(event.origin))?.entered === true
-            : event.picked,
-        ),
-      ),
+      mergedFindings(resourcePlacementFindingRegions(event, context.resourceFindings)),
       ...(transition.keepsakeSelectionCandidate === undefined
         ? []
         : [
@@ -1835,7 +1878,7 @@ const roomEntered: ChronologySeamHandler<'roomEntered'> = (context, state, event
   return {
     leadingEmissions: [
       ...layoutEmissions,
-      mergedFindings(resourcePlacementFindingRegions(event, context.resourceFindings, true)),
+      mergedFindings(resourcePlacementFindingRegions(event, context.resourceFindings)),
       generationFindings(pedestal.findings),
       { kind: 'producerFrontiers', frontiers: pedestal.producerFrontiers },
       lifecycleFindings(flushed.findings),

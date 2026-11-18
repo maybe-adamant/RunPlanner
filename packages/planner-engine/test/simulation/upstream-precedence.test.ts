@@ -15,7 +15,7 @@ import {
   type RoomOccurrence,
 } from '@run-planner/engine/authored-project';
 import { simulateProject, type ProjectEvaluation } from '@run-planner/engine/simulation';
-import type { Catalog } from '@run-planner/engine/catalog-schema';
+import type { Catalog, ResourceFamily } from '@run-planner/engine/catalog-schema';
 
 import { equivalenceCorpus } from '../equivalence/corpus';
 
@@ -71,6 +71,8 @@ interface WalkedRoom {
   readonly start: number;
   /** The occurrences of its biome first entered after it. */
   readonly later: ReadonlySet<string>;
+  /** How the room's door was created: a Hub board or side-room door is created long before a visit enters it. */
+  readonly createdAs: string | undefined;
 }
 
 /** Each occurrence the walk entered, at its first preparation, in walk order. */
@@ -92,6 +94,13 @@ function walkedRooms(evaluation: ProjectEvaluation): readonly WalkedRoom[] {
           : [],
       ),
     );
+    const createdAs = new Map(
+      biome.history.events.flatMap((event) =>
+        event.kind === 'roomCreated' && event.origin.kind === 'occurrence'
+          ? [[event.origin.occurrenceId as string, event.source] as const]
+          : [],
+      ),
+    );
     const rooms = [...prepared.values()].filter(({ origin }) => entered.has(origin.occurrenceId));
     return rooms.map(({ origin, start }, index) =>
       Object.freeze({
@@ -99,6 +108,7 @@ function walkedRooms(evaluation: ProjectEvaluation): readonly WalkedRoom[] {
         origin,
         start,
         later: new Set(rooms.slice(index + 1).map((room) => room.origin.occurrenceId as string)),
+        createdAs: createdAs.get(origin.occurrenceId),
       }),
     );
   });
@@ -130,19 +140,45 @@ function upstreamOf(evaluation: ProjectEvaluation, room: WalkedRoom): unknown {
   };
 }
 
+/** A resource family the room hosts that the plan has not placed. */
+function hostedUnplaced(
+  catalog: Catalog,
+  project: ProjectDocument,
+  origin: OccurrenceAddress,
+): ResourceFamily | undefined {
+  const gameName = project.route.biomes
+    .find((plan) => plan.biomeKey === origin.biomeKey)
+    ?.topology?.occurrences.find(
+      (occurrence) => occurrence.occurrenceId === origin.occurrenceId,
+    )?.gameName;
+  return catalog.rooms.byKey[gameName ?? '']?.resourcePointSupport.families.find(
+    (family) => project.route.resourcePlacements[family] === null,
+  );
+}
+
 /** Deterministic sample for the heavier edits: the first and last rooms and every third between. */
 function isSampled(index: number, count: number): boolean {
   return index % 3 === 0 || index === count - 1;
 }
 
 const corpus = equivalenceCorpus();
+const LATER_BOARD_FLOOR = 100;
+const LATER_SIDE_FLOOR = 70;
 
-type EditKind = 'ownAction' | 'laterActions' | 'resourceTarget' | 'planEnd';
+type EditKind =
+  | 'ownAction'
+  | 'laterActions'
+  | 'resourceTarget'
+  | 'planEnd'
+  | 'laterBoardTarget'
+  | 'laterSideTarget';
 const appliedByKind: Record<EditKind, number> = {
   ownAction: 0,
   laterActions: 0,
   resourceTarget: 0,
   planEnd: 0,
+  laterBoardTarget: 0,
+  laterSideTarget: 0,
 };
 
 describe('upstream precedence', () => {
@@ -152,6 +188,8 @@ describe('upstream precedence', () => {
     expect(appliedByKind.laterActions).toBeGreaterThan(700);
     expect(appliedByKind.resourceTarget).toBeGreaterThan(800);
     expect(appliedByKind.planEnd).toBeGreaterThan(2600);
+    expect(appliedByKind.laterBoardTarget).toBeGreaterThan(LATER_BOARD_FLOOR);
+    expect(appliedByKind.laterSideTarget).toBeGreaterThan(LATER_SIDE_FLOOR);
   });
 
   it.each(corpus.map((entry) => [entry.name, entry] as const))(
@@ -173,15 +211,7 @@ describe('upstream precedence', () => {
             }),
         ];
         // An unplaced family only: moving a placed target would edit the room it leaves.
-        const hosted = entry.catalog.rooms.byKey[
-          project.route.biomes
-            .find((plan) => plan.biomeKey === biomeKey)
-            ?.topology?.occurrences.find(
-              (occurrence) => occurrence.occurrenceId === room.origin.occurrenceId,
-            )?.gameName ?? ''
-        ]?.resourcePointSupport.families.find(
-          (family) => project.route.resourcePlacements[family] === null,
-        );
+        const hosted = hostedUnplaced(entry.catalog, project, room.origin);
         // The plan end is the cheap edit every room takes; the sample takes them all.
         const edits: readonly (readonly [EditKind, () => ProjectDocument | undefined])[] =
           isSampled(index, rooms.length)
@@ -222,6 +252,46 @@ describe('upstream precedence', () => {
             upstreamOf(evaluation, room),
             `${semanticAddressKey(room.origin)} with ${kind}`,
           ).toEqual(expected);
+        }
+        if (!isSampled(index, rooms.length)) continue;
+        // A target on a Hub board or side room a later visit enters, alone and with the
+        // plan ending here: neither may move anything before this room's start.
+        for (const [kind, createdAs] of [
+          ['laterBoardTarget', 'hubTarget'],
+          ['laterSideTarget', 'localVisit'],
+        ] as const) {
+          const host = rooms
+            .slice(index + 1)
+            .find(
+              (later) =>
+                later.biomeIndex === room.biomeIndex &&
+                later.createdAs === createdAs &&
+                hostedUnplaced(entry.catalog, project, later.origin) !== undefined,
+            );
+          if (host === undefined) continue;
+          const targeted = commanded(entry.catalog, project, {
+            kind: 'ReplaceResourcePlacement',
+            route,
+            family: hostedUnplaced(entry.catalog, project, host.origin)!,
+            value: { biomeKey, occurrenceId: host.origin.occurrenceId },
+          });
+          if (targeted === undefined) continue;
+          const ended = commanded(entry.catalog, targeted, {
+            kind: 'ReplacePlanEnd',
+            route,
+            planEnd: { biomeKey, occurrenceId: room.origin.occurrenceId },
+          });
+          appliedByKind[kind] += 1;
+          for (const [label, edited] of [
+            ['alone', targeted],
+            ['with the plan ending here', ended],
+          ] as const) {
+            if (edited === undefined) continue;
+            expect(
+              upstreamOf(simulateProject(entry.catalog, edited), room),
+              `${semanticAddressKey(room.origin)} with ${kind} on ${host.origin.occurrenceId} ${label}`,
+            ).toEqual(expected);
+          }
         }
       }
     },

@@ -227,8 +227,14 @@ matching element at the automatic room-exit checkpoint. As in `CreateRoom`, the
 walk judges each target when it reaches the target's room, by that room's own
 rules against the targets before it and those sharing the room: a conflicting
 pair is a finding of the later target alone, and of both when they share a
-room. Only a legal target is a physical point. Execution may still look past a
-target, suppressing every point its rule sees. Failed rolls, meta-only
+room. Only a legal target is a physical point. A door's creation rolls the
+points of the room behind it. A Hub board room or side room is created long
+before a visit enters it, and every return re-creates its door, so its target
+is judged when the walk enters it, against the creation that entry follows. A host no visit enters raises its finding where its last chance
+closes: a board room as the Hub leaves through its completed exit, a side
+room as its main room returns to the Hub. A plan that ends first leaves the
+host past its end, raising nothing. Execution may still look past a target,
+suppressing every point its rule sees. Failed rolls, meta-only
 points, familiar capacity, and manual-versus-auto choice are not modeled.
 If a fixed or separately modeled point cannot be suppressed, it makes an
 incompatible selected-success placement unavailable rather than being treated

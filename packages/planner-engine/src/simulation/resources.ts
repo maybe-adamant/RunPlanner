@@ -123,33 +123,62 @@ export interface RouteResourceTargets {
 }
 
 /**
- * A host the plan enters has its placement fixed on entry, so its legality
- * belongs to the room's Overview; a host it never enters has a structural
- * repair at its door. `enteredLater` says whether the plan enters the room a
- * creation makes: its selected door, or for a Hub or side room an authored visit.
+ * Where a target's finding sits. An entered host's placement is fixed on
+ * entry, so its legality belongs to the room's Overview. An ordinary door the
+ * plan does not take has a structural repair at its creation. A Hub or side
+ * room is created before any visit decides it, so its host is never judged
+ * unentered there: see {@link resourcePlacementClosingRegions}.
  */
 export function resourcePlacementFindingRegions(
   event: Extract<HistoryEvent, { readonly kind: 'roomCreated' | 'roomEntered' }>,
   findings: readonly SemanticFinding[],
-  enteredLater: boolean,
 ): readonly FindingRegionEntry[] {
-  if (event.kind === 'roomCreated' && enteredLater) return Object.freeze([]);
+  if (
+    event.kind === 'roomCreated' &&
+    (event.source === 'hubTarget' || event.source === 'localVisit' || event.picked)
+  )
+    return Object.freeze([]);
+  return findingsAt(
+    event,
+    findings,
+    (occurrenceId) =>
+      event.origin.kind === 'occurrence' && event.origin.occurrenceId === occurrenceId,
+  );
+}
+
+/**
+ * A Hub or side-room host no visit entered: its finding sits where the last
+ * chance to enter it closes, the Hub's departure through its completed exit
+ * for a board room and its main room's return to the Hub for a side room. A
+ * plan that ends first never reaches that point, so the host raises nothing.
+ */
+export function resourcePlacementClosingRegions(
+  event: Extract<HistoryEvent, { readonly kind: 'roomDeparted' }>,
+  findings: readonly SemanticFinding[],
+  unenteredHosts: ReadonlySet<string>,
+): readonly FindingRegionEntry[] {
+  return findingsAt(event, findings, (occurrenceId) => unenteredHosts.has(occurrenceId));
+}
+
+function findingsAt(
+  event: Extract<HistoryEvent, { readonly kind: 'roomCreated' | 'roomEntered' | 'roomDeparted' }>,
+  findings: readonly SemanticFinding[],
+  hosts: (occurrenceId: string) => boolean,
+): readonly FindingRegionEntry[] {
   return Object.freeze(
     findings
       .filter(
         (finding) =>
           finding.origin.kind === 'roomFeature' &&
-          event.origin.kind === 'occurrence' &&
           finding.origin.biomeKey === event.origin.biomeKey &&
-          finding.origin.occurrenceId === event.origin.occurrenceId,
+          hosts(finding.origin.occurrenceId),
       )
       .map((finding) =>
-        findingRegion(
-          finding,
-          ownerRegion(finding.origin),
-          // An unpicked host's placement is assessed as its door is created.
-          { kind: 'history', sequence: event.sequence, boundary: 'at' },
-        ),
+        findingRegion(finding, ownerRegion(finding.origin), {
+          kind: 'history',
+          sequence: event.sequence,
+          boundary: 'at',
+        }),
       ),
   );
 }
