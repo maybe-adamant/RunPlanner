@@ -91,7 +91,9 @@ describe('run import of the live Underworld recording', () => {
 
   it('reports every value the record did not answer exactly', () => {
     expect(grouped(imported.report)).toEqual({
-      assumption: { conversion: 3, encounter: 2, reward: 1, roomActionOrder: 9 },
+      // Artificer replacements follow from the room's uses through the room search, not a guess;
+      // only rooms another order of the same moves fits are order assumptions.
+      assumption: { encounter: 2, reward: 1, roomActionOrder: 3 },
       // H_Combat07's one switch press shows no claim, and no entry save judges what it started.
       // The record predates the locked-door fight count.
       notInRecord: { challengeSwitch: 1, lockedDoors: 1, traitOffer: 1 },
@@ -102,21 +104,12 @@ describe('run import of the live Underworld recording', () => {
     // F_Combat13 and H_Combat05 declare their native door order, so their batches carry no
     // door-order assumption.
     expect(entryLines(imported.report)).toEqual([
-      'assumption conversion r1 acquisitionEntry@F-r1 -> ReplaceAcquisitionEntryOffer(F-r1 RoomMoneyDrop)',
-      'assumption conversion r8 acquisitionEntry@F-r8 -> ReplaceAcquisitionEntryOffer(F-r8 MaxHealthDrop)',
-      'assumption conversion r10 acquisitionEntry@F-r10 -> ReplaceAcquisitionEntryOffer(F-r10 StackUpgrade)',
+      'assumption roomActionOrder r13 occurrence@F-r11:postboss',
       'assumption encounter r16 encounterPhase@G-r16:Encounter -> ReplaceFigLeafSkip(G-r16)',
       'assumption reward r20 incomingReward@G-r20-d737226 -> ReplaceIncomingReward(G-r20-d737226 Devotion)',
-      'assumption encounter r26 encounterPhase@H-r26:Cage02 -> ReplaceFigLeafSkip(H-r26)',
-      'assumption roomActionOrder r1 occurrence@F-r1',
-      'assumption roomActionOrder r2 occurrence@F-r2',
-      'assumption roomActionOrder r8 occurrence@F-r8',
-      'assumption roomActionOrder r10 occurrence@F-r10',
-      'assumption roomActionOrder r11 occurrence@F-r11',
-      'assumption roomActionOrder r13 occurrence@F-r11:postboss',
       'assumption roomActionOrder r24 occurrence@G-r22:postboss',
+      'assumption encounter r26 encounterPhase@H-r26:Cage02 -> ReplaceFigLeafSkip(H-r26)',
       'assumption roomActionOrder r26 occurrence@H-r26',
-      'assumption roomActionOrder r27 occurrence@H-r27',
     ]);
   });
 });
@@ -185,11 +178,12 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
 
   it("imports the racked Gorgon Amulet's Athena at H_Combat07's first cage", () => {
     // The passive encounter starts late (`DelayedStart`), so it never runs encounter-start effects.
-    // The cage opened first, Cage02, fights first: its Unlock row leads the room.
+    // The cage the record opened first fights first: its slot is a draw order no save shows, and
+    // the search fills Cage01's, so Cage01's Unlock row leads the room.
     expect(occurrence(imported.project, 'H-r26').encounters.gorgonResultByPhase).toMatchObject({
       Passive: { athenaTriggerConditionMet: false },
-      Cage01: { athenaTriggerConditionMet: false },
-      Cage02: {
+      Cage02: { athenaTriggerConditionMet: false },
+      Cage01: {
         athenaTriggerConditionMet: true,
         athenaOffer: {
           traitKeys: [
@@ -223,7 +217,7 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
                       ...entry.encounters,
                       gorgonResultByPhase: {
                         ...entry.encounters.gorgonResultByPhase,
-                        Cage02: { athenaTriggerConditionMet: false },
+                        Cage01: { athenaTriggerConditionMet: false },
                       },
                     },
                     roomActions: {
@@ -239,7 +233,7 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
       },
     };
     const room = occurrence(withoutAthena, 'H-r26');
-    expect(room.encounters.gorgonResultByPhase?.['Cage02']?.athenaOffer).toBeUndefined();
+    expect(room.encounters.gorgonResultByPhase?.['Cage01']?.athenaOffer).toBeUndefined();
     expect(room.roomActions.order.some((action) => action.kind === 'interactGorgon')).toBe(false);
     expect(room.roomActions.order.length).toBeGreaterThan(0);
     const walk = new RunImportWalk(
@@ -248,21 +242,21 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
       simulateProjectAssembly(catalog, withoutAthena),
       [],
     );
-    walk.context.sweep();
-    // Athena follows the first cage in fight order, Cage02's Unlock row before Cage01's;
+    walk.sweepRoom(26);
+    // Athena follows the first cage in fight order, Cage01's Unlock row before Cage02's;
     // its Gorgon row joins the authored order.
     expect(
       room.roomActions.order.flatMap((action) =>
         action.kind === 'completeFieldsCage' ? [action.phaseKey] : [],
       ),
-    ).toEqual(['Cage02', 'Cage01']);
+    ).toEqual(['Cage01', 'Cage02']);
     const restored = occurrence(walk.assembly.project, 'H-r26');
     const athena = Object.entries(restored.encounters.gorgonResultByPhase ?? {}).filter(
       ([, result]) => result.athenaOffer != null,
     );
     expect(athena).toEqual([
       [
-        'Cage02',
+        'Cage01',
         expect.objectContaining({
           athenaTriggerConditionMet: true,
           athenaOffer: expect.objectContaining({ selectedOptionKey: 'option1' }),
@@ -271,7 +265,7 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
     ]);
     expect(restored.roomActions.order).toContainEqual({
       kind: 'interactGorgon',
-      phaseKey: 'Cage02',
+      phaseKey: 'Cage01',
     });
   });
 
@@ -306,11 +300,11 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
   it('reports every value the record did not answer exactly', () => {
     expect(grouped(imported.report)).toEqual({
       // G_PreBoss01's Travel Deal refill is the Poseidon boon its room used beyond its stock.
+      // Artificer replacements follow from the rooms' uses and saves through the room search.
       assumption: {
-        conversion: 3,
         fields: 4,
         reroll: 1,
-        roomActionOrder: 10,
+        roomActionOrder: 3,
         shop: 1,
         traitOffer: 1,
       },
@@ -323,9 +317,8 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
       },
     });
     expect(entryLines(imported.report)).toEqual([
-      'assumption conversion r1 acquisitionEntry@F-r1 -> ReplaceAcquisitionEntryOffer(F-r1 Boon)',
-      'assumption conversion r3 acquisitionEntry@F-r3 -> ReplaceAcquisitionEntryOffer(F-r3 MaxManaDrop)',
-      'assumption conversion r8 acquisitionEntry@F-r8 -> ReplaceAcquisitionEntryOffer(F-r8 Boon)',
+      'assumption roomActionOrder r6 occurrence@F-r6',
+      'assumption roomActionOrder r13 occurrence@F-r11:postboss',
       'assumption traitOffer r22 traitOffer@G-r22:source -> ReplaceTraitOffer(G-r22 ZeusManaBoon|CastAnywhereBoon|ElementalDamageFloorBoon#option3)',
       // Its one screen reroll names a loot object id; the first rerollable screen takes it.
       'assumption reroll r22 traitOffer@G-r22:source -> ReplaceTraitOffer(G-r22 ZeusManaBoon|CastAnywhereBoon|ElementalDamageFloorBoon#option3)',
@@ -333,18 +326,10 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
       // An optional reward collected in combat has no saved point.
       'assumption fields r26 fieldsSpatial@H-r26 -> ReplaceFieldsSpatialPoint(H-r26)',
       'assumption fields r26 localReward@H-r26-d564448:cage1 -> ReplaceLocalReward(H-r26-d564448 MaxManaDrop)',
+      // Only orders another sequence of the same moves also fits are order assumptions.
+      'assumption roomActionOrder r26 occurrence@H-r26',
       'assumption fields r27 localReward@H-r27-d621470:cage1 -> ReplaceLocalReward(H-r27-d621470 HermesUpgrade)',
       'assumption fields r28 localReward@H-r28-d565616:cage1 -> ReplaceLocalReward(H-r28-d565616 HermesUpgrade)',
-      'assumption roomActionOrder r1 occurrence@F-r1',
-      'assumption roomActionOrder r3 occurrence@F-r3',
-      'assumption roomActionOrder r6 occurrence@F-r6',
-      'assumption roomActionOrder r8 occurrence@F-r8',
-      'assumption roomActionOrder r13 occurrence@F-r11:postboss',
-      'assumption roomActionOrder r17 occurrence@G-r17',
-      'assumption roomActionOrder r22 occurrence@G-r22',
-      'assumption roomActionOrder r24 occurrence@G-r22:postboss',
-      'assumption roomActionOrder r26 occurrence@H-r26',
-      'assumption roomActionOrder r29 occurrence@H-r29',
     ]);
     expect(mismatchLines(imported.report)).toEqual([]);
   });

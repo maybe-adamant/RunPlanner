@@ -18,18 +18,15 @@ describe('run import of unpicked ship-wheel offers the saved stores cannot settl
         return rest;
       }),
     });
-    // The provisional offer cannot be withdrawn, so the plan stops at its ship.
+    // No save judges an unpicked offer, so none is authored: the plan stops at its question.
     expect(imported).toMatchObject({
       kind: 'stopped',
-      stop: { area: 'wheel', code: 'wheelOffersUnaccepted', record: { roomIndex: 21 } },
+      stop: { area: 'wheel', code: 'rewardMissing', record: { roomIndex: 21 } },
     });
-    expect(wheelLines(imported)).toEqual([
-      'notInRecord wheel r21 rewardWheelOffer@O-r21 -> ReplaceRewardWheelOffer(O-r21 GiftDrop)',
-      'stopped wheel r21 occurrence@O-r21',
-    ]);
+    expect(wheelLines(imported)).toEqual(['stopped wheel r21 rewardWheelOffer@O-r21']);
   });
 
-  it('reports each unpicked offer of a ship that is the last room, where the plan stops', () => {
+  it('authors no unpicked offer of a ship that is the last room, where the plan ends', () => {
     const record = fixture('surface');
     const rooms = record.rooms.slice(0, 26);
     const { exit: _exit, ...last } = rooms[25]!;
@@ -40,14 +37,11 @@ describe('run import of unpicked ship-wheel offers the saved stores cannot settl
       rooms: [...rooms.slice(0, 25), last],
     });
     // Its picked Spell asks a screen no save judges; the run was abandoned there, so the plan
-    // ends before the ship and its offers are still reported.
+    // ends before the ship, which authors no unpicked offer no save judges.
     expect(imported).toMatchObject({
       kind: 'complete',
       report: { end: { cause: 'abandoned', record: { roomIndex: 24 } } },
     });
-    expect(wheelLines(imported)).toEqual([
-      'notInRecord wheel r25 rewardWheelOffer@O-r25 -> ReplaceRewardWheelOffer(O-r25 GiftDrop)',
-      'notInRecord wheel r25 rewardWheelOffer@O-r25 -> ReplaceRewardWheelOffer(O-r25 MaxHealthDrop)',
-    ]);
+    expect(wheelLines(imported)).toEqual([]);
   });
 });

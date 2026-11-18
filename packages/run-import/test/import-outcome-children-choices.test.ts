@@ -238,7 +238,7 @@ describe('run import of selected-outcome children', () => {
     expect(mismatchLines(imported.report)).toEqual([]);
   });
 
-  it('stops at Natural Selection when no order reaches its recorded gains and the next entry save accepts none', () => {
+  it('leaves Natural Selection to the next entry save when no order reaches its recorded gains', () => {
     const record = naturalSelectionRun((worldTime) => [
       {
         name: 'DemeterWeaponBoon',
@@ -272,16 +272,16 @@ describe('run import of selected-outcome children', () => {
       },
     ]);
     const imported = projectFromRunRecord(catalog, record);
-    // The refused gains leave the result open, and no order the search tries is accepted.
-    expect(imported).toMatchObject({
-      kind: 'stopped',
-      stop: { code: 'naturalSelectionResultMissing', record: { roomIndex: 27 } },
-    });
+    // The refused gains leave the result open; the room search takes each engine-legal result
+    // and the next entry save, which the edited gains do not touch, accepts one, reported unread.
+    expect(imported.kind).toBe('complete');
+    expect(imported.report.rooms?.[27]).toMatchObject({ verdict: 'accepted' });
+    const unread = imported.report.entries.find(
+      (entry) => entry.reason === 'notInRecord' && entry.address?.kind === 'naturalSelectionResult',
+    );
+    expect(unread?.record).toEqual({ roomIndex: 27, visit: 0 });
     // Answered again, the refused search visits each first-round order of the five cores once.
-    const child = (imported.kind === 'stopped' ? imported.stop.address : undefined) as Extract<
-      SemanticAddress,
-      { kind: 'naturalSelectionResult' }
-    >;
+    const child = unread!.address as Extract<SemanticAddress, { kind: 'naturalSelectionResult' }>;
     const state = occurrence(imported.project, 'H-r27').state;
     const offer =
       'reward' in state ? state.reward?.traitOffersByAcquisitionRole['source'] : undefined;

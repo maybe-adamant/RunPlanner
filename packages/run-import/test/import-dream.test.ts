@@ -49,10 +49,22 @@ describe('run import of a Dream run', () => {
     const shop = occurrence(imported.project, 'Q-r8');
     const box = shop.acquisitionSites?.['roomExit']?.pickupEntries?.['MixedProgress1'];
     expect(box?.offer.payload).toEqual({ kind: 'BoonSource', source: 'AphroditeUpgrade' });
-    // The box opens after the Hera boons, on the later of the Aphrodite screens the purchase leaves.
+    // The box opens after the Hera boons, whose screens are stamped first. Which Aphrodite screen
+    // came from the box and which from the stocked boon is not saved: the first order the
+    // search takes, the box first, stands, and the other is reported as an order assumption.
     expect(shop.roomActions.order.map((action) => 'offerKey' in action && action.offerKey)).toEqual(
-      ['MixedProgress2', 'LargeSurvival', 'PremiumProgress', 'MixedProgress1'],
+      ['MixedProgress2', 'LargeSurvival', 'MixedProgress1', 'PremiumProgress'],
     );
+    expect(
+      imported.report.entries.find(
+        (entry) => entry.record?.roomIndex === 8 && entry.area === 'roomActionOrder',
+      ),
+    ).toMatchObject({
+      reason: 'assumption',
+      alternatives: expect.arrayContaining([
+        expect.objectContaining({ kind: 'ReplaceShopPurchaseParticipation', index: 2 }),
+      ]),
+    });
     // Each Dream PostBoss room is the route's postboss link after its biome's boss.
     expect(
       imported.project.route.biomes.flatMap((biome) =>

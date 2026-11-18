@@ -123,9 +123,9 @@ describe('run import of the Surface victory', () => {
             ? action.entryKey
             : action.kind,
       ),
+      // The Travel Deal refill waits at the room's exit: its Zeus boon is the room's last stamp.
     ).toEqual([
       'MixedProgress1',
-      'travelDealRefill',
       'smallGold',
       'seaStarDuplicate',
       'tinyGold1',
@@ -136,6 +136,7 @@ describe('run import of the Surface victory', () => {
       'bones',
       'LargeSurvival',
       'Survival',
+      'travelDealRefill',
     ]);
     // Only which of the two tiny gold pickups was duplicated is not saved.
     expect(
@@ -253,7 +254,7 @@ describe('run import of the Surface victory', () => {
     expect(shipExitState(hera, 'O-r23')).toEqual(shipExitState(imported.project, 'O-r23'));
   });
 
-  it("settles a mixed-side ship's split silently when every split leaves one exit state", () => {
+  it("reports a mixed-side ship's sides as assumptions when every split leaves one exit state", () => {
     // As if O_Combat12's wheels had used one side each: the record no longer says which.
     const mixed: RunRecord = {
       ...record,
@@ -278,11 +279,15 @@ describe('run import of the Surface victory', () => {
       ),
     };
     const result = projectFromRunRecord(catalog, mixed);
+    // The splits differ in what the player did, so each wheel's side is an assumption.
     expect(
       result.report.entries
         .filter((entry) => entry.area === 'wheel' && entry.record?.roomIndex === 23)
         .map(describeEntry),
-    ).toEqual([]);
+    ).toEqual([
+      'assumption wheel r23 rewardWheel@O-r23 -> ReplaceRewardWheelPicked(O-r23)',
+      'assumption wheel r23 rewardWheel@O-r23 -> ReplaceRewardWheelPicked(O-r23)',
+    ]);
     expect(mismatchLines(result.report)).toEqual(mismatchLines(imported.report));
     // The canonical split: the first wheel took the Left use.
     const ship = occurrence(result.project, 'O-r23').state;
@@ -298,9 +303,9 @@ describe('run import of the Surface victory', () => {
     });
   });
 
-  it("keeps a mixed-side ship's sides and offers provisional when its window never closes", () => {
-    // As above, but O_Combat12's exit names a door the ship cannot offer: the plan stops at
-    // that door, and O_MiniBoss01 is never entered.
+  it("stops at a mixed-side ship's first unread offer when its window never closes", () => {
+    // As above, but O_Combat12's exit names a door the ship cannot offer: no entry save judges
+    // the ship, so its search authors nothing past the first offer the record does not hold.
     const open: RunRecord = {
       ...record,
       rooms: record.rooms.map((room, index) =>
@@ -327,20 +332,15 @@ describe('run import of the Surface victory', () => {
     };
     const result = projectFromRunRecord(catalog, open);
     expect(result.kind === 'stopped' && result.stop).toMatchObject({
-      code: 'targetMissing',
+      code: 'rewardMissing',
+      address: { kind: 'rewardWheelOffer', occurrenceId: 'O-r23' },
       record: { roomIndex: 23 },
     });
-    // The unsettled sides and offers stay provisional, each reported.
     expect(
       result.report.entries
         .filter((entry) => entry.area === 'wheel' && entry.record?.roomIndex === 23)
         .map((entry) => `${entry.reason} ${entry.address?.kind}`),
-    ).toEqual([
-      'notInRecord rewardWheel',
-      'notInRecord rewardWheel',
-      'notInRecord rewardWheelOffer',
-      'notInRecord rewardWheelOffer',
-    ]);
+    ).toEqual(['stopped rewardWheelOffer']);
   });
 
   it("authors a one-offer wheel's count without a side for its only offer", () => {
@@ -393,30 +393,15 @@ describe('run import of the Surface victory', () => {
       }),
     };
     const result = projectFromRunRecord(catalog, altered);
-    // No assignment fits, and the provisional offers cannot be withdrawn: the plan stops at the ship.
+    // No sequence fits: the ship takes the closest, and its next entry save stops the plan there.
     expect(result.kind === 'stopped' && result.stop).toMatchObject({
-      area: 'wheel',
-      code: 'wheelOffersUnaccepted',
+      area: 'stores',
+      code: 'entryMismatch',
       record: { roomIndex: 23 },
     });
-    expect(
-      result.report.entries
-        .filter((entry) => entry.area === 'wheel' && entry.record?.roomIndex === 23)
-        .map(describeEntry),
-    ).toEqual([
-      'mismatch wheel r23 rewardWheel@O-r23',
-      // The provisional values are reported where the plan stops.
-      'notInRecord wheel r23 rewardWheelOffer@O-r23 -> ReplaceRewardWheelOffer(O-r23 MaxManaDrop)',
-      'notInRecord wheel r23 rewardWheelOffer@O-r23 -> ReplaceRewardWheelOffer(O-r23 StackUpgrade)',
-      'stopped wheel r23 occurrence@O-r23',
+    expect(mismatchLines(result.report).map((line) => line.split(':')[0])).toEqual([
+      'stores r24 RunProgress',
     ]);
-    const ship = occurrence(result.project, 'O-r23').state;
-    expect(
-      ship.kind === 'shipCombat' &&
-        [ship.wheels['wheel1'], ship.wheels['wheel2']].map(
-          (wheel) => wheel?.offers['offer1']?.offer.rewardType,
-        ),
-    ).toEqual(['MaxManaDrop', 'StackUpgrade']);
   });
 
   it('reports a recorded wheel conversion no pickup of the ship can take once its window closes', () => {
@@ -543,49 +528,37 @@ describe('run import of the Surface victory', () => {
   });
 
   it('reports every value the record did not answer exactly', () => {
+    // The room search judges room 14's Artificer replacement by the stores and next entry
+    // save, which leave one exit state; the stamps and one-play chains fix twelve rooms' order.
     expect(grouped(imported.report)).toEqual({
       assumption: {
-        conversion: 1,
         encounter: 1,
         reward: 2,
-        roomActionOrder: 19,
+        roomActionOrder: 7,
         shop: 4,
         traitOffer: 5,
       },
     });
     expect(entryLines(imported.report)).toEqual([
-      'assumption conversion r14 acquisitionEntry@N-r14 -> ReplaceAcquisitionEntryOffer(N-r14 HermesUpgrade)',
       'assumption traitOffer r17 traitOffer@N-r17:hiddenSource -> ReplaceTraitOffer(N-r17 HeraSpecialBoon|HeraCastBoon|DamageShareRetaliateBoon#option3)',
       'assumption shop r17 shopOffer@N-r17 -> ReplaceShopOfferOption(N-r17)',
+      'assumption roomActionOrder r17 occurrence@N-r17',
+      'assumption roomActionOrder r19 occurrence@N-r17:postboss',
       'assumption traitOffer r23 traitOffer@O-r23:hiddenSource -> ReplaceTraitOffer(O-r23 ZeusCastBoon|ZeusManaBoon|BoltRetaliateBoon#option1)',
+      'assumption roomActionOrder r23 occurrence@O-r23',
       'assumption reward r23 acquisitionRole@O-r23:self -> ReplaceSeaStarResult(O-r23)',
       'assumption traitOffer r27 traitOffer@O-r27:source -> ReplaceTraitOffer(O-r27 PoseidonManaBoon|OmegaPoseidonProjectileBoon|PoseidonExCastBoon#option2)',
       'assumption shop r27 shopOffer@O-r27 -> ReplaceShopOfferOption(O-r27)',
+      'assumption roomActionOrder r29 occurrence@O-r27:postboss',
+      'assumption roomActionOrder r35 occurrence@P-r35',
       'assumption encounter r38 encounterPhase@P-r38:Combat -> ReplaceAetosWave(P-r38)',
       'assumption traitOffer r39 traitOffer@P-r39:source -> ReplaceTraitOffer(P-r39 HeraCastBoon|HeraManaBoon|LinkedDeathDamageBoon#option3)',
       'assumption shop r39 shopOffer@P-r39 -> ReplaceShopOfferOption(P-r39)',
+      'assumption roomActionOrder r41 occurrence@P-r39:postboss',
+      'assumption roomActionOrder r45 occurrence@Q-r45',
       'assumption traitOffer r49 traitOffer@Q-r49:source -> ReplaceTraitOffer(Q-r49 PoseidonManaBoon|RoomRewardBonusBoon|EncounterStartOffenseBuffBoon#option2)',
       'assumption shop r49 shopOffer@Q-r49 -> ReplaceShopOfferOption(Q-r49)',
       'assumption reward r49 acquisitionRole@Q-r49:self -> ReplaceSeaStarResult(Q-r49)',
-      'assumption roomActionOrder r17 occurrence@N-r17',
-      'assumption roomActionOrder r19 occurrence@N-r17:postboss',
-      'assumption roomActionOrder r14 occurrence@N-r14',
-      'assumption roomActionOrder r21 occurrence@O-r21',
-      'assumption roomActionOrder r22 occurrence@O-r22',
-      'assumption roomActionOrder r23 occurrence@O-r23',
-      'assumption roomActionOrder r26 occurrence@O-r26',
-      'assumption roomActionOrder r27 occurrence@O-r27',
-      'assumption roomActionOrder r29 occurrence@O-r27:postboss',
-      'assumption roomActionOrder r31 occurrence@P-r31',
-      'assumption roomActionOrder r33 occurrence@P-r33',
-      'assumption roomActionOrder r34 occurrence@P-r34',
-      'assumption roomActionOrder r35 occurrence@P-r35',
-      'assumption roomActionOrder r37 occurrence@P-r37',
-      'assumption roomActionOrder r38 occurrence@P-r38',
-      'assumption roomActionOrder r39 occurrence@P-r39',
-      'assumption roomActionOrder r41 occurrence@P-r39:postboss',
-      'assumption roomActionOrder r45 occurrence@Q-r45',
-      'assumption roomActionOrder r49 occurrence@Q-r49',
     ]);
     // O_Combat12's solved offers draw what the game drew, All Together grants the sets the game
     // granted and each Sea Star duplicate is used as the game used it, so pickups, stores and
