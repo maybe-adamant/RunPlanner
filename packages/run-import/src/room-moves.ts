@@ -144,6 +144,8 @@ type Step =
       readonly unread?: Unread;
       /** A value only the next entry save confirms. */
       readonly guess?: Unread;
+      /** A value the record does not name that no engine option replaces: it keeps its draw. */
+      readonly drawn?: Unread;
       /** The Travel Deal refill value a bought refill takes, which other fits may differ on. */
       readonly refill?: RefillValue;
       /** The record fact the step pins, a choice only the next entry save makes. */
@@ -1290,12 +1292,29 @@ export function searchRoomMoves(
 
   const root: Path = { steps: [], tally: EMPTY_TALLY, nodes: [] };
   const left = shipSides(context, facts);
-  // A Shop slot the record does not name holds each option it may, before anything is played.
+  // A Shop slot the record does not name holds each option it may, before anything is played;
+  // one the engine supports no option for keeps its draw, reported unread. Each such slot
+  // multiplies the root's branches by its options.
   const unknownSlots = unknownShopSlots(context, facts.biomeKey, facts.occurrenceId);
   const stocked = (path: Path, index: number, then: (path: Path) => void): void => {
     const slot = unknownSlots[index];
     if (slot === undefined) {
       then(path);
+      return;
+    }
+    const unread: Unread = { area: 'shop', address: slot.offer };
+    if (slot.commands.length === 0) {
+      stocked(
+        {
+          ...path,
+          steps: [
+            ...path.steps,
+            { op: 'apply', label: `stock ${slot.offer.offerKey}`, commands: [], drawn: unread },
+          ],
+        },
+        index + 1,
+        then,
+      );
       return;
     }
     for (const command of slot.commands)
@@ -1305,7 +1324,7 @@ export function searchRoomMoves(
           `stock ${slot.offer.offerKey}`,
           holdsCommand(context, command) ? [] : [command],
           path.tally,
-          { area: 'shop', address: slot.offer },
+          unread,
         );
         if (next !== undefined) stocked(next, index + 1, then);
       });
@@ -1667,7 +1686,7 @@ export function roomSearchEntries(
     entries.push({ area, reason: 'refused', address: room, ...(count > 1 ? { count } : {}) });
   for (const step of chosen.steps) {
     if (step.op !== 'apply') continue;
-    const unread = step.unread ?? (chosen.checked ? undefined : step.guess);
+    const unread = step.unread ?? step.drawn ?? (chosen.checked ? undefined : step.guess);
     if (unread !== undefined)
       entries.push({
         ...unread,
