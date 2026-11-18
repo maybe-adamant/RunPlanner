@@ -168,6 +168,28 @@ describe('contextual option projection', () => {
     ]);
   });
 
+  it('names the previous-run flag that would put a Story room in the forced pool', () => {
+    const story = roomTarget([
+      {
+        kind: 'forcedPool',
+        requiredRoomGameNames: ['F_MiniBoss01', 'F_MiniBoss02'],
+        unseenForRuns: 3,
+      },
+    ]);
+    if (story.kind !== 'roomTarget') throw new Error('expected a room target');
+    expect(
+      reasons({
+        ...story,
+        result: {
+          ...story.result,
+          pressure: { ...story.result.pressure, selectedGameName: 'F_Story01' },
+        },
+      }),
+    ).toBe(
+      'These rooms must be included here: Root-Stalker, Shadow-Spiller. | Offered here only if Arachne was not met in the last 3 runs (Previous runs).',
+    );
+  });
+
   it('retains exact unavailable prerequisite, coverage, producer, target, and upstream evidence', () => {
     const evidence: readonly ProjectCandidateEvaluation[] = Object.freeze([
       {

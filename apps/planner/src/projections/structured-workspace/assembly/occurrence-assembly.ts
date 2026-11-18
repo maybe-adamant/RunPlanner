@@ -1,3 +1,4 @@
+import { previousRunToolSentences } from '../interactions/previous-runs';
 import { roomFeatureRefusalSentences } from '@planner/projections/roomObjectPlacementCopy';
 import { normalExitOrdinal } from './ordering';
 import { assembleLockedDoors, assembleUnlockExitEncounters } from './locked-doors-assembly';
@@ -1052,10 +1053,13 @@ export function assembleWorkspaceOccurrence(
                         ? { reason: 'unreached' as const }
                         : {
                             reason: 'refused' as const,
-                            sentences: roomFeatureRefusalSentences(
-                              { resource: family },
-                              refused.refusals,
-                            ),
+                            sentences: [
+                              ...roomFeatureRefusalSentences(
+                                { resource: family },
+                                refused.refusals,
+                              ),
+                              ...previousRunToolSentences(input.catalog, refused.previousRunForces),
+                            ],
                           },
                     ),
                   };

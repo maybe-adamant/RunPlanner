@@ -821,6 +821,47 @@
   text-transform: uppercase;
 }
 
+.route-previous-runs {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #3a3b45;
+}
+
+.route-previous-runs > summary {
+  cursor: pointer;
+}
+
+.route-previous-runs[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.route-previous-runs-count {
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.route-previous-runs-tools {
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.route-previous-runs-tools caption {
+  caption-side: top;
+  text-align: left;
+  padding-bottom: 0.5rem;
+}
+
+.route-previous-runs-tools th,
+.route-previous-runs-tools td {
+  padding: 0.25rem 1rem 0.25rem 0;
+  font-weight: 400;
+}
+
+.route-previous-runs-tools td input {
+  margin: 0;
+}
+
 .route-run-modifier-controls {
   display: grid;
   gap: 0.75rem;

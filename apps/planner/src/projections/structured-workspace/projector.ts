@@ -3,6 +3,7 @@ import type {
   WorkspaceLevelResolutionControl,
   WorkspaceTraitOfferControl,
 } from './contracts/traits';
+import { bindPreviousRuns } from './interactions/previous-runs';
 import {
   createBiomeAddress,
   createIncomingRewardAddress,
@@ -850,6 +851,10 @@ export function createStructuredWorkspaceProjection(
       );
       const route = Object.freeze({
         runModifiers: bindRunModifiers(catalog, project, evaluation, devBuild),
+        ...(() => {
+          const previousRuns = bindPreviousRuns(catalog, project);
+          return previousRuns === undefined ? {} : { previousRuns };
+        })(),
         ...(fixedLoadout ? {} : { startingReward }),
         startingArcana: Object.freeze(
           createArcanaFearState(catalog, project.route.loadout).arcana.active.map(

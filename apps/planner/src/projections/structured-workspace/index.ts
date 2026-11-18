@@ -76,6 +76,7 @@ export type {
   WorkspaceRailReward,
   WorkspaceRoomIcon,
   WorkspaceRailSelectedTarget,
+  WorkspacePreviousRunsControl,
   WorkspaceRoute,
   WorkspaceTakeoverBatchNode,
 } from './contracts/structure';

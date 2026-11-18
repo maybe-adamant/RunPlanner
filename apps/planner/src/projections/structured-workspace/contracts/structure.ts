@@ -980,8 +980,32 @@ export interface WorkspaceRunModifiersControl {
   ) => WorkspaceRunModifierDraftResult;
 }
 
+/** The route's previous-run flags, one checkbox each; every toggle is a complete replacement. */
+export interface WorkspacePreviousRunsControl {
+  readonly storyRooms: readonly {
+    readonly gameName: string;
+    /** The Story room's NPC. */
+    readonly label: string;
+    readonly runs: number;
+    readonly on: boolean;
+    readonly toggle: WorkspaceCommandIntent;
+  }[];
+  readonly toolPoints: readonly {
+    readonly biomeKey: string;
+    readonly label: string;
+    readonly families: readonly {
+      readonly family: 'Shovel' | 'Pickaxe';
+      readonly on: boolean;
+      readonly toggle: WorkspaceCommandIntent;
+    }[];
+  }[];
+  readonly onCount: number;
+}
+
 export interface WorkspaceRoute {
   readonly runModifiers: WorkspaceRunModifiersControl;
+  /** Absent when the route can hold no previous-run flag. */
+  readonly previousRuns?: WorkspacePreviousRunsControl;
   /**
    * The route-owned offer; any acquisition payload remains on the first entry Timeline.
    * Absent when the route's save profile starts without a reward.

@@ -278,11 +278,11 @@ it are migrated with `schema:migrate` and pass the fixtures check.
 
 ## Tracker
 
-| Step                 | State       | Notes                                                    |
-| -------------------- | ----------- | -------------------------------------------------------- |
-| 1 Design             | done        | Approved with all four decisions.                        |
-| 2 Engine and catalog | done        | Schema 104.1; load step; refused hosts name their flags. |
-| 3 Planner            | not started |                                                          |
-| 4 Importer           | not started |                                                          |
-| 5 Execution check    | not started |                                                          |
-| 6 Closure            | not started |                                                          |
+| Step                 | State       | Notes                                                                 |
+| -------------------- | ----------- | --------------------------------------------------------------------- |
+| 1 Design             | done        | Approved with all four decisions.                                     |
+| 2 Engine and catalog | done        | Schema 104.1; load step; refused hosts name their flags.              |
+| 3 Planner            | done        | Collapsed Previous runs group; picker and lock reasons name the flag. |
+| 4 Importer           | not started |                                                                       |
+| 5 Execution check    | not started |                                                                       |
+| 6 Closure            | not started |                                                                       |
