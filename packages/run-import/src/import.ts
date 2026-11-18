@@ -110,6 +110,9 @@ const enteredRoomCount = (assembly: ProjectEvaluationAssembly) =>
 /** The record fact that a room search composed an occurrence. */
 const composedKey = (occurrenceId: string) => `roomComposed:${occurrenceId}`;
 
+/** The record fact that a room search finished composing an occurrence. */
+const solvedKey = (occurrenceId: string) => `roomSolved:${occurrenceId}`;
+
 /** Choices one question may take; one it keeps surviving cannot be settled. */
 const MAX_CHOICES_PER_ISSUE = 3;
 
@@ -155,6 +158,8 @@ export interface RunImportContext {
   readonly turn: () => number;
   /** Whether the turn's record room is a visit of the occurrence. */
   readonly inTurn: (occurrenceId: string) => boolean;
+  /** Whether the occurrence's room search has composed it. */
+  readonly composed: (occurrenceId: string) => boolean;
   /** Whether evaluation has entered the occurrence. */
   readonly entered: (occurrenceId: string) => boolean;
   /** Whether an entered occurrence of the turn changed, or was entered, since the previous sweep. */
@@ -382,6 +387,7 @@ export class RunImportWalk {
       sweep: () => this.sweep(),
       turn: () => this.turnRoom,
       inTurn: (occurrenceId) => this.occurrences.visitsOf(occurrenceId).includes(this.turnRoom),
+      composed: (occurrenceId) => this.context.used.has(solvedKey(occurrenceId)),
       entered: (occurrenceId) => this.enteredOccurrences().has(occurrenceId),
       pending: (occurrenceId) =>
         this.dirty.has(occurrenceId) &&
@@ -605,6 +611,7 @@ export class RunImportWalk {
       return;
     this.context.used.add(composedKey(occurrenceId));
     composeRoom(this.context, roomIndex, this.searchOptions);
+    this.context.used.add(solvedKey(occurrenceId));
   }
 
   /**

@@ -1019,7 +1019,8 @@ export function searchRoomMoves(
           // be, and a use the record lacks for it is reported with the room's counts.
           if (
             next !== undefined &&
-            (move.use === undefined || move.required === true || !usesExceeded())
+            (move.use === undefined || move.required === true || !usesExceeded()) &&
+            (move.purchase === undefined || placedRow(context, facts, move))
           )
             visit(next);
         });
@@ -1091,6 +1092,21 @@ function takeMove(tally: Tally, move: Move): Tally {
         : { bought: addCount(tally.bought, move.purchase.key) }),
     ...(move.draw === undefined ? {} : { draws: [...tally.draws, move.draw] }),
   };
+}
+
+/**
+ * Whether settlement kept the row a purchase move placed: one it drops counts
+ * no purchase, so its sequence is not the record's.
+ */
+function placedRow(context: RunImportContext, facts: RoomFacts, move: Move): boolean {
+  if (move.row === undefined) return true;
+  return (
+    authoredOccurrence(
+      context.assembly().project,
+      facts.biomeKey,
+      facts.occurrenceId,
+    )?.roomActions.order.some((reference) => roomActionKey(reference) === move.row) ?? false
+  );
 }
 
 /** Whether the record's purchases of the stock item are all spent on the path. */

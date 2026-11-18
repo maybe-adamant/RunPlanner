@@ -879,7 +879,8 @@ function importSeaStar(
 ): void {
   const count = context.record.rooms[roomIndex]!.doubleRewards ?? 0;
   const used = `seaStar:${roomIndex}`;
-  if (count === 0 || context.used.has(used)) return;
+  // The duplicates follow the room's composed moves, its trait drops among them.
+  if (count === 0 || context.used.has(used) || !context.composed(occurrence.occurrenceId)) return;
   // The room's own questions settle its pickups first; the duplicates wait for them.
   const issue = context.assembly().evaluation.issue?.reasons[0];
   if (

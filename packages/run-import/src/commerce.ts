@@ -1149,20 +1149,18 @@ function importShrine(context: RunImportContext, biomeKey: string, occurrence: R
         address: createRoomFeatureAddress(address, { kind: 'hermesShrinePresence' }),
         record: record(visit.roomIndex),
       });
-    return;
   }
-  const shrine = authoredOccurrence(
-    context.assembly().project,
-    biomeKey,
-    occurrence.occurrenceId,
-  )?.hermesShrine;
-  // The edit that reached the Shrine stocked it; the record's items replace the draws.
+  const current = () =>
+    authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId)?.hermesShrine;
+  // The Shrine's stock is an entry-save fact: the record's items replace the settled draws
+  // before any purchase of the room is authored, so no bought row's item is replaced.
   const stockKey = `shrineStock:${occurrence.occurrenceId}`;
-  if (shrine !== undefined && !context.used.has(stockKey)) {
+  const stocked = current();
+  if (stocked !== undefined && !context.used.has(stockKey)) {
     context.used.add(stockKey);
-    restockShrine(context, address, visit, shrine);
-    return;
+    restockShrine(context, address, visit, stocked);
   }
+  const shrine = current();
   // The rush that restocked its slot stocked the refill with its edit; the record's item replaces it.
   if ((shrine?.travelDealRefill?.offer ?? null) !== null)
     restockShrineRefill(context, biomeKey, occurrence.occurrenceId);
