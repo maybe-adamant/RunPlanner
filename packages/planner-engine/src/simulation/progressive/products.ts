@@ -53,4 +53,6 @@ export interface ProgressiveBiomeEvaluation {
 export interface ProgressiveBiomeEvaluationAssembly {
   readonly evaluation: ProgressiveBiomeEvaluation;
   readonly candidateArtifacts: BiomeCandidateArtifacts;
+  /** The walk at each room start it reached, for a later walk to continue from. */
+  readonly roomStarts?: import('../evaluation/room-starts').BiomeRoomStarts;
 }

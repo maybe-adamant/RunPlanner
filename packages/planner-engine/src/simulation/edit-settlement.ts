@@ -568,7 +568,7 @@ function heldDropProducers(assembly: ProjectEvaluationAssembly): ReadonlySet<str
 function sourceGonePickups(
   catalog: Catalog,
   assembly: ProjectEvaluationAssembly,
-  evaluate: (project: ProjectDocument) => ProjectEvaluationAssembly,
+  evaluate: ProjectEvaluator,
 ) {
   const project = assembly.project;
   const removals: TakenRow[] = [];
@@ -630,7 +630,7 @@ function sourceGonePickups(
     if (error instanceof ProjectCommandContractError) return removals;
     throw error;
   }
-  const probe = evaluate(without);
+  const probe = evaluate(without, assembly);
   if (probe.evaluation.issue !== undefined) return removals;
   const held = heldDropProducers(probe);
   for (const { owner, reference, acquisitionIdentity } of drops)
@@ -1061,15 +1061,23 @@ interface ProjectEditSettlementOptions {
   readonly catalog: Catalog;
   readonly before: ProjectEvaluationAssembly;
   readonly command: ProjectCommand;
-  readonly evaluate: (project: ProjectDocument) => ProjectEvaluationAssembly;
+  readonly evaluate: ProjectEvaluator;
 }
 
+/**
+ * Evaluates an authored snapshot. `previous` is the assembly settlement last
+ * evaluated: the engine's walk may continue from its room starts, and an
+ * evaluator forwards it to the simulation unchanged.
+ */
+export type ProjectEvaluator = (
+  project: ProjectDocument,
+  previous?: ProjectEvaluationAssembly,
+) => ProjectEvaluationAssembly;
+
 /** Checks that each evaluation matches the snapshot it was asked for. */
-function exactEvaluation(
-  evaluate: (project: ProjectDocument) => ProjectEvaluationAssembly,
-): (project: ProjectDocument) => ProjectEvaluationAssembly {
-  return (project) => {
-    const result = evaluate(project);
+function exactEvaluation(evaluate: ProjectEvaluator): ProjectEvaluator {
+  return (project, previous) => {
+    const result = evaluate(project, previous);
     candidateArtifactsForProjectEvaluationAssembly(result);
     if (result.project !== project)
       throw new Error('Edit evaluation does not match its authored snapshot');
@@ -1105,7 +1113,7 @@ interface ProjectUpgradeSettlementOptions {
   readonly catalog: Catalog;
   /** The plan as a file saved under an earlier schema holds it, read under the current one. */
   readonly project: ProjectDocument;
-  readonly evaluate: (project: ProjectDocument) => ProjectEvaluationAssembly;
+  readonly evaluate: ProjectEvaluator;
 }
 
 /**
@@ -1186,7 +1194,7 @@ export function settleProjectFills(
     assembly =
       fills.length === positions.length
         ? simulateStoredPositionsAssembly(options.catalog, assembly, project)
-        : evaluate(project);
+        : evaluate(project, assembly);
   }
 }
 
@@ -1200,7 +1208,7 @@ function settleProject(options: {
   readonly before: ProjectEvaluationAssembly;
   readonly project: ProjectDocument;
   readonly command: ProjectCommand | undefined;
-  readonly evaluate: (project: ProjectDocument) => ProjectEvaluationAssembly;
+  readonly evaluate: ProjectEvaluator;
 }): ProjectEditSettlement {
   const { catalog, before, command, evaluate } = options;
   const upgrade = command === undefined;
@@ -1357,7 +1365,7 @@ function settleProject(options: {
     }
     removedElsewhere.push(...sourcedRowsTaken(before.project, project));
   }
-  let assembly = project === before.project ? before : evaluate(project);
+  let assembly = project === before.project ? before : evaluate(project, before);
   // The reroll pool is a fixed budget at each spend's own point: a new spend
   // past it is refused. An earlier spend takes precedence, so an edit that
   // leaves later spends short keeps them with their findings.
@@ -1421,7 +1429,7 @@ function settleProject(options: {
   // The next evaluation, when the last pass only stored positions its walk drew.
   let stored: ProjectEvaluationAssembly | undefined;
   const reevaluate = () => {
-    const next = stored ?? evaluate(project);
+    const next = stored ?? evaluate(project, assembly);
     stored = undefined;
     return next;
   };

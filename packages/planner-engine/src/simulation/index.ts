@@ -516,6 +516,7 @@ export {
   type RemovedHubRerolls,
   type RemovedStaleRoomActions,
   type SettlementFault,
+  type ProjectEvaluator,
 } from './edit-settlement';
 export {
   settleProjectEdits,

@@ -14,10 +14,15 @@ import {
   type RoomActionReference,
   type RoomOccurrence,
 } from '@run-planner/engine/authored-project';
-import { simulateProject, type ProjectEvaluation } from '@run-planner/engine/simulation';
+import {
+  simulateProjectAssembly,
+  type ProjectEvaluation,
+  type ProjectEvaluationAssembly,
+} from '@run-planner/engine/simulation';
 import type { Catalog, ResourceFamily } from '@run-planner/engine/catalog-schema';
 
 import { equivalenceCorpus } from '../equivalence/corpus';
+import { assemblyProducts } from '../equivalence/digest';
 
 /**
  * Upstream precedence: the walk up to a room's start is decided by the plan
@@ -131,6 +136,9 @@ function upstreamOf(evaluation: ProjectEvaluation, room: WalkedRoom): unknown {
     start: biome.history.events.find((event) => event.sequence === room.start),
     stoppedBefore:
       biome.history.events.at(-1)!.sequence < room.start ? (biome.issue ?? 'no issue') : 'reached',
+    // The biome's findings that sit before the room's start: a walk that reaches the start
+    // holds none, since only the first blocking region's findings are kept.
+    findingsBefore: biome.history.events.at(-1)!.sequence < room.start ? biome.findings : [],
     snapshots:
       'rewards' in biome
         ? biome.rewards.runStateSnapshots.filter(
@@ -154,6 +162,12 @@ function hostedUnplaced(
   return catalog.rooms.byKey[gameName ?? '']?.resourcePointSupport.families.find(
     (family) => project.route.resourcePlacements[family] === null,
   );
+}
+
+/** Simulation, execution plan and candidate digests of an assembly, without their trees. */
+function resumedProducts(catalog: Catalog, assembly: ProjectEvaluationAssembly) {
+  const products = assemblyProducts(catalog, assembly);
+  return [products.simulation.digest, products.plan.digest, products.candidates.digest];
 }
 
 /** Deterministic sample for the heavier edits: the first and last rooms and every third between. */
@@ -196,8 +210,39 @@ describe('upstream precedence', () => {
     '%s: edits inside or after a room leave its upstream walk unchanged',
     (_, entry) => {
       const project = entry.project();
-      const fresh = simulateProject(entry.catalog, project);
+      const base = simulateProjectAssembly(entry.catalog, project);
+      const fresh = base.evaluation;
       const rooms = walkedRooms(fresh);
+      /**
+       * The edited plan as settlement evaluates it, continuing the base walk from a room
+       * start, checked against a fresh walk on the room's biome and the route's findings;
+       * earlier biomes are the base's own, which `upstreamOf` already holds. The sampled
+       * own-action edit compares the whole products, candidates and plan included.
+       */
+      const evaluated = (
+        edited: ProjectDocument,
+        room: WalkedRoom,
+        label: string,
+        products = false,
+      ) => {
+        const resumed = simulateProjectAssembly(entry.catalog, edited, base);
+        const scratch = simulateProjectAssembly(entry.catalog, edited);
+        if (products)
+          expect(resumedProducts(entry.catalog, resumed), `${label} resumed`).toEqual(
+            resumedProducts(entry.catalog, scratch),
+          );
+        else {
+          // Later biomes walk from this biome's products, which the comparison holds.
+          const from = ({ route, ...evaluation }: ProjectEvaluation) => ({
+            ...evaluation,
+            biome: route.biomes[room.biomeIndex],
+          });
+          // Serialized first; the deep comparison only describes a difference.
+          if (JSON.stringify(from(resumed.evaluation)) !== JSON.stringify(from(scratch.evaluation)))
+            expect(from(resumed.evaluation), `${label} resumed`).toEqual(from(scratch.evaluation));
+        }
+        return resumed.evaluation;
+      };
       const route = createRouteAddress(project.route.routeKey);
       for (const [index, room] of rooms.entries()) {
         const biomeKey = room.origin.biomeKey;
@@ -247,11 +292,10 @@ describe('upstream precedence', () => {
           const edited = edit();
           if (edited === undefined) continue;
           appliedByKind[kind] += 1;
-          const evaluation = simulateProject(entry.catalog, edited);
-          expect(
-            upstreamOf(evaluation, room),
-            `${semanticAddressKey(room.origin)} with ${kind}`,
-          ).toEqual(expected);
+          const label = `${semanticAddressKey(room.origin)} with ${kind}`;
+          // The whole products, candidates and plan included, for the sampled own-action edit.
+          const evaluation = evaluated(edited, room, label, kind === 'ownAction');
+          expect(upstreamOf(evaluation, room), label).toEqual(expected);
         }
         if (!isSampled(index, rooms.length)) continue;
         // A target on a Hub board or side room a later visit enters, alone and with the
@@ -287,10 +331,8 @@ describe('upstream precedence', () => {
             ['with the plan ending here', ended],
           ] as const) {
             if (edited === undefined) continue;
-            expect(
-              upstreamOf(simulateProject(entry.catalog, edited), room),
-              `${semanticAddressKey(room.origin)} with ${kind} on ${host.origin.occurrenceId} ${label}`,
-            ).toEqual(expected);
+            const message = `${semanticAddressKey(room.origin)} with ${kind} on ${host.origin.occurrenceId} ${label}`;
+            expect(upstreamOf(evaluated(edited, room, message), room), message).toEqual(expected);
           }
         }
       }

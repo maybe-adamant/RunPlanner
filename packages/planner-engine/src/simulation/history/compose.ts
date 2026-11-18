@@ -7,6 +7,7 @@ import type {
   CanonicalAuthoredRoom,
   CanonicalBatch,
   CanonicalBiome,
+  CanonicalFixedRoomLink,
   CanonicalHubDecision,
   CanonicalHubRoom,
   CanonicalHubTarget,
@@ -31,6 +32,7 @@ import {
   type EncounterValidatedBiomeHistory,
   type EncounterValidatedBiomeHistoryPrefix,
   type FigLeafLifecycleState,
+  type CompositionResume,
 } from './composition';
 import { BIOME_ENTRY_ENCOUNTER_DEPTH } from '../encounters/biome-encounter-depth';
 import { settlePhantomPlaceholder } from '../generation/phantom-exit';
@@ -574,6 +576,58 @@ function initialCounters(
   });
 }
 
+/** The Preboss selected by the decisions before `decisionIndex`, a Hub's Handoff included. */
+function selectedPreboss(
+  catalog: Catalog,
+  snapshot: CanonicalBiome,
+  decisionIndex: number,
+): CanonicalAuthoredRoom | undefined {
+  let preboss: CanonicalAuthoredRoom | undefined;
+  for (const decision of snapshot.decisions.slice(0, decisionIndex)) {
+    if (decision.kind !== 'batch') continue;
+    const selected = selectedBatchContinuation(decision);
+    if (
+      selected?.kind === 'normal' &&
+      catalog.rooms.byKey[selected.target.room.gameName]?.kind === 'Preboss'
+    )
+      preboss = selected.target.room;
+  }
+  return preboss;
+}
+
+/** Every room a materialized biome composes, by its semantic key. */
+function lifecycleRoomsByKey(
+  snapshot: Pick<CanonicalBiome, 'decisions'> & {
+    readonly entryRoom?: CanonicalAuthoredRoom;
+    readonly fixedRoomLinks?: readonly CanonicalFixedRoomLink[];
+  },
+): ReadonlyMap<string, CanonicalLifecycleRoom> {
+  const rooms: CanonicalLifecycleRoom[] = [
+    ...(snapshot.entryRoom === undefined ? [] : [snapshot.entryRoom]),
+    ...(snapshot.fixedRoomLinks ?? []).map((link) => link.target),
+  ];
+  for (const decision of snapshot.decisions) {
+    if (decision.kind === 'hub') {
+      rooms.push(decision.room, ...decision.board.targets.map((target) => target.room));
+      continue;
+    }
+    rooms.push(
+      ...decision.targets.map((target) => target.room),
+      ...decision.additional.map((continuation) => continuation.room),
+    );
+  }
+  return new Map(rooms.map((room) => [semanticAddressKey(room.origin), room]));
+}
+
+function requireResumedRoom(
+  rooms: ReadonlyMap<string, CanonicalLifecycleRoom>,
+  key: string,
+): CanonicalLifecycleRoom {
+  const room = rooms.get(key);
+  if (room === undefined) fail(`a resumed composition lost its room ${key}`);
+  return room;
+}
+
 function appendCompletedDecision(
   writer: HistorySegmentWriter,
   catalog: Catalog,
@@ -602,9 +656,11 @@ function composeBiomeHistoryResult(
   pendingSpellDrop = false,
   allSpellInvested = false,
   effectiveShadowRank = 0,
+  resume?: CompositionResume,
 ): EncounterValidatedBiomeHistory {
   let completionPredecessor: CanonicalAuthoredRoom | undefined;
   const options = {
+    ...(resume === undefined ? {} : { resume }),
     catalog,
     routeKey: snapshot.routeKey,
     routePosition,
@@ -619,12 +675,24 @@ function composeBiomeHistoryResult(
     transitionEffects:
       catalog.biomeLayouts.byKey[snapshot.biomeKey]?.completion.transitionEffects ?? [],
     composeEntry(writer: HistorySegmentWriter): CanonicalAuthoredRoom {
-      appendStandaloneRoomCreated(writer, snapshot.entryRoom, 'biomeEntry');
+      if (writer.resumedAt === undefined)
+        appendStandaloneRoomCreated(writer, snapshot.entryRoom, 'biomeEntry');
       return snapshot.entryRoom;
     },
     composeBody(writer: HistorySegmentWriter, entry: CanonicalAuthoredRoom): CanonicalAuthoredRoom {
-      let current: CanonicalLifecycleRoom = entry;
-      for (let decisionIndex = 0; decisionIndex < snapshot.decisions.length; decisionIndex += 1) {
+      const resumed = writer.resumedAt;
+      const rooms = resumed === undefined ? undefined : lifecycleRoomsByKey(snapshot);
+      let current: CanonicalLifecycleRoom =
+        resumed === undefined ? entry : requireResumedRoom(rooms!, resumed.roomKey);
+      // The Preboss the decisions before the resumed one selected, as the loop would have.
+      if (resumed !== undefined)
+        completionPredecessor = selectedPreboss(catalog, snapshot, resumed.decisionIndex);
+      for (
+        let decisionIndex = resumed?.decisionIndex ?? 0;
+        decisionIndex < snapshot.decisions.length;
+        decisionIndex += 1
+      ) {
+        writer.markRoomStart(decisionIndex, current);
         const decision = snapshot.decisions[decisionIndex]!;
         if (decision.kind === 'hub') {
           if (current.kind !== 'authored') fail('Hub decision must follow an authored PreHub room');
@@ -663,6 +731,7 @@ function composeBiomeHistoryResult(
           completionPredecessor = selected.target.room;
         }
       }
+      writer.markRoomStart(snapshot.decisions.length, current);
       if (completionPredecessor === undefined)
         fail(`${snapshot.biomeKey} never selected a Preboss`);
       return completionPredecessor;
@@ -682,6 +751,7 @@ function composeBiomeHistoryResult(
         kind: 'complete' as const,
         history: composeBiomeHistoryEnvelope(options),
         reachedActions: [],
+        roomStarts: [],
       });
 }
 
@@ -707,6 +777,7 @@ export function composeBiomeHistoryWithEncounterValidation(
   pendingSpellDrop = false,
   allSpellInvested = false,
   effectiveShadowRank = 0,
+  resume?: CompositionResume,
 ): EncounterValidatedBiomeHistory {
   return composeBiomeHistoryResult(
     catalog,
@@ -718,6 +789,7 @@ export function composeBiomeHistoryWithEncounterValidation(
     pendingSpellDrop,
     allSpellInvested,
     effectiveShadowRank,
+    resume,
   );
 }
 
@@ -731,10 +803,12 @@ function composeBiomeHistoryPrefixResult(
   pendingSpellDrop = false,
   allSpellInvested = false,
   effectiveShadowRank = 0,
+  resume?: CompositionResume,
 ): EncounterValidatedBiomeHistoryPrefix | null {
   const entry = snapshot.entryRoom;
   if (entry === undefined) return null;
   const options = {
+    ...(resume === undefined ? {} : { resume }),
     routeKey: snapshot.routeKey,
     routePosition,
     biomeKey: snapshot.biomeKey,
@@ -745,9 +819,18 @@ function composeBiomeHistoryPrefixResult(
     allSpellInvested,
     effectiveShadowRank,
     compose(writer: HistorySegmentWriter): void {
-      appendStandaloneRoomCreated(writer, entry, 'biomeEntry');
-      let current: CanonicalLifecycleRoom = entry;
-      for (let decisionIndex = 0; decisionIndex < snapshot.decisions.length; decisionIndex += 1) {
+      const resumed = writer.resumedAt;
+      if (resumed === undefined) appendStandaloneRoomCreated(writer, entry, 'biomeEntry');
+      let current: CanonicalLifecycleRoom =
+        resumed === undefined
+          ? entry
+          : requireResumedRoom(lifecycleRoomsByKey(snapshot), resumed.roomKey);
+      for (
+        let decisionIndex = resumed?.decisionIndex ?? 0;
+        decisionIndex < snapshot.decisions.length;
+        decisionIndex += 1
+      ) {
+        writer.markRoomStart(decisionIndex, current);
         const decision = snapshot.decisions[decisionIndex]!;
         if (decision.kind === 'hub') {
           if (current.kind !== 'authored') fail('Hub decision must follow an authored PreHub room');
@@ -762,6 +845,7 @@ function composeBiomeHistoryPrefixResult(
         }
         current = appendCompletedDecision(writer, catalog, decision, current);
       }
+      writer.markRoomStart(snapshot.decisions.length, current);
       const frontier = snapshot.frontier;
       if (frontier?.kind === 'exitDecision' && snapshot.fixedRoomLinks !== undefined) {
         // A plan end inside the completion chain: the chain runs to its end
@@ -905,7 +989,11 @@ function composeBiomeHistoryPrefixResult(
   };
   return validateEncounterResolution
     ? composeValidatedPrefixHistoryEnvelope(options)
-    : Object.freeze({ history: composePrefixHistoryEnvelope(options), reachedActions: [] });
+    : Object.freeze({
+        history: composePrefixHistoryEnvelope(options),
+        reachedActions: [],
+        roomStarts: [],
+      });
 }
 
 export function composeBiomeHistoryPrefix(
@@ -926,6 +1014,7 @@ export function composeBiomeHistoryPrefixWithEncounterValidation(
   pendingSpellDrop = false,
   allSpellInvested = false,
   effectiveShadowRank = 0,
+  resume?: CompositionResume,
 ): EncounterValidatedBiomeHistoryPrefix | null {
   return composeBiomeHistoryPrefixResult(
     catalog,
@@ -937,5 +1026,6 @@ export function composeBiomeHistoryPrefixWithEncounterValidation(
     pendingSpellDrop,
     allSpellInvested,
     effectiveShadowRank,
+    resume,
   );
 }

@@ -29,7 +29,9 @@ import {
   type RouteResourceTargets,
   type TraitHistoryEvent,
 } from '@run-planner/engine/simulation';
-import { assessResourcePlacement } from '../../src/simulation/resources';
+import { assessResourcePlacement, judgeBiomeResourceTargets } from '../../src/simulation/resources';
+import { evaluateBiomeRewardsAssemblyInternal } from '../../src/simulation/rewards/biome';
+import { resolveRoutePosition } from '../../src/authored-project/route-context';
 import {
   decodeProjectDocument,
   encodeProjectDocument,
@@ -1633,6 +1635,36 @@ describe('the later target owns a conflict', () => {
   });
 });
 
+/** Where the walk of a complete N places each resource finding: its history position. */
+function resourceFindingPositions(project: ProjectDocument) {
+  const route = project.route;
+  const plan = route.biomes[0]!;
+  const biome = createBiomeAddress(route.routeKey, plan.biomeKey);
+  const position = resolveRoutePosition(catalog, route, plan.biomeKey);
+  const completeness = evaluateBiomeCompleteness(catalog, biome, plan);
+  if (completeness.completion !== 'complete') throw new Error('expected a complete N');
+  const snapshot = materializeBiome(catalog, biome, position, completeness, route.loadout);
+  const history = composeBiomeHistory(catalog, snapshot, position);
+  const targets = judgeBiomeResourceTargets(
+    catalog,
+    route.routeKey,
+    route.loadout.familiarKey,
+    route.resourcePlacements,
+    history,
+  );
+  const regions = evaluateBiomeRewardsAssemblyInternal(
+    catalog,
+    snapshot,
+    history,
+    position,
+    route.loadout,
+    undefined,
+    targets.effective,
+    targets.findings,
+  ).findingRegions.filter((entry) => entry.finding.code === 'resourcePlacementUnavailable');
+  return { history, regions };
+}
+
 describe('Hub and side-room targets no visit enters', () => {
   const route = createRouteAddress('Surface');
   const n = createBiomeAddress('Surface', 'N');
@@ -1713,5 +1745,73 @@ describe('Hub and side-room targets no visit enters', () => {
     expect(history.events.filter((event) => event.sequence < visitStart)).toEqual(
       board.events.filter((event) => event.sequence < visitStart),
     );
+  });
+  it('places the board finding at the Hub departure through its completed exit', () => {
+    const { history, regions } = resourceFindingPositions(
+      place('surface-n-combat01', familyOf('surface-n-combat01')),
+    );
+    const completedExit = history.events.findIndex(
+      (event) =>
+        event.kind === 'roomCreated' &&
+        event.origin.kind === 'occurrence' &&
+        event.origin.occurrenceId === nOccurrenceIds.preboss,
+    );
+    const departure = history.events
+      .slice(completedExit)
+      .find((event) => event.kind === 'roomDeparted' && event.origin.kind === 'hubRoom');
+    expect(regions.map((entry) => entry.chronology)).toEqual([
+      { kind: 'history', sequence: departure!.sequence, boundary: 'at' },
+    ]);
+    // The selected cut publishes through the completed exit's generation.
+    const published = historyOf(
+      simulateProject(catalog, place('surface-n-combat01', familyOf('surface-n-combat01'))),
+    );
+    expect(published.events.at(-1)).toMatchObject({
+      kind: 'targetGenerationCompleted',
+      roomOrigin: { occurrenceId: nOccurrenceIds.preboss },
+    });
+  });
+
+  it("places a side-room finding at its main room's return to the Hub", () => {
+    // combat02 opens two side rooms; its visit enters sideDoor1 only.
+    const side = 'surface-n-combat02-sideDoor2';
+    const { history, regions } = resourceFindingPositions(place(side, familyOf(side)));
+    const returned = history.events.find(
+      (event) =>
+        event.kind === 'roomDeparted' &&
+        event.origin.kind === 'occurrence' &&
+        event.origin.occurrenceId === 'surface-n-combat02' &&
+        event.destination === 'restore',
+    );
+    expect(regions.map((entry) => entry.chronology)).toEqual([
+      { kind: 'history', sequence: returned!.sequence, boundary: 'at' },
+    ]);
+    // A plan ending at an earlier visit never reaches combat02's return: nothing is found.
+    const ended = applyProjectCommand(place(side, familyOf(side)), catalog, {
+      kind: 'ReplacePlanEnd',
+      route,
+      planEnd: { biomeKey: 'N', occurrenceId: 'surface-n-miniBoss01' as never },
+    });
+    expect(
+      simulateProject(catalog, ended).findings.filter(
+        (finding) => finding.code === 'resourcePlacementUnavailable',
+      ),
+    ).toEqual([]);
+  });
+
+  it('judges an entered host at its entry', () => {
+    // An Exorcism in N's Opening is rolled below depth 2.
+    const { history, regions } = resourceFindingPositions(
+      place(nOccurrenceIds.opening, 'Exorcism'),
+    );
+    const entered = history.events.find(
+      (event) =>
+        event.kind === 'roomEntered' &&
+        event.origin.kind === 'occurrence' &&
+        event.origin.occurrenceId === nOccurrenceIds.opening,
+    );
+    expect(regions.map((entry) => entry.chronology)).toEqual([
+      { kind: 'history', sequence: entered!.sequence, boundary: 'at' },
+    ]);
   });
 });

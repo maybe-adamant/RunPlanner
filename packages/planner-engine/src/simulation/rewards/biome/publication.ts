@@ -57,6 +57,28 @@ export interface BiomeRewardEvaluationAssembly {
     blockedAt?: SemanticAddress,
     overviewStopped?: OverviewStop,
   ) => BiomeRewardEvaluationAssembly;
+  /** The walk at each room start it reached, for a later walk to continue from. */
+  readonly roomStartWalks?: RewardWalkRoomStarts;
+}
+
+/** The reward walk at room starts: the state each received and the emissions before it. */
+export interface RewardWalkRoomStarts {
+  readonly bySequence: ReadonlyMap<
+    number,
+    {
+      readonly received: import('./chronology-walk').ChronologyWalkState;
+      readonly emissionCount: number;
+    }
+  >;
+  readonly emissions: readonly import('./chronology-accumulator').ChronologyEmission[];
+}
+
+/** Where a reward walk continues an earlier walk of the same biome. */
+export interface RewardWalkResume {
+  /** The sequence of the room start's first event. */
+  readonly start: number;
+  readonly received: import('./chronology-walk').ChronologyWalkState;
+  readonly emissions: readonly import('./chronology-accumulator').ChronologyEmission[];
 }
 
 /** A room whose Overview a cut stops. */

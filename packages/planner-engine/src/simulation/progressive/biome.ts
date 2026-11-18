@@ -60,6 +60,12 @@ import { assessmentRepairOwner, findingRegion, type FindingRegionEntry } from '.
 import { createAssessmentIssue } from '../assessment-issue';
 import { evaluateBiomeRewardsAssemblyInternal } from '../rewards/biome';
 import { judgeBiomeResourceTargets } from '../resources';
+import {
+  biomeRoomStarts,
+  roomStartSequence,
+  type BiomeResume,
+  type BiomeRoomStarts,
+} from '../evaluation/room-starts';
 import type { BiomeRewardSimulation, RewardBranch } from '../rewards';
 import type { RewardProducerCandidateArtifacts } from '../rewards/producer-frontiers';
 import type { RoomLifecycleCandidateArtifacts } from '../rewards/lifecycle-artifacts';
@@ -111,6 +117,8 @@ export interface ProgressiveBiomeContext {
   readonly seed?: ProgressiveSeed;
   /** A mid-biome plan end: that room exits with no doors and nothing follows it. */
   readonly planEnd?: import('../../authored-project/model').OccurrenceId;
+  /** Where this walk continues an earlier walk of the same biome, from a room start. */
+  readonly resume?: BiomeResume;
 }
 
 export function figLeafLifecycleState(
@@ -246,6 +254,7 @@ interface ProgressiveProducts {
   readonly findingRegions: readonly FindingRegionEntry[];
   readonly rewardsThrough: ProgressiveBiomeSelectedProducts['rewardsThrough'];
   readonly reachedActions: ProgressiveBiomeSelectedProducts['reachedActions'];
+  readonly roomStarts: BiomeRoomStarts | undefined;
 }
 
 function generation(
@@ -356,6 +365,7 @@ function products(
     readonly entryRoom: NonNullable<MaterializedBiomePrefix['entryRoom']>;
   },
   context: ProgressiveBiomeContext,
+  plan: AuthoredBiomePlan,
 ): ProgressiveProducts {
   const lifecycleFigLeafState = figLeafLifecycleState(catalog, context);
   const lifecyclePendingSpellDrop = pendingHermesSpellDropLifecycleState(context);
@@ -369,6 +379,7 @@ function products(
     lifecyclePendingSpellDrop,
     lifecycleAllSpellInvested,
     effectiveShadowRank(context.loadout, context.seed?.rewardFrontier),
+    context.resume?.composition,
   );
   if (composed === null) {
     throw new Error(`${prefix.biomeKey} materialized prefix has no composable history`);
@@ -405,6 +416,8 @@ function products(
     resources.effective,
     resources.findings,
     composed.reachedActions,
+    composed.roomStarts.map((start) => roomStartSequence(history, start)),
+    context.resume?.rewards,
   );
   const roomGeneration = generation(
     catalog,
@@ -447,6 +460,7 @@ function products(
     ]),
     rewardsThrough: rewards.through,
     reachedActions: composed.reachedActions,
+    roomStarts: biomeRoomStarts(plan, composed, rewards.roomStartWalks),
   });
 }
 
@@ -485,7 +499,7 @@ export function evaluateSelectedProgressiveBiomeAssembly(
   }) as MaterializedBiomePrefix & {
     readonly entryRoom: NonNullable<MaterializedBiomePrefix['entryRoom']>;
   };
-  const evaluated = products(catalog, materializedPrefix, context);
+  const evaluated = products(catalog, materializedPrefix, context, plan);
   const locatedBlock = firstUnsupportedFinding(materializedPrefix, evaluated.findingRegions);
   return Object.freeze({
     evaluation: Object.freeze({
@@ -560,32 +574,42 @@ export function evaluateProgressiveBiomeAssembly(
   }) as MaterializedBiomePrefix & {
     readonly entryRoom: NonNullable<MaterializedBiomePrefix['entryRoom']>;
   };
-  const evaluated = products(catalog, authoredPrefix, context);
+  const evaluated = products(catalog, authoredPrefix, context, plan);
   const unsupported = firstUnsupportedFinding(authoredPrefix, evaluated.findingRegions);
+  const withRoomStarts = (
+    assembly: ProgressiveBiomeEvaluationAssembly,
+  ): ProgressiveBiomeEvaluationAssembly =>
+    evaluated.roomStarts === undefined
+      ? assembly
+      : Object.freeze({ ...assembly, roomStarts: evaluated.roomStarts });
   if (unsupported !== undefined) {
-    return publishSelectedCut(
-      catalog,
-      authoredPrefix,
-      Object.freeze({
-        history: evaluated.evaluation.history,
-        roomGeneration: evaluated.evaluation.roomGeneration,
-        rewards: evaluated.evaluation.rewards,
-        candidateArtifacts: evaluated.candidateArtifacts,
-        findingRegions: evaluated.findingRegions,
-        rewardsThrough: evaluated.rewardsThrough,
-        reachedActions: evaluated.reachedActions,
-      }),
-      unsupported,
+    return withRoomStarts(
+      publishSelectedCut(
+        catalog,
+        authoredPrefix,
+        Object.freeze({
+          history: evaluated.evaluation.history,
+          roomGeneration: evaluated.evaluation.roomGeneration,
+          rewards: evaluated.evaluation.rewards,
+          candidateArtifacts: evaluated.candidateArtifacts,
+          findingRegions: evaluated.findingRegions,
+          rewardsThrough: evaluated.rewardsThrough,
+          reachedActions: evaluated.reachedActions,
+        }),
+        unsupported,
+      ),
     );
   }
-  return Object.freeze({
-    evaluation: Object.freeze({
-      ...evaluated.evaluation,
-      materializedPrefix: authoredPrefix,
-      findings: mergedFindings(evaluated.evaluation),
+  return withRoomStarts(
+    Object.freeze({
+      evaluation: Object.freeze({
+        ...evaluated.evaluation,
+        materializedPrefix: authoredPrefix,
+        findings: mergedFindings(evaluated.evaluation),
+      }),
+      candidateArtifacts: evaluated.candidateArtifacts,
     }),
-    candidateArtifacts: evaluated.candidateArtifacts,
-  });
+  );
 }
 
 /**

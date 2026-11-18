@@ -25,13 +25,13 @@ export interface SectionProduct {
 export type EquivalenceProducts = Readonly<Record<EquivalenceSection, SectionProduct>>;
 
 function planSection(
-  entry: EquivalenceEntry,
+  catalog: EquivalenceEntry['catalog'],
   assembly: ReturnType<typeof simulateProjectAssembly>,
 ): SectionProduct {
   try {
     const product = assembleExecutionProduct({
       assembly,
-      catalog: entry.catalog,
+      catalog,
     });
     // The digest covers the exact wire bytes outside the schema pair and the fingerprint
     // over it; the canonical tree only locates a change.
@@ -70,13 +70,19 @@ function withoutGoldGuidance(
 }
 
 export function equivalenceProducts(entry: EquivalenceEntry): EquivalenceProducts {
-  const project = entry.project();
-  const assembly = simulateProjectAssembly(entry.catalog, project);
+  return assemblyProducts(entry.catalog, simulateProjectAssembly(entry.catalog, entry.project()));
+}
+
+/** The three products of one evaluated assembly: simulation, execution plan and candidates. */
+export function assemblyProducts(
+  catalog: EquivalenceEntry['catalog'],
+  assembly: ReturnType<typeof simulateProjectAssembly>,
+): EquivalenceProducts {
   // `simulateProject` publishes exactly this assembly's evaluation.
   const simulation = canonicalDigest(withoutGoldGuidance(assembly.evaluation));
-  const plan = planSection(entry, assembly);
-  const session = createPreparedProjectCandidateSession(entry.catalog, assembly);
-  const candidates = canonicalDigest(probeCandidates(entry.catalog, project, session));
+  const plan = planSection(catalog, assembly);
+  const session = createPreparedProjectCandidateSession(catalog, assembly);
+  const candidates = canonicalDigest(probeCandidates(catalog, assembly.project, session));
   return Object.freeze({
     simulation: { digest: simulation.root, canonical: simulation },
     plan,
