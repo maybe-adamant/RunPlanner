@@ -757,8 +757,9 @@ live Travel Deal item with the values the reached state can stock there, a
 Hermes Shrine's unbought items to buy and bought ones to rush with its live refill,
 whether the Pedestal can be collected or why not, and an Oceanus lock host's
 lockable doors with each one's lock command (from entry), each locked door's
-press to append and its fight, generated at the press or, before the press is
-placed, where it would append, and the doors still locked when the room is
+press, placed last or before the door's first reroll, which its fight must
+open, and its fight, generated at the press or, before the press is placed,
+where the room's actions end, and the doors still locked when the room is
 left. A room's anchor query publishes its `ChallengeSwitchBase`
 anchors: each object it can hold in native spawn order (Well, Pool, Shrine,
 then switch, and a Pool its route excludes), whether it is fixed, the anchor

@@ -100,7 +100,7 @@ export function assembleUnlockExitEncounters(
   for (const unlock of product?.unlocks ?? []) {
     const encounter = unlock.encounter;
     // A door's fight is customized on its press row, so an unpressed door shows none.
-    if (encounter === undefined || unlock.append !== undefined) continue;
+    if (encounter === undefined || unlock.place !== undefined) continue;
     const view = encounterCompositionView(catalog, encounter);
     encounters.set(
       unlock.action.actionKey,

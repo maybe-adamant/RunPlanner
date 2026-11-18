@@ -217,7 +217,7 @@ describe('Oceanus locked door fight', () => {
       simulateProjectAssembly(catalog, customized),
       host(customized),
     )?.lockedDoors?.unlocks?.[0];
-    expect(product?.append).toBeDefined();
+    expect(product?.place).toBeDefined();
     expect(product?.encounter?.customization[0]).toMatchObject({
       key: 'generatedComposition',
       value,
@@ -407,7 +407,13 @@ describe('Oceanus locked door simulation', () => {
           finding.origin.actionKey.includes('reroll'),
       );
     expect(rerollFindings(reroll)).toHaveLength(1);
-    const pressedFirst = pressAt(reroll, 'exit2', target.roomActions.order.length);
+    // The published press goes before the door's reroll, which its fight opens.
+    const place = roomObjectInteractionsForProjectEvaluationAssembly(
+      simulateProjectAssembly(catalog, reroll),
+      host(reroll),
+    )?.lockedDoors?.unlocks?.[0]?.place;
+    expect(place?.index).toBe(target.roomActions.order.length);
+    const pressedFirst = apply(reroll, place!);
     expect(rerollFindings(pressedFirst)).toEqual([]);
   });
 
@@ -463,7 +469,7 @@ describe('Oceanus locked door simulation', () => {
       unlocks: [
         {
           exitKey: 'exit2',
-          append: {
+          place: {
             kind: 'InsertRoomAction',
             reference: { kind: 'unlockExit', exitKey: 'exit2' },
             index: occurrence(locked).roomActions.order.length,
@@ -473,7 +479,7 @@ describe('Oceanus locked door simulation', () => {
     });
     const pressed = lockedDoors(pressAt(locked));
     expect(pressed?.lockedAtLeave).toEqual([]);
-    expect(pressed?.unlocks?.[0]?.append).toBeUndefined();
+    expect(pressed?.unlocks?.[0]?.place).toBeUndefined();
     expect(pressed?.unlocks?.[0]?.encounter).toMatchObject({
       selectedEncounterDefinitionKey: 'GeneratedG_ExtraDoor',
       customization: [{ key: 'generatedComposition', valueSupported: true }],

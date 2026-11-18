@@ -177,8 +177,8 @@ export interface ChallengeSwitchEncounterInteraction {
 
 /**
  * A lock host's doors: which can lock and how each is set, and each locked
- * door's press. Door locks are an Overview fact of entry; a press appends
- * where the room's actions end.
+ * door's press. Door locks are an Overview fact of entry; a press is placed
+ * where the room's actions end, before any reroll of its door.
  */
 export interface LockedDoorsInteraction {
   /** Each door that can lock, in exit order; never the first. */
@@ -199,11 +199,15 @@ export interface LockedDoorsInteraction {
   readonly unlocks?: readonly {
     readonly exitKey: string;
     readonly action: import('../../authored-project/addresses').RoomActionSemanticAddress;
-    /** Appends the press where the room's actions end; absent once it is pressed. */
-    readonly append?: CommandOf<'InsertRoomAction'>;
     /**
-     * The door's fight: generated at its press once pressed, or where its
-     * press would append before then; absent while that point is unreached.
+     * Places the press where the room's actions end, or before the door's
+     * first reroll, which its fight must open (`CheckExitPreUnlock`); absent
+     * once it is pressed.
+     */
+    readonly place?: CommandOf<'InsertRoomAction'>;
+    /**
+     * The door's fight: generated at its press once pressed, or where the
+     * room's actions end before then; absent while that point is unreached.
      */
     readonly encounter?: UnlockExitEncounterInteraction;
   }[];

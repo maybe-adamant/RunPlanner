@@ -2,21 +2,14 @@ import {
   createBiomeAddress,
   createOccurrenceAddress,
   createRoomFeatureAddress,
-  lockableExitKeys,
   type ExitDecision,
   type OccurrenceAddress,
   type OccurrenceId,
   type ProjectCommand,
-  type RoomActionReference,
 } from '@run-planner/engine/authored-project';
-import { nativeRoomActionIndex, roomActionAddress } from './actions';
+import { roomObjectInteractionsForProjectEvaluationAssembly } from '@run-planner/engine/simulation';
 import type { RunImportContext } from './import';
-import { authoredOccurrence } from './occurrences';
 import type { RunImportReportEntry } from './report';
-
-const exitNumber = (exitKey: string) => Number(/\d+$/.exec(exitKey)?.[0] ?? 0);
-
-const byExit = (left: string, right: string) => exitNumber(left) - exitNumber(right);
 
 /** Every `size`-door subset of `doors`, keeping their order. */
 function subsets(doors: readonly string[], size: number): readonly (readonly string[])[] {
@@ -27,21 +20,18 @@ function subsets(doors: readonly string[], size: number): readonly (readonly str
 }
 
 /**
- * The door sets a recorded fight count may have opened, in tie-break order.
- * The first door the game processes never locks and the saves never name a
- * fought door: a count that fills the lockable doors has one set; a smaller
- * one has each set of its size, those holding the taken door, when it can
- * lock, first, then by lowest doors. Empty when the count exceeds the
- * lockable doors.
+ * The door sets a recorded fight count may have opened, in tie-break order:
+ * the saves never name a fought door, so each set of the count's size among
+ * the offered doors the engine can lock, those holding the taken door first,
+ * then by lowest doors. Empty when the count exceeds them.
  */
 function lockedDoorSets(
-  offered: readonly string[],
-  lockable: ReadonlySet<string>,
+  lockable: readonly string[],
+  offered: ReadonlySet<string>,
   taken: string | undefined,
   fights: number,
 ): readonly (readonly string[])[] {
-  const [, ...later] = [...offered].sort(byExit);
-  const candidates = later.filter((exitKey) => lockable.has(exitKey));
+  const candidates = lockable.filter((exitKey) => offered.has(exitKey));
   if (fights > candidates.length) return [];
   const holdsTaken = (set: readonly string[]) =>
     taken !== undefined && set.includes(taken) ? 0 : 1;
@@ -49,6 +39,16 @@ function lockedDoorSets(
     (left, right) => holdsTaken(left) - holdsTaken(right),
   );
 }
+
+/** The engine's doors and presses of an entered lock host. */
+const lockedDoorsOf = (context: RunImportContext, occurrence: OccurrenceAddress) =>
+  roomObjectInteractionsForProjectEvaluationAssembly(context.assembly(), occurrence)?.lockedDoors;
+
+const occurrenceAddressOf = (context: RunImportContext, biomeKey: string, occurrenceId: string) =>
+  createOccurrenceAddress(
+    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
+    occurrenceId as OccurrenceId,
+  );
 
 /** The record fact that the room search took one door set for a lock host's fights. */
 export const lockedDoorsPin = (roomIndex: number, exitKeys: readonly string[]) =>
@@ -71,15 +71,19 @@ function fightSets(
     !context.entered(occurrenceId)
   )
     return undefined;
-  const exit = exitDecision(context, context.occurrences.biomeOfRoom[roomIndex]!, occurrenceId);
+  const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
+  const exit = exitDecision(context, biomeKey, occurrenceId);
   const taken = exit?.selection.kind === 'normal' ? exit.selection.exitKey : undefined;
   // The room's doors are complete, and the taken one known, once its exit is placed.
   if (exit === undefined || (taken === undefined && room.exit !== undefined)) return undefined;
+  const doors = lockedDoorsOf(context, occurrenceAddressOf(context, biomeKey, occurrenceId))?.doors;
   return {
     exit,
     sets: lockedDoorSets(
-      exit.normal.targets.map((target) => target.exitKey),
-      new Set(lockableExitKeys(context.catalog, room.name)),
+      (doors ?? []).flatMap((door) =>
+        door.locked || door.command !== undefined ? [door.exitKey] : [],
+      ),
+      new Set(exit.normal.targets.map((target) => target.exitKey)),
       taken,
       fights,
     ),
@@ -106,9 +110,8 @@ export function lockedDoorChoices(
 /**
  * A recorded lock host's fights. The saves keep how many locked doors were
  * fought open, never which, so the plan locks only the doors it fights (an
- * unfought lock changes nothing) and each press precedes every reroll of the
- * room: the game forbids rerolling a locked door before its fight and any door
- * during it, so a press first is always legal. One door set is exact; of
+ * unfought lock changes nothing), each with its press where the engine places
+ * it. One door set is exact; of
  * several, the room search takes each (`lockedDoorChoices`) and the one it
  * pins is authored. A count no set explains stops the plan before the room. A
  * record made before the count was kept reports it unread, once.
@@ -146,10 +149,7 @@ export function importLockedDoors(context: RunImportContext): void {
   const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
   const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
   if (lockAndPress(context, biomeKey, occurrenceId, chosen)) return;
-  const occurrence = createOccurrenceAddress(
-    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
-    occurrenceId as OccurrenceId,
-  );
+  const occurrence = occurrenceAddressOf(context, biomeKey, occurrenceId);
   for (const exitKey of chosen)
     context.note({
       area: 'lockedDoors',
@@ -174,10 +174,7 @@ export function lockedDoorsEntry(
   const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
   const exit = exitDecision(context, biomeKey, occurrenceId);
   if (exit === undefined || chosen[0] === undefined) return undefined;
-  const occurrence = createOccurrenceAddress(
-    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
-    occurrenceId as OccurrenceId,
-  );
+  const occurrence = occurrenceAddressOf(context, biomeKey, occurrenceId);
   // One fight's set is one door; a larger set's notes name its first.
   return {
     area: 'lockedDoors',
@@ -189,37 +186,30 @@ export function lockedDoorsEntry(
   };
 }
 
-/** Locks the given doors and places each press before the room's first reroll. */
+/** Locks the given doors and places each press where the engine places it. */
 function lockAndPress(
   context: RunImportContext,
   biomeKey: string,
   occurrenceId: string,
   exitKeys: readonly string[],
 ): boolean {
-  const occurrence = createOccurrenceAddress(
-    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
-    occurrenceId as OccurrenceId,
-  );
-  const press = (exitKey: string) => {
-    const reference: RoomActionReference = { kind: 'unlockExit', exitKey };
-    const native = nativeRoomActionIndex(context, biomeKey, occurrenceId, reference);
-    if (native === undefined) return false;
-    if (native.present) return true;
-    const order =
-      authoredOccurrence(context.assembly().project, biomeKey, occurrenceId)?.roomActions.order ??
-      [];
-    const reroll = order.findIndex((action) => action.kind === 'reroll');
-    return context.apply({
-      kind: 'InsertRoomAction',
-      action: roomActionAddress(context, biomeKey, occurrenceId, reference),
-      reference,
-      index: reroll >= 0 ? Math.min(reroll, native.index) : native.index,
-    });
-  };
+  const occurrence = occurrenceAddressOf(context, biomeKey, occurrenceId);
+  const door = (exitKey: string) =>
+    lockedDoorsOf(context, occurrence)?.doors.find((entry) => entry.exitKey === exitKey);
+  const unlock = (exitKey: string) =>
+    lockedDoorsOf(context, occurrence)?.unlocks?.find((entry) => entry.exitKey === exitKey);
   return context.transaction(
     () =>
-      exitKeys.every((exitKey) => context.apply(lockCommand(occurrence, exitKey))) &&
-      exitKeys.every((exitKey) => press(exitKey)),
+      exitKeys.every((exitKey) => {
+        const lock = door(exitKey);
+        return (
+          lock?.locked === true || (lock?.command !== undefined && context.apply(lock.command))
+        );
+      }) &&
+      exitKeys.every((exitKey) => {
+        const press = unlock(exitKey);
+        return press !== undefined && (press.place === undefined || context.apply(press.place));
+      }),
   );
 }
 

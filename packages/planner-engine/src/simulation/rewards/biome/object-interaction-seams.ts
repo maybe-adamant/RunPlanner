@@ -524,8 +524,8 @@ export function lockedDoorFights(
 /**
  * An entered lock host's doors: each door that can lock with the command
  * flipping it (refused beside a challenge switch), and once its Timeline is
- * reached, each locked door's press, appended where its actions end, and its
- * fight, at the press or where the press would append.
+ * reached, each locked door's press, placed where its actions end or before
+ * the door's first reroll, and its fight, at the press or where the actions end.
  */
 function lockedDoorsInteraction(
   catalog: Catalog,
@@ -563,17 +563,24 @@ function lockedDoorsInteraction(
       (candidate) => candidate.kind === 'unlockExit' && candidate.exitKey === exitKey,
     );
     const prepared = unlockEncounters.get(semanticAddressKey(action));
+    // A locked door cannot be rerolled before its fight opens it.
+    const reroll = order.findIndex(
+      (candidate) =>
+        candidate.kind === 'reroll' &&
+        candidate.target.kind !== 'wheelOffer' &&
+        candidate.target.exitKey === exitKey,
+    );
     return Object.freeze({
       exitKey,
       action,
       ...(pressed
         ? {}
         : {
-            append: Object.freeze({
+            place: Object.freeze({
               kind: 'InsertRoomAction' as const,
               action,
               reference,
-              index: order.length,
+              index: reroll < 0 ? order.length : reroll,
             }),
           }),
       ...(prepared === undefined
@@ -611,7 +618,7 @@ function lockedDoorsInteraction(
   return Object.freeze({
     doors: Object.freeze(doors),
     lockedAtLeave: Object.freeze(
-      unlocks.flatMap((unlock) => (unlock.append === undefined ? [] : [unlock.exitKey])),
+      unlocks.flatMap((unlock) => (unlock.place === undefined ? [] : [unlock.exitKey])),
     ),
     ...(timelineReached ? { unlocks: Object.freeze(unlocks) } : {}),
   });
