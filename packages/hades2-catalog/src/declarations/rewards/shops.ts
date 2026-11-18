@@ -565,6 +565,9 @@ export const shops = [
       kind: 'delayedDelivery',
       delayPriceFactors: [1.3, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7, 0.6],
       rushPriceMultiplier: 1.5,
+      // SurfaceShopLogic.lua:478-494: a delayed order adds StorePendingDeliveryItem with
+      // RemainingUses = RoomDelay; its item name is a string the save's numbers do not keep.
+      pendingTrait: { traitKey: 'StorePendingDeliveryItem', delayIn: 'remainingUses' },
     },
     groups: [
       {

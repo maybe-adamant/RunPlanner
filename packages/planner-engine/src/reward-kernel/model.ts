@@ -261,7 +261,19 @@ export type ShopPricing =
       /** Price factor by delay, the first for a delay of one; a longer delay takes the last. */
       readonly delayPriceFactors: readonly number[];
       readonly rushPriceMultiplier: number;
+      /** The hero trait a delayed order adds at its click, until its delivery. */
+      readonly pendingTrait?: DelayedDeliveryPendingTrait;
     };
+
+/**
+ * A delayed order's pending marker: the hero trait the order adds, whose
+ * `RemainingUses` holds the order's delay, the only saved trace of which order
+ * it is.
+ */
+export interface DelayedDeliveryPendingTrait {
+  readonly traitKey: string;
+  readonly delayIn: 'remainingUses';
+}
 
 /**
  * The hero trait a Well purchase adds, with its save stamp. `whileAbsent`: the

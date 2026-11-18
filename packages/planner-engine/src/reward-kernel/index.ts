@@ -67,6 +67,7 @@ export type {
   ConcreteAcquisitionDeclaration,
   ConcreteAcquisitionEvent,
   CountedOfferTransitionOptions,
+  DelayedDeliveryPendingTrait,
   HistoryProjectionKey,
   LevelResolutionEffect,
   MaxStatGrant,

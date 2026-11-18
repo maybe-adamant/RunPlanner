@@ -862,6 +862,7 @@ describe('reward compiler Shop normalizer', () => {
       kind: 'delayedDelivery',
       delayPriceFactors: [1.3, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7, 0.6],
       rushPriceMultiplier: 1.5,
+      pendingTrait: { traitKey: 'StorePendingDeliveryItem', delayIn: 'remainingUses' },
     });
     for (const key of ['RoomShop', 'WorldShop', 'I_WorldShop', 'Q_WorldShop'])
       expect(rewardKernelCatalog.shops.byKey[key]!.pricing).toEqual({ kind: 'gold' });
@@ -906,6 +907,12 @@ describe('reward compiler Shop normalizer', () => {
         kind: 'delayedDelivery',
         delayPriceFactors: [1],
         rushPriceMultiplier: 0,
+      }),
+      withPricing('SurfaceShop', {
+        kind: 'delayedDelivery',
+        delayPriceFactors: [1],
+        rushPriceMultiplier: 1.5,
+        pendingTrait: { traitKey: 'StorePendingDeliveryItem', delayIn: 'uses' },
       }),
       withPricing('WorldShop', { kind: 'unknownPricing' }),
       withPricing('WorldShop', { kind: 'free' }),

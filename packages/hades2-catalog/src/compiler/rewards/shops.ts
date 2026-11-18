@@ -96,6 +96,21 @@ function normalizeShopPricing(raw: ShopPricing, path: string): ShopPricing {
           raw.rushPriceMultiplier,
           `${path}.rushPriceMultiplier`,
         ),
+        ...(raw.pendingTrait === undefined
+          ? {}
+          : {
+              pendingTrait: Object.freeze({
+                traitKey: requireNonEmpty(
+                  raw.pendingTrait.traitKey,
+                  `${path}.pendingTrait.traitKey`,
+                ),
+                delayIn: requireClosedValue(
+                  raw.pendingTrait.delayIn,
+                  ['remainingUses'] as const,
+                  `${path}.pendingTrait.delayIn`,
+                ),
+              }),
+            }),
       });
     }
     default:

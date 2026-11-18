@@ -7,7 +7,11 @@ import {
   type RoomActionReference,
   type RoomOccurrence,
 } from '@run-planner/engine/authored-project';
-import { STYGIAN_WELL_SHOP_PROFILE_KEY, type Catalog } from '@run-planner/engine/catalog-schema';
+import {
+  HERMES_SHRINE_SHOP_PROFILE_KEY,
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+  type Catalog,
+} from '@run-planner/engine/catalog-schema';
 import type { RunImportContext } from './import';
 import { deliveredCageReward, deliveredIncomingReward } from './occurrences';
 import { recordedSpellAt } from './features';
@@ -37,6 +41,21 @@ function wellTraitStamp(catalog: Catalog, itemKey: string): string | undefined {
     .find((entry) => entry.key === itemKey);
   const stamp = option?.stygianWell?.traitStamp;
   return stamp?.whileAbsent === true ? undefined : (stamp?.traitKey ?? itemKey);
+}
+
+/**
+ * The pending marker a delayed Hermes Shrine order of the given delay adds, as
+ * the catalog declares it: its trait and the saved count holding the delay.
+ */
+export function shrinePendingMarker(
+  catalog: Catalog,
+  delay: number,
+): ActionTraits['pending'] | undefined {
+  const pricing = catalog.rewards.shops.byKey[HERMES_SHRINE_SHOP_PROFILE_KEY]?.pricing;
+  const marker = pricing?.kind === 'delayedDelivery' ? pricing.pendingTrait : undefined;
+  return marker?.delayIn === 'remainingUses'
+    ? { name: marker.traitKey, remainingUses: delay }
+    : undefined;
 }
 
 /**
@@ -133,13 +152,11 @@ function actionTraits(
           : occurrence.hermesShrine?.offerBySlot[
               reference.generationKey.slice('initial:'.length) as 'first'
             ];
-      return rushed || offer?.delay === undefined
-        ? { gained: [], upgraded: [] }
-        : {
-            gained: [],
-            upgraded: [],
-            pending: { name: 'StorePendingDeliveryItem', remainingUses: offer.delay },
-          };
+      const pending =
+        rushed || offer?.delay === undefined
+          ? undefined
+          : shrinePendingMarker(catalog, offer.delay);
+      return { gained: [], upgraded: [], ...(pending === undefined ? {} : { pending }) };
     }
     case 'interactEncounter': {
       const offers = occurrence.encounters.traitOffersByPhase?.[reference.phaseKey] ?? {};

@@ -23,7 +23,12 @@ import {
   type SemanticFinding,
 } from '@run-planner/engine/simulation';
 import { introducesNothing } from './acceptance';
-import { stampInversions, stampLookahead, type AppendedAction } from './action-order';
+import {
+  shrinePendingMarker,
+  stampInversions,
+  stampLookahead,
+  type AppendedAction,
+} from './action-order';
 import { areaOfFinding, isQuestionFinding } from './areas';
 import { recordedPedestalTaken, recordedPurchases } from './commerce';
 import { entrySnapshot } from './conformance';
@@ -277,13 +282,11 @@ function predictedTraits(
         reference.generationKey === 'travelDealRefill'
           ? shrine?.travelDealRefill?.offer?.delay
           : shrine?.offerBySlot[reference.generationKey.slice('initial:'.length) as 'first']?.delay;
-      return recorded === undefined || recorded.rushed > 0 || delay === undefined
-        ? undefined
-        : {
-            reference,
-            gained: [],
-            pending: { name: 'StorePendingDeliveryItem', remainingUses: delay },
-          };
+      const pending =
+        recorded === undefined || recorded.rushed > 0 || delay === undefined
+          ? undefined
+          : shrinePendingMarker(context.catalog, delay);
+      return pending === undefined ? undefined : { reference, gained: [], pending };
     }
     default:
       return undefined;
