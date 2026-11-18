@@ -64,7 +64,8 @@ function lockedDoorSets(
  * was kept reports it unread, once.
  */
 export function importLockedDoors(context: RunImportContext): void {
-  for (const [roomIndex, room] of context.record.rooms.entries()) {
+  const roomIndex = context.turn();
+  for (const room of context.record.rooms.slice(roomIndex, roomIndex + 1)) {
     if (context.catalog.extraExitLocks.hosts.byKey[room.name] === undefined) continue;
     const used = `lockedDoors:${roomIndex}`;
     if (context.used.has(used)) continue;

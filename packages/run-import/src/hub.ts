@@ -332,7 +332,7 @@ export function importSideRoomVisits(context: RunImportContext): void {
   const project = context.assembly().project;
   for (const biome of project.route.biomes) {
     for (const decision of biome.topology?.decisions ?? []) {
-      if (decision.kind !== 'localVisit') continue;
+      if (decision.kind !== 'localVisit' || !context.inTurn(decision.sourceOccurrenceId)) continue;
       // Each visited main room's saves show which side doors it offered, though the route never asks.
       for (const [slotKey, target] of Object.entries(decision.targetsBySlot)) {
         const used = `sideGeneration:${decision.sourceOccurrenceId}:${slotKey}`;
@@ -417,7 +417,8 @@ export function importPhantomExits(context: RunImportContext): void {
       const current = occurrence.phantomExit;
       const firstVisit = context.occurrences.visitsOf(occurrence.occurrenceId)[0];
       const used = `phantomExit:${occurrence.occurrenceId}`;
-      if (current === undefined || firstVisit === undefined || context.used.has(used)) continue;
+      if (current === undefined || firstVisit !== context.turn() || context.used.has(used))
+        continue;
       context.used.add(used);
       const room = context.catalog.rooms.byKey[occurrence.gameName];
       const sideDoorIds = new Set(

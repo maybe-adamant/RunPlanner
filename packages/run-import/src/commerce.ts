@@ -5,7 +5,6 @@ import {
   createOccurrenceAddress,
   createRoomFeatureAddress,
   createShopOfferAddress,
-  hermesShrineDeliveryEntryKey,
   infernalContractPedestalOptionValues,
   TRAVEL_DEAL_REFILL_ENTRY_KEY,
   parseHermesShrineDeliveryEntryKey,
@@ -17,8 +16,6 @@ import {
   type OccurrenceAddress,
   type OccurrenceId,
   type ProjectCommand,
-  roomActionKey,
-  type RoomActionReference,
   type RoomOccurrence,
   type SemanticAddress,
   type ShopState,
@@ -39,7 +36,6 @@ import {
 import {
   locallyValidRewardOffers,
   offerGod,
-  pickupUseName,
   purchaseInteractionName,
   type ShopOptionSelection,
 } from '@run-planner/engine/reward-kernel';
@@ -54,7 +50,7 @@ import type {
   RunRecordStore,
   RunRecordStoreKind,
 } from './run-record/model';
-import { collectedPast, insertRoomAction, placeLiveRoomAction, roomActionAddress } from './actions';
+import { insertRoomAction, roomActionAddress } from './actions';
 import type { RunImportContext } from './import';
 import type { RunImportArea } from './report';
 import { isQuestionFinding } from './areas';
@@ -340,8 +336,8 @@ function shopOptionSupported(
 /**
  * The Travel Deal refill's item is never saved; a bought one is the stock
  * option whose interaction the room used beyond its bought stock and its
- * blind boxes' screens (a boon's god, whose screen follows). Its name is
- * inferred, so it is an assumption.
+ * blind boxes' screens (a boon's god, whose screen follows), and its purchase
+ * is one more of the room's. Its name is inferred, so it is an assumption.
  * An unbought refill leaves no use and stays unanswered.
  */
 function answerTravelDealRefill(
@@ -412,21 +408,12 @@ function answerTravelDealRefill(
     )
       continue;
     const command: ProjectCommand = { kind: 'ReplaceShopOfferOption', offer, value };
-    const biomeKey = offer.biomeKey;
-    const refill: RoomActionReference = {
-      kind: 'interactAcquisitionEntry',
-      siteKey: 'roomExit',
-      entryKey: TRAVEL_DEAL_REFILL_ENTRY_KEY,
-    };
     if (
-      !context.transaction(
-        () =>
-          (holdsShopOption(context, offer, value) || context.apply(command)) &&
-          insertRoomAction(context, biomeKey, occurrence.occurrenceId, refill),
-      )
+      !context.transaction(() => holdsShopOption(context, offer, value) || context.apply(command))
     )
       continue;
-    placeRefillByStamp(context, biomeKey, occurrence.occurrenceId, visit.room, refill);
+    // The room used it: the record's purchases hold one more, the refill's.
+    context.used.add(refillBoughtKey(occurrence.occurrenceId));
     context.note({
       area: 'shop',
       reason: 'assumption',
@@ -437,45 +424,6 @@ function answerTravelDealRefill(
     return true;
   }
   return false;
-}
-
-/**
- * A bought refill is an ordinary purchase once restocked: it goes before the
- * first later purchase whose stamp follows its own, kept where it was when the
- * engine refuses the move.
- */
-function placeRefillByStamp(
-  context: RunImportContext,
-  biomeKey: string,
-  occurrenceId: string,
-  room: RunRecordRoom,
-  refill: RoomActionReference,
-): void {
-  const occurrence = authoredOccurrence(context.assembly().project, biomeKey, occurrenceId);
-  const shop = occurrence?.state.kind === 'shop' ? occurrence.state.shop : undefined;
-  if (occurrence === undefined || shop === undefined) return;
-  const order = occurrence.roomActions.order;
-  const purchases = order.flatMap((action) =>
-    action.kind === 'interactShopOffer' ? [action.offerKey] : [],
-  );
-  const stampOf = purchaseStamps(context, shop, room, [...purchases, TRAVEL_DEAL_REFILL_ENTRY_KEY]);
-  const own = stampOf(TRAVEL_DEAL_REFILL_ENTRY_KEY);
-  const from = order.findIndex((action) => roomActionKey(action) === roomActionKey(refill));
-  if (own === undefined || from < 0) return;
-  // The refill restocks after the first purchase, so it never precedes it.
-  const first = order.findIndex((action) => action.kind === 'interactShopOffer');
-  const toIndex = order.findIndex(
-    (action, index) =>
-      index > first &&
-      action.kind === 'interactShopOffer' &&
-      (stampOf(action.offerKey) ?? -Infinity) > own,
-  );
-  if (toIndex < 0 || toIndex > from) return;
-  context.applyValid({
-    kind: 'MoveRoomAction',
-    action: roomActionAddress(context, biomeKey, occurrenceId, refill),
-    toIndex,
-  });
 }
 
 /**
@@ -513,7 +461,7 @@ function recordedPedestalItem(
   };
 }
 
-/** Writes the record's pedestal item over its stock and collects it; false when none applies. */
+/** Writes the record's pedestal item over its stock; false when none applies. */
 function authorContractPedestal(
   context: RunImportContext,
   pedestal: Origin<'infernalContractPedestal'>,
@@ -538,23 +486,18 @@ function authorContractPedestal(
         !context.applyValid(command))
     )
       continue;
-    if (
-      !context.applyValid({
-        kind: 'SetInfernalContractPedestalCollected',
-        pedestal,
-        collected: true,
-      })
-    )
-      context.note({
-        area: 'shop',
-        reason: 'refused',
-        address: pedestal,
-        record: record(item.roomIndex),
-      });
+    // Its collection is the room search's move, which this record fact allows.
+    context.used.add(pedestalTakenKey(pedestal.occurrenceId));
     return true;
   }
   return false;
 }
+
+const pedestalTakenKey = (occurrenceId: string) => `pedestalTaken:${occurrenceId}`;
+
+/** Whether the room took its Contract pedestal's item: the record names the item it used. */
+export const recordedPedestalTaken = (context: RunImportContext, occurrenceId: string): boolean =>
+  context.used.has(pedestalTakenKey(occurrenceId));
 
 function answerContractPedestal(
   context: RunImportContext,
@@ -720,14 +663,7 @@ function restockShrineRefill(
     return false;
   context.used.add(used);
   if (refill.purchase !== undefined)
-    importShrinePurchase(
-      context,
-      biomeKey,
-      occurrenceId,
-      visit,
-      refill.purchase,
-      'travelDealRefill',
-    );
+    importShrineDelay(context, biomeKey, occurrenceId, visit, refill.purchase, 'travelDealRefill');
   return true;
 }
 
@@ -938,19 +874,6 @@ function answerAcquisitionEntry(
   return true;
 }
 
-/** A purchase's own pickup effect, such as the Anvil of Fates result, answered with it. */
-function answerPurchaseEffects(context: RunImportContext, offer: Origin<'shopOffer'>): boolean {
-  for (const finding of context.assembly().evaluation.findings)
-    if (
-      finding.origin.kind === 'acquisitionRole' &&
-      finding.code === 'rewardMissing' &&
-      finding.evidence['pickupEffect'] === 'anvilOfFates' &&
-      semanticAddressKey(finding.origin.owner) === semanticAddressKey(offer)
-    )
-      return answerAnvil(context, finding.origin);
-  return true;
-}
-
 const isHammer = (context: RunImportContext, traitKey: string) =>
   context.catalog.traitGivers.values.some(
     (giver) => giver.providerKind === 'hammer' && giver.traitKeys.includes(traitKey),
@@ -986,8 +909,9 @@ function answerAnvil(context: RunImportContext, acquisition: Origin<'acquisition
 }
 
 /**
- * Store presence, purchases and Pool sales: optional authorship the route
- * never asks for, authored once its room is entered and its inventory known.
+ * Store presence, stock and Pool sales: optional authorship the route never
+ * asks for, authored once its room is entered and its inventory known. Shop
+ * and Shrine purchases are the room search's moves (`recordedPurchases`).
  */
 export function importCommerce(context: RunImportContext): void {
   for (const { biomeKey, occurrence } of pendingOccurrences(context)) {
@@ -996,11 +920,10 @@ export function importCommerce(context: RunImportContext): void {
     const current = () =>
       authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId) ??
       occurrence;
-    importShopPurchases(context, biomeKey, current());
+    noteUnreadPurchases(context, biomeKey, current());
     importShopRefill(context, biomeKey, current());
     importContractPedestal(context, biomeKey, current());
     importShrine(context, biomeKey, occurrence);
-    pickUpRushedItems(context, biomeKey, occurrence);
     importWell(context, biomeKey, occurrence);
     importPool(context, biomeKey, occurrence);
   }
@@ -1086,105 +1009,92 @@ function importShopStock(
   }
 }
 
-function importShopPurchases(
+/** A Shop whose purchases the record could not tell apart buys nothing, as an unread fact. */
+function noteUnreadPurchases(
   context: RunImportContext,
   biomeKey: string,
   occurrence: RoomOccurrence,
 ): void {
   const used = `shopPurchases:${occurrence.occurrenceId}`;
-  const shop = occurrence.state.kind === 'shop' ? occurrence.state.shop : undefined;
   const visit = storeVisit(context, occurrence.occurrenceId, 'worldShop');
-  if (context.used.has(used) || shop === undefined || visit === undefined) return;
-  const slots = context.catalog.rewards.shops.byKey[shop.profileKey]?.slots.values ?? [];
-  // Purchases wait for the profile's whole inventory.
-  if (slots.some((slot) => (shop.offers[slot.key]?.reward ?? null) === null)) return;
-  const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
-  if (visit.store.purchases === undefined) {
-    context.used.add(used);
+  if (context.used.has(used) || visit === undefined || occurrence.state.kind !== 'shop') return;
+  context.used.add(used);
+  if (visit.store.purchases === undefined)
     context.note({
       area: 'shop',
       reason: 'notInRecord',
-      address: createOccurrenceAddress(biome, occurrence.occurrenceId),
+      address: createOccurrenceAddress(
+        createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
+        occurrence.occurrenceId,
+      ),
       record: record(visit.roomIndex),
     });
-    return;
-  }
-  const purchases = purchaseOrder(context, shop, visit.room, visit.store.purchases);
-  const placed = (offerKey: string) =>
-    authoredOccurrence(
-      context.assembly().project,
-      biomeKey,
-      occurrence.occurrenceId,
-    )?.roomActions.order.some(
-      (action) => action.kind === 'interactShopOffer' && action.offerKey === offerKey,
-    ) === true;
-  for (const [index, purchase] of purchases.entries()) {
-    const bought = `${used}:${index}`;
-    if (context.used.has(bought)) continue;
-    // The item a purchase restocked comes before the next purchase, which waits for what it spawns.
-    if (
-      index > 0 &&
-      importShopRefill(
-        context,
-        biomeKey,
-        authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId) ??
-          occurrence,
-      )
-    )
-      return;
-    // The record's next purchase follows what the one before it spawned, so it waits until
-    // the walk passes that purchase and its required items are collected.
-    const previous = index === 0 ? undefined : slots[purchases[index - 1]!.slot - 1]?.key;
-    if (
-      previous !== undefined &&
-      placed(previous) &&
-      !collectedPast(context, biomeKey, occurrence.occurrenceId, {
-        kind: 'interactShopOffer',
-        offerKey: previous,
-      })
-    )
-      return;
-    context.used.add(bought);
-    const offerKey = slots[purchase.slot - 1]?.key;
-    const offer =
-      offerKey === undefined
-        ? undefined
-        : createShopOfferAddress(biome, occurrence.occurrenceId, offerKey);
-    if (
-      offer !== undefined &&
-      context.transaction(
-        () =>
-          context.apply({ kind: 'ReplaceShopPurchaseParticipation', offer, purchased: true }) &&
-          answerPurchaseEffects(context, offer),
-      )
-    ) {
-      context.retractable(
-        [
-          offer,
-          roomActionAddress(context, biomeKey, occurrence.occurrenceId, {
-            kind: 'interactShopOffer',
-            offerKey: offer.offerKey,
-          }),
-        ],
-        { kind: 'ReplaceShopPurchaseParticipation', offer, purchased: false },
-        { area: 'shop', reason: 'refused', address: offer, record: record(visit.roomIndex) },
-      );
-      continue;
-    }
-    context.note({
-      area: 'shop',
-      reason: 'refused',
-      address: offer ?? createOccurrenceAddress(biome, occurrence.occurrenceId),
-      record: record(visit.roomIndex),
-    });
-  }
-  context.used.add(used);
 }
+
+/** The fact that the room bought its World Shop's Travel Deal refill, which no purchase list holds. */
+const refillBoughtKey = (occurrenceId: string) => `shopRefillBought:${occurrenceId}`;
+
+/** A store's recorded purchases, by the record key of their stock item: bought and rushed counts. */
+export type RecordedPurchases = ReadonlyMap<
+  string,
+  { readonly bought: number; readonly rushed: number }
+>;
+
+/**
+ * An occurrence's recorded Shop and Shrine purchases: each stock slot bought
+ * (`shop:<offer>` or `shrine:<generation>`), its rushes, and a bought Travel
+ * Deal refill. A World Shop's refill purchase is in no purchase list: the room
+ * used its item (`answerTravelDealRefill`).
+ */
+export function recordedPurchases(
+  context: RunImportContext,
+  occurrenceId: string,
+): RecordedPurchases {
+  const purchases = new Map<string, { bought: number; rushed: number }>();
+  const add = (key: string, rushed: boolean) => {
+    const counts = purchases.get(key) ?? { bought: 0, rushed: 0 };
+    purchases.set(key, {
+      bought: counts.bought + 1,
+      rushed: counts.rushed + (rushed ? 1 : 0),
+    });
+  };
+  const shop = storeVisit(context, occurrenceId, 'worldShop');
+  if (shop !== undefined) {
+    const occurrence = authoredOccurrence(
+      context.assembly().project,
+      context.occurrences.biomeOfRoom[shop.roomIndex]!,
+      occurrenceId,
+    );
+    const profileKey =
+      occurrence?.state.kind === 'shop' ? occurrence.state.shop?.profileKey : undefined;
+    const slots = context.catalog.rewards.shops.byKey[profileKey ?? '']?.slots.values ?? [];
+    for (const purchase of shop.store.purchases ?? []) {
+      const slotKey = slots[purchase.slot - 1]?.key;
+      if (slotKey !== undefined) add(`shop:${slotKey}`, false);
+    }
+    if (context.used.has(refillBoughtKey(occurrenceId)))
+      add(`shop:${TRAVEL_DEAL_REFILL_ENTRY_KEY}`, false);
+  }
+  const shrine = storeVisit(context, occurrenceId, 'hermesShrine');
+  if (shrine !== undefined) {
+    for (const purchase of shrine.store.purchases ?? []) {
+      const slotKey = shrineSlots(context)[purchase.slot - 1];
+      if (slotKey !== undefined)
+        add(`shrine:${shrineGenerationKey(slotKey)}`, purchase.delivery === 'rushed');
+    }
+    const refill = shrine.store.refill?.purchase;
+    if (refill !== undefined) add('shrine:travelDealRefill', refill.delivery === 'rushed');
+  }
+  return purchases;
+}
+
+/** A Shrine stock slot's generation key. */
+const shrineGenerationKey = (slotKey: HermesShrineSlotKey): HermesShrineGenerationKey =>
+  `initial:${slotKey}`;
 
 /**
  * Settlement stocks the Travel Deal item once the walk reaches the purchase
- * that restocks it; a bought one is the record's, imported before the next
- * recorded purchase. True when it was imported now.
+ * that restocks it; a bought one is the record's. True when it was imported now.
  */
 function importShopRefill(
   context: RunImportContext,
@@ -1216,120 +1126,6 @@ function importShopRefill(
       ...(visit === undefined ? {} : { record: record(visit.roomIndex) }),
     });
   }
-  return true;
-}
-
-/** Each giver's stamped screen picks in a room, earliest first: an acquired trait, or the one a level-up raised. */
-function giverStamps(room: RunRecordRoom): ReadonlyMap<string, readonly number[]> {
-  const stamps = new Map<string, number[]>();
-  for (const screen of room.traitScreens) {
-    const chosen = screen.options.find((option) => option.chosen)?.name;
-    const time = [...room.traits.acquired, ...room.traits.upgraded].find(
-      (trait) => trait.name === chosen,
-    )?.worldTime;
-    if (time !== undefined) stamps.set(screen.giver, [...(stamps.get(screen.giver) ?? []), time]);
-  }
-  for (const times of stamps.values()) times.sort((left, right) => left - right);
-  return stamps;
-}
-
-/**
- * The stamp of each bought Shop item, by slot key: its giver's earliest
- * stamp, and for a blind box the earliest stamp the named purchases leave,
- * each taking one of its giver's screens (its god's screen). Undefined for
- * an item no screen stamps.
- */
-function purchaseStamps(
-  context: RunImportContext,
-  shop: ShopState,
-  room: RunRecordRoom,
-  slotKeys: readonly string[],
-): (slotKey: string) => number | undefined {
-  const profile = context.catalog.rewards.shops.byKey[shop.profileKey];
-  const stamps = giverStamps(room);
-  const bought = (slotKey: string) => {
-    const state =
-      slotKey === TRAVEL_DEAL_REFILL_ENTRY_KEY ? shop.travelDealRefill : shop.offers[slotKey];
-    const groupKey =
-      slotKey === TRAVEL_DEAL_REFILL_ENTRY_KEY
-        ? undefined
-        : profile?.slots.byKey[slotKey]?.groupKey;
-    const option =
-      state?.optionKey == null || profile === undefined
-        ? undefined
-        : groupKey !== undefined
-          ? profile.groups.byKey[groupKey]?.options.byKey[state.optionKey]
-          : profile.groups.values
-              .map((group) => group.options.byKey[state.optionKey!])
-              .find((entry) => entry !== undefined);
-    return option === undefined || state?.reward == null
-      ? undefined
-      : {
-          name: purchaseInteractionName(option, state.reward.offer),
-          hidden: resolvesByAcquisition(context, state.reward.offer),
-        };
-  };
-  const named = new Map<string, number>();
-  for (const slotKey of slotKeys) {
-    const name = bought(slotKey)?.name;
-    if (name !== undefined) named.set(name, (named.get(name) ?? 0) + 1);
-  }
-  const hidden = Math.min(
-    ...[...stamps].flatMap(([giver, times]) => times.slice(named.get(giver) ?? 0)),
-  );
-  return (slotKey) => {
-    const item = bought(slotKey);
-    const stamp = item?.name === undefined ? undefined : stamps.get(item.name)?.[0];
-    return stamp ?? (item?.hidden === true && Number.isFinite(hidden) ? hidden : undefined);
-  };
-}
-
-/**
- * The record keeps purchases in slot order; a purchase a screen stamps goes
- * in stamp order, so Echo's duplicate follows the first purchase and a
- * Travel Deal refill can be placed between them. Unstamped purchases keep
- * their positions.
- */
-function purchaseOrder<Purchase extends { readonly slot: number }>(
-  context: RunImportContext,
-  shop: ShopState,
-  room: RunRecordRoom,
-  purchases: readonly Purchase[],
-): readonly Purchase[] {
-  const profile = context.catalog.rewards.shops.byKey[shop.profileKey];
-  if (profile === undefined) return purchases;
-  const slotKey = (purchase: Purchase) => profile.slots.values[purchase.slot - 1]?.key ?? '';
-  const stampOf = purchaseStamps(context, shop, room, purchases.map(slotKey));
-  const stamp = (purchase: Purchase) => stampOf(slotKey(purchase));
-  const timed = purchases.flatMap((purchase, index) =>
-    stamp(purchase) === undefined ? [] : [index],
-  );
-  const sorted = timed
-    .map((index) => purchases[index]!)
-    .sort((left, right) => stamp(left)! - stamp(right)!);
-  const ordered = [...purchases];
-  timed.forEach((position, index) => (ordered[position] = sorted[index]!));
-  return ordered;
-}
-
-/**
- * Whether the room's uses explain one more pickup a purchased item spawned:
- * each collected pickup takes one use of its record name.
- */
-function collected(
-  context: RunImportContext,
-  occurrenceId: string,
-  room: RunRecordRoom,
-  rewardType: string,
-): boolean {
-  const name = pickupUseName(context.catalog.rewards, { rewardType });
-  if (name === undefined) return false;
-  const used = (count: number) => `rushedUse:${occurrenceId}:${name}:${count}`;
-  const taken = Array.from({ length: room.uses[name] ?? 0 }, (_, count) => count).find(
-    (count) => !context.used.has(used(count)),
-  );
-  if (taken === undefined) return false;
-  context.used.add(used(taken));
   return true;
 }
 
@@ -1367,6 +1163,9 @@ function importShrine(context: RunImportContext, biomeKey: string, occurrence: R
     restockShrine(context, address, visit, shrine);
     return;
   }
+  // The rush that restocked its slot stocked the refill with its edit; the record's item replaces it.
+  if ((shrine?.travelDealRefill?.offer ?? null) !== null)
+    restockShrineRefill(context, biomeKey, occurrence.occurrenceId);
   const used = `shrinePurchases:${occurrence.occurrenceId}`;
   if (
     shrine === undefined ||
@@ -1380,15 +1179,16 @@ function importShrine(context: RunImportContext, biomeKey: string, occurrence: R
     return;
   }
   for (const purchase of visit.store.purchases)
-    importShrinePurchase(context, biomeKey, occurrence.occurrenceId, visit, purchase);
+    importShrineDelay(context, biomeKey, occurrence.occurrenceId, visit, purchase);
 }
 
 /**
- * One Shrine purchase, of a stock slot or of the Travel Deal refill: its delay,
- * then its rush. A rushed item's delay only prices it and is not saved, so it
- * keeps its default; a delayed one's delay names its delivery room.
+ * One bought Shrine item's delay, of a stock slot or of the Travel Deal
+ * refill: a delayed purchase's delay names its delivery room. A rushed item's
+ * delay only prices it and is not saved, so it keeps its default. The purchase
+ * and its rush are the room search's moves.
  */
-function importShrinePurchase(
+function importShrineDelay(
   context: RunImportContext,
   biomeKey: string,
   occurrenceId: string,
@@ -1396,150 +1196,53 @@ function importShrinePurchase(
   purchase: NonNullable<RunRecordStore['purchases']>[number],
   refill?: 'travelDealRefill',
 ): void {
+  if (purchase.delivery === 'rushed') return;
   const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
   const address = createOccurrenceAddress(biome, occurrenceId as OccurrenceId);
   const slotKey: HermesShrineSlotKey | undefined = shrineSlots(context)[purchase.slot - 1];
   const generationKey: HermesShrineGenerationKey | undefined =
-    refill ?? (slotKey === undefined ? undefined : `initial:${slotKey}`);
+    refill ?? (slotKey === undefined ? undefined : shrineGenerationKey(slotKey));
   if (generationKey === undefined) {
     context.note({ area: 'shop', reason: 'refused', address, record: record(visit.roomIndex) });
     return;
   }
   const feature = createRoomFeatureAddress(address, { kind: 'hermesShrineOffer', generationKey });
-  const stockedOffer = () => {
-    const stocked = authoredOccurrence(
-      context.assembly().project,
-      biomeKey,
-      occurrenceId,
-    )?.hermesShrine;
-    return generationKey === 'travelDealRefill'
-      ? stocked?.travelDealRefill?.offer
-      : stocked?.offerBySlot[slotKey!];
-  };
-  const rushed = purchase.delivery === 'rushed';
-  const unknown = [2, 3, 4, 5, 6, 7, 8];
-  const kept = rushed ? stockedOffer()?.delay : undefined;
-  const delays =
-    purchase.delay !== undefined
-      ? [purchase.delay]
-      : kept === undefined
-        ? unknown
-        : [kept, ...unknown.filter((delay) => delay !== kept)];
-  const purchaseCommand: ProjectCommand = {
-    kind: 'SetHermesShrinePurchase',
-    occurrence: address,
-    generationKey,
-    purchased: true,
-  };
-  let applied: ProjectCommand | undefined;
-  // The delay belongs to the stocked item; a rushed one's only prices it.
-  for (const delay of delays) {
-    const delayCommand: ProjectCommand = {
-      kind: 'SetHermesShrineOfferDelay',
-      occurrence: address,
-      generationKey,
-      delay: delay as HermesShrineDelay,
-    };
-    const current = stockedOffer();
-    if (
-      context.transaction(
-        () =>
-          (current?.delay === delay || context.apply(delayCommand)) &&
-          context.apply(purchaseCommand),
-      )
-    ) {
-      applied = delayCommand;
-      break;
-    }
-  }
-  if (applied === undefined) {
-    context.note({
-      area: 'shop',
-      reason: 'refused',
-      address: feature,
-      record: record(visit.roomIndex),
-    });
-    return;
-  }
-  context.retractable(
-    [
-      feature,
-      roomActionAddress(context, biomeKey, occurrenceId, {
-        kind: 'purchaseHermesShrineOffer',
-        generationKey,
-      }),
-    ],
-    { kind: 'SetHermesShrinePurchase', occurrence: address, generationKey, purchased: false },
-    { area: 'shop', reason: 'refused', address: feature, record: record(visit.roomIndex) },
-  );
-  if (purchase.delay === undefined && !rushed)
-    context.note({
-      area: 'shop',
-      reason: 'notInRecord',
-      address: feature,
-      applied,
-      record: record(visit.roomIndex),
-    });
-  if (purchase.delivery !== 'rushed') return;
-  if (
-    !context.applyValid({
-      kind: 'SetHermesShrineRush',
-      occurrence: address,
-      generationKey,
-      rushed: true,
-    })
-  ) {
-    context.note({
-      area: 'shop',
-      reason: 'refused',
-      address: feature,
-      record: record(visit.roomIndex),
-    });
-    return;
-  }
-  // A rushed item left on the floor is not picked up; a collected one is, once it lies live.
-  const rewardType = visit.store.stock.find((option) => option.slot === purchase.slot)?.name;
-  if (rewardType !== undefined && collected(context, occurrenceId, visit.room, rewardType))
-    context.used.add(rushedPickupKey(occurrenceId, generationKey));
-  // The rush that restocked its slot stocked the refill with its edit; the record's item replaces it.
-  const shrine = authoredOccurrence(
+  const stocked = authoredOccurrence(
     context.assembly().project,
     biomeKey,
     occurrenceId,
   )?.hermesShrine;
-  if (refill === undefined && (shrine?.travelDealRefill?.offer ?? null) !== null)
-    restockShrineRefill(context, biomeKey, occurrenceId);
-}
-
-const rushedPickupKey = (occurrenceId: string, generationKey: string) =>
-  `rushedPickup:${occurrenceId}:${generationKey}`;
-
-/**
- * Picks up each collected rushed item of a Shrine room where the live room
- * offers it: it spawns as its rush settles, which can wait on a Travel Deal
- * refill the walk answers later.
- */
-function pickUpRushedItems(
-  context: RunImportContext,
-  biomeKey: string,
-  occurrence: RoomOccurrence,
-): void {
-  const address = createOccurrenceAddress(
-    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
-    occurrence.occurrenceId,
+  const current =
+    generationKey === 'travelDealRefill'
+      ? stocked?.travelDealRefill?.offer
+      : stocked?.offerBySlot[slotKey!];
+  const delays = purchase.delay !== undefined ? [purchase.delay] : [2, 3, 4, 5, 6, 7, 8];
+  const command = (delay: number): ProjectCommand => ({
+    kind: 'SetHermesShrineOfferDelay',
+    occurrence: address,
+    generationKey,
+    delay: delay as HermesShrineDelay,
+  });
+  const delay = delays.find(
+    (candidate) => current?.delay === candidate || context.applyValid(command(candidate)),
   );
-  for (const row of occurrence.roomActions.order) {
-    if (
-      row.kind !== 'rushHermesShrineOffer' ||
-      !context.used.has(rushedPickupKey(occurrence.occurrenceId, row.generationKey))
-    )
-      continue;
-    placeLiveRoomAction(context, biomeKey, occurrence.occurrenceId, {
-      kind: 'interactAcquisitionEntry',
-      siteKey: 'hermesShrineDelivery',
-      entryKey: hermesShrineDeliveryEntryKey(address, row.generationKey),
+  if (delay === undefined) {
+    context.note({
+      area: 'shop',
+      reason: 'refused',
+      address: feature,
+      record: record(visit.roomIndex),
     });
+    return;
   }
+  if (purchase.delay === undefined)
+    context.note({
+      area: 'shop',
+      reason: 'notInRecord',
+      address: feature,
+      applied: command(delay),
+      record: record(visit.roomIndex),
+    });
 }
 
 function importWell(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {

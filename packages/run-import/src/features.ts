@@ -7,6 +7,7 @@ import {
   type AuthoredTraitOption,
   type ProjectCommand,
   type RoomActionReference,
+  type OccurrenceId,
   type RoomOccurrence,
   type SemanticAddress,
   roomActionKey,
@@ -49,7 +50,6 @@ import { authoredOccurrence, deliveredIncomingReward, occurrenceIdOf } from './o
 import { recordedEntryStates } from './conformance';
 import { collectedSources, pickupUseNameOf, unexplainedRoomUses } from './room-uses';
 import { isQuestionFinding } from './areas';
-import { wheelAuthoringWaits, wheelsSolved } from './wheels';
 import { fountainRarityRise, usedFountain as usedRoomFountain } from './vocabulary';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
@@ -177,6 +177,14 @@ export function recordedHexTree(
         .map(([node, talent]) => [node, talent.name]),
     ),
   };
+}
+
+/** The Spell snapshot a room's record saved, else the latest earlier one: its tree names its talents. */
+export function recordedSpellAt(
+  context: RunImportContext,
+  roomIndex: number,
+): RunRecordSpell | undefined {
+  return context.record.rooms[roomIndex]?.spell ?? spellBefore(context, roomIndex);
 }
 
 /** The Spell snapshot in force before a room: the latest earlier one. */
@@ -791,6 +799,44 @@ export function chaosUnpickedCurses(
 }
 
 /**
+ * How often a record room's visits used a fountain or a keepsake rack: once,
+ * by the fountain's object use, or by the rack's use or recorded swap.
+ */
+export function recordedObjectUses(
+  context: RunImportContext,
+  visits: readonly number[],
+  object: 'fountain' | 'keepsakeRack',
+): number {
+  return visits.some((index) => {
+    const room = context.record.rooms[index]!;
+    return object === 'fountain'
+      ? usedRoomFountain(context.catalog, room)
+      : room.keepsakeSwap !== undefined || (room.uses['GiftRack'] ?? 0) > 0;
+  })
+    ? 1
+    : 0;
+}
+
+/** Whether an occurrence hosts the object: its rack, or a fountain its actions may use. */
+export function hostsObject(
+  context: RunImportContext,
+  biomeKey: string,
+  occurrenceId: string,
+  object: 'fountain' | 'keepsakeRack',
+): boolean {
+  const project = context.assembly().project;
+  const host = roomActionDomainForOccurrence(
+    project,
+    context.catalog,
+    createBiomeAddress(project.route.routeKey, biomeKey),
+    occurrenceId as OccurrenceId,
+  );
+  return object === 'keepsakeRack'
+    ? host?.occurrence.keepsakeRack !== undefined
+    : host?.domain.contributions.some((entry) => entry.reference.kind === 'useFountain') === true;
+}
+
+/**
  * Keepsake racks, authored once their room is entered and before its stores:
  * the keepsake taken there can pay a Well or Pool reroll after it.
  */
@@ -810,15 +856,9 @@ export function importFeatures(context: RunImportContext): void {
   for (const biome of project.route.biomes)
     for (const occurrence of biome.topology?.occurrences ?? []) {
       const roomIndex = context.occurrences.visitsOf(occurrence.occurrenceId)[0];
-      if (roomIndex === undefined) continue;
-      // A ship's trait pickups wait for its wheel sides; the solve releases them once.
-      const released = `wheelTraitPickups:${roomIndex}`;
-      const waits = wheelAuthoringWaits(context, roomIndex);
-      const solved = !waits && wheelsSolved(context, roomIndex) && !context.used.has(released);
-      if (!context.pending(occurrence.occurrenceId) && !solved) continue;
-      if (solved) context.used.add(released);
+      if (roomIndex === undefined || !context.pending(occurrence.occurrenceId)) continue;
       importFountain(context, biome.biomeKey, occurrence, roomIndex);
-      if (!waits) importTraitPickups(context, biome.biomeKey, occurrence, roomIndex);
+      importTraitPickups(context, biome.biomeKey, occurrence, roomIndex);
       importSeaStar(context, biome.biomeKey, occurrence, roomIndex);
     }
 }
@@ -847,7 +887,6 @@ function importSeaStar(
       createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
       occurrence,
     ) === null ||
-    wheelAuthoringWaits(context, roomIndex) ||
     (issue !== undefined && occurrenceIdOf(issue.origin) === occurrence.occurrenceId)
   )
     return;
@@ -1167,6 +1206,11 @@ function importRack(
 ): void {
   const used = `rack:${occurrence.occurrenceId}`;
   if (occurrence.keepsakeRack === undefined || context.used.has(used)) return;
+  const present = occurrence.roomActions.order.some(
+    (entry) => entry.kind === 'interactKeepsakeRack',
+  );
+  // A used rack's keepsake is chosen once its interaction is placed.
+  if (!present && recordedObjectUses(context, [roomIndex], 'keepsakeRack') > 0) return;
   context.used.add(used);
   const room = context.record.rooms[roomIndex]!;
   const address = createOccurrenceAddress(
@@ -1182,14 +1226,9 @@ function importRack(
       record: record(roomIndex),
     });
   const rack: RoomActionReference = { kind: 'interactKeepsakeRack' };
-  const present = occurrence.roomActions.order.some((entry) => entry.kind === rack.kind);
-  // A rack left untouched has no interaction; a used one is placed before its keepsake is chosen.
-  if (room.keepsakeSwap === undefined && (room.uses['GiftRack'] ?? 0) === 0) {
+  // A rack left untouched has no interaction; the room search places a used one's.
+  if (recordedObjectUses(context, [roomIndex], 'keepsakeRack') === 0) {
     if (present && !removeRoomAction(context, biomeKey, occurrence.occurrenceId, rack)) refused();
-    return;
-  }
-  if (!insertRoomAction(context, biomeKey, occurrence.occurrenceId, rack)) {
-    refused();
     return;
   }
   if (
@@ -1225,13 +1264,10 @@ function importFountain(
   if (offered !== true) return;
   context.used.add(used);
   const room = context.record.rooms[roomIndex]!;
-  const usedFountain = usedRoomFountain(context.catalog, room);
   const present = occurrence.roomActions.order.some((entry) => entry.kind === 'useFountain');
-  if (usedFountain === present) return;
-  const applied = usedFountain
-    ? insertRoomAction(context, biomeKey, occurrence.occurrenceId, reference)
-    : removeRoomAction(context, biomeKey, occurrence.occurrenceId, reference);
-  if (!applied)
+  // A used fountain's use is the room search's move; an unused one has none.
+  if (usedRoomFountain(context.catalog, room) || !present) return;
+  if (!removeRoomAction(context, biomeKey, occurrence.occurrenceId, reference))
     context.note({
       area: 'fountain',
       reason: 'refused',

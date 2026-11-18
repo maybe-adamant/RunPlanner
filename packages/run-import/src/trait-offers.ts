@@ -135,7 +135,7 @@ function unexplainedRarityUpgrades(
 
 /**
  * Answers a Steady Growth cycle with the record's next unexplained rarity
- * change after the room that installed it.
+ * change from the room whose turn asks it, after the room that installed it.
  */
 export function answerSteadyGrowth(context: RunImportContext, reason: SemanticFinding): boolean {
   if (reason.code !== 'steadyGrowthOutcomeMissing' || reason.origin.kind !== 'steadyGrowthOutcome')
@@ -153,7 +153,11 @@ export function answerSteadyGrowth(context: RunImportContext, reason: SemanticFi
   const installed =
     occurrenceId === undefined ? undefined : context.occurrences.visitsOf(occurrenceId)[0];
   if (installed === undefined) return false;
-  for (const upgrade of unexplainedRarityUpgrades(context, installed + 1)) {
+  // The cycle ends in the turn that asks it; its rise is no earlier room's.
+  for (const upgrade of unexplainedRarityUpgrades(
+    context,
+    Math.max(installed + 1, context.turn()),
+  )) {
     if (context.used.has(upgrade.key)) continue;
     if (
       context.applyValid({

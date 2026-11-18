@@ -1,7 +1,6 @@
 import {
   createBiomeAddress,
   createExitDecisionAddress,
-  createLocalRewardAddress,
   createOccurrenceAddress,
   createRoomFeatureAddress,
   createFieldsSpatialAddress,
@@ -10,7 +9,6 @@ import {
   type FieldsSpatialTarget,
   type OccurrenceId,
   type ProjectCommand,
-  type RoomOccurrence,
   type SemanticAddress,
   exitDecisionForSource,
   normalDecisionProgressionForLayout,
@@ -27,18 +25,11 @@ import {
 } from '@run-planner/engine/simulation';
 import type { RunRecordFields, RunRecordRoom } from './run-record/model';
 import type { RunImportContext } from './import';
-import { insertRoomAction, roomActionAddress } from './actions';
-import {
-  convertRoomPickups,
-  recordedConversions,
-  type ConversionKind,
-  type ConversionReplacement,
-} from './dispositions';
+import { authoredArtificerReplacements } from './dispositions';
 import { authoredOccurrence, deliveredCageReward } from './occurrences';
-import { chooseRoomFit, ROOM_SEARCH_LIMIT, searchRoom, stateFingerprint } from './room-search';
+import { chooseRoomFit, searchRoom } from './room-search';
 import { recordedOffer } from './vocabulary';
 import { challengeSwitchPickups } from './room-uses';
-import { recordedEntryStates } from './conformance';
 import { savedBracketDraws } from './store-brackets';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
@@ -69,6 +60,37 @@ function fieldsState(
 ): FieldsCombatState | undefined {
   const state = authoredOccurrence(context.assembly().project, biomeKey, occurrenceId)?.state;
   return state?.kind === 'fieldsCombat' ? state : undefined;
+}
+
+/** An entered Fields room's recorded cage rewards, as engine offers; undefined unless every one maps. */
+export function recordedCageOffers(
+  context: RunImportContext,
+  occurrenceId: string,
+): readonly ResolvedRewardOffer[] | undefined {
+  const visit = fieldsVisit(context, occurrenceId);
+  const offers = visit?.fields.cages.map((cage) => recordedOffer(context.catalog, cage.reward));
+  return offers === undefined || offers.some((offer) => offer === undefined)
+    ? undefined
+    : (offers as readonly ResolvedRewardOffer[]);
+}
+
+/**
+ * The cage phases of an entered Fields room in the order the record opened
+ * them, once every slot holds its reward; undefined without every cage's
+ * opening time. Record cages are listed in opening order, and each completes
+ * the phase of the slot holding its reward.
+ */
+export function recordedCageOpening(
+  context: RunImportContext,
+  biomeKey: string,
+  occurrenceId: string,
+): readonly string[] | undefined {
+  const visit = fieldsVisit(context, occurrenceId);
+  if (visit === undefined || visit.fields.cageOrder !== 'opening') return undefined;
+  const slotsOfCages = recordCageOfSlots(context, biomeKey, occurrenceId, visit.fields);
+  return visit.fields.cages.map(
+    (_cage, cage) => `Cage${String(slotsOfCages.indexOf(cage) + 1).padStart(2, '0')}`,
+  );
 }
 
 /**
@@ -802,29 +824,17 @@ function recordCageOfSlots(
   });
 }
 
-/** A Fields room's recorded cages and every slot order the plan can draw them in. */
-interface RecordedCageOrders {
-  readonly offers: readonly ResolvedRewardOffer[];
-  /** Each order, as record cage indices by slot, with the state it enters the room with. */
-  readonly orders: readonly {
-    readonly order: readonly number[];
-    readonly state: string | undefined;
-  }[];
-  /** Places one order on the slots; a slot already holding its cage takes it unchanged. */
-  readonly place: (order: readonly number[]) => boolean;
-  readonly commands: (order: readonly number[]) => readonly ProjectCommand[];
-}
-
 /**
- * `firstWhenUnentered`: when the first order leaves the room unentered, its
- * states cannot be compared yet, so the enumeration stops at it.
+ * Places a Fields room's recorded cages on its slots: the record keeps
+ * opening order, and slots are draw order, drawn when the source prepares the
+ * room. Outside the room search, which branches on each recorded cage, the
+ * first order the plan can draw is placed.
  */
-function recordedCageOrders(
+function placeRecordedCages(
   context: RunImportContext,
   reward: Origin<'localReward'>,
   fields: RunRecordFields,
-  firstWhenUnentered = false,
-): RecordedCageOrders | undefined {
+): boolean {
   const offers = fields.cages.map((cage) => recordedOffer(context.catalog, cage.reward));
   const state = fieldsState(context, reward.biomeKey, reward.occurrenceId);
   if (
@@ -832,24 +842,14 @@ function recordedCageOrders(
     offers.some((offer) => offer === undefined) ||
     fields.cages.some((_cage, index) => !(`cage${index + 1}` in state.cages))
   )
-    return undefined;
+    return false;
   const target = (slot: number) => ({ ...reward, slotKey: `cage${slot + 1}` });
   const placeOne = (slot: number, index: number) =>
     context.apply({ kind: 'ReplaceLocalReward', reward: target(slot), value: offers[index]! }) ||
     sameCage(context, target(slot), offers[index]!);
-  const entered = () => stateFingerprint(context, reward, 'roomEntered');
-  const orders: { readonly order: readonly number[]; readonly state: string | undefined }[] = [];
-  const draw = (slot: number, left: readonly number[], prefix: readonly number[]): void => {
-    if (left.length === 0) {
-      orders.push({ order: prefix, state: entered() });
-      return;
-    }
+  const first = (slot: number, left: readonly number[]): readonly number[] | undefined => {
+    if (left.length === 0) return [];
     for (const index of left) {
-      if (
-        orders.length >= ROOM_SEARCH_LIMIT ||
-        (firstWhenUnentered && orders.length === 1 && orders[0]!.state === undefined)
-      )
-        return;
       const evaluation = context
         .candidates()
         .evaluate({ kind: 'localReward', reward: target(slot), value: offers[index]! });
@@ -858,105 +858,26 @@ function recordedCageOrders(
         (!evaluation.result.supported || evaluation.result.findings.length > 0)
       )
         continue;
-      context.probe(() => {
-        if (placeOne(slot, index))
-          draw(
-            slot + 1,
-            left.filter((other) => other !== index),
-            [...prefix, index],
-          );
-      });
+      const rest = context.probe(() =>
+        placeOne(slot, index)
+          ? first(
+              slot + 1,
+              left.filter((other) => other !== index),
+            )
+          : undefined,
+      );
+      if (rest !== undefined) return [index, ...rest];
     }
+    return undefined;
   };
-  draw(
+  const order = first(
     0,
     fields.cages.map((_cage, index) => index),
-    [],
   );
-  return {
-    offers: offers as readonly ResolvedRewardOffer[],
-    orders,
-    place: (order) => order.every((index, slot) => placeOne(slot, index)),
-    commands: (order) =>
-      order.map((index, slot): ProjectCommand => ({
-        kind: 'ReplaceLocalReward',
-        reward: target(slot),
-        value: offers[index]!,
-      })),
-  };
-}
-
-/** Whether the orders all enter the room with one state, so none leaves a trace a later save could show. */
-const ordersAlike = (orders: RecordedCageOrders['orders']) =>
-  orders[0]?.state !== undefined && orders.every((other) => other.state === orders[0]!.state);
-
-/**
- * Places a Fields room's recorded cages on its slots: the record keeps
- * opening order, and slots are draw order, drawn when the source prepares the
- * room. The first order the plan can draw is placed; when the orders do not
- * all enter the room with one state, as after a refill, or the room is not
- * entered yet, the order is judged once it is (`judgeRecordedCageOrders`).
- */
-function placeRecordedCages(
-  context: RunImportContext,
-  reward: Origin<'localReward'>,
-  fields: RunRecordFields,
-): boolean {
-  const cages = recordedCageOrders(context, reward, fields, true);
-  const first = cages?.orders[0];
-  if (cages === undefined || first === undefined) return false;
-  if (!context.transaction(() => cages.place(first.order))) return false;
-  if (!ordersAlike(cages.orders)) context.used.add(`cageOrderOpen:${reward.occurrenceId}`);
-  return true;
-}
-
-/**
- * Judges each entered Fields room whose recorded cage orders may enter it
- * with different states: alike orders keep the first, otherwise the order the
- * source's next entry save (the room's own) accepts is placed, other accepted
- * orders reported, and without one the plan stops at the room.
- */
-function judgeRecordedCageOrders(
-  context: RunImportContext,
-  biomeKey: string,
-  occurrence: RoomOccurrence,
-): void {
-  const id = occurrence.occurrenceId;
-  if (!context.used.has(`cageOrderOpen:${id}`) || context.used.has(`cageOrderJudged:${id}`)) return;
-  const visit = fieldsVisit(context, id);
-  const reward = createLocalRewardAddress(
-    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
-    id,
-    'cages',
-    'cage1',
-  ) as Origin<'localReward'>;
-  if (visit === undefined || stateFingerprint(context, reward, 'roomEntered') === undefined) return;
-  context.used.add(`cageOrderJudged:${id}`);
-  const cages = recordedCageOrders(context, reward, visit.fields);
-  if (cages === undefined || ordersAlike(cages.orders)) return;
-  const search = searchRoom(context, {
-    roomIndex: Math.max(0, visit.roomIndex - 1),
-    candidates: cages.orders.map((entry) => entry.order),
-    author: (order) => (cages.place(order) ? order : undefined),
-    settles: 'all',
-    sweep: true,
-    fingerprint: () => stateFingerprint(context, reward, 'roomEntered') ?? '',
-  });
-  const choice = chooseRoomFit(search.fits);
-  const at = record(visit.roomIndex);
-  if (choice === undefined || !context.transaction(() => cages.place(choice.chosen.choice))) {
-    context.halt({ area: 'fields', code: 'cageOrderUnaccepted', address: reward, record: at });
-    return;
-  }
-  if (choice.equivalents.length > 0 || search.capped)
-    context.note({
-      area: 'fields',
-      reason: 'notInRecord',
-      address: reward,
-      applied: cages.commands(choice.chosen.choice)[0]!,
-      alternatives: choice.equivalents.flatMap((fit) => cages.commands(fit.choice)),
-      record: at,
-    });
+  return (
+    order !== undefined &&
+    context.transaction(() => order.every((index, slot) => placeOne(slot, index)))
+  );
 }
 
 /** Whether a cage slot already holds the value, so placing it changes nothing. */
@@ -985,38 +906,11 @@ function missingCageSlots(context: RunImportContext, occurrenceId: string): read
     );
 }
 
-/** One way to author an untaken door's cages: an offer per slot, and the source's Artificer replacement. */
-interface CageCandidate {
-  readonly values: CageValues;
-  readonly replacement: string | undefined;
-}
-
-/**
- * The candidates of one bracket solution: each replacement type the source's
- * Artificer may take, then each cage order with each offer the engine admits.
- */
-function* cageCandidates(
-  context: RunImportContext,
-  reward: Origin<'localReward'>,
-  slots: readonly string[],
-  solution: readonly string[],
-  artificer: boolean,
-): Generator<CageCandidate> {
-  const replacements = artificer ? [...new Set(solution)] : [undefined];
-  for (const replacement of replacements) {
-    const cages = [...solution];
-    if (replacement !== undefined) cages.splice(cages.indexOf(replacement), 1);
-    for (const order of distinctOrders(cages))
-      for (const values of expandCageOffers(context, reward, slots, order))
-        yield { values, replacement };
-  }
-}
-
 /**
  * An untaken door's cages the record cannot attribute, as when a store
  * refilled, take the reward types the stores lost across the source room
- * beyond the plan's other draws. The source room's waiting Artificer
- * replacement is one more of those draws, searched with the cages. Each
+ * beyond the plan's other draws, the source room's Artificer replacements
+ * its room search authored among them. Each
  * multiset that bracket explains is authored in each order, a boon with each
  * god the engine admits, with the entered Fields room's questions answered
  * and the walk's sweep run after it (its recorded cages are drawn with the
@@ -1062,11 +956,6 @@ function solveUnrecordedCages(context: RunImportContext, reward: Origin<'localRe
     }
     return slots;
   });
-  // The source's Artificer is released to the walk whatever the search finds.
-  const artificer =
-    storeKey === context.catalog.rewards.artificerRedraw.storeKey &&
-    fieldsConversionWaits(context, sourceIndex);
-  if (artificer) context.used.add(`fieldsConversionReleased:${sourceIndex}`);
   if (measured === undefined) return false;
   // The entered room's cages and the doors' rewards the store declares are the window's known draws.
   const declared = new Set(
@@ -1077,45 +966,29 @@ function solveUnrecordedCages(context: RunImportContext, reward: Origin<'localRe
     ...context.record.rooms[sourceIndex]!.doors.flatMap((door) =>
       door.reward !== undefined && declared.has(door.reward.type) ? [door.reward.type] : [],
     ),
+    ...(storeKey === context.catalog.rewards.artificerRedraw.storeKey
+      ? authoredArtificerReplacements(context, sourceIndex)
+      : []),
   ];
-  const solutions = savedBracketDraws(
-    context,
-    sourceIndex,
-    storeKey,
-    known,
-    measured.length + (artificer ? 1 : 0),
-  );
+  const solutions = savedBracketDraws(context, sourceIndex, storeKey, known, measured.length);
   const slots = [...measured].sort((left, right) => cageIndexOfSlot(left) - cageIndexOfSlot(right));
   const search = searchRoom(context, {
     roomIndex: sourceIndex,
     candidates: (function* () {
       for (const solution of solutions)
         if (solution.every((draw) => draw.storeKey === storeKey))
-          yield* cageCandidates(
-            context,
-            reward,
-            slots,
-            solution.map((draw) => draw.rewardType),
-            artificer,
-          );
+          for (const order of distinctOrders(solution.map((draw) => draw.rewardType)))
+            yield* expandCageOffers(context, reward, slots, order);
     })(),
-    author: ({ values, replacement }) => {
+    author: (values: CageValues) => {
       const commands = values.map(({ slotKey, value }): ProjectCommand => ({
         kind: 'ReplaceLocalReward',
         reward: { ...reward, slotKey },
         value,
       }));
-      if (
-        !commands.every((command) => context.apply(command)) ||
-        (replacement !== undefined &&
-          !convertFieldsPickups(context, sourceIndex, {
-            kinds: ['artificer'],
-            replacement: { rewardType: replacement, assumed: false },
-          }))
-      )
-        return undefined;
+      if (!commands.every((command) => context.apply(command))) return undefined;
       const boons = values.filter(({ value }) => offerGod(value) !== undefined).length;
-      return { commands, boons, replacement, drawn: drawnOffers(values) };
+      return { commands, boons, drawn: drawnOffers(values) };
     },
     settles: [context.occurrences.occurrenceOf(sourceIndex + 1)],
     sweep: true,
@@ -1137,29 +1010,11 @@ function solveUnrecordedCages(context: RunImportContext, reward: Origin<'localRe
   const others = search.fits.filter(
     (fit, index, all) =>
       fit.accepted &&
-      (fit.choice.drawn !== chosen.drawn || fit.choice.replacement !== chosen.replacement) &&
-      all.findIndex(
-        (first) =>
-          first.choice.drawn === fit.choice.drawn &&
-          first.choice.replacement === fit.choice.replacement,
-      ) === index,
+      fit.choice.drawn !== chosen.drawn &&
+      all.findIndex((first) => first.choice.drawn === fit.choice.drawn) === index,
   );
-  if (
-    !context.transaction(
-      () =>
-        chosen.commands.every((command) => context.apply(command)) &&
-        (chosen.replacement === undefined ||
-          convertFieldsPickups(context, sourceIndex, {
-            kinds: ['artificer'],
-            replacement: {
-              rewardType: chosen.replacement,
-              assumed: others.some((fit) => fit.choice.replacement !== chosen.replacement),
-            },
-          })),
-    )
-  )
+  if (!context.transaction(() => chosen.commands.every((command) => context.apply(command))))
     return false;
-  if (chosen.replacement !== undefined) context.used.add(`conversion:${sourceIndex}`);
   if (others.length > 0 || chosen.boons > 0 || search.capped)
     context.note({
       area: 'fields',
@@ -1231,143 +1086,14 @@ function fillUnrecordedCage(context: RunImportContext, reward: Origin<'localRewa
 }
 
 /**
- * Picks up each optional reward the record collected, once its slot holds a
- * reward: one picked up after combat, or one only the room's uses show.
- */
-function collectOptionalRewards(
-  context: RunImportContext,
-  biomeKey: string,
-  occurrenceId: string,
-): void {
-  const state = fieldsState(context, biomeKey, occurrenceId);
-  const visit = state === undefined ? undefined : fieldsVisit(context, occurrenceId);
-  if (state === undefined || visit === undefined) return;
-  const gameName = authoredOccurrence(context.assembly().project, biomeKey, occurrenceId)!.gameName;
-  const entries = optionalRewards(context, visit, optionalRewardTypes(context, gameName));
-  for (const [index, entry] of entries.entries()) {
-    const slotKey = `optional${index + 1}`;
-    const used = `fieldsOptionalPickup:${occurrenceId}:${slotKey}`;
-    if (
-      entry.collected !== true ||
-      context.used.has(used) ||
-      state.optionalRewards[slotKey] == null
-    )
-      continue;
-    context.used.add(used);
-    if (
-      !insertRoomAction(context, biomeKey, occurrenceId, {
-        kind: 'interactLocalReward',
-        groupKey: 'optionalRewards',
-        slotKey,
-      })
-    )
-      context.note({
-        area: 'fields',
-        reason: 'refused',
-        address: createLocalRewardAddress(
-          createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
-          occurrenceId as OccurrenceId,
-          'optionalRewards',
-          slotKey,
-        ),
-        record: record(visit.roomIndex),
-      });
-  }
-}
-
-/**
- * Whether a Fields room's recorded Artificer waits for an untaken door's cage
- * solve: its replacement is one more draw of the window that solve reads,
- * from the same store, when a door the record gives no cages for leads to a
- * room with cages and the next entry save bounds the window.
- */
-function fieldsConversionWaits(context: RunImportContext, roomIndex: number): boolean {
-  const room = context.record.rooms[roomIndex];
-  const next = context.record.rooms[roomIndex + 1];
-  if (
-    room?.fields === undefined ||
-    !recordedConversions(context, roomIndex).includes('artificer') ||
-    context.used.has(`conversion:${roomIndex}`) ||
-    context.used.has(`fieldsConversionReleased:${roomIndex}`) ||
-    recordedEntryStates(context.record)[roomIndex + 1] === undefined
-  )
-    return false;
-  const caged = room.doors.filter(
-    (door) =>
-      door.cageRewards === undefined &&
-      context.catalog.rooms.byKey[door.room]?.localChildren.some(
-        (child) => child.kind === 'boundedRewardSlots' && child.key === 'cages',
-      ),
-  );
-  // The entered door's cages are the next room's recorded ones.
-  const entered = next?.fields !== undefined && caged.some((door) => door.room === next.name);
-  return caged.length > (entered ? 1 : 0);
-}
-
-/**
- * Applies a Fields room's recorded conversions to its live cage and optional
- * rewards and Artificer replacements, once every reward the record shows has
- * spawned (see `convertRoomPickups`). Artificer takes `replacement` when a
- * search pinned one; false when it does not place.
- */
-function convertFieldsPickups(
-  context: RunImportContext,
-  roomIndex: number,
-  options: {
-    readonly kinds?: readonly ConversionKind[];
-    readonly replacement?: ConversionReplacement;
-  } = {},
-): boolean {
-  const occurrence = authoredOccurrence(
-    context.assembly().project,
-    context.occurrences.biomeOfRoom[roomIndex]!,
-    context.occurrences.occurrenceOf(roomIndex),
-  );
-  const visit =
-    occurrence === undefined ? undefined : fieldsVisit(context, occurrence.occurrenceId);
-  if (occurrence?.state.kind !== 'fieldsCombat' || visit === undefined) return false;
-  const optional = optionalRewards(
-    context,
-    visit,
-    optionalRewardTypes(context, occurrence.gameName),
-  );
-  return convertRoomPickups(context, roomIndex, false, {
-    ...options,
-    hosts: visit.fields.cages.length + optional.length,
-  });
-}
-
-/**
- * A Fields room's recorded conversions act on its pickups once the room is
- * entered and its rewards placed; an Artificer an untaken door's cage solve
- * searches waits for it.
- */
-export function importFieldsConversions(context: RunImportContext): void {
-  for (const roomIndex of context.record.rooms.keys()) {
-    const used = `conversion:${roomIndex}`;
-    if (
-      context.record.rooms[roomIndex]!.fields === undefined ||
-      recordedConversions(context, roomIndex).length === 0 ||
-      context.used.has(used) ||
-      fieldsConversionWaits(context, roomIndex) ||
-      !context.entered(context.occurrences.occurrenceOf(roomIndex))
-    )
-      continue;
-    if (convertFieldsPickups(context, roomIndex)) context.used.add(used);
-  }
-}
-
-/**
  * Fields optional rewards: their count and, for each, its point when the save
- * still listed it. Authored once the room is entered.
+ * still listed it. Authored once the room is entered. The cages open in the
+ * record's order through the room search (`recordedCageOpening`).
  */
 export function importFieldsRooms(context: RunImportContext): void {
   const project = context.assembly().project;
   for (const biome of project.route.biomes)
     for (const occurrence of biome.topology?.occurrences ?? []) {
-      if (occurrence.state.kind === 'fieldsCombat')
-        judgeRecordedCageOrders(context, biome.biomeKey, occurrence);
-      collectOptionalRewards(context, biome.biomeKey, occurrence.occurrenceId);
       const used = `fieldsCount:${occurrence.occurrenceId}`;
       if (
         occurrence.state.kind !== 'fieldsCombat' ||
@@ -1401,31 +1127,6 @@ export function importFieldsRooms(context: RunImportContext): void {
           address: createRoomFeatureAddress(address, { kind: 'fieldsOptionalRewardCount' }),
           record: record(visit.roomIndex),
         });
-      // Cages complete in opening order, which the slots' draw order need not follow.
-      const slotsOfCages = recordCageOfSlots(
-        context,
-        biome.biomeKey,
-        occurrence.occurrenceId,
-        visit.fields,
-      );
-      if (
-        visit.fields.cageOrder === 'opening' &&
-        slotsOfCages.some((cage, slot) => cage !== slot) &&
-        !moveCagesInto(
-          context,
-          biome.biomeKey,
-          occurrence.occurrenceId,
-          visit.fields.cages.map(
-            (_cage, cage) => `Cage${String(slotsOfCages.indexOf(cage) + 1).padStart(2, '0')}`,
-          ),
-        )
-      )
-        context.note({
-          area: 'fields',
-          reason: 'refused',
-          address,
-          record: record(visit.roomIndex),
-        });
       // Without every cage's opening time the cages' order is the default.
       if (visit.fields.cageOrder === 'unknown' && visit.fields.cages.length > 1)
         context.note({
@@ -1435,43 +1136,6 @@ export function importFieldsRooms(context: RunImportContext): void {
           record: record(visit.roomIndex),
         });
     }
-}
-
-/**
- * Moves the room's cage rows into `phaseKeys` order, as one edit: each cage row
- * begins its fight, so the rows' order is the cages' order.
- */
-function moveCagesInto(
-  context: RunImportContext,
-  biomeKey: string,
-  occurrenceId: string,
-  phaseKeys: readonly string[],
-): boolean {
-  const cages = new Set(phaseKeys);
-  return context.transaction(() => {
-    for (let slot = 0; slot < phaseKeys.length - 1; slot += 1) {
-      const order = authoredOccurrence(context.assembly().project, biomeKey, occurrenceId)!
-        .roomActions.order;
-      const positions = order.flatMap((reference, index) =>
-        reference.kind === 'completeFieldsCage' && cages.has(reference.phaseKey)
-          ? [{ index, phaseKey: reference.phaseKey }]
-          : [],
-      );
-      const target = positions[slot];
-      const source = positions.find((position) => position.phaseKey === phaseKeys[slot]);
-      if (target === undefined || source === undefined) return false;
-      if (source.index === target.index) continue;
-      if (
-        !context.apply({
-          kind: 'MoveRoomAction',
-          action: roomActionAddress(context, biomeKey, occurrenceId, order[source.index]!),
-          toIndex: target.index,
-        })
-      )
-        return false;
-    }
-    return true;
-  });
 }
 
 /**

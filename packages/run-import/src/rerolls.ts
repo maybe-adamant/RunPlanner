@@ -43,13 +43,7 @@ import {
   type Replaced,
 } from './store-brackets';
 import { chooseRoomFit, exitFingerprint, searchRoom } from './room-search';
-import {
-  convertRoomPickups,
-  hiddenArtificerDraw,
-  pinArtificerReplacement,
-  roomRewardArtificer,
-  type RoomArtificer,
-} from './dispositions';
+import { pinArtificerReplacement, roomRewardArtificer, type RoomArtificer } from './dispositions';
 import { recordedOffer } from './vocabulary';
 
 /** A rerolled screen: a record trait screen by its position, or the room's Well or Pool. */
@@ -591,20 +585,15 @@ function placeRestoredHubPress(
  * accepted ones leaving another exit state make it an assumption.
  */
 export function importRerolls(context: RunImportContext): void {
-  for (const [roomIndex, room] of context.record.rooms.entries()) {
+  const roomIndex = context.turn();
+  for (const room of context.record.rooms.slice(roomIndex, roomIndex + 1)) {
     const used = `rerolls:${roomIndex}`;
     if (context.used.has(used)) continue;
     if (!bracketClosed(context, roomIndex)) continue;
-    // A ship room's unpicked wheel offers are solved first; the stores' remaining loss is the presses'.
-    if (room.wheels !== undefined && !context.used.has(`wheelSolve:${roomIndex}`)) continue;
     const recorded = room.rerolls ?? 0;
     // The pool counts the room's spends through any grant; the recorder's count is a floor.
     const rerolls = poolSpends(context, roomIndex) ?? recorded;
-    // A room reward's Artificer replacement turned to Gold unseen is one more draw of the window.
-    const hidden = hiddenArtificerDraw(context, roomIndex);
-    // Whether it is one waits for the room reward to settle.
-    if (hidden === undefined) continue;
-    if (rerolls <= 0 && recorded === 0 && !hidden) {
+    if (rerolls <= 0 && recorded === 0) {
       context.used.add(used);
       continue;
     }
@@ -637,7 +626,7 @@ export function importRerolls(context: RunImportContext): void {
         mismatch: { field: 'rerolls', expected: String(recorded), actual: String(rerolls) },
       });
       unsupported(recorded);
-      if (!hidden) continue;
+      continue;
     }
     const presses = Math.max(rerolls, 0);
     // A restored Hub stay's presses follow its saved doors; elsewhere, with several
@@ -668,7 +657,7 @@ export function importRerolls(context: RunImportContext): void {
       hub === undefined && room.wheels === undefined && room.fields === undefined
         ? roomRewardArtificer(context, roomIndex)
         : undefined;
-    if (artificer !== undefined || hidden) {
+    if (artificer !== undefined) {
       if (
         !solveRerollsWithArtificer(
           context,
@@ -782,16 +771,12 @@ export function importRerolls(context: RunImportContext): void {
  * saved; the first fit the next entry save accepts is kept, and without one
  * the presses stay unplaced.
  * A replacement other fits leave otherwise is an assumption.
- * Without `artificer` the replacement was drawn unseen and turned to Gold: the
- * plan has drawn none, and each candidate converts the room as recorded with
- * its replacement pinned. The room's conversions are then settled, and
- * without a fit they are applied as recorded, the replacement left unread.
  */
 function solveRerollsWithArtificer(
   context: RunImportContext,
   roomIndex: number,
   rerolls: number,
-  artificer: RoomArtificer | undefined,
+  artificer: RoomArtificer,
   place: (replaced: readonly Replaced[], assignment?: OwnerAssignment) => boolean,
   withOwners: (
     replaced: readonly Replaced[],
@@ -799,16 +784,10 @@ function solveRerollsWithArtificer(
   limit: number | undefined,
 ): boolean {
   const storeKey = context.catalog.rewards.artificerRedraw.storeKey;
-  const planned: readonly Replaced[] =
-    artificer === undefined ? [] : [{ storeKey, rewardType: artificer.current.rewardType }];
+  const planned: readonly Replaced[] = [{ storeKey, rewardType: artificer.current.rewardType }];
   const solutions = bracketDraws(context, roomIndex, rerolls + 1, planned)?.solutions ?? [];
-  // An unseen replacement is admitted by its conversion, which refuses a type the engine does not.
-  const pin = (replacement: string, assumed: boolean) =>
-    artificer === undefined
-      ? convertRoomPickups(context, roomIndex, true, {
-          replacement: { rewardType: replacement, assumed },
-        })
-      : pinArtificerReplacement(context, roomIndex, artificer, replacement);
+  const pin = (replacement: string) =>
+    pinArtificerReplacement(context, roomIndex, artificer, replacement);
   const search = searchRoom(context, {
     roomIndex,
     candidates: (function* () {
@@ -816,27 +795,21 @@ function solveRerollsWithArtificer(
         for (const [index, draw] of solution.entries())
           if (
             draw.storeKey === storeKey &&
-            (artificer === undefined || artificer.rewardTypes.includes(draw.rewardType)) &&
+            artificer.rewardTypes.includes(draw.rewardType) &&
             solution.findIndex((other) => other.rewardType === draw.rewardType) === index
           )
             for (const presses of withOwners(solution.filter((_, other) => other !== index)))
               yield { replacement: draw.rewardType, presses };
     })(),
     author: (candidate) =>
-      pin(candidate.replacement, false) &&
-      place(candidate.presses.replaced, candidate.presses.assignment)
+      pin(candidate.replacement) && place(candidate.presses.replaced, candidate.presses.assignment)
         ? candidate
         : undefined,
     fits: () => bracketStoresMatch(context, roomIndex),
     ...(limit === undefined ? {} : { limit }),
   });
-  if (artificer === undefined) context.used.add(`conversion:${roomIndex}`);
-  const unread = () => {
-    if (artificer === undefined) convertRoomPickups(context, roomIndex, true);
-    return false;
-  };
   const choice = chooseRoomFit(search.fits);
-  if (choice === undefined) return unread();
+  if (choice === undefined) return false;
   const chosen = choice.chosen.choice;
   const record = { roomIndex, visit: 0 };
   const others = search.fits.filter(
@@ -844,12 +817,10 @@ function solveRerollsWithArtificer(
   );
   const assumed = others.length > 0 || search.capped;
   const placed = context.transaction(
-    () =>
-      pin(chosen.replacement, assumed) && place(chosen.presses.replaced, chosen.presses.assignment),
+    () => pin(chosen.replacement) && place(chosen.presses.replaced, chosen.presses.assignment),
   );
-  if (!placed) return unread();
-  // An unseen replacement's conversion reports its own assumption.
-  if (assumed && artificer !== undefined)
+  if (!placed) return false;
+  if (assumed)
     context.note({ area: 'conversion', reason: 'assumption', address: artificer.entry, record });
   if (rerolls === 0) return true;
   context.note({

@@ -48,12 +48,7 @@ import {
   unansweredMaxHealthRolls,
   type MaxHealthRollQuestion,
 } from './carrier-children';
-import {
-  importDispositions,
-  releaseHiddenArtificerDraws,
-  reportUnplacedDispositions,
-} from './dispositions';
-import { importRoomActionOrders } from './action-order';
+import { reportUnplacedDispositions } from './dispositions';
 import { answerRequiredPlacement } from './actions';
 import { importEncounters } from './encounters';
 import { answerCommerce, importCommerce } from './commerce';
@@ -64,26 +59,21 @@ import {
   recordedHexTree,
   reportDenialBans,
 } from './features';
-import {
-  answerFields,
-  importFieldsConversions,
-  importFieldsPoints,
-  importFieldsRooms,
-} from './fields';
-import {
-  answerWheels,
-  importWheelConversions,
-  importWheels,
-  releaseOpenWheelWindows,
-  solveWheelOffers,
-  unsolvedWheels,
-} from './wheels';
+import { answerFields, importFieldsPoints, importFieldsRooms } from './fields';
+import { answerWheels, importWheels } from './wheels';
+import { composeRoom, type RoomSearchOptions } from './room-moves';
 import { areaOfFinding, areaOfOwner, isQuestionFinding } from './areas';
 import { importResourcePlacements } from './resources';
 import { importChallengeSwitches } from './challenge-switches';
 import { importLockedDoors } from './locked-doors';
 import { routeKeyForRecord } from './vocabulary';
-import { compareEntrySaves, entrySaves, mismatchEntries, type EntrySaves } from './conformance';
+import {
+  compareEntrySaves,
+  entrySaves,
+  entrySnapshot,
+  mismatchEntries,
+  type EntrySaves,
+} from './conformance';
 import { judgeRoom, judgeRooms } from './acceptance';
 import {
   importRerolls,
@@ -117,6 +107,9 @@ const enteredRoomCount = (assembly: ProjectEvaluationAssembly) =>
     0,
   );
 
+/** The record fact that a room search composed an occurrence. */
+const composedKey = (occurrenceId: string) => `roomComposed:${occurrenceId}`;
+
 /** Choices one question may take; one it keeps surviving cannot be settled. */
 const MAX_CHOICES_PER_ISSUE = 3;
 
@@ -134,6 +127,8 @@ export interface RunImportContext {
    * collection, as playing forward would; false when it placed nothing.
    */
   readonly collectRequired: (occurrence: OccurrenceAddress) => boolean;
+  /** Answers one question from the record, as the walk would; false when nothing answered it. */
+  readonly answer: (reason: SemanticFinding) => boolean;
   /** Applies one command unless it is refused or adds a finding other than missing input. */
   readonly applyValid: (command: ProjectCommand) => boolean;
   /** Runs several applications as one, kept only when they succeed and stay valid as `applyValid`. */
@@ -151,11 +146,18 @@ export interface RunImportContext {
    * can be judged.
    */
   readonly settleQuestions: (owns: (occurrenceId: string) => boolean) => void;
-  /** Authors the optional record facts the route never asks for, as the walk does before each question. */
+  /**
+   * Authors the turn's optional record facts the route never asks for, as the
+   * walk does before each question and a room search between its moves.
+   */
   readonly sweep: () => void;
+  /** The record room whose turn it is: only its facts are read and its questions answered. */
+  readonly turn: () => number;
+  /** Whether the turn's record room is a visit of the occurrence. */
+  readonly inTurn: (occurrenceId: string) => boolean;
   /** Whether evaluation has entered the occurrence. */
   readonly entered: (occurrenceId: string) => boolean;
-  /** Whether an entered occurrence changed, or was entered, since the previous sweep. */
+  /** Whether an entered occurrence of the turn changed, or was entered, since the previous sweep. */
   readonly pending: (occurrenceId: string) => boolean;
   readonly note: (entry: RunImportReportEntry) => void;
   /** Record facts already authored, so each is used once: screens, encounter phases. */
@@ -191,7 +193,11 @@ export interface RunImportContext {
  * the engine-legal answer the room's next entry save accepts and is reported,
  * and without one the plan stops before it.
  */
-export function projectFromRunRecord(catalog: Catalog, record: RunRecord): RunImport {
+export function projectFromRunRecord(
+  catalog: Catalog,
+  record: RunRecord,
+  options: RoomSearchOptions = {},
+): RunImport {
   const entries: RunImportReportEntry[] = [];
   const finish = (
     project: ProjectDocument,
@@ -241,6 +247,7 @@ export function projectFromRunRecord(catalog: Catalog, record: RunRecord): RunIm
     record,
     simulateProjectAssembly(catalog, project),
     entries,
+    options,
   );
   walk.importLoadout();
   entries.push(...unsupportedScreenRerolls(catalog, record));
@@ -354,6 +361,7 @@ export class RunImportWalk {
     readonly record: RunRecord,
     start: ProjectEvaluationAssembly,
     private readonly entries: RunImportReportEntry[],
+    private readonly searchOptions: RoomSearchOptions = {},
   ) {
     this.authoring = createAuthoringSession(catalog, start);
     this.occurrences = new RecordOccurrences(catalog, record);
@@ -366,14 +374,19 @@ export class RunImportWalk {
       candidates: () => this.authoring.candidates(),
       apply: (command) => this.apply(command),
       collectRequired: (occurrence) => this.collectRequired(occurrence),
+      answer: (reason) => this.answer(reason),
       applyValid: (command) => this.transaction(() => this.apply(command)),
       transaction: (run) => this.transaction(run),
       probe: (run) => this.probe(run),
       settleQuestions: (owns) => this.settleQuestions(owns),
       sweep: () => this.sweep(),
+      turn: () => this.turnRoom,
+      inTurn: (occurrenceId) => this.occurrences.visitsOf(occurrenceId).includes(this.turnRoom),
       entered: (occurrenceId) => this.enteredOccurrences().has(occurrenceId),
       pending: (occurrenceId) =>
-        this.dirty.has(occurrenceId) && this.enteredOccurrences().has(occurrenceId),
+        this.dirty.has(occurrenceId) &&
+        this.enteredOccurrences().has(occurrenceId) &&
+        this.occurrences.visitsOf(occurrenceId).includes(this.turnRoom),
       note: (entry) => this.entries.push(entry),
       used: new Set(),
       maxHealthRolls: new Map(),
@@ -449,12 +462,16 @@ export class RunImportWalk {
   private dirty = new Set<string>();
   private readonly seen = new Map<string, unknown>();
   private seenBindings = -1;
+  private seenTurn = -1;
 
   /** Occurrences whose authored state changed, or that were entered or rebound, since the last sweep. */
   private markDirty(): void {
     const entered = this.enteredOccurrences();
-    const rebound = this.occurrences.bindings !== this.seenBindings;
+    // A new turn reads its room afresh, as does a change of the record's bindings.
+    const rebound =
+      this.occurrences.bindings !== this.seenBindings || this.turnRoom !== this.seenTurn;
     this.seenBindings = this.occurrences.bindings;
+    this.seenTurn = this.turnRoom;
     const dirty = new Set<string>();
     for (const biome of this.assembly.project.route.biomes)
       for (const occurrence of biome.topology?.occurrences ?? []) {
@@ -540,6 +557,7 @@ export class RunImportWalk {
     const dirty = this.dirty;
     const seen = new Map(this.seen);
     const seenBindings = this.seenBindings;
+    const seenTurn = this.seenTurn;
     try {
       return this.authoring.probe(run);
     } finally {
@@ -560,22 +578,49 @@ export class RunImportWalk {
       this.seen.clear();
       for (const [key, marker] of seen) this.seen.set(key, marker);
       this.seenBindings = seenBindings;
+      this.seenTurn = seenTurn;
     }
   }
 
-  /** Optional authorship the route never asks for, settled before the next question. */
+  /** The record room whose turn it is; the walk enters the next room only through it. */
+  private turnRoom = 0;
+
+  /** The record room whose turn it is. */
+  get turn(): number {
+    return this.turnRoom;
+  }
+
+  /**
+   * Composes the turn's record room by its room search once the walk has
+   * entered it, on the occurrence's first visit; each room is composed once.
+   */
+  private composeTurn(): void {
+    const roomIndex = this.turnRoom;
+    const occurrenceId = this.occurrences.occurrenceOf(roomIndex);
+    if (
+      this.occurrences.visitsOf(occurrenceId)[0] !== roomIndex ||
+      !this.enteredOccurrences().has(occurrenceId) ||
+      this.context.used.has(composedKey(occurrenceId))
+    )
+      return;
+    this.context.used.add(composedKey(occurrenceId));
+    composeRoom(this.context, roomIndex, this.searchOptions);
+  }
+
+  /**
+   * The turn's record readings, until they author nothing more: optional
+   * authorship the route never asks for, read for the turn's room alone.
+   */
   private sweep(): void {
     for (let before; before !== this.assembly;) {
       before = this.assembly;
       this.occurrences.bindEngineOccurrences(this.assembly.project);
       this.markDirty();
-      this.collectPendingRooms();
       // A room's lock fights precede its rerolls, whose draws read the depth they raise.
       importLockedDoors(this.context);
       // A bracket's rerolls rewrite its draws before the entered room's pickup is answered.
       importRerolls(this.context);
       importEncounters(this.context);
-      importDispositions(this.context);
       importSideRoomVisits(this.context);
       importPhantomExits(this.context);
       importKeepsakeRacks(this.context);
@@ -584,16 +629,55 @@ export class RunImportWalk {
       importChallengeSwitches(this.context);
       importFeatures(this.context);
       importWheels(this.context);
-      importWheelConversions(this.context);
-      // A ship room's rerolls wait for its unpicked offers, so a closed window sweeps again.
-      if (solveWheelOffers(this.context)) before = undefined;
       importFieldsRooms(this.context);
       importFieldsPoints(this.context);
-      importFieldsConversions(this.context);
       importResourcePlacements(this.context);
       importMaxHealthRolls(this.context);
     }
   }
+
+  /** Runs the passes of one record room's turn alone, as the walk does on reaching it. */
+  sweepRoom(roomIndex: number): void {
+    this.turnRoom = roomIndex;
+    this.sweep();
+  }
+
+  /**
+   * The record room a question belongs to: the visit of its occurrence that is
+   * the turn's, else the next visit after the turn, else the last before it. A
+   * room the walk has not entered is a door the walk's room offers, whose
+   * questions, such as its reward, are that room's: the turn's, as is a
+   * question no occurrence owns.
+   */
+  private questionRoom(reason: SemanticFinding): number {
+    const occurrenceId = occurrenceIdOf(reason.origin);
+    if (occurrenceId === undefined || !this.enteredOccurrences().has(occurrenceId))
+      return this.turnRoom;
+    const visits = this.occurrences.visitsOf(occurrenceId);
+    if (visits.length === 0) return this.turnRoom;
+    if (visits.includes(this.turnRoom)) return this.turnRoom;
+    return visits.find((visit) => visit > this.turnRoom) ?? visits[visits.length - 1]!;
+  }
+
+  /** Whether the walk reached the turn's next record room, or the record has none. */
+  private nextReached(): boolean {
+    const next = this.turnRoom + 1;
+    return (
+      next >= this.record.rooms.length ||
+      this.enteredOccurrences().has(this.occurrences.occurrenceOf(next)) ||
+      entrySnapshot(this.assembly, this.occurrences, next) !== undefined
+    );
+  }
+
+  /**
+   * Questions answered in a later room's turn than their own, by the record
+   * room each belongs to: an earlier room's question the driver could not settle in its turn.
+   */
+  readonly lateQuestions: {
+    readonly roomIndex: number;
+    readonly turn: number;
+    readonly code: string;
+  }[] = [];
 
   private settleQuestions(owns: (occurrenceId: string) => boolean): void {
     const asked = new Set<string>();
@@ -693,20 +777,6 @@ export class RunImportWalk {
     return true;
   }
 
-  /** Collects the required items of each entered room that changed since the last sweep. */
-  private collectPendingRooms(): void {
-    const project = this.assembly.project;
-    for (const biome of project.route.biomes)
-      for (const occurrence of biome.topology?.occurrences ?? [])
-        if (this.context.pending(occurrence.occurrenceId))
-          this.collectRequired(
-            createOccurrenceAddress(
-              createBiomeAddress(project.route.routeKey, biome.biomeKey),
-              occurrence.occurrenceId,
-            ),
-          );
-  }
-
   private collectRequired(occurrence: OccurrenceAddress): boolean {
     const collected = collectRequiredItems({
       catalog: this.catalog,
@@ -759,14 +829,10 @@ export class RunImportWalk {
           });
   }
 
-  /**
-   * Door rerolls and unpicked wheel offers in rooms whose bracket the walk
-   * never closed, and Well or Pool rerolls no screen took.
-   */
+  /** Door rerolls in rooms whose bracket the walk never closed, and Well or Pool rerolls no screen took. */
   reportUnreachedRerolls(): void {
     this.entries.push(
       ...unreachedRerolls(this.context),
-      ...unsolvedWheels(this.context),
       ...unplacedStoreScreenRerolls(this.context),
     );
   }
@@ -829,51 +895,52 @@ export class RunImportWalk {
   }
 
   /**
-   * Answers the route's issue until none remains. Each question, by code and
-   * owner, is answered from the record once and chosen by acceptance a bounded
-   * number of times, so the walk is bounded by the plan's distinct questions.
+   * Plays the record room by room. Each turn reads its room's facts, composes
+   * the room by its search and answers its questions; the walk enters the next
+   * room only through the turn's solved room, and a later room's question waits
+   * for that room's turn. Each question, by code and owner, is answered from
+   * the record once and chosen by acceptance a bounded number of times, so the
+   * walk is bounded by the plan's distinct questions.
    */
   run(): RunImportStop | undefined {
     const answered = new Set<string>();
     const refused = new Set<string>();
     const choiceCounts = new Map<string, number>();
-    let ordered = false;
+    const last = this.record.rooms.length - 1;
+    this.turnRoom = 0;
     for (;;) {
+      this.sweep();
+      this.composeTurn();
       this.sweep();
       this.acceptReachedRooms();
       if (this.halted !== undefined) {
-        // Rooms before a stop take their stamped action order too.
-        if (!ordered) {
-          ordered = true;
-          const before = this.assembly;
-          importRoomActionOrders(this.context);
-          if (this.assembly !== before) continue;
-        }
         if (this.halted.record !== undefined)
           reportUnplacedDispositions(this.context, this.halted.record.roomIndex);
         return this.halted;
       }
       const issue = this.assembly.evaluation.issue;
-      // A ship or room-reward window still open as the walk ends never closes; its waiting
-      // pickups are authored.
-      if (
-        issue === undefined &&
-        (releaseOpenWheelWindows(this.context) || releaseHiddenArtificerDraws(this.context))
-      )
-        continue;
       if (issue === undefined) {
-        // Ordering by trait times runs once the plan is complete; a question it reveals is answered next.
-        if (!ordered) {
-          ordered = true;
-          const before = this.assembly;
-          importRoomActionOrders(this.context);
-          if (this.assembly !== before) continue;
+        if (this.turnRoom < last) {
+          this.turnRoom += 1;
+          continue;
         }
         reportUnplacedDispositions(this.context);
         reportDenialBans(this.context);
         return undefined;
       }
       const reason = issue.reasons[0]!;
+      const room = this.questionRoom(reason);
+      // The turn ends once the walk entered the next room and asks a later room's question.
+      if (
+        room > this.turnRoom &&
+        this.turnRoom < last &&
+        (room > this.turnRoom + 1 || this.nextReached())
+      ) {
+        this.turnRoom += 1;
+        continue;
+      }
+      if (room < this.turnRoom)
+        this.lateQuestions.push({ roomIndex: room, turn: this.turnRoom, code: reason.code });
       const retraction = this.retractions.get(semanticAddressKey(reason.origin));
       if (retraction !== undefined && !isQuestionFinding(reason)) {
         this.retractions.delete(semanticAddressKey(reason.origin));
@@ -900,18 +967,7 @@ export class RunImportWalk {
       )
         continue;
       const record = this.occurrences.locationOf(reason.origin);
-      if (
-        releaseOpenWheelWindows(this.context, record?.roomIndex) ||
-        releaseHiddenArtificerDraws(this.context)
-      )
-        continue;
-      // Rooms before the stop take their stamped action order too.
-      if (!ordered) {
-        ordered = true;
-        const before = this.assembly;
-        importRoomActionOrders(this.context);
-        if (this.assembly !== before) continue;
-      }
+      if (record !== undefined) reportUnplacedDispositions(this.context, record.roomIndex);
       return {
         area: areaOfFinding(reason),
         code: reason.code,

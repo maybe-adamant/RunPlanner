@@ -54,7 +54,8 @@ function recordedEncounter(
 /** A ship plays as many encounters as the record lists for its room. */
 function importShipEncounterCounts(context: RunImportContext): void {
   const project = context.assembly().project;
-  for (const [roomIndex, room] of context.record.rooms.entries()) {
+  const roomIndex = context.turn();
+  for (const room of context.record.rooms.slice(roomIndex, roomIndex + 1)) {
     const used = `shipCount:${roomIndex}`;
     if (context.used.has(used)) continue;
     const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
@@ -83,13 +84,19 @@ function importShipEncounterCounts(context: RunImportContext): void {
   }
 }
 
+/** The reached encounter phases of the turn's room. */
+const turnPhases = (context: RunImportContext) =>
+  reachedEncounterPhasesForProjectEvaluationAssembly(context.assembly()).filter((phase) =>
+    context.inTurn(phase.owner.occurrenceId),
+  );
+
 /**
  * Selects each reached phase's recorded encounter, then its generated
  * customization from the inverse, once per phase.
  */
 export function importEncounters(context: RunImportContext): void {
   importShipEncounterCounts(context);
-  for (const phase of reachedEncounterPhasesForProjectEvaluationAssembly(context.assembly())) {
+  for (const phase of turnPhases(context)) {
     const key = semanticAddressKey(phase);
     if (context.used.has(`custom:${key}`)) continue;
     const recorded = recordedEncounter(context, phase);
@@ -129,17 +136,14 @@ export function importEncounters(context: RunImportContext): void {
     customizeEncounter(context, phase, recorded.encounter, record!);
   }
   // After selection, so eligibility reads the recorded encounter; a phase without support retries.
-  for (const phase of reachedEncounterPhasesForProjectEvaluationAssembly(context.assembly())) {
+  for (const phase of turnPhases(context)) {
     const recorded = recordedEncounter(context, phase);
     if (recorded === undefined) continue;
     if (!context.used.has(`figLeaf:${semanticAddressKey(phase)}`))
       importFigLeafSkip(context, phase, recorded.encounter, recorded.roomIndex);
     importAetos(context, phase, recorded.encounter, recorded.roomIndex);
   }
-  for (const phase of inFightOrder(
-    context,
-    reachedEncounterPhasesForProjectEvaluationAssembly(context.assembly()),
-  )) {
+  for (const phase of inFightOrder(context, turnPhases(context))) {
     const recorded = recordedEncounter(context, phase);
     if (recorded !== undefined) importGorgonAthena(context, phase, recorded.roomIndex);
   }
