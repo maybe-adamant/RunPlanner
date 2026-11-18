@@ -13,6 +13,7 @@ import {
   type RewardWheelOfferAddress,
   type RoomActionReference,
   type SemanticAddress,
+  type TargetAddress,
   TRAVEL_DEAL_REFILL_ENTRY_KEY,
 } from '@run-planner/engine/authored-project';
 import { offerGod, pickupUseName } from '@run-planner/engine/reward-kernel';
@@ -42,6 +43,8 @@ import {
 import { entrySnapshot } from './conformance';
 import { hostsObject, placeSeaStarDuplicates, recordedObjectUses } from './features';
 import { recordedCageOffers, recordedCageOpening } from './fields';
+import { lockedDoorChoices, lockedDoorsEntry, lockedDoorsPin } from './locked-doors';
+import { twinsEntry, undecidedTwins } from './topology';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, occurrenceIdOf } from './occurrences';
 import { candidateAnswers } from './open-questions';
@@ -138,9 +141,25 @@ type Step =
       readonly guess?: Unread;
       /** The Travel Deal refill value a bought refill takes, which other fits may differ on. */
       readonly refill?: RefillValue;
+      /** The record fact the step pins, a choice only the next entry save makes. */
+      readonly pin?: Pin;
     }
   | { readonly op: 'answer' }
   | { readonly op: 'sweep' };
+
+/**
+ * A choice the record leaves to the next entry save that another record
+ * reading authors once pinned: the door set a lock host's fights opened, or
+ * the twin door the room was left through.
+ */
+type Pin =
+  | { readonly kind: 'lockedDoors'; readonly key: string; readonly exitKeys: readonly string[] }
+  | {
+      readonly kind: 'twin';
+      readonly key: string;
+      readonly door: number;
+      readonly target: TargetAddress;
+    };
 
 /** What a sequence did that the record counts. */
 interface Tally {
@@ -805,6 +824,38 @@ function refillBranches(
   ];
 }
 
+/**
+ * The pins the walk's next step branches on: a lock host's door sets once its
+ * exit is placed, else the tied twins of the room's door the walk asks for.
+ */
+function pinBranches(
+  context: RunImportContext,
+  facts: RoomFacts,
+  reason: SemanticFinding | undefined,
+): readonly Pin[] | undefined {
+  const sets = lockedDoorChoices(context, facts.roomIndex);
+  if (sets !== undefined)
+    return sets.map((exitKeys) => ({
+      kind: 'lockedDoors',
+      key: lockedDoorsPin(facts.roomIndex, exitKeys),
+      exitKeys,
+    }));
+  const origin = reason?.origin;
+  if (
+    reason?.code !== 'targetMissing' ||
+    origin?.kind !== 'target' ||
+    origin.source.kind !== 'occurrence' ||
+    origin.source.occurrenceId !== facts.occurrenceId
+  )
+    return undefined;
+  return undecidedTwins(context, origin)?.map((twin) => ({
+    kind: 'twin',
+    key: twin.key,
+    door: twin.door,
+    target: origin,
+  }));
+}
+
 /** How a room search runs: its node guard, and whether the save's trait stamps order its moves. */
 export interface RoomSearchOptions {
   readonly limit?: number;
@@ -887,8 +938,10 @@ export function searchRoomMoves(
     unread?: Unread,
     guess?: Unread,
     refill?: RefillValue,
-  ) =>
-    applyMove(context, commands, inRoom)
+    pin?: Pin,
+  ) => {
+    if (pin !== undefined) context.used.add(pin.key);
+    return applyMove(context, commands, inRoom)
       ? sweep({
           ...path,
           steps: [
@@ -900,11 +953,34 @@ export function searchRoomMoves(
               ...(unread === undefined ? {} : { unread }),
               ...(guess === undefined ? {} : { guess }),
               ...(refill === undefined ? {} : { refill }),
+              ...(pin === undefined ? {} : { pin }),
             },
           ],
           tally,
         })
       : undefined;
+  };
+
+  /** Takes each pin of a choice the next entry save makes, continuing from each. */
+  const branchPins = (path: Path, then: (next: Path) => void): boolean => {
+    const pins = pinBranches(context, facts, issue());
+    if (pins === undefined) return false;
+    for (const pin of pins)
+      context.probe(() => {
+        const next = apply(
+          path,
+          `pin ${pin.key}`,
+          [],
+          path.tally,
+          undefined,
+          undefined,
+          undefined,
+          pin,
+        );
+        if (next !== undefined) then(next);
+      });
+    return true;
+  };
 
   /** A question's engine-legal answers, each a guess the record does not make. */
   const openAnswers = (reason: SemanticFinding) =>
@@ -919,6 +995,7 @@ export function searchRoomMoves(
     const asked = new Set<string>();
     let path = start;
     for (let count = 0; count < SETTLE_LIMIT; count += 1) {
+      if (branchPins(path, settle)) return;
       if (nextEntered(context, facts)) break;
       const reason = issue();
       if (reason === undefined) break;
@@ -1016,6 +1093,7 @@ export function searchRoomMoves(
     // The room's own questions are answered in place; an open value branches.
     let live: LiveRoom | undefined;
     for (let count = 0; ; count += 1) {
+      if (branchPins(path, visit)) return;
       const reason = issue();
       live = liveRoomForProjectEvaluationAssembly(
         context.catalog,
@@ -1250,8 +1328,11 @@ function replaySteps(context: RunImportContext, facts: RoomFacts, steps: readonl
     else if (step.op === 'answer') {
       const reason = context.assembly().evaluation.issue?.reasons[0];
       if (reason === undefined || !context.answer(reason)) return false;
-    } else if (!applyMove(context, step.commands, (reason) => owns(context, facts, reason)))
-      return false;
+    } else {
+      if (step.pin !== undefined) context.used.add(step.pin.key);
+      if (!applyMove(context, step.commands, (reason) => owns(context, facts, reason)))
+        return false;
+    }
   }
   return true;
 }
@@ -1512,6 +1593,10 @@ export function chooseRoomSequence(leaves: readonly RoomLeaf[]):
 const sequenceCommands = (leaf: RoomLeaf): readonly ProjectCommand[] =>
   leaf.steps.flatMap((step) => (step.op === 'apply' ? step.commands : []));
 
+/** The choices a sequence pinned, in order. */
+const pinsOf = (leaf: RoomLeaf): readonly Pin[] =>
+  leaf.steps.flatMap((step) => (step.op === 'apply' && step.pin !== undefined ? [step.pin] : []));
+
 /** Commands of other sequences the chosen one does not hold. */
 const otherCommands = (chosen: RoomLeaf, others: readonly RoomLeaf[]) => {
   const own = new Set(sequenceCommands(chosen).map((command) => JSON.stringify(command)));
@@ -1576,8 +1661,13 @@ export function roomSearchEntries(
         command.kind === 'ReplaceShopOfferOption' &&
         command.offer.offerKey === TRAVEL_DEAL_REFILL_ENTRY_KEY,
     );
-  const otherStates = choice.otherStates.filter((leaf) => !refillOnly(leaf));
-  const otherPlays = choice.otherPlays.filter((leaf) => !refillOnly(leaf));
+  // One that differs only in a pinned choice is reported with that choice (`pinEntries`).
+  const pinOnly = (leaf: RoomLeaf) =>
+    otherCommands(chosen, [leaf]).length === 0 &&
+    otherCommands(leaf, [chosen]).length === 0 &&
+    JSON.stringify(pinsOf(leaf)) !== JSON.stringify(pinsOf(chosen));
+  const otherStates = choice.otherStates.filter((leaf) => !refillOnly(leaf) && !pinOnly(leaf));
+  const otherPlays = choice.otherPlays.filter((leaf) => !refillOnly(leaf) && !pinOnly(leaf));
   if (refill !== undefined) {
     const seen = new Set([JSON.stringify(refill)]);
     const alternatives = [...choice.otherStates, ...choice.otherPlays].flatMap((leaf) => {
@@ -1675,6 +1765,48 @@ export function composeRoom(
     for (const index of facts.visits) context.used.add(`conversion:${index}`);
   for (const entry of [...fallbacks, ...roomSearchEntries(facts.address, search, choice)])
     context.note({ ...entry, record: recordAt(roomIndex) });
+  for (const entry of pinEntries(context, roomIndex, search, choice)) context.note(entry);
+}
+
+/**
+ * The pinned choices of the chosen sequence that another fitting sequence
+ * took otherwise, each reported by its own reading. A lock host no door set
+ * fits stops the plan before the room.
+ */
+function pinEntries(
+  context: RunImportContext,
+  roomIndex: number,
+  search: RoomMoves,
+  choice: ReturnType<typeof chooseRoomSequence>,
+): readonly RunImportReportEntry[] {
+  if (choice === undefined) return [];
+  if (!choice.resolved) {
+    if (search.leaves.some((leaf) => pinsOf(leaf).some((pin) => pin.kind === 'lockedDoors')))
+      context.halt({ area: 'lockedDoors', code: 'lockedDoorFight', record: recordAt(roomIndex) });
+    return [];
+  }
+  const fits = search.leaves.filter(
+    (leaf) => leaf.counted && (choice.chosen.checked ? leaf.accepted : !leaf.checked),
+  );
+  return pinsOf(choice.chosen).flatMap((pin): RunImportReportEntry[] => {
+    const others = new Map<string, Pin>();
+    for (const leaf of fits)
+      for (const other of pinsOf(leaf))
+        if (other.kind === pin.kind && other.key !== pin.key) others.set(other.key, other);
+    if (others.size === 0) return [];
+    const entry =
+      pin.kind === 'lockedDoors'
+        ? lockedDoorsEntry(
+            context,
+            roomIndex,
+            pin.exitKeys,
+            [...others.values()].flatMap((other) =>
+              other.kind === 'lockedDoors' ? [other.exitKeys] : [],
+            ),
+          )
+        : twinsEntry(context, pin.target, pin.door);
+    return entry === undefined ? [] : [entry];
+  });
 }
 
 /**

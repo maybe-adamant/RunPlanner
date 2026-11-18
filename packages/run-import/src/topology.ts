@@ -20,7 +20,7 @@ import type { SemanticFinding } from '@run-planner/engine/simulation';
 import type { RunRecordDoor } from './run-record/model';
 import type { RunImportContext } from './import';
 import { recordedEntryStates } from './conformance';
-import { searchRoom } from './room-search';
+import type { RunImportReportEntry } from './report';
 import { roomRewardUseCount } from './vocabulary';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
@@ -173,64 +173,76 @@ function tiedTwins(
   return sameGod.length > 0 ? sameGod : sameType.length > 0 ? sameType : sameRoom;
 }
 
+/** Whether tied twins leave one state whichever is taken: no reward, no cages. */
+const alikeTwins = (
+  context: RunImportContext,
+  sourceIndex: number,
+  tied: readonly RunRecordDoor[],
+): boolean =>
+  tied.every((door) => door.reward === undefined && door.cageRewards === undefined) &&
+  (context.record.rooms[sourceIndex + 1]?.fields?.cages.length ?? 0) === 0;
+
 /**
- * Chooses the taken door among tied twins once, as the source's first exit
- * is placed. Twins with no reward and no cages leave one state whichever is
- * taken: the first in native order is. Otherwise each twin is placed as taken
- * and the source judged at its next entry save, which draws both doors'
- * rewards in door order: the first accepted twin is taken and several
- * accepted are reported; without one, or without that save, the source's
- * doors stay open. False while they are open.
+ * The taken door among tied twins, once known. Twins that leave one state
+ * whichever is taken take the first in native order; otherwise the room
+ * search takes each (`undecidedTwins`) and the source's next entry save,
+ * which draws both doors' rewards in door order, judges them. False while
+ * none is taken.
  */
 function chooseTakenTwin(
   context: RunImportContext,
-  target: TargetAddress,
   sourceIndex: number,
   doors: readonly RunRecordDoor[],
 ): boolean {
   const tied = tiedTwins(context, sourceIndex, doors);
-  const searched = `twinSearch:${sourceIndex}`;
   if (tied.length < 2 || tied.some((door) => context.used.has(twinPin(sourceIndex, door))))
     return true;
-  if (context.used.has(searched)) return false;
-  context.used.add(searched);
-  const entered = context.record.rooms[sourceIndex + 1];
-  if (
-    tied.every((door) => door.reward === undefined && door.cageRewards === undefined) &&
-    (entered?.fields?.cages.length ?? 0) === 0
-  ) {
-    context.used.add(twinPin(sourceIndex, tied[0]!));
-    return true;
-  }
-  if (recordedEntryStates(context.record)[sourceIndex + 1] === undefined) return false;
-  const search = searchRoom(context, {
-    roomIndex: sourceIndex,
-    candidates: tied,
-    author: (door) => {
-      context.used.add(twinPin(sourceIndex, door));
-      return createTarget(context, target) ? door : undefined;
-    },
-    settles: [
-      ...doors.map((door) => context.occurrences.offeredOccurrence(sourceIndex, door.door)),
-      context.occurrences.occurrenceOf(sourceIndex + 1),
-    ],
-    limit: tied.length,
-  });
-  const accepted = search.fits.filter((fit) => fit.accepted).map((fit) => fit.choice);
-  const taken = accepted[0];
-  if (taken === undefined) return false;
-  context.used.add(twinPin(sourceIndex, taken));
-  if (accepted.length > 1)
-    context.note({
-      area: 'doors',
-      reason: 'notInRecord',
-      address: createExitDecisionAddress(
-        createBiomeAddress(target.routeKey, target.biomeKey),
-        target.source,
-      ),
-      record: { roomIndex: sourceIndex, visit: 0, door: taken.door },
-    });
+  if (!alikeTwins(context, sourceIndex, tied)) return false;
+  context.used.add(twinPin(sourceIndex, tied[0]!));
   return true;
+}
+
+/**
+ * The tied twins a target's source may have been left through, each with the
+ * record fact that pins it, while none is taken and the source's next entry
+ * save can tell them apart; undefined otherwise.
+ */
+export function undecidedTwins(
+  context: RunImportContext,
+  target: TargetAddress,
+): readonly { readonly key: string; readonly door: number }[] | undefined {
+  if (target.source.kind !== 'occurrence') return undefined;
+  const sourceIndex = sourceVisit(context, target.source.occurrenceId);
+  if (sourceIndex === undefined) return undefined;
+  const tied = tiedTwins(context, sourceIndex, ordinaryDoors(context, sourceIndex));
+  if (
+    tied.length < 2 ||
+    tied.some((door) => context.used.has(twinPin(sourceIndex, door))) ||
+    alikeTwins(context, sourceIndex, tied) ||
+    recordedEntryStates(context.record)[sourceIndex + 1] === undefined
+  )
+    return undefined;
+  return tied.map((door) => ({ key: twinPin(sourceIndex, door), door: door.door }));
+}
+
+/** The note for a source whose taken twin the room search could not tell apart from another. */
+export function twinsEntry(
+  context: RunImportContext,
+  target: TargetAddress,
+  door: number,
+): RunImportReportEntry | undefined {
+  if (target.source.kind !== 'occurrence') return undefined;
+  const sourceIndex = sourceVisit(context, target.source.occurrenceId);
+  if (sourceIndex === undefined) return undefined;
+  return {
+    area: 'doors',
+    reason: 'notInRecord',
+    address: createExitDecisionAddress(
+      createBiomeAddress(target.routeKey, target.biomeKey),
+      target.source,
+    ),
+    record: { roomIndex: sourceIndex, visit: 0, door },
+  };
 }
 
 const topologyOccurrence = (context: RunImportContext, biomeKey: string, occurrenceId: string) =>
@@ -560,7 +572,7 @@ function createTarget(context: RunImportContext, target: TargetAddress): boolean
     createBiomeAddress(target.routeKey, target.biomeKey),
     target.source,
   );
-  if (!chooseTakenTwin(context, target, sourceIndex, doors)) return false;
+  if (!chooseTakenTwin(context, sourceIndex, doors)) return false;
   const positional = doors[position]!;
   const takeovers = takeoverPrebossGameNames(context.catalog, target.biomeKey);
   if (takeovers.includes(positional.room))

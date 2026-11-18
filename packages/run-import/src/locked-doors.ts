@@ -12,8 +12,7 @@ import {
 import { nativeRoomActionIndex, roomActionAddress } from './actions';
 import type { RunImportContext } from './import';
 import { authoredOccurrence } from './occurrences';
-import { searchRoom } from './room-search';
-import { bracketStoresMatch } from './store-brackets';
+import type { RunImportReportEntry } from './report';
 
 const exitNumber = (exitKey: string) => Number(/\d+$/.exec(exitKey)?.[0] ?? 0);
 
@@ -51,94 +50,143 @@ function lockedDoorSets(
   );
 }
 
+/** The record fact that the room search took one door set for a lock host's fights. */
+export const lockedDoorsPin = (roomIndex: number, exitKeys: readonly string[]) =>
+  `lockedDoorsSet:${roomIndex}:${exitKeys.join(',')}`;
+
+/** A lock host's fights, once its exit is placed: the door sets they may have opened. */
+function fightSets(
+  context: RunImportContext,
+  roomIndex: number,
+): { readonly sets: readonly (readonly string[])[]; readonly exit: ExitDecision } | undefined {
+  const room = context.record.rooms[roomIndex];
+  if (room === undefined || context.catalog.extraExitLocks.hosts.byKey[room.name] === undefined)
+    return undefined;
+  const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
+  const fights = room.lockedDoorFights;
+  if (
+    fights === undefined ||
+    fights === 0 ||
+    context.used.has(`lockedDoors:${roomIndex}`) ||
+    !context.entered(occurrenceId)
+  )
+    return undefined;
+  const exit = exitDecision(context, context.occurrences.biomeOfRoom[roomIndex]!, occurrenceId);
+  const taken = exit?.selection.kind === 'normal' ? exit.selection.exitKey : undefined;
+  // The room's doors are complete, and the taken one known, once its exit is placed.
+  if (exit === undefined || (taken === undefined && room.exit !== undefined)) return undefined;
+  return {
+    exit,
+    sets: lockedDoorSets(
+      exit.normal.targets.map((target) => target.exitKey),
+      new Set(lockableExitKeys(context.catalog, room.name)),
+      taken,
+      fights,
+    ),
+  };
+}
+
+/**
+ * The door sets a lock host's fights may have opened, where several fit and
+ * none is taken yet: the room search takes each, and the room's rerolls and
+ * next entry save judge them. Undefined otherwise.
+ */
+export function lockedDoorChoices(
+  context: RunImportContext,
+  roomIndex: number,
+): readonly (readonly string[])[] | undefined {
+  const fought = fightSets(context, roomIndex);
+  return fought === undefined ||
+    fought.sets.length < 2 ||
+    fought.sets.some((set) => context.used.has(lockedDoorsPin(roomIndex, set)))
+    ? undefined
+    : fought.sets;
+}
+
 /**
  * A recorded lock host's fights. The saves keep how many locked doors were
  * fought open, never which, so the plan locks only the doors it fights (an
  * unfought lock changes nothing) and each press precedes every reroll of the
  * room: the game forbids rerolling a locked door before its fight and any door
- * during it, so a press first is always legal. Where several door sets fit the
- * count, each is authored with the room's rerolls and Artificer replacement
- * and kept when they reproduce the saved stores: one kept set is exact; of
- * several, which leave the same run, the first is taken and noted. A count no
- * set explains stops the plan before the room. A record made before the count
- * was kept reports it unread, once.
+ * during it, so a press first is always legal. One door set is exact; of
+ * several, the room search takes each (`lockedDoorChoices`) and the one it
+ * pins is authored. A count no set explains stops the plan before the room. A
+ * record made before the count was kept reports it unread, once.
  */
 export function importLockedDoors(context: RunImportContext): void {
   const roomIndex = context.turn();
-  for (const room of context.record.rooms.slice(roomIndex, roomIndex + 1)) {
-    if (context.catalog.extraExitLocks.hosts.byKey[room.name] === undefined) continue;
-    const used = `lockedDoors:${roomIndex}`;
-    if (context.used.has(used)) continue;
-    const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
-    if (!context.entered(occurrenceId)) continue;
-    const fights = room.lockedDoorFights;
-    // A room the run ended in took no door, so its fights change nothing the plan reaches.
-    if (fights === undefined && room.exit === undefined) {
-      context.used.add(used);
-      continue;
-    }
-    if (fights === undefined) {
-      context.used.add(used);
-      if (context.used.has('lockedDoors:unread')) continue;
-      context.used.add('lockedDoors:unread');
-      context.note({ area: 'lockedDoors', reason: 'notInRecord' });
-      continue;
-    }
-    if (fights === 0) {
-      context.used.add(used);
-      continue;
-    }
-    const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
-    const exit = exitDecision(context, biomeKey, occurrenceId);
-    const taken = exit?.selection.kind === 'normal' ? exit.selection.exitKey : undefined;
-    // The room's doors are complete, and the taken one known, once its exit is placed.
-    if (exit === undefined || (taken === undefined && room.exit !== undefined)) continue;
+  const room = context.record.rooms[roomIndex];
+  if (room === undefined || context.catalog.extraExitLocks.hosts.byKey[room.name] === undefined)
+    return;
+  const used = `lockedDoors:${roomIndex}`;
+  if (context.used.has(used) || !context.entered(context.occurrences.occurrenceOf(roomIndex)))
+    return;
+  // A room the run ended in took no door, so its fights change nothing the plan reaches.
+  if (room.lockedDoorFights === undefined) {
     context.used.add(used);
-    const record = { roomIndex, visit: 0 };
-    const sets = lockedDoorSets(
-      exit.normal.targets.map((target) => target.exitKey),
-      new Set(lockableExitKeys(context.catalog, room.name)),
-      taken,
-      fights,
-    );
-    const fitting = sets.length > 1 ? fittingSets(context, roomIndex, biomeKey, sets) : sets;
-    const chosen = fitting[0];
-    if (chosen === undefined) {
-      context.halt({ area: 'lockedDoors', code: 'lockedDoorFight', record });
-      continue;
-    }
-    importFights(context, biomeKey, occurrenceId, roomIndex, exit, chosen, fitting.slice(1));
+    if (room.exit === undefined || context.used.has('lockedDoors:unread')) return;
+    context.used.add('lockedDoors:unread');
+    context.note({ area: 'lockedDoors', reason: 'notInRecord' });
+    return;
   }
+  const fought = fightSets(context, roomIndex);
+  if (room.lockedDoorFights === 0) context.used.add(used);
+  if (fought === undefined) return;
+  const chosen =
+    fought.sets.length === 1
+      ? fought.sets[0]
+      : fought.sets.find((set) => context.used.has(lockedDoorsPin(roomIndex, set)));
+  if (fought.sets.length === 0) {
+    context.used.add(used);
+    context.halt({ area: 'lockedDoors', code: 'lockedDoorFight', record: { roomIndex, visit: 0 } });
+    return;
+  }
+  if (chosen === undefined) return;
+  context.used.add(used);
+  const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
+  const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
+  if (lockAndPress(context, biomeKey, occurrenceId, chosen)) return;
+  const occurrence = createOccurrenceAddress(
+    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
+    occurrenceId as OccurrenceId,
+  );
+  for (const exitKey of chosen)
+    context.note({
+      area: 'lockedDoors',
+      reason: 'refused',
+      address: createRoomFeatureAddress(occurrence, { kind: 'lockedExits' }),
+      applied: lockCommand(occurrence, exitKey),
+      record: recordedDoorAt(context, roomIndex, fought.exit, exitKey),
+    });
 }
 
 /**
- * The door sets under which the room's recorded rerolls and Artificer
- * replacement, authored as the walk authors them, change the stores as saved.
- * Without either, nothing the room draws tells the sets apart.
+ * The note for a lock host whose fights the room search could not tie to one
+ * door set: the set it took, with the first door of each other that fits.
  */
-function fittingSets(
+export function lockedDoorsEntry(
   context: RunImportContext,
   roomIndex: number,
-  biomeKey: string,
-  sets: readonly (readonly string[])[],
-): readonly (readonly string[])[] {
-  const room = context.record.rooms[roomIndex]!;
-  if ((room.rerolls ?? 0) === 0 && (room.conversions?.artificer ?? 0) === 0) return sets;
+  chosen: readonly string[],
+  others: readonly (readonly string[])[],
+): RunImportReportEntry | undefined {
   const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
-  return searchRoom(context, {
-    roomIndex,
-    candidates: sets,
-    author: (set) => (lockAndPress(context, biomeKey, occurrenceId, set) ? set : undefined),
-    // Every recorded press placed, and the stores changed as saved.
-    fits: () =>
-      (authoredOccurrence(
-        context.assembly().project,
-        biomeKey,
-        occurrenceId,
-      )?.roomActions.order.filter((action) => action.kind === 'reroll').length ?? 0) >=
-        (room.rerolls ?? 0) && bracketStoresMatch(context, roomIndex),
-    sweep: true,
-  }).fits.map((fit) => fit.choice);
+  const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
+  const exit = exitDecision(context, biomeKey, occurrenceId);
+  if (exit === undefined || chosen[0] === undefined) return undefined;
+  const occurrence = createOccurrenceAddress(
+    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
+    occurrenceId as OccurrenceId,
+  );
+  // One fight's set is one door; a larger set's notes name its first.
+  return {
+    area: 'lockedDoors',
+    reason: 'equivalent',
+    address: createRoomFeatureAddress(occurrence, { kind: 'lockedExits' }),
+    applied: lockCommand(occurrence, chosen[0]),
+    alternatives: others.map((set) => lockCommand(occurrence, set[0]!)),
+    record: recordedDoorAt(context, roomIndex, exit, chosen[0]),
+  };
 }
 
 /** Locks the given doors and places each press before the room's first reroll. */
@@ -199,50 +247,15 @@ function exitDecision(
   return decision?.kind === 'exit' ? decision : undefined;
 }
 
-/**
- * Authors the chosen door set. Other sets that fit leave the same run, so the
- * choice is noted with them; a refused set is reported door by door.
- */
-function importFights(
+/** A record location naming one of the room's doors, where the record tells it apart. */
+function recordedDoorAt(
   context: RunImportContext,
-  biomeKey: string,
-  occurrenceId: string,
   roomIndex: number,
   exit: ExitDecision,
-  chosen: readonly string[],
-  others: readonly (readonly string[])[],
-): void {
-  const occurrence = createOccurrenceAddress(
-    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
-    occurrenceId as OccurrenceId,
-  );
-  const address = createRoomFeatureAddress(occurrence, { kind: 'lockedExits' });
-  const placed = lockAndPress(context, biomeKey, occurrenceId, chosen);
-  if (placed && others.length === 0) return;
-  const record = (exitKey: string) => {
-    const door = recordedDoor(context, roomIndex, exit, exitKey);
-    return { roomIndex, visit: 0, ...(door === undefined ? {} : { door }) };
-  };
-  if (placed) {
-    // One fight's set is one door; a larger set's notes name its first.
-    context.note({
-      area: 'lockedDoors',
-      reason: 'equivalent',
-      address,
-      applied: lockCommand(occurrence, chosen[0]!),
-      alternatives: others.map((set) => lockCommand(occurrence, set[0]!)),
-      record: record(chosen[0]!),
-    });
-    return;
-  }
-  for (const exitKey of chosen)
-    context.note({
-      area: 'lockedDoors',
-      reason: 'refused',
-      address,
-      applied: lockCommand(occurrence, exitKey),
-      record: record(exitKey),
-    });
+  exitKey: string,
+) {
+  const door = recordedDoor(context, roomIndex, exit, exitKey);
+  return { roomIndex, visit: 0, ...(door === undefined ? {} : { door }) };
 }
 
 /** The recorded door id of one of the room's exits, by the occurrence it leads to. */

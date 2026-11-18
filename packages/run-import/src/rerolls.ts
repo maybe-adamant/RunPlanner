@@ -43,6 +43,7 @@ import {
   type Replaced,
 } from './store-brackets';
 import { chooseRoomFit, exitFingerprint, searchRoom } from './room-search';
+import { lockedDoorChoices } from './locked-doors';
 import { pinArtificerReplacement, roomRewardArtificer, type RoomArtificer } from './dispositions';
 import { recordedOffer } from './vocabulary';
 
@@ -589,7 +590,9 @@ export function importRerolls(context: RunImportContext): void {
   for (const room of context.record.rooms.slice(roomIndex, roomIndex + 1)) {
     const used = `rerolls:${roomIndex}`;
     if (context.used.has(used)) continue;
-    if (!bracketClosed(context, roomIndex)) continue;
+    // A room's lock fights precede its rerolls, whose draws read the depth they raise.
+    if (!bracketClosed(context, roomIndex) || lockedDoorChoices(context, roomIndex) !== undefined)
+      continue;
     const recorded = room.rerolls ?? 0;
     // The pool counts the room's spends through any grant; the recorder's count is a floor.
     const rerolls = poolSpends(context, roomIndex) ?? recorded;
