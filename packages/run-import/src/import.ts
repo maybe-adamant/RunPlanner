@@ -1,3 +1,4 @@
+import { recordedPreviousRuns } from './previous-runs';
 import {
   assessPublicDreamItinerary,
   createBiomeAddress,
@@ -881,6 +882,18 @@ export class RunImportWalk {
     for (const [vowKey, rank] of Object.entries(loadout.vows))
       if (rank !== (this.assembly.project.route.loadout.fearRanks[vowKey] ?? 0))
         tryApply({ kind: 'ReplaceFearVowRank', route, vowKey, rank });
+    // A record from before history was kept leaves every previous-run flag off.
+    if (this.record.history === undefined) this.report('previousRuns', 'notInRecord', route);
+    else
+      tryApply({
+        kind: 'ReplacePreviousRuns',
+        route,
+        previousRuns: recordedPreviousRuns(
+          this.catalog,
+          this.assembly.project.route,
+          this.record.history,
+        ),
+      });
   }
 
   /**

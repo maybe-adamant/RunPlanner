@@ -304,6 +304,17 @@ are never read.
 | Familiar at full rank | `GameState.FamiliarUpgrades` holds each of the equipped familiar's three items at levels 1 to 3 (`<Item>`, `<Item>2`, `<Item>3`; `FamiliarShopData.lua`), each raising one familiar trait (`GetFamiliarTraitStacks`, `FamiliarShopLogic.lua:445-453`)                     |
 | Greatest Gift of Gaia | `GameState.WorldUpgrades.WorldUpgradeAutoHarvestOnExit` true: leaving a room harvests its resources only while it is active (`RoomLogic.lua:4188`, `HarvestLogic.lua:291`)                                                                                                |
 
+The same start save holds the earlier runs the history rules read. `StartOver`
+appends the previous run to `GameState.RunHistory` before the new run starts
+(`DeathLoopLogic.lua:569`, `RunLogic.lua:1848`), and `StripRunForSave` keeps
+`RoomsEntered` for the last 10 entries, so the newest six give every
+`ForceIfUnseenForRuns` window (`HasSeenRoomInNumRuns`, `RunLogic.lua:2120`).
+`GameState.LastUnderworldRunRecord` and `LastSurfaceRunRecord` (`RoomsEntered`,
+`ResourcesGained`) change only at that realm's next death or victory, so the
+start save holds the record the boss-area tool force reads. The record keeps
+these as raw room and resource names; the import derives the
+[previous-run flags](../../design/AUTHORED_PROJECT_MODEL.md#route-loadout).
+
 A run count 0 attempt is exempt: it is the Fresh File route. Over the corpus
 (2026-11-03) every mature raw passes every gate, including runs 333 and 334,
 whose profile holds two keepsakes below rank III (`DeathVengeanceKeepsake` 54,

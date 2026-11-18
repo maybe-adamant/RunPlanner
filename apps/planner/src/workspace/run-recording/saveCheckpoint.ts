@@ -1,4 +1,9 @@
-import type { RunRecordSavedValuePaths } from '@run-planner/run-import/run-record';
+import {
+  RUN_RECORD_RECENT_RUNS,
+  type RunRecordHistory,
+  type RunRecordRealmRun,
+  type RunRecordSavedValuePaths,
+} from '@run-planner/run-import/run-record';
 
 import type { LuaTable, LuaValue } from './luabins';
 import type { DecodedSave } from './saveFile';
@@ -137,6 +142,8 @@ export interface SavedProgression {
   readonly familiarUpgrades: readonly string[];
   /** `WorldUpgrades.WorldUpgradeAutoHarvestOnExit`: the exit harvest Incantation is active. */
   readonly autoHarvestOnExit: boolean;
+  /** What the game keeps of earlier runs, for the rules that read them. */
+  readonly history: RunRecordHistory;
 }
 
 export interface SavedSpawn {
@@ -737,5 +744,33 @@ function progression(gameState: LuaTable): SavedProgression {
       .map(([name]) => name)
       .sort(),
     autoHarvestOnExit: table(gameState.WorldUpgrades).WorldUpgradeAutoHarvestOnExit === true,
+    history: earlierRuns(gameState),
+  };
+}
+
+/** Keys of a set-like save table, sorted. */
+function keys(value: LuaValue | undefined): readonly string[] {
+  return Object.keys(table(value)).sort();
+}
+
+function realmRun(value: LuaValue | undefined): RunRecordRealmRun | undefined {
+  if (!isTable(value)) return undefined;
+  return { roomsEntered: keys(value.RoomsEntered), resourcesGained: keys(value.ResourcesGained) };
+}
+
+/**
+ * The newest completed runs' entered rooms (`RunHistory` grows only when a run
+ * ends, so a run's start save holds the runs before it) and each realm's last
+ * run record, which only that realm's next death or victory overwrites.
+ */
+function earlierRuns(gameState: LuaTable): RunRecordHistory {
+  const runs = items(gameState.RunHistory);
+  return {
+    recentRuns: runs
+      .slice(-RUN_RECORD_RECENT_RUNS)
+      .reverse()
+      .map((run) => ({ roomsEntered: isTable(run) ? keys(run.RoomsEntered) : [] })),
+    ...optional('lastUnderworldRun', realmRun(gameState.LastUnderworldRunRecord)),
+    ...optional('lastSurfaceRun', realmRun(gameState.LastSurfaceRunRecord)),
   };
 }

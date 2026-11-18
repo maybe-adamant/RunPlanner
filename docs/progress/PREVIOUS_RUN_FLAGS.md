@@ -44,7 +44,7 @@ The evidence is ~/run-planner-investigations/history-flags/INVENTORY.md and
    - The table is the route's four biomes × {Shovel, Pickaxe} (step 1).
 
 **Defaults are off,** matching today's behaviour. **The importer fills them
-exactly from the run's saves:** `RunHistory` (last 10 runs) and the
+exactly from the run's saves:** `RunHistory` (last 6 runs) and the
 `Last*RunRecord`, read from the run's first save. **Draft** uses the plan's
 flags like any input.
 
@@ -233,7 +233,7 @@ it are migrated with `schema:migrate` and pass the fixtures check.
 
   ```text
   history?: {
-    recentRuns: { roomsEntered: string[] }[]         // newest first, at most 10 (RunHistory)
+    recentRuns: { roomsEntered: string[] }[]         // newest first, at most 6 (RunHistory)
     lastUnderworldRun?: { roomsEntered: string[], resourcesGained: string[] }
     lastSurfaceRun?: { roomsEntered: string[], resourcesGained: string[] }
   }
@@ -278,11 +278,11 @@ it are migrated with `schema:migrate` and pass the fixtures check.
 
 ## Tracker
 
-| Step                 | State       | Notes                                                                 |
-| -------------------- | ----------- | --------------------------------------------------------------------- |
-| 1 Design             | done        | Approved with all four decisions.                                     |
-| 2 Engine and catalog | done        | Schema 104.1; load step; refused hosts name their flags.              |
-| 3 Planner            | done        | Collapsed Previous runs group; picker and lock reasons name the flag. |
-| 4 Importer           | not started |                                                                       |
-| 5 Execution check    | not started |                                                                       |
-| 6 Closure            | not started |                                                                       |
+| Step                 | State       | Notes                                                                                   |
+| -------------------- | ----------- | --------------------------------------------------------------------------------------- |
+| 1 Design             | done        | Approved with all four decisions.                                                       |
+| 2 Engine and catalog | done        | Schema 104.1; load step; refused hosts name their flags.                                |
+| 3 Planner            | done        | Collapsed Previous runs group; picker and lock reasons name the flag.                   |
+| 4 Importer           | done        | Record keeps history (6 runs, realm records); 1040 a2 rebuilt locally imports complete. |
+| 5 Execution check    | not started |                                                                                         |
+| 6 Closure            | not started |                                                                                         |

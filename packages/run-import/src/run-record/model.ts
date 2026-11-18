@@ -3,6 +3,8 @@
  * A fact the game did not record is absent; nothing here is inferred planner meaning.
  */
 export const RUN_RECORD_VERSION = 1;
+/** The completed runs a record keeps: the widest `ForceIfUnseenForRuns` window a modelled room reads. */
+export const RUN_RECORD_RECENT_RUNS = 6;
 
 export interface RunRecord {
   readonly recordVersion: typeof RUN_RECORD_VERSION;
@@ -11,6 +13,30 @@ export interface RunRecord {
   readonly outcome: RunRecordOutcome;
   readonly loadout: RunRecordLoadout;
   readonly rooms: readonly RunRecordRoom[];
+  /** What the game kept of earlier runs at this run's start; absent on a record from before it was kept. */
+  readonly history?: RunRecordHistory;
+}
+
+/** The earlier runs a history rule reads, from the run's first save. */
+export interface RunRecordHistory {
+  /** `RoomsEntered` of the newest completed runs in `GameState.RunHistory`, newest first, at most 6. */
+  readonly recentRuns: readonly RunRecordPastRun[];
+  /** `GameState.LastUnderworldRunRecord`, absent when the profile has none. */
+  readonly lastUnderworldRun?: RunRecordRealmRun;
+  /** `GameState.LastSurfaceRunRecord`, absent when the profile has none. */
+  readonly lastSurfaceRun?: RunRecordRealmRun;
+}
+
+export interface RunRecordPastRun {
+  /** Room names, sorted. */
+  readonly roomsEntered: readonly string[];
+}
+
+export interface RunRecordRealmRun {
+  /** Room names, sorted. */
+  readonly roomsEntered: readonly string[];
+  /** Resource names, sorted. */
+  readonly resourcesGained: readonly string[];
 }
 
 export interface RunRecordIdentity {
