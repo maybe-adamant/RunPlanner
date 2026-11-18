@@ -56,12 +56,13 @@ function imported(record: RunRecord): Imported {
   return { record, assembly: simulateProjectAssembly(catalog, project), occurrences, report };
 }
 
-describe('import conformance alignment', () => {
-  let surface: Imported;
-  beforeAll(() => {
-    surface = imported(fixture('surface'));
-  });
+// The Surface capture, imported once for the alignment and acceptance witnesses.
+let surface: Imported;
+beforeAll(() => {
+  surface = imported(fixture('surface'));
+});
 
+describe('import conformance alignment', () => {
   it("compares each entry save at the previous room's exit or its Hub stay's departure", () => {
     const { record, assembly, occurrences } = surface;
     const at = (roomIndex: number) => entryCheckpoint(occurrences, assembly.project, roomIndex);
@@ -132,11 +133,6 @@ describe('import conformance alignment', () => {
 });
 
 describe('import room acceptance', () => {
-  let surface: Imported;
-  beforeAll(() => {
-    surface = imported(fixture('surface'));
-  });
-
   it('judges each room at its next entry save, Hub stays included', () => {
     const { record, report } = surface;
     const rooms = report.rooms ?? [];

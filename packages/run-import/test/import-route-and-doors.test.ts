@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import type { RunRecord } from '../src/run-record';
-import { projectFromRunRecord } from '../src/import';
+import { projectFromRunRecord, type RunImport } from '../src/import';
 import { fixture, occurrence, reward, expectReachesLastRoom } from './support/run-import';
 
 describe('run import route support', () => {
@@ -72,21 +72,26 @@ describe('run import route support', () => {
     });
   });
 
-  it("routes the recorded fresh profile's first attempt to Fresh File, authoring no loadout", () => {
-    const imported = projectFromRunRecord(catalog, fixture('fresh'));
-    expect(imported.project.route.routeKey).toBe('FreshFile');
-    expect(imported.report.entries.filter((entry) => entry.area === 'loadout')).toEqual([]);
-  });
+  describe('of the recorded fresh first attempt', () => {
+    let imported: RunImport;
+    beforeAll(() => {
+      imported = projectFromRunRecord(catalog, fixture('fresh'));
+    });
 
-  // The opening's unspawned Boon roll leaves RunProgress one Boon short and
-  // counts a RunProgress room, so F_Combat07's MetaProgress doors are accepted.
-  it('imports the recorded fresh first attempt as the saves show it', () => {
-    const imported = projectFromRunRecord(catalog, fixture('fresh'));
-    expect(imported.report.rooms?.slice(0, 2).map((room) => room.verdict)).toEqual([
-      'accepted',
-      'accepted',
-    ]);
-    expectReachesLastRoom(imported);
+    it('routes it to Fresh File, authoring no loadout', () => {
+      expect(imported.project.route.routeKey).toBe('FreshFile');
+      expect(imported.report.entries.filter((entry) => entry.area === 'loadout')).toEqual([]);
+    });
+
+    // The opening's unspawned Boon roll leaves RunProgress one Boon short and
+    // counts a RunProgress room, so F_Combat07's MetaProgress doors are accepted.
+    it('imports it as the saves show it', () => {
+      expect(imported.report.rooms?.slice(0, 2).map((room) => room.verdict)).toEqual([
+        'accepted',
+        'accepted',
+      ]);
+      expectReachesLastRoom(imported);
+    });
   });
 
   it("buys nothing at the fresh attempt's untouched Shops and reaches Oceanus as the saves show it", () => {
