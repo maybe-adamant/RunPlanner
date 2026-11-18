@@ -676,16 +676,6 @@ export class RunImportWalk {
     );
   }
 
-  /**
-   * Questions answered in a later room's turn than their own, by the record
-   * room each belongs to: an earlier room's question the driver could not settle in its turn.
-   */
-  readonly lateQuestions: {
-    readonly roomIndex: number;
-    readonly turn: number;
-    readonly code: string;
-  }[] = [];
-
   private settleQuestions(owns: (occurrenceId: string) => boolean): void {
     const asked = new Set<string>();
     for (;;) {
@@ -946,8 +936,6 @@ export class RunImportWalk {
         this.turnRoom += 1;
         continue;
       }
-      if (room < this.turnRoom)
-        this.lateQuestions.push({ roomIndex: room, turn: this.turnRoom, code: reason.code });
       const retraction = this.retractions.get(semanticAddressKey(reason.origin));
       if (retraction !== undefined && !isQuestionFinding(reason)) {
         this.retractions.delete(semanticAddressKey(reason.origin));
