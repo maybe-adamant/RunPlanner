@@ -232,7 +232,6 @@ export function applyTranscendentEmbryoEquipResult(
   branch: RewardBranchState,
   equippedKeepsakeKey: string,
   result: NonNullable<AuthoredKeepsakeEquipResults['transcendentEmbryo']>,
-  transformations: AuthoredKeepsakeEquipResults['transcendentEmbryoTransformations'],
   owner: KeepsakeEquipResultAddress,
   sequence: number,
   origin: 'ordinary' | 'echo',
@@ -277,7 +276,6 @@ export function applyTranscendentEmbryoEquipResult(
         result,
         acquisitionIdentity,
         owner.selection,
-        transformations,
       ),
     }),
   });

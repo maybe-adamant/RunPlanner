@@ -29,6 +29,7 @@ import {
   settleTestEdit,
 } from '@run-planner/test-fixtures/shared';
 import { oBiome, oOccurrenceIds } from '@run-planner/test-fixtures/surface';
+import { repairShiftedTimedOutcomes } from '../support/timed-outcomes';
 import { allTogetherOffer, allTogetherResult } from '../simulation/shop-trait-purchase-support';
 import {
   applyProjectCommand,
@@ -651,8 +652,8 @@ describe('execution-plan compiler and codec', () => {
     });
     // The extra Ship encounter brings the Embryo's second interval forward to this room.
     const outcome = createTranscendentEmbryoOutcomeAddress(
+      room,
       createRouteStartKeepsakeSelectionAddress('Surface'),
-      2,
     );
     const rarityAt = (blessingKey: string, blessingValues: Readonly<Record<string, number>>) => {
       let authored = authorTestTraitsAndRequiredItems(
@@ -662,28 +663,12 @@ describe('execution-plan compiler and codec', () => {
           value: { blessingKey, blessingValues },
         }),
       );
-      const pending = simulateProjectAssembly(catalog, authored);
-      const missing = pending.evaluation.findings.find(
-        (finding) => finding.code === 'steadyGrowthOutcomeMissing',
-      );
-      if (missing?.origin.kind === 'steadyGrowthOutcome') {
-        const candidate = createPreparedProjectCandidateSession(catalog, pending).evaluate({
-          kind: 'steadyGrowthOutcome',
-          outcome: missing.origin,
-          targetTraitKey: undefined,
-        });
-        if (
-          candidate.kind !== 'steadyGrowthOutcome' ||
-          candidate.result.eligibleTargetKeys[0] === undefined
-        )
-          throw new Error('missing shifted Steady target');
-        authored = authorTestTraitsAndRequiredItems(
-          applyProjectCommand(authored, catalog, {
-            kind: 'ReplaceSteadyGrowthTarget',
-            outcome: missing.origin,
-            targetTraitKey: candidate.result.eligibleTargetKeys[0],
-          }),
-        );
+      // The shift moves later landings: each new one takes a value, each left one is cleared,
+      // alternating with the trait rows a repaired landing lets the walk reach.
+      for (let pass = 0; pass < 4; pass += 1) {
+        const repaired = authorTestTraitsAndRequiredItems(repairShiftedTimedOutcomes(authored));
+        if (repaired === authored) break;
+        authored = repaired;
       }
       const assembly = simulateProjectAssembly(catalog, authored);
       const session = createPreparedProjectCandidateSession(catalog, assembly);

@@ -150,6 +150,8 @@ export function workspaceOccurrenceOwnedMarkers(
     ) ?? []),
     ...(room.roomActions?.steadyGrowth?.map((effect) => effect.marker) ?? []),
     ...(room.roomActions?.transcendentEmbryo?.map((effect) => effect.marker) ?? []),
+    ...(room.roomActions?.unlandedSteadyGrowth?.map((effect) => effect.marker) ?? []),
+    ...(room.roomActions?.unlandedTranscendentEmbryo?.map((effect) => effect.marker) ?? []),
     ...(room.judgment === undefined ? [] : [room.judgment.marker]),
     ...(room.figurine === undefined ? [] : [room.figurine.marker]),
     ...(room.keepsakeSelection === undefined

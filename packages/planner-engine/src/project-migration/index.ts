@@ -20,3 +20,10 @@ export {
   type LegacyTimedOutcomeDropReason,
   type LegacyTimedOutcomeRecovery,
 } from './legacy-timed-outcomes';
+export {
+  liftSourceTimedOutcomes,
+  placeTimedOutcomesAtLandings,
+  type PlanPath,
+  type SourceTimedOutcome,
+  type TimedOutcomePlacement,
+} from './timed-outcomes-at-landings';

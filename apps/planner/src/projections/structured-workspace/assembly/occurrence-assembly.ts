@@ -320,6 +320,7 @@ export interface WorkspaceOccurrenceAssemblyInput {
   ) => import('@run-planner/engine/simulation').PurgingPoolCandidateCapability | undefined;
   readonly steadyGrowthOutcomes?: readonly import('@run-planner/engine/simulation').BiomeRewardSimulation['steadyGrowthOutcomes'][number][];
   readonly transcendentEmbryoOutcomes?: readonly import('@run-planner/engine/simulation').BiomeRewardSimulation['transcendentEmbryoOutcomes'][number][];
+  readonly unlandedTimedOutcomes?: readonly import('@run-planner/engine/simulation').SemanticFinding[];
   readonly fountainRarityAssessment?: import('./occurrence-action-row-projection').WorkspaceOccurrenceActionsInput['fountainRarityAssessment'];
   readonly fountainRarityOutcome?: import('./occurrence-action-row-projection').WorkspaceOccurrenceActionsInput['fountainRarityOutcome'];
   readonly hermesShrineAssessment?: (
@@ -540,6 +541,9 @@ export function assembleWorkspaceOccurrence(
     ...(input.transcendentEmbryoOutcomes === undefined
       ? {}
       : { transcendentEmbryoOutcomes: input.transcendentEmbryoOutcomes }),
+    ...(input.unlandedTimedOutcomes === undefined
+      ? {}
+      : { unlandedTimedOutcomes: input.unlandedTimedOutcomes }),
     ...(input.fountainRarityAssessment === undefined
       ? {}
       : { fountainRarityAssessment: input.fountainRarityAssessment }),
@@ -1226,6 +1230,16 @@ export function assembleWorkspaceOccurrence(
       input.markerDestinations.setRoomTab(
         [effect.marker],
         roomLocal.kind === 'ship' ? roomTabForPhase(roomLocal, effect.phaseKey) : 'actions',
+      );
+    }
+    // An unlanded outcome is a repair: a Ship shows its repairs on their own tab.
+    for (const effect of [
+      ...(roomActions.unlandedSteadyGrowth ?? []),
+      ...(roomActions.unlandedTranscendentEmbryo ?? []),
+    ]) {
+      input.markerDestinations.setRoomTab(
+        [effect.marker],
+        roomLocal.kind === 'ship' ? 'shipInactiveRepair' : 'actions',
       );
     }
     // Spawned loot is placed from the phase showing its spawn row; a row's own phase wins.

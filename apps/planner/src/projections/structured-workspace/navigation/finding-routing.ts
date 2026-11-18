@@ -7,7 +7,7 @@ import {
 import type { SemanticFinding } from '@run-planner/engine/simulation';
 import { isChaosGatePositionFinding } from '@planner/projections/evaluationProjection';
 
-import { StructuredWorkspaceProjectionContractError } from '../contract';
+import { hasShipRepairs, StructuredWorkspaceProjectionContractError } from '../contract';
 import type { WorkspaceInspectorDestination } from '../contracts/navigation';
 import type { WorkspaceRoute } from '../contracts/structure';
 
@@ -112,7 +112,7 @@ export function assertFineGrainedFindingDestination(
       (tab === 'actions' && workbench.kind !== 'ship') ||
       (workbench.kind === 'ship' &&
         (workbench.phases.some((phase) => phase.tab === tab) ||
-          (tab === 'shipInactiveRepair' && workbench.repairRows.length > 0)));
+          (tab === 'shipInactiveRepair' && hasShipRepairs(workbench))));
     if (!valid) {
       throw new StructuredWorkspaceProjectionContractError(
         `${key} finding targets unavailable room tab ${tab}`,

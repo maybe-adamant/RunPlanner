@@ -960,6 +960,24 @@ export function RoomActionsWorkbench({
       </Fragment>
     );
   };
+  const unlandedSteadyGrowth = actions?.unlandedSteadyGrowth ?? [];
+  const unlandedEmbryo = actions?.unlandedTranscendentEmbryo ?? [];
+  const unlandedRows = [
+    ...unlandedSteadyGrowth.map((control) => (
+      <SteadyGrowthEffectRow
+        control={control}
+        interactions={interactions}
+        key={workspaceInteractionKey(control.address)}
+      />
+    )),
+    ...unlandedEmbryo.map((control) => (
+      <TranscendentEmbryoEffectRow
+        control={control}
+        interactions={interactions}
+        key={workspaceInteractionKey(control.address)}
+      />
+    )),
+  ];
   const renderAutomaticEffect = (
     entry: Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'automaticEffect' }>,
   ): ReactNode[] => {
@@ -1066,13 +1084,14 @@ export function RoomActionsWorkbench({
                 </section>
               );
             })}
-            {mode.kind !== 'shipRepairs' || mode.rows.length === 0 ? null : (
+            {mode.kind !== 'shipRepairs' || mode.rows.length + unlandedRows.length === 0 ? null : (
               <section aria-label="Ship action repairs" className="ship-action-repairs">
                 <div className="local-reward-heading">
                   <h4>Inactive actions</h4>
                 </div>
                 <ol aria-label="Inactive Ship actions" className="room-action-list">
                   {mode.rows.map((row) => renderRow(row))}
+                  {unlandedRows}
                 </ol>
               </section>
             )}
@@ -1128,13 +1147,14 @@ export function RoomActionsWorkbench({
           </NotReachedGroup>
         )}
         {children}
-        {actions.repairRows.length === 0 ? null : (
+        {actions.repairRows.length + unlandedRows.length === 0 ? null : (
           <section aria-label="Timeline repairs" className="room-action-repairs">
             <div className="local-reward-heading">
               <h5>Timeline repairs</h5>
             </div>
             <ol aria-label="Timeline repairs" className="room-action-list">
               {actions.repairRows.map((row) => renderRow(row))}
+              {unlandedRows}
             </ol>
           </section>
         )}

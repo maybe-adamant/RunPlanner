@@ -5,20 +5,18 @@ import { failCommand, locateBiome, requireOccurrence, requireTopology } from './
 import { replaceDecision, updateTopology } from './topology/construction';
 import { updateOccurrence } from './occurrence/mutation';
 import { roomActionKey } from '../room-actions/key';
+import { withoutTimedOutcomesOf } from './timed-outcomes';
 import {
   createBiomeAddress,
+  semanticAddressKey,
   type EchoKeepsakeReplayAddress,
   type KeepsakeSelectionAddress,
 } from '../addresses';
 import { roomActionDomainForOccurrence } from '../room-actions/defaults';
-import {
-  normalizeAuthoredTranscendentEmbryoOutcome,
-  type AuthoredTranscendentEmbryoOutcome,
-} from '../traits/state';
+import { normalizeAuthoredTranscendentEmbryoOutcome } from '../traits/state';
 import type {
   ExperimentalHammerEquipResultCommand,
   TranscendentEmbryoEquipResultCommand,
-  TranscendentEmbryoTransformationCommand,
   KeepsakeCommand,
   KeepsakeEquipResultCommand,
   FountainRarityCommand,
@@ -32,8 +30,7 @@ export function applyKeepsakeCommand(
     | KeepsakeEquipResultCommand
     | ExperimentalHammerEquipResultCommand
     | FountainRarityCommand
-    | TranscendentEmbryoEquipResultCommand
-    | TranscendentEmbryoTransformationCommand,
+    | TranscendentEmbryoEquipResultCommand,
 ): ProjectDocument {
   if (command.kind === 'ReplaceFountainRarityTarget') {
     if (
@@ -107,43 +104,6 @@ export function applyKeepsakeCommand(
             fountainRarityResult: Object.freeze({ targetTraitKey: command.targetTraitKey }),
           };
     return updateOccurrence(document, located, nextOccurrence);
-  }
-  if (command.kind === 'ReplaceTranscendentEmbryoTransformation') {
-    let outcome = command.value;
-    if (outcome !== null) {
-      try {
-        outcome = normalizeAuthoredTranscendentEmbryoOutcome(catalog, outcome);
-      } catch (error) {
-        failCommand(
-          command,
-          error instanceof Error ? error.message : 'transformation has invalid blessing values',
-        );
-      }
-      if (
-        catalog.chaos.blessings.byKey[outcome.blessingKey]?.operands.length !== 0 &&
-        Object.keys(outcome.blessingValues).length === 0
-      )
-        failCommand(command, 'transformation must provide complete blessing values');
-    }
-    const cycle = String(command.outcome.cycle);
-    return updateEmbryoEquipResults(
-      document,
-      catalog,
-      command,
-      command.outcome.selection,
-      (results) => {
-        const transformations: Record<string, AuthoredTranscendentEmbryoOutcome> = {
-          ...results?.transcendentEmbryoTransformations,
-        };
-        if (outcome === null) delete transformations[cycle];
-        else transformations[cycle] = Object.freeze(outcome);
-        const { transcendentEmbryoTransformations: _prior, ...rest } = results ?? {};
-        void _prior;
-        return Object.keys(transformations).length === 0
-          ? rest
-          : { ...rest, transcendentEmbryoTransformations: Object.freeze(transformations) };
-      },
-    );
   }
   if (command.kind === 'ReplaceTranscendentEmbryoEquipResult') {
     let value: NonNullable<AuthoredKeepsakeEquipResults['transcendentEmbryo']>;
@@ -324,8 +284,9 @@ export function applyKeepsakeCommand(
   if (occurrence.keepsakeRack.keepsakeKey === keepsakeKey && (used || keepsakeKey === null))
     return document;
   // Each equip result belongs to one keepsake, so a change drops them all; the rank stays.
-  // Choosing a keepsake uses the rack: an unplaced use is appended.
-  return updateOccurrence(document, located, {
+  // Choosing a keepsake uses the rack: an unplaced use is appended. Another
+  // keepsake also takes the Embryo blessings this selection owned in later rooms.
+  const updated = updateOccurrence(document, located, {
     ...occurrence,
     keepsakeRack: Object.freeze({ keepsakeKey }),
     ...(used || keepsakeKey === null
@@ -340,6 +301,13 @@ export function applyKeepsakeCommand(
           }),
         }),
   });
+  return occurrence.keepsakeRack.keepsakeKey === keepsakeKey
+    ? updated
+    : withoutTimedOutcomesOf(
+        updated,
+        'transcendentEmbryoOutcomes',
+        semanticAddressKey(command.selection),
+      );
 }
 
 function descriptorOwnerKey(
@@ -355,7 +323,7 @@ function descriptorOwnerKey(
 function updateEmbryoEquipResults(
   document: ProjectDocument,
   catalog: Catalog,
-  command: TranscendentEmbryoEquipResultCommand | TranscendentEmbryoTransformationCommand,
+  command: TranscendentEmbryoEquipResultCommand,
   selection: KeepsakeSelectionAddress | EchoKeepsakeReplayAddress,
   update: (results: AuthoredKeepsakeEquipResults | undefined) => AuthoredKeepsakeEquipResults,
 ): ProjectDocument {

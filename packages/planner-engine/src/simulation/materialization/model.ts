@@ -268,6 +268,9 @@ export interface CanonicalAuthoredRoom {
     readonly keepsakeKey: string;
   };
   readonly fountainRarityResult?: import('../../authored-project/model').AuthoredFountainRarityResult;
+  /** The timed outcomes authored to land at this room, by source; the walk reads them at landing. */
+  readonly steadyGrowthOutcomes?: import('../../authored-project/model').RoomOccurrence['steadyGrowthOutcomes'];
+  readonly transcendentEmbryoOutcomes?: import('../../authored-project/model').RoomOccurrence['transcendentEmbryoOutcomes'];
   /** The exact realized Pool list remains occurrence-owned through simulation. */
   readonly purgingPool?: NonNullable<
     import('../../authored-project/model').RoomOccurrence['purgingPool']
@@ -615,7 +618,7 @@ export interface CanonicalBiome {
   readonly biomeState: CanonicalBiomeState;
   readonly echoKeepsakeReplayResults?: Pick<
     import('../../authored-project/model').AuthoredKeepsakeEquipResults,
-    'experimentalHammer' | 'transcendentEmbryo' | 'transcendentEmbryoTransformations'
+    'experimentalHammer' | 'transcendentEmbryo'
   >;
 }
 
@@ -699,7 +702,7 @@ export interface MaterializedBiomePrefix {
   readonly biomeState: CanonicalBiomeState;
   readonly echoKeepsakeReplayResults?: Pick<
     import('../../authored-project/model').AuthoredKeepsakeEquipResults,
-    'experimentalHammer' | 'transcendentEmbryo' | 'transcendentEmbryoTransformations'
+    'experimentalHammer' | 'transcendentEmbryo'
   >;
 }
 

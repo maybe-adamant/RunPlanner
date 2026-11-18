@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 103,
+  "schemaVersion": 104,
   "projectId": "surface-4",
   "name": "New plan",
   "catalogVersion": "0.55.0-anvil-of-fates",
@@ -54,24 +54,6 @@
           "blessingKey": "ChaosWeaponBlessing",
           "blessingValues": {
             "damageBonus": 0.7
-          }
-        },
-        "transcendentEmbryoTransformations": {
-          "1": {
-            "blessingKey": "ChaosElementalBlessing",
-            "blessingValues": {}
-          },
-          "2": {
-            "blessingKey": "ChaosElementalBlessing",
-            "blessingValues": {}
-          },
-          "3": {
-            "blessingKey": "ChaosElementalBlessing",
-            "blessingValues": {}
-          },
-          "4": {
-            "blessingKey": "ChaosElementalBlessing",
-            "blessingValues": {}
           }
         }
       }
@@ -912,6 +894,12 @@
                   }
                 ]
               },
+              "transcendentEmbryoOutcomes": {
+                "[\"keepsakeSelection\",\"Surface\",\"routeStart\"]": {
+                  "blessingKey": "ChaosElementalBlessing",
+                  "blessingValues": {}
+                }
+              },
               "phantomExit": {
                 "placeholderRoomGameName": null,
                 "rewardType": null
@@ -1250,16 +1238,7 @@
                         }
                       ],
                       "selectedOptionKey": "option1",
-                      "rarificationActions": [],
-                      "steadyGrowthTargets": {
-                        "1": "ApolloWeaponBoon",
-                        "2": "ApolloWeaponBoon",
-                        "3": "ApolloWeaponBoon",
-                        "4": "AresSpecialBoon",
-                        "5": "HermesWeaponBoon",
-                        "6": "HermesWeaponBoon",
-                        "7": "HermesWeaponBoon"
-                      }
+                      "rarificationActions": []
                     }
                   },
                   "dispositionByAcquisitionRole": {
@@ -1954,6 +1933,9 @@
                   }
                 ]
               },
+              "steadyGrowthOutcomes": {
+                "[\"traitOffer\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat23\\\"]\",\"source\"]": "ApolloWeaponBoon"
+              },
               "acquisitionSites": {
                 "hermesShrineDelivery": {
                   "pickupEntries": {
@@ -2150,6 +2132,9 @@
                   }
                 ]
               },
+              "steadyGrowthOutcomes": {
+                "[\"traitOffer\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat23\\\"]\",\"source\"]": "ApolloWeaponBoon"
+              },
               "additionalExits": []
             },
             {
@@ -2251,6 +2236,12 @@
                     ]
                   }
                 ]
+              },
+              "transcendentEmbryoOutcomes": {
+                "[\"keepsakeSelection\",\"Surface\",\"routeStart\"]": {
+                  "blessingKey": "ChaosElementalBlessing",
+                  "blessingValues": {}
+                }
               },
               "additionalExits": []
             },
@@ -2495,6 +2486,9 @@
                     "kind": "collectRequiredReward"
                   }
                 ]
+              },
+              "steadyGrowthOutcomes": {
+                "[\"traitOffer\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat23\\\"]\",\"source\"]": "ApolloWeaponBoon"
               },
               "additionalExits": []
             },
@@ -3100,6 +3094,9 @@
                   }
                 ]
               },
+              "steadyGrowthOutcomes": {
+                "[\"traitOffer\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat23\\\"]\",\"source\"]": "AresSpecialBoon"
+              },
               "additionalExits": []
             },
             {
@@ -3218,6 +3215,12 @@
                     ]
                   }
                 ]
+              },
+              "transcendentEmbryoOutcomes": {
+                "[\"keepsakeSelection\",\"Surface\",\"routeStart\"]": {
+                  "blessingKey": "ChaosElementalBlessing",
+                  "blessingValues": {}
+                }
               },
               "additionalExits": []
             },
@@ -3642,6 +3645,9 @@
                     ]
                   }
                 ]
+              },
+              "steadyGrowthOutcomes": {
+                "[\"traitOffer\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat23\\\"]\",\"source\"]": "HermesWeaponBoon"
               },
               "additionalExits": []
             },
@@ -4297,6 +4303,9 @@
                   }
                 ]
               },
+              "steadyGrowthOutcomes": {
+                "[\"traitOffer\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat23\\\"]\",\"source\"]": "HermesWeaponBoon"
+              },
               "additionalExits": []
             },
             {
@@ -4366,6 +4375,12 @@
               },
               "roomActions": {
                 "order": []
+              },
+              "transcendentEmbryoOutcomes": {
+                "[\"keepsakeSelection\",\"Surface\",\"routeStart\"]": {
+                  "blessingKey": "ChaosElementalBlessing",
+                  "blessingValues": {}
+                }
               },
               "additionalExits": []
             },
@@ -4634,6 +4649,9 @@
                     "kind": "collectRequiredReward"
                   }
                 ]
+              },
+              "steadyGrowthOutcomes": {
+                "[\"traitOffer\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat23\\\"]\",\"source\"]": "HermesWeaponBoon"
               },
               "additionalExits": []
             }

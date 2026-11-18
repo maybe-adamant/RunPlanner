@@ -6,7 +6,9 @@ import {
   createBiomeAddress,
   createEncounterPhaseAddress,
   createLocalRewardAddress,
+  createOccurrenceAddress,
   createOccurrenceId,
+  createSteadyGrowthOutcomeAddress,
   createTraitOfferAddress,
   semanticAddressKey,
   traitGeneratedPickupSiteKey,
@@ -121,17 +123,22 @@ describe('screen-produced pickup production', () => {
   const cage2 = createLocalRewardAddress(goldenHBiome, combat09, 'cages', 'cage2');
   const screen = createTraitOfferAddress(cage2, 'source');
 
+  const seededSteadyGrowth = createTraitOfferAddress(
+    createEncounterPhaseAddress(
+      createBiomeAddress('Underworld', 'G'),
+      { kind: 'occurrence', occurrenceId: createOccurrenceId('seed-steady-growth') },
+      'Encounter',
+    ),
+    'selection',
+  );
+
   /** Equips Steady Growth one interval short of the `ordinal`th encounter end in H. */
   function withSteadyGrowthDueAt(branch: RewardBranch, ordinal: number): RewardBranch {
     const sequence = Math.max(0, ...branch.state.traitHistory.events.map((e) => e.sequence));
     const settled = settleEncounterTraitOffer(
       catalog,
       Object.freeze({ ...branch, pendingShopContinuations: Object.freeze({}) }),
-      createEncounterPhaseAddress(
-        createBiomeAddress('Underworld', 'G'),
-        { kind: 'occurrence', occurrenceId: createOccurrenceId('seed-steady-growth') },
-        'Encounter',
-      ),
+      seededSteadyGrowth.owner,
       Object.freeze({
         kind: 'traits',
         giverKey: 'Demeter',
@@ -141,8 +148,6 @@ describe('screen-produced pickup production', () => {
           ),
         ),
         selectedOptionKey: 'option1',
-        // Its first interval lands at combat09's first cage and promotes Buried Treasure.
-        steadyGrowthTargets: Object.freeze({ '1': 'RoomRewardBonusBoon' }),
       }) as unknown as AuthoredTraitOffer,
       sequence,
       'encounterCompleted',
@@ -202,6 +207,15 @@ describe('screen-produced pickup production', () => {
         ]),
         selectedOptionKey: 'option1',
       }) as unknown as AuthoredTraitOffer,
+    });
+    // The seeded Steady Growth lands at combat09's first cage and promotes Buried Treasure.
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceSteadyGrowthTarget',
+      outcome: createSteadyGrowthOutcomeAddress(
+        createOccurrenceAddress(goldenHBiome, combat09),
+        seededSteadyGrowth,
+      ),
+      targetTraitKey: 'RoomRewardBonusBoon',
     });
     return replaceTestRoomActionOrder(project, catalog, goldenHBiome, combat09, [
       { kind: 'completeFieldsCage', phaseKey: 'Cage02' },

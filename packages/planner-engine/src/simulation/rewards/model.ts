@@ -426,9 +426,13 @@ export interface BiomeRewardSimulation extends RewardSimulationBase {
     readonly address: SteadyGrowthOutcomeAddress;
     /** The occurrence whose encounter end this cycle lands at. */
     readonly owner: OccurrenceAddress;
+    /** The trait offer that gave this Steady Growth. */
+    readonly source: import('../../authored-project/addresses').TraitOfferAddress;
     readonly sourceTraitKey: string;
     readonly phaseKey: string;
-    /** The source offer's authored target for this cycle. */
+    /** The source's interval this landing settles, counted from 1; derived, never authored. */
+    readonly cycle: number;
+    /** The landing room's authored target for this source. */
     readonly targetTraitKey?: string;
     readonly requiredInterval: number;
     readonly progressBefore: number;
@@ -441,9 +445,15 @@ export interface BiomeRewardSimulation extends RewardSimulationBase {
     readonly address: TranscendentEmbryoOutcomeAddress;
     /** The occurrence whose encounter end this cycle lands at. */
     readonly owner: OccurrenceAddress;
+    /** The selection that installed this Embryo. */
+    readonly source:
+      | import('../../authored-project/addresses').KeepsakeSelectionAddress
+      | import('../../authored-project/addresses').EchoKeepsakeReplayAddress;
     readonly sourceBlessingKey: string;
     readonly phaseKey: string;
-    /** The installing selection's authored blessing for this cycle. */
+    /** The Embryo's interval this landing settles, counted from 1; derived, never authored. */
+    readonly cycle: number;
+    /** The landing room's authored blessing for this Embryo's source. */
     readonly value?: import('../../authored-project/traits/state').AuthoredTranscendentEmbryoOutcome;
     readonly transformationRarity: import('../../catalog-schema').InRunTraitRarity;
     readonly progressBefore: number;

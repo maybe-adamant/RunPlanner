@@ -170,6 +170,35 @@ function resumedProducts(catalog: Catalog, assembly: ProjectEvaluationAssembly) 
   return [products.simulation.digest, products.plan.digest, products.candidates.digest];
 }
 
+/**
+ * A command changing each timed outcome that lands in `room`: a held one is
+ * cleared, a missing one written.
+ */
+function timedOutcomeEdits(evaluation: ProjectEvaluation, room: WalkedRoom): ProjectCommand[] {
+  const biome = evaluation.route.biomes[room.biomeIndex];
+  if (biome === undefined || !('rewards' in biome)) return [];
+  const here = semanticAddressKey(room.origin);
+  return [
+    ...biome.rewards.steadyGrowthOutcomes
+      .filter((outcome) => semanticAddressKey(outcome.owner) === here)
+      .map((outcome): ProjectCommand => ({
+        kind: 'ReplaceSteadyGrowthTarget',
+        outcome: outcome.address,
+        targetTraitKey: outcome.targetTraitKey === undefined ? outcome.sourceTraitKey : null,
+      })),
+    ...biome.rewards.transcendentEmbryoOutcomes
+      .filter((outcome) => semanticAddressKey(outcome.owner) === here)
+      .map((outcome): ProjectCommand => ({
+        kind: 'ReplaceTranscendentEmbryoTransformation',
+        outcome: outcome.address,
+        value:
+          outcome.value === undefined
+            ? { blessingKey: 'ChaosElementalBlessing', blessingValues: {} }
+            : null,
+      })),
+  ];
+}
+
 /** Deterministic sample for the heavier edits: the first and last rooms and every third between. */
 function isSampled(index: number, count: number): boolean {
   return index % 3 === 0 || index === count - 1;
@@ -185,7 +214,8 @@ type EditKind =
   | 'resourceTarget'
   | 'planEnd'
   | 'laterBoardTarget'
-  | 'laterSideTarget';
+  | 'laterSideTarget'
+  | 'timedOutcome';
 const appliedByKind: Record<EditKind, number> = {
   ownAction: 0,
   laterActions: 0,
@@ -193,6 +223,7 @@ const appliedByKind: Record<EditKind, number> = {
   planEnd: 0,
   laterBoardTarget: 0,
   laterSideTarget: 0,
+  timedOutcome: 0,
 };
 
 describe('upstream precedence', () => {
@@ -204,6 +235,8 @@ describe('upstream precedence', () => {
     expect(appliedByKind.planEnd).toBeGreaterThan(2600);
     expect(appliedByKind.laterBoardTarget).toBeGreaterThan(LATER_BOARD_FLOOR);
     expect(appliedByKind.laterSideTarget).toBeGreaterThan(LATER_SIDE_FLOOR);
+    // The scheduled checkpoint lands seven Steady Growth and four Embryo intervals.
+    expect(appliedByKind.timedOutcome).toBeGreaterThanOrEqual(11);
   });
 
   it.each(corpus.map((entry) => [entry.name, entry] as const))(
@@ -287,8 +320,14 @@ describe('upstream precedence', () => {
                 planEnd,
               ]
             : [planEnd];
+        // Each timed outcome landing in the room, written or changed there: it reaches nothing earlier.
+        const timedOutcomes: readonly (readonly [EditKind, () => ProjectDocument | undefined])[] =
+          timedOutcomeEdits(fresh, room).map(
+            (command) =>
+              ['timedOutcome', () => commanded(entry.catalog, project, command)] as const,
+          );
         const expected = upstreamOf(fresh, room);
-        for (const [kind, edit] of edits) {
+        for (const [kind, edit] of [...edits, ...timedOutcomes]) {
           const edited = edit();
           if (edited === undefined) continue;
           appliedByKind[kind] += 1;

@@ -12,6 +12,7 @@ import {
   createRewardWheelOfferAddress,
   createRoomActionAddress,
   createShopOfferAddress,
+  createSteadyGrowthOutcomeAddress,
   createTraitOfferAddress,
   roomActionKey,
   semanticAddressKey,
@@ -305,7 +306,7 @@ describe('trait offers evaluate against the state their options were built from'
   });
 
   it('regenerates an invalidated cage boon at its open, after a later silent maturation', () => {
-    const project = hermesBeforeHammer();
+    const project = withSeededSteadyGrowthTargets(hermesBeforeHammer());
     const ordinal = encounterEndOrdinal(combat09, 'Cage02');
     const favor = curseMaturingAt(combat09, 'Cage01');
     const withoutInterval = evaluateH(project, favor);
@@ -317,7 +318,7 @@ describe('trait offers evaluate against the state their options were built from'
   });
 
   it('rebuilds a stale boon at an intervening screen with the same result', () => {
-    const project = hammerAfterBothCages();
+    const project = withSeededSteadyGrowthTargets(hammerAfterBothCages());
     const ordinal = encounterEndOrdinal(combat09, 'Cage02');
     const favor = curseMaturingAt(combat09, 'Cage01');
     const evaluation = evaluateH(project, (branch) =>
@@ -340,6 +341,40 @@ describe('trait offers evaluate against the state their options were built from'
 });
 
 /** A Steady Growth boon acquired before the biome, due as `ordinal` ends, with its targets. */
+const seededSteadyGrowthOffer = createTraitOfferAddress(
+  createEncounterPhaseAddress(
+    createBiomeAddress('Underworld', 'G'),
+    { kind: 'occurrence', occurrenceId: createOccurrenceId('seed-steady-growth') },
+    'Encounter',
+  ),
+  'selection',
+);
+
+/**
+ * The seeded Steady Growth's targets at its landing rooms: combat09's second
+ * cage and, six encounters later, the H Boss.
+ */
+function withSeededSteadyGrowthTargets(project: ProjectDocument): ProjectDocument {
+  const boss = project.route.biomes
+    .find((biome) => biome.biomeKey === 'H')!
+    .topology!.occurrences.find((occurrence) => occurrence.gameName.startsWith('H_Boss'))!;
+  return [
+    [combat09, 'HestiaManaBoon'],
+    [boss.occurrenceId, 'HermesWeaponBoon'],
+  ].reduce(
+    (current, [occurrenceId, targetTraitKey]) =>
+      applyProjectCommand(current, catalog, {
+        kind: 'ReplaceSteadyGrowthTarget',
+        outcome: createSteadyGrowthOutcomeAddress(
+          createOccurrenceAddress(underworldH, createOccurrenceId(occurrenceId!)),
+          seededSteadyGrowthOffer,
+        ),
+        targetTraitKey: targetTraitKey!,
+      }),
+    project,
+  );
+}
+
 function withSteadyGrowthDueAt(branch: RewardBranch, ordinal: number): RewardBranch {
   const sequence = lastSequence(branch);
   const offer: AuthoredTraitOffer = Object.freeze({
@@ -351,8 +386,6 @@ function withSteadyGrowthDueAt(branch: RewardBranch, ordinal: number): RewardBra
       Object.freeze({ traitKey: 'CastNovaBoon', rarity: 'Common' as const }),
     ]),
     selectedOptionKey: 'option1',
-    // Its intervals land at combat09's second cage and, six encounters later, the H Boss.
-    steadyGrowthTargets: Object.freeze({ '1': 'HestiaManaBoon', '2': 'HermesWeaponBoon' }),
   }) as unknown as AuthoredTraitOffer;
   const settled = settleEncounterTraitOffer(
     catalog,
@@ -360,11 +393,7 @@ function withSteadyGrowthDueAt(branch: RewardBranch, ordinal: number): RewardBra
       ...branch,
       pendingShopContinuations: Object.freeze({}),
     }),
-    createEncounterPhaseAddress(
-      createBiomeAddress('Underworld', 'G'),
-      { kind: 'occurrence', occurrenceId: createOccurrenceId('seed-steady-growth') },
-      'Encounter',
-    ),
+    seededSteadyGrowthOffer.owner,
     offer,
     sequence,
     'encounterCompleted',
@@ -727,7 +756,7 @@ describe('invalidation products', () => {
     );
     for (let promotion = 0; promotion < 3; promotion += 1) {
       const history = branch.state.traitHistory;
-      const advanced = advanceRoomsPerUpgradeProgress(catalog, history, room, 1);
+      const advanced = advanceRoomsPerUpgradeProgress(catalog, history, room, 1, () => undefined);
       const threshold = advanced.thresholds[0];
       if (threshold === undefined) throw new Error('interval did not fire');
       const settled = settleSteadyGrowthThreshold(

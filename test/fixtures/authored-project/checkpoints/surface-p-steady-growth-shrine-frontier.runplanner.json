@@ -1,6 +1,5 @@
 {
-  "schemaVersion": 103,
-  "schemaRevision": 3,
+  "schemaVersion": 104,
   "projectId": "run-plan",
   "name": "New plan",
   "catalogVersion": "0.55.0-anvil-of-fates",

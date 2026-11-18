@@ -4,6 +4,7 @@ import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
   createAdditionalExitAddress,
+  createBiomeAddress,
   createExitSelectionAddress,
   createExitDecisionAddress,
   createBatchRewardStoreAddress,
@@ -1026,25 +1027,38 @@ describe('chronological authoring horizon', () => {
         createOccurrenceId('surface-p-preboss-shop:boss'),
       ),
     });
-    expect(authoringReadinessAt(assembly, createSteadyGrowthOutcomeAddress(source, 1))).toBe(
-      'editable',
-    );
-    expect(authoringReadinessAt(assembly, createSteadyGrowthOutcomeAddress(source, 2))).toBe(
-      'locked',
-    );
+    const room = (occurrenceId: string) =>
+      createOccurrenceAddress(pBiome, createOccurrenceId(occurrenceId));
+    expect(
+      authoringReadinessAt(
+        assembly,
+        createSteadyGrowthOutcomeAddress(room('surface-p-preboss-shop:boss'), source),
+      ),
+    ).toBe('editable');
+    expect(
+      authoringReadinessAt(
+        assembly,
+        createSteadyGrowthOutcomeAddress(room('surface-p-preboss-shop:postboss'), source),
+      ),
+    ).toBe('locked');
   });
 
   it('follows each timed cycle to its landing room across biomes', () => {
-    // N's Steady Growth lands cycle 4 at P 3-1 and cycle 5 at P 8-1; the route-start
-    // Embryo lands cycle 2 in O and cycle 3 at P 4-1, past the cleared cycle 4.
+    // N's Steady Growth lands its fourth interval at P 3-1 and its fifth at P 8-1; the
+    // route-start Embryo lands its second in O and its third at P 4-1, past the cleared one.
     const growth = createTraitOfferAddress(
       createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-combat23')),
       'source',
     );
     const embryo = createRouteStartKeepsakeSelectionAddress('Surface');
+    const at = (biomeKey: string, occurrenceId: string) =>
+      createOccurrenceAddress(
+        createBiomeAddress('Surface', biomeKey),
+        createOccurrenceId(occurrenceId),
+      );
     const project = settleTestEdit(loadSurfaceScheduledLifecycleCheckpoint(), {
       kind: 'ReplaceSteadyGrowthTarget',
-      outcome: createSteadyGrowthOutcomeAddress(growth, 4),
+      outcome: createSteadyGrowthOutcomeAddress(at('P', 'surface-p-3-1-p_combat04'), growth),
       targetTraitKey: null,
     });
     const assembly = simulateProjectAssembly(catalog, project);
@@ -1053,10 +1067,14 @@ describe('chronological authoring horizon', () => {
       blockedAfter: createOccurrenceAddress(pBiome, createOccurrenceId('surface-p-3-1-p_combat04')),
     });
     const readiness = (outcome: SemanticAddress) => authoringReadinessAt(assembly, outcome);
-    expect(readiness(createSteadyGrowthOutcomeAddress(growth, 2))).toBe('editable');
-    expect(readiness(createSteadyGrowthOutcomeAddress(growth, 4))).toBe('editable');
-    expect(readiness(createSteadyGrowthOutcomeAddress(growth, 5))).toBe('locked');
-    expect(readiness(createTranscendentEmbryoOutcomeAddress(embryo, 2))).toBe('editable');
-    expect(readiness(createTranscendentEmbryoOutcomeAddress(embryo, 3))).toBe('locked');
+    const growthAt = (biomeKey: string, occurrenceId: string) =>
+      createSteadyGrowthOutcomeAddress(at(biomeKey, occurrenceId), growth);
+    const embryoAt = (biomeKey: string, occurrenceId: string) =>
+      createTranscendentEmbryoOutcomeAddress(at(biomeKey, occurrenceId), embryo);
+    expect(readiness(growthAt('O', 'surface-o-combat01'))).toBe('editable');
+    expect(readiness(growthAt('P', 'surface-p-3-1-p_combat04'))).toBe('editable');
+    expect(readiness(growthAt('P', 'surface-p-8-1-p_combat12'))).toBe('locked');
+    expect(readiness(embryoAt('O', 'surface-o-devotion'))).toBe('editable');
+    expect(readiness(embryoAt('P', 'surface-p-4-1-p_combat07'))).toBe('locked');
   });
 });

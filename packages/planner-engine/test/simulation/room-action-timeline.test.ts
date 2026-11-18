@@ -37,25 +37,29 @@ const owner: OccurrenceAddress = Object.freeze({
   occurrenceId: createOccurrenceId('timeline-test'),
 });
 
-const steadyGrowthSource = createTraitOfferAddress(
-  createIncomingRewardAddress(createBiomeAddress('Underworld', 'F'), createOccurrenceId('source')),
-  'self',
-);
+const steadyGrowthSource = (sourceId: string) =>
+  createTraitOfferAddress(
+    createIncomingRewardAddress(
+      createBiomeAddress('Underworld', 'F'),
+      createOccurrenceId(sourceId),
+    ),
+    'self',
+  );
 
-/** A reached outcome landing at this test room's encounter end. */
-function steadyGrowthAt(phaseKey: string, cycle = 1) {
+/** A reached outcome of one source landing at this test room's encounter end. */
+function steadyGrowthAt(phaseKey: string, sourceId = 'source') {
   return Object.freeze({
-    address: createSteadyGrowthOutcomeAddress(steadyGrowthSource, cycle),
+    address: createSteadyGrowthOutcomeAddress(owner, steadyGrowthSource(sourceId)),
     owner,
     phaseKey,
   });
 }
 
-function embryoAt(phaseKey: string, cycle = 1) {
+function embryoAt(phaseKey: string) {
   return Object.freeze({
     address: createTranscendentEmbryoOutcomeAddress(
+      owner,
       createRouteStartKeepsakeSelectionAddress('Underworld'),
-      cycle,
     ),
     owner,
     phaseKey,
@@ -233,7 +237,7 @@ describe('room lifecycle timeline', () => {
       encounterPhases: Object.freeze([encounter('Combat1'), encounter('Combat2')]),
       roomActionRoster: roster(),
     });
-    const outcomes = [steadyGrowthAt('Combat1', 1), steadyGrowthAt('Combat2', 2)];
+    const outcomes = [steadyGrowthAt('Combat1', 'first'), steadyGrowthAt('Combat2', 'second')];
     const enriched = appendSteadyGrowthTimelineEffects(timeline, outcomes);
     const entries = enriched.entries;
     for (const outcome of outcomes) {

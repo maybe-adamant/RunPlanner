@@ -649,6 +649,7 @@ export function assembleWorkspaceBiomeSemantics(
       encounterOutcomes: source.encounterOutcomes,
       steadyGrowthOutcomes: source.steadyGrowthOutcomes,
       transcendentEmbryoOutcomes: source.transcendentEmbryoOutcomes,
+      unlandedTimedOutcomes: source.unlandedTimedOutcomes,
       fountainRarityOutcome: source.fountainRarityOutcome,
       ...(fountainRarityAssessment === undefined ? {} : { fountainRarityAssessment }),
       isActiveTraitOffer: source.isActiveTraitOffer,

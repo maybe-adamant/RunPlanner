@@ -173,11 +173,11 @@ function selectClearedOutcomeRepair(command: ProjectCommand, outcome: SemanticAd
 
 it('opens an N Steady Growth cycle that lands in O at its O room timeline row', () => {
   const outcome = createSteadyGrowthOutcomeAddress(
+    createOccurrenceAddress(oBiome, createOccurrenceId('surface-o-combat04')),
     createTraitOfferAddress(
       createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-combat23')),
       'source',
     ),
-    1,
   );
   const { application, destination, feedback, label } = selectClearedOutcomeRepair(
     { kind: 'ReplaceSteadyGrowthTarget', outcome, targetTraitKey: null },
@@ -201,8 +201,8 @@ it('opens an N Steady Growth cycle that lands in O at its O room timeline row', 
 
 it('opens a route-start Embryo cycle at its landing room rather than the Loadout', () => {
   const outcome = createTranscendentEmbryoOutcomeAddress(
+    createOccurrenceAddress(nBiome, createOccurrenceId('surface-n-combat03')),
     createRouteStartKeepsakeSelectionAddress('Surface'),
-    1,
   );
   const { application, destination, feedback, label } = selectClearedOutcomeRepair(
     { kind: 'ReplaceTranscendentEmbryoTransformation', outcome, value: null },
@@ -220,5 +220,28 @@ it('opens a route-start Embryo cycle at its landing room rather than the Loadout
     .getElementById(semanticOwnerControlElementId(outcome))
     ?.closest('[aria-label="Transcendent Embryo"]');
   expect(row).toBeTruthy();
+  application.dispose();
+});
+
+it('opens an outcome held where its source does not land among the repairs, and clears it', async () => {
+  const outcome = createSteadyGrowthOutcomeAddress(
+    createOccurrenceAddress(oBiome, oOccurrenceIds.combat07),
+    createTraitOfferAddress(
+      createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-combat23')),
+      'source',
+    ),
+  );
+  const { application, destination } = selectClearedOutcomeRepair(
+    { kind: 'ReplaceSteadyGrowthTarget', outcome, targetTraitKey: 'ApolloWeaponBoon' },
+    outcome,
+  );
+  // O's Combat07 is a Ship: its repairs have their own tab.
+  expect(destination).toMatchObject({ biomeKey: 'O', roomTab: 'shipInactiveRepair' });
+  const repairs = screen.getByRole('list', { name: 'Inactive Ship actions' });
+  const row = within(repairs).getByLabelText('Steady Growth');
+  const clear = within(row).getByRole('button', { name: 'Clear recorded target' });
+  expect(clear.hasAttribute('disabled')).toBe(false);
+  await act(async () => clear.click());
+  expect(application.store.getState().projectWorkspace.assembly!.evaluation.findings).toEqual([]);
   application.dispose();
 });

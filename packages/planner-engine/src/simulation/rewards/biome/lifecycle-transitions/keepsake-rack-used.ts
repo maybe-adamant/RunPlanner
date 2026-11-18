@@ -415,7 +415,6 @@ export function applyKeepsakeRackUsedTransition(
         settled,
         keepsakeKey,
         rack.equipResults.transcendentEmbryo,
-        rack.equipResults.transcendentEmbryoTransformations,
         createKeepsakeEquipResultAddress(selection, 'transcendentEmbryo'),
         event.sequence,
         'ordinary',

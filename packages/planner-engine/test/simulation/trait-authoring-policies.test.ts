@@ -226,7 +226,10 @@ describe('Boon Growth and Boon Decay target predicates', () => {
       createIncomingRewardAddress(biome, createOccurrenceId('steady-branch')),
       'source',
     );
-    const outcome = createSteadyGrowthOutcomeAddress(source, 1);
+    const outcome = createSteadyGrowthOutcomeAddress(
+      createOccurrenceAddress(biome, createOccurrenceId('steady-landing')),
+      source,
+    );
     const before = historyWith('Apollo', 'ApolloWeaponBoon', 'Common');
     const threshold = {
       traitKey: 'BoonGrowthBoon',

@@ -48,8 +48,8 @@ const occurrenceId = createOccurrenceId('fence-room');
 const otherOccurrenceId = createOccurrenceId('other-room');
 const occurrence = createOccurrenceAddress(biome, occurrenceId);
 const steadyGrowthOutcome = createSteadyGrowthOutcomeAddress(
+  occurrence,
   createTraitOfferAddress(createIncomingRewardAddress(biome, occurrenceId), 'source'),
-  1,
 );
 const structure: RoomEventGraph = {
   profileKey: 'Combat',
@@ -289,8 +289,8 @@ describe('timeline dependency classification', () => {
 describe('natively ordered trait mutations', () => {
   const steadyGrowth = steadyGrowthOutcome;
   const embryo = createTranscendentEmbryoOutcomeAddress(
+    occurrence,
     createRouteStartKeepsakeSelectionAddress('Underworld'),
-    1,
   );
   const reward = createIncomingRewardAddress(biome, occurrenceId);
   const chosen = createAcquisitionRoleAddress(reward, 'chosenSource');

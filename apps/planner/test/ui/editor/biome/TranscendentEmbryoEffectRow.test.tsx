@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
 import {
+  createBiomeAddress,
+  createOccurrenceAddress,
+  createOccurrenceId,
   createTranscendentEmbryoOutcomeAddress,
   createRouteStartKeepsakeSelectionAddress,
   semanticAddressKey,
@@ -29,8 +32,8 @@ describe('TranscendentEmbryoEffectRow', () => {
     const application = createApplication();
     vi.spyOn(application.store, 'dispatch').mockImplementation(() => undefined as never);
     const address = createTranscendentEmbryoOutcomeAddress(
+      createOccurrenceAddress(createBiomeAddress('Underworld', 'F'), createOccurrenceId('landing')),
       createRouteStartKeepsakeSelectionAddress('Underworld'),
-      1,
     );
     const intentFor = vi.fn((value: AuthoredTranscendentEmbryoOutcome | null) => ({
       command: {

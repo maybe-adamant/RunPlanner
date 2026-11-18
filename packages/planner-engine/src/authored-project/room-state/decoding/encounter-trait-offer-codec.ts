@@ -27,7 +27,6 @@ import {
 } from '../../validation';
 import { decodeEchoLastRunBoon } from './echo-last-run-codec';
 import { decodeAllTogetherResult } from './all-together-codec';
-import { decodeSteadyGrowthTargets } from './steady-growth-targets-codec';
 import { encounterSetForBinding } from '../encounter-envelope';
 import { decodeMaxHealthRoll } from '../../traits/max-health-roll';
 
@@ -76,7 +75,6 @@ export function decodeEncounterTraitOffer(
       'rarificationActions',
       ...('rejectedOptionKey' in record ? ['rejectedOptionKey'] : []),
       ...('concaveStoneResult' in record ? ['concaveStoneResult'] : []),
-      ...('steadyGrowthTargets' in record ? ['steadyGrowthTargets'] : []),
       ...(Object.hasOwn(record, 'rerolledScreens') ? ['rerolledScreens'] : []),
     ],
     path,
@@ -481,15 +479,7 @@ export function decodeEncounterTraitOffer(
     ...(concaveStoneResult === undefined ? {} : { concaveStoneResult }),
     ...rerolledScreensField(rerolledScreens),
   });
-  const steadyGrowthTargets = decodeSteadyGrowthTargets(
-    record.steadyGrowthTargets,
-    catalog,
-    offer,
-    `${path}.steadyGrowthTargets`,
-  );
-  return steadyGrowthTargets === undefined
-    ? offer
-    : Object.freeze({ ...offer, steadyGrowthTargets });
+  return offer;
 }
 
 export function legalTraitOfferEncounterKeys(

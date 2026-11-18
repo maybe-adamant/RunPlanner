@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { repairShiftedTimedOutcomes } from '../../support/timed-outcomes';
 import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
@@ -805,11 +806,13 @@ describe('stale room actions in edit settlement', () => {
         });
         expect(drop(settled.assembly.project)).toEqual(drop(project));
         expect(removedIn(settled, p3)).toBeUndefined();
-        expect(placement(settled.assembly)).toMatchObject({
+        // The shift also moves the timed landings, which an author repairs before P.
+        const repaired = evaluate(repairShiftedTimedOutcomes(settled.assembly.project));
+        expect(placement(repaired)).toMatchObject({
           kind: 'invalid',
           reason: 'dueContactMismatch',
         });
-        expect(settled.assembly.evaluation.findings).toContainEqual(
+        expect(repaired.evaluation.findings).toContainEqual(
           expect.objectContaining({
             code: 'rewardSourceUnavailable',
             evidence: { reason: 'staleClockedTraitPickup' },

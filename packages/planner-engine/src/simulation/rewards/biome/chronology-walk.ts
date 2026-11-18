@@ -145,6 +145,8 @@ export interface ChronologyWalkState {
   readonly purchasePriceContexts: ReadonlyMap<string, PurchasePriceContextPublication>;
   /** Rooms where a paid purchase already settled (native `CurrentRoom.FirstPurchase`). */
   readonly paidPurchaseRooms: ReadonlySet<string>;
+  /** Each Steady Growth and Embryo landing reached so far, by its outcome address. */
+  readonly landedTimedOutcomes: ReadonlySet<string>;
   /** Each reached gold contact and door opening, in walk order. */
   readonly goldEvents: readonly GoldEventPublication[];
   /** The encounter each started phase resolved to, by `room::phase`, for its end-of-encounter gold. */
@@ -261,6 +263,7 @@ export function createChronologyWalkState(
     wellRefillRealizations: new Map(),
     purchasePriceContexts: new Map(),
     paidPurchaseRooms: new Set<string>(),
+    landedTimedOutcomes: new Set<string>(),
     goldEvents: Object.freeze([]),
     goldEncounterKeys: new Map(),
     goldRoomEntryMultipliers: new Map(),

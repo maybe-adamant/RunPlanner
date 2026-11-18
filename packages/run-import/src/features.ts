@@ -20,6 +20,7 @@ import {
   roomActionDomainForOccurrence,
   type AcquisitionEntrySourceFamily,
   isTraitGeneratedPickupSiteKey,
+  semanticAddressKey,
 } from '@run-planner/engine/authored-project';
 import type {
   Catalog,
@@ -553,7 +554,15 @@ function answerEmbryoTransformation(
   context: RunImportContext,
   outcome: Origin<'transcendentEmbryoOutcome'>,
 ): boolean {
-  const start = selectionRoom(context, outcome.selection);
+  const key = semanticAddressKey(outcome);
+  const landing = context
+    .assembly()
+    .evaluation.route.biomes.flatMap((biome) =>
+      'rewards' in biome ? biome.rewards.transcendentEmbryoOutcomes : [],
+    )
+    .find((candidate) => semanticAddressKey(candidate.address) === key);
+  if (landing === undefined) return false;
+  const start = selectionRoom(context, landing.source);
   if (start === undefined) return false;
   const swaps = context.record.rooms.flatMap((room, index) => {
     if (index <= start || room.traitScreens.some((screen) => screen.giver === 'TrialUpgrade'))
@@ -564,7 +573,7 @@ function answerEmbryoTransformation(
       ? [{ index, blessing: gained[0]!.name, acquisition: gained[0]! }]
       : [];
   });
-  const swap = swaps[outcome.cycle - 1];
+  const swap = swaps[landing.cycle - 1];
   if (swap === undefined) return false;
   const evaluation = context
     .candidates()

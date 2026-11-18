@@ -79,7 +79,6 @@ import {
   createShopOfferAddress,
   createInfernalContractPedestalAddress,
   createTraitOfferAddress,
-  createTranscendentEmbryoOutcomeAddress,
   createRoomActionAddress,
   roomActionKey,
   semanticAddressKey,
@@ -109,6 +108,7 @@ import {
 } from '../../src/simulation/timeline-facts';
 import { surfaceQShopCorrelationProject } from './support/surface-q-shop-correlation-fixture';
 import { reachedFrontier } from '../support/reward-frontier';
+import { transcendentEmbryoLanding } from '../support/timed-outcomes';
 
 function fOnlyProject(project = createCompleteFGProject()) {
   return Object.freeze({
@@ -322,7 +322,7 @@ function automaticOutcomeProject() {
   });
   project = applyProjectCommand(project, catalog, {
     kind: 'ReplaceTranscendentEmbryoTransformation',
-    outcome: createTranscendentEmbryoOutcomeAddress(selection, 1),
+    outcome: transcendentEmbryoLanding(project, selection, 1),
     value: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
   });
   const growthReward = createIncomingRewardAddress(goldenFBiome, goldenFOccurrenceId(6, 1));
@@ -2341,7 +2341,7 @@ describe('engine-owned F/G execution semantic product', () => {
     });
     project = applyProjectCommand(project, catalog, {
       kind: 'ReplaceTranscendentEmbryoTransformation',
-      outcome: createTranscendentEmbryoOutcomeAddress(selection, 1),
+      outcome: transcendentEmbryoLanding(project, selection, 1),
       value: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
     });
     project = applyProjectCommand(project, catalog, {

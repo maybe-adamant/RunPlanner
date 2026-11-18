@@ -92,6 +92,8 @@ export interface WorkspaceOccurrenceActionsInput {
     | undefined;
   readonly steadyGrowthOutcomes?: readonly import('@run-planner/engine/simulation').BiomeRewardSimulation['steadyGrowthOutcomes'][number][];
   readonly transcendentEmbryoOutcomes?: readonly import('@run-planner/engine/simulation').BiomeRewardSimulation['transcendentEmbryoOutcomes'][number][];
+  /** The findings of timed outcomes held for a source that did not land; this room keeps its own. */
+  readonly unlandedTimedOutcomes?: readonly import('@run-planner/engine/simulation').SemanticFinding[];
   readonly fountainRarityOutcome?: import('../source-index').WorkspaceBiomeSource['fountainRarityOutcome'];
   readonly fountainRarityAssessment?: (
     address: FountainRarityOutcomeAddress,
@@ -1036,6 +1038,45 @@ function roomActionsForOccurrence(
       ];
     }),
   );
+  // An outcome held for a source that did not land here stands outside the Timeline, for removal.
+  const unlanded = (input.unlandedTimedOutcomes ?? []).filter(
+    (finding) =>
+      (finding.origin.kind === 'steadyGrowthOutcome' ||
+        finding.origin.kind === 'transcendentEmbryoOutcome') &&
+      semanticAddressKey(finding.origin.owner) === semanticAddressKey(owner),
+  );
+  const unlandedSteadyGrowth = unlanded.flatMap((finding) => {
+    const address = finding.origin;
+    if (address.kind !== 'steadyGrowthOutcome') return [];
+    const targetTraitKey = input.occurrence.steadyGrowthOutcomes?.[address.source];
+    const sourceTraitKey = finding.evidence.sourceTraitKey;
+    return typeof sourceTraitKey !== 'string'
+      ? []
+      : [
+          Object.freeze({
+            address,
+            marker: input.markerDestinations.marker(address),
+            phaseKey: '',
+            sourceTraitKey,
+            ...(targetTraitKey === undefined ? {} : { targetTraitKey }),
+            unlanded: true as const,
+          }),
+        ];
+  });
+  const unlandedTranscendentEmbryo = unlanded.flatMap((finding) => {
+    const address = finding.origin;
+    if (address.kind !== 'transcendentEmbryoOutcome') return [];
+    const value = input.occurrence.transcendentEmbryoOutcomes?.[address.source];
+    return [
+      Object.freeze({
+        address,
+        marker: input.markerDestinations.marker(address),
+        phaseKey: '',
+        ...(value === undefined ? {} : { value }),
+        unlanded: true as const,
+      }),
+    ];
+  });
   const proposals = projectProposals();
   const projectedTimeline = projectRoomLifecycleTimeline(
     input,
@@ -1074,6 +1115,12 @@ function roomActionsForOccurrence(
     rows: allProjectedRows,
     ...(steadyGrowth.length === 0 ? {} : { steadyGrowth }),
     ...(transcendentEmbryo.length === 0 ? {} : { transcendentEmbryo }),
+    ...(unlandedSteadyGrowth.length === 0
+      ? {}
+      : { unlandedSteadyGrowth: Object.freeze(unlandedSteadyGrowth) }),
+    ...(unlandedTranscendentEmbryo.length === 0
+      ? {}
+      : { unlandedTranscendentEmbryo: Object.freeze(unlandedTranscendentEmbryo) }),
     ...phaseFightGold(fightGold, input.gold, owner),
     ...roomEntryGold(input.gold, owner),
   });

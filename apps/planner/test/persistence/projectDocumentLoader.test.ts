@@ -33,11 +33,12 @@ import {
 } from '@run-planner/engine/project-migration';
 import { migrateProjectDocumentJudgedBy as migrate100To101JudgedBy } from '@planner/persistence/project-100-to-101.js';
 import { migrateProjectDocument as migrate101To102 } from '@planner/persistence/project-101-to-102.js';
+import { liftProjectDocument as migrate102To103 } from '@planner/persistence/project-102-to-103.js';
 import {
-  liftProjectDocument as migrate102To103,
-  migrateProjectDocument as settle102To103,
-  migrateProjectDocumentRecoveredBy as settle102To103RecoveredBy,
-} from '@planner/persistence/project-102-to-103.js';
+  liftProjectDocument as lift103To104,
+  migrateProjectDocument as settle103To104,
+  migrateProjectDocumentRecoveredBy as settle103To104RecoveredBy,
+} from '@planner/persistence/project-103-to-104.js';
 import { readLegacyTimedOutcomes } from '@planner/persistence/project-98-to-99.js';
 import { PROJECT_TRANSITION_STEPS } from '@planner/persistence/project-transitions.js';
 import { catalog } from '@run-planner/hades2-catalog';
@@ -142,7 +143,7 @@ const project = createProjectDocument(catalog, {
 });
 
 describe('project document loader', () => {
-  it('loads a current schema-103 document through the strict parser without migration provenance', () => {
+  it('loads a current schema-104 document through the strict parser without migration provenance', () => {
     const json = encodeProjectDocument(project);
 
     expect(loadProjectDocument(json, catalog)).toEqual({
@@ -157,6 +158,18 @@ describe('project document loader', () => {
       expect(loadProjectDocument(json, catalog)).toEqual({ migrationProvenance: [], project });
     }
   });
+
+  /** Schema 103's last revision, whose plans need none of the earlier revisions' work. */
+  const FINAL_103_REVISION = 5;
+  /** A plan saved at an early and a late 103 revision, and at the current one. */
+  const savedEnvelopes = [
+    { schemaVersion: 103, schemaRevision: 0 },
+    { schemaVersion: 103, schemaRevision: 2 },
+    {
+      schemaVersion: PROJECT_DOCUMENT_SCHEMA_VERSION,
+      schemaRevision: PROJECT_DOCUMENT_SCHEMA_REVISION,
+    },
+  ];
 
   it('stocks the blank Well and Pool a schema 103.0 plan reaches, once, at load', () => {
     const saved = JSON.parse(
@@ -175,7 +188,10 @@ describe('project document loader', () => {
     blank.stygianWell.offerKeyBySlot = { healing: null, secondLeft: null, secondRight: null };
     blank.purgingPool.traitKeyBySlot = { left: null, middle: null, right: null };
     const loaded = (revision: number) =>
-      loadProjectDocument(JSON.stringify({ ...saved, schemaRevision: revision }), catalog).project;
+      loadProjectDocument(
+        JSON.stringify({ ...saved, schemaVersion: 103, schemaRevision: revision }),
+        catalog,
+      ).project;
 
     const opened = loaded(0);
     const { stygianWell, purgingPool } = gPostboss(opened);
@@ -184,8 +200,8 @@ describe('project document loader', () => {
     expect(simulateProject(catalog, opened).findings.map((finding) => finding.code)).not.toEqual(
       expect.arrayContaining([expect.stringMatching(/Missing$/)]),
     );
-    // A plan saved at the current revision loads as is.
-    expect(gPostboss(loaded(PROJECT_DOCUMENT_SCHEMA_REVISION)).stygianWell!.offerKeyBySlot).toEqual(
+    // A plan saved at a later revision loads as is.
+    expect(gPostboss(loaded(FINAL_103_REVISION)).stygianWell!.offerKeyBySlot).toEqual(
       blank.stygianWell.offerKeyBySlot,
     );
   });
@@ -203,12 +219,13 @@ describe('project document loader', () => {
       for (const occurrence of biome.topology?.occurrences ?? [])
         delete (occurrence as { layout?: unknown }).layout;
     const loaded = (revision: number) =>
-      loadProjectDocument(JSON.stringify({ ...saved, schemaRevision: revision }), catalog).project;
+      loadProjectDocument(
+        JSON.stringify({ ...saved, schemaVersion: 103, schemaRevision: revision }),
+        catalog,
+      ).project;
     expect(layouts(loaded(1))).toEqual(layouts(loadUnderworldFPoolCheckpoint()));
-    // A plan saved at the current revision loads as is.
-    expect(
-      layouts(loaded(PROJECT_DOCUMENT_SCHEMA_REVISION)).every((layout) => layout === undefined),
-    ).toBe(true);
+    // A plan saved at a later revision loads as is.
+    expect(layouts(loaded(FINAL_103_REVISION)).every((layout) => layout === undefined)).toBe(true);
   });
 
   it('drops a Well and Pool its route never spawns, with their rows, from a plan before 103.3', () => {
@@ -224,6 +241,7 @@ describe('project document loader', () => {
       loadProjectDocument(
         JSON.stringify({
           ...JSON.parse(encodeProjectDocument(retained)),
+          schemaVersion: 103,
           schemaRevision: revision,
         }),
         catalog,
@@ -236,8 +254,8 @@ describe('project document loader', () => {
       expect.objectContaining({ kind: 'sellPurgingPoolTrait' }),
     );
     expect(simulateProject(catalog, loaded(2)).findings).toEqual([]);
-    // A plan saved at the current revision loads as is.
-    expect(postboss(loaded(PROJECT_DOCUMENT_SCHEMA_REVISION))).toEqual(postboss(retained));
+    // A plan saved at a later revision loads as is.
+    expect(postboss(loaded(FINAL_103_REVISION))).toEqual(postboss(retained));
   });
 
   describe('a resource placed on a room that lost it at 103.5', () => {
@@ -257,7 +275,10 @@ describe('project document loader', () => {
       return JSON.stringify({ ...document, ...envelope });
     };
     const loaded = (placements: Record<string, unknown>, revision: number) =>
-      loadProjectDocument(saved(placements, { schemaRevision: revision }), catalog).project;
+      loadProjectDocument(
+        saved(placements, { schemaVersion: 103, schemaRevision: revision }),
+        catalog,
+      ).project;
     const findingOf = (family: string, refusals: unknown) =>
       expect.objectContaining({
         code: 'resourcePlacementUnavailable',
@@ -271,10 +292,9 @@ describe('project document loader', () => {
       expect(simulateProject(catalog, opened).findings).toContainEqual(
         findingOf('Exorcism', [{ reason: 'biomeDepth', biomeDepthCache: 0, minimumBiomeDepth: 2 }]),
       );
-      // A plan saved at the current revision loads as is.
+      // A plan saved at a later revision loads as is.
       expect(
-        loaded({ Fishing: fishing }, PROJECT_DOCUMENT_SCHEMA_REVISION).route.resourcePlacements
-          .Fishing,
+        loaded({ Fishing: fishing }, FINAL_103_REVISION).route.resourcePlacements.Fishing,
       ).toEqual(fishing);
     });
 
@@ -384,9 +404,9 @@ describe('project document loader', () => {
       expect(Object.keys(anomalyOccurrence(withCopy).acquisitionSites ?? {})).toContain(
         seaStarDuplicateSiteKey(source),
       );
-      for (const revision of [0, 2, PROJECT_DOCUMENT_SCHEMA_REVISION]) {
+      for (const envelope of savedEnvelopes) {
         const loaded = loadProjectDocument(
-          JSON.stringify({ ...withCopy, schemaRevision: revision }),
+          JSON.stringify({ ...withCopy, ...envelope }),
           catalog,
         ).project;
         expect(loaded).toEqual(expected);
@@ -543,9 +563,9 @@ describe('project document loader', () => {
         championRow,
         { kind: 'collectRequiredReward' },
       ]);
-      for (const revision of [0, 2, PROJECT_DOCUMENT_SCHEMA_REVISION]) {
+      for (const envelope of savedEnvelopes) {
         const loaded = loadProjectDocument(
-          JSON.stringify({ ...withChampion, schemaRevision: revision }),
+          JSON.stringify({ ...withChampion, ...envelope }),
           catalog,
         ).project;
         expect(loaded).toEqual(current);
@@ -560,7 +580,9 @@ describe('project document loader', () => {
         JSON.stringify({ ...withChampion, schemaVersion: 102, schemaRevision: 1 }),
         catalog,
       );
-      expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([103]);
+      expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([
+        103, 104,
+      ]);
       expect(contractRoomOrder(loaded.project)).toEqual([{ kind: 'collectRequiredReward' }]);
     });
 
@@ -592,7 +614,9 @@ describe('project document loader', () => {
     it('opens settled once by its migration', () => {
       for (const revision of [0, 1]) {
         const loaded = loadProjectDocument(at102(revision), catalog);
-        expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([103]);
+        expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([
+          103, 104,
+        ]);
         expect(gOpening(loaded.project)).toEqual(
           gOpening(stale).filter(
             (action) =>
@@ -622,12 +646,18 @@ describe('project document loader', () => {
             targetCatalogVersion: catalog.version,
             targetSchemaVersion: 103,
           },
+          {
+            sourceCatalogVersion: catalog.version,
+            sourceSchemaVersion: 103,
+            targetCatalogVersion: catalog.version,
+            targetSchemaVersion: 104,
+          },
         ],
         project,
       });
     });
 
-    it('is never settled again once saved at schema 103', () => {
+    it('is never settled again once saved at the current schema', () => {
       const loaded = loadProjectDocument(encodeProjectDocument(stale), catalog);
       expect(loaded).toEqual({ migrationProvenance: [], project: stale });
     });
@@ -663,7 +693,7 @@ describe('project document loader', () => {
     );
     const loaded = loadProjectDocument(JSON.stringify({ ...sparse, schemaVersion: 100 }), catalog);
     expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([
-      101, 102, 103,
+      101, 102, 103, 104,
     ]);
     expect(withoutPositions(loaded.project)).toEqual(withoutPositions(current));
 
@@ -679,7 +709,7 @@ describe('project document loader', () => {
     expect(JSON.stringify(legacy)).not.toContain('nemesisBetOutcomeByPhase');
     legacy.schemaVersion = 99;
     const migrated = loadProjectDocument(JSON.stringify(legacy), catalog);
-    expect(migrated.migrationProvenance).toHaveLength(4);
+    expect(migrated.migrationProvenance).toHaveLength(5);
     expect(withoutPositions(migrated.project)).toEqual(withoutPositions(won));
   });
 
@@ -700,7 +730,7 @@ describe('project document loader', () => {
         /schemaVersion/,
       );
       const loaded = loadProjectDocument(JSON.stringify(document), catalog);
-      expect(loaded.migrationProvenance.at(-1)?.targetSchemaVersion).toBe(103);
+      expect(loaded.migrationProvenance.at(-1)?.targetSchemaVersion).toBe(104);
       // Opened as the same plan saved at schema 102, settled by the same migration.
       expect(encodeProjectDocument(loaded.project)).toBe(
         encodeProjectDocument(openedAt102(current)),
@@ -717,7 +747,7 @@ describe('project document loader', () => {
     legacy.schemaRevision = PROJECT_DOCUMENT_SCHEMA_REVISION + 3;
 
     const loaded = loadProjectDocument(JSON.stringify(legacy), catalog);
-    expect(loaded.migrationProvenance).toHaveLength(7);
+    expect(loaded.migrationProvenance).toHaveLength(8);
     expect(loaded.project).toEqual(project);
   });
 
@@ -758,7 +788,7 @@ describe('project document loader', () => {
     ).toThrow(/visitOrder/);
 
     const loaded = loadProjectDocument(JSON.stringify(legacy), catalog);
-    expect(loaded.migrationProvenance).toHaveLength(16);
+    expect(loaded.migrationProvenance).toHaveLength(17);
     expect(loaded.project).toEqual(
       applyProjectCommand(current, catalog, {
         kind: 'ReplaceHubActionOrder',
@@ -768,7 +798,7 @@ describe('project document loader', () => {
     );
   });
 
-  it('chains a schema-87 document without a Hub through 88 to 103', () => {
+  it('chains a schema-87 document without a Hub through 88 to 104', () => {
     const legacy = legacySchema99Body(JSON.parse(encodeProjectDocument(project))) as Record<
       string,
       unknown
@@ -873,6 +903,12 @@ describe('project document loader', () => {
           targetCatalogVersion: catalog.version,
           targetSchemaVersion: 103,
         },
+        {
+          sourceCatalogVersion: catalog.version,
+          sourceSchemaVersion: 103,
+          targetCatalogVersion: catalog.version,
+          targetSchemaVersion: 104,
+        },
       ],
       project,
     });
@@ -900,7 +936,7 @@ describe('project document loader', () => {
     const loaded = loadProjectDocument(legacy, catalog);
 
     expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([
-      93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103,
+      93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
     ]);
     expect(encodeProjectDocument(loaded.project)).toBe(current);
   });
@@ -920,7 +956,7 @@ describe('project document loader', () => {
     const loaded = loadProjectDocument(legacy, catalog);
 
     expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([
-      94, 95, 96, 97, 98, 99, 100, 101, 102, 103,
+      94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
     ]);
     expect(withoutPositions(JSON.parse(encodeProjectDocument(loaded.project)))).toEqual(
       withoutPositions(unresolved),
@@ -938,7 +974,7 @@ describe('project document loader', () => {
     const loaded = loadProjectDocument(JSON.stringify(legacySchema99Body(legacy)), catalog);
 
     expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([
-      95, 96, 97, 98, 99, 100, 101, 102, 103,
+      95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
     ]);
     expect(withoutPositions(JSON.parse(encodeProjectDocument(loaded.project)))).toEqual(
       withoutPositions(
@@ -975,7 +1011,7 @@ describe('project document loader', () => {
     const loaded = loadProjectDocument(JSON.stringify(legacy), catalog);
 
     expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([
-      96, 97, 98, 99, 100, 101, 102, 103,
+      96, 97, 98, 99, 100, 101, 102, 103, 104,
     ]);
     expect(loaded.project).toEqual(checkpoint.load());
   });
@@ -1017,7 +1053,7 @@ describe('project document loader', () => {
     expect(racks).toBeGreaterThan(0);
     const loaded = loadProjectDocument(JSON.stringify(legacy), catalog);
     expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([
-      97, 98, 99, 100, 101, 102, 103,
+      97, 98, 99, 100, 101, 102, 103, 104,
     ]);
     expect(loaded.project).toEqual(current);
   });
@@ -1051,7 +1087,7 @@ describe('project document loader', () => {
     const legacy = JSON.stringify({ ...rest, schemaVersion: 97, schemaRevision: 3 });
     const loaded = loadProjectDocument(legacy, catalog, { legacyName: 'Staff practice' });
     expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([
-      98, 99, 100, 101, 102, 103,
+      98, 99, 100, 101, 102, 103, 104,
     ]);
     expect(loaded.project).toEqual(named);
     expect(loadProjectDocument(legacy, catalog).project.name).toBe(DEFAULT_PROJECT_NAME);
@@ -1072,7 +1108,7 @@ describe('project document loader', () => {
     const first = loadProjectDocument(JSON.stringify(legacy), catalog);
     const second = loadProjectDocument(JSON.stringify(legacy), catalog).project;
     expect(first.migrationProvenance.map((step) => step.sourceSchemaVersion)).toEqual([
-      88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102,
+      88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103,
     ]);
     expect(first.project.projectId).toMatch(/^run-plan-[0-9a-f-]{36}$/);
     expect(second.projectId).not.toBe(first.project.projectId);
@@ -1095,7 +1131,7 @@ describe('project document loader', () => {
     ['Underworld', () => createGoldenFGHIProject()],
     ['Surface', () => loadSurfaceNProject()],
   ])(
-    'migrates a mature schema-89 %s document to schema 103 without reinterpreting it',
+    'migrates a mature schema-89 %s document to schema 104 without reinterpreting it',
     (_route, current) => {
       const expected = current();
       const legacy = legacyRareEpicHexTrees({
@@ -1188,6 +1224,12 @@ describe('project document loader', () => {
           targetCatalogVersion: catalog.version,
           targetSchemaVersion: 103,
         },
+        {
+          sourceCatalogVersion: catalog.version,
+          sourceSchemaVersion: 103,
+          targetCatalogVersion: catalog.version,
+          targetSchemaVersion: 104,
+        },
       ]);
       expect(loaded.project).toEqual(openedAt102(expected));
       expect(encodeProjectDocument(loaded.project)).toBe(
@@ -1255,11 +1297,14 @@ describe('project document loader', () => {
     expect(() =>
       parseProjectDocument(
         JSON.stringify(
-          migrate102To103(
-            migrate101To102(fillNemesisBetOutcomeWins({ ...legacy, schemaVersion: 101 }, catalog), {
-              catalog,
-            }),
-          ),
+          lift103To104(
+            migrate102To103(
+              migrate101To102(
+                fillNemesisBetOutcomeWins({ ...legacy, schemaVersion: 101 }, catalog),
+                { catalog },
+              ),
+            ),
+          ).document,
         ),
         catalog,
       ),
@@ -1370,6 +1415,12 @@ describe('project document loader', () => {
           targetCatalogVersion: catalog.version,
           targetSchemaVersion: 103,
         },
+        {
+          sourceCatalogVersion: catalog.version,
+          sourceSchemaVersion: 103,
+          targetCatalogVersion: catalog.version,
+          targetSchemaVersion: 104,
+        },
       ],
       project: withoutPositions(expected),
     });
@@ -1384,13 +1435,13 @@ describe('project document loader', () => {
     ],
     [
       'future schema',
-      JSON.stringify({ ...project, schemaVersion: 104 }),
-      /newer than supported schema 103/,
+      JSON.stringify({ ...project, schemaVersion: 105 }),
+      /newer than supported schema 104/,
     ],
     [
       'future revision of the current major',
       JSON.stringify({ ...project, schemaRevision: PROJECT_DOCUMENT_SCHEMA_REVISION + 1 }),
-      /newer than supported schema 103\.\d+/,
+      /newer than supported schema 104\.\d+/,
     ],
     [
       'mismatched current catalog',
@@ -1495,7 +1546,7 @@ describe('project document loader', () => {
       )}`;
     const loaded = loadProjectDocument(JSON.stringify(schema90ShrinePurchases), catalog);
     expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([
-      91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103,
+      91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
     ]);
     const occurrence = loaded.project.route.biomes
       .find((biome) => biome.biomeKey === 'N')
@@ -1563,7 +1614,7 @@ describe('project document loader', () => {
   it('migrates schema-91 Anvil results onto their reward roles and evaluates identically', () => {
     const loaded = loadProjectDocument(JSON.stringify(schema91AnvilResults), catalog);
     expect(loaded.migrationProvenance.map((step) => step.targetSchemaVersion)).toEqual([
-      92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103,
+      92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
     ]);
     const shop = loaded.project.route.biomes
       .find((biome) => biome.biomeKey === 'I')
@@ -1688,7 +1739,7 @@ describe('timed outcomes saved before schema 99', () => {
     const expected = encodeProjectDocument(session.current().project);
     for (const schemaVersion of [98, 96]) {
       const loaded = loadProjectDocument(savedAt(schemaVersion, outcomes), catalog);
-      expect(loaded.migrationProvenance.at(-1)?.targetSchemaVersion).toBe(103);
+      expect(loaded.migrationProvenance.at(-1)?.targetSchemaVersion).toBe(104);
       expect(encodeProjectDocument(loaded.project)).toBe(expected);
       expect(landed(loaded.project).map(({ value }) => value)).toEqual(
         outcomes.map(({ value }) => value),
@@ -1721,7 +1772,10 @@ describe('timed outcomes saved before schema 99', () => {
       (document, step) => step.migrateProjectDocument(document, { catalog }),
       JSON.parse(saved) as unknown,
     );
-    const bare = parseProjectDocument(JSON.stringify(migrate102To103(at102, catalog)), catalog);
+    const bare = parseProjectDocument(
+      JSON.stringify(lift103To104(migrate102To103(at102, catalog)).document),
+      catalog,
+    );
     expect(
       recoverLegacyTimedOutcomes({ catalog, project: bare, outcomes: legacyTimedOutcomes }).dropped,
     ).toEqual(legacyTimedOutcomes.map((legacy) => ({ legacy, reason: 'unlanded' })));
@@ -1761,7 +1815,10 @@ describe('timed outcomes saved before schema 99', () => {
     const at102 = PROJECT_TRANSITION_STEPS.filter(
       (step) => step.SOURCE_SCHEMA_VERSION >= 98 && step.OUTPUT_SCHEMA_VERSION <= 102,
     ).reduce((document, step) => step.migrateProjectDocument(document, { catalog }), at98);
-    const withoutOutcomes = settle102To103(at102, { catalog });
+    // A plan saved at 98 is settled, and its outcomes recovered, by the 103 -> 104 step.
+    const at103 = migrate102To103(at102, catalog);
+    const saved = { schemaVersion: 98 };
+    const withoutOutcomes = settle103To104(at103, { catalog, saved });
     const failures = [
       () => {
         throw new Error('recovery failed');
@@ -1774,7 +1831,11 @@ describe('timed outcomes saved before schema 99', () => {
       }),
     ] as const;
     for (const recover of failures) {
-      const migrated = settle102To103RecoveredBy(at102, { catalog, legacyTimedOutcomes }, recover);
+      const migrated = settle103To104RecoveredBy(
+        at103,
+        { catalog, legacyTimedOutcomes, saved },
+        recover,
+      );
       expect(migrated).toEqual(withoutOutcomes);
     }
     expect(landed(parseProjectDocument(JSON.stringify(withoutOutcomes), catalog))).toHaveLength(1);

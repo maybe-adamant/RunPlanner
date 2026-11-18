@@ -11,8 +11,9 @@ import {
   createOccurrenceId,
   createPostbossKeepsakeSelectionAddress,
   createRouteStartKeepsakeSelectionAddress,
-  createTranscendentEmbryoOutcomeAddress,
+  semanticAddressKey,
   createTraitOfferAddress,
+  createTranscendentEmbryoOutcomeAddress,
   type ProjectDocument,
 } from '@run-planner/engine/authored-project';
 import {
@@ -78,32 +79,7 @@ function createGoldenEchoGiftKeepsakePendingProject(
           ),
           value: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
         });
-  if (keepsakeKey === 'RandomBlessingKeepsake') {
-    project = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceTranscendentEmbryoTransformation',
-      outcome: createTranscendentEmbryoOutcomeAddress(
-        createRouteStartKeepsakeSelectionAddress('Underworld'),
-        1,
-      ),
-      value: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
-    });
-    project = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceTranscendentEmbryoTransformation',
-      outcome: createTranscendentEmbryoOutcomeAddress(
-        createRouteStartKeepsakeSelectionAddress('Underworld'),
-        2,
-      ),
-      value: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
-    });
-    project = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceTranscendentEmbryoTransformation',
-      outcome: createTranscendentEmbryoOutcomeAddress(
-        createRouteStartKeepsakeSelectionAddress('Underworld'),
-        3,
-      ),
-      value: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
-    });
-  }
+  if (keepsakeKey === 'RandomBlessingKeepsake') project = withEmbryoBlessingsAtLandings(project);
   project = applyProjectCommand(project, catalog, {
     kind: 'SetExitSelection',
     selection: createExitSelectionAddress(goldenHBiome, {
@@ -133,16 +109,6 @@ function createGoldenEchoGiftKeepsakePendingProject(
     occurrence: createOccurrenceAddress(goldenHBiome, forcedTargetId),
     gameName: 'H_MiniBoss02',
   });
-  if (keepsakeKey === 'RandomBlessingKeepsake') {
-    project = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceTranscendentEmbryoTransformation',
-      outcome: createTranscendentEmbryoOutcomeAddress(
-        createRouteStartKeepsakeSelectionAddress('Underworld'),
-        4,
-      ),
-      value: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
-    });
-  }
   const forcedReward = createIncomingRewardAddress(goldenHBiome, forcedTargetId);
   const rewardSession = createPreparedProjectCandidateSession(
     catalog,
@@ -183,6 +149,10 @@ function createGoldenEchoGiftKeepsakePendingProject(
     trait: forcedTrait,
     value: traitDraft,
   });
+  // The replaced room moves the later landings: the blessings follow them, as an author would.
+  if (keepsakeKey === 'RandomBlessingKeepsake') {
+    project = withEmbryoBlessingsAtLandings(withoutEmbryoBlessings(project));
+  }
   // The forced H boon leaves the Postboss Pool's list stale; settlement redraws it.
   return stockTestProject(
     applyProjectCommand(project, catalog, {
@@ -202,4 +172,49 @@ export function createGoldenEchoGiftHammerPendingProject(): ProjectDocument {
 /** The same reached Echo recipe, with Embryo's Common one-shot replay pending in I. */
 export function createGoldenEchoGiftEmbryoPendingProject(): ProjectDocument {
   return createGoldenEchoGiftKeepsakePendingProject('RandomBlessingKeepsake');
+}
+
+/** The route-start Embryo's blessing, written at each room it lands at until none is left blank. */
+function withEmbryoBlessingsAtLandings(project: ProjectDocument): ProjectDocument {
+  const source = semanticAddressKey(createRouteStartKeepsakeSelectionAddress('Underworld'));
+  for (;;) {
+    const landing = simulateProjectAssembly(catalog, project)
+      .evaluation.route.biomes.flatMap((biome) =>
+        'rewards' in biome ? biome.rewards.transcendentEmbryoOutcomes : [],
+      )
+      .find((outcome) => outcome.address.source === source && outcome.value === undefined);
+    if (landing === undefined) return project;
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceTranscendentEmbryoTransformation',
+      outcome: landing.address,
+      value: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
+    });
+  }
+}
+
+/** The plan without any blessing held for the route-start Embryo, wherever it was written. */
+function withoutEmbryoBlessings(project: ProjectDocument): ProjectDocument {
+  const source = createRouteStartKeepsakeSelectionAddress('Underworld');
+  const key = semanticAddressKey(source);
+  return project.route.biomes.reduce(
+    (current, biome) =>
+      (biome.topology?.occurrences ?? []).reduce(
+        (held, occurrence) =>
+          occurrence.transcendentEmbryoOutcomes?.[key] === undefined
+            ? held
+            : applyProjectCommand(held, catalog, {
+                kind: 'ReplaceTranscendentEmbryoTransformation',
+                outcome: createTranscendentEmbryoOutcomeAddress(
+                  createOccurrenceAddress(
+                    createBiomeAddress(project.route.routeKey, biome.biomeKey),
+                    occurrence.occurrenceId,
+                  ),
+                  source,
+                ),
+                value: null,
+              }),
+        current,
+      ),
+    project,
+  );
 }

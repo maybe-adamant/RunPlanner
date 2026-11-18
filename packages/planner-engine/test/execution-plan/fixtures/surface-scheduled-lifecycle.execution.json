@@ -1,8 +1,8 @@
 {
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
-  "schemaVersion": 103,
-  "schemaRevision": 3,
+  "schemaVersion": 104,
+  "schemaRevision": 0,
   "projectId": "surface-4",
   "routeKey": "Surface",
   "startingLoadout": {
@@ -2736,7 +2736,7 @@
                       "progress": 0,
                       "markedBlessingKey": "ChaosElementalBlessing",
                       "markedBlessingValues": {},
-                      "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",1]:257"
+                      "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"N\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat03\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:257"
                     },
                     "gorgon": null
                   },
@@ -4758,7 +4758,7 @@
         "transactions": [
           {
             "kind": "automatic",
-            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",1]",
+            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"N\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat03\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]",
             "effect": "transcendentEmbryo",
             "phaseKey": "Encounter",
             "source": "ChaosWeaponBlessing",
@@ -4806,7 +4806,7 @@
         "dependencies": [],
         "obligations": [
           {
-            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",1]",
+            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"N\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat03\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]",
             "checkpoint": "roomExit"
           }
         ]
@@ -4925,7 +4925,7 @@
                   "progress": 0,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",1]:257"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"N\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat03\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:257"
                 },
                 "gorgon": null
               },
@@ -5123,7 +5123,7 @@
                   "progress": 1,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",1]:257"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"N\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat03\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:257"
                 },
                 "gorgon": null
               },
@@ -5325,7 +5325,7 @@
                   "progress": 1,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",1]:257"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"N\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat03\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:257"
                 },
                 "gorgon": null
               },
@@ -5488,7 +5488,7 @@
           },
           {
             "kind": "automatic",
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",1]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-combat04\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "effect": "steadyGrowth",
             "phaseKey": "Combat1",
             "source": "BoonGrowthBoon",
@@ -5533,7 +5533,7 @@
             "checkpoint": "exitUsable"
           },
           {
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",1]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-combat04\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "checkpoint": "roomExit"
           }
         ]
@@ -5695,7 +5695,7 @@
                   "progress": 3,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",1]:257"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"N\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat03\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:257"
                 },
                 "gorgon": null
               },
@@ -5923,7 +5923,7 @@
                   "progress": 5,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",1]:257"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"N\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat03\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:257"
                 },
                 "gorgon": null
               },
@@ -6035,7 +6035,7 @@
           },
           {
             "kind": "automatic",
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",2]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-combat01\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "effect": "steadyGrowth",
             "phaseKey": "Combat1",
             "source": "BoonGrowthBoon",
@@ -6059,7 +6059,7 @@
             "checkpoint": "exitUsable"
           },
           {
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",2]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-combat01\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "checkpoint": "roomExit"
           }
         ]
@@ -6227,7 +6227,7 @@
                   "progress": 7,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",1]:257"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"N\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat03\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:257"
                 },
                 "gorgon": null
               },
@@ -6318,7 +6318,7 @@
           },
           {
             "kind": "automatic",
-            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",2]",
+            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]",
             "effect": "transcendentEmbryo",
             "phaseKey": "Encounter",
             "source": "ChaosElementalBlessing",
@@ -6375,7 +6375,7 @@
         "dependencies": [],
         "obligations": [
           {
-            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",2]",
+            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]",
             "checkpoint": "roomExit"
           }
         ]
@@ -6512,7 +6512,7 @@
                   "progress": 0,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",2]:395"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:395"
                 },
                 "gorgon": null
               },
@@ -6901,7 +6901,7 @@
                   "progress": 2,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",2]:395"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:395"
                 },
                 "gorgon": null
               },
@@ -7023,7 +7023,7 @@
         "transactions": [
           {
             "kind": "automatic",
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",3]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-preboss:boss\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "effect": "steadyGrowth",
             "phaseKey": "Encounter",
             "source": "BoonGrowthBoon",
@@ -7034,7 +7034,7 @@
         "dependencies": [],
         "obligations": [
           {
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",3]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-preboss:boss\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "checkpoint": "roomExit"
           }
         ]
@@ -7143,7 +7143,7 @@
                   "progress": 3,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",2]:395"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:395"
                 },
                 "gorgon": null
               },
@@ -7345,7 +7345,7 @@
                   "progress": 3,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",2]:395"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:395"
                 },
                 "gorgon": null
               },
@@ -7524,7 +7524,7 @@
                   "progress": 4,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",2]:395"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:395"
                 },
                 "gorgon": null
               },
@@ -7849,7 +7849,7 @@
                   "progress": 5,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",2]:395"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:395"
                 },
                 "gorgon": null
               },
@@ -8061,7 +8061,7 @@
                   "progress": 6,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",2]:395"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:395"
                 },
                 "gorgon": null
               },
@@ -8107,7 +8107,7 @@
         "transactions": [
           {
             "kind": "automatic",
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",4]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-3-1-p_combat04\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "effect": "steadyGrowth",
             "phaseKey": "Combat",
             "source": "BoonGrowthBoon",
@@ -8148,7 +8148,7 @@
         "dependencies": [],
         "obligations": [
           {
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",4]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-3-1-p_combat04\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "checkpoint": "roomExit"
           }
         ]
@@ -8321,7 +8321,7 @@
                   "progress": 7,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",2]:395"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:395"
                 },
                 "gorgon": null
               },
@@ -8367,7 +8367,7 @@
         "transactions": [
           {
             "kind": "automatic",
-            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",3]",
+            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-4-1-p_combat07\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]",
             "effect": "transcendentEmbryo",
             "phaseKey": "Combat",
             "source": "ChaosElementalBlessing",
@@ -8422,7 +8422,7 @@
         "dependencies": [],
         "obligations": [
           {
-            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",3]",
+            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-4-1-p_combat07\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]",
             "checkpoint": "roomExit"
           }
         ]
@@ -8600,7 +8600,7 @@
                   "progress": 0,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",3]:587"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-4-1-p_combat07\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:587"
                 },
                 "gorgon": null
               },
@@ -8871,7 +8871,7 @@
                   "progress": 1,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",3]:587"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-4-1-p_combat07\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:587"
                 },
                 "gorgon": null
               },
@@ -9087,7 +9087,7 @@
                   "progress": 2,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",3]:587"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-4-1-p_combat07\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:587"
                 },
                 "gorgon": null
               },
@@ -9321,7 +9321,7 @@
         "transactions": [
           {
             "kind": "automatic",
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",5]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-8-1-p_combat12\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "effect": "steadyGrowth",
             "phaseKey": "Combat",
             "source": "BoonGrowthBoon",
@@ -9362,7 +9362,7 @@
         "dependencies": [],
         "obligations": [
           {
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",5]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-8-1-p_combat12\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "checkpoint": "roomExit"
           }
         ]
@@ -9540,7 +9540,7 @@
                   "progress": 3,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",3]:587"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-4-1-p_combat07\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:587"
                 },
                 "gorgon": null
               },
@@ -9735,7 +9735,7 @@
                   "progress": 4,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",3]:587"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-4-1-p_combat07\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:587"
                 },
                 "gorgon": null
               },
@@ -10007,7 +10007,7 @@
                   "progress": 5,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",3]:587"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-4-1-p_combat07\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:587"
                 },
                 "gorgon": null
               },
@@ -10180,7 +10180,7 @@
                   "progress": 6,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",3]:587"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-4-1-p_combat07\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:587"
                 },
                 "gorgon": null
               },
@@ -10226,7 +10226,7 @@
         "transactions": [
           {
             "kind": "automatic",
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",6]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"Q\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-first-miniboss-1\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "effect": "steadyGrowth",
             "phaseKey": "Encounter",
             "source": "BoonGrowthBoon",
@@ -10291,7 +10291,7 @@
         "dependencies": [],
         "obligations": [
           {
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",6]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"Q\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-first-miniboss-1\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "checkpoint": "roomExit"
           }
         ]
@@ -10410,7 +10410,7 @@
                   "progress": 7,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",3]:587"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"P\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-4-1-p_combat07\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:587"
                 },
                 "gorgon": null
               },
@@ -10450,7 +10450,7 @@
         "transactions": [
           {
             "kind": "automatic",
-            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",4]",
+            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"Q\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-ordinary\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]",
             "effect": "transcendentEmbryo",
             "phaseKey": "Encounter",
             "source": "ChaosElementalBlessing",
@@ -10463,7 +10463,7 @@
         "dependencies": [],
         "obligations": [
           {
-            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",4]",
+            "owner": "[\"transcendentEmbryoOutcome\",\"Surface\",\"Q\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-ordinary\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]",
             "checkpoint": "roomExit"
           }
         ]
@@ -10538,7 +10538,7 @@
                   "progress": 0,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",4]:792"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"Q\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-ordinary\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:792"
                 },
                 "gorgon": null
               },
@@ -10709,7 +10709,7 @@
                   "progress": 1,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",4]:792"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"Q\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-ordinary\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:792"
                 },
                 "gorgon": null
               },
@@ -10906,7 +10906,7 @@
                   "progress": 2,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",4]:792"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"Q\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-ordinary\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:792"
                 },
                 "gorgon": null
               },
@@ -11041,7 +11041,7 @@
         "transactions": [
           {
             "kind": "automatic",
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",7]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"Q\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-preboss:boss\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "effect": "steadyGrowth",
             "phaseKey": "Encounter",
             "source": "BoonGrowthBoon",
@@ -11052,7 +11052,7 @@
         "dependencies": [],
         "obligations": [
           {
-            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"N\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\",7]",
+            "owner": "[\"steadyGrowthOutcome\",\"Surface\",\"Q\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-preboss:boss\\\"]\",\"[\\\"traitOffer\\\",\\\"Surface\\\",\\\"N\\\",\\\"[\\\\\\\"incomingReward\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"N\\\\\\\",\\\\\\\"surface-n-combat23\\\\\\\"]\\\",\\\"source\\\"]\"]",
             "checkpoint": "roomExit"
           }
         ]
@@ -11158,7 +11158,7 @@
                   "progress": 3,
                   "markedBlessingKey": "ChaosElementalBlessing",
                   "markedBlessingValues": {},
-                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"routeStart\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\",4]:792"
+                  "markedBlessingAcquisitionIdentity": "[\"transcendentEmbryoOutcome\",\"Surface\",\"Q\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-ordinary\\\"]\",\"[\\\"keepsakeSelection\\\",\\\"Surface\\\",\\\"routeStart\\\"]\"]:792"
                 },
                 "gorgon": null
               },
@@ -11573,5 +11573,5 @@
       }
     }
   ],
-  "planFingerprint": "3e9893d3"
+  "planFingerprint": "3507d29e"
 }

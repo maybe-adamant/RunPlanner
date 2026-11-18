@@ -177,6 +177,7 @@ interface BlockedSteadyGrowth {
 function advanceSteadyGrowthAt(
   catalog: Catalog,
   branch: RewardBranchState,
+  room: CanonicalAuthoredRoom | undefined,
   landing: AutomaticOutcomeLanding,
   sequence: number,
 ): {
@@ -188,10 +189,17 @@ function advanceSteadyGrowthAt(
   const owner = landing.owner;
   const thresholds: SteadyGrowthLanding[] = [];
   const before = branch.state.traitHistory;
-  const advanced = advanceRoomsPerUpgradeProgress(catalog, before, owner, sequence);
+  // Each source's target is the one its landing room holds.
+  const advanced = advanceRoomsPerUpgradeProgress(
+    catalog,
+    before,
+    owner,
+    sequence,
+    (source) => room?.steadyGrowthOutcomes?.[semanticAddressKey(source)],
+  );
   let traitHistory = advanced.history;
   for (const threshold of advanced.thresholds) {
-    const address = createSteadyGrowthOutcomeAddress(threshold.source, threshold.cycle);
+    const address = createSteadyGrowthOutcomeAddress(owner, threshold.source);
     const settled = settleSteadyGrowthThreshold(
       catalog,
       traitHistory,
@@ -261,6 +269,7 @@ interface BlockedTranscendentEmbryo {
 function advanceTranscendentEmbryoAt(
   catalog: Catalog,
   branch: RewardBranchState,
+  room: CanonicalAuthoredRoom | undefined,
   landing: AutomaticOutcomeLanding,
   sequence: number,
   routeKey: string,
@@ -282,11 +291,12 @@ function advanceTranscendentEmbryoAt(
   if (!progressed.reached) return Object.freeze({ branch: progressedBranch });
   const before = branch.state.traitHistory;
   const cycle = source.cycles + 1;
-  const address = createTranscendentEmbryoOutcomeAddress(source.source, cycle);
-  const targetOutcome = source.transformations[String(cycle)];
+  const address = createTranscendentEmbryoOutcomeAddress(owner, source.source);
+  const targetOutcome = room?.transcendentEmbryoOutcomes?.[semanticAddressKey(source.source)];
   const threshold = Object.freeze({
     source,
     cycle,
+    ...(targetOutcome === undefined ? {} : { targetOutcome }),
     before,
     eligibleBlessingKeys: transcendentEmbryoBlessingKeys(
       catalog,
@@ -470,13 +480,14 @@ export function applyEncounterEndEffectsTransition(
   const steadyAdvance =
     landing === undefined || declaration?.skipRoomsPerUpgrade === true || next === undefined
       ? undefined
-      : advanceSteadyGrowthAt(catalog, next, landing, event.sequence);
+      : advanceSteadyGrowthAt(catalog, next, room, landing, event.sequence);
   const embryoAdvance =
     steadyAdvance?.branch === undefined
       ? undefined
       : advanceTranscendentEmbryoAt(
           catalog,
           steadyAdvance.branch,
+          room,
           landing!,
           event.sequence,
           event.origin.routeKey,

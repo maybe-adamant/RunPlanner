@@ -840,7 +840,7 @@ export function materializeBiome(
   loadout: BiomeMaterializationLoadout,
   echoKeepsakeReplayResults?: Pick<
     import('../../authored-project/model').AuthoredKeepsakeEquipResults,
-    'experimentalHammer' | 'transcendentEmbryo' | 'transcendentEmbryoTransformations'
+    'experimentalHammer' | 'transcendentEmbryo'
   >,
 ): CanonicalBiome {
   loadout = requireLoadout(loadout);

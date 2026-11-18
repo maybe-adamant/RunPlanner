@@ -241,7 +241,6 @@ export function equipTranscendentEmbryo(
   outcome: AuthoredTranscendentEmbryoOutcome,
   acquisitionIdentity: string,
   source: KeepsakeSelectionAddress | EchoKeepsakeReplayAddress,
-  transformations: Readonly<Record<string, AuthoredTranscendentEmbryoOutcome>> | undefined,
 ): KeepsakeState {
   return Object.freeze({
     ...state,
@@ -254,7 +253,6 @@ export function equipTranscendentEmbryo(
       markedBlessingAcquisitionIdentity: acquisitionIdentity,
       source,
       cycles: 0,
-      transformations: transformations ?? Object.freeze({}),
     }),
   });
 }
@@ -288,6 +286,8 @@ export interface ReachedTranscendentEmbryoThreshold {
   readonly source: NonNullable<KeepsakeState['transcendentEmbryo']>;
   /** This interval, counted from 1 since the Embryo's install. */
   readonly cycle: number;
+  /** The blessing the landing room holds for this Embryo's source. */
+  readonly targetOutcome?: AuthoredTranscendentEmbryoOutcome;
   readonly before: TraitHistoryState;
   readonly eligibleBlessingKeys: readonly string[];
 }

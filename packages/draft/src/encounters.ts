@@ -382,7 +382,9 @@ export function draftEncounterChoice(
   const occurrenceId =
     'occurrenceId' in origin
       ? origin.occurrenceId
-      : 'source' in origin && origin.source.kind === 'occurrence'
+      : 'source' in origin &&
+          typeof origin.source === 'object' &&
+          origin.source.kind === 'occurrence'
         ? origin.source.occurrenceId
         : 'owner' in origin && typeof origin.owner === 'object' && 'occurrenceId' in origin.owner
           ? origin.owner.occurrenceId

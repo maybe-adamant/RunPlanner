@@ -345,6 +345,12 @@ export function materializeAuthoredRoom(
     ...(context.occurrence.fountainRarityResult === undefined
       ? {}
       : { fountainRarityResult: context.occurrence.fountainRarityResult }),
+    ...(context.occurrence.steadyGrowthOutcomes === undefined
+      ? {}
+      : { steadyGrowthOutcomes: context.occurrence.steadyGrowthOutcomes }),
+    ...(context.occurrence.transcendentEmbryoOutcomes === undefined
+      ? {}
+      : { transcendentEmbryoOutcomes: context.occurrence.transcendentEmbryoOutcomes }),
     ...(context.occurrence.purgingPool === undefined
       ? {}
       : { purgingPool: context.occurrence.purgingPool }),

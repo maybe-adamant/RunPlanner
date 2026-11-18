@@ -53,6 +53,7 @@ function entries(document) {
 describe('schema 101 to 102 migration', () => {
   let step;
   let nextStep;
+  let currentStep;
   let engine;
   before(async () => {
     ({ module: step } = await runnerImport(
@@ -63,16 +64,22 @@ describe('schema 101 to 102 migration', () => {
       join(root, 'apps/planner/src/persistence/project-102-to-103.js'),
       runner,
     ));
+    ({ module: currentStep } = await runnerImport(
+      join(root, 'apps/planner/src/persistence/project-103-to-104.js'),
+      runner,
+    ));
     ({ module: engine } = await runnerImport(
       fileURLToPath(new URL('./test-support/strict-decode.js', import.meta.url)),
       runner,
     ));
   });
-  // A schema 102 result is read by the current codec past the later transition.
+  // A schema 102 result is read by the current codec past the later transitions' lifts.
   const decode = (document) =>
     engine.parseProjectDocument(
       JSON.stringify(
-        document.schemaVersion === 102 ? nextStep.liftProjectDocument(document) : document,
+        document.schemaVersion === 102
+          ? currentStep.liftProjectDocument(nextStep.liftProjectDocument(document)).document
+          : document,
       ),
       engine.catalog,
     );

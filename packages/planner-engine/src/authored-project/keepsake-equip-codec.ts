@@ -8,12 +8,12 @@ import {
   failProjectDocument as fail,
 } from './validation';
 import {
-  isOutcomeCycleKey,
   normalizeAuthoredTranscendentEmbryoOutcome,
   type AuthoredTranscendentEmbryoOutcome,
 } from './traits/state';
 
-function decodeEmbryoOutcome(
+/** Decode one exact Transcendent Embryo blessing with its declared operand values. */
+export function decodeTranscendentEmbryoOutcome(
   value: unknown,
   path: string,
   catalog: Catalog,
@@ -49,48 +49,25 @@ export function decodeKeepsakeEquipResults(
   catalog: Catalog,
 ): AuthoredKeepsakeEquipResults {
   const results = expectRecord(value, path);
-  expectExactKeys(
-    results,
-    ['jeweledPom', 'experimentalHammer', 'transcendentEmbryo', 'transcendentEmbryoTransformations'],
-    path,
-  );
+  expectExactKeys(results, ['jeweledPom', 'experimentalHammer', 'transcendentEmbryo'], path);
   if (
     results.jeweledPom === undefined &&
     results.experimentalHammer === undefined &&
-    results.transcendentEmbryo === undefined &&
-    results.transcendentEmbryoTransformations === undefined
+    results.transcendentEmbryo === undefined
   )
     return Object.freeze({});
 
   const embryoValue =
     results.transcendentEmbryo === undefined
       ? undefined
-      : decodeEmbryoOutcome(results.transcendentEmbryo, `${path}.transcendentEmbryo`, catalog);
-  let transformations: Record<string, AuthoredTranscendentEmbryoOutcome> | undefined;
-  if (results.transcendentEmbryoTransformations !== undefined) {
-    const raw = expectRecord(
-      results.transcendentEmbryoTransformations,
-      `${path}.transcendentEmbryoTransformations`,
-    );
-    transformations = {};
-    for (const [cycle, value] of Object.entries(raw)) {
-      if (!isOutcomeCycleKey(cycle))
-        fail(`${path}.transcendentEmbryoTransformations.${cycle}`, 'unknown cycle');
-      transformations[cycle] = decodeEmbryoOutcome(
-        value,
-        `${path}.transcendentEmbryoTransformations.${cycle}`,
-        catalog,
-      );
-    }
-    if (Object.keys(transformations).length === 0)
-      fail(`${path}.transcendentEmbryoTransformations`, 'must not be empty');
-  }
-  const embryo = Object.freeze({
-    ...(embryoValue === undefined ? {} : { transcendentEmbryo: embryoValue }),
-    ...(transformations === undefined
-      ? {}
-      : { transcendentEmbryoTransformations: Object.freeze(transformations) }),
-  });
+      : decodeTranscendentEmbryoOutcome(
+          results.transcendentEmbryo,
+          `${path}.transcendentEmbryo`,
+          catalog,
+        );
+  const embryo = Object.freeze(
+    embryoValue === undefined ? {} : { transcendentEmbryo: embryoValue },
+  );
 
   const hammer =
     results.experimentalHammer === undefined

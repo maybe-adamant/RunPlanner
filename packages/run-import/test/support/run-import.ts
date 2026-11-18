@@ -101,6 +101,23 @@ export function occurrence(project: ProjectDocument, occurrenceId: string): Room
   throw new Error(`missing occurrence ${occurrenceId}`);
 }
 
+/** Each timed outcome a room holds, by the room, as `occurrenceId: value` for one source kind. */
+export function timedOutcomesBySource(
+  project: ProjectDocument,
+  field: 'steadyGrowthOutcomes' | 'transcendentEmbryoOutcomes',
+  source: (key: string) => boolean,
+): Readonly<Record<string, unknown>> {
+  return Object.fromEntries(
+    project.route.biomes.flatMap((biome) =>
+      (biome.topology?.occurrences ?? []).flatMap((room) =>
+        Object.entries((room[field] ?? {}) as Readonly<Record<string, unknown>>)
+          .filter(([key]) => source(key))
+          .map(([, value]) => [room.occurrenceId as string, value] as const),
+      ),
+    ),
+  );
+}
+
 export function reward(project: ProjectDocument, occurrenceId: string) {
   const state = occurrence(project, occurrenceId).state;
   if (!('reward' in state) || state.reward === null)

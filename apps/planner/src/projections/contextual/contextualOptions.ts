@@ -796,6 +796,10 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
       return { kind: 'trait', message: 'Choose the Steady Growth rarity target.' };
     case 'steadyGrowthOutcomeUnavailable':
       return { kind: 'trait', message: 'Choose a trait eligible for a rarity increase.' };
+    case 'steadyGrowthOutcomeUnlanded':
+      return { kind: 'trait', message: 'Remove this Steady Growth target.' };
+    case 'transcendentEmbryoOutcomeUnlanded':
+      return { kind: 'trait', message: 'Remove this Transcendent Embryo blessing.' };
     case 'transcendentEmbryoOutcomeMissing':
       return { kind: 'trait', message: 'Choose the Chaos blessing for Transcendent Embryo.' };
     case 'transcendentEmbryoOutcomeUnavailable':

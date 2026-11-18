@@ -21,7 +21,6 @@ import {
   normalizeAllTogetherResult,
   normalizeAuthoredChaosTraitOffer,
   normalizeAuthoredConcaveStoneResult,
-  normalizeSteadyGrowthTargets,
   traitOfferGivesSteadyGrowth,
   type AuthoredChaosTraitOffer,
   type RerolledScreens,
@@ -33,7 +32,7 @@ import {
 import { createDefaultAuthoredHexTree, normalizeAuthoredHexTree } from '../traits/hex-tree';
 import { canonicalMaxHealthRoll, traitMaxHealthRollProblem } from '../traits/max-health-roll';
 import { reconcileSelectedPickupProducerState } from '../acquisition/pickup-producers';
-import { createBiomeAddress, type TraitOfferAddress } from '../addresses';
+import { createBiomeAddress, semanticAddressKey, type TraitOfferAddress } from '../addresses';
 import type { ProjectDocument, RoomOccurrence, AuthoredRewardState } from '../model';
 import { directEncounterDefinitionKeyForSlot } from '../room-state/encounter-envelope';
 import { resolveEntryDeclaration } from '../room-state/entry-resolution';
@@ -51,9 +50,10 @@ import {
 } from './contract';
 import { sameOccurrenceValue } from './occurrence/leaf-value';
 import { replaceOccurrence, updateOccurrenceTopology } from './occurrence/mutation';
-import type { SteadyGrowthCommand, TraitOfferCommand, TraitScreenRerollCommand } from './types';
+import type { TraitOfferCommand, TraitScreenRerollCommand } from './types';
+import { withoutTimedOutcomesOf } from './timed-outcomes';
 
-type TraitOfferOwnedCommand = TraitOfferCommand | SteadyGrowthCommand;
+type TraitOfferOwnedCommand = TraitOfferCommand;
 import {
   authoredAcquisitionEntry,
   authoredAcquisitionEntryAtSite,
@@ -62,44 +62,7 @@ import {
 } from '../shop';
 
 function commandTraitAddress(command: TraitOfferOwnedCommand): TraitOfferAddress {
-  return command.kind === 'ReplaceSteadyGrowthTarget' ? command.outcome.trait : command.trait;
-}
-
-/**
- * Steady Growth targets belong to the offer while its acquisition gives
- * Steady Growth; a complete replacement without them keeps the current ones.
- */
-function reconcileSteadyGrowthTargets(
-  catalog: Catalog,
-  existing: AuthoredTraitOffer | null,
-  next: AuthoredTraitOffer | null,
-  command: TraitOfferOwnedCommand,
-): AuthoredTraitOffer | null {
-  if (next === null || next.kind !== 'traits') return next;
-  const inherited =
-    command.kind === 'ReplaceTraitOffer' && command.value.kind === 'traits'
-      ? (command.value.steadyGrowthTargets ??
-        (existing?.kind === 'traits' ? existing.steadyGrowthTargets : undefined))
-      : next.steadyGrowthTargets;
-  const { steadyGrowthTargets: _targets, ...withoutTargets } = next;
-  void _targets;
-  if (
-    inherited === undefined ||
-    Object.keys(inherited).length === 0 ||
-    !traitOfferGivesSteadyGrowth(catalog, next)
-  )
-    return Object.freeze(withoutTargets);
-  try {
-    return Object.freeze({
-      ...withoutTargets,
-      steadyGrowthTargets: normalizeSteadyGrowthTargets(catalog, inherited),
-    });
-  } catch (error) {
-    return failCommand(
-      command,
-      error instanceof Error ? error.message : 'invalid Steady Growth targets',
-    );
-  }
+  return command.trait;
 }
 
 function replaceTraitOfferValue(
@@ -112,12 +75,7 @@ function replaceTraitOfferValue(
   return reconcileRerolledScreens(
     catalog,
     existing,
-    reconcileSteadyGrowthTargets(
-      catalog,
-      existing,
-      replaceTraitOfferValueWithoutTargets(catalog, existing, command),
-      command,
-    ),
+    replaceTraitOfferValueWithoutTargets(catalog, existing, command),
     command,
   );
 }
@@ -267,18 +225,6 @@ function replaceTraitOfferValueWithoutTargets(
   if (command.kind === 'ResetEncounterTraitOffer') return null;
   if (command.kind === 'ReplaceTraitOffer') return validateOffer(catalog, command.value, command);
   if (existing === null) failCommand(command, 'trait offer must be authored as one complete offer');
-  if (command.kind === 'ReplaceSteadyGrowthTarget') {
-    const target = command.targetTraitKey;
-    if (target !== null && catalog.traits.byKey[target] === undefined)
-      failCommand(command, `unknown trait ${target}`);
-    if (!traitOfferGivesSteadyGrowth(catalog, existing))
-      failCommand(command, 'trait offer does not give Steady Growth');
-    if (existing.kind !== 'traits') return existing;
-    const targets: Record<string, string> = { ...existing.steadyGrowthTargets };
-    if (target === null) delete targets[String(command.outcome.cycle)];
-    else targets[String(command.outcome.cycle)] = target;
-    return Object.freeze({ ...existing, steadyGrowthTargets: Object.freeze(targets) });
-  }
   if (command.kind === 'ReplaceTraitSelection')
     if (existing.kind === 'traits') {
       const selected = existing.options[optionIndex(command.selectedOptionKey)];
@@ -691,7 +637,28 @@ export function authoredTraitOfferAt(
   }
 }
 
+/**
+ * Applies a trait-offer command. An offer that stops giving Steady Growth
+ * takes its source's targets with it, from every room they landed in.
+ */
 export function applyTraitOfferCommand(
+  document: ProjectDocument,
+  catalog: Catalog,
+  located: LocatedBiome,
+  command: TraitOfferOwnedCommand,
+): ProjectDocument {
+  const next = applyTraitOfferValueCommand(document, catalog, located, command);
+  if (next === document) return next;
+  const gives = (project: ProjectDocument) => {
+    const offer = authoredTraitOfferAt(project, catalog, command.trait);
+    return offer != null && traitOfferGivesSteadyGrowth(catalog, offer);
+  };
+  return gives(document) && !gives(next)
+    ? withoutTimedOutcomesOf(next, 'steadyGrowthOutcomes', semanticAddressKey(command.trait))
+    : next;
+}
+
+function applyTraitOfferValueCommand(
   document: ProjectDocument,
   catalog: Catalog,
   located: LocatedBiome,
@@ -745,8 +712,6 @@ export function applyTraitOfferCommand(
         failCommand(command, 'Gorgon Athena persists only its bound author decisions');
       if (command.kind === 'ReplaceConcaveStoneResult')
         failCommand(command, 'Gorgon Athena does not support Concave Stone results');
-      if (command.kind === 'ReplaceSteadyGrowthTarget')
-        failCommand(command, 'Gorgon Athena does not give Steady Growth');
       if (isTraitScreenRerollCommand(command))
         failCommand(command, 'Gorgon Athena screens cannot be rerolled');
       const value =

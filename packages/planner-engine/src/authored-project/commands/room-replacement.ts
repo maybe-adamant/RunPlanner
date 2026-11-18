@@ -505,6 +505,13 @@ export function applyRoomReplacementCommand(
       (replacementRoom.mode.kind === 'authored' && replacementRoom.mode.templateKey === 'Fountain'))
       ? { fountainRarityResult: occurrence.fountainRarityResult }
       : {}),
+    // Timed outcomes are keyed by their source; where one lands is the walk's judgment.
+    ...(occurrence.steadyGrowthOutcomes === undefined
+      ? {}
+      : { steadyGrowthOutcomes: occurrence.steadyGrowthOutcomes }),
+    ...(occurrence.transcendentEmbryoOutcomes === undefined
+      ? {}
+      : { transcendentEmbryoOutcomes: occurrence.transcendentEmbryoOutcomes }),
     state: replacementState,
     ...(current.startOccurrenceId === occurrence.occurrenceId && routePosition.isFirst
       ? occurrence.startingRewardAcquisition === undefined

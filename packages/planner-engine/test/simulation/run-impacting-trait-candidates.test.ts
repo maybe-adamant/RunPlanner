@@ -4,6 +4,7 @@ import {
   createBiomeAddress,
   createIncomingRewardAddress,
   createNaturalSelectionResultAddress,
+  createOccurrenceAddress,
   createOccurrenceId,
   createSteadyGrowthOutcomeAddress,
   createTraitOfferAddress,
@@ -387,7 +388,10 @@ describe('run-impacting trait candidate contacts', () => {
       createIncomingRewardAddress(biome, createOccurrenceId('steady-source')),
       'source',
     );
-    const outcome = createSteadyGrowthOutcomeAddress(source, 1);
+    const outcome = createSteadyGrowthOutcomeAddress(
+      createOccurrenceAddress(biome, createOccurrenceId('steady-landing')),
+      source,
+    );
     const threshold = Object.freeze({
       traitKey: 'BoonGrowthBoon',
       acquisitionIdentity: 'steady-occurrence',

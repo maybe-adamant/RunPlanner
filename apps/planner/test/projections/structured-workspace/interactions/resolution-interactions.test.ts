@@ -101,11 +101,11 @@ describe('resolution-interactions', () => {
     const project = createGoldenFGHIProject();
     const owner = createOccurrenceAddress(goldenFBiome, goldenFOccurrenceId(1, 1));
     const outcome = createSteadyGrowthOutcomeAddress(
+      owner,
       createTraitOfferAddress(
         createIncomingRewardAddress(goldenFBiome, owner.occurrenceId),
         'source',
       ),
-      1,
     );
     const control: WorkspaceSteadyGrowthControl = Object.freeze({
       address: outcome,
@@ -168,8 +168,8 @@ describe('resolution-interactions', () => {
   it('binds an automatic Embryo transformation to its exact blessing command', () => {
     const project = createGoldenFGHIProject();
     const outcome = createTranscendentEmbryoOutcomeAddress(
+      createOccurrenceAddress(goldenFBiome, goldenFOccurrenceId(1, 1)),
       createRouteStartKeepsakeSelectionAddress('Underworld'),
-      1,
     );
     const control: WorkspaceTranscendentEmbryoControl = Object.freeze({
       address: outcome,

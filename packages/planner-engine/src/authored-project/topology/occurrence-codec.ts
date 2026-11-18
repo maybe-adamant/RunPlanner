@@ -1,3 +1,7 @@
+import {
+  decodeSteadyGrowthOutcomes,
+  decodeTranscendentEmbryoOutcomes,
+} from '../room-state/decoding/timed-outcomes-codec';
 import { screenRerollSupported } from '../screen-rerolls';
 import { attachObjectAnchor, decodeObjectAnchor, decodeRoomLayout } from '../room-layout';
 import type { ChallengeSwitchOutcome } from '../model';
@@ -549,6 +553,16 @@ export function decodeRoomOccurrence(input: {
         `${rawOccurrence.path}.fountainRarityResult`,
       )
     : undefined;
+  const steadyGrowthOutcomes = decodeSteadyGrowthOutcomes(
+    rawOccurrence.steadyGrowthOutcomes,
+    catalog,
+    `${rawOccurrence.path}.steadyGrowthOutcomes`,
+  );
+  const transcendentEmbryoOutcomes = decodeTranscendentEmbryoOutcomes(
+    rawOccurrence.transcendentEmbryoOutcomes,
+    catalog,
+    `${rawOccurrence.path}.transcendentEmbryoOutcomes`,
+  );
   const purgingPool = rawOccurrence.hasPurgingPool
     ? anchored(rawOccurrence.purgingPool, `${rawOccurrence.path}.purgingPool`, (leaf) =>
         decodePurgingPoolState(leaf, catalog, contextualRoom, `${rawOccurrence.path}.purgingPool`),
@@ -788,6 +802,8 @@ export function decodeRoomOccurrence(input: {
     ...(hermesShrine === undefined ? {} : { hermesShrine }),
     ...(stygianWell === undefined ? {} : { stygianWell }),
     ...(fountainRarityResult === undefined ? {} : { fountainRarityResult }),
+    ...(steadyGrowthOutcomes === undefined ? {} : { steadyGrowthOutcomes }),
+    ...(transcendentEmbryoOutcomes === undefined ? {} : { transcendentEmbryoOutcomes }),
     ...(purgingPool === undefined ? {} : { purgingPool }),
     ...(keepsakeRack === undefined ? {} : { keepsakeRack }),
     ...(eris === undefined ? {} : { eris }),
@@ -1193,6 +1209,8 @@ export function decodeRoomOccurrence(input: {
     ...(hermesShrine === undefined ? {} : { hermesShrine }),
     ...(stygianWell === undefined ? {} : { stygianWell }),
     ...(fountainRarityResult === undefined ? {} : { fountainRarityResult }),
+    ...(steadyGrowthOutcomes === undefined ? {} : { steadyGrowthOutcomes }),
+    ...(transcendentEmbryoOutcomes === undefined ? {} : { transcendentEmbryoOutcomes }),
     ...(purgingPool === undefined ? {} : { purgingPool }),
     ...(keepsakeRack === undefined ? {} : { keepsakeRack }),
     ...(eris === undefined ? {} : { eris }),

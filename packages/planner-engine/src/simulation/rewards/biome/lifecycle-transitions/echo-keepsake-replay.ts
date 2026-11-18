@@ -270,7 +270,6 @@ export function applyEchoKeepsakeReplayTransition(
             start,
             giftState.capturedKeepsakeKey,
             authored,
-            snapshot.echoKeepsakeReplayResults?.transcendentEmbryoTransformations,
             echoEmbryoResult,
             biomeStartSequence,
             'echo',
