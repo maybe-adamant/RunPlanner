@@ -51,7 +51,10 @@ next room only through the room the turn solved:
    assumptions, never hidden; a room no sequence fits is reported, and its
    next entry save's verdict stops the plan.
 4. **Backfill.** Facts that need the solved room, such as which of its phases
-   ran, are read after its solve.
+   ran, are read after its solve. Menace conversions are read here, as the
+   walk leaves each visit: the solve sees none, which changes no legality and
+   no acceptance. Only the gold ledger's enemy gold reads them, and it is
+   guidance the import never compares.
 
 A question is answered in its room's turn: a later room's question waits for
 that room, and a room's facts are read only in its own turn, so no edit lands
