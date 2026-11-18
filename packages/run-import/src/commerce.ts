@@ -55,7 +55,7 @@ import type { RunImportContext } from './import';
 import type { RunImportArea } from './report';
 import { isQuestionFinding } from './areas';
 import { authoredOccurrence, occurrenceIdOf } from './occurrences';
-import { authorAcceptedAnswer, shopOfferAnswers } from './open-questions';
+import { authorAcceptedAnswer } from './open-questions';
 import { applyFeatureRerolls } from './rerolls';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
@@ -153,19 +153,15 @@ function pendingOccurrences(
 
 const record = (roomIndex: number) => ({ roomIndex, visit: 0 });
 
-/** Answers Shop, Shrine and Well inventory and the Anvil of Fates result from the record. */
+/**
+ * Answers the Shrine's Travel Deal refill, a derived pickup's payload and the
+ * Anvil of Fates result from the record. Store stock is the Overview's
+ * (`readStoreOverview`), never a question's answer.
+ */
 export function answerCommerce(context: RunImportContext, reason: SemanticFinding): boolean {
   const origin = reason.origin;
-  if (origin.kind === 'shopOffer') return answerShopOffer(context, origin, reason);
-  if (origin.kind === 'infernalContractPedestal' && shopOfferCodes.has(reason.code))
-    return answerContractPedestal(context, origin);
-  if (origin.kind === 'roomFeature') {
-    if (reason.code === 'hermesShrineInventoryMissing') return answerShrineOffers(context, origin);
-    if (reason.code === 'hermesShrineTravelDealRefillMissing')
-      return answerShrineRefill(context, origin);
-    if (reason.code === 'stygianWellMissing') return answerWellOffers(context, origin);
-    return false;
-  }
+  if (origin.kind === 'roomFeature' && reason.code === 'hermesShrineTravelDealRefillMissing')
+    return answerShrineRefill(context, origin);
   if (origin.kind === 'acquisitionEntry' && reason.code === 'rewardMissing')
     return answerAcquisitionEntry(context, origin);
   if (
@@ -176,14 +172,6 @@ export function answerCommerce(context: RunImportContext, reason: SemanticFindin
     return answerAnvil(context, origin);
   return false;
 }
-
-const shopOfferCodes: ReadonlySet<string> = new Set([
-  'rewardMissing',
-  'shopOfferUnavailable',
-  'rewardBagEntryUnavailable',
-  'rewardSourceUnavailable',
-  'rewardPayloadInvalid',
-]);
 
 /** Whether a Shop option is the record's stock item: its name, boost and boon god. */
 function stockMatches(
@@ -213,47 +201,47 @@ function resolvesByAcquisition(context: RunImportContext, offer: { readonly rewa
   );
 }
 
-function answerShopOffer(
-  context: RunImportContext,
-  offer: Origin<'shopOffer'>,
-  reason: SemanticFinding,
-): boolean {
-  if (!shopOfferCodes.has(reason.code)) return false;
-  const occurrence = authoredOccurrence(
-    context.assembly().project,
-    offer.biomeKey,
-    offer.occurrenceId,
-  );
-  const shop = occurrence?.state.kind === 'shop' ? occurrence.state.shop : undefined;
-  if (occurrence === undefined || shop === undefined) return false;
-  // The Travel Deal refill's value is the room search's.
-  if (offer.offerKey === TRAVEL_DEAL_REFILL_ENTRY_KEY) return false;
-  if (restockShopSlot(context, offer, shop) === true) return true;
-  context.refuse();
-  return false;
-}
-
 /**
- * Stocks a Shop slot with the record's item, over whatever the slot holds:
- * settlement stocks a reached Shop with its own draws, and a recorded item
- * always replaces them. Undefined when the record holds no item for the slot.
+ * A Shop slot as its room's record reads it: the options its recorded item
+ * matches (`forced` where only a peer's draw rules the one item out), or,
+ * where the record names no item or not its boon's god, the options the room
+ * search decides among. Undefined when the record holds no stock for the Shop.
  */
-function restockShopSlot(
+type ShopSlotReading =
+  | {
+      readonly kind: 'read';
+      readonly values: readonly ShopOptionSelection[];
+      readonly forced?: true;
+    }
+  | { readonly kind: 'unknown'; readonly values: readonly ShopOptionSelection[] };
+
+function readShopSlot(
   context: RunImportContext,
   offer: Origin<'shopOffer'>,
   shop: ShopState,
-): boolean | undefined {
+): ShopSlotReading | undefined {
   const profile = context.catalog.rewards.shops.byKey[shop.profileKey];
   const position = profile?.slots.values.findIndex((slot) => slot.key === offer.offerKey) ?? -1;
   const visit = storeVisit(context, offer.occurrenceId, 'worldShop');
-  const stock = visit?.store.stock.find((option) => option.slot === position + 1);
-  if (visit === undefined || stock === undefined) return undefined;
-  const matches = shopOfferOptionValues(context.catalog, shop.profileKey, offer.offerKey).filter(
-    (value) => stockMatches(context, shop.profileKey, offer.offerKey, stock, value),
+  if (visit === undefined) return undefined;
+  const options = shopOfferOptionValues(context.catalog, shop.profileKey, offer.offerKey);
+  const stock = visit.store.stock.find((option) => option.slot === position + 1);
+  if (stock === undefined) {
+    const seen = new Set<string>();
+    return {
+      kind: 'unknown',
+      values: options.filter((value) => {
+        const key = JSON.stringify(value);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return shopOptionSupported(context, offer, value);
+      }),
+    };
+  }
+  const matches = options.filter((value) =>
+    stockMatches(context, shop.profileKey, offer.offerKey, stock, value),
   );
   const values = matches.filter((value) => shopOptionSupported(context, offer, value));
-  const at = record(visit.roomIndex);
-  const holds = (value: ShopOptionSelection) => holdsShopOption(context, offer, value);
   // The one recorded item a peer's draw rules out: the peer's own recorded item replaces that draw.
   // A Mystery Boon matches once per god payload; its acquisition resolves the god.
   if (
@@ -261,42 +249,73 @@ function restockShopSlot(
     matches.length > 0 &&
     new Set(matches.map((value) => value.optionKey)).size === 1
   )
-    return (
-      matches.some(holds) ||
-      context.apply({ kind: 'ReplaceShopOfferOption', offer, value: matches[0]! })
-    );
+    return { kind: 'read', values: [matches[0]!], forced: true };
   // A boon whose god the stock does not name is any god the room's next entry save accepts.
   const godOpen = (value: ShopOptionSelection) =>
     stock.lootName === undefined &&
     value.offer.payload !== undefined &&
     !resolvesByAcquisition(context, value.offer);
-  const commands = values.map((value): ProjectCommand => ({
+  return values.length > 1 && values.some(godOpen)
+    ? { kind: 'unknown', values }
+    : { kind: 'read', values };
+}
+
+/**
+ * Stocks a Shop slot with the record's item, over whatever the slot holds:
+ * settlement stocks a reached Shop with its own draws, and a recorded item
+ * always replaces them.
+ */
+function restockShopSlot(
+  context: RunImportContext,
+  offer: Origin<'shopOffer'>,
+  reading: Extract<ShopSlotReading, { readonly kind: 'read' }>,
+): boolean {
+  const holds = (value: ShopOptionSelection) => holdsShopOption(context, offer, value);
+  const command = (value: ShopOptionSelection): ProjectCommand => ({
     kind: 'ReplaceShopOfferOption',
     offer,
     value,
-  }));
-  if (values.length > 1 && values.some(godOpen)) {
-    const answer = authorAcceptedAnswer(
-      context,
-      visit.roomIndex,
-      commands.map((command) => [command]),
-      { area: 'shop', address: offer },
-    );
-    if (answer === undefined) {
-      context.halt({ area: 'shop', code: 'stockGodUnaccepted', address: offer, record: at });
-      return false;
-    }
-    context.note({
-      area: 'shop',
-      reason: 'notInRecord',
-      address: offer,
-      applied: answer.commands[0]!,
-      ...(answer.alternatives.length === 0 ? {} : { alternatives: answer.alternatives }),
-      record: at,
-    });
-    return true;
-  }
-  return values.some(holds) || commands.some((command) => context.applyValid(command));
+  });
+  if (reading.forced === true)
+    return reading.values.some(holds) || context.apply(command(reading.values[0]!));
+  return (
+    reading.values.some(holds) || reading.values.some((value) => context.applyValid(command(value)))
+  );
+}
+
+/**
+ * A Shop's slots its record does not name, each with the options it may hold:
+ * the room search decides them, as values the record leaves unknown.
+ */
+export function unknownShopSlots(
+  context: RunImportContext,
+  biomeKey: string,
+  occurrenceId: string,
+): readonly {
+  readonly offer: Origin<'shopOffer'>;
+  readonly commands: readonly ProjectCommand[];
+}[] {
+  const occurrence = authoredOccurrence(context.assembly().project, biomeKey, occurrenceId);
+  const shop = occurrence?.state.kind === 'shop' ? occurrence.state.shop : undefined;
+  const slots = context.catalog.rewards.shops.byKey[shop?.profileKey ?? '']?.slots.values;
+  if (shop === undefined || slots === undefined) return [];
+  const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
+  return slots.flatMap((slot) => {
+    const offer = createShopOfferAddress(biome, occurrenceId as OccurrenceId, slot.key);
+    const reading = readShopSlot(context, offer, shop);
+    return reading?.kind === 'unknown'
+      ? [
+          {
+            offer,
+            commands: reading.values.map((value): ProjectCommand => ({
+              kind: 'ReplaceShopOfferOption',
+              offer,
+              value,
+            })),
+          },
+        ]
+      : [];
+  });
 }
 
 /** Whether the slot already holds the option, as settlement's draw or an earlier answer. */
@@ -436,17 +455,6 @@ const pedestalTakenKey = (occurrenceId: string) => `pedestalTaken:${occurrenceId
 export const recordedPedestalTaken = (context: RunImportContext, occurrenceId: string): boolean =>
   context.used.has(pedestalTakenKey(occurrenceId));
 
-function answerContractPedestal(
-  context: RunImportContext,
-  pedestal: Origin<'infernalContractPedestal'>,
-): boolean {
-  const item = recordedPedestalItem(context, pedestal);
-  if (item === undefined) return false;
-  if (authorContractPedestal(context, pedestal, item)) return true;
-  context.refuse();
-  return false;
-}
-
 /**
  * A spawned pedestal's recorded item, once its settlement has stocked it: the
  * record's item replaces the draw, which stays when the record shows none.
@@ -520,42 +528,6 @@ function restockShrine(
     });
 }
 
-/** The Shrine's recorded stock, each authored into its slot in stock order. */
-function answerShrineOffers(context: RunImportContext, feature: Origin<'roomFeature'>): boolean {
-  const visit = storeVisit(context, feature.occurrenceId, 'hermesShrine');
-  const occurrence = authoredOccurrence(
-    context.assembly().project,
-    feature.biomeKey,
-    feature.occurrenceId,
-  );
-  if (visit === undefined || occurrence === undefined) return false;
-  const profile = context.catalog.rewards.shops.byKey[HERMES_SHRINE_SHOP_PROFILE_KEY];
-  const address = createOccurrenceAddress(
-    createBiomeAddress(feature.routeKey, feature.biomeKey),
-    feature.occurrenceId,
-  );
-  let answered = false;
-  for (const [index, slotKey] of shrineSlots(context).entries()) {
-    if (occurrence.hermesShrine?.offerBySlot[slotKey] != null) continue;
-    const stock = visit.store.stock.find((option) => option.slot === index + 1);
-    const option = profile?.groups.byKey[
-      profile.slots.byKey[slotKey]?.groupKey ?? ''
-    ]?.options.values.find(
-      (candidate) => candidate.key === stock?.name || candidate.rewardType === stock?.name,
-    );
-    if (option === undefined) continue;
-    const command: ProjectCommand = {
-      kind: 'ReplaceHermesShrineOffer',
-      occurrence: address,
-      slotKey,
-      value: { rewardType: option.rewardType },
-    };
-    if (context.applyValid(command)) answered = true;
-  }
-  if (!answered) context.refuse();
-  return answered;
-}
-
 /**
  * The Shrine's Travel Deal refill is the option its first rush left in the
  * rushed slot, with that option's delayed purchase: answered when the plan asks
@@ -610,44 +582,6 @@ function roomShopItems(context: RunImportContext): ReadonlySet<string> {
       (group) => group.options.values.map((option) => option.key),
     ) ?? [],
   );
-}
-
-/** The Well's recorded stock, each authored into its slot in stock order. */
-function answerWellOffers(context: RunImportContext, feature: Origin<'roomFeature'>): boolean {
-  const visit = storeVisit(context, feature.occurrenceId, 'well');
-  const occurrence = authoredOccurrence(
-    context.assembly().project,
-    feature.biomeKey,
-    feature.occurrenceId,
-  );
-  const well = occurrence?.stygianWell;
-  if (visit === undefined || well === undefined) return false;
-  const known = new Set(
-    context.catalog.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY]?.groups.values.flatMap(
-      (group) => group.options.values.map((option) => option.key),
-    ) ?? [],
-  );
-  const address = createOccurrenceAddress(
-    createBiomeAddress(feature.routeKey, feature.biomeKey),
-    feature.occurrenceId,
-  );
-  let answered = false;
-  for (const [index, slotKey] of wellSlots(context).entries()) {
-    if (well.offerKeyBySlot[slotKey] !== null) continue;
-    const stock = visit.store.stock.find((option) => option.slot === index + 1);
-    if (stock === undefined || !known.has(stock.name)) continue;
-    if (
-      context.applyValid({
-        kind: 'ReplaceStygianWellOffer',
-        occurrence: address,
-        slotKey,
-        itemKey: stock.name,
-      })
-    )
-      answered = true;
-  }
-  if (!answered) context.refuse();
-  return answered;
 }
 
 /** A Shrine delivery's item, from the Shrine slot its entry names. */
@@ -846,20 +780,34 @@ function answerAnvil(context: RunImportContext, acquisition: Origin<'acquisition
 }
 
 /**
- * Store presence, stock and Pool sales: optional authorship the route never
- * asks for, authored once its room is entered and its inventory known. Shop
- * and Shrine purchases are the room search's moves (`recordedPurchases`).
+ * Stage 1, the stores of an entered room as its entry save holds them:
+ * presence, Shop and Shrine stock with the Shrine's delays, the Contract
+ * pedestal's item and an opened Well's stock. A Shop slot the record does not
+ * name is the room search's (`unknownShopSlots`).
+ */
+export function readStoreOverview(
+  context: RunImportContext,
+  biomeKey: string,
+  occurrence: RoomOccurrence,
+): void {
+  readShopStock(context, biomeKey, occurrence);
+  const current = () =>
+    authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId) ?? occurrence;
+  noteUnreadPurchases(context, biomeKey, current());
+  importContractPedestal(context, biomeKey, current());
+  readShrine(context, biomeKey, occurrence);
+  readWell(context, biomeKey, occurrence);
+}
+
+/**
+ * What a room's stores show during it, authored once their room is entered:
+ * the Shrine's Travel Deal refill once a rush stocks it, an opened Well's
+ * rerolls and purchases, and Pool sales. Shop and Shrine purchases are the
+ * room search's moves (`recordedPurchases`).
  */
 export function importCommerce(context: RunImportContext): void {
   for (const { biomeKey, occurrence } of pendingOccurrences(context)) {
-    importShopStock(context, biomeKey, occurrence);
-    // Purchases and the refill read the stock the record just wrote.
-    const current = () =>
-      authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId) ??
-      occurrence;
-    noteUnreadPurchases(context, biomeKey, current());
-    importContractPedestal(context, biomeKey, current());
-    importShrine(context, biomeKey, occurrence);
+    importShrineRefill(context, biomeKey, occurrence);
     importWell(context, biomeKey, occurrence);
     importPool(context, biomeKey, occurrence);
   }
@@ -886,23 +834,14 @@ function noteOnce(
   });
 }
 
-/**
- * A reached Shop's recorded stock, once its settlement has stocked every slot:
- * each recorded item replaces the slot's draw, and an unrecorded slot takes the
- * value its room's next entry save accepts, its draw kept when none is.
- */
-function importShopStock(
-  context: RunImportContext,
-  biomeKey: string,
-  occurrence: RoomOccurrence,
-): void {
+/** A reached Shop's recorded stock: each recorded item replaces the slot's draw. */
+function readShopStock(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {
   const used = `shopStock:${occurrence.occurrenceId}`;
   const visit = storeVisit(context, occurrence.occurrenceId, 'worldShop');
   const initial = occurrence.state.kind === 'shop' ? occurrence.state.shop : undefined;
   const slots = context.catalog.rewards.shops.byKey[initial?.profileKey ?? '']?.slots.values;
   if (context.used.has(used) || initial === undefined || visit === undefined || slots === undefined)
     return;
-  if (slots.some((slot) => (initial.offers[slot.key]?.reward ?? null) === null)) return;
   context.used.add(used);
   const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
   for (const slot of slots) {
@@ -914,34 +853,14 @@ function importShopStock(
     const shop = current?.state.kind === 'shop' ? current.state.shop : undefined;
     if (shop === undefined) return;
     const offer = createShopOfferAddress(biome, occurrence.occurrenceId, slot.key);
-    const restocked = restockShopSlot(context, offer, shop);
-    if (restocked === false)
+    const reading = readShopSlot(context, offer, shop);
+    if (reading?.kind === 'read' && !restockShopSlot(context, offer, reading))
       context.note({
         area: 'shop',
         reason: 'refused',
         address: offer,
         record: record(visit.roomIndex),
       });
-    if (restocked !== undefined) continue;
-    const answer = authorAcceptedAnswer(
-      context,
-      visit.roomIndex,
-      shopOfferAnswers(context, offer),
-      {
-        area: 'shop',
-        address: offer,
-      },
-    );
-    context.note({
-      area: 'shop',
-      reason: 'notInRecord',
-      address: offer,
-      ...(answer === undefined ? {} : { applied: answer.commands[0]! }),
-      ...(answer === undefined || answer.alternatives.length === 0
-        ? {}
-        : { alternatives: answer.alternatives }),
-      record: record(visit.roomIndex),
-    });
   }
 }
 
@@ -1023,7 +942,8 @@ export function recordedPurchases(
 const shrineGenerationKey = (slotKey: HermesShrineSlotKey): HermesShrineGenerationKey =>
   `initial:${slotKey}`;
 
-function importShrine(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {
+/** The Shrine's presence, its recorded stock and its bought items' delays. */
+function readShrine(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {
   const visit = storeVisit(context, occurrence.occurrenceId, 'hermesShrine');
   if (visit === undefined) return;
   const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
@@ -1055,9 +975,6 @@ function importShrine(context: RunImportContext, biomeKey: string, occurrence: R
     restockShrine(context, address, visit, stocked);
   }
   const shrine = current();
-  // The rush that restocked its slot stocked the refill with its edit; the record's item replaces it.
-  if ((shrine?.travelDealRefill?.offer ?? null) !== null)
-    restockShrineRefill(context, biomeKey, occurrence.occurrenceId);
   const used = `shrinePurchases:${occurrence.occurrenceId}`;
   if (
     shrine === undefined ||
@@ -1072,6 +989,21 @@ function importShrine(context: RunImportContext, biomeKey: string, occurrence: R
   }
   for (const purchase of visit.store.purchases)
     importShrineDelay(context, biomeKey, occurrence.occurrenceId, visit, purchase);
+}
+
+/** The rush that restocked its slot stocked the refill with its edit; the record's item replaces it. */
+function importShrineRefill(
+  context: RunImportContext,
+  biomeKey: string,
+  occurrence: RoomOccurrence,
+): void {
+  const shrine = authoredOccurrence(
+    context.assembly().project,
+    biomeKey,
+    occurrence.occurrenceId,
+  )?.hermesShrine;
+  if ((shrine?.travelDealRefill?.offer ?? null) !== null)
+    restockShrineRefill(context, biomeKey, occurrence.occurrenceId);
 }
 
 /**
@@ -1137,7 +1069,8 @@ function importShrineDelay(
     });
 }
 
-function importWell(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {
+/** The Well's presence and, for a Well the player opened, its recorded opening stock. */
+function readWell(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {
   const visit = storeVisit(context, occurrence.occurrenceId, 'well');
   if (visit === undefined) return;
   const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
@@ -1213,11 +1146,29 @@ function importWell(context: RunImportContext, biomeKey: string, occurrence: Roo
           }),
           record: record(visit.roomIndex),
         });
-    applyFeatureRerolls(context, visit.roomIndex, 'well', feature, () => ({
-      kind: 'InsertStygianWellReroll',
-      occurrence: address,
-      index: actionCount(context, biomeKey, occurrence.occurrenceId),
-    }));
+  }
+}
+
+/** An opened Well's rerolls, then its purchases on the roll they were made from. */
+function importWell(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {
+  const visit = storeVisit(context, occurrence.occurrenceId, 'well');
+  if (visit === undefined || !context.used.has(`wellOpened:${occurrence.occurrenceId}`)) return;
+  const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
+  const address = createOccurrenceAddress(biome, occurrence.occurrenceId);
+  const rerolls = `wellRerolls:${occurrence.occurrenceId}`;
+  if (!context.used.has(rerolls)) {
+    context.used.add(rerolls);
+    applyFeatureRerolls(
+      context,
+      visit.roomIndex,
+      'well',
+      createRoomFeatureAddress(address, { kind: 'stygianWellPresence' }),
+      () => ({
+        kind: 'InsertStygianWellReroll',
+        occurrence: address,
+        index: actionCount(context, biomeKey, occurrence.occurrenceId),
+      }),
+    );
     return;
   }
   const well = authoredOccurrence(

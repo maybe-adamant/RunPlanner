@@ -33,7 +33,12 @@ import {
   type AppendedAction,
 } from './action-order';
 import { areaOfFinding, isQuestionFinding } from './areas';
-import { recordedPedestalTaken, recordedPurchases, travelDealRefillValues } from './commerce';
+import {
+  recordedPedestalTaken,
+  recordedPurchases,
+  travelDealRefillValues,
+  unknownShopSlots,
+} from './commerce';
 import { entrySnapshot } from './conformance';
 import { hostsObject, placeSeaStarDuplicates, recordedObjectUses } from './features';
 import { recordedCageOffers, recordedCageOpening } from './fields';
@@ -722,6 +727,16 @@ function unpickedOfferValues(
   });
 }
 
+/** Whether the plan already holds what a command authors. */
+function holdsCommand(context: RunImportContext, command: ProjectCommand): boolean {
+  const project = context.assembly().project;
+  try {
+    return applyProjectCommand(project, context.catalog, command) === project;
+  } catch {
+    return false;
+  }
+}
+
 /** One way a stocked Travel Deal refill is decided. */
 interface RefillBranch {
   readonly label: string;
@@ -766,13 +781,6 @@ function refillBranches(
       }),
     ),
   ];
-  const holds = (command: ProjectCommand) => {
-    try {
-      return applyProjectCommand(project, context.catalog, command) === project;
-    } catch {
-      return false;
-    }
-  };
   const bought = values.flatMap((value): RefillBranch[] => {
     const name = nameOf(value);
     if (name !== undefined && (facts.uses.get(name) ?? 0) <= 0) return [];
@@ -780,7 +788,7 @@ function refillBranches(
     return [
       {
         label: `refill = ${value.optionKey} ${offerGod(value.offer) ?? value.offer.rewardType}`,
-        commands: holds(command) ? [] : [command],
+        commands: holdsCommand(context, command) ? [] : [command],
         decision: { bought: true, names },
         value: command,
       },
@@ -1175,36 +1183,58 @@ export function searchRoomMoves(
 
   const root: Path = { steps: [], tally: EMPTY_TALLY, nodes: [] };
   const left = shipSides(context, facts);
-  context.probe(() => {
-    if (left === undefined) {
-      visit(sweep(root));
+  // A Shop slot the record does not name holds each option it may, before anything is played.
+  const unknownSlots = unknownShopSlots(context, facts.biomeKey, facts.occurrenceId);
+  const stocked = (path: Path, index: number, then: (path: Path) => void): void => {
+    const slot = unknownSlots[index];
+    if (slot === undefined) {
+      then(path);
       return;
     }
-    // Which wheels took the Left side, when the record counts both sides used.
-    for (const split of sideSplits(left.wheels.length, left.left))
+    for (const command of slot.commands)
       context.probe(() => {
-        const commands = split.flatMap((picked, index): ProjectCommand[] =>
-          authoredPick(context, facts, left.wheels[index]!) === picked
-            ? []
-            : [
-                {
-                  kind: 'ReplaceRewardWheelPicked',
-                  wheel: createRewardWheelAddress(
-                    createBiomeAddress(facts.address.routeKey, facts.biomeKey),
-                    facts.occurrenceId,
-                    left.wheels[index]!,
-                  ),
-                  pickedOfferIndex: picked,
-                },
-              ],
+        const next = apply(
+          path,
+          `stock ${slot.offer.offerKey}`,
+          holdsCommand(context, command) ? [] : [command],
+          path.tally,
+          { area: 'shop', address: slot.offer },
         );
-        const next =
-          commands.length === 0
-            ? root
-            : apply(root, `sides ${split.join(',')}`, commands, EMPTY_TALLY);
-        if (next !== undefined) visit(next);
+        if (next !== undefined) stocked(next, index + 1, then);
       });
-  });
+  };
+  context.probe(() =>
+    stocked(root, 0, (start) => {
+      if (left === undefined) {
+        visit(sweep(start));
+        return;
+      }
+      // Which wheels took the Left side, when the record counts both sides used.
+      for (const split of sideSplits(left.wheels.length, left.left))
+        context.probe(() => {
+          const commands = split.flatMap((picked, index): ProjectCommand[] =>
+            authoredPick(context, facts, left.wheels[index]!) === picked
+              ? []
+              : [
+                  {
+                    kind: 'ReplaceRewardWheelPicked',
+                    wheel: createRewardWheelAddress(
+                      createBiomeAddress(facts.address.routeKey, facts.biomeKey),
+                      facts.occurrenceId,
+                      left.wheels[index]!,
+                    ),
+                    pickedOfferIndex: picked,
+                  },
+                ],
+          );
+          const next =
+            commands.length === 0
+              ? start
+              : apply(start, `sides ${split.join(',')}`, commands, EMPTY_TALLY);
+          if (next !== undefined) visit(next);
+        });
+    }),
+  );
   if (!leaves.some((leaf) => leaf.counted && (leaf.accepted || !leaf.checked)))
     for (const path of deferred)
       context.probe(() => {

@@ -63,7 +63,7 @@ import { answerFields, importFieldsPoints, importFieldsRooms } from './fields';
 import { answerWheels, importWheels } from './wheels';
 import { composeRoom, type RoomSearchOptions } from './room-moves';
 import { areaOfFinding, areaOfOwner, isQuestionFinding } from './areas';
-import { importResourcePlacements } from './resources';
+import { readOverview } from './overview';
 import { importChallengeSwitches } from './challenge-switches';
 import { importLockedDoors } from './locked-doors';
 import { routeKeyForRecord } from './vocabulary';
@@ -623,10 +623,13 @@ export class RunImportWalk {
       before = this.assembly;
       this.occurrences.bindEngineOccurrences(this.assembly.project);
       this.markDirty();
+      // Stage 1: the entered room's entry-save facts, before anything of it is played.
+      readOverview(this.context);
       // A room's lock fights precede its rerolls, whose draws read the depth they raise.
       importLockedDoors(this.context);
       // A bracket's rerolls rewrite its draws before the entered room's pickup is answered.
       importRerolls(this.context);
+      // A phase the room's moves reach later is read as the walk reaches it.
       importEncounters(this.context);
       importSideRoomVisits(this.context);
       importPhantomExits(this.context);
@@ -638,7 +641,6 @@ export class RunImportWalk {
       importWheels(this.context);
       importFieldsRooms(this.context);
       importFieldsPoints(this.context);
-      importResourcePlacements(this.context);
       importMaxHealthRolls(this.context);
     }
   }
