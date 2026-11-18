@@ -31,6 +31,7 @@ import {
   oceanus1010,
   reward,
   mismatchLines,
+  throughRoom,
   withReroll,
 } from './support/run-import';
 
@@ -415,7 +416,10 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
   it("redraws a ship wheel's unpicked offer before the wheel is used", () => {
     const imported = projectFromRunRecord(
       catalog,
-      withReroll(surfaceWithEnchantress(), 22, 'MetaProgress', { MetaCurrencyBigDrop: -1 }),
+      throughRoom(
+        withReroll(surfaceWithEnchantress(), 22, 'MetaProgress', { MetaCurrencyBigDrop: -1 }),
+        22,
+      ),
     );
     // A two-wheel ship: the wheel's unpicked offer and the press's replaced draw are solved
     // together, the press's owner with them. The picked offer, which the engine also publishes,

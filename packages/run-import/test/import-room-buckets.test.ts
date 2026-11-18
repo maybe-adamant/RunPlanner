@@ -71,6 +71,8 @@ describe('import room buckets over the capture fixtures', () => {
       expect(counts.exact + counts.solved).toBeGreaterThanOrEqual(baseline.settled);
       expect(counts.mismatch).toBeLessThanOrEqual(baseline.mismatch);
       expect(counts.unchecked).toBeLessThanOrEqual(baseline.unchecked);
+      // The walk enters a room only through its solved predecessor: nothing edits a passed room.
+      expect(measurement.late).toEqual([]);
     },
   );
 });

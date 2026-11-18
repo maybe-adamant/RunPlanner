@@ -1,20 +1,23 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
-import { projectFromRunRecord, type RunImport } from '../src/import';
+import type { RunImport } from '../src/import';
+import { importObservingLateEdits, type LateEdit } from './support/late-edits';
 import { fixture, occurrence, mismatchLines, enteredRooms } from './support/run-import';
 
 describe('run import of the 6-fear Surface victory with Circe', () => {
   const record = fixture('surface-circe');
   let imported: RunImport;
+  let late: readonly LateEdit[];
   beforeAll(() => {
-    imported = projectFromRunRecord(catalog, record);
+    ({ imported, late } = importObservingLateEdits(catalog, record));
   });
 
   it('completes as a valid plan entering every recorded room, its entry saves matched', () => {
     expect(imported.kind).toBe('complete');
     expect(enteredRooms(imported.project)).toEqual(record.rooms.map((room) => room.name));
     expect(mismatchLines(imported.report)).toEqual([]);
+    expect(late).toEqual([]);
   });
 
   it("buys Q_PreBoss01's Mystery Boon from its first slot", () => {
@@ -35,25 +38,28 @@ describe('run import of the 6-fear Surface victory with Circe', () => {
 describe('run import of the 6-fear Underworld victory with Circe', () => {
   const record = fixture('underworld-circe');
   let imported: RunImport;
+  let late: readonly LateEdit[];
   beforeAll(() => {
-    imported = projectFromRunRecord(catalog, record);
+    ({ imported, late } = importObservingLateEdits(catalog, record));
   });
 
   it('completes as a valid plan entering every recorded room, its entry saves matched', () => {
     expect(imported.kind).toBe('complete');
     expect(enteredRooms(imported.project)).toEqual(record.rooms.map((room) => room.name));
     expect(mismatchLines(imported.report)).toEqual([]);
+    expect(late).toEqual([]);
   });
 
-  it("puts H_Combat03's Gorgon Athena on its first-fought cage", () => {
+  it("puts H_Combat03's Gorgon Athena on its second-fought cage, after the first cage's Pom", () => {
     expect(record.rooms[26]!.name).toBe('H_Combat03');
     const fields = occurrence(imported.project, 'H-r26');
-    // Cage02 is fought first: its Unlock row leads the room's order.
+    // The record opened the Pom's cage, Cage01, first; the Pom's level (476) is stamped before
+    // Athena's boon (500), so Athena comes with the second cage.
     expect(
       fields.roomActions.order.flatMap((action) =>
         action.kind === 'completeFieldsCage' ? [action.phaseKey] : [],
       ),
-    ).toEqual(['Cage02', 'Cage01']);
+    ).toEqual(['Cage01', 'Cage02']);
     expect(
       Object.entries(fields.encounters.gorgonResultByPhase ?? {}).filter(
         ([, result]) => result.athenaOffer != null,

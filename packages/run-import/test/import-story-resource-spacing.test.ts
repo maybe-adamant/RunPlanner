@@ -1,14 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
-import { projectFromRunRecord, type RunImport } from '../src/import';
+import type { RunImport } from '../src/import';
+import { importObservingLateEdits, type LateEdit } from './support/late-edits';
 import { enteredRooms, fixture, mismatchLines } from './support/run-import';
 
 describe('run import of an Underworld victory with a Pickaxe beside an Exorcism in F_Story01', () => {
   const record = fixture('underworld-1020');
   let imported: RunImport;
+  let late: readonly LateEdit[];
   beforeAll(() => {
-    imported = projectFromRunRecord(catalog, record);
+    ({ imported, late } = importObservingLateEdits(catalog, record));
   });
 
   it('completes with every room accepted and nothing refused', () => {
@@ -17,6 +19,7 @@ describe('run import of an Underworld victory with a Pickaxe beside an Exorcism 
     expect(imported.kind).toBe('complete');
     expect(enteredRooms(imported.project)).toEqual(record.rooms.map((room) => room.name));
     expect(mismatchLines(imported.report)).toEqual([]);
+    expect(late).toEqual([]);
     expect(
       imported.report.entries.filter(
         (entry) => entry.reason === 'refused' || entry.reason === 'stopped',
