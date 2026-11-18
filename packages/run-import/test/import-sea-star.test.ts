@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import type { RunRecord } from '../src/run-record';
 import { projectFromRunRecord } from '../src/import';
+import { searchRoomMoves, type RoomMoves } from '../src/room-moves';
+import type { BeforeComposing, ComposedRoom } from './support/composed-rooms';
 import {
   fixture,
   describeEntry,
@@ -10,6 +12,28 @@ import {
   expectReachesLastRoom,
   throughRoom,
 } from './support/run-import';
+
+const observed = vi.hoisted(() => ({
+  rooms: [] as ComposedRoom[],
+  before: {} as { current?: BeforeComposing | undefined },
+}));
+vi.mock('../src/room-moves', async (original) =>
+  (await import('./support/composed-rooms')).observeComposedRooms(
+    await original(),
+    observed.rooms,
+    observed.before,
+  ),
+);
+
+/** The plays a search found that its room's next entry save accepts and that do what the record counts. */
+const fittingPlays = (search: RoomMoves) =>
+  [
+    ...new Set(
+      search.leaves
+        .filter((leaf) => leaf.accepted && leaf.counted)
+        .map((leaf) => `${leaf.visible}|${leaf.exitState}`),
+    ),
+  ].sort();
 
 describe('run import of Sea Star duplicates', () => {
   /** The Surface capture with Sea Star picked at O_MiniBoss01 and duplicates counted after it. */
@@ -81,6 +105,36 @@ describe('run import of Sea Star duplicates', () => {
         )
         .map(describeEntry),
     ).toEqual([]);
+  });
+
+  it("finds the same fitting plays without Sea Star's symmetry prunes", () => {
+    // Taking each duplicate right after its pickup, and copying standing pickups in one order
+    // on one row of each object, only drops other orders of the same plays.
+    const record = surfaceWithSeaStar();
+    const duplicated: RunRecord = {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === 25 ? { ...room, uses: { ...room.uses, MaxHealthDrop: 2 } } : room,
+      ),
+    };
+    const searches: { pruned?: RoomMoves; unpruned?: RoomMoves } = {};
+    observed.before.current = (context, roomIndex) => {
+      if (roomIndex !== 25) return;
+      searches.pruned = context.probe(() => searchRoomMoves(context, roomIndex));
+      searches.unpruned = context.probe(() =>
+        searchRoomMoves(context, roomIndex, { copySymmetry: false }),
+      );
+    };
+    try {
+      projectFromRunRecord(catalog, throughRoom(duplicated, 25));
+    } finally {
+      observed.before.current = undefined;
+    }
+    const pruned = fittingPlays(searches.pruned!);
+    expect(pruned.length).toBeGreaterThan(0);
+    expect(fittingPlays(searches.unpruned!)).toEqual(pruned);
+    expect(searches.unpruned!.capped).toBe(false);
+    expect(searches.unpruned!.nodes).toBeGreaterThan(searches.pruned!.nodes);
   });
 
   it('leaves a duplicate unplaced where no duplicable pickup takes a leftover use', () => {

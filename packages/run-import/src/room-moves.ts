@@ -732,6 +732,7 @@ function standingCopyMoves(
   context: RunImportContext,
   facts: RoomFacts,
   copyable: readonly string[],
+  firstOfObject = true,
 ): readonly Move[] {
   const occurrence = authoredOccurrence(
     context.assembly().project,
@@ -754,7 +755,7 @@ function standingCopyMoves(
     return (row?.items ?? []).flatMap((item) => {
       if (item.kind !== 'pickup') return [];
       const use = pickupName(context, item);
-      if (use === undefined || offered.has(use)) return [];
+      if (use === undefined || (firstOfObject && offered.has(use))) return [];
       offered.add(use);
       return item.verbs.flatMap((verb) =>
         verb.choice?.picker === 'seaStar' && verb.choice.timing === 'before'
@@ -1084,6 +1085,13 @@ export interface RoomSearchOptions {
   /** Off only to check that stamp ordering leaves every room's result unchanged. */
   readonly stampOrder?: boolean;
   /**
+   * Off only to check that Sea Star's symmetry prunes leave a room's fitting
+   * plays unchanged: each duplicate taken right after its pickup, a standing
+   * pickup copied only right after it lands, in row order, on the first row
+   * of its object.
+   */
+  readonly copySymmetry?: boolean;
+  /**
    * Off to keep a state another order already reached: the room's state holds
    * its actions in no order, so a later order the save would accept is dropped
    * once an earlier one reached that state.
@@ -1113,7 +1121,12 @@ export interface RoomMoves {
 export function searchRoomMoves(
   context: RunImportContext,
   roomIndex: number,
-  { limit = ROOM_MOVES_LIMIT, stampOrder = true, dedupe = true }: RoomSearchOptions = {},
+  {
+    limit = ROOM_MOVES_LIMIT,
+    stampOrder = true,
+    dedupe = true,
+    copySymmetry = true,
+  }: RoomSearchOptions = {},
 ): RoomMoves {
   const facts = roomFacts(context, roomIndex);
   const leaves: RoomLeaf[] = [];
@@ -1474,7 +1487,9 @@ export function searchRoomMoves(
     const moves = [
       ...(gap?.items ?? []).flatMap((item) => itemMoves(context, facts, item)),
       ...(path.tally.copies < facts.copies
-        ? standingCopyMoves(context, facts, path.copyable ?? [])
+        ? copySymmetry
+          ? standingCopyMoves(context, facts, path.copyable ?? [])
+          : standingCopyMoves(context, facts, keptRows(context, facts), false)
         : []),
     ]
       .map((move, index) => ({ move, index }))
@@ -1530,13 +1545,13 @@ export function searchRoomMoves(
           );
           // A copy is made as its pickup is taken, and its duplicate taken right after.
           const copied =
-            applied === undefined || move.copy !== true
+            applied === undefined || move.copy !== true || !copySymmetry
               ? applied
               : takeDuplicate(applied, move.standing === true ? move.row : undefined);
           // A later move closes the window copies of other readings' pickups are made in.
           const next =
-            copied === undefined
-              ? undefined
+            copied === undefined || !copySymmetry
+              ? copied
               : {
                   ...copied,
                   // Copies of one window are made in row order: another order is the same play.
