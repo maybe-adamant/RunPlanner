@@ -24,6 +24,7 @@ import {
   mismatchLines,
   enteredRooms,
   generatedCustomizations,
+  throughRoom,
 } from './support/run-import';
 
 /** An occurrence's Artificer replacement pickups. */
@@ -281,6 +282,44 @@ describe('run import of the Surface capture', () => {
     ).toMatchObject({
       menace: [{ waveIndex: 1, conversions: { Carrion: { count: 4 }, Mudman: { count: 1 } } }],
     });
+  });
+
+  // N_Combat02 is visited at rooms 3 and 5: as if the return visit had saved its fight, in a
+  // record whose walk ends before that visit's turn.
+  it('matches Menace on a phase once it ran, from the kills of the visit that recorded it', () => {
+    const { encounters, kills } = record.rooms[3]!;
+    const moved = throughRoom(
+      {
+        ...record,
+        rooms: record.rooms.map((room, index) =>
+          index === 3
+            ? { ...room, encounters: [], kills: {} }
+            : index === 5
+              ? { ...room, encounters, kills: kills ?? {} }
+              : room,
+        ),
+      },
+      5,
+    );
+    const result = projectFromRunRecord(catalog, moved);
+    expect(
+      occurrence(result.project, 'N-r3').encounters.customizationByPhase?.['Encounter']?.[
+        'generatedComposition'
+      ],
+    ).toMatchObject({ menace: [{ waveIndex: 1 }] });
+    expect(
+      result.report.entries
+        .filter(
+          (entry) =>
+            entry.area === 'menace' &&
+            entry.address?.kind === 'encounterPhase' &&
+            entry.address.owner.occurrenceId === 'N-r3',
+        )
+        .map(describeEntry),
+    ).toEqual([
+      'assumption menace r5 encounterPhase@N-r3:Encounter -> ReplaceEncounterCustomization(N-r3 generated)',
+      'assumption menace r5 encounterPhase@N-r3:Encounter -> ReplaceEncounterCustomization(N-r3 generated)',
+    ]);
   });
 
   it("takes the Artificer replacement the saved stores and next entry save accept, not the room's first used type", () => {

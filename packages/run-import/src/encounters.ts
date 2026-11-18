@@ -466,51 +466,57 @@ function customizeEncounter(
 }
 
 /**
- * Stage 4, Vow of Menace, once the room's solve is authored: its conversions
- * are matched from the room's kills against the phases that ran there, the
- * solved room's started phases that Fig Leaf did not skip. Menace stays at 0
- * through the room's solve, which never reads it.
+ * Stage 4, Vow of Menace, as the walk leaves each visit of a room: the
+ * conversions are matched for the room's phases that have run by then,
+ * started and not skipped by Fig Leaf, each once. A phase is matched from
+ * the kills of the visit that recorded it, with that visit's other phases.
+ * Menace stays at 0 through the room's solve, which never reads it.
  */
 export function backfillMenace(context: RunImportContext, roomIndex: number): void {
-  const used = `menace:${roomIndex}`;
-  if (context.used.has(used)) return;
   const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
-  if (context.occurrences.visitsOf(occurrenceId)[0] !== roomIndex || !context.entered(occurrenceId))
-    return;
-  context.used.add(used);
-  const ran = reachedEncounterPhasesForProjectEvaluationAssembly(context.assembly()).flatMap(
-    (phase) => {
-      if (phase.owner.occurrenceId !== occurrenceId) return [];
-      const status = encounterPhaseSequenceStatusForProjectEvaluationAssembly(
-        context.assembly(),
-        phase,
-      );
-      const recorded = recordedEncounter(context, phase);
-      return status?.kind === 'active' && status.execution === 'normal' && recorded !== undefined
-        ? [{ phase, ...recorded }]
-        : [];
-    },
-  );
-  const encounters = ran.map((entry) => entry.encounter);
-  // Next-biome kills not yet claimed by a conversion of the room.
-  const unclaimed = new Map<string, number>();
-  for (const { phase, encounter, roomIndex: index } of ran) {
-    const customization = observedEncounterCustomizationForProjectEvaluationAssembly(
-      context.catalog,
+  if (!context.entered(occurrenceId)) return;
+  const byVisit = new Map<
+    number,
+    { readonly phase: EncounterPhaseAddress; readonly encounter: RunRecordEncounter }[]
+  >();
+  for (const phase of reachedEncounterPhasesForProjectEvaluationAssembly(context.assembly())) {
+    const used = `menace:${semanticAddressKey(phase)}`;
+    if (phase.owner.occurrenceId !== occurrenceId || context.used.has(used)) continue;
+    const status = encounterPhaseSequenceStatusForProjectEvaluationAssembly(
       context.assembly(),
       phase,
-      encounter,
     );
-    if (customization?.kind !== 'generated' || customization.inverse.kind !== 'match') continue;
-    importMenace(
-      context,
-      phase,
-      customization.selection,
-      { roomIndex: index, visit: 0 },
-      customization.inverse.customization,
-      encounters,
-      unclaimed,
-    );
+    const recorded = recordedEncounter(context, phase);
+    if (status?.kind !== 'active' || status.execution !== 'normal' || recorded === undefined)
+      continue;
+    context.used.add(used);
+    byVisit.set(recorded.roomIndex, [
+      ...(byVisit.get(recorded.roomIndex) ?? []),
+      { phase, encounter: recorded.encounter },
+    ]);
+  }
+  for (const [visit, ran] of byVisit) {
+    const encounters = ran.map((entry) => entry.encounter);
+    // Next-biome kills not yet claimed by a conversion of the visit.
+    const unclaimed = new Map<string, number>();
+    for (const { phase, encounter } of ran) {
+      const customization = observedEncounterCustomizationForProjectEvaluationAssembly(
+        context.catalog,
+        context.assembly(),
+        phase,
+        encounter,
+      );
+      if (customization?.kind !== 'generated' || customization.inverse.kind !== 'match') continue;
+      importMenace(
+        context,
+        phase,
+        customization.selection,
+        { roomIndex: visit, visit: 0 },
+        customization.inverse.customization,
+        encounters,
+        unclaimed,
+      );
+    }
   }
 }
 
