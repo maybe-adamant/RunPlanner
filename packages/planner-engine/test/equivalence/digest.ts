@@ -24,30 +24,33 @@ export interface SectionProduct {
 
 export type EquivalenceProducts = Readonly<Record<EquivalenceSection, SectionProduct>>;
 
+/** An assembly's encoded execution plan, or `refused:<code>` where the compiler refuses it. */
+export function encodedExecutionPlan(
+  catalog: EquivalenceEntry['catalog'],
+  assembly: ReturnType<typeof simulateProjectAssembly>,
+): string {
+  try {
+    const product = assembleExecutionProduct({ assembly, catalog });
+    return encodeExecutionPlan(compileExecutionPlan({ product }));
+  } catch (error) {
+    if (!(error instanceof ExecutionCompilerError)) throw error;
+    return `refused:${error.code}`;
+  }
+}
+
 function planSection(
   catalog: EquivalenceEntry['catalog'],
   assembly: ReturnType<typeof simulateProjectAssembly>,
 ): SectionProduct {
-  try {
-    const product = assembleExecutionProduct({
-      assembly,
-      catalog,
-    });
-    // The digest covers the exact wire bytes outside the schema pair and the fingerprint
-    // over it; the canonical tree only locates a change.
-    const contents = JSON.parse(encodeExecutionPlan(compileExecutionPlan({ product }))) as Record<
-      string,
-      unknown
-    >;
-    delete contents.schemaVersion;
-    delete contents.schemaRevision;
-    delete contents.planFingerprint;
-    const encoded = JSON.stringify(contents);
-    return { digest: sha256(encoded), canonical: canonicalDigest(contents) };
-  } catch (error) {
-    if (!(error instanceof ExecutionCompilerError)) throw error;
-    return { digest: `refused:${error.code}` };
-  }
+  const encoded = encodedExecutionPlan(catalog, assembly);
+  if (encoded.startsWith('refused:')) return { digest: encoded };
+  // The digest covers the exact wire bytes outside the schema pair and the fingerprint
+  // over it; the canonical tree only locates a change.
+  const contents = JSON.parse(encoded) as Record<string, unknown>;
+  delete contents.schemaVersion;
+  delete contents.schemaRevision;
+  delete contents.planFingerprint;
+  return { digest: sha256(JSON.stringify(contents)), canonical: canonicalDigest(contents) };
 }
 
 /** Purchase price contexts and gold events are additive gold guidance outside simulation semantics. */

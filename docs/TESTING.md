@@ -8,7 +8,7 @@ policy and the mechanics of the opt-in measurement lanes.
 
 All package and application Vitest files run through the single
 `npm run test:correctness` lane; the performance witness and the opt-in
-equivalence and draft corpus lanes are its only excluded files. The repository
+equivalence, engine corpus and draft corpus lanes are its only excluded files. The repository
 uses the calibrated eight-worker setting, 120-second test and hook watchdogs, a
 30-second teardown watchdog, and zero retries. These values detect probable
 hangs; they are not correctness performance budgets. Fixture integrity
@@ -18,6 +18,20 @@ asynchronous queries use the shared ten-second functional wait. The progress
 reporter's heartbeat and slowest-file output are diagnostic and never determine
 pass/fail.
 
+### Scheduling, shards and shared setup
+
+Every lane starts its longest files first (`vitest.sequencer.ts`): files never
+run before, larger first, then the rest by their last recorded duration, so no
+long file starts late and runs alone. A file that alone sets a lane's wall
+time is split by behaviour into sibling files, or, for a corpus walked entry by
+entry, sharded by entry index (`index % shards`) into numbered shard files over
+one exported body, as the engine and Draft corpora are.
+
+Each test file has its own module graph, so expensive setup is shared only
+inside a file. Group tests that need the same costly input, such as one
+imported recording, into one file with one `beforeAll`, and keep their
+builders in test support; no cache carries products between files or runs.
+
 ## Equivalence
 
 `npm run test:equivalence` compares digests of the `simulateProject` product,
@@ -26,6 +40,19 @@ project among the execution fixtures, checkpoints and the listed route builders
 with the committed
 `packages/planner-engine/test/equivalence/baseline.json`. `EQUIVALENCE_WRITE=1`
 rewrites the baseline, only for an intended product change.
+
+## Engine corpus
+
+`npm run test:engine-corpus` runs the engine-wide walk and history witnesses
+over every equivalence corpus entry, in eight shards
+(`packages/planner-engine/test/engine-corpus/`): upstream precedence with each
+edit's resumed walk checked against a fresh one, the incremental history fold,
+and the history composition paths. Run it, with equivalence, whenever the walk,
+history, settlement, chronology or resume changes. Once every shard has run,
+it checks that each kind of upstream precedence edit was applied at least its
+corpus floor. The everyday engine lane runs the same bodies over a fixed sample
+of the corpus, one entry per route family plus the entries that exercise each
+edit kind (`engine-corpus/sample.ts`).
 
 ## Lifecycle snapshots
 
@@ -45,6 +72,9 @@ change, `LIFECYCLE_SNAPSHOT_WRITE=1` rewrites the corpus snapshots and
 target, order, purchase, attempt and time aggregates with deltas against the
 committed `packages/draft/test/draft-corpus/baseline.json`, and fails
 only on a refusal, a throw, a failed draft or a redrafted seed's changed plan.
+It also drafts each seed of the settled-resume witness, failing when an edit a
+draft settles evaluates differently resumed than from a fresh walk; the
+everyday Draft lane keeps one of those seeds.
 `DRAFT_CORPUS_WRITE=1` rewrites the baseline; `DRAFT_CORPUS_ONLY=<regex>`
 drafts a subset of specs.
 

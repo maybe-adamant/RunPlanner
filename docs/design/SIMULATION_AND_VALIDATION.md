@@ -192,7 +192,8 @@ The walk's state at a room's start is therefore a complete product of the
 plan before that room, which a corpus witness holds for the plan-end edit at
 every walked room and for its other edits at a sample of rooms: editing the
 room or anything after it leaves everything the walk published before the
-room's start unchanged.
+room's start unchanged. The engine corpus lane runs it over the whole
+equivalence corpus, and the everyday engine lane over a fixed sample of it.
 
 Each biome walk keeps its state at every room start it published: the
 history composer's position and the reward walk's reached state there, cut
@@ -1051,7 +1052,10 @@ product, chronological owner, downstream consumers and primary tests.
 
 `npm run test:equivalence` is the behaviour-preservation witness for engine
 refactors; its digests include every settled trait child's attached Run State
-captures. Retain representative real-plan witnesses across acquisition,
+captures. `npm run test:engine-corpus` holds upstream precedence, the
+incremental history fold and the history composition paths over the same
+corpus; run both whenever the walk, history, settlement, chronology or resume
+changes. Retain representative real-plan witnesses across acquisition,
 maturity, upstream change, removal and Undo for long-lived effects.
 
 A materially unmodeled rule requires implementation, a narrower supported

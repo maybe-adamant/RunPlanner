@@ -187,6 +187,7 @@ describe('repository test execution policy', () => {
     expect(sharedConfig).toContain('correctnessHookTimeoutMs = 120_000');
     expect(sharedConfig).toContain('correctnessTeardownTimeoutMs = 30_000');
     expect(sharedConfig).toContain('correctnessMaxWorkers = 8');
+    expect(sharedConfig).toContain('sequence: { sequencer: LongestFirstSequencer }');
   });
 
   it('keeps correctness, performance, and fixture selection closed', () => {
@@ -201,6 +202,11 @@ describe('repository test execution policy', () => {
       'utf8',
     );
     const equivalenceFile = "'packages/planner-engine/test/equivalence/equivalence.test.ts'";
+    const engineCorpusFiles = "'packages/planner-engine/test/engine-corpus/**/*.test.ts'";
+    const engineCorpusConfig = readFileSync(
+      `${repositoryRoot}/vitest.engine-corpus.config.ts`,
+      'utf8',
+    );
     const draftCorpusFiles = "'packages/draft/test/draft-corpus/**/*.test.ts'";
     const draftCorpusConfig = readFileSync(
       `${repositoryRoot}/vitest.draft-corpus.config.ts`,
@@ -210,20 +216,28 @@ describe('repository test execution policy', () => {
     expect(correctnessConfig).toContain("'packages/*/test/**/*.test.ts'");
     expect(correctnessConfig).toContain("'apps/*/test/**/*.test.{ts,tsx}'");
     expect(correctnessConfig).toContain(`equivalenceTestFile = ${equivalenceFile}`);
+    expect(correctnessConfig).toContain(`engineCorpusTestFiles = ${engineCorpusFiles}`);
     expect(correctnessConfig).toContain(`draftCorpusTestFiles = ${draftCorpusFiles}`);
-    expect(correctnessConfig.match(/exclude: \[[^\]]*\]/g)).toEqual([
-      'exclude: [performanceTestFile, equivalenceTestFile, draftCorpusTestFiles]',
+    expect(
+      correctnessConfig.match(/exclude: \[[^\]]*\]/g)?.map((list) => list.replace(/\s+/g, ' ')),
+    ).toEqual([
+      'exclude: [ performanceTestFile, equivalenceTestFile, engineCorpusTestFiles, draftCorpusTestFiles, ]',
     ]);
     expect(performanceConfig).toContain('include: [performanceTestFile]');
     expect(equivalenceConfig).toContain(`equivalenceTestFile = ${equivalenceFile}`);
     expect(equivalenceConfig.match(/include: \[[^\]]*\]/g)).toEqual([
       'include: [equivalenceTestFile]',
     ]);
+    expect(engineCorpusConfig).toContain(`engineCorpusTestFiles = ${engineCorpusFiles}`);
+    expect(engineCorpusConfig.match(/include: \[[^\]]*\]/g)).toEqual([
+      'include: [engineCorpusTestFiles]',
+    ]);
     expect(draftCorpusConfig).toContain(`draftCorpusTestFiles = ${draftCorpusFiles}`);
     expect(draftCorpusConfig.match(/include: \[[^\]]*\]/g)).toEqual([
       'include: [draftCorpusTestFiles]',
     ]);
-    // The equivalence and draft corpus lanes are opt-in: no script reachable from `check` runs them.
+    // The equivalence, engine corpus and draft corpus lanes are opt-in: no script reachable
+    // from `check` runs them.
     const scripts = (
       JSON.parse(readFileSync(`${repositoryRoot}/package.json`, 'utf8')) as {
         readonly scripts: Readonly<Record<string, string>>;
@@ -237,12 +251,19 @@ describe('repository test execution policy', () => {
     };
     visit('check');
     expect(reachable).not.toContain('test:equivalence');
+    expect(reachable).not.toContain('test:engine-corpus');
     expect(reachable).not.toContain('test:draft-corpus');
     expect([...reachable].map((name) => scripts[name])).not.toContainEqual(
       expect.stringContaining('vitest.equivalence.config'),
     );
     expect([...reachable].map((name) => scripts[name])).not.toContainEqual(
+      expect.stringContaining('vitest.engine-corpus.config'),
+    );
+    expect([...reachable].map((name) => scripts[name])).not.toContainEqual(
       expect.stringContaining('vitest.draft-corpus.config'),
+    );
+    expect(scripts['test:engine-corpus']).toBe(
+      'vitest run --config vitest.engine-corpus.config.ts',
     );
     expect(performanceConfig).toContain('maxWorkers: 1');
     expect(fixtureConfig).toContain('maxWorkers: 1');

@@ -275,6 +275,9 @@ execution policy and the measurement lanes' mechanics.
 - `npm run test:game-module`: the game module's Lua syntax, tests, and Luacheck.
 - `npm run test:equivalence`: before and after engine refactors and any
   chronology or settlement change.
+- `npm run test:engine-corpus`: the engine's walk and history witnesses over
+  the whole equivalence corpus; whenever the walk, history, settlement,
+  chronology or resume changes. `test:engine` keeps a fixed sample of them.
 - `npm run test:draft-corpus`: before and after a Draft change.
 - `npm run test:performance:snapshot` / `test:performance:compare`: changes to
   rebuild, candidate, edit or Undo latency.
@@ -285,8 +288,8 @@ test/configuration changes, shared package changes with broad downstream
 impact, and before declaring a phase closed—once, after narrow tests and review
 fixes are stable, recording the truthful result in the durable progress
 history; never repeatedly just to generate review evidence. The equivalence,
-draft corpus and performance lanes are opt-in witnesses outside the gate. Do
-not add local test timeout or retry overrides.
+engine corpus, draft corpus and performance lanes are opt-in witnesses outside
+the gate. Do not add local test timeout or retry overrides.
 
 Keep tests near their authority, in each package/application's `test/` tree
 rather than production `src/`, mirroring the owning source neighborhood;

@@ -15,8 +15,9 @@ Implements changes in the catalog, planner-engine, Draft and run-import lanes
   only declared engine entries, so a missing answer becomes an engine query in
   the same change; run the lanes the packet lists (`test:catalog`,
   `test:engine`, `test:draft`, `test:draft-corpus`, `test:run-import` by the
-  package changed); commit only explicit paths and only when the packet says
-  to. Never spawn subagents or forks; ask the orchestrator to split the work.
+  package changed), and `test:engine-corpus` with `test:equivalence` when the
+  walk, history, settlement, chronology or resume changes; commit only
+  explicit paths and only when the packet says to. Never spawn subagents or forks; ask the orchestrator to split the work.
 - **Reports:** commits or uncommitted state, what changed by owner, decisions
   the packet did not cover, lanes run with results, and anything left for the
   next gate.
