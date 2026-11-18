@@ -23,6 +23,7 @@ import {
   type SemanticFinding,
 } from '@run-planner/engine/simulation';
 import { introducesNothing } from './acceptance';
+import { stampInversions, stampLookahead, type AppendedAction } from './action-order';
 import { areaOfFinding, isQuestionFinding } from './areas';
 import { recordedPedestalTaken, recordedPurchases } from './commerce';
 import { entrySnapshot } from './conformance';
@@ -239,6 +240,54 @@ function applyMove(
         context.answer(finding);
     return true;
   });
+}
+
+/**
+ * The traits a move's row grants as the record names them before it is
+ * settled: a keepsake rack's recorded keepsake, a delayed Shrine purchase's
+ * pending item, a fountain's (whose stamp is its rarity rise). Undefined for
+ * a row whose traits only its settlement shows.
+ */
+function predictedTraits(
+  context: RunImportContext,
+  facts: RoomFacts,
+  move: Move,
+): AppendedAction | undefined {
+  const reference = move.reference;
+  switch (reference?.kind) {
+    case 'useFountain':
+      return { reference, gained: [] };
+    case 'interactKeepsakeRack': {
+      const swap = facts.visits
+        .map((index) => context.record.rooms[index]!.keepsakeSwap)
+        .find((entry) => entry !== undefined);
+      return swap === undefined ? undefined : { reference, gained: [swap.to] };
+    }
+    case 'purchaseHermesShrineOffer': {
+      // A delayed purchase's pending marker, told apart by its stocked delay.
+      const recorded = recordedPurchases(context, facts.occurrenceId).get(
+        `shrine:${reference.generationKey}`,
+      );
+      const shrine = authoredOccurrence(
+        context.assembly().project,
+        facts.biomeKey,
+        facts.occurrenceId,
+      )?.hermesShrine;
+      const delay =
+        reference.generationKey === 'travelDealRefill'
+          ? shrine?.travelDealRefill?.offer?.delay
+          : shrine?.offerBySlot[reference.generationKey.slice('initial:'.length) as 'first']?.delay;
+      return recorded === undefined || recorded.rushed > 0 || delay === undefined
+        ? undefined
+        : {
+            reference,
+            gained: [],
+            pending: { name: 'StorePendingDeliveryItem', remainingUses: delay },
+          };
+    }
+    default:
+      return undefined;
+  }
 }
 
 /** Whether a multiset of draws lies inside one of the solutions. */
@@ -640,9 +689,11 @@ function unpickedOfferValues(
   });
 }
 
-/** How a room search runs: its node guard. */
+/** How a room search runs: its node guard, and whether the save's trait stamps order its moves. */
 export interface RoomSearchOptions {
   readonly limit?: number;
+  /** Off only to check that stamp ordering leaves every room's result unchanged. */
+  readonly stampOrder?: boolean;
 }
 
 /** The search's product: every judged sequence, in search order. */
@@ -654,6 +705,8 @@ export interface RoomMoves {
   readonly repeated: number;
   /** States sequences reached in more than one action order. */
   readonly reordered: ReadonlySet<string>;
+  /** Nodes whose action order the save's trait stamps contradict. */
+  readonly stampPruned: number;
 }
 
 /**
@@ -663,7 +716,7 @@ export interface RoomMoves {
 export function searchRoomMoves(
   context: RunImportContext,
   roomIndex: number,
-  { limit = ROOM_MOVES_LIMIT }: RoomSearchOptions = {},
+  { limit = ROOM_MOVES_LIMIT, stampOrder = true }: RoomSearchOptions = {},
 ): RoomMoves {
   const facts = roomFacts(context, roomIndex);
   const leaves: RoomLeaf[] = [];
@@ -672,12 +725,21 @@ export function searchRoomMoves(
   /** States another path reached in another action order. */
   const reordered = new Set<string>();
   let nodes = 0;
+  let stampPruned = 0;
   let capped = false;
   // Uses the walk's own authorship spent before the search are not the search's to undo.
   const rootLeft = usesLeft(context, facts);
   const usesExceeded = () =>
     [...usesLeft(context, facts)].some(
       ([name, count]) => count < 0 && count < (rootLeft.get(name) ?? 0),
+    );
+  // Rows the walk placed before the first move (its own answers at the root included) keep
+  // their order, stamped or not: read at the first node.
+  let rootInversions: ReadonlySet<string> | undefined;
+  const stampsOrder = (appended?: AppendedAction) =>
+    stampOrder &&
+    [...stampInversions(context, facts.biomeKey, facts.occurrenceId, appended)].some(
+      (pair) => !rootInversions!.has(pair),
     );
   let repeated = 0;
   /** Passed sequences not doing what the record counts, judged only when nothing else fits. */
@@ -867,6 +929,12 @@ export function searchRoomMoves(
       }
       path = sweep({ ...path, steps: [...path.steps, { op: 'answer' }] });
     }
+    // The save's trait stamps fix the order of the actions that granted them.
+    rootInversions ??= stampInversions(context, facts.biomeKey, facts.occurrenceId);
+    if (stampsOrder()) {
+      stampPruned += 1;
+      return;
+    }
     const key = nodeKey(context, facts, path.tally, live?.frontier);
     const order = actionOrder(context, facts);
     const first = seen.get(key);
@@ -912,6 +980,11 @@ export function searchRoomMoves(
       .map((move, index) => ({ move, index }))
       .sort((left, right) => rank(left.move) - rank(right.move) || left.index - right.index)
       .map(({ move }) => move);
+    // A move at the frontier places its row last when no row stands past the frontier.
+    const appends =
+      live.frontier ===
+      (authoredOccurrence(context.assembly().project, facts.biomeKey, facts.occurrenceId)
+        ?.roomActions.order.length ?? -1);
     for (const move of moves) {
       {
         if (move.pruned !== undefined) continue;
@@ -924,6 +997,16 @@ export function searchRoomMoves(
         if (move.purchase !== undefined && purchaseSpent(context, facts, path.tally, move.purchase))
           continue;
         if (drawPruned(path.tally, move.draw)) continue;
+        // A row whose stamped trait the record already names is checked before it is settled.
+        const predicted = appends ? predictedTraits(context, facts, move) : undefined;
+        if (
+          predicted !== undefined &&
+          (stampsOrder(predicted) ||
+            (stampOrder && stampLookahead(context, facts.biomeKey, facts.occurrenceId, predicted)))
+        ) {
+          stampPruned += 1;
+          continue;
+        }
         if (nodes >= limit) {
           capped = true;
           return;
@@ -981,7 +1064,7 @@ export function searchRoomMoves(
       context.probe(() => {
         if (replaySteps(context, facts, path.steps)) settle(path);
       });
-  return { leaves, nodes, capped, repeated, reordered };
+  return { leaves, nodes, capped, repeated, reordered, stampPruned };
 }
 
 /** Authors a sequence's steps again, as the search took them; false where one no longer applies. */

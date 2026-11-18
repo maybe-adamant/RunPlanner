@@ -1,0 +1,322 @@
+import {
+  stygianWellGenerationItemKey,
+  createBiomeAddress,
+  roomActionKey,
+  type AuthoredRewardState,
+  type BiomeAddress,
+  type RoomActionReference,
+  type RoomOccurrence,
+} from '@run-planner/engine/authored-project';
+import { STYGIAN_WELL_SHOP_PROFILE_KEY, type Catalog } from '@run-planner/engine/catalog-schema';
+import type { RunImportContext } from './import';
+import { deliveredCageReward, deliveredIncomingReward } from './occurrences';
+import { recordedSpellAt } from './features';
+import { fountainRarityRise } from './vocabulary';
+
+const OPTION_INDEX = { option1: 0, option2: 1, option3: 2 } as const;
+
+/** The traits an action grants, by how the save stamps them. */
+export interface ActionTraits {
+  readonly gained: readonly string[];
+  readonly upgraded: readonly string[];
+  /** Path of Stars nodes by `depth:slot`; their talents stamp as gained or as raised. */
+  readonly activated?: readonly string[];
+  /** A delayed Hermes purchase's pending marker, told apart by its delay (`RemainingUses`). */
+  readonly pending?: { readonly name: string; readonly remainingUses: number };
+}
+
+/**
+ * The trait a Well item's purchase stamps, as the catalog declares it: the
+ * item's own key unless it names another. An item the game adds only while
+ * its trait is absent (Breath of Eros, Mist Veil, Sacrificial Hymn, armor)
+ * leaves no stamp on a later purchase, so none of its purchases is timed.
+ */
+function wellTraitStamp(catalog: Catalog, itemKey: string): string | undefined {
+  const option = catalog.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY]?.groups.values
+    .flatMap((group) => group.options.values)
+    .find((entry) => entry.key === itemKey);
+  const stamp = option?.stygianWell?.traitStamp;
+  return stamp?.whileAbsent === true ? undefined : (stamp?.traitKey ?? itemKey);
+}
+
+/**
+ * The traits a reward grants when picked: each trait offer's pick, each
+ * level-up's target, and each Path of Stars node a screen activates, which
+ * the save stamps as gained or as raised.
+ */
+function rewardTraits(reward: AuthoredRewardState | null | undefined, role?: string): ActionTraits {
+  if (reward === null || reward === undefined) return { gained: [], upgraded: [] };
+  const ofRole = <T>(entries: Readonly<Record<string, T>>): T[] =>
+    Object.entries(entries).flatMap(([key, value]) =>
+      role === undefined || key === role ? [value] : [],
+    );
+  const gained = ofRole(reward.traitOffersByAcquisitionRole).flatMap((offer) => {
+    if (offer === null) return [];
+    if (offer.kind === 'chaos')
+      return [offer.curseOptions[OPTION_INDEX[offer.selectedOptionKey]]!.curseKey];
+    if (offer.kind !== 'traits') return [];
+    const picked = offer.options[OPTION_INDEX[offer.selectedOptionKey]]?.traitKey;
+    return picked === undefined ? [] : [picked];
+  });
+  const upgraded = ofRole(reward.levelResolutionsByAcquisitionRole ?? {}).flatMap((resolution) => {
+    const target =
+      resolution.kind === 'choice' ? resolution.selectedTraitKey : resolution.targetTraitKey;
+    return target === null ? [] : [target];
+  });
+  const activated = ofRole(reward.hexActivationsByAcquisitionRole ?? {}).flatMap(
+    (activation) => activation.selectedNodeKeys,
+  );
+  return { gained, upgraded, activated };
+}
+
+/** The traits one room action grants, read from the authored payload it settles. */
+function actionTraits(
+  catalog: Catalog,
+  biome: BiomeAddress,
+  occurrence: RoomOccurrence,
+  reference: RoomActionReference,
+): ActionTraits {
+  const state = occurrence.state;
+  switch (reference.kind) {
+    case 'interactIncomingReward':
+      return rewardTraits(deliveredIncomingReward(biome, occurrence), reference.acquisitionRole);
+    case 'collectRequiredReward':
+      return rewardTraits(deliveredIncomingReward(biome, occurrence));
+    case 'interactAcquisitionEntry':
+      // A generated pickup (a delivery, a replacement, a bounty), or the Travel Deal refill,
+      // a Shop purchase stamped like the others.
+      return reference.siteKey === 'roomExit' && reference.entryKey === 'travelDealRefill'
+        ? rewardTraits(state.kind === 'shop' ? state.shop?.travelDealRefill?.reward : undefined)
+        : rewardTraits(
+            occurrence.acquisitionSites?.[reference.siteKey]?.pickupEntries?.[reference.entryKey],
+          );
+    case 'interactLocalReward':
+      return state.kind === 'fieldsCombat'
+        ? rewardTraits(
+            reference.groupKey === 'cages'
+              ? deliveredCageReward(biome, occurrence, reference.slotKey)
+              : state.optionalRewards[reference.slotKey],
+          )
+        : rewardTraits(undefined);
+    case 'interactShopOffer':
+      // A bought boon stamps at its menu choice, a Pom at its use: both follow the purchase
+      // before any other move, so the row's place is the stamp's.
+      return state.kind === 'shop'
+        ? rewardTraits(state.shop?.offers[reference.offerKey]?.reward)
+        : rewardTraits(undefined);
+    case 'interactInfernalContractPedestal':
+      return rewardTraits(occurrence.infernalContractPedestal?.reward);
+    case 'interactWheelReward': {
+      const wheel = state.kind === 'shipCombat' ? state.wheels[reference.wheelKey] : undefined;
+      return rewardTraits(wheel?.offers[`offer${wheel.pickedOfferIndex}`]);
+    }
+    case 'purchaseStygianWellOffer': {
+      const item = stygianWellGenerationItemKey(occurrence, reference.generationKey);
+      const stamped =
+        item === undefined || item === null ? undefined : wellTraitStamp(catalog, item);
+      return { gained: stamped === undefined ? [] : [stamped], upgraded: [] };
+    }
+    case 'interactKeepsakeRack': {
+      const key = occurrence.keepsakeRack?.keepsakeKey;
+      return { gained: key === undefined || key === null ? [] : [key], upgraded: [] };
+    }
+    case 'purchaseHermesShrineOffer': {
+      // A rushed purchase is delivered in the room; only a delayed one is pending.
+      const rushed = occurrence.roomActions.order.some(
+        (candidate) =>
+          candidate.kind === 'rushHermesShrineOffer' &&
+          candidate.generationKey === reference.generationKey,
+      );
+      const offer =
+        reference.generationKey === 'travelDealRefill'
+          ? occurrence.hermesShrine?.travelDealRefill?.offer
+          : occurrence.hermesShrine?.offerBySlot[
+              reference.generationKey.slice('initial:'.length) as 'first'
+            ];
+      return rushed || offer?.delay === undefined
+        ? { gained: [], upgraded: [] }
+        : {
+            gained: [],
+            upgraded: [],
+            pending: { name: 'StorePendingDeliveryItem', remainingUses: offer.delay },
+          };
+    }
+    case 'interactEncounter': {
+      const offers = occurrence.encounters.traitOffersByPhase?.[reference.phaseKey] ?? {};
+      return {
+        gained: Object.values(offers).flatMap((offer) =>
+          offer?.kind === 'traits'
+            ? [offer.options[OPTION_INDEX[offer.selectedOptionKey]]!.traitKey]
+            : [],
+        ),
+        upgraded: [],
+      };
+    }
+    default:
+      return { gained: [], upgraded: [] };
+  }
+}
+
+/**
+ * The pairs of a recorded occurrence's actions its authored order takes
+ * against the world times the save stamped on their traits: an action placed
+ * before another whose traits were granted earlier. Each pair is the two
+ * actions' keys, earlier-placed first.
+ */
+export function stampInversions(
+  context: RunImportContext,
+  biomeKey: string,
+  occurrenceId: string,
+  appended?: AppendedAction,
+): ReadonlySet<string> {
+  const occurrence = context
+    .assembly()
+    .project.route.biomes.find((entry) => entry.biomeKey === biomeKey)
+    ?.topology?.occurrences.find((entry) => entry.occurrenceId === occurrenceId);
+  const visits = context.occurrences.visitsOf(occurrenceId);
+  const inversions = new Set<string>();
+  if (occurrence === undefined || visits.length === 0) return inversions;
+  const { times: timed } = timedActions(
+    context,
+    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
+    occurrence,
+    visits,
+    appended,
+  );
+  const placed = [
+    ...occurrence.roomActions.order,
+    ...(appended === undefined ? [] : [appended.reference]),
+  ]
+    .map(roomActionKey)
+    .flatMap((key) => (timed.has(key) ? [{ key, time: timed.get(key)! }] : []));
+  for (const [index, earlier] of placed.entries())
+    for (const later of placed.slice(index + 1))
+      if (later.time < earlier.time) inversions.add(`${earlier.key}|${later.key}`);
+  return inversions;
+}
+
+/**
+ * Whether placing a delayed Hermes purchase last already contradicts a stamp
+ * the room must still claim: a stamp earlier than its pending marker's that no
+ * placed action claims, so the action claiming it would come later with an
+ * earlier stamp. Only stamps one of the room's own placed actions is bound to
+ * claim count: the pick of a trait screen the room recorded (saved at the
+ * pick's own level) and the keepsake its rack swap took.
+ */
+export function stampLookahead(
+  context: RunImportContext,
+  biomeKey: string,
+  occurrenceId: string,
+  appended: AppendedAction,
+): boolean {
+  const occurrence = context
+    .assembly()
+    .project.route.biomes.find((entry) => entry.biomeKey === biomeKey)
+    ?.topology?.occurrences.find((entry) => entry.occurrenceId === occurrenceId);
+  const visits = context.occurrences.visitsOf(occurrenceId);
+  if (occurrence === undefined || visits.length === 0) return false;
+  const { times, claimed } = timedActions(
+    context,
+    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
+    occurrence,
+    visits,
+    appended,
+  );
+  const time = times.get(roomActionKey(appended.reference));
+  if (appended.pending === undefined || time === undefined) return false;
+  return visits.some((index) => {
+    const room = context.record.rooms[index]!;
+    const picks = new Set(
+      room.traitScreens.flatMap((screen) =>
+        screen.options.filter((option) => option.chosen).map((option) => option.name),
+      ),
+    );
+    return room.traits.acquired.some(
+      (entry) =>
+        entry.worldTime !== undefined &&
+        entry.worldTime < time &&
+        !claimed.has(entry) &&
+        ((picks.has(entry.name) && (entry.level ?? 1) <= 1) ||
+          entry.name === room.keepsakeSwap?.to),
+    );
+  });
+}
+
+/** An action about to be placed last, with the traits the record says it grants. */
+export interface AppendedAction {
+  readonly reference: RoomActionReference;
+  readonly gained: readonly string[];
+  readonly pending?: ActionTraits['pending'];
+}
+
+/**
+ * Each action's earliest stamped trait time across the occurrence's record
+ * visits, and the recorded stamps the actions claim.
+ */
+function timedActions(
+  context: RunImportContext,
+  biome: BiomeAddress,
+  occurrence: RoomOccurrence,
+  visits: readonly number[],
+  appended?: AppendedAction,
+): { readonly times: Map<string, number>; readonly claimed: ReadonlySet<object> } {
+  const order = [
+    ...occurrence.roomActions.order,
+    ...(appended === undefined ? [] : [appended.reference]),
+  ];
+  const gained = visits.flatMap((index) => context.record.rooms[index]!.traits.acquired);
+  const upgraded = visits.flatMap((index) => context.record.rooms[index]!.traits.upgraded);
+  const claimed = new Set<object>();
+  const times = new Map<string, number>();
+  const spell = recordedSpellAt(context, visits[0]!);
+  for (const reference of order) {
+    const traits =
+      appended !== undefined && reference === appended.reference
+        ? {
+            gained: appended.gained,
+            upgraded: [],
+            ...(appended.pending === undefined ? {} : { pending: appended.pending }),
+          }
+        : actionTraits(context.catalog, biome, occurrence, reference);
+    const unclaimed = <Entry extends { readonly name: string; readonly worldTime?: number }>(
+      entries: readonly Entry[],
+      name: string,
+    ) => entries.find((entry) => entry.name === name && !claimed.has(entry));
+    // A talent screen's nodes name talents through the Spell tree the record saved.
+    const talents = (traits.activated ?? []).map((node) => spell?.talents[node]?.name);
+    // A trait raised in the window it was gained in is saved once, at the raise: its stamp is
+    // the Pom's, not the pick's (level above 1), so the pick is untimed.
+    const picked = (name: string) => {
+      const entry = unclaimed(gained, name);
+      return entry !== undefined && (entry.level ?? 1) > 1 ? undefined : entry;
+    };
+    const stamps = [
+      ...traits.gained.map(picked),
+      ...traits.upgraded.map((name) => unclaimed(upgraded, name)),
+      ...talents.map((name) =>
+        name === undefined ? undefined : (unclaimed(gained, name) ?? unclaimed(upgraded, name)),
+      ),
+      ...(traits.pending === undefined
+        ? []
+        : [
+            gained.find(
+              (entry) =>
+                entry.name === traits.pending!.name &&
+                entry.remainingUses === traits.pending!.remainingUses &&
+                !claimed.has(entry),
+            ),
+          ]),
+    ];
+    if (stamps.length === 0 || stamps.some((stamp) => stamp?.worldTime === undefined)) continue;
+    for (const stamp of stamps) claimed.add(stamp!);
+    times.set(roomActionKey(reference), Math.min(...stamps.map((stamp) => stamp!.worldTime!)));
+  }
+  // A fountain grants nothing itself; with the Phial it raises a boon's rarity.
+  const fountain = order.find((reference) => reference.kind === 'useFountain');
+  const rise = visits
+    .map((index) => fountainRarityRise(context.catalog, context.record.rooms[index]!))
+    .find((upgrade) => upgrade !== undefined);
+  if (fountain !== undefined && rise?.worldTime !== undefined && !claimed.has(rise))
+    times.set(roomActionKey(fountain), rise.worldTime);
+  return { times, claimed };
+}
