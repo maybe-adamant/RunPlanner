@@ -10,6 +10,7 @@ import {
   SEA_STAR_DUPLICATE_ENTRY_KEY,
   seaStarDuplicateSiteKey,
   semanticAddressKey,
+  type AcquisitionRoleAddress,
   type LocalRewardAddress,
   type OccurrenceAddress,
   type OccurrenceId,
@@ -2125,7 +2126,8 @@ function unplacedCopies(context: RunImportContext, facts: RoomFacts): readonly R
 
 /**
  * Each Sea Star copy whose object the room collected more pickups of than it
- * copied: which of them was copied is no saved fact.
+ * copied, counting only pickups the engine lets Sea Star copy (a bought one is
+ * not): which of them was copied is no saved fact.
  */
 function tiedCopies(context: RunImportContext, facts: RoomFacts): readonly RoomEntry[] {
   const occurrence = authoredOccurrence(
@@ -2147,13 +2149,13 @@ function tiedCopies(context: RunImportContext, facts: RoomFacts): readonly RoomE
       continue;
     const name = pickupUseNameOf(context, source.acquisition, source.reward.offer);
     if (name === undefined) continue;
-    sources.set(name, (sources.get(name) ?? 0) + 1);
-    if (
+    const copy =
       occurrence.acquisitionSites?.[seaStarDuplicateSiteKey(source.acquisition)]?.pickupEntries?.[
         SEA_STAR_DUPLICATE_ENTRY_KEY
-      ] == null
-    )
-      continue;
+      ] != null;
+    if (!copy && !seaStarCopyable(context, source.acquisition)) continue;
+    sources.set(name, (sources.get(name) ?? 0) + 1);
+    if (!copy) continue;
     copied.set(name, (copied.get(name) ?? 0) + 1);
     copies.push({
       name,
@@ -2166,6 +2168,12 @@ function tiedCopies(context: RunImportContext, facts: RoomFacts): readonly RoomE
       ? [{ area: 'reward', reason: 'assumption', address, applied: command }]
       : [],
   );
+}
+
+/** Whether the engine lets Sea Star copy a pickup, as its `seaStar` picker offers. */
+function seaStarCopyable(context: RunImportContext, acquisition: AcquisitionRoleAddress): boolean {
+  const evaluation = context.candidates().evaluate({ kind: 'acquisitionConversion', acquisition });
+  return evaluation.kind === 'acquisitionConversion' && evaluation.result.seaStarSupported;
 }
 
 /** The untaken doors' cages a sequence drew, by door occurrence, in the order it drew them. */

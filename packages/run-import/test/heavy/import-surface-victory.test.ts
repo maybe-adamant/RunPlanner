@@ -7,6 +7,7 @@ import { RunImportWalk } from '../../src/import';
 import { simulateProjectAssembly } from '@run-planner/engine/simulation';
 import { projectFromRunRecord, type RunImport } from '../../src/import';
 import type { RunImportReportEntry } from '../../src/report';
+import { collectedSources } from '../../src/room-uses';
 import {
   fixture,
   describeEntry,
@@ -145,6 +146,30 @@ describe('run import of the Surface victory', () => {
       'assumption reward r23 acquisitionRole@O-r23:self -> ReplaceSeaStarResult(O-r23)',
       'assumption reward r49 acquisitionRole@Q-r49:self -> ReplaceSeaStarResult(Q-r49)',
     ]);
+    // A tie counts only pickups Sea Star may copy: Q_PreBoss01's bought Armor and Boon are none.
+    const walk = new RunImportWalk(
+      catalog,
+      record,
+      simulateProjectAssembly(catalog, imported.project),
+      [],
+    );
+    walk.occurrences.bindEngineOccurrences(imported.project);
+    const copyable = collectedSources(walk.context, 'Q', occurrence(imported.project, 'Q-r49')).map(
+      (source) => {
+        const evaluation = walk.context
+          .candidates()
+          .evaluate({ kind: 'acquisitionConversion', acquisition: source.acquisition });
+        return [
+          source.acquisition.owner.kind,
+          evaluation.kind === 'acquisitionConversion' && evaluation.result.seaStarSupported,
+        ];
+      },
+    );
+    expect(copyable.filter(([kind]) => kind === 'shopOffer').length).toBeGreaterThan(0);
+    expect(copyable.filter(([kind, supported]) => kind === 'shopOffer' && supported)).toEqual([]);
+    expect(copyable.some(([kind, supported]) => kind === 'acquisitionEntry' && supported)).toBe(
+      true,
+    );
   });
 
   it("collects O_Combat12's Heracles bounty on its own required row", () => {
