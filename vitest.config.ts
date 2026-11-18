@@ -6,6 +6,7 @@ const performanceTestFile = 'apps/planner/test/product-loops/UnifiedBiomePerform
 const equivalenceTestFile = 'packages/planner-engine/test/equivalence/equivalence.test.ts';
 const engineCorpusTestFiles = 'packages/planner-engine/test/engine-corpus/**/*.test.ts';
 const draftCorpusTestFiles = 'packages/draft/test/draft-corpus/**/*.test.ts';
+const runImportHeavyTestFiles = 'packages/run-import/test/heavy/**/*.test.ts';
 const correctnessTestInclude = ['packages/*/test/**/*.test.ts', 'apps/*/test/**/*.test.{ts,tsx}'];
 
 export default mergeConfig(
@@ -18,6 +19,7 @@ export default mergeConfig(
         equivalenceTestFile,
         engineCorpusTestFiles,
         draftCorpusTestFiles,
+        runImportHeavyTestFiles,
       ],
     },
   }),

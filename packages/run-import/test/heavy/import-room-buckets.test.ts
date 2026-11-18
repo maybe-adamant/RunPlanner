@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
-import { fixture } from './support/run-import';
+import { fixture } from '../support/run-import';
 import {
   bucketCounts,
   differenceFamilies,
@@ -8,11 +8,11 @@ import {
   roomLines,
   summaryLines,
   type RunMeasurement,
-} from './support/room-buckets';
+} from '../support/room-buckets';
 
 vi.mock('@run-planner/engine/authoring', async (original) => {
   const engine = await original<typeof import('@run-planner/engine/authoring')>();
-  const { timedAuthoring } = await import('./support/authoring-timing');
+  const { timedAuthoring } = await import('../support/authoring-timing');
   return { ...engine, createAuthoringSession: timedAuthoring(engine.createAuthoringSession) };
 });
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
-import type { RunRecord } from '../src/run-record';
-import { projectFromRunRecord } from '../src/import';
-import { fixture, occurrence } from './support/run-import';
+import type { RunRecord } from '../../src/run-record';
+import { projectFromRunRecord } from '../../src/import';
+import { fixture, occurrence } from '../support/run-import';
 
 /** The trait-dropped pickups an occurrence collects, by entry key. */
 function collectedDrops(record: RunRecord, occurrenceId: string): readonly string[] {

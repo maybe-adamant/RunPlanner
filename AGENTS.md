@@ -104,7 +104,8 @@ first needs the result.
   the `hades2-catalog` implementation (tests may construct it), Draft, the
   planner application, or platform code, and the engine never imports it.
 - Primary tests: record codec and fixtures, and import witnesses over the
-  capture fixtures (`npm run test:run-import`).
+  capture fixtures (`npm run test:run-import`, whole-run imports in
+  `npm run test:run-import-heavy`).
 
 ### Planner Application and React — `apps/planner`
 
@@ -272,6 +273,9 @@ execution policy and the measurement lanes' mechanics.
   owning packages.
 - `npm run test:run-import`: the run record, its import, and the app recorder;
   Record mode changes that stay inside those.
+- `npm run test:run-import-heavy`: the whole-run imports of the Surface
+  victory, the room bucket ratchet and the stamp order witness; whenever the
+  import's walk, room search, stamp ordering or acceptance changes.
 - `npm run test:game-module`: the game module's Lua syntax, tests, and Luacheck.
 - `npm run test:equivalence`: before and after engine refactors and any
   chronology or settlement change.
@@ -288,8 +292,8 @@ test/configuration changes, shared package changes with broad downstream
 impact, and before declaring a phase closed—once, after narrow tests and review
 fixes are stable, recording the truthful result in the durable progress
 history; never repeatedly just to generate review evidence. The equivalence,
-engine corpus, draft corpus and performance lanes are opt-in witnesses outside
-the gate. Do not add local test timeout or retry overrides.
+engine corpus, draft corpus, heavy run import and performance lanes are opt-in
+witnesses outside the gate. Do not add local test timeout or retry overrides.
 
 Keep tests near their authority, in each package/application's `test/` tree
 rather than production `src/`, mirroring the owning source neighborhood;

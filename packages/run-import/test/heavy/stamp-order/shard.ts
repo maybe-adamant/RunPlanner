@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import type { ProjectDocument } from '@run-planner/engine/authored-project';
-import { projectFromRunRecord, type RunImport } from '../src/import';
-import { fixture } from './support/run-import';
+import { projectFromRunRecord, type RunImport } from '../../../src/import';
+import { fixture } from '../../support/run-import';
 
 /**
  * Stamp ordering only drops orders the save's trait stamps contradict: each
  * capture fixture imports with it on and off to the same room verdicts and the
- * same authored project, its rooms' rows in no order. A heavy witness (two
- * imports of every fixture, several minutes): it runs only with
- * `RUN_IMPORT_HEAVY=1`, outside the everyday lane.
+ * same authored project, its rooms' rows in no order.
  */
+export const STAMP_ORDER_SHARDS = 4;
+
 const FIXTURES = [
   'dream',
   'fresh',
@@ -59,11 +59,12 @@ function unordered(project: ProjectDocument): unknown {
   };
 }
 
-describe.skipIf(process.env['RUN_IMPORT_HEAVY'] !== '1')(
-  'run import with and without stamp ordering',
-  () => {
+/** Imports this shard's fixtures (`index % STAMP_ORDER_SHARDS`) both ways and compares them. */
+export function stampOrderShard(shard: number): void {
+  const fixtures = FIXTURES.filter((_, index) => index % STAMP_ORDER_SHARDS === shard);
+  describe('run import with and without stamp ordering', () => {
     const imports = new Map<string, RunImport>();
-    const both = FIXTURES.flatMap((name) =>
+    const both = fixtures.flatMap((name) =>
       [true, false].map((stampOrder) => [name, stampOrder] as const),
     );
 
@@ -74,7 +75,7 @@ describe.skipIf(process.env['RUN_IMPORT_HEAVY'] !== '1')(
       );
     });
 
-    it.each(FIXTURES.filter((name) => DIFFERENCES[name] === undefined))(
+    it.each(fixtures.filter((name) => DIFFERENCES[name] === undefined))(
       'imports %s to the same rooms and rows either way',
       (name) => {
         const on = imports.get(`${name}:true`)!;
@@ -83,5 +84,5 @@ describe.skipIf(process.env['RUN_IMPORT_HEAVY'] !== '1')(
         expect(unordered(off.project)).toEqual(unordered(on.project));
       },
     );
-  },
-);
+  });
+}

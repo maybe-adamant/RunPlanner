@@ -212,16 +212,22 @@ describe('repository test execution policy', () => {
       `${repositoryRoot}/vitest.draft-corpus.config.ts`,
       'utf8',
     );
+    const runImportHeavyFiles = "'packages/run-import/test/heavy/**/*.test.ts'";
+    const runImportHeavyConfig = readFileSync(
+      `${repositoryRoot}/vitest.run-import-heavy.config.ts`,
+      'utf8',
+    );
 
     expect(correctnessConfig).toContain("'packages/*/test/**/*.test.ts'");
     expect(correctnessConfig).toContain("'apps/*/test/**/*.test.{ts,tsx}'");
     expect(correctnessConfig).toContain(`equivalenceTestFile = ${equivalenceFile}`);
     expect(correctnessConfig).toContain(`engineCorpusTestFiles = ${engineCorpusFiles}`);
     expect(correctnessConfig).toContain(`draftCorpusTestFiles = ${draftCorpusFiles}`);
+    expect(correctnessConfig).toContain(`runImportHeavyTestFiles = ${runImportHeavyFiles}`);
     expect(
       correctnessConfig.match(/exclude: \[[^\]]*\]/g)?.map((list) => list.replace(/\s+/g, ' ')),
     ).toEqual([
-      'exclude: [ performanceTestFile, equivalenceTestFile, engineCorpusTestFiles, draftCorpusTestFiles, ]',
+      'exclude: [ performanceTestFile, equivalenceTestFile, engineCorpusTestFiles, draftCorpusTestFiles, runImportHeavyTestFiles, ]',
     ]);
     expect(performanceConfig).toContain('include: [performanceTestFile]');
     expect(equivalenceConfig).toContain(`equivalenceTestFile = ${equivalenceFile}`);
@@ -236,8 +242,17 @@ describe('repository test execution policy', () => {
     expect(draftCorpusConfig.match(/include: \[[^\]]*\]/g)).toEqual([
       'include: [draftCorpusTestFiles]',
     ]);
-    // The equivalence, engine corpus and draft corpus lanes are opt-in: no script reachable
-    // from `check` runs them.
+    expect(runImportHeavyConfig).toContain(`runImportHeavyTestFiles = ${runImportHeavyFiles}`);
+    expect(runImportHeavyConfig.match(/include: \[[^\]]*\]/g)).toEqual([
+      'include: [runImportHeavyTestFiles]',
+    ]);
+    // The heavy run import lane alone owns a longer, lane-level watchdog.
+    expect(runImportHeavyConfig).toContain('testTimeout: runImportHeavyTimeoutMs');
+    expect(runImportHeavyConfig).toContain('hookTimeout: runImportHeavyTimeoutMs');
+    expect(runImportHeavyConfig).toContain('runImportHeavyTimeoutMs = 600_000');
+    expect(runImportHeavyConfig).not.toMatch(/retry|maxWorkers/);
+    // The equivalence, engine corpus, draft corpus and heavy run import lanes are opt-in: no
+    // script reachable from `check` runs them.
     const scripts = (
       JSON.parse(readFileSync(`${repositoryRoot}/package.json`, 'utf8')) as {
         readonly scripts: Readonly<Record<string, string>>;
@@ -253,6 +268,7 @@ describe('repository test execution policy', () => {
     expect(reachable).not.toContain('test:equivalence');
     expect(reachable).not.toContain('test:engine-corpus');
     expect(reachable).not.toContain('test:draft-corpus');
+    expect(reachable).not.toContain('test:run-import-heavy');
     expect([...reachable].map((name) => scripts[name])).not.toContainEqual(
       expect.stringContaining('vitest.equivalence.config'),
     );
@@ -262,8 +278,14 @@ describe('repository test execution policy', () => {
     expect([...reachable].map((name) => scripts[name])).not.toContainEqual(
       expect.stringContaining('vitest.draft-corpus.config'),
     );
+    expect([...reachable].map((name) => scripts[name])).not.toContainEqual(
+      expect.stringContaining('vitest.run-import-heavy.config'),
+    );
     expect(scripts['test:engine-corpus']).toBe(
       'vitest run --config vitest.engine-corpus.config.ts',
+    );
+    expect(scripts['test:run-import-heavy']).toBe(
+      'vitest run --config vitest.run-import-heavy.config.ts',
     );
     expect(performanceConfig).toContain('maxWorkers: 1');
     expect(fixtureConfig).toContain('maxWorkers: 1');

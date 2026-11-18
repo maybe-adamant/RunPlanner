@@ -8,7 +8,8 @@ policy and the mechanics of the opt-in measurement lanes.
 
 All package and application Vitest files run through the single
 `npm run test:correctness` lane; the performance witness and the opt-in
-equivalence, engine corpus and draft corpus lanes are its only excluded files. The repository
+equivalence, engine corpus, draft corpus and heavy run import lanes are its
+only excluded files. The repository
 uses the calibrated eight-worker setting, 120-second test and hook watchdogs, a
 30-second teardown watchdog, and zero retries. These values detect probable
 hangs; they are not correctness performance budgets. Fixture integrity
@@ -53,6 +54,26 @@ it checks that each kind of upstream precedence edit was applied at least its
 corpus floor. The everyday engine lane runs the same bodies over a fixed sample
 of the corpus, one entry per route family plus the entries that exercise each
 edit kind (`engine-corpus/sample.ts`).
+
+## Heavy run import
+
+`npm run test:run-import-heavy` runs the run import's whole-run witnesses
+(`packages/run-import/test/heavy/`): the Surface victory imported whole and as
+its altered records (twin doors, trait drops, mixed-side ships, two Shrine
+boxes in one room), the room bucket ratchet over the capture fixtures, and
+each capture fixture imported with and without stamp order (four shards by
+fixture index). Run it whenever the import's walk, room search, stamp ordering
+or acceptance changes; the everyday `test:run-import` keeps the shorter and
+truncated records and runs none of these.
+`RUN_IMPORT_MEASURE=1` prints the bucket table, `=rooms` each room.
+
+This lane alone replaces the shared 120-second test and hook watchdogs with
+600 seconds, set in its own config. Measured with nothing else running, its
+longest test (a Surface victory whose altered room is searched again without
+stamp order) takes 180 s alone and 220 s beside the lane's other files, and a
+whole Surface victory import up to 180 s, all past the shared watchdog; 600 s
+leaves about 2.7 times the longest for a loaded machine. The lane takes about five
+and a half minutes. Its zero retries and worker count stay shared.
 
 ## Lifecycle snapshots
 

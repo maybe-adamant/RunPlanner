@@ -45,6 +45,7 @@
     "test:engine": "vitest run packages/planner-engine/test",
     "test:draft": "vitest run packages/draft/test",
     "test:run-import": "vitest run packages/run-import/test apps/planner/test/workspace/run-recording",
+    "test:run-import-heavy": "vitest run --config vitest.run-import-heavy.config.ts",
     "test:planner": "vitest run apps/planner/test --exclude \"apps/planner/test/product-loops/**\"",
     "test:ui": "vitest run apps/planner/test/ui",
     "test:contract": "vitest run apps/planner/test/architecture apps/planner/test/support/structured-workspace apps/planner/test/projections/structuredWorkspace.contract.test.ts",
