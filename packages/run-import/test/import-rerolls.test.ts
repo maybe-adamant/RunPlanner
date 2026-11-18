@@ -349,9 +349,10 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
     expect(pressesOf(imported.project, 'G-r20')).toEqual([]);
   });
 
-  it('reports a press-owner search the limit cut short as an assumption', () => {
-    // Four presses over G_Combat15's three doors give 81 owner assignments; the saves claim a
-    // refill none makes, so the search stops at its limit without a fit.
+  it('leaves every press unplaced where no press of any door reproduces the saved stores', () => {
+    // Four presses over G_Combat15's three doors; the saves claim a refill none makes. The room
+    // search takes each press as a move, every door and order judged within its guard, so
+    // nothing is cut short: no press is placed, each reported, and the next save refuses the room.
     const pressed = [{ MaxManaDrop: -1 }, { MaxManaDrop: -1 }, { MaxHealthDrop: -1 }].reduce(
       (record, delta) => withReroll(record, 20, 'RunProgress', delta),
       withReroll(oceanus1010(), 20, 'RunProgress', {
@@ -361,7 +362,6 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
     );
     const imported = projectFromRunRecord(catalog, pressed);
     expect(rerollLines(imported, 20)).toEqual([
-      'assumption reroll r20 occurrence@G-r20',
       ...Array<string>(4).fill('unsupportedArea reroll r20 -'),
       expect.stringMatching(/^mismatch stores r21 /),
       expect.stringMatching(/^mismatch reroll r21 /),
@@ -413,7 +413,7 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
     });
   });
 
-  it("redraws a ship wheel's unpicked offer before the wheel is used", () => {
+  it("redraws a ship wheel's offer before the wheel is used, either offer an assumption", () => {
     const imported = projectFromRunRecord(
       catalog,
       throughRoom(
@@ -422,11 +422,11 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
       ),
     );
     // A two-wheel ship: the wheel's unpicked offer and the press's replaced draw are solved
-    // together, the press's owner with them. The picked offer, which the engine also publishes,
-    // comes first, but the saved stores reject it: the plan holds the press on the unpicked offer.
-    expect(rerollLines(imported, 22)).toEqual([]);
-    const ship = occurrence(imported.project, 'O-r22');
-    // The press takes the offer target the engine publishes on the wheel.
+    // together. A press of either offer, each first drawn as the store's lost Darkness, leaves
+    // the saves alike, so which offer was pressed is an assumption.
+    expect(rerollLines(imported, 22)).toEqual(['assumption reroll r22 occurrence@O-r22']);
+    const [press] = pressesOf(imported.project, 'O-r22');
+    // The press takes an offer target the engine publishes on the wheel.
     expect(
       publishedTargets(imported.project, {
         kind: 'rewardWheel',
@@ -436,18 +436,15 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
           'wheel1',
         ),
       }),
-    ).toContainEqual(pressesOf(imported.project, 'O-r22')[0]?.target);
-    expect(resolvedOrder(imported.project, 'O-r22').slice(0, 2)).toEqual([
-      {
-        kind: 'reroll',
-        rerollId: 'r1',
-        target: { kind: 'wheelOffer', wheelKey: 'wheel1', offerKey: 'offer2' },
-        reward: { rewardType: 'GiftDrop' },
-      },
+    ).toContainEqual(press?.target);
+    expect(resolvedOrder(imported.project, 'O-r22').slice(0, 2)).toMatchObject([
+      { kind: 'reroll', rerollId: 'r1', target: { kind: 'wheelOffer', wheelKey: 'wheel1' } },
       { kind: 'chooseRewardWheel', wheelKey: 'wheel1' },
     ]);
-    expect(ship.state.kind === 'shipCombat' && ship.state.wheels['wheel1']).toMatchObject({
-      offers: { offer2: { offer: { rewardType: 'MetaCurrencyBigDrop' } } },
+    const pressed = press?.target.kind === 'wheelOffer' ? press.target.offerKey : 'offer1';
+    const ship = occurrence(imported.project, 'O-r22');
+    expect(ship.state.kind === 'shipCombat' && ship.state.wheels['wheel1']?.offers).toMatchObject({
+      [pressed]: { offer: { rewardType: 'MetaCurrencyBigDrop' } },
     });
     expect(
       rerolledAt(
@@ -457,10 +454,10 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
           createBiomeAddress('Surface', 'O'),
           'O-r22' as OccurrenceId,
           'wheel1',
-          'offer2',
+          pressed,
         ),
       )?.offer,
-    ).toEqual({ rewardType: 'GiftDrop' });
+    ).toEqual(press?.reward);
   });
 
   it("redraws a Hub board door before the Hub's first visit", () => {

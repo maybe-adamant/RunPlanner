@@ -6,6 +6,7 @@ import {
   createRoomActionAddress,
   createShopOfferAddress,
   isTraitGeneratedPickupSiteKey,
+  resolveRerollTarget,
   roomActionKey,
   SEA_STAR_DUPLICATE_ENTRY_KEY,
   seaStarDuplicateSiteKey,
@@ -15,7 +16,10 @@ import {
   type OccurrenceAddress,
   type OccurrenceId,
   type ProjectCommand,
+  type RerollPressTarget,
+  type RerollSurface,
   type RewardWheelOfferAddress,
+  type RoomActionAddress,
   type RoomActionReference,
   type RoomOccurrence,
   type SemanticAddress,
@@ -32,6 +36,9 @@ import {
   findingsAddedSince,
   liveVerbsAtPositionForProjectEvaluationAssembly,
   nextRequiredPlacement,
+  rerollPressForProjectEvaluationAssembly,
+  rerollSurfaceForProjectEvaluationAssembly,
+  type CountedRewardDomainQuery,
   type LivePickup,
   type LiveRoom,
   type SemanticFinding,
@@ -66,7 +73,14 @@ import { candidateAnswers } from './open-questions';
 import type { RunImportArea, RunImportReportEntry } from './report';
 import { stateFingerprint } from './room-search';
 import { collectedSources, isChallengeSwitch, pickupUseNameOf } from './room-uses';
-import { bracketDraws, savedLosses, withinSavedLosses, type Replaced } from './store-brackets';
+import { replaceOwnerReward } from './rerolls';
+import {
+  bracketDraws,
+  poolSpends,
+  savedLosses,
+  withinSavedLosses,
+  type Replaced,
+} from './store-brackets';
 import { mixedLeftUses, sideSplits } from './wheels';
 
 /*
@@ -120,7 +134,10 @@ const SEARCHED_OBJECTS: ReadonlySet<string> = new Set([
   'contractPedestal',
 ]);
 
-/** Verbs other record readings own: sales, rerolls and switch presses. */
+/**
+ * Verbs other record readings own: sales, a Well's or Pool's roll and switch
+ * presses. A door, cage or wheel press is the search's own.
+ */
 const KEPT_VERBS: ReadonlySet<string> = new Set(['sell', 'reroll', 'press']);
 
 /** The acquisition site of a challenge switch's claim pickups. */
@@ -135,6 +152,8 @@ interface Uncounted {
   readonly count: number;
   /** Sea Star copies the sequence did not make, which the room reports on its own. */
   readonly copies?: true;
+  /** Presses the sequence made otherwise than the record counts, which the room reports on its own. */
+  readonly presses?: true;
 }
 
 /** The decision a value the record does not name answers, by its report area and owner. */
@@ -213,6 +232,8 @@ interface Tally {
   readonly cages: readonly string[];
   /** Pickups Sea Star copied. */
   readonly copies: number;
+  /** Door, cage and wheel presses. */
+  readonly presses: number;
 }
 
 /**
@@ -268,6 +289,13 @@ export interface RoomLeaf {
   readonly nodes: readonly string[];
   /** The engine refused a pinned lock set's locks or presses. */
   readonly lockRefused?: boolean;
+  /** Door, cage and wheel presses the sequence made, where it made any. */
+  readonly presses?: number;
+  /**
+   * The pool spends the plan has yet to make once the room is passed, beyond
+   * the presses made: what a gain hid from the record's count.
+   */
+  readonly poolAhead?: number;
 }
 
 /** A pickup or object live at a gap. */
@@ -288,6 +316,8 @@ interface RoomFacts {
   readonly namedGods: ReadonlySet<string>;
   /** Pickups Sea Star copied there. */
   readonly copies: number;
+  /** Door, cage and wheel presses the record counts there. */
+  readonly presses: number;
 }
 
 /** A move at the frontier, with the record facts it spends. */
@@ -313,6 +343,10 @@ interface Move {
   readonly copy?: true;
   /** The copied pickup's row stands already, its use counted. */
   readonly standing?: true;
+  /** A door, cage or wheel press. */
+  readonly press?: true;
+  /** A value only the next entry save confirms. */
+  readonly guess?: Unread;
 }
 
 const EMPTY_TALLY: Tally = Object.freeze({
@@ -323,6 +357,7 @@ const EMPTY_TALLY: Tally = Object.freeze({
   draws: Object.freeze([]),
   cages: Object.freeze([]),
   copies: 0,
+  presses: 0,
 });
 
 const recordAt = (roomIndex: number) => ({ roomIndex, visit: 0 });
@@ -435,6 +470,7 @@ function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
   let artificer = 0;
   let timePiece = 0;
   let copies = 0;
+  let presses = 0;
   for (const index of visits) {
     const room = context.record.rooms[index]!;
     for (const [name, count] of Object.entries(room.uses)) {
@@ -445,6 +481,7 @@ function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
     artificer += room.conversions?.artificer ?? 0;
     timePiece += room.conversions?.timePiece ?? 0;
     copies += room.doubleRewards ?? 0;
+    presses += room.rerolls ?? 0;
   }
   return {
     roomIndex,
@@ -460,6 +497,7 @@ function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
     timePiece,
     namedGods,
     copies,
+    presses,
   };
 }
 
@@ -538,12 +576,23 @@ function authoredPick(
 }
 
 /** The moves of one item's verbs at the frontier, in the engine's order. */
-function itemMoves(context: RunImportContext, facts: RoomFacts, item: LiveItem): readonly Move[] {
+function itemMoves(
+  context: RunImportContext,
+  facts: RoomFacts,
+  item: LiveItem,
+  /** Whether the record leaves a press to make, and what it is checked against. */
+  pressing: PressCheck | undefined,
+): readonly Move[] {
   if (item.kind === 'pickup' && keptPickup(item)) return [];
   const moves: Move[] = [];
   const named = (god: string | undefined) => god === undefined || facts.namedGods.has(god);
   const artificerStore = context.catalog.rewards.artificerRedraw.storeKey;
   for (const verb of item.verbs) {
+    if (verb.choice?.picker === 'rerollPress' && verb.standing !== true) {
+      if (pressing !== undefined)
+        moves.push(...pressMoves(context, facts, verb.choice.surface, pressing));
+      continue;
+    }
     if (verb.standing === true || KEPT_VERBS.has(verb.verb)) continue;
     if (
       item.kind === 'object' &&
@@ -710,6 +759,114 @@ function itemMoves(context: RunImportContext, facts: RoomFacts, item: LiveItem):
   return moves;
 }
 
+/** What a press move is checked against before the search takes it. */
+interface PressCheck {
+  /** The draws it may replace: ones the stores lost. */
+  readonly keep: (draw: Replaced) => boolean;
+  /** Whether an edit settles where the search stands, nothing kept. */
+  readonly settles: (commands: readonly ProjectCommand[]) => boolean;
+}
+
+/**
+ * A door, cage or wheel press at the frontier, one move per target and per
+ * value the draw it replaced may take. The press draws what its target shows
+ * now, the record's reward; what the target showed before it is redrawn from
+ * the engine's domain of whatever drew it: the target's first draw, or its
+ * last earlier press. Which target was pressed and what it replaced are not
+ * saved: the stores' losses (`keep`) and the next entry save judge them.
+ */
+function pressMoves(
+  context: RunImportContext,
+  facts: RoomFacts,
+  surface: RerollSurface,
+  { keep, settles }: PressCheck,
+): readonly Move[] {
+  const assembly = context.assembly();
+  return (rerollSurfaceForProjectEvaluationAssembly(assembly, surface)?.targets ?? []).flatMap(
+    ({ target, owner, current, unavailable }): Move[] => {
+      if (unavailable !== undefined) return [];
+      const insert = rerollPressForProjectEvaluationAssembly(assembly, surface, target);
+      if (insert?.kind !== 'InsertReroll') return [];
+      const last = lastPress(context, facts, target);
+      const earlier = last?.address;
+      const drew = earlier ?? owner;
+      const places = [insert.index];
+      const types = countedDomain(context, drew, [], false);
+      if (types === undefined) return [];
+      const label = `press ${JSON.stringify(target)}`;
+      return types.rewardTypes.flatMap((rewardType): Move[] => {
+        const draw = { storeKey: types.storeKey, rewardType };
+        if (!keep(draw)) return [];
+        const commands = (value: ResolvedRewardOffer, index: number): ProjectCommand[] => [
+          { ...insert, index, reward: current },
+          earlier === undefined
+            ? replaceOwnerReward(owner, value)
+            : { kind: 'ReplaceRerollReward', action: earlier, reward: value },
+        ];
+        // The first value of the type, in the engine's order, that settles with the press: which
+        // value a press may replace hangs on what it draws, which the domain alone does not judge.
+        // A value whose only findings are questions, as a redrawn boon's unread screen, is the
+        // walk's to answer.
+        const value = (countedDomain(context, drew, [rewardType], false)?.candidates ?? []).find(
+          (candidate) =>
+            candidate.result.supported &&
+            candidate.result.findings.every(isQuestionFinding) &&
+            settles(commands(candidate.value, insert.index)),
+        )?.value;
+        if (value === undefined) return [];
+        return places.map((index): Move => ({
+          label: `${label}${index === insert.index ? '' : ` @${index}`} <- ${rewardType}`,
+          commands: commands(value, index),
+          press: true,
+          draw,
+          guess: { area: 'reroll', address: drew },
+        }));
+      });
+    },
+  );
+}
+
+/** A target's last press in the room: its row's address and place. */
+function lastPress(
+  context: RunImportContext,
+  facts: RoomFacts,
+  target: RerollPressTarget,
+): { readonly address: RoomActionAddress; readonly index: number } | undefined {
+  const project = context.assembly().project;
+  const topology = project.route.biomes.find(
+    (biome) => biome.biomeKey === facts.biomeKey,
+  )?.topology;
+  if (topology === undefined || topology === null) return undefined;
+  const key = canonicalText(target);
+  const order = authoredOccurrence(project, facts.biomeKey, facts.occurrenceId)?.roomActions.order;
+  const index = (order ?? []).findLastIndex(
+    (action) =>
+      action.kind === 'reroll' && canonicalText(resolveRerollTarget(topology, action)) === key,
+  );
+  return index < 0
+    ? undefined
+    : {
+        address: createRoomActionAddress(
+          createBiomeAddress(facts.address.routeKey, facts.biomeKey),
+          facts.occurrenceId,
+          roomActionKey(order![index]!),
+        ),
+        index,
+      };
+}
+
+/** A value's text with its object keys sorted, which names a press target whatever its field order. */
+const canonicalText = (value: unknown): string =>
+  JSON.stringify(value, (_key, entry: unknown) =>
+    entry !== null && typeof entry === 'object' && !Array.isArray(entry)
+      ? Object.fromEntries(
+          Object.entries(entry as Record<string, unknown>).sort(([left], [right]) =>
+            left.localeCompare(right),
+          ),
+        )
+      : entry,
+  );
+
 /** A row taking a trait's drop, a pickup another record reading takes. */
 const keptRow = (reference: RoomActionReference) =>
   reference.kind === 'interactAcquisitionEntry' && isTraitGeneratedPickupSiteKey(reference.siteKey);
@@ -846,7 +1003,7 @@ function branchValues(
 /** The engine's counted-reward domain of an owner, judging `rewardTypes` only (none for an empty list). */
 function countedDomain(
   context: RunImportContext,
-  owner: RewardWheelOfferAddress | LocalRewardAddress,
+  owner: CountedRewardDomainQuery['owner'],
   rewardTypes: readonly string[],
   firstLegal: boolean,
 ) {
@@ -1091,6 +1248,8 @@ export interface RoomSearchOptions {
    * of its object.
    */
   readonly copySymmetry?: boolean;
+  /** The presses to make, where the pool spent more than the record counts. */
+  readonly presses?: number;
   /**
    * Off to keep a state another order already reached: the room's state holds
    * its actions in no order, so a later order the save would accept is dropped
@@ -1126,9 +1285,11 @@ export function searchRoomMoves(
     stampOrder = true,
     dedupe = true,
     copySymmetry = true,
+    presses,
   }: RoomSearchOptions = {},
 ): RoomMoves {
-  const facts = roomFacts(context, roomIndex);
+  const recorded = roomFacts(context, roomIndex);
+  const facts = presses === undefined ? recorded : { ...recorded, presses };
   const leaves: RoomLeaf[] = [];
   /**
    * Each state reached, with the room's action order and the untaken doors' cage
@@ -1319,6 +1480,7 @@ export function searchRoomMoves(
 
   const judge = (path: Path): RoomLeaf => {
     const acceptance = context.acceptance(facts.roomIndex);
+    const poolAhead = poolSpends(context, facts.roomIndex);
     const checked = acceptance.verdict !== 'unchecked';
     const uncounted = uncountedFacts(context, facts, path.tally, rootLeft);
     const counted = uncounted.length === 0;
@@ -1349,6 +1511,8 @@ export function searchRoomMoves(
       steps: path.steps,
       nodes: path.nodes,
       ...(lockRefused ? { lockRefused } : {}),
+      ...(path.tally.presses === 0 ? {} : { presses: path.tally.presses }),
+      ...(poolAhead === undefined ? {} : { poolAhead }),
       checked,
       accepted: checked && introducesNothing(acceptance),
       counted,
@@ -1469,8 +1633,16 @@ export function searchRoomMoves(
         occurrence: facts.address,
         index: live.frontier,
       }) ?? live.gaps[live.frontier];
+    // A press is offered while the record counts one more, its replaced draw one the stores lost.
+    const pressing: PressCheck | undefined =
+      path.tally.presses < facts.presses
+        ? {
+            keep: (draw) => !drawPruned(path.tally, draw),
+            settles: (commands) => context.probe(() => applyMove(context, commands, inRoom)),
+          }
+        : undefined;
     const offered = [
-      ...(gap?.items ?? []).flatMap((item) => itemMoves(context, facts, item)),
+      ...(gap?.items ?? []).flatMap((item) => itemMoves(context, facts, item, pressing)),
       ...(path.tally.copies < facts.copies
         ? copySymmetry
           ? standingCopyMoves(context, facts, path.copyable ?? [])
@@ -1535,13 +1707,10 @@ export function searchRoomMoves(
         }
         const tally = takeMove(path.tally, move);
         context.probe(() => {
-          const applied = apply(
-            path,
-            move.label,
-            move.commands,
-            tally,
-            move.unread === undefined ? {} : { unread: move.unread },
-          );
+          const applied = apply(path, move.label, move.commands, tally, {
+            ...(move.unread === undefined ? {} : { unread: move.unread }),
+            ...(move.guess === undefined ? {} : { guess: move.guess }),
+          });
           // A copy is made as its pickup is taken, and its duplicate taken right after.
           const copied =
             applied === undefined || move.copy !== true || !copySymmetry
@@ -1694,6 +1863,7 @@ function takeMove(tally: Tally, move: Move): Tally {
         : { bought: addCount(tally.bought, move.purchase.key) }),
     ...(move.draw === undefined ? {} : { draws: [...tally.draws, move.draw] }),
     ...(move.copy === true ? { copies: tally.copies + 1 } : {}),
+    ...(move.press === true ? { presses: tally.presses + 1 } : {}),
   };
 }
 
@@ -1832,6 +2002,12 @@ function uncountedFacts(
     uncounted.push({ area: 'shop', count: 1 });
   if (tally.copies < facts.copies)
     uncounted.push({ area: 'reward', count: facts.copies - tally.copies, copies: true });
+  if (tally.presses !== facts.presses)
+    uncounted.push({
+      area: 'reroll',
+      count: Math.abs(facts.presses - tally.presses),
+      presses: true,
+    });
   return uncounted;
 }
 
@@ -1954,12 +2130,16 @@ export function chooseRoomSequence(leaves: readonly RoomLeaf[]):
   // the plan could not do, before one that does the counts the save refuses; else the one
   // leaving the fewest of the record's counts undone.
   const accepted = leaves.find((leaf) => leaf.accepted);
-  const undone = (leaf: RoomLeaf) =>
-    leaf.uncounted.reduce((total, entry) => total + entry.count, 0);
+  // A press's door and the draw it replaced are guessed: no stand-in presses where one need not.
+  const pressFree = leaves.filter((leaf) => (leaf.presses ?? 0) === 0);
+  const standIns = pressFree.length > 0 ? pressFree : leaves;
+  const undoneBesidesPresses = (leaf: RoomLeaf) =>
+    leaf.uncounted.reduce((total, entry) => total + (entry.presses === true ? 0 : entry.count), 0);
   const closest =
-    leaves.find((leaf) => leaf.counted) ??
-    leaves.reduce<RoomLeaf | undefined>(
-      (best, leaf) => (best === undefined || undone(leaf) < undone(best) ? leaf : best),
+    standIns.find((leaf) => undoneBesidesPresses(leaf) === 0) ??
+    standIns.reduce<RoomLeaf | undefined>(
+      (best, leaf) =>
+        best === undefined || undoneBesidesPresses(leaf) < undoneBesidesPresses(best) ? leaf : best,
       undefined,
     );
   const chosen = fitting[0] ?? accepted ?? closest;
@@ -2026,7 +2206,9 @@ export function roomSearchEntries(
   if (choice === undefined) return entries;
   const { chosen } = choice;
   // Copies Sea Star made that no sequence places are reported with the composed room.
-  const uncounted = chosen.uncounted.filter((entry) => entry.copies !== true);
+  const uncounted = chosen.uncounted.filter(
+    (entry) => entry.copies !== true && entry.presses !== true,
+  );
   // No sequence fits: the one standing in is an assumption, named by the record's counts it
   // leaves undone, whether or not a save judges the room.
   if (!choice.resolved) {
@@ -2332,6 +2514,7 @@ export function composeRoom(
     ...roomSearchEntries(facts.address, search, choice),
     ...tiedCopies(context, facts),
     ...unplacedCopies(context, facts),
+    ...pressEntries(facts, search, choice),
     ...(judged
       ? []
       : [
@@ -2344,7 +2527,69 @@ export function composeRoom(
   ])
     context.note({ ...entry, record: recordAt(roomIndex) });
   for (const entry of pinEntries(context, roomIndex, search, choice)) context.note(entry);
+  for (const index of facts.visits) context.used.add(`rerolls:${index}`);
   return judged;
+}
+
+/**
+ * What the record counts of the room's door, cage and wheel presses that the
+ * chosen sequence does otherwise. Once the next entry save holds the pool, its
+ * spends count presses a gain hid from the record. Presses the sequence could
+ * not make are unsupported, and a mismatch where no sequence made them; presses
+ * it made are an assumption where another fit pressed otherwise, or where a
+ * press redrew a door or cage, whose choice no save shows.
+ */
+function pressEntries(
+  facts: RoomFacts,
+  search: RoomMoves,
+  choice: ReturnType<typeof chooseRoomSequence>,
+): readonly RoomEntry[] {
+  const chosen = choice?.chosen;
+  const placed = chosen?.presses ?? 0;
+  const pool = chosen?.poolAhead === undefined ? undefined : placed + chosen.poolAhead;
+  if (facts.presses === 0 && placed === 0 && (pool ?? 0) <= 0) return [];
+  const unsupported = (count: number): RoomEntry[] =>
+    Array.from({ length: Math.max(count, 0) }, () => ({
+      area: 'reroll' as const,
+      reason: 'unsupportedArea' as const,
+    }));
+  const mismatch = (expected: number, actual: number): RoomEntry => ({
+    area: 'reroll',
+    reason: 'mismatch',
+    mismatch: { field: 'rerolls', expected: String(expected), actual: String(actual) },
+  });
+  // The recorder saw a spend the plan's pool does not miss.
+  if (pool !== undefined && pool <= 0 && facts.presses > 0)
+    return [mismatch(facts.presses, pool), ...unsupported(facts.presses)];
+  const expected = pool ?? facts.presses;
+  if (placed < expected) {
+    const reached = Math.max(0, ...search.leaves.map((leaf) => leaf.presses ?? 0));
+    return [
+      ...(reached < expected ? [mismatch(expected, reached)] : []),
+      ...unsupported(Math.max(expected, facts.presses) - placed),
+    ];
+  }
+  if (chosen === undefined || placed === 0) return [];
+  // Pressed otherwise: another target or place; another drawn value is the stores' to judge.
+  const pressSteps = (leaf: RoomLeaf) =>
+    JSON.stringify(
+      leaf.steps.flatMap((step) => {
+        const press = step.op === 'apply' ? step.commands[0] : undefined;
+        return press?.kind === 'InsertReroll' ? [[canonicalText(press.target), press.index]] : [];
+      }),
+    );
+  const fits = search.leaves.filter(
+    (leaf) => leaf.counted && (chosen.checked ? leaf.accepted : !leaf.checked),
+  );
+  const redrawn = chosen.steps.some(
+    (step) =>
+      step.op === 'apply' &&
+      step.commands[0]?.kind === 'InsertReroll' &&
+      step.commands[0].target.kind !== 'wheelOffer',
+  );
+  return search.capped || redrawn || fits.some((leaf) => pressSteps(leaf) !== pressSteps(chosen))
+    ? [{ area: 'reroll', reason: 'assumption', address: facts.address }]
+    : [];
 }
 
 /**
@@ -2479,5 +2724,17 @@ function fittingSearch(
         limit: Math.min(options.limit ?? REORDER_MOVES_LIMIT, REORDER_MOVES_LIMIT),
       })
     : undefined;
-  return unrepeated ?? { search, choice, fallbacks: [] };
+  if (unrepeated !== undefined) return unrepeated;
+  // The pool spent more than the record counts, as a gain hides a spend: those presses too.
+  const spent = Math.max(
+    0,
+    ...search.leaves.map((leaf) => (leaf.presses ?? 0) + (leaf.poolAhead ?? 0)),
+  );
+  if (spent > roomFacts(context, roomIndex).presses) {
+    const ahead = searchRoomMoves(context, roomIndex, { ...options, presses: spent });
+    const aheadChoice = chooseRoomSequence(ahead.leaves);
+    if (aheadChoice?.resolved === true)
+      return { search: ahead, choice: aheadChoice, fallbacks: [] };
+  }
+  return { search, choice, fallbacks: [] };
 }

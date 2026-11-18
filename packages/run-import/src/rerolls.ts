@@ -2,22 +2,14 @@ import {
   createBiomeAddress,
   createHubDecisionAddress,
   createHubRerollAddress,
-  createOccurrenceAddress,
-  createRoomActionAddress,
   hubRerollOwner,
   nativeRewardOf,
-  rerollAppendIndex,
   rerollResult,
-  resolveRerollTarget,
-  roomActionKey,
   screenRerollSupported,
   type BiomeAddress,
   type HubDecision,
-  type OccurrenceId,
   type ProjectCommand,
   type RerolledRewardOwner,
-  type RerollSurface,
-  type RoomOccurrence,
   type SemanticAddress,
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
@@ -26,11 +18,7 @@ import {
   opensLevelChoiceScreen,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
-import {
-  hubStaysForProjectEvaluationAssembly,
-  liveRoomForProjectEvaluationAssembly,
-  rerollSurfaceForProjectEvaluationAssembly,
-} from '@run-planner/engine/simulation';
+import { hubStaysForProjectEvaluationAssembly } from '@run-planner/engine/simulation';
 import type { RunRecord, RunRecordTraitScreen } from './run-record/model';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, recordHubStay } from './occurrences';
@@ -43,8 +31,6 @@ import {
   type Replaced,
 } from './store-brackets';
 import { chooseRoomFit, exitFingerprint, searchRoom } from './room-search';
-import { lockedDoorChoices } from './locked-doors';
-import { pinArtificerReplacement, roomRewardArtificer, type RoomArtificer } from './dispositions';
 import { recordedOffer } from './vocabulary';
 
 /** A rerolled screen: a record trait screen by its position, or the room's Well or Pool. */
@@ -202,21 +188,8 @@ export interface PressTarget {
   readonly pressedInStay?: () => boolean;
 }
 
-function occurrenceOf(context: RunImportContext, biomeKey: string, occurrenceId: string) {
-  return authoredOccurrence(context.assembly().project, biomeKey, occurrenceId);
-}
-
-/** A ship's wheels the record rolled, in setup order. */
-function rolledWheels(context: RunImportContext, occurrence: RoomOccurrence) {
-  if (occurrence.state.kind !== 'shipCombat') return [];
-  const rolled = context.occurrences
-    .visitsOf(occurrence.occurrenceId)
-    .reduce((count, index) => Math.max(count, context.record.rooms[index]!.wheels?.length ?? 0), 0);
-  return Object.entries(occurrence.state.wheels).slice(0, rolled);
-}
-
 /** The command replacing a rerolled owner's first draw. */
-function replaceOwnerReward(
+export function replaceOwnerReward(
   owner: RerolledRewardOwner,
   value: ResolvedRewardOffer,
 ): ProjectCommand {
@@ -228,109 +201,6 @@ function replaceOwnerReward(
     case 'rewardWheelOffer':
       return { kind: 'ReplaceRewardWheelOffer', offer: owner, value };
   }
-}
-
-/** Two press targets, whatever order their fields were written in. */
-const sameText = (left: object | undefined, right: object) =>
-  left !== undefined &&
-  JSON.stringify(Object.entries(left).sort()) === JSON.stringify(Object.entries(right).sort());
-
-/**
- * The targets of a room's door, cage and wheel presses: each target the
- * engine's reroll surfaces publish for the reroll verbs its live room offers,
- * in surface order, less those the game refuses. Read while the room is
- * reached; each target's first draw and a new press's place are then read from
- * the authored room, which a search edits through states the walk may not
- * pass. A press goes before the target's existing presses, else where the
- * surface appends one.
- */
-export function roomPressTargets(
-  context: RunImportContext,
-  biome: BiomeAddress,
-  sourceId: OccurrenceId,
-): readonly PressTarget[] {
-  const address = createOccurrenceAddress(biome, sourceId);
-  const live = liveRoomForProjectEvaluationAssembly(context.catalog, context.assembly(), address);
-  const surfaces = new Map<string, RerollSurface>();
-  for (const gap of live?.gaps ?? [])
-    for (const item of gap.items)
-      for (const verb of item.verbs)
-        if (verb.choice?.picker === 'rerollPress')
-          surfaces.set(JSON.stringify(verb.choice.surface), verb.choice.surface);
-  const project = () => context.assembly().project;
-  const topology = () =>
-    project().route.biomes.find((entry) => entry.biomeKey === biome.biomeKey)?.topology;
-  return [...surfaces.values()].flatMap((surface) =>
-    (rerollSurfaceForProjectEvaluationAssembly(context.assembly(), surface)?.targets ?? []).flatMap(
-      ({ target, owner, unavailable }): readonly PressTarget[] => {
-        if (unavailable !== undefined || target.kind === 'hubSlot') return [];
-        return [
-          {
-            firstDraw: () => {
-              const holder = authoredOccurrence(project(), biome.biomeKey, owner.occurrenceId);
-              return holder === undefined
-                ? undefined
-                : (nativeRewardOf(holder, owner)?.offer ?? undefined);
-            },
-            replaceFirstDraw: (value) => replaceOwnerReward(owner, value),
-            press: (reward) => {
-              const now = topology();
-              const order = authoredOccurrence(project(), biome.biomeKey, sourceId)?.roomActions
-                .order;
-              const first = (order ?? []).findIndex(
-                (action) =>
-                  action.kind === 'reroll' &&
-                  now !== undefined &&
-                  now !== null &&
-                  sameText(resolveRerollTarget(now, action), target),
-              );
-              const index = first >= 0 ? first : rerollAppendIndex(project(), surface);
-              return index === undefined
-                ? undefined
-                : { kind: 'InsertReroll', occurrence: address, target, reward, index };
-            },
-          },
-        ];
-      },
-    ),
-  );
-}
-
-/**
- * Whether every owner the bracket drew holds its first draw: each door's
- * reward or its cages, and both offers of each wheel the record rolled. An
- * untaken door's cages may wait for their solve after the plan passes.
- */
-export function bracketDrawsAuthored(
-  context: RunImportContext,
-  biomeKey: string,
-  sourceId: OccurrenceId,
-): boolean {
-  const topology = context
-    .assembly()
-    .project.route.biomes.find((entry) => entry.biomeKey === biomeKey)?.topology;
-  const exit = topology?.decisions.find(
-    (decision) =>
-      decision.kind === 'exit' &&
-      decision.source.kind === 'occurrence' &&
-      decision.source.occurrenceId === sourceId,
-  );
-  const doorsDrawn = (exit?.kind === 'exit' ? exit.normal.targets : []).every((door) => {
-    const state = occurrenceOf(context, biomeKey, door.occurrenceId)?.state;
-    if (state?.kind === 'fieldsCombat')
-      return Object.values(state.cages).every((cage) => cage !== null);
-    return state === undefined || !('reward' in state) || state.reward != null;
-  });
-  const source = occurrenceOf(context, biomeKey, sourceId);
-  return (
-    doorsDrawn &&
-    (source === undefined ||
-      rolledWheels(context, source).every(([, wheel]) =>
-        Object.values(wheel.offers)
-          .slice(0, wheel.offerCount)
-          .every((offer) => offer !== null),
-      ))
-  );
 }
 
 /**
@@ -423,29 +293,20 @@ function hubPressTargets(
   });
 }
 
-/** The press addresses a source's rerolls hold: its room presses or its Hub's. */
+/** The press addresses a Hub's rerolls hold. */
 function pressAddresses(
   context: RunImportContext,
   biome: BiomeAddress,
-  sourceId: OccurrenceId,
-  hub: HubDecision | undefined,
+  hub: HubDecision,
 ): readonly SemanticAddress[] {
-  const project = context.assembly().project;
-  if (hub !== undefined) {
-    const current = project.route.biomes
-      .find((entry) => entry.biomeKey === biome.biomeKey)
-      ?.topology?.decisions.find(
-        (entry): entry is HubDecision => entry.kind === 'hub' && entry.hubKey === hub.hubKey,
-      );
-    return (current?.actions ?? []).flatMap((action) =>
-      action.kind === 'reroll' ? [createHubRerollAddress(biome, hub.hubKey, action.rerollId)] : [],
+  const current = context
+    .assembly()
+    .project.route.biomes.find((entry) => entry.biomeKey === biome.biomeKey)
+    ?.topology?.decisions.find(
+      (entry): entry is HubDecision => entry.kind === 'hub' && entry.hubKey === hub.hubKey,
     );
-  }
-  return (occurrenceOf(context, biome.biomeKey, sourceId)?.roomActions.order ?? []).flatMap(
-    (action) =>
-      action.kind === 'reroll'
-        ? [createRoomActionAddress(biome, sourceId, roomActionKey(action))]
-        : [],
+  return (current?.actions ?? []).flatMap((action) =>
+    action.kind === 'reroll' ? [createHubRerollAddress(biome, hub.hubKey, action.rerollId)] : [],
   );
 }
 
@@ -573,272 +434,142 @@ function placeRestoredHubPress(
 }
 
 /**
- * Door, ship-wheel, Fields cage and Hub board rerolls of each record room
- * whose bracket the plan has passed. Which owner was pressed, in which order,
- * and what each press replaced are not saved; the stores' loss gives the
- * replaced rewards. Each is prepended, in store and declaration order, to the
- * first owner in native order that the engine accepts; a restored Hub stay's
- * loss is what its presses drew, placed by the board doors its visits saved.
- * Every assignment that removes the same rewards leaves the same stores, so a
- * placement that reproduces the saved stores is one assumption for the room;
- * otherwise each press is reported. Several multisets the stores explain are
- * judged at the next entry save: the first accepted is placed, and other
- * accepted ones leaving another exit state make it an assumption.
+ * Hub board rerolls of each record Hub stay whose bracket the plan has passed.
+ * A Hub stay has no live room for the room search to press in, so its presses
+ * are placed here; a room's door, cage and wheel presses are its search's
+ * moves. Which door was pressed, in which order, and what each press replaced
+ * are not saved; the stores' loss gives the replaced rewards. Each is
+ * prepended, in store and declaration order, to the first door in the stay's
+ * order that the engine accepts; a restored stay's loss is what its presses
+ * drew, placed by the board doors its visits saved. Several multisets or
+ * doors the stores explain are judged at the next entry save: the first
+ * accepted is placed, and the placement is an assumption.
  */
 export function importRerolls(context: RunImportContext): void {
   const roomIndex = context.turn();
-  for (const room of context.record.rooms.slice(roomIndex, roomIndex + 1)) {
-    const used = `rerolls:${roomIndex}`;
-    if (context.used.has(used)) continue;
-    // A room's lock fights precede its rerolls, whose draws read the depth they raise.
-    if (!bracketClosed(context, roomIndex) || lockedDoorChoices(context, roomIndex) !== undefined)
-      continue;
-    const recorded = room.rerolls ?? 0;
-    // The pool counts the room's spends through any grant; the recorder's count is a floor.
-    const rerolls = poolSpends(context, roomIndex) ?? recorded;
-    if (rerolls <= 0 && recorded === 0) {
-      context.used.add(used);
-      continue;
-    }
-    const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
-    const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
-    const sourceId = context.occurrences.occurrenceOf(roomIndex);
-    const hubStay = recordHubStay(context.assembly().project, context.occurrences, roomIndex);
-    const hub = hubStay?.hub;
-    // Each return to the Hub follows one completed room visit.
-    const stay = hubStay?.stay ?? -1;
-    const hubVisits = context.occurrences.visitsOf(sourceId);
-    const targets =
-      hub === undefined
-        ? roomPressTargets(context, biome, sourceId)
-        : hubPressTargets(context, biome, hub, stay);
-    // The bracket's draws, a Fields door's cages included, are authored before its stores compare.
-    if (!bracketDrawsAuthored(context, biomeKey, sourceId)) continue;
-    context.used.add(used);
-    const record = { roomIndex, visit: 0 };
-    const unsupported = (count: number) => {
-      for (let index = 0; index < count; index += 1)
-        context.note({ area: 'reroll', reason: 'unsupportedArea', record });
-    };
-    // The recorder saw a spend the plan's pool does not miss.
-    if (rerolls <= 0 && recorded > 0) {
+  const room = context.record.rooms[roomIndex];
+  const used = `rerolls:${roomIndex}`;
+  if (room === undefined || context.used.has(used)) return;
+  const hubStay = recordHubStay(context.assembly().project, context.occurrences, roomIndex);
+  if (hubStay === undefined || !bracketClosed(context, roomIndex)) return;
+  const recorded = room.rerolls ?? 0;
+  // The pool counts the room's spends through any grant; the recorder's count is a floor.
+  const rerolls = poolSpends(context, roomIndex) ?? recorded;
+  context.used.add(used);
+  if (rerolls <= 0 && recorded === 0) return;
+  const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
+  const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
+  const { hub, stay } = hubStay;
+  const hubVisits = context.occurrences.visitsOf(context.occurrences.occurrenceOf(roomIndex));
+  const targets = hubPressTargets(context, biome, hub, stay);
+  const record = { roomIndex, visit: 0 };
+  const unsupported = (count: number) => {
+    for (let index = 0; index < count; index += 1)
+      context.note({ area: 'reroll', reason: 'unsupportedArea', record });
+  };
+  // The recorder saw a spend the plan's pool does not miss.
+  if (rerolls <= 0 && recorded > 0) {
+    context.note({
+      area: 'reroll',
+      reason: 'mismatch',
+      record,
+      mismatch: { field: 'rerolls', expected: String(recorded), actual: String(rerolls) },
+    });
+    unsupported(recorded);
+    return;
+  }
+  // A restored stay's presses follow its saved doors; the first stay's owners are searched
+  // against the saved stores.
+  const restored = stay > 0;
+  const searchOwners = !restored && targets.length > 1;
+  const place = (replaced: readonly Replaced[], assignment?: OwnerAssignment) =>
+    restored
+      ? replaced.every((entry) =>
+          placeRestoredHubPress(
+            context,
+            targets,
+            { previous: hubVisits[stay - 1]!, current: roomIndex },
+            entry,
+          ),
+        )
+      : assignment === undefined
+        ? replaced.every((entry) => prependReplaced(context, targets, entry))
+        : prependAssigned(context, targets, replaced, assignment);
+  const withOwners = function* (replaced: readonly Replaced[]) {
+    if (!searchOwners) yield { replaced };
+    else
+      for (const assignment of ownerAssignments(targets.length, replaced.length))
+        yield { replaced, assignment };
+  };
+  const draws = bracketDraws(context, roomIndex, rerolls, []);
+  const solutions = draws?.solutions ?? [];
+  // Several multisets the stores explain, or several doors a press may have redrawn: the
+  // one the next entry save accepts, if any. Without a fit nothing is placed.
+  const search =
+    solutions.length > 1 || (searchOwners && solutions.length > 0)
+      ? searchRoom(context, {
+          roomIndex,
+          candidates: (function* () {
+            for (const replaced of solutions) yield* withOwners(replaced);
+          })(),
+          author: (candidate) =>
+            place(candidate.replaced, candidate.assignment) ? candidate : undefined,
+          fits: () => bracketStoresMatch(context, roomIndex),
+          fingerprint: () => exitFingerprint(context, roomIndex),
+          ...(searchOwners ? { limit: PRESS_ASSIGNMENT_LIMIT } : {}),
+        })
+      : undefined;
+  const choice = search === undefined ? undefined : chooseRoomFit(search.fits);
+  if (search?.capped === true)
+    context.note({
+      area: 'reroll',
+      reason: 'assumption',
+      address: createHubDecisionAddress(biome, hub.hubKey),
+      record,
+    });
+  const chosen =
+    search === undefined
+      ? solutions.length === 1
+        ? { replaced: solutions[0]!, assignment: undefined }
+        : undefined
+      : choice?.chosen.choice;
+  if (chosen === undefined) {
+    // The stores lose another count of rewards than the pool spent, or several counts alike;
+    // doors none of which the stores accept leave the count as it is.
+    if (draws?.smallest !== undefined && !(searchOwners && solutions.length > 0))
       context.note({
         area: 'reroll',
         reason: 'mismatch',
         record,
-        mismatch: { field: 'rerolls', expected: String(recorded), actual: String(rerolls) },
+        mismatch: {
+          field: 'rerolls',
+          expected: String(rerolls),
+          actual: String(draws.smallest),
+        },
       });
-      unsupported(recorded);
-      continue;
-    }
-    const presses = Math.max(rerolls, 0);
-    // A restored Hub stay's presses follow its saved doors; elsewhere, with several
-    // owners, each press's owner is searched against the saved stores.
-    const restored = hub !== undefined && stay > 0;
-    const searchOwners = !restored && targets.length > 1;
-    const place = (replaced: readonly Replaced[], assignment?: OwnerAssignment) =>
-      restored
-        ? replaced.every((entry) =>
-            placeRestoredHubPress(
-              context,
-              targets,
-              { previous: hubVisits[stay - 1]!, current: roomIndex },
-              entry,
-            ),
-          )
-        : assignment === undefined
-          ? replaced.every((entry) => prependReplaced(context, targets, entry))
-          : prependAssigned(context, targets, replaced, assignment);
-    const withOwners = function* (replaced: readonly Replaced[]) {
-      if (!searchOwners) yield { replaced };
-      else
-        for (const assignment of ownerAssignments(targets.length, replaced.length))
-          yield { replaced, assignment };
-    };
-    // A room reward's Artificer replacement is one more draw of the window: searched with the presses.
-    const artificer =
-      hub === undefined && room.wheels === undefined && room.fields === undefined
-        ? roomRewardArtificer(context, roomIndex)
-        : undefined;
-    if (artificer !== undefined) {
-      if (
-        !solveRerollsWithArtificer(
-          context,
-          roomIndex,
-          presses,
-          artificer,
-          place,
-          withOwners,
-          searchOwners ? PRESS_ASSIGNMENT_LIMIT : undefined,
-        ) &&
-        presses > 0
-      )
-        unsupported(Math.max(rerolls, recorded));
-      continue;
-    }
-    const draws = bracketDraws(context, roomIndex, rerolls, []);
-    const solutions = draws?.solutions ?? [];
-    // Several multisets the stores explain, or several owners a press may have redrawn: the
-    // one the next entry save accepts, if any. Without a fit nothing is placed.
-    const search =
-      solutions.length > 1 || (searchOwners && solutions.length > 0)
-        ? searchRoom(context, {
-            roomIndex,
-            candidates: (function* () {
-              for (const replaced of solutions) yield* withOwners(replaced);
-            })(),
-            author: (candidate) =>
-              place(candidate.replaced, candidate.assignment) ? candidate : undefined,
-            fits: () => bracketStoresMatch(context, roomIndex),
-            fingerprint: () => exitFingerprint(context, roomIndex),
-            ...(searchOwners ? { limit: PRESS_ASSIGNMENT_LIMIT } : {}),
-          })
-        : undefined;
-    const choice = search === undefined ? undefined : chooseRoomFit(search.fits);
-    if (search?.capped === true)
-      context.note({
-        area: 'reroll',
-        reason: 'assumption',
-        address: createOccurrenceAddress(biome, sourceId),
-        record,
-      });
-    const chosen =
-      search === undefined
-        ? solutions.length === 1
-          ? { replaced: solutions[0]!, assignment: undefined }
-          : undefined
-        : choice?.chosen.choice;
-    if (chosen === undefined) {
-      // The stores lose another count of rewards than the pool spent, or several counts alike;
-      // owners none of which the stores accept leave the count as it is.
-      if (draws?.smallest !== undefined && !(searchOwners && solutions.length > 0))
-        context.note({
-          area: 'reroll',
-          reason: 'mismatch',
-          record,
-          mismatch: {
-            field: 'rerolls',
-            expected: String(rerolls),
-            actual: String(draws.smallest),
-          },
-        });
-      unsupported(Math.max(rerolls, recorded));
-      continue;
-    }
-    const sourceActions = () =>
-      hub === undefined ? (occurrenceOf(context, biomeKey, sourceId)?.roomActions.order ?? []) : [];
-    const before = new Set(
-      pressAddresses(context, biome, sourceId, hub).map((address) => JSON.stringify(address)),
-    );
-    const earlier = new Set(
-      sourceActions().flatMap((action) => (action.kind === 'reroll' ? [action.rerollId] : [])),
-    );
-    const placed = context.transaction(() => place(chosen.replaced, chosen.assignment));
-    if (!placed) {
-      unsupported(rerolls);
-      continue;
-    }
-    if (!bracketStoresMatch(context, roomIndex)) {
-      for (const address of pressAddresses(context, biome, sourceId, hub))
-        if (!before.has(JSON.stringify(address)))
-          context.note({ area: 'reroll', reason: 'notInRecord', address, record });
-      continue;
-    }
-    const otherPresses =
-      hub !== undefined ||
-      sourceActions().some(
-        (action) =>
-          action.kind === 'reroll' &&
-          !earlier.has(action.rerollId) &&
-          action.target.kind !== 'wheelOffer',
-      );
-    // Accepted multisets leaving another exit state are what the record cannot tell apart.
-    if (otherPresses || (choice?.equivalents.length ?? 0) > 0)
-      context.note({
-        area: 'reroll',
-        reason: 'assumption',
-        address:
-          hub === undefined
-            ? createOccurrenceAddress(biome, sourceId)
-            : createHubDecisionAddress(biome, hub.hubKey),
-        record,
-      });
+    unsupported(Math.max(rerolls, recorded));
+    return;
   }
-}
-
-/**
- * A bracket's presses and its room reward's Artificer replacement together:
- * the stores lost the presses' replaced rewards and the replacement, the plan's
- * own replacement added back. Each multiset, with each of its run-store draws
- * as the replacement, is authored and fits when the stores then change as
- * saved; the first fit the next entry save accepts is kept, and without one
- * the presses stay unplaced.
- * A replacement other fits leave otherwise is an assumption.
- */
-function solveRerollsWithArtificer(
-  context: RunImportContext,
-  roomIndex: number,
-  rerolls: number,
-  artificer: RoomArtificer,
-  place: (replaced: readonly Replaced[], assignment?: OwnerAssignment) => boolean,
-  withOwners: (
-    replaced: readonly Replaced[],
-  ) => Iterable<{ readonly replaced: readonly Replaced[]; readonly assignment?: OwnerAssignment }>,
-  limit: number | undefined,
-): boolean {
-  const storeKey = context.catalog.rewards.artificerRedraw.storeKey;
-  const planned: readonly Replaced[] = [{ storeKey, rewardType: artificer.current.rewardType }];
-  const solutions = bracketDraws(context, roomIndex, rerolls + 1, planned)?.solutions ?? [];
-  const pin = (replacement: string) =>
-    pinArtificerReplacement(context, roomIndex, artificer, replacement);
-  const search = searchRoom(context, {
-    roomIndex,
-    candidates: (function* () {
-      for (const solution of solutions)
-        for (const [index, draw] of solution.entries())
-          if (
-            draw.storeKey === storeKey &&
-            artificer.rewardTypes.includes(draw.rewardType) &&
-            solution.findIndex((other) => other.rewardType === draw.rewardType) === index
-          )
-            for (const presses of withOwners(solution.filter((_, other) => other !== index)))
-              yield { replacement: draw.rewardType, presses };
-    })(),
-    author: (candidate) =>
-      pin(candidate.replacement) && place(candidate.presses.replaced, candidate.presses.assignment)
-        ? candidate
-        : undefined,
-    fits: () => bracketStoresMatch(context, roomIndex),
-    ...(limit === undefined ? {} : { limit }),
-  });
-  const choice = chooseRoomFit(search.fits);
-  if (choice === undefined) return false;
-  const chosen = choice.chosen.choice;
-  const record = { roomIndex, visit: 0 };
-  const others = search.fits.filter(
-    (fit) => fit.accepted && fit.choice.replacement !== chosen.replacement,
+  const before = new Set(
+    pressAddresses(context, biome, hub).map((address) => JSON.stringify(address)),
   );
-  const assumed = others.length > 0 || search.capped;
-  const placed = context.transaction(
-    () => pin(chosen.replacement) && place(chosen.presses.replaced, chosen.presses.assignment),
-  );
-  if (!placed) return false;
-  if (assumed)
-    context.note({ area: 'conversion', reason: 'assumption', address: artificer.entry, record });
-  if (rerolls === 0) return true;
+  if (!context.transaction(() => place(chosen.replaced, chosen.assignment))) {
+    unsupported(rerolls);
+    return;
+  }
+  if (!bracketStoresMatch(context, roomIndex)) {
+    for (const address of pressAddresses(context, biome, hub))
+      if (!before.has(JSON.stringify(address)))
+        context.note({ area: 'reroll', reason: 'notInRecord', address, record });
+    return;
+  }
+  // Which board door a press redrew is not saved.
   context.note({
     area: 'reroll',
     reason: 'assumption',
-    address: createOccurrenceAddress(
-      createBiomeAddress(
-        context.assembly().project.route.routeKey,
-        context.occurrences.biomeOfRoom[roomIndex]!,
-      ),
-      context.occurrences.occurrenceOf(roomIndex),
-    ),
+    address: createHubDecisionAddress(biome, hub.hubKey),
     record,
   });
-  return true;
 }
 
 /** Well and Pool rerolls of rooms whose plan holds no such screen to carry them. */

@@ -1,6 +1,9 @@
 import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
+  createBiomeAddress,
+  createHubDecisionAddress,
+  createOccurrenceAddress,
   createExitDecisionAddress,
   createIncomingRewardAddress,
   createLocalRewardAddress,
@@ -18,7 +21,10 @@ import {
   type CountedRewardDomainQuery,
 } from '@run-planner/engine/simulation';
 import { authorLegalTraitOffers } from '@run-planner/test-fixtures/shared';
+import { loadUnderworldFGCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
+import { loadSurfaceNProject } from '@run-planner/test-fixtures/surface';
 import { loadSurfaceNOProject, oBiome, oOccurrenceIds } from '@run-planner/test-fixtures/surface';
+import { placedPressRewards, withArcana } from '../../support/rerolls';
 import {
   createCompleteFGProject,
   goldenFBiome,
@@ -243,5 +249,72 @@ describe('counted reward domain of room rewards', () => {
     expect(prepared.evaluate({ kind: 'localReward', reward: owner, value: health!.value })).toEqual(
       { kind: 'localReward', result: health!.result },
     );
+  });
+});
+
+describe('counted reward domain of a reroll press', () => {
+  const key = (value: unknown) => JSON.stringify(value);
+  /** The press's domain, its legal values, and what its own reroll candidate accepts. */
+  function pressDomain(
+    project: ProjectDocument,
+    surface: Parameters<typeof placedPressRewards>[1],
+    target: Parameters<typeof placedPressRewards>[2],
+  ) {
+    const placed = placedPressRewards(project, surface, target, []);
+    if (placed === undefined) throw new Error('the surface took no press');
+    const evaluation = session(placed.placed).evaluate({
+      kind: 'countedRewardDomain',
+      owner: placed.reroll,
+    });
+    if (evaluation.kind !== 'countedRewardDomain') throw new Error(evaluation.kind);
+    const { rewardTypes } = evaluation.result;
+    const judged = session(placed.placed).evaluate({
+      kind: 'countedRewardDomain',
+      owner: placed.reroll,
+      rewardTypes,
+    });
+    if (judged.kind !== 'countedRewardDomain') throw new Error(judged.kind);
+    const prepared = session(placed.placed);
+    return {
+      result: judged.result,
+      legal: judged.result.candidates
+        .filter((entry) => entry.legal)
+        .map((entry) => key(entry.value)),
+      accepted: placedPressRewards(project, surface, target, rewardTypes)!.rewards.map(key),
+      // Each value's verdict is the press's own reroll candidate's.
+      verdicts: judged.result.candidates.every(
+        (entry) =>
+          key(
+            prepared.evaluate({ kind: 'rerollReward', reroll: placed.reroll, value: entry.value }),
+          ) === key({ kind: 'rerollReward', result: entry.result }),
+      ),
+    };
+  }
+
+  it("redraws a door press's target from its store, judged as the press's result", () => {
+    const f = createBiomeAddress('Underworld', 'F');
+    const { result, legal, accepted, verdicts } = pressDomain(
+      withArcana(loadUnderworldFGCheckpoint(), ['DoorReroll']),
+      { kind: 'doors', occurrence: createOccurrenceAddress(f, 'golden-f-b2-e1' as never) },
+      { kind: 'door', exitKey: 'exit1', occurrenceId: 'golden-f-b3-e1' as never },
+    );
+    expect(result.storeKey).toBe('RunProgress');
+    expect(result.rewardTypes).toEqual(expect.arrayContaining(['MaxHealthDrop', 'Boon']));
+    expect(legal.length).toBeGreaterThan(0);
+    expect(verdicts).toBe(true);
+    expect(legal.every((value) => accepted.includes(value))).toBe(true);
+  });
+
+  it("redraws a Hub board press's door from the Hub's store", () => {
+    const n = createBiomeAddress('Surface', 'N');
+    const { result, legal, accepted, verdicts } = pressDomain(
+      withArcana(loadSurfaceNProject(), ['DoorReroll']),
+      { kind: 'hubStay', hub: createHubDecisionAddress(n, 'hub'), precedingVisitCount: 0 },
+      { kind: 'hubSlot', hubSlotKey: 'combat03' },
+    );
+    expect(result.storeKey).toBe('HubRewards');
+    expect(legal.length).toBeGreaterThan(0);
+    expect(verdicts).toBe(true);
+    expect(legal.every((value) => accepted.includes(value))).toBe(true);
   });
 });
