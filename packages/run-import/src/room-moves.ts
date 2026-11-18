@@ -1188,13 +1188,15 @@ export function searchRoomMoves(
     marks: StepMarks = {},
   ) => {
     if (marks.pin !== undefined) context.used.add(marks.pin.key);
-    const kept = new Set(keptRows(context, facts));
+    // Only a room Sea Star copied in tracks the rows other readings take.
+    const kept = facts.copies === 0 ? undefined : new Set(keptRows(context, facts));
     if (!applyMove(context, commands, inRoom)) return undefined;
     const next = sweep({
       ...path,
       steps: [...path.steps, { op: 'apply', label, commands, ...marks }],
       tally,
     });
+    if (kept === undefined) return next;
     const taken = keptRows(context, facts).filter((key) => !kept.has(key));
     return taken.length === 0 ? next : { ...next, copyable: [...(path.copyable ?? []), ...taken] };
   };
@@ -1352,9 +1354,7 @@ export function searchRoomMoves(
       counted,
       uncounted,
       exitState: stateFingerprint(context, facts, 'beforeRoomExit') ?? '',
-      visible: roomRecordKey(occurrence),
-      copies: JSON.stringify(copiedSources(occurrence)),
-      copyFree: roomRecordKey(withoutCopies(occurrence)),
+      ...visibleRecord(occurrence, facts.copies > 0),
       picks:
         occurrence?.state.kind === 'shipCombat'
           ? Object.fromEntries(
@@ -1458,7 +1458,7 @@ export function searchRoomMoves(
     if (!inRoom(issue()) && (live?.blocked === undefined || nextEntered(context, facts))) {
       // Settling to the next entry save is the costly part of a leaf: a sequence that does
       // not do what the record counts is only judged when no sequence that does fits.
-      if (uncountedFacts(context, facts, path.tally, rootLeft).length === 0)
+      if (uncountedFacts(context, facts, path.tally, rootLeft, live).length === 0)
         context.probe(() => settle(path));
       else deferred.push(path);
     }
@@ -1469,29 +1469,28 @@ export function searchRoomMoves(
         occurrence: facts.address,
         index: live.frontier,
       }) ?? live.gaps[live.frontier];
-    // Moves are explored as playing forward takes them: the engine's next required
-    // placement, the room's other required rows, then what is optional.
-    const placement = nextRequiredPlacement(
-      context.catalog,
-      context.assembly(),
-      facts.address,
-      new Set(),
-    );
-    const nextRow = placement.reached ? placement.placement : undefined;
-    const rank = (move: Move) =>
-      nextRow !== undefined && move.row === roomActionKey(nextRow.reference)
-        ? 0
-        : move.required === true
-          ? 1
-          : 2;
-    const moves = [
+    const offered = [
       ...(gap?.items ?? []).flatMap((item) => itemMoves(context, facts, item)),
       ...(path.tally.copies < facts.copies
         ? copySymmetry
           ? standingCopyMoves(context, facts, path.copyable ?? [])
           : standingCopyMoves(context, facts, keptRows(context, facts), false)
         : []),
-    ]
+    ];
+    // Moves are explored as playing forward takes them: the engine's next required
+    // placement, the room's other required rows, then what is optional. The engine
+    // places only a required item, so a room offering none asks for no placement.
+    const placement = offered.some((move) => move.required === true)
+      ? nextRequiredPlacement(context.catalog, context.assembly(), facts.address, new Set())
+      : undefined;
+    const nextRow = placement?.reached === true ? placement.placement : undefined;
+    const rank = (move: Move) =>
+      nextRow !== undefined && move.row === roomActionKey(nextRow.reference)
+        ? 0
+        : move.required === true
+          ? 1
+          : 2;
+    const moves = offered
       .map((move, index) => ({ move, index }))
       .sort((left, right) => rank(left.move) - rank(right.move) || left.index - right.index)
       .map(({ move }) => move);
@@ -1775,6 +1774,8 @@ function uncountedFacts(
   facts: RoomFacts,
   tally: Tally,
   rootLeft: ReadonlyMap<string, number>,
+  /** The room live in the current state, where the caller holds it. */
+  current?: LiveRoom,
 ): readonly Uncounted[] {
   const uncounted: Uncounted[] = [];
   const conversions =
@@ -1817,11 +1818,9 @@ function uncountedFacts(
     ([name, count]) => count < 0 && count < (rootLeft.get(name) ?? 0),
   ).length;
   // A pickup left in the room is one the record used no more of.
-  const live = liveRoomForProjectEvaluationAssembly(
-    context.catalog,
-    context.assembly(),
-    facts.address,
-  );
+  const live =
+    current ??
+    liveRoomForProjectEvaluationAssembly(context.catalog, context.assembly(), facts.address);
   const unused = (live?.leftBehind ?? []).filter((pickup) => {
     if (keptPickup(pickup)) return false;
     const name = pickupName(context, pickup);
@@ -1861,6 +1860,21 @@ function withoutCopies(occurrence: RoomOccurrence | undefined): RoomOccurrence |
       ),
     },
   };
+}
+
+/** A leaf's authored room in no order, with and without Sea Star's copies where it holds any. */
+function visibleRecord(
+  occurrence: RoomOccurrence | undefined,
+  copied: boolean,
+): Pick<RoomLeaf, 'visible' | 'copies' | 'copyFree'> {
+  const visible = roomRecordKey(occurrence);
+  return copied
+    ? {
+        visible,
+        copies: JSON.stringify(copiedSources(occurrence)),
+        copyFree: roomRecordKey(withoutCopies(occurrence)),
+      }
+    : { visible, copies: '[]', copyFree: visible };
 }
 
 /** An occurrence's authored record with its actions in no order. */
