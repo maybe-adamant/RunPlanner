@@ -31,6 +31,17 @@ npm run test:schema:migrate
 
 ## History
 
+Schema 104 stores each Steady Growth target and Transcendent Embryo blessing at
+the room where its source lands, keyed by the source, instead of on the source
+keyed by cycle. The 103 → 104 transition moves every stored cycle to the room
+where it now lands, evaluating the plan as each placed outcome lets the walk
+reach the next; a cycle no landing reaches had no effect and is not kept. It
+accepts 103 through revision 5. The 102 → 103 step can no longer decode its own
+result, so it keeps its bare lift, and this step does that step's work for a plan saved
+before 103 (the pre-99 timed-outcome recovery and the upgrade settlement) and
+fills the reached blanks of a plan saved before 103.2. The migration context
+carries the schema the plan was saved at.
+
 Revision 103.5 holds resource placements to a mature profile's rules: an
 Exorcism needs the room left before it at biome depth 2, and the paired
 families (Shovel and Pickaxe, Exorcism and Fishing) keep their accumulation

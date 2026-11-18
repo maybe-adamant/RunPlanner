@@ -264,13 +264,11 @@ describe('structured workspace biome semantic assembly', () => {
       nBiome,
       createOccurrenceId('surface-n-preboss:boss'),
     );
-    const outcome = createSteadyGrowthOutcomeAddress(
-      createTraitOfferAddress(
-        createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-combat23')),
-        'source',
-      ),
-      1,
+    const growthSource = createTraitOfferAddress(
+      createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-combat23')),
+      'source',
     );
+    const outcome = createSteadyGrowthOutcomeAddress(completion, growthSource);
     const project = loadSurfaceNOPQProject();
     const source = biomeSource(project);
     if (source.evaluation === undefined || !('rewards' in source.evaluation))
@@ -281,8 +279,10 @@ describe('structured workspace biome semantic assembly', () => {
         Object.freeze({
           address: outcome,
           owner: completion,
+          source: growthSource,
           sourceTraitKey: 'BoonGrowthBoon',
           phaseKey: 'Encounter',
+          cycle: 1,
           targetTraitKey: 'ApolloWeaponBoon',
           requiredInterval: 4,
           progressBefore: 1,

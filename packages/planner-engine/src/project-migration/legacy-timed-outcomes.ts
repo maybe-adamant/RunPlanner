@@ -27,8 +27,8 @@ export type LegacyTimedOutcome = {
 );
 
 /**
- * Why an old outcome was not put back: no cycle of its kind lands at its
- * encounter, cycles of two sources land there, or the engine refused it there.
+ * Why an old outcome was not put back: nothing of its kind lands at its
+ * encounter, two sources land there, or the engine refused it there.
  */
 export type LegacyTimedOutcomeDropReason = 'unlanded' | 'ambiguous' | 'refused';
 
@@ -48,7 +48,7 @@ export interface LegacyTimedOutcomeRecovery {
 
 type TimedOutcomeAddress = SteadyGrowthOutcomeAddress | TranscendentEmbryoOutcomeAddress;
 
-/** One published cycle: where it lands and the source cycle it settles. */
+/** One published landing: where it lands and the source outcome it settles. */
 export interface TimedOutcomeLanding {
   readonly kind: LegacyTimedOutcome['kind'];
   readonly address: TimedOutcomeAddress;
@@ -77,7 +77,7 @@ function publishedLandings(assembly: ProjectEvaluationAssembly): readonly TimedO
   );
 }
 
-/** The distinct source cycles of an old outcome's kind landing at its encounter end. */
+/** The distinct source outcomes of an old outcome's kind landing at its encounter end. */
 export function legacyTimedOutcomeLandings(
   landings: readonly TimedOutcomeLanding[],
   legacy: LegacyTimedOutcome,
@@ -112,12 +112,12 @@ function recoveryCommand(legacy: LegacyTimedOutcome, address: TimedOutcomeAddres
 }
 
 /**
- * Put each outcome a plan saved before schema 99 held back on the source cycle
- * that lands where it was saved, as the edit authoring it would. Recovering a
- * cycle can let the walk land the next, so it repeats until nothing more lands.
- * An outcome is dropped when no cycle lands there, when cycles of two sources
+ * Put each outcome a plan saved before schema 99 held back where the one
+ * source landing at its saved encounter lands, as the edit authoring it would.
+ * Recovering one can let the walk land the next, so it repeats until nothing
+ * more lands. An outcome is dropped when nothing lands there, when two sources
  * land there as it is recovered, or when the edit is refused or leaves the
- * cycle with its own finding. The schema 102 -> 103 migration runs it on the
+ * landing with its own finding. The schema 103 -> 104 migration runs it on the
  * lifted plan before its upgrade settlement, and again on the settled plan for
  * the outcomes it dropped as unlanded.
  */
@@ -159,7 +159,7 @@ export function recoverLegacyTimedOutcomes(options: {
       continue;
     }
     if (applied.fault !== undefined) return unrecovered(applied.fault);
-    // A second source's cycle may land at the same encounter only once the walk passes this one.
+    // A second source may land at the same encounter only once the walk passes this one.
     const ambiguous = landingsAt(applied.assembly, legacy).length > 1;
     const key = semanticAddressKey(address);
     const rejected = applied.assembly.evaluation.findings.some(

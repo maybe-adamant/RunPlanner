@@ -5,6 +5,7 @@ import {
   createOccurrenceId,
   createSteadyGrowthOutcomeAddress,
   createTraitOfferAddress,
+  semanticAddressKey,
   type AuthoredTraitOffer,
 } from '@run-planner/engine/authored-project';
 import { foldTraitHistoryEvents, simulateProjectAssembly } from '@run-planner/engine/simulation';
@@ -46,19 +47,33 @@ function sourcePhase(id: string) {
   );
 }
 
+/** Each test offer's Steady Growth targets by the cycle they land at, as rooms would hold them. */
+const offerTargets = new WeakMap<object, Readonly<Record<string, string>>>();
+const targetsBySource = new Map<string, Readonly<Record<string, string>>>();
+
+function withTargets(
+  value: AuthoredTraitOffer,
+  steadyGrowthTargets: Readonly<Record<string, string>> | undefined,
+): AuthoredTraitOffer {
+  if (steadyGrowthTargets !== undefined) offerTargets.set(value, steadyGrowthTargets);
+  return value;
+}
+
 function offer(
   giverKey: string,
   traitKeys: readonly [string, string, string],
   steadyGrowthTargets?: Readonly<Record<string, string>>,
 ): AuthoredTraitOffer {
-  return Object.freeze({
-    kind: 'traits',
-    giverKey,
-    options: Object.freeze(traitKeys.map((traitKey) => ({ traitKey, rarity: 'Common' }))),
-    selectedOptionKey: 'option1',
-    rarificationActions: Object.freeze([]),
-    ...(steadyGrowthTargets === undefined ? {} : { steadyGrowthTargets }),
-  }) as unknown as AuthoredTraitOffer;
+  return withTargets(
+    Object.freeze({
+      kind: 'traits',
+      giverKey,
+      options: Object.freeze(traitKeys.map((traitKey) => ({ traitKey, rarity: 'Common' }))),
+      selectedOptionKey: 'option1',
+      rarificationActions: Object.freeze([]),
+    }) as unknown as AuthoredTraitOffer,
+    steadyGrowthTargets,
+  );
 }
 
 function acquire(
@@ -67,6 +82,8 @@ function acquire(
   value: AuthoredTraitOffer,
   sequence: number,
 ): RewardBranchState {
+  const source = semanticAddressKey(createTraitOfferAddress(sourcePhase(id), 'selection'));
+  targetsBySource.set(source, offerTargets.get(value) ?? {});
   return settleEncounterTraitOffer(
     catalog,
     branch,
@@ -81,10 +98,26 @@ function acquire(
   ).branch;
 }
 
+/** The landing room holding each growing source's target for the interval it reaches next. */
+function landingRoom(branch: RewardBranchState | undefined): CanonicalAuthoredRoom {
+  const outcomes = Object.values(branch?.state.traitHistory.equippedTraits ?? {}).flatMap(
+    (trait) => {
+      if (trait.steadyGrowthSource === undefined) return [];
+      const source = semanticAddressKey(trait.steadyGrowthSource.trait);
+      const target = targetsBySource.get(source)?.[String((trait.steadyGrowthCycles ?? 0) + 1)];
+      return target === undefined ? [] : [[source, target] as const];
+    },
+  );
+  return outcomes.length === 0
+    ? room
+    : ({ ...room, steadyGrowthOutcomes: Object.fromEntries(outcomes) } as CanonicalAuthoredRoom);
+}
+
 /** Runs encounter ends at the landing room until one reaches an interval. */
 function untilInterval(branch: RewardBranchState, firstSequence: number) {
   let reached: RewardBranchState | undefined = branch;
   for (let sequence = firstSequence; sequence < firstSequence + 12; sequence += 1) {
+    const room = landingRoom(reached);
     const transition = applyEncounterEndEffectsTransition(
       catalog,
       Object.freeze({
@@ -129,7 +162,7 @@ describe('Steady Growth outcomes by source and cycle', () => {
     const first = untilInterval(branch, 10);
     const firstSource = createTraitOfferAddress(sourcePhase('first-source'), 'selection');
     expect(first.transition.steadyGrowthThresholds.map(({ address }) => address)).toEqual([
-      createSteadyGrowthOutcomeAddress(firstSource, 1),
+      createSteadyGrowthOutcomeAddress(landing, firstSource),
     ]);
     expect(first.transition.steadyGrowthThresholds[0]?.landing).toEqual({
       owner: landing,
@@ -147,7 +180,7 @@ describe('Steady Growth outcomes by source and cycle', () => {
     // The same Steady Growth's second interval reads its second cycle.
     const second = untilInterval(promoted, first.sequence + 1);
     expect(second.transition.steadyGrowthThresholds.map(({ address }) => address)).toEqual([
-      createSteadyGrowthOutcomeAddress(firstSource, 2),
+      createSteadyGrowthOutcomeAddress(landing, firstSource),
     ]);
     expect(
       second.transition.branch!.state.traitHistory.equippedTraits.ApolloWeaponBoon?.rarity,
@@ -189,8 +222,8 @@ describe('Steady Growth outcomes by source and cycle', () => {
     const third = untilInterval(reacquired, second.sequence + 2);
     expect(third.transition.steadyGrowthThresholds.map(({ address }) => address)).toEqual([
       createSteadyGrowthOutcomeAddress(
+        landing,
         createTraitOfferAddress(sourcePhase('second-source'), 'selection'),
-        1,
       ),
     ]);
     expect(
@@ -222,8 +255,8 @@ describe('Steady Growth outcomes by source and cycle', () => {
         finding: {
           code: 'steadyGrowthOutcomeMissing',
           origin: createSteadyGrowthOutcomeAddress(
+            landing,
             createTraitOfferAddress(sourcePhase('source'), 'selection'),
-            1,
           ),
         },
         chronology: { kind: 'history', occurrence: landing },
@@ -247,17 +280,20 @@ describe('Steady Growth outcomes by source and cycle', () => {
       1,
     );
     const residualOffer = (targets: Readonly<Record<string, string>>) =>
-      Object.freeze({
-        ...offer('Demeter', ['DemeterCastBoon', 'DemeterSprintBoon', 'BoonGrowthBoon'], targets),
-        concaveStoneResult: Object.freeze({ kind: 'proc', optionKey: 'option3' }),
-      }) as unknown as AuthoredTraitOffer;
+      withTargets(
+        Object.freeze({
+          ...offer('Demeter', ['DemeterCastBoon', 'DemeterSprintBoon', 'BoonGrowthBoon']),
+          concaveStoneResult: Object.freeze({ kind: 'proc', optionKey: 'option3' }),
+        }) as unknown as AuthoredTraitOffer,
+        targets,
+      );
     const source = createTraitOfferAddress(sourcePhase('stone-source'), 'selection');
 
     const branch = acquire(apollo, 'stone-source', residualOffer({ '1': 'ApolloWeaponBoon' }), 3);
     expect(branch.state.traitHistory.equippedTraits.BoonGrowthBoon).toBeDefined();
     const reached = untilInterval(branch, 10);
     expect(reached.transition.steadyGrowthThresholds.map(({ address }) => address)).toEqual([
-      createSteadyGrowthOutcomeAddress(source, 1),
+      createSteadyGrowthOutcomeAddress(landing, source),
     ]);
     expect(reached.transition.findings).toEqual([]);
     expect(
@@ -269,7 +305,7 @@ describe('Steady Growth outcomes by source and cycle', () => {
       {
         finding: {
           code: 'steadyGrowthOutcomeMissing',
-          origin: createSteadyGrowthOutcomeAddress(source, 1),
+          origin: createSteadyGrowthOutcomeAddress(landing, source),
         },
         chronology: { kind: 'history', occurrence: landing },
       },
@@ -338,8 +374,8 @@ describe('Steady Growth outcome publication', () => {
       'rewards' in biome && biome.rewards !== undefined ? biome.rewards.steadyGrowthOutcomes : [],
     );
     expect(
-      outcomes.map(({ address, targetTraitKey, rarityBefore, rarityAfter }) => [
-        address.cycle,
+      outcomes.map(({ cycle, targetTraitKey, rarityBefore, rarityAfter }) => [
+        cycle,
         targetTraitKey,
         rarityBefore,
         rarityAfter,

@@ -74,7 +74,7 @@ export function equivalenceProducts(entry: EquivalenceEntry): EquivalenceProduct
 }
 
 /** The three products of one evaluated assembly: simulation, execution plan and candidates. */
-export function assemblyProducts(
+function assemblyProducts(
   catalog: EquivalenceEntry['catalog'],
   assembly: ReturnType<typeof simulateProjectAssembly>,
 ): EquivalenceProducts {
@@ -88,6 +88,40 @@ export function assemblyProducts(
     plan,
     candidates: { digest: candidates.root, canonical: candidates },
   });
+}
+
+/**
+ * The section digests of an assembly's products, computing only those asked
+ * for: the candidate probe is by far the costliest section.
+ */
+export function assemblyDigests(
+  catalog: EquivalenceEntry['catalog'],
+  assembly: ReturnType<typeof simulateProjectAssembly>,
+  sections: readonly EquivalenceSection[],
+): Readonly<Partial<Record<EquivalenceSection, string>>> {
+  return Object.freeze(
+    Object.fromEntries(
+      sections.map((section) => {
+        switch (section) {
+          case 'simulation':
+            return [section, canonicalDigest(withoutGoldGuidance(assembly.evaluation)).root];
+          case 'plan':
+            return [section, planSection(catalog, assembly).digest];
+          case 'candidates':
+            return [
+              section,
+              canonicalDigest(
+                probeCandidates(
+                  catalog,
+                  assembly.project,
+                  createPreparedProjectCandidateSession(catalog, assembly),
+                ),
+              ).root,
+            ];
+        }
+      }),
+    ),
+  );
 }
 
 /** One baseline line: the three section digests in section order. */

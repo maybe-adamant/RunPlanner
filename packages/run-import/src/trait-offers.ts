@@ -141,7 +141,15 @@ export function answerSteadyGrowth(context: RunImportContext, reason: SemanticFi
   if (reason.code !== 'steadyGrowthOutcomeMissing' || reason.origin.kind !== 'steadyGrowthOutcome')
     return false;
   const outcome = reason.origin;
-  const occurrenceId = occurrenceIdOf(outcome.trait.owner);
+  const key = semanticAddressKey(outcome);
+  const source = context
+    .assembly()
+    .evaluation.route.biomes.flatMap((biome) =>
+      'rewards' in biome ? biome.rewards.steadyGrowthOutcomes : [],
+    )
+    .find((candidate) => semanticAddressKey(candidate.address) === key)?.source;
+  if (source === undefined) return false;
+  const occurrenceId = occurrenceIdOf(source.owner);
   const installed =
     occurrenceId === undefined ? undefined : context.occurrences.visitsOf(occurrenceId)[0];
   if (installed === undefined) return false;

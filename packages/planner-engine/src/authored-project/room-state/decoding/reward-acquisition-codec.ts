@@ -48,7 +48,6 @@ import { decodeAuthoredHexTree } from '../../traits/hex-tree';
 import { levelResolutionEffectFor } from '../../../reward-kernel/level-effects';
 import { decodeEchoLastRunBoon } from './echo-last-run-codec';
 import { decodeAllTogetherResult } from './all-together-codec';
-import { decodeSteadyGrowthTargets } from './steady-growth-targets-codec';
 import { decodeMaxHealthRoll } from '../../traits/max-health-roll';
 
 export function decodePayload(
@@ -283,7 +282,6 @@ function decodeTraitOffers(
         ...(record.rejectedOptionKey === undefined ? [] : ['rejectedOptionKey']),
         ...('concaveStoneResult' in record ? ['concaveStoneResult'] : []),
         ...('hexTree' in record ? ['hexTree'] : []),
-        ...('steadyGrowthTargets' in record ? ['steadyGrowthTargets'] : []),
         ...(Object.hasOwn(record, 'rerolledScreens') ? ['rerolledScreens'] : []),
       ],
       rolePath,
@@ -708,14 +706,7 @@ function decodeTraitOffers(
       ...(hexTree === undefined ? {} : { hexTree }),
       ...rerolledScreensField(rerolledScreens),
     });
-    const steadyGrowthTargets = decodeSteadyGrowthTargets(
-      record.steadyGrowthTargets,
-      catalog,
-      offer,
-      `${rolePath}.steadyGrowthTargets`,
-    );
-    result[roleKey] =
-      steadyGrowthTargets === undefined ? offer : Object.freeze({ ...offer, steadyGrowthTargets });
+    result[roleKey] = offer;
   }
   return Object.freeze(result);
 }

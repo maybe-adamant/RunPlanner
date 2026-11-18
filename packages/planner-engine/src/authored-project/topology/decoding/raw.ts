@@ -27,6 +27,8 @@ export interface RawOccurrence {
   readonly hasStygianWell?: boolean;
   readonly fountainRarityResult?: unknown;
   readonly hasFountainRarityResult?: boolean;
+  readonly steadyGrowthOutcomes?: unknown;
+  readonly transcendentEmbryoOutcomes?: unknown;
   readonly purgingPool?: unknown;
   readonly hasPurgingPool?: boolean;
   readonly keepsakeRack?: unknown;

@@ -48,11 +48,14 @@ export function importChallengeSwitches(context: RunImportContext): void {
     if (!context.entered(occurrenceId)) continue;
     const occurrence = authoredOccurrence(context.assembly().project, biomeKey, occurrenceId);
     // The room's own questions settle its other pickups first; the claim takes what they leave.
+    // Its doors come after its pickups, so a door question waits on the claim, not before it.
     const issue = context.assembly().evaluation.issue?.reasons[0];
     if (
       occurrence === undefined ||
       wheelAuthoringWaits(context, roomIndex) ||
-      (issue !== undefined && occurrenceIdOf(issue.origin) === occurrenceId)
+      (issue !== undefined &&
+        issue.origin.kind !== 'exitDecision' &&
+        occurrenceIdOf(issue.origin) === occurrenceId)
     )
       continue;
     context.used.add(used);

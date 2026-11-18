@@ -3,6 +3,7 @@ import {
   applyProjectCommand,
   createEncounterPhaseAddress,
   createNemesisRandomEventAddress,
+  createBiomeAddress,
   createOccurrenceAddress,
   createOccurrenceId,
   createRouteStartKeepsakeSelectionAddress,
@@ -628,12 +629,19 @@ describe('a room whose walk stops in it', () => {
         placement: 'before',
       }) as unknown as Engine;
     const selection = createRouteStartKeepsakeSelectionAddress('Surface');
-    const effect = (cycle: number, phaseKey: string) =>
+    // Distinct synthetic landings; only their place in the timeline is under test.
+    const effect = (landing: number, phaseKey: string) =>
       ({
         kind: 'automaticEffect',
         effect: 'transcendentEmbryo',
         phaseKey,
-        address: createTranscendentEmbryoOutcomeAddress(selection, cycle),
+        address: createTranscendentEmbryoOutcomeAddress(
+          createOccurrenceAddress(
+            createBiomeAddress('Surface', 'N'),
+            createOccurrenceId(`landing-${landing}`),
+          ),
+          selection,
+        ),
       }) as unknown as Engine;
     const twoPhase = [
       boundary('roomEntered'),

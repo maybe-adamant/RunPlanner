@@ -2,6 +2,7 @@ import type {
   AuthoredBiomePlan,
   AuthoredRewardState,
   AuthoredRoomState,
+  FixedRoomLink,
   NextRoomDecision,
   OccurrenceId,
   RerolledRewardState,
@@ -78,6 +79,7 @@ export function startsWithinPublished(
   starts: BiomeRoomStarts,
   published: CanonicalBiomeHistory | BiomeHistoryPrefix,
 ): BiomeRoomStarts | undefined {
+  // A start cut right after the last published event is still inside it: nothing past it ran.
   const through = (published.events.at(-1)?.sequence ?? 0) + 1;
   const kept = starts.starts.filter((start) => roomStartSequence(starts.history, start) <= through);
   if (kept.length === starts.starts.length) return starts;
@@ -143,15 +145,16 @@ export function resumeBiomeWalk(
       [...unpicked].every(
         (id) => entered.has(id) || sameAuthored(beforeOccurrences.get(id), occurrences.get(id)),
       ) &&
-      [...beforeDecisions.keys(), ...decisions.keys()].every(
-        (source) =>
-          !ownedUpstream(source, entered, hubEntered) ||
-          sameAuthored(beforeDecisions.get(source), decisions.get(source)),
-      ) &&
-      before.topology.fixedRoomLinks.every(
-        (link) =>
-          !entered.has(link.sourceOccurrenceId) ||
-          plan.topology!.fixedRoomLinks.some((candidate) => sameAuthored(candidate, link)),
+      [...new Set([...beforeDecisions.keys(), ...decisions.keys()])].every((key) => {
+        const owned = beforeDecisions.get(key) ?? decisions.get(key)!;
+        return (
+          !ownedUpstream(owned.owner, entered, hubEntered) ||
+          sameAuthored(beforeDecisions.get(key)?.decision, decisions.get(key)?.decision)
+        );
+      }) &&
+      sameAuthored(
+        linksLeaving(before.topology.fixedRoomLinks, entered),
+        linksLeaving(plan.topology.fixedRoomLinks, entered),
       );
     if (!upstreamIdentical) continue;
     return Object.freeze({
@@ -179,7 +182,10 @@ export function resumeBiomeWalk(
  * created; the choices made on them (trait offers, dispositions, an
  * item's results) are read where the room is played, as are its own rows,
  * encounters, layout, features and in-room draws (Shop stock, Ship wheels,
- * Fields optional rewards). Anything not named here is compared.
+ * Fields optional rewards). Anything not named here is compared. Each name
+ * holds only while the engine reads it in the room: the engine draws Shop
+ * stock at entry (the game at `LeaveRoom`, before the entry save), and a field
+ * the engine starts reading at creation must leave the list.
  */
 function creationContent(occurrence: RoomOccurrence | undefined): unknown {
   if (occurrence === undefined) return undefined;
@@ -188,7 +194,8 @@ function creationContent(occurrence: RoomOccurrence | undefined): unknown {
     state: stateCreationContent(occurrence.state),
     ...(occurrence.rerolledIncomingReward === undefined
       ? {}
-      : { rerolledIncomingReward: redrawContent(occurrence.rerolledIncomingReward) }),
+      : // A rerolled door's generation reads no acquisition; the room acquires it.
+        { rerolledIncomingReward: redrawContent(occurrence.rerolledIncomingReward) }),
   };
 }
 
@@ -202,6 +209,8 @@ const PLAYED_IN_ROOM: readonly (keyof RoomOccurrence)[] = [
   'challengeSwitch',
   'lockedExits',
   'fountainRarityResult',
+  'steadyGrowthOutcomes',
+  'transcendentEmbryoOutcomes',
   'purgingPool',
   'hermesShrine',
   'stygianWell',
@@ -268,35 +277,54 @@ function sameAuthored(left: unknown, right: unknown): boolean {
   return left === right || JSON.stringify(left) === JSON.stringify(right);
 }
 
-/** Each decision by the room or Hub that owns it, as `occurrence:<id>`, `hub:<key>` or `local:<id>:<group>`. */
+/** The room or Hub that owns a decision. */
+type DecisionOwner =
+  { readonly kind: 'occurrence'; readonly occurrenceId: OccurrenceId } | { readonly kind: 'hub' };
+
+/** Each decision with the room or Hub that owns it, by a key naming owner and decision. */
 function decisionsBySource(
   decisions: readonly NextRoomDecision[],
-): ReadonlyMap<string, NextRoomDecision> {
-  return new Map<string, NextRoomDecision>(
-    decisions.map((decision): readonly [string, NextRoomDecision] => {
-      switch (decision.kind) {
-        case 'exit':
-          return [
-            decision.source.kind === 'occurrence'
-              ? `occurrence:${decision.source.occurrenceId}`
-              : `hub:${decision.source.decisionKey}`,
-            decision,
-          ] as const;
-        case 'hub':
-          return [`hubDecision:${decision.source.occurrenceId}`, decision] as const;
-        case 'localVisit':
-          return [`local:${decision.sourceOccurrenceId}:${decision.groupKey}`, decision] as const;
-      }
+): ReadonlyMap<string, { readonly owner: DecisionOwner; readonly decision: NextRoomDecision }> {
+  return new Map(
+    decisions.map((decision) => {
+      const [key, owner]: readonly [string, DecisionOwner] =
+        decision.kind === 'exit'
+          ? decision.source.kind === 'occurrence'
+            ? [
+                JSON.stringify(['exit', decision.source.occurrenceId]),
+                { kind: 'occurrence', occurrenceId: decision.source.occurrenceId },
+              ]
+            : [JSON.stringify(['hubExit', decision.source.decisionKey]), { kind: 'hub' }]
+          : decision.kind === 'hub'
+            ? [
+                JSON.stringify(['hub', decision.source.occurrenceId]),
+                { kind: 'occurrence', occurrenceId: decision.source.occurrenceId },
+              ]
+            : [
+                JSON.stringify(['localVisit', decision.sourceOccurrenceId, decision.groupKey]),
+                { kind: 'occurrence', occurrenceId: decision.sourceOccurrenceId },
+              ];
+      return [key, Object.freeze({ owner, decision })] as const;
     }),
   );
 }
 
 /** Whether a decision belongs to a room the walk entered before the start. */
 function ownedUpstream(
-  source: string,
+  owner: DecisionOwner,
   entered: ReadonlySet<OccurrenceId>,
   hubEntered: boolean,
 ): boolean {
-  const [kind, id] = source.split(':') as [string, OccurrenceId];
-  return kind === 'hub' ? hubEntered : entered.has(id);
+  return owner.kind === 'hub' ? hubEntered : entered.has(owner.occurrenceId);
+}
+
+/** The fixed links leaving entered rooms, in one order, so an added link also differs. */
+function linksLeaving(
+  links: readonly FixedRoomLink[],
+  entered: ReadonlySet<OccurrenceId>,
+): readonly string[] {
+  return links
+    .filter((link) => entered.has(link.sourceOccurrenceId))
+    .map((link) => JSON.stringify(link))
+    .sort();
 }

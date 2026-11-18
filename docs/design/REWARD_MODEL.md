@@ -1225,7 +1225,7 @@ Only equip outcomes are persisted beneath a keepsake selection. Jeweled Pom,
 Experimental Hammer and Transcendent Embryo use one closed
 `KeepsakeEquipResultAddress` family with effect-specific complete children; the
 Embryo's later transformations are
-[timed outcomes](TRAIT_OFFERS.md#timed-outcomes) beside its marked blessing.
+[timed outcomes](TRAIT_OFFERS.md#timed-outcomes) held at the rooms where they land.
 The result is reached on start or replacement. A route-start result is dormant
 while another starting keepsake is selected; a rack result does not survive a
 change of the rack's keepsake. Calling Card row actions stay on the exact

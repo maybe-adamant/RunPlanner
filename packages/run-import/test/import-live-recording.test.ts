@@ -13,6 +13,7 @@ import {
   entryLines,
   mismatchLines,
   enteredRooms,
+  timedOutcomesBySource,
 } from './support/run-import';
 
 describe('run import of the live Underworld recording', () => {
@@ -57,10 +58,14 @@ describe('run import of the live Underworld recording', () => {
         selectedOptionKey: 'option1',
       },
     });
-    expect(reward(imported.project, 'G-r22').traitOffersByAcquisitionRole['source']).toMatchObject({
-      // Its second cycle falls past the plan's stop at H_Combat07.
-      steadyGrowthTargets: { 1: 'HermesCastDiscountBoon' },
-    });
+    // Its first interval lands once; its second falls past the plan's stop at H_Combat07.
+    expect(
+      Object.values(
+        timedOutcomesBySource(imported.project, 'steadyGrowthOutcomes', (key) =>
+          key.includes('G-r22'),
+        ),
+      ),
+    ).toEqual(['HermesCastDiscountBoon']);
     // The pedestal stands in the boon form of G's Preboss.
     const preboss = occurrence(imported.project, 'G-r22');
     expect(preboss.infernalContractPedestal).toMatchObject({ optionKey: 'StackUpgradeBig' });

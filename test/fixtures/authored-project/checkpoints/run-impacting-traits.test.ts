@@ -358,7 +358,7 @@ describe('run-impacting trait checkpoint workflows', () => {
     expect(histories).toHaveLength(1);
     expect(findings).toHaveLength(1);
     const outcome = findings[0]?.origin;
-    expect(outcome).toMatchObject({ kind: 'steadyGrowthOutcome', cycle: 1 });
+    expect(outcome).toMatchObject({ kind: 'steadyGrowthOutcome' });
     if (outcome?.kind !== 'steadyGrowthOutcome') throw new Error('Steady outcome is missing');
     const landed = assembly.evaluation.route.biomes
       .flatMap((biome) => ('rewards' in biome ? biome.rewards.steadyGrowthOutcomes : []))
@@ -366,6 +366,7 @@ describe('run-impacting trait checkpoint workflows', () => {
     expect(landed).toMatchObject({
       owner: { kind: 'occurrence', occurrenceId: 'surface-n-combat11' },
       phaseKey: 'Encounter',
+      cycle: 1,
     });
     expect(
       createPreparedProjectCandidateSession(catalog, assembly).evaluate({

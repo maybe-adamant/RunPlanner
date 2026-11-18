@@ -358,6 +358,10 @@ export function advanceRoomsPerUpgradeProgress(
   before: TraitHistoryState,
   owner: SemanticAddress,
   sequence: number,
+  /** The target the landing room holds for a source's interval. */
+  targetOf: (
+    source: import('../../../authored-project/addresses').TraitOfferAddress,
+  ) => string | undefined,
 ): {
   readonly history: TraitHistoryState;
   readonly thresholds: readonly ReachedSteadyGrowthThreshold[];
@@ -430,7 +434,7 @@ export function advanceRoomsPerUpgradeProgress(
     if (source === undefined)
       throw new Error(`${trait.traitKey} reached an interval without its authored source offer`);
     const cycle = (trait.steadyGrowthCycles ?? 0) + 1;
-    const targetTraitKey = source.targets[String(cycle)];
+    const targetTraitKey = targetOf(source.trait);
     thresholds.push(
       Object.freeze({
         traitKey: trait.traitKey,

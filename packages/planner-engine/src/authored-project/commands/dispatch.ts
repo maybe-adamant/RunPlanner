@@ -1,3 +1,4 @@
+import { applyTimedOutcomeCommand } from './timed-outcomes';
 import { reconcileDerivedItems } from '../acquisition/derived-items';
 import { contentTouchedBiomeKeys, stampRoomActionContent } from '../room-actions/content-stamping';
 import { closeRerolledRecords } from './rerolls';
@@ -184,9 +185,11 @@ function applyUnchecked(
     case 'ReplaceJeweledPomEquipResult':
     case 'ReplaceExperimentalHammerEquipResult':
     case 'ReplaceTranscendentEmbryoEquipResult':
-    case 'ReplaceTranscendentEmbryoTransformation':
     case 'ReplaceFountainRarityTarget':
       return applyKeepsakeCommand(document, catalog, command);
+    case 'ReplaceSteadyGrowthTarget':
+    case 'ReplaceTranscendentEmbryoTransformation':
+      return applyTimedOutcomeCommand(document, catalog, command);
     case 'CreateStart':
     case 'CreateBatch':
     case 'InitializeExitDecision':
@@ -326,7 +329,6 @@ function applyUnchecked(
     case 'ReplaceGorgonAthenaOffer':
     case 'ReplaceTraitSelection':
     case 'ReplaceConcaveStoneResult':
-    case 'ReplaceSteadyGrowthTarget':
     case 'InsertTraitScreenReroll':
     case 'RemoveTraitScreenReroll':
     case 'ReplaceRerolledTraitScreen':

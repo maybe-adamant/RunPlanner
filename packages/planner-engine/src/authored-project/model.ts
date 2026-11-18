@@ -11,9 +11,9 @@ import type { RunStartPoint } from './practice-start';
 import type { PlanEnd } from './plan-end';
 import { stableHash } from './stable-hash';
 
-export const PROJECT_DOCUMENT_SCHEMA_VERSION = 103 as const;
+export const PROJECT_DOCUMENT_SCHEMA_VERSION = 104 as const;
 /** The minor version within the current major; a saved document omits it at 0. */
-export const PROJECT_DOCUMENT_SCHEMA_REVISION: number = 5;
+export const PROJECT_DOCUMENT_SCHEMA_REVISION: number = 0;
 export type ResourceFamily = import('../catalog-schema').ResourceFamily;
 /** Route ownership supplies the route key; the selected host is exact and durable. */
 export interface ResourcePlacement {
@@ -114,13 +114,9 @@ export interface AuthoredKeepsakeEquipResults {
   readonly experimentalHammer?: AuthoredExperimentalHammerEquipResult;
   /** Exact Chaos blessing granted by Transcendent Embryo at this frontier. */
   readonly transcendentEmbryo?: AuthoredTranscendentEmbryoOutcome;
-  /** Sparse blessing per eight-room interval of this Embryo, keyed by cycle from 1. */
-  readonly transcendentEmbryoTransformations?: Readonly<
-    Record<string, AuthoredTranscendentEmbryoOutcome>
-  >;
 }
 
-/** One immediate equip result, excluding the Embryo's later transformations. */
+/** One immediate equip result; the Embryo's later blessings belong to their landing rooms. */
 export type AuthoredKeepsakeEquipResultValue = AuthoredKeepsakeEquipResults[
   'jeweledPom' | 'experimentalHammer' | 'transcendentEmbryo'];
 
@@ -678,6 +674,16 @@ export interface RoomOccurrence {
   readonly lockedExits?: readonly string[];
   /** Present only when this exact occurrence owns a realized Phial target. */
   readonly fountainRarityResult?: AuthoredFountainRarityResult;
+  /**
+   * The Steady Growth target of each source landing at this room's encounter
+   * end, by the giving trait offer's semantic key; sparse.
+   */
+  readonly steadyGrowthOutcomes?: Readonly<Record<string, string>>;
+  /**
+   * The Transcendent Embryo blessing of each installing selection whose
+   * interval lands here, by the selection's semantic key; sparse.
+   */
+  readonly transcendentEmbryoOutcomes?: Readonly<Record<string, AuthoredTranscendentEmbryoOutcome>>;
   /** Present only at declaration-owned F/G/H fixed Postboss Pool hosts. */
   readonly purgingPool?: PurgingPoolState;
   /** Present at declaration-owned Shrine hosts; never guarded by a global interaction flag. */

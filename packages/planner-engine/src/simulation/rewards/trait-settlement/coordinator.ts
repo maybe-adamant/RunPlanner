@@ -139,8 +139,6 @@ export interface PriorTraitMutation {
 interface EchoLastRunBoonSettlement {
   readonly address: EchoLastRunBoonAddress;
   readonly outcome: EchoLastRunBoonOutcome;
-  /** The outer offer's targets, owned there when this pick installs Steady Growth. */
-  readonly steadyGrowthTargets: Readonly<Record<string, string>> | undefined;
 }
 
 /** Upgrade screens close through `CloseUpgradeChoiceScreen`; Spell screens do not. */
@@ -558,8 +556,8 @@ function evaluateAuthoredOffer(
         ? traitOfferIdentity
         : `${traitOfferIdentity}:${sequence}`
       : undefined;
-  // Steady Growth's targets live on the authored offer that gives it: the
-  // outer screen for an Echo Boon Boon Boon pick or a Concave Stone residual.
+  // Steady Growth's source is the authored offer that gives it: the outer
+  // screen for an Echo Boon Boon Boon pick or a Concave Stone residual.
   function steadyGrowthSourceFor(): SteadyGrowthSource | undefined {
     if (selectedForIdentityDisposition?.kind !== 'steadyGrowth') return undefined;
     const trait =
@@ -571,14 +569,7 @@ function evaluateAuthoredOffer(
             ? undefined
             : createTraitOfferAddress(acquisitionIdentityOwner, role);
     if (trait === undefined) return undefined;
-    const source = authored ?? effectiveAuthored;
-    const targets =
-      echoLastRunBoon !== undefined
-        ? echoLastRunBoon.steadyGrowthTargets
-        : source.kind === 'traits'
-          ? source.steadyGrowthTargets
-          : undefined;
-    return Object.freeze({ trait, targets: targets ?? Object.freeze({}) });
+    return Object.freeze({ trait });
   }
   const applied = recordReachedTraitOffer(
     catalog,
@@ -1396,7 +1387,6 @@ function applyEchoLastRunBoonForAcquisition(
   screenGiverKey: string,
   offer: AuthoredTraitOfferTraits,
   outcome: EchoLastRunBoonOutcome,
-  steadyGrowthTargets: Readonly<Record<string, string>> | undefined,
   context: TraitOfferSourceContext,
   lifecyclePoint: string,
   sequence: number,
@@ -1415,7 +1405,7 @@ function applyEchoLastRunBoonForAcquisition(
     sequence,
     findingChronology,
     Object.freeze({ mode: Object.freeze({ kind: 'direct' as const, screenGiverKey }) }),
-    Object.freeze({ address, outcome, steadyGrowthTargets }),
+    Object.freeze({ address, outcome }),
   );
   const settlement = settlementOf(product);
   // The nested acquisition is edited atomically through its Echo choice owner;
@@ -1633,7 +1623,6 @@ function settleEchoLastRunBoon(
     offer.giverKey,
     nestedOffer,
     outcome,
-    offer.steadyGrowthTargets,
     Object.freeze({
       freshRarityOverride: outcome.effectiveRarity,
       ordinarySlotReplacement: 'forbidden',

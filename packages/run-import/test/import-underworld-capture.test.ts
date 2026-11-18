@@ -14,6 +14,7 @@ import {
   mismatchLines,
   enteredRooms,
   generatedCustomizations,
+  timedOutcomesBySource,
 } from './support/run-import';
 
 describe('run import of the Underworld capture', () => {
@@ -169,10 +170,14 @@ describe('run import of the Underworld capture', () => {
         blessingKey: 'ChaosManaCostBlessing',
         blessingValues: { costReduction: 0.5 },
       },
-      transcendentEmbryoTransformations: {
-        '1': { blessingKey: 'ChaosCastBlessing', blessingValues: { damageBonus: 0.74 } },
-      },
     });
+    expect(
+      Object.values(
+        timedOutcomesBySource(imported.project, 'transcendentEmbryoOutcomes', (key) =>
+          key.includes('F-r11:postboss'),
+        ),
+      ),
+    ).toEqual([{ blessingKey: 'ChaosCastBlessing', blessingValues: { damageBonus: 0.74 } }]);
     const spell = reward(imported.project, 'F-r10').traitOffersByAcquisitionRole['self'];
     // The Spell sat in the middle: its bank point explains the fourth node of the first Path screen.
     expect(spell).toMatchObject({

@@ -111,7 +111,6 @@ function embryoMarker(
     markedBlessingAcquisitionIdentity: acquisitionIdentity,
     source: embryoEquip.selection,
     cycles: 0,
-    transformations: Object.freeze({}),
   });
 }
 
@@ -119,8 +118,10 @@ const embryoEquip = createKeepsakeEquipResultAddress(
   createRouteStartKeepsakeSelectionAddress('Underworld'),
   'transcendentEmbryo',
 );
-/** The installing selection's blessing for the first eight-room interval. */
-const weaponTransformation = Object.freeze({ 1: embryoOutcome('ChaosWeaponBlessing') });
+/** The blessing a landing room holds for the route-start Embryo. */
+const weaponTransformation = Object.freeze({
+  [semanticAddressKey(embryoEquip.selection)]: embryoOutcome('ChaosWeaponBlessing'),
+});
 
 describe('Transcendent Embryo declaration and direct Chaos fold', () => {
   it.each(['Underworld', 'Surface', 'Dream'])(
@@ -155,7 +156,6 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
       ),
       'RandomBlessingKeepsake',
       embryoOutcome('ChaosElementalBlessing'),
-      weaponTransformation,
       embryoEquip,
       0,
       'ordinary',
@@ -164,6 +164,7 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
     );
     const room = {
       kind: 'authored',
+      transcendentEmbryoOutcomes: weaponTransformation,
       origin: encounterOwner,
       occurrenceId: encounterOwner.occurrenceId,
       gameName: 'RoomOpening01',
@@ -203,20 +204,8 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
     const missing = applyEncounterEndEffectsTransition(
       catalog,
       end(9),
-      room,
-      Object.freeze({
-        ...suppressed.branch!,
-        state: Object.freeze({
-          ...suppressed.branch!.state,
-          keepsakes: Object.freeze({
-            ...suppressed.branch!.state.keepsakes,
-            transcendentEmbryo: Object.freeze({
-              ...suppressed.branch!.state.keepsakes.transcendentEmbryo!,
-              transformations: Object.freeze({}),
-            }),
-          }),
-        }),
-      }),
+      { ...room, transcendentEmbryoOutcomes: undefined } as unknown as CanonicalAuthoredRoom,
+      suppressed.branch,
     );
     expect(missing.branch).toBeUndefined();
     expect(missing.findings).toMatchObject([
@@ -247,7 +236,6 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
       ),
       'RandomBlessingKeepsake',
       embryoOutcome('ChaosElementalBlessing'),
-      weaponTransformation,
       embryoEquip,
       0,
       'ordinary',
@@ -261,6 +249,7 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
     });
     const room = {
       kind: 'authored',
+      transcendentEmbryoOutcomes: weaponTransformation,
       origin: encounterOwner,
       occurrenceId: encounterOwner.occurrenceId,
       gameName: 'RoomOpening01',
@@ -309,7 +298,6 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
       ),
       'RandomBlessingKeepsake',
       embryoOutcome('ChaosElementalBlessing'),
-      weaponTransformation,
       embryoEquip,
       0,
       'ordinary',
@@ -338,6 +326,7 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
     });
     const room = {
       kind: 'authored',
+      transcendentEmbryoOutcomes: weaponTransformation,
       origin: encounterOwner,
       occurrenceId: encounterOwner.occurrenceId,
       gameName: 'F_Opening01',
@@ -448,7 +437,6 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
       branchWithHistory(),
       'RandomBlessingKeepsake',
       embryoOutcome('ChaosElementalBlessing'),
-      weaponTransformation,
       embryoEquip,
       1,
       'ordinary',
@@ -476,7 +464,6 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
       ),
       'RandomBlessingKeepsake',
       { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
-      weaponTransformation,
       embryoEquip,
       1,
       'ordinary',
@@ -498,7 +485,6 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
       ),
       'RandomBlessingKeepsake',
       { blessingKey: 'ChaosRarityBlessing', blessingValues: { rareBonus: 0.93 } },
-      weaponTransformation,
       embryoEquip,
       1,
       'ordinary',
@@ -526,7 +512,6 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
       ),
       'RandomBlessingKeepsake',
       { blessingKey: 'ChaosWeaponBlessing', blessingValues: { damageBonus: 0.73 } },
-      weaponTransformation,
       embryoEquip,
       1,
       'ordinary',
@@ -567,7 +552,6 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
       ),
       'RandomBlessingKeepsake',
       embryoOutcome('ChaosElementalBlessing'),
-      weaponTransformation,
       embryoEquip,
       1,
       'ordinary',
@@ -608,7 +592,6 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
       ),
       'RandomBlessingKeepsake',
       embryoOutcome('ChaosElementalBlessing'),
-      weaponTransformation,
       embryoEquip,
       1,
       'ordinary',
@@ -817,7 +800,6 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
         markedBlessingAcquisitionIdentity: 'embryo:marked',
         source: embryoEquip.selection,
         cycles: 0,
-        transformations: Object.freeze({}),
       },
       cycle: 1,
       before: createTraitHistoryState(),

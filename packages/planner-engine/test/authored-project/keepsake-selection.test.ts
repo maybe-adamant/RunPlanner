@@ -12,6 +12,7 @@ import {
   createRouteAddress,
   createRouteStartKeepsakeSelectionAddress,
   createTranscendentEmbryoOutcomeAddress,
+  semanticAddressKey,
   decodeProjectDocument,
   encodeProjectDocument,
   type KeepsakeSelectionAddress,
@@ -117,11 +118,19 @@ describe('keepsake authored selections', () => {
     expect(decodeProjectDocument(encoded, catalog)).toEqual(project);
   });
 
-  it('round-trips and clears exact Transcendent Embryo equip and transformation results', () => {
+  it('round-trips and clears exact Transcendent Embryo equip results and landing blessings', () => {
     let project = createCompleteFGProject();
     const start = createRouteStartKeepsakeSelectionAddress('Underworld');
     const equipResult = createKeepsakeEquipResultAddress(start, 'transcendentEmbryo');
-    const transformation = createTranscendentEmbryoOutcomeAddress(start, 2);
+    const landing = createOccurrenceAddress(
+      createBiomeAddress('Underworld', 'F'),
+      createOccurrenceId('golden-f-b7-e1'),
+    );
+    const transformation = createTranscendentEmbryoOutcomeAddress(landing, start);
+    const landingRoom = (document: typeof project) =>
+      document.route.biomes[0]!.topology!.occurrences.find(
+        (occurrence) => occurrence.occurrenceId === landing.occurrenceId,
+      )!;
     project = applyProjectCommand(project, catalog, {
       kind: 'ReplaceStartingKeepsake',
       selection: start,
@@ -137,8 +146,8 @@ describe('keepsake authored selections', () => {
       outcome: transformation,
       value: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
     });
-    expect(project.route.loadout.keepsakeEquipResults?.transcendentEmbryoTransformations).toEqual({
-      2: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
+    expect(landingRoom(project).transcendentEmbryoOutcomes).toEqual({
+      [semanticAddressKey(start)]: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
     });
     expect(decodeProjectDocument(JSON.parse(encodeProjectDocument(project)), catalog)).toEqual(
       project,
@@ -158,50 +167,13 @@ describe('keepsake authored selections', () => {
       outcome: transformation,
       value: null,
     });
+    expect('transcendentEmbryoOutcomes' in landingRoom(project)).toBe(false);
     expect(project.route.loadout.keepsakeEquipResults).toEqual({
       transcendentEmbryo: {
         blessingKey: 'ChaosWeaponBlessing',
         blessingValues: { damageBonus: 0.7 },
       },
     });
-  });
-
-  it('keeps Embryo transformations with the selection that installed it', () => {
-    const start = createRouteStartKeepsakeSelectionAddress('Underworld');
-    const embryo = applyProjectCommand(createCompleteFGProject(), catalog, {
-      kind: 'ReplaceStartingKeepsake',
-      selection: start,
-      keepsakeKey: 'RandomBlessingKeepsake',
-    });
-    const authored = applyProjectCommand(embryo, catalog, {
-      kind: 'ReplaceTranscendentEmbryoTransformation',
-      outcome: createTranscendentEmbryoOutcomeAddress(start, 1),
-      value: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
-    });
-    const transformations = authored.route.loadout.keepsakeEquipResults;
-    expect(transformations).toEqual({
-      transcendentEmbryoTransformations: {
-        1: { blessingKey: 'ChaosElementalBlessing', blessingValues: {} },
-      },
-    });
-    const swapped = applyProjectCommand(authored, catalog, {
-      kind: 'ReplaceStartingKeepsake',
-      selection: start,
-      keepsakeKey: 'ReincarnationKeepsake',
-    });
-    expect(() =>
-      applyProjectCommand(swapped, catalog, {
-        kind: 'ReplaceTranscendentEmbryoTransformation',
-        outcome: createTranscendentEmbryoOutcomeAddress(start, 1),
-        value: null,
-      }),
-    ).toThrow(/does not match the current selection/);
-    const restored = applyProjectCommand(swapped, catalog, {
-      kind: 'ReplaceStartingKeepsake',
-      selection: start,
-      keepsakeKey: 'RandomBlessingKeepsake',
-    });
-    expect(restored.route.loadout.keepsakeEquipResults).toEqual(transformations);
   });
 
   it('accepts declaration-closed Embryo values for zero, one, and two operands', () => {

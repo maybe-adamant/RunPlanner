@@ -72,7 +72,7 @@ const stripped = landed.reduce(
 );
 
 describe('legacy timed outcome recovery', () => {
-  it('puts each old value back on its source cycle as authoring it would', () => {
+  it('puts each old value back where its source lands, as authoring it would', () => {
     expect(landed.map(({ legacy }) => legacy.kind).sort()).toEqual([
       ...Array<string>(7).fill('steadyGrowth'),
       ...Array<string>(4).fill('transcendentEmbryo'),
@@ -124,16 +124,16 @@ describe('legacy timed outcome recovery', () => {
     expect(recovery.project).toBe(stripped);
   });
 
-  it('attributes an old value only to the one source cycle landing at its encounter', () => {
+  it('attributes an old value only to the one source landing at its encounter', () => {
     const biome = createBiomeAddress('Surface', 'N');
     const owner = createOccurrenceAddress(biome, createOccurrenceId('surface-n-combat03'));
     const cycle = (offerOccurrenceId: string) =>
       createSteadyGrowthOutcomeAddress(
+        owner,
         createTraitOfferAddress(
           createIncomingRewardAddress(biome, createOccurrenceId(offerOccurrenceId)),
           'source',
         ),
-        1,
       );
     const legacy: LegacyTimedOutcome = {
       kind: 'steadyGrowth',

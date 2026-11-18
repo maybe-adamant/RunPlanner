@@ -1,12 +1,21 @@
 import { catalog } from '@run-planner/hades2-catalog';
 import {
   semanticAddressKey,
+  type ProjectCommand,
+  type EchoKeepsakeReplayAddress,
+  type KeepsakeSelectionAddress,
   type OccurrenceAddress,
   type ProjectDocument,
+  type TraitOfferAddress,
   type SteadyGrowthOutcomeAddress,
   type TranscendentEmbryoOutcomeAddress,
 } from '../../src/authored-project';
-import { simulateProjectAssembly } from '../../src/simulation';
+import {
+  createPreparedProjectCandidateSession,
+  settleProjectEdit,
+  simulateProjectAssembly,
+} from '../../src/simulation';
+import { transcendentEmbryoBlessingValues } from '../../src/simulation/keepsakes/trait-effects';
 
 function rewards(project: ProjectDocument) {
   return simulateProjectAssembly(catalog, project).evaluation.route.biomes.flatMap((biome) =>
@@ -14,7 +23,7 @@ function rewards(project: ProjectDocument) {
   );
 }
 
-/** The Steady Growth outcome whose cycle lands at this encounter end. */
+/** The Steady Growth outcome that lands at this encounter end. */
 export function landedSteadyGrowthOutcome(
   project: ProjectDocument,
   owner: OccurrenceAddress,
@@ -32,7 +41,7 @@ export function landedSteadyGrowthOutcome(
   return outcome.address;
 }
 
-/** The Transcendent Embryo outcome whose cycle lands at this encounter end. */
+/** The Transcendent Embryo outcome that lands at this encounter end. */
 export function landedTranscendentEmbryoOutcome(
   project: ProjectDocument,
   owner: OccurrenceAddress,
@@ -48,4 +57,98 @@ export function landedTranscendentEmbryoOutcome(
   if (outcome === undefined)
     throw new Error(`no Transcendent Embryo lands at ${semanticAddressKey(owner)} ${phaseKey}`);
   return outcome.address;
+}
+
+/** Where a Steady Growth source's `cycle` lands in the evaluated plan. */
+export function steadyGrowthLanding(
+  project: ProjectDocument,
+  source: TraitOfferAddress,
+  cycle: number,
+): SteadyGrowthOutcomeAddress {
+  const key = semanticAddressKey(source);
+  const outcome = rewards(project)
+    .flatMap((biome) => biome.steadyGrowthOutcomes)
+    .find((candidate) => candidate.address.source === key && candidate.cycle === cycle);
+  if (outcome === undefined)
+    throw new Error(`Steady Growth cycle ${cycle} of ${key} lands nowhere`);
+  return outcome.address;
+}
+
+/** Where a Transcendent Embryo source's `cycle` lands in the evaluated plan. */
+export function transcendentEmbryoLanding(
+  project: ProjectDocument,
+  source: KeepsakeSelectionAddress | EchoKeepsakeReplayAddress,
+  cycle: number,
+): TranscendentEmbryoOutcomeAddress {
+  const key = semanticAddressKey(source);
+  const outcome = rewards(project)
+    .flatMap((biome) => biome.transcendentEmbryoOutcomes)
+    .find((candidate) => candidate.address.source === key && candidate.cycle === cycle);
+  if (outcome === undefined) throw new Error(`Embryo cycle ${cycle} of ${key} lands nowhere`);
+  return outcome.address;
+}
+
+/**
+ * The plan after a timing shift with each new landing given its first
+ * eligible value, as an author answers it; settlement removes the outcomes
+ * left where their source no longer lands.
+ */
+export function authorShiftedTimedOutcomes(project: ProjectDocument): ProjectDocument {
+  let current = project;
+  for (let answers = 0; answers < 16; answers += 1) {
+    const assembly = simulateProjectAssembly(catalog, current);
+    const finding = assembly.evaluation.findings.find(
+      (candidate) =>
+        candidate.code === 'steadyGrowthOutcomeMissing' ||
+        candidate.code === 'transcendentEmbryoOutcomeMissing',
+    );
+    if (finding === undefined) return current;
+    const origin = finding.origin;
+    const session = createPreparedProjectCandidateSession(catalog, assembly);
+    let command: ProjectCommand | undefined;
+    if (origin.kind === 'steadyGrowthOutcome') {
+      const candidate = session.evaluate({
+        kind: 'steadyGrowthOutcome',
+        outcome: origin,
+        targetTraitKey: undefined,
+      });
+      const target =
+        candidate.kind === 'steadyGrowthOutcome'
+          ? candidate.result.eligibleTargetKeys[0]
+          : undefined;
+      if (target !== undefined)
+        command = { kind: 'ReplaceSteadyGrowthTarget', outcome: origin, targetTraitKey: target };
+    } else if (origin.kind === 'transcendentEmbryoOutcome') {
+      const candidate = session.evaluate({
+        kind: 'transcendentEmbryoOutcome',
+        outcome: origin,
+        value: undefined,
+      });
+      const blessingKey =
+        candidate.kind === 'transcendentEmbryoOutcome'
+          ? candidate.result.eligibleBlessingKeys[0]
+          : undefined;
+      if (candidate.kind === 'transcendentEmbryoOutcome' && blessingKey !== undefined)
+        command = {
+          kind: 'ReplaceTranscendentEmbryoTransformation',
+          outcome: origin,
+          value: {
+            blessingKey,
+            blessingValues: transcendentEmbryoBlessingValues(
+              catalog,
+              blessingKey,
+              candidate.result.rarity,
+            ),
+          },
+        };
+    }
+    if (command === undefined) return current;
+    current = settleProjectEdit({
+      catalog,
+      before: assembly,
+      command,
+      evaluate: (document, previous) => simulateProjectAssembly(catalog, document, previous),
+    }).assembly.project;
+  }
+  return current;
 }

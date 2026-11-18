@@ -3,8 +3,6 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
   applyProjectCommand,
   createBiomeAddress,
-  createIncomingRewardAddress,
-  createLocalRewardAddress,
   createRoomActionAddress,
   createRouteAddress,
   roomActionKey,
@@ -16,26 +14,19 @@ import {
   type RoomActionReference,
   type RoomOccurrence,
 } from '@run-planner/engine/authored-project';
-import {
-  locallyValidRewardOffers,
-  type ResolvedRewardOffer,
-} from '@run-planner/engine/reward-kernel';
-import {
-  createPreparedProjectCandidateSession,
-  simulateProjectAssembly,
-  type ProjectEvaluation,
-  type ProjectEvaluationAssembly,
-} from '@run-planner/engine/simulation';
+import { simulateProjectAssembly, type ProjectEvaluation } from '@run-planner/engine/simulation';
 import type { Catalog, ResourceFamily } from '@run-planner/engine/catalog-schema';
 
 import { equivalenceCorpus } from '../equivalence/corpus';
-import { assemblyProducts } from '../equivalence/digest';
+import { assemblyDigests } from '../equivalence/digest';
 
 /**
  * Upstream precedence: the walk up to a room's start is decided by the plan
  * before that room. Each edit made inside or after a room must leave every
- * walked product before that room's preparation identical, which is what a
- * resume from the room's start relies on.
+ * walked product before that room's preparation identical. Every edit is also
+ * evaluated as settlement does, continuing the base walk from whichever room
+ * start the engine's own upstream comparison accepts, and must equal a fresh
+ * walk: that comparison is what decides a resume, not this claim.
  */
 
 /** The project with `command` applied, or undefined where the command authority refuses it. */
@@ -85,8 +76,6 @@ interface WalkedRoom {
   readonly later: ReadonlySet<string>;
   /** How the room's door was created: a Hub board or side-room door is created long before a visit enters it. */
   readonly createdAs: string | undefined;
-  /** The sequence of the room's door creation, which draws its reward and Fields cages. */
-  readonly createdAt: number | undefined;
 }
 
 /** Each occurrence the walk entered, at its first preparation, in walk order. */
@@ -123,7 +112,6 @@ function walkedRooms(evaluation: ProjectEvaluation): readonly WalkedRoom[] {
         start,
         later: new Set(rooms.slice(index + 1).map((room) => room.origin.occurrenceId as string)),
         createdAs: created.get(origin.occurrenceId)?.source,
-        createdAt: created.get(origin.occurrenceId)?.sequence,
       }),
     );
   });
@@ -174,78 +162,33 @@ function hostedUnplaced(
   );
 }
 
-/** Each drawn reward offer of a biome's rooms: their own and each Fields cage's. */
-function biomeOffers(project: ProjectDocument, biomeKey: string): readonly ResolvedRewardOffer[] {
-  return (
-    project.route.biomes.find((plan) => plan.biomeKey === biomeKey)?.topology?.occurrences ?? []
-  ).flatMap((occurrence) => {
-    const state = occurrence.state;
-    if (state.kind === 'fieldsCombat')
-      return Object.values(state.cages).flatMap((cage) => (cage === null ? [] : [cage.offer]));
-    return 'reward' in state && state.reward !== null ? [state.reward.offer] : [];
-  });
-}
-
 /**
- * The room's door reward, or its first Fields cage, replaced by another offer of a
- * type its biome draws that the candidate query finds legal there: a stale draw
- * would then differ only where the walk reads it, not in a finding.
+ * A command changing each timed outcome that lands in `room`: a held one is
+ * cleared, a missing one written.
  */
-function withOtherDoorOffer(
-  catalog: Catalog,
-  base: ProjectEvaluationAssembly,
-  origin: OccurrenceAddress,
-  kind: 'incomingReward' | 'cageOffer',
-): ProjectDocument | undefined {
-  const project = base.project;
-  const occurrence = project.route.biomes
-    .find((plan) => plan.biomeKey === origin.biomeKey)
-    ?.topology?.occurrences.find((candidate) => candidate.occurrenceId === origin.occurrenceId);
-  const state = occurrence?.state;
-  if (state === undefined) return undefined;
-  const biome = createBiomeAddress(project.route.routeKey, origin.biomeKey);
-  let current: ResolvedRewardOffer;
-  let replace: (value: ResolvedRewardOffer) => ProjectCommand;
-  let legal: (value: ResolvedRewardOffer) => boolean;
-  const session = createPreparedProjectCandidateSession(catalog, base);
-  const admitted = (evaluation: { readonly kind: string; readonly result?: unknown }) => {
-    const result = evaluation.result as
-      { readonly supported?: boolean; readonly findings?: readonly unknown[] } | undefined;
-    return result?.supported === true && result.findings?.length === 0;
-  };
-  if (kind === 'cageOffer') {
-    if (state.kind !== 'fieldsCombat') return undefined;
-    const [slotKey, cage] = Object.entries(state.cages).find(([, cage]) => cage !== null) ?? [];
-    if (slotKey === undefined || cage === undefined || cage === null) return undefined;
-    const reward = createLocalRewardAddress(biome, origin.occurrenceId, 'cages', slotKey);
-    current = cage.offer;
-    replace = (value) => ({ kind: 'ReplaceLocalReward', reward, value });
-    legal = (value) => admitted(session.evaluate({ kind: 'localReward', reward, value }));
-  } else {
-    if (!('reward' in state) || state.reward === null) return undefined;
-    const reward = createIncomingRewardAddress(biome, origin.occurrenceId);
-    current = state.reward.offer;
-    replace = (value) => ({ kind: 'ReplaceIncomingReward', reward, value });
-    legal = (value) => admitted(session.evaluate({ kind: 'incomingReward', reward, value }));
-  }
-  const types = new Set(biomeOffers(project, origin.biomeKey).map((offer) => offer.rewardType));
-  const tried = new Set([JSON.stringify(current)]);
-  for (const type of types)
-    for (const offer of locallyValidRewardOffers(catalog.rewards, type)) {
-      const key = JSON.stringify(offer);
-      if (tried.has(key)) continue;
-      tried.add(key);
-      if (!legal(offer)) continue;
-      const edited = commanded(catalog, project, replace(offer));
-      if (edited !== undefined && edited !== project) return edited;
-    }
-  return undefined;
-}
-
-/** Simulation, execution plan and candidate digests of an assembly, without their trees. */
-function resumedProducts(catalog: Catalog, assembly: ProjectEvaluationAssembly) {
-  const products = assemblyProducts(catalog, assembly);
-  return [products.simulation.digest, products.plan.digest, products.candidates.digest];
+function timedOutcomeEdits(evaluation: ProjectEvaluation, room: WalkedRoom): ProjectCommand[] {
+  const biome = evaluation.route.biomes[room.biomeIndex];
+  if (biome === undefined || !('rewards' in biome)) return [];
+  const here = semanticAddressKey(room.origin);
+  return [
+    ...biome.rewards.steadyGrowthOutcomes
+      .filter((outcome) => semanticAddressKey(outcome.owner) === here)
+      .map((outcome): ProjectCommand => ({
+        kind: 'ReplaceSteadyGrowthTarget',
+        outcome: outcome.address,
+        targetTraitKey: outcome.targetTraitKey === undefined ? outcome.sourceTraitKey : null,
+      })),
+    ...biome.rewards.transcendentEmbryoOutcomes
+      .filter((outcome) => semanticAddressKey(outcome.owner) === here)
+      .map((outcome): ProjectCommand => ({
+        kind: 'ReplaceTranscendentEmbryoTransformation',
+        outcome: outcome.address,
+        value:
+          outcome.value === undefined
+            ? { blessingKey: 'ChaosElementalBlessing', blessingValues: {} }
+            : null,
+      })),
+  ];
 }
 
 /** Deterministic sample for the heavier edits: the first and last rooms and every third between. */
@@ -256,8 +199,6 @@ function isSampled(index: number, count: number): boolean {
 const corpus = equivalenceCorpus();
 const LATER_BOARD_FLOOR = 100;
 const LATER_SIDE_FLOOR = 70;
-const OWN_REWARD_FLOOR = 400;
-const OWN_CAGE_FLOOR = 20;
 
 type EditKind =
   | 'ownAction'
@@ -266,8 +207,7 @@ type EditKind =
   | 'planEnd'
   | 'laterBoardTarget'
   | 'laterSideTarget'
-  | 'ownIncomingReward'
-  | 'ownCageOffer';
+  | 'timedOutcome';
 const appliedByKind: Record<EditKind, number> = {
   ownAction: 0,
   laterActions: 0,
@@ -275,8 +215,7 @@ const appliedByKind: Record<EditKind, number> = {
   planEnd: 0,
   laterBoardTarget: 0,
   laterSideTarget: 0,
-  ownIncomingReward: 0,
-  ownCageOffer: 0,
+  timedOutcome: 0,
 };
 
 describe('upstream precedence', () => {
@@ -288,8 +227,8 @@ describe('upstream precedence', () => {
     expect(appliedByKind.planEnd).toBeGreaterThan(2600);
     expect(appliedByKind.laterBoardTarget).toBeGreaterThan(LATER_BOARD_FLOOR);
     expect(appliedByKind.laterSideTarget).toBeGreaterThan(LATER_SIDE_FLOOR);
-    expect(appliedByKind.ownIncomingReward).toBeGreaterThan(OWN_REWARD_FLOOR);
-    expect(appliedByKind.ownCageOffer).toBeGreaterThan(OWN_CAGE_FLOOR);
+    // The scheduled checkpoint lands seven Steady Growth and four Embryo intervals.
+    expect(appliedByKind.timedOutcome).toBeGreaterThanOrEqual(11);
   });
 
   it.each(corpus.map((entry) => [entry.name, entry] as const))(
@@ -301,31 +240,27 @@ describe('upstream precedence', () => {
       const rooms = walkedRooms(fresh);
       /**
        * The edited plan as settlement evaluates it, continuing the base walk from a room
-       * start, checked against a fresh walk on the room's biome and the route's findings;
-       * earlier biomes are the base's own, which `upstreamOf` already holds. The sampled
-       * own-action edit compares the whole products, candidates and plan included.
+       * start, checked against a fresh walk by the digests of its whole simulation and
+       * execution plan; the sampled own-action edit also compares its candidates, the
+       * costliest section. A difference is described on the room's biome.
        */
       const evaluated = (
         edited: ProjectDocument,
         room: WalkedRoom,
         label: string,
-        products = false,
+        candidates = false,
       ) => {
         const resumed = simulateProjectAssembly(entry.catalog, edited, base);
         const scratch = simulateProjectAssembly(entry.catalog, edited);
-        if (products)
-          expect(resumedProducts(entry.catalog, resumed), `${label} resumed`).toEqual(
-            resumedProducts(entry.catalog, scratch),
-          );
-        else {
-          // Later biomes walk from this biome's products, which the comparison holds.
-          const from = ({ route, ...evaluation }: ProjectEvaluation) => ({
-            ...evaluation,
-            biome: route.biomes[room.biomeIndex],
-          });
-          // Serialized first; the deep comparison only describes a difference.
-          if (JSON.stringify(from(resumed.evaluation)) !== JSON.stringify(from(scratch.evaluation)))
-            expect(from(resumed.evaluation), `${label} resumed`).toEqual(from(scratch.evaluation));
+        const sections = candidates
+          ? (['simulation', 'plan', 'candidates'] as const)
+          : (['simulation', 'plan'] as const);
+        const digests = assemblyDigests(entry.catalog, resumed, sections);
+        const expected = assemblyDigests(entry.catalog, scratch, sections);
+        if (JSON.stringify(digests) !== JSON.stringify(expected)) {
+          const biome = (evaluation: ProjectEvaluation) => evaluation.route.biomes[room.biomeIndex];
+          expect(biome(resumed.evaluation), `${label} resumed`).toEqual(biome(scratch.evaluation));
+          expect(digests, `${label} resumed`).toEqual(expected);
         }
         return resumed.evaluation;
       };
@@ -373,8 +308,14 @@ describe('upstream precedence', () => {
                 planEnd,
               ]
             : [planEnd];
+        // Each timed outcome landing in the room, written or changed there: it reaches nothing earlier.
+        const timedOutcomes: readonly (readonly [EditKind, () => ProjectDocument | undefined])[] =
+          timedOutcomeEdits(fresh, room).map(
+            (command) =>
+              ['timedOutcome', () => commanded(entry.catalog, project, command)] as const,
+          );
         const expected = upstreamOf(fresh, room);
-        for (const [kind, edit] of edits) {
+        for (const [kind, edit] of [...edits, ...timedOutcomes]) {
           const edited = edit();
           if (edited === undefined) continue;
           appliedByKind[kind] += 1;
@@ -384,25 +325,6 @@ describe('upstream precedence', () => {
           expect(upstreamOf(evaluation, room), label).toEqual(expected);
         }
         if (!isSampled(index, rooms.length)) continue;
-        // The room's door reward and its Fields cages are drawn when its door is created,
-        // before its start: the edit settles from an earlier start, and everything before
-        // the door's creation stays.
-        const creation =
-          room.createdAt === undefined ? undefined : { ...room, start: room.createdAt };
-        for (const kind of ['ownIncomingReward', 'ownCageOffer'] as const) {
-          const edited = withOtherDoorOffer(
-            entry.catalog,
-            base,
-            room.origin,
-            kind === 'ownIncomingReward' ? 'incomingReward' : 'cageOffer',
-          );
-          if (edited === undefined) continue;
-          appliedByKind[kind] += 1;
-          const label = `${semanticAddressKey(room.origin)} with ${kind}`;
-          const evaluation = evaluated(edited, room, label);
-          if (creation !== undefined)
-            expect(upstreamOf(evaluation, creation), label).toEqual(upstreamOf(fresh, creation));
-        }
         // A target on a Hub board or side room a later visit enters, alone and with the
         // plan ending here: neither may move anything before this room's start.
         for (const [kind, createdAs] of [

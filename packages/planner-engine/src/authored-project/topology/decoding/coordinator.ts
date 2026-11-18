@@ -614,6 +614,8 @@ export function decodeTopologyStructure(
     const hasHermesShrine = Object.hasOwn(occurrence, 'hermesShrine');
     const hasStygianWell = Object.hasOwn(occurrence, 'stygianWell');
     const hasFountainRarityResult = Object.hasOwn(occurrence, 'fountainRarityResult');
+    const hasSteadyGrowthOutcomes = Object.hasOwn(occurrence, 'steadyGrowthOutcomes');
+    const hasTranscendentEmbryoOutcomes = Object.hasOwn(occurrence, 'transcendentEmbryoOutcomes');
     const hasPurgingPool = Object.hasOwn(occurrence, 'purgingPool');
     const hasKeepsakeRack = Object.hasOwn(occurrence, 'keepsakeRack');
     const hasEris = Object.hasOwn(occurrence, 'eris');
@@ -639,6 +641,8 @@ export function decodeTopologyStructure(
         ...(hasHermesShrine ? ['hermesShrine'] : []),
         ...(hasStygianWell ? ['stygianWell'] : []),
         ...(hasFountainRarityResult ? ['fountainRarityResult'] : []),
+        ...(hasSteadyGrowthOutcomes ? ['steadyGrowthOutcomes'] : []),
+        ...(hasTranscendentEmbryoOutcomes ? ['transcendentEmbryoOutcomes'] : []),
         ...(hasPurgingPool ? ['purgingPool'] : []),
         ...(hasKeepsakeRack ? ['keepsakeRack'] : []),
         ...(hasEris ? ['eris'] : []),
@@ -678,6 +682,8 @@ export function decodeTopologyStructure(
         hasStygianWell,
         fountainRarityResult: occurrence.fountainRarityResult,
         hasFountainRarityResult,
+        steadyGrowthOutcomes: occurrence.steadyGrowthOutcomes,
+        transcendentEmbryoOutcomes: occurrence.transcendentEmbryoOutcomes,
         purgingPool: occurrence.purgingPool,
         hasPurgingPool,
         keepsakeRack: occurrence.keepsakeRack,

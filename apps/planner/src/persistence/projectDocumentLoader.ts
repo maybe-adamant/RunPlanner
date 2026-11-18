@@ -11,7 +11,6 @@ import {
   dropRouteExcludedObjects,
   dropUnduplicableSeaStarDuplicates,
   dropUnhostedResourcePlacements,
-  fillReachedBlanksProject,
 } from './project-102-to-103.js';
 import {
   CATALOG_VERSION as LEGACY_TIMED_OUTCOMES_CATALOG_VERSION,
@@ -39,6 +38,8 @@ export interface ProjectMigrationContext {
   readonly name?: string;
   /** The timed outcomes a save before 99 held by the phase they landed at. */
   readonly legacyTimedOutcomes?: ReturnType<typeof readLegacyTimedOutcomes>;
+  /** The schema the plan was saved at, before any step ran. */
+  readonly saved?: { readonly schemaVersion: number };
 }
 
 export interface ProjectDocumentTransition {
@@ -102,7 +103,7 @@ export function loadProjectDocument(
         `Project schema ${envelope.schemaVersion}.${revision} is newer than supported schema ${PROJECT_DOCUMENT_SCHEMA_VERSION}.${PROJECT_DOCUMENT_SCHEMA_REVISION}.`,
       );
     }
-    return currentProject(json, catalog, typeof revision === 'number' ? revision : 0);
+    return currentProject(json, catalog);
   }
 
   if (envelope.schemaVersion < PROJECT_DOCUMENT_SCHEMA_SUPPORT_FLOOR) {
@@ -118,9 +119,11 @@ export function loadProjectDocument(
 
   // Each transition leaves its source major's revision behind.
   const transitions = productionTransitions(catalog);
-  const context = options.legacyName === undefined ? {} : { name: options.legacyName };
+  const saved = Object.freeze({ schemaVersion: envelope.schemaVersion });
+  const context =
+    options.legacyName === undefined ? { saved } : { saved, name: options.legacyName };
   // A plan saved before 99 kept its timed outcomes by the phase they landed at:
-  // they are read in their schema 98 shape and recovered by the 102 -> 103 step.
+  // they are read in their schema 98 shape and recovered by the 103 -> 104 step.
   const legacyIdentity = Object.freeze({
     catalogVersion: LEGACY_TIMED_OUTCOMES_CATALOG_VERSION,
     schemaVersion: LEGACY_TIMED_OUTCOMES_SCHEMA_VERSION,
@@ -153,7 +156,13 @@ export function loadProjectDocument(
     context: legacyContext,
   });
   // A migrated plan lands at the major's first revision.
-  const migratedJson = JSON.stringify(dropImpossibleState(migrated.document, catalog, 0));
+  const savedRevision = (parsed as Record<string, unknown>).schemaRevision;
+  const migratedJson = JSON.stringify(
+    dropImpossibleState(migrated.document, catalog, {
+      schemaVersion: envelope.schemaVersion,
+      schemaRevision: typeof savedRevision === 'number' ? savedRevision : 0,
+    }),
+  );
   if (migratedJson === undefined) {
     throw new Error('Project migration result must be JSON serializable.');
   }
@@ -208,45 +217,48 @@ export function applyProjectDocumentTransitions(options: {
   );
 }
 
-// From this revision every reached stock slot and position is stored; earlier, a blank one meant the game's roll.
-const BLANKS_FILLED_REVISION = 2;
-// From this revision a plan holds no Well or Pool its route never spawns.
+/** Schema 103's revisions dropped what follows from a plan saved before them. */
+const REVISION_GATED_MAJOR = 103;
+// From this 103 revision a plan holds no Well or Pool its route never spawns.
 const ROUTE_EXCLUDED_OBJECTS_DROPPED_REVISION = 3;
-// From this revision a plan places no Fishing on the Q rooms that lost it.
+// From this 103 revision a plan places no Fishing on the Q rooms that lost it.
 const UNHOSTED_RESOURCES_DROPPED_REVISION = 5;
 
 /**
  * State no plan can hold any more, removed on every load: a Well or Pool its
  * route never spawns (from a plan before 103.3), Fishing on a Q room that lost
- * it (before 103.5) and, at any revision, a pickup
- * row for a reward role granted with no pickup and a Sea Star copy of a reward
- * that cannot duplicate.
+ * it (before 103.5) and, at any revision, a pickup row for a reward role
+ * granted with no pickup and a Sea Star copy of a reward that cannot duplicate.
  */
-function dropImpossibleState(document: unknown, catalog: Catalog, revision: number): unknown {
-  const objects =
-    revision < ROUTE_EXCLUDED_OBJECTS_DROPPED_REVISION
-      ? dropRouteExcludedObjects(document, catalog)
-      : document;
-  const resources =
-    revision < UNHOSTED_RESOURCES_DROPPED_REVISION
-      ? dropUnhostedResourcePlacements(objects)
-      : objects;
+function dropImpossibleState(
+  document: unknown,
+  catalog: Catalog,
+  saved: { readonly schemaVersion: number; readonly schemaRevision: number },
+): unknown {
+  const before = (revision: number) =>
+    saved.schemaVersion < REVISION_GATED_MAJOR ||
+    (saved.schemaVersion === REVISION_GATED_MAJOR && saved.schemaRevision < revision);
+  const objects = before(ROUTE_EXCLUDED_OBJECTS_DROPPED_REVISION)
+    ? dropRouteExcludedObjects(document, catalog)
+    : document;
+  const resources = before(UNHOSTED_RESOURCES_DROPPED_REVISION)
+    ? dropUnhostedResourcePlacements(objects)
+    : objects;
   return dropUnduplicableSeaStarDuplicates(dropAutomaticRewardRows(resources, catalog), catalog);
 }
 
-function currentProject(
-  json: string,
-  catalog: Catalog,
-  revision = PROJECT_DOCUMENT_SCHEMA_REVISION,
-): LoadedProjectDocument {
-  const project = parseProjectDocument(
-    JSON.stringify(dropImpossibleState(parseJson(json), catalog, revision)),
-    catalog,
-  );
+function currentProject(json: string, catalog: Catalog): LoadedProjectDocument {
   return Object.freeze({
     migrationProvenance: noMigrations,
-    project:
-      revision < BLANKS_FILLED_REVISION ? fillReachedBlanksProject(project, catalog) : project,
+    project: parseProjectDocument(
+      JSON.stringify(
+        dropImpossibleState(parseJson(json), catalog, {
+          schemaVersion: PROJECT_DOCUMENT_SCHEMA_VERSION,
+          schemaRevision: PROJECT_DOCUMENT_SCHEMA_REVISION,
+        }),
+      ),
+      catalog,
+    ),
   });
 }
 

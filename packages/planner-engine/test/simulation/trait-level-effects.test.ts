@@ -824,10 +824,7 @@ describe('Supply Chain lifecycle', () => {
       catalog,
       supplySettlement.branch,
       traitOrigin,
-      Object.freeze({
-        ...selectedTraitOffer('Demeter', 'BoonGrowthBoon'),
-        steadyGrowthTargets: Object.freeze({ '1': 'BoonDecayBoon' }),
-      }),
+      selectedTraitOffer('Demeter', 'BoonGrowthBoon'),
       3,
       'encounterCompleted',
       undefined,
@@ -918,6 +915,10 @@ describe('Supply Chain lifecycle', () => {
           figLeafSkip: false,
         },
       ],
+      // The Steady Growth lands here and promotes Bridal Glow.
+      steadyGrowthOutcomes: {
+        [semanticAddressKey(steady.steadyGrowthSource!.trait)]: 'BoonDecayBoon',
+      },
     } as unknown as CanonicalAuthoredRoom;
     const transition = applyEncounterEndEffectsTransition(
       catalog,

@@ -24,10 +24,14 @@ const at102 = (current, revision = 1) => ({
   schemaRevision: revision,
 });
 
-/** Whole documents compared apart from the revision stamp, which encoding adds and a bare lift omits. */
+/**
+ * Whole documents compared apart from the version stamp: encoding adds a revision a bare lift
+ * omits, and a 103 lift is compared with its current (104) checkpoint.
+ */
 function assertSameDocument(actual, expected) {
   const unstamped = (document) => {
-    const { schemaRevision, ...rest } = document;
+    const { schemaVersion, schemaRevision, ...rest } = document;
+    void schemaVersion;
     void schemaRevision;
     return rest;
   };
@@ -157,10 +161,15 @@ const hera = { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'HeraU
 
 describe('schema 102 to 103 migration', () => {
   let step;
+  let nextStep;
   let engine;
   before(async () => {
     ({ module: step } = await runnerImport(
       join(root, 'apps/planner/src/persistence/project-102-to-103.js'),
+      runner,
+    ));
+    ({ module: nextStep } = await runnerImport(
+      join(root, 'apps/planner/src/persistence/project-103-to-104.js'),
       runner,
     ));
     ({ module: engine } = await runnerImport(
@@ -168,7 +177,18 @@ describe('schema 102 to 103 migration', () => {
       runner,
     ));
   });
-  const migrate = (document) => step.migrateProjectDocument(document, { catalog: engine.catalog });
+  /** A lifted 103 plan holds no timed outcome here, so it reads as the current schema. */
+  const decodeAsCurrent = (document) =>
+    engine.parseProjectDocument(
+      JSON.stringify({ ...document, schemaVersion: 104 }),
+      engine.catalog,
+    );
+  // A 102 plan reaches the current schema past the 103 -> 104 step, which settles it.
+  const migrate = (document) =>
+    nextStep.migrateProjectDocument(
+      step.migrateProjectDocument(document, { catalog: engine.catalog }),
+      { catalog: engine.catalog, saved: { schemaVersion: 102 } },
+    );
   /** The plan with the G opening's second door locked, pressed and its fight composed. */
   const lockedDoorFight = (document) => {
     const { catalog } = engine;
@@ -213,7 +233,7 @@ describe('schema 102 to 103 migration', () => {
     const lifted = step.liftProjectDocument(at102(current), engine.catalog);
     assert.equal(lifted.schemaVersion, 103);
     assert.equal('schemaRevision' in lifted, false);
-    assert.deepEqual(lifted, current);
+    assertSameDocument(lifted, current);
   });
 
   it('moves Well and Pool rolls from their reroll actions onto the Well and Pool', () => {
@@ -261,9 +281,7 @@ describe('schema 102 to 103 migration', () => {
           .map((action) => action.generationKey),
         purchases,
       );
-      assert.doesNotThrow(() =>
-        engine.parseProjectDocument(JSON.stringify(migrated), engine.catalog),
-      );
+      assert.doesNotThrow(() => decodeAsCurrent(migrated));
     }
   });
 
@@ -284,14 +302,12 @@ describe('schema 102 to 103 migration', () => {
     assert.ok(gOpening(current).includes(stalePickup));
     for (const revision of [0, 1]) {
       const migrated = migrate(at102(current, revision));
-      assert.equal(migrated.schemaVersion, 103);
+      assert.equal(migrated.schemaVersion, 104);
       assert.deepEqual(
         gOpening(migrated),
         gOpening(current).filter((action) => action !== stalePickup),
       );
-      assert.doesNotThrow(() =>
-        engine.parseProjectDocument(JSON.stringify(migrated), engine.catalog),
-      );
+      assert.doesNotThrow(() => decodeAsCurrent(migrated));
     }
     // The offline tool runs the same chain.
     assert.deepEqual(migrateProjectDocumentTo(at102(current)), migrate(at102(current)));
@@ -311,9 +327,7 @@ describe('schema 102 to 103 migration', () => {
       gHost(migrated).roomActions.order.filter((row) => row.kind === 'unlockExit'),
       [{ kind: 'unlockExit', exitKey: 'exit2' }],
     );
-    assert.doesNotThrow(() =>
-      engine.parseProjectDocument(JSON.stringify(migrated), engine.catalog),
-    );
+    assert.doesNotThrow(() => decodeAsCurrent(migrated));
   });
 
   it('splits a stored Shrine rush into the purchase and its own rush right after it', () => {
@@ -421,9 +435,7 @@ describe('schema 102 to 103 migration', () => {
     ]) {
       const migrated = migrate(saved);
       assertSameDocument(migrated, { ...plan, projectId: current.projectId, name: current.name });
-      assert.doesNotThrow(() =>
-        engine.parseProjectDocument(JSON.stringify(migrated), engine.catalog),
-      );
+      assert.doesNotThrow(() => decodeAsCurrent(migrated));
     }
   });
 
@@ -437,7 +449,7 @@ describe('schema 102 to 103 migration', () => {
       const stored = at102(current);
       assert.ok(!JSON.stringify(stored).includes('"content"'));
       assert.ok(JSON.stringify(current).includes('"content"'));
-      assert.deepEqual(step.liftProjectDocument(stored, engine.catalog), current);
+      assertSameDocument(step.liftProjectDocument(stored, engine.catalog), current);
     }
     // A row whose item is not observed stays without content, to be stamped once it is.
     const current = checkpoint('underworld-f-stygian-well');
@@ -478,7 +490,7 @@ describe('schema 102 to 103 migration', () => {
               command,
               evaluate,
             }).assembly.project,
-          engine.parseProjectDocument(JSON.stringify(document), engine.catalog),
+          decodeAsCurrent(document),
         ),
       ),
     );
@@ -533,9 +545,7 @@ describe('schema 102 to 103 migration', () => {
       assert.deepEqual(pressRows(stored)[0].reward, zeus);
       assert.equal(target(stored).rerolledIncomingReward.offer.rewardType, 'Boon');
       assertSameDocument(step.liftProjectDocument(stored, engine.catalog), door);
-      assert.doesNotThrow(() =>
-        engine.parseProjectDocument(JSON.stringify(migrate(stored)), engine.catalog),
-      );
+      assert.doesNotThrow(() => decodeAsCurrent(migrate(stored)));
     }
     // A cage press's slot is wherever its cage holds its result.
     const fields = checkpoint('nemesis-h-fields');
@@ -628,7 +638,7 @@ describe('schema 102 to 103 migration', () => {
       results: { r1: undrawable },
       pressId: 'r1',
     });
-    assert.doesNotThrow(() => engine.parseProjectDocument(JSON.stringify(lifted), engine.catalog));
+    assert.doesNotThrow(() => decodeAsCurrent(lifted));
   });
 
   it('drops a rerolled reward with no press and a press whose target is gone', () => {
@@ -640,7 +650,7 @@ describe('schema 102 to 103 migration', () => {
     assert.equal(target(orphaned).rerolledIncomingReward.offer.rewardType, 'Boon');
     const lifted = step.liftProjectDocument(orphaned, engine.catalog);
     assert.equal('rerolledIncomingReward' in target(lifted), false);
-    assert.doesNotThrow(() => engine.parseProjectDocument(JSON.stringify(lifted), engine.catalog));
+    assert.doesNotThrow(() => decodeAsCurrent(lifted));
     // A press of a door its room no longer has (OD5) goes with its reward.
     const doorless = at102(structuredClone(current));
     occurrenceOf(doorless, 'golden-f-b2-e1').roomActions.order.push({
@@ -649,14 +659,14 @@ describe('schema 102 to 103 migration', () => {
       target: { kind: 'door', exitKey: 'exit9', occurrenceId: 'golden-f-b3-e2' },
       reward: zeus,
     });
-    assert.deepEqual(step.liftProjectDocument(doorless, engine.catalog), current);
+    assertSameDocument(step.liftProjectDocument(doorless, engine.catalog), current);
     // So does a Hub press of a slot the board closed.
     const board = checkpoint('surface-n');
     const closed = at102(structuredClone(board));
     closed.route.biomes[0].topology.decisions
       .find((decision) => decision.kind === 'hub')
       .actions.unshift({ kind: 'reroll', rerollId: 'r1', hubSlotKey: 'combat04', reward: zeus });
-    assert.deepEqual(step.liftProjectDocument(closed, engine.catalog), board);
+    assertSameDocument(step.liftProjectDocument(closed, engine.catalog), board);
   });
 
   it('lifts by the version alone a plan its settlement leaves as it was', () => {
@@ -664,21 +674,12 @@ describe('schema 102 to 103 migration', () => {
     assertSameDocument(migrate(at102(current)), current);
   });
 
-  it('keeps the bare lift when the plan does not decode or its settlement throws', () => {
-    const undecodable = { ...at102(checkpoint('underworld-fg')), route: 'not a route' };
-    assert.deepEqual(migrate(undecodable), step.liftProjectDocument(undecodable));
-    // A catalog the plan decodes against but its evaluation cannot read makes the settlement throw.
+  it('keeps the bare lift once 103 is no longer the current schema', () => {
     const legacy = at102(checkpoint('underworld-fg'));
-    const catalog = { ...engine.catalog, heroMaxStats: undefined };
-    assert.doesNotThrow(() =>
-      engine.parseProjectDocument(
-        JSON.stringify(step.liftProjectDocument(legacy, catalog)),
-        catalog,
-      ),
-    );
+    // The 103 -> 104 step settles the plan now; this step only lifts it.
     assert.deepEqual(
-      step.migrateProjectDocument(legacy, { catalog }),
-      step.liftProjectDocument(legacy, catalog),
+      step.migrateProjectDocument(legacy, { catalog: engine.catalog }),
+      step.liftProjectDocument(legacy, engine.catalog),
     );
   });
 });

@@ -8,6 +8,7 @@ import {
 } from '@run-planner/test-fixtures/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  nBiome,
   loadSurfaceNOPQProject,
   createSurfaceNOHermesShrineDeliveryCheckpoint,
   createSurfaceOSameRoomHermesDeliveriesCheckpoint,
@@ -21,6 +22,7 @@ import {
   createLevelResolutionAddress,
   createRouteStartKeepsakeSelectionAddress,
   createKeepsakeEquipResultAddress,
+  createPostbossKeepsakeSelectionAddress,
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
   hermesShrineDeliveryEntryKey,
@@ -57,17 +59,34 @@ const steadyGrowthSource = createTraitOfferAddress(
   ),
   'source',
 );
-/** The scheduled checkpoint's Steady Growth targets, owned by its source offer. */
-function steadyGrowthTargets(project: ProjectDocument) {
-  const source = occurrence(project, 'surface-n-combat23');
-  if (source.state.kind !== 'ephyraCombat') throw new Error('Steady Growth source missing');
-  const offer = source.state.reward?.traitOffersByAcquisitionRole.source;
-  if (offer?.kind !== 'traits') throw new Error('Steady Growth offer missing');
-  return offer.steadyGrowthTargets;
+/** Each outcome of `source` by the room it is held at. */
+function outcomesOf(
+  project: ProjectDocument,
+  field: 'steadyGrowthOutcomes' | 'transcendentEmbryoOutcomes',
+  source: string,
+) {
+  return Object.fromEntries(
+    project.route.biomes.flatMap((biome) =>
+      (biome.topology?.occurrences ?? []).flatMap((room) => {
+        const outcomes: Readonly<Record<string, unknown>> | undefined = room[field];
+        return outcomes === undefined || !Object.hasOwn(outcomes, source)
+          ? []
+          : [[room.occurrenceId as string, outcomes[source]] as const];
+      }),
+    ),
+  );
 }
-/** The route-start Embryo's transformations, owned by its equip results. */
+/** The scheduled checkpoint's Steady Growth targets, at their landing rooms. */
+function steadyGrowthTargets(project: ProjectDocument) {
+  return outcomesOf(project, 'steadyGrowthOutcomes', semanticAddressKey(steadyGrowthSource));
+}
+/** The route-start Embryo's blessings, at their landing rooms. */
 function embryoTransformations(project: ProjectDocument) {
-  return project.route.loadout.keepsakeEquipResults?.transcendentEmbryoTransformations;
+  return outcomesOf(
+    project,
+    'transcendentEmbryoOutcomes',
+    semanticAddressKey(createRouteStartKeepsakeSelectionAddress(project.route.routeKey)),
+  );
 }
 
 /** Where each reached Steady Growth and Embryo cycle lands. */
@@ -87,7 +106,7 @@ function outcomeLandings(assembly: ReturnType<typeof evaluate>) {
       rewards.transcendentEmbryoOutcomes.map((outcome) => [
         semanticAddressKey(outcome.owner),
         outcome.phaseKey,
-        outcome.address.cycle,
+        outcome.cycle,
       ]),
     ),
   };
@@ -182,7 +201,7 @@ describe('timed-effect edit settlement', () => {
     const owner = createOccurrenceAddress(f, createOccurrenceId('golden-f-b7-e1'));
     project = applyProjectCommand(project, catalog, {
       kind: 'ReplaceTranscendentEmbryoTransformation',
-      outcome: createTranscendentEmbryoOutcomeAddress(selection, 1),
+      outcome: createTranscendentEmbryoOutcomeAddress(owner, selection),
       value,
     });
     const before = evaluate(project);
@@ -198,11 +217,7 @@ describe('timed-effect edit settlement', () => {
       });
       expect(settled.evaluation.route.biomes[0]?.validity).toBe('valid');
       expect(outcomeLandings(settled)).toEqual(landings);
-      expect(
-        settled.project.route.loadout.keepsakeEquipResults?.transcendentEmbryoTransformations?.[
-          '1'
-        ],
-      ).toEqual(value);
+      expect(embryoTransformations(settled.project)['golden-f-b7-e1']).toEqual(value);
       project = settled.project;
     }
   });
@@ -245,10 +260,12 @@ describe('timed-effect edit settlement', () => {
   });
   it('retains an unassessed timed suffix when an earlier target is cleared', () => {
     const project = loadSurfaceScheduledLifecycleCheckpoint();
-    // Cycle 4 lands at surface-p-3-1-p_combat04.
     const settled = settle(project, {
       kind: 'ReplaceSteadyGrowthTarget',
-      outcome: createSteadyGrowthOutcomeAddress(steadyGrowthSource, 4),
+      outcome: createSteadyGrowthOutcomeAddress(
+        createOccurrenceAddress(p, createOccurrenceId('surface-p-3-1-p_combat04')),
+        steadyGrowthSource,
+      ),
       targetTraitKey: null,
     });
     expect(
@@ -260,7 +277,7 @@ describe('timed-effect edit settlement', () => {
     const owner = createOccurrenceAddress(p, createOccurrenceId('surface-p-3-1-p_combat04'));
     const project = applyProjectCommand(loadSurfaceScheduledLifecycleCheckpoint(), catalog, {
       kind: 'ReplaceSteadyGrowthTarget',
-      outcome: createSteadyGrowthOutcomeAddress(steadyGrowthSource, 4),
+      outcome: createSteadyGrowthOutcomeAddress(owner, steadyGrowthSource),
       targetTraitKey: 'ZeusWeaponBoon',
     });
     const settled = settle(project, {
@@ -268,7 +285,88 @@ describe('timed-effect edit settlement', () => {
       occurrence: owner,
       gameName: 'P_Combat05',
     });
-    expect(steadyGrowthTargets(settled.project)?.['4']).toBe('ZeusWeaponBoon');
+    expect(steadyGrowthTargets(settled.project)['surface-p-3-1-p_combat04']).toBe('ZeusWeaponBoon');
+  });
+  describe('an outcome held where nothing it came from lands', () => {
+    const o = createBiomeAddress('Surface', 'O');
+    const combat07 = createOccurrenceAddress(o, createOccurrenceId('surface-o-combat07'));
+    const blessing = { blessingKey: 'ChaosElementalBlessing', blessingValues: {} } as const;
+    // A source no plan holds, a rack that installs no Embryo, and the route-start Embryo,
+    // which is installed but lands elsewhere: none of them lands at Combat07.
+    const gone = createTraitOfferAddress(
+      createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-no-such-room')),
+      'source',
+    );
+    const rack = createPostbossKeepsakeSelectionAddress(
+      createOccurrenceAddress(nBiome, createOccurrenceId('surface-n-preboss:postboss')),
+    );
+    const held = [
+      createSteadyGrowthOutcomeAddress(combat07, gone),
+      createTranscendentEmbryoOutcomeAddress(combat07, rack),
+      createTranscendentEmbryoOutcomeAddress(
+        combat07,
+        createRouteStartKeepsakeSelectionAddress('Surface'),
+      ),
+    ];
+    const withLeftovers = held.reduce<ProjectDocument>(
+      (current, outcome) =>
+        applyProjectCommand(
+          current,
+          catalog,
+          outcome.kind === 'steadyGrowthOutcome'
+            ? { kind: 'ReplaceSteadyGrowthTarget', outcome, targetTraitKey: 'ApolloWeaponBoon' }
+            : { kind: 'ReplaceTranscendentEmbryoTransformation', outcome, value: blessing },
+        ),
+      loadSurfaceScheduledLifecycleCheckpoint(),
+    );
+    const settleOn = (command: ProjectCommand) =>
+      settleProjectEdit({ catalog, before: evaluate(withLeftovers), command, evaluate });
+    const keptAt = (document: ProjectDocument) => {
+      const room = occurrence(document, 'surface-o-combat07');
+      return [
+        ...Object.keys(room.steadyGrowthOutcomes ?? {}),
+        ...Object.keys(room.transcendentEmbryoOutcomes ?? {}),
+      ];
+    };
+
+    it('is removed by the next settled edit and announced as reset items', () => {
+      // An edit to the route, past every room, announces every removal.
+      const settled = settleOn({
+        kind: 'ReplacePlanEnd',
+        route: { kind: 'route', routeKey: 'Surface' },
+        planEnd: { biomeKey: 'Q', occurrenceId: createOccurrenceId('surface-q-preboss:boss') },
+      });
+      expect(keptAt(settled.assembly.project)).toEqual([]);
+      const notice = settled.removedStaleActions?.find(
+        ({ occurrence: room }) => room.occurrenceId === combat07.occurrenceId,
+      );
+      expect((notice?.discarded ?? []).map(({ item }) => semanticAddressKey(item)).sort()).toEqual(
+        held.map(semanticAddressKey).sort(),
+      );
+    });
+
+    it('is removed silently in the room the edit addresses', () => {
+      const settled = settleOn({
+        kind: 'ReplaceSteadyGrowthTarget',
+        outcome: held[0] as ReturnType<typeof createSteadyGrowthOutcomeAddress>,
+        targetTraitKey: null,
+      });
+      expect(keptAt(settled.assembly.project)).toEqual([]);
+      expect(
+        (settled.removedStaleActions ?? []).some(
+          ({ occurrence: room }) => room.occurrenceId === combat07.occurrenceId,
+        ),
+      ).toBe(false);
+    });
+  });
+  it('leaves an outcome dormant while its source is not installed', () => {
+    const project = loadSurfaceScheduledLifecycleCheckpoint();
+    const swapped = settle(project, {
+      kind: 'ReplaceStartingKeepsake',
+      selection: createRouteStartKeepsakeSelectionAddress('Surface'),
+      keepsakeKey: 'GoldifyKeepsake',
+    });
+    expect(embryoTransformations(swapped.project)).toEqual(embryoTransformations(project));
   });
   it('keeps every source-owned outcome when replacing combat with story', () => {
     const project = loadSurfaceScheduledLifecycleCheckpoint();
@@ -374,29 +472,51 @@ describe('timed-effect edit settlement', () => {
     );
     expect(steadyGrowthTargets(settled.project)).toEqual(steadyGrowthTargets(project));
   });
-  it('keeps every Steady Growth target when its acquired interval changes', () => {
+  it('removes a target its source no longer lands at, with a notice, and asks at the new landing', () => {
     const project = loadSurfaceScheduledLifecycleCheckpoint();
     const source = occurrence(project, 'surface-n-combat23');
     if (source.state.kind !== 'ephyraCombat') throw new Error('Steady Growth source missing');
     const offer = source.state.reward?.traitOffersByAcquisitionRole.source;
     if (offer?.kind !== 'traits') throw new Error('Steady Growth offer missing');
-    const settled = settle(project, {
-      kind: 'ReplaceTraitOffer',
-      trait: createTraitOfferAddress(
-        createIncomingRewardAddress(createBiomeAddress('Surface', 'N'), source.occurrenceId),
-        'source',
-      ),
-      value: {
-        ...offer,
-        options: [{ ...offer.options[0], rarity: 'Rare' }, offer.options[1]!, offer.options[2]!],
+    // A Rare Steady Growth grows every five rooms, not six, so its landings move.
+    const settled = settleProjectEdit({
+      catalog,
+      before: evaluate(project),
+      command: {
+        kind: 'ReplaceTraitOffer',
+        trait: createTraitOfferAddress(
+          createIncomingRewardAddress(createBiomeAddress('Surface', 'N'), source.occurrenceId),
+          'source',
+        ),
+        value: {
+          ...offer,
+          options: [{ ...offer.options[0], rarity: 'Rare' }, offer.options[1]!, offer.options[2]!],
+        },
       },
+      evaluate,
     });
-    expect(steadyGrowthTargets(settled.project)).toEqual(steadyGrowthTargets(project));
+    const before = steadyGrowthTargets(project);
+    const kept = steadyGrowthTargets(settled.assembly.project);
+    const removed = Object.keys(before).filter((room) => !(room in kept));
+    expect(removed.length).toBeGreaterThan(0);
+    for (const [room, target] of Object.entries(kept)) expect(before[room]).toBe(target);
+    // Each removal is announced at its room as the item it was.
+    const announced = (settled.removedStaleActions ?? []).flatMap(({ occurrence, discarded }) =>
+      (discarded ?? []).map(({ item }) => [occurrence.occurrenceId as string, item.kind]),
+    );
+    for (const room of removed) expect(announced).toContainEqual([room, 'steadyGrowthOutcome']);
+    // The room where the source now lands asks for its own target.
+    expect(settled.assembly.evaluation.findings.map(({ code }) => code)).toContain(
+      'steadyGrowthOutcomeMissing',
+    );
   });
   it('keeps newly reached inherited choices after an ordinary blocker repair', () => {
     const original = loadSurfaceScheduledLifecycleCheckpoint();
-    const outcome = createSteadyGrowthOutcomeAddress(steadyGrowthSource, 4);
-    const target = steadyGrowthTargets(original)?.['4'];
+    const outcome = createSteadyGrowthOutcomeAddress(
+      createOccurrenceAddress(p, createOccurrenceId('surface-p-3-1-p_combat04')),
+      steadyGrowthSource,
+    );
+    const target = steadyGrowthTargets(original)['surface-p-3-1-p_combat04'] as string | undefined;
     if (target === undefined) throw new Error('Scheduled target missing');
     const incomplete = applyProjectCommand(original, catalog, {
       kind: 'ReplaceSteadyGrowthTarget',

@@ -145,8 +145,8 @@ independently authored finding destination. A blocked Natural Selection child
 retains the pre-offer candidate capability for both prefix editing and the
 owning offer's complete-draft assessment.
 
-Steady Growth's random targets are [timed outcomes](#timed-outcomes) stored on
-the offer that gives it.
+Steady Growth's random targets are [timed outcomes](#timed-outcomes) stored at
+the rooms where the Steady Growth the offer gives lands.
 
 ### Encounter-owned offers
 
@@ -390,30 +390,46 @@ spawn.
 ## Timed outcomes
 
 Steady Growth targets and Transcendent Embryo blessings are automatic random
-outcomes stored on their source and keyed by cycle from 1:
+outcomes, each authored at the room where its source lands:
 
-- **Storage.** A trait offer that gives Steady Growth owns
-  `steadyGrowthTargets`, whether Steady Growth is its selected row, that row's
-  Echo Boon Boon Boon pick or its Concave Stone residual. The keepsake
-  selection that installs the Embryo (route start or Postboss rack) owns
-  `transcendentEmbryoTransformations` in its equip results.
-- **Cycles.** Each installed instance counts its own cycles, so two Steady
+- **Storage.** A room holds, per source, the outcome landing at its encounter
+  end. Steady Growth's source is the trait offer that gives it, whether
+  Steady Growth is its selected row, that row's Echo Boon Boon Boon pick or
+  its Concave Stone residual; the Embryo's is the keepsake selection that
+  installs it (route start, Postboss rack or Echo replay). A source lands at
+  most once in a room, so no cycle names an outcome; the cycle a landing
+  settles is derived and published with it.
+- **Cycles.** Each installed instance counts its own intervals, so two Steady
   Growths maturing at one encounter have separate targets. A Concave Stone
-  residual is an ordinary acquisition natively and grows like any other.
-- **Position.** An outcome has no authored position. The simulation applies it
-  at the encounter end where its cycle lands, and the editor shows it there, so
-  a timing shift moves it without an edit.
-- **Findings.** A reached cycle without a value is `…OutcomeMissing` (an
+  residual is an ordinary acquisition natively and grows like any other. The
+  walk carries only each source's identity and clock, and reads a landing's
+  outcome from its room when it lands.
+- **Position.** Where a source lands is the walk's judgment. A timing shift
+  moves the landing to another room, which then asks for its own outcome.
+- **Findings.** A reached landing without a value is `…OutcomeMissing` (an
   empty Steady Growth target domain is a legal no-op); a value illegal where
-  its cycle lands is `…OutcomeUnavailable` and stays for repair. An unreached
-  cycle stays dormant. Progress and thresholds derive from trait history.
-- **Source changes.** Picking another trait or another rack keepsake removes
-  the source's outcomes; a changed route-start keepsake leaves them dormant,
-  like its other equip results. Edit settlement never resets an outcome.
-- **One landing.** The one reached state lands each cycle once, and its
-  candidates answer at that landing's threshold; a second landing of the same
-  cycle is an engine contract failure.
-- **Settled rarity.** For each Steady Growth cycle and Aromatic Phial fountain
+  it lands is `…OutcomeUnavailable` and stays for repair. Progress and
+  thresholds derive from trait history.
+- **Removal.** An outcome has effect only where its source lands. Every edit's
+  settlement removes each outcome held at a room the walk leaves without its
+  source landing there, whether an upstream edit moved the landing or the
+  source no longer exists (its room or reward replaced, its Echo replay
+  changed), not only those the edit itself touched. Each is announced as its
+  room's reset item, as a Hermes delivery that moved is, and is silent in the
+  room the edit addresses; the room where the source now lands asks for its
+  own. A room the walk does not reach keeps what it holds.
+- **Dormant route-start blessings.** A route-start Embryo blessing stays while
+  the route-start keepsake is not the equipped Embryo, like that keepsake's
+  other equip results, so a route-start keepsake changed and changed back
+  restores its results losslessly.
+- **Source changes.** Picking a trait that no longer gives Steady Growth, or
+  another rack keepsake, removes that source's outcomes from every room as a
+  consequence of that command. Settlement keeps every outcome that still
+  lands where it is held.
+- **One landing.** The one reached state lands each interval once, and its
+  candidates answer at that landing's threshold; a second landing of one
+  source in one room is an engine contract failure.
+- **Settled rarity.** For each Steady Growth landing and Aromatic Phial fountain
   use that settles its target, the engine publishes that target's rarity
   before and after; they are equal when nothing promoted, and a blocked or
   no-op cycle publishes none.

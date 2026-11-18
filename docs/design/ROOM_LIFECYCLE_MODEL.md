@@ -613,8 +613,8 @@ Never removed:
 The **Reset from here** command is the explicit exception: it removes rows
 after a point at the owner's request, silently in its own room.
 
-The schema 102 → 103 migration settles a plan saved before it once,
-silently, removing only what the saved plan itself shows had its context or
+Migrating a plan saved before schema 103 to the current schema settles it
+once, silently, removing only what the saved plan itself shows had its context or
 source and lost it:
 every stale row the walk reaches; a Gold Gold Gold duplicate that a purchase
 stands before while no Echo produces it; a matured trait drop whose producing

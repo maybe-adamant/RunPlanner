@@ -375,22 +375,23 @@ export interface NaturalSelectionResultAddress extends BiomeOwnedAddress {
   readonly optionKey: 'option1' | 'option2' | 'option3';
 }
 /**
- * One Steady Growth interval of the instance acquired from this trait offer;
- * `cycle` counts its reached intervals from 1. Where it lands is derived.
+ * The Steady Growth target authored where one source lands: the landing room
+ * and the giving trait offer, by its semantic key. A source lands at most once
+ * per room, so no cycle names it.
  */
 export interface SteadyGrowthOutcomeAddress extends BiomeOwnedAddress {
   readonly kind: 'steadyGrowthOutcome';
-  readonly trait: TraitOfferAddress;
-  readonly cycle: number;
+  readonly owner: OccurrenceAddress;
+  readonly source: string;
 }
 /**
- * One eight-room interval of the Embryo installed by this selection; `cycle`
- * counts its reached intervals from 1. Where it lands is derived.
+ * The Transcendent Embryo blessing authored where one installing selection's
+ * interval lands: the landing room and the selection, by its semantic key.
  */
 export interface TranscendentEmbryoOutcomeAddress extends BiomeOwnedAddress {
   readonly kind: 'transcendentEmbryoOutcome';
-  readonly selection: KeepsakeSelectionAddress | EchoKeepsakeReplayAddress;
-  readonly cycle: number;
+  readonly owner: OccurrenceAddress;
+  readonly source: string;
 }
 /** Echo Boon Boon Boon's complete mixed-provider child beneath the selected outer row. */
 export interface EchoLastRunBoonAddress extends BiomeOwnedAddress {
@@ -1120,33 +1121,47 @@ export function createNaturalSelectionResultAddress(
     optionKey,
   });
 }
-function outcomeCycle(cycle: number): number {
-  if (!Number.isInteger(cycle) || cycle < 1) throw new Error('cycle must be a positive integer');
-  return cycle;
-}
+/** A Steady Growth outcome at its landing room, for the trait offer that gives it. */
 export function createSteadyGrowthOutcomeAddress(
-  trait: TraitOfferAddress,
-  cycle: number,
+  owner: OccurrenceAddress,
+  source: TraitOfferAddress | string,
 ): SteadyGrowthOutcomeAddress {
   return Object.freeze({
     kind: 'steadyGrowthOutcome',
-    routeKey: trait.routeKey,
-    biomeKey: trait.biomeKey,
-    trait,
-    cycle: outcomeCycle(cycle),
+    routeKey: owner.routeKey,
+    biomeKey: owner.biomeKey,
+    owner,
+    source: timedOutcomeSourceKey(source, 'traitOffer'),
   });
 }
+/** A Transcendent Embryo outcome at its landing room, for the selection that installs it. */
 export function createTranscendentEmbryoOutcomeAddress(
-  selection: TranscendentEmbryoOutcomeAddress['selection'],
-  cycle: number,
+  owner: OccurrenceAddress,
+  source: KeepsakeSelectionAddress | EchoKeepsakeReplayAddress | string,
 ): TranscendentEmbryoOutcomeAddress {
   return Object.freeze({
     kind: 'transcendentEmbryoOutcome',
-    routeKey: selection.routeKey,
-    biomeKey: selection.biomeKey,
-    selection,
-    cycle: outcomeCycle(cycle),
+    routeKey: owner.routeKey,
+    biomeKey: owner.biomeKey,
+    owner,
+    source: timedOutcomeSourceKey(source, 'keepsakeSelection', 'echoKeepsakeReplay'),
   });
+}
+/** A timed outcome's source key: the source address's semantic key, of one of `kinds`. */
+export function timedOutcomeSourceKey(
+  source: SemanticAddress | string,
+  ...kinds: readonly SemanticAddress['kind'][]
+): string {
+  const key = typeof source === 'string' ? source : semanticAddressKey(source);
+  let kind: unknown;
+  try {
+    kind = (JSON.parse(key) as unknown[])[0];
+  } catch {
+    kind = undefined;
+  }
+  if (!kinds.includes(kind as SemanticAddress['kind']))
+    throw new Error(`timed outcome source must be a ${kinds.join(' or ')} key`);
+  return key;
 }
 export function createEchoLastRunBoonAddress(
   trait: TraitOfferAddress,
@@ -1318,9 +1333,8 @@ export function semanticAddressKey(address: SemanticAddress): string {
     case 'echoLastReward':
       return JSON.stringify([...base, semanticAddressKey(address.trait), address.optionKey]);
     case 'steadyGrowthOutcome':
-      return JSON.stringify([...base, semanticAddressKey(address.trait), address.cycle]);
     case 'transcendentEmbryoOutcome':
-      return JSON.stringify([...base, semanticAddressKey(address.selection), address.cycle]);
+      return JSON.stringify([...base, semanticAddressKey(address.owner), address.source]);
     case 'allTogetherSet':
       return JSON.stringify([
         ...base,

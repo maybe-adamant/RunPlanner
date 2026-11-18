@@ -90,6 +90,7 @@ import { rewardFindingChronologyForRoom } from './finding-chronology';
 import { rewardFinding } from '../findings';
 import { ownerRegion, type FindingChronology } from '../../finding-regions';
 import type { LifecycleFinding } from './lifecycle-transitions/types';
+import { unlandedTimedOutcomes } from './lifecycle-transitions/unlanded-timed-outcomes';
 import { flushHubBoard } from './generation/hub-board';
 import { applyOutgoingGenerationTransition } from './generation/outgoing-generation';
 import { applyPhantomExitTransition } from './generation/phantom-exit';
@@ -828,6 +829,12 @@ const roomDeparted: ChronologySeamHandler<'roomDeparted'> = (context, state, eve
           }),
   );
   const closed = closedResourceHosts(context, event);
+  const room = authoredRoom(context, event.origin);
+  // A room's encounters all end before its first departure.
+  const unlanded =
+    room === undefined || event.origin.kind !== 'occurrence' || event.leavesRestoredRoom === true
+      ? []
+      : unlandedTimedOutcomes(room, event.origin, state.branch, state.landedTimedOutcomes);
   const closing =
     closed.size === 0
       ? []
@@ -847,7 +854,8 @@ const roomDeparted: ChronologySeamHandler<'roomDeparted'> = (context, state, eve
       ...withBranch(state, departed),
       ...(event.origin.kind === 'hubRoom' ? { hubStay: undefined } : {}),
     }),
-    emissions: [],
+    emissions:
+      unlanded.length === 0 ? [] : [{ kind: 'unlandedTimedOutcomes', addresses: unlanded }],
   };
 };
 
@@ -906,11 +914,23 @@ const encounterEndEffectsApplied: ChronologySeamHandler<'encounterEndEffectsAppl
     transition.findings,
     transition.derivedAcquisitionEntryFrontiers,
   );
+  const landings = [
+    ...transition.steadyGrowthThresholds,
+    ...transition.transcendentEmbryoThresholds,
+  ];
   return {
     state: Object.freeze({
       ...state,
       branch: transition.branch,
       ...haltingBefore(state, due.haltBefore),
+      ...(landings.length === 0
+        ? {}
+        : {
+            landedTimedOutcomes: new Set([
+              ...state.landedTimedOutcomes,
+              ...landings.map(({ address }) => semanticAddressKey(address)),
+            ]),
+          }),
     }),
     emissions: [
       { kind: 'timelineFacts', facts: transition.timelineFacts },

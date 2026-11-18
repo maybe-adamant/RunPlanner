@@ -1,16 +1,11 @@
-import { encodeProjectDocument, parseProjectDocument } from '@run-planner/engine/authored-project';
 import {
   moveLockedDoorFightOntoDoor,
   moveRerollResultsOntoItems,
   moveWellPoolRollsOntoObjects,
-  recoverLegacyTimedOutcomes,
-  settleProjectFills,
-  settleProjectUpgrade,
   splitShrineRush,
   stampRoomActionItemContent,
   stripEncounterPhaseKey,
 } from '@run-planner/engine/project-migration';
-import { simulateProjectAssembly } from '@run-planner/engine/simulation';
 
 export const SOURCE_SCHEMA_VERSION = 102;
 export const OUTPUT_SCHEMA_VERSION = 103;
@@ -71,106 +66,13 @@ export function liftProjectDocument(value, catalog) {
   });
 }
 
-/** Recovery and upgrade settlement alternate at most this many times. */
-const MAX_RECOVERY_PASSES = 4;
-
 /**
- * One recovery pass over the outcomes a pre-99 save held: the plan with those
- * put back, and the outcomes no cycle landed at yet, which a later pass may
- * retry. A recovery that throws or faults recovers none and leaves none to retry.
+ * The version lift alone. The upgrade settlement and the pre-99 timed-outcome
+ * recovery that came with schema 103 run in the 103 -> 104 step, which reads
+ * the schema the plan was saved at.
  */
-function recoveryPass(project, catalog, outcomes, recover) {
-  const none = { project, recovered: 0, unlanded: [] };
-  if (outcomes.length === 0) return none;
-  try {
-    const recovery = recover({ catalog, project, outcomes });
-    if (recovery.fault !== undefined) return none;
-    return {
-      project: recovery.project,
-      recovered: recovery.recovered.length,
-      unlanded: recovery.dropped
-        .filter(({ reason }) => reason === 'unlanded')
-        .map(({ legacy }) => legacy),
-    };
-  } catch {
-    return none;
-  }
-}
-
-/** The plan settled as the current rules would have left it; undefined when that throws or faults. */
-function settledUpgrade(project, catalog) {
-  try {
-    const settled = settleProjectUpgrade({
-      catalog,
-      project,
-      evaluate: (document) => simulateProjectAssembly(catalog, document),
-    });
-    return settled.fault === undefined ? settled.assembly.project : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * The transform with its timed-outcome recovery supplied: the lifted plan,
- * saved under the earlier settlement rules, first recovers the timed outcomes
- * a save from before schema 99 held, then is settled as the current rules
- * would have left it. A blank only that settlement fills can hold back where
- * an outcome lands, so while outcomes remain unlanded, recovery runs again on
- * the settled plan, which settles again after each pass that recovers one; a
- * pass whose settlement fails leaves the plan before it. A plan that does not
- * decode, or whose first settlement throws or faults, keeps the bare lift. It
- * settles only while 103 is the current schema; later it keeps the bare lift.
- */
-export function migrateProjectDocumentRecoveredBy(
-  value,
-  { catalog, legacyTimedOutcomes = [] },
-  recover,
-) {
-  const lifted = liftProjectDocument(value, catalog);
-  let pass;
-  try {
-    pass = recoveryPass(
-      parseProjectDocument(JSON.stringify(lifted), catalog),
-      catalog,
-      legacyTimedOutcomes,
-      recover,
-    );
-  } catch {
-    return lifted;
-  }
-  let settled = settledUpgrade(pass.project, catalog);
-  if (settled === undefined) return lifted;
-  for (let passes = 1; passes < MAX_RECOVERY_PASSES && pass.unlanded.length > 0; passes += 1) {
-    pass = recoveryPass(settled, catalog, pass.unlanded, recover);
-    if (pass.recovered === 0) break;
-    const resettled = settledUpgrade(pass.project, catalog);
-    if (resettled === undefined) break;
-    settled = resettled;
-  }
-  return JSON.parse(encodeProjectDocument(settled));
-}
-
-export function migrateProjectDocument(value, context) {
-  return migrateProjectDocumentRecoveredBy(value, context, recoverLegacyTimedOutcomes);
-}
-
-/**
- * Schema 103 revision 1 stores reached stock and revision 2 reached positions
- * that earlier revisions left blank for the game to roll: an older 103 plan
- * is filled once on load. A plan whose filling throws or faults keeps its blanks.
- */
-export function fillReachedBlanksProject(project, catalog) {
-  try {
-    const settled = settleProjectFills({
-      catalog,
-      project,
-      evaluate: (document) => simulateProjectAssembly(catalog, document),
-    });
-    return settled.fault === undefined ? settled.assembly.project : project;
-  } catch {
-    return project;
-  }
+export function migrateProjectDocument(value, { catalog }) {
+  return liftProjectDocument(value, catalog);
 }
 
 /**

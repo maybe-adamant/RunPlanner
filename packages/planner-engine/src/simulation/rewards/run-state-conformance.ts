@@ -40,10 +40,9 @@ export function pendingKeepsakeEffects(state: KeepsakeState): PendingKeepsakeEff
     transcendentEmbryo: (() => {
       if (state.transcendentEmbryo === undefined) return null;
       // The authored source and its cycle-keyed choices are not run state.
-      const { source, cycles, transformations, ...embryo } = state.transcendentEmbryo;
+      const { source, cycles, ...embryo } = state.transcendentEmbryo;
       void source;
       void cycles;
-      void transformations;
       return Object.freeze(embryo);
     })(),
   });

@@ -114,6 +114,10 @@ before assembly and returns the final project and its exact assembly.
   now matures elsewhere stays with its finding. Deliveries and clocked pickups
   are keyed by their source, so no inherited choice is reset for being newly
   reached; one that is invalid where it lands keeps its finding.
+- A Steady Growth or Embryo outcome held at a room the walk left without its
+  source landing there is removed as a replaced item, once the rows of
+  replaced items are settled, as
+  [Trait Offers](TRAIT_OFFERS.md#timed-outcomes) defines.
 - Settlement carries out the policy for
   [rows whose context or source is gone](ROOM_LIFECYCLE_MODEL.md#rows-whose-context-or-source-is-gone)
   in every room the evaluation reaches: it judges each room-action row by what
@@ -154,8 +158,8 @@ sequenceDiagram
 ```
 
 The upgrade settlement settles a plan saved before schema 103 the same way,
-once, silently, inside its 102 → 103 migration and with no command, after a
-plan saved before 99 has its timed outcomes recovered. With no walk before an
+once, silently, inside its migration to the current schema and with no
+command, after a plan saved before 99 has its timed outcomes recovered. With no walk before an
 edit, it removes only rows the plan itself shows lost their context or source,
 as the
 [policy's upgrade paragraph](ROOM_LIFECYCLE_MODEL.md#rows-whose-context-or-source-is-gone)
@@ -194,16 +198,17 @@ Each biome walk keeps its state at every room start it published: the
 history composer's position and the reward walk's reached state there, cut
 before the room's own lifecycle and outside any open encounter. A room start
 is the start of every room on the selected spine; a Hub is cut once, at its
-PreHub, so every room inside a Hub stay continues from there, and a Ship
-room's phases lie inside its own start. When an edit is settled, the engine
-evaluates the edited plan from the assembly it last evaluated: each biome
-walked from the same predecessor, loadout and route inputs continues from its
-latest room start whose upstream the edit left unchanged (every room entered
-before it, every door its walk created that the plan does not take, what each
-taken door's creation drew for the room it leads to, such as its reward and
-Fields cages, the decisions those rooms own and the biome's own state), and
-otherwise walks
-fresh. The result is the one a fresh evaluation gives, which the same witness
+PreHub, so every room visited during one stay in the Hub continues from
+there, and a Ship room's phases lie inside its own start. When an edit is
+settled, the engine evaluates the edited plan from the assembly it last
+evaluated: each biome walked from the same predecessor, loadout and route
+inputs continues from its latest room start whose upstream the edit left
+unchanged, and otherwise walks fresh. The upstream of a room start is every
+room entered before it, the decisions those rooms own and the fixed links
+leaving them, every door the walk created before it (in full where the plan
+does not take it; where it does, what the door's creation drew for the room
+it leads to, such as its reward and Fields cages), and the biome's own state
+and Echo results. The result is the one a fresh evaluation gives, which the same witness
 checks for every edit it makes. This is the engine's own explicit reuse of a
 product of its walk, never an invalidation graph; consumers only hand the
 engine back the assembly it gave them. Rules that read ahead of the walk
@@ -304,8 +309,8 @@ readiness.
 
 The same semantic chronology locates the missing owner, normalized horizon and
 queried command owners. A timed outcome (Steady Growth, Transcendent Embryo)
-is addressed by its source but located where its cycle lands, for the horizon
-and its own edits alike; a cycle the walk has not landed lies past the horizon.
+is addressed and located by the room it lands at, for the horizon and its own
+edits alike.
 Jointly generated products, such as a Hub board or
 side-room sibling generation set, remain atomic. A Hub's missing next visit or
 fountain use is its outgoing decision: the Hub's board, stays and fountain and

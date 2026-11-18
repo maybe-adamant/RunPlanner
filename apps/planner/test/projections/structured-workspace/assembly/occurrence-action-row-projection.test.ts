@@ -811,13 +811,11 @@ describe('structured workspace actions assembly', () => {
   it('carries a reached O Ship Steady Growth effect in engine timeline order', () => {
     const occurrenceId = oOccurrenceIds.combat04;
     const owner = createOccurrenceAddress(oBiome, occurrenceId);
-    const outcome = createSteadyGrowthOutcomeAddress(
-      createTraitOfferAddress(
-        createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-combat23')),
-        'source',
-      ),
-      1,
+    const growthSource = createTraitOfferAddress(
+      createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-combat23')),
+      'source',
     );
+    const outcome = createSteadyGrowthOutcomeAddress(owner, growthSource);
     const project = loadSurfaceNOPQProject();
     const assembled = assemble(
       project,
@@ -831,8 +829,10 @@ describe('structured workspace actions assembly', () => {
         Object.freeze({
           address: outcome,
           owner,
+          source: growthSource,
           sourceTraitKey: 'BoonGrowthBoon',
           phaseKey: 'Combat1',
+          cycle: 1,
           targetTraitKey: 'ApolloWeaponBoon',
           requiredInterval: 4,
           progressBefore: 1,

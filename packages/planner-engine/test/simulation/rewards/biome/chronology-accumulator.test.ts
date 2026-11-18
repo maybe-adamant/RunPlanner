@@ -271,17 +271,17 @@ describe('chronology accumulator', () => {
 
   it('lands a timed outcome once and refuses a second landing', () => {
     const biome = createBiomeAddress('Underworld', 'F');
-    const address = createSteadyGrowthOutcomeAddress(
-      createTraitOfferAddress(
-        createIncomingRewardAddress(biome, createOccurrenceId('source')),
-        'self',
-      ),
-      1,
-    );
     const landing = {
       owner: createOccurrenceAddress(biome, createOccurrenceId('first')),
       phaseKey: 'Encounter',
     };
+    const address = createSteadyGrowthOutcomeAddress(
+      landing.owner,
+      createTraitOfferAddress(
+        createIncomingRewardAddress(biome, createOccurrenceId('source')),
+        'self',
+      ),
+    );
     const threshold = { traitKey: 'BoonGrowthBoon' } as unknown as ReachedSteadyGrowthThreshold;
     const reached: ChronologyEmission = {
       kind: 'steadyGrowthThresholds',

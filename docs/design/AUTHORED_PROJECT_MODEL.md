@@ -1251,15 +1251,16 @@ extension joins this ordered closure rather than adding a second scheduler or
 replaying candidate evaluation; command tests own atomic insertion, retraction,
 compatible retention and Undo.
 
-Steady Growth targets (`steadyGrowthTargets` on the giving trait offer) and
-Embryo blessings (`transcendentEmbryoTransformations` in the installing
-keepsake selection's equip results) are
-[timed outcomes](TRAIT_OFFERS.md#timed-outcomes), edited by
-`ReplaceSteadyGrowthTarget` and `ReplaceTranscendentEmbryoTransformation` at
-one source and cycle. Hermes deliveries and clocked pickups are likewise keyed
-by their source. Room replacement and other unrelated edits therefore retain
-all of them; edit settlement resets no inherited choice, and one that is
-invalid where it lands keeps its finding. Only a changed purchase or a changed
+Steady Growth targets and Embryo blessings are
+[timed outcomes](TRAIT_OFFERS.md#timed-outcomes), held by the room where their
+source lands (`steadyGrowthOutcomes` and `transcendentEmbryoOutcomes`, keyed by
+the source's semantic key) and edited by `ReplaceSteadyGrowthTarget` and
+`ReplaceTranscendentEmbryoTransformation` at one landing room and source;
+[Trait Offers](TRAIT_OFFERS.md#timed-outcomes) owns when one is removed. Hermes
+deliveries and clocked pickups are likewise keyed by their source. Room
+replacement and other unrelated edits therefore retain all of them; edit
+settlement resets no inherited choice that still lands where it is held, and
+one that is invalid where it lands keeps its finding. Only a changed purchase or a changed
 arrival host re-places a Hermes delivery without its old payload. Vanished
 structural phases are removed under the existing codec and remain recoverable
 through Undo.

@@ -62,10 +62,10 @@ describe('progressive finding ancestry and chronology', () => {
     )
       throw new Error('missing Embryo fixture did not produce a blocked F prefix');
     const blockedAt = evaluation.coverage.blockedAt;
-    expect(blockedAt).toEqual(createTranscendentEmbryoOutcomeAddress(selection, 1));
     const landing = evaluation.rewards.transcendentEmbryoOutcomes.find(
-      (outcome) => semanticAddressKey(outcome.address) === semanticAddressKey(blockedAt),
+      (outcome) => outcome.address.source === semanticAddressKey(selection) && outcome.cycle === 1,
     )?.owner;
+    expect(blockedAt).toEqual(createTranscendentEmbryoOutcomeAddress(landing!, selection));
     expect(landing?.biomeKey).toBe('F');
     expect(evaluation.requiredInputLocation?.roomOccurrenceId).toBe(landing?.occurrenceId);
     expect(evaluation.rewards.transcendentEmbryoOutcomes).toContainEqual(

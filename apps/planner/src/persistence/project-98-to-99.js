@@ -24,7 +24,7 @@ function dropPhaseOutcomes(value) {
   }
 }
 
-// Steady Growth and Embryo outcomes move to their source; the 102 -> 103 step recovers them.
+// Steady Growth and Embryo outcomes move to their source; the 103 -> 104 step recovers them.
 export function migrateProjectDocument(value) {
   const source = record(value, 'project document');
   if (source.schemaVersion !== SOURCE_SCHEMA_VERSION)
@@ -47,7 +47,7 @@ function plainRecord(value) {
 
 /**
  * The phase-keyed outcomes a schema 98 document holds, each with the room and
- * phase it landed at, which the 102 -> 103 step recovers before it settles.
+ * phase it landed at, which the 103 -> 104 step recovers before it settles.
  */
 export function readLegacyTimedOutcomes(value) {
   const outcomes = [];

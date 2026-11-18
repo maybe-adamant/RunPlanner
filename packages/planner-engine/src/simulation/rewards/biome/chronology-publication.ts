@@ -290,8 +290,10 @@ export function publishChronology(
           Object.freeze({
             address,
             owner: landing.owner,
+            source: threshold.source,
             sourceTraitKey: threshold.traitKey,
             phaseKey: landing.phaseKey,
+            cycle: threshold.cycle,
             ...(threshold.targetTraitKey === undefined
               ? {}
               : { targetTraitKey: threshold.targetTraitKey }),
@@ -309,15 +311,20 @@ export function publishChronology(
         Object.freeze({ address, ...rarity }),
       ),
     ),
+    ...(accumulation.unlandedTimedOutcomes.length === 0
+      ? {}
+      : { unlandedTimedOutcomes: accumulation.unlandedTimedOutcomes }),
     transcendentEmbryoOutcomes: Object.freeze(
       [...accumulation.transcendentEmbryoOutcomes.values()].map(
         ({ address, landing, threshold }) => {
-          const value = threshold.source.transformations[String(threshold.cycle)];
+          const value = threshold.targetOutcome;
           return Object.freeze({
             address,
             owner: landing.owner,
+            source: threshold.source.source,
             sourceBlessingKey: threshold.source.markedBlessingKey,
             phaseKey: landing.phaseKey,
+            cycle: threshold.cycle,
             ...(value === undefined ? {} : { value }),
             transformationRarity: threshold.source.rarity,
             progressBefore: threshold.source.progress,

@@ -173,11 +173,11 @@ function selectClearedOutcomeRepair(command: ProjectCommand, outcome: SemanticAd
 
 it('opens an N Steady Growth cycle that lands in O at its O room timeline row', () => {
   const outcome = createSteadyGrowthOutcomeAddress(
+    createOccurrenceAddress(oBiome, createOccurrenceId('surface-o-combat04')),
     createTraitOfferAddress(
       createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-combat23')),
       'source',
     ),
-    1,
   );
   const { application, destination, feedback, label } = selectClearedOutcomeRepair(
     { kind: 'ReplaceSteadyGrowthTarget', outcome, targetTraitKey: null },
@@ -201,8 +201,8 @@ it('opens an N Steady Growth cycle that lands in O at its O room timeline row', 
 
 it('opens a route-start Embryo cycle at its landing room rather than the Loadout', () => {
   const outcome = createTranscendentEmbryoOutcomeAddress(
+    createOccurrenceAddress(nBiome, createOccurrenceId('surface-n-combat03')),
     createRouteStartKeepsakeSelectionAddress('Surface'),
-    1,
   );
   const { application, destination, feedback, label } = selectClearedOutcomeRepair(
     { kind: 'ReplaceTranscendentEmbryoTransformation', outcome, value: null },
