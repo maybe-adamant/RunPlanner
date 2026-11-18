@@ -146,6 +146,12 @@ function marker(summary: RecentRunSummary): RecentRunMarker | null {
     return { kind: 'failed', label: 'Not imported', hint: summary.failure };
   if (summary.gap)
     return { kind: 'cut', label: 'Cut', hint: 'A room was missed; the plan ends before it.' };
+  if (summary.gameClosed)
+    return {
+      kind: 'cut',
+      label: 'Cut',
+      hint: 'Recording stopped: the game was closed during the run.',
+    };
   if (summary.importKind === 'stopped')
     return { kind: 'partial', label: 'Partial', hint: 'The plan ends early; see guesses.' };
   return null;

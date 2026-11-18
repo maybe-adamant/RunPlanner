@@ -69,7 +69,7 @@ describe('recent runs store', () => {
     const host = createMemoryRecordHost().recentRuns;
     const store = createRecentRunsStore(host);
     // A cut run keeps the outcome its end save showed.
-    const gapped = entry(7, { gap: true, outcome: 'death', attempt: 3 });
+    const gapped = entry(7, { gap: true, gameClosed: true, outcome: 'death', attempt: 3 });
     await store.add(gapped);
     host.files.set('p1-8-1008', JSON.stringify({ ...entry(8), entryVersion: 2 }));
     expect(await store.list()).toEqual({
@@ -89,6 +89,7 @@ describe('recent runs store', () => {
       reportCount: 0,
       hasRecord: false,
       gap: true,
+      gameClosed: true,
     });
   });
 

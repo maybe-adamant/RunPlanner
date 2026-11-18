@@ -44,6 +44,7 @@ interface SaveSpec {
   /** Rooms entered before this save; the current room is `ROUTE[depth]`. */
   readonly depth: number;
   readonly timestamp?: number;
+  readonly worldTime?: number;
   readonly heroDead?: boolean;
   readonly cleared?: boolean;
 }
@@ -57,7 +58,7 @@ function checkpoint(spec: SaveSpec): SaveCheckpoint {
     runCount: spec.runCount ?? 7,
     mapName: spec.depth === 0 ? 'Hub_PreRun' : ROUTE[spec.depth - 1]!,
     nextMap: kind === 'postReward' ? '' : (ROUTE[spec.depth] ?? ''),
-    worldTime: spec.depth * 10,
+    worldTime: spec.worldTime ?? spec.depth * 10,
     history,
     currentRoom: room(ROUTE[Math.min(spec.depth, ROUTE.length - 1)]!),
     run: {
@@ -226,9 +227,9 @@ describe('run recorder', () => {
       ...through(2),
       seen({ kind: 'postReward', depth: 2 }),
       // Reloaded from the room-1 entry: the later saves were lost with the progress.
-      seen({ depth: 1, timestamp: 5_000 }),
-      seen({ kind: 'postReward', depth: 1, timestamp: 5_010 }),
-      seen({ depth: 2, timestamp: 5_020 }),
+      seen({ depth: 1, timestamp: 5_000, worldTime: 50 }),
+      seen({ kind: 'postReward', depth: 1, timestamp: 5_010, worldTime: 60 }),
+      seen({ depth: 2, timestamp: 5_020, worldTime: 70 }),
     ]);
     const run = state.runs.get(1)!;
     expect(run.checkpoints.map((save) => [save.kind, save.history.length, save.timestamp])).toEqual(
@@ -240,6 +241,37 @@ describe('run recorder', () => {
         ['entry', 2, 5_020],
       ],
     );
+  });
+
+  it('stops recording a run at the last save before the game was closed', () => {
+    const { state, closed } = feed([
+      ...through(2),
+      // A relaunch restarts the world clock; the run goes on in the new session.
+      seen({ kind: 'postReward', depth: 2, timestamp: 5_000, worldTime: 3 }),
+      seen({ depth: 3, timestamp: 5_010, worldTime: 13 }),
+      seen({ kind: 'hub', depth: 4, heroDead: true, timestamp: 5_020, worldTime: 23 }),
+    ]);
+    expect(state.runs.size).toBe(0);
+    expect(closed).toHaveLength(1);
+    expect(closed[0]).toMatchObject({ outcome: 'unfinished', gap: false, gameClosed: true });
+    expect(closed[0]!.end).toBeUndefined();
+    expect(depths(closed[0]!)).toEqual([
+      ['entry', 0],
+      ['postReward', 0],
+      ['entry', 1],
+      ['postReward', 1],
+      ['entry', 2],
+    ]);
+  });
+
+  it("stops recording at the run's end save when the game was closed in its last room", () => {
+    const { closed } = feed([
+      ...through(2),
+      seen({ kind: 'hub', depth: 3, heroDead: true, worldTime: 4 }),
+    ]);
+    expect(closed[0]).toMatchObject({ outcome: 'unfinished', gameClosed: true });
+    expect(closed[0]!.end).toBeUndefined();
+    expect(closed[0]!.checkpoints.at(-1)?.history).toHaveLength(2);
   });
 
   it('ignores a save delivered again', () => {

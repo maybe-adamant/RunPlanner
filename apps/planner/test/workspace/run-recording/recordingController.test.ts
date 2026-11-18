@@ -117,6 +117,7 @@ describe('recording controller', () => {
       outcome: 'unfinished',
       route: { biomes: ['N'], dream: false, rooms: 3, endingRoom: 'N_Hub' },
       gap: false,
+      gameClosed: false,
     });
     expect(summary).not.toHaveProperty('failure');
     const stored = await context.controller.readRun(summary!.id);

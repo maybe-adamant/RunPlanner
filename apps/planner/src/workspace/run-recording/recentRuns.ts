@@ -42,6 +42,8 @@ export interface RecentRunEntry {
   readonly importKind?: 'complete' | 'stopped';
   /** A room's entry save was missed, so the run was cut before it. */
   readonly gap?: true;
+  /** The game was closed during the run, so its recording stopped there. */
+  readonly gameClosed?: true;
   /** Why the record or plan could not be built. */
   readonly failure?: string;
   /** The profile gates the run failed, so it was not recorded; it has no record or plan. */
@@ -64,6 +66,7 @@ export interface RecentRunSummary {
   /** The run's record is stored, so its plan can be imported again. */
   readonly hasRecord: boolean;
   readonly gap: boolean;
+  readonly gameClosed: boolean;
   readonly failure?: string;
   readonly unmetGates?: readonly ProfileGate[];
 }
@@ -104,6 +107,7 @@ export function refusedRunEntry(run: ClosedRun, gates: readonly ProfileGate[]): 
     ...closedRunEntry(run),
     unmetGates: gates,
     ...(run.gap ? { gap: true as const } : {}),
+    ...(run.gameClosed ? { gameClosed: true as const } : {}),
   };
 }
 
@@ -117,6 +121,7 @@ export function recentRunEntry(run: ClosedRun, result: RunImportResult): RecentR
       ? { project: result.projectJson, report: result.report, importKind: result.importKind }
       : { failure: result.message }),
     ...(run.gap ? { gap: true as const } : {}),
+    ...(run.gameClosed ? { gameClosed: true as const } : {}),
   };
 }
 
@@ -145,6 +150,7 @@ export function summarizeRecentRun(entry: RecentRunEntry): RecentRunSummary {
     reportCount: entry.report?.entries.length ?? 0,
     hasRecord: entry.record !== undefined,
     gap: entry.gap === true,
+    gameClosed: entry.gameClosed === true,
     ...(entry.failure === undefined ? {} : { failure: entry.failure }),
     ...(entry.unmetGates === undefined ? {} : { unmetGates: entry.unmetGates }),
   };
@@ -205,6 +211,7 @@ export function decodeRecentRunEntry(json: string): RecentRunEntry {
   )
     return fail('importKind');
   if (value.gap !== undefined && value.gap !== true) return fail('gap');
+  if (value.gameClosed !== undefined && value.gameClosed !== true) return fail('gameClosed');
   if (value.failure !== undefined && typeof value.failure !== 'string') return fail('failure');
   const { unmetGates } = value;
   if (
@@ -233,6 +240,7 @@ export function decodeRecentRunEntry(json: string): RecentRunEntry {
     ...(value.report === undefined ? {} : { report: value.report as unknown as RunImportReport }),
     ...(value.importKind === undefined ? {} : { importKind: value.importKind }),
     ...(value.gap === undefined ? {} : { gap: true as const }),
+    ...(value.gameClosed === undefined ? {} : { gameClosed: true as const }),
     ...(value.failure === undefined ? {} : { failure: value.failure }),
     ...(unmetGates === undefined ? {} : { unmetGates: unmetGates as ProfileGate[] }),
   };
