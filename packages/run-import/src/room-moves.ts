@@ -1426,8 +1426,7 @@ export function composeRoom(
   options: RoomSearchOptions = {},
 ): void {
   const facts = roomFacts(context, roomIndex);
-  const search = searchRoomMoves(context, roomIndex, options);
-  const choice = chooseRoomSequence(search.leaves);
+  const { search, choice, fallbacks } = fittingSearch(context, roomIndex, options);
   // A value the record does not hold is never authored where no save can judge it: the
   // sequence is authored up to it, and the walk stops at its question, as it does for any
   // answer only a save could choose.
@@ -1446,6 +1445,41 @@ export function composeRoom(
     (choice.resolved || !choice.chosen.uncounted.some((entry) => entry.area === 'conversion'))
   )
     for (const index of facts.visits) context.used.add(`conversion:${index}`);
-  for (const entry of roomSearchEntries(facts.address, search, choice))
+  for (const entry of [...fallbacks, ...roomSearchEntries(facts.address, search, choice)])
     context.note({ ...entry, record: recordAt(roomIndex) });
+}
+
+/**
+ * The room's search, searched again without a prune that left no sequence
+ * fitting: the save's trait stamps, whose reading of an action's grant may
+ * not be the game's. A search that fits only without it is reported.
+ */
+function fittingSearch(
+  context: RunImportContext,
+  roomIndex: number,
+  options: RoomSearchOptions,
+): {
+  readonly search: RoomMoves;
+  readonly choice: ReturnType<typeof chooseRoomSequence>;
+  readonly fallbacks: readonly RoomEntry[];
+} {
+  const search = searchRoomMoves(context, roomIndex, options);
+  const choice = chooseRoomSequence(search.leaves);
+  if (choice?.resolved === true || search.stampPruned === 0)
+    return { search, choice, fallbacks: [] };
+  const unstamped = searchRoomMoves(context, roomIndex, { ...options, stampOrder: false });
+  const unstampedChoice = chooseRoomSequence(unstamped.leaves);
+  return unstampedChoice?.resolved === true
+    ? {
+        search: unstamped,
+        choice: unstampedChoice,
+        fallbacks: [
+          {
+            area: 'roomActionOrder',
+            reason: 'assumption',
+            address: roomFacts(context, roomIndex).address,
+          },
+        ],
+      }
+    : { search, choice, fallbacks: [] };
 }
