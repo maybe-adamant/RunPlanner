@@ -396,7 +396,12 @@ does not return while any room-required object or reward/dialog choice screen
 remains. Consequently, the next combat phase cannot begin until the current
 phase's required reward and required NPC interactions have resolved. Icarus's
 ShipCombat sequence uses this same wait after spawning both its post-combat
-interaction and the selected wheel reward.
+interaction and the selected wheel reward. The wait tracks the required set,
+not a conversion's accounting: a Goldify press leaves the set at once
+(`GiftLogic.lua:95`) but spends its charge and pays its gold about 0.48 s later
+(`GiftLogic.lua:117`), so when the poll lands in that window the doors unlock
+and the PostReward save is written before the charge is spent. Artificer and
+Mystery Box conversions re-register their result first and have no such window.
 
 `RoomLogic.lua:StartEncounter` calls `EndEncounterEffects` only after these
 encounter events return. That function calls `TraitLogic.lua:CheckChamberTraits`
