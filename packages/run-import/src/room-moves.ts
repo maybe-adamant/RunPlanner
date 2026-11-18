@@ -2315,11 +2315,10 @@ export function composeRoom(
   // A step the replay could not apply leaves the room as the walk's readings authored it.
   const judged =
     choice === undefined ||
-    roomRecordKey(
-      withoutCopies(
-        authoredOccurrence(context.assembly().project, facts.biomeKey, facts.occurrenceId),
-      ),
-    ) === choice.chosen.copyFree;
+    visibleRecord(
+      authoredOccurrence(context.assembly().project, facts.biomeKey, facts.occurrenceId),
+      facts.copies > 0,
+    ).copyFree === choice.chosen.copyFree;
   // The room's conversions are placed once a fitting sequence holds them, or the sequence
   // standing in for none does every conversion the record counts.
   if (
