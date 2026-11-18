@@ -188,12 +188,25 @@ The walk's state at a room's start is therefore a complete product of the
 plan before that room, which a corpus witness holds for the plan-end edit at
 every walked room and for its other edits at a sample of rooms: editing the
 room or anything after it leaves everything the walk published before the
-room's start unchanged. That contract is what allows the engine to
-reuse the state from a room's start for an edit inside the room, running
-forward from it to the first finding with the result a fresh evaluation
-gives, as its own explicit reuse while everything upstream is identical,
-never an invalidation graph. Rules that read ahead of the walk belong to
-execution publication, which may look downstream, never to legality.
+room's start unchanged.
+
+Each biome walk keeps its state at every room start it published: the
+history composer's position and the reward walk's reached state there, cut
+before the room's own lifecycle and outside any open encounter. A room start
+is the start of every room on the selected spine; a Hub is cut once, at its
+PreHub, so every room inside a Hub stay continues from there, and a Ship
+room's phases lie inside its own start. When an edit is settled, the engine
+evaluates the edited plan from the assembly it last evaluated: each biome
+walked from the same predecessor, loadout and route inputs continues from its
+latest room start whose upstream the edit left unchanged (every room entered
+before it, every door its walk created that the plan does not take, the
+decisions those rooms own and the biome's own state), and otherwise walks
+fresh. The result is the one a fresh evaluation gives, which the same witness
+checks for every edit it makes. This is the engine's own explicit reuse of a
+product of its walk, never an invalidation graph; consumers only hand the
+engine back the assembly it gave them. Rules that read ahead of the walk
+belong to execution publication, which may look downstream, never to
+legality.
 
 ## Authored State Is Not Evaluated Truth
 
