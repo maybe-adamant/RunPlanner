@@ -200,32 +200,51 @@ export function bracketDraws(
 }
 
 /**
- * The draws a record room's window made from one store beyond `known`, read
- * from its two entry saves alone, for a window the plan cannot yet reach: what
- * the store lost between them less the known draws, for each refill choice
- * that leaves exactly `draws` entries.
+ * What each store's saved counts lost across a record room's window, by
+ * reward type: without a refill a count only falls, so the window drew no
+ * more of a type than its count lost. Stores whose counts rose there, as a
+ * refill makes them, and stores the engine does not count are left out.
  */
-export function savedBracketDraws(
+export function savedLosses(
   context: RunImportContext,
   roomIndex: number,
-  storeKey: string,
-  known: readonly string[],
-  draws: number,
-): readonly (readonly Replaced[])[] {
+): ReadonlyMap<string, Counts> {
   const saved = recordedEntryStates(context.record);
-  const before = saved[roomIndex]?.rewardStores.get(storeKey);
-  const after = saved[roomIndex + 1]?.rewardStores.get(storeKey);
-  if (before === undefined || after === undefined) return [];
-  const lost: Record<string, number> = {};
-  for (const name of new Set([...Object.keys(before), ...Object.keys(after)]))
-    lost[name] = (before[name] ?? 0) - (after[name] ?? 0);
-  for (const name of known) lost[name] = (lost[name] ?? 0) - 1;
-  return solveBracketDraws({
-    before: new Map(),
-    after: new Map([[storeKey, lost]]),
-    profile: (key) => profileOf(context, key),
-    draws,
-  }).solutions;
+  const before = saved[roomIndex]?.rewardStores;
+  const after = saved[roomIndex + 1]?.rewardStores;
+  const losses = new Map<string, Counts>();
+  if (before === undefined || after === undefined) return losses;
+  for (const [storeKey, counts] of before) {
+    const profile = profileOf(context, storeKey);
+    const later = after.get(storeKey);
+    if (profile === undefined || profile.countsUntracked || later === undefined) continue;
+    const lost: Record<string, number> = {};
+    let refilled = false;
+    for (const name of new Set([...Object.keys(counts), ...Object.keys(later)])) {
+      const loss = (counts[name] ?? 0) - (later[name] ?? 0);
+      if (loss < 0) refilled = true;
+      lost[name] = loss;
+    }
+    if (!refilled) losses.set(storeKey, lost);
+  }
+  return losses;
+}
+
+/** Whether a window's unknown draws fit what its stores lost (`savedLosses`). */
+export function withinSavedLosses(
+  losses: ReadonlyMap<string, Counts>,
+  draws: readonly Replaced[],
+): boolean {
+  const drawn = new Map<string, number>();
+  for (const { storeKey, rewardType } of draws) {
+    const lost = losses.get(storeKey);
+    if (lost === undefined) continue;
+    const key = `${storeKey}\u0000${rewardType}`;
+    const count = (drawn.get(key) ?? 0) + 1;
+    if (count > (lost[rewardType] ?? 0)) return false;
+    drawn.set(key, count);
+  }
+  return true;
 }
 
 /**

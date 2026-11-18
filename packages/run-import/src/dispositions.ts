@@ -1,6 +1,5 @@
 import {
   acquisitionSiteStorageKey,
-  parseArtificerReplacementEntryKey,
   authoredAcquisitionSources,
   createBiomeAddress,
   createOccurrenceAddress,
@@ -286,25 +285,4 @@ function conversionPickups(
   return live.blocked?.kind === 'placement'
     ? { pickups, blocked: 'placement', settled }
     : { pickups, settled };
-}
-
-/** The reward types of the Artificer replacements the plan holds in a record room's occurrence. */
-export function authoredArtificerReplacements(
-  context: RunImportContext,
-  roomIndex: number,
-): readonly string[] {
-  const occurrence = authoredOccurrence(
-    context.assembly().project,
-    context.occurrences.biomeOfRoom[roomIndex]!,
-    context.occurrences.occurrenceOf(roomIndex),
-  );
-  return Object.values(occurrence?.acquisitionSites ?? {}).flatMap((site) =>
-    Object.entries(site?.pickupEntries ?? {}).flatMap(([entryKey, entry]) =>
-      entry === null ||
-      entry === undefined ||
-      parseArtificerReplacementEntryKey(entryKey) === undefined
-        ? []
-        : [entry.offer.rewardType],
-    ),
-  );
 }

@@ -7,6 +7,7 @@ import {
   isTraitGeneratedPickupSiteKey,
   roomActionKey,
   semanticAddressKey,
+  type LocalRewardAddress,
   type OccurrenceAddress,
   type OccurrenceId,
   type ProjectCommand,
@@ -16,7 +17,11 @@ import {
   type TargetAddress,
   TRAVEL_DEAL_REFILL_ENTRY_KEY,
 } from '@run-planner/engine/authored-project';
-import { offerGod, pickupUseName } from '@run-planner/engine/reward-kernel';
+import {
+  offerGod,
+  pickupUseName,
+  type ResolvedRewardOffer,
+} from '@run-planner/engine/reward-kernel';
 import {
   liveRoomForProjectEvaluationAssembly,
   findingsAddedSince,
@@ -56,7 +61,7 @@ import { candidateAnswers } from './open-questions';
 import type { RunImportArea, RunImportReportEntry } from './report';
 import { stateFingerprint } from './room-search';
 import { collectedSources, isChallengeSwitch, pickupUseNameOf } from './room-uses';
-import { bracketDraws, type Replaced } from './store-brackets';
+import { bracketDraws, savedLosses, withinSavedLosses, type Replaced } from './store-brackets';
 import { mixedLeftUses, sideSplits } from './wheels';
 
 /*
@@ -134,6 +139,9 @@ interface Unread {
   readonly address: SemanticAddress;
 }
 
+/** What a sequence's applied step records beside its commands. */
+type StepMarks = Omit<Extract<Step, { readonly op: 'apply' }>, 'op' | 'label' | 'commands'>;
+
 /** One step of a sequence; the chosen sequence is authored by replaying its steps. */
 type Step =
   | {
@@ -150,6 +158,8 @@ type Step =
       readonly refill?: RefillValue;
       /** The record fact the step pins, a choice only the next entry save makes. */
       readonly pin?: Pin;
+      /** An untaken door's cage reward, whose slot and draw no save shows. */
+      readonly cage?: UntakenCage;
     }
   | { readonly op: 'answer' }
   | { readonly op: 'sweep' };
@@ -173,6 +183,14 @@ type Pin =
       readonly candidate: SwitchCandidate;
     };
 
+/** A cage of a door the room offered and the walk never took, as one branch drew it. */
+interface UntakenCage {
+  readonly occurrenceId: string;
+  /** The door's recorded cage rewards name the type: only its slot and a boon's god are unread. */
+  readonly recorded: boolean;
+  readonly command: Extract<ProjectCommand, { readonly kind: 'ReplaceLocalReward' }>;
+}
+
 /** What a sequence did that the record counts. */
 interface Tally {
   readonly transforms: number;
@@ -184,6 +202,8 @@ interface Tally {
   readonly draws: readonly Replaced[];
   /** Whether the room's Travel Deal refill was bought, decided once a purchase stocks it. */
   readonly refill?: RefillDecision;
+  /** Untaken doors' cage rewards the path drew, each slot's own. */
+  readonly cages: readonly string[];
 }
 
 /**
@@ -277,6 +297,7 @@ const EMPTY_TALLY: Tally = Object.freeze({
   bought: Object.freeze({}),
   rushed: Object.freeze({}),
   draws: Object.freeze([]),
+  cages: Object.freeze([]),
 });
 
 const recordAt = (roomIndex: number) => ({ roomIndex, visit: 0 });
@@ -663,6 +684,7 @@ interface Branch {
   readonly draw?: Replaced;
   /** A value only the next entry save can confirm: a guess where no save judges the room. */
   readonly guess?: Unread;
+  readonly cage?: UntakenCage;
 }
 
 /**
@@ -681,7 +703,7 @@ function branchValues(
   if (origin.kind === 'rewardWheelOffer') return unpickedOfferValues(context, origin);
   if (origin.kind === 'localReward' && origin.groupKey === 'cages') {
     const recorded = recordedCageOffers(context, origin.occurrenceId);
-    if (recorded === undefined) return undefined;
+    if (recorded === undefined) return untakenCageValues(context, origin);
     const occurrence = authoredOccurrence(
       context.assembly().project,
       origin.biomeKey,
@@ -719,6 +741,94 @@ function branchValues(
   return undefined;
 }
 
+/** The engine's counted-reward domain of an owner, judging `rewardTypes` only (none for an empty list). */
+function countedDomain(
+  context: RunImportContext,
+  owner: RewardWheelOfferAddress | LocalRewardAddress,
+  rewardTypes: readonly string[],
+  firstLegal: boolean,
+) {
+  const evaluation = context.candidates().evaluate({
+    kind: 'countedRewardDomain',
+    owner,
+    rewardTypes,
+    ...(firstLegal ? { firstLegal } : {}),
+  });
+  return evaluation.kind === 'countedRewardDomain' ? evaluation.result : undefined;
+}
+
+/**
+ * A cage of a door the room offered that the walk never takes: each value of
+ * the engine's domain for the slot. Where the record lists the door's cage
+ * rewards, each legal value of a listed type the door's other slots have not
+ * taken, since neither their slots nor a boon's god are saved; else the first
+ * legal value of each type, a draw the room's stores must explain. Undefined
+ * for a cage of no offered door.
+ */
+function untakenCageValues(
+  context: RunImportContext,
+  cage: LocalRewardAddress,
+): readonly Branch[] | undefined {
+  const offered = context.occurrences.offeredDoor(cage.occurrenceId);
+  const door = context.record.rooms[offered?.roomIndex ?? -1]?.doors.find(
+    (entry) => entry.door === offered?.door,
+  );
+  if (door === undefined) return undefined;
+  const branch = (value: ResolvedRewardOffer, recorded: boolean, storeKey: string): Branch => {
+    const command = { kind: 'ReplaceLocalReward' as const, reward: cage, value };
+    return {
+      label: `cage ${cage.occurrenceId}.${cage.slotKey} = ${value.rewardType}`,
+      commands: [command],
+      cage: { occurrenceId: cage.occurrenceId, recorded, command },
+      ...(recorded
+        ? {}
+        : {
+            draw: { storeKey, rewardType: value.rewardType },
+            guess: { area: 'fields' as const, address: cage },
+          }),
+    };
+  };
+  if (door.cageRewards === undefined) {
+    // Each slot takes each type: which one a slot can draw may hang on a refill an earlier slot's
+    // draw makes, so no slot order stands for the others.
+    const types = countedDomain(context, cage, [], false);
+    if (types === undefined) return [];
+    return types.rewardTypes.flatMap((rewardType) => {
+      const value = countedDomain(context, cage, [rewardType], true)?.candidates.find(
+        (candidate) => candidate.legal,
+      )?.value;
+      return value === undefined ? [] : [branch(value, false, types.storeKey)];
+    });
+  }
+  const left = [...door.cageRewards];
+  for (const type of cageTypesHeld(context, cage)) {
+    const index = left.indexOf(type);
+    if (index >= 0) left.splice(index, 1);
+  }
+  // The record's own order first: the types it lists, each in the engine's value order.
+  const domain = countedDomain(context, cage, [...new Set(left)], false);
+  if (domain === undefined) return [];
+  return [...new Set(left)].flatMap((rewardType) =>
+    domain.candidates.flatMap((candidate) =>
+      candidate.legal && candidate.value.rewardType === rewardType
+        ? [branch(candidate.value, true, domain.storeKey)]
+        : [],
+    ),
+  );
+}
+
+/** The reward types an untaken door's other cage slots hold. */
+function cageTypesHeld(context: RunImportContext, cage: LocalRewardAddress): readonly string[] {
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    cage.biomeKey,
+    cage.occurrenceId,
+  );
+  return Object.entries(occurrence?.state.kind === 'fieldsCombat' ? occurrence.state.cages : {})
+    .filter(([slotKey]) => slotKey !== cage.slotKey)
+    .flatMap(([, slot]) => (slot === null || slot === undefined ? [] : [slot.offer.rewardType]));
+}
+
 /** An unpicked wheel offer's values: the first legal value of each type of its domain. */
 function unpickedOfferValues(
   context: RunImportContext,
@@ -732,15 +842,8 @@ function unpickedOfferValues(
   const wheel =
     occurrence?.state.kind === 'shipCombat' ? occurrence.state.wheels[offer.wheelKey] : undefined;
   if (wheel === undefined || offer.offerKey === `offer${wheel.pickedOfferIndex}`) return undefined;
-  const domain = (rewardTypes: readonly string[], firstLegal: boolean) => {
-    const evaluation = context.candidates().evaluate({
-      kind: 'countedRewardDomain',
-      owner: offer,
-      rewardTypes,
-      ...(firstLegal ? { firstLegal } : {}),
-    });
-    return evaluation.kind === 'countedRewardDomain' ? evaluation.result : undefined;
-  };
+  const domain = (rewardTypes: readonly string[], firstLegal: boolean) =>
+    countedDomain(context, offer, rewardTypes, firstLegal);
   const types = domain([], false);
   if (types === undefined) return [];
   return types.rewardTypes.flatMap((rewardType): Branch[] => {
@@ -939,8 +1042,13 @@ export function searchRoomMoves(
   const issue = () => context.assembly().evaluation.issue?.reasons[0];
   const inRoom = (reason: SemanticFinding | undefined) =>
     reason !== undefined && owns(context, facts, reason);
+  // A draw the record does not name is one its stores lost, and, once a sequence doing what
+  // the record counts reached the next save, one of the multisets that save explains.
+  const losses = savedLosses(context, roomIndex);
   const drawPruned = (tally: Tally, draw: Replaced | undefined) =>
-    draw !== undefined && solutions !== undefined && !drawsFit([...tally.draws, draw], solutions);
+    draw !== undefined &&
+    (!withinSavedLosses(losses, [...tally.draws, draw]) ||
+      (solutions !== undefined && !drawsFit([...tally.draws, draw], solutions)));
   const sweep = (path: Path): Path => {
     const before = context.assembly();
     context.sweep();
@@ -953,30 +1061,35 @@ export function searchRoomMoves(
     label: string,
     commands: readonly ProjectCommand[],
     tally: Tally,
-    unread?: Unread,
-    guess?: Unread,
-    refill?: RefillValue,
-    pin?: Pin,
+    marks: StepMarks = {},
   ) => {
-    if (pin !== undefined) context.used.add(pin.key);
+    if (marks.pin !== undefined) context.used.add(marks.pin.key);
     return applyMove(context, commands, inRoom)
       ? sweep({
           ...path,
-          steps: [
-            ...path.steps,
-            {
-              op: 'apply',
-              label,
-              commands,
-              ...(unread === undefined ? {} : { unread }),
-              ...(guess === undefined ? {} : { guess }),
-              ...(refill === undefined ? {} : { refill }),
-              ...(pin === undefined ? {} : { pin }),
-            },
-          ],
+          steps: [...path.steps, { op: 'apply', label, commands, ...marks }],
           tally,
         })
       : undefined;
+  };
+
+  /** Authors one value of a question the record leaves open, continuing from it. */
+  const takeBranch = (path: Path, branch: Branch, then: (next: Path) => void): void => {
+    if (drawPruned(path.tally, branch.draw)) return;
+    const tally: Tally = {
+      ...path.tally,
+      ...(branch.draw === undefined ? {} : { draws: [...path.tally.draws, branch.draw] }),
+      ...(branch.cage === undefined
+        ? {}
+        : { cages: [...path.tally.cages, JSON.stringify(branch.cage.command)] }),
+    };
+    context.probe(() => {
+      const next = apply(path, branch.label, branch.commands, tally, {
+        ...(branch.guess === undefined ? {} : { guess: branch.guess }),
+        ...(branch.cage === undefined ? {} : { cage: branch.cage }),
+      });
+      if (next !== undefined) then(next);
+    });
   };
 
   /** Takes each pin of a choice the next entry save makes, continuing from each. */
@@ -985,16 +1098,7 @@ export function searchRoomMoves(
     if (pins === undefined) return false;
     for (const pin of pins)
       context.probe(() => {
-        const next = apply(
-          path,
-          `pin ${pin.key}`,
-          [],
-          path.tally,
-          undefined,
-          undefined,
-          undefined,
-          pin,
-        );
+        const next = apply(path, `pin ${pin.key}`, [], path.tally, { pin });
         if (next !== undefined) then(next);
       });
     return true;
@@ -1023,23 +1127,7 @@ export function searchRoomMoves(
       asked.add(key);
       const branches = branchValues(context, reason);
       if (branches !== undefined) {
-        for (const branch of branches)
-          if (!drawPruned(path.tally, branch.draw))
-            context.probe(() => {
-              const tally =
-                branch.draw === undefined
-                  ? path.tally
-                  : { ...path.tally, draws: [...path.tally.draws, branch.draw] };
-              const next = apply(
-                path,
-                branch.label,
-                branch.commands,
-                tally,
-                undefined,
-                branch.guess,
-              );
-              if (next !== undefined) settle(next);
-            });
+        for (const branch of branches) takeBranch(path, branch, settle);
         return;
       }
       if (!context.answer(reason)) {
@@ -1047,7 +1135,9 @@ export function searchRoomMoves(
         if (answers.length === 0) break;
         for (const branch of answers)
           context.probe(() => {
-            const next = apply(path, branch.label, branch.commands, path.tally, branch.unread);
+            const next = apply(path, branch.label, branch.commands, path.tally, {
+              unread: branch.unread,
+            });
             if (next !== undefined) settle(next);
           });
         return;
@@ -1146,24 +1236,16 @@ export function searchRoomMoves(
       }
       const branches = branchValues(context, reason);
       if (branches !== undefined) {
-        for (const branch of branches) {
-          if (drawPruned(path.tally, branch.draw)) continue;
-          const tally =
-            branch.draw === undefined
-              ? path.tally
-              : { ...path.tally, draws: [...path.tally.draws, branch.draw] };
-          context.probe(() => {
-            const next = apply(path, branch.label, branch.commands, tally, undefined, branch.guess);
-            if (next !== undefined) visit(next);
-          });
-        }
+        for (const branch of branches) takeBranch(path, branch, visit);
         return;
       }
       if (!context.answer(reason)) {
         // A question the record leaves open takes each engine-legal answer.
         for (const branch of openAnswers(reason))
           context.probe(() => {
-            const next = apply(path, branch.label, branch.commands, path.tally, branch.unread);
+            const next = apply(path, branch.label, branch.commands, path.tally, {
+              unread: branch.unread,
+            });
             if (next !== undefined) visit(next);
           });
         return;
@@ -1180,9 +1262,10 @@ export function searchRoomMoves(
             branch.label,
             branch.commands,
             { ...path.tally, refill: branch.decision },
-            branch.unread,
-            undefined,
-            branch.value,
+            {
+              ...(branch.unread === undefined ? {} : { unread: branch.unread }),
+              ...(branch.value === undefined ? {} : { refill: branch.value }),
+            },
           );
           if (next !== undefined) visit(next);
         });
@@ -1273,7 +1356,13 @@ export function searchRoomMoves(
         }
         const tally = takeMove(path.tally, move);
         context.probe(() => {
-          const next = apply(path, move.label, move.commands, tally, move.unread);
+          const next = apply(
+            path,
+            move.label,
+            move.commands,
+            tally,
+            move.unread === undefined ? {} : { unread: move.unread },
+          );
           // A pickup is named by what it was realized as once taken, so its use is counted after.
           // An optional pickup the record used no more of is not taken; a required one must
           // be, and a use the record lacks for it is reported with the room's counts.
@@ -1324,7 +1413,7 @@ export function searchRoomMoves(
           `stock ${slot.offer.offerKey}`,
           holdsCommand(context, command) ? [] : [command],
           path.tally,
-          unread,
+          { unread },
         );
         if (next !== undefined) stocked(next, index + 1, then);
       });
@@ -1369,20 +1458,32 @@ export function searchRoomMoves(
   return { leaves, nodes, capped, repeated, reordered, stampPruned };
 }
 
-/** Authors a sequence's steps again, as the search took them; false where one no longer applies. */
-function replaySteps(context: RunImportContext, facts: RoomFacts, steps: readonly Step[]): boolean {
+/**
+ * Authors a sequence's steps again, as the search took them; false where one
+ * no longer applies. A lenient replay goes on past such a step: the walk's
+ * record readings, which its sweeps run as they reach the room, may have
+ * authored that part of the room another way.
+ */
+function replaySteps(
+  context: RunImportContext,
+  facts: RoomFacts,
+  steps: readonly Step[],
+  lenient = false,
+): boolean {
+  let replayed = true;
   for (const step of steps) {
     if (step.op === 'sweep') context.sweep();
     else if (step.op === 'answer') {
       const reason = context.assembly().evaluation.issue?.reasons[0];
-      if (reason === undefined || !context.answer(reason)) return false;
+      if (reason === undefined || !context.answer(reason)) replayed = false;
     } else {
       if (step.pin !== undefined) context.used.add(step.pin.key);
       if (!applyMove(context, step.commands, (reason) => owns(context, facts, reason)))
-        return false;
+        replayed = false;
     }
+    if (!replayed && !lenient) return false;
   }
-  return true;
+  return replayed;
 }
 
 function takeMove(tally: Tally, move: Move): Tally {
@@ -1582,6 +1683,7 @@ function nodeKey(
     tally.rushed,
     tally.draws.map((draw) => `${draw.storeKey}:${draw.rewardType}`).sort(),
     tally.refill?.bought ?? null,
+    [...tally.cages].sort(),
   ]);
 }
 
@@ -1782,6 +1884,68 @@ export function roomSearchEntries(
   return entries;
 }
 
+/** The untaken doors' cages a sequence drew, by door occurrence, in the order it drew them. */
+function untakenCagesOf(leaf: RoomLeaf): ReadonlyMap<string, readonly UntakenCage[]> {
+  const cages = new Map<string, UntakenCage[]>();
+  for (const step of leaf.steps)
+    if (step.op === 'apply' && step.cage !== undefined)
+      cages.set(step.cage.occurrenceId, [...(cages.get(step.cage.occurrenceId) ?? []), step.cage]);
+  return cages;
+}
+
+/**
+ * An untaken door's cages the record cannot settle: other fitting sequences
+ * put its recorded rewards on other slots or draw others, or the chosen one
+ * names a boon's god no save shows. Each door is reported at the first cage
+ * the chosen sequence drew, with the other draws as alternatives; another
+ * slot order of the same draws is the same saved state.
+ */
+function untakenCageEntries(
+  search: RoomMoves,
+  choice: ReturnType<typeof chooseRoomSequence>,
+): readonly RoomEntry[] {
+  if (choice === undefined) return [];
+  const fits = search.leaves.filter(
+    (leaf) => leaf.counted && (choice.chosen.checked ? leaf.accepted : !leaf.checked),
+  );
+  const slotted = (cages: readonly UntakenCage[] | undefined) =>
+    JSON.stringify((cages ?? []).map((cage) => JSON.stringify(cage.command)).sort());
+  const drawn = (cages: readonly UntakenCage[] | undefined) =>
+    JSON.stringify((cages ?? []).map((cage) => JSON.stringify(cage.command.value)).sort());
+  return [...untakenCagesOf(choice.chosen)].flatMap(([occurrenceId, cages]): RoomEntry[] => {
+    const others = fits.map((leaf) => untakenCagesOf(leaf).get(occurrenceId));
+    const reslotted = others.some((other) => slotted(other) !== slotted(cages));
+    const alternatives = others.filter(
+      (other, index) =>
+        drawn(other) !== drawn(cages) &&
+        others.findIndex((first) => drawn(first) === drawn(other)) === index,
+    );
+    const recorded = cages.every((cage) => cage.recorded);
+    const assumed =
+      search.capped ||
+      (recorded
+        ? reslotted
+        : alternatives.length > 0 ||
+          cages.some((cage) => offerGod(cage.command.value) !== undefined));
+    if (!assumed) return [];
+    return [
+      {
+        area: 'fields',
+        reason: 'assumption',
+        address: cages[0]!.command.reward,
+        applied: cages[0]!.command,
+        ...(alternatives.length === 0
+          ? {}
+          : {
+              alternatives: alternatives.flatMap((other) =>
+                (other ?? []).map((cage) => cage.command),
+              ),
+            }),
+      },
+    ];
+  });
+}
+
 /**
  * Composes one record room by its search: the chosen sequence is authored by
  * replaying its steps, and what the record cannot settle is reported.
@@ -1802,7 +1966,7 @@ export function composeRoom(
     : steps.findIndex(
         (step) => step.op === 'apply' && (step.unread !== undefined || step.guess !== undefined),
       );
-  replaySteps(context, facts, guess < 0 ? steps : steps.slice(0, guess));
+  replaySteps(context, facts, guess < 0 ? steps : steps.slice(0, guess), true);
   if (guess >= 0) {
     for (const entry of pinEntries(context, roomIndex, search, choice, guess)) context.note(entry);
     return;
@@ -1814,7 +1978,11 @@ export function composeRoom(
     (choice.resolved || !choice.chosen.uncounted.some((entry) => entry.area === 'conversion'))
   )
     for (const index of facts.visits) context.used.add(`conversion:${index}`);
-  for (const entry of [...fallbacks, ...roomSearchEntries(facts.address, search, choice)])
+  for (const entry of [
+    ...untakenCageEntries(search, choice),
+    ...fallbacks,
+    ...roomSearchEntries(facts.address, search, choice),
+  ])
     context.note({ ...entry, record: recordAt(roomIndex) });
   for (const entry of pinEntries(context, roomIndex, search, choice)) context.note(entry);
 }
