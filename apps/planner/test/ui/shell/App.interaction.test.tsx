@@ -1895,7 +1895,7 @@ describe('planner history interaction', () => {
     );
     expect(actionRow?.getAttribute('data-has-findings')).toBe('true');
     expect(document.activeElement).toBe(actionRow);
-    expect(actionRow?.closest('li')?.textContent).toContain('Gold Gold Gold');
+    expect(actionRow?.closest('li')?.innerHTML).toContain('Created by Echo');
     expect(actionRow?.hasAttribute('aria-description')).toBe(true);
   });
 

@@ -379,8 +379,7 @@ function traitChanges(saves: readonly RoomSaves[], roomCount: number): readonly 
     const before = previous.hero?.traits ?? [];
     const after = save.hero?.traits;
     if (after === undefined) continue;
-    // A relaunch restarts `_worldTime` from zero.
-    const since = save.worldTime < previous.worldTime ? 0 : previous.worldTime;
+    const since = previous.worldTime;
     previous = save;
     const target = rooms[room];
     if (target === undefined) continue;

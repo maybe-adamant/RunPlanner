@@ -486,8 +486,8 @@ begins `0.`, and the count and depth are bounded by the trait's position and
 the room list, so the world time parses out, and where several splits fall
 between the two checkpoints the room's depth picks one; every save also stores
 its own `_worldTime`. Relaunching the game restarts `_worldTime` from zero
-while `TotalTime` continues from the save (run 1010, `G_Combat05`), so the
-window after a relaunch starts at zero. Together they order and timestamp every trait-granting acquisition (boons, hammers, Chaos
+while `TotalTime` continues from the save (run 1010, `G_Combat05`), so a
+run is recorded within one game session and its recording stops at a relaunch. Together they order and timestamp every trait-granting acquisition (boons, hammers, Chaos
 blessings, talents, keepsakes and swaps, Max Health and Max Magick traits,
 pending Hermes deliveries, Essences) and place each one between two
 checkpoints. A selected trait's own grants share its `_worldTime`: All

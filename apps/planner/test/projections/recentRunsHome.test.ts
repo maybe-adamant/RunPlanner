@@ -58,6 +58,7 @@ function summary(values: Partial<RecentRunSummary> = {}): RecentRunSummary {
     reportCount: 4,
     hasRecord: true,
     gap: false,
+    gameClosed: false,
     ...values,
   };
 }
@@ -113,14 +114,16 @@ describe('recent runs view', () => {
     const rows = view([
       summary({ failure: 'no entry save' }),
       summary({ gap: true }),
+      summary({ gameClosed: true }),
       summary({ importKind: 'stopped' }),
     ]).rows;
     expect(rows.map((row) => [row.marker?.label, row.marker?.hint])).toEqual([
       ['Not imported', 'no entry save'],
       ['Cut', 'A room was missed; the plan ends before it.'],
+      ['Cut', 'Recording stopped: the game was closed during the run.'],
       ['Partial', 'The plan ends early; see guesses.'],
     ]);
-    expect(rows.map((row) => row.action.kind)).toEqual(['none', 'add', 'add']);
+    expect(rows.map((row) => row.action.kind)).toEqual(['none', 'add', 'add', 'add']);
   });
 
   it("marks a run its profile's gates refused with what it needs, offering nothing", () => {

@@ -712,7 +712,7 @@ export class RunImportWalk {
       catalog: this.catalog,
       before: this.assembly,
       occurrence,
-      evaluate: (project) => simulateProjectAssembly(this.catalog, project),
+      evaluate: (project, previous) => simulateProjectAssembly(this.catalog, project, previous),
     });
     if (collected.commands.length === 0) return false;
     this.authoring.restore(collected.assembly);

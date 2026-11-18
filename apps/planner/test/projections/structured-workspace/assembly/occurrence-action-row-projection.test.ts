@@ -344,7 +344,7 @@ describe('timeline action labels', () => {
       }),
     ).toEqual([
       ['Buy Demeter', true],
-      ['Collect Demeter · Gold Gold Gold duplicate of Offer 1', false],
+      ['Collect Demeter', false],
     ]);
     // Echo's last-reward replay is not named by the Shop's Gold duplicate offer.
     const replay = occurrenceActionLabelParts(

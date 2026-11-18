@@ -1259,30 +1259,6 @@ describe('run record builder', () => {
     });
   });
 
-  it('reads trait world times across a relaunch, which restarts the world clock', () => {
-    // Count 3, depth 2 (the second room), world time 11.075; depth 21 or 1 would read 1.075.
-    const boon: SavedTrait = { name: 'ZeusCastBoon', id: '3211.0750.46', rarity: 'Rare' };
-    const record = buildRunRecord([
-      save({ history: [], current: room('F_Opening01'), worldTime: 6000 }),
-      save({
-        history: ['F_Opening01'],
-        current: room('F_Combat01'),
-        departure: room('F_Opening01'),
-        worldTime: 6312.5,
-      }),
-      save({
-        history: ['F_Opening01', 'F_Combat01'],
-        current: room('F_Combat02'),
-        departure: room('F_Combat01'),
-        traits: [...startTraits, boon],
-        worldTime: 21.3,
-      }),
-    ]);
-    expect(record.rooms[1]?.traits.acquired).toEqual([
-      { name: 'ZeusCastBoon', rarity: 'Rare', worldTime: 11.075 },
-    ]);
-  });
-
   it('records the Arcana a boss drew in the order their traits joined', () => {
     const card = (name: string, sourceName: string, count: number): SavedTrait => ({
       name,

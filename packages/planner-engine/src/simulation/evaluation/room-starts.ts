@@ -1,7 +1,11 @@
 import type {
   AuthoredBiomePlan,
+  AuthoredRewardState,
+  AuthoredRoomState,
   NextRoomDecision,
   OccurrenceId,
+  RerolledRewardState,
+  RoomOccurrence,
 } from '../../authored-project/model';
 import type { CompositionResume, CompositionRoomStart } from '../history/composition';
 import type {
@@ -130,7 +134,11 @@ export function resumeBiomeWalk(
       [...entered].every((id) => sameAuthored(beforeOccurrences.get(id), occurrences.get(id))) &&
       [...created].every(
         (id) =>
-          entered.has(id) || beforeOccurrences.get(id)?.gameName === occurrences.get(id)?.gameName,
+          entered.has(id) ||
+          sameAuthored(
+            creationContent(beforeOccurrences.get(id)),
+            creationContent(occurrences.get(id)),
+          ),
       ) &&
       [...unpicked].every(
         (id) => entered.has(id) || sameAuthored(beforeOccurrences.get(id), occurrences.get(id)),
@@ -162,6 +170,94 @@ export function resumeBiomeWalk(
     });
   }
   return undefined;
+}
+
+/**
+ * What a taken door's creation and the presses on it read of the room it
+ * leads to, before the room is entered: everything but what only the room's
+ * own lifecycle reads. The room's reward offers are drawn when its door is
+ * created; the choices made on them (trait offers, dispositions, an
+ * item's results) are read where the room is played, as are its own rows,
+ * encounters, layout, features and in-room draws (Shop stock, Ship wheels,
+ * Fields optional rewards). Anything not named here is compared.
+ */
+function creationContent(occurrence: RoomOccurrence | undefined): unknown {
+  if (occurrence === undefined) return undefined;
+  return {
+    ...without(occurrence, PLAYED_IN_ROOM),
+    state: stateCreationContent(occurrence.state),
+    ...(occurrence.rerolledIncomingReward === undefined
+      ? {}
+      : { rerolledIncomingReward: redrawContent(occurrence.rerolledIncomingReward) }),
+  };
+}
+
+/** A room's parts read only where the room itself is played. */
+const PLAYED_IN_ROOM: readonly (keyof RoomOccurrence)[] = [
+  'roomActions',
+  'encounters',
+  'layout',
+  'keepsakeRack',
+  'eris',
+  'challengeSwitch',
+  'lockedExits',
+  'fountainRarityResult',
+  'purgingPool',
+  'hermesShrine',
+  'stygianWell',
+  'infernalContractPedestal',
+  'phantomExit',
+  'additionalExits',
+  'acquisitionSites',
+];
+
+function stateCreationContent(state: AuthoredRoomState): unknown {
+  switch (state.kind) {
+    case 'none':
+      return state;
+    case 'fixed':
+    case 'counted':
+    case 'ephyraCombat':
+    case 'freeReward':
+    case 'anomaly':
+      return { ...state, reward: offerOf(state.reward) };
+    case 'fieldsCombat':
+      return {
+        ...without(state, ['optionalRewards', 'spatial']),
+        cages: mapValues(state.cages, offerOf),
+        ...(state.rerolledCages === undefined
+          ? {}
+          : { rerolledCages: mapValues(state.rerolledCages, redrawContent) }),
+      };
+    case 'shipCombat':
+      return without(state, ['wheels']);
+    case 'shop':
+      return without(state, ['shop']);
+  }
+}
+
+function offerOf(reward: AuthoredRewardState | null) {
+  return reward === null ? null : reward.offer;
+}
+
+function redrawContent(rerolled: RerolledRewardState) {
+  return { results: rerolled.results, pressId: rerolled.pressId };
+}
+
+function without<Value extends object>(
+  value: Value,
+  keys: readonly (keyof Value)[],
+): Readonly<Record<string, unknown>> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([key]) => !keys.includes(key as keyof Value)),
+  );
+}
+
+function mapValues<Value, Result>(
+  record: Readonly<Record<string, Value>>,
+  map: (value: Value) => Result,
+): Readonly<Record<string, Result>> {
+  return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, map(value)]));
 }
 
 /**

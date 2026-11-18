@@ -115,6 +115,7 @@ describe('worker run importer', () => {
     ...(end === undefined ? {} : { end }),
     outcome: 'unfinished',
     gap: false,
+    gameClosed: false,
   });
 
   it('posts each run to one worker and settles it with the matching answer', async () => {

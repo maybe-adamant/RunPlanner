@@ -131,6 +131,8 @@ export interface ClosedRun {
   readonly outcome: ClosedRunOutcome;
   /** A room's entry save was missed, so the run is cut before that room. */
   readonly gap: boolean;
+  /** The game was closed during the run, so its recording stopped at the last save before. */
+  readonly gameClosed: boolean;
 }
 
 export interface RecorderStep {
@@ -180,7 +182,10 @@ function freshOpeningEntry(start: SaveCheckpoint): SaveCheckpoint {
 }
 
 /** Cuts the run before the first room whose entry save is missing. */
-function close(run: OpenRun, ending: SaveCheckpoint | 'reset' | 'unfinished'): ClosedRun {
+function close(
+  run: OpenRun,
+  ending: SaveCheckpoint | 'reset' | 'unfinished' | 'gameClosed',
+): ClosedRun {
   const end = typeof ending === 'string' ? undefined : ending;
   const entered = new Set(
     run.checkpoints.filter((save) => save.kind === 'entry').map((save) => depth(save)),
@@ -202,10 +207,26 @@ function close(run: OpenRun, ending: SaveCheckpoint | 'reset' | 'unfinished'): C
     startedAt: run.checkpoints[0]!.timestamp,
     checkpoints: Object.freeze(checkpoints),
     ...(kept === undefined ? {} : { end: kept }),
-    outcome: typeof ending === 'string' ? ending : ending.run.cleared ? 'victory' : 'death',
+    outcome:
+      ending === 'gameClosed'
+        ? 'unfinished'
+        : typeof ending === 'string'
+          ? ending
+          : ending.run.cleared
+            ? 'victory'
+            : 'death',
     gap: gapAt !== undefined,
+    gameClosed: ending === 'gameClosed',
   });
 }
+
+/**
+ * Whether the save of the open run's count comes from a later game session: a relaunch
+ * restarts the world clock, and a run is recorded within one session only.
+ */
+const afterRelaunch = (run: OpenRun, checkpoint: SaveCheckpoint) =>
+  checkpoint.worldTime < run.checkpoints[run.checkpoints.length - 1]!.worldTime &&
+  !run.checkpoints.some((save) => sameSave(save, checkpoint));
 
 /**
  * Adds one room save to its open run. A rewritten entry (a reload from an
@@ -258,7 +279,8 @@ export function advanceRecorder(state: RecorderState, observation: SaveObservati
     if (open === undefined || checkpoint.runCount < open.runCount) return { state, closed: [] };
     // The hub save of a later run means the open run ended unseen.
     if (checkpoint.runCount > open.runCount) closed.push(close(open, 'unfinished'));
-    else if (checkpoint.run.heroDead) closed.push(close(open, checkpoint));
+    else if (checkpoint.run.heroDead)
+      closed.push(close(open, afterRelaunch(open, checkpoint) ? 'gameClosed' : checkpoint));
     else return { state, closed: [] };
     runs.delete(profile);
     return settle();
@@ -272,6 +294,11 @@ export function advanceRecorder(state: RecorderState, observation: SaveObservati
     !continuesHubStart(open, checkpoint) &&
     !open.checkpoints.some((save) => sameSave(save, checkpoint));
   if (open !== undefined && checkpoint.runCount === open.runCount && !reset) {
+    if (afterRelaunch(open, checkpoint)) {
+      closed.push(close(open, 'gameClosed'));
+      runs.delete(profile);
+      return settle();
+    }
     const next = extend(open, checkpoint);
     if (next === undefined) return { state, closed: [] };
     runs.set(profile, next);
