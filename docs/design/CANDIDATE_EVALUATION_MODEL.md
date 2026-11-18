@@ -665,7 +665,10 @@ Spell Drops settle Path points without a false trait-offer child.
 
 The candidate model does not:
 
-- add incremental Redux simulation across authored project identities;
+- add incremental simulation in Redux or the application across authored
+  project identities; only the engine may reuse evaluation state, as
+  [upstream precedence](SIMULATION_AND_VALIDATION.md#upstream-precedence)
+  allows;
 - store candidate results or interaction progress in authored Redux history;
 - cache candidate evidence across semantic edits;
 - move simulation rules into React or application presentation code;

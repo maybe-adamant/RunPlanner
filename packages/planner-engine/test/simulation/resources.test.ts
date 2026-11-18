@@ -1632,3 +1632,86 @@ describe('the later target owns a conflict', () => {
     expect(targets.appearances.every((appearance) => appearance.biomeKey === 'N')).toBe(true);
   });
 });
+
+describe('Hub and side-room targets no visit enters', () => {
+  const route = createRouteAddress('Surface');
+  const n = createBiomeAddress('Surface', 'N');
+  const place = (occurrenceId: string, family: 'Pickaxe' | 'Shovel' | 'Exorcism' | 'Fishing') =>
+    applyProjectCommand(loadSurfaceNProject(), catalog, {
+      kind: 'ReplaceResourcePlacement',
+      route,
+      family,
+      value: at('N', occurrenceId),
+    });
+  const historyOf = (evaluation: ReturnType<typeof simulateProject>) => {
+    const biome = evaluation.route.biomes[0];
+    if (biome === undefined || !('history' in biome)) throw new Error('N has no history');
+    return biome.history;
+  };
+  const familyOf = (occurrenceId: string) => {
+    const gameName = loadSurfaceNProject().route.biomes[0]!.topology!.occurrences.find(
+      (occurrence) => occurrence.occurrenceId === occurrenceId,
+    )!.gameName;
+    return catalog.rooms.byKey[gameName]!.resourcePointSupport.families[0]!;
+  };
+
+  it('finds a never-visited board room as the Hub leaves through its completed exit', () => {
+    // surface-n-combat01 is on the board; no visit enters it.
+    const evaluation = simulateProject(
+      catalog,
+      place('surface-n-combat01', familyOf('surface-n-combat01')),
+    );
+    const history = historyOf(evaluation);
+    expect(evaluation.issue?.owner).toEqual(
+      createRoomFeatureAddress(createOccurrenceAddress(n, 'surface-n-combat01' as never), {
+        kind: 'resource',
+        family: familyOf('surface-n-combat01'),
+      }),
+    );
+    // Every visit is walked and the completed exit created: the board closes as the Hub departs.
+    expect(
+      history.events.some(
+        (event) =>
+          event.kind === 'roomEntered' &&
+          event.origin.kind === 'occurrence' &&
+          event.origin.occurrenceId === 'surface-n-combat09',
+      ),
+    ).toBe(true);
+    expect(
+      history.events.some(
+        (event) =>
+          event.kind === 'roomCreated' &&
+          event.origin.kind === 'occurrence' &&
+          event.origin.occurrenceId === nOccurrenceIds.preboss,
+      ),
+    ).toBe(true);
+  });
+
+  it('raises nothing for a board room the plan ends before visiting', () => {
+    const placed = place('surface-n-combat01', familyOf('surface-n-combat01'));
+    const ended = applyProjectCommand(placed, catalog, {
+      kind: 'ReplacePlanEnd',
+      route,
+      planEnd: { biomeKey: 'N', occurrenceId: 'surface-n-combat05' as never },
+    });
+    const evaluation = simulateProject(catalog, ended);
+    expect(
+      evaluation.findings.filter((finding) => finding.code === 'resourcePlacementUnavailable'),
+    ).toEqual([]);
+  });
+
+  it('judges a later-visited board room at its entry, not at the board', () => {
+    const placed = place('surface-n-combat09', familyOf('surface-n-combat09'));
+    const history = historyOf(simulateProject(catalog, placed));
+    const board = historyOf(simulateProject(catalog, loadSurfaceNProject()));
+    const visitStart = board.events.find(
+      (event) =>
+        event.kind === 'roomPrepared' &&
+        event.origin.kind === 'occurrence' &&
+        event.origin.occurrenceId === 'surface-n-combat09',
+    )!.sequence;
+    expect(history.events.filter((event) => event.sequence < visitStart)).toEqual(
+      board.events.filter((event) => event.sequence < visitStart),
+    );
+  });
+});
