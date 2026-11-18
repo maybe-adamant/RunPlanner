@@ -863,6 +863,17 @@ export function importFeatures(context: RunImportContext): void {
     }
 }
 
+/** Sea Star duplicates, placed once the room's search composed it, its trait drops among them. */
+function importSeaStar(
+  context: RunImportContext,
+  biomeKey: string,
+  occurrence: RoomOccurrence,
+  roomIndex: number,
+): void {
+  if (context.composed(occurrence.occurrenceId))
+    placeSeaStarDuplicates(context, biomeKey, occurrence, roomIndex);
+}
+
 /**
  * Sea Star duplicates counted in a room (`PoseidonDoubleRewardCount`). Which
  * pickups were duplicated is not saved, but a duplicate is one more use of its
@@ -871,7 +882,7 @@ export function importFeatures(context: RunImportContext): void {
  * duplicate no leftover use explains is not placed. Generated pickups are
  * collected first, so a duplicate they could have explained instead is assumed.
  */
-function importSeaStar(
+export function placeSeaStarDuplicates(
   context: RunImportContext,
   biomeKey: string,
   occurrence: RoomOccurrence,
@@ -879,8 +890,7 @@ function importSeaStar(
 ): void {
   const count = context.record.rooms[roomIndex]!.doubleRewards ?? 0;
   const used = `seaStar:${roomIndex}`;
-  // The duplicates follow the room's composed moves, its trait drops among them.
-  if (count === 0 || context.used.has(used) || !context.composed(occurrence.occurrenceId)) return;
+  if (count === 0 || context.used.has(used)) return;
   // The room's own questions settle its pickups first; the duplicates wait for them.
   const issue = context.assembly().evaluation.issue?.reasons[0];
   if (

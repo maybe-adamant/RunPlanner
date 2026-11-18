@@ -92,8 +92,30 @@ describe('choosing the sequence a room search authors', () => {
       leaf({ label: 'b', accepted: false }),
     ]);
     expect(choice).toMatchObject({ resolved: false, chosen: { visible: 'b' } });
-    // Its next entry save's verdict reports the mismatch.
-    expect(roomSearchEntries(room, quiet, choice)).toEqual([]);
+    // The stand-in is an assumption, besides its next entry save's verdict.
+    expect(roomSearchEntries(room, quiet, choice)).toEqual([
+      { area: 'roomActionOrder', reason: 'assumption', address: room },
+    ]);
+  });
+
+  it('reports a stand-in no save judges by the record counts it leaves undone', () => {
+    const choice = chooseRoomSequence([
+      leaf({
+        label: 'a',
+        checked: false,
+        accepted: false,
+        counted: false,
+        uncounted: [
+          { area: 'shop', count: 1 },
+          { area: 'reward', count: 2 },
+        ],
+      }),
+    ]);
+    expect(choice?.resolved).toBe(false);
+    expect(roomSearchEntries(room, quiet, choice)).toEqual([
+      { area: 'shop', reason: 'assumption', address: room },
+      { area: 'reward', reason: 'assumption', address: room, count: 2 },
+    ]);
   });
 });
 

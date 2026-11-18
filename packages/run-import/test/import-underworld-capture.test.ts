@@ -98,6 +98,7 @@ describe('run import of the Underworld capture', () => {
     const result = projectFromRunRecord(catalog, chained);
     // No play spends the Time Piece: the room takes the play doing the most the record counts,
     // the Artificer's, and its next entry save, which shows the charge spent, stops the plan.
+    // That stand-in is assumed, named by the conversion it leaves undone.
     expect(reward(result.project, 'F-r2').dispositionByAcquisitionRole['self']).toEqual({
       kind: 'artificer',
     });
@@ -106,7 +107,7 @@ describe('run import of the Underworld capture', () => {
       result.report.entries
         .filter((entry) => entry.record?.roomIndex === 2 && entry.area === 'conversion')
         .map(describeEntry),
-    ).toEqual(['notInRecord conversion r2 -']);
+    ).toEqual(['assumption conversion r2 occurrence@F-r2', 'notInRecord conversion r2 -']);
   });
 
   it('customizes every generated encounter, Fields cages included, from its inverse', () => {

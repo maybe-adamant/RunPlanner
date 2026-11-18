@@ -8,6 +8,7 @@ import {
   describeEntry,
   seaStarDuplicates,
   expectReachesLastRoom,
+  throughRoom,
 } from './support/run-import';
 
 describe('run import of Sea Star duplicates', () => {
@@ -56,6 +57,31 @@ describe('run import of Sea Star duplicates', () => {
       ),
     };
   }
+
+  it("judges a room's sequences with its duplicates placed", () => {
+    // O_Combat05 used its Max Health pickup twice: Sea Star duplicated it.
+    const record = surfaceWithSeaStar();
+    const duplicated: RunRecord = {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === 25 ? { ...room, uses: { ...room.uses, MaxHealthDrop: 2 } } : room,
+      ),
+    };
+    const imported = projectFromRunRecord(catalog, throughRoom(duplicated, 25));
+    expect(seaStarDuplicates(imported.project, 'O-r25')).toMatchObject([
+      { offer: { rewardType: 'MaxHealthDrop' } },
+    ]);
+    expect(imported.report.rooms?.[25]?.verdict).toBe('accepted');
+    // A sequence fits with the duplicate placed: no stand-in is assumed.
+    expect(
+      imported.report.entries
+        .filter(
+          (entry) =>
+            entry.record?.roomIndex === 25 && entry.area !== 'menace' && entry.area !== 'encounter',
+        )
+        .map(describeEntry),
+    ).toEqual([]);
+  });
 
   it('leaves a duplicate unplaced where no duplicable pickup takes a leftover use', () => {
     const imported = projectFromRunRecord(catalog, surfaceWithSeaStar());

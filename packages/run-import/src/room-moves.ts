@@ -32,7 +32,7 @@ import {
 import { areaOfFinding, isQuestionFinding } from './areas';
 import { recordedPedestalTaken, recordedPurchases } from './commerce';
 import { entrySnapshot } from './conformance';
-import { hostsObject, recordedObjectUses } from './features';
+import { hostsObject, placeSeaStarDuplicates, recordedObjectUses } from './features';
 import { recordedCageOffers, recordedCageOpening } from './fields';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, occurrenceIdOf } from './occurrences';
@@ -848,6 +848,14 @@ export function searchRoomMoves(
   };
 
   const judge = (path: Path): RoomLeaf => {
+    // Sea Star's duplicates follow the composed room: a sequence is judged with them placed.
+    const seaStar = authoredOccurrence(
+      context.assembly().project,
+      facts.biomeKey,
+      facts.occurrenceId,
+    );
+    if (seaStar !== undefined)
+      placeSeaStarDuplicates(context, facts.biomeKey, seaStar, facts.visits[0]!);
     const acceptance = context.acceptance(facts.roomIndex);
     const checked = acceptance.verdict !== 'unchecked';
     const uncounted = uncountedFacts(context, facts, path.tally, rootLeft);
@@ -1363,10 +1371,19 @@ export function roomSearchEntries(
 ): readonly RoomEntry[] {
   const entries: RoomEntry[] = [];
   if (search.capped) entries.push({ area: 'roomActionOrder', reason: 'assumption', address: room });
-  // A room no sequence fits keeps its fallback, and one no sequence passes is left to the
-  // walk: its next entry save's verdict, or the walk's stop, reports it.
-  if (choice === undefined || !choice.resolved) return entries;
+  // A room no sequence passes is left to the walk: its next entry save's verdict, or the
+  // walk's stop, reports it.
+  if (choice === undefined) return entries;
   const { chosen } = choice;
+  // No sequence fits: the one standing in is an assumption, named by the record's counts it
+  // leaves undone, whether or not a save judges the room.
+  if (!choice.resolved) {
+    if (chosen.uncounted.length === 0)
+      entries.push({ area: 'roomActionOrder', reason: 'assumption', address: room });
+    for (const { area, count } of chosen.uncounted)
+      entries.push({ area, reason: 'assumption', address: room, ...(count > 1 ? { count } : {}) });
+    return entries;
+  }
   for (const { area, count } of chosen.uncounted)
     entries.push({ area, reason: 'refused', address: room, ...(count > 1 ? { count } : {}) });
   for (const step of chosen.steps) {
