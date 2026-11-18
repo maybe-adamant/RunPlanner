@@ -1,9 +1,15 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import type { RunImport } from '../src/import';
+import type { ComposedRoom } from './support/composed-rooms';
 import { importObservingLateEdits, type LateEdit } from './support/late-edits';
-import { enteredRooms, fixture, mismatchLines } from './support/run-import';
+import { enteredRooms, fixture, mismatchLines, occurrence } from './support/run-import';
+
+const composed = vi.hoisted((): ComposedRoom[] => []);
+vi.mock('../src/room-moves', async (original) =>
+  (await import('./support/composed-rooms')).observeComposedRooms(await original(), composed),
+);
 
 describe('run import of an Underworld victory with a Pickaxe beside an Exorcism in F_Story01', () => {
   const record = fixture('underworld-1020');
@@ -31,6 +37,25 @@ describe('run import of an Underworld victory with a Pickaxe beside an Exorcism 
       record.rooms.slice(0, last).map((_, roomIndex) => [roomIndex, 'accepted']),
     );
     expect(rooms[last]).toMatchObject({ verdict: 'unchecked', reason: 'lastRoom' });
+  });
+
+  it('composes every room as the play its search judged', () => {
+    expect(composed.filter((room) => !room.judged)).toEqual([]);
+    // H_Combat08's Athena follows Cage02 in the judged play, a fact a sweep's reading (which
+    // tried Cage01 and left it) does not author again; its three optional rewards are recorded uses.
+    const room = occurrence(imported.project, 'H-r26');
+    expect(room.encounters.gorgonResultByPhase['Cage02']).toMatchObject({
+      athenaTriggerConditionMet: true,
+    });
+    expect(
+      room.roomActions.order.filter((reference) => reference.kind === 'interactLocalReward'),
+    ).toMatchObject([
+      { slotKey: 'cage1' },
+      { slotKey: 'cage2' },
+      { slotKey: 'optional1' },
+      { slotKey: 'optional2' },
+      { slotKey: 'optional3' },
+    ]);
   });
 
   it('places the Story room Pickaxe the room after the Exorcism', () => {

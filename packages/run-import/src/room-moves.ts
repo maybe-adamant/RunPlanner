@@ -1146,10 +1146,13 @@ export function searchRoomMoves(
     draw !== undefined &&
     (!withinSavedLosses(losses, [...tally.draws, draw]) ||
       (solutions !== undefined && !drawsFit([...tally.draws, draw], solutions)));
+  // A sweep that only marks a reading done (one it tried and left) is replayed too: else the
+  // replay's later sweep tries that reading again, in another state.
   const sweep = (path: Path): Path => {
     const before = context.assembly();
+    const marked = context.used.size;
     context.sweep();
-    return context.assembly() === before
+    return context.assembly() === before && context.used.size === marked
       ? path
       : { ...path, steps: [...path.steps, { op: 'sweep' }] };
   };
@@ -2211,13 +2214,15 @@ function untakenCageEntries(
 
 /**
  * Composes one record room by its search: the chosen sequence is authored by
- * replaying its steps, and what the record cannot settle is reported.
+ * replaying its steps, and what the record cannot settle is reported. A room
+ * the replay composed otherwise than the sequence its search judged is an
+ * assumption; returns whether the composed room is the judged one.
  */
 export function composeRoom(
   context: RunImportContext,
   roomIndex: number,
   options: RoomSearchOptions = {},
-): void {
+): boolean {
   const facts = roomFacts(context, roomIndex);
   const { search, choice, fallbacks } = fittingSearch(context, roomIndex, options);
   // A value the record does not hold is never authored where no save can judge it: the
@@ -2232,8 +2237,16 @@ export function composeRoom(
   replaySteps(context, facts, guess < 0 ? steps : steps.slice(0, guess), true);
   if (guess >= 0) {
     for (const entry of pinEntries(context, roomIndex, search, choice, guess)) context.note(entry);
-    return;
+    return true;
   }
+  // A step the replay could not apply leaves the room as the walk's readings authored it.
+  const judged =
+    choice === undefined ||
+    roomRecordKey(
+      withoutCopies(
+        authoredOccurrence(context.assembly().project, facts.biomeKey, facts.occurrenceId),
+      ),
+    ) === choice.chosen.copyFree;
   // The room's conversions are placed once a fitting sequence holds them, or the sequence
   // standing in for none does every conversion the record counts.
   if (
@@ -2247,9 +2260,19 @@ export function composeRoom(
     ...roomSearchEntries(facts.address, search, choice),
     ...tiedCopies(context, facts),
     ...unplacedCopies(context, facts),
+    ...(judged
+      ? []
+      : [
+          {
+            area: 'roomActionOrder' as const,
+            reason: 'assumption' as const,
+            address: facts.address,
+          },
+        ]),
   ])
     context.note({ ...entry, record: recordAt(roomIndex) });
   for (const entry of pinEntries(context, roomIndex, search, choice)) context.note(entry);
+  return judged;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
+import type { ComposedRoom } from '../support/composed-rooms';
 import { fixture } from '../support/run-import';
 import {
   bucketCounts,
@@ -15,6 +16,11 @@ vi.mock('@run-planner/engine/authoring', async (original) => {
   const { timedAuthoring } = await import('../support/authoring-timing');
   return { ...engine, createAuthoringSession: timedAuthoring(engine.createAuthoringSession) };
 });
+
+const composed = vi.hoisted((): ComposedRoom[] => []);
+vi.mock('../../src/room-moves', async (original) =>
+  (await import('../support/composed-rooms')).observeComposedRooms(await original(), composed),
+);
 
 /**
  * Each fixture's rooms and the bounds its buckets hold today: rooms the import
@@ -63,6 +69,7 @@ describe('import room buckets over the capture fixtures', () => {
   it.each(Object.keys(BASELINE) as (keyof typeof BASELINE)[])(
     'buckets each room of %s at its next entry save',
     (name) => {
+      composed.length = 0;
       const measurement = measureRun(name, fixture(name));
       measurements.push(measurement);
       const counts = bucketCounts(measurement.rows);
@@ -73,6 +80,8 @@ describe('import room buckets over the capture fixtures', () => {
       expect(counts.unchecked).toBeLessThanOrEqual(baseline.unchecked);
       // The walk enters a room only through its solved predecessor: nothing edits a passed room.
       expect(measurement.late).toEqual([]);
+      // Each room is composed as the play its search judged.
+      expect(composed.filter((room) => !room.judged)).toEqual([]);
     },
   );
 });
