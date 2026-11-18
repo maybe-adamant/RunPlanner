@@ -428,21 +428,21 @@ describe('run import of the Surface victory', () => {
 
   it('reports every value the record did not answer exactly', () => {
     // The room search judges room 14's Artificer replacement by the stores and next entry
-    // save, which leave one exit state; the stamps and one-play chains fix twelve rooms' order.
-    // A Travel Deal refill is an assumption only where another value also fits (N-r17, Q-r49).
+    // save, which leave one exit state; the stamps, screen order and one-play chains fix thirteen
+    // rooms' order.
+    // A Travel Deal refill is an assumption only where another value also fits: Q-r49's Zeus
+    // boon, boosted or not. N-r17's Blind Box opened Hera's screen before the refill's Zeus.
     expect(grouped(imported.report)).toEqual({
       assumption: {
         encounter: 1,
         reward: 2,
-        roomActionOrder: 7,
-        shop: 2,
+        roomActionOrder: 6,
+        shop: 1,
         traitOffer: 5,
       },
     });
     expect(entryLines(imported.report)).toEqual([
       'assumption traitOffer r17 traitOffer@N-r17:hiddenSource -> ReplaceTraitOffer(N-r17 HeraSpecialBoon|HeraCastBoon|DamageShareRetaliateBoon#option3)',
-      'assumption shop r17 shopOffer@N-r17 -> ReplaceShopOfferOption(N-r17)',
-      'assumption roomActionOrder r17 occurrence@N-r17',
       'assumption roomActionOrder r19 occurrence@N-r17:postboss',
       'assumption traitOffer r23 traitOffer@O-r23:hiddenSource -> ReplaceTraitOffer(O-r23 ZeusCastBoon|ZeusManaBoon|BoltRetaliateBoon#option1)',
       'assumption roomActionOrder r23 occurrence@O-r23',

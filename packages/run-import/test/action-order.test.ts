@@ -84,3 +84,83 @@ describe('ordering a room by its trait stamps', () => {
     ]);
   });
 });
+
+const blindBox: RoomActionReference = {
+  kind: 'interactShopOffer',
+  offerKey: 'Boon',
+} as RoomActionReference;
+const refill: RoomActionReference = {
+  kind: 'interactAcquisitionEntry',
+  siteKey: 'roomExit',
+  entryKey: 'travelDealRefill',
+} as RoomActionReference;
+
+/** A god's screen of three boons, the first picked. */
+const screen = (giverKey: string, traitKeys: readonly [string, string, string]) => ({
+  kind: 'traits',
+  giverKey,
+  options: traitKeys.map((traitKey) => ({ traitKey, rarity: 'Common' })),
+  selectedOptionKey: 'option1',
+});
+
+/**
+ * A Shop whose Blind Box opened `boxGod`'s screen and whose Travel Deal
+ * refill opened `refillGod`'s, the record listing Apollo's screen first. The
+ * picks carry no stamps, so only the screens order the actions.
+ */
+function shopContext(boxGod: 'Apollo' | 'Zeus'): RunImportContext {
+  const boons = {
+    Apollo: ['ApolloSpecialBoon', 'ApolloBlindBoon', 'PerfectDamageBonusBoon'],
+    Zeus: ['BoltRetaliateBoon', 'ElementalDamageFloorBoon', 'ZeusCastBoon'],
+  } as const;
+  const refillGod = boxGod === 'Apollo' ? 'Zeus' : 'Apollo';
+  const room = {
+    ...fixture('surface').rooms[17]!,
+    traitScreens: (['Apollo', 'Zeus'] as const).map((god) => ({
+      giver: `${god}Upgrade`,
+      options: boons[god].map((name, index) => ({ name, chosen: index === 0 })),
+    })),
+    traits: { acquired: [], removed: [], upgraded: [] },
+  } as RunRecordRoom;
+  const reward = (god: 'Apollo' | 'Zeus', role: string) => ({
+    offer: { rewardType: 'RandomLoot', payload: { kind: 'BoonSource', source: `${god}Upgrade` } },
+    traitOffersByAcquisitionRole: { [role]: screen(god, boons[god]) },
+  });
+  const occurrence = {
+    occurrenceId: 'P-r45',
+    gameName: room.name,
+    state: {
+      kind: 'shop',
+      shop: {
+        offers: {
+          Boon: { offer: { rewardType: 'BlindBoxLoot' }, traitOffersByAcquisitionRole: {} },
+        },
+        travelDealRefill: { reward: reward(refillGod, 'source') },
+      },
+    },
+    acquisitionSites: { roomExit: { pickupEntries: { Boon: reward(boxGod, 'hiddenSource') } } },
+    roomActions: { order: [blindBox, refill] },
+  };
+  return {
+    catalog,
+    record: { rooms: [room] },
+    assembly: () => ({
+      project: {
+        route: {
+          routeKey: 'Surface',
+          biomes: [{ biomeKey: 'P', topology: { occurrences: [occurrence] } }],
+        },
+      },
+    }),
+    occurrences: { visitsOf: () => [0] },
+  } as unknown as RunImportContext;
+}
+
+describe('ordering a room by its trait screens', () => {
+  it("opens a Shop's Blind Box on the screen listed before the Travel Deal refill's", () => {
+    expect([...stampInversions(shopContext('Apollo'), 'P', 'P-r45')]).toEqual([]);
+    expect([...stampInversions(shopContext('Zeus'), 'P', 'P-r45')]).toEqual([
+      pair(blindBox, refill),
+    ]);
+  });
+});

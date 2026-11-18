@@ -27,6 +27,8 @@ export interface ActionTraits {
   readonly activated?: readonly string[];
   /** A delayed Hermes purchase's pending marker, told apart by its delay (`RemainingUses`). */
   readonly pending?: { readonly name: string; readonly remainingUses: number };
+  /** The givers of the trait screens the action opens, in no order. */
+  readonly screens?: readonly string[];
 }
 
 /**
@@ -85,7 +87,10 @@ function rewardTraits(reward: AuthoredRewardState | null | undefined, role?: str
   const activated = ofRole(reward.hexActivationsByAcquisitionRole ?? {}).flatMap(
     (activation) => activation.selectedNodeKeys,
   );
-  return { gained, upgraded, activated };
+  const screens = ofRole(reward.traitOffersByAcquisitionRole).flatMap((offer) =>
+    offer?.kind === 'traits' ? [offer.giverKey] : [],
+  );
+  return { gained, upgraded, activated, screens };
 }
 
 /** The traits one room action grants, read from the authored payload it settles. */
@@ -117,12 +122,20 @@ function actionTraits(
               : state.optionalRewards[reference.slotKey],
           )
         : rewardTraits(undefined);
-    case 'interactShopOffer':
+    case 'interactShopOffer': {
       // A bought boon stamps at its menu choice, a Pom at its use: both follow the purchase
       // before any other move, so the row's place is the stamp's.
-      return state.kind === 'shop'
-        ? rewardTraits(state.shop?.offers[reference.offerKey]?.reward)
-        : rewardTraits(undefined);
+      const bought =
+        state.kind === 'shop'
+          ? rewardTraits(state.shop?.offers[reference.offerKey]?.reward)
+          : rewardTraits(undefined);
+      // A Blind Box opens its hidden god's screen as it is bought.
+      const opened = rewardTraits(
+        occurrence.acquisitionSites?.['roomExit']?.pickupEntries?.[reference.offerKey],
+        'hiddenSource',
+      );
+      return { ...bought, screens: [...(bought.screens ?? []), ...(opened.screens ?? [])] };
+    }
     case 'interactInfernalContractPedestal':
       return rewardTraits(occurrence.infernalContractPedestal?.reward);
     case 'interactWheelReward': {
@@ -159,14 +172,15 @@ function actionTraits(
       return { gained: [], upgraded: [], ...(pending === undefined ? {} : { pending }) };
     }
     case 'interactEncounter': {
-      const offers = occurrence.encounters.traitOffersByPhase?.[reference.phaseKey] ?? {};
+      const offers = Object.values(
+        occurrence.encounters.traitOffersByPhase?.[reference.phaseKey] ?? {},
+      ).flatMap((offer) => (offer?.kind === 'traits' ? [offer] : []));
       return {
-        gained: Object.values(offers).flatMap((offer) =>
-          offer?.kind === 'traits'
-            ? [offer.options[OPTION_INDEX[offer.selectedOptionKey]]!.traitKey]
-            : [],
+        gained: offers.map(
+          (offer) => offer.options[OPTION_INDEX[offer.selectedOptionKey]]!.traitKey,
         ),
         upgraded: [],
+        screens: offers.map((offer) => offer.giverKey),
       };
     }
     default:
@@ -209,6 +223,50 @@ export function stampInversions(
   for (const [index, earlier] of placed.entries())
     for (const later of placed.slice(index + 1))
       if (later.time < earlier.time) inversions.add(`${earlier.key}|${later.key}`);
+  for (const pair of screenInversions(
+    context,
+    createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
+    occurrence,
+    visits,
+  ))
+    inversions.add(pair);
+  return inversions;
+}
+
+/**
+ * The pairs of a recorded occurrence's actions its authored order takes
+ * against the order the save lists their trait screens in, the order they
+ * opened. Exact only: an action counts where its screen's giver opened one
+ * screen in the room and no other action opens one of that giver.
+ */
+function screenInversions(
+  context: RunImportContext,
+  biome: BiomeAddress,
+  occurrence: RoomOccurrence,
+  visits: readonly number[],
+): ReadonlySet<string> {
+  const givers = context.catalog.traitGiverByAcquisitionGameName;
+  const recorded = visits.flatMap((index) =>
+    context.record.rooms[index]!.traitScreens.map((screen) => givers[screen.giver]),
+  );
+  const opening = occurrence.roomActions.order.map((reference) => ({
+    key: roomActionKey(reference),
+    screens: actionTraits(context.catalog, biome, occurrence, reference).screens ?? [],
+  }));
+  const count = (giver: string) => recorded.filter((entry) => entry === giver).length;
+  const opened = (giver: string) =>
+    opening.filter((action) => action.screens.includes(giver)).length;
+  const placed = opening.flatMap((action) =>
+    action.screens.length === 1 &&
+    count(action.screens[0]!) === 1 &&
+    opened(action.screens[0]!) === 1
+      ? [{ key: action.key, position: recorded.indexOf(action.screens[0]!) }]
+      : [],
+  );
+  const inversions = new Set<string>();
+  for (const [index, earlier] of placed.entries())
+    for (const later of placed.slice(index + 1))
+      if (later.position < earlier.position) inversions.add(`${earlier.key}|${later.key}`);
   return inversions;
 }
 
