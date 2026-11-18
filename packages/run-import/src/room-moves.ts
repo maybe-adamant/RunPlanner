@@ -60,6 +60,13 @@ import { mixedLeftUses, sideSplits } from './wheels';
  */
 export const ROOM_MOVES_LIMIT = 1000;
 
+/**
+ * Nodes the pass keeping repeated states expands at most: it expands orders,
+ * not states, so its tree grows with the factorial of a room's moves. About
+ * the largest measured room, a minute or so; a pass stopped here is reported.
+ */
+const REORDER_MOVES_LIMIT = 300;
+
 /** Questions one settlement answers at most before it stops; each is answered once. */
 const SETTLE_LIMIT = 64;
 
@@ -1511,6 +1518,16 @@ function fittingSearch(
   if (choice?.resolved === true) return { search, choice, fallbacks: [] };
   const unstamped = search.stampPruned > 0 ? again({ stampOrder: false }) : undefined;
   if (unstamped !== undefined) return unstamped;
-  const unrepeated = last.repeated > 0 ? again({ dedupe: false }) : undefined;
+  // Another order of the same moves can fit only where the save refused a play passing a state
+  // that a later order reached: the save judges order, the record's counts do not.
+  const orderRefused = last.leaves.some(
+    (leaf) => leaf.checked && !leaf.accepted && leaf.nodes.some((key) => last.reordered.has(key)),
+  );
+  const unrepeated = orderRefused
+    ? again({
+        dedupe: false,
+        limit: Math.min(options.limit ?? REORDER_MOVES_LIMIT, REORDER_MOVES_LIMIT),
+      })
+    : undefined;
   return unrepeated ?? { search, choice, fallbacks: [] };
 }
