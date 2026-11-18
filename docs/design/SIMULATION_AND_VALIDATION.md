@@ -198,16 +198,17 @@ Each biome walk keeps its state at every room start it published: the
 history composer's position and the reward walk's reached state there, cut
 before the room's own lifecycle and outside any open encounter. A room start
 is the start of every room on the selected spine; a Hub is cut once, at its
-PreHub, so every room inside a Hub stay continues from there, and a Ship
-room's phases lie inside its own start. When an edit is settled, the engine
-evaluates the edited plan from the assembly it last evaluated: each biome
-walked from the same predecessor, loadout and route inputs continues from its
-latest room start whose upstream the edit left unchanged (every room entered
-before it, every door its walk created that the plan does not take, what each
-taken door's creation drew for the room it leads to, such as its reward and
-Fields cages, the decisions those rooms own and the biome's own state), and
-otherwise walks
-fresh. The result is the one a fresh evaluation gives, which the same witness
+PreHub, so every room visited during one stay in the Hub continues from
+there, and a Ship room's phases lie inside its own start. When an edit is
+settled, the engine evaluates the edited plan from the assembly it last
+evaluated: each biome walked from the same predecessor, loadout and route
+inputs continues from its latest room start whose upstream the edit left
+unchanged, and otherwise walks fresh. The upstream of a room start is every
+room entered before it, the decisions those rooms own and the fixed links
+leaving them, every door the walk created before it (in full where the plan
+does not take it; where it does, what the door's creation drew for the room
+it leads to, such as its reward and Fields cages), and the biome's own state
+and Echo results. The result is the one a fresh evaluation gives, which the same witness
 checks for every edit it makes. This is the engine's own explicit reuse of a
 product of its walk, never an invalidation graph; consumers only hand the
 engine back the assembly it gave them. Rules that read ahead of the walk
