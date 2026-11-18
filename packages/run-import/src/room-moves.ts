@@ -44,6 +44,11 @@ import { entrySnapshot } from './conformance';
 import { hostsObject, placeSeaStarDuplicates, recordedObjectUses } from './features';
 import { recordedCageOffers, recordedCageOpening } from './fields';
 import { lockedDoorChoices, lockedDoorsEntry, lockedDoorsPin } from './locked-doors';
+import {
+  challengeSwitchChoices,
+  challengeSwitchEntry,
+  type SwitchCandidate,
+} from './challenge-switches';
 import { twinsEntry, undecidedTwins } from './topology';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, occurrenceIdOf } from './occurrences';
@@ -149,8 +154,8 @@ type Step =
 
 /**
  * A choice the record leaves to the next entry save that another record
- * reading authors once pinned: the door set a lock host's fights opened, or
- * the twin door the room was left through.
+ * reading authors once pinned: the door set a lock host's fights opened, the
+ * twin door the room was left through, or how a pressed switch's room went.
  */
 type Pin =
   | { readonly kind: 'lockedDoors'; readonly key: string; readonly exitKeys: readonly string[] }
@@ -159,6 +164,11 @@ type Pin =
       readonly key: string;
       readonly door: number;
       readonly target: TargetAddress;
+    }
+  | {
+      readonly kind: 'challengeSwitch';
+      readonly key: string;
+      readonly candidate: SwitchCandidate;
     };
 
 /** What a sequence did that the record counts. */
@@ -826,7 +836,8 @@ function refillBranches(
 
 /**
  * The pins the walk's next step branches on: a lock host's door sets once its
- * exit is placed, else the tied twins of the room's door the walk asks for.
+ * exit is placed, a pressed switch's ways once its pickups have settled, else
+ * the tied twins of the room's door the walk asks for.
  */
 function pinBranches(
   context: RunImportContext,
@@ -840,6 +851,9 @@ function pinBranches(
       key: lockedDoorsPin(facts.roomIndex, exitKeys),
       exitKeys,
     }));
+  const switches = challengeSwitchChoices(context, facts.roomIndex);
+  if (switches !== undefined)
+    return switches.map(({ key, candidate }) => ({ kind: 'challengeSwitch', key, candidate }));
   const origin = reason?.origin;
   if (
     reason?.code !== 'targetMissing' ||
@@ -1755,7 +1769,10 @@ export function composeRoom(
         (step) => step.op === 'apply' && (step.unread !== undefined || step.guess !== undefined),
       );
   replaySteps(context, facts, guess < 0 ? steps : steps.slice(0, guess));
-  if (guess >= 0) return;
+  if (guess >= 0) {
+    for (const entry of pinEntries(context, roomIndex, search, choice, guess)) context.note(entry);
+    return;
+  }
   // The room's conversions are placed once a fitting sequence holds them, or the sequence
   // standing in for none does every conversion the record counts.
   if (
@@ -1769,21 +1786,36 @@ export function composeRoom(
 }
 
 /**
- * The pinned choices of the chosen sequence that another fitting sequence
- * took otherwise, each reported by its own reading. A lock host no door set
- * fits stops the plan before the room.
+ * The pinned choices of the chosen sequence (through the steps `replayed`)
+ * that another fitting sequence took otherwise, each reported by its own
+ * reading. A lock host no door set fits stops the plan before the room.
  */
 function pinEntries(
   context: RunImportContext,
   roomIndex: number,
   search: RoomMoves,
   choice: ReturnType<typeof chooseRoomSequence>,
+  replayed?: number,
 ): readonly RunImportReportEntry[] {
   if (choice === undefined) return [];
-  if (!choice.resolved) {
-    if (search.leaves.some((leaf) => pinsOf(leaf).some((pin) => pin.kind === 'lockedDoors')))
-      context.halt({ area: 'lockedDoors', code: 'lockedDoorFight', record: recordAt(roomIndex) });
-    return [];
+  if (
+    !choice.resolved &&
+    search.leaves.some((leaf) => pinsOf(leaf).some((pin) => pin.kind === 'lockedDoors'))
+  )
+    context.halt({ area: 'lockedDoors', code: 'lockedDoorFight', record: recordAt(roomIndex) });
+  if (!choice.resolved || !choice.chosen.checked) {
+    // No save judges the way a pressed switch's room went: the press is reported without one.
+    const steps = { ...choice.chosen, steps: choice.chosen.steps.slice(0, replayed) };
+    return pinsOf(steps).flatMap((pin): RunImportReportEntry[] => {
+      const entry =
+        pin.kind === 'challengeSwitch'
+          ? challengeSwitchEntry(context, roomIndex, pin.candidate, [])
+          : undefined;
+      if (entry === undefined) return [];
+      const { applied: _applied, ...unapplied } = entry;
+      void _applied;
+      return [unapplied];
+    });
   }
   const fits = search.leaves.filter(
     (leaf) => leaf.counted && (choice.chosen.checked ? leaf.accepted : !leaf.checked),
@@ -1793,6 +1825,18 @@ function pinEntries(
     for (const leaf of fits)
       for (const other of pinsOf(leaf))
         if (other.kind === pin.kind && other.key !== pin.key) others.set(other.key, other);
+    // The record shows a press, never what it started: the way taken is always reported.
+    if (pin.kind === 'challengeSwitch') {
+      const entry = challengeSwitchEntry(
+        context,
+        roomIndex,
+        pin.candidate,
+        [...others.values()].flatMap((other) =>
+          other.kind === 'challengeSwitch' ? [other.candidate] : [],
+        ),
+      );
+      return entry === undefined ? [] : [entry];
+    }
     if (others.size === 0) return [];
     const entry =
       pin.kind === 'lockedDoors'
@@ -1804,7 +1848,9 @@ function pinEntries(
               other.kind === 'lockedDoors' ? [other.exitKeys] : [],
             ),
           )
-        : twinsEntry(context, pin.target, pin.door);
+        : pin.kind === 'twin'
+          ? twinsEntry(context, pin.target, pin.door)
+          : undefined;
     return entry === undefined ? [] : [entry];
   });
 }

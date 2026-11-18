@@ -64,7 +64,7 @@ import { answerWheels, importWheels } from './wheels';
 import { composeRoom, type RoomSearchOptions } from './room-moves';
 import { areaOfFinding, areaOfOwner, isQuestionFinding } from './areas';
 import { readOverview } from './overview';
-import { importChallengeSwitches } from './challenge-switches';
+import { importChallengeSwitches, reportUndecidedSwitch } from './challenge-switches';
 import { importLockedDoors } from './locked-doors';
 import { routeKeyForRecord } from './vocabulary';
 import {
@@ -904,7 +904,7 @@ export class RunImportWalk {
       this.sweep();
       this.acceptReachedRooms();
       if (this.halted !== undefined) {
-        backfillMenace(this.context, this.turnRoom);
+        this.endTurn();
         if (this.halted.record !== undefined)
           reportUnplacedDispositions(this.context, this.halted.record.roomIndex);
         return this.halted;
@@ -912,7 +912,7 @@ export class RunImportWalk {
       const issue = this.assembly.evaluation.issue;
       if (issue === undefined) {
         // Stage 4: the turn's room is solved once the walk leaves it.
-        backfillMenace(this.context, this.turnRoom);
+        this.endTurn();
         if (this.turnRoom < last) {
           this.turnRoom += 1;
           continue;
@@ -929,7 +929,7 @@ export class RunImportWalk {
         this.turnRoom < last &&
         (room > this.turnRoom + 1 || this.nextReached())
       ) {
-        backfillMenace(this.context, this.turnRoom);
+        this.endTurn();
         this.turnRoom += 1;
         continue;
       }
@@ -958,7 +958,7 @@ export class RunImportWalk {
         this.chooseByAcceptance(reason, refused.has(key) ? 'refused' : 'notInRecord')
       )
         continue;
-      backfillMenace(this.context, this.turnRoom);
+      this.endTurn();
       const record = this.occurrences.locationOf(reason.origin);
       if (record !== undefined) reportUnplacedDispositions(this.context, record.roomIndex);
       return {
@@ -968,6 +968,15 @@ export class RunImportWalk {
         ...(record === undefined ? {} : { record }),
       };
     }
+  }
+
+  /**
+   * Stage 4 for the turn's room, which the walk is leaving or stops in: its
+   * Menace conversions, and a recorded press no way of which was reached.
+   */
+  private endTurn(): void {
+    backfillMenace(this.context, this.turnRoom);
+    reportUndecidedSwitch(this.context, this.turnRoom);
   }
 
   private answer(reason: SemanticFinding): boolean {
