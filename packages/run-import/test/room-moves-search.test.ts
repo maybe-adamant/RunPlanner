@@ -81,6 +81,23 @@ describe('the room search over a real room', () => {
     expect(search.leaves.some((leaf) => leaf.accepted && leaf.counted)).toBe(true);
   });
 
+  it('judges each order of the same moves when repeated states are kept', () => {
+    // The second pass of a room no first order fits: the later order is judged too.
+    const entered = without(project, 'G', postbossOf(project), [
+      'useFountain',
+      'interactKeepsakeRack',
+    ]);
+    const search = searchRoomMoves(walkOn(record, entered).context, 24, {
+      stampOrder: false,
+      dedupe: false,
+    });
+    expect(search.repeated).toBe(0);
+    const orders = search.leaves
+      .filter((leaf) => leaf.accepted && leaf.counted)
+      .map((leaf) => leaf.steps.flatMap((step) => (step.op === 'apply' ? [step.label] : [])));
+    expect(new Set(orders.map((order) => JSON.stringify(order))).size).toBeGreaterThan(1);
+  });
+
   it('stops at its node guard and says so', () => {
     const entered = without(project, 'G', postbossOf(project), [
       'useFountain',

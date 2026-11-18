@@ -697,6 +697,12 @@ export interface RoomSearchOptions {
   readonly limit?: number;
   /** Off only to check that stamp ordering leaves every room's result unchanged. */
   readonly stampOrder?: boolean;
+  /**
+   * Off to keep a state another order already reached: the room's state holds
+   * its actions in no order, so a later order the save would accept is dropped
+   * once an earlier one reached that state.
+   */
+  readonly dedupe?: boolean;
 }
 
 /** The search's product: every judged sequence, in search order. */
@@ -719,7 +725,7 @@ export interface RoomMoves {
 export function searchRoomMoves(
   context: RunImportContext,
   roomIndex: number,
-  { limit = ROOM_MOVES_LIMIT, stampOrder = true }: RoomSearchOptions = {},
+  { limit = ROOM_MOVES_LIMIT, stampOrder = true, dedupe = true }: RoomSearchOptions = {},
 ): RoomMoves {
   const facts = roomFacts(context, roomIndex);
   const leaves: RoomLeaf[] = [];
@@ -942,11 +948,12 @@ export function searchRoomMoves(
     const order = actionOrder(context, facts);
     const first = seen.get(key);
     if (first !== undefined) {
-      repeated += 1;
       if (first !== order) reordered.add(key);
-      return;
-    }
-    seen.set(key, order);
+      if (dedupe) {
+        repeated += 1;
+        return;
+      }
+    } else seen.set(key, order);
     path = { ...path, nodes: [...path.nodes, key] };
     nodes += 1;
     if (!inRoom(issue()) && (live?.blocked === undefined || nextEntered(context, facts))) {
@@ -1450,9 +1457,11 @@ export function composeRoom(
 }
 
 /**
- * The room's search, searched again without a prune that left no sequence
- * fitting: the save's trait stamps, whose reading of an action's grant may
- * not be the game's. A search that fits only without it is reported.
+ * The room's search, searched again without each prune that left no sequence
+ * fitting, in turn: the save's trait stamps, whose reading of an action's
+ * grant may not be the game's, then the dropping of repeated states, which
+ * keeps only the first order to reach a state. A search that fits only past a
+ * prune is reported, one assumption for each prune it went without.
  */
 function fittingSearch(
   context: RunImportContext,
@@ -1465,21 +1474,26 @@ function fittingSearch(
 } {
   const search = searchRoomMoves(context, roomIndex, options);
   const choice = chooseRoomSequence(search.leaves);
-  if (choice?.resolved === true || search.stampPruned === 0)
-    return { search, choice, fallbacks: [] };
-  const unstamped = searchRoomMoves(context, roomIndex, { ...options, stampOrder: false });
-  const unstampedChoice = chooseRoomSequence(unstamped.leaves);
-  return unstampedChoice?.resolved === true
-    ? {
-        search: unstamped,
-        choice: unstampedChoice,
-        fallbacks: [
-          {
-            area: 'roomActionOrder',
-            reason: 'assumption',
-            address: roomFacts(context, roomIndex).address,
-          },
-        ],
-      }
-    : { search, choice, fallbacks: [] };
+  const fallback: RoomEntry = {
+    area: 'roomActionOrder',
+    reason: 'assumption',
+    address: roomFacts(context, roomIndex).address,
+  };
+  let last = search;
+  let without: RoomSearchOptions = options;
+  const passes: RoomEntry[] = [];
+  const again = (next: RoomSearchOptions) => {
+    without = { ...without, ...next };
+    last = searchRoomMoves(context, roomIndex, without);
+    passes.push(fallback);
+    const nextChoice = chooseRoomSequence(last.leaves);
+    return nextChoice?.resolved === true
+      ? { search: last, choice: nextChoice, fallbacks: [...passes] }
+      : undefined;
+  };
+  if (choice?.resolved === true) return { search, choice, fallbacks: [] };
+  const unstamped = search.stampPruned > 0 ? again({ stampOrder: false }) : undefined;
+  if (unstamped !== undefined) return unstamped;
+  const unrepeated = last.repeated > 0 ? again({ dedupe: false }) : undefined;
+  return unrepeated ?? { search, choice, fallbacks: [] };
 }
