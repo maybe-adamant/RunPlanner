@@ -8,6 +8,27 @@ const range = (prefix: string, first: number, last: number) =>
   );
 
 describe('Stygian Well room facts', () => {
+  it('declares the hero trait each purchase stamps where it is not the item, and when only while absent', () => {
+    const options = catalog.rewards.shops.byKey.RoomShop!.groups.values.flatMap(
+      (group) => group.options.values,
+    );
+    expect(
+      Object.fromEntries(
+        options.flatMap((option) =>
+          option.stygianWell?.traitStamp === undefined
+            ? []
+            : [[option.key, option.stygianWell.traitStamp]],
+        ),
+      ),
+    ).toEqual({
+      ArmorBoostStore: { traitKey: 'MinorArmorBoon', whileAbsent: true },
+      EmptyMaxHealthShopItem: { traitKey: 'RoomRewardEmptyMaxHealthTrait' },
+      FirstHitHealTrait: { traitKey: 'FirstHitHealTrait', whileAbsent: true },
+      LimitedManaRegenDrop: { traitKey: 'ManaOverTimeRefundTrait', whileAbsent: true },
+      LimitedSwapTraitDrop: { traitKey: 'LimitedSwapBonusTrait', whileAbsent: true },
+    });
+  });
+
   it('normalizes the complete item identities, offer gates and Twist pool', () => {
     const profile = catalog.rewards.shops.byKey.RoomShop!;
     expect(profile.groups.byKey.Healing?.options.values.map((option) => option.key)).toEqual([

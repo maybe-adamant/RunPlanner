@@ -273,6 +273,19 @@ function normalizeShopOption(
                   `${path}.stygianWell.excludedRouteKeys`,
                 ),
               }),
+          ...(raw.stygianWell.traitStamp === undefined
+            ? {}
+            : {
+                traitStamp: Object.freeze({
+                  traitKey: requireNonEmpty(
+                    raw.stygianWell.traitStamp.traitKey,
+                    `${path}.stygianWell.traitStamp.traitKey`,
+                  ),
+                  ...(raw.stygianWell.traitStamp.whileAbsent === true
+                    ? { whileAbsent: true as const }
+                    : {}),
+                }),
+              }),
         });
   return Object.freeze({
     key: requireNonEmpty(raw.key, `${path}.key`),

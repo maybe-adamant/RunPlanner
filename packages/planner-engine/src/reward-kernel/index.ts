@@ -103,4 +103,5 @@ export type {
   SourceResolutionPoint,
   SourceSupportPolicyKey,
   StygianWellGrant,
+  StygianWellTraitStamp,
 } from './model';

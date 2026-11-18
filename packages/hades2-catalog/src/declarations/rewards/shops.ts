@@ -357,10 +357,15 @@ export const shops = [
         key: 'Healing',
         offerCount: 1,
         options: [
-          wellOption('ArmorBoostStore', 'Splintered Shield', 'ArmorBoost', gold(40), {
-            kind: 'consumable',
-            acquisitionGameName: 'ArmorBoostStore',
-          }),
+          // RoomLogic.lua:2772-2793 adds MinorArmorBoon only while it is not held.
+          wellOption(
+            'ArmorBoostStore',
+            'Splintered Shield',
+            'ArmorBoost',
+            gold(40),
+            { kind: 'consumable', acquisitionGameName: 'ArmorBoostStore' },
+            { stygianWell: { traitStamp: { traitKey: 'MinorArmorBoon', whileAbsent: true } } },
+          ),
           // ConsumableData.lua:1329-1347 HealthCost 10-30 AsInt, PayoutPerHealthPoint 1.1-1.8;
           // InteractLogic.lua:1233-1238 DropMoney = round(PayoutPerHealthPoint x HealthCost).
           wellOption('DamageSelfDrop', 'Price of Midas', 'RoomMoneyDrop', gold(0), immediate, {
@@ -376,11 +381,27 @@ export const shops = [
             rolledGold(21, 39, 1),
             immediate,
           ),
-          wellOption('EmptyMaxHealthShopItem', 'Centaur Soul', 'MaxHealthDrop', gold(110), {
-            kind: 'consumable',
-            acquisitionGameName: 'EmptyMaxHealthShopItem',
-          }),
-          wellOption('FirstHitHealTrait', 'Breath of Eros', 'RoomRewardHealDrop', gold(15), ledger),
+          // ConsumableData.lua:1357-1380, RoomLogic.lua:2733-2739: a fresh trait on each purchase.
+          wellOption(
+            'EmptyMaxHealthShopItem',
+            'Centaur Soul',
+            'MaxHealthDrop',
+            gold(110),
+            { kind: 'consumable', acquisitionGameName: 'EmptyMaxHealthShopItem' },
+            { stygianWell: { traitStamp: { traitKey: 'RoomRewardEmptyMaxHealthTrait' } } },
+          ),
+          // IncreaseUsesOnStack (StoreLogic.lua:1219-1222, TraitData_Store.lua:418): a held
+          // trait's RemainingUses rises instead.
+          wellOption(
+            'FirstHitHealTrait',
+            'Breath of Eros',
+            'RoomRewardHealDrop',
+            gold(15),
+            ledger,
+            {
+              stygianWell: { traitStamp: { traitKey: 'FirstHitHealTrait', whileAbsent: true } },
+            },
+          ),
           wellOption(
             'TemporaryDoorHealTrait',
             'HydraLite',
@@ -508,11 +529,21 @@ export const shops = [
             kind: 'twist',
             pool: twistWellItemKeys,
           }),
-          wellOption('LimitedManaRegenDrop', 'Mist Veil', 'MaxManaDrop', gold(10), ledger),
-          wellOption('LimitedSwapTraitDrop', 'Sacrificial Hymn', 'RoomMoneyDrop', gold(25), {
-            kind: 'charge',
-            charge: 'hymn',
+          // EventLogic.lua:1767-1778: added only while not held; otherwise TotalManaRecovered grows.
+          wellOption('LimitedManaRegenDrop', 'Mist Veil', 'MaxManaDrop', gold(10), ledger, {
+            stygianWell: { traitStamp: { traitKey: 'ManaOverTimeRefundTrait', whileAbsent: true } },
           }),
+          // EventLogic.lua:1779-1790: added only while not held; otherwise its Uses grow.
+          wellOption(
+            'LimitedSwapTraitDrop',
+            'Sacrificial Hymn',
+            'RoomMoneyDrop',
+            gold(25),
+            { kind: 'charge', charge: 'hymn' },
+            {
+              stygianWell: { traitStamp: { traitKey: 'LimitedSwapBonusTrait', whileAbsent: true } },
+            },
+          ),
         ],
       },
     ],
