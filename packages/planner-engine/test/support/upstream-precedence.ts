@@ -233,7 +233,8 @@ export function expectUpstreamPrecedence(
     candidates = false,
   ) => {
     const resumed = simulateProjectAssembly(entry.catalog, edited, base);
-    const scratch = simulateProjectAssembly(entry.catalog, edited);
+    // A copy shares no biome plan with the resumed walk, so no cached biome is reused.
+    const scratch = simulateProjectAssembly(entry.catalog, structuredClone(edited));
     const identical =
       isDeepStrictEqual(resumed.evaluation, scratch.evaluation) &&
       encodedExecutionPlan(entry.catalog, resumed) === encodedExecutionPlan(entry.catalog, scratch);
