@@ -50,7 +50,7 @@ import {
 } from './carrier-children';
 import { reportUnplacedDispositions } from './dispositions';
 import { answerRequiredPlacement } from './actions';
-import { backfillMenace, importEncounters } from './encounters';
+import { backfillMenace } from './encounters';
 import { answerCommerce, importCommerce } from './commerce';
 import {
   answerFeatures,
@@ -614,14 +614,13 @@ export class RunImportWalk {
       before = this.assembly;
       this.occurrences.bindEngineOccurrences(this.assembly.project);
       this.markDirty();
-      // Stage 1: the entered room's entry-save facts, before anything of it is played.
+      // Stage 1: the entered room's entry-save facts, before anything of it is played, and
+      // each phase as the walk reaches it.
       readOverview(this.context);
       // A room's lock fights precede its rerolls, whose draws read the depth they raise.
       importLockedDoors(this.context);
       // A bracket's rerolls rewrite its draws before the entered room's pickup is answered.
       importRerolls(this.context);
-      // A phase the room's moves reach later is read as the walk reaches it.
-      importEncounters(this.context);
       importSideRoomVisits(this.context);
       importPhantomExits(this.context);
       importKeepsakeRacks(this.context);
