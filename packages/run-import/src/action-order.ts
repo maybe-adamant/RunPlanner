@@ -286,6 +286,12 @@ function timedActions(
   const claimed = new Set<object>();
   const times = new Map<string, number>();
   const spell = recordedSpellAt(context, visits[0]!);
+  // A fountain grants nothing itself; with the Phial it raises a boon's rarity. That rise is the
+  // fountain's alone: a Pom of the same boon in the room never claims its stamp.
+  const rise = visits
+    .map((index) => fountainRarityRise(context.catalog, context.record.rooms[index]!))
+    .find((upgrade) => upgrade !== undefined);
+  const reserved: object | undefined = rise;
   for (const reference of order) {
     const traits =
       appended !== undefined && reference === appended.reference
@@ -298,7 +304,7 @@ function timedActions(
     const unclaimed = <Entry extends { readonly name: string; readonly worldTime?: number }>(
       entries: readonly Entry[],
       name: string,
-    ) => entries.find((entry) => entry.name === name && !claimed.has(entry));
+    ) => entries.find((entry) => entry.name === name && entry !== reserved && !claimed.has(entry));
     // A talent screen's nodes name talents through the Spell tree the record saved.
     const talents = (traits.activated ?? []).map((node) => spell?.talents[node]?.name);
     // A trait raised in the window it was gained in is saved once, at the raise: its stamp is
@@ -328,12 +334,8 @@ function timedActions(
     for (const stamp of stamps) claimed.add(stamp!);
     times.set(roomActionKey(reference), Math.min(...stamps.map((stamp) => stamp!.worldTime!)));
   }
-  // A fountain grants nothing itself; with the Phial it raises a boon's rarity.
   const fountain = order.find((reference) => reference.kind === 'useFountain');
-  const rise = visits
-    .map((index) => fountainRarityRise(context.catalog, context.record.rooms[index]!))
-    .find((upgrade) => upgrade !== undefined);
-  if (fountain !== undefined && rise?.worldTime !== undefined && !claimed.has(rise))
+  if (fountain !== undefined && rise?.worldTime !== undefined)
     times.set(roomActionKey(fountain), rise.worldTime);
   return { times, claimed };
 }
