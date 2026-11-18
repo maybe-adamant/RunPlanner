@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 import { TestProgressReporter } from './vitest.progress-reporter';
+import { LongestFirstSequencer } from './vitest.sequencer';
 
 export const correctnessTestTimeoutMs = 120_000;
 export const correctnessHookTimeoutMs = 120_000;
@@ -111,6 +112,7 @@ export const sharedVitestConfig = defineConfig({
     // Threads retain the same isolation here and let the aggregate command exit reliably.
     pool: 'threads',
     reporters: ['default', new TestProgressReporter()],
+    sequence: { sequencer: LongestFirstSequencer },
     setupFiles: ['./apps/planner/test/setup.ts'],
   },
 });
