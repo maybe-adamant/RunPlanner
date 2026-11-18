@@ -199,35 +199,63 @@ export function bracketDraws(
   return input === undefined ? undefined : solveBracketDraws({ ...input, planned, draws });
 }
 
+/** One save-to-save window's store counts: at its entry save and the next. */
+export interface StoreWindow {
+  readonly before: ReadonlyMap<string, Counts>;
+  readonly after: ReadonlyMap<string, Counts>;
+}
+
 /**
- * What each store's saved counts lost across a record room's window, by
- * reward type: without a refill a count only falls, so the window drew no
- * more of a type than its count lost. Stores whose counts rose there, as a
- * refill makes them, and stores the engine does not count are left out.
+ * What each store's counts lost across windows, summed, by reward type:
+ * without a refill a count only falls, so the windows drew no more of a type
+ * than its counts lost. Stores whose counts rose in any window, as a refill
+ * makes them, stores a window's saves lack, and stores the engine does not
+ * count are left out.
+ */
+export function lossesAcross(
+  windows: readonly StoreWindow[],
+  profile: (storeKey: string) => CountedStoreProfile | undefined,
+): ReadonlyMap<string, Counts> {
+  const losses = new Map<string, Counts>();
+  const [first] = windows;
+  if (first === undefined) return losses;
+  stores: for (const storeKey of first.before.keys()) {
+    const counted = profile(storeKey);
+    if (counted === undefined || counted.countsUntracked) continue;
+    const lost: Record<string, number> = {};
+    for (const { before, after } of windows) {
+      const counts = before.get(storeKey);
+      const later = after.get(storeKey);
+      if (counts === undefined || later === undefined) continue stores;
+      for (const name of new Set([...Object.keys(counts), ...Object.keys(later)])) {
+        const loss = (counts[name] ?? 0) - (later[name] ?? 0);
+        if (loss < 0) continue stores;
+        lost[name] = (lost[name] ?? 0) + loss;
+      }
+    }
+    losses.set(storeKey, lost);
+  }
+  return losses;
+}
+
+/**
+ * What each store's saved counts lost across an occurrence's visits, each
+ * visit's window from its entry save to the next (`lossesAcross`); nothing
+ * where a visit has no next save.
  */
 export function savedLosses(
   context: RunImportContext,
-  roomIndex: number,
+  visits: readonly number[],
 ): ReadonlyMap<string, Counts> {
   const saved = recordedEntryStates(context.record);
-  const before = saved[roomIndex]?.rewardStores;
-  const after = saved[roomIndex + 1]?.rewardStores;
-  const losses = new Map<string, Counts>();
-  if (before === undefined || after === undefined) return losses;
-  for (const [storeKey, counts] of before) {
-    const profile = profileOf(context, storeKey);
-    const later = after.get(storeKey);
-    if (profile === undefined || profile.countsUntracked || later === undefined) continue;
-    const lost: Record<string, number> = {};
-    let refilled = false;
-    for (const name of new Set([...Object.keys(counts), ...Object.keys(later)])) {
-      const loss = (counts[name] ?? 0) - (later[name] ?? 0);
-      if (loss < 0) refilled = true;
-      lost[name] = loss;
-    }
-    if (!refilled) losses.set(storeKey, lost);
+  const windows: StoreWindow[] = [];
+  for (const roomIndex of visits) {
+    const before = saved[roomIndex]?.rewardStores;
+    const after = saved[roomIndex + 1]?.rewardStores;
+    if (before === undefined || after === undefined) return new Map();
+    windows.push({ before, after });
   }
-  return losses;
+  return lossesAcross(windows, (storeKey) => profileOf(context, storeKey));
 }
 
 /** Whether a window's unknown draws fit what its stores lost (`savedLosses`). */

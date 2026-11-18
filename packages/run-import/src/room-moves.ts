@@ -1149,9 +1149,10 @@ export function searchRoomMoves(
   const issue = () => context.assembly().evaluation.issue?.reasons[0];
   const inRoom = (reason: SemanticFinding | undefined) =>
     reason !== undefined && owns(context, facts, reason);
-  // A draw the record does not name is one its stores lost, and, once a sequence doing what
-  // the record counts reached the next save, one of the multisets that save explains.
-  const losses = savedLosses(context, roomIndex);
+  // A draw the record does not name is one its stores lost across the room's visits (the search
+  // composes all of them), and, once a sequence doing what the record counts reached the next
+  // save, one of the multisets that save explains.
+  const losses = savedLosses(context, facts.visits);
   const drawPruned = (tally: Tally, draw: Replaced | undefined) =>
     draw !== undefined &&
     (!withinSavedLosses(losses, [...tally.draws, draw]) ||

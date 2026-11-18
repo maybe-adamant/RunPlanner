@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CountedStoreProfile } from '@run-planner/engine/reward-kernel';
-import { solveBracketDraws, type Counts } from '../src/store-brackets';
+import { lossesAcross, solveBracketDraws, type Counts } from '../src/store-brackets';
 
 const FILLS: Readonly<Record<string, Counts>> = {
   RunProgress: { Boon: 2, MaxHealthDrop: 1, RoomMoneyDrop: 1 },
@@ -115,5 +115,46 @@ describe('unknown draws of a bracket', () => {
         { storeKey: 'MetaProgress', rewardType: 'MetaCurrencyBigDrop' },
       ],
     ]);
+  });
+});
+
+describe("what the saved stores lost across an occurrence's visits", () => {
+  const window = (
+    before: Readonly<Record<string, Counts>>,
+    after: Readonly<Record<string, Counts>>,
+  ) => ({ before: new Map(Object.entries(before)), after: new Map(Object.entries(after)) });
+
+  it("sums each visit window's losses, so a later visit's draws count", () => {
+    // An Artificer draw in the first visit and a Shop draw in the second, both from RunProgress.
+    expect(
+      lossesAcross(
+        [
+          window(
+            { RunProgress: { Boon: 2, MaxHealthDrop: 1 } },
+            { RunProgress: { Boon: 1, MaxHealthDrop: 1 } },
+          ),
+          window(
+            { RunProgress: { Boon: 1, MaxHealthDrop: 1 } },
+            { RunProgress: { Boon: 1, MaxHealthDrop: 0 } },
+          ),
+        ],
+        profile,
+      ),
+    ).toEqual(new Map([['RunProgress', { Boon: 1, MaxHealthDrop: 1 }]]));
+  });
+
+  it("leaves out a store any window refilled, or a window's saves lack", () => {
+    expect(
+      lossesAcross(
+        [
+          window(
+            { RunProgress: { Boon: 1 }, MetaProgress: { GiftDrop: 1 } },
+            { RunProgress: { Boon: 0 }, MetaProgress: { GiftDrop: 0 } },
+          ),
+          window({ RunProgress: { Boon: 0 } }, { RunProgress: { Boon: 2 } }),
+        ],
+        profile,
+      ),
+    ).toEqual(new Map());
   });
 });
