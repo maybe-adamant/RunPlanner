@@ -87,9 +87,9 @@ export function createAuthoringSession(
           catalog,
           before,
           command,
-          evaluate: (project) => {
+          evaluate: (project, previous) => {
             evaluated = true;
-            return simulateProjectAssembly(catalog, project);
+            return simulateProjectAssembly(catalog, project, previous);
           },
         });
       } catch (error) {

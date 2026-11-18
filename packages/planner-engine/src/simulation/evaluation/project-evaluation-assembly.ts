@@ -60,9 +60,25 @@ const exactProjectEvaluationAssemblyConstructionToken = Symbol(
 const exactProjectEvaluationAssemblies = new WeakSet<ProjectEvaluationAssembly>();
 let exactProjectEvaluationAssemblyArtifacts:
   ((assembly: ProjectEvaluationAssembly) => ProjectCandidateArtifacts) | undefined;
+let exactProjectEvaluationAssemblyRoomStarts:
+  ((assembly: ProjectEvaluationAssembly) => readonly (BiomeResumeRecord | undefined)[]) | undefined;
+
+/**
+ * What a later evaluation of the same route needs to continue a biome's walk
+ * from a room start: the walk's room starts and the inputs it was walked with.
+ */
+export interface BiomeResumeRecord {
+  /** The predecessor biome evaluation, or the catalog for the route's first biome. */
+  readonly owner: object;
+  readonly loadout: import('../../authored-project/model').RouteLoadout;
+  /** The route-wide inputs the biome read, as the biome cache keys them. */
+  readonly key: string;
+  readonly starts: import('./room-starts').BiomeRoomStarts;
+}
 
 class ExactProjectEvaluationAssembly implements ProjectEvaluationAssembly {
   readonly #candidateArtifacts: ProjectCandidateArtifacts;
+  readonly #roomStarts: readonly (BiomeResumeRecord | undefined)[];
   readonly project: ProjectDocument;
   readonly evaluation: ProjectEvaluation;
 
@@ -70,6 +86,7 @@ class ExactProjectEvaluationAssembly implements ProjectEvaluationAssembly {
     project: ProjectDocument,
     evaluation: ProjectEvaluation,
     candidateArtifacts: ProjectCandidateArtifacts,
+    roomStarts: readonly (BiomeResumeRecord | undefined)[],
     constructionToken: typeof exactProjectEvaluationAssemblyConstructionToken,
   ) {
     if (constructionToken !== exactProjectEvaluationAssemblyConstructionToken) {
@@ -80,6 +97,7 @@ class ExactProjectEvaluationAssembly implements ProjectEvaluationAssembly {
     this.project = project;
     this.evaluation = evaluation;
     this.#candidateArtifacts = candidateArtifacts;
+    this.#roomStarts = roomStarts;
     Object.freeze(this);
   }
 
@@ -94,6 +112,8 @@ class ExactProjectEvaluationAssembly implements ProjectEvaluationAssembly {
       }
       return assembly.#candidateArtifacts;
     };
+    exactProjectEvaluationAssemblyRoomStarts = (assembly: ProjectEvaluationAssembly) =>
+      assembly instanceof ExactProjectEvaluationAssembly ? assembly.#roomStarts : [];
   }
 }
 
@@ -108,16 +128,26 @@ export function createExactProjectEvaluationAssembly(
   project: ProjectDocument,
   evaluation: ProjectEvaluation,
   candidateArtifacts: ProjectCandidateArtifacts,
+  /** Each walked biome's room starts by its route index, for a later evaluation to continue from. */
+  roomStarts: readonly (BiomeResumeRecord | undefined)[] = [],
 ): ProjectEvaluationAssembly {
   recordProjectEvaluationSource(evaluation, project);
   const assembly = new ExactProjectEvaluationAssembly(
     project,
     evaluation,
     candidateArtifacts,
+    Object.freeze([...roomStarts]),
     exactProjectEvaluationAssemblyConstructionToken,
   );
   exactProjectEvaluationAssemblies.add(assembly);
   return assembly;
+}
+
+/** The room starts an assembly's walk kept, by biome route index. */
+export function roomStartsForProjectEvaluationAssembly(
+  assembly: ProjectEvaluationAssembly,
+): readonly (BiomeResumeRecord | undefined)[] {
+  return exactProjectEvaluationAssemblyRoomStarts?.(assembly) ?? [];
 }
 
 export function assertProjectEvaluationSource(

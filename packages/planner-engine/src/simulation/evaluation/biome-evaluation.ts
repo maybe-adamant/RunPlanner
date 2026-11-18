@@ -59,6 +59,13 @@ import type {
   ProgressiveBiomeEvaluation,
 } from '../progressive/products';
 import { judgeBiomeResourceTargets } from '../resources';
+import {
+  biomeRoomStarts,
+  resumeBiomeWalk,
+  startsWithinPublished,
+  roomStartSequence,
+  type BiomeRoomStarts,
+} from './room-starts';
 import { evaluateBiomeRewardsAssemblyInternal } from '../rewards/biome';
 import type { BiomeRewardSimulation } from '../rewards/model';
 import {
@@ -82,6 +89,8 @@ import type {
 import { ProjectSimulationContractError } from './project-evaluation-assembly';
 
 interface BiomeProjectEvaluationAssembly {
+  /** The walk at each room start it reached, for a later walk of this biome to continue from. */
+  readonly roomStarts?: BiomeRoomStarts;
   readonly evaluation: ProjectBiomeEvaluation;
   readonly candidateArtifacts: BiomeCandidateArtifacts;
 }
@@ -459,6 +468,38 @@ export function evaluateBiomeAssembly(
   context: ProgressiveBiomeContext,
   /** A mid-biome plan end; `plan` then already leaves out the end room's outgoing structure. */
   end?: OccurrenceId,
+  /**
+   * An earlier walk of this biome from the same predecessor, loadout and
+   * route inputs: the walk continues from its latest room start whose
+   * upstream is unchanged, or starts fresh.
+   */
+  previous?: BiomeRoomStarts,
+): BiomeProjectEvaluationAssembly {
+  const resume = previous === undefined ? undefined : resumeBiomeWalk(previous, plan);
+  const walked: { starts?: BiomeRoomStarts } = {};
+  const assembly = walkBiomeAssembly(
+    catalog,
+    routeKey,
+    plan,
+    resume === undefined ? context : Object.freeze({ ...context, resume }),
+    end,
+    walked,
+  );
+  const starts =
+    walked.starts === undefined || !('history' in assembly.evaluation)
+      ? undefined
+      : startsWithinPublished(walked.starts, assembly.evaluation.history);
+  return starts === undefined ? assembly : Object.freeze({ ...assembly, roomStarts: starts });
+}
+
+/** One walk of the biome; it reports the room starts it reached in `walked`. */
+function walkBiomeAssembly(
+  catalog: Catalog,
+  routeKey: string,
+  plan: AuthoredBiomePlan,
+  context: ProgressiveBiomeContext,
+  end: OccurrenceId | undefined,
+  walked: { starts?: BiomeRoomStarts },
 ): BiomeProjectEvaluationAssembly {
   const origin = createBiomeAddress(routeKey, plan.biomeKey);
   const completeness = evaluateBiomeCompleteness(catalog, origin, plan, end);
@@ -469,6 +510,7 @@ export function evaluateBiomeAssembly(
       planEnd: completeness.endOccurrenceId,
     });
     endedProgressive = progressive;
+    if (progressive?.roomStarts !== undefined) walked.starts = progressive.roomStarts;
     if (progressive === null) {
       throw new ProjectSimulationContractError(
         `${plan.biomeKey} reached its plan end without a materialized prefix`,
@@ -509,6 +551,7 @@ export function evaluateBiomeAssembly(
   if (completeness.completion !== 'complete') {
     const progressive =
       endedProgressive ?? evaluateProgressiveBiomeAssembly(catalog, origin, plan, context);
+    if (progressive?.roomStarts !== undefined) walked.starts = progressive.roomStarts;
     if (progressive === null) {
       if (completeness.completion === 'ended')
         throw new ProjectSimulationContractError(`${plan.biomeKey} lost its plan-end prefix`);
@@ -624,6 +667,7 @@ export function evaluateBiomeAssembly(
     pendingSpellDrop,
     allSpellInvested,
     effectiveShadowRank(context.loadout, context.seed?.rewardFrontier),
+    context.resume?.composition,
   );
   if (composed.kind !== 'complete') {
     const progressive = evaluateProgressiveBiomeAssembly(
@@ -633,6 +677,7 @@ export function evaluateBiomeAssembly(
       context,
       canonicalBiomePrefix(snapshot),
     );
+    if (progressive?.roomStarts !== undefined) walked.starts = progressive.roomStarts;
     if (progressive === null) {
       throw new ProjectSimulationContractError(
         `${plan.biomeKey} lifecycle block has no materialized progressive prefix`,
@@ -708,7 +753,11 @@ export function evaluateBiomeAssembly(
     resources.effective,
     resources.findings,
     composed.reachedActions,
+    composed.roomStarts.map((start) => roomStartSequence(history, start)),
+    context.resume?.rewards,
   );
+  const completeStarts = biomeRoomStarts(plan, composed, rewards.roomStartWalks);
+  if (completeStarts !== undefined) walked.starts = completeStarts;
   const roomGeneration = generation(
     catalog,
     snapshot,

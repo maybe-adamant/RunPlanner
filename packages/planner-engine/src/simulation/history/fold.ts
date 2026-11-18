@@ -290,7 +290,18 @@ export interface HistoryFold {
   complete(): CanonicalBiomeHistory;
 }
 
-export function createHistoryFold(seed?: HistoryStateView): HistoryFold {
+/**
+ * Where a fold starts beyond its seed: the events an earlier fold of the same
+ * biome folded up to a room's start, with the views it published for them.
+ * Upstream precedence makes those the views this fold would build, so they
+ * are reused rather than built again.
+ */
+export interface HistoryFoldStart {
+  readonly events: readonly HistoryEvent[];
+  readonly views: Readonly<Record<number, HistoryStateView>>;
+}
+
+export function createHistoryFold(seed?: HistoryStateView, from?: HistoryFoldStart): HistoryFold {
   const immutableEvents: HistoryEvent[] = [];
   const ledgers: MutableLedgers = {
     roomCreations: [...(seed?.ledgers.roomCreations ?? [])],
@@ -337,6 +348,10 @@ export function createHistoryFold(seed?: HistoryStateView): HistoryFold {
   const fieldsBatchOrigins = new Set<string>();
   const clockworkBatchOrigins = new Set<string>();
   const viewsBySequence = new Map<number, HistoryStateView>();
+  const through = from?.events.at(-1)?.sequence;
+  if (from !== undefined && through !== undefined)
+    for (const [sequence, view] of Object.entries(from.views))
+      if (Number(sequence) <= through) viewsBySequence.set(Number(sequence), view);
   let biomeStart: HistoryStateView | undefined;
 
   function append(raw: HistoryEvent): void {
@@ -1020,6 +1035,8 @@ export function createHistoryFold(seed?: HistoryStateView): HistoryFold {
       orderedViews.filter((views) => views.entry !== undefined).map(freezeProgressiveRoomViews),
     );
   }
+
+  for (const event of from?.events ?? []) append(event);
 
   return Object.freeze({
     append,

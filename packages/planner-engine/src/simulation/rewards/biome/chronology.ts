@@ -43,7 +43,11 @@ import {
   type ChronologyWalkState,
 } from './chronology-walk';
 import type { BiomeRewardHistory, BiomeRewardSnapshot } from './evaluation-contract';
-import { type BiomeRewardEvaluationAssembly, type OverviewStop } from './publication';
+import {
+  type BiomeRewardEvaluationAssembly,
+  type OverviewStop,
+  type RewardWalkResume,
+} from './publication';
 
 import { initializeRewardBranch } from '../branch-lifecycle';
 import { rewardFinding } from '../findings';
@@ -394,6 +398,9 @@ export function evaluateBiomeRewardChronology(
   resourcePlacements: ResourcePlacements = EMPTY_RESOURCE_PLACEMENTS,
   resourceFindings: readonly import('../../model').SemanticFinding[] = [],
   reachedActions: readonly import('../../history/model').ReachedHistoryRoomAction[] = [],
+  /** The sequences of the room starts whose walk state to keep for a later walk. */
+  roomStarts: readonly number[] = [],
+  resume?: RewardWalkResume,
 ): BiomeRewardEvaluationAssembly {
   if (snapshot.biomeKey !== history.biomeKey || snapshot.routeKey !== history.routeKey) {
     throw new BiomeRewardSimulationContractError('reward inputs do not share one biome owner');
@@ -412,36 +419,46 @@ export function evaluateBiomeRewardChronology(
     prepared,
     accumulated: accumulator,
   });
-  const entered = enterThroughDreamIntroDoor(
-    context,
-    createChronologyWalkState(
-      initializeRewardBranch(
-        seedFrontier,
-        seedFrontier === undefined ? createArcanaFearState(catalog, routeLoadout) : undefined,
-        catalog,
-        routeLoadout.startingKeepsakeKey,
-        routeLoadout.keepsakeEquipResults,
-        snapshot.routeKey,
-        routeLoadout,
-        { routePosition, historyView: history.biomeStart },
-      ),
-    ),
-  );
-  let walk = withEchoKeepsakeGold(
-    context,
-    entered,
-    replayEchoKeepsake(context, accumulator, entered),
-  );
-  if (seedFrontier === undefined) walk = withRunStartGold(context, walk, routeLoadout);
+  if (resume !== undefined) accumulator.mergeEmissions(resume.emissions);
+  const entered =
+    resume !== undefined
+      ? resume.received
+      : enterThroughDreamIntroDoor(
+          context,
+          createChronologyWalkState(
+            initializeRewardBranch(
+              seedFrontier,
+              seedFrontier === undefined ? createArcanaFearState(catalog, routeLoadout) : undefined,
+              catalog,
+              routeLoadout.startingKeepsakeKey,
+              routeLoadout.keepsakeEquipResults,
+              snapshot.routeKey,
+              routeLoadout,
+              { routePosition, historyView: history.biomeStart },
+            ),
+          ),
+        );
+  let walk =
+    resume !== undefined
+      ? entered
+      : withEchoKeepsakeGold(context, entered, replayEchoKeepsake(context, accumulator, entered));
+  if (resume === undefined && seedFrontier === undefined)
+    walk = withRunStartGold(context, walk, routeLoadout);
   const steps: WalkStep[] = [];
+  const kept = new Set(roomStarts);
+  const startWalks = new Map<number, { received: typeof walk; emissionCount: number }>();
   for (const event of history.events) {
+    if (resume !== undefined && event.sequence < resume.start) continue;
     if (walk.branch === undefined) break;
     if (walk.haltBefore !== undefined && event.sequence >= walk.haltBefore) break;
-    steps.push({
+    const step = {
       sequence: event.sequence,
       received: walk,
       emissionCount: accumulator.emissionCount(),
-    });
+    };
+    steps.push(step);
+    if (kept.has(event.sequence))
+      startWalks.set(event.sequence, { received: walk, emissionCount: step.emissionCount });
     walk = withGoldEvents(
       context,
       walk,
@@ -461,6 +478,11 @@ export function evaluateBiomeRewardChronology(
     blockedAt?: SemanticAddress,
     overviewStopped?: OverviewStop,
   ): BiomeRewardEvaluationAssembly => {
+    // A resumed walk holds no step before its start, where no cut of it can fall.
+    if (resume !== undefined && cut.sequence < resume.start)
+      throw new BiomeRewardSimulationContractError(
+        `a walk resumed at ${resume.start} was cut before it, at ${cut.sequence}`,
+      );
     const { received, emissionCount, settled } = walkThrough(steps, walked, cut);
     const replay = createChronologyAccumulator(prepared.rooms);
     replay.mergeEmissions(accumulator.emissionsThrough(emissionCount));
@@ -479,7 +501,16 @@ export function evaluateBiomeRewardChronology(
       overviewStopped,
     );
   };
-  return publishChronology(context, walk, accumulator.finish(), through);
+  const emissions = accumulator.emissionsThrough(
+    Math.max(0, ...[...startWalks.values()].map((start) => start.emissionCount)),
+  );
+  const published = publishChronology(context, walk, accumulator.finish(), through);
+  return startWalks.size === 0
+    ? published
+    : Object.freeze({
+        ...published,
+        roomStartWalks: Object.freeze({ bySequence: startWalks, emissions }),
+      });
 }
 
 /** The walk state an event received and how many emissions preceded its step. */

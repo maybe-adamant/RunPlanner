@@ -1,13 +1,13 @@
 import { semanticAddressKey, type SemanticAddress } from '../authored-project/addresses';
 import { projectCommandAuthoringAddresses } from '../authored-project/commands/contract';
 import type { ProjectCommand } from '../authored-project/commands/types';
-import type { ProjectDocument } from '../authored-project/model';
 import type { Catalog } from '../catalog-schema';
 import {
   settleProjectEdit,
   type ProjectEditSettlement,
   type RemovedHubRerolls,
   type RemovedStaleRoomActions,
+  type ProjectEvaluator,
   type SettlementFault,
 } from './edit-settlement';
 import type { ProjectEvaluationAssembly } from './evaluation/evaluation-products';
@@ -18,7 +18,7 @@ export interface ProjectEditsSettlementOptions {
   readonly before: ProjectEvaluationAssembly;
   /** Settled in order, each against the assembly the one before it left: one edit. */
   readonly commands: readonly ProjectCommand[];
-  readonly evaluate: (project: ProjectDocument) => ProjectEvaluationAssembly;
+  readonly evaluate: ProjectEvaluator;
 }
 
 export type ProjectEditsSettlement =

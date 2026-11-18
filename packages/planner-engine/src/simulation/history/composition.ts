@@ -55,8 +55,41 @@ type HistoryEventData<Event extends HistoryEvent = HistoryEvent> = Event extends
   : never;
 type SegmentHistoryEventData = HistoryEventData<SegmentHistoryEvent>;
 
+/**
+ * The composer at a room's start, before the room's own lifecycle, outside any
+ * open encounter: everything a composition needs to continue from there.
+ */
+export interface CompositionRoomStart {
+  /** The room whose lifecycle starts here, by its semantic key. */
+  readonly roomKey: string;
+  /** The composer's next decision. */
+  readonly decisionIndex: number;
+  /** How many events, and how many reached room actions, precede the room. */
+  readonly eventCount: number;
+  readonly reachedCount: number;
+  readonly figLeafState?: {
+    readonly remainingUses: number;
+    readonly activatedThisBiome: boolean;
+    readonly biomeStart: boolean;
+  };
+}
+
+/** A composition to continue from one of an earlier composition's room starts. */
+export interface CompositionResume {
+  readonly start: CompositionRoomStart;
+  /** The earlier composition's events, reached actions, views and room starts. */
+  readonly events: readonly HistoryEvent[];
+  readonly reachedActions: readonly ReachedHistoryRoomAction[];
+  readonly views: Readonly<Record<number, HistoryStateView>>;
+  readonly roomStarts: readonly CompositionRoomStart[];
+}
+
 interface EventBuilder {
   readonly events: HistoryEvent[];
+  /** Each room start the composer passed, in order. */
+  readonly roomStarts: CompositionRoomStart[];
+  /** Where a resumed composition continues; absent for one from the biome's start. */
+  readonly resumedAt?: CompositionRoomStart;
   /** The stream folded as it grows, so a query never refolds it. */
   readonly fold: HistoryFold;
   readonly reachedActions: ReachedHistoryRoomAction[];
@@ -75,6 +108,10 @@ interface EventBuilder {
 
 export interface HistorySegmentWriter {
   append(event: SegmentHistoryEventData): void;
+  /** Where this composition continues an earlier one; absent from the biome's start. */
+  readonly resumedAt?: Pick<CompositionRoomStart, 'roomKey' | 'decisionIndex'>;
+  /** Records that the composer is about to compose `room`'s lifecycle, its next decision `decisionIndex`. */
+  markRoomStart(decisionIndex: number, room: CanonicalLifecycleRoom): void;
   /** The sequence the next appended event takes. */
   nextSequence(): number;
   /** Records room actions the lifecycle walk reached, in walk order. */
@@ -100,6 +137,7 @@ export type EncounterValidatedBiomeHistory =
       readonly history: CanonicalBiomeHistory;
       /** The room actions the walk reached, placed in that history. */
       readonly reachedActions: readonly ReachedHistoryRoomAction[];
+      readonly roomStarts: readonly CompositionRoomStart[];
     }
   | {
       readonly kind: 'rewardBlocked';
@@ -113,6 +151,7 @@ export interface EncounterValidatedBiomeHistoryPrefix {
   readonly history: BiomeHistoryPrefix;
   /** The room actions the walk reached, placed in that history. */
   readonly reachedActions: readonly ReachedHistoryRoomAction[];
+  readonly roomStarts: readonly CompositionRoomStart[];
   readonly blockedAt?: import('../../authored-project/addresses').SemanticAddress;
   /** Set when the block is a required action left unplaced. */
   readonly blockedDeadline?: import('../lifecycle/model').RequiredActionDeadline;
@@ -168,6 +207,8 @@ interface BiomeHistoryEnvelopeOptions<
   readonly pendingSpellDrop?: boolean;
   readonly allSpellInvested?: boolean;
   readonly effectiveShadowRank?: number;
+  /** Continue an earlier composition of this biome from one of its room starts. */
+  readonly resume?: CompositionResume;
   readonly fixedRoomLinks: readonly CanonicalFixedRoomLink[];
   readonly transitionEffects: readonly BiomeTransitionCounterReset[];
   readonly composeEntry: (writer: HistorySegmentWriter) => Entry;
@@ -177,6 +218,56 @@ interface BiomeHistoryEnvelopeOptions<
     predecessor: Predecessor,
   ) => CompletionPredecessor;
   readonly fail: (detail: string) => never;
+}
+
+/** A composition's builder: empty from the seed, or an earlier one's state at a room start. */
+function createEventBuilder({
+  seed,
+  validateEncounterResolution,
+  pendingSpellDrop,
+  allSpellInvested,
+  effectiveShadowRank,
+  routePosition,
+  figLeafState,
+  resume,
+}: {
+  readonly seed: HistoryStateView | undefined;
+  readonly validateEncounterResolution: boolean;
+  readonly pendingSpellDrop: boolean;
+  readonly allSpellInvested: boolean;
+  readonly effectiveShadowRank: number;
+  readonly routePosition: ResolvedRoutePosition;
+  readonly figLeafState: FigLeafLifecycleState | undefined;
+  readonly resume: CompositionResume | undefined;
+}): EventBuilder {
+  const start = resume?.start;
+  const events = resume === undefined ? [] : resume.events.slice(0, start!.eventCount);
+  const figLeaf =
+    start !== undefined
+      ? start.figLeafState
+      : figLeafState === undefined
+        ? undefined
+        : { ...figLeafState, biomeStart: true };
+  return {
+    events,
+    roomStarts:
+      resume === undefined
+        ? []
+        : resume.roomStarts.filter((earlier) => earlier.eventCount < start!.eventCount),
+    ...(start === undefined ? {} : { resumedAt: start }),
+    fold: createHistoryFold(
+      seed,
+      resume === undefined ? undefined : { events, views: resume.views },
+    ),
+    reachedActions: resume === undefined ? [] : resume.reachedActions.slice(0, start!.reachedCount),
+    sequenceBase: seed?.sequence ?? 0,
+    validateEncounterResolution,
+    pendingSpellDrop,
+    allSpellInvested,
+    effectiveShadowRank,
+    routePosition,
+    ...(figLeaf === undefined ? {} : { figLeafState: { ...figLeaf } }),
+  };
 }
 
 function appendEnvelope(
@@ -193,6 +284,19 @@ function appendEnvelope(
 
 function segmentWriter(builder: EventBuilder): HistorySegmentWriter {
   return Object.freeze({
+    ...(builder.resumedAt === undefined ? {} : { resumedAt: builder.resumedAt }),
+    markRoomStart(decisionIndex: number, room: CanonicalLifecycleRoom): void {
+      const figLeaf = builder.figLeafState;
+      builder.roomStarts.push(
+        Object.freeze({
+          roomKey: semanticAddressKey(room.origin),
+          decisionIndex,
+          eventCount: builder.events.length,
+          reachedCount: builder.reachedActions.length,
+          ...(figLeaf === undefined ? {} : { figLeafState: Object.freeze({ ...figLeaf }) }),
+        }),
+      );
+    },
     append(event: SegmentHistoryEventData): void {
       const appended = Object.freeze({
         ...event,
@@ -571,6 +675,8 @@ interface BiomeHistoryPrefixOptions {
   readonly pendingSpellDrop?: boolean;
   readonly allSpellInvested?: boolean;
   readonly effectiveShadowRank?: number;
+  /** Continue an earlier composition of this biome from one of its room starts. */
+  readonly resume?: CompositionResume;
   readonly compose: (writer: HistorySegmentWriter) => void;
 }
 
@@ -585,33 +691,25 @@ function composeBiomeHistoryPrefixResult({
   pendingSpellDrop = false,
   allSpellInvested = false,
   effectiveShadowRank = 0,
+  resume,
   compose,
 }: BiomeHistoryPrefixOptions): EncounterValidatedBiomeHistoryPrefix {
-  const builder: EventBuilder = {
-    events: [],
-    fold: createHistoryFold(seed),
-    reachedActions: [],
-    sequenceBase: seed?.sequence ?? 0,
+  const builder = createEventBuilder({
+    seed,
     validateEncounterResolution,
     pendingSpellDrop,
     allSpellInvested,
     effectiveShadowRank,
     routePosition,
-    ...(figLeafState === undefined
-      ? {}
-      : {
-          figLeafState: {
-            remainingUses: figLeafState.remainingUses,
-            activatedThisBiome: figLeafState.activatedThisBiome,
-            biomeStart: true,
-          },
-        }),
-  };
-  appendEnvelope(builder, {
-    kind: 'biomeStarted',
-    origin: createBiomeAddress(routeKey, biomeKey),
-    counters: Object.freeze({ ...initialCounters }),
+    figLeafState,
+    resume,
   });
+  if (resume === undefined)
+    appendEnvelope(builder, {
+      kind: 'biomeStarted',
+      origin: createBiomeAddress(routeKey, biomeKey),
+      counters: Object.freeze({ ...initialCounters }),
+    });
   try {
     compose(segmentWriter(builder));
   } catch (error) {
@@ -619,6 +717,7 @@ function composeBiomeHistoryPrefixResult({
     return Object.freeze({
       history: builder.fold.prefix(),
       reachedActions: Object.freeze([...builder.reachedActions]),
+      roomStarts: Object.freeze([...builder.roomStarts]),
       blockedAt: error.blockedAt,
       ...(error.blockedDeadline === undefined ? {} : { blockedDeadline: error.blockedDeadline }),
     });
@@ -626,6 +725,7 @@ function composeBiomeHistoryPrefixResult({
   return Object.freeze({
     history: builder.fold.prefix(),
     reachedActions: Object.freeze([...builder.reachedActions]),
+    roomStarts: Object.freeze([...builder.roomStarts]),
   });
 }
 
@@ -723,6 +823,7 @@ function composeBiomeHistoryEnvelopeResult<
   pendingSpellDrop = false,
   allSpellInvested = false,
   effectiveShadowRank = 0,
+  resume,
   fixedRoomLinks,
   transitionEffects,
   composeEntry,
@@ -735,32 +836,23 @@ function composeBiomeHistoryEnvelopeResult<
   CompletionPredecessor
 >): EncounterValidatedBiomeHistory {
   const biome = createBiomeAddress(routeKey, biomeKey);
-  const builder: EventBuilder = {
-    events: [],
-    fold: createHistoryFold(seed),
-    reachedActions: [],
-    sequenceBase: seed?.sequence ?? 0,
+  const builder = createEventBuilder({
+    seed,
     validateEncounterResolution,
     pendingSpellDrop,
     allSpellInvested,
     effectiveShadowRank,
     routePosition,
-    ...(figLeafState === undefined
-      ? {}
-      : {
-          figLeafState: {
-            remainingUses: figLeafState.remainingUses,
-            activatedThisBiome: figLeafState.activatedThisBiome,
-            biomeStart: true,
-          },
-        }),
-  };
-  const writer = segmentWriter(builder);
-  appendEnvelope(builder, {
-    kind: 'biomeStarted',
-    origin: biome,
-    counters: Object.freeze({ ...initialCounters }),
+    figLeafState,
+    resume,
   });
+  const writer = segmentWriter(builder);
+  if (resume === undefined)
+    appendEnvelope(builder, {
+      kind: 'biomeStarted',
+      origin: biome,
+      counters: Object.freeze({ ...initialCounters }),
+    });
   try {
     const entry = composeEntry(writer);
     const predecessor = composeBody(writer, entry);
@@ -799,6 +891,7 @@ function composeBiomeHistoryEnvelopeResult<
     kind: 'complete',
     history: builder.fold.complete(),
     reachedActions: Object.freeze([...builder.reachedActions]),
+    roomStarts: Object.freeze([...builder.roomStarts]),
   });
 }
 

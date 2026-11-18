@@ -23,6 +23,8 @@ export function evaluateBiomeRewardsAssemblyInternal(
   resourcePlacements: ResourcePlacements = EMPTY_RESOURCE_PLACEMENTS,
   resourceFindings: readonly SemanticFinding[] = [],
   reachedActions: readonly ReachedHistoryRoomAction[] = [],
+  roomStarts: readonly number[] = [],
+  resume?: import('./publication').RewardWalkResume,
 ): BiomeRewardEvaluationAssembly {
   return evaluateBiomeRewardChronology(
     catalog,
@@ -34,6 +36,8 @@ export function evaluateBiomeRewardsAssemblyInternal(
     resourcePlacements,
     resourceFindings,
     reachedActions,
+    roomStarts,
+    resume,
   );
 }
 

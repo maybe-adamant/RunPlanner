@@ -19,7 +19,11 @@ import {
   type SettlementFault,
 } from '@run-planner/engine/simulation';
 
-export type ProjectEvaluationAssembler = (project: ProjectDocument) => ProjectEvaluationAssembly;
+/** The engine's evaluator; `previous` is the engine's own last assembly, forwarded unchanged. */
+export type ProjectEvaluationAssembler = (
+  project: ProjectDocument,
+  previous?: ProjectEvaluationAssembly,
+) => ProjectEvaluationAssembly;
 
 export interface OpenProjectWorkspaceState {
   readonly kind: 'openProject';

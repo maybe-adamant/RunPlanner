@@ -869,7 +869,7 @@ function standingSeaStarPicks(
             catalog,
             before: assembly,
             commands,
-            evaluate: (project) => simulateProjectAssembly(catalog, project),
+            evaluate: (project, previous) => simulateProjectAssembly(catalog, project, previous),
           });
           return staged.kind === 'settled' ? staged.assembly : undefined;
         })();
@@ -1192,7 +1192,7 @@ function artificerPicks(
     catalog,
     before: assembly,
     commands,
-    evaluate: (project) => simulateProjectAssembly(catalog, project),
+    evaluate: (project, previous) => simulateProjectAssembly(catalog, project, previous),
   });
   const candidates =
     staged.kind === 'settled'
@@ -1292,7 +1292,7 @@ function mysterySourcePicks(
           catalog,
           before: assembly,
           commands,
-          evaluate: (project) => simulateProjectAssembly(catalog, project),
+          evaluate: (project, previous) => simulateProjectAssembly(catalog, project, previous),
         });
   const stage =
     settled === undefined ? assembly : settled.kind === 'settled' ? settled.assembly : undefined;

@@ -55,6 +55,8 @@ import {
   candidateArtifactsForProjectEvaluationAssembly,
   createExactProjectEvaluationAssembly,
   ProjectSimulationContractError,
+  roomStartsForProjectEvaluationAssembly,
+  type BiomeResumeRecord,
 } from './project-evaluation-assembly';
 import { withStoredPositions } from '../materialization/stored-positions';
 import { evaluateBiomeAssembly } from './biome-evaluation';
@@ -103,6 +105,7 @@ interface RouteProjectEvaluationAssembly {
     import('../candidates/reward-producer').StartingRewardCandidateCapability
   >;
   readonly authoringHorizon: AuthoringHorizon;
+  readonly roomStarts: readonly (BiomeResumeRecord | undefined)[];
 }
 
 function normalizeAuthoringHorizonPredecessor(evaluation: ProjectBiomeEvaluation): SemanticAddress {
@@ -150,10 +153,15 @@ function withBiomeStoredPositions(earlier: BiomeAssembly, plan: AuthoredBiomePla
       : {}),
   } as Partial<ProjectBiomeEvaluation>;
   const keys = Object.keys(stored) as (keyof ProjectBiomeEvaluation)[];
-  if (keys.every((key) => stored[key] === evaluation[key])) return earlier;
+  // Storing drawn positions leaves the walk, and so its room starts, unchanged.
+  const roomStarts =
+    earlier.roomStarts === undefined ? undefined : Object.freeze({ ...earlier.roomStarts, plan });
+  if (keys.every((key) => stored[key] === evaluation[key]))
+    return roomStarts === undefined ? earlier : Object.freeze({ ...earlier, roomStarts });
   return Object.freeze({
     evaluation: Object.freeze({ ...evaluation, ...stored }) as ProjectBiomeEvaluation,
     candidateArtifacts: earlier.candidateArtifacts,
+    ...(roomStarts === undefined ? {} : { roomStarts }),
   });
 }
 
@@ -173,7 +181,9 @@ function evaluateCachedBiomeAssembly(
   end: OccurrenceId | undefined,
   /** This biome's assembly before only its drawn positions were stored. */
   unstored: BiomeAssembly | undefined,
-): BiomeAssembly {
+  /** This biome's room starts from an earlier evaluation of the route. */
+  earlier: BiomeResumeRecord | undefined,
+): { readonly assembled: BiomeAssembly; readonly record: BiomeResumeRecord | undefined } {
   const biome = createBiomeAddress(routeKey, plan.biomeKey);
   const forcedChaos = (plan.topology?.occurrences ?? [])
     .map((occurrence) =>
@@ -193,14 +203,29 @@ function evaluateCachedBiomeAssembly(
   if (byLoadout === undefined) byPlan.set(plan, (byLoadout = new WeakMap()));
   let byInputs = byLoadout.get(context.loadout);
   if (byInputs === undefined) byLoadout.set(context.loadout, (byInputs = new Map()));
+  const record = (assembled: BiomeAssembly) => ({
+    assembled,
+    record:
+      assembled.roomStarts === undefined
+        ? undefined
+        : Object.freeze({ owner, loadout: context.loadout, key, starts: assembled.roomStarts }),
+  });
   const cached = byInputs.get(key);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) return record(cached);
+  // A walk from the same predecessor, loadout and route inputs may continue from a room start.
+  const continued =
+    earlier !== undefined &&
+    earlier.owner === owner &&
+    earlier.loadout === context.loadout &&
+    earlier.key === key
+      ? earlier.starts
+      : undefined;
   const assembled =
     unstored === undefined
-      ? evaluateBiomeAssembly(catalog, routeKey, plan, context, end)
+      ? evaluateBiomeAssembly(catalog, routeKey, plan, context, end, continued)
       : withBiomeStoredPositions(unstored, plan);
   byInputs.set(key, assembled);
-  return assembled;
+  return record(assembled);
 }
 
 /** A placement in a room behind the end room's doors is past the end, like the room. */
@@ -235,7 +260,16 @@ function evaluateRouteAssembly(
   catalog: Catalog,
   route: AuthoredRoutePlan,
   unstored?: ProjectEvaluationAssembly,
+  /** An earlier evaluation of the route whose biome walks this one may continue. */
+  earlier?: ProjectEvaluationAssembly,
 ): RouteProjectEvaluationAssembly {
+  const earlierStarts =
+    earlier === undefined || earlier.project.route.routeKey !== route.routeKey
+      ? []
+      : roomStartsForProjectEvaluationAssembly(earlier);
+  const unstoredStarts =
+    unstored === undefined ? [] : roomStartsForProjectEvaluationAssembly(unstored);
+  const roomStarts: (BiomeResumeRecord | undefined)[] = [];
   const unstoredArtifacts =
     unstored === undefined ? undefined : candidateArtifactsForProjectEvaluationAssembly(unstored);
   const unstoredBiome = (index: number, plan: AuthoredBiomePlan): BiomeAssembly | undefined => {
@@ -247,7 +281,12 @@ function evaluateRouteAssembly(
       throw new ProjectSimulationContractError(
         `${plan.biomeKey} was not walked before its positions were stored`,
       );
-    return { evaluation, candidateArtifacts };
+    const starts = unstoredStarts[index]?.starts;
+    return {
+      evaluation,
+      candidateArtifacts,
+      ...(starts === undefined ? {} : { roomStarts: starts }),
+    };
   };
   const forcedChaos = forcedChaosOccurrenceKeysForRoute(route, catalog);
   const evaluations: ProjectBiomeEvaluation[] = [];
@@ -451,7 +490,7 @@ function evaluateRouteAssembly(
       resourcePlacements: route.resourcePlacements,
       ...(seed === undefined ? {} : { seed }),
     });
-    const assembled =
+    const walked =
       biomeEnd?.kind === 'cut'
         ? evaluateCachedBiomeAssembly(
             catalog,
@@ -461,6 +500,7 @@ function evaluateRouteAssembly(
             withoutPlacementsBehindEndDoors(context, biomeEnd.plan, biomeEnd.occurrenceId),
             biomeEnd.occurrenceId,
             unstoredBiome(index, plan),
+            earlierStarts[index],
           )
         : evaluateCachedBiomeAssembly(
             catalog,
@@ -470,7 +510,10 @@ function evaluateRouteAssembly(
             context,
             undefined,
             unstoredBiome(index, plan),
+            earlierStarts[index],
           );
+    roomStarts.push(walked.record);
+    const assembled = walked.assembled;
     const evaluation = assembled.evaluation;
     evaluations.push(evaluation);
     candidateArtifacts.push(assembled.candidateArtifacts);
@@ -576,6 +619,7 @@ function evaluateRouteAssembly(
     routeStartKeepsakeEquipResults,
     routeStartRewards,
     authoringHorizon,
+    roomStarts: Object.freeze(roomStarts),
   });
 }
 
@@ -583,11 +627,18 @@ export function simulateProject(catalog: Catalog, project: ProjectDocument): Pro
   return simulateProjectAssembly(catalog, project).evaluation;
 }
 
+/**
+ * The evaluation of `project`. `previous`, an earlier evaluation of the same
+ * route such as the one an edit started from, lets each biome's walk continue
+ * from the latest room start whose upstream the project leaves unchanged; the
+ * result is the one a fresh evaluation gives.
+ */
 export function simulateProjectAssembly(
   catalog: Catalog,
   project: ProjectDocument,
+  previous?: ProjectEvaluationAssembly,
 ): ProjectEvaluationAssembly {
-  return assembleProject(catalog, project, undefined);
+  return assembleProject(catalog, project, undefined, previous);
 }
 
 /**
@@ -610,9 +661,10 @@ function assembleProject(
   catalog: Catalog,
   project: ProjectDocument,
   unstored: ProjectEvaluationAssembly | undefined,
+  earlier?: ProjectEvaluationAssembly,
 ): ProjectEvaluationAssembly {
   assertProjectMatchesCatalog(catalog, project);
-  const assembledRoute = evaluateRouteAssembly(catalog, project.route, unstored);
+  const assembledRoute = evaluateRouteAssembly(catalog, project.route, unstored, earlier);
   const route = assembledRoute.evaluation;
   const evaluation = Object.freeze({
     status: route.status,
@@ -633,5 +685,6 @@ function assembleProject(
       assembledRoute.routeStartKeepsakeEquipResults,
       assembledRoute.routeStartRewards,
     ),
+    assembledRoute.roomStarts,
   );
 }

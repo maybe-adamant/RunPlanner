@@ -7,12 +7,13 @@ import {
 } from '../authored-project/addresses';
 import { ProjectCommandContractError } from '../authored-project/commands/contract';
 import type { ProjectCommand } from '../authored-project/commands/types';
-import type { ProjectDocument, RoomActionReference } from '../authored-project/model';
+import type { RoomActionReference } from '../authored-project/model';
 import { roomActionKey } from '../authored-project/room-actions/key';
 import {
   settleProjectEdit,
   type ProjectEditSettlement,
   type RemovedStaleRoomActions,
+  type ProjectEvaluator,
   type SettlementFault,
 } from './edit-settlement';
 import type { ProjectEvaluationAssembly } from './evaluation/evaluation-products';
@@ -65,7 +66,7 @@ export interface CollectRequiredOptions {
   readonly catalog: Catalog;
   readonly before: ProjectEvaluationAssembly;
   readonly occurrence: OccurrenceAddress;
-  readonly evaluate: (project: ProjectDocument) => ProjectEvaluationAssembly;
+  readonly evaluate: ProjectEvaluator;
 }
 
 /** The index a placement takes; the Pedestal's collect has none and appends. */

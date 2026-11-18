@@ -99,13 +99,16 @@ export function createApplication(options: CreateApplicationOptions = {}) {
     ProjectDocument,
     ReturnType<typeof simulateProjectAssembly>
   >();
-  const assembleProjectEvaluation = (project: ProjectDocument) => {
+  const assembleProjectEvaluation = (
+    project: ProjectDocument,
+    previous?: ReturnType<typeof simulateProjectAssembly>,
+  ) => {
     const existing = evaluationCache.get(project);
     if (existing !== undefined) {
       return existing;
     }
     options.observeEvaluationWork?.(Object.freeze({ kind: 'projectEvaluation', project }));
-    const assembly = simulateProjectAssembly(catalog, project);
+    const assembly = simulateProjectAssembly(catalog, project, previous);
     evaluationCache.set(project, assembly);
     return assembly;
   };
