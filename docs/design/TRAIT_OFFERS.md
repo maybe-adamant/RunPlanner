@@ -410,16 +410,22 @@ outcomes, each authored at the room where its source lands:
   empty Steady Growth target domain is a legal no-op); a value illegal where
   it lands is `…OutcomeUnavailable` and stays for repair. Progress and
   thresholds derive from trait history.
-- **Shifts.** An outcome held at a room the walk leaves without its installed
-  source landing there has no effect; edit settlement removes it and
-  announces the room's reset item, as it does a Hermes delivery that moved,
-  and the room where the source now lands asks for its own. An outcome whose
-  source the walk does not carry, or never reaches, stays dormant.
+- **Removal.** An outcome has effect only where its source lands. Every edit's
+  settlement removes each outcome held at a room the walk leaves without its
+  source landing there, whether an upstream edit moved the landing or the
+  source no longer exists (its room or reward replaced, its Echo replay
+  changed), not only those the edit itself touched. Each is announced as its
+  room's reset item, as a Hermes delivery that moved is, and is silent in the
+  room the edit addresses; the room where the source now lands asks for its
+  own. A room the walk does not reach keeps what it holds.
+- **Dormant route-start blessings.** A route-start Embryo blessing stays while
+  the route-start keepsake is not the equipped Embryo, like that keepsake's
+  other equip results, so a route-start keepsake changed and changed back
+  restores its results losslessly.
 - **Source changes.** Picking a trait that no longer gives Steady Growth, or
   another rack keepsake, removes that source's outcomes from every room as a
-  consequence of that command; a changed route-start keepsake leaves them
-  dormant, like its other equip results. Edit settlement never resets an
-  outcome.
+  consequence of that command. Settlement keeps every outcome that still
+  lands where it is held.
 - **One landing.** The one reached state lands each interval once, and its
   candidates answer at that landing's threshold; a second landing of one
   source in one room is an engine contract failure.

@@ -115,9 +115,9 @@ before assembly and returns the final project and its exact assembly.
   are keyed by their source, so no inherited choice is reset for being newly
   reached; one that is invalid where it lands keeps its finding.
 - A Steady Growth or Embryo outcome held at a room the walk left without its
-  installed source landing there is removed, as a replaced item, once the
-  rows of replaced items are settled; the room where the source now lands asks
-  for its own outcome.
+  source landing there is removed as a replaced item, once the rows of
+  replaced items are settled, as
+  [Trait Offers](TRAIT_OFFERS.md#timed-outcomes) defines.
 - Settlement carries out the policy for
   [rows whose context or source is gone](ROOM_LIFECYCLE_MODEL.md#rows-whose-context-or-source-is-gone)
   in every room the evaluation reaches: it judges each room-action row by what

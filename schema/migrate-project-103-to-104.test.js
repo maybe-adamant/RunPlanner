@@ -175,8 +175,35 @@ describe('schema 103 to 104 migration', () => {
     assert.throws(() => migrate({ ...saved, catalogVersion: 'other' }), /expects catalog/);
   });
 
-  it('keeps the bare lift when the plan does not decode', () => {
+  it('keeps the bare lift of a plan without timed outcomes that does not decode', () => {
     const undecodable = { ...checkpoint('underworld-fg'), schemaVersion: 103, route: 'x' };
     assert.deepEqual(migrate(undecodable), step.liftProjectDocument(undecodable).document);
+  });
+
+  it('fails rather than lose the timed outcomes of a plan it cannot place them in', () => {
+    const saved = at103(checkpoint('surface-scheduled-lifecycle'));
+    assert.throws(
+      () => migrate({ ...saved, route: { ...saved.route, routeKey: 'Nowhere' } }),
+      /cannot place the plan's timed outcomes/,
+    );
+    // A catalog the plan decodes against but its evaluation cannot read makes placement throw.
+    const catalog = { ...engine.catalog, heroMaxStats: undefined };
+    assert.throws(() =>
+      step.migrateProjectDocument(saved, { catalog, saved: { schemaVersion: 103 } }),
+    );
+  });
+
+  it('keeps every placed outcome through the upgrade settlement of a plan saved before 103', () => {
+    const current = checkpoint('surface-scheduled-lifecycle');
+    const held = (document) =>
+      occurrencesOf(document).flatMap((room) =>
+        ['steadyGrowthOutcomes', 'transcendentEmbryoOutcomes'].flatMap((field) =>
+          Object.entries(room[field] ?? {}).map(([source, value]) =>
+            JSON.stringify([room.occurrenceId, field, source, value]),
+          ),
+        ),
+      );
+    const migrated = migrate(at103(current), { schemaVersion: 102 });
+    assert.deepEqual(held(migrated).sort(), held(current).sort());
   });
 });

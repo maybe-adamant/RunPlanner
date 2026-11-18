@@ -1,5 +1,9 @@
 import { encodeProjectDocument, parseProjectDocument } from '@run-planner/engine/authored-project';
 import {
+  dropAutomaticRewardRows,
+  dropRouteExcludedObjects,
+  dropUnduplicableSeaStarDuplicates,
+  dropUnhostedResourcePlacements,
   liftSourceTimedOutcomes,
   placeTimedOutcomesAtLandings,
   recoverLegacyTimedOutcomes,
@@ -70,6 +74,10 @@ function settled(settle, project, catalog) {
   });
 }
 
+/** From these 103 revisions a plan holds no route-excluded Well or Pool, and no unhosted Fishing. */
+const ROUTE_EXCLUDED_OBJECTS_DROPPED_REVISION = 3;
+const UNHOSTED_RESOURCES_DROPPED_REVISION = 5;
+
 /**
  * Schema 104: each Steady Growth target and Transcendent Embryo blessing moves
  * from its source, keyed by cycle, to the room where that cycle now lands. A
@@ -78,9 +86,15 @@ function settled(settle, project, catalog) {
  * Once 104 is current the 102 -> 103 step keeps its bare lift, so this step
  * also does what that step did for a plan saved before 103: the pre-99
  * timed-outcome recovery and the upgrade settlement, alternating with
- * placement while settlement lets more land. A plan saved before 103.2 has its
- * reached blanks filled. A plan that does not decode keeps the bare lift; one
- * whose later work throws or faults keeps the work done before it.
+ * placement while settlement lets more land; a settlement that moves a
+ * landing removes the outcome there, and placement puts it where it now lands.
+ * State no plan can hold any more goes before anything is evaluated, and a
+ * plan saved before 103.2 has its reached blanks filled.
+ *
+ * A plan whose sources hold no timed outcome and that does not decode keeps
+ * the bare lift, for the loader to reject. One whose sources hold some cannot
+ * keep them, so it fails here, as does an evaluation that throws while they
+ * are placed.
  */
 export function migrateProjectDocument(value, context) {
   return migrateProjectDocumentRecoveredBy(value, context, recoverLegacyTimedOutcomes);
@@ -92,16 +106,24 @@ export function migrateProjectDocumentRecoveredBy(value, context, recoverLegacy)
   const lifted = liftProjectDocument(value);
   const savedVersion = saved?.schemaVersion ?? SOURCE_SCHEMA_VERSION;
   const savedRevision = savedVersion < SOURCE_SCHEMA_VERSION ? 0 : lifted.revision;
-  let project = attempt(() => parseProjectDocument(JSON.stringify(lifted.document), catalog));
-  if (project === undefined) return lifted.document;
-  let outcomes = lifted.outcomes;
+  const outcomes = lifted.outcomes;
   let legacy = savedVersion < SOURCE_SCHEMA_VERSION ? legacyTimedOutcomes : [];
+  const possible = withoutImpossibleState(lifted.document, catalog, savedRevision);
+  let project;
+  try {
+    project = parseProjectDocument(JSON.stringify(possible), catalog);
+  } catch (error) {
+    if (outcomes.length === 0) return possible;
+    throw new Error(
+      `schema 103 -> 104 migration cannot place the plan's timed outcomes: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      { cause: error },
+    );
+  }
   const place = () => {
-    if (outcomes.length === 0) return 0;
-    const placement = attempt(() => placeTimedOutcomesAtLandings({ catalog, project, outcomes }));
-    if (placement === undefined) return 0;
+    const placement = placeTimedOutcomesAtLandings({ catalog, project, outcomes });
     project = placement.project;
-    outcomes = placement.unlanded;
     return placement.placed;
   };
   const recover = () => {
@@ -120,8 +142,9 @@ export function migrateProjectDocumentRecoveredBy(value, context, recoverLegacy)
     for (let pass = 0; pass < MAX_PASSES; pass += 1) {
       const upgraded = settled(settleProjectUpgrade, project, catalog);
       if (upgraded === undefined) break;
+      const changed = upgraded !== project;
       project = upgraded;
-      if (place() + recover() === 0) break;
+      if (place() + recover() === 0 && !changed) break;
     }
   }
   if (savedRevision < BLANKS_FILLED_REVISION) {
@@ -132,4 +155,17 @@ export function migrateProjectDocumentRecoveredBy(value, context, recoverLegacy)
     }
   }
   return JSON.parse(encodeProjectDocument(project));
+}
+
+/** The raw plan without the state its saved revision could still hold and no plan may. */
+function withoutImpossibleState(document, catalog, revision) {
+  const objects =
+    revision < ROUTE_EXCLUDED_OBJECTS_DROPPED_REVISION
+      ? dropRouteExcludedObjects(document, catalog)
+      : document;
+  const resources =
+    revision < UNHOSTED_RESOURCES_DROPPED_REVISION
+      ? dropUnhostedResourcePlacements(objects)
+      : objects;
+  return dropUnduplicableSeaStarDuplicates(dropAutomaticRewardRows(resources, catalog), catalog);
 }

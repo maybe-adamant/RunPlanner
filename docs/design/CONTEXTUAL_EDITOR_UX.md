@@ -682,9 +682,9 @@ finding mark, and a saved conflict marks the launcher.
 
 Automatic Steady Growth and Embryo outcomes appear at the timeline point where
 they [land](TRAIT_OFFERS.md#timed-outcomes) with bound target controls, not
-draggable author-created effects. When an edit moves a landing, the outcome
-left behind is removed and announced as the room's reset item, and the new
-landing asks for its own. Immediate keepsake targets
+draggable author-created effects; one left where its source no longer lands
+is [removed](TRAIT_OFFERS.md#timed-outcomes) and announced like any reset
+item. Immediate keepsake targets
 stay at their exact equip owner. Progress, rarity and
 magnitude come from engine products; React does not advance clocks or infer
 those values. Embryo magnitude edits keep the active slider and its focus

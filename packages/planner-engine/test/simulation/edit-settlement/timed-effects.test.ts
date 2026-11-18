@@ -8,6 +8,7 @@ import {
 } from '@run-planner/test-fixtures/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  nBiome,
   loadSurfaceNOPQProject,
   createSurfaceNOHermesShrineDeliveryCheckpoint,
   createSurfaceOSameRoomHermesDeliveriesCheckpoint,
@@ -21,6 +22,7 @@ import {
   createLevelResolutionAddress,
   createRouteStartKeepsakeSelectionAddress,
   createKeepsakeEquipResultAddress,
+  createPostbossKeepsakeSelectionAddress,
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
   hermesShrineDeliveryEntryKey,
@@ -284,6 +286,78 @@ describe('timed-effect edit settlement', () => {
       gameName: 'P_Combat05',
     });
     expect(steadyGrowthTargets(settled.project)['surface-p-3-1-p_combat04']).toBe('ZeusWeaponBoon');
+  });
+  describe('an outcome held where nothing it came from lands', () => {
+    const o = createBiomeAddress('Surface', 'O');
+    const combat07 = createOccurrenceAddress(o, createOccurrenceId('surface-o-combat07'));
+    const blessing = { blessingKey: 'ChaosElementalBlessing', blessingValues: {} } as const;
+    // A source no plan holds, a rack that installs no Embryo, and the route-start Embryo,
+    // which is installed but lands elsewhere: none of them lands at Combat07.
+    const gone = createTraitOfferAddress(
+      createIncomingRewardAddress(nBiome, createOccurrenceId('surface-n-no-such-room')),
+      'source',
+    );
+    const rack = createPostbossKeepsakeSelectionAddress(
+      createOccurrenceAddress(nBiome, createOccurrenceId('surface-n-preboss:postboss')),
+    );
+    const held = [
+      createSteadyGrowthOutcomeAddress(combat07, gone),
+      createTranscendentEmbryoOutcomeAddress(combat07, rack),
+      createTranscendentEmbryoOutcomeAddress(
+        combat07,
+        createRouteStartKeepsakeSelectionAddress('Surface'),
+      ),
+    ];
+    const withLeftovers = held.reduce<ProjectDocument>(
+      (current, outcome) =>
+        applyProjectCommand(
+          current,
+          catalog,
+          outcome.kind === 'steadyGrowthOutcome'
+            ? { kind: 'ReplaceSteadyGrowthTarget', outcome, targetTraitKey: 'ApolloWeaponBoon' }
+            : { kind: 'ReplaceTranscendentEmbryoTransformation', outcome, value: blessing },
+        ),
+      loadSurfaceScheduledLifecycleCheckpoint(),
+    );
+    const settleOn = (command: ProjectCommand) =>
+      settleProjectEdit({ catalog, before: evaluate(withLeftovers), command, evaluate });
+    const keptAt = (document: ProjectDocument) => {
+      const room = occurrence(document, 'surface-o-combat07');
+      return [
+        ...Object.keys(room.steadyGrowthOutcomes ?? {}),
+        ...Object.keys(room.transcendentEmbryoOutcomes ?? {}),
+      ];
+    };
+
+    it('is removed by the next settled edit and announced as reset items', () => {
+      // An edit to the route, past every room, announces every removal.
+      const settled = settleOn({
+        kind: 'ReplacePlanEnd',
+        route: { kind: 'route', routeKey: 'Surface' },
+        planEnd: { biomeKey: 'Q', occurrenceId: createOccurrenceId('surface-q-preboss:boss') },
+      });
+      expect(keptAt(settled.assembly.project)).toEqual([]);
+      const notice = settled.removedStaleActions?.find(
+        ({ occurrence: room }) => room.occurrenceId === combat07.occurrenceId,
+      );
+      expect((notice?.discarded ?? []).map(({ item }) => semanticAddressKey(item)).sort()).toEqual(
+        held.map(semanticAddressKey).sort(),
+      );
+    });
+
+    it('is removed silently in the room the edit addresses', () => {
+      const settled = settleOn({
+        kind: 'ReplaceSteadyGrowthTarget',
+        outcome: held[0] as ReturnType<typeof createSteadyGrowthOutcomeAddress>,
+        targetTraitKey: null,
+      });
+      expect(keptAt(settled.assembly.project)).toEqual([]);
+      expect(
+        (settled.removedStaleActions ?? []).some(
+          ({ occurrence: room }) => room.occurrenceId === combat07.occurrenceId,
+        ),
+      ).toBe(false);
+    });
   });
   it('leaves an outcome dormant while its source is not installed', () => {
     const project = loadSurfaceScheduledLifecycleCheckpoint();

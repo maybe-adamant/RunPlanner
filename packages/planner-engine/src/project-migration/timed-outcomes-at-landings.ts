@@ -18,8 +18,22 @@ import type { AuthoredTranscendentEmbryoOutcome } from '../authored-project/trai
 import type { ProjectEvaluationAssembly } from '../simulation/evaluation/evaluation-products';
 import { simulateProjectAssembly } from '../simulation/evaluation/project';
 
-/** A JSON path into a plan, as property names and array indexes. */
+/**
+ * A JSON path into a plan, as property names and array indexes, naming a biome
+ * by its key and an occurrence by its id so that a settlement removing
+ * earlier entries leaves it pointing at the same holder.
+ */
 export type PlanPath = readonly (string | number)[];
+
+/** The stable step into one array entry: a biome or occurrence by its identity. */
+function entryStep(parent: string | number | undefined, entry: unknown, index: number) {
+  const record = entry as Record<string, unknown> | null;
+  if (parent === 'biomes' && typeof record?.biomeKey === 'string')
+    return `biome:${record.biomeKey}`;
+  if (parent === 'occurrences' && typeof record?.occurrenceId === 'string')
+    return `occurrence:${record.occurrenceId}`;
+  return index;
+}
 
 /**
  * A Steady Growth target or Transcendent Embryo blessing as a plan saved
@@ -42,7 +56,10 @@ export function liftSourceTimedOutcomes(value: unknown): {
 } {
   const outcomes: SourceTimedOutcome[] = [];
   const lift = (node: unknown, path: PlanPath): unknown => {
-    if (Array.isArray(node)) return node.map((entry, index) => lift(entry, [...path, index]));
+    if (Array.isArray(node))
+      return node.map((entry, index) =>
+        lift(entry, [...path, entryStep(path.at(-1), entry, index)]),
+      );
     if (node === null || typeof node !== 'object') return node;
     const result: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(node)) {
@@ -75,16 +92,15 @@ export function liftSourceTimedOutcomes(value: unknown): {
 export interface TimedOutcomePlacement {
   readonly project: ProjectDocument;
   readonly placed: number;
-  /** The outcomes no landing in the plan reached: under the old model they had no effect. */
-  readonly unlanded: readonly SourceTimedOutcome[];
 }
 
 /**
  * Writes each outcome a plan saved before schema 104 held on its source at
- * the room where that source's cycle now lands, as the edit authoring it
- * there would. A written outcome can let the walk reach the next landing, so
- * it repeats until no further outcome lands. Plan positions are unchanged, so
- * a holder's path names the same source in the decoded plan.
+ * the room where that source's cycle now lands and holds no value yet, as the
+ * edit authoring it there would. A written outcome can let the walk reach the
+ * next landing, so it repeats until no further outcome lands. It may run
+ * again with the same outcomes after a settlement moved a landing: an outcome
+ * already where its cycle lands is left as it is.
  */
 export function placeTimedOutcomesAtLandings(options: {
   readonly catalog: Catalog;
@@ -93,65 +109,56 @@ export function placeTimedOutcomesAtLandings(options: {
 }): TimedOutcomePlacement {
   const { catalog } = options;
   let project = options.project;
+  if (options.outcomes.length === 0) return Object.freeze({ project, placed: 0 });
   let assembly = simulateProjectAssembly(catalog, project);
-  const pending = [...options.outcomes];
+  const refused = new Set<SourceTimedOutcome>();
   let placed = 0;
   for (;;) {
-    const next = nextPlacement(catalog, assembly, pending);
+    const next = nextPlacement(catalog, assembly, options.outcomes, refused);
     if (next === undefined) break;
-    pending.splice(next.index, 1);
-    let edited: ProjectDocument;
     try {
-      edited = applyProjectCommand(project, catalog, next.command);
+      project = applyProjectCommand(project, catalog, next.command);
     } catch (error) {
-      if (error instanceof ProjectCommandContractError) continue;
-      throw error;
+      if (!(error instanceof ProjectCommandContractError)) throw error;
+      refused.add(next.outcome);
+      continue;
     }
-    project = edited;
     assembly = simulateProjectAssembly(catalog, project, assembly);
     placed += 1;
   }
-  return Object.freeze({ project, placed, unlanded: Object.freeze(pending) });
+  return Object.freeze({ project, placed });
 }
 
 /** The first landing still without its outcome whose source held one for that cycle. */
 function nextPlacement(
   catalog: Catalog,
   assembly: ProjectEvaluationAssembly,
-  pending: readonly SourceTimedOutcome[],
-): { readonly index: number; readonly command: ProjectCommand } | undefined {
+  outcomes: readonly SourceTimedOutcome[],
+  refused: ReadonlySet<SourceTimedOutcome>,
+): { readonly outcome: SourceTimedOutcome; readonly command: ProjectCommand } | undefined {
   const holders = holderKeys(catalog, assembly);
   const pathKey = (path: PlanPath | undefined) => (path === undefined ? '' : JSON.stringify(path));
+  const heldFor = (kind: SourceTimedOutcome['kind'], source: string, cycle: number) =>
+    outcomes.find(
+      (outcome) =>
+        !refused.has(outcome) &&
+        outcome.kind === kind &&
+        outcome.cycle === cycle &&
+        pathKey(outcome.holder) === pathKey(holders.get(source)),
+    );
   for (const biome of assembly.evaluation.route.biomes) {
     if (!('rewards' in biome)) continue;
     for (const landing of biome.rewards.steadyGrowthOutcomes) {
       if (landing.targetTraitKey !== undefined) continue;
-      const holder = pathKey(holders.get(landing.address.source));
-      const index = pending.findIndex(
-        (outcome) =>
-          outcome.kind === 'steadyGrowth' &&
-          outcome.cycle === landing.cycle &&
-          pathKey(outcome.holder) === holder,
-      );
-      const outcome = pending[index];
+      const outcome = heldFor('steadyGrowth', landing.address.source, landing.cycle);
       if (outcome?.kind === 'steadyGrowth')
-        return {
-          index,
-          command: steadyGrowthCommand(landing.address, outcome.targetTraitKey),
-        };
+        return { outcome, command: steadyGrowthCommand(landing.address, outcome.targetTraitKey) };
     }
     for (const landing of biome.rewards.transcendentEmbryoOutcomes) {
       if (landing.value !== undefined) continue;
-      const holder = pathKey(holders.get(landing.address.source));
-      const index = pending.findIndex(
-        (outcome) =>
-          outcome.kind === 'transcendentEmbryo' &&
-          outcome.cycle === landing.cycle &&
-          pathKey(outcome.holder) === holder,
-      );
-      const outcome = pending[index];
+      const outcome = heldFor('transcendentEmbryo', landing.address.source, landing.cycle);
       if (outcome?.kind === 'transcendentEmbryo')
-        return { index, command: embryoCommand(landing.address, outcome.blessing) };
+        return { outcome, command: embryoCommand(landing.address, outcome.blessing) };
     }
   }
   return undefined;
@@ -184,15 +191,16 @@ function holderKeys(
       ['route', 'loadout', 'keepsakeEquipResults'],
     ],
   ]);
-  route.biomes.forEach((plan, biomeIndex) => {
+  route.biomes.forEach((plan) => {
     const biome = createBiomeAddress(route.routeKey, plan.biomeKey);
+    const biomeStep = `biome:${plan.biomeKey}`;
     holders.set(semanticAddressKey(createEchoKeepsakeReplayAddress(biome)), [
       'route',
       'biomes',
-      biomeIndex,
+      biomeStep,
       'echoKeepsakeReplayResults',
     ]);
-    plan.topology?.occurrences.forEach((occurrence, occurrenceIndex) => {
+    plan.topology?.occurrences.forEach((occurrence) => {
       if (occurrence.keepsakeRack === undefined) return;
       holders.set(
         semanticAddressKey(
@@ -203,10 +211,10 @@ function holderKeys(
         [
           'route',
           'biomes',
-          biomeIndex,
+          biomeStep,
           'topology',
           'occurrences',
-          occurrenceIndex,
+          `occurrence:${occurrence.occurrenceId}`,
           'keepsakeRack',
           'equipResults',
         ],
@@ -226,12 +234,13 @@ function holderKeys(
   return holders;
 }
 
-/** The path of `target` by identity within `root`. */
+/** The stable path of `target` by identity within `root`. */
 function pathOf(root: unknown, target: unknown, path: PlanPath = []): PlanPath | undefined {
   if (root === target) return path;
   if (root === null || typeof root !== 'object') return undefined;
   for (const [key, entry] of Object.entries(root)) {
-    const found = pathOf(entry, target, [...path, Array.isArray(root) ? Number(key) : key]);
+    const step = Array.isArray(root) ? entryStep(path.at(-1), entry, Number(key)) : key;
+    const found = pathOf(entry, target, [...path, step]);
     if (found !== undefined) return found;
   }
   return undefined;

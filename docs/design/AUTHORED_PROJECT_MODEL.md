@@ -1255,15 +1255,12 @@ Steady Growth targets and Embryo blessings are
 [timed outcomes](TRAIT_OFFERS.md#timed-outcomes), held by the room where their
 source lands (`steadyGrowthOutcomes` and `transcendentEmbryoOutcomes`, keyed by
 the source's semantic key) and edited by `ReplaceSteadyGrowthTarget` and
-`ReplaceTranscendentEmbryoTransformation` at one landing room and source. A
-trait-offer command whose offer stops giving Steady Growth, and a changed rack
-keepsake, remove that source's outcomes from every room as their own
-consequence. Hermes deliveries and clocked pickups are likewise keyed by their
-source. Room replacement and other unrelated edits therefore retain all of
-them; edit settlement resets no inherited choice, and one that is invalid where
-it lands keeps its finding. A timed outcome held where its installed source no
-longer lands is removed by settlement with a notice, as a moved Hermes
-delivery's item is. Only a changed purchase or a changed
+`ReplaceTranscendentEmbryoTransformation` at one landing room and source;
+[Trait Offers](TRAIT_OFFERS.md#timed-outcomes) owns when one is removed. Hermes
+deliveries and clocked pickups are likewise keyed by their source. Room
+replacement and other unrelated edits therefore retain all of them; edit
+settlement resets no inherited choice that still lands where it is held, and
+one that is invalid where it lands keeps its finding. Only a changed purchase or a changed
 arrival host re-places a Hermes delivery without its old payload. Vanished
 structural phases are removed under the existing codec and remain recoverable
 through Undo.
