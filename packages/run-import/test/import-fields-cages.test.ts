@@ -1,9 +1,29 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import { projectFromRunRecord, type RunImport } from '../src/import';
+import { searchRoomMoves, type RoomMoves } from '../src/room-moves';
 import type { RunRecord, RunRecordRoom } from '../src/run-record';
-import { describeEntry, fixture, occurrence, occurrenceOf } from './support/run-import';
+import type { BeforeComposing, ComposedRoom } from './support/composed-rooms';
+import {
+  describeEntry,
+  fixture,
+  occurrence,
+  occurrenceOf,
+  throughRoom,
+} from './support/run-import';
+
+const observed = vi.hoisted(() => ({
+  rooms: [] as ComposedRoom[],
+  before: {} as { current?: BeforeComposing | undefined },
+}));
+vi.mock('../src/room-moves', async (original) =>
+  (await import('./support/composed-rooms')).observeComposedRooms(
+    await original(),
+    observed.rooms,
+    observed.before,
+  ),
+);
 
 describe('run import of Fields cages', () => {
   const BRIDGE = 28;
@@ -43,6 +63,44 @@ describe('run import of Fields cages', () => {
     ).toEqual([]);
     const bridge = imported.report.rooms![BRIDGE]!;
     expect(bridge.verdict !== 'unchecked' && bridge.introduced).toEqual([]);
+  });
+
+  it("searches one slot order of an untaken door's recorded cages, and reports the others", () => {
+    // 1010's Bridge records its untaken door's three cage rewards, all of other types; no save
+    // shows their slots, so each slot order reaches one state and only the first is searched.
+    let search: RoomMoves | undefined;
+    observed.before.current = (context, roomIndex) => {
+      if (roomIndex === BRIDGE) search = context.probe(() => searchRoomMoves(context, roomIndex));
+    };
+    let bridge: RunImport;
+    try {
+      bridge = projectFromRunRecord(catalog, throughRoom(fixture('underworld-1010'), BRIDGE));
+    } finally {
+      observed.before.current = undefined;
+    }
+    const drawn = search!.leaves.map((leaf) =>
+      leaf.steps.flatMap((step) =>
+        step.op === 'apply' && step.cage?.occurrenceId === UNTAKEN ? [step.cage.command] : [],
+      ),
+    );
+    const multisets = drawn.map((cages) =>
+      JSON.stringify(cages.map((cage) => JSON.stringify(cage.value)).sort()),
+    );
+    const slotOrders = drawn.map((cages) =>
+      JSON.stringify(cages.map((cage) => JSON.stringify(cage)).sort()),
+    );
+    expect(multisets.length).toBeGreaterThan(0);
+    // Each multiset of draws is judged in one slot order.
+    for (const multiset of new Set(multisets))
+      expect(new Set(slotOrders.filter((_, index) => multisets[index] === multiset)).size).toBe(1);
+    expect([...search!.reslotted.values()].some((doors) => doors.has(UNTAKEN))).toBe(true);
+    // The slots no save shows stay an assumption.
+    expect(
+      bridge.report.entries.filter(
+        (entry) => entry.area === 'fields' && occurrenceOf(entry.address) === UNTAKEN,
+      ),
+    ).toMatchObject([{ reason: 'assumption' }]);
+    expect(bridge.report.rooms![BRIDGE]).toMatchObject({ verdict: 'accepted' });
   });
 
   it('takes the twin door to the entered room whose draws the next entry save accepts', () => {

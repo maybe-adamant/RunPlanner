@@ -205,7 +205,10 @@ interface Tally {
   readonly draws: readonly Replaced[];
   /** Whether the room's Travel Deal refill was bought, decided once a purchase stocks it. */
   readonly refill?: RefillDecision;
-  /** Untaken doors' cage rewards the path drew, each slot's own. */
+  /**
+   * Untaken doors' cage rewards the path drew, by door and value: no save shows
+   * a cage's slot, so another slot order of the same draws is the same state.
+   */
   readonly cages: readonly string[];
   /** Pickups Sea Star copied. */
   readonly copies: number;
@@ -1096,6 +1099,8 @@ export interface RoomMoves {
   readonly repeated: number;
   /** States sequences reached in more than one action order. */
   readonly reordered: ReadonlySet<string>;
+  /** Untaken doors whose cages another sequence put in other slots, by the state it reached. */
+  readonly reslotted: ReadonlyMap<string, ReadonlySet<string>>;
   /** Nodes whose action order the save's trait stamps contradict. */
   readonly stampPruned: number;
 }
@@ -1111,10 +1116,14 @@ export function searchRoomMoves(
 ): RoomMoves {
   const facts = roomFacts(context, roomIndex);
   const leaves: RoomLeaf[] = [];
-  /** Each state reached, with the room's action order the first path reached it in. */
-  const seen = new Map<string, string>();
+  /**
+   * Each state reached, with the room's action order and the untaken doors' cage
+   * slots the first path reached it in.
+   */
+  const seen = new Map<string, { readonly order: string; readonly slots: CageSlots }>();
   /** States another path reached in another action order. */
   const reordered = new Set<string>();
+  const reslotted = new Map<string, Set<string>>();
   let nodes = 0;
   let stampPruned = 0;
   let capped = false;
@@ -1220,7 +1229,12 @@ export function searchRoomMoves(
       ...(branch.draw === undefined ? {} : { draws: [...path.tally.draws, branch.draw] }),
       ...(branch.cage === undefined
         ? {}
-        : { cages: [...path.tally.cages, JSON.stringify(branch.cage.command)] }),
+        : {
+            cages: [
+              ...path.tally.cages,
+              JSON.stringify([branch.cage.occurrenceId, branch.cage.command.value]),
+            ],
+          }),
     };
     context.probe(() => {
       const next = apply(path, branch.label, branch.commands, tally, {
@@ -1413,13 +1427,17 @@ export function searchRoomMoves(
     const key = nodeKey(context, facts, path.tally, live?.frontier);
     const order = actionOrder(context, facts);
     const first = seen.get(key);
+    const slots = cageSlots(path.steps);
     if (first !== undefined) {
-      if (first !== order) reordered.add(key);
+      if (first.order !== order) reordered.add(key);
+      for (const [door, slotted] of slots)
+        if (first.slots.get(door) !== slotted)
+          reslotted.set(key, (reslotted.get(key) ?? new Set()).add(door));
       if (dedupe) {
         repeated += 1;
         return;
       }
-    } else seen.set(key, order);
+    } else seen.set(key, { order, slots });
     path = { ...path, nodes: [...path.nodes, key] };
     nodes += 1;
     if (!inRoom(issue()) && (live?.blocked === undefined || nextEntered(context, facts))) {
@@ -1618,7 +1636,7 @@ export function searchRoomMoves(
       context.probe(() => {
         if (replaySteps(context, facts, path.steps)) settle(path);
       });
-  return { leaves, nodes, capped, repeated, reordered, stampPruned };
+  return { leaves, nodes, capped, repeated, reordered, reslotted, stampPruned };
 }
 
 /**
@@ -2151,7 +2169,9 @@ function tiedCopies(context: RunImportContext, facts: RoomFacts): readonly RoomE
 }
 
 /** The untaken doors' cages a sequence drew, by door occurrence, in the order it drew them. */
-function untakenCagesOf(leaf: RoomLeaf): ReadonlyMap<string, readonly UntakenCage[]> {
+function untakenCagesOf(
+  leaf: Pick<RoomLeaf, 'steps'>,
+): ReadonlyMap<string, readonly UntakenCage[]> {
   const cages = new Map<string, UntakenCage[]>();
   for (const step of leaf.steps)
     if (step.op === 'apply' && step.cage !== undefined)
@@ -2159,12 +2179,24 @@ function untakenCagesOf(leaf: RoomLeaf): ReadonlyMap<string, readonly UntakenCag
   return cages;
 }
 
+/** Each untaken door's drawn cages with their slots, in no order, by door occurrence. */
+type CageSlots = ReadonlyMap<string, string>;
+
+function cageSlots(steps: readonly Step[]): CageSlots {
+  return new Map(
+    [...untakenCagesOf({ steps })].map(([door, cages]) => [
+      door,
+      JSON.stringify(cages.map((cage) => JSON.stringify(cage.command)).sort()),
+    ]),
+  );
+}
+
 /**
  * An untaken door's cages the record cannot settle: other fitting sequences
  * put its recorded rewards on other slots or draw others, or the chosen one
  * names a boon's god no save shows. Each door is reported at the first cage
  * the chosen sequence drew, with the other draws as alternatives; another
- * slot order of the same draws is the same saved state.
+ * slot order of the same draws is the same saved state, searched once.
  */
 function untakenCageEntries(
   search: RoomMoves,
@@ -2180,7 +2212,10 @@ function untakenCageEntries(
     JSON.stringify((cages ?? []).map((cage) => JSON.stringify(cage.command.value)).sort());
   return [...untakenCagesOf(choice.chosen)].flatMap(([occurrenceId, cages]): RoomEntry[] => {
     const others = fits.map((leaf) => untakenCagesOf(leaf).get(occurrenceId));
-    const reslotted = others.some((other) => slotted(other) !== slotted(cages));
+    // A sequence dropped for reaching a state the chosen one passed in other slots is one too.
+    const reslotted =
+      others.some((other) => slotted(other) !== slotted(cages)) ||
+      choice.chosen.nodes.some((key) => search.reslotted.get(key)?.has(occurrenceId) === true);
     const alternatives = others.filter(
       (other, index) =>
         drawn(other) !== drawn(cages) &&
