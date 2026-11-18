@@ -1,11 +1,25 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import type { ProjectDocument } from '@run-planner/engine/authored-project';
 import { projectFromRunRecord, type RunImport } from '../src/import';
 import type { RunRecord } from '../src/run-record';
+import { searchRoomMoves, type RoomMoves } from '../src/room-moves';
+import type { BeforeComposing, ComposedRoom } from './support/composed-rooms';
 import { importObservingLateEdits } from './support/late-edits';
-import { fixture, oceanus1010, occurrence, withReroll } from './support/run-import';
+import { describeEntry, fixture, oceanus1010, occurrence, withReroll } from './support/run-import';
+
+const observed = vi.hoisted(() => ({
+  rooms: [] as ComposedRoom[],
+  before: {} as { current?: BeforeComposing | undefined },
+}));
+vi.mock('../src/room-moves', async (original) =>
+  (await import('./support/composed-rooms')).observeComposedRooms(
+    await original(),
+    observed.rooms,
+    observed.before,
+  ),
+);
 
 const hosts = (record: RunRecord) =>
   record.rooms.flatMap((room, index) =>
@@ -121,6 +135,47 @@ describe('run import of Oceanus locked doors', () => {
       order: ['unlock exit2', 'unlock exit3', 'reroll exit1'],
     });
     expect(lockEntries(imported)).toEqual([]);
+  });
+
+  it("judges a reroll before or after another door's fight, the order no save shows", () => {
+    // A fight can change what another door's reroll draws, and the saves show neither's order:
+    // the room search presses the reroll after both fights and before each, and the next save
+    // judges each. Here every order reaches one state, so the order is an assumption.
+    let search: RoomMoves | undefined;
+    observed.before.current = (context, roomIndex) => {
+      if (roomIndex === 20)
+        search = context.probe(() => searchRoomMoves(context, roomIndex, { dedupe: false }));
+    };
+    let imported: RunImport;
+    try {
+      imported = projectFromRunRecord(
+        catalog,
+        withFights(withReroll(record, 20, 'RunProgress', { MaxHealthDrop: -1 }), { 20: 2 }),
+      );
+    } finally {
+      observed.before.current = undefined;
+    }
+    const fits = search!.leaves
+      .filter((leaf) => leaf.accepted && leaf.counted)
+      .map((leaf) =>
+        leaf.steps.flatMap((step) =>
+          step.op === 'apply' && step.commands[0]?.kind === 'InsertReroll'
+            ? [step.commands[0].index]
+            : [],
+        ),
+      );
+    // Appended after both fights, and inserted before each of them.
+    expect(new Set(fits.map((indices) => JSON.stringify(indices))).size).toBe(3);
+    expect(locks(imported.project, 'G-r20').order).toEqual([
+      'unlock exit2',
+      'unlock exit3',
+      'reroll exit1',
+    ]);
+    expect(
+      imported.report.entries
+        .filter((entry) => entry.record?.roomIndex === 20 && entry.area === 'roomActionOrder')
+        .map(describeEntry),
+    ).toEqual(['assumption roomActionOrder r20 occurrence@G-r20']);
   });
 
   // G_Combat08 of the probe recording: a reroll of the fought door after its fight.

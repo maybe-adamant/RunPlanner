@@ -790,7 +790,7 @@ function pressMoves(
       const last = lastPress(context, facts, target);
       const earlier = last?.address;
       const drew = earlier ?? owner;
-      const places = [insert.index];
+      const places = pressPlaces(context, facts, target, insert.index, last?.index ?? -1);
       const types = countedDomain(context, drew, [], false);
       if (types === undefined) return [];
       const label = `press ${JSON.stringify(target)}`;
@@ -824,6 +824,33 @@ function pressMoves(
       });
     },
   );
+}
+
+/**
+ * Where a press may go: where the engine appends it, or, for a door or cage,
+ * before a fight that opened another locked door of the room, past the
+ * target's last press. The order of a lock fight and another door's reroll is
+ * no saved fact, and a fight can change what a reroll draws.
+ */
+function pressPlaces(
+  context: RunImportContext,
+  facts: RoomFacts,
+  target: RerollPressTarget,
+  append: number,
+  after: number,
+): readonly number[] {
+  if (target.kind !== 'door' && target.kind !== 'cage') return [append];
+  const own = target.exitKey;
+  const project = context.assembly().project;
+  const order = authoredOccurrence(project, facts.biomeKey, facts.occurrenceId)?.roomActions.order;
+  return [
+    append,
+    ...(order ?? []).flatMap((action, index) =>
+      action.kind === 'unlockExit' && action.exitKey !== own && index > after && index < append
+        ? [index]
+        : [],
+    ),
+  ];
 }
 
 /** A target's last press in the room: its row's address and place. */
