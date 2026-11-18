@@ -131,6 +131,9 @@ function upstreamOf(evaluation: ProjectEvaluation, room: WalkedRoom): unknown {
     start: biome.history.events.find((event) => event.sequence === room.start),
     stoppedBefore:
       biome.history.events.at(-1)!.sequence < room.start ? (biome.issue ?? 'no issue') : 'reached',
+    // The biome's findings that sit before the room's start: a walk that reaches the start
+    // holds none, since only the first blocking region's findings are kept.
+    findingsBefore: biome.history.events.at(-1)!.sequence < room.start ? biome.findings : [],
     snapshots:
       'rewards' in biome
         ? biome.rewards.runStateSnapshots.filter(

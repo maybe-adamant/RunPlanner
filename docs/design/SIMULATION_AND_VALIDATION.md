@@ -185,9 +185,10 @@ things that settle together at one point, such as two resource targets in one
 room, each carry it.
 
 The walk's state at a room's start is therefore a complete product of the
-plan before that room, which a corpus witness holds for every walked room:
-editing the room or anything after it leaves everything the walk published
-before the room's start unchanged. That contract is what allows the engine to
+plan before that room, which a corpus witness holds for the plan-end edit at
+every walked room and for its other edits at a sample of rooms: editing the
+room or anything after it leaves everything the walk published before the
+room's start unchanged. That contract is what allows the engine to
 reuse the state from a room's start for an edit inside the room, running
 forward from it to the first finding with the result a fresh evaluation
 gives, as its own explicit reuse while everything upstream is identical,

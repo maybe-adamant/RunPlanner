@@ -223,17 +223,19 @@ family. An authored `Add` for Mine, Exorcism, Dig, or Fish means the selected
 successful interaction, not an arbitrary physical point or a free probability
 checkbox. The selected room must be declaration-eligible, reserve its
 source-required lookback and room-local capacity, and acquire exactly one
-matching element at the automatic room-exit checkpoint. As in `CreateRoom`, the
-walk judges each target when it reaches the target's room, by that room's own
-rules against the targets before it and those sharing the room: a conflicting
-pair is a finding of the later target alone, and of both when they share a
-room. Only a legal target is a physical point. A door's creation rolls the
-points of the room behind it. A Hub board room or side room is created long
-before a visit enters it, and every return re-creates its door, so its target
-is judged when the walk enters it, against the creation that entry follows. A host no visit enters raises its finding where its last chance
-closes: a board room as the Hub leaves through its completed exit, a side
-room as its main room returns to the Hub. A plan that ends first leaves the
-host past its end, raising nothing. Execution may still look past a target,
+matching element at the automatic room-exit checkpoint. As in `CreateRoom`, a
+door's creation rolls the points of the room behind it, and the walk judges
+each target as it enters that room, by the room's own rules against the
+targets before it and those sharing the room: a conflicting pair is a finding
+of the later target alone, and of both when they share a room. Only a legal
+target is a physical point. An ordinary door's target the plan does not take
+finds at the door's creation, since the creating room authors its pick. A Hub
+board room or side room is created before any visit enters it, and every
+return re-creates its door, so its target is judged against the creation its
+entry follows. Such a host no visit enters raises its finding where its last
+chance closes: a board room as the Hub leaves through its completed exit, a
+side room as its main room returns to the Hub. A plan that ends first leaves
+the host past its end, raising nothing. Execution may still look past a target,
 suppressing every point its rule sees. Failed rolls, meta-only
 points, familiar capacity, and manual-versus-auto choice are not modeled.
 If a fixed or separately modeled point cannot be suppressed, it makes an
