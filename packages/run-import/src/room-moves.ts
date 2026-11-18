@@ -226,6 +226,8 @@ export interface RoomLeaf {
   readonly picks: Readonly<Record<string, number>>;
   /** The states the sequence stood in, by node key. */
   readonly nodes: readonly string[];
+  /** The engine refused a pinned lock set's locks or presses. */
+  readonly lockRefused?: boolean;
 }
 
 /** A pickup or object live at a gap. */
@@ -1077,9 +1079,22 @@ export function searchRoomMoves(
       facts.biomeKey,
       facts.occurrenceId,
     );
+    // A pinned door set the engine would not lock, or whose presses it would not place.
+    const lockRefused = pinsOf(path).some(
+      (pin) =>
+        pin.kind === 'lockedDoors' &&
+        pin.exitKeys.some(
+          (exitKey) =>
+            !(occurrence?.lockedExits ?? []).includes(exitKey) ||
+            !occurrence!.roomActions.order.some(
+              (reference) => reference.kind === 'unlockExit' && reference.exitKey === exitKey,
+            ),
+        ),
+    );
     return {
       steps: path.steps,
       nodes: path.nodes,
+      ...(lockRefused ? { lockRefused } : {}),
       checked,
       accepted: checked && introducesNothing(acceptance),
       counted,
@@ -1608,7 +1623,7 @@ const sequenceCommands = (leaf: RoomLeaf): readonly ProjectCommand[] =>
   leaf.steps.flatMap((step) => (step.op === 'apply' ? step.commands : []));
 
 /** The choices a sequence pinned, in order. */
-const pinsOf = (leaf: RoomLeaf): readonly Pin[] =>
+const pinsOf = (leaf: Pick<RoomLeaf, 'steps'>): readonly Pin[] =>
   leaf.steps.flatMap((step) => (step.op === 'apply' && step.pin !== undefined ? [step.pin] : []));
 
 /** Commands of other sequences the chosen one does not hold. */
@@ -1798,15 +1813,28 @@ function pinEntries(
   replayed?: number,
 ): readonly RunImportReportEntry[] {
   if (choice === undefined) return [];
-  if (
-    !choice.resolved &&
-    search.leaves.some((leaf) => pinsOf(leaf).some((pin) => pin.kind === 'lockedDoors'))
-  )
+  const locked = search.leaves.filter((leaf) =>
+    pinsOf(leaf).some((pin) => pin.kind === 'lockedDoors'),
+  );
+  // Only a lock host none of whose door sets the engine locks and presses stops the plan; a
+  // room failing otherwise is reported by its own mismatch, with the set it took.
+  if (!choice.resolved && locked.length > 0 && locked.every((leaf) => leaf.lockRefused === true))
     context.halt({ area: 'lockedDoors', code: 'lockedDoorFight', record: recordAt(roomIndex) });
   if (!choice.resolved || !choice.chosen.checked) {
     // No save judges the way a pressed switch's room went: the press is reported without one.
     const steps = { ...choice.chosen, steps: choice.chosen.steps.slice(0, replayed) };
     return pinsOf(steps).flatMap((pin): RunImportReportEntry[] => {
+      if (pin.kind === 'lockedDoors') {
+        if (choice.resolved) return [];
+        // No sequence fits: the door set taken stands in, an assumption.
+        const others = new Map<string, readonly string[]>();
+        for (const leaf of locked)
+          for (const other of pinsOf(leaf))
+            if (other.kind === 'lockedDoors' && other.key !== pin.key && !leaf.lockRefused)
+              others.set(other.key, other.exitKeys);
+        const entry = lockedDoorsEntry(context, roomIndex, pin.exitKeys, [...others.values()]);
+        return entry === undefined ? [] : [{ ...entry, reason: 'assumption' }];
+      }
       const entry =
         pin.kind === 'challengeSwitch'
           ? challengeSwitchEntry(context, roomIndex, pin.candidate, [])

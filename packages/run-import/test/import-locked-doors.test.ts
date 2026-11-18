@@ -164,7 +164,8 @@ describe('run import of Oceanus locked doors', () => {
     expect(notes(imported)).toEqual(['equivalent G-r16 exit2 568653 or exit3']);
   });
 
-  it('stops before a room whose reroll no fought door reproduces', () => {
+  // Every door set locks and presses: the room's own mismatch stops the plan, never the fight.
+  it('stops at the reroll of a room no fought door reproduces, with the door set taken', () => {
     const imported = projectFromRunRecord(
       catalog,
       withFights(withReroll(record, 16, 'MetaProgress', { MetaCurrencyDrop: -1 }), { 16: 1 }),
@@ -172,10 +173,12 @@ describe('run import of Oceanus locked doors', () => {
     expect(imported.kind).toBe('stopped');
     if (imported.kind !== 'stopped') return;
     expect(imported.stop).toEqual({
-      area: 'lockedDoors',
-      code: 'lockedDoorFight',
+      area: 'reroll',
+      code: 'entryMismatch',
+      families: ['reroll'],
       record: { roomIndex: 16, visit: 0 },
     });
+    expect(notes(imported)).toEqual(['assumption G-r16 exit2 568653 or exit3']);
   });
 
   it('stops before a room whose fights outnumber its lockable doors', () => {
