@@ -12,7 +12,6 @@ import type { RunImportContext } from './import';
 import { authoredOccurrence, occurrenceIdOf } from './occurrences';
 import { chooseRoomFit, searchRoom } from './room-search';
 import { usesLeftByPlan } from './room-uses';
-import { wheelAuthoringWaits } from './wheels';
 
 type ChallengeSwitchOutcome = NonNullable<RoomOccurrence['challengeSwitch']>['outcome'];
 
@@ -32,7 +31,8 @@ interface SwitchCandidate {
  * among a left fight, an unclaimed Time fight and a press that started nothing.
  */
 export function importChallengeSwitches(context: RunImportContext): void {
-  for (const [roomIndex, room] of context.record.rooms.entries()) {
+  const roomIndex = context.turn();
+  for (const room of context.record.rooms.slice(roomIndex, roomIndex + 1)) {
     const variantKey = Object.keys(room.uses).find(
       (name) => context.catalog.challengeSwitches.variants.byKey[name] !== undefined,
     );
@@ -52,7 +52,6 @@ export function importChallengeSwitches(context: RunImportContext): void {
     const issue = context.assembly().evaluation.issue?.reasons[0];
     if (
       occurrence === undefined ||
-      wheelAuthoringWaits(context, roomIndex) ||
       (issue !== undefined &&
         issue.origin.kind !== 'exitDecision' &&
         occurrenceIdOf(issue.origin) === occurrenceId)

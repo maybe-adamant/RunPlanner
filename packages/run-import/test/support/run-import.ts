@@ -19,6 +19,7 @@ import type { RunImport } from '../../src/import';
 import type { RunImportReport, RunImportReportEntry } from '../../src/report';
 import { decodeRunRecord, type RunRecord } from '../../src/run-record';
 import { occurrenceSnapshot, recordedEntryStates } from '../../src/conformance';
+import { recordRoomBiomeKeys } from '../../src/vocabulary';
 
 /**
  * The plan reaches the record's last room: complete, or stopped at a question
@@ -38,6 +39,24 @@ export function fixture(name: string): RunRecord {
       ),
     ),
   );
+}
+
+/**
+ * The record cut after room `roomIndex`: the next room stays, its entry save
+ * judging the room, and the run is abandoned there, so the plan ends before it.
+ * Every kept save is unchanged; the route keeps the biomes the kept rooms visit.
+ */
+export function throughRoom(record: RunRecord, roomIndex: number): RunRecord {
+  const rooms = record.rooms.slice(0, roomIndex + 2);
+  const { exit: _exit, ...last } = rooms[rooms.length - 1]!;
+  void _exit;
+  const visited = new Set(recordRoomBiomeKeys(catalog, { ...record, rooms }));
+  return {
+    ...record,
+    route: { ...record.route, biomes: record.route.biomes.filter((biome) => visited.has(biome)) },
+    outcome: { kind: 'abandoned', endingRoom: last.name },
+    rooms: [...rooms.slice(0, -1), last],
+  };
 }
 
 /** Erebus and Oceanus of run 1010, whose F Boss Arcana draw added The Enchantress. */

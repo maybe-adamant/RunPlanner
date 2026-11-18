@@ -268,7 +268,8 @@ describe('run import of synthetic Erebus variants', () => {
   });
 
   it('refuses the Time Piece on an Artificer replacement whose window never closes', () => {
-    // The run ends in F_Combat08: no entry save follows to name the replacement's draw.
+    // The run ends in F_Combat08: no entry save follows to name the replacement's draw, so
+    // the plan ends before the room and its two conversions are reported unplaced.
     const record = erebusWithGoldifiedReplacement();
     const { exit: _exit, ...last } = record.rooms[2]!;
     void _exit;
@@ -281,9 +282,7 @@ describe('run import of synthetic Erebus variants', () => {
       imported.report.entries
         .filter((entry) => entry.record?.roomIndex === 2 && entry.area === 'conversion')
         .map(describeEntry),
-    ).toEqual([
-      'notInRecord conversion r2 acquisitionRole@F-r2:self',
-      'refused conversion r2 occurrence@F-r2',
-    ]);
+    ).toEqual(['notInRecord conversion r2 -']);
+    expect(imported.report.end).toEqual({ cause: 'abandoned', record: { roomIndex: 1, visit: 0 } });
   });
 });

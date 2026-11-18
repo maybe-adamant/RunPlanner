@@ -16,6 +16,7 @@ import type {
   ShopOptionEntry,
   ShopPricing,
   StygianWellGrant,
+  StygianWellTraitStamp,
 } from '@run-planner/engine/reward-kernel';
 
 export type RawPayloadDomainDeclaration = PayloadDomainDeclaration;
@@ -145,6 +146,7 @@ export interface RawShopOptionEntryDeclaration {
     readonly grant: StygianWellGrant;
     readonly offerRequirements?: readonly ('inactive' | 'emptyAttackOrSpecial')[];
     readonly excludedRouteKeys?: readonly string[];
+    readonly traitStamp?: StygianWellTraitStamp;
   };
   /** Base gold price; required on every option of a priced profile. */
   readonly cost?: ShopOptionCost;

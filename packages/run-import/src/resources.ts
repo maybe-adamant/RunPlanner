@@ -8,7 +8,8 @@ import type { RunImportContext } from './import';
  * family's placement, authored once it is entered.
  */
 export function importResourcePlacements(context: RunImportContext): void {
-  for (const [roomIndex, room] of context.record.rooms.entries())
+  const roomIndex = context.turn();
+  for (const room of context.record.rooms.slice(roomIndex, roomIndex + 1))
     for (const tool of room.toolElements ?? []) {
       const tools = context.catalog.resourceElementTools;
       const family = (Object.keys(tools) as ResourceFamily[]).find(

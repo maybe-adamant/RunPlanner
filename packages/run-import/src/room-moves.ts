@@ -1,0 +1,1533 @@
+import {
+  createBiomeAddress,
+  createOccurrenceAddress,
+  createRewardWheelAddress,
+  isTraitGeneratedPickupSiteKey,
+  roomActionKey,
+  semanticAddressKey,
+  type OccurrenceAddress,
+  type OccurrenceId,
+  type ProjectCommand,
+  type RewardWheelOfferAddress,
+  type RoomActionReference,
+  type SemanticAddress,
+} from '@run-planner/engine/authored-project';
+import { offerGod } from '@run-planner/engine/reward-kernel';
+import {
+  liveRoomForProjectEvaluationAssembly,
+  findingsAddedSince,
+  liveVerbsAtPositionForProjectEvaluationAssembly,
+  nextRequiredPlacement,
+  type LivePickup,
+  type LiveRoom,
+  type SemanticFinding,
+} from '@run-planner/engine/simulation';
+import { introducesNothing } from './acceptance';
+import {
+  shrinePendingMarker,
+  stampInversions,
+  stampLookahead,
+  type AppendedAction,
+} from './action-order';
+import { areaOfFinding, isQuestionFinding } from './areas';
+import { recordedPedestalTaken, recordedPurchases } from './commerce';
+import { entrySnapshot } from './conformance';
+import { hostsObject, placeSeaStarDuplicates, recordedObjectUses } from './features';
+import { recordedCageOffers, recordedCageOpening } from './fields';
+import type { RunImportContext } from './import';
+import { authoredOccurrence, occurrenceIdOf } from './occurrences';
+import { candidateAnswers } from './open-questions';
+import type { RunImportArea, RunImportReportEntry } from './report';
+import { stateFingerprint } from './room-search';
+import { collectedSources, isChallengeSwitch, pickupUseNameOf } from './room-uses';
+import { bracketDraws, type Replaced } from './store-brackets';
+import { mixedLeftUses, sideSplits } from './wheels';
+
+/*
+ * The room search: every record room is composed by searching the engine's
+ * live moves from the state the walk entered it with. A move is one live verb
+ * at the walk's frontier, its commands settled as one edit; the room's own
+ * questions are answered by the walk's answerers, and a reward value the
+ * record leaves unknown takes each value of the engine's domain. The record's
+ * facts prune the moves. A sequence ends once the walk passes the room, and
+ * the room's next entry save accepts it. Repeated states are dropped by state.
+ */
+
+/**
+ * Nodes one room search expands at most: a runaway guard, not a budget. The
+ * largest measured room took about 300 nodes; at the measured settlement cost
+ * of about 130 ms a node, a search stopped here still ends in about two minutes.
+ */
+export const ROOM_MOVES_LIMIT = 1000;
+
+/**
+ * Nodes the pass keeping repeated states expands at most: it expands orders,
+ * not states, so its tree grows with the factorial of a room's moves. About
+ * the largest measured room, a minute or so; a pass stopped here is reported.
+ */
+const REORDER_MOVES_LIMIT = 300;
+
+/** Questions one settlement answers at most before it stops; each is answered once. */
+const SETTLE_LIMIT = 64;
+
+/** Placements a frontier move performs rather than a question's answer. */
+const PLACEMENT_REQUIRED: ReadonlySet<string> = new Set([
+  'roomActionPlacementRequired',
+  'hermesShrineDeliveryPlacementRequired',
+  'echoGoldPickupPlacementRequired',
+]);
+
+/**
+ * Generated pickups another record reading takes: a selected trait's drops,
+ * Sea Star's copies and a challenge switch's claims.
+ */
+const KEPT_PICKUP_FAMILIES: ReadonlySet<string> = new Set(['trait', 'seaStar', 'challengeSwitch']);
+
+/**
+ * Objects whose optional verbs the search takes: purchases, a Ship wheel's
+ * choice, a cage's unlock, a fountain's and a keepsake rack's use.
+ */
+const SEARCHED_OBJECTS: ReadonlySet<string> = new Set([
+  'worldShop',
+  'hermesShrine',
+  'rewardWheel',
+  'fieldsCage',
+  'fountain',
+  'keepsakeRack',
+  'contractPedestal',
+]);
+
+/** Verbs other record readings own: sales, rerolls and switch presses. */
+const KEPT_VERBS: ReadonlySet<string> = new Set(['sell', 'reroll', 'press']);
+
+/** The acquisition site of a challenge switch's claim pickups. */
+const CHALLENGE_SWITCH_SITE = 'challengeSwitch';
+
+/** The objects whose use the record counts, by their room action. */
+const USED_OBJECTS = { fountain: 'useFountain', keepsakeRack: 'interactKeepsakeRack' } as const;
+
+/** A record count a sequence does otherwise: its report area and by how many. */
+interface Uncounted {
+  readonly area: RunImportArea;
+  readonly count: number;
+}
+
+/** The decision a value the record does not name answers, by its report area and owner. */
+interface Unread {
+  readonly area: RunImportArea;
+  readonly address: SemanticAddress;
+}
+
+/** One step of a sequence; the chosen sequence is authored by replaying its steps. */
+type Step =
+  | {
+      readonly op: 'apply';
+      readonly label: string;
+      readonly commands: readonly ProjectCommand[];
+      /** A value the record does not name, and the decision it answers. */
+      readonly unread?: Unread;
+      /** A value only the next entry save confirms. */
+      readonly guess?: Unread;
+    }
+  | { readonly op: 'answer' }
+  | { readonly op: 'sweep' };
+
+/** What a sequence did that the record counts. */
+interface Tally {
+  readonly transforms: number;
+  readonly goldifies: number;
+  /** Purchases and rushes, by the record key of their stock item. */
+  readonly bought: Readonly<Record<string, number>>;
+  readonly rushed: Readonly<Record<string, number>>;
+  /** Draws the record leaves unknown: unpicked wheel offers and Artificer replacements. */
+  readonly draws: readonly Replaced[];
+}
+
+interface Path {
+  readonly steps: readonly Step[];
+  readonly tally: Tally;
+  /** The states the path stood in, by node key. */
+  readonly nodes: readonly string[];
+}
+
+/** One sequence that passes the room, judged. */
+export interface RoomLeaf {
+  readonly steps: readonly Step[];
+  /** The next entry save compared the room. */
+  readonly checked: boolean;
+  /** The room introduces no difference at its next entry save. */
+  readonly accepted: boolean;
+  /** The sequence does what the record counts: conversions, purchases and uses. */
+  readonly counted: boolean;
+  /** What the record counts that the sequence does otherwise. */
+  readonly uncounted: readonly Uncounted[];
+  /** The run state the room leaves for later rooms. */
+  readonly exitState: string;
+  /** What the player did there, in no order: the room's authored record. */
+  readonly visible: string;
+  /** The side each wheel's choice picked. */
+  readonly picks: Readonly<Record<string, number>>;
+  /** The states the sequence stood in, by node key. */
+  readonly nodes: readonly string[];
+}
+
+/** A pickup or object live at a gap. */
+type LiveItem = LiveRoom['gaps'][number]['items'][number];
+
+/** The record facts of an occurrence's visits that prune its moves. */
+interface RoomFacts {
+  readonly roomIndex: number;
+  readonly visits: readonly number[];
+  readonly biomeKey: string;
+  readonly occurrenceId: OccurrenceId;
+  readonly address: OccurrenceAddress;
+  /** Recorded uses summed over the visits, challenge switch presses excluded. */
+  readonly uses: ReadonlyMap<string, number>;
+  readonly artificer: number;
+  readonly timePiece: number;
+  /** Gods the room's uses or trait screens name. */
+  readonly namedGods: ReadonlySet<string>;
+}
+
+/** A move at the frontier, with the record facts it spends. */
+interface Move {
+  readonly label: string;
+  readonly commands: readonly ProjectCommand[];
+  /** The object it collects, counted against the room's uses. */
+  readonly use?: string;
+  readonly conversion?: 'transforms' | 'goldifies';
+  readonly purchase?: { readonly key: string; readonly rush: boolean };
+  readonly draw?: Replaced;
+  /** Why the record rules it out wherever it is offered. */
+  readonly pruned?: string;
+  /** The row the room requires, and so takes before anything optional. */
+  readonly required?: boolean;
+  /** The row it places, by key. */
+  readonly row?: string;
+  /** The row it places. */
+  readonly reference?: RoomActionReference;
+  /** A value the record does not name, taken as the engine's first. */
+  readonly unread?: Unread;
+}
+
+const EMPTY_TALLY: Tally = Object.freeze({
+  transforms: 0,
+  goldifies: 0,
+  bought: Object.freeze({}),
+  rushed: Object.freeze({}),
+  draws: Object.freeze([]),
+});
+
+const recordAt = (roomIndex: number) => ({ roomIndex, visit: 0 });
+
+const addCount = (counts: Readonly<Record<string, number>>, key: string) => ({
+  ...counts,
+  [key]: (counts[key] ?? 0) + 1,
+});
+
+/** Solutions that prune: none explains the saves, so the plan's arithmetic cannot either. */
+const nonEmpty = (solutions: readonly (readonly Replaced[])[] | undefined) =>
+  solutions === undefined || solutions.length === 0 ? undefined : solutions;
+
+/**
+ * Applies a move's commands as one edit with the questions it raises in its
+ * room answered from the record, as a purchase's Anvil of Fates result: kept
+ * only when nothing else it raises stands.
+ */
+function applyMove(
+  context: RunImportContext,
+  commands: readonly ProjectCommand[],
+  owns: (reason: SemanticFinding) => boolean,
+): boolean {
+  return context.transaction(() => {
+    const before = context.assembly().evaluation.findings;
+    if (!commands.every((command) => context.apply(command))) return false;
+    for (const finding of findingsAddedSince(before, context.assembly().evaluation.findings))
+      if (
+        isQuestionFinding(finding) &&
+        owns(finding) &&
+        !PLACEMENT_REQUIRED.has(finding.code) &&
+        branchValues(context, finding) === undefined
+      )
+        context.answer(finding);
+    return true;
+  });
+}
+
+/**
+ * The traits a move's row grants as the record names them before it is
+ * settled: a keepsake rack's recorded keepsake, a delayed Shrine purchase's
+ * pending item, a fountain's (whose stamp is its rarity rise). Undefined for
+ * a row whose traits only its settlement shows.
+ */
+function predictedTraits(
+  context: RunImportContext,
+  facts: RoomFacts,
+  move: Move,
+): AppendedAction | undefined {
+  const reference = move.reference;
+  switch (reference?.kind) {
+    case 'useFountain':
+      return { reference, gained: [] };
+    case 'interactKeepsakeRack': {
+      const swap = facts.visits
+        .map((index) => context.record.rooms[index]!.keepsakeSwap)
+        .find((entry) => entry !== undefined);
+      return swap === undefined ? undefined : { reference, gained: [swap.to] };
+    }
+    case 'purchaseHermesShrineOffer': {
+      // A delayed purchase's pending marker, told apart by its stocked delay.
+      const recorded = recordedPurchases(context, facts.occurrenceId).get(
+        `shrine:${reference.generationKey}`,
+      );
+      const shrine = authoredOccurrence(
+        context.assembly().project,
+        facts.biomeKey,
+        facts.occurrenceId,
+      )?.hermesShrine;
+      const delay =
+        reference.generationKey === 'travelDealRefill'
+          ? shrine?.travelDealRefill?.offer?.delay
+          : shrine?.offerBySlot[reference.generationKey.slice('initial:'.length) as 'first']?.delay;
+      const pending =
+        recorded === undefined || recorded.rushed > 0 || delay === undefined
+          ? undefined
+          : shrinePendingMarker(context.catalog, delay);
+      return pending === undefined ? undefined : { reference, gained: [], pending };
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** Whether a multiset of draws lies inside one of the solutions. */
+export function drawsFit(
+  draws: readonly Replaced[],
+  solutions: readonly (readonly Replaced[])[],
+): boolean {
+  return solutions.some((solution) => {
+    const pool = [...solution];
+    return draws.every((draw) => {
+      const index = pool.findIndex(
+        (entry) => entry.storeKey === draw.storeKey && entry.rewardType === draw.rewardType,
+      );
+      if (index < 0) return false;
+      pool.splice(index, 1);
+      return true;
+    });
+  });
+}
+
+function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
+  const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
+  const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
+  const known = context.occurrences.visitsOf(occurrenceId);
+  const visits = known.length === 0 ? [roomIndex] : known;
+  const uses = new Map<string, number>();
+  const namedGods = new Set<string>();
+  let artificer = 0;
+  let timePiece = 0;
+  for (const index of visits) {
+    const room = context.record.rooms[index]!;
+    for (const [name, count] of Object.entries(room.uses)) {
+      namedGods.add(name);
+      if (!isChallengeSwitch(context.catalog, name)) uses.set(name, (uses.get(name) ?? 0) + count);
+    }
+    for (const screen of room.traitScreens) namedGods.add(screen.giver);
+    artificer += room.conversions?.artificer ?? 0;
+    timePiece += room.conversions?.timePiece ?? 0;
+  }
+  return {
+    roomIndex,
+    visits,
+    biomeKey,
+    occurrenceId,
+    address: createOccurrenceAddress(
+      createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
+      occurrenceId,
+    ),
+    uses,
+    artificer,
+    timePiece,
+    namedGods,
+  };
+}
+
+/** The room's recorded uses its plan's collected pickups leave, by object name. */
+function usesLeft(context: RunImportContext, facts: RoomFacts): Map<string, number> {
+  const left = new Map(facts.uses);
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  if (occurrence === undefined) return left;
+  for (const source of collectedSources(context, facts.biomeKey, occurrence)) {
+    // A challenge switch's claim is the switch's use, which the room's counts leave out.
+    const owner = source.acquisition.owner;
+    if (owner.kind === 'acquisitionEntry' && owner.site.pointKey === CHALLENGE_SWITCH_SITE)
+      continue;
+    const name = pickupUseNameOf(context, source.acquisition, source.reward.offer);
+    if (name !== undefined) left.set(name, (left.get(name) ?? 0) - 1);
+  }
+  return left;
+}
+
+/** The object a pickup is used as: the pickup it spawned as, else its offer's for its role. */
+function pickupName(context: RunImportContext, item: LivePickup): string | undefined {
+  if (item.reward?.kind === 'pickup') return item.reward.gameName;
+  const offer = item.reward?.kind === 'offer' ? item.reward.offer : undefined;
+  return pickupUseNameOf(context, item.acquisition, offer);
+}
+
+/** Whether another record reading takes the pickup, or it cannot be taken yet. */
+function keptPickup(item: LivePickup): boolean {
+  if (item.lockedUntil !== undefined) return true;
+  if (item.participation === 'required') return false;
+  return (
+    (item.source.kind === 'generated' && KEPT_PICKUP_FAMILIES.has(item.source.family.kind)) ||
+    (item.reference.kind === 'interactAcquisitionEntry' &&
+      isTraitGeneratedPickupSiteKey(item.reference.siteKey))
+  );
+}
+
+/** The record key of a purchase verb's stock item, and whether it rushes it. */
+function purchaseKey(
+  reference: RoomActionReference | undefined,
+): { readonly key: string; readonly rush: boolean } | undefined {
+  switch (reference?.kind) {
+    case 'interactShopOffer':
+      return { key: `shop:${reference.offerKey}`, rush: false };
+    case 'interactAcquisitionEntry':
+      return reference.siteKey === 'roomExit' && reference.entryKey === 'travelDealRefill'
+        ? { key: 'shop:travelDealRefill', rush: false }
+        : undefined;
+    case 'purchaseHermesShrineOffer':
+      return { key: `shrine:${reference.generationKey}`, rush: false };
+    case 'rushHermesShrineOffer':
+      return { key: `shrine:${reference.generationKey}`, rush: true };
+    default:
+      return undefined;
+  }
+}
+
+/** The side a wheel's authored choice picks. */
+function authoredPick(
+  context: RunImportContext,
+  facts: RoomFacts,
+  wheelKey: string,
+): number | undefined {
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  return occurrence?.state.kind === 'shipCombat'
+    ? occurrence.state.wheels[wheelKey]?.pickedOfferIndex
+    : undefined;
+}
+
+/** The moves of one item's verbs at the frontier, in the engine's order. */
+function itemMoves(context: RunImportContext, facts: RoomFacts, item: LiveItem): readonly Move[] {
+  if (item.kind === 'pickup' && keptPickup(item)) return [];
+  const moves: Move[] = [];
+  const named = (god: string | undefined) => god === undefined || facts.namedGods.has(god);
+  const artificerStore = context.catalog.rewards.artificerRedraw.storeKey;
+  for (const verb of item.verbs) {
+    if (verb.standing === true || KEPT_VERBS.has(verb.verb)) continue;
+    if (
+      item.kind === 'object' &&
+      !SEARCHED_OBJECTS.has(item.object) &&
+      verb.participation !== 'required'
+    )
+      continue;
+    const base = `${verb.verb} ${verb.reference === undefined ? item.kind : roomActionKey(verb.reference)}`;
+    const required =
+      verb.participation === 'required' ||
+      (item.kind === 'pickup' && item.participation === 'required');
+    const use =
+      item.kind === 'pickup' && verb.verb === 'pickUp' ? pickupName(context, item) : undefined;
+    const counted: Pick<
+      Move,
+      'use' | 'conversion' | 'purchase' | 'pruned' | 'required' | 'row' | 'reference'
+    > = {
+      ...(required ? { required } : {}),
+      ...(verb.reference === undefined
+        ? {}
+        : { row: roomActionKey(verb.reference), reference: verb.reference }),
+      ...(use === undefined ? {} : { use }),
+      ...(verb.verb === 'transform' ? { conversion: 'transforms' as const } : {}),
+      ...(verb.verb === 'goldify' ? { conversion: 'goldifies' as const } : {}),
+      ...(verb.verb === 'buy' || verb.verb === 'rush'
+        ? (() => {
+            const purchase = purchaseKey(verb.reference);
+            return purchase === undefined ? { pruned: 'unrecordedPurchase' } : { purchase };
+          })()
+        : {}),
+    };
+    if (verb.reference?.kind === 'completeFieldsCage') {
+      if (verb.commands === undefined || verb.commands.length === 0) continue;
+      // The record lists cages in the order it opened them.
+      const opening = recordedCageOpening(context, facts.biomeKey, facts.occurrenceId);
+      const opened =
+        authoredOccurrence(
+          context.assembly().project,
+          facts.biomeKey,
+          facts.occurrenceId,
+        )?.roomActions.order.filter((reference) => reference.kind === 'completeFieldsCage')
+          .length ?? 0;
+      moves.push({
+        ...counted,
+        label: base,
+        commands: verb.commands,
+        ...(opening === undefined || opening[opened] === verb.reference.phaseKey
+          ? {}
+          : { pruned: 'cageOpening' }),
+      });
+      continue;
+    }
+    if (item.kind === 'object' && item.object === 'contractPedestal') {
+      if (verb.commands === undefined || verb.commands.length === 0) continue;
+      moves.push({
+        ...counted,
+        label: base,
+        commands: verb.commands,
+        ...(recordedPedestalTaken(context, facts.occurrenceId)
+          ? {}
+          : { pruned: 'untakenPedestal' }),
+      });
+      continue;
+    }
+    if (verb.verb === 'use' && item.kind === 'object') {
+      const object = item.object;
+      if (object !== 'fountain' && object !== 'keepsakeRack') continue;
+      if (verb.commands === undefined || verb.commands.length === 0) continue;
+      moves.push({
+        ...counted,
+        label: base,
+        commands: verb.commands,
+        ...(recordedObjectUses(context, facts.visits, object) > 0
+          ? {}
+          : { pruned: 'unrecordedUse' }),
+      });
+      continue;
+    }
+    const choice = verb.choice;
+    if (choice !== undefined && choice.timing === 'before') {
+      switch (choice.picker) {
+        case 'artificerReplacement': {
+          // A replacement's god is the one the room names; a type no named god offers,
+          // such as a boon Forfeit turned into its Red Onion, takes its first supported god.
+          const supported = choice.values.filter((value) => value.supported !== false);
+          const namedTypes = new Set(
+            supported
+              .filter(
+                (value) => offerGod(value.offer) !== undefined && named(offerGod(value.offer)),
+              )
+              .map((value) => value.offer.rewardType),
+          );
+          const represented = new Set<string>();
+          for (const value of choice.values) {
+            const god = offerGod(value.offer);
+            const type = value.offer.rewardType;
+            const unread =
+              value.supported !== false &&
+              god !== undefined &&
+              !namedTypes.has(type) &&
+              !represented.has(type);
+            if (unread) represented.add(type);
+            const unreadAt = { area: 'conversion' as const, address: facts.address };
+            moves.push({
+              ...counted,
+              label: `${base} -> ${type}${god === undefined ? '' : ` ${god}`}`,
+              commands: value.commands,
+              draw: { storeKey: artificerStore, rewardType: type },
+              ...(unread ? { unread: unreadAt } : {}),
+              ...(value.supported === false
+                ? { pruned: 'unsupportedReplacement' }
+                : !named(god) && !unread
+                  ? { pruned: 'unnamedGod' }
+                  : {}),
+            });
+          }
+          break;
+        }
+        case 'mysterySource':
+          for (const value of choice.values) {
+            const god = offerGod(value.offer);
+            moves.push({
+              ...counted,
+              label: `${base} => ${god ?? value.offer.rewardType}`,
+              commands: value.commands,
+              ...(value.supported === false
+                ? { pruned: 'unsupportedSource' }
+                : !named(god)
+                  ? { pruned: 'unnamedGod' }
+                  : {}),
+            });
+          }
+          break;
+        case 'seaStar':
+          // Sea Star's copies are another record reading's: the pickup is taken without one.
+          for (const value of choice.values)
+            if (!value.procced) moves.push({ ...counted, label: base, commands: value.commands });
+          break;
+        case 'rewardWheelPick':
+          for (const value of choice.values)
+            moves.push({
+              ...counted,
+              label: `${base} #${value.pickedOfferIndex}`,
+              commands: value.commands,
+              ...(value.pickedOfferIndex === authoredPick(context, facts, choice.wheel.wheelKey)
+                ? {}
+                : { pruned: 'wheelSide' }),
+            });
+          break;
+        default:
+          // A reroll press is another record reading's.
+          break;
+      }
+      continue;
+    }
+    if (verb.commands === undefined || verb.commands.length === 0) continue;
+    moves.push({ ...counted, label: base, commands: verb.commands });
+  }
+  return moves;
+}
+
+/** One value a question the record leaves open may take, as the commands that author it. */
+interface Branch {
+  readonly label: string;
+  readonly commands: readonly ProjectCommand[];
+  readonly draw?: Replaced;
+  /** A value only the next entry save can confirm: a guess where no save judges the room. */
+  readonly guess?: Unread;
+}
+
+/**
+ * The values of a question the record leaves open, which the search branches
+ * on: an unpicked wheel offer takes the first legal value of each type of the
+ * engine's domain, and a recorded Fields cage each recorded reward its room's
+ * cages have not yet taken. Undefined for any other question, which the walk's
+ * answerers answer.
+ */
+function branchValues(
+  context: RunImportContext,
+  reason: SemanticFinding,
+): readonly Branch[] | undefined {
+  const origin = reason.origin;
+  if (reason.code !== 'rewardMissing') return undefined;
+  if (origin.kind === 'rewardWheelOffer') return unpickedOfferValues(context, origin);
+  if (origin.kind === 'localReward' && origin.groupKey === 'cages') {
+    const recorded = recordedCageOffers(context, origin.occurrenceId);
+    if (recorded === undefined) return undefined;
+    const occurrence = authoredOccurrence(
+      context.assembly().project,
+      origin.biomeKey,
+      origin.occurrenceId,
+    );
+    const cages = occurrence?.state.kind === 'fieldsCombat' ? occurrence.state.cages : {};
+    const taken = Object.values(cages).flatMap((cage) =>
+      cage === null || cage === undefined ? [] : [JSON.stringify(cage.offer)],
+    );
+    const seen = new Set<string>();
+    return recorded.flatMap((value): Branch[] => {
+      const key = JSON.stringify(value);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      const left =
+        recorded.filter((other) => JSON.stringify(other) === key).length -
+        taken.filter((other) => other === key).length;
+      if (left <= 0) return [];
+      const evaluation = context
+        .candidates()
+        .evaluate({ kind: 'localReward', reward: origin, value });
+      if (
+        evaluation.kind === 'localReward' &&
+        (!evaluation.result.supported || evaluation.result.findings.length > 0)
+      )
+        return [];
+      return [
+        {
+          label: `cage ${origin.slotKey} = ${value.rewardType}`,
+          commands: [{ kind: 'ReplaceLocalReward', reward: origin, value }],
+        },
+      ];
+    });
+  }
+  return undefined;
+}
+
+/** An unpicked wheel offer's values: the first legal value of each type of its domain. */
+function unpickedOfferValues(
+  context: RunImportContext,
+  offer: RewardWheelOfferAddress,
+): readonly Branch[] | undefined {
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    offer.biomeKey,
+    offer.occurrenceId,
+  );
+  const wheel =
+    occurrence?.state.kind === 'shipCombat' ? occurrence.state.wheels[offer.wheelKey] : undefined;
+  if (wheel === undefined || offer.offerKey === `offer${wheel.pickedOfferIndex}`) return undefined;
+  const domain = (rewardTypes: readonly string[], firstLegal: boolean) => {
+    const evaluation = context.candidates().evaluate({
+      kind: 'countedRewardDomain',
+      owner: offer,
+      rewardTypes,
+      ...(firstLegal ? { firstLegal } : {}),
+    });
+    return evaluation.kind === 'countedRewardDomain' ? evaluation.result : undefined;
+  };
+  const types = domain([], false);
+  if (types === undefined) return [];
+  return types.rewardTypes.flatMap((rewardType): Branch[] => {
+    const value = domain([rewardType], true)?.candidates.find(
+      (candidate) => candidate.legal,
+    )?.value;
+    return value === undefined
+      ? []
+      : [
+          {
+            label: `${offer.wheelKey}.${offer.offerKey} = ${rewardType}`,
+            commands: [{ kind: 'ReplaceRewardWheelOffer', offer, value }],
+            draw: { storeKey: types.storeKey, rewardType },
+            guess: { area: 'wheel', address: offer },
+          },
+        ];
+  });
+}
+
+/** How a room search runs: its node guard, and whether the save's trait stamps order its moves. */
+export interface RoomSearchOptions {
+  readonly limit?: number;
+  /** Off only to check that stamp ordering leaves every room's result unchanged. */
+  readonly stampOrder?: boolean;
+  /**
+   * Off to keep a state another order already reached: the room's state holds
+   * its actions in no order, so a later order the save would accept is dropped
+   * once an earlier one reached that state.
+   */
+  readonly dedupe?: boolean;
+}
+
+/** The search's product: every judged sequence, in search order. */
+export interface RoomMoves {
+  readonly leaves: readonly RoomLeaf[];
+  readonly nodes: number;
+  readonly capped: boolean;
+  /** Nodes dropped because an earlier sequence reached their state. */
+  readonly repeated: number;
+  /** States sequences reached in more than one action order. */
+  readonly reordered: ReadonlySet<string>;
+  /** Nodes whose action order the save's trait stamps contradict. */
+  readonly stampPruned: number;
+}
+
+/**
+ * Searches one record room's moves from the walk's state, on probes: nothing
+ * is authored. Every sequence that passes the room is judged.
+ */
+export function searchRoomMoves(
+  context: RunImportContext,
+  roomIndex: number,
+  { limit = ROOM_MOVES_LIMIT, stampOrder = true, dedupe = true }: RoomSearchOptions = {},
+): RoomMoves {
+  const facts = roomFacts(context, roomIndex);
+  const leaves: RoomLeaf[] = [];
+  /** Each state reached, with the room's action order the first path reached it in. */
+  const seen = new Map<string, string>();
+  /** States another path reached in another action order. */
+  const reordered = new Set<string>();
+  let nodes = 0;
+  let stampPruned = 0;
+  let capped = false;
+  // Uses the walk's own authorship spent before the search are not the search's to undo.
+  const rootLeft = usesLeft(context, facts);
+  const usesExceeded = () =>
+    [...usesLeft(context, facts)].some(
+      ([name, count]) => count < 0 && count < (rootLeft.get(name) ?? 0),
+    );
+  // Rows the walk placed before the first move (its own answers at the root included) keep
+  // their order, stamped or not: read at the first node.
+  let rootInversions: ReadonlySet<string> | undefined;
+  const stampsOrder = (appended?: AppendedAction) =>
+    stampOrder &&
+    [...stampInversions(context, facts.biomeKey, facts.occurrenceId, appended)].some(
+      (pair) => !rootInversions!.has(pair),
+    );
+  let repeated = 0;
+  /** Passed sequences not doing what the record counts, judged only when nothing else fits. */
+  const deferred: Path[] = [];
+  let solutions: readonly (readonly Replaced[])[] | undefined;
+  const issue = () => context.assembly().evaluation.issue?.reasons[0];
+  const inRoom = (reason: SemanticFinding | undefined) =>
+    reason !== undefined && owns(context, facts, reason);
+  const drawPruned = (tally: Tally, draw: Replaced | undefined) =>
+    draw !== undefined && solutions !== undefined && !drawsFit([...tally.draws, draw], solutions);
+  const sweep = (path: Path): Path => {
+    const before = context.assembly();
+    context.sweep();
+    return context.assembly() === before
+      ? path
+      : { ...path, steps: [...path.steps, { op: 'sweep' }] };
+  };
+  const apply = (
+    path: Path,
+    label: string,
+    commands: readonly ProjectCommand[],
+    tally: Tally,
+    unread?: Unread,
+    guess?: Unread,
+  ) =>
+    applyMove(context, commands, inRoom)
+      ? sweep({
+          ...path,
+          steps: [
+            ...path.steps,
+            {
+              op: 'apply',
+              label,
+              commands,
+              ...(unread === undefined ? {} : { unread }),
+              ...(guess === undefined ? {} : { guess }),
+            },
+          ],
+          tally,
+        })
+      : undefined;
+
+  /** A question's engine-legal answers, each a guess the record does not make. */
+  const openAnswers = (reason: SemanticFinding) =>
+    [...candidateAnswers(context, reason)].map((commands) => ({
+      label: `${reason.code} ${commands.map((command) => command.kind).join('+')}`,
+      commands,
+      unread: { area: areaOfFinding(reason), address: reason.origin },
+    }));
+
+  /** Every way the walk settles from a passed room until the next entry save, each judged. */
+  const settle = (start: Path): void => {
+    const asked = new Set<string>();
+    let path = start;
+    for (let count = 0; count < SETTLE_LIMIT; count += 1) {
+      if (nextEntered(context, facts)) break;
+      const reason = issue();
+      if (reason === undefined) break;
+      if (!isQuestionFinding(reason) && !PLACEMENT_REQUIRED.has(reason.code)) break;
+      const key = `${reason.code} ${semanticAddressKey(reason.origin)}`;
+      if (asked.has(key)) break;
+      asked.add(key);
+      const branches = branchValues(context, reason);
+      if (branches !== undefined) {
+        for (const branch of branches)
+          if (!drawPruned(path.tally, branch.draw))
+            context.probe(() => {
+              const tally =
+                branch.draw === undefined
+                  ? path.tally
+                  : { ...path.tally, draws: [...path.tally.draws, branch.draw] };
+              const next = apply(
+                path,
+                branch.label,
+                branch.commands,
+                tally,
+                undefined,
+                branch.guess,
+              );
+              if (next !== undefined) settle(next);
+            });
+        return;
+      }
+      if (!context.answer(reason)) {
+        const answers = openAnswers(reason);
+        if (answers.length === 0) break;
+        for (const branch of answers)
+          context.probe(() => {
+            const next = apply(path, branch.label, branch.commands, path.tally, branch.unread);
+            if (next !== undefined) settle(next);
+          });
+        return;
+      }
+      path = sweep({ ...path, steps: [...path.steps, { op: 'answer' }] });
+    }
+    leaves.push(judge(path));
+  };
+
+  const judge = (path: Path): RoomLeaf => {
+    // Sea Star's duplicates follow the composed room: a sequence is judged with them placed.
+    const seaStar = authoredOccurrence(
+      context.assembly().project,
+      facts.biomeKey,
+      facts.occurrenceId,
+    );
+    if (seaStar !== undefined)
+      placeSeaStarDuplicates(context, facts.biomeKey, seaStar, facts.visits[0]!);
+    const acceptance = context.acceptance(facts.roomIndex);
+    const checked = acceptance.verdict !== 'unchecked';
+    const uncounted = uncountedFacts(context, facts, path.tally, rootLeft);
+    const counted = uncounted.length === 0;
+    // The saves' draws, read once a sequence reaches the next save with every unknown draw made.
+    if (solutions === undefined && checked && counted && path.tally.draws.length > 0)
+      solutions = nonEmpty(
+        bracketDraws(context, facts.roomIndex, path.tally.draws.length, path.tally.draws)
+          ?.solutions,
+      );
+    const occurrence = authoredOccurrence(
+      context.assembly().project,
+      facts.biomeKey,
+      facts.occurrenceId,
+    );
+    return {
+      steps: path.steps,
+      nodes: path.nodes,
+      checked,
+      accepted: checked && introducesNothing(acceptance),
+      counted,
+      uncounted,
+      exitState: stateFingerprint(context, facts, 'beforeRoomExit') ?? '',
+      visible: roomRecordKey(occurrence),
+      picks:
+        occurrence?.state.kind === 'shipCombat'
+          ? Object.fromEntries(
+              Object.entries(occurrence.state.wheels).map(([key, wheel]) => [
+                key,
+                wheel.pickedOfferIndex,
+              ]),
+            )
+          : {},
+    };
+  };
+
+  const visit = (start: Path): void => {
+    if (nodes >= limit) {
+      capped = true;
+      return;
+    }
+    let path = start;
+    // The room's own questions are answered in place; an open value branches.
+    let live: LiveRoom | undefined;
+    for (let count = 0; ; count += 1) {
+      const reason = issue();
+      live = liveRoomForProjectEvaluationAssembly(
+        context.catalog,
+        context.assembly(),
+        facts.address,
+      );
+      // A question the walk stops on inside the room, such as a door's reward, is the room's own.
+      // The walk stopping inside the room before its next entry: what stops it is the room's to settle.
+      const stoppedHere = live?.blocked !== undefined && !nextEntered(context, facts);
+      const own = reason !== undefined && inRoom(reason);
+      if (reason === undefined || (!own && !stoppedHere)) break;
+      // A required item of the room is placed by a move.
+      if (own && PLACEMENT_REQUIRED.has(reason.code)) break;
+      if (
+        !(isQuestionFinding(reason) || PLACEMENT_REQUIRED.has(reason.code)) ||
+        count >= SETTLE_LIMIT
+      ) {
+        return;
+      }
+      const branches = branchValues(context, reason);
+      if (branches !== undefined) {
+        for (const branch of branches) {
+          if (drawPruned(path.tally, branch.draw)) continue;
+          const tally =
+            branch.draw === undefined
+              ? path.tally
+              : { ...path.tally, draws: [...path.tally.draws, branch.draw] };
+          context.probe(() => {
+            const next = apply(path, branch.label, branch.commands, tally, undefined, branch.guess);
+            if (next !== undefined) visit(next);
+          });
+        }
+        return;
+      }
+      if (!context.answer(reason)) {
+        // A question the record leaves open takes each engine-legal answer.
+        for (const branch of openAnswers(reason))
+          context.probe(() => {
+            const next = apply(path, branch.label, branch.commands, path.tally, branch.unread);
+            if (next !== undefined) visit(next);
+          });
+        return;
+      }
+      path = sweep({ ...path, steps: [...path.steps, { op: 'answer' }] });
+    }
+    // The save's trait stamps fix the order of the actions that granted them.
+    rootInversions ??= stampInversions(context, facts.biomeKey, facts.occurrenceId);
+    if (stampsOrder()) {
+      stampPruned += 1;
+      return;
+    }
+    const key = nodeKey(context, facts, path.tally, live?.frontier);
+    const order = actionOrder(context, facts);
+    const first = seen.get(key);
+    if (first !== undefined) {
+      if (first !== order) reordered.add(key);
+      if (dedupe) {
+        repeated += 1;
+        return;
+      }
+    } else seen.set(key, order);
+    path = { ...path, nodes: [...path.nodes, key] };
+    nodes += 1;
+    if (!inRoom(issue()) && (live?.blocked === undefined || nextEntered(context, facts))) {
+      // Settling to the next entry save is the costly part of a leaf: a sequence that does
+      // not do what the record counts is only judged when no sequence that does fits.
+      if (uncountedFacts(context, facts, path.tally, rootLeft).length === 0)
+        context.probe(() => settle(path));
+      else deferred.push(path);
+    }
+    if (live === undefined) return;
+    const gap =
+      liveVerbsAtPositionForProjectEvaluationAssembly(context.catalog, context.assembly(), {
+        kind: 'gap',
+        occurrence: facts.address,
+        index: live.frontier,
+      }) ?? live.gaps[live.frontier];
+    // Moves are explored as playing forward takes them: the engine's next required
+    // placement, the room's other required rows, then what is optional.
+    const placement = nextRequiredPlacement(
+      context.catalog,
+      context.assembly(),
+      facts.address,
+      new Set(),
+    );
+    const nextRow = placement.reached ? placement.placement : undefined;
+    const rank = (move: Move) =>
+      nextRow !== undefined && move.row === roomActionKey(nextRow.reference)
+        ? 0
+        : move.required === true
+          ? 1
+          : 2;
+    const moves = (gap?.items ?? [])
+      .flatMap((item) => itemMoves(context, facts, item))
+      .map((move, index) => ({ move, index }))
+      .sort((left, right) => rank(left.move) - rank(right.move) || left.index - right.index)
+      .map(({ move }) => move);
+    // A move at the frontier places its row last when no row stands past the frontier.
+    const appends =
+      live.frontier ===
+      (authoredOccurrence(context.assembly().project, facts.biomeKey, facts.occurrenceId)
+        ?.roomActions.order.length ?? -1);
+    for (const move of moves) {
+      {
+        if (move.pruned !== undefined) continue;
+        if (
+          move.conversion !== undefined &&
+          path.tally[move.conversion] >=
+            (move.conversion === 'transforms' ? facts.artificer : facts.timePiece)
+        )
+          continue;
+        if (move.purchase !== undefined && purchaseSpent(context, facts, path.tally, move.purchase))
+          continue;
+        if (drawPruned(path.tally, move.draw)) continue;
+        // A row whose stamped trait the record already names is checked before it is settled.
+        const predicted = appends ? predictedTraits(context, facts, move) : undefined;
+        if (
+          predicted !== undefined &&
+          (stampsOrder(predicted) ||
+            (stampOrder && stampLookahead(context, facts.biomeKey, facts.occurrenceId, predicted)))
+        ) {
+          stampPruned += 1;
+          continue;
+        }
+        if (nodes >= limit) {
+          capped = true;
+          return;
+        }
+        const tally = takeMove(path.tally, move);
+        context.probe(() => {
+          const next = apply(path, move.label, move.commands, tally, move.unread);
+          // A pickup is named by what it was realized as once taken, so its use is counted after.
+          // An optional pickup the record used no more of is not taken; a required one must
+          // be, and a use the record lacks for it is reported with the room's counts.
+          if (
+            next !== undefined &&
+            (move.use === undefined || move.required === true || !usesExceeded()) &&
+            (move.purchase === undefined || placedRow(context, facts, move))
+          )
+            visit(next);
+        });
+      }
+    }
+  };
+
+  const root: Path = { steps: [], tally: EMPTY_TALLY, nodes: [] };
+  const left = shipSides(context, facts);
+  context.probe(() => {
+    if (left === undefined) {
+      visit(sweep(root));
+      return;
+    }
+    // Which wheels took the Left side, when the record counts both sides used.
+    for (const split of sideSplits(left.wheels.length, left.left))
+      context.probe(() => {
+        const commands = split.flatMap((picked, index): ProjectCommand[] =>
+          authoredPick(context, facts, left.wheels[index]!) === picked
+            ? []
+            : [
+                {
+                  kind: 'ReplaceRewardWheelPicked',
+                  wheel: createRewardWheelAddress(
+                    createBiomeAddress(facts.address.routeKey, facts.biomeKey),
+                    facts.occurrenceId,
+                    left.wheels[index]!,
+                  ),
+                  pickedOfferIndex: picked,
+                },
+              ],
+        );
+        const next =
+          commands.length === 0
+            ? root
+            : apply(root, `sides ${split.join(',')}`, commands, EMPTY_TALLY);
+        if (next !== undefined) visit(next);
+      });
+  });
+  if (!leaves.some((leaf) => leaf.counted && (leaf.accepted || !leaf.checked)))
+    for (const path of deferred)
+      context.probe(() => {
+        if (replaySteps(context, facts, path.steps)) settle(path);
+      });
+  return { leaves, nodes, capped, repeated, reordered, stampPruned };
+}
+
+/** Authors a sequence's steps again, as the search took them; false where one no longer applies. */
+function replaySteps(context: RunImportContext, facts: RoomFacts, steps: readonly Step[]): boolean {
+  for (const step of steps) {
+    if (step.op === 'sweep') context.sweep();
+    else if (step.op === 'answer') {
+      const reason = context.assembly().evaluation.issue?.reasons[0];
+      if (reason === undefined || !context.answer(reason)) return false;
+    } else if (!applyMove(context, step.commands, (reason) => owns(context, facts, reason)))
+      return false;
+  }
+  return true;
+}
+
+function takeMove(tally: Tally, move: Move): Tally {
+  return {
+    ...tally,
+    ...(move.conversion === undefined ? {} : { [move.conversion]: tally[move.conversion] + 1 }),
+    ...(move.purchase === undefined
+      ? {}
+      : move.purchase.rush
+        ? { rushed: addCount(tally.rushed, move.purchase.key) }
+        : { bought: addCount(tally.bought, move.purchase.key) }),
+    ...(move.draw === undefined ? {} : { draws: [...tally.draws, move.draw] }),
+  };
+}
+
+/**
+ * Whether settlement kept the row a purchase move placed: one it drops counts
+ * no purchase, so its sequence is not the record's.
+ */
+function placedRow(context: RunImportContext, facts: RoomFacts, move: Move): boolean {
+  if (move.row === undefined) return true;
+  return (
+    authoredOccurrence(
+      context.assembly().project,
+      facts.biomeKey,
+      facts.occurrenceId,
+    )?.roomActions.order.some((reference) => roomActionKey(reference) === move.row) ?? false
+  );
+}
+
+/** Whether the record's purchases of the stock item are all spent on the path. */
+function purchaseSpent(
+  context: RunImportContext,
+  facts: RoomFacts,
+  tally: Tally,
+  purchase: { readonly key: string; readonly rush: boolean },
+): boolean {
+  // Read when the move is offered: a bought refill is known once its item is.
+  const recorded = recordedPurchases(context, facts.occurrenceId).get(purchase.key);
+  if (recorded === undefined) return true;
+  return purchase.rush
+    ? (tally.rushed[purchase.key] ?? 0) >= recorded.rushed
+    : (tally.bought[purchase.key] ?? 0) >= recorded.bought;
+}
+
+/** A Ship room whose record counts both sides used, with the wheels in setup order. */
+function shipSides(
+  context: RunImportContext,
+  facts: RoomFacts,
+): { readonly wheels: readonly string[]; readonly left: number } | undefined {
+  for (const index of facts.visits) {
+    const room = context.record.rooms[index]!;
+    if (room.wheels === undefined) continue;
+    const left = mixedLeftUses(room);
+    return left === undefined
+      ? undefined
+      : { wheels: room.wheels.map((_wheel, wheel) => `wheel${wheel + 1}`), left };
+  }
+  return undefined;
+}
+
+/** The room's own questions, its doors' rewards among them: an offered door's occurrence is its source's. */
+function owns(context: RunImportContext, facts: RoomFacts, reason: SemanticFinding): boolean {
+  const occurrenceId = occurrenceIdOf(reason.origin);
+  if (occurrenceId === facts.occurrenceId) return true;
+  const offered =
+    occurrenceId === undefined ? undefined : context.occurrences.offeredDoor(occurrenceId);
+  return offered !== undefined && facts.visits.includes(offered.roomIndex);
+}
+
+/** Whether the walk reached the room's next entry save, or the record has none to reach. */
+function nextEntered(context: RunImportContext, facts: RoomFacts): boolean {
+  const next = facts.roomIndex + 1;
+  return (
+    next >= context.record.rooms.length ||
+    entrySnapshot(context.assembly(), context.occurrences, next) !== undefined
+  );
+}
+
+/**
+ * What the record counts that a sequence does otherwise, by report area:
+ * each conversion (`count` of them), each purchase and rush, each fountain or
+ * rack use, and every recorded use of a pickup the room offers. Empty when
+ * the sequence does all of it.
+ */
+function uncountedFacts(
+  context: RunImportContext,
+  facts: RoomFacts,
+  tally: Tally,
+  rootLeft: ReadonlyMap<string, number>,
+): readonly Uncounted[] {
+  const uncounted: Uncounted[] = [];
+  const conversions =
+    Math.abs(tally.transforms - facts.artificer) + Math.abs(tally.goldifies - facts.timePiece);
+  if (conversions > 0) uncounted.push({ area: 'conversion', count: conversions });
+  for (const [key, recorded] of recordedPurchases(context, facts.occurrenceId))
+    if (
+      (tally.bought[key] ?? 0) !== recorded.bought ||
+      (tally.rushed[key] ?? 0) !== recorded.rushed
+    )
+      uncounted.push({ area: 'shop', count: 1 });
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  for (const [object, kind] of Object.entries(USED_OBJECTS) as [
+    keyof typeof USED_OBJECTS,
+    string,
+  ][]) {
+    const used =
+      occurrence?.roomActions.order.some((reference) => reference.kind === kind) ?? false;
+    const recorded = recordedObjectUses(context, facts.visits, object) > 0;
+    if (
+      used !== recorded &&
+      (used || hostsObject(context, facts.biomeKey, facts.occurrenceId, object))
+    )
+      uncounted.push({ area: object === 'fountain' ? 'fountain' : 'rack', count: 1 });
+  }
+  const pedestalTaken =
+    occurrence?.roomActions.order.some(
+      (reference) => reference.kind === 'interactInfernalContractPedestal',
+    ) ?? false;
+  if (pedestalTaken !== recordedPedestalTaken(context, facts.occurrenceId))
+    uncounted.push({ area: 'shop', count: 1 });
+  const left = usesLeft(context, facts);
+  const overused = [...left].filter(
+    ([name, count]) => count < 0 && count < (rootLeft.get(name) ?? 0),
+  ).length;
+  // A pickup left in the room is one the record used no more of.
+  const live = liveRoomForProjectEvaluationAssembly(
+    context.catalog,
+    context.assembly(),
+    facts.address,
+  );
+  const unused = (live?.leftBehind ?? []).filter((pickup) => {
+    if (keptPickup(pickup)) return false;
+    const name = pickupName(context, pickup);
+    return name !== undefined && (left.get(name) ?? 0) > 0;
+  }).length;
+  if (overused + unused > 0) uncounted.push({ area: 'reward', count: overused + unused });
+  return uncounted;
+}
+
+/** An occurrence's authored record with its actions in no order. */
+function roomRecordKey(occurrence: object | undefined): string {
+  if (occurrence === undefined) return '';
+  const { roomActions, ...rest } = occurrence as {
+    readonly roomActions?: { readonly order: readonly RoomActionReference[] };
+  };
+  return JSON.stringify([
+    rest,
+    (roomActions?.order ?? []).map((reference) => roomActionKey(reference)).sort(),
+  ]);
+}
+
+/** The room's authored action order. */
+function actionOrder(context: RunImportContext, facts: RoomFacts): string {
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  return JSON.stringify((occurrence?.roomActions.order ?? []).map(roomActionKey));
+}
+
+/**
+ * The state a node stands in: the room's authored record with its actions in
+ * no order, the walk's issue and frontier, and the record facts the path spent.
+ */
+function nodeKey(
+  context: RunImportContext,
+  facts: RoomFacts,
+  tally: Tally,
+  frontier: number | undefined,
+): string {
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  const reason = context.assembly().evaluation.issue?.reasons[0];
+  return JSON.stringify([
+    roomRecordKey(occurrence),
+    frontier,
+    reason === undefined ? null : [reason.code, semanticAddressKey(reason.origin)],
+    tally.transforms,
+    tally.goldifies,
+    tally.bought,
+    tally.rushed,
+    tally.draws.map((draw) => `${draw.storeKey}:${draw.rewardType}`).sort(),
+  ]);
+}
+
+/**
+ * The sequence to author: the first the next entry save accepts that does
+ * what the record counts; without a save to judge it, the first that does
+ * what the record counts. `resolved` is false when no sequence fits, and the
+ * one leaving the fewest of the record's counts undone stands in.
+ */
+export function chooseRoomSequence(leaves: readonly RoomLeaf[]):
+  | {
+      readonly chosen: RoomLeaf;
+      readonly resolved: boolean;
+      /** Other fitting sequences that leave another exit state. */
+      readonly otherStates: readonly RoomLeaf[];
+      /** Other fitting sequences that leave the same exit state by a different play. */
+      readonly otherPlays: readonly RoomLeaf[];
+    }
+  | undefined {
+  const anyChecked = leaves.some((leaf) => leaf.checked);
+  const fits = leaves.filter(
+    (leaf) => leaf.counted && (anyChecked ? leaf.accepted : !leaf.checked),
+  );
+  // The save accepts no sequence doing all the record counts: one it accepts, reporting what
+  // the plan could not do, before one that does the counts the save refuses; else the one
+  // leaving the fewest of the record's counts undone.
+  const accepted = leaves.find((leaf) => leaf.accepted);
+  const undone = (leaf: RoomLeaf) =>
+    leaf.uncounted.reduce((total, entry) => total + entry.count, 0);
+  const closest =
+    leaves.find((leaf) => leaf.counted) ??
+    leaves.reduce<RoomLeaf | undefined>(
+      (best, leaf) => (best === undefined || undone(leaf) < undone(best) ? leaf : best),
+      undefined,
+    );
+  const chosen = fits[0] ?? accepted ?? closest;
+  if (chosen === undefined) return undefined;
+  const firstOf = (key: (leaf: RoomLeaf) => string) => (leaf: RoomLeaf, index: number) =>
+    fits.findIndex((other) => key(other) === key(leaf)) === index;
+  return {
+    chosen,
+    resolved: fits.length > 0 || chosen === accepted,
+    otherStates: fits.filter(
+      (leaf, index) =>
+        leaf.exitState !== chosen.exitState && firstOf((entry) => entry.exitState)(leaf, index),
+    ),
+    otherPlays: fits.filter(
+      (leaf, index) =>
+        leaf.exitState === chosen.exitState &&
+        leaf.visible !== chosen.visible &&
+        firstOf((entry) => entry.visible)(leaf, index),
+    ),
+  };
+}
+
+/** The commands of a sequence's moves and chosen values, in order. */
+const sequenceCommands = (leaf: RoomLeaf): readonly ProjectCommand[] =>
+  leaf.steps.flatMap((step) => (step.op === 'apply' ? step.commands : []));
+
+/** Commands of other sequences the chosen one does not hold. */
+const otherCommands = (chosen: RoomLeaf, others: readonly RoomLeaf[]) => {
+  const own = new Set(sequenceCommands(chosen).map((command) => JSON.stringify(command)));
+  return others.flatMap((leaf) =>
+    sequenceCommands(leaf).filter((command) => !own.has(JSON.stringify(command))),
+  );
+};
+
+type RoomEntry = Omit<RunImportReportEntry, 'record'>;
+
+/**
+ * What a room's search leaves the record unable to settle: a search stopped
+ * at its guard, no fitting sequence, a value the record does not name, other
+ * fitting sequences leaving another exit state, and the same exit state
+ * reached by another play: each wheel side it differs on, another set of
+ * actions or another order of them.
+ */
+export function roomSearchEntries(
+  room: OccurrenceAddress,
+  search: Pick<RoomMoves, 'capped' | 'reordered'>,
+  choice: ReturnType<typeof chooseRoomSequence>,
+): readonly RoomEntry[] {
+  const entries: RoomEntry[] = [];
+  if (search.capped) entries.push({ area: 'roomActionOrder', reason: 'assumption', address: room });
+  // A room no sequence passes is left to the walk: its next entry save's verdict, or the
+  // walk's stop, reports it.
+  if (choice === undefined) return entries;
+  const { chosen } = choice;
+  // No sequence fits: the one standing in is an assumption, named by the record's counts it
+  // leaves undone, whether or not a save judges the room.
+  if (!choice.resolved) {
+    if (chosen.uncounted.length === 0)
+      entries.push({ area: 'roomActionOrder', reason: 'assumption', address: room });
+    for (const { area, count } of chosen.uncounted)
+      entries.push({ area, reason: 'assumption', address: room, ...(count > 1 ? { count } : {}) });
+    return entries;
+  }
+  for (const { area, count } of chosen.uncounted)
+    entries.push({ area, reason: 'refused', address: room, ...(count > 1 ? { count } : {}) });
+  for (const step of chosen.steps) {
+    if (step.op !== 'apply') continue;
+    const unread = step.unread ?? (chosen.checked ? undefined : step.guess);
+    if (unread !== undefined)
+      entries.push({ ...unread, reason: 'notInRecord', applied: step.commands[0]! });
+  }
+  if (choice.otherStates.length > 0)
+    entries.push({
+      area: 'roomActionOrder',
+      reason: 'assumption',
+      address: room,
+      alternatives: otherCommands(chosen, choice.otherStates),
+    });
+  const sides = new Map<string, Set<number>>();
+  for (const leaf of choice.otherPlays)
+    for (const [wheelKey, picked] of Object.entries(leaf.picks))
+      if (picked !== chosen.picks[wheelKey])
+        sides.set(wheelKey, (sides.get(wheelKey) ?? new Set()).add(picked));
+  const biome = createBiomeAddress(room.routeKey, room.biomeKey);
+  for (const [wheelKey, others] of sides) {
+    const wheel = createRewardWheelAddress(biome, room.occurrenceId, wheelKey);
+    entries.push({
+      area: 'wheel',
+      reason: 'assumption',
+      address: wheel,
+      applied: {
+        kind: 'ReplaceRewardWheelPicked',
+        wheel,
+        pickedOfferIndex: chosen.picks[wheelKey]!,
+      },
+      alternatives: [...others].map((pickedOfferIndex): ProjectCommand => ({
+        kind: 'ReplaceRewardWheelPicked',
+        wheel,
+        pickedOfferIndex,
+      })),
+    });
+  }
+  // Another play on the same sides, or a state the chosen sequence passed that
+  // another order of the same moves also reached.
+  const samePicks = choice.otherPlays.filter((leaf) =>
+    Object.entries(leaf.picks).every(([wheelKey, picked]) => picked === chosen.picks[wheelKey]),
+  );
+  if (samePicks.length > 0 || chosen.nodes.some((key) => search.reordered.has(key))) {
+    const alternatives = otherCommands(chosen, samePicks);
+    entries.push({
+      area: 'roomActionOrder',
+      reason: 'assumption',
+      address: room,
+      ...(alternatives.length === 0 ? {} : { alternatives }),
+    });
+  }
+  return entries;
+}
+
+/**
+ * Composes one record room by its search: the chosen sequence is authored by
+ * replaying its steps, and what the record cannot settle is reported.
+ */
+export function composeRoom(
+  context: RunImportContext,
+  roomIndex: number,
+  options: RoomSearchOptions = {},
+): void {
+  const facts = roomFacts(context, roomIndex);
+  const { search, choice, fallbacks } = fittingSearch(context, roomIndex, options);
+  // A value the record does not hold is never authored where no save can judge it: the
+  // sequence is authored up to it, and the walk stops at its question, as it does for any
+  // answer only a save could choose.
+  const steps = choice?.chosen.steps ?? [];
+  const guess = choice?.chosen.checked
+    ? -1
+    : steps.findIndex(
+        (step) => step.op === 'apply' && (step.unread !== undefined || step.guess !== undefined),
+      );
+  replaySteps(context, facts, guess < 0 ? steps : steps.slice(0, guess));
+  if (guess >= 0) return;
+  // The room's conversions are placed once a fitting sequence holds them, or the sequence
+  // standing in for none does every conversion the record counts.
+  if (
+    choice !== undefined &&
+    (choice.resolved || !choice.chosen.uncounted.some((entry) => entry.area === 'conversion'))
+  )
+    for (const index of facts.visits) context.used.add(`conversion:${index}`);
+  for (const entry of [...fallbacks, ...roomSearchEntries(facts.address, search, choice)])
+    context.note({ ...entry, record: recordAt(roomIndex) });
+}
+
+/**
+ * The room's search, searched again without each prune that left no sequence
+ * fitting, in turn: the save's trait stamps, whose reading of an action's
+ * grant may not be the game's, then the dropping of repeated states, which
+ * keeps only the first order to reach a state. A search that fits only past a
+ * prune is reported, one assumption for each prune it went without.
+ */
+function fittingSearch(
+  context: RunImportContext,
+  roomIndex: number,
+  options: RoomSearchOptions,
+): {
+  readonly search: RoomMoves;
+  readonly choice: ReturnType<typeof chooseRoomSequence>;
+  readonly fallbacks: readonly RoomEntry[];
+} {
+  const search = searchRoomMoves(context, roomIndex, options);
+  const choice = chooseRoomSequence(search.leaves);
+  const fallback: RoomEntry = {
+    area: 'roomActionOrder',
+    reason: 'assumption',
+    address: roomFacts(context, roomIndex).address,
+  };
+  let last = search;
+  let without: RoomSearchOptions = options;
+  const passes: RoomEntry[] = [];
+  const again = (next: RoomSearchOptions) => {
+    without = { ...without, ...next };
+    last = searchRoomMoves(context, roomIndex, without);
+    passes.push(fallback);
+    const nextChoice = chooseRoomSequence(last.leaves);
+    return nextChoice?.resolved === true
+      ? { search: last, choice: nextChoice, fallbacks: [...passes] }
+      : undefined;
+  };
+  if (choice?.resolved === true) return { search, choice, fallbacks: [] };
+  const unstamped = search.stampPruned > 0 ? again({ stampOrder: false }) : undefined;
+  if (unstamped !== undefined) return unstamped;
+  // Another order of the same moves can fit only where the save refused a play passing a state
+  // that a later order reached: the save judges order, the record's counts do not.
+  const orderRefused = last.leaves.some(
+    (leaf) => leaf.checked && !leaf.accepted && leaf.nodes.some((key) => last.reordered.has(key)),
+  );
+  const unrepeated = orderRefused
+    ? again({
+        dedupe: false,
+        limit: Math.min(options.limit ?? REORDER_MOVES_LIMIT, REORDER_MOVES_LIMIT),
+      })
+    : undefined;
+  return unrepeated ?? { search, choice, fallbacks: [] };
+}

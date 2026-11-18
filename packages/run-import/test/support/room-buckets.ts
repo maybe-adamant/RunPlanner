@@ -2,11 +2,12 @@ import { catalog } from '@run-planner/hades2-catalog';
 import { traitMaxHealthRollWidth } from '@run-planner/engine/authored-project';
 import { simulateProjectAssembly } from '@run-planner/engine/simulation';
 import { compareImportToRecord } from '../../src/conformance';
-import { projectFromRunRecord, type RunImport } from '../../src/import';
+import type { RunImport } from '../../src/import';
 import { RecordOccurrences } from '../../src/occurrences';
 import type { RunImportReportEntry, RunImportRoomUncheckedReason } from '../../src/report';
 import type { RunRecord } from '../../src/run-record';
 import { timedCalls } from './authoring-timing';
+import { importObservingLateEdits, type LateEdit } from './late-edits';
 import { describeEntry, occurrenceOf } from './run-import';
 
 /**
@@ -67,6 +68,8 @@ export interface RunMeasurement {
   readonly kind: RunImport['kind'];
   readonly rows: readonly RoomRow[];
   readonly timing: RunTiming;
+  /** Edits into rooms the walk's turn had already passed. */
+  readonly late: readonly LateEdit[];
 }
 
 const quantile = (values: readonly number[], q: number) => {
@@ -110,9 +113,10 @@ const CHECK_REASONS = new Set(['mismatch', 'stopped']);
 /** Imports `record` and buckets each of its rooms at its next entry save. */
 export function measureRun(name: string, record: RunRecord): RunMeasurement {
   const began = performance.now();
-  const { result: imported, samples: taken } = timedCalls(() =>
-    projectFromRunRecord(catalog, record),
-  );
+  const {
+    result: { imported, late },
+    samples: taken,
+  } = timedCalls(() => importObservingLateEdits(catalog, record));
   const importMs = performance.now() - began;
 
   const occurrences = new RecordOccurrences(catalog, record);
@@ -212,6 +216,7 @@ export function measureRun(name: string, record: RunRecord): RunMeasurement {
     name,
     kind: imported.kind,
     rows,
+    late,
     timing: {
       importMs,
       evaluateMs,

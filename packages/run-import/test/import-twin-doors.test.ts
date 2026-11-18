@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import { projectFromRunRecord } from '../src/import';
 import type { RunRecord, RunRecordRoom } from '../src/run-record';
-import { fixture, occurrence, reward } from './support/run-import';
+import { fixture, occurrence, reward, throughRoom } from './support/run-import';
 
 /** The record with one room rewritten. */
 function withRoom(
@@ -30,10 +30,14 @@ const HERA_DOOR = 'Q-r47-d768716';
 describe('run import of twin doors to one room', () => {
   it("takes the twin the next entry save accepts when the entered room's reward names no god", () => {
     // The MiniBoss's reward as a record without its loot keeps it: both Boon doors stay tied.
-    const record = withRoom(fixture('surface-victory'), SOURCE + 1, (room) => ({
-      ...room,
-      reward: { type: 'Boon', store: room.reward!.store! },
-    }));
+    // The plan ends before the MiniBoss, whose entry save judges the twin.
+    const record = throughRoom(
+      withRoom(fixture('surface-victory'), SOURCE + 1, (room) => ({
+        ...room,
+        reward: { type: 'Boon', store: room.reward!.store! },
+      })),
+      SOURCE,
+    );
     const imported = projectFromRunRecord(catalog, record);
     expect(reward(imported.project, 'Q-r48')?.offer.payload).toEqual({
       kind: 'BoonSource',
@@ -56,7 +60,7 @@ describe('run import of twin doors to one room', () => {
         return rest;
       }),
     }));
-    record = withRoom(record, SOURCE + 1, withoutReward);
+    record = throughRoom(withRoom(record, SOURCE + 1, withoutReward), SOURCE);
     const imported = projectFromRunRecord(catalog, record);
     expect(occurrence(imported.project, 'Q-r48').gameName).toBe('Q_MiniBoss03');
     expect(

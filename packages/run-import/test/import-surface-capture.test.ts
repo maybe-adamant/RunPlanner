@@ -302,9 +302,9 @@ describe('run import of the Surface capture', () => {
     expect(result.report.rooms?.[21]).toMatchObject({ verdict: 'accepted' });
   });
 
-  it('stops at a ship whose Artificer replacement the room neither used nor turned to Gold', () => {
-    // O_Combat01 without its StackUpgrade use: a replacement no use shows needs a Time Piece
-    // to have taken it, and the room spent none.
+  it("takes a ship's Artificer replacement its next entry save shows, reporting the use the room lacks", () => {
+    // O_Combat01 without its StackUpgrade use: the room spent no Time Piece, and the save
+    // still holds the replacement's Pom, so it is taken and the missing use is reported.
     const unused: RunRecord = {
       ...record,
       rooms: record.rooms.map((room, index) => {
@@ -314,10 +314,15 @@ describe('run import of the Surface capture', () => {
         return { ...room, uses };
       }),
     };
-    expect(projectFromRunRecord(catalog, unused)).toMatchObject({
-      kind: 'stopped',
-      stop: { area: 'wheel', code: 'wheelOffersUnaccepted', record: { roomIndex: 21 } },
-    });
+    const result = projectFromRunRecord(catalog, unused);
+    expect(result.kind).toBe('complete');
+    expect(artificerReplacements(result.project, 'O-r21')).toEqual(['StackUpgrade']);
+    expect(result.report.rooms?.[21]).toMatchObject({ verdict: 'accepted' });
+    expect(
+      result.report.entries
+        .filter((entry) => entry.record?.roomIndex === 21 && entry.area !== 'menace')
+        .map(describeEntry),
+    ).toEqual(['refused reward r21 occurrence@O-r21']);
   });
 
   it('turns an Artificer replacement to Gold by a later Time Piece of the same ship', () => {
@@ -382,10 +387,10 @@ describe('run import of the Surface capture', () => {
       dispositionByAcquisitionRole: { self: { kind: 'timePiece' } },
     });
     // The replacement is a pickup of its own, which the second charge takes. With no use left
-    // to tell the Max pickups apart the saves accept either, and the first draw is authored.
+    // to tell the Max pickups apart the saves accept either, and the search's first is authored.
     expect(replacementEntries(result.project, 'O-r25')).toMatchObject([
       {
-        offer: { rewardType: 'MaxManaDrop' },
+        offer: { rewardType: 'MaxHealthDrop' },
         dispositionByAcquisitionRole: { self: { kind: 'timePiece' } },
       },
     ]);
@@ -610,18 +615,24 @@ describe('run import of the Surface capture', () => {
     ['the converted MetaProgress wheel first', [0, 1]],
     ['the RunProgress wheel first', [1, 0]],
   ])(
-    "stops at O_Combat05's split with %s, whose picked Spell screen no record answers",
+    "splits O_Combat05's sides with %s, reporting each wheel's side as an assumption",
     (_name, order) => {
-      // Neither side is saved, so the Time Piece waits for the wheel solve and the picked
-      // Spell asks its screen before the window closes; no save judges an answer there.
+      // Neither side is saved: the room search tries each split, the next entry save accepts
+      // one exit state, and the side each wheel took is reported, not hidden.
       const result = projectFromRunRecord(catalog, mixedCombat05(order));
-      expect(result.kind).toBe('stopped');
-      expect(result.kind === 'stopped' && result.stop).toMatchObject({
-        area: 'traitOffer',
-        code: 'traitOfferMissing',
-        address: { owner: { kind: 'rewardWheelOffer', occurrenceId: 'O-r25' } },
-        record: { roomIndex: 25 },
-      });
+      expect(result.kind).toBe('complete');
+      expect(result.report.rooms?.[25]).toMatchObject({ verdict: 'accepted' });
+      expect(
+        result.report.entries
+          .filter((entry) => entry.record?.roomIndex === 25 && entry.area === 'wheel')
+          .map((entry) => [
+            entry.reason,
+            entry.address?.kind === 'rewardWheel' && entry.address.wheelKey,
+          ]),
+      ).toEqual([
+        ['assumption', 'wheel1'],
+        ['assumption', 'wheel2'],
+      ]);
     },
   );
 
@@ -647,7 +658,9 @@ describe('run import of the Surface capture', () => {
 
   it('reports every value the record did not answer exactly', () => {
     expect(grouped(imported.report)).toEqual({
-      assumption: { menace: 14, roomActionOrder: 5 },
+      // O_Combat01, O_Combat02 and O_Combat05 hold one play each: their wheel choices, rewards
+      // and replacements follow one another, so the room search finds no other order.
+      assumption: { menace: 14, roomActionOrder: 2 },
       notInRecord: { menace: 17 },
     });
     expect(entryLines(imported.report)).toEqual([
@@ -660,16 +673,13 @@ describe('run import of the Surface capture', () => {
       'assumption menace r11 encounterPhase@N-r11:Encounter -> ReplaceEncounterCustomization(N-r11 generated)',
       'assumption menace r13 encounterPhase@N-r13:Encounter -> ReplaceEncounterCustomization(N-r13 generated)',
       'assumption menace r13 encounterPhase@N-r13:Encounter -> ReplaceEncounterCustomization(N-r13 generated)',
+      'assumption roomActionOrder r19 occurrence@N-r17:postboss',
       'assumption menace r21 encounterPhase@O-r21:Combat1 -> ReplaceEncounterCustomization(O-r21 generated)',
       'assumption menace r22 encounterPhase@O-r22:Combat1 -> ReplaceEncounterCustomization(O-r22 generated)',
+      'assumption roomActionOrder r24 occurrence@O-r24',
       'assumption menace r25 encounterPhase@O-r25:Combat1 -> ReplaceEncounterCustomization(O-r25 generated)',
       'assumption menace r25 encounterPhase@O-r25:Combat2 -> ReplaceEncounterCustomization(O-r25 generated)',
       'assumption menace r26 encounterPhase@O-r26:Encounter -> ReplaceEncounterCustomization(O-r26 generated)',
-      'assumption roomActionOrder r19 occurrence@N-r17:postboss',
-      'assumption roomActionOrder r21 occurrence@O-r21',
-      'assumption roomActionOrder r22 occurrence@O-r22',
-      'assumption roomActionOrder r24 occurrence@O-r24',
-      'assumption roomActionOrder r25 occurrence@O-r25',
     ]);
     // Each Ephyra room's return door draws what the record shows, so the stores agree.
     expect(mismatchLines(imported.report)).toEqual([]);
@@ -749,7 +759,11 @@ describe('run import of Ephyra side rooms', () => {
         (decision) => decision.kind === 'localVisit' && decision.sourceOccurrenceId === source,
       );
     expect(sideRooms('N-r9')).toMatchObject({ visitOrder: ['N-r10'] });
-    expect(sideRooms('N-r13')).toMatchObject({ visitOrder: ['N-r14'] });
+    // The walk stops in N_Sub05 under N_Combat06 and authors nothing past it, so the later
+    // main room holds its own N_Sub05 without a visit order.
+    expect(sideRooms('N-r13')).toMatchObject({
+      targetsBySlot: { sideDoor1: { occurrenceId: 'N-r14' } },
+    });
     expect(imported.report.entries.filter((entry) => entry.area === 'hub')).toEqual([]);
   });
 

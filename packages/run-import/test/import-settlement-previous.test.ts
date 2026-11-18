@@ -26,9 +26,9 @@ describe('run import evaluations', () => {
       route: { biomes: ['F'], dream: false },
       rooms: record.rooms.slice(0, 14),
     });
-    // The starting project, then the required collects settled through the engine.
+    // The starting project; the room search places required items as its own moves, so any
+    // later collect the engine settles carries the previous assembly.
     expect(evaluations[0]).toBe(false);
-    expect(evaluations.length).toBeGreaterThan(1);
     expect(evaluations.slice(1).every(Boolean)).toBe(true);
   });
 });

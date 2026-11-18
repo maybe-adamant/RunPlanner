@@ -331,8 +331,9 @@ describe('run import of Fields cages', () => {
       .filter((entry) => entry.record?.roomIndex === CAPTURE_FIELDS && entry.area === 'conversion')
       .map(describeEntry);
 
-  it("turns a Fields cage's reward to Gold by the room's Time Piece", () => {
-    // H_Combat15's Hermes cage, turned to Gold: no use shows it.
+  it('reports a Time Piece on a Fields cage refused where the next entry save still holds its boon', () => {
+    // H_Combat15's Hermes cage as if turned to Gold: no use shows it, but the saves still hold
+    // its Hermes boon, so the save accepts the cage taken and the Time Piece is reported.
     const imported = projectFromRunRecord(
       catalog,
       timePieceFields((room) => {
@@ -343,11 +344,11 @@ describe('run import of Fields cages', () => {
     );
     expect(fieldsDispositions(imported)).toEqual([
       'WeaponUpgrade normal',
-      'HermesUpgrade timePiece',
+      'HermesUpgrade normal',
       'MaxManaDropSmall normal',
       'MetaCardPointsCommonDrop normal',
     ]);
-    expect(fieldsConversionEntries(imported)).toEqual([]);
+    expect(fieldsConversionEntries(imported)).toEqual(['refused conversion r26 occurrence@H-r26']);
   });
 
   it('never converts an optional reward the run left in the room', () => {

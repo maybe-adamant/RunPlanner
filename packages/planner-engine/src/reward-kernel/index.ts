@@ -67,6 +67,7 @@ export type {
   ConcreteAcquisitionDeclaration,
   ConcreteAcquisitionEvent,
   CountedOfferTransitionOptions,
+  DelayedDeliveryPendingTrait,
   HistoryProjectionKey,
   LevelResolutionEffect,
   MaxStatGrant,
@@ -103,4 +104,5 @@ export type {
   SourceResolutionPoint,
   SourceSupportPolicyKey,
   StygianWellGrant,
+  StygianWellTraitStamp,
 } from './model';

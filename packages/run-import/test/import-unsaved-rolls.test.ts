@@ -139,8 +139,10 @@ describe('run import of rolls a screen keeps unsaved', () => {
     expect(authoredOptions(imported.project, 'HeraSpecialBoon')).toEqual([
       { traitKey: 'HeraSpecialBoon', rarity: 'Common' },
     ]);
+    // The save refuses every play of the room, so the one standing in is assumed.
     expect(entryLines(imported.report).filter((line) => line.includes(' r0 '))).toEqual([
       'refused traitOffer r0 traitOffer@F-r0:source -> ReplaceTraitOffer(F-r0 HeraSpecialBoon|HeraCastBoon|HeraSprintBoon#option1)',
+      'assumption roomActionOrder r0 occurrence@F-r0',
     ]);
   });
 

@@ -1,15 +1,13 @@
 import type { OccurrenceId } from '@run-planner/engine/authored-project';
 import { runStateStores } from '@run-planner/engine/simulation';
 import { introducesNothing } from './acceptance';
-import { orderRoomActions } from './action-order';
 import { entrySnapshot, occurrenceSnapshot } from './conformance';
 import type { RunImportContext } from './import';
 
 /*
  * One bounded search over a record room's open choices: each candidate is
  * authored on a probe of the plan, the room's own questions are answered from
- * the record and its actions take their stamped order, and the room is then
- * judged at its next entry save.
+ * the record, and the room is then judged at its next entry save.
  */
 
 /** Candidates one room search authors at most; a search that stops there is reported. */
@@ -57,7 +55,6 @@ export function searchRoom<Candidate, Choice>(
   spec: RoomSearchSpec<Candidate, Choice>,
 ): RoomSearch<Choice> {
   const limit = spec.limit ?? ROOM_SEARCH_LIMIT;
-  const biomeKey = context.occurrences.biomeOfRoom[spec.roomIndex]!;
   const occurrenceId = context.occurrences.occurrenceOf(spec.roomIndex);
   const settles = spec.settles === 'all' ? undefined : new Set(spec.settles);
   const fits: RoomFit<Choice>[] = [];
@@ -86,7 +83,6 @@ export function searchRoom<Candidate, Choice>(
         context.sweep();
         settle();
       }
-      orderRoomActions(context, biomeKey, occurrenceId);
       if (spec.fits !== undefined && !spec.fits()) return undefined;
       return {
         choice,

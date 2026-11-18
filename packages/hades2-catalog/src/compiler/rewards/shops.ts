@@ -96,6 +96,21 @@ function normalizeShopPricing(raw: ShopPricing, path: string): ShopPricing {
           raw.rushPriceMultiplier,
           `${path}.rushPriceMultiplier`,
         ),
+        ...(raw.pendingTrait === undefined
+          ? {}
+          : {
+              pendingTrait: Object.freeze({
+                traitKey: requireNonEmpty(
+                  raw.pendingTrait.traitKey,
+                  `${path}.pendingTrait.traitKey`,
+                ),
+                delayIn: requireClosedValue(
+                  raw.pendingTrait.delayIn,
+                  ['remainingUses'] as const,
+                  `${path}.pendingTrait.delayIn`,
+                ),
+              }),
+            }),
       });
     }
     default:
@@ -272,6 +287,19 @@ function normalizeShopOption(
                   raw.stygianWell.excludedRouteKeys,
                   `${path}.stygianWell.excludedRouteKeys`,
                 ),
+              }),
+          ...(raw.stygianWell.traitStamp === undefined
+            ? {}
+            : {
+                traitStamp: Object.freeze({
+                  traitKey: requireNonEmpty(
+                    raw.stygianWell.traitStamp.traitKey,
+                    `${path}.stygianWell.traitStamp.traitKey`,
+                  ),
+                  ...(raw.stygianWell.traitStamp.whileAbsent === true
+                    ? { whileAbsent: true as const }
+                    : {}),
+                }),
               }),
         });
   return Object.freeze({

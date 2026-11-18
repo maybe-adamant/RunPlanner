@@ -85,7 +85,7 @@ export function authorAcceptedAnswer(
 }
 
 /** Each engine-legal answer to the question, as the commands that author it, in domain order. */
-function* candidateAnswers(
+export function* candidateAnswers(
   context: RunImportContext,
   reason: SemanticFinding,
 ): Generator<readonly ProjectCommand[]> {

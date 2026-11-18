@@ -217,6 +217,8 @@ export interface ShopOptionEntry {
     readonly grant: StygianWellGrant;
     readonly offerRequirements?: readonly ('inactive' | 'emptyAttackOrSpecial')[];
     readonly excludedRouteKeys?: readonly string[];
+    /** The trait a purchase adds to the hero, when it is not the item's own key. */
+    readonly traitStamp?: StygianWellTraitStamp;
   };
   /** Base gold price before shop multipliers; every option of a priced profile has one. */
   readonly cost?: ShopOptionCost;
@@ -259,7 +261,29 @@ export type ShopPricing =
       /** Price factor by delay, the first for a delay of one; a longer delay takes the last. */
       readonly delayPriceFactors: readonly number[];
       readonly rushPriceMultiplier: number;
+      /** The hero trait a delayed order adds at its click, until its delivery. */
+      readonly pendingTrait?: DelayedDeliveryPendingTrait;
     };
+
+/**
+ * A delayed order's pending marker: the hero trait the order adds, whose
+ * `RemainingUses` holds the order's delay, the only saved trace of which order
+ * it is.
+ */
+export interface DelayedDeliveryPendingTrait {
+  readonly traitKey: string;
+  readonly delayIn: 'remainingUses';
+}
+
+/**
+ * The hero trait a Well purchase adds, with its save stamp. `whileAbsent`: the
+ * game adds it only while the hero does not hold it, and otherwise raises the
+ * held one's count, so a purchase leaves no stamp of its own.
+ */
+export interface StygianWellTraitStamp {
+  readonly traitKey: string;
+  readonly whileAbsent?: true;
+}
 
 /** Native use counter of a Well trait: `UsesAsEncounters`, `UsesAsRooms` or `UsesAsBosses`. */
 export type StygianWellClock = 'encounters' | 'rooms' | 'bosses';

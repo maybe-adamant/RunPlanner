@@ -96,17 +96,18 @@ describe('run import of the Underworld capture', () => {
       ),
     };
     const result = projectFromRunRecord(catalog, chained);
+    // No play spends the Time Piece: the room takes the play doing the most the record counts,
+    // the Artificer's, and its next entry save, which shows the charge spent, stops the plan.
+    // That stand-in is assumed, named by the conversion it leaves undone.
     expect(reward(result.project, 'F-r2').dispositionByAcquisitionRole['self']).toEqual({
       kind: 'artificer',
     });
+    expect(result).toMatchObject({ kind: 'stopped', stop: { code: 'entryMismatch' } });
     expect(
       result.report.entries
         .filter((entry) => entry.record?.roomIndex === 2 && entry.area === 'conversion')
         .map(describeEntry),
-    ).toEqual([
-      'notInRecord conversion r2 acquisitionRole@F-r2:self',
-      'refused conversion r2 occurrence@F-r2',
-    ]);
+    ).toEqual(['assumption conversion r2 occurrence@F-r2', 'notInRecord conversion r2 -']);
   });
 
   it('customizes every generated encounter, Fields cages included, from its inverse', () => {
@@ -341,12 +342,14 @@ describe('run import of the Underworld capture', () => {
 
   it('reports every value the record did not answer exactly', () => {
     expect(grouped(imported.report)).toEqual({
+      // The room search judges each Artificer replacement by the saved stores and the next
+      // entry save, which leave one exit state, so none is an assumption. The stamps and the
+      // one play their reward-then-replacement chains allow fix six rooms' action order.
       assumption: {
-        conversion: 3,
         encounter: 1,
         fields: 5,
         npc: 1,
-        roomActionOrder: 10,
+        roomActionOrder: 4,
       },
       // The three Chaos screens stay: their unpicked curses' durations are never saved.
       // The H and I Preboss Travel Deal refills were never bought.
@@ -355,27 +358,18 @@ describe('run import of the Underworld capture', () => {
     });
     // The Bridge's taken twin door is the one whose sibling's cages the saved stores explain.
     expect(entryLines(imported.report)).toEqual([
-      'assumption conversion r2 acquisitionEntry@F-r2 -> ReplaceAcquisitionEntryOffer(F-r2 StackUpgrade)',
       'assumption encounter r4 encounterPhase@F-r4:Encounter -> SelectEncounter(F-r4 ArtemisCombatF)',
-      'assumption conversion r4 acquisitionEntry@F-r4 -> ReplaceAcquisitionEntryOffer(F-r4 RoomMoneyDrop)',
-      'assumption conversion r8 acquisitionEntry@F-r8 -> ReplaceAcquisitionEntryOffer(F-r8 WeaponUpgrade)',
+      'assumption roomActionOrder r4 occurrence@F-r4',
       'assumption npc r18 nemesisRandomEvent@G-r18 -> ReplaceNemesisRandomEventInteraction(G-r18 freeItem)',
+      'assumption roomActionOrder r24 occurrence@G-r22:postboss',
       'assumption fields r26 localReward@H-r26-d621199:cage1 -> ReplaceLocalReward(H-r26-d621199 MaxHealthDrop)',
+      'assumption roomActionOrder r26 occurrence@H-r26',
       'assumption fields r27 exitDecision@H-r27 -> InitializeExitDecision(H-r27)',
       'assumption fields r27 localReward@H-r27-d621470:cage1 -> ReplaceLocalReward(H-r27-d621470 RoomMoneyDrop)',
       // Two optional rewards collected in combat have no saved point.
       'assumption fields r29 fieldsSpatial@H-r29 -> ReplaceFieldsSpatialPoint(H-r29)',
       'assumption fields r29 fieldsSpatial@H-r29 -> ReplaceFieldsSpatialPoint(H-r29)',
-      'assumption roomActionOrder r2 occurrence@F-r2',
-      'assumption roomActionOrder r4 occurrence@F-r4',
-      'assumption roomActionOrder r8 occurrence@F-r8',
-      'assumption roomActionOrder r13 occurrence@F-r11:postboss',
-      'assumption roomActionOrder r17 occurrence@G-r17',
-      'assumption roomActionOrder r22 occurrence@G-r22',
-      'assumption roomActionOrder r24 occurrence@G-r22:postboss',
-      'assumption roomActionOrder r26 occurrence@H-r26',
       'assumption roomActionOrder r29 occurrence@H-r29',
-      'assumption roomActionOrder r32 occurrence@H-r30:postboss',
     ]);
     // H_Combat07's Minor Talent, collected in combat, buys its Path of Stars node.
     expect(mismatchLines(imported.report)).toEqual([]);

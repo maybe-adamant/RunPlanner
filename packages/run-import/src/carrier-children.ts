@@ -818,6 +818,7 @@ export function importMaxHealthRolls(context: RunImportContext): void {
     byRoom.set(question.roomIndex, (byRoom.get(question.roomIndex) ?? 0) + 1);
   for (const [key, question] of [...context.maxHealthRolls]) {
     const { trait, optionKey, roomIndex } = question;
+    if (roomIndex !== context.turn()) continue;
     const note = (reason: RunImportReason) => {
       context.maxHealthRolls.delete(key);
       context.note({ area: 'traitOffer', reason, address: trait, record: { roomIndex, visit: 0 } });

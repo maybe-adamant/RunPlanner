@@ -4,6 +4,7 @@ import { catalog } from '@run-planner/hades2-catalog';
 import type { ProjectDocument } from '@run-planner/engine/authored-project';
 import { projectFromRunRecord, type RunImport } from '../src/import';
 import type { RunRecord } from '../src/run-record';
+import { importObservingLateEdits } from './support/late-edits';
 import { fixture, oceanus1010, occurrence, withReroll } from './support/run-import';
 
 const hosts = (record: RunRecord) =>
@@ -194,5 +195,9 @@ describe('run import of Oceanus locked doors', () => {
   it('reports once that a record made before the count was kept leaves it unread', () => {
     const imported = projectFromRunRecord(catalog, fixture('underworld'));
     expect(lockEntries(imported)).toEqual([{ area: 'lockedDoors', reason: 'notInRecord' }]);
+  });
+
+  it('edits no room the walk passed while importing the probe that forced the locks', () => {
+    expect(importObservingLateEdits(catalog, fixture('oceanus-locks')).late).toEqual([]);
   });
 });

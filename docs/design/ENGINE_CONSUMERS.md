@@ -25,13 +25,37 @@ The engine imports none of them. A consumer owns its own policy (Draft's
 steering, the import's reading of the record, the editor's presentation) and
 no game legality.
 
-The run import owns decoding the record and its saves, the per-room comparison
-against those saves, and the search over what the record leaves unsaid: door
-and cage order, rerolls and the owner each redrew, a Ship's offers and side
-split, an Artificer's replacement (read from the store draw the saves show,
-even when a Time Piece turned it to Gold), and purchase order. Every candidate
-it searches over, with its order and legality, comes from the engine and the
-catalog; a missing answer becomes an engine query, never an importer rule.
+The run import owns reading the record, the moves the record prunes, and
+each room's acceptance against its next entry save. Every move it searches
+over, with its order and legality, comes from the engine and the catalog; a
+missing answer becomes an engine query, never an importer rule.
+
+### The Room Import Model
+
+The import plays the record room by room. A room's turn imports it in four
+stages, matching when the game decides each fact, and the walk enters the
+next room only through the room the turn solved:
+
+1. **Overview from the entry save.** Every fact the game fixes before it
+   writes the room's entry save is read directly: encounters, Fields cages,
+   Shop, Well and Shrine stock with its delays, layout and resources. Nothing
+   in the Overview is left for the solve, so no later move's item is replaced.
+2. **Bracket and record facts.** The walk's entry state, the next entry save,
+   and the record's exact facts: trait stamps, uses, conversion charges,
+   store shifts, purchases and picks.
+3. **Timeline solve.** A bounded search over the engine's live verbs for the
+   room, from the state the walk entered it with. The record's facts prune
+   the moves, repeated states are dropped by state, and the next entry save
+   accepts the result. The room's exit and door choice belong to its solve.
+   Sequences that reach one exit state by different plays are reported as
+   assumptions, never hidden; a room no sequence fits is reported, and its
+   next entry save's verdict stops the plan.
+4. **Backfill.** Facts that need the solved room, such as which of its phases
+   ran, are read after its solve.
+
+A question is answered in its room's turn: a later room's question waits for
+that room, and a room's facts are read only in its own turn, so no edit lands
+in a room the walk has passed.
 
 ## Entry Tiers
 
