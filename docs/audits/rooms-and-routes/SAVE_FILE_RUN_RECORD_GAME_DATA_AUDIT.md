@@ -107,7 +107,11 @@ hub profile `Profile1.sav`.
 
 - **Start.** The first `_Temp` of a run has header `mapName` `Hub_PreRun`,
   `nextMap` the opening room, an empty `RoomHistory`, `GameplayTime` `0`, and
-  `RunDepthCache` `1`. Observed in both captures.
+  `RunDepthCache` `1`. Observed in both captures. A fresh profile's first
+  attempt has no such save: it loads `F_Opening01` directly, so its first save
+  is the second room's entry save (run count 0, depth 1), whose departure
+  record holds the opening room, and `GameState.PrimaryWeaponName` stays unset
+  until a weapon is first picked (two fresh captures, 2026-11-03).
 - **Victory before the end.** `RecordRunCleared` (`RunLogic.lua:2037`) sets
   `Cleared` and calls `RecordRunStats` (`RunLogic.lua:1945`), which sets
   `RunResult` and `EndingRoomName`. Capture U's post-boss PostReward `_Temp`
@@ -120,6 +124,15 @@ hub profile `Profile1.sav`.
   non-`_Temp` save with `Hero.IsDead true` and `RunResult` set; values follow
   `RunResultData` (`RunHistoryData.lua:645`: 1/3 success, 2/4 fail, 9/10
   Dream). Capture S ended with `RunResult 4` and `KilledByName BiomeTimer`.
+- **Dream end.** `KillHero`'s Dream branch (`DeathLoopLogic.lua`) renames the
+  ending room and its encounter `NameErasedForDreamRun`, keeping the originals
+  as `OriginalName`, `OriginalRoomSetName` and `Encounter.OriginalName`; it
+  empties `BiomesReached`, `BossHealthBarRecord`, `EncounterClearStats`,
+  `EncountersCompletedCache`, `EncountersOccurredCache`, `EnemyKills`,
+  `ResourcesSpent`, `RoomCountCache`, `RoomsEntered`, `SpawnRecord` and the
+  run's `UseRecord`, and leaves `Cleared` nil while `DreamCleared` holds the
+  clear. The room's own departure record keeps its `UseRecord` and `Kills`.
+  The recorder reads the original names.
 - **The end save is not a build snapshot.** In both captures the hub save keeps
   one `Hero.Traits` entry and an empty `SlottedTraits`; the final build is in
   the last `_Temp`. Its departure record of the final room is unstripped.
@@ -167,7 +180,9 @@ same room, attributing it to that room.
 
 `UseRecord` of a room revisited in N (Hub, a combat room re-entered from a side
 room) is shared across its `RoomHistory` entries; per-visit uses come from
-diffing successive departure records.
+diffing successive departure records. The saved `LootTypeHistory` equals the
+rooms' use records summed, so the run's offer history is recoverable from
+them.
 
 A Trial door's two loot names are its `LootAName` and `LootBName`
 (`RewardLogic.lua:268-273`), not the player's choice; the god whose screen
@@ -388,6 +403,9 @@ when its source type occurs in one wave.
 | Hermes delivery room          | the room whose `UseRecord` gains the pending item                                                                                                                                                          | inferred |
 | World Shop Travel Deal refill | departure record `SpawnedStoreItems` holds the refill's kit id and cost but no name                                                                                                                        | lost     |
 
+An untouched Shop's `SpawnedStoreItems` is a 1..n sequence, so it decodes as
+an array rather than a keyed table.
+
 Base costs: Boon options carry `Args.ResourceCosts`, some consumables carry
 `CostOverride`, the rest come from `ConsumableData.lua`. The multiplier
 (`GetShopCostMultiplier`, `StoreLogic.lua:679`) is the Price Vow value (1.4 or
@@ -569,8 +587,8 @@ Well, the Fields Nemesis event, Dream runs, I-biome ending saves, and quit to
 menu. A later
 Underworld recording without raw saves exercised Steady Growth, Gorgon and
 Athena, Echo's Pom, the Zagreus contract, Infernal Contract pedestals, Fig
-Leaf skips and Concave Stone's extra pick; a fresh profile's first attempt is
-still unrecorded. Run 1010, an Underworld attempt
+Leaf skips and Concave Stone's extra pick. Two fresh profiles' first attempts
+and a cleared Dream run were recorded later. Run 1010, an Underworld attempt
 reset in `H_Combat04` with every save kept, exercised Judgment and the
 Crystal Figurine, Aspect of Selene with God Sent nodes, Artificer boons,
 screen rerolls and a relaunch mid-run. Run 1011, a Surface victory with every
@@ -818,7 +836,29 @@ to one room (`Q_Combat14` to `Q_MiniBoss03`).
   doors explain, stops the plan before its room; a record made before the
   count was kept reports it as not in the record and authors no lock.
 - A Pool listed trait the engine refuses leaves its slot open; a recorded
-  sale from that slot stops the plan.
+  sale from that slot stops the plan. The Pool stands only in F, G and H
+  Postboss rooms, where no trait is gained, so every sale shows among the
+  room's lost traits; a sale they do not explain stops the plan too.
+- A Dream record imports on the Dream route: its itinerary is the visited
+  biomes, filled to the itinerary's length with the first choices the engine's
+  Dream itinerary assessment admits, and only the visited biomes are
+  configured; visited biomes no legal itinerary admits stop the import.
+  `Dream_Intro`, the record's first room, is the native prologue the engine
+  installs: it belongs to no biome.
+- A refused weapon and aspect stop the plan before its first room, so no room
+  is imported on the route's default kit; a record without them reports them as
+  not in the record and goes on. The Fresh File route authors no loadout.
+- A Chaos screen's unpicked curses matter only under Vow of Denial, which bans
+  them: the room's banned curses are the unpicked pair, and a ban count that
+  cannot name them leaves the screen open and stops the plan. Without Denial
+  any curses the screen offers fit.
+- Well or Shrine stock nobody used is ignored where the catalog declares no
+  host for it or the save shows nothing spawned; a use of stock in a room the
+  catalog cannot host stops the plan.
+- A source room's `FieldsMaxDoorsRolled` gain pins its cage roll unless the
+  entered Fields room's cages show the other roll; the room is then believed
+  and the conflict reported, since a game module that sets cage counts leaves
+  the counter on the native roll.
 - A hidden return door's placeholder and reward are pinned exactly from the
   return door's `ExitDoorRooms` and `OfferedRewards`.
 - A batch's doors are paired with the source room's exits as the engine's

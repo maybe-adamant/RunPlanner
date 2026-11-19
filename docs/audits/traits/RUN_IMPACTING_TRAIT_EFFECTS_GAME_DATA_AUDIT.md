@@ -282,7 +282,8 @@ Consequences include:
 
 - noncombat and explicitly skipped encounter-end effects do not advance it;
 - separate qualifying encounters in a multi-encounter room can advance it
-  separately;
+  separately: each Fields cage is one, so a three-cage room advances it three
+  times (a recorded run's counter went from 2 to 5 in one Fields room);
 - N subrooms carrying `SkipRoomsPerUpgrade = true` do not advance it; and
 - acquisition timing matters: only later qualifying end effects can advance a
   newly acquired copy.
