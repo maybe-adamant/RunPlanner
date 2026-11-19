@@ -31,3 +31,4 @@ export function migrateProjectDocumentRecoveredBy(
     readonly outcomes: readonly LegacyTimedOutcome[];
   }) => LegacyTimedOutcomeRecovery,
 ): unknown;
+export function forcePlacedToolPointsByPreviousRuns(document: unknown, catalog: Catalog): unknown;

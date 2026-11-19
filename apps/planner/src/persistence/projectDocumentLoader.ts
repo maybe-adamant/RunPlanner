@@ -5,8 +5,8 @@ import {
   type ProjectDocument,
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
-import { forcePlacedToolPointsByPreviousRuns } from '@run-planner/engine/project-migration';
 import { PROJECT_TRANSITION_STEPS } from './project-transitions.js';
+import { forcePlacedToolPointsByPreviousRuns } from './project-103-to-104.js';
 import {
   dropAutomaticRewardRows,
   dropRouteExcludedObjects,

@@ -169,3 +169,6 @@ function withoutImpossibleState(document, catalog, revision) {
       : objects;
   return dropUnduplicableSeaStarDuplicates(dropAutomaticRewardRows(resources, catalog), catalog);
 }
+
+/** From 104.1 a boss-area tool target needs its previous-run flag; the loader adds it to an earlier plan. */
+export { forcePlacedToolPointsByPreviousRuns } from '@run-planner/engine/project-migration';
