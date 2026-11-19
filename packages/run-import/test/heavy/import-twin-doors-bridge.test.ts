@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
-import { projectFromRunRecord } from '../src/import';
-import type { RunRecord, RunRecordRoom } from '../src/run-record';
-import { describeEntry, fixture, occurrence } from './support/run-import';
+import { projectFromRunRecord } from '../../src/import';
+import type { RunRecord, RunRecordRoom } from '../../src/run-record';
+import { describeEntry, fixture, occurrence } from '../support/run-import';
 
 /** The record with one room rewritten. */
 function withRoom(
