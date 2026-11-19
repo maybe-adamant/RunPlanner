@@ -24,6 +24,7 @@ import {
   type WorkspaceRewardOfferResolver,
   type WorkspaceStagedEdit,
   type WorkspaceVerbMenuEntry,
+  type WorkspaceVerbMenuTake,
   type WorkspaceVerbMenus,
 } from '@planner/projections/structured-workspace';
 import { stagedEditOpened, type StagedEdit } from '@planner/state/editorSessionSlice';
@@ -49,6 +50,11 @@ const SEARCH_FROM = 8;
 
 /** The heading of a list's open choices, which a step names by its own label. */
 const AVAILABLE = 'Available';
+
+/** A placed row's result its placement opens next. */
+export type PlacedResult = NonNullable<
+  Extract<WorkspaceVerbMenuTake, { readonly kind: 'apply' }>['opens']
+>;
 
 /** One step of a verb's picker; each carries the commands every step before it chose. */
 type Step =
@@ -94,6 +100,8 @@ type Step =
 
 /** What a step does with a pick: the next step, the whole edit, or a staged result's dialog. */
 interface Flow {
+  /** The map's picker, whose placed rows open their results on the map. */
+  readonly surface: 'map' | undefined;
   readonly go: (step: Step) => void;
   readonly finish: (commands: readonly ProjectCommand[], said: string) => void;
   readonly dialog: (edit: StagedEdit) => void;
@@ -105,8 +113,12 @@ function stagedEdit(
   owner: SemanticAddress,
   commands: readonly ProjectCommand[],
   rowKey: string | undefined,
+  surface: 'map' | undefined,
 ): StagedEdit {
-  const row = rowKey === undefined ? {} : { rowKey };
+  const row = {
+    ...(rowKey === undefined ? {} : { rowKey }),
+    ...(surface === undefined ? {} : { surface }),
+  };
   switch (picker) {
     case 'traitOffer':
       return { ...row, picker, owner: owner as TraitOfferAddress, commands };
@@ -246,7 +258,9 @@ function EntriesStep({
               case 'levelResolution':
               case 'anvilResult':
               case 'hexActivation':
-                flow.dialog(stagedEdit(take.picker, take.owner, take.commands, take.rowKey));
+                flow.dialog(
+                  stagedEdit(take.picker, take.owner, take.commands, take.rowKey, flow.surface),
+                );
                 return;
               case 'fountainRarity':
                 flow.go({ kind: 'fountain', commands: take.commands, owner: take.owner, said });
@@ -578,6 +592,7 @@ export function VerbPicker({
   menu,
   onApplied,
   result,
+  surface,
 }: {
   /** One part of an object: only the picks acting on its row are listed. */
   readonly acts?: string;
@@ -595,10 +610,15 @@ export function VerbPicker({
   /** The list's name: the thing or row its verbs act on. */
   readonly label: string;
   readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
-  /** Called once a verb applies. */
-  readonly onApplied?: () => void;
+  /** Called once a verb applies, with the result its placed row opens next. */
+  readonly onApplied?: (opens?: PlacedResult) => void;
   /** Opens at the row's current way's result, where that way lists one. */
   readonly result?: true;
+  /**
+   * The map's picker: a placed row's result is left to `onApplied`, which opens it among the
+   * map's own controls, never on the Timeline.
+   */
+  readonly surface?: 'map';
 }) {
   const dispatch = useAppDispatch();
   const executeCommands = useCommandsIntent();
@@ -631,14 +651,15 @@ export function VerbPicker({
       ? entries
       : [{ key: 'current', label: current, current: true, take: { kind: 'current' } }];
   const close = () => setAt(undefined);
-  const finish = (commands: readonly ProjectCommand[], said: string) => {
+  const finish = (commands: readonly ProjectCommand[], said: string, opens?: PlacedResult) => {
     close();
     if (commands.length === 0) return;
     executeCommands({ commands });
     announce(applied(said));
-    onApplied?.();
+    onApplied?.(opens);
   };
   const flow = {
+    surface,
     go: (next: Step) => setAt({ step: next, depth: (at?.depth ?? 0) + 1, menu }),
     finish,
     dialog: (edit: StagedEdit) => {
@@ -649,16 +670,22 @@ export function VerbPicker({
       const take = entry.take;
       if (take.kind !== 'commit' && take.kind !== 'apply') return;
       const opens = take.kind === 'apply' ? take.opens : undefined;
-      const from = anchor.current;
-      // The placed row's own result opens once the Timeline shows it.
-      if (opens !== undefined && from !== null)
+      // On the Timeline, the placed row's own result opens once the row shows it; the edit may
+      // replace the picker's own row, so the Timeline is found now.
+      const timeline = anchor.current?.closest<HTMLElement>('.room-actions-workbench');
+      if (
+        opens !== undefined &&
+        timeline !== null &&
+        timeline !== undefined &&
+        surface === undefined
+      )
         afterClose.current = () => {
-          const row = actionRowElement(from, opens.rowKey);
+          const row = actionRowElement(timeline, opens.rowKey);
           if (row === null) return false;
           openPlacedRow(row, opens.choice);
           return true;
         };
-      finish(take.intent.commands, said);
+      finish(take.intent.commands, said, opens);
     },
   };
   const body = () => {

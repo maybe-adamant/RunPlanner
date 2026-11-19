@@ -50,6 +50,8 @@ import { roomMapPlacements } from './room-map/roomMapPlacements';
 import { RoomMomentStrip } from './room-map/RoomMomentStrip';
 import { RoomMomentControls } from './room-map/RoomMomentControls';
 import { useRoomMapHotspots } from './room-map/useRoomMapHotspots';
+import { openRowChoice } from './placedRow';
+import type { PlacedResult } from './VerbPicker';
 import { RoomMapDoorEditor } from './room-map/RoomMapDoorEditor';
 import {
   roomMoments,
@@ -418,7 +420,12 @@ export function OccurrenceWorkbench({
     readonly gap: number;
     readonly next: string | undefined;
     readonly rows: unknown;
+    readonly opens: PlacedResult | undefined;
   }>(undefined);
+  // The result a map edit's placed row opens next, once the map shows that row's moment; it
+  // waits one render for the moment to move there.
+  const mapFollowUp = useRef<{ readonly opens: PlacedResult; waited: boolean }>(undefined);
+  const mapColumns = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const edit = selectAfterEdit.current;
     // Waits for the edit's rebuilt rows.
@@ -426,16 +433,32 @@ export function OccurrenceWorkbench({
     selectAfterEdit.current = undefined;
     // A row added or moved into the gap takes its next rank; a row replaced in place keeps its own.
     const placed = rowKeyAt(edit.gap + 1);
-    const key = placed !== undefined && placed !== edit.next ? placed : rowKeyAt(edit.gap);
-    if (key !== undefined) selectMoment(timelineMomentKey.action(key));
+    const key =
+      edit.opens?.rowKey ??
+      (placed !== undefined && placed !== edit.next ? placed : rowKeyAt(edit.gap));
+    if (key === undefined) return;
+    selectMoment(timelineMomentKey.action(key));
+    if (edit.opens !== undefined) mapFollowUp.current = { opens: edit.opens, waited: false };
+  });
+  useEffect(() => {
+    const followUp = mapFollowUp.current;
+    if (followUp === undefined) return;
+    if (selectedMoment?.row !== followUp.opens.rowKey && !followUp.waited) {
+      followUp.waited = true;
+      return;
+    }
+    mapFollowUp.current = undefined;
+    const map = mapColumns.current?.querySelector<HTMLElement>('.room-map-column');
+    if (map !== null && map !== undefined && selectedMoment?.row === followUp.opens.rowKey)
+      openRowChoice(map, followUp.opens.rowKey, followUp.opens.choice, map);
   });
   const mapHotspots = useRoomMapHotspots({
     biomeKey: room.address.biomeKey,
     interactions,
     live: liveMap === undefined ? undefined : roomActions?.live,
     moment: selectedMoment,
-    onApplied: (gap) => {
-      selectAfterEdit.current = { gap, next: rowKeyAt(gap + 1), rows: roomActions?.rows };
+    onApplied: (gap, opens) => {
+      selectAfterEdit.current = { gap, next: rowKeyAt(gap + 1), rows: roomActions?.rows, opens };
     },
   });
   const liveMoment =
@@ -504,7 +527,7 @@ export function OccurrenceWorkbench({
     ) : (
       <RoomMapHighlightScope scope={`${roomIdentity}:${activeTab}`}>
         <div className="room-map-workbench">
-          <div className="room-map-columns">
+          <div className="room-map-columns" ref={mapColumns}>
             <div
               className="room-map-controls-column"
               ref={controlsColumn}
@@ -556,6 +579,9 @@ export function OccurrenceWorkbench({
                               interactions={interactions}
                               moment={selectedMoment}
                               room={room}
+                              {...(renderRoomActionRowContent === undefined
+                                ? {}
+                                : { rowContent: renderRoomActionRowContent })}
                             />
                             <span aria-live="polite" className="visually-hidden">
                               {mapHotspots.announcement}

@@ -15,7 +15,10 @@ import {
   goldenFBiome,
   goldenGBiome,
 } from '@run-planner/test-fixtures/underworld';
-import { loadUnderworldAutomaticBossCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
+import {
+  loadUnderworldAutomaticBossCheckpoint,
+  loadUnderworldFGCheckpoint,
+} from '@run-planner/test-fixtures/checkpoints/underworld';
 import { loadSurfaceNProject, nOccurrenceIds } from '@run-planner/test-fixtures/surface';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { renderOccurrenceWorkbench, renderWorkspace } from '@planner-test/support/biome-workbench';
@@ -85,6 +88,23 @@ describe('room moment controls', () => {
     expect(
       timeline().getByRole('button', { name: 'Fig Leaf skip' }).getAttribute('aria-pressed'),
     ).toBe('true');
+  });
+
+  it("mirrors a collected boon's offer at its moment", async () => {
+    const view = renderOccurrenceWorkbench(
+      loadUnderworldFGCheckpoint(),
+      'Underworld',
+      'F',
+      occurrenceById(createOccurrenceId('golden-f-start')),
+    );
+    openRoomTab('Room Timeline');
+    strip().focus();
+    for (let step = 0; step < 40; step += 1) {
+      if (strip().getAttribute('aria-valuetext')?.startsWith('After: Collect') === true) break;
+      await view.user.keyboard('{ArrowRight}');
+    }
+    const offer = momentChoices()?.querySelector('[data-row-choice="traitOffer"]');
+    expect(offer?.querySelector('button')).toBeTruthy();
   });
 
   it("mirrors a locked door's fight launcher at its Unlock row", async () => {

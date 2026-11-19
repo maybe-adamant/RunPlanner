@@ -2,17 +2,18 @@ import type { ReactNode } from 'react';
 import {
   workspaceInteractionKey,
   type WorkspaceInteractionCatalog,
+  type WorkspaceRoomActionRow,
   type WorkspaceRoomSummary,
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
-import { ChallengeSwitchOutcomeControls } from '../ChallengeSwitchOutcomeControls';
 import { FeatureRollSlots } from '../commerce/FeatureRollInteract';
 import { TravelDealLine } from '../commerce/PurchaseRowControls';
 import { PurgingPoolRefreshRow } from '../commerce/PurgingPoolRefreshRow';
 import { StygianWellTwistResult } from '../commerce/StygianWellTwist';
-import { FountainRarityEffectRow } from '../FountainRarityEffectRow';
 import { EncounterEventControls } from '../OccurrenceDirectRoomWorkbench';
+import { roomActionInlineEditors } from '../rowChoiceEditors';
+import { RowChoice } from '../RowChoice';
 import { SteadyGrowthEffectRow } from '../SteadyGrowthEffectRow';
 import { TimelineRowCompactContext } from '../timelineMapStage';
 import { TranscendentEmbryoEffectRow } from '../TranscendentEmbryoEffectRow';
@@ -28,9 +29,12 @@ export function RoomMomentControls({
   interactions,
   moment,
   room,
+  rowContent,
 }: {
   /** The rows the moment's event hosts on the Timeline, such as Judgment. */
   readonly boundaryContent?: ReactNode;
+  /** What the moment's row holds on its Timeline line beyond its own controls, such as its keepsake. */
+  readonly rowContent?: (row: WorkspaceRoomActionRow) => ReactNode;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly moment: RoomMoment | undefined;
   readonly room: WorkspaceRoomSummary;
@@ -58,18 +62,26 @@ export function RoomMomentControls({
       ? []
       : [<TranscendentEmbryoEffectRow control={control} interactions={interactions} key={key} />];
   });
+  const content = row === undefined ? undefined : rowContent?.(row);
   const results =
     row === undefined
       ? []
       : [
           row.featureRoll === undefined ? null : (
-            <FeatureRollSlots
-              feature={row.featureRoll.feature}
-              interactions={interactions}
+            <RowChoice
+              choice={
+                row.featureRoll.feature === 'stygianWell' ? 'stygianWellRoll' : 'purgingPoolRoll'
+              }
               key="roll"
-              label={row.label}
-              slots={row.featureRoll.slots}
-            />
+              rowKey={row.key}
+            >
+              <FeatureRollSlots
+                feature={row.featureRoll.feature}
+                interactions={interactions}
+                label={row.label}
+                slots={row.featureRoll.slots}
+              />
+            </RowChoice>
           ),
           row.stygianWellTwist === undefined ? null : (
             <StygianWellTwistResult
@@ -80,19 +92,11 @@ export function RoomMomentControls({
               twist={row.stygianWellTwist}
             />
           ),
-          row.fountainRarity === undefined ? null : (
-            <FountainRarityEffectRow
-              control={row.fountainRarity}
-              interactions={interactions}
-              key="phial"
-            />
-          ),
-          row.challengeSwitchOutcome === undefined ? null : (
-            <ChallengeSwitchOutcomeControls
-              interactions={interactions}
-              key="switch"
-              outcome={row.challengeSwitchOutcome}
-            />
+          ...roomActionInlineEditors(row, interactions),
+          content === null || content === undefined || content === false ? null : (
+            <RowChoice choice="keepsake" key="keepsake" rowKey={row.key}>
+              {content}
+            </RowChoice>
           ),
           row.travelDealLine === undefined ? null : (
             <TravelDealLine
@@ -122,11 +126,13 @@ export function RoomMomentControls({
     <CopiedControlsScope suffix="--moment">
       <TimelineRowCompactContext.Provider value>
         <div aria-label="Moment choices" className="moment-controls" role="group">
-          {moment.unlockExitFight === undefined ? null : (
-            <UnlockExitFightControl
-              encounter={moment.unlockExitFight}
-              interactions={interactions}
-            />
+          {moment.unlockExitFight === undefined || moment.row === undefined ? null : (
+            <RowChoice choice="unlockExitFight" rowKey={moment.row}>
+              <UnlockExitFightControl
+                encounter={moment.unlockExitFight}
+                interactions={interactions}
+              />
+            </RowChoice>
           )}
           {moment.encounter === undefined ? null : (
             <EncounterEventControls

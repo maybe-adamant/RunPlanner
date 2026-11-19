@@ -10,7 +10,7 @@ import { authoredProjectCommandsDispatched } from '@planner/state/projectWorkspa
 import { useAppDispatch } from '@planner/state/store';
 import { StagedCommandsContext } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
-import { openPlacedRow } from './biome/placedRow';
+import { openPlacedRow, openRowChoice } from './biome/placedRow';
 import { AnvilResultDialog } from './rewards/AnvilResultEditor';
 import { HexActivationDialog } from './rewards/HexActivationEditor';
 import { PomResolutionDialog } from './rewards/PomResolutionEditor';
@@ -66,8 +66,19 @@ export function StagedEditDialog({
     const rowKey = staged.rowKey;
     if (rowKey === undefined) return;
     globalThis.setTimeout(() => {
+      // Only the surface the verb was picked on opens it: the map's moment choices never
+      // reach the Timeline.
+      if (staged.surface === 'map') {
+        const map = document
+          .querySelector<HTMLElement>(
+            `.room-map-column [data-row-choice-for="${CSS.escape(rowKey)}"][data-row-choice="${staged.picker}"]`,
+          )
+          ?.closest<HTMLElement>('.room-map-column');
+        if (map !== null && map !== undefined) openRowChoice(map, rowKey, staged.picker, map);
+        return;
+      }
       const row = document.querySelector<HTMLElement>(
-        `[data-room-action-key="${CSS.escape(rowKey)}"]`,
+        `.room-actions-workbench [data-room-action-key="${CSS.escape(rowKey)}"]`,
       );
       if (row !== null) openPlacedRow(row, staged.picker);
     }, 0);

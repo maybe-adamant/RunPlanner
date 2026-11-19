@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -98,11 +98,15 @@ describe('room map hotspots', () => {
         .map((option) => option.textContent),
     ).toEqual(['Buy Max Health']);
     await view.user.click(within(picker).getByRole('option', { name: 'Buy Max Health' }));
-    await view.user.keyboard('{Escape}');
     expect(caption()).toBe('After: Buy Max Health');
-    // The purchase's Travel Deal restock is chosen under the map at its moment.
+    // The purchase's Travel Deal restock opens under the map at its moment, never on the Timeline.
     const choices = screen.getByRole('group', { name: 'Moment choices' });
-    expect(within(choices).getByRole('group', { name: 'Restock' })).toBeTruthy();
+    const restock = within(choices).getByRole('group', { name: 'Restock' });
+    await waitFor(() => expect(restock.querySelector('[aria-expanded="true"]')).not.toBeNull());
+    expect(
+      screen.getByRole('region', { name: 'Room Timeline' }).querySelector('[aria-expanded="true"]'),
+    ).toBeNull();
+    await view.user.keyboard('{Escape}');
   });
 
   it('opens a door, under the batch rules, only at Doors opened', async () => {

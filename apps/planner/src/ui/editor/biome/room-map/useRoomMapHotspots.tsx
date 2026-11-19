@@ -5,13 +5,14 @@ import type {
   WorkspaceRoomLive,
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
-import { VerbPicker } from '../VerbPicker';
+import { VerbPicker, type PlacedResult } from '../VerbPicker';
 
 /**
  * The map's live things as the Timeline's verb pickers, at the moment shown: a thing whose
  * row is that moment's own lists that row's verbs, replaced in place; any other thing lists
  * what the Timeline adds in the gap right after the moment (the live row's, at the frontier).
- * A thing with no verb there opens nothing. `onApplied` gets the gap the edit was made at.
+ * A thing with no verb there opens nothing. `onApplied` gets the gap the edit was made at and
+ * the result its placed row opens next, which the map's own controls open.
  */
 export function useRoomMapHotspots({
   biomeKey,
@@ -25,7 +26,7 @@ export function useRoomMapHotspots({
   readonly live: WorkspaceRoomLive | undefined;
   /** The selected moment; none is the room as it stands now. */
   readonly moment: RoomMoment | undefined;
-  readonly onApplied: (gap: number) => void;
+  readonly onApplied: (gap: number, opens?: PlacedResult) => void;
 }): {
   readonly hotspot: (
     thing: WorkspaceLiveMapThing,
@@ -65,7 +66,8 @@ export function useRoomMapHotspots({
         itemKey={verbs.item}
         label={thing.label}
         menu={position.menu}
-        onApplied={() => onApplied(position.gap)}
+        onApplied={(opens) => onApplied(position.gap, opens)}
+        surface="map"
       >
         {trigger}
       </VerbPicker>

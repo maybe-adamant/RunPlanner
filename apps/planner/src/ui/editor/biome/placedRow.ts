@@ -3,10 +3,10 @@ import type { WorkspaceRowChoice } from '@planner/projections/structured-workspa
 /** Finds, focuses and opens a room action's Timeline row from a control beside it. */
 
 export function actionRowElement(from: HTMLElement, actionKey: string): HTMLElement | null {
-  const selector = `[data-room-action-key="${CSS.escape(actionKey)}"]`;
   return (
-    from.closest('.room-actions-workbench')?.querySelector<HTMLElement>(selector) ??
-    from.ownerDocument.querySelector<HTMLElement>(selector)
+    from
+      .closest('.room-actions-workbench')
+      ?.querySelector<HTMLElement>(`[data-room-action-key="${CSS.escape(actionKey)}"]`) ?? null
   );
 }
 
@@ -46,6 +46,6 @@ export function openRowChoice(
  */
 export function openPlacedRow(row: HTMLElement, choice: WorkspaceRowChoice): void {
   const rowKey = row.getAttribute('data-room-action-key') ?? '';
-  const scope = row.closest('.room-actions-workbench') ?? row.ownerDocument;
-  if (!openRowChoice(scope, rowKey, choice, row)) focusActionRow(row);
+  const scope = row.closest('.room-actions-workbench');
+  if (scope === null || !openRowChoice(scope, rowKey, choice, row)) focusActionRow(row);
 }

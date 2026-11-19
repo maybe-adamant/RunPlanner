@@ -300,4 +300,38 @@ describe('Timeline verb picker', () => {
     expect(view.application.store.getState().editorSession.stagedEdit ?? null).toBeNull();
     expect(screen.getByRole('button', { name: /^How to take .+: Collect$/ })).toBeTruthy();
   });
+
+  it('never opens the Timeline for a staged verb picked on the map', async () => {
+    const view = renderUncollectedGift();
+    const count = edits(view);
+    const workspace = view.application.store.getState().projectWorkspace;
+    if (workspace.kind !== 'openProject') throw new Error('no open project');
+    const room = createOccurrenceAddress(createBiomeAddress('Surface', 'N'), seleneRoom);
+    const collect = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, workspace.assembly, {
+      kind: 'gap',
+      occurrence: room,
+      index: 0,
+    })!
+      .items.flatMap((item) => item.verbs)
+      .find((verb) => verb.verb === 'pickUp')!;
+    act(() =>
+      view.application.store.dispatch(
+        stagedEditOpened({
+          picker: 'traitOffer',
+          owner: createTraitOfferAddress(
+            createIncomingRewardAddress(createBiomeAddress('Surface', 'N'), seleneRoom),
+            'self',
+          ),
+          commands: collect.commands!,
+          rowKey: roomActionKey(collect.reference!),
+          surface: 'map',
+        }),
+      ),
+    );
+    await waitFor(() => expect(edits(view)).toBe(count + 1));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(
+      document.activeElement?.closest('section[aria-label="Room Timeline"]') ?? null,
+    ).toBeNull();
+  });
 });

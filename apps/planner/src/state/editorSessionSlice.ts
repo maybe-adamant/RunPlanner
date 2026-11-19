@@ -151,9 +151,10 @@ function panelForOrigin(origin: SemanticAddress): RoutePanel {
 
 /**
  * A verb staged unpublished, whose result the dialog on its owner picks; `rowKey` names the
- * row the verb places, which opens the choice itself if the dialog cannot.
+ * row the verb places, which opens the choice itself if the dialog cannot, on the surface the
+ * verb was picked on: the Timeline, or the map's moment choices.
  */
-export type StagedEdit = { readonly rowKey?: string } & (
+export type StagedEdit = { readonly rowKey?: string; readonly surface?: 'map' } & (
   | {
       readonly picker: 'traitOffer';
       readonly owner: TraitOfferAddress;

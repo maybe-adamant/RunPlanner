@@ -12,14 +12,8 @@ import { useFindingMark, useFindingTarget } from '@planner/ui/feedback/useFindin
 import { hintProps } from '@planner/ui/controls/hint';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
-import { PomResolutionLauncher } from '../rewards/PomResolutionEditor';
-import { AnvilResultLauncher } from '../rewards/AnvilResultEditor';
-import { HexActivationLauncher } from '../rewards/HexActivationEditor';
-import { TraitOfferLauncher } from '../rewards/TraitOfferEditor';
-import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
-import { FountainRarityEffectRow } from './FountainRarityEffectRow';
-import { RowChoice } from './RowChoice';
 import { VerbPicker } from './VerbPicker';
+import { roomActionInlineEditors } from './rowChoiceEditors';
 
 type Conversion = NonNullable<WorkspaceRewardControl['conversions']>[number];
 
@@ -217,7 +211,7 @@ export function RoomActionArtificerOutput({
   );
 }
 
-/** The row's decisions in slot order: trait, Pom, Anvil and Path of Stars chips, then the pickup outcome and what follows it. */
+/** The row's decisions on its Timeline line. */
 export function RoomActionInlineEditors({
   row,
   interactions,
@@ -225,78 +219,5 @@ export function RoomActionInlineEditors({
   readonly row: WorkspaceRoomActionRow;
   readonly interactions: WorkspaceInteractionCatalog;
 }) {
-  const traitControls = [
-    ...(row.traitOffer === undefined ? [] : [row.traitOffer]),
-    ...(row.rewardPayload?.inlineTraitOffers ?? []),
-  ];
-  const payload = row.rewardPayload;
-  const levels = payload?.inlineLevelResolutions ?? [];
-  const conversions = payload?.control.conversions ?? [];
-  const conversionInteractions = conversions.map((control) =>
-    requireWorkspaceInteraction(
-      interactions.acquisitionConversions,
-      workspaceInteractionKey(control.address),
-    ),
-  );
-  const anvilInteractions = conversionInteractions.flatMap((interaction) =>
-    interaction.anvil === undefined ? [] : [{ anvil: interaction.anvil, owner: interaction.owner }],
-  );
-  const hexActivations = conversionInteractions.flatMap((interaction) =>
-    interaction.hexActivation === undefined
-      ? []
-      : [{ hexActivation: interaction.hexActivation, owner: interaction.owner }],
-  );
-  return (
-    <>
-      <RowChoice choice="traitOffer" rowKey={row.key}>
-        {traitControls.map((control) => (
-          <TraitOfferLauncher
-            control={control}
-            interactions={interactions}
-            key={workspaceInteractionKey(control.address)}
-          />
-        ))}
-      </RowChoice>
-      <RowChoice choice="levelResolution" rowKey={row.key}>
-        {levels.map((control) => (
-          <PomResolutionLauncher
-            control={control}
-            interactions={interactions}
-            key={workspaceInteractionKey(control.address)}
-          />
-        ))}
-      </RowChoice>
-      <RowChoice choice="anvilResult" rowKey={row.key}>
-        {anvilInteractions.map(({ anvil, owner }) => (
-          <AnvilResultLauncher
-            interaction={anvil}
-            key={workspaceInteractionKey(owner)}
-            owner={owner}
-          />
-        ))}
-      </RowChoice>
-      <RowChoice choice="hexActivation" rowKey={row.key}>
-        {hexActivations.map(({ hexActivation, owner }) => (
-          <HexActivationLauncher
-            interaction={hexActivation}
-            key={workspaceInteractionKey(owner)}
-            owner={owner}
-          />
-        ))}
-      </RowChoice>
-      {row.fountainRarity === undefined ? null : (
-        <RowChoice choice="fountainRarity" rowKey={row.key}>
-          <FountainRarityEffectRow control={row.fountainRarity} interactions={interactions} />
-        </RowChoice>
-      )}
-      {row.challengeSwitchOutcome === undefined ? null : (
-        <RowChoice choice="challengeSwitchOutcome" rowKey={row.key}>
-          <ChallengeSwitchOutcomeControls
-            interactions={interactions}
-            outcome={row.challengeSwitchOutcome}
-          />
-        </RowChoice>
-      )}
-    </>
-  );
+  return <>{roomActionInlineEditors(row, interactions)}</>;
 }
