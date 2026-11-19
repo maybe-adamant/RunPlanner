@@ -1251,8 +1251,11 @@ domains, topology closure and bounds, fixed-versus-selectable slots, declared
 set membership, and complete declaration-owned defaults. A Sea Star, Artificer
 or Time Piece command may also refuse what a pickup's static properties refuse:
 how its producer spawned it, whether it was bought, and its acquisition's
-declared conversions. A plan that already holds such a state still loads, as a
-repairable finding, and clearing it is always accepted. Handlers do not consume a
+declared conversions. A plan that already holds such a state still loads as a
+repairable finding, except an Artificer on a pickup that is itself a conversion
+or unwrap product (an Artificer replacement, a box's hidden boon, an Echo
+replay), which is not representable. Clearing a refused state is always
+accepted. Handlers do not consume a
 project evaluation, candidate capability, history or reward state, encounter
 activation result, or contextual trait assessment. Contextual impossibility is
 derived validation truth, so an authored value remains persisted until an
