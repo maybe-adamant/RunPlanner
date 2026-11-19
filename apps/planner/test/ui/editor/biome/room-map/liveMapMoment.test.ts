@@ -49,9 +49,11 @@ function liveMap(
     label: key,
     spot: { x: 0, y: 0, precision: 'exact' as const },
   });
+  const hero = { x: 0, y: 0, precision: 'arranged' as const };
   return {
     moments: entries.map((entry) => ({
       entry,
+      hero,
       things: [thing(entry.kind === 'event' ? entry.key : entry.actionKey)],
     })),
     ...(end ? { end: { things: [thing('end')] } } : {}),

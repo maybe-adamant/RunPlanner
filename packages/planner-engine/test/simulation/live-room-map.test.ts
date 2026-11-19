@@ -488,8 +488,8 @@ describe('live room map', () => {
       ),
     );
     expect(map.end).toBeDefined();
-    // Where she leaves through is not published, so she has no spot as the room is left.
-    expect(map.end!.hero).toBeUndefined();
+    // She has left: the room as it is left holds no spot of hers.
+    expect('hero' in map.end!).toBe(false);
   });
 
   it('publishes no moment past a room’s stop, and no room as it is left', () => {
@@ -569,7 +569,7 @@ describe('live room map', () => {
         'encounterContact',
       ),
     ).toBe(false);
-    // She enters at the settled HeroEnd, is not drawn in the fight, and stands at the reward after it.
+    // She enters at the settled HeroEnd, stays there assumed in the fight, and stands at the reward after it.
     const entry = roomLayoutAuthoringForProjectEvaluationAssembly(loaded.assembly, room)!.settlement
       .entry;
     const heroEnd = mapPoints('F_Combat16').heroEnds.find(
@@ -577,7 +577,10 @@ describe('live room map', () => {
     )!;
     expect(map.entry).toEqual(exactly(heroEnd));
     expect(momentNamed(map, 'roomEntered').hero).toEqual(exactly(heroEnd));
-    expect(momentNamed(map, 'encounterStarted:Encounter').hero).toBeUndefined();
+    expect(momentNamed(map, 'encounterStarted:Encounter').hero).toEqual({
+      ...at(heroEnd),
+      precision: 'arranged',
+    });
     expect(ended.hero?.precision).toBe('arranged');
     expect(
       Math.hypot(ended.hero!.x - shown.spot.x, ended.hero!.y - shown.spot.y),
@@ -710,6 +713,43 @@ describe('live room map', () => {
     }
   });
 
+  it('stands the hero somewhere at every moment from the room’s entry on, a fight or a boss’s defeat included', () => {
+    let kept = 0;
+    for (const checkpoint of goldenCheckpoints) {
+      const loaded = golden(checkpoint.entry.id);
+      for (const biome of loaded.project.route.biomes)
+        for (const occurrence of biome.topology?.occurrences ?? []) {
+          const address = createOccurrenceAddress(
+            createBiomeAddress(loaded.project.route.routeKey, biome.biomeKey),
+            occurrence.occurrenceId,
+          );
+          const live = liveRoomForProjectEvaluationAssembly(catalog, loaded.assembly, address);
+          const map =
+            live === undefined
+              ? undefined
+              : liveRoomMapForProjectEvaluationAssembly(catalog, loaded.assembly, live);
+          if (map === undefined) continue;
+          const label = `${checkpoint.entry.id} ${occurrence.gameName}`;
+          if (map.moments.length > 0) expect(momentKey(map.moments[0]!), label).toBe('roomEntered');
+          for (const moment of map.moments)
+            expect(
+              Number.isFinite(moment.hero.x) && Number.isFinite(moment.hero.y),
+              `${label} ${momentKey(moment)}`,
+            ).toBe(true);
+          // Her spot in a fight is never the game's: it is her last spot, assumed.
+          for (const moment of map.moments)
+            if (
+              moment.entry.kind === 'event' &&
+              /^(encounterStarted|bossDefeated)/.test(moment.entry.key)
+            ) {
+              expect(moment.hero.precision, `${label} ${moment.entry.key}`).toBe('arranged');
+              kept += 1;
+            }
+        }
+    }
+    expect(kept).toBeGreaterThan(10);
+  });
+
   it('draws the hero beside what she used, clear of everything standing at that moment', () => {
     let beside = 0;
     for (const [checkpoint, gameName] of [
@@ -725,7 +765,6 @@ describe('live room map', () => {
       const spotsSeen = new Map(thingsOf(map).map((thing) => [keyOf(thing), thing.spot]));
       for (const moment of map.moments) {
         const hero = moment.hero;
-        if (hero === undefined) continue;
         for (const thing of moment.things)
           expect(
             Math.hypot(hero.x - thing.spot.x, hero.y - thing.spot.y),

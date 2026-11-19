@@ -791,7 +791,9 @@ export function projectRoomLive(input: {
       verbs: Object.freeze({ item: itemKey(object) }),
     });
   };
-  const mapMoment = (moment: Omit<LiveMapMoment, 'entry'>): WorkspaceLiveMapMoment =>
+  const mapMoment = (
+    moment: Pick<LiveMapMoment, 'things'> & Partial<Pick<LiveMapMoment, 'hero'>>,
+  ): WorkspaceLiveMapMoment =>
     Object.freeze({
       ...(moment.hero === undefined ? {} : { hero: moment.hero }),
       things: Object.freeze(moment.things.flatMap((thing) => mapThing(thing) ?? [])),

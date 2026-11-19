@@ -49,8 +49,11 @@ The work comes in two independent parts:
      that hold most rewards. One safe placement scheme for rewards and field
      NPCs together therefore covers nearly everything.
 8. The room's entry and Melinoë are separate marks: the entry is a fixed
-   arrival mark, and Melinoë is drawn per moment where the engine places her,
-   undrawn while she fights and once the room is left.
+   arrival mark, and Melinoë is drawn per moment where the engine places her.
+   From her entry on she stands somewhere at every moment and moves from spot
+   to spot (owner): an encounter's start or a boss's defeat never removes
+   her; she keeps her last spot, drawn assumed. Enemies may later appear
+   around her. She is undrawn only once the room is left.
 9. Spacing between assumed spots scales with the room's size. An assumed spot
    is drawn in an assumed style, and a thing gone at a moment is simply not
    drawn.

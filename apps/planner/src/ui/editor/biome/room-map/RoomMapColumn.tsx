@@ -100,6 +100,7 @@ export function RoomMapColumn({
     | {
         readonly biomeKey: string;
         readonly entry?: RoomMapSpot;
+        /** Absent once the room is left, or where the walk reached no moment of the room. */
         readonly hero?: RoomMapSpot;
         readonly things: readonly WorkspaceLiveMapThing[];
       }

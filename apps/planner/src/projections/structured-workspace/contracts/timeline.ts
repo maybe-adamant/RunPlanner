@@ -467,7 +467,10 @@ export interface WorkspaceLiveMapThing extends WorkspaceLiveFace {
 
 /** What stands in the room right after one Timeline entry, and where Melinoë is. */
 export interface WorkspaceLiveMapMoment {
-  /** Absent while she fights, or where her spot is unknown. */
+  /**
+   * From the room's entry on she always stands somewhere, in a fight at her last spot; absent
+   * only once the room is left.
+   */
   readonly hero?: import('@run-planner/engine/simulation').RoomMapSpot;
   readonly things: readonly WorkspaceLiveMapThing[];
 }

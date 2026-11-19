@@ -552,7 +552,9 @@ the planned stock and occupants; the doors, the Ship wheel and the Fields cage
 points stay the map's own marks, a cage's point holding its caged reward. The
 room's entry and Melinoë are separate marks: the entry is a fixed arrival mark
 where the room is entered, and Melinoë stands where the engine places her at the
-moment, undrawn while she fights and once the room is left. A spot the game picks
+moment. From the entry on she stands somewhere at every moment: in a fight and
+after a boss's defeat she keeps her last spot, drawn as assumed; once the room is
+left she is undrawn. A spot the game picks
 by Melinoë's live position or at random is the engine's stable stand-in, drawn as
 assumed; the key names the assumed style only while one is drawn. The application
 looks moments up by the Timeline's own entries and holds no chronology of its own.

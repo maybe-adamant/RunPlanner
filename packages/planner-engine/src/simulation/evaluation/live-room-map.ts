@@ -79,11 +79,15 @@ export type LiveMapEntry =
   | { readonly kind: 'event'; readonly key: string }
   | { readonly kind: 'action'; readonly actionKey: string };
 
-/** What stands in the room right after one Timeline entry, and where Melinoë is. */
+/**
+ * What stands in the room right after one Timeline entry, and where Melinoë
+ * is. Every moment follows the room's entry, and from it on she always
+ * stands somewhere.
+ */
 export interface LiveMapMoment {
   readonly entry: LiveMapEntry;
-  /** Absent while she fights, or where her spot is unknown. */
-  readonly hero?: RoomMapSpot;
+  /** Arranged wherever the game moves her freely; in a fight, her last spot. */
+  readonly hero: RoomMapSpot;
   readonly things: readonly LiveMapThing[];
 }
 
@@ -101,9 +105,10 @@ export interface LiveRoomMap {
   readonly moments: readonly LiveMapMoment[];
   /**
    * After the whole Timeline, once the walk passed the room: what the
-   * Timeline's end spawns joins what is still standing.
+   * Timeline's end spawns joins what is still standing. She has left, so
+   * she stands nowhere in it.
    */
-  readonly end?: Omit<LiveMapMoment, 'entry'>;
+  readonly end?: Pick<LiveMapMoment, 'things'>;
 }
 
 /** The least spacing in any room, in world units. */
@@ -790,7 +795,12 @@ export function liveRoomMapForProjectEvaluationAssembly(
     return undefined;
   };
   const fallback = reward ?? entry ?? points.heroStarts[0] ?? { x: 0, y: 0 };
+  // Where she is known to stand, for what spawns beside her; unknown in a fight.
   let hero: RoomMapSpot | undefined;
+  // Where she was last known to stand, which she is drawn at while her spot is unknown.
+  // Every mapped room has a HeroEnd; the fallback only keeps her spot total.
+  let lastHero: RoomMapSpot =
+    entrySpot ?? Object.freeze({ x: fallback.x, y: fallback.y, precision: 'arranged' as const });
   const arrangedNear = (anchor: Anchor): Point => {
     switch (anchor.kind) {
       case 'reward':
@@ -838,8 +848,8 @@ export function liveRoomMapForProjectEvaluationAssembly(
     thing.placement.kind === 'arranged' && thing.placement.anchor.kind === 'hero';
 
   /**
-   * Where she stands after an entry: at the HeroEnd on entry, beside what an
-   * action uses, unknown while she fights, at what an encounter's end spawns
+   * Where she is known to stand after an entry: at the HeroEnd on entry,
+   * beside what an action uses, unknown while she fights, at what an encounter's end spawns
    * first (the game drops it beside her), and where she was otherwise.
    */
   const heroAfter = (index: number, spawned: readonly Thing[]): RoomMapSpot | undefined => {
@@ -893,16 +903,16 @@ export function liveRoomMapForProjectEvaluationAssembly(
     // Past the Timeline she is where she was until she leaves.
     if (index < END) hero = heroAfter(index, fresh);
     for (const thing of deferred) claim(thing);
+    // A fight or a boss's defeat never removes her: she stays at her last spot, assumed.
+    const anchor = hero ?? asArranged(lastHero)!;
+    lastHero = anchor;
     // She is drawn beside her anchor, clear of what stands now; she claims no spot.
     const standing = present.map(({ thing }) => spots.get(thing.key)!);
-    const near =
-      hero === undefined || index >= END ? undefined : nearClear(hero, standing, true, beside);
-    const heroHere: RoomMapSpot | undefined =
-      near === undefined || hero === undefined
-        ? undefined
-        : near === hero
-          ? hero
-          : Object.freeze({ x: near.x, y: near.y, precision: 'arranged' as const });
+    const near = nearClear(anchor, standing, true, beside);
+    const heroHere: RoomMapSpot =
+      near === anchor
+        ? anchor
+        : Object.freeze({ x: near.x, y: near.y, precision: 'arranged' as const });
     const unique = new Map<string, LiveMapThing>();
     for (const { thing, locked } of present)
       if (!unique.has(thing.key))
@@ -916,7 +926,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
           }),
         );
     return Object.freeze({
-      ...(heroHere === undefined ? {} : { hero: heroHere }),
+      hero: heroHere,
       things: Object.freeze([...unique.values()]),
     });
   };
@@ -931,8 +941,8 @@ export function liveRoomMapForProjectEvaluationAssembly(
         : { kind: 'action', actionKey: at.action.key };
     moments.push(Object.freeze({ entry: Object.freeze(key), ...momentAt(index) }));
   }
-  // The taken door is not published yet, so her spot as she leaves is unknown.
-  const end = passed ? momentAt(END) : undefined;
+  // She has left as the room is left: the end draws what stands, never her.
+  const end = passed ? Object.freeze({ things: momentAt(END).things }) : undefined;
 
   return Object.freeze({
     owner: occurrence,
