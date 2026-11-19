@@ -287,7 +287,7 @@ describe('recent runs view', () => {
     };
     const stamped = (importStamp: string) => ({
       ...linked,
-      stamps: { [key]: { importStamp, modifiedMs: 5, planSha256: 'aa' } },
+      stamps: { [key]: { importStamp, planSha256: 'aa' } },
     });
     const replaceable = (
       run: RecentRunSummary,

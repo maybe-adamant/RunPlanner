@@ -378,12 +378,10 @@ export function createProjectOperations(
     return Object.hasOwn(stamps, sourceKey) ? stamps[sourceKey]! : null;
   };
   /** The stamp of a plan as it is stored now, holding the import `importStamp` names. */
-  const filedStamp = async (key: string, importStamp: string): Promise<LibraryCopyStamp> => {
-    const json = await library().readJson(key);
-    const item = (await library().scan()).items.find((candidate) => candidate.key === key);
-    if (item === undefined) throw new Error('The library plan is no longer there.');
-    return { importStamp, modifiedMs: item.modifiedMs, planSha256: await projectFileSha256(json) };
-  };
+  const filedStamp = async (key: string, importStamp: string): Promise<LibraryCopyStamp> => ({
+    importStamp,
+    planSha256: await projectFileSha256(await library().readJson(key)),
+  });
   /** Opens a filed plan, after writing the open one's pending edits. */
   const openFiled = async (
     operation: ProjectOperation,
@@ -918,8 +916,8 @@ export function createProjectOperations(
       const stamp = await sourceStamp(sourceKey);
       if (stamp === null) return true;
       if (saver().openKey() === item.key && saver().hasUnwrittenEdits()) return true;
-      if (item.modifiedMs === stamp.modifiedMs) return false;
-      // Rewritten unchanged, as an undone replace is, still counts as unedited.
+      // Only the content tells: a quick edit can keep the modified time, and a plan rewritten
+      // unchanged, as an undone replace is, still counts as unedited.
       return (await projectFileSha256(await library().readJson(item.key))) !== stamp.planSha256;
     },
     async replaceLibraryCopy(

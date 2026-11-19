@@ -70,9 +70,7 @@ export interface LibrarySession {
 export interface LibraryCopyStamp {
   /** The run's import result the copy holds. */
   readonly importStamp: string;
-  /** The stored plan's modified time as filed; equal means unedited. */
-  readonly modifiedMs: number;
-  /** SHA-256 of the plan as filed, for a plan touched without changing it. */
+  /** SHA-256 of the plan as filed; another hash means the plan was edited. */
   readonly planSha256: string;
 }
 

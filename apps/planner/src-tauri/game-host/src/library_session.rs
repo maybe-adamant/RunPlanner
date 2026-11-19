@@ -33,7 +33,6 @@ pub struct LibrarySession {
 #[serde(rename_all = "camelCase")]
 pub struct CopyStamp {
     pub import_stamp: String,
-    pub modified_ms: u64,
     pub plan_sha256: String,
 }
 
@@ -134,7 +133,6 @@ mod tests {
                 "recent-run:p2-1-1003".to_owned(),
                 CopyStamp {
                     import_stamp: "12:abc".to_owned(),
-                    modified_ms: 1000,
                     plan_sha256: "f00d".to_owned(),
                 },
             )]),

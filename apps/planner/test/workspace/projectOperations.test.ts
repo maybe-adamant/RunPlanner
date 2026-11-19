@@ -884,12 +884,15 @@ describe('replacing a recorded run’s library copy', () => {
       }),
     );
   /**
-   * A library whose writes each take a later modified time; `failing` makes its session writes or
-   * plan reads refuse, or its plan reads once a plan is written.
+   * A library whose writes each take a later modified time, or all the same one when `sameTime`;
+   * `failing` makes its session writes or plan reads refuse, or its plan reads once a plan is
+   * written.
    */
-  function setup() {
+  function setup({ sameTime = false } = {}) {
     let clock = 1_000;
-    const library = createMemoryProjectLibrary({ now: () => (clock += 1) });
+    const library = createMemoryProjectLibrary({
+      now: () => (sameTime ? clock : (clock += 1)),
+    });
     const failing = { session: false, read: false, readAfterWrite: false };
     const refused = () => Promise.reject(new Error('disk full'));
     const saves = createManualSaveScheduler();
@@ -928,7 +931,6 @@ describe('replacing a recorded run’s library copy', () => {
     expect(await operations.libraryCopyStamps()).toEqual({
       [SOURCE]: {
         importStamp: 'a',
-        modifiedMs: filed.modifiedMs,
         planSha256: await projectFileSha256(await library.adapter.read(filed.key)),
       },
     });
@@ -1084,6 +1086,20 @@ describe('replacing a recorded run’s library copy', () => {
     expect(operations.openKey()).toBe(
       items.find((item) => item.kind === 'ready' && item.projectId === copies[SOURCE])?.key,
     );
+  });
+
+  it('counts an edit written within the modified time the copy was filed at', async () => {
+    const { application, operations, copy } = setup({ sameTime: true });
+    await operations.addLibraryCopy(
+      { key: SOURCE, title: 'Run 1003', importStamp: 'a' },
+      imported(1),
+      { open: true },
+    );
+    const filed = await copy();
+    application.store.dispatch(rename('My Run 1003'));
+    await operations.flush();
+    expect((await copy()).modifiedMs).toBe(filed.modifiedMs);
+    expect(await operations.libraryCopyEdited(SOURCE)).toBe(true);
   });
 
   it('treats a copy added without a stamp as possibly edited, and fails when the copy is gone', async () => {

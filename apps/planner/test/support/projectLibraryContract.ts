@@ -142,7 +142,7 @@ export function describeProjectLibraryContract(
         previousFileOffered: true,
         catalogCopies: { 'recent-run:p2-1-1003': 'run-plan-1' },
         copyStamps: {
-          'recent-run:p2-1-1003': { importStamp: '12:abc', modifiedMs: 1000, planSha256: 'f00d' },
+          'recent-run:p2-1-1003': { importStamp: '12:abc', planSha256: 'f00d' },
         },
       };
       await library.writeSession(session);
