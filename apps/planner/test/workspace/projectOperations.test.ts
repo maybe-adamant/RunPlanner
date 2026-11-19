@@ -1056,6 +1056,36 @@ describe('replacing a recorded run’s library copy', () => {
     expect((await operations.listLibrary()).items).toHaveLength(2);
   });
 
+  it('adds one copy for a run opened twice, and opens it after an add whose open failed', async () => {
+    const { application, library, operations, copy } = setup();
+    const open = (key = SOURCE) =>
+      operations.addLibraryCopy({ key, title: key, importStamp: 'a' }, imported(1), {
+        open: true,
+      });
+    const opened = await Promise.all([open(), open()]);
+    expect(opened.map((result) => result.status)).toEqual(['success', 'success']);
+    const added = await copy();
+    expect(operations.openKey()).toBe(added.key);
+
+    // Another run's copy holds an edit that cannot be written, so opening the next copy fails
+    // after adding it.
+    const other = 'recent-run:p2-1-1004';
+    await operations.deletePlan(added.key);
+    await open(other);
+    application.store.dispatch(rename('Edited'));
+    library.failWrites(new Error('disk full'));
+    expect(await open()).toMatchObject({ status: 'failure' });
+    library.failWrites(null);
+    expect((await operations.listLibrary()).items).toHaveLength(2);
+    expect(await open()).toMatchObject({ status: 'success' });
+    const { items } = await operations.listLibrary();
+    expect(items).toHaveLength(2);
+    const copies = await operations.libraryCopies();
+    expect(operations.openKey()).toBe(
+      items.find((item) => item.kind === 'ready' && item.projectId === copies[SOURCE])?.key,
+    );
+  });
+
   it('treats a copy added without a stamp as possibly edited, and fails when the copy is gone', async () => {
     const { operations, copy } = setup();
     await operations.addLibraryCopy({ key: SOURCE, title: 'Run 1003' }, imported(1));

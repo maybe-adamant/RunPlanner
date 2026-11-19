@@ -192,7 +192,7 @@ export interface ProjectOperations {
    * Files a plan from outside the library (a catalog entry or a recorded run) at the top of the
    * library as a copy with its own identity, named `source.title`, and remembers which source
    * it came from, stamped with the import it holds when `source.importStamp` names one; `open`
-   * then opens the copy.
+   * then opens the copy. A source whose copy is still in the library is not copied again.
    */
   addLibraryCopy(
     source: { readonly key: string; readonly title: string; readonly importStamp?: string },
@@ -359,14 +359,18 @@ export function createProjectOperations(
     saver().close();
     options.store.dispatch(authoredProjectClosed());
   };
-  /** A source's library copy, as listed now. */
-  const sourceCopy = async (sourceKey: string) => {
+  /** A source's library copy, as listed now; undefined when it has none or it is gone. */
+  const mappedCopy = async (sourceKey: string) => {
     const copies = await library().libraryCopies();
-    const projectId = Object.hasOwn(copies, sourceKey) ? copies[sourceKey] : undefined;
+    if (!Object.hasOwn(copies, sourceKey)) return undefined;
     const item = (await library().scan()).items.find(
-      (candidate) => candidate.kind === 'ready' && candidate.projectId === projectId,
+      (candidate) => candidate.kind === 'ready' && candidate.projectId === copies[sourceKey],
     );
-    if (item?.kind !== 'ready') throw new Error('The library plan is no longer there.');
+    return item?.kind === 'ready' ? item : undefined;
+  };
+  const sourceCopy = async (sourceKey: string) => {
+    const item = await mappedCopy(sourceKey);
+    if (item === undefined) throw new Error('The library plan is no longer there.');
     return item;
   };
   const sourceStamp = async (sourceKey: string): Promise<LibraryCopyStamp | null> => {
@@ -399,6 +403,18 @@ export function createProjectOperations(
         ? message
         : migratedPlanMessage(plan.project, plan.migrationProvenance),
     );
+  };
+  /** Opens a stored plan, or shows it when it is the open one. */
+  const openStored = async (
+    operation: ProjectOperation,
+    key: string,
+  ): Promise<ProjectOperationResult> => {
+    // A plan whose latest edit could not be shown reopens as its item last saved it.
+    if (options.library !== undefined && saver().openKey() === key && !saver().refusedPresent()) {
+      options.store.dispatch(viewChanged({ kind: 'editor' }));
+      return result(operation, 'success', 'Opened the plan.');
+    }
+    return await openFiled(operation, await library().read(key), 'Opened the plan.');
   };
   /** Writes a compiled plan to a slot, with its document so the slot can be rebuilt. */
   const publishCompiled = async (
@@ -671,16 +687,7 @@ export function createProjectOperations(
     },
     async openPlan(key: string): Promise<ProjectOperationResult> {
       try {
-        // A plan whose latest edit could not be shown reopens as its item last saved it.
-        if (
-          options.library !== undefined &&
-          saver().openKey() === key &&
-          !saver().refusedPresent()
-        ) {
-          options.store.dispatch(viewChanged({ kind: 'editor' }));
-          return result('openPlan', 'success', 'Opened the plan.');
-        }
-        return await openFiled('openPlan', await library().read(key), 'Opened the plan.');
+        return await openStored('openPlan', key);
       } catch (error) {
         return failure('openPlan', error);
       }
@@ -856,7 +863,10 @@ export function createProjectOperations(
       copyOptions: { readonly open?: boolean } = {},
     ): Promise<ProjectOperationResult> {
       try {
-        const { plan, problem } = await exclusive(async () => {
+        const added = await exclusive(async () => {
+          // A source already copied is not copied again: a repeated Open opens the same copy.
+          const existing = await mappedCopy(source.key);
+          if (existing !== undefined) return { existing } as const;
           const filed = await library().importFile(
             { fileName: `${source.key.replace(/[^\w-]/g, '-')}.runplanner.json`, json },
             { newIdentity: true, name: source.title },
@@ -876,13 +886,19 @@ export function createProjectOperations(
           } catch (error) {
             unrecorded = error;
           }
-          return { plan: filed, problem: unrecorded };
+          return { plan: filed, problem: unrecorded } as const;
         });
-        const added = `Added “${plan.project.name}” to the library.`;
+        if ('existing' in added) {
+          return copyOptions.open === true
+            ? await openStored('addCopy', added.existing.key)
+            : result('addCopy', 'success', `“${added.existing.name}” is already in the library.`);
+        }
+        const { plan, problem } = added;
+        const message = `Added “${plan.project.name}” to the library.`;
         const opened =
           copyOptions.open === true
-            ? await openFiled('addCopy', plan, added)
-            : result('addCopy', 'success', added);
+            ? await openFiled('addCopy', plan, message)
+            : result('addCopy', 'success', message);
         return problem === null
           ? opened
           : result(
