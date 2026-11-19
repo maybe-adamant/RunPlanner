@@ -235,9 +235,14 @@ return re-creates its door, so its target is judged against the creation its
 entry follows. Such a host no visit enters raises its finding where its last
 chance closes: a board room as the Hub leaves through its completed exit, a
 side room as its main room returns to the Hub. A plan that ends first leaves
-the host past its end, raising nothing. Execution may still look past a target,
+the host past its end, raising nothing. Where a family may go, for the picker
+and Draft, is a query over the walked route: a host is legal when placing the
+family there adds no finding anywhere. A route-wide view of the targets is a
+projection and never feeds legality. Execution may still look past a target,
 suppressing every point its rule sees. Failed rolls, meta-only
-points, familiar capacity, and manual-versus-auto choice are not modeled.
+points, the familiar's extra biome capacity, the biome limit as read across a
+biome boundary, and manual-versus-auto choice are not modeled; the capacity
+and boundary terms affect only which incidental points execution suppresses.
 If a fixed or separately modeled point cannot be suppressed, it makes an
 incompatible selected-success placement unavailable rather than being treated
 as a hidden failed roll.
@@ -258,7 +263,9 @@ the branch holds; off, the room has no force for the family. A refused host
 names the flags that would make it legal. Every tool unlock is
 assumed, as for natural points. A point the game may force beside a target is
 still suppressed when the target's rule sees it; the module realizes points
-at `SetupHarvestPoints`, so the plan's points hold either way.
+at `SetupHarvestPoints`, so the plan's points hold either way. One no target's
+rule sees, such as the Hound's I_PreBoss01 Shovel point with no Shovel
+target, stays `native` and grants no element.
 
 Every raw room declaration explicitly names supported families, including an
 empty list; the normalized catalog owns support, mapping, lookback, and
