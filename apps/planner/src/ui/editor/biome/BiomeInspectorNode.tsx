@@ -35,7 +35,8 @@ import {
 } from './BiomeInspectorControls';
 import { ReadOnlyFindingScope } from '@planner/ui/feedback/useFindingTarget';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
-import { BatchExitPicker, LeavePicker, type LeaveOption } from './LeavePicker';
+import { BatchExitPicker, LeaveByChoice, LeavePicker } from './LeavePicker';
+import { batchLeaveOptions, type LeaveOption } from './leaveOptions';
 import { HubRoomLeave, SideRoomLeave, SideVisitLeaves } from './SideVisitLeaves';
 import { LeaveRow, type TimelineDoorPart, type TimelineDoorsContent } from './TimelineDoors';
 import { BiomeWorkspaceContractError } from './workspaceContract';
@@ -259,6 +260,29 @@ function roomTimelineDoors({
         batchDoorsStatus(batch),
         batch.selection.address,
       ),
+      leaveBy: (part: TimelineDoorPart) => {
+        const { chosenKey, options, selection } = batchLeaveOptions({
+          interactions,
+          lockedAtLeave,
+          node: batch,
+        });
+        const option = options.find((candidate) =>
+          part.kind === 'door'
+            ? candidate.chip?.additionalExit === undefined &&
+              candidate.chip?.doorIndex === part.index
+            : candidate.chip?.additionalExit ===
+              (part.kind === 'chaos' ? 'chaos' : 'zagreusContract'),
+        );
+        return option === undefined ? undefined : (
+          <LeaveByChoice
+            chosenKey={chosenKey}
+            option={option}
+            options={options}
+            planEnd={planEnd}
+            readinessOwner={selection}
+          />
+        );
+      },
       ...(batch.rerolls === undefined ? {} : { rerolls: batch.rerolls }),
       ...(batch.doorSteps === undefined ? {} : { steps: batch.doorSteps }),
       ...(batch.rerolls === undefined ? {} : { chips: batchDoorChips(batch) }),

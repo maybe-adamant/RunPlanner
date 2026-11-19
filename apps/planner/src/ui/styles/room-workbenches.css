@@ -2778,6 +2778,25 @@ button.timeline-chip {
   gap: 8px;
 }
 
+/* What a door's mark can do at the moment shown, above its row. */
+.room-map-door-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.room-map-door-actions:not(:last-child) {
+  margin-bottom: 8px;
+}
+
+.room-map-door-actions .contextual-picker-trigger {
+  font-weight: 600;
+}
+
+.room-map-leave-choice[aria-pressed='true'] {
+  box-shadow: inset 0 -2px 0 var(--selection-accent);
+}
+
 /* No size containment here: the popover takes its width from these rows. */
 .doors-moment-popover > .door-workbench {
   container-type: normal;

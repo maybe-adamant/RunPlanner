@@ -27,7 +27,8 @@ import { RoomRerolls } from '../RoomRerolls';
 import { hintProps } from '@planner/ui/controls/hint';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
-import { LeavePicker, type LeaveOption } from '../LeavePicker';
+import { LeavePicker } from '../LeavePicker';
+import type { LeaveOption } from '../leaveOptions';
 import { LeaveRow } from '../TimelineDoors';
 
 /**

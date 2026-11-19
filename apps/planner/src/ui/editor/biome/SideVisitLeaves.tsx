@@ -24,7 +24,8 @@ import {
 import { useFindingMark } from '@planner/ui/feedback/useFindingTarget';
 import { doorRewardIcons, hubReturnChip, roomNumberOf } from './doorSummary';
 import { DoorChipFace } from './DecisionWorkbench';
-import { LeavePicker, type LeaveOption } from './LeavePicker';
+import { LeavePicker } from './LeavePicker';
+import type { LeaveOption } from './leaveOptions';
 import { LeaveRow } from './TimelineDoors';
 import { TimelineRow } from './TimelineRow';
 import { TimelineEventIcon } from './TimelineEventIcon';

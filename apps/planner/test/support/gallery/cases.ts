@@ -1702,6 +1702,21 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('G', 'golden-g-b1-e1'),
   },
   {
+    id: 'room-map-locked-door',
+    label: 'Locked door not yet pressed: its map mark offers the unlock',
+    shows: ['locked door', 'door mark'],
+    project: createGoldenFGHIProject,
+    commands: [
+      (project) => ({
+        kind: 'ReplaceLockedExit',
+        occurrence: occurrenceAddress(project, 'G', 'golden-g-b1-e1'),
+        exitKey: 'exit2',
+        locked: true,
+      }),
+    ],
+    target: room('G', 'golden-g-b1-e1'),
+  },
+  {
     id: 'door-reroll',
     label: 'Door reroll',
     shows: ['door reroll'],

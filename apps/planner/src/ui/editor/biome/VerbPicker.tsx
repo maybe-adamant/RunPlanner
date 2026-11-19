@@ -193,10 +193,13 @@ function EntriesStep({
   biomeKey,
   flow,
   step,
+  takeOnly = false,
 }: {
   readonly biomeKey: string;
   readonly flow: Flow & { readonly applied: (entry: WorkspaceVerbMenuEntry, said: string) => void };
   readonly step: Extract<Step, { readonly kind: 'entries' }>;
+  /** Takes a lone pick at once, its trigger already naming it. */
+  readonly takeOnly?: boolean;
 }) {
   const byKey = new Map(step.entries.map((entry) => [entry.key, entry]));
   const model = declaredChoicesPicker(
@@ -213,6 +216,75 @@ function EntriesStep({
     })),
     step.entries.find((entry) => entry.current === true)?.key,
   );
+  const select = (key: string) => {
+    const entry = byKey.get(key);
+    if (entry === undefined) return;
+    const said = step.said === '' ? entry.label : `${step.said} ${entry.label}`;
+    const take = entry.take;
+    switch (take.kind) {
+      case 'current':
+        flow.finish([], '');
+        return;
+      case 'commit':
+      case 'apply':
+        flow.applied(entry, said);
+        return;
+      case 'next':
+        flow.go({
+          kind: 'entries',
+          choiceLabel: take.choiceLabel,
+          entries: take.entries,
+          said,
+        });
+        return;
+      case 'rerollPress':
+        if (take.rowKey !== undefined)
+          flow.go({
+            kind: 'rerollTarget',
+            interactionKey: take.interactionKey,
+            rowKey: take.rowKey,
+            said,
+          });
+        return;
+      case 'staged':
+        switch (take.picker) {
+          case 'traitOffer':
+          case 'levelResolution':
+          case 'anvilResult':
+          case 'hexActivation':
+            flow.dialog(
+              stagedEdit(take.picker, take.owner, take.commands, take.rowKey, flow.surface),
+            );
+            return;
+          case 'fountainRarity':
+            flow.go({ kind: 'fountain', commands: take.commands, owner: take.owner, said });
+            return;
+          case 'nemesisEvent':
+            flow.go({
+              kind: 'nemesisFamily',
+              commands: take.commands,
+              owner: take.owner,
+              said,
+            });
+            return;
+          case 'rerollResult':
+            if (take.rowKey !== undefined)
+              flow.go({
+                kind: 'rerollResult',
+                commands: take.commands,
+                rowKey: take.rowKey,
+                said,
+              });
+            return;
+        }
+    }
+  };
+  const lone = step.entries.length === 1 && step.entries[0]!.disabled === undefined;
+  useEffect(() => {
+    if (takeOnly && lone) select(step.entries[0]!.key);
+    // Takes the lone pick once, as the step opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <StepList
       choiceLabel={step.choiceLabel}
@@ -222,69 +294,7 @@ function EntriesStep({
         return entry.offer !== undefined ? offerIcon(entry.offer) : faceIcon(entry, biomeKey);
       }}
       model={model}
-      onSelect={(key) => {
-        const entry = byKey.get(key);
-        if (entry === undefined) return;
-        const said = step.said === '' ? entry.label : `${step.said} ${entry.label}`;
-        const take = entry.take;
-        switch (take.kind) {
-          case 'current':
-            flow.finish([], '');
-            return;
-          case 'commit':
-          case 'apply':
-            flow.applied(entry, said);
-            return;
-          case 'next':
-            flow.go({
-              kind: 'entries',
-              choiceLabel: take.choiceLabel,
-              entries: take.entries,
-              said,
-            });
-            return;
-          case 'rerollPress':
-            if (take.rowKey !== undefined)
-              flow.go({
-                kind: 'rerollTarget',
-                interactionKey: take.interactionKey,
-                rowKey: take.rowKey,
-                said,
-              });
-            return;
-          case 'staged':
-            switch (take.picker) {
-              case 'traitOffer':
-              case 'levelResolution':
-              case 'anvilResult':
-              case 'hexActivation':
-                flow.dialog(
-                  stagedEdit(take.picker, take.owner, take.commands, take.rowKey, flow.surface),
-                );
-                return;
-              case 'fountainRarity':
-                flow.go({ kind: 'fountain', commands: take.commands, owner: take.owner, said });
-                return;
-              case 'nemesisEvent':
-                flow.go({
-                  kind: 'nemesisFamily',
-                  commands: take.commands,
-                  owner: take.owner,
-                  said,
-                });
-                return;
-              case 'rerollResult':
-                if (take.rowKey !== undefined)
-                  flow.go({
-                    kind: 'rerollResult',
-                    commands: take.commands,
-                    rowKey: take.rowKey,
-                    said,
-                  });
-                return;
-            }
-        }
-      }}
+      onSelect={select}
     />
   );
 }
@@ -591,8 +601,10 @@ export function VerbPicker({
   label,
   menu,
   onApplied,
+  rerollTarget,
   result,
   surface,
+  takeOnly,
 }: {
   /** One part of an object: only the picks acting on its row are listed. */
   readonly acts?: string;
@@ -612,6 +624,8 @@ export function VerbPicker({
   readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
   /** Called once a verb applies, with the result its placed row opens next. */
   readonly onApplied?: (opens?: PlacedResult) => void;
+  /** The one target a press names here, whose result is picked next with no target step. */
+  readonly rerollTarget?: string;
   /** Opens at the row's current way's result, where that way lists one. */
   readonly result?: true;
   /**
@@ -619,6 +633,8 @@ export function VerbPicker({
    * map's own controls, never on the Timeline.
    */
   readonly surface?: 'map';
+  /** Takes the one listed verb at once, its trigger already naming it. */
+  readonly takeOnly?: true;
 }) {
   const dispatch = useAppDispatch();
   const executeCommands = useCommandsIntent();
@@ -660,7 +676,28 @@ export function VerbPicker({
   };
   const flow = {
     surface,
-    go: (next: Step) => setAt({ step: next, depth: (at?.depth ?? 0) + 1, menu }),
+    go: (next: Step) => {
+      const press =
+        next.kind === 'rerollTarget' && rerollTarget !== undefined
+          ? requireWorkspaceInteraction(interactions.roomRerolls, next.interactionKey).pressIntent(
+              rerollTarget,
+            )
+          : undefined;
+      setAt({
+        step:
+          next.kind === 'rerollTarget' && press !== undefined
+            ? {
+                kind: 'rerollResult',
+                commands: [press.command],
+                interactionKey: next.interactionKey,
+                rowKey: next.rowKey,
+                said: next.said,
+              }
+            : next,
+        depth: (at?.depth ?? 0) + 1,
+        menu,
+      });
+    },
     finish,
     dialog: (edit: StagedEdit) => {
       close();
@@ -711,6 +748,7 @@ export function VerbPicker({
                   }
                 : { kind: 'entries', choiceLabel: label, entries: shown, said: '' }
             }
+            takeOnly={takeOnly === true && way === undefined}
           />
         );
       }

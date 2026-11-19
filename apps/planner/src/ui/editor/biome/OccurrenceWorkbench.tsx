@@ -489,34 +489,57 @@ export function OccurrenceWorkbench({
       mapRow.current = undefined;
     }
   });
-  // A way out opens its row under the batch rules at Doors opened; a wheel offer its row under
-  // the wheel's settings at Wheels opened: the same pieces as the Timeline's popovers.
+  // A way out's mark holds what the moment lets it do: its row under the batch rules at Doors
+  // opened, its unlock and reroll press where the moment offers them, and leaving by it at
+  // Leave room. A wheel offer opens its row under the wheel's settings at Wheels opened.
   const markHotspot = (part: RoomMapMarkPart) => {
-    const editor =
-      part.kind === 'wheelOffer' ? (
-        selectedMoment?.event !== 'wheelsOpen' || wheelPhase?.wheel === undefined ? undefined : (
+    if (part.kind === 'wheelOffer') {
+      if (selectedMoment?.event !== 'wheelsOpen' || wheelPhase?.wheel === undefined)
+        return undefined;
+      const wheel = wheelPhase.wheel;
+      return (trigger: ReactElement) => (
+        <RoomMapDoorEditor label="Wheel offer" trigger={trigger}>
           <RewardWheelWorkbench
             inTimeline
             interactions={interactions}
             occurrence={room.address}
             offerKey={part.offerKey}
-            wheel={wheelPhase.wheel}
+            wheel={wheel}
           />
-        )
-      ) : selectedMoment?.event !== 'doorsOpened' ? undefined : (
-        doors?.doorDetail?.(part)
+        </RoomMapDoorEditor>
       );
-    if (editor === undefined || editor === null) return undefined;
+    }
     const label =
       part.kind === 'door'
         ? `Door ${part.index}`
         : part.kind === 'chaos'
           ? 'Chaos gate'
-          : part.kind === 'contract'
-            ? 'Contract door'
-            : 'Wheel offer';
+          : 'Contract door';
+    const leaving = selectedMoment?.end === true;
+    const leave = leaving ? doors?.leaveBy?.(part) : undefined;
+    const chip =
+      part.kind === 'door'
+        ? mapChips?.find(
+            (candidate) =>
+              candidate.additionalExit === undefined && candidate.doorIndex === part.index,
+          )
+        : undefined;
+    const actions =
+      leaving || chip === undefined ? [] : mapHotspots.doorActions({ exitKey: chip.key, label });
+    const editor =
+      selectedMoment?.event === 'doorsOpened'
+        ? (doors?.doorDetail?.(part) ?? undefined)
+        : undefined;
+    if ((leave === undefined || leave === null) && actions.length === 0 && editor === undefined)
+      return undefined;
     return (trigger: ReactElement) => (
       <RoomMapDoorEditor label={label} trigger={trigger}>
+        {leave === undefined && actions.length === 0 ? null : (
+          <div className="room-map-door-actions">
+            {leave}
+            {actions}
+          </div>
+        )}
         {editor}
       </RoomMapDoorEditor>
     );

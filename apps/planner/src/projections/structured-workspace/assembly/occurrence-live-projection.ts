@@ -565,6 +565,7 @@ export function projectRoomLive(input: {
           label,
           action,
           ...(verb.reference === undefined ? {} : { acts: roomActionKey(verb.reference) }),
+          ...(verb.reference?.kind === 'unlockExit' ? { door: verb.reference.exitKey } : {}),
           slot: subject?.slot,
         },
       ];

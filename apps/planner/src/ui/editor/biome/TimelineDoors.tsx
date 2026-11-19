@@ -46,6 +46,8 @@ export interface TimelineDoorsContent {
   readonly doorDetail?: (part: TimelineDoorPart) => ReactNode;
   /** The room's last row: how the room is left, or where the plan ends. */
   readonly leave?: ReactNode;
+  /** Leaving by one way out, from its mark on the map; absent where it is no way out to pick. */
+  readonly leaveBy?: (part: TimelineDoorPart) => ReactNode;
   /** The plan's saved end: its last row stays, to continue from, while the room is unsettled. */
   readonly endsPlan?: true;
   /** False where the room shows no doors, only its last row. */

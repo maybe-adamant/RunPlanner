@@ -1,17 +1,10 @@
 import { useRef, useState } from 'react';
 import type { SemanticAddress } from '@run-planner/engine/authored-project';
-import {
-  requireWorkspaceInteraction,
-  workspaceInteractionKey,
-  type WorkspaceCommandIntent,
-  type WorkspaceCommandsIntent,
-  type WorkspaceInteractionCatalog,
-  type WorkspaceMixedBatchNode,
-  type WorkspaceOrdinaryBatchNode,
-  type WorkspaceRoomPlanEnd,
-  type WorkspaceTakeoverBatchNode,
+import type {
+  WorkspaceCommandsIntent,
+  WorkspaceInteractionCatalog,
+  WorkspaceRoomPlanEnd,
 } from '@planner/projections/structured-workspace';
-import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
 import type { WorkspacePlanEndAvailability } from '@planner/projections/structured-workspace';
 import type {
@@ -21,7 +14,6 @@ import type {
 } from '@planner/projections/contextual/contextualPicker';
 import { ContextualPickerPopover } from '@planner/ui/controls/ContextualPicker';
 import { hintProps } from '@planner/ui/controls/hint';
-import { useCommandIntent, useCommandsIntent } from '@planner/ui/controls/useCommandIntent';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import {
   useAuthoringLocked,
@@ -29,8 +21,14 @@ import {
   type FindingMarkProps,
 } from '@planner/ui/feedback/useFindingTarget';
 import { DoorChipFace } from './DecisionWorkbench';
-import { doorChipMapLink, doorRewardIcons, roomNumberOf, type DoorChip } from './doorSummary';
-import { BiomeWorkspaceContractError } from './workspaceContract';
+import { doorChipMapLink } from './doorSummary';
+import {
+  batchLeaveOptions,
+  endKey,
+  useLeavePick,
+  type BatchNode,
+  type LeaveOption,
+} from './leaveOptions';
 import {
   highlightOwner,
   useRoomMapHighlightActions,
@@ -39,30 +37,9 @@ import {
   type RoomMapHighlight,
 } from './room-map/roomMapHighlight';
 
-/** One way out of a room on its Leave room picker: a door, the Chaos gate or the Contract door. */
-export interface LeaveOption {
-  readonly key: string;
-  /** Its name, spoken and shown where it has no chip. */
-  readonly label: string;
-  /** Its face: the door's room and rewards. */
-  readonly chip?: DoorChip;
-  /** The room's doors, not planned yet: a blank chip. */
-  readonly unplanned?: true;
-  /** A short name beside the chip, where the chip alone does not tell the rooms apart. */
-  readonly name?: string;
-  /** Why it cannot be picked here. */
-  readonly disabledHint?: string | undefined;
-  /** Picks it; absent where it is the room's only way out. */
-  readonly intent?: WorkspaceCommandIntent;
-  /** Its door on the room's map, where its chip does not place it. */
-  readonly mapLink?: RoomMapHighlight;
-}
-
 /** The option's door on the room's map. */
 const optionMapLink = (option: LeaveOption): RoomMapHighlight | undefined =>
   option.mapLink ?? (option.chip === undefined ? undefined : doorChipMapLink(option.chip));
-
-const endKey = 'plan-end';
 
 /** Only an unsettled plan needs explaining; a room off the path already says so. */
 function planEndUnavailableHint(availability: WorkspacePlanEndAvailability): string | undefined {
@@ -162,8 +139,7 @@ export function LeavePicker({
   /** The plan does not reach the room: nothing is picked here yet. */
   readonly unreached?: boolean;
 }) {
-  const executeIntent = useCommandIntent();
-  const executeCommands = useCommandsIntent();
+  const pick = useLeavePick({ chosenKey, endThrough, options, planEnd });
   const [open, setOpen] = useState(false);
   const mapPreview = useRoomMapHighlightActions();
   const mapLinks = useRoomMapLinks();
@@ -190,24 +166,6 @@ export function LeavePicker({
     through.disabledHint ?? planEndUnavailableHint(through.availability());
   const endThroughDisabled = (through: NonNullable<typeof endThrough>): boolean =>
     through.disabledHint !== undefined || !through.availability().available;
-
-  const pick = (key: string) => {
-    if (key === endKey) {
-      if (endThrough !== undefined) executeCommands(endThrough.intent);
-      else if (planEnd !== undefined && !ended) executeIntent(planEnd.endIntent);
-      return;
-    }
-    const option = options.find((candidate) => candidate.key === key);
-    if (option === undefined) return;
-    if (ended && planEnd !== undefined) {
-      if (option.key === chosenKey || option.intent === undefined)
-        executeIntent(planEnd.removeIntent);
-      // Continuing through another way is one edit.
-      else executeCommands({ commands: [planEnd.removeIntent.command, option.intent.command] });
-      return;
-    }
-    if (option.key !== chosenKey && option.intent !== undefined) executeIntent(option.intent);
-  };
 
   const model = (): ContextualPickerModel<string> => {
     const item = (
@@ -330,12 +288,7 @@ export function LeavePicker({
   );
 }
 
-type BatchNode = WorkspaceOrdinaryBatchNode | WorkspaceMixedBatchNode | WorkspaceTakeoverBatchNode;
-
-/**
- * A batch's Leave room picker: every door the batch offers, plus its Chaos
- * Gate or Contract; a lone door is the way out with nothing else to pick.
- */
+/** A batch's Leave room picker, over its ways out. */
 export function BatchExitPicker({
   interactions,
   lockedAtLeave = [],
@@ -349,95 +302,66 @@ export function BatchExitPicker({
   readonly planEnd: WorkspaceRoomPlanEnd | undefined;
 }) {
   const findingMark = useFindingMark();
-  const selectionAddress = node.selection.address;
-  if (selectionAddress.kind !== 'exitSelection')
-    throw new BiomeWorkspaceContractError('A batch selection must own an exit-selection address.');
-  const additional = [node.zagreusContract, node.chaos].flatMap((control) =>
-    control === undefined ? [] : [control],
-  );
-  const lone =
-    node.targets.length === 1 && additional.length === 0 && node.missingTargets.length === 0;
-  const interaction =
-    node.targets.length > 1 || additional.length > 0
-      ? interactions.exitSelections.get(workspaceInteractionKey(selectionAddress))
-      : undefined;
-  const additionalIntent = (control: (typeof additional)[number]) => {
-    const key = workspaceInteractionKey(control.owner);
-    return 'kind' in control
-      ? requireWorkspaceInteraction(interactions.chaosExits, key).selectIntent
-      : requireWorkspaceInteraction(interactions.zagreusContracts, key).selectIntent;
-  };
-  const waitsOnDoors =
-    lone || interaction !== undefined ? undefined : 'Fill the remaining doors first.';
-  const options: LeaveOption[] = [
-    ...node.targets
-      .filter(
-        (target) =>
-          !lockedAtLeave.includes(target.exitKey) ||
-          interaction?.selectedExitKey === target.exitKey,
-      )
-      .map((target): LeaveOption => {
-        const label = `Door ${target.index} · ${target.door.room.label}`;
-        const unavailable = target.physicalState === 'unavailable';
-        return {
-          key: target.exitKey,
-          label,
-          chip: {
-            key: target.exitKey,
-            doorIndex: target.index,
-            label,
-            roomIcon: target.door.room.roomIcon,
-            ...roomNumberOf(target.door.room),
-            rewards: doorRewardIcons(target, 'final'),
-            ...(unavailable ? { unavailable: true } : {}),
-          },
-          disabledHint: unavailable ? 'This saved room is no longer offered here.' : waitsOnDoors,
-          ...(lone
-            ? {}
-            : {
-                intent: {
-                  command: {
-                    kind: 'SetExitSelection',
-                    selection: selectionAddress,
-                    value: { kind: 'normal', exitKey: target.exitKey },
-                  },
-                  focus: { owner: selectionAddress, timing: 'after' },
-                },
-              }),
-        };
-      }),
-    ...additional.map((control): LeaveOption => {
-      const key = workspaceInteractionKey(control.owner);
-      return {
-        key,
-        label: control.exitTypeLabel,
-        chip: {
-          key,
-          additionalExit: 'kind' in control ? 'chaos' : 'zagreusContract',
-          label: control.exitTypeLabel,
-          roomIcon: control.door.room.roomIcon,
-          ...roomNumberOf(control.door.room),
-          rewards: [rewardIcon(control.fixedRewardType)],
-        },
-        disabledHint: waitsOnDoors,
-        intent: additionalIntent(control),
-      };
-    }),
-  ];
-  const picked = additional.find((control) => control.selected);
-  const chosenKey = lone
-    ? node.targets[0]!.exitKey
-    : picked === undefined
-      ? interaction?.selectedExitKey
-      : workspaceInteractionKey(picked.owner);
+  const { chosenKey, options, selection } = batchLeaveOptions({
+    interactions,
+    lockedAtLeave,
+    node,
+  });
   return (
     <LeavePicker
       chosenKey={chosenKey}
-      findingMark={findingMark(selectionAddress)}
-      id={semanticOwnerControlElementId(selectionAddress)}
+      findingMark={findingMark(selection)}
+      id={semanticOwnerControlElementId(selection)}
       options={options}
       planEnd={planEnd}
-      readinessOwner={selectionAddress}
+      readinessOwner={selection}
     />
+  );
+}
+
+/**
+ * Leaving the room by one way out, from its mark on the map: picked, or picks it, as the
+ * Leave room picker does.
+ */
+export function LeaveByChoice({
+  chosenKey,
+  option,
+  options,
+  planEnd,
+  readinessOwner,
+}: {
+  readonly chosenKey: string | undefined;
+  readonly option: LeaveOption;
+  readonly options: readonly LeaveOption[];
+  readonly planEnd: WorkspaceRoomPlanEnd | undefined;
+  readonly readinessOwner?: SemanticAddress | undefined;
+}) {
+  // The pick stays on the map: no focus moves to the Timeline's picker.
+  const pick = useLeavePick({
+    chosenKey,
+    options: options.map(({ intent, ...way }) =>
+      intent === undefined ? way : { ...way, intent: { command: intent.command } },
+    ),
+    planEnd,
+  });
+  const locked = useAuthoringLocked(readinessOwner);
+  const ended = planEnd?.relation === 'end';
+  const chosen = !ended && option.key === chosenKey;
+  const disabled = (locked && !ended) || option.disabledHint !== undefined;
+  return (
+    <button
+      {...hintProps(
+        undefined,
+        locked && !ended ? candidateWaitingHint : option.disabledHint,
+        'Leave room',
+      )}
+      aria-pressed={chosen}
+      className="contextual-picker-trigger room-map-leave-choice"
+      disabled={disabled}
+      onClick={() => pick(option.key)}
+      type="button"
+    >
+      Leave room
+    </button>
   );
 }

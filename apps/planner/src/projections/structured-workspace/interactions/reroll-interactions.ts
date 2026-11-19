@@ -94,6 +94,13 @@ function bindRoomRerolls(
         ),
         selectedKey,
       ),
+    doorTarget: (exitKey: string) =>
+      requirement.targets.find(
+        (target) =>
+          target.target.kind === 'door' &&
+          target.target.exitKey === exitKey &&
+          target.unavailable === undefined,
+      )?.key,
     rowReward: (rowKey: string) => {
       const existing = rowResolvers.get(rowKey);
       if (existing !== undefined) return existing;
