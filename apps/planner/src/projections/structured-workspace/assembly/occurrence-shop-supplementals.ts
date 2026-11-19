@@ -116,7 +116,8 @@ function derivedRewardSupplementalOffer(
     capability.rewardTypes,
     retainedSourceMismatch,
     undefined,
-    gold && (!selected || (capability.fixedReward !== undefined && !retainedSourceMismatch)),
+    // The Gold copy follows its source: no picker edits it.
+    gold,
   ) as WorkspaceExplicitRewardControl;
   const purchase = supplementalPurchase(context, entryKey);
 

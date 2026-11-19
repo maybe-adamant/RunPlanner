@@ -1944,15 +1944,6 @@
   opacity: 0.22;
 }
 
-.timeline-cell-editors > .acquisition-entry-resolution {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
 /* Pools are grouped by a light heading, not another box. */
 .room-action-repairs,
 .room-action-not-reached {

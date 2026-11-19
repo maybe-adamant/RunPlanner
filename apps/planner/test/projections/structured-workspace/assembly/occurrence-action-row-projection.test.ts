@@ -1094,12 +1094,6 @@ describe('structured workspace actions assembly', () => {
         'cage1',
       ),
     );
-    expect(cageOne?.rewardPayload?.showOffer).toBe(false);
-    expect(
-      roomActions.rows.find(
-        (row) => row.reference.kind === 'interactLocalReward' && row.reference.groupKey !== 'cages',
-      )?.rewardPayload?.showOffer,
-    ).toBe(false);
     expect(
       roomActions.rows.flatMap((row) =>
         row.rank !== null || row.participation !== 'optional'
@@ -1367,11 +1361,6 @@ describe('structured workspace actions assembly', () => {
         .filter((row) => row.rank !== null)
         .map((row) => row.purchaseRemoval !== undefined),
     ).toEqual([true, true, false]);
-    expect(
-      result.roomActions?.rows
-        .filter((row) => row.rank !== null)
-        .map((row) => row.rewardPayload?.showOffer),
-    ).toEqual([false, false, false]);
   });
 
   it('explains a position ahead of a required action of an earlier window', () => {

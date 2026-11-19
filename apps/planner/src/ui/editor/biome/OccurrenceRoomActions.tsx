@@ -46,7 +46,7 @@ import { RowRewardName } from './RowRewardName';
 import { RowNpcName } from './RowNpcName';
 import { foughtEncounterIcon } from '@planner/ui/artwork/encounterArtwork';
 import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
-import { RoomActionAcquisitionRow } from './RoomActionAcquisitionRow';
+import { RoomActionEntryAnchor } from './RoomActionEntryAnchor';
 import {
   RoomActionArtificerOutput,
   RoomActionInlineEditors,
@@ -895,7 +895,7 @@ export function RoomActionsWorkbench({
                 />
               )}
               <RoomActionInlineEditors interactions={interactions} row={row} />
-              <RoomActionAcquisitionRow interactions={interactions} row={row} />
+              <RoomActionEntryAnchor row={row} />
               {nemesisInteraction?.value === null ? <NemesisEventPending /> : null}
               {renderSupplement(supplement)}
               {/* Sea Star's copy follows the pickup and its decisions. */}

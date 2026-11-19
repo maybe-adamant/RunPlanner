@@ -2441,9 +2441,7 @@ describe('OccurrenceEncounterWorkbench', () => {
         .querySelector(':scope > [data-timeline-cell="sentence"] > [data-timeline-cell="editors"]')
         ?.contains(traitLauncher),
     ).toBe(true);
-    expect(
-      actionRow.querySelector('.acquisition-entry-resolution')?.getAttribute('data-empty'),
-    ).toBe('true');
+    expect(within(actionRow).queryByRole('button', { name: 'Reward' })).toBeNull();
   });
 
   it('hides dormant Ship wheels and restores their authored configuration', async () => {

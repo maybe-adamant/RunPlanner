@@ -950,7 +950,6 @@ describe('workspace inspector destinations', () => {
       stale: false,
       rewardPayload: {
         // A Mystery Box refill names its god; the row's verb menu changes it.
-        showOffer: false,
         mysteryGod: {},
         control: { owner: { kind: 'acquisitionEntry', address: configured.entry } },
       },

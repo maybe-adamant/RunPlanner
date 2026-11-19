@@ -1820,7 +1820,7 @@ describe('planner history interaction', () => {
     ).toBe(false);
   });
 
-  it('opens an exact Gold payload at its Timeline pickup', async () => {
+  it('lands an exact Gold payload finding on its Timeline row', async () => {
     const application = createApplication();
     const shop = createOccurrenceAddress(
       { kind: 'biome', routeKey: 'Underworld', biomeKey: 'H' },
@@ -1890,13 +1890,20 @@ describe('planner history interaction', () => {
         .selectStructuredWorkspace(application.store.getState())!
         .focusByOwner.get(semanticAddressKey(gold)),
     ).toMatchObject({ ownerAddress: gold, biomeKey: 'H' });
+    // No control edits the copy: the finding lands on its row's removal.
+    expect(destination).toMatchObject({
+      focusAddress: { kind: 'roomAction' },
+      markControl: 'delete',
+    });
     const actionRow = document.getElementById(
       semanticOwnerControlElementId(destination.focusAddress),
     );
-    expect(actionRow?.getAttribute('data-has-findings')).toBe('true');
-    expect(document.activeElement).toBe(actionRow);
-    expect(actionRow?.closest('li')?.innerHTML).toContain('Created by Echo');
-    expect(actionRow?.hasAttribute('aria-description')).toBe(true);
+    const removal = document.activeElement;
+    expect(removal?.getAttribute('data-has-findings')).toBe('true');
+    expect(removal?.hasAttribute('aria-description')).toBe(true);
+    expect(removal?.closest('li')).toBe(actionRow);
+    expect(actionRow?.innerHTML).toContain('Created by Echo');
+    expect(within(actionRow!).queryByRole('button', { name: 'Reward' })).toBeNull();
   });
 
   it('opens an All Together editor through semantic focus on its visible Timeline trait action', async () => {

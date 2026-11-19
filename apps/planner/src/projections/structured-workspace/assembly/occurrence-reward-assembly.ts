@@ -428,13 +428,6 @@ export function rewardControl(
       ? undefined
       : Object.freeze({ rewardType: fixedRewardType });
   const realizedAcquisition = realizedAcquisitionForReward(input, owner, offer, authoredReward);
-  const offerEditStartStep = retainedSourceMismatch
-    ? ('type' as const)
-    : offer?.payload?.kind === 'BoonSource'
-      ? ('source' as const)
-      : offer?.payload?.kind === 'DevotionPair'
-        ? ('chosen' as const)
-        : authoringStartStep;
   return binding === undefined
     ? Object.freeze({
         kind: 'explicitReward' as const,
@@ -443,7 +436,6 @@ export function rewardControl(
         ...(authoringSeed === undefined ? {} : { authoringSeed }),
         marker: input.markerDestinations.marker(owner.address),
         offer,
-        ...(offerEditStartStep === undefined ? {} : { offerEditStartStep }),
         offerEditVisibility: suppressOfferPicker
           ? ('hidden' as const)
           : offer === null ||
@@ -475,7 +467,6 @@ export function rewardControl(
         binding,
         marker: input.markerDestinations.marker(owner.address),
         offer,
-        ...(offerEditStartStep === undefined ? {} : { offerEditStartStep }),
         offerEditVisibility:
           offer === null || offer.payload !== undefined || retainedSourceMismatch
             ? ('visible' as const)

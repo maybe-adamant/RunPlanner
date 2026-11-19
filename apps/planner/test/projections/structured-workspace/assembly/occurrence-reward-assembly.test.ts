@@ -492,7 +492,6 @@ describe('structured workspace reward assembly', () => {
       (candidateRow) => candidateRow.sourceFamily?.kind === 'artificer',
     );
     expect(replacementRow).toBeDefined();
-    expect(replacementRow?.rewardPayload?.showOffer ?? false).toBe(false);
     expect(row?.artificerOutput?.control).toMatchObject({
       realizedAcquisition: {
         rewardType: 'RoomRewardConsolationPrize',

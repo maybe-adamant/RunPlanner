@@ -169,7 +169,6 @@ describe('Contract pedestal editor', () => {
     const row = collectRow(room(resolving, shopId));
     expect(row?.label).toBe('Collect Mystery Boon');
     // Its god is named on the row and changed in the row's verb menu, not an inline picker.
-    expect(row?.rewardPayload?.showOffer).toBe(false);
     expect(row?.rewardPayload?.mysteryGod).toEqual({});
     expect(row?.rewardPayload?.control.owner).toEqual({ kind: 'acquisitionEntry', address: entry });
     const source = resolving.workspace.interactions.rewards.get(semanticAddressKey(entry));

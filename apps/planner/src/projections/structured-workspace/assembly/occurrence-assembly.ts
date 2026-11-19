@@ -1286,12 +1286,12 @@ export function assembleWorkspaceOccurrence(
       const supplementalPurchaseMarkers =
         roomLocal.kind === 'shop'
           ? roomLocal.supplementalOffers.flatMap((offer) =>
-              (offer.kind === 'echoDoubleShopInvalid' ||
-                offer.kind === 'travelDealRefill' ||
-                offer.kind === 'travelDealInvalid') &&
               roomActionKey(offer.purchase.reference) === row.key &&
-              // An acquisition-resolved refill shows its own entry control on the row.
-              row.rewardPayload?.control.marker.focusKey !== offer.purchase.marker.focusKey
+              // A Mystery Box's god chip repairs its own item; nothing else on the row edits it.
+              !(
+                row.rewardPayload?.mysteryGod !== undefined &&
+                row.rewardPayload.control.marker.focusKey === offer.purchase.marker.focusKey
+              )
                 ? [offer.purchase.marker]
                 : [],
             )
@@ -1327,7 +1327,6 @@ export function assembleWorkspaceOccurrence(
         ...supplementalPurchaseMarkers,
         ...(row.traitOffer === undefined ? [] : traitOfferMarkers(row.traitOffer)),
         ...(row.rewardPayload !== undefined &&
-        !row.rewardPayload.showOffer &&
         row.rewardPayload.mysteryGod === undefined &&
         !artificerOfferTargets.has(row.rewardPayload.control.marker.focusKey) &&
         row.rewardPayload.control.owner.address.kind === 'acquisitionEntry'
@@ -1434,7 +1433,7 @@ export function assembleWorkspaceOccurrence(
           ...(row.fountainRarity === undefined ? [] : [row.fountainRarity.marker]),
           ...(row.artificerOutput === undefined ? [] : [row.artificerOutput.control.marker]),
           // A Mystery Box's god chip stands for its offer control.
-          ...(row.rewardPayload?.showOffer === true || row.rewardPayload?.mysteryGod !== undefined
+          ...(row.rewardPayload?.mysteryGod !== undefined
             ? [row.rewardPayload.control.marker]
             : []),
           ...acquisitionMarkers,

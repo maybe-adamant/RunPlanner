@@ -175,18 +175,18 @@ type RowRewardPayload = NonNullable<WorkspaceRoomActionRow['rewardPayload']>;
 
 /**
  * A row's reward payload. A Mystery Box's god is changed only in the row's verb menu, so a
- * box whose offer the row would show names its god instead of offering a picker.
+ * box whose offer the row exposes names its god.
  */
 function rowRewardPayload(
   catalog: Catalog,
   control: WorkspaceRewardControl,
   inlineLevelResolutions: RowRewardPayload['inlineLevelResolutions'],
   inlineTraitOffers: RowRewardPayload['inlineTraitOffers'],
-  showOffer: boolean,
+  offerOnRow: boolean,
 ): RowRewardPayload {
   const offer = control.offer ?? control.authoringSeed;
   const box =
-    showOffer &&
+    offerOnRow &&
     !control.retainedSourceMismatch &&
     offer !== undefined &&
     catalog.rewards.rewardTypes.byKey[offer.rewardType]?.sourceResolution?.kind ===
@@ -206,7 +206,6 @@ function rowRewardPayload(
     inlineLevelResolutions,
     inlineTraitOffers,
     ...(mysteryGod === undefined ? {} : { mysteryGod }),
-    showOffer: showOffer && !box,
   });
 }
 
@@ -905,7 +904,6 @@ function roomActionsForOccurrence(
                       control,
                       inlineLevelResolutions: Object.freeze([]),
                       inlineTraitOffers: Object.freeze([]),
-                      showOffer: false,
                     }),
                   }),
               placement: Object.freeze({

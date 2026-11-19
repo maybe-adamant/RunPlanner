@@ -157,7 +157,6 @@ export interface WorkspaceRoomActionRow {
       readonly label?: string;
       readonly offer?: import('@run-planner/engine/reward-kernel').ResolvedRewardOffer;
     };
-    readonly showOffer: boolean;
   };
   readonly placementAssessment?: import('@run-planner/engine/simulation').RoomActionRow['placementAssessment'];
   /** The room's assessment stops at the product this row belongs to: its repair region. */

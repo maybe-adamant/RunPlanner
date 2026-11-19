@@ -240,16 +240,10 @@ it('leaves a Gold Mystery Boon optional and authors its hidden source with its p
   ).toBe(true);
 });
 
-it('repairs a retained consumable when its Gold source changes to a Mystery Boon', async () => {
-  let project = createEchoGoldHPrebossProject();
-  const shop = project.route.biomes
-    .find((entry) => entry.biomeKey === 'H')!
-    .topology!.occurrences.find((entry) => entry.occurrenceId === shopId)!;
-  if (shop.state.kind !== 'shop') throw new Error('H preboss shop missing');
-  const payload = shop.state.shop!.offers.Boon!.reward!.offer.payload;
-  if (payload?.kind !== 'BoonSource') throw new Error('Shop boon source missing');
+it('offers no reward picker on a Gold row whose source purchase changed', async () => {
+  // Authored without settlement, as a plan saved before settlement replaced the copy holds it.
   const minor = createShopOfferAddress(biome, shopId, 'Minor');
-  project = applyProjectCommand(project, catalog, {
+  let project = applyProjectCommand(createEchoGoldHPrebossProject(), catalog, {
     kind: 'ReplaceShopPurchaseParticipation',
     offer: minor,
     purchased: true,
@@ -261,23 +255,8 @@ it('repairs a retained consumable when its Gold source changes to a Mystery Boon
   });
   project = applyProjectCommand(project, catalog, {
     kind: 'ReplaceShopPurchaseParticipation',
-    offer: minor,
-    purchased: false,
-  });
-  project = applyProjectCommand(project, catalog, {
-    kind: 'ReplaceShopOffer',
-    offer: shopOffer,
-    value: { rewardType: 'BlindBoxLoot' },
-  });
-  project = applyProjectCommand(project, catalog, {
-    kind: 'ReplaceShopPurchaseParticipation',
     offer: shopOffer,
     purchased: true,
-  });
-  project = applyProjectCommand(project, catalog, {
-    kind: 'ReplaceAcquisitionEntryOffer',
-    entry: createAcquisitionEntryAddress(site, 'Boon'),
-    value: { rewardType: 'BlindBoxLoot', payload },
   });
   project = applyProjectCommand(project, catalog, {
     kind: 'MoveRoomAction',
@@ -289,25 +268,10 @@ it('repairs a retained consumable when its Gold source changes to a Mystery Boon
     toIndex: 0,
   });
   project = authorLegalTraitOffers(project);
-  const view = renderOccurrenceWorkbench(project, 'Underworld', 'H', occurrenceById(shopId));
-  expect(
-    view.application.store.getState().projectWorkspace.assembly!.evaluation.findings,
-  ).toContainEqual(expect.objectContaining({ code: 'rewardSourceUnavailable', origin: gold }));
+  renderOccurrenceWorkbench(project, 'Underworld', 'H', occurrenceById(shopId));
   openRoomTab('Room Timeline');
-  await view.user.click(goldRow().getByRole('button', { name: 'Reward' }));
-  await view.user.click(
-    within(await screen.findByRole('listbox')).getByRole('option', { name: 'Mystery Boon' }),
-  );
-  const god = within(await screen.findByRole('listbox'))
-    .getAllByRole('option')
-    .find((option) => option.getAttribute('aria-disabled') !== 'true');
-  if (god === undefined) throw new Error('Retained Gold has no legal Mystery Boon source');
-  await view.user.click(god);
-  expect(
-    workspaceProjection(view.application).interactions.traitOffers.has(
-      semanticAddressKey(createTraitOfferAddress(gold, 'hiddenSource')),
-    ),
-  ).toBe(true);
+  expect(goldRow().queryByRole('button', { name: 'Reward' })).toBeNull();
+  expect(goldRow().getByRole('button', { name: /Remove .* from timeline/ })).toBeTruthy();
 });
 
 it('authors the Anvil result of a Gold duplicate at its timeline row and lands its finding there', async () => {

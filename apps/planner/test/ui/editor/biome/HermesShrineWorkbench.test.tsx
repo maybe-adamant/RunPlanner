@@ -352,11 +352,6 @@ describe('Hermes Shrine workbench', () => {
       }),
     ).toBeTruthy();
     expect(ordering.contains(sourcePicker)).toBe(false);
-    expect(
-      resolvedDeliveryRow
-        .querySelector('.acquisition-entry-resolution')
-        ?.getAttribute('data-empty'),
-    ).toBe('true');
     const hiddenSource = workspaceProjection(application).interactions.traitOffers.get(
       semanticAddressKey(createTraitOfferAddress(entry, 'hiddenSource')),
     );

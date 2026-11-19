@@ -29,8 +29,6 @@ interface WorkspaceRewardControlBase {
   readonly offer: ResolvedRewardOffer | null;
   /** The reward a rerolled owner offers onward; `offer` stays its first draw. */
   readonly rerolledOffer?: ResolvedRewardOffer;
-  /** Application-owned picker entry point for this exact visible edit surface. */
-  readonly offerEditStartStep?: RewardPickerStep;
   /** Application-owned presentation fact; React does not infer identity authoring from offer shape. */
   readonly offerEditVisibility: 'hidden' | 'visible';
   /** Echo's history-derived offer, seeded atomically with its first authored child edit. */
