@@ -2137,7 +2137,10 @@ function actionOrder(context: RunImportContext, facts: RoomFacts): string {
 
 /**
  * The state a node stands in: the room's authored record with its actions in
- * no order, the walk's issue and frontier, and the record facts the path spent.
+ * no order, the walk's issue and frontier, the record facts the path spent and
+ * its World Shop Travel Deal refill's decision with the domain the first
+ * purchase gave it. Gold, which the first purchase's discount also sets, is not
+ * in it: the search does not judge gold.
  */
 function nodeKey(
   context: RunImportContext,
@@ -2161,7 +2164,7 @@ function nodeKey(
     canonicalText(tally.bought),
     canonicalText(tally.rushed),
     tally.draws.map((draw) => `${draw.storeKey}:${draw.rewardType}`).sort(),
-    tally.refill?.bought ?? null,
+    tally.refill === undefined ? null : [tally.refill.bought, [...tally.refill.names].sort()],
     [...tally.cages].sort(),
     tally.copies,
   ]);

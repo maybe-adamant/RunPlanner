@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
-import { projectFromRunRecord } from '../../src/import';
-import { fixture, occurrence } from '../support/run-import';
+import {
+  applyProjectCommand,
+  createOccurrenceId,
+  createRouteAddress,
+} from '@run-planner/engine/authored-project';
+import { simulateProjectAssembly } from '@run-planner/engine/simulation';
+import { projectFromRunRecord, RunImportWalk } from '../../src/import';
+import { searchRoomMoves } from '../../src/room-moves';
+import { fixture, occurrence, throughRoom } from '../support/run-import';
 
 describe('run import of purchases in altered Surface victories', () => {
   const record = fixture('surface-victory');
@@ -108,5 +115,45 @@ describe('run import of purchases in altered Surface victories', () => {
         (entry) => entry.reason === 'refused' && entry.record?.roomIndex === 49,
       ),
     ).toEqual([]);
+  });
+
+  it("judges Q_PreBoss01's Survival-first and Large Survival-first plays apart", () => {
+    // The record ending in Q_PreBoss01, entered with nothing bought. Either armor bought first
+    // restocks the Travel Deal refill from its own group: left unbought, the two orders reach one
+    // room record whose refill domains differ, so each order is judged.
+    const record = throughRoom(fixture('surface-victory'), 48);
+    const preboss = record.rooms[49]!;
+    const played = projectFromRunRecord(catalog, {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === 49
+          ? {
+              ...preboss,
+              uses: {},
+              traitScreens: [],
+              traits: { acquired: [], removed: [], upgraded: [] },
+              store: { ...preboss.store!, purchases: [] },
+            }
+          : room,
+      ),
+    }).project;
+    const entered = applyProjectCommand(played, catalog, {
+      kind: 'ReplacePlanEnd',
+      route: createRouteAddress(played.route.routeKey),
+      planEnd: { biomeKey: 'Q', occurrenceId: createOccurrenceId('Q-r49') },
+    });
+    const walk = new RunImportWalk(catalog, record, simulateProjectAssembly(catalog, entered), []);
+    walk.occurrences.bindEngineOccurrences(entered);
+    const firstPurchases = searchRoomMoves(walk.context, 49).leaves.flatMap((leaf) => {
+      const labels = leaf.steps.flatMap((step) => (step.op === 'apply' ? [step.label] : []));
+      const purchases = labels.filter((label) => label.startsWith('buy'));
+      return labels.includes('refill unbought') && purchases.length === 3 ? [purchases[0]!] : [];
+    });
+    expect(firstPurchases).toEqual(
+      expect.arrayContaining([
+        'buy ["interactShopOffer","LargeSurvival"]',
+        'buy ["interactShopOffer","Survival"]',
+      ]),
+    );
   });
 });
