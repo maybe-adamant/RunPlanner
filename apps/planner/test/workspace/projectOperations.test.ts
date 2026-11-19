@@ -883,15 +883,30 @@ describe('replacing a recorded run’s library copy', () => {
         configuredBiomeCount: biomes,
       }),
     );
-  /** A library whose writes each take a later modified time. */
+  /**
+   * A library whose writes each take a later modified time; `failing` makes its session writes or
+   * plan reads refuse, or its plan reads once a plan is written.
+   */
   function setup() {
     let clock = 1_000;
     const library = createMemoryProjectLibrary({ now: () => (clock += 1) });
+    const failing = { session: false, read: false, readAfterWrite: false };
+    const refused = () => Promise.reject(new Error('disk full'));
     const saves = createManualSaveScheduler();
     let minted = 0;
     const application = createApplication({
       mintProjectId: () => `minted-${(minted += 1)}`,
-      projectLibrary: library.adapter,
+      projectLibrary: {
+        ...library.adapter,
+        writeSession: (session) =>
+          failing.session ? refused() : library.adapter.writeSession(session),
+        read: (key) => (failing.read ? refused() : library.adapter.read(key)),
+        async write(key, json) {
+          const entry = await library.adapter.write(key, json);
+          failing.read ||= failing.readAfterWrite;
+          return entry;
+        },
+      },
       saveScheduler: saves.scheduler,
     });
     const operations = application.projectOperations;
@@ -900,7 +915,7 @@ describe('replacing a recorded run’s library copy', () => {
       expect(items).toHaveLength(1);
       return items[0]!;
     };
-    return { application, library, operations, copy };
+    return { application, library, operations, copy, failing };
   }
 
   it('stamps the copy with the import it holds and the plan as filed', async () => {
@@ -979,6 +994,66 @@ describe('replacing a recorded run’s library copy', () => {
     expect(after).toMatchObject({ name: 'My Run 1003' });
     expect((await library.plan(catalog, after.key)).route.biomes).toHaveLength(2);
     expect(await operations.libraryCopyEdited(SOURCE)).toBe(false);
+  });
+
+  it('keeps the undo of a replace whose stamp could not be remembered', async () => {
+    const { library, operations, copy, failing } = setup();
+    await operations.addLibraryCopy(
+      { key: SOURCE, title: 'Run 1003', importStamp: 'a' },
+      imported(1),
+    );
+    failing.readAfterWrite = true;
+    const result = await operations.replaceLibraryCopy(
+      { key: SOURCE, importStamp: 'b' },
+      imported(3),
+    );
+    expect(result).toMatchObject({
+      status: 'failure',
+      message: expect.stringContaining('Replaced “Run 1003” in the library, but'),
+    });
+    failing.read = failing.readAfterWrite = false;
+    const { key } = await copy();
+    expect((await library.plan(catalog, key)).route.biomes).toHaveLength(3);
+    // The earlier stamp no longer matches the plan, so the copy counts as edited.
+    expect((await operations.libraryCopyStamps())[SOURCE]?.importStamp).toBe('a');
+    expect(await operations.libraryCopyEdited(SOURCE)).toBe(true);
+    await expect(operations.undoReplace(result.replaced!)).resolves.toMatchObject({
+      status: 'success',
+    });
+    expect((await library.plan(catalog, key)).route.biomes).toHaveLength(1);
+    expect(await operations.libraryCopyEdited(SOURCE)).toBe(false);
+  });
+
+  it('remembers an added copy whose stamp could not be taken, and reports one it could not remember', async () => {
+    const { operations, copy, failing } = setup();
+    failing.read = true;
+    const unstamped = await operations.addLibraryCopy(
+      { key: SOURCE, title: 'Run 1003', importStamp: 'a' },
+      imported(1),
+    );
+    expect(unstamped).toMatchObject({
+      status: 'failure',
+      message: expect.stringContaining('Added “Run 1003” to the library, but'),
+    });
+    failing.read = false;
+    const added = await copy();
+    expect(await operations.libraryCopies()).toEqual({
+      [SOURCE]: added.kind === 'ready' ? added.projectId : null,
+    });
+    expect(await operations.libraryCopyStamps()).toEqual({});
+
+    failing.session = true;
+    const other = 'recent-run:p2-1-1004';
+    const unmapped = await operations.addLibraryCopy(
+      { key: other, title: 'Run 1004', importStamp: 'a' },
+      imported(2),
+      { open: true },
+    );
+    expect(unmapped).toMatchObject({
+      status: 'failure',
+      message: expect.stringContaining('Added “Run 1004” to the library, but'),
+    });
+    expect((await operations.listLibrary()).items).toHaveLength(2);
   });
 
   it('treats a copy added without a stamp as possibly edited, and fails when the copy is gone', async () => {

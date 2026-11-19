@@ -382,6 +382,8 @@ export function RecentRunsScreen({
         setActionProblem(result.message);
         return;
       }
+      // Replaced, though its stamp may not be: the problem shows beside the undo.
+      if (result.status === 'failure') setActionProblem(result.message);
       setDetails(null);
       setReplaced({
         replaced: result.replaced,

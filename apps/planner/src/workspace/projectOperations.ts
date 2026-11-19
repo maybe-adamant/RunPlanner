@@ -856,23 +856,40 @@ export function createProjectOperations(
       copyOptions: { readonly open?: boolean } = {},
     ): Promise<ProjectOperationResult> {
       try {
-        const plan = await exclusive(() =>
-          library().importFile(
+        const { plan, problem } = await exclusive(async () => {
+          const filed = await library().importFile(
             { fileName: `${source.key.replace(/[^\w-]/g, '-')}.runplanner.json`, json },
             { newIdentity: true, name: source.title },
-          ),
-        );
-        await library().recordLibraryCopy(
-          source.key,
-          plan.project.projectId,
-          source.importStamp === undefined
-            ? undefined
-            : await filedStamp(plan.key, source.importStamp),
-        );
+          );
+          // The copy is filed: what it was taken from is remembered as far as it can be.
+          let unrecorded: unknown = null;
+          let stamp: LibraryCopyStamp | undefined;
+          if (source.importStamp !== undefined) {
+            try {
+              stamp = await filedStamp(filed.key, source.importStamp);
+            } catch (error) {
+              unrecorded = error;
+            }
+          }
+          try {
+            await library().recordLibraryCopy(source.key, filed.project.projectId, stamp);
+          } catch (error) {
+            unrecorded = error;
+          }
+          return { plan: filed, problem: unrecorded };
+        });
         const added = `Added “${plan.project.name}” to the library.`;
-        return copyOptions.open === true
-          ? await openFiled('addCopy', plan, added)
-          : result('addCopy', 'success', added);
+        const opened =
+          copyOptions.open === true
+            ? await openFiled('addCopy', plan, added)
+            : result('addCopy', 'success', added);
+        return problem === null
+          ? opened
+          : result(
+              'addCopy',
+              'failure',
+              `Added “${plan.project.name}” to the library, but couldn’t remember where it came from: ${errorDetail(problem)}`,
+            );
       } catch (error) {
         return failure('addCopy', error);
       }
@@ -894,7 +911,7 @@ export function createProjectOperations(
       json: string,
     ): Promise<ReplacePlanResult> {
       try {
-        const { name, replaced } = await exclusive(async () => {
+        const { name, replaced, problem } = await exclusive(async () => {
           const item = await sourceCopy(source.key);
           await closeIfOpen(item.key);
           const earlier = await library().readJson(item.key);
@@ -904,22 +921,31 @@ export function createProjectOperations(
             { fileName: `${source.key.replace(/[^\w-]/g, '-')}.runplanner.json`, json },
             { projectId: item.projectId, name: item.name },
           );
-          await library().recordCopyStamp(
-            source.key,
-            await filedStamp(filed.key, source.importStamp),
-          );
-          return {
-            name: item.name,
-            replaced: Object.freeze({
-              sourceKey: source.key,
-              key: filed.key,
-              json: earlier,
-              stamp,
-            }),
-          };
+          // The plan is overwritten: its undo is kept whatever happens to the stamp.
+          const replacedPlan: ReplacedPlan = Object.freeze({
+            sourceKey: source.key,
+            key: filed.key,
+            json: earlier,
+            stamp,
+          });
+          try {
+            await library().recordCopyStamp(
+              source.key,
+              await filedStamp(filed.key, source.importStamp),
+            );
+          } catch (error) {
+            return { name: item.name, replaced: replacedPlan, problem: error };
+          }
+          return { name: item.name, replaced: replacedPlan, problem: null };
         });
         return Object.freeze({
-          ...result('replaceCopy', 'success', `Replaced “${name}” in the library.`),
+          ...(problem === null
+            ? result('replaceCopy', 'success', `Replaced “${name}” in the library.`)
+            : result(
+                'replaceCopy',
+                'failure',
+                `Replaced “${name}” in the library, but couldn’t remember which import it holds: ${errorDetail(problem)}`,
+              )),
           replaced,
         });
       } catch (error) {
