@@ -323,6 +323,7 @@ describe('run import of the Surface victory', () => {
         shop: 1,
         traitOffer: 5,
       },
+      notInRecord: { previousRuns: 1 },
     });
     expect(entryLines(imported.report)).toEqual([
       'assumption traitOffer r17 traitOffer@N-r17:hiddenSource -> ReplaceTraitOffer(N-r17 HeraSpecialBoon|HeraCastBoon|DamageShareRetaliateBoon#option3)',
