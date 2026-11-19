@@ -82,10 +82,23 @@ describe('room map door marks', () => {
         roomActionKey({ kind: 'unlockExit', exitKey: 'exit2' }),
       ),
     );
-    // Its fight opens among the map's own choices, never on the Timeline.
-    expect(
-      screen.getByRole('region', { name: 'Room Timeline' }).querySelector('[aria-expanded="true"]'),
-    ).toBeNull();
+    // Its fight opens among the map's own choices at the unlock's moment, never on the Timeline.
+    await waitFor(() =>
+      expect(strip().getAttribute('aria-valuetext')).toBe('After: Unlock Door 2'),
+    );
+    await waitFor(() => {
+      const fight = document.querySelector<HTMLElement>(
+        '.room-map-column [data-row-choice="unlockExitFight"]',
+      );
+      expect(fight).not.toBeNull();
+      expect(
+        fight!.querySelector('[aria-expanded="true"]') !== null ||
+          fight!.contains(document.activeElement),
+      ).toBe(true);
+    });
+    const timeline = screen.getByRole('region', { name: 'Room Timeline' });
+    expect(timeline.querySelector('[aria-expanded="true"]')).toBeNull();
+    expect(timeline.contains(document.activeElement)).toBe(false);
   });
 
   it('unlocks a door once from its mark under StrictMode', async () => {
