@@ -34,7 +34,7 @@ import { chooseRoomFit, exitFingerprint, searchRoom } from './room-search';
 import { recordedOffer } from './vocabulary';
 
 /** A rerolled screen: a record trait screen by its position, or the room's Well or Pool. */
-export type RerolledScreen = number | 'well' | 'pool';
+type RerolledScreen = number | 'well' | 'pool';
 
 interface RoomScreenRerolls {
   readonly counts: ReadonlyMap<RerolledScreen, number>;
@@ -176,7 +176,7 @@ export function unsupportedScreenRerolls(
 }
 
 /** A reward owner one press may redraw, with how to rewrite its draws. */
-export interface PressTarget {
+interface PressTarget {
   /** What the owner shows as the bracket begins: its first draw, or a Hub slot's reward from earlier stays. */
   readonly firstDraw: () => ResolvedRewardOffer | undefined;
   readonly replaceFirstDraw: (value: ResolvedRewardOffer) => ProjectCommand;
@@ -346,10 +346,10 @@ function prependReplaced(
 }
 
 /** Which target, by its place in the engine's order, each of a bracket's presses redrew. */
-export type OwnerAssignment = readonly number[];
+type OwnerAssignment = readonly number[];
 
 /** How many candidates a room search with press owners authors at most. */
-export const PRESS_ASSIGNMENT_LIMIT = 64;
+const PRESS_ASSIGNMENT_LIMIT = 64;
 
 /**
  * Every way to give `presses` presses an owner among `targets` targets, in
@@ -357,7 +357,7 @@ export const PRESS_ASSIGNMENT_LIMIT = 64;
  * owner a press redrew is not saved, so a search judges each against the
  * saved stores. One owner leaves a single assignment.
  */
-export function* ownerAssignments(targets: number, presses: number): Generator<OwnerAssignment> {
+function* ownerAssignments(targets: number, presses: number): Generator<OwnerAssignment> {
   if (presses === 0) {
     yield [];
     return;
@@ -377,7 +377,7 @@ export function* ownerAssignments(targets: number, presses: number): Generator<O
 }
 
 /** Prepends each replaced reward to the owner its assignment gives it. */
-export function prependAssigned(
+function prependAssigned(
   context: RunImportContext,
   targets: readonly PressTarget[],
   replaced: readonly Replaced[],

@@ -86,7 +86,7 @@ interface BracketInput {
 }
 
 /** Every refill choice's draws; `smallest` is absent when a store explains none. */
-export interface BracketDraws {
+interface BracketDraws {
   readonly solutions: readonly (readonly Replaced[])[];
   readonly smallest?: number;
 }
@@ -200,7 +200,7 @@ export function bracketDraws(
 }
 
 /** One save-to-save window's store counts: at its entry save and the next. */
-export interface StoreWindow {
+interface StoreWindow {
   readonly before: ReadonlyMap<string, Counts>;
   readonly after: ReadonlyMap<string, Counts>;
 }
