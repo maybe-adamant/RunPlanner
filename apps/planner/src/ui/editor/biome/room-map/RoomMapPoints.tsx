@@ -374,18 +374,18 @@ export function RoomMapLegend({
   readonly arranged?: boolean;
   /** Whether the map shows a Chaos gate or Chaos points. */
   readonly chaos: boolean;
-  /** The ways out the map shows; the Overview's map shows none. */
+  /** The ways out as the Timeline opens them; absent, the Overview's shut exits. */
   readonly exits?: RoomMapExitMarkers | undefined;
   readonly markers: RoomMapMarkers;
-  /** Whether the map shows a Ship wheel's offers. */
+  /** Whether the map shows the Ship wheel or its offers. */
   readonly wheel?: boolean;
 }) {
   const kinds = [
-    ...((exits?.doors.length ?? 0) > 0 ? (['exit'] as const) : []),
+    ...((exits ?? markers).doors.length > 0 ? (['exit'] as const) : []),
     ...(wheel ? (['wheel'] as const) : []),
     ...(markers.sideDoors.length > 0 ? (['side'] as const) : []),
     ...(chaos ? (['chaos'] as const) : []),
-    ...(exits?.contractExit === undefined ? [] : (['contract'] as const)),
+    ...((exits ?? markers).contractExit === undefined ? [] : (['contract'] as const)),
     ...(markers.entries.length > 0 ? (['entry'] as const) : []),
     ...(markers.anchors.length > 0 ? (['anchor'] as const) : []),
     ...(markers.fieldsCagePoints.length > 0 ? (['cage'] as const) : []),

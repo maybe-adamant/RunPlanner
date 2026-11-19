@@ -8,6 +8,7 @@ import {
   roomMapExitMarkers,
   roomMapMarkers,
   roomMapPlace,
+  type RoomMapMarkers,
 } from '@planner/projections/roomMapMarkers';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { IconToggleLock } from '@planner/ui/controls/IconToggle';
@@ -35,8 +36,8 @@ import { markerPlacement, position } from './roomMapPosition';
  * The room at one point of its Timeline: `closed` before its doors open,
  * `open` once they do, `left` once it is left by the taken door. `summary`
  * is the room as planned, every door open and the taken one lit. `overview`
- * is the room as entered, its Overview: its own points with no way out, which
- * opens on the Timeline.
+ * is the room as entered, its Overview: its own points, its exits shut with no
+ * face, since what lies behind them opens on the Timeline.
  */
 export type RoomMapStage = 'closed' | 'open' | 'left' | 'summary' | 'overview';
 
@@ -233,7 +234,11 @@ export function RoomMapColumn({
         chaos={markers.chaosGate !== undefined || chaosPoints.length > 0}
         {...(exits === undefined ? {} : { exits: { ...exits, doors } })}
         markers={markers}
-        wheel={wheelSpots !== undefined && wheelSpots.length > 0}
+        wheel={
+          exits === undefined
+            ? markers.wheel !== undefined
+            : wheelSpots !== undefined && wheelSpots.length > 0
+        }
       />
       <RoomMapViewport
         asset={asset}
@@ -441,6 +446,7 @@ export function RoomMapColumn({
                 ) : null,
               ),
             )}
+            {exits !== undefined ? null : <RoomMapShutExits markers={markers} />}
             {doors.map((door) => {
               const chip = chipFor(door.doorIndex);
               const name =
@@ -485,5 +491,45 @@ export function RoomMapColumn({
       />
       {strip}
     </section>
+  );
+}
+
+/** The Overview's exits: where each door, the Contract door and the Ship wheel stand, shut. */
+function RoomMapShutExits({ markers }: { readonly markers: RoomMapMarkers }) {
+  return (
+    <>
+      {markers.contractExit === undefined ? null : (
+        <span
+          aria-label="Contract door"
+          className="room-map-door"
+          data-closed
+          data-contract
+          role="img"
+          style={position(markers.contractExit)}
+        >
+          <ContractDoorMark />
+        </span>
+      )}
+      {markers.wheel === undefined ? null : (
+        <span
+          aria-label="Ship wheel"
+          className="room-map-door"
+          data-closed
+          data-wheel
+          role="img"
+          style={position(markers.wheel)}
+        />
+      )}
+      {markers.doors.map((door) => (
+        <span
+          aria-label="Exit"
+          className="room-map-door"
+          data-closed
+          key={`exit:${door.id}`}
+          role="img"
+          style={position(door)}
+        />
+      ))}
+    </>
   );
 }

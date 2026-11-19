@@ -536,8 +536,9 @@ describe('OccurrenceWorkbench', () => {
     expect(within(points).getByRole('img', { name: 'Side Room 07 · Open' })).toBeTruthy();
     expect(within(points).queryByRole('img', { name: /· (Visit \d|Not visited)/ })).toBeNull();
     expect(points.querySelector('.room-map-number')).toBeNull();
-    // Its exits open on the Timeline, never on the Overview's map.
+    // Its exits stand shut, nothing behind them shown: that opens on the Timeline.
     expect(within(points).queryByRole('img', { name: /^Door / })).toBeNull();
+    expect(within(points).getAllByRole('img', { name: 'Exit' }).length).toBeGreaterThan(0);
     const door = within(points).getByRole('img', { name: 'Side Room 03 · Open' });
     expect(door.dataset.preview).toBeUndefined();
     fireEvent.pointerEnter(screen.getByRole('article', { name: 'Side Room 03 door' }));

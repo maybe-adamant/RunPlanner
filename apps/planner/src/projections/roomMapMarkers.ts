@@ -32,10 +32,14 @@ export interface RoomMapOffFrame {
 
 /**
  * The room's own points as entered, the Overview's map: entries, object anchors, Ephyra side
- * doors, Chaos points with the gate's spawn, Fields points and stock spots. No exit is among
- * them: exits open on the Timeline.
+ * doors, Chaos points with the gate's spawn, Fields points, stock spots, and where its exits,
+ * Contract door and Ship wheel stand. An exit is a place only: what lies behind it is a
+ * Timeline fact.
  */
 export interface RoomMapMarkers {
+  readonly doors: readonly (RoomMapMarkerPosition & { readonly id: number })[];
+  readonly contractExit?: RoomMapMarkerPosition & { readonly id: number };
+  readonly wheel?: RoomMapMarkerPosition & { readonly id: number };
   readonly sideDoors: readonly (RoomMapMarkerPosition & {
     readonly id: number;
     readonly slotKey: string;
@@ -56,7 +60,10 @@ export interface RoomMapMarkers {
   readonly contractPedestal?: RoomMapMarkerPosition & { readonly id: number };
 }
 
-/** The room's ways out, the Timeline's from the moment they open: its doors, Contract door and Ship wheel offers. */
+/**
+ * The room's ways out as the Timeline opens them: each door by its number, the Contract door
+ * and the Ship wheel's offer spots.
+ */
 export interface RoomMapExitMarkers {
   readonly doors: readonly (RoomMapMarkerPosition & {
     readonly id: number;
@@ -130,7 +137,12 @@ export function roomMapMarkers(
 ): RoomMapMarkers {
   const place = (point: Pick<WorkspaceRoomMapPoint, 'x' | 'y'>): RoomMapMarkerPosition =>
     roomMapPlace(point, calibration, flipped);
+  const spot = (point: Pick<WorkspaceRoomMapPoint, 'id' | 'x' | 'y'>) =>
+    Object.freeze({ id: point.id, ...place(point) });
   return Object.freeze({
+    doors: Object.freeze(map.doors.map(spot)),
+    ...(map.contractExit === undefined ? {} : { contractExit: spot(map.contractExit) }),
+    ...(map.wheel === undefined ? {} : { wheel: spot(map.wheel) }),
     sideDoors: Object.freeze(
       map.sideDoors.map((door) =>
         Object.freeze({ id: door.id, slotKey: door.slotKey, ...place(door) }),

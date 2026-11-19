@@ -28,7 +28,7 @@ const keyNames = () =>
     .map((item) => item.textContent);
 
 describe('room map projections', () => {
-  it("draws the room's own points on the Overview, and its exits on the Timeline once they open", async () => {
+  it('draws shut exits with no face on the Overview, and their faces on the Timeline once they open', async () => {
     const view = renderWorkspace(createGoldenFGHIProject(), 'Underworld', 'F');
     act(() => {
       view.application.store.dispatch(
@@ -38,8 +38,12 @@ describe('room map projections', () => {
       );
     });
     await view.user.click(screen.getByRole('tab', { name: 'Room Overview' }));
-    expect(exitMarks()).toEqual([]);
-    expect(keyNames()).not.toContain('Exit');
+    const shut = exitMarks().filter((mark) => mark.startsWith('Exit'));
+    expect(shut.length).toBeGreaterThan(0);
+    expect(shut.every((mark) => mark === 'Exit')).toBe(true);
+    expect(exitMarks().some((mark) => mark.endsWith('[face]'))).toBe(false);
+    expect(map().querySelectorAll('.room-map-door .room-map-number')).toHaveLength(0);
+    expect(keyNames()).toContain('Exit');
     expect(keyNames()).toContain('Entry');
 
     await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));

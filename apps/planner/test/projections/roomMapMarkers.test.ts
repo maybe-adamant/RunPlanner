@@ -29,18 +29,24 @@ const map: WorkspaceRoomMap = {
 };
 
 describe('room map markers', () => {
-  it("places the room's own points with no exit, door or wheel offer among them", () => {
+  it("places the room's own points with its exits as bare places, no door number or wheel offer", () => {
     const markers = roomMapMarkers(map, calibration);
     expect(Object.keys(markers).sort()).toEqual([
       'anchors',
       'chaosGate',
       'chaosPoints',
+      'contractExit',
+      'doors',
       'entries',
       'fieldsCagePoints',
       'fieldsOptionalPoints',
       'shopItems',
       'sideDoors',
+      'wheel',
     ]);
+    for (const exit of [...markers.doors, markers.contractExit!, markers.wheel!])
+      expect(Object.keys(exit).sort()).toEqual(['id', 'left', 'top']);
+    expect(markers.doors.map((door) => door.id)).toEqual([1, 2]);
   });
 
   it('places the exits apart: each door by its number, the Contract door and the wheel', () => {
