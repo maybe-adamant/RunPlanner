@@ -6,6 +6,7 @@ docs/design/REWARD_MODEL.md, docs/design/AUTHORED_PROJECT_MODEL.md and
 docs/design/SIMULATION_AND_VALIDATION.md.
 
 Evidence lives in `~/run-planner-investigations/pickup-transformations/`:
+
 - REPORT.md: the game matrix, the engine map and the gaps.
 - ACTIVATION_PASS.md: what the doors-open pass does.
 - SHOP_TIMING_PROOF.md: entry time vs purchase time for shops.
@@ -64,14 +65,14 @@ came from breaking this:
    - A new item's record derives from its parent's, by a closed carry table
      per transformation:
 
-     | Transformation | Object | Sea Star | Artificer | Goldify | Paid | Required |
-     |---|---|---|---|---|---|---|
-     | Sea Star, boon or Pom | new | no | n/a | type | no | yes |
-     | Sea Star, consumable | same | no | carried | carried | carried | carried |
-     | Artificer | new | parent and type | type (none in its store) | type | no | carried |
-     | Store spawn, Hermes delivery | new | no | type | type | no | per site |
-     | Box unwrap | new | type | n/a | no | no | per site |
-     | Goldify | terminal | | | | | |
+     | Transformation               | Object   | Sea Star        | Artificer                | Goldify | Paid    | Required |
+     | ---------------------------- | -------- | --------------- | ------------------------ | ------- | ------- | -------- |
+     | Sea Star, boon or Pom        | new      | no              | n/a                      | type    | no      | yes      |
+     | Sea Star, consumable         | same     | no              | carried                  | carried | carried | carried  |
+     | Artificer                    | new      | parent and type | type (none in its store) | type    | no      | carried  |
+     | Store spawn, Hermes delivery | new      | no              | type                     | type    | no      | per site |
+     | Box unwrap                   | new      | type            | n/a                      | no      | no      | per site |
+     | Goldify                      | terminal |                 |                          |         |         |          |
 
    - One engine function owns the record and the table. The verb offer, the
      command, the save codec and settlement all read it.
@@ -131,10 +132,10 @@ came from breaking this:
 
 ## Tracker
 
-| Step | State | Notes |
-| --- | --- | --- |
-| 1 Judge at the row | not started | Shop timing proof: SAFE. |
-| 2 Property record | not started | |
-| 3 Artificer on a Sea Star copy | not started | Schema revision. |
-| 4 Game module | not started | |
-| 5 Closure | not started | |
+| Step                           | State                 | Notes                                                                                                                    |
+| ------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1 Judge at the row             | done, awaiting review | Activation pass, Shop entry facts, placeholders and Sea Star side map removed. Equivalence: 54 cases, `simulation` only. |
+| 2 Property record              | not started           |                                                                                                                          |
+| 3 Artificer on a Sea Star copy | not started           | Schema revision.                                                                                                         |
+| 4 Game module                  | not started           |                                                                                                                          |
+| 5 Closure                      | not started           |                                                                                                                          |
