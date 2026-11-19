@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
 
 import type { WorkspaceRoomMap } from '@planner/projections/structured-workspace';
-import { roomMapMarkers, type RoomMapMarkers } from '@planner/projections/roomMapMarkers';
+import {
+  roomMapExitMarkers,
+  roomMapMarkers,
+  type RoomMapExitMarkers,
+  type RoomMapMarkers,
+} from '@planner/projections/roomMapMarkers';
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { doorArtwork } from '@planner/ui/artwork/doors/doorArtwork';
 import { melinoeIcon } from '@planner/ui/artwork/player/playerArtwork';
@@ -351,6 +356,7 @@ export function RoomMapSideDoors({
 export function RoomMapLegend({
   arranged = false,
   chaos,
+  exits,
   markers,
   wheel = false,
 }: {
@@ -358,16 +364,18 @@ export function RoomMapLegend({
   readonly arranged?: boolean;
   /** Whether the map shows a Chaos gate or Chaos points. */
   readonly chaos: boolean;
+  /** The ways out the map shows; the Overview's map shows none. */
+  readonly exits?: RoomMapExitMarkers | undefined;
   readonly markers: RoomMapMarkers;
   /** Whether the map shows a Ship wheel's offers. */
   readonly wheel?: boolean;
 }) {
   const kinds = [
-    ...(markers.doors.length > 0 ? (['exit'] as const) : []),
+    ...((exits?.doors.length ?? 0) > 0 ? (['exit'] as const) : []),
     ...(wheel ? (['wheel'] as const) : []),
     ...(markers.sideDoors.length > 0 ? (['side'] as const) : []),
     ...(chaos ? (['chaos'] as const) : []),
-    ...(markers.contractExit === undefined ? [] : (['contract'] as const)),
+    ...(exits?.contractExit === undefined ? [] : (['contract'] as const)),
     ...(markers.entries.length > 0 ? (['entry'] as const) : []),
     ...(markers.anchors.length > 0 ? (['anchor'] as const) : []),
     ...(markers.fieldsCagePoints.length > 0 ? (['cage'] as const) : []),
@@ -418,7 +426,13 @@ export function RoomFeatureMapLegend({
   const calibration = roomMapCalibrations[gameName];
   if (calibration === undefined) return null;
   const markers = roomMapMarkers(map, calibration);
-  return <RoomMapLegend chaos={markers.chaosPoints.length > 0} markers={markers} />;
+  return (
+    <RoomMapLegend
+      chaos={markers.chaosPoints.length > 0}
+      exits={roomMapExitMarkers(map, calibration)}
+      markers={markers}
+    />
+  );
 }
 
 /**
@@ -442,6 +456,7 @@ export function RoomFeatureMapPoints({
   const calibration = roomMapCalibrations[gameName];
   if (calibration === undefined) return null;
   const markers = roomMapMarkers(map, calibration, flipped);
+  const exits = roomMapExitMarkers(map, calibration, flipped);
   return (
     <div aria-label={`${title} map points`} className="room-map-marker-layer" role="group">
       <RoomMapSpots markers={markers} />
@@ -470,19 +485,19 @@ export function RoomFeatureMapPoints({
           ))
         : null}
       {sideDoors === undefined ? null : <RoomMapSideDoors doors={sideDoors} markers={markers} />}
-      {markers.contractExit === undefined ? null : (
+      {exits.contractExit === undefined ? null : (
         <span
           aria-label="Contract door"
           className="room-map-door"
           data-closed
           data-contract
           role="img"
-          style={position(markers.contractExit)}
+          style={position(exits.contractExit)}
         >
           <ContractDoorMark />
         </span>
       )}
-      {markers.doors.map((door) => (
+      {exits.doors.map((door) => (
         <span
           aria-label={door.doorIndex === undefined ? 'Door' : `Door ${door.doorIndex}`}
           className="room-map-door"

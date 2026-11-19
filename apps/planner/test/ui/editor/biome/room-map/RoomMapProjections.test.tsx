@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { createOccurrenceAddress, createOccurrenceId } from '@run-planner/engine/authored-project';
+import { createGoldenFGHIProject, goldenFBiome } from '@run-planner/test-fixtures/underworld';
+import { renderWorkspace } from '@planner-test/support/biome-workbench';
+import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
+
+afterEach(() => cleanup());
+
+const map = () =>
+  screen
+    .getAllByRole('region')
+    .find((region) => region.getAttribute('aria-label')?.endsWith(' map'))!;
+
+/** The exit marks the map draws: each name, and whether it shows what lies behind it. */
+const exitMarks = () =>
+  [...map().querySelectorAll<HTMLElement>('.room-map-door')].map(
+    (mark) =>
+      `${mark.getAttribute('aria-label')}${mark.querySelector('.room-map-door-face') === null ? '' : ' [face]'}`,
+  );
+
+const keyNames = () =>
+  within(within(map()).getByRole('list', { name: 'Map key' }))
+    .getAllByRole('listitem')
+    .map((item) => item.textContent);
+
+describe('room map projections', () => {
+  it("draws the room's own points on the Overview, and its exits on the Timeline once they open", async () => {
+    const view = renderWorkspace(createGoldenFGHIProject(), 'Underworld', 'F');
+    act(() => {
+      view.application.store.dispatch(
+        semanticOwnerFocused(
+          createOccurrenceAddress(goldenFBiome, createOccurrenceId('golden-f-b5-e1')),
+        ),
+      );
+    });
+    await view.user.click(screen.getByRole('tab', { name: 'Room Overview' }));
+    expect(exitMarks()).toEqual([]);
+    expect(keyNames()).not.toContain('Exit');
+    expect(keyNames()).toContain('Entry');
+
+    await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
+    const doorsOpened = [
+      ...screen
+        .getByRole('list', { name: 'Room timeline' })
+        .querySelectorAll<HTMLElement>(':scope > li'),
+    ].find((row) => row.dataset.mapStage === 'open')!;
+    fireEvent.pointerDown(doorsOpened);
+    expect(keyNames()).toContain('Exit');
+    expect(exitMarks().some((mark) => mark.startsWith('Door 1') && mark.endsWith('[face]'))).toBe(
+      true,
+    );
+  });
+});

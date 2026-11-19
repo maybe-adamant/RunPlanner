@@ -319,11 +319,16 @@ export function OccurrenceWorkbench({
   // Past the plan end every control is locked; only the last row's own picker stays live.
   const readOnlyPastEnd = (panel: ReactNode): ReactNode =>
     pastEnd ? <ReadOnlyFindingScope>{panel}</ReadOnlyFindingScope> : panel;
-  // Leaving the Timeline tab or the room returns the map to the plan.
+  // Leaving the Timeline tab or the room returns the map to the plan; Overview shows the room
+  // as entered.
   const mapStageShown =
     timelineTab && mapStage?.roomIdentity === roomIdentity && mapStage.tab === activeTab;
   if (mapStage !== undefined && !mapStageShown) setMapStage(undefined);
-  const shownMapStage = mapStageShown ? mapStage.stage : 'summary';
+  const shownMapStage: RoomMapStage = mapStageShown
+    ? mapStage.stage
+    : timelineTab
+      ? 'summary'
+      : 'overview';
   const markMapRow = (row: HTMLElement | undefined): void => {
     if (mapRow.current === row) return;
     if (mapRow.current !== undefined) delete mapRow.current.dataset.mapShown;
@@ -437,26 +442,24 @@ export function OccurrenceWorkbench({
     liveMap === undefined
       ? undefined
       : liveMapMomentAt(liveMap, moments, mapStageShown ? mapStage.moment : undefined);
-  // The doors or wheel offers as they stand at the marked row: the latest press's, else as they open.
-  const openChips =
-    wheelPhase === undefined
+  // The doors or wheel offers as they stand at the marked row: the latest press's, else as they
+  // open. They are Timeline facts: the Overview's map has none.
+  const openChips = !timelineTab
+    ? undefined
+    : wheelPhase === undefined
       ? timelineDoors?.summary?.chips
       : wheelPhase.wheel === undefined
         ? []
         : wheelOfferChips(wheelPhase.wheel, 'first');
-  // With no row marked, the Timeline shows them as the room is left; Overview as they open.
-  const stepKey = mapStageShown
-    ? mapStage.step
-    : timelineTab
-      ? stepsShown.at(-1)?.actionKey
-      : undefined;
+  // With no row marked, the Timeline shows them as the room is left.
+  const stepKey = mapStageShown ? mapStage.step : stepsShown.at(-1)?.actionKey;
   const stepDoors = stepsShown.find((candidate) => candidate.actionKey === stepKey)?.doors;
   const mapChips =
     openChips === undefined || stepDoors === undefined
       ? openChips
       : doorChipsAt(openChips, stepDoors);
   // The marked row is the one the map reflects; the plan's map marks none.
-  const showsMapRow = shownMapStage !== 'summary';
+  const showsMapRow = mapStageShown;
   useEffect(() => {
     if (!showsMapRow && mapRow.current !== undefined) {
       delete mapRow.current.dataset.mapShown;
@@ -512,7 +515,11 @@ export function OccurrenceWorkbench({
               {controls}
             </div>
             <RoomMapColumn
-              {...(wheelPhase === undefined ? { chips: mapChips } : { wheelChips: mapChips })}
+              {...(mapChips === undefined
+                ? {}
+                : wheelPhase === undefined
+                  ? { chips: mapChips }
+                  : { wheelChips: mapChips })}
               flipped={room.layout?.flipped === true}
               gameName={room.gameName}
               hotspot={mapHotspots.hotspot}

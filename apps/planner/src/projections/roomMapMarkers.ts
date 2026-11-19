@@ -30,11 +30,12 @@ export interface RoomMapOffFrame {
   readonly y?: 'above' | 'below';
 }
 
+/**
+ * The room's own points as entered, the Overview's map: entries, object anchors, Ephyra side
+ * doors, Chaos points with the gate's spawn, Fields points and stock spots. No exit is among
+ * them: exits open on the Timeline.
+ */
 export interface RoomMapMarkers {
-  readonly doors: readonly (RoomMapMarkerPosition & {
-    readonly id: number;
-    readonly doorIndex?: number;
-  })[];
   readonly sideDoors: readonly (RoomMapMarkerPosition & {
     readonly id: number;
     readonly slotKey: string;
@@ -46,7 +47,6 @@ export interface RoomMapMarkers {
   readonly anchors: readonly (RoomMapMarkerPosition & { readonly id: number })[];
   readonly chaosPoints: readonly (RoomMapMarkerPosition & { readonly id: number })[];
   readonly chaosGate?: RoomMapMarkerPosition & { readonly id: number };
-  readonly contractExit?: RoomMapMarkerPosition & { readonly id: number };
   readonly fieldsCagePoints: readonly (RoomMapMarkerPosition & { readonly id: number })[];
   readonly fieldsOptionalPoints: readonly (RoomMapMarkerPosition & { readonly id: number })[];
   readonly shopItems: readonly (RoomMapMarkerPosition & {
@@ -54,6 +54,15 @@ export interface RoomMapMarkers {
     readonly offerKey: string;
   })[];
   readonly contractPedestal?: RoomMapMarkerPosition & { readonly id: number };
+}
+
+/** The room's ways out, the Timeline's from the moment they open: its doors, Contract door and Ship wheel offers. */
+export interface RoomMapExitMarkers {
+  readonly doors: readonly (RoomMapMarkerPosition & {
+    readonly id: number;
+    readonly doorIndex?: number;
+  })[];
+  readonly contractExit?: RoomMapMarkerPosition & { readonly id: number };
   readonly wheel?: RoomMapMarkerPosition & {
     readonly id: number;
     readonly leftOffer: RoomMapMarkerPosition;
@@ -110,7 +119,7 @@ function inFrame(marker: RoomMapMarkerPosition): RoomMapMarkerPosition & {
 }
 
 /**
- * Places the room's map points on its calibrated image. A flipped room shows
+ * Places the room's own points on its calibrated image. A flipped room shows
  * its image mirrored, each point at the mirrored pixel (x' = width - x). An
  * entry outside the captured frame is drawn at its edge.
  */
@@ -122,15 +131,6 @@ export function roomMapMarkers(
   const place = (point: Pick<WorkspaceRoomMapPoint, 'x' | 'y'>): RoomMapMarkerPosition =>
     roomMapPlace(point, calibration, flipped);
   return Object.freeze({
-    doors: Object.freeze(
-      map.doors.map((door) =>
-        Object.freeze({
-          id: door.id,
-          ...(door.doorIndex === undefined ? {} : { doorIndex: door.doorIndex }),
-          ...place(door),
-        }),
-      ),
-    ),
     sideDoors: Object.freeze(
       map.sideDoors.map((door) =>
         Object.freeze({ id: door.id, slotKey: door.slotKey, ...place(door) }),
@@ -167,6 +167,27 @@ export function roomMapMarkers(
     ...(map.chaosGate === undefined
       ? {}
       : { chaosGate: Object.freeze({ id: map.chaosGate.id, ...place(map.chaosGate) }) }),
+  });
+}
+
+/** Places the room's ways out on its calibrated image, mirrored with a flipped room. */
+export function roomMapExitMarkers(
+  map: WorkspaceRoomMap,
+  calibration: RoomMapCalibration,
+  flipped = false,
+): RoomMapExitMarkers {
+  const place = (point: Pick<WorkspaceRoomMapPoint, 'x' | 'y'>): RoomMapMarkerPosition =>
+    roomMapPlace(point, calibration, flipped);
+  return Object.freeze({
+    doors: Object.freeze(
+      map.doors.map((door) =>
+        Object.freeze({
+          id: door.id,
+          ...(door.doorIndex === undefined ? {} : { doorIndex: door.doorIndex }),
+          ...place(door),
+        }),
+      ),
+    ),
     ...(map.contractExit === undefined
       ? {}
       : {

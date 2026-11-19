@@ -4,7 +4,11 @@ import type {
   WorkspaceLiveMapThing,
   WorkspaceRoomMap,
 } from '@planner/projections/structured-workspace';
-import { roomMapMarkers, roomMapPlace } from '@planner/projections/roomMapMarkers';
+import {
+  roomMapExitMarkers,
+  roomMapMarkers,
+  roomMapPlace,
+} from '@planner/projections/roomMapMarkers';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { IconToggleLock } from '@planner/ui/controls/IconToggle';
 import { melinoeIcon } from '@planner/ui/artwork/player/playerArtwork';
@@ -30,9 +34,11 @@ import { markerPlacement, position } from './roomMapPosition';
 /**
  * The room at one point of its Timeline: `closed` before its doors open,
  * `open` once they do, `left` once it is left by the taken door. `summary`
- * is the room as planned, every door open and the taken one lit.
+ * is the room as planned, every door open and the taken one lit. `overview`
+ * is the room as entered, its Overview: its own points with no way out, which
+ * opens on the Timeline.
  */
-export type RoomMapStage = 'closed' | 'open' | 'left' | 'summary';
+export type RoomMapStage = 'closed' | 'open' | 'left' | 'summary' | 'overview';
 
 /** The planned points stay as rings while the live things stand on them. */
 const withoutOccupants = (
@@ -48,15 +54,15 @@ const withoutOccupants = (
 const chipName = (chip: DoorChip): string =>
   chip.locked === true ? `${chip.label} · Locked` : chip.label;
 
-/**
- * The room's map beside its controls: its doors, Chaos gate, Contract door, entries, anchors,
- * Fields points and Shop stock, mirrored when the room is flipped. A Ship phase a wheel
- * follows shows the wheel's offers in place of the doors.
- */
 /** A mark on the map whose editor can open from it: a way out of the room, or a wheel offer. */
 export type RoomMapMarkPart =
   TimelineDoorPart | { readonly kind: 'wheelOffer'; readonly offerKey: string };
 
+/**
+ * The room's map beside its controls: its entries, anchors, side doors, Chaos gate, Fields
+ * points and Shop stock, mirrored when the room is flipped; on the Timeline also its doors and
+ * Contract door, or, in a Ship phase a wheel follows, the wheel's offers in place of the doors.
+ */
 export function RoomMapColumn({
   chips = [],
   flipped = false,
@@ -83,7 +89,7 @@ export function RoomMapColumn({
   readonly flipped?: boolean | undefined;
   /** What stands on the room's points as planned. */
   readonly placements?: Omit<RoomMapPlacements, 'preview'> | undefined;
-  /** The room's doors as its Timeline shows them. */
+  /** The room's doors as its Timeline shows them; the Overview's map has none. */
   readonly chips?: readonly DoorChip[] | undefined;
   /**
    * The room at the moment shown: where it is entered, where Melinoë stands and what stands
@@ -134,6 +140,7 @@ export function RoomMapColumn({
   const shownFlip =
     highlight?.kind === 'entry' && highlight.flipped !== undefined ? highlight.flipped : flipped;
   const markers = roomMapMarkers(map, calibration, shownFlip);
+  const exits = stage === 'overview' ? undefined : roomMapExitMarkers(map, calibration, shownFlip);
   const preview =
     highlight?.kind === 'entry'
       ? { kind: 'entry' as const, id: highlight.pointId }
@@ -154,15 +161,19 @@ export function RoomMapColumn({
       : undefined;
   const gateRank = chaosPoints.findIndex((point) => point.id === markers.chaosGate?.id);
   const gatePosition = gateRank < 0 ? undefined : gateRank + 1;
-  const open = stage !== 'closed';
+  // The ways out open on the Timeline; the Overview's Chaos gate stands closed at its spawn.
+  const open = stage !== 'closed' && stage !== 'overview';
   const taken = stage === 'left' || stage === 'summary';
+  // Ephyra side doors and their side rooms are the Overview's spawns.
+  const sideDoorsOpen = stage !== 'closed';
+  const sideVisitsTaken = taken || stage === 'overview';
   const chipFor = (doorIndex: number | undefined) =>
     doorIndex === undefined
       ? undefined
       : chips.find((chip) => chip.additionalExit === undefined && chip.doorIndex === doorIndex);
   const chaosChip = chips.find((chip) => chip.additionalExit === 'chaos');
   const contractChip = chips.find((chip) => chip.additionalExit === 'zagreusContract');
-  const wheel = markers.wheel;
+  const wheel = exits?.wheel;
   const wheelSpots =
     wheelChips === undefined
       ? undefined
@@ -174,7 +185,7 @@ export function RoomMapColumn({
               chip,
               at: index === 0 ? wheel.leftOffer : wheel.rightOffer,
             }));
-  const doors = wheelSpots === undefined ? markers.doors : [];
+  const doors = wheelSpots === undefined ? (exits?.doors ?? []) : [];
   const heroAtSideDoor =
     heroSideDoor !== undefined &&
     markers.sideDoors.some((marker) => marker.slotKey === heroSideDoor) &&
@@ -220,7 +231,8 @@ export function RoomMapColumn({
           ].some((spot) => spot?.precision === 'arranged')
         }
         chaos={markers.chaosGate !== undefined || chaosPoints.length > 0}
-        markers={wheelSpots === undefined ? markers : { ...markers, doors }}
+        {...(exits === undefined ? {} : { exits: { ...exits, doors } })}
+        markers={markers}
         wheel={wheelSpots !== undefined && wheelSpots.length > 0}
       />
       <RoomMapViewport
@@ -353,8 +365,8 @@ export function RoomMapColumn({
               doors={sideDoors}
               {...(heroAtSideDoor ? { hero: heroSideDoor } : {})}
               markers={markers}
-              open={open}
-              taken={taken}
+              open={sideDoorsOpen}
+              taken={sideVisitsTaken}
             />
             {markers.chaosGate === undefined
               ? null
@@ -384,7 +396,7 @@ export function RoomMapColumn({
                     <RoomMapNumber value={gatePosition} />
                   </>,
                 )}
-            {markers.contractExit === undefined
+            {exits?.contractExit === undefined
               ? null
               : markElement(
                   { kind: 'contract' },
@@ -396,7 +408,7 @@ export function RoomMapColumn({
                     'data-preview': highlight?.kind === 'contractExit' || undefined,
                     'data-ring': (open && contractChip === undefined) || undefined,
                     'data-taken': (taken && contractChip?.picked) || undefined,
-                    ...markerPlacement(markers.contractExit, open && contractChip !== undefined),
+                    ...markerPlacement(exits.contractExit, open && contractChip !== undefined),
                     ...pointers({ kind: 'contractExit' }),
                   },
                   !open || contractChip === undefined ? (

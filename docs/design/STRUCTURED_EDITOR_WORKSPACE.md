@@ -426,9 +426,12 @@ occupant holds is not offered. While a Fields chip is hovered or its
 list is open, the map numbers the free points of that slot's family. The link runs both ways:
 hovering a control previews its point, and pointing at a map point marks the control that owns
 it (an anchor's or Fields point's chip, Entry, the Chaos Gate, the Contract door, a door's chips
-and rows). On Overview the map stands each World Shop item on the point the game spawns it at,
-and the Contract pedestal's item on the pedestal, as the room is entered. On the Timeline the map
-shows the room at its selected moment (see the moment strip below). Overview contains read-only
+and rows). On Overview the map shows only Overview facts, the room as entered: its entry, its
+anchors and what stands on them, the Chaos Gate's spawn point and the Ephyra side doors among its
+spawns. It stands each World Shop item on the point the game spawns it at, and the Contract
+pedestal's item on the pedestal. Exits and what lies behind them are Timeline facts and never
+show there. On the Timeline the map shows the room at its selected moment, its exits from Doors
+opened (see the moment strip below). Overview contains read-only
 incoming context and meaningful room-local setup: Fields identities, World
 Shop inventory, and Room features, whose Shrine and Well inventories likewise
 hold only their fixed slots (a Shrine slot shows its item and the delay rolled

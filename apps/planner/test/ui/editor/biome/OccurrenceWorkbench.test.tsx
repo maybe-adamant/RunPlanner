@@ -533,7 +533,8 @@ describe('OccurrenceWorkbench', () => {
     const map = screen.getByRole('region', { name: 'Combat 05 map' });
     const points = within(map).getByRole('group', { name: 'Combat 05 map points' });
     expect(within(points).getByRole('img', { name: 'Side Room 07 · Visit 1' })).toBeTruthy();
-    expect(within(points).getByRole('img', { name: 'Door 1' })).toBeTruthy();
+    // Its exits open on the Timeline, never on the Overview's map.
+    expect(within(points).queryByRole('img', { name: /^Door / })).toBeNull();
     const door = within(points).getByRole('img', { name: 'Side Room 03 · Not visited' });
     expect(door.dataset.preview).toBeUndefined();
     fireEvent.pointerEnter(screen.getByRole('article', { name: 'Side Room 03 door' }));
