@@ -153,6 +153,27 @@ describe('Timeline verb picker', () => {
     expect(present(view)).toBe(before);
   });
 
+  it('reopens the Artificer’s result chip at its result', async () => {
+    const view = renderArtificerRoom();
+    await view.user.click(screen.getByRole('button', { name: /^Artificer / }));
+    await screen.findByText('Reward');
+    expect(options()).not.toContain('Collect');
+    expect(options().some((option) => option.startsWith('✓'))).toBe(true);
+  });
+
+  it('reopens a Mystery Box’s god chip at its god', async () => {
+    const view = renderOccurrenceWorkbench(
+      underworldCheckpointArtifacts['underworld-f-trait-order-checks'].load(),
+      'Underworld',
+      'F',
+      occurrenceById(mysteryRoom),
+    );
+    openRoomTab('Room Timeline');
+    await view.user.click(screen.getByRole('button', { name: /^Mystery Boon god/ }));
+    await screen.findByText('God');
+    expect(options()).toEqual(expect.arrayContaining(['Zeus', '✓Hera']));
+  });
+
   it('talks to Nemesis with her event, answer and traded boon as one edit', async () => {
     const view = renderOccurrenceWorkbench(
       withoutRoomActionOrder(loadNemesisTraitTradeCheckpoint(), 'F', 'golden-f-b5-e1'),

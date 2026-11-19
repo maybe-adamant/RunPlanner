@@ -577,6 +577,7 @@ export function VerbPicker({
   label,
   menu,
   onApplied,
+  result,
 }: {
   /** One part of an object: only the picks acting on its row are listed. */
   readonly acts?: string;
@@ -596,6 +597,8 @@ export function VerbPicker({
   readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
   /** Called once a verb applies. */
   readonly onApplied?: () => void;
+  /** Opens at the row's current way's result, where that way lists one. */
+  readonly result?: true;
 }) {
   const dispatch = useAppDispatch();
   const executeCommands = useCommandsIntent();
@@ -662,17 +665,28 @@ export function VerbPicker({
     switch (step?.kind) {
       case undefined:
         return null;
-      case 'verbs':
+      case 'verbs': {
         // Activation is synchronous: once opened, an empty result is the position's answer.
-        return observed.pending ? (
-          <StepList choiceLabel={label} model={undefined} onSelect={() => undefined} />
-        ) : (
+        if (observed.pending)
+          return <StepList choiceLabel={label} model={undefined} onSelect={() => undefined} />;
+        const way = result === true ? shown.find((entry) => entry.current === true) : undefined;
+        return (
           <EntriesStep
             biomeKey={biomeKey}
             flow={flow}
-            step={{ kind: 'entries', choiceLabel: label, entries: shown, said: '' }}
+            step={
+              way?.take.kind === 'next'
+                ? {
+                    kind: 'entries',
+                    choiceLabel: way.take.choiceLabel,
+                    entries: way.take.entries,
+                    said: way.label,
+                  }
+                : { kind: 'entries', choiceLabel: label, entries: shown, said: '' }
+            }
           />
         );
+      }
       case 'entries':
         return <EntriesStep biomeKey={biomeKey} flow={flow} step={step} />;
       case 'fountain':

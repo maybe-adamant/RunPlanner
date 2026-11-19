@@ -95,8 +95,8 @@ export function RoomActionVerb({
 }
 
 /**
- * A Mystery Box's god after the box: an arrow, then its chip, which opens the row's verb menu
- * where the god is changed.
+ * A Mystery Box's god after the box: an arrow, then its chip, which opens the row's verb menu at
+ * its god.
  */
 export function RoomActionMysteryGod({
   announce,
@@ -146,6 +146,7 @@ export function RoomActionMysteryGod({
           interactions={interactions}
           label={row.labelParts?.name ?? row.label}
           menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+          result
         >
           {chip}
         </VerbPicker>
@@ -156,7 +157,7 @@ export function RoomActionMysteryGod({
 
 /**
  * The Artificer's result after the transformed pickup: an arrow, then its chip, which opens the
- * row's verb menu where the result is changed.
+ * row's verb menu at its result.
  */
 export function RoomActionArtificerOutput({
   announce,
@@ -207,6 +208,7 @@ export function RoomActionArtificerOutput({
           interactions={interactions}
           label={row.labelParts?.name ?? row.label}
           menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+          result
         >
           {chip}
         </VerbPicker>
