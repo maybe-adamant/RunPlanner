@@ -1,7 +1,7 @@
+import { retainTestAcquisitionDisposition } from '@run-planner/test-fixtures/shared';
 import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import {
-  applyProjectCommand,
   createAcquisitionEntryAddress,
   createAcquisitionRoleAddress,
   createAcquisitionSiteAddress,
@@ -62,11 +62,12 @@ describe('Gold duplicate of an Anvil purchase', () => {
 
   it('folds a Time Piece finding to the duplicate row and waits the Anvil launcher', () => {
     const { evaluation, workspace } = projectStructuredWorkspaceFixture(
-      applyProjectCommand(createEchoGoldIAnvilDuplicateProject(), catalog, {
-        kind: 'ReplaceAcquisitionDisposition',
-        acquisition: duplicateAnvil,
-        value: { kind: 'timePiece' },
-      }),
+      retainTestAcquisitionDisposition(
+        createEchoGoldIAnvilDuplicateProject(),
+        catalog,
+        duplicateAnvil,
+        'timePiece',
+      ),
     );
     const key = semanticAddressKey(duplicateAnvil);
     expect(evaluation.findings).toContainEqual(

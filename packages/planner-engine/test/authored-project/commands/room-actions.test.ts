@@ -38,6 +38,7 @@ import {
   roomActionDomainForOccurrence,
   roomActionKey,
   undoProjectHistory,
+  type LocalRewardAddress,
   type ProjectCommand,
   type ProjectDocument,
   type RoomActionReference,
@@ -66,6 +67,7 @@ import { canonicalRoom } from '../../support/live-room';
 import { gBiome, gProject } from '../support/configured-projects';
 import {
   replaceTestRoomActionOrder,
+  retainTestAcquisitionDisposition,
   scheduleTestRequiredRoomActions,
   withItemContent,
   withItemContents,
@@ -920,11 +922,12 @@ describe('room-action commands', () => {
       siteKey: acquisitionSiteStorageKey(site),
       entryKey: artificerReplacementEntryKey(source, 'source'),
     };
-    const activated = applyProjectCommand(malformed, catalog, {
-      kind: 'ReplaceAcquisitionDisposition',
+    const activated = retainTestAcquisitionDisposition(
+      malformed,
+      catalog,
       acquisition,
-      value: { kind: 'artificer' },
-    });
+      'artificer',
+    );
 
     expect(occurrence(activated).roomActions.order).toEqual([]);
     const roster = entryRoom(activated).roomActionRoster;
@@ -976,7 +979,7 @@ describe('room-action commands', () => {
       fieldsOccurrenceId,
       roomActionKey(replacement),
     );
-    let dormant = applyProjectCommand(createGoldenFGHProject(), catalog, {
+    let dormant = applyProjectCommand(withAshes(createGoldenFGHProject(), source), catalog, {
       kind: 'ReplaceAcquisitionDisposition',
       acquisition: createAcquisitionRoleAddress(source, 'self'),
       value: { kind: 'artificer' },
@@ -1078,7 +1081,7 @@ describe('room-action commands', () => {
       groupKey: 'optionalRewards',
       slotKey: 'optional1',
     };
-    const withSource = applyProjectCommand(createGoldenFGHProject(), catalog, {
+    const withSource = applyProjectCommand(withAshes(createGoldenFGHProject(), source), catalog, {
       kind: 'InsertRoomAction',
       action: createRoomActionAddress(
         goldenHBiome,
@@ -1267,11 +1270,12 @@ describe('room-action commands', () => {
       siteKey,
       entryKey,
     };
-    const activated = applyProjectCommand(project(), catalog, {
-      kind: 'ReplaceAcquisitionDisposition',
+    const activated = retainTestAcquisitionDisposition(
+      project(),
+      catalog,
       acquisition,
-      value: { kind: 'artificer' },
-    });
+      'artificer',
+    );
     expect(occurrence(activated).roomActions.order).toEqual([]);
     let active = activated;
     for (const [index, reference] of [reward, replacement].entries())
@@ -1374,11 +1378,7 @@ describe('room-action commands', () => {
     ).toThrow('room action is not active for this occurrence');
 
     // Returning to the Artificer produces a new replacement, live until placed.
-    const restored = applyProjectCommand(left, catalog, {
-      kind: 'ReplaceAcquisitionDisposition',
-      acquisition,
-      value: { kind: 'artificer' },
-    });
+    const restored = retainTestAcquisitionDisposition(left, catalog, acquisition, 'artificer');
     expect(occurrence(restored).roomActions.order.map(roomActionKey)).not.toContain(
       roomActionKey(replacement),
     );
@@ -1900,3 +1900,12 @@ describe('room-action commands', () => {
     ).toEqual(withItemContents(document, completion, [rack, fountain, purchase]));
   });
 });
+
+/** The Fields slot holds Ashes, a meta reward the Artificer converts. */
+function withAshes(project: ProjectDocument, reward: LocalRewardAddress): ProjectDocument {
+  return applyProjectCommand(project, catalog, {
+    kind: 'ReplaceLocalReward',
+    reward,
+    value: { rewardType: 'MetaCardPointsCommonDrop' },
+  });
+}

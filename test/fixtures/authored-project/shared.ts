@@ -21,6 +21,7 @@ export {
   purchaseTestHermesShrineOffer,
   replaceTestRoomActionOrder,
   replaceTestShopOfferActions,
+  retainTestAcquisitionDisposition,
   scheduleTestRequiredRoomActions,
   testHermesShrinePurchaseAction,
   testHermesShrineRushAction,

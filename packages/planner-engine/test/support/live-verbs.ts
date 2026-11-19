@@ -173,9 +173,10 @@ export const shipNectarDelivery = createAcquisitionRoleAddress(
 
 /**
  * The ship room holding Sea Star and the Artificer: its wheel's Bones picked up
- * and Sea Starred, the copy picked up, and a rushed Shrine Nectar delivered.
+ * and Sea Starred, the copy picked up, and a rushed Shrine item (Nectar unless
+ * named) delivered.
  */
-export function shipRoomSeaStarShrineProject(): ProjectDocument {
+export function shipRoomSeaStarShrineProject(deliveredRewardType = 'GiftDrop'): ProjectDocument {
   let project = withJudgment(
     withArcana(withSeaStar(loadSurfaceNOHermesShrineDeliveryCheckpoint()), ['MetaToRunUpgrade']),
     'N',
@@ -187,7 +188,7 @@ export function shipRoomSeaStarShrineProject(): ProjectDocument {
     kind: 'ReplaceHermesShrineOffer',
     occurrence: shipRoom,
     slotKey: 'first',
-    value: { rewardType: 'GiftDrop' },
+    value: { rewardType: deliveredRewardType },
   });
   project = purchaseTestHermesShrineOffer(project, catalog, shipRoom, 'initial:first', {
     delay: 2,

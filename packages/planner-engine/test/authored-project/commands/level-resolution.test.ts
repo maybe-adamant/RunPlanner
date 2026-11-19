@@ -11,6 +11,7 @@ import {
   createRewardWheelOfferAddress,
 } from '@run-planner/engine/authored-project';
 import { loadSurfaceNOPQProject, oBiome, oOccurrenceIds } from '@run-planner/test-fixtures/surface';
+import { retainTestAcquisitionDisposition } from '@run-planner/test-fixtures/shared';
 import { describe, expect, it } from 'vitest';
 
 const wheelOwner = createRewardWheelOfferAddress(
@@ -90,11 +91,13 @@ describe('level-resolution commands', () => {
     const site = artificerAcquisitionSite(occurrence, wheelOwner);
     const entryKey = artificerReplacementEntryKey(wheelOwner, 'self');
     const entry = createAcquisitionEntryAddress(site, entryKey);
-    const withDisposition = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceAcquisitionDisposition',
+    // The Pom source declares no Artificer; a saved plan may still hold it.
+    const withDisposition = retainTestAcquisitionDisposition(
+      project,
+      catalog,
       acquisition,
-      value: { kind: 'artificer' },
-    });
+      'artificer',
+    );
     const withPom = applyProjectCommand(withDisposition, catalog, {
       kind: 'ReplaceAcquisitionEntryOffer',
       entry,

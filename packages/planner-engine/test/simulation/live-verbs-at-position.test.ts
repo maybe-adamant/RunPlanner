@@ -24,7 +24,10 @@ import {
   levelResolutionCandidateForProjectEvaluationAssembly,
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
-import { replaceTestPlacedItem } from '@run-planner/test-fixtures/shared';
+import {
+  replaceTestPlacedItem,
+  retainTestAcquisitionDisposition,
+} from '@run-planner/test-fixtures/shared';
 import { checkpointRegistry } from '@run-planner/test-fixtures/checkpoints/registry';
 import { loadSurfaceNCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 import { nBiome, nOccurrenceId } from '@run-planner/test-fixtures/surface';
@@ -168,17 +171,12 @@ describe('verbs at a position, settled with their results', () => {
       producerPoint: 'roomRewardPickup',
       acquisitionRole: 'self',
     } as const;
-    const converted = applyProjectCommand(
+    // Its Boost declares no Time Piece; a saved plan may still hold it.
+    const converted = retainTestAcquisitionDisposition(
       unplace(withSeaStar(loadSurfaceNCheckpoint()), room, pickup),
       catalog,
-      {
-        kind: 'ReplaceAcquisitionDisposition',
-        acquisition: createAcquisitionRoleAddress(
-          createIncomingRewardAddress(nBiome, room.occurrenceId),
-          'self',
-        ),
-        value: { kind: 'timePiece' },
-      },
+      createAcquisitionRoleAddress(createIncomingRewardAddress(nBiome, room.occurrenceId), 'self'),
+      'timePiece',
     );
     const before = evaluate(converted);
     const frontier = liveRoomForProjectEvaluationAssembly(catalog, before, room)!.frontier;

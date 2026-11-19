@@ -1,5 +1,8 @@
 import { ordinaryPositionFor } from '../../support/route-position';
-import { withItemContent } from '@run-planner/test-fixtures/shared';
+import {
+  withItemContent,
+  retainTestAcquisitionDisposition,
+} from '@run-planner/test-fixtures/shared';
 import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
@@ -505,11 +508,7 @@ describe('authored-project incoming reward commands', () => {
     ).toEqual(swapped.present);
     expect(undoProjectHistory(swapped).present).toBe(project);
     // An edit that leaves the source's offer alone keeps its duplicate.
-    const goldified = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceAcquisitionDisposition',
-      acquisition,
-      value: { kind: 'timePiece' },
-    });
+    const goldified = retainTestAcquisitionDisposition(project, catalog, acquisition, 'timePiece');
     expect(roomOf(goldified).acquisitionSites?.[siteKey]).toBeDefined();
   });
 
@@ -534,11 +533,7 @@ describe('authored-project incoming reward commands', () => {
     expect(seaStarDuplicateSourceIsActive(catalog, goldenFBiome, occurrence(), [], siteKey)).toBe(
       true,
     );
-    project = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceAcquisitionDisposition',
-      acquisition,
-      value: { kind: 'timePiece' },
-    });
+    project = retainTestAcquisitionDisposition(project, catalog, acquisition, 'timePiece');
     expect(occurrence().acquisitionSites?.[siteKey]).toBeDefined();
     expect(seaStarDuplicateSourceIsActive(catalog, goldenFBiome, occurrence(), [], siteKey)).toBe(
       false,

@@ -347,17 +347,28 @@ describe('replacing a row’s verb in place', () => {
   it('keeps an observed copy with its source while it converts, its row gone', () => {
     // Check A: goldify, then back to taking it as is. The copy's row goes with the conversion
     // and stays gone; its entry stays with the source, so the copy lies live again.
-    const role = createAcquisitionRoleAddress(
-      createIncomingRewardAddress(createBiomeAddress('Surface', 'N'), seaStarRoom.occurrenceId),
-      'self',
+    const incoming = createIncomingRewardAddress(
+      createBiomeAddress('Surface', 'N'),
+      seaStarRoom.occurrenceId,
     );
+    const role = createAcquisitionRoleAddress(incoming, 'self');
     const copyRow = {
       kind: 'interactAcquisitionEntry',
       siteKey: seaStarDuplicateSiteKey(role),
       entryKey: SEA_STAR_DUPLICATE_ENTRY_KEY,
     } as const;
-    const project = applyProjectCommand(
+    // Bones, which Sea Star copies and the Time Piece converts, taken in the row's place.
+    const swapped = evaluate(
       applyProjectCommand(withSeaStar(loadSurfaceNCheckpoint()), catalog, {
+        kind: 'ReplaceIncomingReward',
+        reward: incoming,
+        value: { rewardType: 'MetaCurrencyDrop' },
+      }),
+    );
+    const [plain] = seaStarPicks(verbNamed(rowVerbs(swapped, seaStarRoom, roomReward), 'pickUp'));
+    const bones = commit(swapped, plain!.commands).project;
+    const project = applyProjectCommand(
+      applyProjectCommand(bones, catalog, {
         kind: 'ReplaceSeaStarResult',
         acquisition: role,
         procced: true,

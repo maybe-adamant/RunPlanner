@@ -35,6 +35,7 @@ import {
 } from '../support/configured-projects';
 import { nLocalOccurrenceIds } from '../support/n-local-occurrences';
 import {
+  retainTestAcquisitionDisposition,
   scheduleTestRequiredRoomActions,
   withItemContents,
 } from '@run-planner/test-fixtures/shared';
@@ -117,11 +118,7 @@ describe('authored-project room replacement commands', () => {
       entryKey,
     };
     const converted = scheduleTestRequiredRoomActions(
-      applyProjectCommand(target.project, catalog, {
-        kind: 'ReplaceAcquisitionDisposition',
-        acquisition,
-        value: { kind: 'artificer' },
-      }),
+      retainTestAcquisitionDisposition(target.project, catalog, acquisition, 'artificer'),
       catalog,
       fBiome,
     );
@@ -155,11 +152,12 @@ describe('authored-project room replacement commands', () => {
       artificerAcquisitionSite(createOccurrenceAddress(fBiome, target.occurrenceId), source),
     );
     const entryKey = artificerReplacementEntryKey(source, 'source');
-    const converted = applyProjectCommand(target.project, catalog, {
-      kind: 'ReplaceAcquisitionDisposition',
+    const converted = retainTestAcquisitionDisposition(
+      target.project,
+      catalog,
       acquisition,
-      value: { kind: 'artificer' },
-    });
+      'artificer',
+    );
 
     const replaced = applyProjectCommand(converted, catalog, {
       kind: 'ReplaceOccurrenceRoom',

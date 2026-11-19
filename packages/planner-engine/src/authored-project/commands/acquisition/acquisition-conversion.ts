@@ -21,7 +21,7 @@ import {
   artificerReplacementEntryAddress,
 } from '../../acquisition/artificer';
 import { createBiomeAddress, createOccurrenceAddress } from '../../addresses';
-import { authoredPickupProperties } from '../../acquisition/pickup-properties';
+import { authoredPickupRoleStatic } from '../../acquisition/pickup-properties';
 import { selectedPickupProducers } from '../../acquisition/pickup-producers';
 import { resolveEntryDeclaration } from '../../room-state/entry-resolution';
 import {
@@ -88,7 +88,7 @@ function updateReward(
 
 /**
  * One command owns only the persisted role-local disposition. It refuses only
- * what the pickup's properties never allow; the rest of eligibility is
+ * what the pickup's static answers never allow; the rest of eligibility is
  * evaluated later by the chronological acquisition evaluator so invalid
  * authored acquisition dispositions remain repairable findings.
  */
@@ -128,8 +128,18 @@ export function applyAcquisitionDispositionCommand(
   const routeStart = routeStartIncomingReward(document, located.routePosition, occurrence);
   const role = command.acquisition.acquisitionRole;
   const replace = (reward: AuthoredRewardState) => {
+    let updated: AuthoredRewardState;
+    try {
+      updated = updateReward(reward, catalog, role, command.value);
+    } catch (error) {
+      return failCommand(
+        command,
+        error instanceof Error ? error.message : 'invalid acquisition role',
+      );
+    }
     if (command.value.kind !== 'normal') {
-      const properties = authoredPickupProperties(
+      // The pickup's properties and its acquisition's declaration both judge it.
+      const allowed = authoredPickupRoleStatic(
         catalog,
         biome,
         occurrence,
@@ -141,14 +151,11 @@ export function applyAcquisitionDispositionCommand(
           located.routePosition.ordinal,
           routeStart ?? undefined,
         ),
-        command.acquisition.owner,
+        command.acquisition,
+        reward,
         routeStart ?? undefined,
       );
-      // A bought pickup takes neither.
-      if (
-        properties.paid ||
-        (command.value.kind === 'artificer' ? !properties.artificer : !properties.goldify)
-      )
+      if (command.value.kind === 'artificer' ? !allowed.artificer : !allowed.goldify)
         failCommand(
           command,
           command.value.kind === 'artificer'
@@ -156,14 +163,7 @@ export function applyAcquisitionDispositionCommand(
             : 'its pickup cannot take the Time Piece',
         );
     }
-    try {
-      return updateReward(reward, catalog, role, command.value);
-    } catch (error) {
-      return failCommand(
-        command,
-        error instanceof Error ? error.message : 'invalid acquisition role',
-      );
-    }
+    return updated;
   };
   // A rerolled owner's acquisition is its effective reward's.
   const rerolledOwner =

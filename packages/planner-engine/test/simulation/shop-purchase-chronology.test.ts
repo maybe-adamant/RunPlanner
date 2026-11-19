@@ -47,7 +47,11 @@ import {
   echoGoldIPrebossShopId,
   goldenIBiome,
 } from '@run-planner/test-fixtures/underworld';
-import { withItemContent, withItemContents } from '@run-planner/test-fixtures/shared';
+import {
+  withItemContent,
+  withItemContents,
+  retainTestAcquisitionDisposition,
+} from '@run-planner/test-fixtures/shared';
 
 describe('Gold Gold Gold Shop pickups', () => {
   it.each([
@@ -933,11 +937,7 @@ describe('Gold Gold Gold Shop pickups', () => {
 
     const converted = simulateProjectAssembly(
       catalog,
-      applyProjectCommand(project, catalog, {
-        kind: 'ReplaceAcquisitionDisposition',
-        acquisition: duplicate,
-        value: { kind: 'timePiece' },
-      }),
+      retainTestAcquisitionDisposition(project, catalog, duplicate, 'timePiece'),
     );
     // A converted pickup is never collected, so it offers no Anvil result.
     expect(

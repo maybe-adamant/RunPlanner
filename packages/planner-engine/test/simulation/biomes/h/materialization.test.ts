@@ -1759,6 +1759,7 @@ describe('H Fields materialization', () => {
       catalog,
       createAcquisitionRoleAddress(cage, 'self'),
       replacement,
+      true,
     );
     // The owner places the replacement's pickup.
     project = scheduleTestRequiredRoomActions(project, catalog, biome);

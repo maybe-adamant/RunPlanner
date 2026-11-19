@@ -1196,6 +1196,7 @@ describe('route-detour simulation', () => {
         { kind: 'producerLifecycle', key: 'RoomReward' },
         'Underworld',
       ),
+      true,
     );
     const replacement = createAcquisitionEntryAddress(
       artificerAcquisitionSite(createOccurrenceAddress(gBiome, built.anomaly), incoming),

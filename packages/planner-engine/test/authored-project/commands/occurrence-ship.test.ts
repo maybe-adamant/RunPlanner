@@ -367,7 +367,7 @@ describe('authored-project Ship occurrence commands', () => {
         applyProjectCommand(pickedLeft(), catalog, {
           kind: 'ReplaceRewardWheelOffer',
           offer: offer('offer1'),
-          value: { rewardType: 'StackUpgrade' },
+          value: { rewardType: 'MetaCurrencyDrop' },
         }),
         catalog,
         {

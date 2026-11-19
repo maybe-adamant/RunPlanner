@@ -1,3 +1,4 @@
+import { retainTestAcquisitionDisposition } from '@run-planner/test-fixtures/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
@@ -538,11 +539,12 @@ describe('a finding never disables the launcher that repairs it', () => {
       ),
       'self',
     );
-    const timePiece = applyProjectCommand(createEchoGoldIAnvilDuplicateProject(), catalog, {
-      kind: 'ReplaceAcquisitionDisposition',
-      acquisition: duplicate,
-      value: { kind: 'timePiece' },
-    });
+    const timePiece = retainTestAcquisitionDisposition(
+      createEchoGoldIAnvilDuplicateProject(),
+      catalog,
+      duplicate,
+      'timePiece',
+    );
     expect(check(timePiece)).toEqual([]);
   });
 

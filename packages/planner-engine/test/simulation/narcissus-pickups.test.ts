@@ -48,8 +48,8 @@ import {
   type TraitHistoryEvent,
 } from '@run-planner/engine/simulation';
 import {
-  authorTestTraitsAndRequiredItems,
   authorTestArtificerReplacement,
+  authorTestTraitsAndRequiredItems,
   editTestRoomActionOrder,
   placeTestLivePickupsAtSite,
   withItemContent,
@@ -842,11 +842,15 @@ describe('Narcissus pickup producer', () => {
       },
     ] as const;
     for (const testCase of cases) {
-      const retainedInvalid = applyProjectCommand(project, catalog, {
-        kind: 'ReplaceAcquisitionDisposition',
-        acquisition: testCase.acquisition,
-        value: { kind: 'timePiece' },
-      });
+      expect(() =>
+        applyProjectCommand(project, catalog, {
+          kind: 'ReplaceAcquisitionDisposition',
+          acquisition: testCase.acquisition,
+          value: { kind: 'timePiece' },
+        }),
+      ).toThrow(/its pickup cannot take the Time Piece/);
+      // A plan saved before the command refused it still loads.
+      const retainedInvalid = withSavedTimePiece(project, testCase.acquisition);
 
       const g = evaluatedG(retainedInvalid);
       const branch = g.rewards.frontier;
@@ -1731,3 +1735,42 @@ describe('Narcissus pickup producer', () => {
     );
   });
 });
+
+/** A pickup entry's role saved with the Time Piece, loaded through the codec. */
+function withSavedTimePiece(
+  project: ProjectDocument,
+  acquisition: ReturnType<typeof createAcquisitionRoleAddress>,
+): ProjectDocument {
+  const owner = acquisition.owner;
+  if (owner.kind !== 'acquisitionEntry' || owner.site.owner.kind !== 'occurrence')
+    throw new Error('expected a room pickup entry');
+  const occurrenceId = owner.site.owner.occurrenceId;
+  const siteKey = acquisitionSiteStorageKey(owner.site);
+  const saved = JSON.parse(encodeProjectDocument(project)) as {
+    route: {
+      biomes: {
+        topology: {
+          occurrences: {
+            occurrenceId: string;
+            acquisitionSites: Record<
+              string,
+              {
+                pickupEntries: Record<
+                  string,
+                  { dispositionByAcquisitionRole: Record<string, unknown> }
+                >;
+              }
+            >;
+          }[];
+        } | null;
+      }[];
+    };
+  };
+  const room = saved.route.biomes
+    .flatMap((biome) => biome.topology?.occurrences ?? [])
+    .find((candidate) => candidate.occurrenceId === occurrenceId)!;
+  room.acquisitionSites[siteKey]!.pickupEntries[owner.entryKey]!.dispositionByAcquisitionRole[
+    acquisition.acquisitionRole
+  ] = { kind: 'timePiece' };
+  return decodeProjectDocument(saved, catalog);
+}

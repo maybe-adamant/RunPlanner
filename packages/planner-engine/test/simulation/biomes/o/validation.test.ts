@@ -37,6 +37,7 @@ import { describe, expect, it } from 'vitest';
 import {
   authorTestTraitsAndRequiredItems,
   purchaseTestHermesShrineOffer,
+  retainTestAcquisitionDisposition,
   scheduleTestRequiredRoomActions,
   settleTestEdit,
   withItemContents,
@@ -1502,11 +1503,7 @@ describe('selected O validation', () => {
       acquisition,
       procced: true,
     });
-    const converted = applyProjectCommand(picked, catalog, {
-      kind: 'ReplaceAcquisitionDisposition',
-      acquisition,
-      value: { kind: 'artificer' },
-    });
+    const converted = retainTestAcquisitionDisposition(picked, catalog, acquisition, 'artificer');
     const combat04 = (project: ProjectDocument) =>
       project.route.biomes
         .find((biome) => biome.biomeKey === 'O')!

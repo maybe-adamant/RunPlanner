@@ -299,33 +299,6 @@ const answers = (seaStar: boolean, artificer: boolean, goldify: boolean): Answer
   goldify,
 });
 
-/** Whether the role's own acquisition declares it convertible, whatever the pickup. */
-function declaredConversions(project: ProjectDocument, acquisition: AcquisitionRoleAddress) {
-  const source = authoredAcquisitionSources(
-    createBiomeAddress(acquisition.routeKey, acquisition.biomeKey),
-    roomOf(project, acquisition),
-  ).find(
-    (candidate) => semanticAddressKey(candidate.acquisition) === semanticAddressKey(acquisition),
-  )!;
-  const declaration =
-    catalog.rewards.acquisitions.byKey[
-      resolveAcquisitionRole(
-        catalog.rewards,
-        source.reward.offer,
-        acquisition.acquisitionRole,
-        'roomRewardPickup',
-      ).acquisition.gameName
-    ];
-  return {
-    artificer: declaration?.artificerConversionEligible === true,
-    goldify:
-      declaration?.goldConversionEligible === true &&
-      catalog.rewards.rewardTypes.byKey[source.reward.offer.rewardType]?.acquisitionRoles.byKey[
-        acquisition.acquisitionRole
-      ]?.blocksGoldConversion !== true,
-  };
-}
-
 describe('a pickup offers exactly what acceptance takes', () => {
   const dream = once(loadDreamHeraArtificerEchoCheckpoint);
   const dreamH = createBiomeAddress('Dream', 'H');
@@ -597,32 +570,27 @@ describe('a pickup offers exactly what acceptance takes', () => {
         }),
       ),
     };
-    // Sea Star's command reads the same static answer the offer does.
-    expect(taken.seaStar).toBe(expected.seaStar);
-    // A conversion is taken wherever it is offered. Beyond that, the commands
-    // refuse only what the pickup's properties refuse: what its acquisition
-    // declares ineligible stays a repairable finding of the walk.
-    const declared = declaredConversions(project, acquisition);
-    for (const verb of ['artificer', 'goldify'] as const) {
-      if (expected[verb]) expect(taken[verb]).toBe(true);
-      else if (taken[verb]) expect(declared[verb]).toBe(false);
-    }
-    // The save codec loads the converted plan, and refuses an entry its properties refuse.
+    // Every command reads the same static answer the offer does.
+    expect(taken).toEqual(expected);
+    // The save codec loads the converted plan. A state the command refuses
+    // still loads where the pickup's properties allow it, as a repairable
+    // finding; the codec refuses only what the properties refuse.
     if (converted !== undefined)
       expect(() => parseProjectDocument(encodeProjectDocument(converted!), catalog)).not.toThrow();
-    else if (
-      acquisition.owner.kind === 'acquisitionEntry' &&
-      !authoredPickupProperties(
-        catalog,
-        createBiomeAddress(acquisition.routeKey, acquisition.biomeKey),
-        roomOf(project, acquisition),
-        [],
-        acquisition.owner,
-      ).artificer
-    )
-      expect(() => decodeWithArtificer(project, acquisition)).toThrow(
-        /its pickup cannot take Artificer/,
-      );
+    else if (acquisition.owner.kind === 'acquisitionEntry') {
+      const decode = expect(() => decodeWithArtificer(project, acquisition));
+      if (
+        authoredPickupProperties(
+          catalog,
+          createBiomeAddress(acquisition.routeKey, acquisition.biomeKey),
+          roomOf(project, acquisition),
+          [],
+          acquisition.owner,
+        ).artificer
+      )
+        decode.not.toThrow();
+      else decode.toThrow(/its pickup cannot take Artificer/);
+    }
   });
 });
 
@@ -670,6 +638,19 @@ describe('the persisted Artificer of a Sea Star copy or a Hermes delivery', () =
       ]?.offer,
     ).toEqual({ rewardType: 'MaxHealthDrop' });
     expect(parseProjectDocument(encodeProjectDocument(project), catalog)).toEqual(project);
+  });
+
+  it('takes the Artificer on a delivered Nectar only, as only a meta reward converts', () => {
+    const convert = (project: ProjectDocument) =>
+      applyProjectCommand(project, catalog, {
+        kind: 'ReplaceAcquisitionDisposition',
+        acquisition: shipNectarDelivery,
+        value: { kind: 'artificer' },
+      });
+    expect(() => convert(shipRoomSeaStarShrineProject())).not.toThrow();
+    expect(() => convert(shipRoomSeaStarShrineProject('HealBigDrop'))).toThrow(
+      /its pickup cannot take Artificer/,
+    );
   });
 
   it('still loads a plan saved at the revision before', () => {

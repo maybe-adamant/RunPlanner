@@ -185,12 +185,69 @@ export function replaceTestShopOfferActions(
   ]);
 }
 
+/**
+ * Saves a Time Piece or Artificer disposition the pickup's acquisition
+ * declares no conversion for, as plans saved before the command refused it
+ * still hold: the command runs against a catalog declaring every conversion.
+ */
+export function retainTestAcquisitionDisposition(
+  initial: ProjectDocument,
+  catalog: Catalog,
+  acquisition: AcquisitionRoleAddress,
+  kind: 'timePiece' | 'artificer',
+): ProjectDocument {
+  return applyProjectCommand(initial, everyConversionDeclared(catalog), {
+    kind: 'ReplaceAcquisitionDisposition',
+    acquisition,
+    value: { kind },
+  });
+}
+
+const declaringEveryConversion = new WeakMap<Catalog, Catalog>();
+
+function everyConversionDeclared(catalog: Catalog): Catalog {
+  const cached = declaringEveryConversion.get(catalog);
+  if (cached !== undefined) return cached;
+  const rewards = catalog.rewards;
+  const declared: Catalog = {
+    ...catalog,
+    rewards: {
+      ...rewards,
+      acquisitions: mapCollection(rewards.acquisitions, (acquisition) => ({
+        ...acquisition,
+        artificerConversionEligible: true,
+        goldConversionEligible: true,
+      })),
+    },
+  };
+  declaringEveryConversion.set(catalog, declared);
+  return declared;
+}
+
+function mapCollection<T extends object>(
+  collection: { readonly values: readonly T[]; readonly byKey: Readonly<Record<string, T>> },
+  map: (value: T) => T,
+): { readonly values: readonly T[]; readonly byKey: Readonly<Record<string, T>> } {
+  const mapped = new Map(collection.values.map((value) => [value, map(value)]));
+  return {
+    values: collection.values.map((value) => mapped.get(value)!),
+    byKey: Object.fromEntries(
+      Object.entries(collection.byKey).map(([key, value]) => [
+        key,
+        mapped.get(value) ?? map(value),
+      ]),
+    ),
+  };
+}
+
 /** Test-only authoring adapter for the intent/source-produced/pickup split. */
 export function authorTestArtificerReplacement(
   initial: ProjectDocument,
   catalog: Catalog,
   acquisition: AcquisitionRoleAddress,
   replacement: AuthoredRewardState,
+  /** Whether the source's acquisition declares no Artificer, as a saved plan may hold. */
+  retained = false,
 ): ProjectDocument {
   const source = acquisition.owner;
   const occurrenceId = (() => {
@@ -213,11 +270,13 @@ export function authorTestArtificerReplacement(
     createBiomeAddress(acquisition.routeKey, acquisition.biomeKey),
     occurrenceId,
   );
-  let document = applyProjectCommand(initial, catalog, {
-    kind: 'ReplaceAcquisitionDisposition',
-    acquisition,
-    value: { kind: 'artificer' },
-  });
+  let document = retained
+    ? retainTestAcquisitionDisposition(initial, catalog, acquisition, 'artificer')
+    : applyProjectCommand(initial, catalog, {
+        kind: 'ReplaceAcquisitionDisposition',
+        acquisition,
+        value: { kind: 'artificer' },
+      });
   const site = artificerAcquisitionSite(occurrence, source);
   const entry = createAcquisitionEntryAddress(
     site,
