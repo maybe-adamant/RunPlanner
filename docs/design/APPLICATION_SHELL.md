@@ -348,8 +348,16 @@ breakpoints.
 
 ### Route
 
-Route holds Plan up to (the plan's extent), the run modifiers with Practice
-mode, and the whole-plan status. It carries no finding marker.
+Route holds Plan up to (the plan's extent), the previous runs, the run
+modifiers with Practice mode, and the whole-plan status. It carries no finding
+marker.
+
+Previous runs shows the route's
+[previous-run flags](AUTHORED_PROJECT_MODEL.md#route-loadout) its itinerary
+admits, and is absent when it admits none (Fresh File): a checkbox per Story
+room, then a grid of the route's biomes by Shovel and Pickaxe. Each toggle is
+one `ReplacePreviousRuns` edit. A Story door or tool target the engine refuses
+for want of a flag names that flag in its picker reason.
 
 On Dream Dive, Route shows the itinerary above Plan up to as four numbered
 biome slots, each opening its own picker over the engine's Dream itinerary

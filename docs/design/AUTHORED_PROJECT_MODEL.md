@@ -214,14 +214,24 @@ forced as unseen in their last `ForceIfUnseenForRuns` runs
 and, by biome, the Shovel and Pickaxe whose boss-area point the realm's last
 run forces
 ([resource audit](../audits/room-features/ROOM_FEATURES_GAME_DATA_AUDIT.md)).
-A history condition that only makes the game stricter gets no flag. Every flag
+Only a history condition that makes an engine-refused state legal gets a flag,
+since without it a real run is unrepresentable. One that only makes the game
+stricter leads to a state the plan can already hold, so it stays unmodelled:
+the Echo Boon Boon Boon Shrine gate, the forced opening Boons
+([reward audit](../audits/rewards-and-acquisition/REWARD_GAME_DATA_AUDIT.md#forced-room-rewards)),
+`O_MiniBoss01` forced while Charybdis is unseen, the Tartarus and Ephyra Story
+rooms' unseen force, `I_Story01`'s entry and story-phase requirements and the
+Armor store's `F_Story01` count. Lifetime and progression thresholds stay
+under the mature-profile assumption. Every flag
 is off while absent, so the record exists only while one is on. The route's
 itinerary bounds which flags it may hold, and a brand-new profile holds none.
 Decoding is strict and canonical (itinerary order, Shovel before Pickaxe, no
 empty entries). `ReplacePreviousRuns` replaces the record as one route history
 edit, keeps identity on a no-op and removes it when every flag is off.
 `ReplaceRoute` keeps it; `ReplaceDreamItinerary` drops the flags of biomes
-that leave the itinerary.
+that leave the itinerary. The flags are planning inputs: the plan wire does
+not carry them. A run import fills them from the record's history
+([save audit](../audits/rooms-and-routes/SAVE_FILE_RUN_RECORD_GAME_DATA_AUDIT.md#profile-progression)).
 
 The route optionally owns `planEnd`, the room after which the plan stops:
 its biome and occurrence. Decoding is strict (a configured biome, an existing

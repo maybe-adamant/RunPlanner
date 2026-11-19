@@ -899,8 +899,9 @@ Every finding is a simulation blocker; there is no severity. A finding
 carries a stable semantic origin, code and typed evidence. Why a reward-offer
 candidate is impossible is a candidate product, not a finding: see
 [Offer exclusions](CANDIDATE_EVALUATION_MODEL.md#offer-exclusions).
-A resource target legal only because the game forces its point on the realm's
-previous run carries that run's condition as guidance, not a finding.
+Legality that depends on the player's earlier runs reads the route's
+[previous-run flags](AUTHORED_PROJECT_MODEL.md#route-loadout), so no finding
+or guidance hangs on unmodelled history.
 Instance identity belongs in the address, not the code. Messages and display
 labels are application products. An actual lifecycle action block retains each
 matching dependency or window violation as invalid ordering; a missing required

@@ -313,8 +313,13 @@ appends the previous run to `GameState.RunHistory` before the new run starts
 `ResourcesGained`) change only at that realm's next death or victory, so the
 start save holds the record the boss-area tool force reads. The record keeps
 these as raw room and resource names; the import derives the
-[previous-run flags](../../design/AUTHORED_PROJECT_MODEL.md#route-loadout).
-A build from before the record kept them rejects a record that carries them.
+[previous-run flags](../../design/AUTHORED_PROJECT_MODEL.md#route-loadout):
+a Story room's flag is on when none of the newest runs its window counts
+entered it, and a tool flag when the realm's last run entered the room its
+last-run branch names and gained none of the biome's seed or ore. A record without them
+imports with every flag off and reports the previous runs as not in the
+record. A build from before the record kept them rejects a record that
+carries them.
 
 A run count 0 attempt is exempt: it is the Fresh File route. Over the corpus
 (2026-11-03) every mature raw passes every gate, including runs 333 and 334,
