@@ -39,6 +39,8 @@ end
 local function harness(occurrence)
     local rs = room.new(occurrence, assert(bindings.index(occurrence)))
     local diagnostics = {}
+    -- Owners the adapters claimed through the unbound ready path, by contact kind.
+    local readyClaims = {}
     local adapterRoom = {
         current = function() return rs end,
         bound = function(_, _, native) return room.bound(rs, native) end,
@@ -46,7 +48,11 @@ local function harness(occurrence)
         begin = function(_, handle) return room.begin(rs, handle) end,
         complete = function(_, handle) return room.complete(rs, handle) end,
         claimReady = function(_, _, contact, native, compatible)
-            return room.claimReady(rs, contact, native, compatible)
+            local handle, payload = room.claimReady(rs, contact, native, compatible)
+            if handle ~= nil then
+                readyClaims[#readyClaims + 1] = { kind = contact.kind, owner = payload.transaction.owner }
+            end
+            return handle, payload
         end,
         sourceRole = function(_, _, handle, gameName) return room.sourceRole(rs, handle, gameName) end,
         resolve = function(_, _, contact) return room.resolve(rs, bindings.resolve, contact, contact.source) end,
@@ -68,7 +74,10 @@ local function harness(occurrence)
     pickups.attach(module, session, function() return state end, function() end, adapterRoom, seaStar)
     local artificer = transformations.attach(module, session, function() return state end, function() end,
         adapterRoom)
-    return { rs = rs, callbacks = callbacks, artificer = artificer, diagnostics = diagnostics }
+    return {
+        rs = rs, callbacks = callbacks, artificer = artificer, diagnostics = diagnostics,
+        readyClaims = readyClaims,
+    }
 end
 
 -- Native UseConsumableItem: accepted presentation, the Sea Star roll on a
@@ -149,7 +158,10 @@ function TestArtificerSources.testSeaStarCopyOfBonesTakesTheArtificerAndItsRepla
     local h = harness(occurrence)
     local bones = wheelAndBones(h)
     -- The released same object is claimed as the ready copy when the Artificer takes it.
+    local claimedBefore = #h.readyClaims
     local maxHealth = artificer(h, bones, "MaxHealthDrop")
+    lu.assertEquals({ table.unpack(h.readyClaims, claimedBefore + 1) },
+        { { kind = "artificer", owner = copy.owner } })
     lu.assertTrue(room.isCompleted(h.rs, copy.owner))
     use(h, maxHealth)
     lu.assertTrue(room.isCompleted(h.rs, replacement.owner))
@@ -180,10 +192,13 @@ function TestArtificerSources.testDeliveredNectarTakesTheArtificerAndItsReplacem
     local nectar = { Name = "GiftDrop", ObjectId = 41, CanDuplicate = false }
     local root = assert(room.resolve(h.rs, bindings.resolve,
         { kind = "hermesShrineDelivery", sourceKey = delivery.hermesShrineSourceKey }))
-    local handle = room.resolve(h.rs, bindings.resolve,
-        { kind = "materialized", source = root, gameName = "GiftDrop" }, root) or root
+    local handle = assert(room.resolve(h.rs, bindings.resolve,
+        { kind = "materialized", source = root, gameName = "GiftDrop" }, root))
     lu.assertNotNil(room.bind(h.rs, handle, nectar))
+    -- The bound Nectar is the Artificer's source; nothing is claimed as ready.
+    local claimedBefore = #h.readyClaims
     local maxHealth = artificer(h, nectar, "MaxHealthDrop")
+    lu.assertEquals(#h.readyClaims, claimedBefore)
     lu.assertTrue(room.isCompleted(h.rs, delivery.owner))
     use(h, maxHealth)
     lu.assertTrue(room.isCompleted(h.rs, replacement.owner))
