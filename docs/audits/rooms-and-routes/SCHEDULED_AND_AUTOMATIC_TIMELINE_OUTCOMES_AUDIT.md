@@ -288,7 +288,7 @@ Planner disposition for the lifecycle seams these effects consume:
 Every reached random result has one semantic owner independent of rendered
 position:
 
-- Steady Growth and Embryo use their source plus a cycle
+- Steady Growth and Embryo use their source and the room where it lands
   ([Timed outcomes](../../design/TRAIT_OFFERS.md#timed-outcomes));
 - Judgment and Figurine use occurrence plus boss phase;
 - Supply Chain uses the producing trait acquisition identity, pickup key,

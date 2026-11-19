@@ -186,7 +186,11 @@ by anything authored inside or after it. An edit may invalidate what comes
 after it. A conflict between two authored things is reported on the later
 one, so the earlier stays valid and only the later carries the finding;
 things that settle together at one point, such as two resource targets in one
-room, each carry it.
+room, each carry it. Authored values are therefore held and judged where they
+take effect: a resource target is judged as the walk reaches its room, against
+the targets before it, and a
+[timed outcome](TRAIT_OFFERS.md#timed-outcomes) is held at the room where its
+source lands, so writing either leaves everything before that room upstream.
 
 The walk's state at a room's start is therefore a complete product of the
 plan before that room, which a corpus witness holds for the plan-end edit at
@@ -212,7 +216,9 @@ it leads to, such as its reward and Fields cages), and the biome's own state
 and Echo results. The result is the one a fresh evaluation gives, which the same witness
 checks for every edit it makes. This is the engine's own explicit reuse of a
 product of its walk, never an invalidation graph; consumers only hand the
-engine back the assembly it gave them. Rules that read ahead of the walk
+engine back the assembly it gave them, and the room starts live only on the
+biome assemblies already retained, so history holds nothing else for them.
+Rules that read ahead of the walk
 belong to execution publication, which may look downstream, never to
 legality.
 
