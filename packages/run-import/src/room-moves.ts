@@ -2014,11 +2014,17 @@ function uncountedFacts(
   const overused = [...left].filter(
     ([name, count]) => count < 0 && count < (rootLeft.get(name) ?? 0),
   ).length;
-  // A pickup left in the room is one the record used no more of.
+  // A pickup left in the room is one the record used no more of; a Sea Star duplicate left
+  // there is a copy the record does not count, however many uses of its object remain.
   const live =
     current ??
     liveRoomForProjectEvaluationAssembly(context.catalog, context.assembly(), facts.address);
   const unused = (live?.leftBehind ?? []).filter((pickup) => {
+    if (
+      pickup.reference.kind === 'interactAcquisitionEntry' &&
+      pickup.reference.entryKey === SEA_STAR_DUPLICATE_ENTRY_KEY
+    )
+      return true;
     if (keptPickup(pickup)) return false;
     const name = pickupName(context, pickup);
     return name !== undefined && (left.get(name) ?? 0) > 0;
