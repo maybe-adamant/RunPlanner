@@ -7,6 +7,7 @@ import { simulateProjectAssembly } from '@run-planner/engine/simulation';
 import { projectFromRunRecord, type RunImport } from '../../src/import';
 import type { RunImportReportEntry } from '../../src/report';
 import { collectedSources } from '../../src/room-uses';
+import { searchRoomMoves } from '../../src/room-moves';
 import {
   fixture,
   describeEntry,
@@ -19,6 +20,7 @@ import {
   shipExitState,
   enteredRooms,
   seaStarDuplicates,
+  withoutShrinePlay,
 } from '../support/run-import';
 
 describe('run import of the Surface victory', () => {
@@ -242,6 +244,26 @@ describe('run import of the Surface victory', () => {
           source: { giverKey: 'Zeus', selectedOptionKey: 'option2' },
         },
       },
+    });
+  });
+
+  it("rushes P_PostBoss01's second Shrine item first, the slot its Travel Deal refill took", () => {
+    // The room's second and third items were both rushed; the refill the record shows in the
+    // second slot is the one the room's first rush restocked.
+    const entered = withoutShrinePlay(imported.project, 'P-r39:postboss');
+    const walk = new RunImportWalk(catalog, record, simulateProjectAssembly(catalog, entered), []);
+    walk.occurrences.bindEngineOccurrences(entered);
+    const search = searchRoomMoves(walk.context, 41);
+    const firstRush = (labels: readonly string[]) =>
+      labels.find((label) => label.startsWith('rush'));
+    const rushes = search.leaves.map((leaf) =>
+      firstRush(leaf.steps.flatMap((step) => (step.op === 'apply' ? [step.label] : []))),
+    );
+    expect(rushes.filter((rush) => rush?.includes('initial:secondRight'))).toEqual([]);
+    expect(search.leaves.some((leaf) => leaf.accepted && leaf.counted)).toBe(true);
+    const order = occurrence(imported.project, 'P-r39:postboss').roomActions.order;
+    expect(order.find((action) => action.kind === 'rushHermesShrineOffer')).toMatchObject({
+      generationKey: 'initial:secondLeft',
     });
   });
 

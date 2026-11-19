@@ -54,6 +54,7 @@ import { areaOfFinding, isQuestionFinding } from './areas';
 import {
   recordedPedestalTaken,
   recordedPurchases,
+  recordedRefillSource,
   travelDealRefillValues,
   unknownShopSlots,
 } from './commerce';
@@ -318,6 +319,8 @@ interface RoomFacts {
   readonly copies: number;
   /** Door, cage and wheel presses the record counts there. */
   readonly presses: number;
+  /** The Shrine stock item whose rush the record's Travel Deal refill shows came first. */
+  readonly refillSource?: string;
 }
 
 /** A move at the frontier, with the record facts it spends. */
@@ -483,6 +486,7 @@ function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
     copies += room.doubleRewards ?? 0;
     presses += room.rerolls ?? 0;
   }
+  const refillSource = recordedRefillSource(context, occurrenceId);
   return {
     roomIndex,
     visits,
@@ -498,6 +502,7 @@ function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
     namedGods,
     copies,
     presses,
+    ...(refillSource === undefined ? {} : { refillSource }),
   };
 }
 
@@ -754,7 +759,19 @@ function itemMoves(
       continue;
     }
     if (verb.commands === undefined || verb.commands.length === 0) continue;
-    moves.push({ ...counted, label: base, commands: verb.commands });
+    // The rush the engine restocks the Travel Deal refill on is the one the record's refilled
+    // slot names.
+    const restocksElsewhere =
+      choice?.picker === 'travelDealRefill' &&
+      verb.reference?.kind === 'rushHermesShrineOffer' &&
+      facts.refillSource !== undefined &&
+      verb.reference.generationKey !== facts.refillSource;
+    moves.push({
+      ...counted,
+      label: base,
+      commands: verb.commands,
+      ...(restocksElsewhere ? { pruned: 'refillSource' } : {}),
+    });
   }
   return moves;
 }
