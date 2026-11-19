@@ -88,7 +88,12 @@ describe('choosing the sequence a room search authors', () => {
 
   it('stands in the first counted sequence when none fits, unresolved', () => {
     const choice = chooseRoomSequence([
-      leaf({ label: 'a', accepted: false, counted: false }),
+      leaf({
+        label: 'a',
+        accepted: false,
+        counted: false,
+        uncounted: [{ area: 'shop', count: 1 }],
+      }),
       leaf({ label: 'b', accepted: false }),
     ]);
     expect(choice).toMatchObject({ resolved: false, chosen: { visible: 'b' } });
@@ -116,6 +121,31 @@ describe('choosing the sequence a room search authors', () => {
       { area: 'shop', reason: 'assumption', address: room },
       { area: 'reward', reason: 'assumption', address: room, count: 2 },
     ]);
+  });
+
+  it('stands in the sequence leaving fewest counts undone besides presses, pressing nothing first', () => {
+    const undone = (count: number, presses?: number): RoomLeaf['uncounted'] => [
+      ...(count > 0 ? [{ area: 'shop' as const, count }] : []),
+      ...(presses === undefined
+        ? []
+        : [{ area: 'reroll' as const, count: presses, presses: true as const }]),
+    ];
+    const standIn = (...leaves: RoomLeaf[]) => chooseRoomSequence(leaves)?.chosen.visible;
+    const unresolved = { accepted: false, counted: false };
+    // Pressing nothing does not outweigh a count left undone.
+    expect(
+      standIn(
+        leaf({ label: 'free', ...unresolved, uncounted: undone(1) }),
+        leaf({ label: 'pressed', ...unresolved, presses: 1, uncounted: undone(0, 1) }),
+      ),
+    ).toBe('pressed');
+    // Leaving as much undone, the sequence pressing nothing stands in.
+    expect(
+      standIn(
+        leaf({ label: 'pressed', ...unresolved, presses: 1, uncounted: undone(1) }),
+        leaf({ label: 'free', ...unresolved, uncounted: undone(1, 1) }),
+      ),
+    ).toBe('free');
   });
 });
 

@@ -2166,22 +2166,18 @@ export function chooseRoomSequence(leaves: readonly RoomLeaf[]):
   // the plan could not do, before one that does the counts the save refuses; else the one
   // leaving the fewest of the record's counts undone.
   const accepted = leaves.find((leaf) => leaf.accepted);
-  // A press's door and the draw it replaced are guessed: no stand-in presses where one need not.
-  const pressFree = leaves.filter((leaf) => (leaf.presses ?? 0) === 0);
-  const standIns = pressFree.length > 0 ? pressFree : leaves;
+  // The stand-in leaves the fewest of the record's counts besides presses undone; a press's
+  // door and the draw it replaced are guessed, so among those, one pressing nothing comes first.
   const undoneBesidesPresses = (leaf: RoomLeaf) =>
     leaf.uncounted.reduce((total, entry) => total + (entry.presses === true ? 0 : entry.count), 0);
-  const closest =
-    standIns.find(
-      (leaf) =>
-        leaf.counted ||
-        (leaf.uncounted.length > 0 && leaf.uncounted.every((entry) => entry.presses === true)),
-    ) ??
-    standIns.reduce<RoomLeaf | undefined>(
-      (best, leaf) =>
-        best === undefined || undoneBesidesPresses(leaf) < undoneBesidesPresses(best) ? leaf : best,
-      undefined,
-    );
+  const pressing = (leaf: RoomLeaf) => ((leaf.presses ?? 0) > 0 ? 1 : 0);
+  const closer = (leaf: RoomLeaf, other: RoomLeaf) =>
+    (undoneBesidesPresses(leaf) - undoneBesidesPresses(other) || pressing(leaf) - pressing(other)) <
+    0;
+  const closest = leaves.reduce<RoomLeaf | undefined>(
+    (best, leaf) => (best === undefined || closer(leaf, best) ? leaf : best),
+    undefined,
+  );
   const chosen = fitting[0] ?? accepted ?? closest;
   if (chosen === undefined) return undefined;
   // Which of several pickups Sea Star copied is no saved fact: a sequence that differs from one
