@@ -1102,6 +1102,29 @@ describe('replacing a recorded run’s library copy', () => {
     expect(await operations.libraryCopyEdited(SOURCE)).toBe(true);
   });
 
+  it('does not undo a replace once the copy was deleted or another copy took its run', async () => {
+    const { library, operations, copy } = setup();
+    const add = () =>
+      operations.addLibraryCopy({ key: SOURCE, title: 'Run 1003', importStamp: 'a' }, imported(1));
+    await add();
+    const { replaced } = await operations.replaceLibraryCopy(
+      { key: SOURCE, importStamp: 'b' },
+      imported(2),
+    );
+    await operations.deletePlan(replaced!.key);
+    const gone = { status: 'failure', message: expect.stringContaining('no longer there') };
+    await expect(operations.undoReplace(replaced!)).resolves.toMatchObject(gone);
+    expect((await operations.listLibrary()).items).toEqual([]);
+
+    // The run's new copy is filed elsewhere; the old undo leaves it as it is.
+    await add();
+    await expect(operations.undoReplace(replaced!)).resolves.toMatchObject(gone);
+    const { key } = await copy();
+    expect(key).not.toBe(replaced!.key);
+    expect((await library.plan(catalog, key)).route.biomes).toHaveLength(1);
+    expect((await operations.listLibrary()).items).toHaveLength(1);
+  });
+
   it('treats a copy added without a stamp as possibly edited, and fails when the copy is gone', async () => {
     const { operations, copy } = setup();
     await operations.addLibraryCopy({ key: SOURCE, title: 'Run 1003' }, imported(1));

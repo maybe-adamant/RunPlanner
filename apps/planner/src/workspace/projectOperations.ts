@@ -123,6 +123,7 @@ export type DeleteFolderResult = ProjectOperationResult & {
 export interface ReplacedPlan {
   readonly sourceKey: string;
   readonly key: string;
+  readonly projectId: string;
   readonly json: string;
   readonly stamp: LibraryCopyStamp | null;
 }
@@ -939,6 +940,7 @@ export function createProjectOperations(
           const replacedPlan: ReplacedPlan = Object.freeze({
             sourceKey: source.key,
             key: filed.key,
+            projectId: item.projectId,
             json: earlier,
             stamp,
           });
@@ -969,6 +971,10 @@ export function createProjectOperations(
     async undoReplace(replaced: ReplacedPlan): Promise<ProjectOperationResult> {
       try {
         await exclusive(async () => {
+          // A copy deleted, moved or no longer its source's is not written back at its old key.
+          const item = await mappedCopy(replaced.sourceKey);
+          if (item?.key !== replaced.key || item.projectId !== replaced.projectId)
+            throw new Error('The library plan is no longer there.');
           await closeIfOpen(replaced.key);
           await library().restoreJson(replaced.key, replaced.json);
           await library().recordCopyStamp(replaced.sourceKey, replaced.stamp);
