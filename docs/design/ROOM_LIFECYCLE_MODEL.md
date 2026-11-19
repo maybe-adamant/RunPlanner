@@ -726,8 +726,11 @@ items beside the removed rows:
 - **A Gold Gold Gold copy** whose source the edit changed: the walk before
   the edit copied one purchase and now copies another, because the room's
   first eligible purchase was reordered, removed or replaced, or the copied
-  purchase is gone. The copy's pickup and choices go; the new first eligible
-  purchase's copy lies live, unresolved, as on first spawn.
+  purchase is gone. Where the walk does not copy (the Shop unreached, or Echo
+  not held), the copied purchase is the room's first eligible one, since Echo
+  is never gained inside a Shop. The copy's pickup, choices and derived items
+  go; the new first eligible purchase's copy lies live, unresolved, as on
+  first spawn.
 
 A delivery or rerolled reward the plan already held replaced before the edit
 goes only with an edit of its own room, as a row on a replaced item does: the

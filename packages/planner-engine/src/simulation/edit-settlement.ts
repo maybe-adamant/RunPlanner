@@ -1,7 +1,7 @@
 import {
+  withoutAcquisitionEntry,
   withoutAcquisitionEntryObservation,
   withoutDormantArtificerReplacementsInProject,
-  withoutItemsDerivedFromEntry,
 } from '../authored-project/acquisition/derived-items';
 import { sameRewardOffer } from '../reward-kernel';
 import type { Catalog } from '../catalog-schema';
@@ -69,7 +69,9 @@ import {
   parseEchoLastRewardPickupEntryKey,
 } from '../authored-project/acquisition/pickup-producers';
 import {
+  authoredShopOffer,
   ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY,
+  echoShopDuplicateSourceEligible,
   TRAVEL_DEAL_REFILL_ENTRY_KEY,
 } from '../authored-project/shop';
 import {
@@ -743,36 +745,17 @@ function withoutReplacedItem(
     case 'rerolledReward':
       return resetRerolledRewardOffItsPress(project, catalog, item.owner);
     case 'echoGold': {
-      const entryKey = ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY;
-      const reference = placedEntry(occurrenceAt(project, item.room), 'roomExit', entryKey);
-      const removed =
-        reference === undefined
-          ? project
-          : withoutRow(catalog, project, { owner: item.room, reference, payload: 'taken' });
-      const occurrence = occurrenceAt(removed, item.room);
-      const site = occurrence?.acquisitionSites?.roomExit;
-      if (occurrence === undefined || site === undefined) return removed;
-      const derived = withoutItemsDerivedFromEntry(
-        createBiomeAddress(item.room.routeKey, item.room.biomeKey),
-        occurrence,
-        'roomExit',
-        entryKey,
-      );
-      const { [entryKey]: _replaced, ...pickupEntries } = site.pickupEntries ?? {};
-      void _replaced;
+      const occurrence = occurrenceAt(project, item.room);
+      if (occurrence === undefined) return project;
       return withOccurrence(
-        removed,
+        project,
         item.room,
-        Object.freeze({
-          ...derived,
-          acquisitionSites: Object.freeze({
-            ...derived.acquisitionSites,
-            roomExit: Object.freeze({
-              ...derived.acquisitionSites?.roomExit,
-              pickupEntries: Object.freeze(pickupEntries),
-            }),
-          }),
-        }),
+        withoutAcquisitionEntry(
+          createBiomeAddress(item.room.routeKey, item.room.biomeKey),
+          occurrence,
+          'roomExit',
+          ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY,
+        ),
       );
     }
     case 'travelDealRefill': {
@@ -889,10 +872,12 @@ function replacedTravelDealRefills(
  * Gold Gold Gold copies whose source the edit changed: the walk before the
  * edit copied one purchase and now copies another, or the copied purchase is
  * gone from the room, while the plan still holds the copy's pickup or payload.
- * The old copy goes; the new source's copy lies live, unresolved, as on first
- * spawn.
+ * Where a walk does not copy (the Shop unreached, or Echo not held), the
+ * copied purchase is the room's first eligible one. The old copy goes; the new
+ * source's copy lies live, unresolved, as on first spawn.
  */
 function replacedEchoGoldCopies(
+  catalog: Catalog,
   before: ProjectEvaluationAssembly,
   beforeArtifacts: CandidateArtifacts,
   assembly: ProjectEvaluationAssembly,
@@ -909,21 +894,36 @@ function replacedEchoGoldCopies(
       .find((entry) => entry.address.entryKey === entryKey)?.capability;
     return capability?.kind === 'echoDoubleShopReward' ? capability.sourceOfferKey : undefined;
   };
+  // Echo is never gained inside a Shop, so while held the source is the first
+  // eligible purchase the room orders.
+  const planned = (occurrence: RoomOccurrence) =>
+    occurrence.roomActions.order
+      .map((reference) =>
+        reference.kind === 'interactShopOffer'
+          ? reference.offerKey
+          : reference.kind === 'interactAcquisitionEntry' &&
+              reference.siteKey === 'roomExit' &&
+              reference.entryKey === TRAVEL_DEAL_REFILL_ENTRY_KEY
+            ? reference.entryKey
+            : undefined,
+      )
+      .find((offerKey) => {
+        const offer =
+          offerKey === undefined
+            ? undefined
+            : authoredShopOffer(occurrence, offerKey)?.reward?.offer;
+        return offer !== undefined && echoShopDuplicateSourceEligible(catalog, offer);
+      });
   const replaced: ReplacedItem[] = [];
   for (const { owner, occurrence } of occurrences(assembly.project)) {
     if (occurrence.state.kind !== 'shop' || !held(occurrence)) continue;
-    if (!held(occurrenceAt(before.project, owner))) continue;
-    const prior = source(beforeArtifacts, owner);
+    const previous = occurrenceAt(before.project, owner);
+    if (previous === undefined || !held(previous)) continue;
+    // A walk that does not copy (the Shop unreached, or Echo not held) leaves the plan's reading.
+    const prior = source(beforeArtifacts, owner) ?? planned(previous);
     if (prior === undefined) continue;
-    const now = source(artifacts, owner);
-    // Unreached now, the copy is judged only by its purchase standing in the room.
-    const changed =
-      now === undefined
-        ? !occurrence.roomActions.order.some(
-            (candidate) => roomActionKey(candidate) === shopPurchaseRowKey(prior),
-          )
-        : now !== prior;
-    if (changed) replaced.push({ kind: 'echoGold', room: owner });
+    if ((source(artifacts, owner) ?? planned(occurrence)) !== prior)
+      replaced.push({ kind: 'echoGold', room: owner });
   }
   return replaced;
 }
@@ -1563,7 +1563,7 @@ function settleProject(options: {
         (item) => !restocked.has(itemKey(item)),
       );
     if (items.length === 0 && !upgrade)
-      items = replacedEchoGoldCopies(before, beforeArtifacts, assembly, artifacts);
+      items = replacedEchoGoldCopies(catalog, before, beforeArtifacts, assembly, artifacts);
     for (const item of items) if (item.kind === 'travelDealRefill') restocked.add(itemKey(item));
     for (const item of items) {
       const address = replacedItemAddress(item);

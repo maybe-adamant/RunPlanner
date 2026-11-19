@@ -251,6 +251,41 @@ export function withoutItemsDerivedFromEntry(
 }
 
 /**
+ * Discards one acquisition entry as a replaced item: the items derived from it,
+ * judged by its payload before that goes, then the entry with the pickup rows
+ * that take it. The site stays, as a Shop's `roomExit` outlives its last entry.
+ */
+export function withoutAcquisitionEntry(
+  biome: BiomeAddress,
+  occurrence: RoomOccurrence,
+  siteKey: string,
+  entryKey: string,
+): RoomOccurrence {
+  const derived = withoutItemsDerivedFromEntry(biome, occurrence, siteKey, entryKey);
+  const site = derived.acquisitionSites?.[siteKey];
+  const { [entryKey]: _discarded, ...pickupEntries } = site?.pickupEntries ?? {};
+  void _discarded;
+  return Object.freeze({
+    ...derived,
+    acquisitionSites: Object.freeze({
+      ...derived.acquisitionSites,
+      [siteKey]: Object.freeze({ ...site, pickupEntries: Object.freeze(pickupEntries) }),
+    }),
+    roomActions: Object.freeze({
+      ...derived.roomActions,
+      order: Object.freeze(
+        derived.roomActions.order.filter(
+          (reference) =>
+            reference.kind !== 'interactAcquisitionEntry' ||
+            reference.siteKey !== siteKey ||
+            reference.entryKey !== entryKey,
+        ),
+      ),
+    }),
+  });
+}
+
+/**
  * Discards what one acquisition entry observed, as a replaced item: its payload
  * with its outcomes becomes unobserved and the items derived from it go, with
  * the pickup rows that take it unless `keepPickup` (a row placed for the item

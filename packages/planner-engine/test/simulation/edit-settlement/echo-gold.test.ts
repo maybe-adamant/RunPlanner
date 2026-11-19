@@ -1,4 +1,8 @@
-import { authorLegalTraitOffers, replaceTestPlacedItem } from '@run-planner/test-fixtures/shared';
+import {
+  authorLegalTraitOffers,
+  authorTestArtificerReplacement,
+  replaceTestPlacedItem,
+} from '@run-planner/test-fixtures/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import {
@@ -21,6 +25,10 @@ import {
   seaStarDuplicateSourceIsActive,
   createIncomingRewardAddress,
   createTraitOfferAddress,
+  createEncounterPhaseAddress,
+  createProjectHistory,
+  publishProjectHistoryEdit,
+  undoProjectHistory,
   type ProjectDocument,
   type ProjectCommand,
   type RoomActionReference,
@@ -77,6 +85,31 @@ const moveTo = (reference: RoomActionReference, toIndex: number): ProjectCommand
 const bought = (offerKey: string): RoomActionReference => ({
   kind: 'interactShopOffer',
   offerKey,
+});
+const unbuy = (offerKey: string): ProjectCommand => ({
+  kind: 'ReplaceShopPurchaseParticipation',
+  offer: slot(offerKey),
+  purchased: false,
+});
+/** Clearing the route's starting reward stops the walk before the Shop. */
+const blockRoute: ProjectCommand = {
+  kind: 'ReplaceStartingReward',
+  reward: createStartingRewardAddress('Underworld'),
+  value: null,
+};
+const echoSelection = createTraitOfferAddress(
+  createEncounterPhaseAddress(
+    goldenHBiome,
+    { kind: 'occurrence', occurrenceId: createOccurrenceId('golden-h-bridge01') },
+    'Encounter',
+  ),
+  'selection',
+);
+/** Echo's Gold Gold Gold is the first option of the bridge's offer. */
+const selectEcho = (optionKey: 'option1' | 'option2'): ProjectCommand => ({
+  kind: 'ReplaceTraitSelection',
+  trait: echoSelection,
+  selectedOptionKey: optionKey,
 });
 const settleAll = (start: ProjectDocument, commands: readonly ProjectCommand[]) =>
   commands.reduce((plan, command) => settle(plan, command).project, start);
@@ -455,5 +488,141 @@ describe('a changed Gold Gold Gold source', () => {
     ]);
     expect(goldPayload(moved.project)).toBeUndefined();
     expect(goldSource(moved)).toBe('Boon');
+  });
+
+  it('replaces the copy when its source purchase changes reward in place', () => {
+    const placed = authorLegalTraitOffers(
+      settleAll(project, [buy('Boon'), placeFrom('Boon'), buy('Minor')]),
+    );
+    expect(goldPayload(placed)?.offer).toEqual({
+      rewardType: 'RandomLoot',
+      payload: { kind: 'BoonSource', source: 'ApolloUpgrade' },
+    });
+    const zeus = {
+      rewardType: 'RandomLoot',
+      payload: { kind: 'BoonSource', source: 'ZeusUpgrade' },
+    } as const;
+    const swapped = settle(placed, { kind: 'ReplaceShopOffer', offer: slot('Boon'), value: zeus });
+    // The Zeus loot is a new item: its purchase and the Apollo copy go together.
+    expect(shop(swapped.project).roomActions.order.map(roomActionKey)).toEqual([
+      roomActionKey(bought('Minor')),
+    ]);
+    expect(goldPayload(swapped.project)).toBeUndefined();
+    expect(goldSource(swapped)).toBe('Minor');
+    // Bought again first, the Zeus loot's copy lies live, unresolved.
+    const rebought = settle(swapped.project, buy('Boon'));
+    const first = settle(rebought.project, moveTo(bought('Boon'), 0));
+    expect(goldSource(first)).toBe('Boon');
+    expect(goldPayload(first.project)).toBeUndefined();
+    const authored = authorLegalTraitOffers(first.project);
+    expect(evaluate(authored).evaluation.findings).toContainEqual(
+      expect.objectContaining({ code: 'echoGoldPickupPlacementRequired' }),
+    );
+    expect(goldPayload(settle(authored, placeFrom('Boon')).project)?.offer).toEqual(zeus);
+  });
+
+  it('removes the derived items of a placed copy with it', () => {
+    const gift = settleAll(project, [
+      { kind: 'ReplaceShopOffer', offer: slot('MajorNonBoon'), value: { rewardType: 'GiftDrop' } },
+      buy('MajorNonBoon'),
+      placeFrom('MajorNonBoon'),
+    ]);
+    const converted = settle(
+      authorTestArtificerReplacement(
+        gift,
+        catalog,
+        createAcquisitionRoleAddress(entry, 'self'),
+        Object.freeze({
+          offer: Object.freeze({ rewardType: 'MaxHealthDrop' }),
+          traitOffersByAcquisitionRole: Object.freeze({}),
+          dispositionByAcquisitionRole: Object.freeze({
+            self: Object.freeze({ kind: 'normal' as const }),
+          }),
+        }),
+      ),
+      buy('Boon'),
+    ).project;
+    const artificerSites = (plan: ProjectDocument) =>
+      Object.keys(shop(plan).acquisitionSites ?? {}).filter((siteKey) =>
+        siteKey.includes('artificerSource'),
+      );
+    expect(artificerSites(converted)).toHaveLength(1);
+    const moved = settle(converted, moveTo(bought('Boon'), 0));
+    expect(goldSource(moved)).toBe('Boon');
+    expect(artificerSites(moved.project)).toEqual([]);
+    expect(shop(moved.project).roomActions.order.map(roomActionKey)).toEqual([
+      roomActionKey(bought('Boon')),
+      roomActionKey(bought('MajorNonBoon')),
+    ]);
+    // A Shop's site outlives its last entry.
+    expect(shop(moved.project).acquisitionSites).toEqual({ roomExit: { pickupEntries: {} } });
+  });
+});
+
+describe('a Gold Gold Gold copy the walk does not reach', () => {
+  const placed = () =>
+    authorLegalTraitOffers(settleAll(project, [buy('Minor'), placeFrom('Minor')]));
+
+  it('keeps the copy while the Shop is unreached and its purchase stands', () => {
+    const plan = placed();
+    const blocked = settle(plan, blockRoute);
+    expect(goldSource(blocked)).toBeUndefined();
+    expect(gold(blocked.project)).toEqual(gold(plan));
+    expect(goldPayload(blocked.project)).toEqual(goldPayload(plan));
+  });
+
+  it('removes the copy with its purchase while the Shop is unreached', () => {
+    const blocked = settle(placed(), blockRoute).project;
+    const unbought = settle(blocked, unbuy('Minor'));
+    expect(shop(unbought.project).roomActions.order).toEqual([]);
+    expect(goldPayload(unbought.project)).toBeUndefined();
+  });
+
+  it('replaces the copy when an unreached Shop orders another purchase first', () => {
+    const blocked = settle(settleAll(placed(), [buy('Boon')]), blockRoute).project;
+    const moved = settle(blocked, moveTo(bought('Boon'), 0));
+    expect(gold(moved.project)).toBeUndefined();
+    expect(goldPayload(moved.project)).toBeUndefined();
+  });
+
+  it('keeps the payload while Echo is not held, and it returns with Echo', () => {
+    const plan = placed();
+    const lost = settle(plan, selectEcho('option2'));
+    expect(goldSource(lost)).toBeUndefined();
+    // The pickup row has no source without Echo; the payload waits for it.
+    expect(gold(lost.project)).toBeUndefined();
+    expect(goldPayload(lost.project)).toEqual(goldPayload(plan));
+    const regained = settle(lost.project, selectEcho('option1'));
+    expect(goldSource(regained)).toBe('Minor');
+    expect(goldPayload(regained.project)).toEqual(goldPayload(plan));
+  });
+
+  it('discards a payload held without Echo once its purchase goes', () => {
+    const lost = settle(placed(), selectEcho('option2')).project;
+    const unbought = settle(lost, unbuy('Minor'));
+    expect(goldPayload(unbought.project)).toBeUndefined();
+  });
+
+  it('keeps the copy through an edit elsewhere in its room', () => {
+    const plan = placed();
+    const later = settle(plan, buy('Boon'));
+    expect(goldSource(later)).toBe('Minor');
+    expect(gold(later.project)).toEqual(gold(plan));
+    expect(goldPayload(later.project)).toEqual(goldPayload(plan));
+  });
+
+  it('brings the original copy back on Undo of a reorder, which restores the snapshot', () => {
+    const plan = settleAll(placed(), [buy('Boon')]);
+    const moved = settle(plan, moveTo(bought('Boon'), 0)).project;
+    expect(goldPayload(moved)).toBeUndefined();
+    const history = publishProjectHistoryEdit(createProjectHistory(plan), moved);
+    const undone = undoProjectHistory(history).present;
+    expect(undone).toBe(plan);
+    expect(goldSource(evaluate(undone))).toBe('Minor');
+    expect(goldPayload(undone)).toEqual({
+      offer: { rewardType: 'MaxManaDrop' },
+      traitOffersByAcquisitionRole: {},
+      dispositionByAcquisitionRole: { self: { kind: 'normal' } },
+    });
   });
 });
