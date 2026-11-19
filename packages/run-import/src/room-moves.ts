@@ -2576,8 +2576,8 @@ export function composeRoom(
  * chosen sequence does otherwise. Once the next entry save holds the pool, its
  * spends count presses a gain hid from the record. Presses the sequence could
  * not make are unsupported, and a mismatch where no sequence made them; presses
- * it made are an assumption where another fit pressed otherwise, or where a
- * press redrew a door or cage, whose choice no save shows.
+ * it made are an assumption where another fit pressed otherwise, or wherever
+ * a press redrew a door, cage or wheel offer, whose replaced value no save shows.
  */
 function pressEntries(
   facts: RoomFacts,
@@ -2621,11 +2621,9 @@ function pressEntries(
   const fits = search.leaves.filter(
     (leaf) => leaf.counted && (chosen.checked ? leaf.accepted : !leaf.checked),
   );
+  // The stores judge a replaced draw's type, not its value within the type, as which god's Boon.
   const redrawn = chosen.steps.some(
-    (step) =>
-      step.op === 'apply' &&
-      step.commands[0]?.kind === 'InsertReroll' &&
-      step.commands[0].target.kind !== 'wheelOffer',
+    (step) => step.op === 'apply' && step.commands[0]?.kind === 'InsertReroll',
   );
   return search.capped || redrawn || fits.some((leaf) => pressSteps(leaf) !== pressSteps(chosen))
     ? [{ area: 'reroll', reason: 'assumption', address: facts.address }]
