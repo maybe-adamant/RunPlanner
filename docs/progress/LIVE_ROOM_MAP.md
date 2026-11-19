@@ -296,6 +296,18 @@ MAP_ACTORS_AND_FORWARD, REAUDIT).
     A step shows its default where one exists, and asks where none does.
     The separate follow-up pickers (`opens`) and the interim map routing go.
 
+    A door is one unit. The flow runs door → room → reward → the reward's
+    sub-step (for example its god), and the destination and its reward are
+    edited together:
+    - Changing the room lets settlement clean up a reward that no longer fits.
+    - Reroll stays a separate verb on the door.
+    - Batch rules (reward store, shared rules) stay as the header for all
+      doors.
+    - Multi-reward rooms: the door carries only what the door itself shows.
+      What the next room holds (Fields cages, ship wheels) stays that room's
+      Overview. Confirm from the game scripts what each door kind shows
+      (normal, Fields, ship, Shop, Hub) before building.
+
 18. **Enemy marks.**
     - The catalog gains enemy spawn points: boss and miniboss positions
       from the rooms' map data and the miniboss encounters' spawn points.
