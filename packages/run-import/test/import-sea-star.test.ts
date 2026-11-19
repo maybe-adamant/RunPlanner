@@ -137,6 +137,104 @@ describe('run import of Sea Star duplicates', () => {
     expect(searches.unpruned!.nodes).toBeGreaterThan(searches.pruned!.nodes);
   });
 
+  /**
+   * The Surface capture with Sea Star picked at O_MiniBoss01 and Buried Treasure at
+   * O_Devotion01, where Sea Star copied its small gold and one of its two tiny golds.
+   */
+  function surfaceWithBuriedTreasure(): RunRecord {
+    const original = fixture('surface');
+    const record = surfaceWithSeaStar();
+    const rename = (name: string) =>
+      name === 'FocusDamageShaveBoon' ? 'RoomRewardBonusBoon' : name;
+    const renamed = <T extends { readonly name: string }>(entry: T): T => ({
+      ...entry,
+      name: rename(entry.name),
+    });
+    return {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === 24 || index === 25
+          ? // Their uses and copies as recorded; their saves hold Sea Star by name.
+            {
+              ...original.rooms[index]!,
+              ...(room.entry === undefined ? {} : { entry: room.entry }),
+            }
+          : index < 26
+            ? room
+            : {
+                ...room,
+                traitScreens: room.traitScreens.map((screen) => ({
+                  ...screen,
+                  options: screen.options.map(renamed),
+                })),
+                traits: {
+                  ...room.traits,
+                  acquired: room.traits.acquired.map(renamed),
+                  upgraded: room.traits.upgraded.map(renamed),
+                },
+                ...(room.entry?.traits === undefined
+                  ? {}
+                  : {
+                      entry: {
+                        ...room.entry,
+                        traits: Object.fromEntries(
+                          Object.entries(room.entry.traits).map(([name, held]) => [
+                            rename(name),
+                            held,
+                          ]),
+                        ),
+                      },
+                    }),
+                ...(index === 26
+                  ? {
+                      uses: {
+                        ...room.uses,
+                        RoomMoneySmallDrop: 2,
+                        RoomMoneyTinyDrop: 3,
+                        HealDropMinor: 2,
+                        MetaCurrencyDrop: 1,
+                      },
+                      doubleRewards: 2,
+                    }
+                  : {}),
+              },
+      ),
+    };
+  }
+
+  it("keeps a room's fitting plays under Sea Star's symmetry prunes", () => {
+    const searches: { pruned?: RoomMoves; unpruned?: RoomMoves } = {};
+    observed.before.current = (context, roomIndex) => {
+      if (roomIndex !== 26) return;
+      searches.pruned = context.probe(() => searchRoomMoves(context, roomIndex));
+      searches.unpruned = context.probe(() =>
+        searchRoomMoves(context, roomIndex, { copySymmetry: false }),
+      );
+    };
+    let imported;
+    try {
+      imported = projectFromRunRecord(catalog, throughRoom(surfaceWithBuriedTreasure(), 26));
+    } finally {
+      observed.before.current = undefined;
+    }
+    expect(
+      seaStarDuplicates(imported.project, 'O-r26')
+        .map((entry) => entry.offer.rewardType)
+        .sort(),
+    ).toEqual(['RoomMoneySmallDrop', 'RoomMoneyTinyDrop']);
+    const pruned = fittingPlays(searches.pruned!);
+    expect(pruned.length).toBeGreaterThan(0);
+    expect(fittingPlays(searches.unpruned!)).toEqual(expect.arrayContaining(pruned));
+    expect(searches.unpruned!.capped).toBe(false);
+    // What the prunes drop differs from a kept play only in which of the two tiny golds was
+    // copied, a fact no save holds.
+    const plays = (search: RoomMoves) =>
+      search.leaves
+        .filter((leaf) => leaf.accepted && leaf.counted)
+        .map((leaf) => `${leaf.copyFree}|${leaf.exitState}`);
+    expect(new Set(plays(searches.unpruned!))).toEqual(new Set(plays(searches.pruned!)));
+  });
+
   it('leaves a duplicate unplaced where no duplicable pickup takes a leftover use', () => {
     const imported = projectFromRunRecord(catalog, surfaceWithSeaStar());
     expectReachesLastRoom(imported);
