@@ -37,7 +37,10 @@ function nemesisInFields(textLines?: readonly string[]): RunRecord {
             ...room.fields!,
             cages: room.fields!.cages.map((cage, cageIndex) =>
               cageIndex === 0
-                ? { ...cage, encounter: { ...cage.encounter, name: 'GeneratedH' } }
+                ? {
+                    ...cage,
+                    encounter: { ...cage.encounter, name: 'GeneratedH' },
+                  }
                 : cage,
             ),
           },
@@ -57,7 +60,10 @@ function nemesisInFields(textLines?: readonly string[]): RunRecord {
       if (index === 30)
         return {
           ...room,
-          entry: { ...room.entry!, traits: { ...room.entry!.traits, MinorArmorBoon: {} } },
+          entry: {
+            ...room.entry!,
+            traits: { ...room.entry!.traits, MinorArmorBoon: {} },
+          },
         };
       return room;
     }),
@@ -66,8 +72,12 @@ function nemesisInFields(textLines?: readonly string[]): RunRecord {
 
 describe('run import of Nemesis random events', () => {
   let probed: RunImport;
+  let spoken: RunImport;
   beforeAll(() => {
     probed = projectFromRunRecord(catalog, nemesisInFields());
+  });
+  beforeAll(() => {
+    spoken = projectFromRunRecord(catalog, nemesisInFields(['NemesisGetFreeItem03']));
   });
 
   it('answers the Fields optional rewards before her event, whose reward waits for the walk', () => {
@@ -75,7 +85,9 @@ describe('run import of Nemesis random events', () => {
     expect(probed.kind).toBe('complete');
     expect(probed.report.rooms?.[29]).toMatchObject({ verdict: 'accepted' });
     const room = occurrence(probed.project, 'H-r29');
-    expect(room.encounters.nemesisRandomEventByPhase).toEqual({ Passive: { kind: 'freeItem' } });
+    expect(room.encounters.nemesisRandomEventByPhase).toEqual({
+      Passive: { kind: 'freeItem' },
+    });
     expect(freeItem(room, 'Passive')).toBe('ArmorBoost');
     // A cage's Max Mana is also a trade or contest reward, so her reward alone fits several families.
     expect(npcLines(probed, 29)).toEqual([
@@ -86,8 +98,18 @@ describe('run import of Nemesis random events', () => {
     ]);
   });
 
+  it('fills the family from the set she spoke', () => {
+    expect(spoken.kind).toBe('complete');
+    const room = occurrence(spoken.project, 'H-r29');
+    expect(room.encounters.nemesisRandomEventByPhase).toEqual({
+      Passive: { kind: 'freeItem' },
+    });
+    expect(freeItem(room, 'Passive')).toBe('ArmorBoost');
+    expect(npcLines(spoken, 29)).toEqual([]);
+  });
+
   it("counts the optional rewards by the optional store's draws, not her free Armor", () => {
-    for (const imported of [probed]) {
+    for (const imported of [probed, spoken]) {
       const state = occurrence(imported.project, 'H-r29').state;
       expect(state.kind === 'fieldsCombat' && state.optionalRewardCount).toBe(2);
       expect(
@@ -95,5 +117,21 @@ describe('run import of Nemesis random events', () => {
           Object.values(state.optionalRewards).map((reward) => reward?.offer.rewardType ?? null),
       ).toEqual(['RoomRewardHealDrop', 'MaxManaDropSmall', null, null]);
     }
+  });
+
+  it('reads the family of an event outside the Fields from the set she spoke', () => {
+    const record = throughRoom(fixture('underworld'), 18);
+    const imported = projectFromRunRecord(catalog, {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === 18 ? { ...room, textLines: ['NemesisGetFreeItem07'] } : room,
+      ),
+    });
+    const room = occurrence(imported.project, 'G-r18');
+    expect(room.encounters.nemesisRandomEventByPhase).toEqual({
+      Encounter: { kind: 'freeItem' },
+    });
+    expect(freeItem(room, 'Encounter')).toBe('HealDrop');
+    expect(npcLines(imported, 18)).toEqual([]);
   });
 });
