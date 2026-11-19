@@ -551,6 +551,17 @@ export function doorsReadyAfterRank<Row extends DoorsRow>(
   };
 }
 
+/**
+ * The last rank that settles before the doors open, as the game sees the room:
+ * a required row they wait on still unplaced holds them after every placed row.
+ * The walk keeps `doorsReadyAfterRank`, since it stops at that unplaced row
+ * and runs no row ranked past the doors before it.
+ */
+export function doorsHeldThroughRank(rows: readonly DoorsRow[]): number {
+  const ready = doorsReadyAfterRank(rows);
+  return ready.unplaced.length > 0 ? Number.POSITIVE_INFINITY : ready.afterRank;
+}
+
 /** A row usable only once the doors open, or once its exits are ready: the doors never wait on it. */
 export function opensAfterDoors(bounds: RoomActionContribution['bounds']): boolean {
   return bounds.enabler?.kind === 'doorsOpened' || bounds.enabler?.kind === 'exitsReady';

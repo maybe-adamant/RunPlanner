@@ -97,7 +97,7 @@ import {
   type RoomEventPoint,
 } from './event-graph';
 import { roomLifecycleProfileKey } from './lifecycle-profile';
-import { doorsReadyAfterRank, opensAfterDoors } from './order-assessment';
+import { doorsHeldThroughRank, opensAfterDoors } from './order-assessment';
 
 export type RoomActionParticipation = 'required' | 'optional';
 
@@ -885,11 +885,11 @@ interface CreatedPickup {
  * parent's participation. A World Shop holds nothing at entry, so only a
  * required row of its own (a flushed delivery) can keep its doors shut.
  *
- * The doors open after the last required row they wait on, which a required
- * created pickup extends, so the answer is the least fixed point: every
- * created pickup starts optional, and one turns required once its creating
- * row stands at or before the doors as already known; that can only move
- * them later, so the loop ends.
+ * The doors open after the last required row they wait on, and never while
+ * one is unplaced. A required created pickup extends them, so the answer is
+ * the least fixed point: every created pickup starts optional, and one turns
+ * required once its creating row stands at or before the doors as already
+ * known; that can only move them later, so the loop ends.
  */
 function createdPickupParticipation(
   actions: readonly RoomActionContribution[],
@@ -923,7 +923,7 @@ function createdPickupParticipation(
     });
   for (let changed = true; changed;) {
     changed = false;
-    const doorsAfter = doorsReadyAfterRank(rows()).afterRank;
+    const doorsAfter = doorsHeldThroughRank(rows());
     for (const [key, pickup] of created) {
       const creating = pickup.creatingKey === undefined ? undefined : byKey.get(pickup.creatingKey);
       const creatingRank =

@@ -241,6 +241,43 @@ describe('a created pickup is required only when it spawns before the doors open
     ]);
   });
 
+  it('holds the doors for a conversion while every cage row is still unplaced', () => {
+    // Unplaced cages still hold the doors, so a conversion made first comes before they open.
+    const complete = converted(() => 0);
+    const cages = order(complete).slice(1);
+    const incomplete = cages.reduce(
+      (project, reference) =>
+        applyProjectCommand(project, catalog, {
+          kind: 'RemoveRoomAction',
+          action: createRoomActionAddress(h, roomId, roomActionKey(reference)),
+        }),
+      complete,
+    );
+    const keys = (project: ProjectDocument) => order(project).map(roomActionKey);
+    expect(keys(incomplete)).toEqual([roomActionKey(source)]);
+    const participation = (project: ProjectDocument) =>
+      spawned(evaluate(project), room).get(roomActionKey(replacement))?.participation;
+    expect(participation(incomplete)).toBe('required');
+    /** The cages placed again, the conversion ranked at `index` among them. */
+    const placed = (index: number) =>
+      cages.reduce(
+        (project, reference, at) =>
+          applyProjectCommand(project, catalog, {
+            kind: 'InsertRoomAction',
+            action: createRoomActionAddress(h, roomId, roomActionKey(reference)),
+            reference,
+            index: at < index ? at : at + 1,
+          }),
+        incomplete,
+      );
+    // Ranked after every cage, the conversion follows the doors.
+    expect(keys(placed(cages.length)).at(-1)).toBe(roomActionKey(source));
+    expect(participation(placed(cages.length))).toBe('optional');
+    // Ranked between the cages, it still comes before them.
+    expect(keys(placed(2))[2]).toBe(roomActionKey(source));
+    expect(participation(placed(2))).toBe('required');
+  });
+
   it('settles a created pickup again when its creating row crosses the doors', () => {
     const after = afterDoors();
     const at = order(after).length - 1;

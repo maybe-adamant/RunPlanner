@@ -452,8 +452,10 @@ Doors open after the last required row they wait on, and a required created
 pickup is one of those rows, so the derivation is the least fixed point: every
 created pickup starts optional, and one turns required once its creating row
 stands at or before Doors open as known so far, which can only move Doors open
-later; it ends when nothing changes. A required replacement picked up late
-therefore keeps the doors shut over a conversion ranked before it. Moving a
+later; it ends when nothing changes. A required row they wait on that is still
+unplaced holds them after every placed row, so in an unfinished room every
+placed creating row stands before Doors open. A required replacement picked up
+late therefore keeps the doors shut over a conversion ranked before it. Moving a
 creating row across Doors open changes its pickup's participation, which
 settles like any other edit; saved plans keep their rows and the walk judges
 them. Only the owner places a row:
