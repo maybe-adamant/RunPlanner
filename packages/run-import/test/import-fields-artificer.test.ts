@@ -148,6 +148,16 @@ describe('run import of Artificer uses in a Fields room', () => {
         Object.values(site.pickupEntries ?? {}).map((entry) => entry?.offer),
       ),
     ).toEqual([{ rewardType: 'MaxManaDrop' }]);
+    // Converted once the doors are open, after the last cage reward: its replacement is
+    // optional and draws after the untaken door's cages.
+    const order = fields.roomActions.order.map((reference) =>
+      reference.kind === 'interactLocalReward' ? reference.slotKey : reference.kind,
+    );
+    expect(order.slice(order.indexOf('cage2') + 1)).toEqual([
+      'optional1',
+      'optional2',
+      'interactAcquisitionEntry',
+    ]);
     const untaken = occurrence(converted.project, 'H-r26-d564448').state;
     expect(
       untaken.kind === 'fieldsCombat'
