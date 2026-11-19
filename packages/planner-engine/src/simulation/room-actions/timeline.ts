@@ -20,7 +20,7 @@ import {
 } from '../../authored-project/room-actions/event-graph';
 import { roomActionKey } from '../../authored-project/room-actions/state';
 import { semanticAddressKey } from '../../authored-project/addresses';
-import { doorsReadyAfterRank } from './assemble';
+import { doorsReadyAfterRank } from '../../authored-project/room-actions/order-assessment';
 import { isWheelContact, type RoomActionRoster, type RoomActionRow } from './model';
 
 /** A Timeline boundary: one event of the room's graph. */

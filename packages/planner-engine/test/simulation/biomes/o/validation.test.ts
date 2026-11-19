@@ -1,4 +1,4 @@
-import { doorsReadyAfterRank } from '../../../../src/simulation/room-actions';
+import { doorsReadyAfterRank } from '../../../../src/authored-project/room-actions/order-assessment';
 import { ordinaryPositionFor } from '../../../support/route-position';
 import { catalog } from '@run-planner/hades2-catalog';
 import {

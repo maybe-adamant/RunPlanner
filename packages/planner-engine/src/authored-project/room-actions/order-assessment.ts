@@ -515,3 +515,43 @@ export function roomActionOrderContextForOccurrence(
     ...(terminalActionKey === undefined ? {} : { terminalActionKey }),
   });
 }
+
+/** A row as the doors-open predicate reads it: placed at its rank, or unplaced. */
+export interface DoorsRow {
+  readonly key: string;
+  readonly participation: RoomActionContribution['participation'];
+  readonly rank: number | null;
+  readonly stale: boolean;
+  readonly bounds: RoomActionContribution['bounds'];
+  readonly dependencies: readonly RoomActionDependency[];
+}
+
+/**
+ * When the doors can open: after the last placed required row they wait on,
+ * every required row but those that follow them. A required row they wait on
+ * still unplaced holds them, once the row that spawns it is taken (an optional
+ * pickup the Artificer transforms); the walk also waits for every encounter to end.
+ */
+export function doorsReadyAfterRank<Row extends DoorsRow>(
+  rows: readonly Row[],
+): { readonly afterRank: number; readonly unplaced: readonly Row[] } {
+  const waitedOn = rows.filter(
+    (row) => !row.stale && row.participation === 'required' && !opensAfterDoors(row.bounds),
+  );
+  const unplaced = waitedOn.filter((row) => row.rank === null);
+  const rankOf = new Map(rows.map((row) => [row.key, row.stale ? null : row.rank]));
+  const sourceRanks = unplaced.flatMap((row) =>
+    row.dependencies.flatMap((dependency) =>
+      dependency.authoringOnly === true ? [] : [rankOf.get(keyOf(dependency.action)) ?? 0],
+    ),
+  );
+  return {
+    afterRank: Math.max(0, ...waitedOn.map((row) => row.rank ?? 0), ...sourceRanks),
+    unplaced,
+  };
+}
+
+/** A row usable only once the doors open, or once its exits are ready: the doors never wait on it. */
+export function opensAfterDoors(bounds: RoomActionContribution['bounds']): boolean {
+  return bounds.enabler?.kind === 'doorsOpened' || bounds.enabler?.kind === 'exitsReady';
+}

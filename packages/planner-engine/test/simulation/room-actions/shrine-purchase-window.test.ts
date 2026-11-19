@@ -1,4 +1,4 @@
-import { doorsReadyAfterRank } from '../../../src/simulation/room-actions';
+import { doorsReadyAfterRank } from '../../../src/authored-project/room-actions/order-assessment';
 import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import {

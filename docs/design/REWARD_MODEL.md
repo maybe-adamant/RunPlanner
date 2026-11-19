@@ -1207,7 +1207,8 @@ one exact currently reachable `RunProgress` bag entry with Devotion and Spell
 excluded, records the replacement offer, and destroys the source without
 folding its acquisition history. The complete replacement remains a separate
 source-owned entry and reaches this same concrete-acquisition fold only at its
-later required pickup, within the declaration-owned lifecycle window. No
+later pickup, required when the conversion is made before Doors open, within
+the declaration-owned lifecycle window. No
 pending registry, private order, or second bag transition exists.
 A conversion the game cannot make, with no usable Artificer, an ineligible
 source or no reachable replacement entry, blocks at its role: the source is
@@ -1234,19 +1235,23 @@ Echo's replay never takes the Artificer. A purchase is paid and never copied. A
 pickup made from another derives its record from its parent's through one
 closed carry table; "yes" leaves the decision to the new pickup's declaration.
 
-| Transformation                                  | Object | Sea Star               | Artificer | Time Piece | Paid     | Participation |
-| ----------------------------------------------- | ------ | ---------------------- | --------- | ---------- | -------- | ------------- |
-| Sea Star, boon or Pom                           | fresh  | no                     | no        | yes        | no       | required      |
-| Sea Star, consumable                            | same   | no                     | parent's  | parent's   | parent's | parent's      |
-| Artificer                                       | fresh  | if the parent could be | no        | yes        | no       | required      |
-| Store spawn (Contract pedestal, Gold Gold Gold) | fresh  | no                     | yes       | yes        | no       | its site's    |
-| Hermes Shrine delivery                          | fresh  | no                     | yes       | yes        | no       | its site's    |
-| Mystery Boon unwrap                             | fresh  | yes                    | no        | no         | no       | its site's    |
+| Transformation                                  | Object | Sea Star               | Artificer | Time Piece | Paid     | Participation              |
+| ----------------------------------------------- | ------ | ---------------------- | --------- | ---------- | -------- | -------------------------- |
+| Sea Star, boon or Pom                           | fresh  | no                     | no        | yes        | no       | required before Doors open |
+| Sea Star, consumable                            | same   | no                     | parent's  | parent's   | parent's | parent's                   |
+| Artificer                                       | fresh  | if the parent could be | no        | yes        | no       | required before Doors open |
+| Store spawn (Contract pedestal, Gold Gold Gold) | fresh  | no                     | yes       | yes        | no       | its site's                 |
+| Hermes Shrine delivery                          | fresh  | no                     | yes       | yes        | no       | its site's                 |
+| Mystery Boon unwrap                             | fresh  | yes                    | no        | no         | no       | its site's                 |
 
 Time Piece is terminal: it leaves no pickup. By the table, a consumable's Sea
 Star copy may take the Artificer, as may a free Shrine delivery of a meta drop;
-the replacement is a required room reward that neither Sea Star nor the
-Artificer takes again. The game facts are owned by the
+the replacement is a room reward that neither Sea Star nor the Artificer takes
+again. "Required before Doors open" is the
+[participation rule](ROOM_LIFECYCLE_MODEL.md#room-action-order) for every
+pickup a row creates: the game spawns it as a required object, which holds the
+doors only when it spawns before they open, so made after them it is
+optional. The game facts are owned by the
 [Sea Star](../audits/traits/RUN_IMPACTING_TRAIT_EFFECTS_GAME_DATA_AUDIT.md#sea-star),
 [Artificer](../audits/rewards-and-acquisition/FIELDS_OPTIONAL_REWARDS_AND_ARTIFICER_GAME_DATA_AUDIT.md#per-instance-eligibility)
 and [Time Piece](../audits/loadout-and-progression/KEEPSAKE_GAME_DATA_AUDIT.md#time-piece)

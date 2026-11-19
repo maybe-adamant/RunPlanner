@@ -1,4 +1,5 @@
 import { ordinaryPositionFor } from '../../../support/route-position';
+import { doorsReadyAfterRank } from '../../../../src/authored-project/room-actions/order-assessment';
 import {
   applyProjectCommand,
   acquisitionSiteStorageKey,
@@ -1793,7 +1794,7 @@ describe('H Fields materialization', () => {
     );
   });
 
-  it('keeps an optional source’s Artificer replacement required, as the game spawns it', () => {
+  it('makes an optional source’s Artificer replacement required only when it is made before the doors open', () => {
     const occurrenceId = createOccurrenceId('golden-h-combat02');
     const optional = createLocalRewardAddress(biome, occurrenceId, 'optionalRewards', 'optional2');
     let project = applyProjectCommand(createGoldenFGHProject(), catalog, {
@@ -1824,28 +1825,42 @@ describe('H Fields materialization', () => {
     const occurrence = plan(project).topology!.occurrences.find(
       (candidate) => candidate.occurrenceId === occurrenceId,
     )!;
-    project = applyProjectCommand(project, catalog, {
-      kind: 'InsertRoomAction',
-      action: createRoomActionAddress(biome, occurrenceId, roomActionKey(sourceReference)),
-      reference: sourceReference,
-      index: occurrence.roomActions.order.length,
-    });
-    const rows = materialize(project)
-      .decisions.filter((decision) => decision.kind === 'batch')
-      .flatMap((decision) => decision.targets)
-      .map((target) => target.room)
-      .find((room) => room.occurrenceId === occurrenceId)!.roomActionRoster.rows;
-    // GiftLogic.lua:29 spawns the replacement as a room reward, which blocks the exit.
-    expect(
-      rows.find((row) => roomActionKey(row.reference) === roomActionKey(sourceReference)),
-    ).toMatchObject({ participation: 'optional' });
-    expect(
+    const rowsWithSourceAt = (index: number) =>
+      materialize(
+        applyProjectCommand(project, catalog, {
+          kind: 'InsertRoomAction',
+          action: createRoomActionAddress(biome, occurrenceId, roomActionKey(sourceReference)),
+          reference: sourceReference,
+          index,
+        }),
+      )
+        .decisions.filter((decision) => decision.kind === 'batch')
+        .flatMap((decision) => decision.targets)
+        .map((target) => target.room)
+        .find((room) => room.occurrenceId === occurrenceId)!.roomActionRoster.rows;
+    const replacementOf = (rows: ReturnType<typeof rowsWithSourceAt>) =>
       rows.find(
         (row) =>
           row.reference.kind === 'interactAcquisitionEntry' &&
           parseArtificerReplacementEntryKey(row.reference.entryKey) !== undefined,
-      ),
-    ).toMatchObject({ participation: 'required', dependencies: [{ action: sourceReference }] });
+      );
+    // GiftLogic.lua:29 spawns the replacement as a required object, which holds only doors
+    // still shut (RoomLogic.lua:3778): converted after the last cage reward, it is optional.
+    const after = rowsWithSourceAt(occurrence.roomActions.order.length);
+    expect(
+      after.find((row) => roomActionKey(row.reference) === roomActionKey(sourceReference)),
+    ).toMatchObject({ participation: 'optional' });
+    expect(replacementOf(after)).toMatchObject({
+      participation: 'optional',
+      dependencies: [{ action: sourceReference }],
+    });
+    // Converted before it, the replacement holds the doors until it is picked up.
+    const before = rowsWithSourceAt(0);
+    expect(replacementOf(before)).toMatchObject({
+      participation: 'required',
+      dependencies: [{ action: sourceReference }],
+    });
+    expect(doorsReadyAfterRank(before).unplaced).toContainEqual(replacementOf(before));
   });
 
   it('makes a same-phase Fields cage the exact prerequisite of its Gorgon contact', () => {

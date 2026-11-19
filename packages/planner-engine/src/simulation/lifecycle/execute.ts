@@ -24,7 +24,8 @@ import {
 } from '../../authored-project/room-actions/event-graph';
 import { ROOM_WALK_STAGES } from './overview';
 import { resolvedEncounterPhaseForDefinition } from '../encounters/resolve';
-import { doorsReadyAfterRank, type RoomActionRow } from '../room-actions';
+import { doorsReadyAfterRank } from '../../authored-project/room-actions/order-assessment';
+import type { RoomActionRow } from '../room-actions';
 import { purgingPoolSalePoint } from '../commerce/feature-rolls';
 
 interface ExecutionContext {

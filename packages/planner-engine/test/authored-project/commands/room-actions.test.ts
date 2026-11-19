@@ -1,4 +1,4 @@
-import { doorsReadyAfterRank } from '../../../src/simulation/room-actions';
+import { doorsReadyAfterRank } from '../../../src/authored-project/room-actions/order-assessment';
 import { ordinaryPositionFor } from '../../support/route-position';
 import { describe, expect, it } from 'vitest';
 
@@ -1003,6 +1003,7 @@ describe('room-action commands', () => {
       null,
     );
 
+    // Taken first, while the doors are shut, so its replacement will hold them.
     dormant = applyProjectCommand(dormant, catalog, {
       kind: 'InsertRoomAction',
       action: sourceAction,

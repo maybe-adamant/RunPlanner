@@ -99,10 +99,10 @@ describe('pickup properties', () => {
       PickupProperties,
       boolean,
       PickupProperties,
-      'required' | 'parent' | 'site',
+      'requiredBeforeDoors' | 'parent' | 'site',
     ]
   >([
-    ['seaStarFresh', anyParent, true, record(false, false, true, false), 'required'],
+    ['seaStarFresh', anyParent, true, record(false, false, true, false), 'requiredBeforeDoors'],
     // The same object used again keeps its own Artificer, Goldify and payment.
     ['seaStarSameObject', anyParent, true, record(false, true, false, true), 'parent'],
     [
@@ -110,7 +110,7 @@ describe('pickup properties', () => {
       record(true, true, true, false),
       true,
       record(true, false, true, false),
-      'required',
+      'requiredBeforeDoors',
     ],
     // The replacement keeps its source's CanDuplicate.
     [
@@ -118,14 +118,14 @@ describe('pickup properties', () => {
       record(true, true, true, false),
       false,
       record(false, false, true, false),
-      'required',
+      'requiredBeforeDoors',
     ],
     [
       'artificer',
       record(false, true, true, false),
       true,
       record(false, false, true, false),
-      'required',
+      'requiredBeforeDoors',
     ],
     ['storeSpawn', anyParent, true, record(false, true, true, false), 'site'],
     // A delivery is free, so the Artificer converts it (SurfaceShopLogic.lua:481-484).

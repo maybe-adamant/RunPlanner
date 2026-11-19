@@ -318,15 +318,6 @@
                   },
                   {
                     "kind": "interactLocalReward",
-                    "groupKey": "cages",
-                    "slotKey": "cage3",
-                    "content": [
-                      "native",
-                      "MaxHealthDrop"
-                    ]
-                  },
-                  {
-                    "kind": "interactLocalReward",
                     "groupKey": "optionalRewards",
                     "slotKey": "optional1",
                     "content": [
@@ -365,6 +356,15 @@
                     "content": [
                       "Boon",
                       "HeraUpgrade"
+                    ]
+                  },
+                  {
+                    "kind": "interactLocalReward",
+                    "groupKey": "cages",
+                    "slotKey": "cage3",
+                    "content": [
+                      "native",
+                      "MaxHealthDrop"
                     ]
                   }
                 ]

@@ -3,7 +3,7 @@ import {
   type Catalog,
   type RoomDeclaration,
 } from '../../catalog-schema';
-import { PICKUP_CARRY } from '../acquisition/pickup-properties';
+import { PICKUP_CARRY, type PickupParticipationCarry } from '../acquisition/pickup-properties';
 import {
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
@@ -97,6 +97,7 @@ import {
   type RoomEventPoint,
 } from './event-graph';
 import { roomLifecycleProfileKey } from './lifecycle-profile';
+import { doorsReadyAfterRank, opensAfterDoors } from './order-assessment';
 
 export type RoomActionParticipation = 'required' | 'optional';
 
@@ -772,19 +773,13 @@ function baseContribution(
         routeStartIncoming,
       );
       const sameRoomShrineDelivery =
-        hermesDelivery !== undefined &&
-        hermesDelivery.routeKey === biome.routeKey &&
-        hermesDelivery.biomeKey === biome.biomeKey &&
-        hermesDelivery.sourceOccurrenceId === occurrence.occurrenceId;
-      // A countdown delivery spawns as a required object; a rushed item is
-      // ordinary loot the player may leave behind. World Shop purchases never gate the exit.
+        sameRoomShrineDeliveryKey(biome, occurrence, reference) !== undefined;
+      // A delivery and a producer's required pickup spawn as required objects;
+      // one a row of this room creates holds the doors only while they are shut.
       const required =
-        (hermesDelivery !== undefined && !sameRoomShrineDelivery) ||
-        (occurrence.state.kind !== 'shop' &&
-          (producer?.pickups.some(
-            (pickup) => pickup.key === reference.entryKey && pickup.required,
-          ) ??
-            false));
+        hermesDelivery !== undefined ||
+        (producer?.pickups.some((pickup) => pickup.key === reference.entryKey && pickup.required) ??
+          false);
       const site = acquisitionSiteFromStorageKey(
         createOccurrenceAddress(biome, occurrence.occurrenceId),
         reference.siteKey,
@@ -857,6 +852,103 @@ function baseContribution(
       return sourceFamily === undefined ? action : frozen({ ...action, sourceFamily });
     }
   }
+}
+
+/** A Hermes Shrine delivery bought and rushed in this same room: its generation key. */
+function sameRoomShrineDeliveryKey(
+  biome: BiomeAddress,
+  occurrence: RoomOccurrence,
+  reference: Extract<RoomActionReference, { readonly kind: 'interactAcquisitionEntry' }>,
+): import('../model').HermesShrineGenerationKey | undefined {
+  if (reference.siteKey !== 'hermesShrineDelivery') return undefined;
+  const delivery = parseHermesShrineDeliveryEntryKey(reference.entryKey);
+  return delivery !== undefined &&
+    delivery.routeKey === biome.routeKey &&
+    delivery.biomeKey === biome.biomeKey &&
+    delivery.sourceOccurrenceId === occurrence.occurrenceId
+    ? delivery.generationKey
+    : undefined;
+}
+
+/** A pickup a row of its own room creates as that row settles. */
+interface CreatedPickup {
+  /** The creating row; absent while it is unplaced, when nothing has spawned yet. */
+  readonly creatingKey?: string;
+  readonly carry: Exclude<PickupParticipationCarry, 'site'>;
+}
+
+/**
+ * Required means holding the doors, and open doors never close again
+ * (`UnlockRoomExits` returns once `ExitsUnlocked` is set, RoomLogic.lua:3778),
+ * so a pickup spawned as a required object is required only when its creating
+ * row settles before the doors open; a same-object Sea Star copy keeps its
+ * parent's participation. A World Shop's doors are open from entry.
+ *
+ * The doors open after the last required row they wait on, which a required
+ * created pickup extends, so the answer is the least fixed point: every
+ * created pickup starts optional, and one turns required once its creating
+ * row stands at or before the doors as already known; that can only move
+ * them later, so the loop ends.
+ */
+function createdPickupParticipation(
+  actions: readonly RoomActionContribution[],
+  created: ReadonlyMap<string, CreatedPickup>,
+  order: readonly RoomActionReference[],
+  shopRoom: boolean,
+): RoomActionContribution[] {
+  if (created.size === 0) return [...actions];
+  const byKey = new Map(actions.map((action) => [roomActionKey(action.reference), action]));
+  const rankOf = new Map<string, number>();
+  order.forEach((reference, index) => {
+    const key = roomActionKey(reference);
+    if (byKey.has(key)) rankOf.set(key, index + 1);
+  });
+  const participation = new Map(
+    actions.map((action) => {
+      const key = roomActionKey(action.reference);
+      return [key, created.has(key) ? ('optional' as const) : action.participation];
+    }),
+  );
+  const rows = () =>
+    actions.map((action) => {
+      const key = roomActionKey(action.reference);
+      return {
+        key,
+        participation: participation.get(key)!,
+        rank: rankOf.get(key) ?? null,
+        stale: false,
+        bounds: action.bounds,
+        dependencies: action.dependencies,
+      };
+    });
+  for (let changed = true; changed;) {
+    changed = false;
+    const doorsAfter = doorsReadyAfterRank(rows()).afterRank;
+    for (const [key, pickup] of created) {
+      const creating = pickup.creatingKey === undefined ? undefined : byKey.get(pickup.creatingKey);
+      const creatingRank =
+        pickup.creatingKey === undefined ? undefined : rankOf.get(pickup.creatingKey);
+      const required =
+        creating !== undefined &&
+        (pickup.carry === 'parent'
+          ? participation.get(pickup.creatingKey!) === 'required'
+          : !shopRoom &&
+            creatingRank !== undefined &&
+            creatingRank <= doorsAfter &&
+            !opensAfterDoors(creating.bounds));
+      if (required && participation.get(key) !== 'required') {
+        participation.set(key, 'required');
+        changed = true;
+      }
+    }
+  }
+  return actions.map((action) => {
+    const key = roomActionKey(action.reference);
+    const settled = participation.get(key)!;
+    return settled === action.participation
+      ? action
+      : frozen({ ...action, participation: settled });
+  });
 }
 
 /** Pure authored structural Room Action domain consumed by commands and simulation. */
@@ -985,6 +1077,8 @@ export function assembleRoomActionDomain(options: {
     ).map((source) => [semanticAddressKey(source.acquisition.owner), source.reward]),
   );
   const orderedActionKeys = new Set(options.occurrence.roomActions.order.map(roomActionKey));
+  /** Each pickup a row of this room creates, by its action key. */
+  const created = new Map<string, CreatedPickup>();
   // Generated pickup actions inherit the exact lifecycle window of their
   // source acquisition. Iterate through the finite action list so a nested
   // Echo replay inherits its parent source before its own child does.
@@ -1022,8 +1116,19 @@ export function assembleRoomActionDomain(options: {
         contribution,
       );
     }
+    created.clear();
     actions = actions.flatMap((action) => {
       if (action.reference.kind !== 'interactAcquisitionEntry') return [action];
+      // A rushed item spawns as its rush closes the Shrine.
+      const rushed = sameRoomShrineDeliveryKey(options.biome, options.occurrence, action.reference);
+      if (rushed !== undefined) {
+        const rush = hermesShrineRushAction(options.occurrence.roomActions.order, rushed);
+        created.set(roomActionKey(action.reference), {
+          ...(rush === undefined ? {} : { creatingKey: roomActionKey(rush) }),
+          carry: 'requiredBeforeDoors',
+        });
+        return [action];
+      }
       const parsed = parseArtificerReplacementEntryKey(action.reference.entryKey);
       const seaStar =
         action.reference.entryKey === SEA_STAR_DUPLICATE_ENTRY_KEY
@@ -1077,6 +1182,8 @@ export function assembleRoomActionDomain(options: {
       )
         ? action.dependencies
         : frozen([...action.dependencies, frozen({ action: source.reference })]);
+      const siteCarry: PickupParticipationCarry =
+        action.participation === 'required' ? 'requiredBeforeDoors' : 'site';
       const carry =
         parsed !== undefined
           ? PICKUP_CARRY.artificer.participation
@@ -1090,21 +1197,21 @@ export function assembleRoomActionDomain(options: {
                   ? 'seaStarFresh'
                   : 'seaStarSameObject'
               ].participation
-            : 'site';
-      return [
-        frozen({
-          ...action,
-          ...(carry === 'required'
-            ? { participation: 'required' as const }
-            : carry === 'parent'
-              ? { participation: source.participation }
-              : {}),
-          bounds: source.bounds,
-          dependencies,
-        }),
-      ];
+            : siteCarry;
+      if (carry !== 'site')
+        created.set(roomActionKey(action.reference), {
+          creatingKey: roomActionKey(source.reference),
+          carry,
+        });
+      return [frozen({ ...action, bounds: source.bounds, dependencies })];
     });
   }
+  actions = createdPickupParticipation(
+    actions,
+    created,
+    options.occurrence.roomActions.order,
+    options.occurrence.state.kind === 'shop',
+  );
   if (fieldsRoom(eventGraph)) {
     const authoredOrder = new Map(
       options.occurrence.roomActions.order.map((reference, index) => [

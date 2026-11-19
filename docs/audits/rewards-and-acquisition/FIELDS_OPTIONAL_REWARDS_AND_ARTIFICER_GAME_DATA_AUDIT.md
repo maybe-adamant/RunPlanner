@@ -371,10 +371,20 @@ The generated `RunProgress` reward is a separate world object. It is not
 automatically acquired by the conversion action. Its concrete history effects
 occur only if and when the player later interacts with that replacement.
 
+A required room object only gates the exit unlock: `HasRoomRequiredObject` is
+read only by `CheckRoomExitsReady` (`RoomLogic.lua:3100-3107`), and
+`UnlockRoomExits` returns at once when `ExitsUnlocked` is already set
+(`RoomLogic.lua:3778-3782`). A recorded run's saves show a conversion after the exits
+unlocked: the save made just before `DoUnlockRoomExits` draws the next doors
+still holds the unchanged bag and `MetaConversionUses`, and the leave save holds
+the conversion's draw after the doors' draws.
+
 Consequently:
 
-- every replacement is a required room object, even of an optional Fields
-  pickup; and
+- every replacement is spawned as a required room object, even of an optional
+  Fields pickup, but it holds the doors only when the conversion is made before
+  they open; made after, it blocks nothing and the player may leave it, and its
+  `RunProgress` draw follows the doors' draws; and
 - multiple conversions can occur before any generated replacement enters
   history, provided the player can reach the other source interactions.
 

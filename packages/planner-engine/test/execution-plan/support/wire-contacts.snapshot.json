@@ -3462,12 +3462,12 @@
         "#3 completeFieldsCage:Cage02": "standard afterCombat",
         "#4 interactLocalReward:cages:cage2": "encounterEnd Cage02",
         "#5 completeFieldsCage:Cage03": "standard afterCombat",
-        "#6 interactLocalReward:cages:cage3": "encounterEnd Cage03",
-        "#7 interactLocalReward:optionalRewards:optional1": "standard afterCombat",
-        "#8 interactLocalReward:optionalRewards:optional2": "standard afterCombat",
-        "#9 interactLocalReward:optionalRewards:optional3": "standard afterCombat",
-        "#10 interactAcquisitionEntry:[acquisitionSite,Dream,H,[occurrence,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968],artificerSource:[localReward,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968,optionalRewards,optional2]]:artificer:[localReward,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968,optionalRewards,optional2]:self": "standard afterCombat",
-        "#11 interactAcquisitionEntry:[acquisitionSite,Dream,H,[occurrence,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968],artificerSource:[localReward,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968,optionalRewards,optional1]]:artificer:[localReward,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968,optionalRewards,optional1]:self": "standard afterCombat"
+        "#6 interactLocalReward:optionalRewards:optional1": "standard afterCombat",
+        "#7 interactLocalReward:optionalRewards:optional2": "standard afterCombat",
+        "#8 interactLocalReward:optionalRewards:optional3": "standard afterCombat",
+        "#9 interactAcquisitionEntry:[acquisitionSite,Dream,H,[occurrence,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968],artificerSource:[localReward,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968,optionalRewards,optional2]]:artificer:[localReward,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968,optionalRewards,optional2]:self": "standard afterCombat",
+        "#10 interactAcquisitionEntry:[acquisitionSite,Dream,H,[occurrence,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968],artificerSource:[localReward,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968,optionalRewards,optional1]]:artificer:[localReward,Dream,H,a6b19a5f-d499-48d1-ae59-30aed524f968,optionalRewards,optional1]:self": "standard afterCombat",
+        "#11 interactLocalReward:cages:cage3": "encounterEnd Cage03"
       }
     }
   ],

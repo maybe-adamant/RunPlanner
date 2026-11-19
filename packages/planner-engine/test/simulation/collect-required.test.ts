@@ -496,7 +496,7 @@ describe('Collect all required', () => {
     );
   });
 
-  it("collects a Fields optional reward's Artificer replacement right after the pickup it converts", () => {
+  it("collects a Fields optional reward's Artificer replacement made before the doors open, before they open", () => {
     const hBiome = createBiomeAddress('Underworld', 'H');
     const roomId = createOccurrenceId('golden-h-combat02');
     const room = createOccurrenceAddress(hBiome, roomId);
@@ -517,12 +517,12 @@ describe('Collect all required', () => {
       reward,
       value: { rewardType: 'MetaCardPointsCommonDrop' },
     });
-    // Taken after the last cage's reward, once the doors are open.
+    // Taken before the last cage's reward, while the doors are shut.
     project = applyProjectCommand(project, catalog, {
       kind: 'InsertRoomAction',
       action: createRoomActionAddress(hBiome, roomId, roomActionKey(pickup)),
       reference: pickup,
-      index: 4,
+      index: 3,
     });
     project = applyProjectCommand(project, catalog, {
       kind: 'ReplaceAcquisitionDisposition',
@@ -530,8 +530,8 @@ describe('Collect all required', () => {
       value: { kind: 'artificer' },
     });
     const converted = evaluate(project);
-    // The replacement is due as the room is left, like its source, not before the doors open:
-    // the walk reaches the converted pickup and its conversion capability.
+    // The replacement spawns while the doors are shut, so it holds them: the walk
+    // reaches the converted pickup and its conversion capability.
     const replacement = createAcquisitionEntryAddress(
       createAcquisitionSiteAddress(
         room,

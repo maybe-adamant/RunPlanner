@@ -258,8 +258,12 @@ interaction uses the shared acquisition settlement fold.
 
 Selecting Artificer at a source interaction consumes the current `RunProgress`
 bag and creates, but does not acquire, its source-owned replacement. The
-replacement is a required later action, picked up or goldified, whatever its
-source's participation: an optional reward converts into a required one. Several
+replacement is a later action, picked up or goldified, required when the
+conversion is made before Doors open whatever its source's participation (an
+optional reward taken then converts into a required one) and optional when made
+after them, as the
+[participation rule](../design/ROOM_LIFECYCLE_MODEL.md#room-action-order)
+states. Several
 conversions may therefore precede every generated replacement acquisition,
 all within the same room chronology.
 

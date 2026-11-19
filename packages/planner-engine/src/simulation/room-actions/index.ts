@@ -2,7 +2,6 @@ export {
   assessRoomActionPlacements,
   assembleRoomActionRoster,
   asUnplacedWhenReplaced,
-  doorsReadyAfterRank,
   performedRoomActions,
   rowDueContact,
   scopeRoomActionRoster,

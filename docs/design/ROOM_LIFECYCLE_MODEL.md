@@ -431,7 +431,32 @@ the same order without choosing a different witness order.
 
 Mandatory entries derive their required classification and their bounds in
 the room's events from the engine's structural action domain; membership and position
-are the required participation and chronology. Only the owner places a row:
+are the required participation and chronology.
+
+Required means the item holds the room's doors shut: the game checks its
+required objects only to unlock the exits (`CheckRoomExitsReady`,
+`RoomLogic.lua:3100-3107`), and doors once open never close again
+(`UnlockRoomExits` returns once `ExitsUnlocked` is set, `RoomLogic.lua:3778-3782`).
+So a pickup a row of the room creates as it settles (an Artificer replacement,
+a Sea Star copy of loot, Echo's replay, Eris's gift, a Nemesis result, a
+rushed Shrine item) is required only when it spawns before Doors open, whatever
+produced it: its creating row stands at or before the row after which the
+doors open, and the row is not one usable only once they are open. Spawned
+later, it is optional. A Sea Star copy of a consumable is the same object used
+again and keeps its parent's participation. A World Shop's doors are open from
+entry, so everything created there is optional. Pickups the room's own events
+spawn (the room reward, cage rewards, a countdown delivery, a boss drop) keep
+their declared participation.
+
+Doors open after the last required row they wait on, and a required created
+pickup is one of those rows, so the derivation is the least fixed point: every
+created pickup starts optional, and one turns required once its creating row
+stands at or before Doors open as known so far, which can only move Doors open
+later; it ends when nothing changes. A required replacement picked up late
+therefore keeps the doors shut over a conversion ranked before it. Moving a
+creating row across Doors open changes its pickup's participation, which
+settles like any other edit; saved plans keep their rows and the walk judges
+them. Only the owner places a row:
 a room is created with none, and no command, settlement or upgrade inserts a
 required interaction on its own, whether a pickup (a room reward, a Boss's
 forced drop, a cage reward, a due delivery, Gold Gold Gold's duplicate) or an
@@ -957,8 +982,8 @@ before the spawn takes nothing and carries the order finding; one past its
 required-object deadline leaves the waiting row's order finding naming it. No placement after Doors open is legal:
 Doors open follows every placed required action, and a delivery ranked after
 a doors-open row stands past its deadline. A rushed
-same-room delivery is optional loot spawned once the doors are already
-usable; it has no door deadline.
+same-room delivery spawns at its rush, once the doors are already open, so
+by the [participation rule](#room-action-order) it is optional and has no door deadline.
 
 Two kinds of item are live at a gap, and nothing else:
 

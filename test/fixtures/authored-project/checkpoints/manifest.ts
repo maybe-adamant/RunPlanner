@@ -20,7 +20,7 @@ export const checkpointManifest = Object.freeze([
     schemaVersion: 104,
     catalogVersion: '0.55.0-anvil-of-fates',
     provenance:
-      'user-authored Dream H Hera/Artificer prefix, completed through semantic Echo and native H-tail commands',
+      'user-authored Dream H Hera/Artificer prefix, completed through semantic Echo and native H-tail commands; its last cage reward moved after both conversions, so they are made before the doors open',
   },
   {
     id: 'dream-mixed-handoff',

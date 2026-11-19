@@ -67,8 +67,12 @@ export type PickupTransformation =
   /** A Mystery Boon's hidden boon, revealed as the box opens. */
   | 'boxUnwrap';
 
-/** Whether a derived pickup's row is required, keeps its parent row's participation, or takes its site's. */
-export type PickupParticipationCarry = 'required' | 'parent' | 'site';
+/**
+ * How a derived pickup's row participates: spawned as a required object, it
+ * holds the doors only when it spawns before they open (`requiredBeforeDoors`);
+ * otherwise it keeps its parent row's participation or takes its site's.
+ */
+export type PickupParticipationCarry = 'requiredBeforeDoors' | 'parent' | 'site';
 
 interface PickupCarry {
   /** `parentCanDuplicate`: whether the parent's own acquisition can duplicate; only the Artificer reads it. */
@@ -117,7 +121,7 @@ export const PICKUP_CARRY: Readonly<Record<PickupTransformation, PickupCarry>> =
   seaStarFresh: Object.freeze({
     properties: () =>
       Object.freeze({ seaStar: false, artificer: false, goldify: true, paid: false }),
-    participation: 'required',
+    participation: 'requiredBeforeDoors',
   }),
   seaStarSameObject: Object.freeze({
     properties: (parent: PickupProperties) =>
@@ -131,7 +135,8 @@ export const PICKUP_CARRY: Readonly<Record<PickupTransformation, PickupCarry>> =
   }),
   artificer: Object.freeze({
     // Its redraw store holds no type the Artificer converts. The game spawns
-    // it required whatever its source was (GiftLogic.lua:29, SpawnRoomReward).
+    // it as a required object whatever its source was (GiftLogic.lua:29,
+    // SpawnRoomReward), which holds only doors not yet open (RoomLogic.lua:3778).
     properties: (parent: PickupProperties, parentCanDuplicate: boolean) =>
       Object.freeze({
         seaStar: parent.seaStar && parentCanDuplicate,
@@ -139,7 +144,7 @@ export const PICKUP_CARRY: Readonly<Record<PickupTransformation, PickupCarry>> =
         goldify: true,
         paid: false,
       }),
-    participation: 'required',
+    participation: 'requiredBeforeDoors',
   }),
   storeSpawn: Object.freeze({
     properties: () =>
