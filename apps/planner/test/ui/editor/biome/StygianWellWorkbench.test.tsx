@@ -270,14 +270,12 @@ describe('Stygian Well workbench', () => {
           name: `${label} Twist result`,
         },
       );
-      // The bought item is its own picker, before the item it turned into.
-      const bought = within(picker.closest<HTMLElement>('[data-room-action-key]')!).getByRole(
-        'button',
-        { name: /^Stygian Well .+ Item$/ },
-      );
+      // The bought item never edits the Well's stock; only its result is picked on the row.
       expect(
-        bought.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+        within(picker.closest<HTMLElement>('[data-room-action-key]')!).queryByRole('button', {
+          name: /^Stygian Well .+ Item$/,
+        }),
+      ).toBeNull();
       // The unset Twist stops the walk at its purchase row, which stays reached to repair it.
       expect(picker.closest('section[aria-label="Not reached yet"]')).toBeNull();
       await view.user.click(picker);

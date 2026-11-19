@@ -182,8 +182,6 @@ export interface WorkspaceRoomActionRow {
   readonly stygianWellTwist?: {
     readonly address: import('@run-planner/engine/authored-project').RoomFeatureAddress;
     readonly generationKey: import('@run-planner/engine/authored-project').StygianWellGenerationKey;
-    /** The Well stock the twisted item was bought from, where its item can be replaced. */
-    readonly boughtSlot?: Omit<import('./features').WorkspaceStygianWellSlot, 'key'>;
     readonly marker: WorkspaceMarker;
     readonly itemKey: string | null;
     /** Catalog-derived presentation for the authored result when the picker is closed. */

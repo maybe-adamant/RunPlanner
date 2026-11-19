@@ -13,7 +13,6 @@ import { useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import { OfferConditionMark } from '@planner/ui/feedback/OfferConditionMark';
 import { RowChoice } from '../RowChoice';
-import { StygianWellSlotPicker } from './RoomInventoryPanel';
 
 const wellIcon = (itemKey: string): string | undefined => wellArtwork[itemKey] ?? undefined;
 
@@ -29,7 +28,7 @@ export function StygianWellTwistChips({
   rowKey,
   twist,
 }: {
-  /** The bought item shown where its Well stock cannot be edited here. */
+  /** The bought item; the Well's stock is edited in the Overview. */
   readonly bought: ReactNode;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly label: string;
@@ -39,11 +38,7 @@ export function StygianWellTwistChips({
 }) {
   return (
     <>
-      {twist.boughtSlot === undefined ? (
-        bought
-      ) : (
-        <StygianWellSlotPicker fieldLabel="" interactions={interactions} slot={twist.boughtSlot} />
-      )}
+      {bought}
       <span aria-hidden="true" className="row-reward-arrow">
         →
       </span>
