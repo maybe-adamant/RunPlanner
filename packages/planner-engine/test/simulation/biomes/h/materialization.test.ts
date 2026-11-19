@@ -1,5 +1,4 @@
 import { ordinaryPositionFor } from '../../../support/route-position';
-import { doorsReadyAfterRank } from '../../../../src/authored-project/room-actions/order-assessment';
 import {
   applyProjectCommand,
   acquisitionSiteStorageKey,
@@ -1854,13 +1853,14 @@ describe('H Fields materialization', () => {
       participation: 'optional',
       dependencies: [{ action: sourceReference }],
     });
-    // Converted before it, the replacement holds the doors until it is picked up.
+    // Converted before it, the replacement holds the doors, still unplaced, until it is picked up.
     const before = rowsWithSourceAt(0);
     expect(replacementOf(before)).toMatchObject({
       participation: 'required',
+      rank: null,
+      stale: false,
       dependencies: [{ action: sourceReference }],
     });
-    expect(doorsReadyAfterRank(before).unplaced).toContainEqual(replacementOf(before));
   });
 
   it('makes a same-phase Fields cage the exact prerequisite of its Gorgon contact', () => {
