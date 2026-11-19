@@ -28,6 +28,7 @@ import {
 } from '@run-planner/test-fixtures/shared';
 
 import { createApplication } from '@planner/composition/createApplication';
+import { projectFileSha256 } from '@planner/workspace/feedBuild';
 import { viewChanged } from '@planner/state/librarySessionSlice';
 import { EXECUTION_PLAN_FORMAT } from '@run-planner/engine/execution-plan';
 import { createFakeGameModuleHost, gameModuleStatus } from '@planner-test/fixtures/gameModuleHost';
@@ -869,6 +870,135 @@ describe('project operations', () => {
     expect(presentProject(application).projectId).toBe('recovered');
     expect(accepted.value()).toBeNull();
     expect(application.store.getState().librarySession.recoveredPlanOffer).toBe(false);
+  });
+});
+
+describe('replacing a recorded run’s library copy', () => {
+  const SOURCE = 'recent-run:p2-1-1003';
+  const imported = (biomes: number) =>
+    encodeProjectDocument(
+      createProjectDocument(catalog, {
+        projectId: 'run-1003',
+        routeKey: 'Underworld',
+        configuredBiomeCount: biomes,
+      }),
+    );
+  /** A library whose writes each take a later modified time. */
+  function setup() {
+    let clock = 1_000;
+    const library = createMemoryProjectLibrary({ now: () => (clock += 1) });
+    const saves = createManualSaveScheduler();
+    let minted = 0;
+    const application = createApplication({
+      mintProjectId: () => `minted-${(minted += 1)}`,
+      projectLibrary: library.adapter,
+      saveScheduler: saves.scheduler,
+    });
+    const operations = application.projectOperations;
+    const copy = async () => {
+      const { items } = await operations.listLibrary();
+      expect(items).toHaveLength(1);
+      return items[0]!;
+    };
+    return { application, library, operations, copy };
+  }
+
+  it('stamps the copy with the import it holds and the plan as filed', async () => {
+    const { library, operations, copy } = setup();
+    await operations.addLibraryCopy(
+      { key: SOURCE, title: 'Run 1003', importStamp: 'a' },
+      imported(1),
+    );
+    const filed = await copy();
+    expect(await operations.libraryCopyStamps()).toEqual({
+      [SOURCE]: {
+        importStamp: 'a',
+        modifiedMs: filed.modifiedMs,
+        planSha256: await projectFileSha256(await library.adapter.read(filed.key)),
+      },
+    });
+    expect(await operations.libraryCopyEdited(SOURCE)).toBe(false);
+  });
+
+  it('replaces an unedited copy keeping its identity, name and folder, and undo puts it back', async () => {
+    const { library, operations, copy } = setup();
+    await operations.addLibraryCopy(
+      { key: SOURCE, title: 'Run 1003', importStamp: 'a' },
+      imported(1),
+    );
+    const before = await copy();
+    await operations.movePlan(before.key, 'Runs');
+    const added = await copy();
+
+    const result = await operations.replaceLibraryCopy(
+      { key: SOURCE, importStamp: 'b' },
+      imported(3),
+    );
+    expect(result).toMatchObject({
+      operation: 'replaceCopy',
+      status: 'success',
+      message: 'Replaced “Run 1003” in the library.',
+    });
+    const after = await copy();
+    expect(after).toMatchObject({
+      key: added.key,
+      folder: 'Runs',
+      projectId: added.kind === 'ready' ? added.projectId : null,
+      name: 'Run 1003',
+    });
+    expect((await library.plan(catalog, after.key)).route.biomes).toHaveLength(3);
+    expect((await operations.libraryCopyStamps())[SOURCE]?.importStamp).toBe('b');
+    expect(await operations.libraryCopyEdited(SOURCE)).toBe(false);
+
+    await expect(operations.undoReplace(result.replaced!)).resolves.toMatchObject({
+      status: 'success',
+    });
+    expect((await library.plan(catalog, after.key)).route.biomes).toHaveLength(1);
+    expect((await operations.libraryCopyStamps())[SOURCE]?.importStamp).toBe('a');
+    // Written back as it was added, the copy still counts as unedited.
+    expect(await operations.libraryCopyEdited(SOURCE)).toBe(false);
+  });
+
+  it('counts edits made after adding, and replacing closes the open copy keeping its new name', async () => {
+    const { application, library, operations, copy } = setup();
+    await operations.addLibraryCopy(
+      { key: SOURCE, title: 'Run 1003', importStamp: 'a' },
+      imported(1),
+      { open: true },
+    );
+    expect(await operations.libraryCopyEdited(SOURCE)).toBe(false);
+    application.store.dispatch(rename('My Run 1003'));
+    // Unwritten edits count.
+    expect(await operations.libraryCopyEdited(SOURCE)).toBe(true);
+    await operations.flush();
+    expect(await operations.libraryCopyEdited(SOURCE)).toBe(true);
+
+    await operations.replaceLibraryCopy({ key: SOURCE, importStamp: 'b' }, imported(2));
+    expect(application.store.getState().projectWorkspace.kind).toBe('noProject');
+    const after = await copy();
+    expect(after).toMatchObject({ name: 'My Run 1003' });
+    expect((await library.plan(catalog, after.key)).route.biomes).toHaveLength(2);
+    expect(await operations.libraryCopyEdited(SOURCE)).toBe(false);
+  });
+
+  it('treats a copy added without a stamp as possibly edited, and fails when the copy is gone', async () => {
+    const { operations, copy } = setup();
+    await operations.addLibraryCopy({ key: SOURCE, title: 'Run 1003' }, imported(1));
+    expect(await operations.libraryCopyStamps()).toEqual({});
+    expect(await operations.libraryCopyEdited(SOURCE)).toBe(true);
+    const result = await operations.replaceLibraryCopy(
+      { key: SOURCE, importStamp: 'b' },
+      imported(2),
+    );
+    expect(result.status).toBe('success');
+    expect(await operations.undoReplace(result.replaced!)).toMatchObject({ status: 'success' });
+    // Undo returns the copy to having no stamp.
+    expect(await operations.libraryCopyStamps()).toEqual({});
+
+    await operations.deletePlan((await copy()).key);
+    await expect(
+      operations.replaceLibraryCopy({ key: SOURCE, importStamp: 'c' }, imported(2)),
+    ).resolves.toMatchObject({ status: 'failure', replaced: null });
   });
 });
 

@@ -6,6 +6,7 @@ import {
   decodeRecentRunEntry,
   RECENT_RUNS_LIMIT,
   RecentRunEntryError,
+  recentRunImportStamp,
   summarizeRecentRun,
   type RecentRunEntry,
 } from '@planner/workspace/run-recording/recentRuns';
@@ -93,7 +94,22 @@ describe('recent runs store', () => {
       gameClosed: true,
       cappedRooms: [],
       searchLevel: 0,
+      importStamp: recentRunImportStamp(gapped),
     });
+  });
+
+  it('stamps an imported plan so an equal import shares the stamp and another differs', () => {
+    const first = entry(7, { project: '{"name":"a"}' });
+    expect(recentRunImportStamp(first)).toBe(
+      recentRunImportStamp(entry(8, { project: '{"name":"a"}' })),
+    );
+    expect(recentRunImportStamp(first)).not.toBe(
+      recentRunImportStamp(entry(7, { project: '{"name":"b"}' })),
+    );
+    const { project: _project, ...failed } = entry(7, { failure: 'stopped' });
+    void _project;
+    expect(recentRunImportStamp(failed)).toBeUndefined();
+    expect(summarizeRecentRun(failed)).not.toHaveProperty('importStamp');
   });
 
   it('keeps why an import stopped and the search it took, and names the rooms it cut short', () => {

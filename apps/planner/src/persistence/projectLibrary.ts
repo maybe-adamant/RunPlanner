@@ -59,11 +59,27 @@ export interface LibrarySession {
    * a recorded run by `recent-run:` and its id. The key keeps its first name for saved sessions.
    */
   readonly catalogCopies: Readonly<Record<string, string>>;
+  /** What each recorded run's copy was added or last replaced from, by the same source key. */
+  readonly copyStamps: Readonly<Record<string, LibraryCopyStamp>>;
+}
+
+/**
+ * The import a library copy was taken from and the plan as filed, so a newer import and later
+ * edits can be told apart.
+ */
+export interface LibraryCopyStamp {
+  /** The run's import result the copy holds. */
+  readonly importStamp: string;
+  /** The stored plan's modified time as filed; equal means unedited. */
+  readonly modifiedMs: number;
+  /** SHA-256 of the plan as filed, for a plan touched without changing it. */
+  readonly planSha256: string;
 }
 
 export const EMPTY_LIBRARY_SESSION: LibrarySession = Object.freeze({
   previousFileOffered: false,
   catalogCopies: Object.freeze({}),
+  copyStamps: Object.freeze({}),
 });
 
 /**

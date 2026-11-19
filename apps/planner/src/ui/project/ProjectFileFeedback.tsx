@@ -23,6 +23,8 @@ const failureLabels: Record<ProjectOperation, string> = {
   importPrevious: 'Couldn’t import file',
   importRecovered: 'Couldn’t import plan',
   publishGame: 'Couldn’t publish to game',
+  replaceCopy: 'Couldn’t replace plan',
+  undoReplace: 'Couldn’t restore plan',
 };
 
 /** Shows only failures: an operation's, or the open plan's latest write. */

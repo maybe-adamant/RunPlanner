@@ -1,6 +1,6 @@
 //! What the planner remembers about the library between launches, in the configuration folder:
 //! whether the pre-library file was offered for import and which plans were added from the
-//! catalog. It also
+//! catalog or recent runs, with what each recorded run's copy was taken from. It also
 //! reads the file the planner kept open before it had a library.
 
 use serde::{Deserialize, Serialize};
@@ -23,6 +23,18 @@ pub struct LibrarySession {
     /// The `projectId` of the copy each catalog entry was added as, by entry id.
     #[serde(default)]
     pub catalog_copies: BTreeMap<String, String>,
+    /// What each recorded run's copy was added or last replaced from, by the same key.
+    #[serde(default)]
+    pub copy_stamps: BTreeMap<String, CopyStamp>,
+}
+
+/// The import a library copy was taken from and the plan as filed.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CopyStamp {
+    pub import_stamp: String,
+    pub modified_ms: u64,
+    pub plan_sha256: String,
 }
 
 /// The remembered session; a missing or unreadable record is an empty one.
@@ -118,9 +130,25 @@ mod tests {
         let session = LibrarySession {
             previous_file_offered: true,
             catalog_copies: BTreeMap::from([("sub-2m".to_owned(), "run-plan-1".to_owned())]),
+            copy_stamps: BTreeMap::from([(
+                "recent-run:p2-1-1003".to_owned(),
+                CopyStamp {
+                    import_stamp: "12:abc".to_owned(),
+                    modified_ms: 1000,
+                    plan_sha256: "f00d".to_owned(),
+                },
+            )]),
         };
         write(&folder.0, &session).unwrap();
         assert_eq!(read(&folder.0), session);
+        // A session written before copies were stamped reads with none.
+        fs::write(
+            folder.0.join(SESSION_FILE),
+            r#"{"previousFileOffered":true,"catalogCopies":{"sub-2m":"run-plan-1"}}"#,
+        )
+        .unwrap();
+        assert_eq!(read(&folder.0).copy_stamps, BTreeMap::new());
+        assert_eq!(read(&folder.0).catalog_copies.len(), 1);
         fs::write(folder.0.join(SESSION_FILE), "{ broken").unwrap();
         assert_eq!(read(&folder.0), LibrarySession::default());
     }

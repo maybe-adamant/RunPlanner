@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import {
@@ -13,9 +13,12 @@ import {
 } from '@planner/projections/recentRunsHome';
 import { recordingProblemReported } from '@planner/state/recordingSessionSlice';
 import { useAppDispatch, useAppSelector } from '@planner/state/store';
-import type { ProjectOperations } from '@planner/workspace/projectOperations';
+import type { ProjectOperations, ReplacedPlan } from '@planner/workspace/projectOperations';
 import type { RecordingController } from '@planner/workspace/run-recording/recordingController';
-import type { RecentRunEntry } from '@planner/workspace/run-recording/recentRuns';
+import {
+  recentRunImportStamp,
+  type RecentRunEntry,
+} from '@planner/workspace/run-recording/recentRuns';
 import { IconActionButton } from '@planner/ui/controls/IconActionButton';
 import { HomeContext } from './HomeContext';
 import { HomeToast } from './HomeToast';
@@ -98,14 +101,19 @@ function GuessList({ groups }: { readonly groups: readonly RunGuessGroup[] }) {
   );
 }
 
-/** Imports the run again as its details offer: a rebuild, a retry, or a longer search. */
-function RetryAction({
+/**
+ * The details' actions: importing the run again as offered (a rebuild, a retry, or a longer
+ * search), then `replace` when the library copy can take the run's import.
+ */
+function DetailsActions({
   disabled,
   onRetry,
+  replace,
   retry,
 }: {
   readonly disabled: boolean;
   readonly onRetry: () => void;
+  readonly replace: ReactNode;
   readonly retry: RecentRunRetry;
 }) {
   switch (retry.kind) {
@@ -121,6 +129,7 @@ function RetryAction({
           >
             {retry.kind === 'rebuild' ? 'Rebuild' : 'Retry'}
           </button>
+          {replace}
         </div>
       );
     case 'longer':
@@ -137,26 +146,42 @@ function RetryAction({
           >
             Start
           </button>
+          {replace}
         </div>
       );
     case 'unavailable':
-      return retry.reason === null ? null : (
-        <p className="recent-run-details-reason">{retry.reason}</p>
+      return (
+        <>
+          {retry.reason === null ? null : (
+            <p className="recent-run-details-reason">{retry.reason}</p>
+          )}
+          {replace === null ? null : <div className="recent-run-details-action">{replace}</div>}
+        </>
       );
   }
 }
 
-/** The row's status chip, which opens the run's guesses, reason and retry unless it is importing. */
+/**
+ * The row's status chip, which opens the run's guesses, reason, retry and library replace
+ * unless it is importing.
+ */
 function RunStatus({
+  confirmingReplace,
   details,
   disabled,
+  onCancelReplace,
   onOpenChange,
+  onReplace,
   onRetry,
   row,
 }: {
+  /** The library copy holds edits, so its replace waits for a confirmation. */
+  readonly confirmingReplace: boolean;
   readonly details: readonly RunGuessGroup[] | null | undefined;
   readonly disabled: boolean;
+  readonly onCancelReplace: () => void;
   readonly onOpenChange: (open: boolean) => void;
+  readonly onReplace: (confirmed: boolean) => void;
   readonly onRetry: () => void;
   readonly row: RecentRunRow;
 }) {
@@ -191,7 +216,44 @@ function RunStatus({
           ) : (
             <GuessList groups={details} />
           )}
-          <RetryAction disabled={disabled} onRetry={onRetry} retry={row.retry} />
+          {confirmingReplace ? (
+            <div className="recent-run-details-action" role="group" aria-label="Replace in library">
+              <span>Any edits to the library plan will be lost.</span>
+              <button
+                className="danger-action action-compact"
+                disabled={disabled}
+                onClick={() => onReplace(true)}
+                type="button"
+              >
+                Replace
+              </button>
+              <button
+                className="quiet-action action-compact"
+                onClick={onCancelReplace}
+                type="button"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <DetailsActions
+              disabled={disabled}
+              onRetry={onRetry}
+              replace={
+                row.replaceable ? (
+                  <button
+                    className="secondary-action action-compact"
+                    disabled={disabled}
+                    onClick={() => onReplace(false)}
+                    type="button"
+                  >
+                    Replace in library
+                  </button>
+                ) : null
+              }
+              retry={row.retry}
+            />
+          )}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
@@ -214,7 +276,7 @@ export function RecentRunsScreen({
   const { status, recentRuns, unreadableRuns, problem, importing } = useAppSelector(
     (state) => state.recordingSession,
   );
-  const { copies, refresh: refreshCopies } = useLibraryCopies(operations);
+  const { copies, stamps, refresh: refreshCopies } = useLibraryCopies(operations);
   const { folder, refresh: refreshFolder } = useSaveFolder(controller, status);
   const [busy, setBusy] = useState<string | null>(null);
   /** The run whose rebuild was asked for, until it settles. */
@@ -230,6 +292,14 @@ export function RecentRunsScreen({
   const nextUndo = () => (undoCount.current += 1);
   const settleUndo = (id: number) =>
     setDeleted((current) => current.filter((pending) => pending.id !== id));
+  /** The run whose library replace waits for a confirmation. */
+  const [confirmingReplace, setConfirmingReplace] = useState<string | null>(null);
+  /** The latest replace, while its Undo is offered. */
+  const [replaced, setReplaced] = useState<{
+    readonly replaced: ReplacedPlan;
+    readonly text: string;
+    readonly id: number;
+  } | null>(null);
   /** The run whose details are open, with its guesses once read. */
   const [details, setDetails] = useState<{
     readonly id: string;
@@ -239,7 +309,7 @@ export function RecentRunsScreen({
   const view = projectRecentRunsView(
     catalog,
     recentRuns ?? [],
-    { items: index.items, copies },
+    { items: index.items, copies, stamps },
     index.readAt,
     importing,
   );
@@ -275,14 +345,58 @@ export function RecentRunsScreen({
         setActionProblem('This run has no plan to open.');
         return;
       }
+      const importStamp = recentRunImportStamp(entry);
       const result = await operations.addLibraryCopy(
-        { key: recentRunCopyKey(row.id), title: row.planName },
+        {
+          key: recentRunCopyKey(row.id),
+          title: row.planName,
+          ...(importStamp === undefined ? {} : { importStamp }),
+        },
         entry.project,
         { open: true },
       );
       if (result.status === 'failure') setActionProblem(result.message);
       refreshCopies();
       index.refresh();
+    });
+  };
+  /** Replaces the run's library copy with its import, once confirmed when the copy holds edits. */
+  const replace = (row: RecentRunRow, confirmed: boolean) => {
+    const key = recentRunCopyKey(row.id);
+    act(row.id, async () => {
+      if (!confirmed && (await operations.libraryCopyEdited(key))) {
+        setConfirmingReplace(row.id);
+        return;
+      }
+      const entry = await controller.readRun(row.id);
+      const importStamp = recentRunImportStamp(entry);
+      if (entry.project === undefined || importStamp === undefined) {
+        setActionProblem('This run has no plan to open.');
+        return;
+      }
+      const result = await operations.replaceLibraryCopy({ key, importStamp }, entry.project);
+      setConfirmingReplace(null);
+      refreshCopies();
+      index.refresh();
+      if (result.replaced === null) {
+        setActionProblem(result.message);
+        return;
+      }
+      setDetails(null);
+      setReplaced({
+        replaced: result.replaced,
+        text: `Replaced ${row.run} in the library`,
+        id: nextUndo(),
+      });
+    });
+  };
+  const undoReplace = (target: ReplacedPlan) => {
+    setReplaced(null);
+    act(target.sourceKey, async () => {
+      const result = await operations.undoReplace(target);
+      refreshCopies();
+      index.refresh();
+      if (result.status === 'failure') setActionProblem(result.message);
     });
   };
   const rebuild = (row: RecentRunRow) => {
@@ -299,6 +413,7 @@ export function RecentRunsScreen({
       .finally(() => setRebuilding(null));
   };
   const showDetails = (row: RecentRunRow, shown: boolean) => {
+    setConfirmingReplace(null);
     if (!shown) {
       setDetails((current) => (current?.id === row.id ? null : current));
       return;
@@ -421,9 +536,12 @@ export function RecentRunsScreen({
                 </td>
                 <td>
                   <RunStatus
+                    confirmingReplace={confirmingReplace === row.id}
                     details={details?.id === row.id ? details.groups : undefined}
                     disabled={busy !== null || importUnderway}
+                    onCancelReplace={() => setConfirmingReplace(null)}
                     onOpenChange={(shown) => showDetails(row, shown)}
+                    onReplace={(confirmed) => replace(row, confirmed)}
                     onRetry={() => rebuild(row)}
                     row={row}
                   />
@@ -499,6 +617,14 @@ export function RecentRunsScreen({
           key={undoable.id}
           onDismiss={() => settleUndo(undoable.id)}
           text={undoable.text}
+        />
+      )}
+      {replaced === null || undoable !== undefined ? null : (
+        <HomeToast
+          action={{ label: 'Undo', run: () => undoReplace(replaced.replaced) }}
+          key={replaced.id}
+          onDismiss={() => setReplaced((current) => (current?.id === replaced.id ? null : current))}
+          text={replaced.text}
         />
       )}
     </section>

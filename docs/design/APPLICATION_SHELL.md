@@ -105,6 +105,14 @@ from, and Rebuild builds the record from those saves first; a run keeps the
 choice it started with. Clearing them removes only the kept runs' saves, never
 the runs or an open run's saves.
 
+A library copy never follows its run. The copy remembers the import it was
+taken from and the plan as filed. When the run later holds a newer import, from
+a rebuild or a longer search, its details offer to replace the copy with it:
+the copy keeps its identity, name and folder, the open copy closes first, and
+Undo puts the earlier plan back as a delete's Undo does. A copy changed since it
+was added or last replaced asks first, saying its edits will be lost; so does
+one added before copies remembered their import, which may hold any import.
+
 An import runs within a budget: a node cap on each room's search, and a
 progress limit that stops the import when no room's search begins for a long
 stretch. The record is kept as soon as it is built, so a stopped, cancelled or

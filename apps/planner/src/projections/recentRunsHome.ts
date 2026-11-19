@@ -11,6 +11,7 @@ import type { RunImportArea, RunImportReason, RunImportReportEntry } from '@run-
 import type { HomeContextPart } from '@planner/projections/homeContext';
 import { ownEntry } from '@planner/projections/gameSlotSummary';
 import type { RecordingStatus } from '@planner/state/recordingSessionSlice';
+import type { LibraryCopyStamp } from '@planner/persistence/projectLibrary';
 import type { LibraryItem } from '@planner/workspace/projectLibrary';
 import type { ProfileGate } from '@planner/workspace/run-recording/profileGates';
 import {
@@ -83,6 +84,11 @@ export interface RecentRunRow {
   readonly guesses: number;
   readonly status: RecentRunStatus;
   readonly action: RecentRunRowAction;
+  /**
+   * The run holds an import its library copy was not taken from, or one not known for a copy
+   * added before copies were stamped, so the copy can be replaced with it.
+   */
+  readonly replaceable: boolean;
   readonly retry: RecentRunRetry;
   /** The name a library copy takes. */
   readonly planName: string;
@@ -254,6 +260,7 @@ export function projectRecentRunsView(
   library: {
     readonly items: readonly LibraryItem[] | null;
     readonly copies: Readonly<Record<string, string>>;
+    readonly stamps: Readonly<Record<string, LibraryCopyStamp>>;
   },
   now: number,
   activity: RunImportActivity | null = null,
@@ -271,6 +278,8 @@ export function projectRecentRunsView(
     const route = summary.route.dream
       ? 'Dream'
       : summary.route.biomes.map((biome) => biomeLabel(catalog, biome) ?? biome).join(' › ');
+    const stamp = Object.hasOwn(library.stamps, copyKey) ? library.stamps[copyKey] : undefined;
+    const importing = activity?.id === summary.id;
     const identity = `Profile ${summary.profile} · Run ${summary.runCount} · Attempt ${summary.attempt}`;
     return {
       id: summary.id,
@@ -290,13 +299,18 @@ export function projectRecentRunsView(
         tone: summary.outcome === 'victory' ? 'ok' : null,
       },
       guesses: summary.reportCount,
-      status: status(catalog, summary, activity?.id === summary.id),
+      status: status(catalog, summary, importing),
       action:
         copy !== undefined
           ? { kind: 'inLibrary', key: copy }
           : summary.failure === undefined && summary.unmetGates === undefined
             ? { kind: 'add' }
             : { kind: 'none' },
+      replaceable:
+        copy !== undefined &&
+        !importing &&
+        summary.importStamp !== undefined &&
+        summary.importStamp !== stamp?.importStamp,
       retry: retry(summary),
       planName: `${identity} (${OUTCOME_TEXT[summary.outcome]})`,
     };

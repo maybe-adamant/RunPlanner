@@ -29,6 +29,7 @@ import {
   shownSaveFolder,
 } from '@planner/projections/recentRunsHome';
 import { RUN_IMPORT_BUDGETS } from '@planner/workspace/run-recording/runImport';
+import type { LibraryCopyStamp } from '@planner/persistence/projectLibrary';
 import type { LibraryItem } from '@planner/workspace/projectLibrary';
 import type { RecentRunEntry, RecentRunSummary } from '@planner/workspace/run-recording/recentRuns';
 
@@ -85,13 +86,19 @@ function item(key: string, projectId: string): LibraryItem {
 
 const view = (
   runs: readonly RecentRunSummary[],
-  library: { items?: readonly LibraryItem[]; copies?: Record<string, string> } = {},
+  library: {
+    items?: readonly LibraryItem[];
+    copies?: Record<string, string>;
+    stamps?: Record<string, LibraryCopyStamp>;
+  } = {},
+  activity: Parameters<typeof projectRecentRunsView>[4] = null,
 ) =>
   projectRecentRunsView(
     catalog,
     runs,
-    { items: library.items ?? [], copies: library.copies ?? {} },
+    { items: library.items ?? [], copies: library.copies ?? {}, stamps: library.stamps ?? {} },
     NOW,
+    activity,
   );
 
 describe('recent runs view', () => {
@@ -245,13 +252,7 @@ describe('recent runs view', () => {
       rooms: 50,
       roomIndex: 30,
     };
-    const shown = projectRecentRunsView(
-      catalog,
-      [summary()],
-      { items: [], copies: {} },
-      NOW,
-      activity,
-    );
+    const shown = view([summary()], {}, activity);
     expect(shown.rows[0]!.status).toEqual({
       kind: 'importing',
       label: 'Importing…',
@@ -276,6 +277,40 @@ describe('recent runs view', () => {
       view([summary()], { copies, items: [item('Run.runplanner.json', 'copy-id')] }).rows[0]!
         .action,
     ).toEqual({ kind: 'inLibrary', key: 'Run.runplanner.json' });
+  });
+
+  it('offers replacing the library copy only when the run holds an import the copy was not taken from', () => {
+    const key = recentRunCopyKey('p2-1793000000-1001');
+    const linked = {
+      copies: { [key]: 'copy-id' },
+      items: [item('Run.runplanner.json', 'copy-id')],
+    };
+    const stamped = (importStamp: string) => ({
+      ...linked,
+      stamps: { [key]: { importStamp, modifiedMs: 5, planSha256: 'aa' } },
+    });
+    const replaceable = (
+      run: RecentRunSummary,
+      library: Parameters<typeof view>[1],
+      activity: Parameters<typeof view>[2] = null,
+    ) => view([run], library, activity).rows[0]!.replaceable;
+    const rebuilt = summary({ importStamp: '10:new' });
+    expect(replaceable(rebuilt, stamped('10:old'))).toBe(true);
+    expect(replaceable(rebuilt, stamped('10:new'))).toBe(false);
+    // A copy added before copies were stamped may hold any import.
+    expect(replaceable(rebuilt, linked)).toBe(true);
+    // Nothing to replace without a copy, without an import, or while the run imports.
+    expect(replaceable(rebuilt, {})).toBe(false);
+    expect(replaceable(summary({ failure: 'stopped' }), stamped('10:old'))).toBe(false);
+    expect(
+      replaceable(rebuilt, stamped('10:old'), {
+        id: rebuilt.id,
+        runCount: 1001,
+        searchLevel: 0,
+        rooms: null,
+        roomIndex: null,
+      }),
+    ).toBe(false);
   });
 
   it('classifies the route from the catalog route opening on the first biome', () => {

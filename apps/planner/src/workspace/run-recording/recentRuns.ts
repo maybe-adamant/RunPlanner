@@ -87,6 +87,21 @@ export interface RecentRunSummary {
   readonly cappedRooms: readonly RecordedRoom[];
   readonly searchLevel: number;
   readonly unmetGates?: readonly ProfileGate[];
+  /** Names the imported plan, so a library copy can tell a newer import; absent without one. */
+  readonly importStamp?: string;
+}
+
+/** Names a run's imported plan: equal plans share it, a different import differs. */
+export function recentRunImportStamp(entry: RecentRunEntry): string | undefined {
+  const project = entry.project;
+  if (project === undefined) return undefined;
+  // FNV-1a with the length beside it; it only tells one import from the next.
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < project.length; index += 1) {
+    hash ^= project.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `${project.length}:${hash.toString(16).padStart(8, '0')}`;
 }
 
 export function recentRunId(run: Pick<ClosedRun, 'profile' | 'startedAt' | 'runCount'>): string {
@@ -195,6 +210,7 @@ function summaryHalt(
 }
 
 export function summarizeRecentRun(entry: RecentRunEntry, hasRawSaves = false): RecentRunSummary {
+  const importStamp = recentRunImportStamp(entry);
   return {
     id: entry.id,
     profile: entry.profile,
@@ -226,6 +242,7 @@ export function summarizeRecentRun(entry: RecentRunEntry, hasRawSaves = false): 
     cappedRooms: cappedRooms(entry),
     searchLevel: entry.searchLevel ?? 0,
     ...(entry.unmetGates === undefined ? {} : { unmetGates: entry.unmetGates }),
+    ...(importStamp === undefined ? {} : { importStamp }),
   };
 }
 

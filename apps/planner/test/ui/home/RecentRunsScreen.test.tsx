@@ -4,7 +4,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
-import { encodeProjectDocument } from '@run-planner/engine/authored-project';
+import {
+  createProjectAddress,
+  createProjectDocument,
+  encodeProjectDocument,
+} from '@run-planner/engine/authored-project';
 import { decodeRunRecord, encodeRunRecord } from '@run-planner/run-import/run-record';
 import { catalog } from '@run-planner/hades2-catalog';
 import { createGoldenFGHProject } from '@run-planner/test-fixtures/underworld';
@@ -14,6 +18,8 @@ import { createApplication } from '@planner/composition/createApplication';
 import { viewChanged } from '@planner/state/librarySessionSlice';
 import type { RecordingPreference } from '@planner/persistence/recordHost';
 import { recordingStatusChanged, runImportProgressed } from '@planner/state/recordingSessionSlice';
+import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
+import { recentRunCopyKey } from '@planner/projections/recentRunsHome';
 import {
   RUN_IMPORT_BUDGETS,
   type RunImportBudget,
@@ -21,7 +27,10 @@ import {
   type RunImportProgress,
 } from '@planner/workspace/run-recording/runImport';
 import type { RunImportResult } from '@planner/workspace/run-recording/runImportProtocol';
-import type { RecentRunEntry } from '@planner/workspace/run-recording/recentRuns';
+import {
+  recentRunImportStamp,
+  type RecentRunEntry,
+} from '@planner/workspace/run-recording/recentRuns';
 import { renderPlannerForInteraction } from '@planner-test/fixtures/renderPlanner';
 import { createMemoryProjectLibrary } from '@planner-test/support/memoryProjectLibrary';
 import { createMemoryRecordHost } from '@planner-test/support/memoryRecordHost';
@@ -515,5 +524,152 @@ describe('Recent runs screen', () => {
     expect((await within(page()).findByRole('alert')).textContent).toContain(
       'Settings could not be saved.',
     );
+  });
+
+  describe('replacing the library copy', () => {
+    const rebuiltProject = encodeProjectDocument(
+      createProjectDocument(catalog, {
+        projectId: 'run-1003',
+        routeKey: 'Underworld',
+        configuredBiomeCount: 2,
+      }),
+    );
+    const COPY = recentRunCopyKey(victory.id);
+
+    /** Adds the victory to the library from its row, then returns to Recent runs. */
+    async function addVictory(rendered: Awaited<ReturnType<typeof renderRecentRuns>>) {
+      const { application, user } = rendered;
+      await user.click(within(rowOf(VICTORY)).getByRole('button', { name: `Open ${VICTORY}` }));
+      await waitFor(() =>
+        expect(application.store.getState().librarySession.view).toEqual({ kind: 'editor' }),
+      );
+      application.store.dispatch(viewChanged({ kind: 'home', tab: 'runs' }));
+      await screen.findByRole('region', { name: 'Recent runs' });
+    }
+
+    /** Rebuilds the victory into `rebuiltProject`. */
+    async function rebuildVictory(
+      user: Awaited<ReturnType<typeof renderRecentRuns>>['user'],
+      settle: (result: RunImportResult) => void,
+    ) {
+      const details = await openDetails(user, VICTORY);
+      await user.click(within(details).getByRole('button', { name: 'Rebuild' }));
+      await waitFor(() => expect(chipOf(VICTORY).textContent).toBe('Importing…'));
+      settle({
+        kind: 'imported',
+        recordJson: encodeRunRecord(record),
+        projectJson: rebuiltProject,
+        report: { entries: [] },
+        importKind: 'complete',
+      });
+      await waitFor(() => expect(chipOf(VICTORY).textContent).toBe('Imported'));
+    }
+
+    const biomesOfCopy = async (library: Awaited<ReturnType<typeof renderRecentRuns>>['library']) =>
+      (await library.plans(catalog)).map((plan) => [plan.name, plan.route.biomes.length]);
+
+    it('stamps the copy on add and offers no replace until a rebuild brings a newer import', async () => {
+      const { importer, settle } = heldImporter();
+      const rendered = await renderRecentRuns({ runImporter: importer });
+      const { application, user } = rendered;
+      await addVictory(rendered);
+      expect((await application.projectOperations.libraryCopyStamps())[COPY]?.importStamp).toBe(
+        recentRunImportStamp(victory),
+      );
+      let details = await openDetails(user, VICTORY);
+      expect(within(details).getByRole('button', { name: 'Rebuild' })).toBeTruthy();
+      expect(within(details).queryByRole('button', { name: 'Replace in library' })).toBeNull();
+      await user.keyboard('{Escape}');
+
+      await rebuildVictory(user, settle);
+      details = await openDetails(user, VICTORY);
+      expect(within(details).getByRole('button', { name: 'Replace in library' })).toBeTruthy();
+    });
+
+    it('replaces an unedited copy in one click, keeping its name, and Undo puts it back', async () => {
+      const { importer, settle } = heldImporter();
+      const rendered = await renderRecentRuns({ runImporter: importer });
+      const { library, user } = rendered;
+      await addVictory(rendered);
+      const added = await biomesOfCopy(library);
+      await rebuildVictory(user, settle);
+      const details = await openDetails(user, VICTORY);
+      await user.click(within(details).getByRole('button', { name: 'Replace in library' }));
+      const toast = await screen.findByRole('status');
+      expect(within(toast).getByText('Replaced Run 1003 in the library')).toBeTruthy();
+      expect(await biomesOfCopy(library)).toEqual([[added[0]![0], 2]]);
+      expect(await rendered.application.projectOperations.listLibrary()).toMatchObject({
+        items: [{ folder: '' }],
+      });
+      const reopened = await openDetails(user, VICTORY);
+      await waitFor(() =>
+        expect(within(reopened).queryByRole('button', { name: 'Replace in library' })).toBeNull(),
+      );
+      await user.keyboard('{Escape}');
+
+      await user.click(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' }));
+      await waitFor(async () => expect(await biomesOfCopy(library)).toEqual(added));
+      const undone = await openDetails(user, VICTORY);
+      expect(
+        await within(undone).findByRole('button', { name: 'Replace in library' }),
+      ).toBeTruthy();
+    });
+
+    it('asks before replacing an edited copy; Cancel changes nothing', async () => {
+      const { importer, settle } = heldImporter();
+      const rendered = await renderRecentRuns({ runImporter: importer });
+      const { application, library, user } = rendered;
+      await addVictory(rendered);
+      // The copy is still open from the add; renaming it is an edit.
+      application.store.dispatch(
+        authoredProjectCommandDispatched({
+          kind: 'RenameProject',
+          project: createProjectAddress(),
+          name: 'My run',
+        }),
+      );
+      await application.projectOperations.flush();
+      const edited = await biomesOfCopy(library);
+      await rebuildVictory(user, settle);
+      let details = await openDetails(user, VICTORY);
+      await user.click(within(details).getByRole('button', { name: 'Replace in library' }));
+      let confirm = await within(details).findByRole('group', { name: 'Replace in library' });
+      await user.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+      expect(within(details).queryByRole('group', { name: 'Replace in library' })).toBeNull();
+      expect(await biomesOfCopy(library)).toEqual(edited);
+
+      await user.click(within(details).getByRole('button', { name: 'Replace in library' }));
+      confirm = await within(details).findByRole('group', { name: 'Replace in library' });
+      await user.click(within(confirm).getByRole('button', { name: 'Replace' }));
+      await screen.findByText('Replaced Run 1003 in the library');
+      expect(await biomesOfCopy(library)).toEqual([['My run', 2]]);
+      details = await openDetails(user, VICTORY);
+      expect(within(details).queryByRole('button', { name: 'Replace in library' })).toBeNull();
+    });
+
+    it('offers replacing a copy added before copies were stamped, asking first', async () => {
+      const { application, user } = await renderRecentRuns({ startOnRuns: false });
+      await application.projectOperations.addLibraryCopy(
+        { key: COPY, title: 'Older copy' },
+        victory.project!,
+      );
+      // The library is read again when the window regains focus.
+      window.dispatchEvent(new Event('focus'));
+      await user.click(
+        within(screen.getByRole('navigation', { name: 'Home' })).getByRole('button', {
+          name: 'Recent runs',
+        }),
+      );
+      await waitFor(() =>
+        expect(
+          within(rowOf(VICTORY)).getByRole('button', { name: `Open ${VICTORY}` }),
+        ).toHaveProperty('disabled', false),
+      );
+      const details = await openDetails(user, VICTORY);
+      await user.click(await within(details).findByRole('button', { name: 'Replace in library' }));
+      expect(
+        await within(details).findByRole('group', { name: 'Replace in library' }),
+      ).toBeTruthy();
+    });
   });
 });
