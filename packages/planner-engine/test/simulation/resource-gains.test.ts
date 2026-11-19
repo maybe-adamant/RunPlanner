@@ -31,6 +31,7 @@ import {
   settlePickupAcquisitionSite,
 } from '../../src/simulation/rewards/acquisition/site-settlement';
 import type { RewardBranchState } from '../../src/simulation/rewards/branch-primitives';
+import { assessSeaStarDuplication } from '../../src/simulation/rewards/acquisition/conversions';
 import {
   producePendingResourcePickups,
   resolveProducedResourceAmounts,
@@ -98,6 +99,14 @@ function collect(
   pickup: ReturnType<typeof roomPickup>,
   seaStarProc = false,
 ) {
+  return collectSettlement(branch, pickup, seaStarProc).branch;
+}
+
+function collectSettlement(
+  branch: RewardBranchState,
+  pickup: ReturnType<typeof roomPickup>,
+  seaStarProc = false,
+) {
   return settleOwnedAcquisitionSite(
     catalog,
     branch,
@@ -125,7 +134,7 @@ function collect(
         : {}),
     },
     facts,
-  ).branch;
+  );
 }
 
 function collectSeaStarDuplicate(branch: RewardBranchState, pickup: ReturnType<typeof roomPickup>) {
@@ -282,20 +291,28 @@ describe('resource gains at acquisition', () => {
   });
 
   it('never lets Sea Star duplicate an Eris gift', () => {
-    const gift = roomPickup('eris-sea-star', 'MetaCardPointsCommonDrop', 'ErisCursePickup');
-    const collected = collect(branchWith(traitsWith(seaStar)), gift, true);
-    const role = semanticAddressKey(createAcquisitionRoleAddress(gift.origin, 'self'));
-    expect(collected!.seaStarDuplicateEligibilityBySource?.[role]).toMatchObject({
+    // A copy is judged from its source role's pre-acquisition frontier.
+    const judged = (pickup: ReturnType<typeof roomPickup>) => {
+      const role = semanticAddressKey(createAcquisitionRoleAddress(pickup.origin, 'self'));
+      const settled = collectSettlement(branchWith(traitsWith(seaStar)), pickup, true);
+      const frontier = settled.roleFrontiers!.find(
+        (candidate) => semanticAddressKey(candidate.address) === role,
+      )!;
+      return assessSeaStarDuplication(
+        catalog,
+        frontier.beforeRole!,
+        frontier.source,
+        { role: 'self', lifecyclePoint: frontier.lifecyclePoint },
+        frontier.realizedAcquisition,
+      );
+    };
+    expect(
+      judged(roomPickup('eris-sea-star', 'MetaCardPointsCommonDrop', 'ErisCursePickup')),
+    ).toMatchObject({
       supported: false,
       evidence: { seaStarActive: true, canDuplicate: true, blocksSeaStarDuplication: true },
     });
-    const ashes = roomPickup('ashes-sea-star', 'MetaCardPointsCommonDrop');
-    const ordinary = collect(branchWith(traitsWith(seaStar)), ashes, true);
-    expect(
-      ordinary!.seaStarDuplicateEligibilityBySource?.[
-        semanticAddressKey(createAcquisitionRoleAddress(ashes.origin, 'self'))
-      ]?.supported,
-    ).toBe(true);
+    expect(judged(roomPickup('ashes-sea-star', 'MetaCardPointsCommonDrop')).supported).toBe(true);
   });
 });
 

@@ -99,7 +99,7 @@ it('keeps a purchased Travel Deal boon editable while its trait offer is incompl
   ]);
 });
 
-it('replaces the Travel Deal placeholder with editable inventory before outgoing doors are authored', async () => {
+it('opens editable Travel Deal inventory at the purchase that restocks, before outgoing doors are authored', async () => {
   const shopId = goldenGOccurrenceId(5, 1);
   const room = createOccurrenceAddress(goldenGBiome, shopId);
   const decision = createExitDecisionAddress(goldenGBiome, {
@@ -122,9 +122,8 @@ it('replaces the Travel Deal placeholder with editable inventory before outgoing
       origin: createBatchRewardStoreAddress(goldenGBiome, decision.source),
     }),
   ]);
-  expect(derivedAcquisitionEntriesForProjectEvaluationAssembly(waiting.assembly, site)).toEqual([
-    expect.objectContaining({ address: entry, kind: 'travelDealPlaceholder' }),
-  ]);
+  // Nothing is restocked before the purchase that is judged for it.
+  expect(derivedAcquisitionEntriesForProjectEvaluationAssembly(waiting.assembly, site)).toEqual([]);
 
   project = applyProjectCommand(project, catalog, {
     kind: 'ReplaceShopPurchaseParticipation',
@@ -207,9 +206,7 @@ it('replaces the Travel Deal placeholder with editable inventory before outgoing
     purchased: false,
   });
   const cleared = projectStructuredWorkspaceFixture(project);
-  expect(derivedAcquisitionEntriesForProjectEvaluationAssembly(cleared.assembly, site)).toEqual([
-    expect.objectContaining({ address: entry, kind: 'travelDealPlaceholder' }),
-  ]);
+  expect(derivedAcquisitionEntriesForProjectEvaluationAssembly(cleared.assembly, site)).toEqual([]);
   expect(cleared.workspace.interactions.shopOffers.has(semanticAddressKey(inventory))).toBe(false);
 });
 

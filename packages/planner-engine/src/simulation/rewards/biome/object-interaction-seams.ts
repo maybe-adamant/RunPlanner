@@ -151,13 +151,11 @@ function worldShopInteraction(
   const seeded = attestDerivedAcquisitionEntryCandidateCapability(refillFrontier);
   const live = seeded?.kind === 'travelDealRefill';
   const refill = shop.travelDealRefill ?? null;
-  // The first normal paid purchase made with Travel Deal held at entry restocks:
-  // a settled purchase leaves its placeholder until then; before any, the held trait decides.
+  // The first normal paid purchase restocks when Travel Deal is held as it is bought.
   const restocksNext =
-    seeded?.kind === 'travelDealPlaceholder' ||
-    (seeded === undefined &&
-      bought.size === 0 &&
-      branch.state.traitHistory.equippedTraits.RestockBoon !== undefined);
+    seeded === undefined &&
+    bought.size === 0 &&
+    branch.state.traitHistory.equippedTraits.RestockBoon !== undefined;
   return Object.freeze({
     historySequence,
     travelDealRestocksNextPurchase: restocksNext,

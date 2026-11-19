@@ -3,8 +3,16 @@ import { catalog } from '@run-planner/hades2-catalog';
 import { createGoldenFGHIProject } from '@run-planner/test-fixtures/underworld';
 import {
   applyProjectCommand,
+  createAcquisitionEntryAddress,
+  createAcquisitionRoleAddress,
+  createAcquisitionSiteAddress,
   createBiomeAddress,
+  createIncomingRewardAddress,
+  createOccurrenceAddress,
   createOccurrenceId,
+  createRouteAddress,
+  createStartingRewardAddress,
+  SEA_STAR_DUPLICATE_ENTRY_KEY,
   createRoomActionAddress,
   createShopOfferAddress,
   createTraitOfferAddress,
@@ -15,6 +23,13 @@ import {
 } from '@run-planner/engine/authored-project';
 import { simulateProject } from '@run-planner/engine/simulation';
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
+import {
+  authorLegalPomResolutions,
+  procTestSeaStar,
+  replaceTestPlacedItem,
+  settleTestEdit,
+  supportedTraitOffer,
+} from '@run-planner/test-fixtures/shared';
 import { reachedFrontier } from '../../../../support/reward-frontier';
 
 const shops = [
@@ -179,4 +194,101 @@ describe('trait-generated pickups in a Shop room', () => {
           for (const order of shopAcquisitions(place(before), shop))
             expect(order).toEqual(expected);
       });
+});
+
+describe('Sea Star on a Shop room drop', () => {
+  it('copies a Buried Treasure drop at its own row after the Shop purchase that dropped it', () => {
+    const shop = shops[1];
+    const [buriedTreasure] = producers;
+    const fBiome = createBiomeAddress('Underworld', 'F');
+    const biome = createBiomeAddress('Underworld', shop.biomeKey);
+    const room = createOccurrenceAddress(biome, createOccurrenceId(shop.occurrenceId));
+    // The plan ends at the World Shop; Poseidon from the start, then Sea Star
+    // bought in F's Preboss Shop.
+    let project = applyProjectCommand(shopWithProducer(shop, buriedTreasure).taken, catalog, {
+      kind: 'ReplacePlanEnd',
+      route: createRouteAddress('Underworld'),
+      planEnd: { biomeKey: shop.biomeKey, occurrenceId: createOccurrenceId(shop.occurrenceId) },
+    });
+    const startId = project.route.biomes[0]!.topology!.occurrences[0]!.occurrenceId;
+    project = replaceTestPlacedItem(
+      project,
+      {
+        kind: 'ReplaceStartingReward',
+        reward: createStartingRewardAddress('Underworld'),
+        value: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'PoseidonUpgrade' } },
+      },
+      createOccurrenceAddress(fBiome, createOccurrenceId(startId)),
+    );
+    const startTrait = createTraitOfferAddress(
+      createIncomingRewardAddress(fBiome, createOccurrenceId(startId)),
+      'source',
+    );
+    project = settleTestEdit(project, {
+      kind: 'ReplaceTraitOffer',
+      trait: startTrait,
+      value: supportedTraitOffer(project, startTrait, 'Poseidon')!,
+    });
+    project = authorLegalPomResolutions(project);
+    const fShopBoon = createShopOfferAddress(
+      fBiome,
+      createOccurrenceId('golden-f-preboss-shop'),
+      'Boon',
+    );
+    project = settleTestEdit(project, {
+      kind: 'ReplaceShopOffer',
+      offer: fShopBoon,
+      value: {
+        rewardType: 'RandomLoot',
+        payload: { kind: 'BoonSource', source: 'PoseidonUpgrade' },
+      },
+    });
+    project = settleTestEdit(project, {
+      kind: 'ReplaceShopPurchaseParticipation',
+      offer: fShopBoon,
+      purchased: true,
+    });
+    const fShopTrait = createTraitOfferAddress(fShopBoon, 'source');
+    project = settleTestEdit(project, {
+      kind: 'ReplaceTraitOffer',
+      trait: fShopTrait,
+      value: supportedTraitOffer(project, fShopTrait, 'Poseidon', 'DoubleRewardBoon')!,
+    });
+    project = authorLegalPomResolutions(project);
+    expect(simulateProject(catalog, project).findings).toEqual([]);
+    const gold = createAcquisitionRoleAddress(
+      createAcquisitionEntryAddress(
+        createAcquisitionSiteAddress(
+          room,
+          traitGeneratedPickupSiteKey(
+            createTraitOfferAddress(
+              createShopOfferAddress(biome, createOccurrenceId(shop.occurrenceId), 'Boon'),
+              buriedTreasure.role,
+            ),
+            'option1',
+          ),
+        ),
+        buriedTreasure.entryKey,
+      ),
+      'self',
+    );
+    const procced = procTestSeaStar(project, catalog, room, gold);
+    const evaluated = simulateProject(catalog, procced);
+    expect(evaluated.findings).toEqual([]);
+    const g = evaluated.route.biomes.find((candidate) => candidate.biomeKey === shop.biomeKey);
+    if (g === undefined || !('rewards' in g)) throw new Error('G was not evaluated');
+    // The copy is the drop's own object picked up again.
+    expect(
+      reachedFrontier(g.rewards)[0]!.events.filter(
+        (event) =>
+          event.kind === 'concreteAcquisition' &&
+          event.origin.kind === 'acquisitionEntry' &&
+          event.origin.entryKey === SEA_STAR_DUPLICATE_ENTRY_KEY,
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        source: expect.objectContaining({ offer: { rewardType: buriedTreasure.goldRewardType } }),
+      }),
+    ]);
+  });
 });

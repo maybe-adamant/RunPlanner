@@ -31,12 +31,6 @@ export interface WorkspaceShopOfferDescriptor {
 
 export type WorkspaceShopSupplementalDescriptor =
   | {
-      readonly kind: 'echoDoubleShopPlaceholder';
-      readonly key: 'echoDoubleShopReward';
-      readonly label: string;
-      readonly explanation: string;
-    }
-  | {
       readonly kind: 'travelDealInvalid' | 'echoDoubleShopInvalid';
       readonly key: 'travelDealRefill' | 'echoDoubleShopReward';
       readonly label: string;

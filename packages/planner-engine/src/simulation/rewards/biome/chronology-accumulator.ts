@@ -327,6 +327,8 @@ export interface ChronologyAccumulator {
   emissionsThrough(count: number): readonly ChronologyEmission[];
   findingEntries(): readonly FindingRegionEntry[];
   derivedAcquisitionEntryFrontier(key: string): DerivedAcquisitionEntryFrontier | undefined;
+  /** The one reached frontier of an acquisition role, by its role address key. */
+  acquisitionRoleFrontier(key: string): AcquisitionRoleFrontier | undefined;
   gorgonPhaseCandidate(key: string): GorgonPhaseCandidateSupport | undefined;
   hasRunStateSnapshot(ownerKey: string): boolean;
   hasTargetHistory(originKey: string): boolean;
@@ -910,6 +912,7 @@ export function createChronologyAccumulator(
     emissionsThrough: (count: number) => Object.freeze(merged.slice(0, count)),
     findingEntries: () => Object.freeze([...findings.values()]),
     derivedAcquisitionEntryFrontier: (key: string) => derivedAcquisitionEntryContexts.get(key),
+    acquisitionRoleFrontier: (key: string) => acquisitionConversionContexts.get(key),
     gorgonPhaseCandidate: (key: string) => gorgonPhaseCandidates.get(key),
     hasRunStateSnapshot: (ownerKey: string) => runStateSnapshotsByOwner.has(ownerKey),
     hasTargetHistory: (originKey: string) => targetHistoryByOrigin.has(originKey),

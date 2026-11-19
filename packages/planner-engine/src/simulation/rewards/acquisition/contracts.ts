@@ -78,13 +78,11 @@ export interface DerivedAcquisitionEntryFrontier {
   /** Dynamic inventory and its later acquisition have different candidate owners. */
   readonly inventoryOwner?: import('../../../authored-project/addresses').ShopOfferAddress;
   readonly kind:
-    | 'echoDoubleShopPlaceholder'
     | 'echoDoubleShopReward'
     | 'echoLastReward'
     | 'acquisitionResolvedReward'
     | 'hermesShrineDelivery'
     | 'clockedTraitPickup'
-    | 'travelDealPlaceholder'
     | 'travelDealRefill';
   /** Exact maturity contact; clocked placement evidence never combines temporal cohorts. */
   readonly historySequence?: number;

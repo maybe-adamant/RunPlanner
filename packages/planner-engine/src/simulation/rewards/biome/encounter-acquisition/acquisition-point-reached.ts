@@ -96,6 +96,8 @@ export interface AcquisitionPointReachedInputs {
   /** The room's history events, which time a delivery or clocked-drop row. */
   readonly roomEvents?: readonly HistoryEvent[];
   readonly derivedAcquisitionEntryCapability?: import('../../acquisition/artifacts').DerivedAcquisitionEntryCandidateCapability;
+  /** A Sea Star copy's settled source role, as its own row reached it. */
+  readonly seaStarSourceFrontier?: AcquisitionRoleFrontier;
 }
 
 function transitionResult(input: {
@@ -671,10 +673,14 @@ export function applyAcquisitionPointReachedTransition(
       : currentRow?.reference.kind === 'interactShopOffer'
         ? { siteKey: 'roomExit', entryKey: currentRow.reference.offerKey }
         : undefined;
-  const currentRank = currentRow?.rank ?? undefined;
+  // Every remaining acquisition point is one reached Timeline row's own.
+  if (onlyEntry === undefined || currentRow?.rank == null)
+    throw new BiomeRewardSimulationContractError(
+      `${room.gameName} reached ${event.point} without its Timeline row`,
+    );
+  const currentRank = currentRow.rank;
   const completeShopAfterOrder =
     room.entryState?.kind !== 'shop' ||
-    currentRank === undefined ||
     !room.roomActionRoster.rows.some(
       (row) =>
         row.rank !== null &&
@@ -692,11 +698,14 @@ export function applyAcquisitionPointReachedTransition(
     sourceBranch: inputs.sourceBranch,
     historySequence: event.sequence,
     authoredSeaStarDuplicateSiteKeys,
-    ...(onlyEntry === undefined ? {} : { onlyEntry }),
+    onlyEntry,
     completeShopAfterOrder,
     ...(inputs.derivedAcquisitionEntryCapability === undefined
       ? {}
       : { derivedAcquisitionEntryCapability: inputs.derivedAcquisitionEntryCapability }),
+    ...(inputs.seaStarSourceFrontier === undefined
+      ? {}
+      : { seaStarSourceFrontier: inputs.seaStarSourceFrontier }),
   });
   return publish({
     branch: authoredSiteSettlement.branch,

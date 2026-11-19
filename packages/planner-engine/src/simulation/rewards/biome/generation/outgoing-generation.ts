@@ -16,12 +16,7 @@ import { assessAuthoredBatchRewardStore } from '../reward-store-support';
 import { addRewardFinding, rewardFinding } from '../../findings';
 import { BiomeRewardSimulationContractError } from '../biome-contract';
 import { resolvedStoreKey } from '../../../materialization/rooms/templates';
-import type { BiomeRewardSnapshot } from '../evaluation-contract';
 import type { RunStateOwner } from '../../run-state';
-import {
-  settleAuthoredAcquisitionSite,
-  type AuthoredSiteSettlementResult,
-} from './authored-site-settlement';
 import type { RunStateCheckpointEmission, TargetHistoryCheckpointEmission } from './emissions';
 import type { TargetGenerationFrontier } from './target-generation-completed';
 
@@ -30,7 +25,6 @@ type CanonicalRewardSource = CanonicalAuthoredRoom | CanonicalHubRoom;
 export interface OutgoingGenerationTransition {
   readonly branch: RewardBranchState | undefined;
   readonly peers: readonly OfferProcessingPeer[];
-  readonly siteSettlements: readonly AuthoredSiteSettlementResult[];
   readonly findings: readonly FindingRegionEntry[];
   readonly storeSupportEntries: readonly RewardStoreSupportEntry[];
   readonly expectedStores: readonly {
@@ -47,7 +41,6 @@ export interface OutgoingGenerationTransition {
 
 export interface OutgoingGenerationInputs {
   readonly catalog: Catalog;
-  readonly snapshot: BiomeRewardSnapshot;
   readonly event: Extract<HistoryEvent, { readonly kind: 'outgoingGenerationCheckpoint' }>;
   readonly layout: BiomeLayout;
   readonly source: CanonicalRewardSource | undefined;
@@ -59,7 +52,6 @@ export interface OutgoingGenerationInputs {
   readonly hubTakeover: boolean;
   readonly hubRestoring: boolean;
   readonly branch: RewardBranchState | undefined;
-  readonly authoredSeaStarDuplicateSiteKeys: ReadonlySet<string>;
 }
 
 function expectedTargetStores(
@@ -91,7 +83,6 @@ export function applyOutgoingGenerationTransition(
 ): OutgoingGenerationTransition {
   const {
     catalog,
-    snapshot,
     event,
     layout,
     source,
@@ -102,18 +93,15 @@ export function applyOutgoingGenerationTransition(
     emptyOutgoing,
     hubTakeover,
     hubRestoring,
-    authoredSeaStarDuplicateSiteKeys,
+    branch,
   } = inputs;
-  let { branch } = inputs;
   const findings = new Map<string, FindingRegionEntry>();
-  const siteSettlements: AuthoredSiteSettlementResult[] = [];
   const storeSupportEntries: RewardStoreSupportEntry[] = [];
 
   if (event.origin.kind === 'hubRoom')
     return Object.freeze({
       branch: branch === undefined ? undefined : advanceRewardBranch(branch, event.sequence),
       peers: Object.freeze([]),
-      siteSettlements: Object.freeze([]),
       findings: Object.freeze([]),
       storeSupportEntries: Object.freeze([]),
       expectedStores: Object.freeze([]),
@@ -122,47 +110,6 @@ export function applyOutgoingGenerationTransition(
     throw new BiomeRewardSimulationContractError(
       'outgoing reward checkpoint has no authored source',
     );
-
-  if (
-    source.kind === 'authored' &&
-    (Object.keys(source.acquisitionSites).length > 0 || source.entryState?.kind === 'shop')
-  ) {
-    const settleSite = (options: {
-      readonly onlyEntry?: { readonly siteKey: string; readonly entryKey: string };
-      readonly completeShopAfterOrder?: boolean;
-    }) => {
-      const settlement = settleAuthoredAcquisitionSite({
-        catalog,
-        snapshot,
-        room: source,
-        declaration,
-        roomView: sourceViews,
-        sourceBranch: branch,
-        historySequence: event.sequence,
-        authoredSeaStarDuplicateSiteKeys,
-        ...(options.onlyEntry === undefined ? {} : { onlyEntry: options.onlyEntry }),
-        ...(options.completeShopAfterOrder === undefined
-          ? {}
-          : { completeShopAfterOrder: options.completeShopAfterOrder }),
-        activationOnly: true,
-      });
-      siteSettlements.push(settlement);
-      branch = settlement.branch;
-    };
-    const shopRoom = source.entryState?.kind === 'shop';
-    if (shopRoom) settleSite({ completeShopAfterOrder: false });
-    for (const siteKey of Object.keys(source.acquisitionSites))
-      if (
-        !(shopRoom && siteKey === 'roomExit') &&
-        source.roomActionRoster.rows.some(
-          (row) =>
-            row.reference.kind === 'interactAcquisitionEntry' &&
-            row.reference.siteKey === siteKey &&
-            row.bounds.enabler?.kind === 'doorsOpened',
-        )
-      )
-        settleSite({ onlyEntry: { siteKey, entryKey: '' } });
-  }
 
   const checkpointOwner = batch?.origin ?? frontierOwner;
   const checkpointView = sourceViews.preOutgoing;
@@ -180,7 +127,6 @@ export function applyOutgoingGenerationTransition(
       return Object.freeze({
         branch: branch === undefined ? undefined : advanceRewardBranch(branch, event.sequence),
         peers: Object.freeze([]),
-        siteSettlements: Object.freeze(siteSettlements),
         findings: Object.freeze([...findings.values()]),
         storeSupportEntries: Object.freeze(storeSupportEntries),
         expectedStores: Object.freeze([]),
@@ -260,7 +206,6 @@ export function applyOutgoingGenerationTransition(
   return Object.freeze({
     branch: branch === undefined ? undefined : advanceRewardBranch(branch, event.sequence),
     peers: Object.freeze([]),
-    siteSettlements: Object.freeze(siteSettlements),
     findings: Object.freeze([...findings.values()]),
     storeSupportEntries: Object.freeze(storeSupportEntries),
     expectedStores: expectedTargetStores(catalog, targetSet, sharedStore),

@@ -242,9 +242,7 @@ describe('occurrence room facts', () => {
     const travelAddress = createAcquisitionEntryAddress(site, 'travelDealRefill');
     const projectWith = (entries: Parameters<typeof assemble>[5]) =>
       assemble(project, 'Underworld', 'F', shopId, undefined, entries).assembly.node.room.roomLocal;
-    expect(
-      projectWith(() => [{ address: travelAddress, kind: 'travelDealPlaceholder' }]),
-    ).toMatchObject({ kind: 'shop', supplementalOffers: [] });
+    expect(projectWith(() => [])).toMatchObject({ kind: 'shop', supplementalOffers: [] });
     expect(
       projectWith(() => [
         {

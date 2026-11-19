@@ -121,13 +121,11 @@ function traitCarrierChildren(
 export type WorkspaceDerivedAcquisitionEntry = {
   readonly address: AcquisitionEntryAddress;
   readonly kind:
-    | 'echoDoubleShopPlaceholder'
     | 'echoDoubleShopReward'
     | 'echoLastReward'
     | 'hermesShrineDelivery'
     | 'clockedTraitPickup'
     | 'acquisitionResolvedReward'
-    | 'travelDealPlaceholder'
     | 'travelDealRefill';
   readonly sourceOfferKey?: string;
   readonly slotIndex?: number;

@@ -209,10 +209,7 @@ export function assembleOccurrenceRewardLocal(
                   (candidate) => candidate.siteKey === siteKey && candidate.key === key,
                 );
                 const capability = derivedEntries.find(
-                  (entry) =>
-                    entry.address.entryKey === key &&
-                    entry.kind !== 'travelDealRefill' &&
-                    entry.kind !== 'travelDealPlaceholder',
+                  (entry) => entry.address.entryKey === key && entry.kind !== 'travelDealRefill',
                 );
                 const echoCapability =
                   capability?.kind === 'echoLastReward' ? capability : undefined;
@@ -704,13 +701,8 @@ function roomLocalForOccurrence(
         'roomExit',
       );
       const derivedEntries = input.derivedAcquisitionEntries?.(acquisitionSite) ?? [];
-      const travelCapability = derivedEntries.find(
-        (entry) => entry.kind === 'travelDealRefill' || entry.kind === 'travelDealPlaceholder',
-      );
-      const goldCapability = derivedEntries.find(
-        (entry) =>
-          entry.kind === 'echoDoubleShopReward' || entry.kind === 'echoDoubleShopPlaceholder',
-      );
+      const travelCapability = derivedEntries.find((entry) => entry.kind === 'travelDealRefill');
+      const goldCapability = derivedEntries.find((entry) => entry.kind === 'echoDoubleShopReward');
       const slots = profile.slots.values.filter(
         (slot) => input.facts.validlyEmptyShopOfferKeys?.includes(slot.key) !== true,
       );

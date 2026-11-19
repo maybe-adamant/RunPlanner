@@ -53,7 +53,6 @@ function derivedRewardSupplementalOffer(
   const gold = family === 'gold';
   const entryKey = gold ? ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY : TRAVEL_DEAL_REFILL_ENTRY_KEY;
   const activeKind = gold ? 'echoDoubleShopReward' : 'travelDealRefill';
-  const placeholderKind = gold ? 'echoDoubleShopPlaceholder' : 'travelDealPlaceholder';
   const selected = context.selectedActionKeys.includes(entryKey);
 
   if (selected && capability?.kind !== activeKind) {
@@ -73,18 +72,6 @@ function derivedRewardSupplementalOffer(
         });
   }
   if (capability === undefined) return undefined;
-  if (capability.kind === placeholderKind) {
-    // Travel Deal is authored under its triggering purchase, so it has no placeholder.
-    return gold
-      ? Object.freeze({
-          kind: 'echoDoubleShopPlaceholder' as const,
-          key: ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY,
-          label: 'Gold Gold Gold duplicate',
-          explanation:
-            'Settle the first paid non-Spell Shop purchase before editing Gold Gold Gold.',
-        })
-      : undefined;
-  }
   if (capability.kind !== activeKind || capability.sourceOfferKey === undefined) {
     return undefined;
   }

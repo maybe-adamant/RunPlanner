@@ -69,7 +69,10 @@ export interface ChronologyWalkContext {
   /** Ordered reads of what earlier seams accumulated. */
   readonly accumulated: Pick<
     ChronologyAccumulator,
-    'derivedAcquisitionEntryFrontier' | 'gorgonPhaseCandidate' | 'findingEntries'
+    | 'derivedAcquisitionEntryFrontier'
+    | 'acquisitionRoleFrontier'
+    | 'gorgonPhaseCandidate'
+    | 'findingEntries'
   >;
 }
 

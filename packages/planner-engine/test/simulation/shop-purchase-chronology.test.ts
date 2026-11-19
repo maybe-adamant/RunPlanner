@@ -232,16 +232,14 @@ describe('Gold Gold Gold Shop pickups', () => {
     expect([...result.findings.values()]).toEqual([]);
   });
 
-  it('publishes a placeholder without a source and consumes Gold when the active pickup is skipped', () => {
+  it('judges Gold at the first purchase, not at entry, and consumes it when the pickup is skipped', () => {
     const empty = echoGoldShop([], {
       occurrenceId: createOccurrenceId('echo-gold-empty-world-shop'),
     });
     expect(
       empty.settlement.branch?.state.traitHistory?.equippedTraits.EchoDoubleShop,
     ).toBeDefined();
-    expect(empty.settlement.derivedEntryFrontiers).toMatchObject([
-      { kind: 'echoDoubleShopPlaceholder' },
-    ]);
+    expect(empty.settlement.derivedEntryFrontiers).toEqual([]);
 
     const missing = echoGoldShop(['Minor'], {
       initialBranch: empty.settlement.branch,

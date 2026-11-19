@@ -4,7 +4,6 @@ import type {
   HermesDeliveryDueContact,
   HermesDeliveryObligation,
 } from '../../authored-project/hermes-shrine-delivery';
-import type { EquippedTrait } from '../../authored-project/traits/state';
 import type { ResolvedRoutePosition } from '../../authored-project/route-context';
 import type {
   ProducerLifecyclePointKey,
@@ -57,8 +56,6 @@ export interface PendingShopState {
   readonly profileKey: string;
   readonly witness: ShopGenerationWitness;
   readonly remainingSlotIndexes?: readonly number[];
-  readonly travelActiveAtEntry?: boolean;
-  readonly goldActiveAtEntry?: EquippedTrait;
   readonly firstNormalPurchaseSeen?: boolean;
   readonly travelRefill?: PendingShopTravelRefillState;
   readonly goldMaterialization?: PendingShopGoldMaterialization;

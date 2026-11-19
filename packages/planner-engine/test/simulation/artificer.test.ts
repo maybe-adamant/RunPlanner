@@ -12,6 +12,7 @@ import {
   createLocalRewardAddress,
   createOccurrenceAddress,
   createOccurrenceId,
+  createRoomActionAddress,
   createDefaultAuthoredHexTree,
   createTraitOfferAddress,
   createRouteStartKeepsakeSelectionAddress,
@@ -46,6 +47,8 @@ import { loadDreamHeraArtificerEchoCheckpoint } from '@run-planner/test-fixtures
 import {
   authorTestTraitsAndRequiredItems,
   placeTestLivePickup,
+  placeTestLivePickupsAtSite,
+  procTestSeaStar,
   replaceTestPlacedItem,
   supportedTraitOffer,
 } from '@run-planner/test-fixtures/shared';
@@ -1448,6 +1451,79 @@ describe('Sea Star on an Artificer replacement', () => {
     const collected = placeTestLivePickup(procced, fields, roomActionKey(copyRow));
     expect(simulateProjectAssembly(catalog, collected).evaluation.findings).toEqual([]);
     expect(copies(collected).map(({ placement }) => placement)).toEqual(['placed']);
+  });
+
+  /**
+   * The Fields room's Poseidon Boon gives Sea Star and its Ashes stay Ashes, so
+   * the Artificer's last use is free. A challenge switch is used once the doors
+   * open, so its Nectar, the Nectar's replacement and that replacement's copy
+   * all stand after the doors.
+   */
+  const switchNectar = createAcquisitionEntryAddress(
+    createAcquisitionSiteAddress(fields, 'challengeSwitch'),
+    'nectar',
+  );
+  const nectarReplacement = createAcquisitionEntryAddress(
+    artificerAcquisitionSite(fields, switchNectar),
+    artificerReplacementEntryKey(switchNectar, 'self'),
+  );
+  function transformedSwitchNectar(): ProjectDocument {
+    let project = applyProjectCommand(transformedGold(), catalog, {
+      kind: 'ReplaceAcquisitionDisposition',
+      acquisition: createAcquisitionRoleAddress(optional('optional3'), 'self'),
+      value: { kind: 'normal' },
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceChallengeSwitch',
+      occurrence: fields,
+      variantKey: 'PerfectClearChallengeSwitch_MaxHealth',
+    });
+    const fieldsRoom = (document: ProjectDocument) =>
+      document.route.biomes[0]!.topology!.occurrences.find(
+        (occurrence) => occurrence.occurrenceId === fieldsId,
+      )!;
+    const used = { kind: 'interactChallengeSwitch' as const };
+    project = applyProjectCommand(project, catalog, {
+      kind: 'InsertRoomAction',
+      action: createRoomActionAddress(dream, fieldsId, roomActionKey(used)),
+      reference: used,
+      index: fieldsRoom(project).roomActions.order.length,
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceChallengeSwitchOutcome',
+      occurrence: fields,
+      outcome: fieldsRoom(project).challengeSwitch!.outcome,
+      nectarDropped: true,
+    } as ProjectCommand);
+    project = placeTestLivePickupsAtSite(project, fields, 'challengeSwitch');
+    return applyProjectCommand(project, catalog, {
+      kind: 'ReplaceAcquisitionDisposition',
+      acquisition: createAcquisitionRoleAddress(switchNectar, 'self'),
+      value: { kind: 'artificer' },
+    });
+  }
+
+  it('judges a copy of a replacement whose rows open with the doors at the copy row', () => {
+    // The game rolls Sea Star as the replacement is used, never as the doors open.
+    let project = applyProjectCommand(transformedSwitchNectar(), catalog, {
+      kind: 'ReplaceAcquisitionEntryOffer',
+      entry: nectarReplacement,
+      value: { rewardType: 'RoomMoneyDrop' },
+    });
+    project = placeTestLivePickup(
+      project,
+      fields,
+      roomActionKey({
+        kind: 'interactAcquisitionEntry',
+        siteKey: acquisitionSiteStorageKey(nectarReplacement.site),
+        entryKey: nectarReplacement.entryKey,
+      }),
+    );
+    const copied = createAcquisitionRoleAddress(nectarReplacement, 'self');
+    expect(simulateProjectAssembly(catalog, project).evaluation.findings).toEqual([]);
+    expect(acquisitionConversion(project, copied).seaStarSupported).toBe(true);
+    const procced = procTestSeaStar(project, catalog, fields, copied);
+    expect(simulateProjectAssembly(catalog, procced).evaluation.findings).toEqual([]);
   });
 
   it('keeps a retained copy of the transformed Gold through the codec', () => {

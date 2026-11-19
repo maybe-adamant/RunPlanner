@@ -29,14 +29,6 @@ export interface RewardBranchState {
   readonly processedThroughHistorySequence: number;
   readonly traitEvaluations?: readonly ReachedTraitOfferEvaluation[];
   readonly levelResolutionEvaluations?: readonly ReachedLevelResolutionEvaluation[];
-  /**
-   * Sea Star eligibility is decided at a source role's pre-acquisition
-   * frontier, then carried until its separately authored duplicate action.
-   * This deliberately survives later room actions which can change traits.
-   */
-  readonly seaStarDuplicateEligibilityBySource?: Readonly<
-    Record<string, { readonly supported: boolean; readonly evidence: FindingEvidence }>
-  >;
 }
 
 /** Applies a transition to the reached state, if any. */

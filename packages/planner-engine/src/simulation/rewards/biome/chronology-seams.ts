@@ -1,6 +1,7 @@
 import { roomOpensRewardWheels } from '../../encounters/model';
 import {
   createAcquisitionEntryAddress,
+  createAcquisitionRoleAddress,
   createBiomeAddress,
   createRoomActionAddress,
   createEncounterPhaseAddress,
@@ -25,6 +26,7 @@ import type { RoomActionRow } from '../../room-actions';
 import type { HistoryEvent } from '../../history';
 import { HERMES_SHRINE_DELIVERY_SITE_KEY } from '../../../authored-project/hermes-shrine-delivery';
 import { parseClockedTraitGeneratedPickupEntryKey } from '../../../authored-project/acquisition/pickup-producers';
+import { parseSeaStarDuplicateSiteKey } from '../../../authored-project/acquisition/sea-star';
 import { projectRoomEncounterRecords } from '../../history/facts';
 import type {
   CanonicalAuthoredRoom,
@@ -48,6 +50,7 @@ import { advanceRewardBranch } from '../branch-lifecycle';
 import { mapReached, type RewardBranchState } from '../branch-primitives';
 import type { MidBiomeStartPoint } from '../model';
 import { BiomeRewardSimulationContractError } from './biome-contract';
+import { canonicalArtificerSource } from './reward-sources';
 import {
   generationFindings,
   lifecycleFindings,
@@ -1179,6 +1182,21 @@ const acquisitionPointReached: ChronologySeamHandler<'acquisitionPointReached'> 
           semanticAddressKey(createAcquisitionEntryAddress(derivedSite, event.entryKey)),
         );
   const derivedCapability = attestDerivedAcquisitionEntryCandidateCapability(derivedFrontier);
+  // A Sea Star copy is judged at its own row from its settled source's role frontier.
+  const seaStarDuplicate =
+    event.siteKey === undefined ? undefined : parseSeaStarDuplicateSiteKey(event.siteKey);
+  const seaStarSource =
+    seaStarDuplicate === undefined || room === undefined
+      ? undefined
+      : canonicalArtificerSource(room, seaStarDuplicate.sourceKey);
+  const seaStarSourceFrontier =
+    seaStarDuplicate === undefined || seaStarSource === undefined
+      ? undefined
+      : context.accumulated.acquisitionRoleFrontier(
+          semanticAddressKey(
+            createAcquisitionRoleAddress(seaStarSource.owner, seaStarDuplicate.acquisitionRole),
+          ),
+        );
   const transition = applyAcquisitionPointReachedTransition({
     catalog: context.catalog,
     snapshot: context.snapshot,
@@ -1204,6 +1222,7 @@ const acquisitionPointReached: ChronologySeamHandler<'acquisitionPointReached'> 
     ...(derivedCapability === undefined
       ? {}
       : { derivedAcquisitionEntryCapability: derivedCapability }),
+    ...(seaStarSourceFrontier === undefined ? {} : { seaStarSourceFrontier }),
   });
   emissions.push(...acquisitionEmissions(transition, room));
   let haltBefore: number | undefined;
@@ -1720,7 +1739,6 @@ const outgoingGenerationCheckpoint: ChronologySeamHandler<'outgoingGenerationChe
       : undefined;
   const transition = applyOutgoingGenerationTransition({
     catalog: context.catalog,
-    snapshot,
     event,
     layout: prepared.layout,
     source,
@@ -1738,14 +1756,10 @@ const outgoingGenerationCheckpoint: ChronologySeamHandler<'outgoingGenerationChe
     hubTakeover: context.hubTakeoverSources.has(ownerKey),
     hubRestoring: context.hubRestoringSources.has(ownerKey),
     branch: state.branch,
-    authoredSeaStarDuplicateSiteKeys: context.authoredSeaStarDuplicateSiteKeys,
   });
   const checkpoint = transition.runStateCheckpoint;
   const generation = transition.targetGeneration;
   return {
-    leadingEmissions: transition.siteSettlements.flatMap((settlement) =>
-      siteSettlementEmissions(settlement, source?.origin ?? event.origin),
-    ),
     ...(checkpoint === undefined
       ? {}
       : {

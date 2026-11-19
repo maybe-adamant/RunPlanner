@@ -52,7 +52,6 @@ import {
 import { anvilTransformationEvent, assessAnvilResult } from '../anvil-settlement';
 import {
   appendRewardEvent,
-  freezeRecord,
   offerEvidence,
   withBag,
   type RewardBranchState,
@@ -202,9 +201,6 @@ export function applyProducerRoleHistory(
   let unresolvedTraitOffer = false;
   let unresolvedHexActivation = false;
   let hexActivationContext: HexActivationContext | undefined;
-  const seaStarSourceKey = semanticAddressKey(
-    createAcquisitionRoleAddress(incoming.origin, resolution.role),
-  );
   const retainSeaStarEligibility =
     authoredSeaStarDuplicateSiteKeys?.has(
       seaStarDuplicateSiteKey(createAcquisitionRoleAddress(incoming.origin, resolution.role)),
@@ -255,15 +251,6 @@ export function applyProducerRoleHistory(
     const seaStarResult = seaStarAssessment.supported
       ? Object.freeze({ kind: retainSeaStarEligibility ? ('proc' as const) : ('noProc' as const) })
       : undefined;
-    const attestedBranch = retainSeaStarEligibility
-      ? Object.freeze({
-          ...spawnedBranch,
-          seaStarDuplicateEligibilityBySource: freezeRecord({
-            ...(spawnedBranch.seaStarDuplicateEligibilityBySource ?? {}),
-            [seaStarSourceKey]: seaStarAssessment,
-          }),
-        })
-      : spawnedBranch;
     // A concrete god-loot acquisition is a materialization contact when the
     // producer gives it free; directly created loot is not given. Blind Box
     // hidden loot is always given, even from a paid or created box. A
@@ -277,13 +264,13 @@ export function applyProducerRoleHistory(
         : undefined;
     const materializedBranch =
       materializedProvider === undefined
-        ? attestedBranch
+        ? spawnedBranch
         : Object.freeze({
-            ...attestedBranch,
+            ...spawnedBranch,
             state: Object.freeze({
-              ...attestedBranch.state,
+              ...spawnedBranch.state,
               keepsakes: consumeOlympianProviderMaterialized(
-                attestedBranch.state.keepsakes,
+                spawnedBranch.state.keepsakes,
                 materializedProvider,
                 'free',
               ),

@@ -43,6 +43,7 @@ import { type RewardBranchState } from '../../src/simulation/rewards/branch-prim
 import { attachTraitHistory, foldTraitHistoryEvents } from '../../src/simulation/traits';
 import { createKeepsakeState } from '../../src/simulation/keepsakes/state';
 import { initializeTestRewardBranch } from '../support/arcana-fear';
+import { replaceSimulationTraitHistory } from '../../src/simulation/state/transitions';
 import { installHexTree } from '../../src/simulation/hex-progress';
 import { matureGodHistoryRecords } from '../support/god-history';
 import { simulateProjectAssembly } from '@run-planner/engine/simulation';
@@ -529,7 +530,7 @@ function settle(options: {
   mergeRewardFindingEmissions(findings, inventory.findingEmissions);
   const settlement = settleOrder(canonical, declaration, inventory.branch, facts, options);
   mergeRewardFindingEmissions(findings, settlement.findingEmissions);
-  return { canonical, findings, settlement, inventory };
+  return { canonical, declaration, facts, findings, settlement, inventory };
 }
 
 /**
@@ -630,16 +631,15 @@ describe('Infernal Contract pedestal and Travel Deal chronology', () => {
     expect([...merged.values()].map((entry) => entry.finding.code)).toEqual(['traitOfferMissing']);
   });
 
-  it('publishes a stable placeholder before a normal purchase and excludes Contract as a trigger', () => {
+  it('judges the restock at the first normal purchase and excludes Contract as a trigger', () => {
     const empty = settle({ order: [], travel: true });
     const inventoryOwner = createShopOfferAddress(
       biome,
       empty.canonical.origin.occurrenceId,
       'travelDealRefill',
     );
-    expect(empty.settlement.derivedEntryFrontiers).toMatchObject([
-      { kind: 'travelDealPlaceholder', address: { entryKey: 'travelDealRefill' }, inventoryOwner },
-    ]);
+    // A Shop with Travel Deal held and nothing bought has nothing to restock yet.
+    expect(empty.settlement.derivedEntryFrontiers).toEqual([]);
     const purchased = settle({ order: ['Boon'], travel: true });
     expect(purchased.settlement.derivedEntryFrontiers).toContainEqual(
       expect.objectContaining({ kind: 'travelDealRefill', inventoryOwner }),
@@ -1256,17 +1256,73 @@ describe('Infernal Contract pedestal and Travel Deal chronology', () => {
         }),
       }),
     });
-    const result = settle({ order: ['Boon'], shopOfferOverrides: { Boon: hermesTravel } });
+    // Nor does the next purchase: only the first one is judged for Travel Deal.
+    const result = settle({
+      order: ['Boon', 'Minor'],
+      shopOfferOverrides: { Boon: hermesTravel },
+    });
     expect([...result.findings.values()]).toEqual([]);
     expect(result.settlement.branch?.state.rewardHistory.lootTypeHistory.HermesUpgrade).toBe(1);
     expect(result.settlement.branch?.state.traitHistory?.equippedTraits.RestockBoon?.rarity).toBe(
       'Epic',
     );
     expect(
-      result.settlement.derivedEntryFrontiers?.some(
-        (entry) => entry.kind === 'travelDealRefill' || entry.kind === 'travelDealPlaceholder',
-      ),
+      result.settlement.derivedEntryFrontiers?.some((entry) => entry.kind === 'travelDealRefill'),
     ).toBe(false);
+  });
+
+  it('restocks when the Q Preboss flush grants Travel Deal before the first purchase', () => {
+    // The fourth biome's in-person Hermes flush lands in the Preboss Shop room;
+    // its Hermes boon can grant Travel Deal after the Shop spawned.
+    const opened = settle({
+      order: [],
+      partial: true,
+      roomGameName: 'Q_PreBoss01',
+      enteredBiomes: 4,
+    });
+    const atEntry = opened.settlement.branch!;
+    expect(atEntry.state.traitHistory.equippedTraits.RestockBoon).toBeUndefined();
+    const flushed = Object.freeze({
+      ...atEntry,
+      state: replaceSimulationTraitHistory(
+        atEntry.state,
+        foldTraitHistoryEvents(catalog, [
+          ...atEntry.state.traitHistory.events,
+          {
+            kind: 'traitOffer' as const,
+            owner: { kind: 'project' as const },
+            acquisitionRole: 'flush',
+            sequence: 4,
+            giverKey: 'Hermes',
+            options: Object.freeze([{ traitKey: 'RestockBoon', rarity: 'Epic' as const }] as const),
+            selectedOptionKey: 'option1' as const,
+            acquisitionPoint: 'flush',
+          },
+        ]),
+      ),
+    });
+    const bought = settleShopAcquisitionSite(flushed, {
+      catalog,
+      room: opened.canonical,
+      declaration: opened.declaration,
+      historySequence: 5,
+      order: ['MixedProgress1'],
+      completeAfterOrder: true,
+      facts: opened.facts,
+      fail: (detail) => {
+        throw new Error(detail);
+      },
+    });
+    // The restocked slot awaits its stock.
+    expect(bought.findingEmissions.map((entry) => entry.finding)).toEqual([
+      expect.objectContaining({
+        code: 'rewardMissing',
+        origin: expect.objectContaining({ kind: 'shopOffer', offerKey: 'travelDealRefill' }),
+      }),
+    ]);
+    expect(bought.derivedEntryFrontiers).toContainEqual(
+      expect.objectContaining({ kind: 'travelDealRefill', sourceOfferKey: 'MixedProgress1' }),
+    );
   });
 
   it.each(['StackUpgradeBig', 'StackUpgrade', 'TalentBigDrop', 'TalentDrop'] as const)(

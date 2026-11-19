@@ -59,11 +59,13 @@ export interface AuthoredSiteSettlementInputs {
   readonly sourceBranch: RewardBranchState | undefined;
   readonly historySequence: number;
   readonly authoredSeaStarDuplicateSiteKeys: ReadonlySet<string>;
-  readonly onlyEntry?: { readonly siteKey: string; readonly entryKey: string };
+  /** The one entry whose Timeline row the walk reached. */
+  readonly onlyEntry: { readonly siteKey: string; readonly entryKey: string };
   readonly completeShopAfterOrder?: boolean;
-  readonly activationOnly?: boolean;
   /** Exact spawned replay identity carried to its later pickup contact. */
   readonly derivedAcquisitionEntryCapability?: import('../../acquisition/artifacts').DerivedAcquisitionEntryCandidateCapability;
+  /** A Sea Star copy's settled source role; absent when the walk never settled it. */
+  readonly seaStarSourceFrontier?: import('../../acquisition/contracts').AcquisitionRoleFrontier;
 }
 
 function contractFail(detail: string): never {
@@ -84,7 +86,7 @@ export function settleAuthoredAcquisitionSite(
     authoredSeaStarDuplicateSiteKeys,
     onlyEntry,
     completeShopAfterOrder = true,
-    activationOnly = false,
+    seaStarSourceFrontier,
   } = inputs;
   const targetFindings = new Map<string, FindingRegionEntry>();
   const acquisitionRoleFrontiers: import('../../acquisition/contracts').AcquisitionRoleFrontier[] =
@@ -100,9 +102,8 @@ export function settleAuthoredAcquisitionSite(
     if (Object.keys(room.acquisitionSites).length === 0 && room.entryState?.kind !== 'shop') {
       return sourceBranch;
     }
-    const selectedSiteKey = onlyEntry?.siteKey ?? Object.keys(room.acquisitionSites)[0];
-    const selectedSite =
-      selectedSiteKey === undefined ? undefined : room.acquisitionSites[selectedSiteKey];
+    const selectedSiteKey = onlyEntry.siteKey;
+    const selectedSite = room.acquisitionSites[selectedSiteKey];
     const producer = room.pickupProducers?.find(
       (candidate) => candidate.siteKey === selectedSiteKey,
     );
@@ -143,8 +144,7 @@ export function settleAuthoredAcquisitionSite(
             }),
       ),
     );
-    const seaStarDuplicate =
-      selectedSiteKey === undefined ? undefined : parseSeaStarDuplicateSiteKey(selectedSiteKey);
+    const seaStarDuplicate = parseSeaStarDuplicateSiteKey(selectedSiteKey);
     if (selectedSite !== undefined && seaStarDuplicate !== undefined) {
       const duplicateEntry = selectedSite.entries[SEA_STAR_DUPLICATE_ENTRY_KEY];
       if (duplicateEntry === undefined || duplicateEntry === null) return sourceBranch;
@@ -190,18 +190,34 @@ export function settleAuthoredAcquisitionSite(
             room.origin.routeKey,
           )
         : duplicateEntry;
-      // The duplicate can be placed after other room actions. Its eligibility
-      // is nevertheless the source's own pre-acquisition attestation, not
-      // whatever traits happen to be equipped at this later action.
       if (sourceBranch === undefined) return sourceBranch;
-      if (!sourceBranch.seaStarDuplicateEligibilityBySource?.[sourceAddressKey]?.supported) {
+      if (
+        seaStarSourceFrontier !== undefined &&
+        semanticAddressKey(seaStarSourceFrontier.address) !== sourceAddressKey
+      )
+        contractFail(`${room.gameName} judged ${selectedSiteKey} from a foreign source role`);
+      // The copy follows its source's row, but the game rolls Sea Star as the
+      // source is used: judge it at the source's pre-acquisition state.
+      const eligibility =
+        seaStarSourceFrontier?.beforeRole === undefined
+          ? undefined
+          : assessSeaStarDuplication(
+              catalog,
+              seaStarSourceFrontier.beforeRole,
+              seaStarSourceFrontier.source,
+              {
+                role: seaStarDuplicate.acquisitionRole,
+                lifecyclePoint: seaStarSourceFrontier.lifecyclePoint,
+              },
+              seaStarSourceFrontier.realizedAcquisition,
+            );
+      if (eligibility?.supported !== true) {
         addRewardFinding(
           targetFindings,
           rewardFinding(
             'seaStarDuplicationUnavailable',
             sourceAddress,
-            sourceBranch.seaStarDuplicateEligibilityBySource?.[sourceAddressKey]?.evidence ??
-              Object.freeze({ reason: 'sourceFrontierNotReached' }),
+            eligibility?.evidence ?? Object.freeze({ reason: 'sourceFrontierNotReached' }),
           ),
           ownerRegion(sourceAddress),
           rewardFindingChronologyForRoom(
@@ -228,7 +244,7 @@ export function settleAuthoredAcquisitionSite(
         site: selectedSite.address,
         timelineOwnerByEntryKey,
         entries: Object.freeze({ [SEA_STAR_DUPLICATE_ENTRY_KEY]: effectiveDuplicateEntry }),
-        order: activationOnly ? Object.freeze([]) : Object.freeze([SEA_STAR_DUPLICATE_ENTRY_KEY]),
+        order: Object.freeze([SEA_STAR_DUPLICATE_ENTRY_KEY]),
         producerLifecycleKey,
         producerByEntryKey: Object.freeze({
           [SEA_STAR_DUPLICATE_ENTRY_KEY]: Object.freeze({
@@ -264,11 +280,9 @@ export function settleAuthoredAcquisitionSite(
     }
     // The Shop owns only its roomExit site (offers, Echo Gold, Travel Deal
     // refill); a trait-generated pickup in a Shop room is an ordinary pickup.
-    const shopOwnsSite =
-      room.entryState?.kind === 'shop' &&
-      (onlyEntry === undefined || selectedSiteKey === 'roomExit');
+    const shopOwnsSite = room.entryState?.kind === 'shop' && selectedSiteKey === 'roomExit';
     if (!shopOwnsSite) {
-      if (selectedSite === undefined || selectedSiteKey === undefined) return sourceBranch;
+      if (selectedSite === undefined) return sourceBranch;
       if (producer === undefined) return sourceBranch;
       const sourceWasNormallyAcquired = producer.sourceNormal;
       // A selected producer is structural authoring detail. Its pickup site
@@ -370,17 +384,9 @@ export function settleAuthoredAcquisitionSite(
             }),
           );
       }
-      const authoredPickupEntries = activationOnly
-        ? Object.freeze(
-            Object.fromEntries(
-              Object.entries(selectedSite.entries).filter(([key]) => requiredEntryKeys.has(key)),
-            ),
-          )
-        : onlyEntry === undefined || onlyEntry.entryKey.length === 0
-          ? selectedSite.entries
-          : Object.freeze({
-              [onlyEntry.entryKey]: selectedSite.entries[onlyEntry.entryKey] ?? null,
-            });
+      const authoredPickupEntries = Object.freeze({
+        [onlyEntry.entryKey]: selectedSite.entries[onlyEntry.entryKey] ?? null,
+      });
       const pickupEntries =
         replayEntryKey === undefined || effectiveReplayEntry === undefined
           ? authoredPickupEntries
@@ -390,18 +396,7 @@ export function settleAuthoredAcquisitionSite(
         site: selectedSite.address,
         timelineOwnerByEntryKey,
         entries: pickupEntries,
-        order: activationOnly
-          ? Object.freeze([])
-          : onlyEntry === undefined || onlyEntry.entryKey.length === 0
-            ? Object.freeze(
-                room.roomActions.order.flatMap((reference) =>
-                  reference.kind === 'interactAcquisitionEntry' &&
-                  reference.siteKey === selectedSiteKey
-                    ? [reference.entryKey]
-                    : [],
-                ),
-              )
-            : Object.freeze([onlyEntry.entryKey]),
+        order: Object.freeze([onlyEntry.entryKey]),
         producerLifecycleKey: producer.producerLifecycleKey,
         ...(echoReplay && replayEntryKey !== undefined
           ? {
@@ -421,7 +416,7 @@ export function settleAuthoredAcquisitionSite(
         findingChronology,
         facts: pickupFacts,
         presentsMaterializedScreen: true,
-        publishUnpickedChildFrontiers: activationOnly,
+        publishUnpickedChildFrontiers: false,
         artificerReplacementFor(source, role) {
           const site = artificerAcquisitionSite(room.origin, source);
           return (
@@ -440,9 +435,8 @@ export function settleAuthoredAcquisitionSite(
         traitChildSettlements.push(...(settled.traitChildSettlements ?? []));
       }
       // Optional pickups use their action's history, not the producer's.
-      // Required pickups retain their activation-time repair contacts.
       for (const frontier of settled.pickupEntryFrontiers ?? []) {
-        if (!activationOnly && requiredEntryKeys.has(frontier.address.entryKey)) continue;
+        if (requiredEntryKeys.has(frontier.address.entryKey)) continue;
         const entryKey = semanticAddressKey(frontier.address);
         producerFrontiers.push(
           Object.freeze({
@@ -546,15 +540,7 @@ export function settleAuthoredAcquisitionSite(
     const settled = settleShopAcquisitionSite(sourceBranch, {
       catalog,
       room: settlementRoom,
-      order: activationOnly
-        ? Object.freeze([])
-        : onlyEntry === undefined
-          ? Object.freeze(
-              room.roomActions.order.flatMap((reference) =>
-                reference.kind === 'interactShopOffer' ? [reference.offerKey] : [],
-              ),
-            )
-          : Object.freeze([onlyEntry.entryKey]),
+      order: Object.freeze([onlyEntry.entryKey]),
       completeAfterOrder: completeShopAfterOrder,
       authoredSeaStarDuplicateSiteKeys,
       declaration,
@@ -614,13 +600,7 @@ export function settleAuthoredAcquisitionSite(
         .find((assessment) => !assessment.supported);
       const sourceOfferKey = source.owner.kind === 'shopOffer' ? source.owner.offerKey : undefined;
       const sourceWasPurchased =
-        !activationOnly &&
-        sourceOfferKey !== undefined &&
-        (onlyEntry === undefined
-          ? room.roomActions.order.some(
-              (action) => action.kind === 'interactShopOffer' && action.offerKey === sourceOfferKey,
-            )
-          : onlyEntry.entryKey === sourceOfferKey);
+        sourceOfferKey !== undefined && onlyEntry.entryKey === sourceOfferKey;
       const unsupported =
         unsupportedFromFrontier ??
         (sourceWasPurchased && sourceBranch !== undefined

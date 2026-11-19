@@ -303,13 +303,11 @@ export interface WorkspaceBiomeSource {
   readonly derivedAcquisitionEntries: (site: AcquisitionSiteAddress) => readonly {
     readonly address: AcquisitionEntryAddress;
     readonly kind:
-      | 'echoDoubleShopPlaceholder'
       | 'echoDoubleShopReward'
       | 'echoLastReward'
       | 'hermesShrineDelivery'
       | 'clockedTraitPickup'
       | 'acquisitionResolvedReward'
-      | 'travelDealPlaceholder'
       | 'travelDealRefill';
     readonly sourceOfferKey?: string;
     readonly slotIndex?: number;

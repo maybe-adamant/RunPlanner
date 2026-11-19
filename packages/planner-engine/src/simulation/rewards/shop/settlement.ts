@@ -131,8 +131,6 @@ export function settleShopAcquisitionSite(
     candidate: RewardBranchState;
     readonly witness: ShopGenerationWitness;
     remainingSlotIndexes: readonly number[];
-    readonly travelActiveAtEntry: boolean;
-    readonly goldActiveAtEntry?: import('../../../authored-project/traits/state').EquippedTrait;
     firstNormalPurchaseSeen: boolean;
     travelRefill?: TravelRefill;
     goldMaterialization?: GoldMaterialization;
@@ -159,21 +157,6 @@ export function settleShopAcquisitionSite(
             entry.offers.some((offer) => offer.offerKey === slot.key) ? [index] : [],
           ),
         ),
-      travelActiveAtEntry:
-        pending.travelActiveAtEntry ??
-        branch.state.traitHistory.equippedTraits.RestockBoon !== undefined,
-      ...(() => {
-        if (pending.goldActiveAtEntry !== undefined) {
-          return { goldActiveAtEntry: pending.goldActiveAtEntry };
-        }
-        const goldActiveAtEntry = Object.values(
-          branch.state.traitHistory.equippedTraits ?? {},
-        ).find((equipped) => {
-          const disposition = catalog.traits.byKey[equipped.traitKey]?.selectedDisposition;
-          return disposition?.kind === 'echo' && disposition.effect === 'doubleShop';
-        });
-        return goldActiveAtEntry === undefined ? {} : { goldActiveAtEntry };
-      })(),
       firstNormalPurchaseSeen: pending.firstNormalPurchaseSeen ?? false,
       ...(pending.travelRefill === undefined
         ? {}
@@ -185,6 +168,13 @@ export function settleShopAcquisitionSite(
         : { goldMaterialization: pending.goldMaterialization }),
     };
   };
+  // `RemoveStoreItem` checks Echo's double shop at each purchase, before the
+  // purchased item's own effect.
+  const heldDoubleShop = (state: RewardBranchState['state']) =>
+    Object.values(state.traitHistory.equippedTraits).find((equipped) => {
+      const disposition = catalog.traits.byKey[equipped.traitKey]?.selectedDisposition;
+      return disposition?.kind === 'echo' && disposition.effect === 'doubleShop';
+    });
   /** The purchase walk at the reached state; a purchase that fails ends it. */
   let execution = branch === undefined ? undefined : openExecution(branch);
   const eligibleGoldSourceOfferKeys = (): readonly string[] => {
@@ -372,7 +362,7 @@ export function settleShopAcquisitionSite(
           const gold = materializeShopGold({
             catalog,
             branch: refillExecution.candidate,
-            pendingGold: refillExecution.goldActiveAtEntry,
+            pendingGold: heldDoubleShop(refillExecution.candidate.state),
             existingMaterialization: refillExecution.goldMaterialization,
             pickupPlaced: goldPickupPlaced,
             authoredEntry:
@@ -621,7 +611,7 @@ export function settleShopAcquisitionSite(
       const gold = materializeShopGold({
         catalog,
         branch: execution.candidate,
-        pendingGold: execution.goldActiveAtEntry,
+        pendingGold: heldDoubleShop(execution.candidate.state),
         existingMaterialization: execution.goldMaterialization,
         pickupPlaced: goldPickupPlaced,
         authoredEntry: room.acquisitionSites.roomExit?.entries[ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY],
@@ -642,10 +632,9 @@ export function settleShopAcquisitionSite(
       execution.remainingSlotIndexes = purchase.remainingSlotIndexes;
       if (!execution.firstNormalPurchaseSeen) {
         execution.firstNormalPurchaseSeen = true;
-        if (
-          execution.travelActiveAtEntry &&
-          prePurchaseTraits?.equippedTraits.RestockBoon !== undefined
-        ) {
+        // The game pays before granting the item, so Travel Deal is judged on
+        // the traits held before this purchase.
+        if (prePurchaseTraits.equippedTraits.RestockBoon !== undefined) {
           const slot = profile.slots.values[slotIndex]!;
           const optionKey = execution.witness.optionKeys[slotIndex];
           const option = profile.groups.byKey[slot.groupKey]?.options.byKey[optionKey ?? ''];
@@ -752,30 +741,6 @@ export function settleShopAcquisitionSite(
         context.findingChronology ?? historyChronology(historySequence),
       );
     }
-    if (execution.travelActiveAtEntry && execution.travelRefill === undefined) {
-      derivedEntryFrontiers.push(
-        Object.freeze({
-          address: createAcquisitionEntryAddress(site, TRAVEL_DEAL_REFILL_ENTRY_KEY),
-          inventoryOwner: createShopOfferAddress(
-            createBiomeAddress(room.origin.routeKey, room.origin.biomeKey),
-            room.origin.occurrenceId,
-            TRAVEL_DEAL_REFILL_ENTRY_KEY,
-          ),
-          kind: 'travelDealPlaceholder' as const,
-          beforeEntry: execution.candidate,
-        }),
-      );
-    }
-    if (execution.goldActiveAtEntry !== undefined && execution.goldMaterialization === undefined) {
-      derivedEntryFrontiers.push(
-        Object.freeze({
-          address: createAcquisitionEntryAddress(site, ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY),
-          kind: 'echoDoubleShopPlaceholder' as const,
-          eligibleSourceOfferKeys: eligibleGoldSourceOfferKeys(),
-          beforeEntry: execution.candidate,
-        }),
-      );
-    }
   }
 
   const shopKey = semanticAddressKey(room.origin);
@@ -804,10 +769,6 @@ export function settleShopAcquisitionSite(
                   profileKey: profile.key,
                   witness: execution.witness,
                   remainingSlotIndexes: execution.remainingSlotIndexes,
-                  travelActiveAtEntry: execution.travelActiveAtEntry,
-                  ...(execution.goldActiveAtEntry === undefined
-                    ? {}
-                    : { goldActiveAtEntry: execution.goldActiveAtEntry }),
                   firstNormalPurchaseSeen: execution.firstNormalPurchaseSeen,
                   ...(execution.travelRefill === undefined
                     ? {}

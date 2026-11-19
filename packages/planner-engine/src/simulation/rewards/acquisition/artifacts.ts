@@ -68,7 +68,7 @@ export interface DerivedAcquisitionEntryCandidateCapability {
    * inventory or the Travel Deal refill. Present with an Echo Gold duplicate's source.
    */
   readonly sourceOfferGeneration?: ShopOfferGeneration;
-  /** What creates a derived pickup; absent for Shop inventory placeholders and resolved items. */
+  /** What creates a derived pickup; absent for resolved items. */
   readonly sourceFamily?: AcquisitionEntrySourceFamily;
 }
 
@@ -88,8 +88,6 @@ function derivedPickupSourceFamily(
       return Object.freeze({ kind: 'hermesShrineDelivery' });
     case 'travelDealRefill':
       return Object.freeze({ kind: 'shopTravelDealRefill' });
-    case 'echoDoubleShopPlaceholder':
-    case 'travelDealPlaceholder':
     case 'acquisitionResolvedReward':
       return undefined;
   }
