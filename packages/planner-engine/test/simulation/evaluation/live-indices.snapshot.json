@@ -39,6 +39,18 @@
       "items": {
         "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]": "spawn 4 after rushHermesShrineOffer:initial:first | place 4,5"
       }
+    },
+    {
+      "entries": ["execution/surface-o-sea-star-copy-artificer"],
+      "items": {
+        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]": "spawn 6 after rushHermesShrineOffer:initial:first | placed 7 | move 6"
+      }
+    },
+    {
+      "entries": ["execution/surface-o-shrine-delivery-artificer"],
+      "items": {
+        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]": "spawn 5 after rushHermesShrineOffer:initial:first | placed 6 | move 5"
+      }
     }
   ],
   "O/surface-o-combat01 O_Combat01": [
@@ -77,6 +89,18 @@
       "entries": ["checkpoint/surface-scheduled-lifecycle"],
       "items": {
         "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-preboss:postboss,initial:first]": "spawn 4 after rushHermesShrineOffer:initial:first | placed 5 | move 4"
+      }
+    }
+  ],
+  "O/surface-o-devotion O_Devotion01": [
+    {
+      "entries": [
+        "execution/surface-o-sea-star-copy-artificer",
+        "execution/surface-o-shrine-delivery-artificer",
+        "checkpoint/surface-no-hermes-shrine-delivery"
+      ],
+      "items": {
+        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:secondLeft]": "spawn 1 encounterEnd:Encounter | placed 2 | move 1 | deadline 2"
       }
     }
   ],
@@ -127,14 +151,6 @@
       ],
       "items": {
         "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-combat11-sideDoor1,initial:secondLeft]": "spawn 0 encounterEnd:Encounter | place 0,1 | deadline 1"
-      }
-    }
-  ],
-  "O/surface-o-devotion O_Devotion01": [
-    {
-      "entries": ["checkpoint/surface-no-hermes-shrine-delivery"],
-      "items": {
-        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:secondLeft]": "spawn 1 encounterEnd:Encounter | placed 2 | move 1 | deadline 2"
       }
     }
   ],

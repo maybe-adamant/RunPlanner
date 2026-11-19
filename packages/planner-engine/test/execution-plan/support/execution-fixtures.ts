@@ -1,4 +1,7 @@
-import { stockTestProject } from '@run-planner/test-fixtures/shared';
+import {
+  authorTestTraitsAndRequiredItems,
+  stockTestProject,
+} from '@run-planner/test-fixtures/shared';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
@@ -11,6 +14,7 @@ import {
   createBiomeAddress,
   createRouteAddress,
   createOccurrenceId,
+  type AcquisitionRoleAddress,
   type ProjectDocument,
   type RunStartPoint,
 } from '@run-planner/engine/authored-project';
@@ -96,6 +100,8 @@ import underworldFSwitchesFixture from '../fixtures/underworld-f-switches.execut
 import underworldFSwitchesFailedLeftFixture from '../fixtures/underworld-f-switches-failed-left.execution.json';
 import underworldGLockedDoorsFixture from '../fixtures/underworld-g-locked-doors.execution.json';
 import surfacePEliteSwitchFixture from '../fixtures/surface-p-elite-switch.execution.json';
+import surfaceOSeaStarCopyArtificerFixture from '../fixtures/surface-o-sea-star-copy-artificer.execution.json';
+import surfaceOShrineDeliveryArtificerFixture from '../fixtures/surface-o-shrine-delivery-artificer.execution.json';
 import {
   surfaceNPartialHubProject,
   surfacePEliteSwitchProject,
@@ -105,6 +111,12 @@ import {
   underworldFSwitchesFailedLeftProject,
   underworldFSwitchesProject,
 } from './plan-end-switch-fixtures';
+import {
+  shipBonesCopy,
+  shipNectarDelivery,
+  shipRoomArtificerProject,
+} from '../../support/live-verbs';
+import { withJudgment } from '../../support/rerolls';
 
 const fixtureDirectory = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
 
@@ -167,6 +179,19 @@ export function runModifiersProject(): ProjectDocument {
 
 function echoGoldAnvilDuplicateProject(): ProjectDocument {
   return createEchoGoldIAnvilDuplicateProject(echoGoldIDuplicateAnvilResult);
+}
+
+/** The O ship room's Artificer on one pickup, its route carried through the O boss. */
+function shipRoomArtificerExecutionProject(source: AcquisitionRoleAddress): ProjectDocument {
+  return authorTestTraitsAndRequiredItems(
+    withJudgment(shipRoomArtificerProject(source), 'O', 'surface-o-preboss:boss', [
+      'LowManaDamageBonus',
+      'CastCount',
+      'MagicCrit',
+      'CastBuff',
+      'BonusHealth',
+    ]),
+  );
 }
 
 export const executionFixtures: readonly ExecutionFixture[] = Object.freeze([
@@ -351,6 +376,16 @@ export const executionFixtures: readonly ExecutionFixture[] = Object.freeze([
     name: 'underworld-g-locked-doors',
     project: underworldGLockedDoorsProject,
     wire: underworldGLockedDoorsFixture,
+  },
+  {
+    name: 'surface-o-sea-star-copy-artificer',
+    project: () => shipRoomArtificerExecutionProject(shipBonesCopy),
+    wire: surfaceOSeaStarCopyArtificerFixture,
+  },
+  {
+    name: 'surface-o-shrine-delivery-artificer',
+    project: () => shipRoomArtificerExecutionProject(shipNectarDelivery),
+    wire: surfaceOShrineDeliveryArtificerFixture,
   },
 ]);
 
