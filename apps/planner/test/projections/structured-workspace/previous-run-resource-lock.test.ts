@@ -30,7 +30,7 @@ describe('a boss-area resource host refused without its previous-run flag', () =
     const lock = node.room.resources?.find((resource) => resource.family === 'Shovel')?.lock;
     expect(lock).toMatchObject({ reason: 'refused' });
     expect(lock?.reason === 'refused' ? lock.sentences.at(-1) : undefined).toBe(
-      'Turn on Erebus Shovel in Previous runs to allow it.',
+      'Turn on Erebus seed in Previous runs to allow it.',
     );
   });
 });

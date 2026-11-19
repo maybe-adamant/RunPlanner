@@ -480,7 +480,7 @@ function roomExclusionExplanations(
         forced,
         {
           kind: 'force',
-          message: `Offered here only if ${story} was skipped in the last ${exclusion.unseenForRuns} runs.`,
+          message: `Offered here only if ${story} was skipped in the last ${exclusion.unseenForRuns} runs. Turn it on in Previous runs.`,
         },
       ];
     }

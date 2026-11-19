@@ -60,13 +60,13 @@ export function RouteScopePanel({
           <RoutePlanEndControl planEnd={planEnd} route={workspaceRoute} />
         )}
       </div>
-      <RouteRunModifiers replacementKey={replacementKey} workspaceRoute={workspaceRoute} />
       {workspaceRoute.previousRuns === undefined ? null : (
         <RoutePreviousRuns
           control={workspaceRoute.previousRuns}
           routeKey={workspaceRoute.routeKey}
         />
       )}
+      <RouteRunModifiers replacementKey={replacementKey} workspaceRoute={workspaceRoute} />
     </section>
   );
 }

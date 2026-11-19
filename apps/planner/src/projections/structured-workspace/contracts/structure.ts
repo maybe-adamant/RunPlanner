@@ -997,6 +997,8 @@ export interface WorkspacePreviousRunsControl {
     readonly label: string;
     readonly families: readonly {
       readonly family: 'Shovel' | 'Pickaxe';
+      /** What the last run missed: the biome's seed (Shovel) or ore (Pickaxe). */
+      readonly missed: 'seed' | 'ore';
       readonly on: boolean;
       readonly toggle: WorkspaceCommandIntent;
     }[];

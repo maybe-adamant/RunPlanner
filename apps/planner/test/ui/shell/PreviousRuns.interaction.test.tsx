@@ -20,28 +20,28 @@ describe('Previous runs authoring', () => {
   it("toggles the route's Story and tool flags", () => {
     const view = open('Underworld');
     fireEvent.click(toggle('Arachne skipped in the last 3 runs'));
-    fireEvent.click(toggle('Erebus Shovel'));
+    fireEvent.click(toggle('Erebus seed'));
     expect(view.project().route.previousRuns).toEqual({
       forcedStoryRooms: ['F_Story01'],
       forcedToolPoints: { F: ['Shovel'] },
     });
     expect(screen.getAllByRole('row').map((row) => row.textContent)).toEqual([
-      'ShovelPickaxe',
+      'seedore',
       'Erebus',
       'Oceanus',
       'Fields',
       'Tartarus',
     ]);
     fireEvent.click(toggle('Arachne skipped in the last 3 runs'));
-    fireEvent.click(toggle('Erebus Shovel'));
+    fireEvent.click(toggle('Erebus seed'));
     expect(view.project().route).not.toHaveProperty('previousRuns');
   });
 
   it('shows Surface only its own biomes and no Story flag', () => {
     open('Surface');
     expect(screen.queryByText(/skipped in the last/)).toBeNull();
-    expect(toggle('Ephyra Pickaxe').checked).toBe(false);
-    expect(screen.queryByRole('checkbox', { name: 'Erebus Shovel' })).toBeNull();
+    expect(toggle('Ephyra ore').checked).toBe(false);
+    expect(screen.queryByRole('checkbox', { name: 'Erebus seed' })).toBeNull();
   });
 
   it('is absent on a brand-new profile', () => {

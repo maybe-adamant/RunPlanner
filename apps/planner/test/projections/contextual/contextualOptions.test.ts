@@ -186,7 +186,7 @@ describe('contextual option projection', () => {
         },
       }),
     ).toBe(
-      'These rooms must be included here: Root-Stalker, Shadow-Spiller. | Offered here only if Arachne was skipped in the last 3 runs.',
+      'These rooms must be included here: Root-Stalker, Shadow-Spiller. | Offered here only if Arachne was skipped in the last 3 runs. Turn it on in Previous runs.',
     );
   });
 

@@ -207,21 +207,22 @@ it are migrated with `schema:migrate` and pass the fixtures check.
 
 ### Planner
 
-- The Route panel gains an open **Previous runs** section after Run
+- The Route panel gains an open **Previous runs** section before Run
   modifiers, in the same section style.
 - Story rows are one checkbox per domain room, with the NPC's portrait:
   "Arachne skipped in the last 3 runs".
-- The tool table is a compact 4×2 grid. Rows are the biomes with their
-  icons; the columns are Shovel and Pickaxe with their tool icons. Caption:
-  "Last run reached the boss without this biome's seed or ore".
+- The tool table is a compact 4×2 grid under the sub-label "Last run
+  reached the boss and missed its". The columns are "seed" (Shovel icon)
+  and "ore" (Pickaxe icon), aligned with the Story checkboxes; rows end with
+  the biome's icon and name.
 - No hover hints. The group is hidden on Fresh File; Dream shows only the
   Story rows its itinerary has.
 - Removed: `projectResourcePlacementNote`, `WorkspaceResourceNote` and the
   "!" marks on the Overview Resources row and the route Resources index.
 - Open for the owner: whether a refused Story door or a refused tool target
   names the flag in its picker reason. Inline in the contextual picker, for
-  example "Offered here only if Arachne was skipped in the last 3 runs." It
-  is not a note and not a finding.
+  example "Offered here only if Arachne was skipped in the last 3 runs. Turn
+  it on in Previous runs." It is not a note and not a finding.
 
 ### Importer
 

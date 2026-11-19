@@ -62,6 +62,7 @@ export function bindPreviousRuns(
           const held = current.forcedToolPoints?.[entry.biomeKey] ?? [];
           return Object.freeze({
             family,
+            missed: toolPointMissed(family),
             on,
             toggle: replace({
               ...current,
@@ -90,7 +91,13 @@ export function previousRunToolSentences(
 ): readonly string[] {
   if (flags === undefined || flags.length === 0) return [];
   const names = flags.map(
-    (flag) => `${catalog.biomes.byKey[flag.biomeKey]?.label ?? flag.biomeKey} ${flag.family}`,
+    (flag) =>
+      `${catalog.biomes.byKey[flag.biomeKey]?.label ?? flag.biomeKey} ${toolPointMissed(flag.family)}`,
   );
   return [`Turn on ${names.join(' and ')} in Previous runs to allow it.`];
+}
+
+/** The tool point's gathered resource, as the panel and its reasons name it. */
+function toolPointMissed(family: 'Shovel' | 'Pickaxe'): 'seed' | 'ore' {
+  return family === 'Shovel' ? 'seed' : 'ore';
 }
