@@ -183,7 +183,7 @@ describe('what a room search reports', () => {
     expect(
       roomSearchEntries(room, { capped: true, reordered: new Set(['state']) }, choice),
     ).toEqual([
-      { area: 'roomActionOrder', reason: 'assumption', address: room },
+      { area: 'roomActionOrder', reason: 'searchCapped', address: room },
       { area: 'roomActionOrder', reason: 'assumption', address: room },
     ]);
   });

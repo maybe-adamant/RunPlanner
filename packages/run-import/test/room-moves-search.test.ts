@@ -109,6 +109,21 @@ describe('the room search over a real room', () => {
     });
   });
 
+  it('reports a room whose search reached the budget, and the import goes on past it', () => {
+    const searched: number[] = [];
+    const imported = projectFromRunRecord(catalog, throughRoom(fixture('underworld'), 12), {
+      limit: 6,
+      onRoomSearch: (roomIndex) => searched.push(roomIndex),
+    });
+    const capped = imported.report.entries.filter((entry) => entry.reason === 'searchCapped');
+    expect(capped.map((entry) => [entry.area, entry.record?.roomIndex])).toEqual([
+      ['roomActionOrder', 4],
+    ]);
+    expect(imported.kind).toBe('complete');
+    expect(searched).toEqual([...Array(14).keys()]);
+    expect(imported.report.rooms?.[4]).toMatchObject({ verdict: 'accepted' });
+  });
+
   it("judges the pickups a sequence takes against the room's recorded uses", () => {
     // G_Combat09 (room 21) before its reward is picked up: the record used it. Had it not, the
     // required pickup is still taken, and the sequence no longer does what the record counts.

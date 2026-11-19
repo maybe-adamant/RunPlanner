@@ -1,18 +1,54 @@
 import type { Catalog } from '@run-planner/engine/catalog-schema';
+import { ROOM_MOVES_LIMIT } from '@run-planner/run-import';
 
 import {
   answerRunImportRequest,
+  type RunImportHalt,
   type RunImportRequest,
   type RunImportResponse,
   type RunImportResult,
 } from './runImportProtocol';
 import type { ClosedRun } from './runRecorder';
 
+/** How far one import may search: each room's node cap, and how long it may go without progress. */
+export interface RunImportBudget {
+  /** Nodes each room's search expands at most. */
+  readonly roomNodes: number;
+  /** How long the import may go without beginning another room's search before it stops. */
+  readonly stallMs: number;
+}
+
+/**
+ * The import's budgets, normal first; each retry of a run whose search fell short takes the
+ * next. The normal one ends a capped room in about a minute.
+ */
+export const RUN_IMPORT_BUDGETS: readonly RunImportBudget[] = Object.freeze([
+  Object.freeze({ roomNodes: ROOM_MOVES_LIMIT, stallMs: 180_000 }),
+  Object.freeze({ roomNodes: 1_000, stallMs: 300_000 }),
+  Object.freeze({ roomNodes: 2_000, stallMs: 600_000 }),
+]);
+
+/** An import's progress: the record's room count once it is built, and the room being searched. */
+export interface RunImportProgress {
+  readonly rooms: number;
+  readonly roomIndex: number | null;
+}
+
 /** Builds a closed run's record and imports it as a plan, away from the caller; never rejects. */
 export interface RunImporter {
-  importRun(run: ClosedRun): Promise<RunImportResult>;
+  importRun(
+    run: ClosedRun,
+    budget: RunImportBudget,
+    onProgress?: (progress: RunImportProgress) => void,
+  ): Promise<RunImportResult>;
   /** Imports a stored run's record, as canonical JSON, again. */
-  importRecord(recordJson: string): Promise<RunImportResult>;
+  importRecord(
+    recordJson: string,
+    budget: RunImportBudget,
+    onProgress?: (progress: RunImportProgress) => void,
+  ): Promise<RunImportResult>;
+  /** Stops every import underway; each settles as cancelled, with its record when it was built. */
+  cancel(): void;
 }
 
 type RunImportSource =
@@ -21,84 +57,197 @@ type RunImportSource =
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-const request = (id: number, from: RunImportSource): RunImportRequest =>
+const request = (id: number, from: RunImportSource, budget: RunImportBudget): RunImportRequest =>
   from.source === 'record'
-    ? { id, source: 'record', recordJson: from.recordJson }
+    ? { id, source: 'record', recordJson: from.recordJson, roomNodes: budget.roomNodes }
     : {
         id,
         source: 'saves',
         checkpoints: from.run.checkpoints,
         ...(from.run.end === undefined ? {} : { end: from.run.end }),
+        roomNodes: budget.roomNodes,
       };
 
-/** Imports on the calling thread after the current task; for tests and hosts without workers. */
+const HALT_MESSAGES: Readonly<Record<RunImportHalt['kind'], string>> = {
+  stalled: 'The run import stopped making progress.',
+  cancelled: 'The run import was cancelled.',
+};
+
+/**
+ * Imports on the calling thread after the current task, with no progress limit; for tests and
+ * hosts without workers. A cancel stops only imports not yet begun.
+ */
 export function createInProcessRunImporter(catalog: Catalog): RunImporter {
-  const answer = (from: RunImportSource) =>
+  const waiting = new Set<() => void>();
+  const answer = (
+    from: RunImportSource,
+    budget: RunImportBudget,
+    onProgress?: (progress: RunImportProgress) => void,
+  ) =>
     new Promise<RunImportResult>((resolve) => {
-      setTimeout(() => resolve(answerRunImportRequest(catalog, request(0, from)).result), 0);
+      const cancel = () => {
+        clearTimeout(timer);
+        resolve({
+          kind: 'failed',
+          message: HALT_MESSAGES.cancelled,
+          ...(from.source === 'record' ? { recordJson: from.recordJson } : {}),
+          halt: { kind: 'cancelled' },
+        });
+      };
+      const timer = setTimeout(() => {
+        waiting.delete(cancel);
+        let rooms = 0;
+        resolve(
+          answerRunImportRequest(catalog, request(0, from, budget), (update) => {
+            if (update.kind === 'record') rooms = update.rooms;
+            onProgress?.({ rooms, roomIndex: update.kind === 'room' ? update.roomIndex : null });
+          }).result,
+        );
+      }, 0);
+      waiting.add(cancel);
     });
   return {
-    importRun: (run) => answer({ source: 'saves', run }),
-    importRecord: (recordJson) => answer({ source: 'record', recordJson }),
+    importRun: (run, budget, onProgress) => answer({ source: 'saves', run }, budget, onProgress),
+    importRecord: (recordJson, budget, onProgress) =>
+      answer({ source: 'record', recordJson }, budget, onProgress),
+    cancel() {
+      for (const cancel of waiting) cancel();
+      waiting.clear();
+    },
   };
 }
 
-/** How long one import may take before its worker is replaced. */
-export const RUN_IMPORT_TIMEOUT_MS = 120_000;
+interface PendingImport {
+  readonly resolve: (result: RunImportResult) => void;
+  readonly budget: RunImportBudget;
+  readonly onProgress: ((progress: RunImportProgress) => void) | undefined;
+  /** The record's canonical JSON once the worker built it, or the one sent. */
+  recordJson: string | undefined;
+  rooms: number;
+  roomIndex: number | undefined;
+  timer: ReturnType<typeof setTimeout> | undefined;
+}
 
-/** Imports in one dedicated worker, started on first use and replaced after a crash or timeout. */
-export function createWorkerRunImporter(
-  createWorker: () => Worker,
-  timeoutMs: number = RUN_IMPORT_TIMEOUT_MS,
-): RunImporter {
+/**
+ * Imports in one dedicated worker, started on first use and replaced after a crash, a stall
+ * or a cancel. An import that begins no room's search within its budget's limit is stopped.
+ */
+export function createWorkerRunImporter(createWorker: () => Worker): RunImporter {
   let worker: Worker | undefined;
   let nextId = 1;
-  const pending = new Map<
-    number,
-    { readonly resolve: (result: RunImportResult) => void; readonly timer: unknown }
-  >();
+  const pending = new Map<number, PendingImport>();
   const settle = (id: number, result: RunImportResult) => {
     const entry = pending.get(id);
     if (entry === undefined) return;
-    clearTimeout(entry.timer as ReturnType<typeof setTimeout>);
+    clearTimeout(entry.timer);
     pending.delete(id);
     entry.resolve(result);
   };
+  /** Settles a pending import as failed, keeping the record it built. */
+  const fail = (id: number, failure: string, halt?: RunImportHalt) => {
+    const recordJson = pending.get(id)?.recordJson;
+    settle(id, {
+      kind: 'failed',
+      message: failure,
+      ...(recordJson === undefined ? {} : { recordJson }),
+      ...(halt === undefined ? {} : { halt }),
+    });
+  };
   /** Fails every pending import and drops the worker; the next import starts a new one. */
-  const discard = (failure: string) => {
-    for (const id of [...pending.keys()]) settle(id, { kind: 'failed', message: failure });
+  const discard = (failure: (id: number) => readonly [string, RunImportHalt?]) => {
+    for (const id of [...pending.keys()]) fail(id, ...failure(id));
     worker?.terminate();
     worker = undefined;
+  };
+  /** Restarts the import's progress limit. */
+  const watch = (id: number) => {
+    const entry = pending.get(id);
+    if (entry === undefined) return;
+    clearTimeout(entry.timer);
+    entry.timer = setTimeout(
+      () =>
+        discard((other) =>
+          other === id
+            ? [
+                HALT_MESSAGES.stalled,
+                {
+                  kind: 'stalled',
+                  ...(entry.roomIndex === undefined ? {} : { roomIndex: entry.roomIndex }),
+                },
+              ]
+            : ['The run import was interrupted by another import.'],
+        ),
+      entry.budget.stallMs,
+    );
+  };
+  const receive = (response: RunImportResponse) => {
+    const entry = pending.get(response.id);
+    if (entry === undefined) return;
+    if ('result' in response) {
+      const { result } = response;
+      // A plan import that failed keeps the record its worker reported before.
+      settle(
+        response.id,
+        result.kind === 'failed' &&
+          result.recordJson === undefined &&
+          entry.recordJson !== undefined
+          ? { ...result, recordJson: entry.recordJson }
+          : result,
+      );
+      return;
+    }
+    const { update } = response;
+    if (update.kind === 'record') {
+      entry.recordJson = update.recordJson;
+      entry.rooms = update.rooms;
+    } else entry.roomIndex = update.roomIndex;
+    watch(response.id);
+    entry.onProgress?.({ rooms: entry.rooms, roomIndex: entry.roomIndex ?? null });
   };
   const ensureWorker = (): Worker => {
     if (worker !== undefined) return worker;
     const created = createWorker();
-    created.onmessage = (event: MessageEvent<RunImportResponse>) =>
-      settle(event.data.id, event.data.result);
+    created.onmessage = (event: MessageEvent<RunImportResponse>) => receive(event.data);
     created.onmessageerror = () => {
-      if (worker === created) discard('The run import answer could not be read.');
+      if (worker === created) discard(() => ['The run import answer could not be read.']);
     };
     created.onerror = (error) => {
       error.preventDefault();
-      if (worker === created) discard(error.message);
+      if (worker === created) discard(() => [error.message]);
     };
     worker = created;
     return created;
   };
-  const post = (from: RunImportSource) => {
+  const post = (
+    from: RunImportSource,
+    budget: RunImportBudget,
+    onProgress?: (progress: RunImportProgress) => void,
+  ) => {
     const id = nextId++;
     return new Promise<RunImportResult>((resolve) => {
-      const timer = setTimeout(() => discard('The run import took too long.'), timeoutMs);
-      pending.set(id, { resolve, timer });
+      pending.set(id, {
+        resolve,
+        budget,
+        onProgress,
+        recordJson: from.source === 'record' ? from.recordJson : undefined,
+        rooms: 0,
+        roomIndex: undefined,
+        timer: undefined,
+      });
+      watch(id);
       try {
-        ensureWorker().postMessage(request(id, from));
+        ensureWorker().postMessage(request(id, from, budget));
       } catch (error) {
-        settle(id, { kind: 'failed', message: message(error) });
+        fail(id, message(error));
       }
     });
   };
   return {
-    importRun: (run) => post({ source: 'saves', run }),
-    importRecord: (recordJson) => post({ source: 'record', recordJson }),
+    importRun: (run, budget, onProgress) => post({ source: 'saves', run }, budget, onProgress),
+    importRecord: (recordJson, budget, onProgress) =>
+      post({ source: 'record', recordJson }, budget, onProgress),
+    cancel() {
+      if (pending.size > 0) discard(() => [HALT_MESSAGES.cancelled, { kind: 'cancelled' }]);
+    },
   };
 }

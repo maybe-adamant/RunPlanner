@@ -24,9 +24,11 @@ import {
   projectRecentRunsView,
   projectRunGuesses,
   recentRunCopyKey,
+  recordedRoomLabel,
   recordingIndicator,
   shownSaveFolder,
 } from '@planner/projections/recentRunsHome';
+import { RUN_IMPORT_BUDGETS } from '@planner/workspace/run-recording/runImport';
 import type { LibraryItem } from '@planner/workspace/projectLibrary';
 import type { RecentRunEntry, RecentRunSummary } from '@planner/workspace/run-recording/recentRuns';
 
@@ -57,8 +59,11 @@ function summary(values: Partial<RecentRunSummary> = {}): RecentRunSummary {
     loadout: { weapon: 'WeaponStaffSwing', aspect: 'StaffClearCastAspect' },
     reportCount: 4,
     hasRecord: true,
+    hasRawSaves: false,
     gap: false,
     gameClosed: false,
+    cappedRooms: [],
+    searchLevel: 0,
     ...values,
   };
 }
@@ -141,15 +146,93 @@ describe('recent runs view', () => {
         'Needs this aspect at rank V, every keepsake used at rank III and Greatest Gift of Gaia.',
       ],
     ]);
-    expect(rows.map((row) => [row.action.kind, row.rebuildable])).toEqual([
-      ['none', false],
-      ['none', false],
+    expect(rows.map((row) => [row.action.kind, row.retry.kind, row.marker?.why])).toEqual([
+      ['none', 'unavailable', true],
+      ['none', 'unavailable', true],
+    ]);
+    expect(rows[0]!.retry).toMatchObject({ reason: expect.stringContaining('the true ending') });
+  });
+
+  it('offers a rebuild from a stored record or kept saves, and says why there is nothing to import', () => {
+    const rows = view([
+      summary(),
+      summary({ hasRecord: false, hasRawSaves: true, failure: 'no entry save' }),
+      summary({ hasRecord: false, failure: 'no entry save' }),
+    ]).rows;
+    expect(rows.map((row) => row.retry.kind)).toEqual(['rebuild', 'longer', 'unavailable']);
+  });
+
+  it('escalates the search after a failure, a stall or a capped room, up to the longest budget', () => {
+    const last = RUN_IMPORT_BUDGETS.length - 1;
+    const rows = view([
+      summary({ failure: 'the importer broke' }),
+      summary({ failure: 'stalled', halt: { kind: 'stalled' }, searchLevel: 1 }),
+      summary({ cappedRooms: [{ order: 31, name: 'O_PostBoss01' }], searchLevel: last }),
+      summary({ failure: 'cancelled', halt: { kind: 'cancelled' }, searchLevel: 1 }),
+      summary({ searchLevel: 1 }),
+    ]).rows;
+    expect(rows.map((row) => row.retry)).toEqual([
+      {
+        kind: 'longer',
+        searchLevel: 1,
+        minutes: RUN_IMPORT_BUDGETS[1]!.stallMs / 60_000,
+      },
+      {
+        kind: 'longer',
+        searchLevel: Math.min(2, last),
+        minutes: RUN_IMPORT_BUDGETS[Math.min(2, last)]!.stallMs / 60_000,
+      },
+      { kind: 'longer', searchLevel: last, minutes: RUN_IMPORT_BUDGETS[last]!.stallMs / 60_000 },
+      { kind: 'retry', searchLevel: 1 },
+      { kind: 'rebuild', searchLevel: 1 },
     ]);
   });
 
-  it('offers a rebuild only for a run whose record is stored', () => {
-    const rows = view([summary(), summary({ hasRecord: false, failure: 'no entry save' })]).rows;
-    expect(rows.map((row) => row.rebuildable)).toEqual([true, false]);
+  it('names the room whose search was cut short or stalled on the row', () => {
+    const postBoss = recordedRoomLabel(catalog, 'O_PostBoss01');
+    const rows = view([
+      summary({ cappedRooms: [{ order: 31, name: 'O_PostBoss01' }] }),
+      summary({
+        cappedRooms: [
+          { order: 31, name: 'O_PostBoss01' },
+          { order: 24, name: 'O_Combat05' },
+        ],
+      }),
+      summary({
+        failure: 'stalled',
+        halt: { kind: 'stalled', room: { order: 31, name: 'O_PostBoss01' } },
+      }),
+      summary({ failure: 'cancelled', halt: { kind: 'cancelled' } }),
+    ]).rows;
+    expect(rows.map((row) => [row.marker?.kind, row.marker?.why])).toEqual([
+      ['partial', true],
+      ['partial', true],
+      ['failed', true],
+      ['failed', false],
+    ]);
+    for (const row of rows.slice(0, 3)) expect(row.marker?.hint).toContain(`Room 31, ${postBoss}`);
+    expect(rows[1]!.marker?.hint).toContain('1 more');
+    expect(rows.map((row) => row.action.kind)).toEqual(['add', 'add', 'none', 'none']);
+  });
+
+  it('shows the import underway with its room progress', () => {
+    const activity = {
+      id: 'p2-1793000000-1001',
+      runCount: 1001,
+      searchLevel: 1,
+      rooms: 50,
+      roomIndex: 30,
+    };
+    const shown = projectRecentRunsView(
+      catalog,
+      [summary()],
+      { items: [], copies: {} },
+      NOW,
+      activity,
+    );
+    expect(shown.importing).toMatchObject({ id: activity.id, longer: true });
+    expect(shown.importing?.progress).toContain('31');
+    expect(view([summary()]).importing).toBeNull();
   });
 
   it('shows a run in the library while the copy it was added as is still there', () => {

@@ -13,7 +13,14 @@ import { ownEntry } from '@planner/projections/gameSlotSummary';
 import type { RecordingStatus } from '@planner/state/recordingSessionSlice';
 import type { LibraryItem } from '@planner/workspace/projectLibrary';
 import type { ProfileGate } from '@planner/workspace/run-recording/profileGates';
-import type { RecentRunEntry, RecentRunSummary } from '@planner/workspace/run-recording/recentRuns';
+import {
+  retryLevel,
+  type RecentRunEntry,
+  type RecentRunSummary,
+  type RecordedRoom,
+} from '@planner/workspace/run-recording/recentRuns';
+import { RUN_IMPORT_BUDGETS } from '@planner/workspace/run-recording/runImport';
+import type { RunImportActivity } from '@planner/state/recordingSessionSlice';
 
 /** The library-copy key a recorded run is remembered under, beside catalog entries. */
 export function recentRunCopyKey(id: string): string {
@@ -31,6 +38,29 @@ export interface RecentRunMarker {
   readonly label: string;
   /** Why, when the marker alone does not say it. */
   readonly hint: string | null;
+  /** The reason is shown on the row, not only as a hint: why a plan is missing or cut short. */
+  readonly why: boolean;
+}
+
+/** What importing the run again offers. */
+export type RecentRunRetry =
+  /** Import again within the budget the run last took. */
+  | { readonly kind: 'rebuild'; readonly searchLevel: number }
+  /** Import again after a cancel, within the same budget. */
+  | { readonly kind: 'retry'; readonly searchLevel: number }
+  /** Search longer than before; the notice names the time it can take. */
+  | { readonly kind: 'longer'; readonly searchLevel: number; readonly minutes: number }
+  /** Nothing to import from, and why. */
+  | { readonly kind: 'unavailable'; readonly reason: string };
+
+/** The import underway on a row, or of a run not yet listed. */
+export interface RecentRunImport {
+  readonly id: string;
+  /** Such as "Run 1043". */
+  readonly run: string;
+  /** Such as "Room 12 of 50", or "Reading the run" before the record is built. */
+  readonly progress: string;
+  readonly longer: boolean;
 }
 
 export interface RecentRunRow {
@@ -54,8 +84,7 @@ export interface RecentRunRow {
   readonly guesses: number;
   readonly marker: RecentRunMarker | null;
   readonly action: RecentRunRowAction;
-  /** The plan can be imported again from the stored record. */
-  readonly rebuildable: boolean;
+  readonly retry: RecentRunRetry;
   /** The name a library copy takes. */
   readonly planName: string;
 }
@@ -63,6 +92,8 @@ export interface RecentRunRow {
 export interface RecentRunsView {
   readonly rows: readonly RecentRunRow[];
   readonly context: readonly HomeContextPart[];
+  /** The import underway: on its row when the run is listed, else above the table. */
+  readonly importing: RecentRunImport | null;
 }
 
 const OUTCOME_TEXT: Readonly<Record<RecentRunSummary['outcome'], string>> = {
@@ -135,26 +166,103 @@ function listed(items: readonly string[]): string {
     : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`;
 }
 
-function marker(summary: RecentRunSummary): RecentRunMarker | null {
+const gatesText = (gates: readonly ProfileGate[]) => listed(gates.map((gate) => GATE_TEXT[gate]));
+
+function roomText(catalog: Catalog, room: RecordedRoom): string {
+  return `Room ${room.order}, ${recordedRoomLabel(catalog, room.name)}`;
+}
+
+function marker(catalog: Catalog, summary: RecentRunSummary): RecentRunMarker | null {
   if (summary.unmetGates !== undefined)
     return {
       kind: 'failed',
       label: 'Not recorded',
-      hint: `Needs ${listed(summary.unmetGates.map((gate) => GATE_TEXT[gate]))}.`,
+      hint: `Needs ${gatesText(summary.unmetGates)}.`,
+      why: true,
+    };
+  if (summary.halt?.kind === 'cancelled')
+    return { kind: 'failed', label: 'Cancelled', hint: null, why: false };
+  if (summary.halt?.kind === 'stalled')
+    return {
+      kind: 'failed',
+      label: 'Not imported',
+      hint:
+        summary.halt.room === undefined
+          ? 'The search took too long.'
+          : `${roomText(catalog, summary.halt.room)} took too long to search.`,
+      why: true,
     };
   if (summary.failure !== undefined)
-    return { kind: 'failed', label: 'Not imported', hint: summary.failure };
+    return { kind: 'failed', label: 'Not imported', hint: summary.failure, why: true };
+  const [capped, ...moreCapped] = summary.cappedRooms;
+  if (capped !== undefined)
+    return {
+      kind: 'partial',
+      label: 'Search cut short',
+      hint:
+        moreCapped.length === 0
+          ? `${roomText(catalog, capped)} needs a longer search.`
+          : `${roomText(catalog, capped)} and ${moreCapped.length} more ${
+              moreCapped.length === 1 ? 'room need' : 'rooms need'
+            } a longer search.`,
+      why: true,
+    };
   if (summary.gap)
-    return { kind: 'cut', label: 'Cut', hint: 'A room was missed; the plan ends before it.' };
+    return {
+      kind: 'cut',
+      label: 'Cut',
+      hint: 'A room was missed; the plan ends before it.',
+      why: false,
+    };
   if (summary.gameClosed)
     return {
       kind: 'cut',
       label: 'Cut',
       hint: 'Recording stopped: the game was closed during the run.',
+      why: false,
     };
   if (summary.importKind === 'stopped')
-    return { kind: 'partial', label: 'Partial', hint: 'The plan ends early; see guesses.' };
+    return {
+      kind: 'partial',
+      label: 'Partial',
+      hint: 'The plan ends early; see guesses.',
+      why: false,
+    };
   return null;
+}
+
+function retry(summary: RecentRunSummary): RecentRunRetry {
+  if (summary.unmetGates !== undefined)
+    return {
+      kind: 'unavailable',
+      reason: `Can't import: this profile needs ${gatesText(summary.unmetGates)}.`,
+    };
+  if (!summary.hasRecord && !summary.hasRawSaves)
+    return { kind: 'unavailable', reason: "Can't import: no saves were kept for this run." };
+  const searchLevel = retryLevel(summary, RUN_IMPORT_BUDGETS.length);
+  if (summary.halt?.kind === 'cancelled') return { kind: 'retry', searchLevel };
+  if (summary.failure !== undefined || summary.cappedRooms.length > 0)
+    return {
+      kind: 'longer',
+      searchLevel,
+      minutes: Math.round(RUN_IMPORT_BUDGETS[searchLevel]!.stallMs / 60_000),
+    };
+  return { kind: 'rebuild', searchLevel };
+}
+
+function importing(activity: RunImportActivity | null): RecentRunImport | null {
+  if (activity === null) return null;
+  return {
+    id: activity.id,
+    run: `Run ${activity.runCount}`,
+    progress:
+      activity.rooms === null
+        ? 'Reading the run'
+        : activity.roomIndex === null
+          ? `${activity.rooms} rooms`
+          : `Room ${activity.roomIndex + 1} of ${activity.rooms}`,
+    longer: activity.searchLevel > 0,
+  };
 }
 
 /** Recorded runs, newest first, each with what it offers the library. */
@@ -166,6 +274,7 @@ export function projectRecentRunsView(
     readonly copies: Readonly<Record<string, string>>;
   },
   now: number,
+  activity: RunImportActivity | null = null,
 ): RecentRunsView {
   const keyByProjectId = new Map(
     (library.items ?? []).flatMap((item) =>
@@ -199,20 +308,21 @@ export function projectRecentRunsView(
             : recordedRoomLabel(catalog, summary.route.endingRoom),
       },
       guesses: summary.reportCount,
-      marker: marker(summary),
+      marker: marker(catalog, summary),
       action:
         copy !== undefined
           ? { kind: 'inLibrary', key: copy }
           : summary.failure === undefined && summary.unmetGates === undefined
             ? { kind: 'add' }
             : { kind: 'none' },
-      rebuildable: summary.hasRecord,
+      retry: retry(summary),
       planName: `${identity} (${OUTCOME_TEXT[summary.outcome]})`,
     };
   });
   return Object.freeze({
     rows,
     context: [{ text: `${rows.length} ${rows.length === 1 ? 'run' : 'runs'}`, tone: null }],
+    importing: importing(activity),
   });
 }
 
@@ -301,6 +411,7 @@ const REASON_TEXT: Readonly<Record<RunImportReason, string>> = {
   inverseMismatch: 'Default foes',
   unsupportedArea: 'Not supported',
   assumption: 'Assumed',
+  searchCapped: 'Search cut short',
   equivalent: 'Same run either way',
   stopped: 'Plan ends here',
   mismatch: 'Differs',

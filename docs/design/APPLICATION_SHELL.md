@@ -101,6 +101,16 @@ from, and Rebuild builds the record from those saves first; a run keeps the
 choice it started with. Clearing them removes only the kept runs' saves, never
 the runs or an open run's saves.
 
+An import runs within a budget: a node cap on each room's search, and a
+progress limit that stops the import when no room's search begins for a long
+stretch. The record is kept as soon as it is built, so a stopped, cancelled or
+failed import never loses it. A room whose search reached its cap is named on
+the row and the import goes on past it. After a failure, a stop or a capped
+room, the row offers a longer search, each retry taking the next larger budget
+up to the longest, with a notice of how long it can take; Cancel stops an
+import underway. A row that cannot be imported again, a refused run or one
+with no record and no kept saves, says why.
+
 ## Plan operations
 
 Every open plan is a library item and every authored edit is saved: there is

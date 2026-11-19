@@ -13,6 +13,7 @@ import {
   recentRunsLoaded,
   recordingProblemReported,
   recordingStatusChanged,
+  runImportProgressed,
   type RecordingStatus,
 } from '@planner/state/recordingSessionSlice';
 import type { PlannerStore } from '@planner/state/store';
@@ -28,8 +29,7 @@ import {
 import { createOpenRunStore } from './openRuns';
 import { unmetProfileGates } from './profileGates';
 import { createRawSaveCapture } from './rawSaves';
-import type { RunImporter } from './runImport';
-import type { RunImportResult } from './runImportProtocol';
+import { RUN_IMPORT_BUDGETS, type RunImporter, type RunImportProgress } from './runImport';
 import {
   abandonOpenRuns,
   advanceRecorder,
@@ -73,11 +73,14 @@ export interface RecordingController {
   /** Writes a deleted run back. */
   restoreRun(entry: RecentRunEntry): Promise<void>;
   /**
-   * Imports a stored run again with the current importer, from its raw saves when they were
-   * captured, else from its record, and replaces its plan and report. A failure leaves the run
-   * as it was and rejects with the reason.
+   * Imports a stored run again with the current importer, within the import budget at
+   * `searchLevel`, from its raw saves when they were captured, else from its record. A run
+   * with a plan keeps it unless the import succeeds, and rejects with the reason unless it
+   * was cancelled; a run without one keeps the new failure and the record it built.
    */
-  rebuildRun(id: string): Promise<void>;
+  rebuildRun(id: string, searchLevel?: number): Promise<void>;
+  /** Stops the import underway, which keeps the record it built. */
+  cancelImport(): void;
   /** Whether each run started from now on keeps every save it was recorded from. */
   keepsRawSaves(): boolean;
   /** A run being recorded keeps the choice it started with. */
@@ -93,12 +96,6 @@ export interface RecordingController {
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
-/** A rebuild keeps the stored run unless the import succeeded. */
-function imported(result: RunImportResult): Extract<RunImportResult, { kind: 'imported' }> {
-  if (result.kind === 'failed') throw new Error(result.message);
-  return result;
-}
 
 /**
  * Feeds delivered saves, in arrival order, through the run recorder; a closed
@@ -182,13 +179,31 @@ export function createRecordingController(options: {
   };
   const reloadRuns = async () => {
     const listing = await recentRuns.list();
+    // Stored runs' raw saves sit in folders named by their run ids.
+    const rawFolders = new Set(await host.rawSaves.folders().catch(() => []));
     store.dispatch(
       recentRunsLoaded({
-        runs: listing.entries.map(summarizeRecentRun),
+        runs: listing.entries.map((entry) => summarizeRecentRun(entry, rawFolders.has(entry.id))),
         unreadable: listing.unreadable,
       }),
     );
   };
+  /** Publishes the import of run `id` at `searchLevel` as it goes; null once it settles. */
+  const progress = (id: string, runCount: number, searchLevel: number) => {
+    const publishProgress = (shown: RunImportProgress | null) =>
+      store.dispatch(
+        runImportProgressed({
+          id,
+          runCount,
+          searchLevel,
+          rooms: shown?.rooms ?? null,
+          roomIndex: shown?.roomIndex ?? null,
+        }),
+      );
+    publishProgress(null);
+    return publishProgress;
+  };
+  const settled = () => store.dispatch(runImportProgressed(null));
 
   /** Runs whose store write failed; each later step writes them again. */
   let unsaved: RecentRunEntry[] = [];
@@ -231,8 +246,9 @@ export function createRecordingController(options: {
       try {
         if (folder !== null) publish({ kind: 'importing', folder });
         const result = await importer
-          .importRun(run)
-          .catch((error: unknown) => ({ kind: 'failed' as const, message: message(error) }));
+          .importRun(run, RUN_IMPORT_BUDGETS[0]!, progress(recentRunId(run), run.runCount, 0))
+          .catch((error: unknown) => ({ kind: 'failed' as const, message: message(error) }))
+          .finally(settled);
         kept = await write(recentRunEntry(run, result));
       } catch (error) {
         report(`Run ${run.runCount} could not be kept: ${message(error)}`);
@@ -308,7 +324,11 @@ export function createRecordingController(options: {
   };
 
   /** The stored run rebuilt from its raw saves: decoded, folded and imported as when recorded. */
-  const rebuildFromSaves = async (entry: RecentRunEntry): Promise<RecentRunEntry | undefined> => {
+  const rebuildFromSaves = async (
+    entry: RecentRunEntry,
+    searchLevel: number,
+    onProgress: (shown: RunImportProgress) => void,
+  ): Promise<RecentRunEntry | undefined> => {
     const saves = await capture.read(entry.id);
     if (saves.length === 0) return undefined;
     let state: RecorderState = EMPTY_RECORDER;
@@ -325,20 +345,37 @@ export function createRecordingController(options: {
     if (found === undefined) throw new Error('its raw saves do not hold this run');
     // The saves alone cannot show the attempt number or how a reset run ended.
     const run: ClosedRun = { ...found, attempt: entry.attempt, outcome: entry.outcome };
-    return recentRunEntry(run, imported(await importer.importRun(run)));
+    const budget = RUN_IMPORT_BUDGETS[searchLevel]!;
+    return recentRunEntry(run, await importer.importRun(run, budget, onProgress), searchLevel);
   };
 
-  const rebuildFromRecord = async (entry: RecentRunEntry): Promise<RecentRunEntry> => {
+  const rebuildFromRecord = async (
+    entry: RecentRunEntry,
+    searchLevel: number,
+    onProgress: (shown: RunImportProgress) => void,
+  ): Promise<RecentRunEntry> => {
     if (entry.record === undefined) throw new Error('it has no record');
-    const result = imported(await importer.importRecord(encodeRunRecord(entry.record)));
-    const { failure: _failure, ...kept } = entry;
-    void _failure;
+    const budget = RUN_IMPORT_BUDGETS[searchLevel]!;
+    const result = await importer.importRecord(encodeRunRecord(entry.record), budget, onProgress);
+    const {
+      project: _project,
+      report: _report,
+      importKind: _importKind,
+      failure: _failure,
+      halt: _halt,
+      searchLevel: _searchLevel,
+      ...kept
+    } = entry;
+    void [_project, _report, _importKind, _failure, _halt, _searchLevel];
     return {
       ...kept,
-      record: decodeRunRecord(JSON.parse(result.recordJson)),
-      project: result.projectJson,
-      report: result.report,
-      importKind: result.importKind,
+      ...(result.recordJson === undefined
+        ? {}
+        : { record: decodeRunRecord(JSON.parse(result.recordJson)) }),
+      ...(result.kind === 'imported'
+        ? { project: result.projectJson, report: result.report, importKind: result.importKind }
+        : { failure: result.message, ...(result.halt === undefined ? {} : { halt: result.halt }) }),
+      ...(searchLevel === 0 ? {} : { searchLevel }),
     };
   };
 
@@ -492,20 +529,38 @@ export function createRecordingController(options: {
       await write(entry);
       await reloadRuns();
     },
-    rebuildRun: (id: string) =>
+    rebuildRun: (id: string, searchLevel = 0) =>
       exclusive(async () => {
+        const level = Math.min(Math.max(searchLevel, 0), RUN_IMPORT_BUDGETS.length - 1);
         const entry = await recentRuns.read(id);
+        const failed = (reason: string, cause?: unknown) =>
+          new Error(`Run ${entry.runCount} could not be rebuilt: ${reason}`, { cause });
+        const onProgress = progress(entry.id, entry.runCount, level);
         let rebuilt: RecentRunEntry;
         try {
-          rebuilt = (await rebuildFromSaves(entry)) ?? (await rebuildFromRecord(entry));
+          rebuilt =
+            (await rebuildFromSaves(entry, level, onProgress)) ??
+            (await rebuildFromRecord(entry, level, onProgress));
         } catch (error) {
-          throw new Error(`Run ${entry.runCount} could not be rebuilt: ${message(error)}`, {
-            cause: error,
-          });
+          throw failed(message(error), error);
+        } finally {
+          settled();
         }
+        if (rebuilt.project === undefined && entry.project !== undefined) {
+          if (rebuilt.halt?.kind === 'cancelled') return;
+          // The plan stays; the run remembers the longer search it tried.
+          if (level > (entry.searchLevel ?? 0)) {
+            await recentRuns.replace({ ...entry, searchLevel: level });
+            await reloadRuns();
+          }
+          throw failed(rebuilt.failure ?? 'the import failed');
+        }
+        if (rebuilt.record === undefined && entry.record !== undefined)
+          rebuilt = { ...rebuilt, record: entry.record };
         await recentRuns.replace(rebuilt);
         await reloadRuns();
       }),
+    cancelImport: () => importer.cancel(),
     keepsRawSaves: () => preference.read().keepRawSaves,
     setKeepRawSaves(keep: boolean) {
       preference.write({ ...preference.read(), keepRawSaves: keep });

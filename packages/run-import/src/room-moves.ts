@@ -95,11 +95,12 @@ import { mixedLeftUses, sideSplits } from './wheels';
  */
 
 /**
- * Nodes one room search expands at most: a runaway guard, not a budget. The
- * largest measured room took about 300 nodes; at the measured settlement cost
- * of about 130 ms a node, a search stopped here still ends in about two minutes.
+ * Nodes one room search expands at most, unless the caller's budget says
+ * otherwise. The largest measured capture room took about 260 nodes; at the
+ * measured settlement cost of 130 to 280 ms a node, a search stopped here ends
+ * in about one minute. A room that reaches it is reported, and the walk goes on.
  */
-export const ROOM_MOVES_LIMIT = 1000;
+export const ROOM_MOVES_LIMIT = 300;
 
 /**
  * Nodes the pass keeping repeated states expands at most: it expands orders,
@@ -2264,7 +2265,8 @@ export function roomSearchEntries(
   choice: ReturnType<typeof chooseRoomSequence>,
 ): readonly RoomEntry[] {
   const entries: RoomEntry[] = [];
-  if (search.capped) entries.push({ area: 'roomActionOrder', reason: 'assumption', address: room });
+  if (search.capped)
+    entries.push({ area: 'roomActionOrder', reason: 'searchCapped', address: room });
   // A room no sequence passes is left to the walk: its next entry save's verdict, or the
   // walk's stop, reports it.
   if (choice === undefined) return entries;

@@ -88,9 +88,28 @@ describe('recent runs store', () => {
       importKind: 'complete',
       reportCount: 0,
       hasRecord: false,
+      hasRawSaves: false,
       gap: true,
       gameClosed: true,
+      cappedRooms: [],
+      searchLevel: 0,
     });
+  });
+
+  it('keeps why an import stopped and the search it took, and names the rooms it cut short', () => {
+    const stopped = entry(8, {
+      failure: 'stopped',
+      halt: { kind: 'stalled', roomIndex: 0 },
+      searchLevel: 2,
+    });
+    expect(decodeRecentRunEntry(JSON.stringify(stopped))).toEqual(stopped);
+    expect(
+      decodeRecentRunEntry(JSON.stringify({ ...stopped, halt: { kind: 'cancelled' } })),
+    ).toEqual({ ...stopped, halt: { kind: 'cancelled' } });
+    for (const malformed of [{ halt: { kind: 'slow' } }, { searchLevel: 0 }, { searchLevel: 1.5 }])
+      expect(() => decodeRecentRunEntry(JSON.stringify({ ...stopped, ...malformed }))).toThrow(
+        RecentRunEntryError,
+      );
   });
 
   it('keeps a failure without a plan', () => {

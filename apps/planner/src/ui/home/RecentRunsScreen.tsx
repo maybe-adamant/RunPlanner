@@ -6,6 +6,7 @@ import {
   projectRunGuesses,
   recentRunCopyKey,
   shownSaveFolder,
+  type RecentRunImport,
   type RecentRunRow,
   type RunGuessGroup,
 } from '@planner/projections/recentRunsHome';
@@ -98,6 +99,96 @@ function GuessList({ groups }: { readonly groups: readonly RunGuessGroup[] }) {
   );
 }
 
+function ImportProgress({
+  importing,
+  onCancel,
+  showRun,
+}: {
+  readonly importing: RecentRunImport;
+  readonly onCancel: () => void;
+  readonly showRun: boolean;
+}) {
+  return (
+    <>
+      <span className="recent-run-rebuilding" role="status">
+        <span>
+          {importing.longer ? 'Searching longer' : 'Importing'}
+          {showRun ? ` ${importing.run}` : ''}…
+        </span>
+        <span className="home-muted">{importing.progress}</span>
+      </span>
+      <button className="secondary-action action-compact" onClick={onCancel} type="button">
+        Cancel
+      </button>
+    </>
+  );
+}
+
+/** Imports the run again as its row offers: a rebuild, a retry, or a longer search. */
+function RetryAction({
+  disabled,
+  onLonger,
+  onRetry,
+  row,
+}: {
+  readonly disabled: boolean;
+  readonly onLonger: () => void;
+  readonly onRetry: () => void;
+  readonly row: RecentRunRow;
+}) {
+  const { retry } = row;
+  switch (retry.kind) {
+    case 'rebuild':
+      return (
+        <button
+          aria-label="Rebuild plan"
+          className="icon-action"
+          disabled={disabled}
+          onClick={onRetry}
+          type="button"
+        >
+          <ActionIcon name="reset" />
+        </button>
+      );
+    case 'retry':
+      return (
+        <button
+          className="secondary-action action-compact"
+          disabled={disabled}
+          onClick={onRetry}
+          type="button"
+        >
+          Retry
+        </button>
+      );
+    case 'longer':
+      return (
+        <button
+          className="secondary-action action-compact"
+          disabled={disabled}
+          onClick={onLonger}
+          type="button"
+        >
+          Search longer
+        </button>
+      );
+    case 'unavailable':
+      // A disabled button takes no pointer events, so its reason sits on a wrapper.
+      return (
+        <span className="icon-toggle-disabled" data-hint={retry.reason}>
+          <button
+            aria-description={retry.reason}
+            className="secondary-action action-compact"
+            disabled
+            type="button"
+          >
+            Retry
+          </button>
+        </span>
+      );
+  }
+}
+
 function RowAction({
   busy,
   onAdd,
@@ -156,13 +247,14 @@ export function RecentRunsScreen({
   readonly operations: ProjectOperations;
 }) {
   const dispatch = useAppDispatch();
-  const { status, recentRuns, unreadableRuns, problem } = useAppSelector(
+  const { status, recentRuns, unreadableRuns, problem, importing } = useAppSelector(
     (state) => state.recordingSession,
   );
   const { copies, refresh: refreshCopies } = useLibraryCopies(operations);
   const { folder, refresh: refreshFolder } = useSaveFolder(controller, status);
   const [busy, setBusy] = useState<string | null>(null);
-  const [rebuilding, setRebuilding] = useState<string | null>(null);
+  /** The row whose longer search waits on its notice. */
+  const [confirming, setConfirming] = useState<string | null>(null);
   const [actionProblem, setActionProblem] = useState<string | null>(null);
   /** Deleted runs whose Undo is still offered, oldest first; each toast shows in turn. */
   const [deleted, setDeleted] = useState<
@@ -184,9 +276,15 @@ export function RecentRunsScreen({
     recentRuns ?? [],
     { items: index.items, copies },
     index.readAt,
+    importing,
   );
   const recording = status.kind !== 'off' && status.kind !== 'error';
-  const importing = status.kind === 'importing';
+  const importUnderway = view.importing !== null || status.kind === 'importing';
+  const unlistedImport =
+    view.importing !== null && !view.rows.some((row) => row.id === view.importing!.id)
+      ? view.importing
+      : null;
+  const cancelImport = () => controller.cancelImport();
   const shownProblem = actionProblem ?? (status.kind === 'error' ? status.message : problem);
 
   /** Changes the save folder, reporting a failure with recording's problems. */
@@ -218,15 +316,13 @@ export function RecentRunsScreen({
       index.refresh();
     });
   const rebuild = (row: RecentRunRow) => {
-    setRebuilding(row.id);
+    if (row.retry.kind === 'unavailable') return;
+    const { searchLevel } = row.retry;
+    setConfirming(null);
     act(row.id, async () => {
-      try {
-        await controller.rebuildRun(row.id);
-        // The open guesses belong to the plan that was replaced.
-        setExpanded((current) => (current?.id === row.id ? null : current));
-      } finally {
-        setRebuilding(null);
-      }
+      await controller.rebuildRun(row.id, searchLevel);
+      // The open guesses belong to the plan that was replaced.
+      setExpanded((current) => (current?.id === row.id ? null : current));
     });
   };
   const open = (key: string) => {
@@ -310,6 +406,11 @@ export function RecentRunsScreen({
             ) : null}
           </div>
         </div>
+        {unlistedImport === null ? null : (
+          <div className="recent-runs-importing">
+            <ImportProgress importing={unlistedImport} onCancel={cancelImport} showRun />
+          </div>
+        )}
         <table className="library-table recent-runs-table">
           <thead>
             <tr>
@@ -384,35 +485,46 @@ export function RecentRunsScreen({
                         <span
                           className="recent-run-marker"
                           data-kind={row.marker.kind}
-                          {...hintProps(row.marker.hint ?? undefined)}
+                          {...hintProps(
+                            row.marker.why ? undefined : (row.marker.hint ?? undefined),
+                          )}
                         >
                           {row.marker.label}
                         </span>
                       )}
                     </div>
+                    {row.marker?.why === true &&
+                    row.marker.hint !== null &&
+                    view.importing?.id !== row.id ? (
+                      <div className="catalog-description recent-run-why">{row.marker.hint}</div>
+                    ) : null}
                   </td>
                   <td>
                     <div className="library-row-actions">
-                      {rebuilding === row.id ? (
-                        <span className="home-muted recent-run-rebuilding" role="status">
-                          Rebuilding…
-                        </span>
-                      ) : null}
-                      <RowAction
-                        busy={busy !== null}
-                        onAdd={() => add(row)}
-                        onOpen={open}
-                        row={row}
-                      />
-                      <button
-                        aria-label="Rebuild plan"
-                        className="icon-action"
-                        disabled={busy !== null || importing || !row.rebuildable}
-                        onClick={() => rebuild(row)}
-                        type="button"
-                      >
-                        <ActionIcon name="reset" />
-                      </button>
+                      {view.importing?.id === row.id ? (
+                        <ImportProgress
+                          importing={view.importing}
+                          onCancel={cancelImport}
+                          showRun={false}
+                        />
+                      ) : (
+                        <>
+                          <RowAction
+                            busy={busy !== null}
+                            onAdd={() => add(row)}
+                            onOpen={open}
+                            row={row}
+                          />
+                          <RetryAction
+                            disabled={busy !== null || importUnderway}
+                            onLonger={() =>
+                              setConfirming((current) => (current === row.id ? null : row.id))
+                            }
+                            onRetry={() => rebuild(row)}
+                            row={row}
+                          />
+                        </>
+                      )}
                       <IconActionButton
                         disabled={busy !== null}
                         hint="Delete"
@@ -434,6 +546,32 @@ export function RecentRunsScreen({
                     </div>
                   </td>
                 </tr>
+                {confirming === row.id && row.retry.kind === 'longer' ? (
+                  <tr className="recent-run-notice-row">
+                    <td colSpan={5}>
+                      <div className="recent-run-notice" role="group" aria-label="Search longer">
+                        <span>
+                          Search longer — this can take up to {row.retry.minutes} minutes.
+                        </span>
+                        <button
+                          className="secondary-action action-compact"
+                          disabled={busy !== null || importUnderway}
+                          onClick={() => rebuild(row)}
+                          type="button"
+                        >
+                          Start
+                        </button>
+                        <button
+                          className="text-action"
+                          onClick={() => setConfirming(null)}
+                          type="button"
+                        >
+                          Not now
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ) : null}
                 {expanded?.id === row.id ? (
                   <tr className="recent-run-guesses-row">
                     <td colSpan={5}>
