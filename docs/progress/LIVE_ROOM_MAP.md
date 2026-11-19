@@ -249,22 +249,89 @@ INTERACTION_TABLE, REAUDIT).
 16. **No empty hotspot pickers.** For example, a shop item at an "After: Buy"
     moment must not open "No matching choices".
 
+### Part 4 — the room edit model (owner-settled 2026-11-19)
+
+Evidence: ~/run-planner-investigations/live-map-feedback/ (EDIT_INVENTORY,
+MAP_ACTORS_AND_FORWARD, REAUDIT).
+
+**Settled:**
+
+- **Two kinds of edit.**
+  - A _thing_ decision belongs to the thing: a pickup, Well, Shrine, Pool,
+    NPC, door, wheel, cage, pedestal or switch. It lives at the thing's
+    Timeline row and at its map mark.
+  - A _moment_ decision has no object, for example encounter choices,
+    automatic outcomes, Judgment or the Figurine. It lives at the moment's
+    event divider and at the strip caption.
+- **One flow per decision.** One click opens one flow that carries the
+  whole decision (verb, result, sub-steps) on the surface that was clicked.
+  The text Timeline and the map use the same flow; only the anchor differs.
+- **Editing is reopening.** Reopening a decision shows its flow prefilled.
+  Changing an early step lets settlement clean up the later ones.
+- **What a thing is versus what you do with it.**
+  - What a thing is or holds (the room reward, stock, wheel offers) stays in
+    the Overview, its text anchor. It is reachable from the thing's mark.
+  - What you do with it is the Timeline.
+- **Created things.** An Artificer result, a Sea Star copy, a Travel Deal
+  refill, a Hermes delivery or Echo gold has its identity chosen as a step
+  at the action that creates it. It then has its own flow and a link to its
+  creator.
+- **Results anchor at their cause.**
+  - A result of acting on a thing is a step of that thing's flow.
+  - A result of an event or of time is a moment decision.
+  - Fight-tied choices (the Gorgon, the Nemesis bet, the Anomaly) anchor to
+    the enemy mark and to the encounter divider.
+- **Fixed exceptions.**
+  - Doors remain their own host.
+  - At the Leave moment, a door mark offers only Leave.
+
+**Work:**
+
+17. **Follow-ups as picker steps (engine).** These results become steps of
+    their action's picker, with one edit and one undo:
+    - keepsake swap, Well roll, Pool roll, Travel Deal refill, Fateful
+      Twist, switch outcome, locked-door fight;
+    - the unsettled case of Sea Star and the Artificer result.
+
+    A step shows its default where one exists, and asks where none does.
+    The separate follow-up pickers (`opens`) and the interim map routing go.
+
+18. **Enemy marks.**
+    - The catalog gains enemy spawn points: boss and miniboss positions
+      from the rooms' map data and the miniboss encounters' spawn points.
+    - Each live-map moment gets an optional enemy mark, from encounter
+      start to the encounter's end. Normal combat places it at the reward
+      spot. Fields cages get one mark beside each active cage.
+    - The planner draws it with the existing room icons.
+    - The fight-tied moment choices attach to it.
+19. **Auto-forward.**
+    - Reselect by moment identity. When the selected moment vanishes, fall
+      back to the nearest earlier surviving moment.
+    - Advance exactly one moment, and only at the live position when the
+      edit created the next moment. Never jump while repairing.
+20. **Smaller pieces.**
+    - A "made by" link on created pickups.
+    - A thing's Overview facts reachable from its map mark.
+    - Faint trail marks, so a taken thing can be reopened from the map.
+    - Remove or undo a taken thing from its mark.
+
 ## Tracker
 
-| Step                       | State | Notes                                                                                                                                                                                                                            |
-| -------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 NPC spawn spots          | done  | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group.                                                                                                                 |
-| 2 Catalog pickup spots     | done  | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3.                                                                |
-| 3 Engine placement query   | done  | 74f80aa4a + review fixes 92e1e723e. Untested: Preboss entry flush, live challenge switch (no fixtures).                                                                                                                          |
-| 4 Moment strip             | done  | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment".                                                                                                                           |
-| 5 Live map                 | done  | Map draws the engine's per-moment product: things, locks, Melinoë and the entry; legend above, strip below.                                                                                                                      |
-| 6 Follow-up verb inventory | done  | 9 verbs leave a row open (see below); owner to confirm.                                                                                                                                                                          |
-| 7 Settle at a position     | done  | Engine only, reviewed per slice; contract below. Step 8 consumes it.                                                                                                                                                             |
-| 8 One verb menu (Timeline) | done  | Live row, `+` and row verbs share one contextual picker on the position query (8b): results as further steps, staged trait/Pom/Anvil/Path dialogs, Nemesis event in the picker; Sea Star toggle and Artificer launchers retired. |
-| 9 Map hotspots             | done  | Things, ways out and wheel offers open their Timeline editors on their marks; shared batch and wheel rules head each member's popover.                                                                                           |
-| 10 Moment controls         | done  | The moment's Timeline choices, encounter and automatic alike, mirrored beside the caption as compact lines; customization stays in Overview.                                                                                     |
-| Overview map, Melinoë      | done  | 7f8824d01, 380f067b5 (Overview facts only); 493a07966 (Melinoë always drawn).                                                                                                                                                    |
-| 11–16 Interaction cleanup  | done  | 11 9f1a2d671, 12 7b6b2edda, 13 7565bdb5b + 205b0633d (settlement replaces the Gold Gold Gold copy when its source changes; repair picker gone), 14 5eeec3364, 15 f0318ead5, 16 02679dd48.                                        |
+| Step                       | State       | Notes                                                                                                                                                                                                                            |
+| -------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 NPC spawn spots          | done        | `NPC_SPAWN_SPOTS.md`. Adds npcPoints, Eris spots, the full LootPoint list, and the BonusRewardSpawnPoints group.                                                                                                                 |
+| 2 Catalog pickup spots     | done        | 3c292f606: lootPoints (replaces shopPoints), rewardPoint, freeSpotPool (nearest 12 per anchor), npcPoints, erisPoint. Stacking, spacing and stand-ins are step 3.                                                                |
+| 3 Engine placement query   | done        | 74f80aa4a + review fixes 92e1e723e. Untested: Preboss entry flush, live challenge switch (no fixtures).                                                                                                                          |
+| 4 Moment strip             | done        | 3a2bdae5b: Timeline icons, gold selection, shared row order (timelineSequence), slider named "Moment".                                                                                                                           |
+| 5 Live map                 | done        | Map draws the engine's per-moment product: things, locks, Melinoë and the entry; legend above, strip below.                                                                                                                      |
+| 6 Follow-up verb inventory | done        | 9 verbs leave a row open (see below); owner to confirm.                                                                                                                                                                          |
+| 7 Settle at a position     | done        | Engine only, reviewed per slice; contract below. Step 8 consumes it.                                                                                                                                                             |
+| 8 One verb menu (Timeline) | done        | Live row, `+` and row verbs share one contextual picker on the position query (8b): results as further steps, staged trait/Pom/Anvil/Path dialogs, Nemesis event in the picker; Sea Star toggle and Artificer launchers retired. |
+| 9 Map hotspots             | done        | Things, ways out and wheel offers open their Timeline editors on their marks; shared batch and wheel rules head each member's popover.                                                                                           |
+| 10 Moment controls         | done        | The moment's Timeline choices, encounter and automatic alike, mirrored beside the caption as compact lines; customization stays in Overview.                                                                                     |
+| Overview map, Melinoë      | done        | 7f8824d01, 380f067b5 (Overview facts only); 493a07966 (Melinoë always drawn).                                                                                                                                                    |
+| 17–20 Edit model           | not started | Owner-settled 2026-11-19; then review what still feels rough.                                                                                                                                                                    |
+| 11–16 Interaction cleanup  | done        | 11 9f1a2d671, 12 7b6b2edda, 13 7565bdb5b + 205b0633d (settlement replaces the Gold Gold Gold copy when its source changes; repair picker gone), 14 5eeec3364, 15 f0318ead5, 16 02679dd48.                                        |
 
 ## Step 7 engine contract (2026-11-16)
 
