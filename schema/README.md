@@ -31,6 +31,20 @@ npm run test:schema:migrate
 
 ## History
 
+Revision 104.3 makes a pickup that a room's own row creates (an Artificer
+replacement, a Sea Star copy of loot, Echo's replay, Eris's gift, a Nemesis
+result, a rushed Shrine item) required only when it spawns before the doors
+open. Made after, it is optional and holds nothing, so the doors open, and
+draw, before it; a World Shop is judged the same way, so the replacement of a
+delivery flushed there is required. A plan saved earlier keeps its rows, and
+one whose conversion stands after its room's last required row may now report
+a draw the doors took first. A revision changes no saved shape, so it has no
+transition; plans sent under 104.2 read as outdated.
+
+Revision 104.2 lets a consumable's Sea Star copy and a Hermes Shrine delivery
+hold an Artificer disposition and its replacement entry. An earlier build
+refuses a plan holding one as newer.
+
 Revision 104.1 adds the route's optional `previousRuns` record: Story rooms
 forced as unseen in recent runs and, by biome, the Shovel and Pickaxe whose
 boss-area point the realm's last run forces. Until then such a tool target was
