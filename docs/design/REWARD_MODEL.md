@@ -1228,9 +1228,9 @@ hold.
 
 A placed pickup takes its record from how its producer spawned it. A free drop
 allows all three unless its producer clears one: Eris's, Nemesis's and Buried
-Treasure's bindings block the Artificer, Eris's gift and the room reward an
-encounter spawns uncopyable (an Anomaly's) are exempt from Sea Star, and Echo's
-replay never takes the Artificer. A purchase is paid and never copied. A
+Treasure's bindings block the Artificer; Eris's gift, and a room reward its
+encounter spawns uncopyable (an Anomaly's), are exempt from Sea Star; and
+Echo's replay never takes the Artificer. A purchase is paid and never copied. A
 pickup made from another derives its record from its parent's through one
 closed carry table; "yes" leaves the decision to the new pickup's declaration.
 
@@ -1314,8 +1314,9 @@ declaration-owned descriptor. This is an acquisition-catalog and reward-history
 boundary, not an Echo presentation filter.
 
 Gold Gold Gold observes the equipped one-use Echo trait while folding a World
-Shop's authored order: once the Shop kernel accepts the first paid
-non-`SpellDrop` source, Gold is consumed and the singleton free duplicate
+Shop's authored order. The duplicate is not itself a purchase, and a Travel
+Deal restock purchase can be the first eligible one: once the Shop kernel
+accepts the first paid non-`SpellDrop` source, Gold is consumed and the singleton free duplicate
 materializes before that paid entry's acquisition roles run; a pre-kernel
 rejection leaves Gold armed. Materialization does not acquire the duplicate,
 and Gold may retain its complete free-pickup payload before participation. A
