@@ -49,9 +49,9 @@ next room only through the room the turn solved:
    accepts the result. The room's exit and door choice belong to its solve.
    Sequences that reach one exit state by different plays are reported as
    assumptions, never hidden; a room no sequence fits is reported, and its
-   next entry save's verdict stops the plan. The caller bounds each room's
-   search by a node budget; a room that reaches it is reported as cut short,
-   and the walk goes on.
+   next entry save's verdict stops the plan. The caller bounds each pass of a
+   room's search by a node budget and hears as each pass begins; a room that
+   reaches it is reported as cut short, and the walk goes on.
 4. **Backfill.** Facts that need the solved room, such as which of its phases
    ran, are read after its solve. Menace conversions are read here, as the
    walk leaves each visit: the solve sees none, which changes no legality and

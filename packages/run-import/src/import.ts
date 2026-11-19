@@ -190,11 +190,8 @@ export interface RunImportContext {
   ) => void;
 }
 
-/** How an import runs: its room searches' options, and who hears of each room it searches. */
-export interface RunImportOptions extends RoomSearchOptions {
-  /** Called as each record room's search begins, with its `rooms` index. */
-  readonly onRoomSearch?: (roomIndex: number) => void;
-}
+/** How an import runs: its room searches' options, and who hears of each search pass. */
+export type RunImportOptions = RoomSearchOptions;
 
 /**
  * Imports an observed run as an ordinary plan. The walk follows the route's
@@ -610,9 +607,7 @@ export class RunImportWalk {
     )
       return;
     this.context.used.add(composedKey(occurrenceId));
-    const { onRoomSearch, ...search } = this.options;
-    onRoomSearch?.(roomIndex);
-    composeRoom(this.context, roomIndex, search);
+    composeRoom(this.context, roomIndex, this.options);
     this.context.used.add(solvedKey(occurrenceId));
   }
 

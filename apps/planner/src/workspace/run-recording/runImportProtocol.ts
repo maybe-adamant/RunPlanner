@@ -29,7 +29,7 @@ export type RunImportRequest = (
 
 /** Why an import was stopped before it answered. */
 export type RunImportHalt =
-  /** No room's search began within the budget's progress limit; `roomIndex` is the one searched. */
+  /** No room search pass began within the budget's progress limit; `roomIndex` is the one searched. */
   { readonly kind: 'stalled'; readonly roomIndex?: number } | { readonly kind: 'cancelled' };
 
 /**
@@ -52,7 +52,10 @@ export type RunImportResult =
       readonly halt?: RunImportHalt;
     };
 
-/** What an import has done so far: its record is built, then each room's search begins. */
+/**
+ * What an import has done so far: its record is built, then each room search pass begins; a
+ * room its first pass does not fit is searched again.
+ */
 export type RunImportUpdate =
   | { readonly kind: 'record'; readonly recordJson: string; readonly rooms: number }
   | { readonly kind: 'room'; readonly roomIndex: number };

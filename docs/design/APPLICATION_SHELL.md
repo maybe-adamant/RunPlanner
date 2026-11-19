@@ -113,9 +113,9 @@ Undo puts the earlier plan back as a delete's Undo does. A copy changed since it
 was added or last replaced asks first, saying its edits will be lost; so does
 one added before copies remembered their import, which may hold any import.
 
-An import runs within a budget: a node cap on each room's search, and a
-progress limit that stops the import when no room's search begins for a long
-stretch. The record is kept as soon as it is built, so a stopped, cancelled or
+An import runs within a budget: a node cap on each pass of a room's search,
+and a progress limit that stops the import when no pass begins for a long
+stretch; a room searched again past a prune begins another pass. The record is kept as soon as it is built, so a stopped, cancelled or
 failed import never loses it. A room whose search reached its cap is named in
 the details and the import goes on past it. After a failure, a stop or a capped
 room, the details offer a longer search, each retry taking the next larger

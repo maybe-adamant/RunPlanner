@@ -1,5 +1,6 @@
 import { parseProjectDocument } from '@run-planner/engine/authored-project';
 import { decodeRunRecord } from '@run-planner/run-import/run-record';
+import type { RunImportReport } from '@run-planner/run-import';
 import { catalog } from '@run-planner/hades2-catalog';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -252,6 +253,40 @@ describe('worker run importer progress', () => {
         { rooms: 9, roomIndex: 4 },
       ]);
       expect(workers[0]!.terminated).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not stop a room searched in several passes that each end within the limit', async () => {
+    vi.useFakeTimers();
+    try {
+      const { workers, importer } = spawn();
+      const pending = importer.importRun(run, BUDGET);
+      workers[0]!.answer({ id: 1, update: { kind: 'record', recordJson: '{"r":1}', rooms: 9 } });
+      // Room 4's search reaches its node cap and is searched again, then once more.
+      for (let pass = 0; pass < 3; pass += 1) {
+        workers[0]!.answer({ id: 1, update: { kind: 'room', roomIndex: 4 } });
+        vi.advanceTimersByTime(BUDGET.stallMs - 1);
+      }
+      workers[0]!.answer({ id: 1, update: { kind: 'room', roomIndex: 5 } });
+      const report: RunImportReport = {
+        entries: [
+          { area: 'roomActionOrder', reason: 'searchCapped', record: { roomIndex: 4, visit: 0 } },
+        ],
+      };
+      workers[0]!.answer({
+        id: 1,
+        result: {
+          kind: 'imported',
+          recordJson: '{"r":1}',
+          projectJson: '{}',
+          report,
+          importKind: 'complete',
+        },
+      });
+      expect(await pending).toMatchObject({ kind: 'imported', report });
+      expect(workers[0]!.terminated).toBe(false);
     } finally {
       vi.useRealTimers();
     }

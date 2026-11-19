@@ -14,7 +14,7 @@ import type { ClosedRun } from './runRecorder';
 export interface RunImportBudget {
   /** Nodes each room's search expands at most. */
   readonly roomNodes: number;
-  /** How long the import may go without beginning another room's search before it stops. */
+  /** How long the import may go without beginning another room search pass before it stops. */
   readonly stallMs: number;
 }
 
@@ -130,7 +130,7 @@ interface PendingImport {
 
 /**
  * Imports in one dedicated worker, started on first use and replaced after a crash, a stall
- * or a cancel. An import that begins no room's search within its budget's limit is stopped.
+ * or a cancel. An import that begins no room search pass within its budget's limit is stopped.
  */
 export function createWorkerRunImporter(createWorker: () => Worker): RunImporter {
   let worker: Worker | undefined;
