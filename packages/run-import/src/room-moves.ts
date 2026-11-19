@@ -2133,8 +2133,9 @@ function nodeKey(
     reason === undefined ? null : [reason.code, semanticAddressKey(reason.origin)],
     tally.transforms,
     tally.goldifies,
-    tally.bought,
-    tally.rushed,
+    // Purchases in no order: keyed in the order they were made, two orders of one state differ.
+    canonicalText(tally.bought),
+    canonicalText(tally.rushed),
     tally.draws.map((draw) => `${draw.storeKey}:${draw.rewardType}`).sort(),
     tally.refill?.bought ?? null,
     [...tally.cages].sort(),

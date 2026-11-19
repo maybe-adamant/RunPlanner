@@ -312,14 +312,14 @@ describe('run import of the Surface victory', () => {
   it('reports every value the record did not answer exactly', () => {
     // The room search judges room 14's Artificer replacement by the stores and next entry
     // save, which leave one exit state; the stamps, screen order and one-play chains fix thirteen
-    // rooms' order.
+    // rooms' order; O_PreBoss01's and Q_PreBoss01's unstamped purchases leave theirs open.
     // A Travel Deal refill is an assumption only where another value also fits: Q-r49's Zeus
     // boon, boosted or not. N-r17's Blind Box opened Hera's screen before the refill's Zeus.
     expect(grouped(imported.report)).toEqual({
       assumption: {
         encounter: 1,
         reward: 2,
-        roomActionOrder: 6,
+        roomActionOrder: 8,
         shop: 1,
         traitOffer: 5,
       },
@@ -332,6 +332,7 @@ describe('run import of the Surface victory', () => {
       'assumption roomActionOrder r23 occurrence@O-r23',
       'assumption reward r23 acquisitionRole@O-r23:self -> ReplaceSeaStarResult(O-r23)',
       'assumption traitOffer r27 traitOffer@O-r27:source -> ReplaceTraitOffer(O-r27 PoseidonManaBoon|OmegaPoseidonProjectileBoon|PoseidonExCastBoon#option2)',
+      'assumption roomActionOrder r27 occurrence@O-r27',
       'assumption roomActionOrder r29 occurrence@O-r27:postboss',
       'assumption roomActionOrder r35 occurrence@P-r35',
       'assumption encounter r38 encounterPhase@P-r38:Combat -> ReplaceAetosWave(P-r38)',
@@ -340,6 +341,7 @@ describe('run import of the Surface victory', () => {
       'assumption roomActionOrder r45 occurrence@Q-r45',
       'assumption traitOffer r49 traitOffer@Q-r49:source -> ReplaceTraitOffer(Q-r49 PoseidonManaBoon|RoomRewardBonusBoon|EncounterStartOffenseBuffBoon#option2)',
       'assumption shop r49 shopOffer@Q-r49 -> ReplaceShopOfferOption(Q-r49)',
+      'assumption roomActionOrder r49 occurrence@Q-r49',
       'assumption reward r49 acquisitionRole@Q-r49:self -> ReplaceSeaStarResult(Q-r49)',
     ]);
     // O_Combat12's solved offers draw what the game drew, All Together grants the sets the game

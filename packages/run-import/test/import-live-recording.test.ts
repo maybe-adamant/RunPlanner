@@ -92,8 +92,9 @@ describe('run import of the live Underworld recording', () => {
   it('reports every value the record did not answer exactly', () => {
     expect(grouped(imported.report)).toEqual({
       // Artificer replacements follow from the room's uses through the room search, not a guess;
-      // only rooms another order of the same moves fits are order assumptions.
-      assumption: { encounter: 2, reward: 1, roomActionOrder: 3 },
+      // only rooms another order of the same moves fits are order assumptions, F_PreBoss01's
+      // two unstamped purchases among them.
+      assumption: { encounter: 2, reward: 1, roomActionOrder: 4 },
       // H_Combat07's one switch press shows no claim, and no entry save judges what it started.
       // The record predates the locked-door fight count and the previous-run history.
       notInRecord: { challengeSwitch: 1, lockedDoors: 1, previousRuns: 1, traitOffer: 1 },
@@ -104,6 +105,7 @@ describe('run import of the live Underworld recording', () => {
     // F_Combat13 and H_Combat05 declare their native door order, so their batches carry no
     // door-order assumption.
     expect(entryLines(imported.report)).toEqual([
+      'assumption roomActionOrder r11 occurrence@F-r11',
       'assumption roomActionOrder r13 occurrence@F-r11:postboss',
       'assumption encounter r16 encounterPhase@G-r16:Encounter -> ReplaceFigLeafSkip(G-r16)',
       'assumption reward r20 incomingReward@G-r20-d737226 -> ReplaceIncomingReward(G-r20-d737226 Devotion)',
@@ -304,7 +306,8 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
       assumption: {
         fields: 4,
         reroll: 1,
-        roomActionOrder: 3,
+        // G_Shop01's two purchases leave no stamp to order them.
+        roomActionOrder: 4,
         traitOffer: 1,
       },
       notInRecord: {
@@ -319,6 +322,7 @@ describe('run import of the Underworld attempt reset at H_Combat04', () => {
     expect(entryLines(imported.report)).toEqual([
       'assumption roomActionOrder r6 occurrence@F-r6',
       'assumption roomActionOrder r13 occurrence@F-r11:postboss',
+      'assumption roomActionOrder r17 occurrence@G-r17',
       'assumption traitOffer r22 traitOffer@G-r22:source -> ReplaceTraitOffer(G-r22 ZeusManaBoon|CastAnywhereBoon|ElementalDamageFloorBoon#option3)',
       // Its one screen reroll names a loot object id; the first rerollable screen takes it.
       'assumption reroll r22 traitOffer@G-r22:source -> ReplaceTraitOffer(G-r22 ZeusManaBoon|CastAnywhereBoon|ElementalDamageFloorBoon#option3)',
