@@ -201,7 +201,7 @@ it('leaves a Gold Mystery Boon optional and authors its hidden source with its p
   const purchase = slotRow(1);
   expect(within(purchase).getByRole('img', { name: 'Mystery Boon' })).toBeTruthy();
   // The bought box takes its god, and that god's offer, through its row's verb menu.
-  await changeMysteryGod(view.user, purchase, /^Buy/);
+  await changeMysteryGod(view.user, purchase);
   const findings = () =>
     view.application.store.getState().projectWorkspace.assembly!.evaluation.findings;
   expect(

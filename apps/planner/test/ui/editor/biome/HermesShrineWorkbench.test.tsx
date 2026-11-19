@@ -304,7 +304,7 @@ describe('Hermes Shrine workbench', () => {
     // The placed delivery resolves to another god in place: the same box, its row kept.
     const deliveryRow = await findTimelineRow('Collect Mystery Boon');
     if (deliveryRow === null) throw new Error('rushed Mystery delivery row is missing');
-    await changeMysteryGod(view.user, deliveryRow, 'Collect', 'Zeus');
+    await changeMysteryGod(view.user, deliveryRow, 'Zeus');
 
     await waitFor(() =>
       expect(
@@ -427,7 +427,7 @@ describe('Hermes Shrine workbench', () => {
     ).toMatchObject({ state: 'possible', disabled: false });
 
     // The placed countdown delivery resolves to another god at its host, its row kept.
-    await changeMysteryGod(view.user, placedDeliveryRow, 'Collect', 'Hera');
+    await changeMysteryGod(view.user, placedDeliveryRow, 'Hera');
     expect(
       within(timelineRow(/^Collect Mystery Boon/)).getByRole('button', {
         name: 'Mystery Boon god: Hera',
@@ -486,7 +486,7 @@ describe('Hermes Shrine workbench', () => {
     const delivery = timelineRow('Collect Mystery Boon');
     if (delivery === null) throw new Error('flushed Mystery delivery row is missing');
     // The flushed delivery resolves to another god on its own row, which stays placed.
-    await changeMysteryGod(view.user, delivery, 'Collect', 'Zeus');
+    await changeMysteryGod(view.user, delivery, 'Zeus');
     expect(
       within(timelineRow('Collect Mystery Boon')).getByRole('button', { name: /Trait/ }),
     ).toHaveProperty('disabled', false);
@@ -628,7 +628,7 @@ describe('Hermes Shrine workbench', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Timeline$/ }));
     const delivery = timelineRow(/^Collect Mystery Boon/);
     if (delivery === null) throw new Error('reloaded Mystery delivery row is missing');
-    await changeMysteryGod(view.user, delivery, 'Collect', 'Zeus');
+    await changeMysteryGod(view.user, delivery, 'Zeus');
     const hostRoom = () =>
       application.store
         .getState()

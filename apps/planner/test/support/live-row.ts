@@ -96,18 +96,16 @@ export async function takeMysteryBox(
 }
 
 /**
- * Changes a placed Mystery Box's god as the author does: its god chip opens the row's verb menu,
- * the row's own verb then the god (the first open one unless named) are chosen, and that god's
- * boon offer is saved as it opens.
+ * Changes a placed Mystery Box's god as the author does: its god chip opens the row's verb menu
+ * at its god, the god (the first open one unless named) is chosen, and that god's boon offer is
+ * saved as it opens.
  */
 export async function changeMysteryGod(
   user: UserEvent,
   row: HTMLElement,
-  verb: string | RegExp,
   god?: string,
 ): Promise<void> {
   await user.click(within(row).getByRole('button', { name: /^Mystery Boon god/ }));
-  await user.click(await screen.findByRole('option', { name: verb }));
   await screen.findByText('God');
   const option =
     god === undefined

@@ -109,7 +109,7 @@ describe('Pedestal panel', () => {
     const row = timelineRow(/^Collect Mystery Boon/);
     expect(within(row).getByRole('button', { name: 'Mystery Boon god: Hera' })).toBeTruthy();
     // The row changes its god in place, through its verb menu.
-    await changeMysteryGod(view.user, row, /^Collect/, 'Zeus');
+    await changeMysteryGod(view.user, row, 'Zeus');
     const resolved = timelineRow(/^Collect Mystery Boon/);
     expect(within(resolved).getByRole('button', { name: 'Mystery Boon god: Zeus' })).toBeTruthy();
   });

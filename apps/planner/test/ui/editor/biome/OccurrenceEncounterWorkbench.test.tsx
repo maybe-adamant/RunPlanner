@@ -2982,7 +2982,7 @@ describe('OccurrenceEncounterWorkbench', () => {
     expect(purchase.textContent).toContain('slot 1');
     // The bought box changes its god in place, through its row's verb menu.
     expect(within(purchase).queryByRole('button', { name: 'Reward' })).toBeNull();
-    await changeMysteryGod(view.user, purchase, /^Buy/, 'Zeus');
+    await changeMysteryGod(view.user, purchase, 'Zeus');
     const bought = timelineRow('Buy Mystery Boon');
     expect(within(bought).getByRole('button', { name: 'Mystery Boon god: Zeus' })).toBeTruthy();
     expect(within(bought).getByRole('button', { name: /Trait/ })).toBeTruthy();
