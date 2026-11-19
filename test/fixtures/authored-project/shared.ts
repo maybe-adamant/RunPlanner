@@ -14,6 +14,7 @@ export type {
   TraitCandidateSession,
 } from './trait-offers';
 export {
+  authorRetainedTestArtificerReplacement,
   authorTestArtificerReplacement,
   editTestRoomActionOrder,
   loadTestSavedOccurrenceEdit,

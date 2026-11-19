@@ -58,6 +58,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 
 import {
+  authorRetainedTestArtificerReplacement,
   authorTestArtificerReplacement,
   authorTestTraitsAndRequiredItems,
   replaceTestPlacedItem,
@@ -1754,12 +1755,11 @@ describe('H Fields materialization', () => {
       route: createRouteAddress('Underworld'),
       arcanaKeys: ['ChanneledCast', 'HealthRegen', 'BonusDodge', 'MetaToRunUpgrade'],
     });
-    project = authorTestArtificerReplacement(
+    project = authorRetainedTestArtificerReplacement(
       project,
       catalog,
       createAcquisitionRoleAddress(cage, 'self'),
       replacement,
-      true,
     );
     // The owner places the replacement's pickup.
     project = scheduleTestRequiredRoomActions(project, catalog, biome);

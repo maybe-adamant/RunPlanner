@@ -55,12 +55,12 @@ import {
   goldenGStartId,
 } from '@run-planner/test-fixtures/underworld';
 import {
+  authorRetainedTestArtificerReplacement,
   collectTestRequiredItems,
   scheduleTestRequiredRoomActions,
 } from '@run-planner/test-fixtures/shared';
 import { loadUnderworldZagreusContractCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { reachedFrontier } from '../support/reward-frontier';
-import { authorTestArtificerReplacement } from '@run-planner/test-fixtures/underworld';
 import { createUnresolvedAcquisitionRewardState } from '../../src/authored-project/traits/state';
 import { canonicalPickupProperties } from '../../src/simulation/rewards/biome/reward-sources';
 import type { RewardBranch } from '../../src/simulation/rewards/model';
@@ -1186,7 +1186,7 @@ describe('route-detour simulation', () => {
     // CanDuplicate = false; an Artificer replacement keeps it (GiftLogic.lua:24-36).
     const built = buildAnomalyProject(true);
     const incoming = createIncomingRewardAddress(gBiome, built.anomaly);
-    const project = authorTestArtificerReplacement(
+    const project = authorRetainedTestArtificerReplacement(
       built.project,
       catalog,
       createAcquisitionRoleAddress(incoming, 'self'),
@@ -1196,7 +1196,6 @@ describe('route-detour simulation', () => {
         { kind: 'producerLifecycle', key: 'RoomReward' },
         'Underworld',
       ),
-      true,
     );
     const replacement = createAcquisitionEntryAddress(
       artificerAcquisitionSite(createOccurrenceAddress(gBiome, built.anomaly), incoming),
