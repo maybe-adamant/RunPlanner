@@ -2163,7 +2163,11 @@ export function chooseRoomSequence(leaves: readonly RoomLeaf[]):
   const undoneBesidesPresses = (leaf: RoomLeaf) =>
     leaf.uncounted.reduce((total, entry) => total + (entry.presses === true ? 0 : entry.count), 0);
   const closest =
-    standIns.find((leaf) => undoneBesidesPresses(leaf) === 0) ??
+    standIns.find(
+      (leaf) =>
+        leaf.counted ||
+        (leaf.uncounted.length > 0 && leaf.uncounted.every((entry) => entry.presses === true)),
+    ) ??
     standIns.reduce<RoomLeaf | undefined>(
       (best, leaf) =>
         best === undefined || undoneBesidesPresses(leaf) < undoneBesidesPresses(best) ? leaf : best,
