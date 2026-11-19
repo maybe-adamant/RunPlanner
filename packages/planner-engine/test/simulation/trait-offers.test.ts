@@ -50,6 +50,7 @@ import {
 } from '../../src/simulation';
 import { traitFrontierState, withInvestedHexOlympianTalent } from '../support/simulation-state';
 import { createDefaultRouteLoadout } from '../../src/authored-project/loadout';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const owner = { kind: 'project' } as SemanticAddress;
 
@@ -454,7 +455,7 @@ describe('Sacrificial Hymn replacement composition', () => {
         payload: { kind: 'BoonSource' as const, source: 'HeraUpgrade' },
       },
       producerLifecycleKey: 'RoomReward' as const,
-      instanceProvenance: 'free' as const,
+      properties: placedPickupProperties({ kind: 'drop' }),
       presentsMaterializedScreen: false,
       traitOffersByAcquisitionRole: Object.freeze({
         source: Object.freeze({
@@ -529,7 +530,7 @@ describe('Sacrificial Hymn replacement composition', () => {
             payload: { kind: 'BoonSource', source: 'HeraUpgrade' },
           },
           producerLifecycleKey: 'RoomReward',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: false,
           traitOffersByAcquisitionRole: Object.freeze({ source: null }),
         },
@@ -608,7 +609,7 @@ describe('rarity offer settlement contacts', () => {
         origin: createIncomingRewardAddress(createBiomeAddress('Surface', 'Q'), occurrenceId),
         offer: { rewardType: 'HermesUpgrade' },
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance: 'free',
+        properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: true,
         traitContext: { boonRarityRoomOverride: room.boonRarityOverride },
         traitOffersByAcquisitionRole: {
@@ -1235,7 +1236,7 @@ describe('reached trait offer chronology', () => {
         origin: createIncomingRewardAddress(biome, createOccurrenceId('invalid-hammer-trace')),
         offer: hammer,
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance: 'free',
+        properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: true,
         traitOffersByAcquisitionRole: hammerOffer,
         traitContext: {},
@@ -1268,7 +1269,7 @@ describe('reached trait offer chronology', () => {
         origin: createIncomingRewardAddress(biome, createOccurrenceId('valid-boon-trace')),
         offer: boon,
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance: 'free',
+        properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: true,
         traitOffersByAcquisitionRole: boonOffer,
         traitContext: {},

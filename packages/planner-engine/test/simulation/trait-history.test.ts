@@ -35,6 +35,7 @@ import { mergeRewardFindingEmissions } from '../../src/simulation/rewards/findin
 import { settleNonFinalBossRarityBlocks } from '../../src/simulation/traits/history/transitions';
 import { selectedTargetedAcquisitionTargetKeys } from '../../src/simulation/traits/level-effects';
 import { traitFrontierState } from '../support/simulation-state';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const owner = { kind: 'project' } as SemanticAddress;
 
@@ -251,7 +252,7 @@ describe('Selene Spell equipment chronology', () => {
       origin: createIncomingRewardAddress(biome, occurrenceId),
       offer: reward,
       producerLifecycleKey: 'RoomReward' as const,
-      instanceProvenance: 'free' as const,
+      properties: placedPickupProperties({ kind: 'drop' }),
     };
     const loadout = {
       ...createDefaultRouteLoadout(catalog),

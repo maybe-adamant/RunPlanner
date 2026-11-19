@@ -1,5 +1,9 @@
 import { spawnPickups } from '../../state/pending-resource-pickups';
 import {
+  placedPickupProperties,
+  storeSpawnPickupProperties,
+} from '../../../authored-project/acquisition/pickup-properties';
+import {
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
   createShopOfferAddress,
@@ -191,7 +195,6 @@ export function settleShopAcquisitionSite(
     execution: ShopExecution,
     offer: PaidOffer,
     shopProfileKey: string,
-    instanceProvenance: 'free' | 'paid',
     roleBindings: readonly {
       readonly role: string;
       readonly lifecyclePoint: ProducerLifecyclePointKey;
@@ -207,8 +210,7 @@ export function settleShopAcquisitionSite(
         offer: offer.offer,
         producerLifecycleKey: shopProfileKey,
         producerKind: 'shop',
-        instanceProvenance,
-        blocksSeaStarDuplication: true as const,
+        properties: placedPickupProperties({ kind: 'purchase' }),
         // A Shop offer materialized into the room is its purchase screen.
         presentsMaterializedScreen: true,
         ...(offer.traitOffersByAcquisitionRole === undefined
@@ -253,8 +255,7 @@ export function settleShopAcquisitionSite(
             reward: room.acquisitionSites.roomExit?.entries[offer.offerKey],
             producerLifecycleKey: shopProfileKey,
             producerKind: 'shop',
-            instanceProvenance,
-            blocksSeaStarDuplication: true,
+            properties: placedPickupProperties({ kind: 'purchase' }),
             presentsMaterializedScreen: true,
             ...(offer.traitContext === undefined ? {} : { traitContext: offer.traitContext }),
           },
@@ -379,14 +380,7 @@ export function settleShopAcquisitionSite(
             refillExecution.goldMaterialization = gold.materialization;
           derivedEntryFrontiers.push(...gold.derivedEntryFrontiers);
           if (
-            settleOffer(
-              refillExecution,
-              refillOffer,
-              profile.key,
-              'paid',
-              bindings,
-              directTraitSetBranch,
-            )
+            settleOffer(refillExecution, refillOffer, profile.key, bindings, directTraitSetBranch)
           )
             return refillExecution;
         }
@@ -423,9 +417,8 @@ export function settleShopAcquisitionSite(
               reward: child,
               producerLifecycleKey: profile.key,
               producerKind: 'shop',
-              instanceProvenance: 'free',
+              properties: storeSpawnPickupProperties(),
               createdNotGiven: true,
-              blocksSeaStarDuplication: true,
               presentsMaterializedScreen: true,
               roleBindings: materialization.roleBindings,
               ...(materialization.sourceOffer.traitContext === undefined
@@ -514,7 +507,7 @@ export function settleShopAcquisitionSite(
                 offer: child.offer,
                 producerLifecycleKey: profile.key,
                 producerKind: 'shop',
-                instanceProvenance: 'free',
+                properties: storeSpawnPickupProperties(),
                 createdNotGiven: true,
                 // The duplicate stands on the same materialized purchase screen.
                 presentsMaterializedScreen: true,
@@ -625,7 +618,7 @@ export function settleShopAcquisitionSite(
       execution.candidate = gold.branch;
       if (gold.materialization !== undefined) execution.goldMaterialization = gold.materialization;
       derivedEntryFrontiers.push(...gold.derivedEntryFrontiers);
-      if (!settleOffer(execution, paidOffer, profile.key, 'paid', bindings, directTraitSetBranch)) {
+      if (!settleOffer(execution, paidOffer, profile.key, bindings, directTraitSetBranch)) {
         entryPurchaseFailureRecorded = true;
         return undefined;
       }

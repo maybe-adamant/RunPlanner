@@ -20,7 +20,8 @@ import {
   acquisitionSiteStorageKey,
   artificerReplacementEntryAddress,
 } from '../../acquisition/artificer';
-import { createOccurrenceAddress } from '../../addresses';
+import { createBiomeAddress, createOccurrenceAddress } from '../../addresses';
+import { authoredPickupProperties } from '../../acquisition/pickup-properties';
 import {
   defaultHermesShrineDeliveryReward,
   parseHermesShrineDeliveryEntryKey,
@@ -84,9 +85,10 @@ function updateReward(
 }
 
 /**
- * One command owns only the persisted role-local disposition.  Eligibility is
- * deliberately evaluated later by the chronological acquisition evaluator so
- * invalid authored acquisition dispositions remain repairable findings.
+ * One command owns only the persisted role-local disposition. It refuses only
+ * what the pickup's properties never allow; the rest of eligibility is
+ * evaluated later by the chronological acquisition evaluator so invalid
+ * authored acquisition dispositions remain repairable findings.
  */
 export function applyAcquisitionDispositionCommand(
   document: ProjectDocument,
@@ -120,6 +122,17 @@ export function applyAcquisitionDispositionCommand(
   ) {
     failCommand(command, 'acquisition owner is outside its addressed biome');
   }
+  if (
+    command.value.kind === 'artificer' &&
+    !authoredPickupProperties(
+      catalog,
+      createBiomeAddress(owner.routeKey, owner.biomeKey),
+      occurrence,
+      owner,
+      routeStartIncomingReward(document, located.routePosition, occurrence) ?? undefined,
+    ).artificer
+  )
+    failCommand(command, 'its pickup cannot take Artificer');
   const role = command.acquisition.acquisitionRole;
   const replace = (reward: AuthoredRewardState) => {
     try {

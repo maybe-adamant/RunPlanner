@@ -43,8 +43,8 @@ export {
   SEA_STAR_DUPLICATE_ENTRY_KEY,
   seaStarDuplicateAcquisitionSite,
   seaStarDuplicateSiteKey,
-  seaStarDuplicateSourceIsActive,
 } from './acquisition/sea-star';
+export { seaStarDuplicateSourceIsActive } from './acquisition/pickup-properties';
 export { activeRoomActionReferences } from './room-actions/state';
 export { clockworkExitRewards, type ClockworkDoorReward } from './clockwork-doors';
 export {

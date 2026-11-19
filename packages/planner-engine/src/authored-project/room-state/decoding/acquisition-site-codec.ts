@@ -169,12 +169,6 @@ export function decodeAcquisitionSites(
               `${occurrence.path}.acquisitionSites.${pointKey}.pickupEntries.${key}`,
               levelEffectSource(key),
               occurrence.routeKey,
-              artificerSite ||
-                seaStarDuplicateSite ||
-                hermesDeliveryEntry(key) ||
-                echoLastRewardEntryKeys.has(key)
-                ? false
-                : true,
             ),
           ]),
         ),

@@ -60,6 +60,7 @@ describe('a Sea Star copy judged at its own row', () => {
       historySequence: 1,
       authoredSeaStarDuplicateSiteKeys: new Set([siteKey]),
       onlyEntry: { siteKey, entryKey: SEA_STAR_DUPLICATE_ENTRY_KEY },
+      completeShopAfterOrder: true,
       ...(seaStarSourceFrontier === undefined ? {} : { seaStarSourceFrontier }),
     });
   const frontier = (beforeRole: AcquisitionRoleFrontier['beforeRole']) =>

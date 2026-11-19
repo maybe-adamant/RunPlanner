@@ -34,7 +34,7 @@ import {
   parseClockedTraitGeneratedPickupEntryKey,
   producerOwnedSiteKey,
 } from '../acquisition/pickup-producers';
-import { seaStarDuplicateSourceIsActive } from '../acquisition/sea-star';
+import { seaStarDuplicateSourceIsActive } from '../acquisition/pickup-properties';
 import { rewardSourceResolvesAtAcquisition } from '../acquisition/reward-state';
 import { authoredShopOffer } from '../shop';
 import { INFERNAL_CONTRACT_PEDESTAL_SITE_KEY } from '../infernal-contract-pedestal';

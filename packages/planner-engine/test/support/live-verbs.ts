@@ -3,8 +3,15 @@ import {
   applyProjectCommand,
   createBiomeAddress,
   createIncomingRewardAddress,
+  createAcquisitionEntryAddress,
+  createAcquisitionRoleAddress,
+  createAcquisitionSiteAddress,
   createLocalRewardAddress,
   createOccurrenceAddress,
+  createRewardWheelOfferAddress,
+  hermesShrineDeliveryEntryKey,
+  seaStarDuplicateSiteKey,
+  SEA_STAR_DUPLICATE_ENTRY_KEY,
   createOccurrenceId,
   createRoomActionAddress,
   createRouteStartKeepsakeSelectionAddress,
@@ -22,8 +29,16 @@ import {
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
 import { loadUnderworldFGHCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
-import { nBiome, nOccurrenceId } from '@run-planner/test-fixtures/surface';
-import { replaceTestPlacedItem, supportedTraitOffer } from '@run-planner/test-fixtures/shared';
+import { loadSurfaceNOHermesShrineDeliveryCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
+import { nBiome, nOccurrenceId, oBiome, oOccurrenceIds } from '@run-planner/test-fixtures/surface';
+import {
+  collectTestRequiredItems,
+  placeTestLivePickup,
+  placeTestRushedShrinePickup,
+  purchaseTestHermesShrineOffer,
+  replaceTestPlacedItem,
+  supportedTraitOffer,
+} from '@run-planner/test-fixtures/shared';
 import { withArcana, withJudgment } from './rerolls';
 
 export const evaluate = (project: ProjectDocument) => simulateProjectAssembly(catalog, project);
@@ -126,5 +141,69 @@ export function fieldsArtificerProject(): ProjectDocument {
       ),
       value: { rewardType: 'MetaCardPointsCommonDrop' },
     },
+  );
+}
+
+/** A Surface O ship room shaped like a Dream O_Combat06 plan: Bones off its wheel, Sea Star, a Shrine. */
+export const shipRoom = createOccurrenceAddress(oBiome, oOccurrenceIds.combat07);
+export const shipBones = createAcquisitionRoleAddress(
+  createRewardWheelOfferAddress(oBiome, oOccurrenceIds.combat07, 'wheel1', 'offer1'),
+  'self',
+);
+export const shipBonesCopy = createAcquisitionRoleAddress(
+  createAcquisitionEntryAddress(
+    createAcquisitionSiteAddress(shipRoom, seaStarDuplicateSiteKey(shipBones)),
+    SEA_STAR_DUPLICATE_ENTRY_KEY,
+  ),
+  'self',
+);
+export const shipNectarDelivery = createAcquisitionRoleAddress(
+  createAcquisitionEntryAddress(
+    createAcquisitionSiteAddress(shipRoom, 'hermesShrineDelivery'),
+    hermesShrineDeliveryEntryKey(shipRoom, 'initial:first'),
+  ),
+  'self',
+);
+
+/**
+ * The ship room holding Sea Star and the Artificer: its wheel's Bones picked up
+ * and Sea Starred, the copy picked up, and a rushed Shrine Nectar delivered.
+ */
+export function shipRoomSeaStarShrineProject(): ProjectDocument {
+  let project = withJudgment(
+    withArcana(withSeaStar(loadSurfaceNOHermesShrineDeliveryCheckpoint()), ['MetaToRunUpgrade']),
+    'N',
+    'surface-n-preboss:boss',
+    ['ChanneledCast', 'StartingGold', 'HealthRegen', 'BonusDodge', 'SprintShield'],
+  );
+  project = purchaseTestHermesShrineOffer(project, catalog, shipRoom, 'initial:first', null);
+  project = applyProjectCommand(project, catalog, {
+    kind: 'ReplaceHermesShrineOffer',
+    occurrence: shipRoom,
+    slotKey: 'first',
+    value: { rewardType: 'GiftDrop' },
+  });
+  project = purchaseTestHermesShrineOffer(project, catalog, shipRoom, 'initial:first', {
+    delay: 2,
+    rushed: true,
+  });
+  project = placeTestRushedShrinePickup(
+    collectTestRequiredItems(project),
+    shipRoom,
+    'initial:first',
+  );
+  project = applyProjectCommand(collectTestRequiredItems(project), catalog, {
+    kind: 'ReplaceSeaStarResult',
+    acquisition: shipBones,
+    procced: true,
+  });
+  return placeTestLivePickup(
+    project,
+    shipRoom,
+    roomActionKey({
+      kind: 'interactAcquisitionEntry',
+      siteKey: seaStarDuplicateSiteKey(shipBones),
+      entryKey: SEA_STAR_DUPLICATE_ENTRY_KEY,
+    }),
   );
 }

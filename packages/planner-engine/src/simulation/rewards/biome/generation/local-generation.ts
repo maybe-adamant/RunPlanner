@@ -1,4 +1,5 @@
 import { roomRunsCages } from '../../../encounters/model';
+import { placedPickupProperties } from '../../../../authored-project/acquisition/pickup-properties';
 import type { Catalog } from '../../../../catalog-schema';
 import { semanticAddressKey, type SemanticAddress } from '../../../../authored-project/addresses';
 import { createUnresolvedAcquisitionRewardState } from '../../../../authored-project/traits/state';
@@ -179,7 +180,7 @@ export function generateLocalRewards(
                 entryKey: candidate.slotKey,
                 source: Object.freeze({
                   ...candidate,
-                  instanceProvenance: 'free',
+                  properties: placedPickupProperties({ kind: 'drop' }),
                   presentsMaterializedScreen: true,
                 }),
                 historySequence: acquisition.event.sequence,
@@ -315,7 +316,7 @@ export function generateLocalRewards(
                 entryKey: candidate.slotKey,
                 source: Object.freeze({
                   ...candidate,
-                  instanceProvenance: 'free',
+                  properties: placedPickupProperties({ kind: 'drop' }),
                   presentsMaterializedScreen: true,
                 }),
                 historySequence: acquisition.event.sequence,

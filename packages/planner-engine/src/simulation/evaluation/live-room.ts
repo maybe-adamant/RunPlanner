@@ -93,6 +93,8 @@ import { settleProjectEdits } from '../edit-sequence';
 import type { RewardOfferExclusionReason } from '../rewards/offer-exclusions';
 import { simulateProjectAssembly } from './project';
 import type { CanonicalAuthoredRoom } from '../materialization';
+import { placedPickupProperties } from '../../authored-project/acquisition/pickup-properties';
+import { canonicalPickupProperties } from '../rewards/biome/reward-sources';
 import {
   asUnplacedWhenReplaced,
   type RoomActionParticipation,
@@ -931,6 +933,7 @@ function observedSeaStar(authored: RoomOccurrence, acquisition: AcquisitionRoleA
 
 /** Where an unplaced loose pickup came from, as the room that spawned it holds it. */
 function unsettledPickupSource(
+  catalog: Catalog,
   room: CanonicalAuthoredRoom,
   reference: RoomActionReference,
 ): UnsettledPickupSource | undefined {
@@ -942,7 +945,7 @@ function unsettledPickupSource(
         : {
             offer: reward.offer,
             producerLifecycleKey: reward.producerLifecycleKey,
-            instanceProvenance: reward.instanceProvenance,
+            properties: reward.properties,
           };
     }
     case 'interactLocalReward': {
@@ -955,7 +958,7 @@ function unsettledPickupSource(
         : {
             offer: reward.offer,
             producerLifecycleKey: reward.producerLifecycleKey,
-            instanceProvenance: 'free',
+            properties: placedPickupProperties({ kind: 'drop' }),
           };
     }
     case 'interactWheelReward': {
@@ -965,7 +968,11 @@ function unsettledPickupSource(
       const offer = wheel?.offers.find((candidate) => candidate.picked)?.offer;
       return wheel === undefined || offer === undefined
         ? undefined
-        : { offer, producerLifecycleKey: wheel.producerLifecycleKey, instanceProvenance: 'free' };
+        : {
+            offer,
+            producerLifecycleKey: wheel.producerLifecycleKey,
+            properties: placedPickupProperties({ kind: 'drop' }),
+          };
     }
     case 'interactAcquisitionEntry': {
       // A producer's generated pickup, or the Artificer's replacement, which
@@ -975,10 +982,22 @@ function unsettledPickupSource(
           ? 'RoomReward'
           : room.pickupProducers?.find((candidate) => candidate.siteKey === reference.siteKey)
               ?.producerLifecycleKey;
-      const entry = room.acquisitionSites[reference.siteKey]?.entries[reference.entryKey];
-      return producerLifecycleKey === undefined || entry === undefined || entry === null
+      const site = room.acquisitionSites[reference.siteKey];
+      const entry = site?.entries[reference.entryKey];
+      return producerLifecycleKey === undefined ||
+        site === undefined ||
+        entry === undefined ||
+        entry === null
         ? undefined
-        : { offer: entry.offer, producerLifecycleKey, instanceProvenance: 'free' };
+        : {
+            offer: entry.offer,
+            producerLifecycleKey,
+            properties: canonicalPickupProperties(
+              catalog,
+              room,
+              createAcquisitionEntryAddress(site.address, reference.entryKey),
+            ),
+          };
     }
     default:
       return undefined;
@@ -1034,7 +1053,7 @@ function placementDispositionVerbs(
   settled: boolean,
 ): readonly LiveVerb[] | undefined {
   const authored = authoredOccurrence(assembly.project, occurrence);
-  const pickup = unsettledPickupSource(room, reference);
+  const pickup = unsettledPickupSource(catalog, room, reference);
   if (authored === undefined || pickup === undefined) return undefined;
   // An unplaced row's source names no action yet: the pickup's owner is its
   // role, or the reward owner (a cage, optional reward, wheel offer or entry) holding it.

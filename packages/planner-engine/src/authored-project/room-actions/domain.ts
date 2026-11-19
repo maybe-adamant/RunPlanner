@@ -3,6 +3,7 @@ import {
   type Catalog,
   type RoomDeclaration,
 } from '../../catalog-schema';
+import { PICKUP_CARRY } from '../acquisition/pickup-properties';
 import {
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
@@ -1076,21 +1077,27 @@ export function assembleRoomActionDomain(options: {
       )
         ? action.dependencies
         : frozen([...action.dependencies, frozen({ action: source.reference })]);
+      const carry =
+        parsed !== undefined
+          ? PICKUP_CARRY.artificer.participation
+          : seaStar !== undefined
+            ? PICKUP_CARRY[
+                seaStarDuplicateUsesFreshObject(
+                  options.catalog,
+                  sourceRewards.get(seaStar.sourceKey)!,
+                  seaStar.acquisitionRole,
+                )
+                  ? 'seaStarFresh'
+                  : 'seaStarSameObject'
+              ].participation
+            : 'site';
       return [
         frozen({
           ...action,
-          ...(parsed !== undefined
+          ...(carry === 'required'
             ? { participation: 'required' as const }
-            : seaStar !== undefined
-              ? {
-                  participation: seaStarDuplicateUsesFreshObject(
-                    options.catalog,
-                    sourceRewards.get(seaStar.sourceKey)!,
-                    seaStar.acquisitionRole,
-                  )
-                    ? ('required' as const)
-                    : source.participation,
-                }
+            : carry === 'parent'
+              ? { participation: source.participation }
               : {}),
           bounds: source.bounds,
           dependencies,

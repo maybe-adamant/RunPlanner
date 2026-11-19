@@ -26,6 +26,7 @@ import {
   completeShopFixtureReward,
   completeWorldShopOffers,
 } from './shop-trait-purchase-support';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 /** A lone room materialized outside a route: no doors lead from it. */
 const LONE_ROOM = { decisions: [], occurrences: [] } as const;
@@ -67,7 +68,7 @@ function settlePoseidonDoor(branch: RewardBranchState, screen: AuthoredTraitOffe
         origin: createIncomingRewardAddress(biome, occurrenceId),
         offer: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'PoseidonUpgrade' } },
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance: 'free',
+        properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: true,
         traitContext: {},
         traitOffersByAcquisitionRole: { source: screen },

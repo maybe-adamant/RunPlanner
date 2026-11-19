@@ -42,6 +42,10 @@ import { createTraitHistoryState } from '../../src/simulation/traits';
 import type { TraitHistoryState } from '../../src/simulation/traits/history/model';
 import { initializeTestRewardBranch } from '../support/arcana-fear';
 import { baseFacts } from './shop-trait-purchase-support';
+import {
+  derivedPickupProperties,
+  placedPickupProperties,
+} from '../../src/authored-project/acquisition/pickup-properties';
 
 const biome = createBiomeAddress('Underworld', 'F');
 
@@ -119,7 +123,7 @@ function collectSettlement(
         origin: pickup.origin,
         offer: pickup.offer,
         producerLifecycleKey: pickup.producerLifecycleKey,
-        instanceProvenance: 'free',
+        properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: false,
         dispositionByAcquisitionRole: Object.freeze({
           self: Object.freeze({ kind: 'normal' as const }),
@@ -163,7 +167,8 @@ function collectSeaStarDuplicate(branch: RewardBranchState, pickup: ReturnType<t
       }),
     }),
     requiredEntryKeys: new Set(),
-    seaStarDuplicateEntryKeys: new Set(['seaStarDuplicate']),
+    entryProperties: () =>
+      derivedPickupProperties('seaStarSameObject', placedPickupProperties({ kind: 'drop' })),
     historySequence: 2,
     facts,
   }).branch;

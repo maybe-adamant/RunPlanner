@@ -7,7 +7,6 @@ import {
   applyProjectCommand,
   artificerAcquisitionSite,
   artificerReplacementEntryKey,
-  parseArtificerReplacementEntryKey,
   createAcquisitionEntryAddress,
   createAcquisitionRoleAddress,
   createAdditionalExitAddress,
@@ -63,7 +62,7 @@ import { loadUnderworldZagreusContractCheckpoint } from '@run-planner/test-fixtu
 import { reachedFrontier } from '../support/reward-frontier';
 import { authorTestArtificerReplacement } from '@run-planner/test-fixtures/underworld';
 import { createUnresolvedAcquisitionRewardState } from '../../src/authored-project/traits/state';
-import { canonicalArtificerSource } from '../../src/simulation/rewards/biome/reward-sources';
+import { canonicalPickupProperties } from '../../src/simulation/rewards/biome/reward-sources';
 import type { RewardBranch } from '../../src/simulation/rewards/model';
 
 const fBiome = createBiomeAddress('Underworld', 'F');
@@ -1209,13 +1208,10 @@ describe('route-detour simulation', () => {
         .flatMap((decision) => decision.targets)
         .find((target) => target.room.occurrenceId === occurrenceId)!.room;
     const anomaly = room(built.anomaly);
-    expect(anomaly.incomingReward?.blocksSeaStarDuplication).toBe(true);
-    // The replacement's pickup reads its source's block from here.
-    const parsed = parseArtificerReplacementEntryKey(replacement.entryKey)!;
-    expect(canonicalArtificerSource(anomaly, parsed.sourceKey)?.blocksSeaStarDuplication).toBe(
-      true,
-    );
-    expect(room(built.returned).incomingReward?.blocksSeaStarDuplication).toBeUndefined();
+    expect(anomaly.incomingReward?.properties.seaStar).toBe(false);
+    // The replacement carries its source's properties.
+    expect(canonicalPickupProperties(catalog, anomaly, replacement).seaStar).toBe(false);
+    expect(room(built.returned).incomingReward?.properties.seaStar).toBe(true);
 
     // Neither can take a Sea Star result; the normal room reward still can.
     for (const owner of [incoming, replacement])

@@ -87,6 +87,10 @@ import {
 } from '../../src/simulation/rewards/biome/offer-lifecycle/spawned-trait-offers';
 import { createTraitHistoryState } from '../../src/simulation/traits';
 import { installHexTree } from '../../src/simulation/hex-progress';
+import {
+  derivedPickupProperties,
+  placedPickupProperties,
+} from '../../src/authored-project/acquisition/pickup-properties';
 
 const biome = createBiomeAddress('Underworld', 'H');
 const loadout = createDefaultRouteLoadout(catalog);
@@ -194,7 +198,7 @@ function settleOrdinaryBoon(
         origin,
         offer,
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance: 'free',
+        properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: true,
         roomRewardForfeitEligible: true,
         traitOffersByAcquisitionRole: Object.freeze({
@@ -302,7 +306,7 @@ function convert(
         origin,
         offer: authored.offer,
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance: 'free',
+        properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: true,
         dispositionByAcquisitionRole: authored.dispositionByAcquisitionRole,
         artificerReplacementByAcquisitionRole: Object.freeze({ self: replacementReward }),
@@ -322,6 +326,7 @@ function convert(
         sourceEntryKey: semanticAddressKey(origin),
         sourceOrigin: origin,
         sourceReward: authored,
+        sourceProperties: placedPickupProperties({ kind: 'drop' }),
         replacement: replacementReward,
         acquisitionRole: 'self',
         participation: 'mandatory',
@@ -351,7 +356,7 @@ describe('The Artificer', () => {
       origin,
       offer: Object.freeze({ rewardType: 'GiftDrop' }),
       producerLifecycleKey: 'RoomReward',
-      instanceProvenance: 'free' as const,
+      properties: placedPickupProperties({ kind: 'drop' }),
       presentsMaterializedScreen: false,
       dispositionByAcquisitionRole: Object.freeze({
         self: Object.freeze({ kind: 'normal' as const }),
@@ -413,13 +418,13 @@ describe('The Artificer', () => {
       rewardType: string,
       disposition: 'normal' | 'timePiece' | 'artificer' = 'normal',
       role = 'self',
-      instanceProvenance: 'free' | 'paid' = 'free',
+      placed: 'drop' | 'purchase' = 'drop',
     ) =>
       Object.freeze({
         origin: createIncomingRewardAddress(biome, createOccurrenceId(`sea-star-${rewardType}`)),
         offer: Object.freeze({ rewardType }),
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance,
+        properties: placedPickupProperties({ kind: placed }),
         presentsMaterializedScreen: false,
         dispositionByAcquisitionRole: Object.freeze({
           [role]: Object.freeze({ kind: disposition }),
@@ -447,7 +452,7 @@ describe('The Artificer', () => {
       assessSeaStarDuplication(
         catalog,
         branch,
-        source('StackUpgrade', 'normal', 'self', 'paid'),
+        source('StackUpgrade', 'normal', 'self', 'purchase'),
         resolution,
       ),
     ).toMatchObject({ supported: false, evidence: { instanceProvenance: 'paid' } });
@@ -469,7 +474,10 @@ describe('The Artificer', () => {
       assessSeaStarDuplication(
         catalog,
         branch,
-        Object.freeze({ ...source('GiftDrop'), blocksSeaStarDuplication: true as const }),
+        Object.freeze({
+          ...source('GiftDrop'),
+          properties: placedPickupProperties({ kind: 'drop', encounterUnduplicable: true }),
+        }),
         resolution,
       ),
     ).toMatchObject({ supported: false, evidence: { blocksSeaStarDuplication: true } });
@@ -501,13 +509,14 @@ describe('The Artificer', () => {
         }),
       }),
       requiredEntryKeys: new Set(),
-      seaStarDuplicateEntryKeys: new Set(['seaStarDuplicate']),
+      entryProperties: () =>
+        derivedPickupProperties('seaStarSameObject', placedPickupProperties({ kind: 'drop' })),
       historySequence: 1,
       facts: (state) => factsWithHistory(facts(), state.rewardHistory, new Set()),
     });
     expect(product.entries[0]?.participation).toBe('optional');
     expect(product.branch?.state.rewardHistory.consumableRecord.GiftDrop).toBe(1);
-    expect(product.roleFrontiers?.[0]?.source.blocksSeaStarDuplication).toBe(true);
+    expect(product.roleFrontiers?.[0]?.source.properties.seaStar).toBe(false);
     expect(product.branch?.events).toContainEqual(
       expect.objectContaining({
         kind: 'concreteAcquisition',
@@ -550,7 +559,8 @@ describe('The Artificer', () => {
         presentsMaterializedScreen: false,
         producerLifecycleKey: 'RoomReward',
         requiredEntryKeys: new Set(),
-        seaStarDuplicateEntryKeys: new Set(['seaStarDuplicate']),
+        entryProperties: () =>
+          derivedPickupProperties('seaStarSameObject', placedPickupProperties({ kind: 'drop' })),
         historySequence: 1,
         facts: (state) => factsWithHistory(facts(), state.rewardHistory, new Set()),
       },
@@ -580,7 +590,8 @@ describe('The Artificer', () => {
       presentsMaterializedScreen: false,
       producerLifecycleKey: 'GeneratedTraitPickup',
       requiredEntryKeys: new Set(),
-      seaStarDuplicateEntryKeys: new Set(['seaStarDuplicate']),
+      entryProperties: () =>
+        derivedPickupProperties('seaStarSameObject', placedPickupProperties({ kind: 'drop' })),
       historySequence: 1,
       facts: (state) => factsWithHistory(facts(), state.rewardHistory, new Set()),
     });
@@ -591,7 +602,6 @@ describe('The Artificer', () => {
       assessArtificerConversion(catalog, frontier.beforeRole!, frontier.source, {
         role: frontier.address.acquisitionRole,
         lifecyclePoint: frontier.lifecyclePoint,
-        blocksArtificerConversion: true,
       }),
     ).toMatchObject({ supported: false, evidence: { blocksArtificerConversion: true } });
     const timePieceBranch = Object.freeze({
@@ -620,12 +630,12 @@ describe('The Artificer', () => {
     const branch = initialBranch();
     const origin = createIncomingRewardAddress(biome, createOccurrenceId('artificer-source'));
     const resolution = { role: 'self', lifecyclePoint: 'roomRewardPickup' as const };
-    const source = (rewardType: string, instanceProvenance: 'free' | 'paid' = 'free') =>
+    const source = (rewardType: string, placed: 'drop' | 'purchase' = 'drop') =>
       Object.freeze({
         origin,
         offer: Object.freeze({ rewardType }),
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance,
+        properties: placedPickupProperties({ kind: placed }),
         presentsMaterializedScreen: false,
       });
 
@@ -633,7 +643,7 @@ describe('The Artificer', () => {
       assessArtificerConversion(catalog, branch, source('GiftDrop'), resolution),
     ).toMatchObject({ supported: true });
     expect(
-      assessArtificerConversion(catalog, branch, source('GiftDrop', 'paid'), resolution),
+      assessArtificerConversion(catalog, branch, source('GiftDrop', 'purchase'), resolution),
     ).toMatchObject({ supported: false, evidence: { instanceProvenance: 'paid' } });
     expect(
       assessArtificerConversion(catalog, branch, source('RoomMoneyDrop'), resolution),
@@ -641,11 +651,14 @@ describe('The Artificer', () => {
       supported: false,
       evidence: { artificerConversionEligible: false },
     });
+    // Echo's replay binding refuses the Artificer for every replayed type.
     expect(
-      assessArtificerConversion(catalog, branch, source('GiftDrop'), {
-        ...resolution,
-        blocksArtificerConversion: true,
-      }),
+      assessArtificerConversion(
+        catalog,
+        branch,
+        Object.freeze({ ...source('GiftDrop'), producerLifecycleKey: 'EchoLastReward' }),
+        { role: 'self', lifecyclePoint: 'echoReplay' },
+      ),
     ).toMatchObject({
       supported: false,
       evidence: { blocksArtificerConversion: true },
@@ -1010,7 +1023,7 @@ describe('The Artificer', () => {
           origin: entry,
           offer,
           producerLifecycleKey: 'RoomReward',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: true,
           roomRewardForfeitEligible: true,
           traitOffersByAcquisitionRole: {
@@ -1207,6 +1220,7 @@ describe('The Artificer', () => {
       sourceEntryKey: semanticAddressKey(conversion.origin),
       sourceOrigin: conversion.origin,
       sourceReward: conversion.authored,
+      sourceProperties: placedPickupProperties({ kind: 'drop' }),
       replacement: conversion.replacement,
       acquisitionRole: 'self',
       participation: 'mandatory',
@@ -1257,7 +1271,7 @@ describe('The Artificer', () => {
             origin,
             offer,
             producerLifecycleKey: 'RoomReward',
-            instanceProvenance: 'free',
+            properties: placedPickupProperties({ kind: 'drop' }),
             presentsMaterializedScreen,
             dispositionByAcquisitionRole: Object.freeze({
               self: Object.freeze({ kind: 'normal' as const }),
@@ -1643,6 +1657,7 @@ describe('Sea Star on an Artificer replacement', () => {
         sourceEntryKey: semanticAddressKey(origin),
         sourceOrigin: origin,
         sourceReward: authored,
+        sourceProperties: placedPickupProperties({ kind: 'drop' }),
         replacement,
         acquisitionRole: 'self',
         participation: 'mandatory',
@@ -1679,7 +1694,7 @@ describe('Sea Star on an Artificer replacement', () => {
         origin,
         offer: Object.freeze({ rewardType: 'GiftDrop' }),
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance: 'free' as const,
+        properties: placedPickupProperties({ kind: 'drop', encounterUnduplicable: blocks }),
         presentsMaterializedScreen: true,
         dispositionByAcquisitionRole: Object.freeze({ self: Object.freeze({ kind }) }),
         artificerReplacementByAcquisitionRole: Object.freeze({
@@ -1687,7 +1702,6 @@ describe('Sea Star on an Artificer replacement', () => {
         }),
         artificerReplacementSiteByAcquisitionRole: Object.freeze({ self: replacementSite }),
         traitContext: {},
-        ...(blocks ? { blocksSeaStarDuplication: true as const } : {}),
       });
     const resolution = { role: 'self', lifecyclePoint: 'roomRewardPickup' as const };
     expect(

@@ -59,7 +59,11 @@ import {
   challengeSwitchShapeIssue,
 } from '../acquisition/challenge-switch';
 import { decodeGeneratedEncounterCustomization } from '../room-state/decoding/generated-encounter-codec';
-import { parseArtificerReplacementEntryKey } from '../acquisition/artificer';
+import {
+  acquisitionSiteStorageKey,
+  parseArtificerReplacementEntryKey,
+} from '../acquisition/artificer';
+import { authoredPickupRoom, pickupPropertiesIn } from '../acquisition/pickup-properties';
 import {
   hermesShrinePurchaseAction,
   hermesShrineRushAction,
@@ -1233,6 +1237,33 @@ export function decodeRoomOccurrence(input: {
       `${rawOccurrence.path}.fountainRarityResult`,
       'requires the declaration-owned fountain action',
     );
+  // A pickup takes Artificer only where its properties allow it.
+  const converted = authoredAcquisitionSources(
+    biomeAddress,
+    decodedOccurrence,
+    routeStartIncoming ?? undefined,
+  ).filter(
+    (source) =>
+      source.reward.dispositionByAcquisitionRole[source.acquisition.acquisitionRole]?.kind ===
+      'artificer',
+  );
+  if (converted.length > 0) {
+    const pickupRoom = authoredPickupRoom(
+      biomeAddress,
+      decodedOccurrence,
+      routeStartIncoming ?? undefined,
+    );
+    for (const source of converted) {
+      const owner = source.acquisition.owner;
+      if (pickupPropertiesIn(catalog, pickupRoom, owner).artificer) continue;
+      failProjectDocument(
+        owner.kind === 'acquisitionEntry'
+          ? `${rawOccurrence.path}.acquisitionSites.${acquisitionSiteStorageKey(owner.site)}.pickupEntries.${owner.entryKey}.dispositionByAcquisitionRole.${source.acquisition.acquisitionRole}`
+          : rawOccurrence.path,
+        'its pickup cannot take Artificer',
+      );
+    }
+  }
   for (const [siteKey, site] of Object.entries(acquisitionSites ?? {})) {
     const seaStar = parseSeaStarDuplicateSiteKey(siteKey);
     if (seaStar === undefined) continue;

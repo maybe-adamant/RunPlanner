@@ -20,6 +20,7 @@ import { createAnvilCandidateCapability } from '../../src/simulation/rewards/anv
 import { attachTraitHistory, foldTraitHistoryEvents } from '../../src/simulation/traits';
 import { initializeTestRewardBranchForRoute } from '../support/arcana-fear';
 import { createDefaultRouteLoadout } from '../../src/authored-project/loadout';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const staffLoadout = Object.freeze({
   weaponKey: 'WeaponStaffSwing',
@@ -148,7 +149,7 @@ describe('Anvil of Fates acquisition settlement', () => {
         origin: owner,
         offer,
         producerLifecycleKey: 'Q_WorldShop',
-        instanceProvenance: 'paid' as const,
+        properties: placedPickupProperties({ kind: 'purchase' }),
         presentsMaterializedScreen: true,
         traitContext: {},
         dispositionByAcquisitionRole: Object.freeze({ self: Object.freeze({ kind: 'normal' }) }),
@@ -198,7 +199,7 @@ describe('Anvil of Fates acquisition settlement', () => {
         origin: owner,
         offer,
         producerLifecycleKey: 'Q_WorldShop',
-        instanceProvenance: 'paid' as const,
+        properties: placedPickupProperties({ kind: 'purchase' }),
         presentsMaterializedScreen: true,
         traitContext: {},
         dispositionByAcquisitionRole: Object.freeze({ self: Object.freeze({ kind: 'normal' }) }),
@@ -273,7 +274,7 @@ describe('Anvil of Fates acquisition settlement', () => {
           origin: createShopOfferAddress(biome, occurrence.occurrenceId, 'PremiumProgress'),
           offer,
           producerLifecycleKey: 'Q_WorldShop',
-          instanceProvenance: 'paid' as const,
+          properties: placedPickupProperties({ kind: 'purchase' }),
           presentsMaterializedScreen: true,
           traitContext: {},
           dispositionByAcquisitionRole: Object.freeze({ self: Object.freeze({ kind: 'normal' }) }),

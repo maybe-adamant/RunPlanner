@@ -656,7 +656,7 @@ describe('Infernal Contract pedestal and Travel Deal chronology', () => {
         (entry) => entry.kind === 'travelDealRefill',
       ),
     ).toEqual([]);
-    expect(contractOnly.settlement.roleFrontiers?.[0]?.source.instanceProvenance).toBe('free');
+    expect(contractOnly.settlement.roleFrontiers?.[0]?.source.properties.paid).toBe(false);
     expect(
       contractOnly.settlement.branch?.state.traitHistory?.equippedTraits.InfernalContractBoon,
     ).not.toHaveProperty('rarity');
@@ -674,13 +674,13 @@ describe('Infernal Contract pedestal and Travel Deal chronology', () => {
       expect(
         result.settlement.roleFrontiers?.find(
           (frontier) => frontier.settlement.entry.entryKey === 'infernalContractReward',
-        )?.source.instanceProvenance,
-      ).toBe('free');
+        )?.source.properties.paid,
+      ).toBe(false);
       expect(
         result.settlement.roleFrontiers?.find(
           (frontier) => frontier.settlement.entry.entryKey === 'Minor',
-        )?.source.instanceProvenance,
-      ).toBe('paid');
+        )?.source.properties.paid,
+      ).toBe(true);
     }
   });
 
@@ -848,8 +848,8 @@ describe('Infernal Contract pedestal and Travel Deal chronology', () => {
     expect(
       purchased.settlement.roleFrontiers?.find(
         (frontier) => frontier.settlement.entry.entryKey === 'travelDealRefill',
-      )?.source.instanceProvenance,
-    ).toBe('paid');
+      )?.source.properties.paid,
+    ).toBe(true);
   });
 
   it('explains a refill offer Travel Deal excludes or its slot does not stock', () => {

@@ -256,7 +256,7 @@ export function applyProducerRoleHistory(
     // hidden loot is always given, even from a paid or created box. A
     // room-reward object spent its keepsake as it spawned.
     const materializedProvider =
-      (incoming.instanceProvenance === 'free' &&
+      (!incoming.properties.paid &&
         incoming.createdNotGiven !== true &&
         incoming.roomRewardForfeitEligible !== true) ||
       resolution.lifecyclePoint === 'afterUnwrap'
@@ -827,9 +827,6 @@ export function applyProducerRoleHistory(
               },
             }),
           }),
-      ...(resolution.blocksArtificerConversion === true
-        ? { blocksArtificerConversion: true as const }
-        : {}),
     }),
   );
   return Object.freeze({

@@ -4,6 +4,7 @@ import type {
   TraitOfferOwnerAddress,
 } from '../../../authored-project/addresses';
 import type { AuthoredRewardState } from '../../../authored-project/model';
+import type { PickupProperties } from '../../../authored-project/acquisition/pickup-properties';
 import type { ResolvedRewardOffer } from '../../../reward-kernel';
 import type { CanonicalResolvedIncomingReward } from '../../materialization';
 import type { ResolvedAcquisitionSource } from '../model';
@@ -16,8 +17,8 @@ export interface AcquisitionSource {
   /** Exact generated-parent provenance; consumers must never recover this from encoded keys. */
   readonly producer?: ResolvedAcquisitionSource['producer'];
   readonly producerKind?: CanonicalResolvedIncomingReward['producerKind'];
-  /** Instance fact supplied by the producer, never inferred from an owner label. */
-  readonly instanceProvenance: 'free' | 'paid';
+  /** The pickup's static properties, placed by its producer or carried from its parent. */
+  readonly properties: PickupProperties;
   /**
    * Free god loot the game creates directly instead of giving it (Echo Last
    * Reward, Echo shop duplicate); its materialization spends no provider force.
@@ -52,8 +53,6 @@ export interface AcquisitionSource {
     Record<string, readonly import('../../state/pending-resource-pickups').SpawnedPickup[]>
   >;
   readonly traitContext?: CanonicalResolvedIncomingReward['traitContext'];
-  /** Native source forbids duplication (store objects and Sea Star duplicates). */
-  readonly blocksSeaStarDuplication?: true;
   /** Owning Room Action supplied by the reached transition, never reconstructed later. */
   readonly timelineOwner?: SemanticAddress;
 }

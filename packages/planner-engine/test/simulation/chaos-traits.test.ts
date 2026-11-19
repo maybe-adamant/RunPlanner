@@ -44,6 +44,7 @@ import { createTraitOfferCandidateArtifacts } from '../../src/simulation/candida
 import { evaluateBiomeRewardsAssemblyInternal } from '../../src/simulation/rewards/biome';
 import { loadSurfaceNOPProject } from '@run-planner/test-fixtures/surface';
 import { traitFrontierState, openTimeTraitOfferContexts } from '../support/simulation-state';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const owner = createBiomeAddress('Underworld', 'F');
 const rewardOwner = createIncomingRewardAddress(owner, createOccurrenceId('chaos-test-reward'));
@@ -1542,7 +1543,7 @@ describe('Chaos paired-trait history', () => {
       origin: rewardOwner,
       offer: Object.freeze({ rewardType: 'GiftDrop' }),
       producerLifecycleKey: 'RoomReward',
-      instanceProvenance: 'free' as const,
+      properties: placedPickupProperties({ kind: 'drop' }),
       presentsMaterializedScreen: false,
     });
     const resolution = { role: 'self', lifecyclePoint: 'roomRewardPickup' as const };

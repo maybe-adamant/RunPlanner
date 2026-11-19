@@ -6,6 +6,7 @@ import {
   createAcquisitionRoleAddress,
   createBiomeAddress,
   createIncomingRewardAddress,
+  createRoomActionAddress,
   createLevelResolutionAddress,
   createOccurrenceAddress,
   createOccurrenceId,
@@ -36,6 +37,11 @@ import {
   fieldsArtificerProject,
   fieldsAshes,
   fieldsRoom,
+  shipBones,
+  shipBonesCopy,
+  shipNectarDelivery,
+  shipRoom,
+  shipRoomSeaStarShrineProject,
   unplace,
   withSeaStar,
 } from '../support/live-verbs';
@@ -250,6 +256,43 @@ describe('verbs at a position, settled with their results', () => {
     expect(refused[0]!.code).toBe('artificerReplacementUnavailable');
     expect(semanticAddressKey(refused[0]!.origin)).toBe(roleKey);
     expect(refused[0]!.evidence).toMatchObject({ replacement: excluded.offer });
+  });
+
+  it('opens every row of a ship room holding Sea Star and a Shrine without offering what its pickup refuses', () => {
+    const project = shipRoomSeaStarShrineProject();
+    const assembly = evaluate(project);
+    const order =
+      project.route.biomes
+        .find((biome) => biome.biomeKey === shipRoom.biomeKey)
+        ?.topology?.occurrences.find((room) => room.occurrenceId === shipRoom.occurrenceId)
+        ?.roomActions.order ?? [];
+    const verbsByOwner = new Map<string, readonly LiveVerb['verb'][]>();
+    for (const reference of order) {
+      const verbs =
+        liveVerbsAtPositionForProjectEvaluationAssembly(catalog, assembly, {
+          kind: 'row',
+          action: createRoomActionAddress(
+            createBiomeAddress(shipRoom.routeKey, shipRoom.biomeKey),
+            shipRoom.occurrenceId,
+            roomActionKey(reference),
+          ),
+        })?.items.flatMap((item) => item.verbs) ?? [];
+      for (const verb of verbs)
+        if (verb.acquisition !== undefined)
+          verbsByOwner.set(semanticAddressKey(verb.acquisition), [
+            ...(verbsByOwner.get(semanticAddressKey(verb.acquisition)) ?? []),
+            verb.verb,
+          ]);
+    }
+    // The Artificer converts the Bones; neither its Sea Star copy nor a Shrine delivery takes it.
+    expect(verbsByOwner.get(semanticAddressKey(shipBones))).toContain('transform');
+    expect(verbsByOwner.get(semanticAddressKey(shipBonesCopy))).toEqual(['pickUp']);
+    expect(verbsByOwner.get(semanticAddressKey(shipNectarDelivery))).toEqual(['pickUp']);
+    for (const acquisition of [shipBonesCopy, shipNectarDelivery])
+      expect(
+        acquisitionConversionCandidateForProjectEvaluationAssembly(assembly, acquisition)
+          ?.artificerAssessment,
+      ).toMatchObject({ supported: false, permitted: false });
   });
 
   it('publishes nothing at the frontier of a room the walk stopped in on another block', () => {

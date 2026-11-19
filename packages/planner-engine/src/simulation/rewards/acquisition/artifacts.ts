@@ -10,12 +10,12 @@ import { shopOfferGeneration, type ShopOfferGeneration } from '../../../authored
 import type { AcquisitionEntrySourceFamily } from '../../../authored-project/acquisition/entry-source-family';
 import type { Catalog } from '../../../catalog-schema';
 import type { ConcreteAcquisitionEvent } from '../../../reward-kernel';
-import type { FindingEvidence } from '../../model';
 import type { RewardBranchState } from '../branch-primitives';
 import {
   assessArtificerConversion,
   assessSeaStarDuplication,
   assessTimePieceConversion,
+  type AcquisitionConversionAssessment,
 } from './conversions';
 import type { AcquisitionSource } from './source';
 import type { DerivedAcquisitionEntryFrontier } from './contracts';
@@ -168,10 +168,6 @@ export function createEmptyDerivedAcquisitionEntryCandidateArtifacts(): DerivedA
   return Object.freeze({ at: () => undefined, entriesAt: () => Object.freeze([]) });
 }
 
-interface AcquisitionConversionAssessment {
-  readonly supported: boolean;
-  readonly evidence: FindingEvidence;
-}
 export interface AcquisitionConversionCandidateCapability {
   /** Absent when the role has no reached pickup to convert. */
   readonly timePieceAssessment?: AcquisitionConversionAssessment;
@@ -188,7 +184,7 @@ export interface AcquisitionConversionCandidateCapability {
 export interface UnsettledPickupSource {
   readonly offer: import('../../../reward-kernel').ResolvedRewardOffer;
   readonly producerLifecycleKey: string;
-  readonly instanceProvenance: 'free' | 'paid';
+  readonly properties: import('../../../authored-project/acquisition/pickup-properties').PickupProperties;
   readonly dispositionByAcquisitionRole?: AuthoredRewardState['dispositionByAcquisitionRole'];
 }
 
@@ -235,7 +231,6 @@ export function createAcquisitionConversionCandidateArtifacts(
       readonly source: AcquisitionSource;
       readonly lifecyclePoint: import('../../../reward-kernel').ProducerLifecyclePointKey;
       readonly historySequence: number;
-      readonly blocksArtificerConversion?: true;
       readonly artificerReplacementAddress: AcquisitionEntryAddress;
       readonly artificerReplacementCandidate?: {
         readonly rewardTypes: readonly string[];
@@ -305,9 +300,6 @@ export function createAcquisitionConversionCandidateArtifacts(
             artificerAssessment: assessArtificerConversion(catalog, before, entry.source, {
               role: entry.address.acquisitionRole,
               lifecyclePoint: entry.lifecyclePoint,
-              ...(entry.blocksArtificerConversion === true
-                ? { blocksArtificerConversion: true as const }
-                : {}),
             }),
             seaStarAssessment: assessSeaStarDuplication(
               catalog,
@@ -356,20 +348,14 @@ export function createAcquisitionConversionCandidateArtifacts(
       origin: address.owner,
       offer: pickup.offer,
       producerLifecycleKey: pickup.producerLifecycleKey,
-      instanceProvenance: pickup.instanceProvenance,
+      properties: pickup.properties,
       // Eligibility only; it publishes no replacement screen.
       presentsMaterializedScreen: false,
       ...(pickup.dispositionByAcquisitionRole === undefined
         ? {}
         : { dispositionByAcquisitionRole: pickup.dispositionByAcquisitionRole }),
     });
-    const role = {
-      role: address.acquisitionRole,
-      lifecyclePoint: binding.lifecyclePoint,
-      ...(binding.blocksArtificerConversion === true
-        ? { blocksArtificerConversion: true as const }
-        : {}),
-    };
+    const role = { role: address.acquisitionRole, lifecyclePoint: binding.lifecyclePoint };
     const realized = forfeited(address);
     return Object.freeze({
       timePieceAssessment: assessTimePieceConversion(

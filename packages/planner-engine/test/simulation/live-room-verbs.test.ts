@@ -68,6 +68,7 @@ import {
   withRoomOrder,
 } from '../support/live-room';
 import { supportedRerollRewards, withArcana, withJudgment } from '../support/rerolls';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const fBiome = createBiomeAddress('Underworld', 'F');
 const worldShop = createOccurrenceAddress(fBiome, createOccurrenceId('golden-f-preboss-shop'));
@@ -419,7 +420,7 @@ describe('live interactions at a gap', () => {
 
     // A paid item is never converted, whatever the state its row would append to.
     const assembly = simulateProjectAssembly(catalog, unplaced);
-    const conversion = (instanceProvenance: 'free' | 'paid') =>
+    const conversion = (placed: 'drop' | 'purchase') =>
       placementAcquisitionConversionForProjectEvaluationAssembly(
         assembly,
         start,
@@ -428,11 +429,11 @@ describe('live interactions at a gap', () => {
           offer: canonicalRoom(assembly, start)!.incomingReward!.offer,
           producerLifecycleKey: canonicalRoom(assembly, start)!.incomingReward!
             .producerLifecycleKey,
-          instanceProvenance,
+          properties: placedPickupProperties({ kind: placed }),
         },
       );
-    expect(conversion('free')?.timePieceAssessment.supported).toBe(true);
-    expect(conversion('paid')?.timePieceAssessment.supported).toBe(false);
+    expect(conversion('drop')?.timePieceAssessment.supported).toBe(true);
+    expect(conversion('purchase')?.timePieceAssessment.supported).toBe(false);
     // Once its row is placed it converts only from its own contact.
     expect(
       placementAcquisitionConversionForProjectEvaluationAssembly(
@@ -443,7 +444,7 @@ describe('live interactions at a gap', () => {
           offer: canonicalRoom(assembly, start)!.incomingReward!.offer,
           producerLifecycleKey: canonicalRoom(assembly, start)!.incomingReward!
             .producerLifecycleKey,
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
         },
       ),
     ).toBeUndefined();
@@ -494,7 +495,7 @@ describe('live interactions at a gap', () => {
         {
           offer: reward.offer,
           producerLifecycleKey: reward.producerLifecycleKey,
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
         },
       );
     };
@@ -1280,6 +1281,26 @@ describe('live interactions at a gap', () => {
     ]);
     const buyRefill = later.at(-1)!;
     expect(verbAccepted(stocked, worldShop, buyRefill, 1)).toBe(true);
+  });
+
+  it('restocks the next World Shop purchase until one settles, not while one only stands', () => {
+    const plan = throughBiome(loadUnderworldWorldShopTravelDealCheckpoint(), 'F');
+    const major: RoomActionReference = { kind: 'interactShopOffer', offerKey: 'MajorNonBoon' };
+    const walked = (order: readonly RoomActionReference[]) => {
+      const assembly = simulateProjectAssembly(catalog, withRoomOrder(plan, worldShop, order));
+      return {
+        findings: assembly.evaluation.findings.map((finding) => finding.code),
+        restocksNext: roomObjectInteractionsForProjectEvaluationAssembly(assembly, worldShop)
+          ?.worldShop?.travelDealRestocksNextPurchase,
+      };
+    };
+    expect(walked([])).toEqual({ findings: [], restocksNext: true });
+    // The walk stops at the refill before any purchase, so the purchase after it only stands.
+    expect(walked([travelDealRefillPurchase, major])).toEqual({
+      findings: ['roomActionOrderUnavailable'],
+      restocksNext: true,
+    });
+    expect(walked([major])).toEqual({ findings: [], restocksNext: false });
   });
 
   it('offers the rush Travel Deal refills on with its refill picker after it', () => {

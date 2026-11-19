@@ -99,6 +99,7 @@ import {
   initializeTestRewardBranchForRoute,
 } from '../support/arcana-fear';
 import { reachedFrontier } from '../support/reward-frontier';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 /** Picks up a rushed Shrine item right after its rush. */
 function takeRushedItem(
@@ -2009,7 +2010,7 @@ describe('Hermes Shrine pickup settlement', () => {
           origin: createAcquisitionEntryAddress(site, entryKey),
           offer: { rewardType: 'TalentDrop' },
           producerLifecycleKey: 'HermesShrineDelivery',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: false,
           hexActivationsByAcquisitionRole: { self: { selectedNodeKeys: [] } },
         },

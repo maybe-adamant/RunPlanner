@@ -29,6 +29,11 @@ import { addRewardFinding, historyChronology, rewardFinding } from '../findings'
 import type { AcquisitionRoleResolution, RewardFactsFactory } from './contracts';
 
 import { resolvedAcquisitionSource, type AcquisitionSource } from './source';
+import {
+  derivedPickupProperties,
+  pickupRoleStatic,
+  type PickupRoleStatic,
+} from '../../../authored-project/acquisition/pickup-properties';
 
 import type { SemanticAddress } from '../../../authored-project/addresses';
 import type { ProducerLifecyclePointKey } from '../../../reward-kernel';
@@ -48,6 +53,20 @@ export function hasArtificerUse(
   );
 }
 
+/**
+ * What a conversion question answers: whether the reached state supports it,
+ * whether the pickup's static properties permit it at all, and the evidence.
+ */
+export interface AcquisitionConversionAssessment {
+  readonly supported: boolean;
+  readonly permitted: boolean;
+  readonly evidence: FindingEvidence;
+}
+
+function provenance(properties: PickupRoleStatic['properties']): 'free' | 'paid' {
+  return properties.paid ? 'paid' : 'free';
+}
+
 /** Exact Sea Star question at the captured pre-acquisition role frontier. */
 export function assessSeaStarDuplication(
   catalog: Catalog,
@@ -55,7 +74,7 @@ export function assessSeaStarDuplication(
   source: AcquisitionSource,
   resolution: AcquisitionSettlementRole,
   resolvedAcquisition?: ConcreteAcquisitionEvent,
-): { readonly supported: boolean; readonly evidence: FindingEvidence } {
+): AcquisitionConversionAssessment {
   const resolved =
     resolvedAcquisition ??
     resolveAcquisitionRole(
@@ -64,32 +83,31 @@ export function assessSeaStarDuplication(
       resolution.role,
       resolution.lifecyclePoint,
     );
-  const acquisition = catalog.rewards.acquisitions.byKey[resolved.acquisition.gameName];
-  const producerBlocksDuplication =
-    catalog.rewards.producerLifecycles.byKey[source.producerLifecycleKey]?.duplicationExempt ===
-    true;
+  const role = pickupRoleStatic(
+    catalog,
+    source.properties,
+    source,
+    resolution.role,
+    resolution.lifecyclePoint,
+    resolved.acquisition.gameName,
+  );
   const seaStarActive = branch.state.traitHistory.equippedTraits.DoubleRewardBoon !== undefined;
+  const normalDisposition =
+    source.dispositionByAcquisitionRole?.[resolution.role]?.kind !== 'timePiece' &&
+    source.dispositionByAcquisitionRole?.[resolution.role]?.kind !== 'artificer';
   const evidence = Object.freeze({
     ...offerEvidence(source.offer),
     role: resolution.role,
     lifecyclePoint: resolution.lifecyclePoint,
-    canDuplicate: acquisition?.canDuplicate === true,
+    canDuplicate: role.canDuplicate,
     seaStarActive,
-    instanceProvenance: source.instanceProvenance,
-    normalDisposition:
-      source.dispositionByAcquisitionRole?.[resolution.role]?.kind !== 'timePiece' &&
-      source.dispositionByAcquisitionRole?.[resolution.role]?.kind !== 'artificer',
-    blocksSeaStarDuplication: source.blocksSeaStarDuplication === true || producerBlocksDuplication,
+    instanceProvenance: provenance(role.properties),
+    normalDisposition,
+    blocksSeaStarDuplication: !role.properties.seaStar || role.duplicationExempt,
   });
   return Object.freeze({
-    supported:
-      seaStarActive &&
-      acquisition?.canDuplicate === true &&
-      source.instanceProvenance === 'free' &&
-      source.blocksSeaStarDuplication !== true &&
-      !producerBlocksDuplication &&
-      source.dispositionByAcquisitionRole?.[resolution.role]?.kind !== 'timePiece' &&
-      source.dispositionByAcquisitionRole?.[resolution.role]?.kind !== 'artificer',
+    supported: role.seaStar && seaStarActive && normalDisposition,
+    permitted: role.seaStar,
     evidence,
   });
 }
@@ -106,34 +124,33 @@ export function assessTimePieceConversion(
   role: string,
   lifecyclePoint: ProducerLifecyclePointKey,
   resolvedAcquisition?: ConcreteAcquisitionEvent,
-): { readonly supported: boolean; readonly evidence: FindingEvidence } {
+): AcquisitionConversionAssessment {
   const acquisition =
     resolvedAcquisition ??
     resolveAcquisitionRole(catalog.rewards, source.offer, role, lifecyclePoint);
-  const blocksGoldConversion =
-    catalog.rewards.rewardTypes.byKey[source.offer.rewardType]?.acquisitionRoles.byKey[role]
-      ?.blocksGoldConversion === true;
-  const goldConversionEligible =
-    catalog.rewards.acquisitions.byKey[acquisition.acquisition.gameName]?.goldConversionEligible ===
-    true;
+  const roleStatic = pickupRoleStatic(
+    catalog,
+    source.properties,
+    source,
+    role,
+    lifecyclePoint,
+    acquisition.acquisition.gameName,
+  );
   const remainingCharges = branch.state.keepsakes.timePiece?.remainingCharges ?? 0;
   const evidence = Object.freeze({
     ...offerEvidence(source.offer),
     role,
     lifecyclePoint,
-    goldConversionEligible,
-    blocksGoldConversion,
-    instanceProvenance: source.instanceProvenance,
+    goldConversionEligible: roleStatic.goldConversionEligible,
+    blocksGoldConversion: roleStatic.blocksGoldConversion || !roleStatic.properties.goldify,
+    instanceProvenance: provenance(roleStatic.properties),
     fatedStatus: branch.state.keepsakes.fatedStatus,
     remainingCharges,
   });
   return Object.freeze({
     supported:
-      goldConversionEligible &&
-      !blocksGoldConversion &&
-      source.instanceProvenance === 'free' &&
-      branch.state.keepsakes.fatedStatus === 'Fated' &&
-      remainingCharges > 0,
+      roleStatic.goldify && branch.state.keepsakes.fatedStatus === 'Fated' && remainingCharges > 0,
+    permitted: roleStatic.goldify,
     evidence,
   });
 }
@@ -143,16 +160,21 @@ export function assessArtificerConversion(
   branch: RewardBranchState,
   source: AcquisitionSource,
   resolution: AcquisitionSettlementRole,
-): { readonly supported: boolean; readonly evidence: FindingEvidence } {
+): AcquisitionConversionAssessment {
   const acquisition = resolveAcquisitionRole(
     catalog.rewards,
     source.offer,
     resolution.role,
     resolution.lifecyclePoint,
   );
-  const artificerConversionEligible =
-    catalog.rewards.acquisitions.byKey[acquisition.acquisition.gameName]
-      ?.artificerConversionEligible === true;
+  const role = pickupRoleStatic(
+    catalog,
+    source.properties,
+    source,
+    resolution.role,
+    resolution.lifecyclePoint,
+    acquisition.acquisition.gameName,
+  );
   // The Artificer converts only while Barren has not unequipped its card.
   const status = branch.state.arcanaFear.arcana.active.some(
     (card) => card.unequipped === true && card.key === 'MetaToRunUpgrade',
@@ -163,21 +185,17 @@ export function assessArtificerConversion(
     ...offerEvidence(source.offer),
     role: resolution.role,
     lifecyclePoint: resolution.lifecyclePoint,
-    artificerConversionEligible,
-    blocksArtificerConversion: resolution.blocksArtificerConversion === true,
-    instanceProvenance: source.instanceProvenance,
+    artificerConversionEligible: role.artificerConversionEligible,
+    blocksArtificerConversion: role.blocksArtificerConversion || !role.properties.artificer,
+    instanceProvenance: provenance(role.properties),
     ...(status === undefined ? {} : { artificerRarity: status.rarity }),
     artificerCapacity: status?.capacity ?? 0,
     artificerSpent: status?.spent ?? 0,
     artificerRemaining: status?.remaining ?? 0,
   });
   return Object.freeze({
-    supported:
-      artificerConversionEligible &&
-      resolution.blocksArtificerConversion !== true &&
-      source.instanceProvenance === 'free' &&
-      status !== undefined &&
-      status.remaining > 0,
+    supported: role.artificer && status !== undefined && status.remaining > 0,
+    permitted: role.artificer,
     evidence,
   });
 }
@@ -297,8 +315,6 @@ export function generateArtificerReplacement(
           settlement,
         },
       );
-      const sourceCanDuplicate =
-        catalog.rewards.acquisitions.byKey[acquisition.acquisition.gameName]?.canDuplicate === true;
       generatedReplacement = Object.freeze({
         branch: generated,
         source: Object.freeze({
@@ -313,7 +329,12 @@ export function generateArtificerReplacement(
               : { sourceTimelineOwner: incoming.timelineOwner }),
             sourceRole: resolution.role,
           }),
-          instanceProvenance: 'free',
+          properties: derivedPickupProperties(
+            'artificer',
+            incoming.properties,
+            catalog.rewards.acquisitions.byKey[acquisition.acquisition.gameName]?.canDuplicate ===
+              true,
+          ),
           roomRewardForfeitEligible: true as const,
           traitOffersByAcquisitionRole: artificerReplacement.traitOffersByAcquisitionRole,
           ...(artificerReplacement.levelResolutionsByAcquisitionRole === undefined
@@ -335,9 +356,6 @@ export function generateArtificerReplacement(
           ...(incoming.timelineOwner === undefined
             ? {}
             : { timelineOwner: incoming.timelineOwner }),
-          ...(incoming.blocksSeaStarDuplication === true || !sourceCanDuplicate
-            ? { blocksSeaStarDuplication: true as const }
-            : {}),
         }),
         roles: replacementLifecycle.acquisitionLifecycle,
       });

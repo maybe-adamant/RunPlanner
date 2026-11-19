@@ -81,6 +81,10 @@ import {
 } from '../support/simulation-state';
 import { withArcana, withGoldenUnderworldJudgments } from '../support/rerolls';
 import { reachedFrontier } from '../support/reward-frontier';
+import {
+  derivedPickupProperties,
+  placedPickupProperties,
+} from '../../src/authored-project/acquisition/pickup-properties';
 
 function narcissusOccurrence(project: ProjectDocument) {
   const occurrence = project.route.biomes
@@ -334,6 +338,7 @@ describe('Narcissus pickup producer', () => {
       entries: Object.freeze({ reroll: drop() }),
       order: Object.freeze(['reroll']),
       producerLifecycleKey: 'NarcissusPickup',
+      entryProperties: () => placedPickupProperties({ kind: 'drop' }),
       presentsMaterializedScreen: false,
       historySequence: 1,
       facts,
@@ -354,7 +359,8 @@ describe('Narcissus pickup producer', () => {
           sourceRole: 'self',
         }),
       }),
-      seaStarDuplicateEntryKeys: new Set([SEA_STAR_DUPLICATE_ENTRY_KEY]),
+      entryProperties: () =>
+        derivedPickupProperties('seaStarSameObject', placedPickupProperties({ kind: 'drop' })),
       presentsMaterializedScreen: false,
       historySequence: 2,
       facts,

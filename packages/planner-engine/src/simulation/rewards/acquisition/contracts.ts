@@ -143,7 +143,6 @@ export interface AcquisitionRoleFrontier {
       offer: ResolvedRewardOffer,
     ) => import('../producer-frontiers').RewardProducerCandidateResult;
   };
-  readonly blocksArtificerConversion?: true;
   /** Immediate same-occurrence mutation prefix supplied by trait settlement. */
   readonly priorTraitMutations?: readonly PriorTraitMutation[];
   /** Exact pre-offer contacts reached while this acquisition role was settled. */
@@ -169,7 +168,6 @@ export interface AcquisitionSettlementEntry {
 export interface AcquisitionSettlementRole {
   readonly role: string;
   readonly lifecyclePoint: ProducerLifecyclePointKey;
-  readonly blocksArtificerConversion?: true;
 }
 
 export interface OwnedAcquisitionSettlementRequest {

@@ -26,6 +26,7 @@ import {
 import { initializeTestRewardBranch } from '../support/arcana-fear';
 import { installHexTree } from '../../src/simulation/hex-progress';
 import type { RewardBranchState } from '../../src/simulation/rewards/branch-primitives';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const owner = createTraitOfferAddress(
   createEncounterPhaseAddress(
@@ -232,7 +233,7 @@ describe('All Together direct trait settlement', () => {
             payload: { kind: 'BoonSource', source: 'HeraUpgrade' },
           },
           producerLifecycleKey: 'RoomReward',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: false,
           traitOffersByAcquisitionRole: { source: offer() },
         },
@@ -266,7 +267,7 @@ describe('All Together direct trait settlement', () => {
           origin: incoming,
           offer: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'HeraUpgrade' } },
           producerLifecycleKey: 'RoomReward',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: false,
           traitOffersByAcquisitionRole: { source: offer() },
         },
@@ -296,7 +297,7 @@ describe('All Together direct trait settlement', () => {
             payload: { kind: 'BoonSource', source: 'HeraUpgrade' },
           },
           producerLifecycleKey: 'RoomReward',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: false,
           traitOffersByAcquisitionRole: {
             source: offer(Object.freeze({ ...firstResult, earth: null })),

@@ -84,8 +84,8 @@ export interface CanonicalResolvedIncomingReward extends CanonicalRerollableRewa
   readonly offerOrigin?: StartingRewardAddress;
   readonly kind: 'resolved';
   readonly producerKind: 'countedChoice' | 'fixed' | 'freeReward' | 'shop';
-  /** Concrete source provenance is required by acquisition effects such as Time Piece. */
-  readonly instanceProvenance: 'free' | 'paid';
+  /** The reward's static pickup properties, which conversions and Sea Star read. */
+  readonly properties: import('../../authored-project/acquisition/pickup-properties').PickupProperties;
   readonly producerLifecycleKey: string;
   readonly offer: ResolvedRewardOffer;
   readonly traitOffersByAcquisitionRole?: Readonly<Record<string, AuthoredTraitOffer | null>>;
@@ -102,8 +102,6 @@ export interface CanonicalResolvedIncomingReward extends CanonicalRerollableRewa
    * acquisition point during the entered lifecycle.
    */
   readonly acquisitionEnabled?: boolean;
-  /** The room's encounter spawns this reward as one that can never duplicate. */
-  readonly blocksSeaStarDuplication?: true;
 }
 
 export interface CanonicalShopOffer {

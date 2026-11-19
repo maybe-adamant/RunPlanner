@@ -15,7 +15,7 @@ export interface EvaluatedAcquisitionConversionCandidate {
   readonly result: {
     /** Whether the reached state can convert this exact role. */
     readonly timePieceSupported: boolean;
-    /** Declaration plus concrete free/paid provenance, independent of charge/Fated. */
+    /** What the pickup's static properties permit, independent of charge/Fated. */
     readonly timePieceConvertible: boolean;
     readonly artificerSupported: boolean;
     readonly artificerConvertible: boolean;
@@ -57,15 +57,9 @@ export function evaluateAcquisitionConversionCandidate(
     kind: 'acquisitionConversion',
     result: Object.freeze({
       timePieceSupported: timePiece.supported,
-      timePieceConvertible:
-        timePiece.evidence.goldConversionEligible === true &&
-        timePiece.evidence.blocksGoldConversion !== true &&
-        timePiece.evidence.instanceProvenance === 'free',
+      timePieceConvertible: timePiece.permitted,
       artificerSupported: artificer.supported,
-      artificerConvertible:
-        artificer.evidence.artificerConversionEligible === true &&
-        artificer.evidence.blocksArtificerConversion !== true &&
-        artificer.evidence.instanceProvenance === 'free',
+      artificerConvertible: artificer.permitted,
       seaStarSupported: seaStar.supported,
       ...(capability.artificerReplacementAddress === undefined
         ? {}

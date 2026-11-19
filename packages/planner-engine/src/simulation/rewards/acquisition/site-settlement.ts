@@ -15,6 +15,10 @@ import {
   parseArtificerReplacementEntryKey,
 } from '../../../authored-project/acquisition/artificer';
 import type { AuthoredRewardState } from '../../../authored-project/model';
+import {
+  derivedPickupProperties,
+  type PickupProperties,
+} from '../../../authored-project/acquisition/pickup-properties';
 import type { Catalog } from '../../../catalog-schema';
 import {
   isOfferSupportedAtResolutionPoint,
@@ -129,11 +133,6 @@ export function settleProducerAcquisitionSite(
     return fail('Hub room cannot own an ordinary producer acquisition site');
   }
   const site = createAcquisitionSiteAddress(siteOwner ?? event.origin, event.lifecyclePoint);
-  const lifecycleBinding = catalog.rewards.producerLifecycles.byKey[
-    incoming.producerLifecycleKey
-  ]?.rewardTypes.byKey[incoming.offer.rewardType]?.acquisitionLifecycle.find(
-    (binding) => binding.role === event.role,
-  );
   const entry = Object.freeze({
     address: createAcquisitionEntryAddress(site, event.role),
     source: incoming.origin,
@@ -141,9 +140,6 @@ export function settleProducerAcquisitionSite(
       Object.freeze({
         role: event.role,
         lifecyclePoint: event.lifecyclePoint,
-        ...(lifecycleBinding?.blocksArtificerConversion === true
-          ? { blocksArtificerConversion: true as const }
-          : {}),
       }),
     ]),
     participation: 'mandatory' as const,
@@ -156,9 +152,6 @@ export function settleProducerAcquisitionSite(
       role: event.role,
       lifecyclePoint: event.lifecyclePoint,
       historySequence: event.sequence,
-      ...(lifecycleBinding?.blocksArtificerConversion === true
-        ? { blocksArtificerConversion: true as const }
-        : {}),
     },
     facts,
     atomicRegion,
@@ -262,9 +255,7 @@ export function settleOwnedAcquisitionSite(
         sourceEntryKey: request.entryKey,
         sourceOrigin: source.origin,
         sourceReward,
-        ...(source.blocksSeaStarDuplication === true
-          ? { sourceBlocksSeaStarDuplication: true as const }
-          : {}),
+        sourceProperties: source.properties,
         replacement: source.artificerReplacementByAcquisitionRole?.[binding.role] ?? null,
         acquisitionRole: binding.role,
         participation: 'mandatory',
@@ -314,10 +305,9 @@ export function settleAcquisitionResolvedReward(
     readonly reward: AuthoredRewardState | null | undefined;
     readonly producerLifecycleKey: string;
     readonly producerKind?: CanonicalResolvedIncomingReward['producerKind'];
-    readonly instanceProvenance: 'free' | 'paid';
+    readonly properties: PickupProperties;
     /** See {@link AcquisitionSource.createdNotGiven}. */
     readonly createdNotGiven?: true;
-    readonly blocksSeaStarDuplication?: true;
     /** Whether this settlement presents a materialized reward screen (see {@link AcquisitionSource}). */
     readonly presentsMaterializedScreen: boolean;
     readonly traitContext?: CanonicalResolvedIncomingReward['traitContext'];
@@ -409,13 +399,10 @@ export function settleAcquisitionResolvedReward(
         offer: request.reward.offer,
         producerLifecycleKey: request.producerLifecycleKey,
         ...(request.producerKind === undefined ? {} : { producerKind: request.producerKind }),
-        instanceProvenance: request.instanceProvenance,
+        properties: request.properties,
         ...(request.createdNotGiven === undefined
           ? {}
           : { createdNotGiven: request.createdNotGiven }),
-        ...(request.blocksSeaStarDuplication === undefined
-          ? {}
-          : { blocksSeaStarDuplication: request.blocksSeaStarDuplication }),
         traitOffersByAcquisitionRole: request.reward.traitOffersByAcquisitionRole,
         ...(request.reward.levelResolutionsByAcquisitionRole === undefined
           ? {}
@@ -459,8 +446,8 @@ export function settleArtificerReplacementAcquisition(
     readonly sourceEntryKey: string;
     readonly sourceOrigin: SemanticAddress;
     readonly sourceReward: AuthoredRewardState;
-    /** The source could never duplicate, which its replacement inherits (GiftLogic.lua:24-36). */
-    readonly sourceBlocksSeaStarDuplication?: true;
+    /** The source's properties, which its replacement carries (GiftLogic.lua:24-36). */
+    readonly sourceProperties: PickupProperties;
     readonly timelineOwner?: SemanticAddress;
     readonly replacement?: AuthoredRewardState | null;
     readonly acquisitionRole: string;
@@ -547,7 +534,11 @@ export function settleArtificerReplacementAcquisition(
             : { sourceTimelineOwner: request.timelineOwner }),
           sourceRole: request.acquisitionRole,
         }),
-        instanceProvenance: 'free',
+        properties: derivedPickupProperties(
+          'artificer',
+          request.sourceProperties,
+          sourceCanDuplicate,
+        ),
         roomRewardForfeitEligible: true as const,
         traitOffersByAcquisitionRole: replacement.traitOffersByAcquisitionRole,
         ...(replacement.levelResolutionsByAcquisitionRole === undefined
@@ -562,9 +553,6 @@ export function settleArtificerReplacementAcquisition(
         presentsMaterializedScreen: request.presentsMaterializedScreen,
         ...(request.traitContext === undefined ? {} : { traitContext: request.traitContext }),
         ...(request.timelineOwner === undefined ? {} : { timelineOwner: request.timelineOwner }),
-        ...(!sourceCanDuplicate || request.sourceBlocksSeaStarDuplication === true
-          ? { blocksSeaStarDuplication: true as const }
-          : {}),
       }),
       Object.freeze({ ...binding, historySequence: request.historySequence }),
       request.facts,
@@ -634,8 +622,8 @@ export function settlePickupAcquisitionSite(
       source: AcquisitionEntryAddress,
       role: string,
     ) => AcquisitionSiteAddress;
-    /** Closed entry identities that represent Sea Star's already-retained object. */
-    readonly seaStarDuplicateEntryKeys?: ReadonlySet<string>;
+    /** Each entry's static properties, placed by its producer or carried from its parent. */
+    readonly entryProperties: (entryKey: string) => PickupProperties;
     /** Entry identities whose god loot is created, not given (see {@link AcquisitionSource.createdNotGiven}). */
     readonly createdNotGivenEntryKeys?: ReadonlySet<string>;
     /** Engine-owned generated-parent provenance keyed by the concrete entry. */
@@ -644,8 +632,6 @@ export function settlePickupAcquisitionSite(
     >;
     /** Exact authored Sea Star result sites whose source frontier must be retained. */
     readonly authoredSeaStarDuplicateSiteKeys?: ReadonlySet<string>;
-    /** Candidate-only outer reward probes do not publish the child's own frontier. */
-    readonly publishUnpickedChildFrontiers?: boolean;
   },
 ): AcquisitionSettlementProduct {
   const site = request.site;
@@ -718,86 +704,78 @@ export function settlePickupAcquisitionSite(
       request.findingChronology ?? historyChronology(request.historySequence),
     );
   }
-  if (request.publishUnpickedChildFrontiers !== false) {
-    for (const [key, definition] of definitions) {
-      if (request.order.includes(key)) continue;
-      const { reward, address: entry } = definition;
-      pickupEntryFrontiers.push(Object.freeze({ address: entry, reward, beforeEntry: current }));
-      const lifecycle =
-        catalog.rewards.producerLifecycles.byKey[request.producerLifecycleKey]!.rewardTypes.byKey[
-          reward.offer.rewardType
-        ]!;
-      const candidateTimelineOwner =
-        request.timelineOwnerByEntryKey?.[key] ?? request.timelineOwner;
-      let candidateOnly = current;
-      for (const binding of lifecycle.acquisitionLifecycle) {
-        const settled = applyProducerRoleHistory(
-          catalog,
-          candidateOnly,
-          Object.freeze({
-            origin: entry,
-            offer: reward.offer,
-            producerLifecycleKey: request.producerLifecycleKey,
-            ...(request.producerByEntryKey?.[key] === undefined
-              ? {}
-              : { producer: request.producerByEntryKey[key] }),
-            instanceProvenance: 'free',
-            ...(request.createdNotGivenEntryKeys?.has(key) === true
-              ? { createdNotGiven: true as const }
-              : {}),
-            traitOffersByAcquisitionRole: reward.traitOffersByAcquisitionRole,
-            ...(reward.levelResolutionsByAcquisitionRole === undefined
-              ? {}
-              : { levelResolutionsByAcquisitionRole: reward.levelResolutionsByAcquisitionRole }),
-            ...(reward.hexActivationsByAcquisitionRole === undefined
-              ? {}
-              : { hexActivationsByAcquisitionRole: reward.hexActivationsByAcquisitionRole }),
-            presentsMaterializedScreen: request.presentsMaterializedScreen,
-            ...(request.traitContext === undefined ? {} : { traitContext: request.traitContext }),
-            ...(candidateTimelineOwner === undefined
-              ? {}
-              : { timelineOwner: candidateTimelineOwner }),
-            dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
-            ...(request.seaStarDuplicateEntryKeys?.has(key) === true
-              ? { blocksSeaStarDuplication: true as const }
-              : {}),
-            artificerReplacementByAcquisitionRole: Object.freeze(
-              Object.fromEntries(
-                Object.entries(reward.dispositionByAcquisitionRole).flatMap(
-                  ([role, disposition]) =>
-                    disposition.kind === 'artificer'
-                      ? [[role, request.artificerReplacementFor?.(entry, role) ?? null]]
-                      : [],
-                ),
+  for (const [key, definition] of definitions) {
+    if (request.order.includes(key)) continue;
+    const { reward, address: entry } = definition;
+    pickupEntryFrontiers.push(Object.freeze({ address: entry, reward, beforeEntry: current }));
+    const lifecycle =
+      catalog.rewards.producerLifecycles.byKey[request.producerLifecycleKey]!.rewardTypes.byKey[
+        reward.offer.rewardType
+      ]!;
+    const candidateTimelineOwner = request.timelineOwnerByEntryKey?.[key] ?? request.timelineOwner;
+    let candidateOnly = current;
+    for (const binding of lifecycle.acquisitionLifecycle) {
+      const settled = applyProducerRoleHistory(
+        catalog,
+        candidateOnly,
+        Object.freeze({
+          origin: entry,
+          offer: reward.offer,
+          producerLifecycleKey: request.producerLifecycleKey,
+          ...(request.producerByEntryKey?.[key] === undefined
+            ? {}
+            : { producer: request.producerByEntryKey[key] }),
+          properties: request.entryProperties(key),
+          ...(request.createdNotGivenEntryKeys?.has(key) === true
+            ? { createdNotGiven: true as const }
+            : {}),
+          traitOffersByAcquisitionRole: reward.traitOffersByAcquisitionRole,
+          ...(reward.levelResolutionsByAcquisitionRole === undefined
+            ? {}
+            : { levelResolutionsByAcquisitionRole: reward.levelResolutionsByAcquisitionRole }),
+          ...(reward.hexActivationsByAcquisitionRole === undefined
+            ? {}
+            : { hexActivationsByAcquisitionRole: reward.hexActivationsByAcquisitionRole }),
+          presentsMaterializedScreen: request.presentsMaterializedScreen,
+          ...(request.traitContext === undefined ? {} : { traitContext: request.traitContext }),
+          ...(candidateTimelineOwner === undefined
+            ? {}
+            : { timelineOwner: candidateTimelineOwner }),
+          dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
+          artificerReplacementByAcquisitionRole: Object.freeze(
+            Object.fromEntries(
+              Object.entries(reward.dispositionByAcquisitionRole).flatMap(([role, disposition]) =>
+                disposition.kind === 'artificer'
+                  ? [[role, request.artificerReplacementFor?.(entry, role) ?? null]]
+                  : [],
               ),
             ),
-            artificerReplacementSiteByAcquisitionRole: Object.freeze(
-              Object.fromEntries(
-                Object.entries(reward.dispositionByAcquisitionRole).flatMap(
-                  ([role, disposition]) =>
-                    disposition.kind === 'artificer' &&
-                    request.artificerReplacementSiteFor !== undefined
-                      ? [[role, request.artificerReplacementSiteFor(entry, role)]]
-                      : [],
-                ),
+          ),
+          artificerReplacementSiteByAcquisitionRole: Object.freeze(
+            Object.fromEntries(
+              Object.entries(reward.dispositionByAcquisitionRole).flatMap(([role, disposition]) =>
+                disposition.kind === 'artificer' &&
+                request.artificerReplacementSiteFor !== undefined
+                  ? [[role, request.artificerReplacementSiteFor(entry, role)]]
+                  : [],
               ),
             ),
-          }),
-          Object.freeze({ ...binding, historySequence: request.historySequence }),
-          request.facts,
-          request.atomicRegion,
-          request.findingChronology,
-          Object.freeze({ site, entry }),
-          undefined,
-          true,
-          false,
-          request.authoredSeaStarDuplicateSiteKeys,
-        );
-        candidateOnly = settled.branch;
-        mergeRewardFindingEmissions(findingEmissions, settled.findingEmissions);
-        roleFrontiers.push(...settled.roleFrontiers);
-        traitChildSettlements.push(...settled.traitChildSettlements);
-      }
+          ),
+        }),
+        Object.freeze({ ...binding, historySequence: request.historySequence }),
+        request.facts,
+        request.atomicRegion,
+        request.findingChronology,
+        Object.freeze({ site, entry }),
+        undefined,
+        true,
+        false,
+        request.authoredSeaStarDuplicateSiteKeys,
+      );
+      candidateOnly = settled.branch;
+      mergeRewardFindingEmissions(findingEmissions, settled.findingEmissions);
+      roleFrontiers.push(...settled.roleFrontiers);
+      traitChildSettlements.push(...settled.traitChildSettlements);
     }
   }
   for (const key of request.order) {
@@ -830,6 +808,7 @@ export function settlePickupAcquisitionSite(
         sourceEntryKey: parsed.sourceKey,
         sourceOrigin: source.address,
         sourceReward: source.reward,
+        sourceProperties: request.entryProperties(source.address.entryKey),
         ...((request.timelineOwnerByEntryKey?.[key] ??
           request.timelineOwnerByEntryKey?.[parsed.sourceKey] ??
           request.timelineOwner) === undefined
@@ -881,7 +860,7 @@ export function settlePickupAcquisitionSite(
           ...(request.producerByEntryKey?.[key] === undefined
             ? {}
             : { producer: request.producerByEntryKey[key] }),
-          instanceProvenance: 'free',
+          properties: request.entryProperties(key),
           ...(request.createdNotGivenEntryKeys?.has(key) === true
             ? { createdNotGiven: true as const }
             : {}),
@@ -896,9 +875,6 @@ export function settlePickupAcquisitionSite(
           ...(request.traitContext === undefined ? {} : { traitContext: request.traitContext }),
           ...(entryTimelineOwner === undefined ? {} : { timelineOwner: entryTimelineOwner }),
           dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
-          ...(request.seaStarDuplicateEntryKeys?.has(key) === true
-            ? { blocksSeaStarDuplication: true as const }
-            : {}),
           artificerReplacementByAcquisitionRole: Object.freeze(
             Object.fromEntries(
               Object.entries(reward.dispositionByAcquisitionRole).flatMap(([role, disposition]) =>

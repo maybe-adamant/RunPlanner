@@ -730,7 +730,6 @@ export function decodeRewardState(
   path: string,
   source: import('../../../reward-kernel/level-effects').LevelResolutionEffectSource,
   routeKey: string,
-  allowArtificer = true,
 ): AuthoredRewardState {
   const raw = expectRecord(value, path);
   for (const key of Object.keys(raw)) {
@@ -791,7 +790,6 @@ export function decodeRewardState(
     catalog,
     offer,
     `${path}.dispositionByAcquisitionRole`,
-    allowArtificer,
   );
   return Object.freeze({
     offer,
@@ -904,11 +902,8 @@ export function decodeNullableRewardState(
   path: string,
   source: import('../../../reward-kernel/level-effects').LevelResolutionEffectSource,
   routeKey: string,
-  allowArtificer = true,
 ): AuthoredRewardState | null {
-  return value === null
-    ? null
-    : decodeRewardState(value, catalog, path, source, routeKey, allowArtificer);
+  return value === null ? null : decodeRewardState(value, catalog, path, source, routeKey);
 }
 
 /**
@@ -921,7 +916,6 @@ function decodeAcquisitionDispositions(
   catalog: Catalog,
   offer: ResolvedRewardOffer,
   path: string,
-  allowArtificer: boolean,
 ): AuthoredRewardState['dispositionByAcquisitionRole'] {
   const declaration = catalog.rewards.rewardTypes.byKey[offer.rewardType];
   if (declaration === undefined)
@@ -946,7 +940,6 @@ function decodeAcquisitionDispositions(
         }
         if (kind !== 'artificer')
           failProjectDocument(`${dispositionPath}.kind`, 'must be normal, timePiece, or artificer');
-        if (!allowArtificer) failProjectDocument(dispositionPath, 'Artificer cannot recurse');
         if (Object.keys(disposition).length !== 1)
           failProjectDocument(dispositionPath, 'artificer is intent-only');
         return [role, Object.freeze({ kind: 'artificer' as const })] as const;

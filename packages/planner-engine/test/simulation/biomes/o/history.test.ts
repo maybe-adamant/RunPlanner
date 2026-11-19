@@ -10,6 +10,7 @@ import { settleOwnedAcquisitionSite } from '../../../../src/simulation/rewards/a
 
 import { loadSurfaceNOProject } from '@run-planner/test-fixtures/surface';
 import { reachedFrontier } from '../../../support/reward-frontier';
+import { placedPickupProperties } from '../../../../src/authored-project/acquisition/pickup-properties';
 
 function fixture() {
   const project = loadSurfaceNOProject();
@@ -200,7 +201,7 @@ describe('O canonical materialization and lifecycle', () => {
             },
           },
           producerLifecycleKey: wheel.producerLifecycleKey,
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: true,
         },
         historySequence: 1,

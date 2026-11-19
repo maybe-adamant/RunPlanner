@@ -46,6 +46,7 @@ import {
 } from '@run-planner/test-fixtures/underworld';
 import { loadSurfaceNOPQProject, oBiome, oOccurrenceIds } from '@run-planner/test-fixtures/surface';
 import { reachedFrontier } from '../support/reward-frontier';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const owner = { kind: 'project' } as const;
 const levelAddress = createLevelResolutionAddress(
@@ -214,7 +215,7 @@ describe('Pom level resolutions', () => {
         origin: levelAddress.owner,
         offer: { rewardType: 'GiftDrop' },
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance: 'free',
+        properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: false,
         levelResolutionsByAcquisitionRole: { self: { kind: 'random', targetTraitKey: null } },
       },
@@ -238,7 +239,7 @@ describe('Pom level resolutions', () => {
         origin: levelAddress.owner,
         offer: { rewardType: 'GiftDrop' },
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance: 'free',
+        properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: false,
         levelResolutionsByAcquisitionRole: {
           self: { kind: 'random', targetTraitKey: 'ApolloWeaponBoon' },

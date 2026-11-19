@@ -11,6 +11,11 @@ import {
 } from '../../../authored-project/addresses';
 import { sourceRerolledOwners, type OwnerRerolls } from '../../../authored-project/rerolls';
 import { createUnresolvedAcquisitionRewardState } from '../../../authored-project/traits/state';
+import {
+  placedPickupProperties,
+  type PickupProperties,
+} from '../../../authored-project/acquisition/pickup-properties';
+import { roomRewardCannotDuplicate } from '../../../authored-project/acquisition/sea-star';
 import type {
   AuthoredRoomState,
   AuthoredRewardState,
@@ -222,6 +227,21 @@ function traitContextForOffer(
   });
 }
 
+/** A room reward is bought from its Shop, or dropped free, unduplicable if its encounter spawns it so. */
+function incomingRewardProperties(
+  context: AuthoredRoomMaterializationContext,
+  producerKind: CanonicalResolvedIncomingReward['producerKind'],
+): PickupProperties {
+  return placedPickupProperties(
+    producerKind === 'shop'
+      ? { kind: 'purchase' }
+      : {
+          kind: 'drop',
+          encounterUnduplicable: roomRewardCannotDuplicate(context.catalog, context.room.gameName),
+        },
+  );
+}
+
 function materializedIncomingReward(
   context: AuthoredRoomMaterializationContext,
   producerKind: CanonicalResolvedIncomingReward['producerKind'],
@@ -237,7 +257,7 @@ function materializedIncomingReward(
     origin: createIncomingRewardAddress(context.biome, context.occurrence.occurrenceId),
     ...(offerOrigin === undefined ? {} : { offerOrigin }),
     producerKind,
-    instanceProvenance: producerKind === 'shop' ? 'paid' : 'free',
+    properties: incomingRewardProperties(context, producerKind),
     producerLifecycleKey,
     ...(storeKey === undefined ? {} : { resolvedStoreKey: storeKey }),
   });
@@ -314,7 +334,7 @@ function fixedIncomingReward(
     origin: createIncomingRewardAddress(context.biome, context.occurrence.occurrenceId),
     kind: 'resolved',
     producerKind,
-    instanceProvenance: producerKind === 'shop' ? 'paid' : 'free',
+    properties: incomingRewardProperties(context, producerKind),
     producerLifecycleKey,
     offer,
     traitOffersByAcquisitionRole: Object.freeze({}),

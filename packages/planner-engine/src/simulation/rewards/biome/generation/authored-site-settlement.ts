@@ -25,6 +25,10 @@ import type { ProgressiveRoomHistoryViews } from '../../../history';
 import type { CanonicalAuthoredRoom } from '../../../materialization';
 import { ownerRegion, type FindingRegionEntry } from '../../../finding-regions';
 import { assessSeaStarDuplication } from '../../acquisition/conversions';
+import {
+  derivedPickupProperties,
+  placedPickupProperties,
+} from '../../../../authored-project/acquisition/pickup-properties';
 import { settlePickupAcquisitionSite } from '../../acquisition/site-settlement';
 import { settleShopAcquisitionSite } from '../../shop/settlement';
 import { addRewardFinding, mergeRewardFindingEmissions, rewardFinding } from '../../findings';
@@ -61,7 +65,8 @@ export interface AuthoredSiteSettlementInputs {
   readonly authoredSeaStarDuplicateSiteKeys: ReadonlySet<string>;
   /** The one entry whose Timeline row the walk reached. */
   readonly onlyEntry: { readonly siteKey: string; readonly entryKey: string };
-  readonly completeShopAfterOrder?: boolean;
+  /** Whether the Shop closes once this row settles: no later Shop row is ranked. */
+  readonly completeShopAfterOrder: boolean;
   /** Exact spawned replay identity carried to its later pickup contact. */
   readonly derivedAcquisitionEntryCapability?: import('../../acquisition/artifacts').DerivedAcquisitionEntryCandidateCapability;
   /** A Sea Star copy's settled source role; absent when the walk never settled it. */
@@ -85,7 +90,7 @@ export function settleAuthoredAcquisitionSite(
     historySequence,
     authoredSeaStarDuplicateSiteKeys,
     onlyEntry,
-    completeShopAfterOrder = true,
+    completeShopAfterOrder,
     seaStarSourceFrontier,
   } = inputs;
   const targetFindings = new Map<string, FindingRegionEntry>();
@@ -211,7 +216,7 @@ export function settleAuthoredAcquisitionSite(
               },
               seaStarSourceFrontier.realizedAcquisition,
             );
-      if (eligibility?.supported !== true) {
+      if (eligibility?.supported !== true || seaStarSourceFrontier === undefined) {
         addRewardFinding(
           targetFindings,
           rewardFinding(
@@ -261,7 +266,12 @@ export function settleAuthoredAcquisitionSite(
         requiredEntryKeys: new Set(
           forfeitApplied || duplicateUsesFreshObject ? [SEA_STAR_DUPLICATE_ENTRY_KEY] : [],
         ),
-        seaStarDuplicateEntryKeys: new Set([SEA_STAR_DUPLICATE_ENTRY_KEY]),
+        // The copy carries its settled source's properties by the carry table.
+        entryProperties: () =>
+          derivedPickupProperties(
+            duplicateUsesFreshObject ? 'seaStarFresh' : 'seaStarSameObject',
+            seaStarSourceFrontier.source.properties,
+          ),
         authoredSeaStarDuplicateSiteKeys,
         historySequence,
         findingChronology: rewardFindingChronologyForRoom(
@@ -345,6 +355,11 @@ export function settleAuthoredAcquisitionSite(
               { kind: 'producerLifecycle', key: 'EchoLastReward' },
               room.origin.routeKey,
             );
+      // Echo's replay is placed as one; every other producer pickup is a free drop.
+      const pickupProperties = (entryKey: string) =>
+        placedPickupProperties({
+          kind: echoReplay && entryKey === replayEntryKey ? 'echoReplay' : 'drop',
+        });
       const pickupFacts = (state: SimulationState) =>
         createBiomeRewardFacts({
           catalog,
@@ -410,13 +425,13 @@ export function settleAuthoredAcquisitionSite(
               }),
             }
           : {}),
+        entryProperties: pickupProperties,
         authoredSeaStarDuplicateSiteKeys,
         requiredEntryKeys,
         historySequence,
         findingChronology,
         facts: pickupFacts,
         presentsMaterializedScreen: true,
-        publishUnpickedChildFrontiers: false,
         artificerReplacementFor(source, role) {
           const site = artificerAcquisitionSite(room.origin, source);
           return (
@@ -502,11 +517,11 @@ export function settleAuthoredAcquisitionSite(
                   ...(echoReplay && replayEntryKey === frontier.address.entryKey
                     ? { createdNotGivenEntryKeys: new Set([replayEntryKey]) }
                     : {}),
+                  entryProperties: pickupProperties,
                   authoredSeaStarDuplicateSiteKeys,
                   requiredEntryKeys,
                   historySequence,
                   findingChronology,
-                  publishUnpickedChildFrontiers: false,
                   facts: pickupFacts,
                   presentsMaterializedScreen: true,
                   artificerReplacementFor(source, role) {
@@ -612,7 +627,7 @@ export function settleAuthoredAcquisitionSite(
                   origin: source.owner,
                   offer: source.reward.offer,
                   producerLifecycleKey: 'Shop',
-                  instanceProvenance: 'paid' as const,
+                  properties: placedPickupProperties({ kind: 'purchase' }),
                   // Eligibility probe only; it publishes no replacement screen.
                   presentsMaterializedScreen: false,
                   dispositionByAcquisitionRole: source.reward.dispositionByAcquisitionRole,

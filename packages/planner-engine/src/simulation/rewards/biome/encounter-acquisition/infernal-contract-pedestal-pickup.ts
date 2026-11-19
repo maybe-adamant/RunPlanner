@@ -1,4 +1,5 @@
 import type { Catalog, RoomDeclaration } from '../../../../catalog-schema';
+import { storeSpawnPickupProperties } from '../../../../authored-project/acquisition/pickup-properties';
 import {
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
@@ -132,8 +133,7 @@ export function settleInfernalContractPedestalPickup(inputs: {
             ],
           producerLifecycleKey,
           producerKind: 'shop',
-          instanceProvenance: 'free',
-          blocksSeaStarDuplication: true,
+          properties: storeSpawnPickupProperties(),
           presentsMaterializedScreen: true,
           ...(pedestal.traitContext === undefined ? {} : { traitContext: pedestal.traitContext }),
         },
@@ -154,8 +154,7 @@ export function settleInfernalContractPedestalPickup(inputs: {
               offer: pedestal.offer,
               producerLifecycleKey,
               producerKind: 'shop' as const,
-              instanceProvenance: 'free' as const,
-              blocksSeaStarDuplication: true as const,
+              properties: storeSpawnPickupProperties(),
               // The item stands on its own store screen.
               presentsMaterializedScreen: true,
               ...(pedestal.traitOffersByAcquisitionRole === undefined

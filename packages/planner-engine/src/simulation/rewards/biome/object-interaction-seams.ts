@@ -1,4 +1,6 @@
 import {
+  createAcquisitionEntryAddress,
+  createAcquisitionSiteAddress,
   createBiomeAddress,
   createInfernalContractPedestalAddress,
   createRoomActionAddress,
@@ -151,10 +153,23 @@ function worldShopInteraction(
   const seeded = attestDerivedAcquisitionEntryCandidateCapability(refillFrontier);
   const live = seeded?.kind === 'travelDealRefill';
   const refill = shop.travelDealRefill ?? null;
-  // The first normal paid purchase restocks when Travel Deal is held as it is bought.
+  // The first normal paid purchase restocks when Travel Deal is held as it is
+  // bought; only a purchase the walk settled counts, not an unplaced or blocked row.
+  const roomExit = createAcquisitionSiteAddress(room.origin, 'roomExit');
+  const offerEntries = new Set(
+    shop.offers.map((offer) =>
+      semanticAddressKey(createAcquisitionEntryAddress(roomExit, offer.offerKey)),
+    ),
+  );
+  const purchaseSettled = branch.events.some(
+    (event) =>
+      event.kind === 'concreteAcquisition' &&
+      event.settlement !== undefined &&
+      offerEntries.has(semanticAddressKey(event.settlement.entry)),
+  );
   const restocksNext =
     seeded === undefined &&
-    bought.size === 0 &&
+    !purchaseSettled &&
     branch.state.traitHistory.equippedTraits.RestockBoon !== undefined;
   return Object.freeze({
     historySequence,

@@ -64,6 +64,7 @@ import { factsWithHistory } from '@run-planner/engine/reward-kernel';
 import { initializeTestRewardBranch } from '../support/arcana-fear';
 import { canonicalRoom } from '../support/live-room';
 import { baseFacts } from './shop-trait-purchase-support';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const combat05 = nOccurrenceId('combat05');
 const room = createOccurrenceAddress(nBiome, combat05);
@@ -451,6 +452,7 @@ describe('Heracles’s bounty', () => {
       order: Object.freeze([HERACLES_BOUNTY_ENTRY_KEY]),
       requiredEntryKeys: new Set([HERACLES_BOUNTY_ENTRY_KEY]),
       producerLifecycleKey: 'HeraclesBountyPickup',
+      entryProperties: () => placedPickupProperties({ kind: 'drop' }),
       presentsMaterializedScreen: false,
       historySequence: 1,
       facts: (state) => factsWithHistory(baseFacts(), state.rewardHistory, new Set()),

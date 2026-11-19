@@ -7,6 +7,12 @@ import type { AuthoredRewardState } from '../../../authored-project/model';
 import { parseClockedTraitGeneratedPickupEntryKey } from '../../../authored-project/acquisition/pickup-producers';
 import { parseArtificerReplacementEntryKey } from '../../../authored-project/acquisition/artificer';
 import type { CanonicalAuthoredRoom } from '../../materialization';
+import type { Catalog } from '../../../catalog-schema';
+import {
+  pickupPropertiesIn,
+  type PickupProperties,
+} from '../../../authored-project/acquisition/pickup-properties';
+import { TRAVEL_DEAL_REFILL_ENTRY_KEY } from '../../../authored-project/shop';
 
 function canonicalRewardState(reward: {
   readonly offer: AuthoredRewardState['offer'];
@@ -28,24 +34,14 @@ function canonicalRewardState(reward: {
   });
 }
 
-/** Resolves one canonical authored source for a generated acquisition site. */
-export function canonicalArtificerSource(
-  room: CanonicalAuthoredRoom,
-  sourceKey: string,
-):
-  | {
-      readonly owner: TraitOfferOwnerAddress;
-      readonly reward: AuthoredRewardState;
-      readonly producerLifecycleKey?: string;
-      /** The source can never duplicate, which an Artificer replacement of it inherits. */
-      readonly blocksSeaStarDuplication?: true;
-    }
-  | undefined {
-  const candidates: {
-    readonly owner: TraitOfferOwnerAddress;
-    readonly reward: AuthoredRewardState;
-    readonly producerLifecycleKey?: string;
-  }[] = [];
+interface CanonicalRewardSource {
+  readonly owner: TraitOfferOwnerAddress;
+  readonly reward: AuthoredRewardState;
+  readonly producerLifecycleKey?: string;
+}
+
+function canonicalRewardSources(room: CanonicalAuthoredRoom): readonly CanonicalRewardSource[] {
+  const candidates: CanonicalRewardSource[] = [];
   if (room.incomingReward !== undefined)
     candidates.push({
       owner: room.incomingReward.origin,
@@ -87,11 +83,39 @@ export function canonicalArtificerSource(
         ...(producerLifecycleKey === undefined ? {} : { producerLifecycleKey }),
       });
     }
-  const found = candidates.find((candidate) => semanticAddressKey(candidate.owner) === sourceKey);
-  if (found === undefined) return undefined;
-  // Only a room reward is an Artificer source that can carry this block.
-  return found.owner.kind === 'incomingReward' &&
-    room.incomingReward?.blocksSeaStarDuplication === true
-    ? Object.freeze({ ...found, blocksSeaStarDuplication: true as const })
-    : found;
+  return candidates;
+}
+
+/** Resolves one canonical authored source for a generated acquisition site. */
+export function canonicalArtificerSource(
+  room: CanonicalAuthoredRoom,
+  sourceKey: string,
+): CanonicalRewardSource | undefined {
+  return canonicalRewardSources(room).find(
+    (candidate) => semanticAddressKey(candidate.owner) === sourceKey,
+  );
+}
+
+/** The static properties of one canonical room owner's pickup. */
+export function canonicalPickupProperties(
+  catalog: Catalog,
+  room: CanonicalAuthoredRoom,
+  owner: TraitOfferOwnerAddress,
+): PickupProperties {
+  const sources = new Map(
+    canonicalRewardSources(room).map((source) => [semanticAddressKey(source.owner), source]),
+  );
+  const shop = room.entryState?.kind === 'shop' ? room.entryState : undefined;
+  return pickupPropertiesIn(
+    catalog,
+    {
+      gameName: room.gameName,
+      sellsEntry: (entryKey) =>
+        shop !== undefined &&
+        (shop.offers.some((offer) => offer.offerKey === entryKey) ||
+          (entryKey === TRAVEL_DEAL_REFILL_ENTRY_KEY && shop.travelDealRefill !== undefined)),
+      source: (ownerKey) => sources.get(ownerKey),
+    },
+    owner,
+  );
 }

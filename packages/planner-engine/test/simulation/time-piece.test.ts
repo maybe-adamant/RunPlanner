@@ -25,6 +25,7 @@ import { initializeTestRewardBranch } from '../support/arcana-fear';
 import { settleOwnedAcquisitionSite } from '../../src/simulation/rewards/acquisition/site-settlement';
 import { assessTimePieceConversion } from '../../src/simulation/rewards/acquisition/conversions';
 import type { RewardBranchState } from '../../src/simulation/rewards/branch-primitives';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const biome = createBiomeAddress('Underworld', 'F');
 const reward = createIncomingRewardAddress(biome, createOccurrenceId('time-piece'));
@@ -64,7 +65,7 @@ function facts(): RewardKernelFacts {
 function settle(
   value: 'normal' | 'gold',
   branch: RewardBranchState | undefined = initializeTestRewardBranch(),
-  instanceProvenance: 'free' | 'paid' = 'free',
+  placed: 'drop' | 'purchase' = 'drop',
   offer: typeof boonOffer | { readonly rewardType: 'SpellDrop' | 'TrialUpgrade' } = boonOffer,
 ) {
   const acquisitionRole = offer.rewardType === 'Boon' ? 'source' : 'self';
@@ -80,7 +81,7 @@ function settle(
         origin: reward,
         offer,
         producerLifecycleKey: 'RoomReward',
-        instanceProvenance,
+        properties: placedPickupProperties({ kind: placed }),
         presentsMaterializedScreen: false,
         dispositionByAcquisitionRole: {
           [acquisitionRole]: value === 'gold' ? { kind: 'timePiece' } : { kind: 'normal' },
@@ -125,7 +126,7 @@ describe('Time Piece conversions', () => {
         keepsakes: createKeepsakeState(catalog, 'GoldifyKeepsake', seed.state.arcanaFear),
       }),
     });
-    const result = settle('gold', seeded, 'free', { rewardType: 'SpellDrop' });
+    const result = settle('gold', seeded, 'drop', { rewardType: 'SpellDrop' });
     expect(result.branch?.events).toContainEqual(
       expect.objectContaining({ kind: 'conversionToGold' }),
     );
@@ -145,7 +146,7 @@ describe('Time Piece conversions', () => {
         keepsakes: createKeepsakeState(catalog, 'GoldifyKeepsake', seed.state.arcanaFear),
       }),
     });
-    const result = settle('gold', branch, 'free', { rewardType: 'TrialUpgrade' });
+    const result = settle('gold', branch, 'drop', { rewardType: 'TrialUpgrade' });
     expect(result.branch?.state.keepsakes.timePiece?.remainingCharges).toBe(3);
     expect(result.branch?.events).toContainEqual(
       expect.objectContaining({ kind: 'conversionToGold' }),
@@ -170,13 +171,13 @@ describe('Time Piece conversions', () => {
         keepsakes: createKeepsakeState(catalog, 'GoldifyKeepsake', seed.state.arcanaFear),
       }),
     });
-    const free = settle('gold', branch, 'free');
+    const free = settle('gold', branch, 'drop');
     expect(free.branch?.state.keepsakes.timePiece?.remainingCharges).toBe(3);
     expect(free.branch?.events).toContainEqual(
       expect.objectContaining({ kind: 'conversionToGold' }),
     );
 
-    const paid = settle('gold', branch, 'paid');
+    const paid = settle('gold', branch, 'purchase');
     expect(paid.branch?.state.keepsakes.timePiece?.remainingCharges).toBe(4);
     expect(paid.branch?.state.rewardHistory.lootTypeHistory).toMatchObject({
       ApolloUpgrade: 1,
@@ -184,7 +185,7 @@ describe('Time Piece conversions', () => {
     expect(paid.branch?.events).not.toContainEqual(
       expect.objectContaining({ kind: 'conversionToGold' }),
     );
-    expect(paid.roleFrontiers?.[0]?.source.instanceProvenance).toBe('paid');
+    expect(paid.roleFrontiers?.[0]?.source.properties.paid).toBe(true);
   });
 
   it('rejects both paid Blind Box roles, including its capable auto-activated hidden source', () => {
@@ -203,7 +204,7 @@ describe('Time Piece conversions', () => {
         payload: { kind: 'BoonSource' as const, source: 'ApolloUpgrade' as const },
       },
       producerLifecycleKey: 'WorldShop',
-      instanceProvenance: 'paid' as const,
+      properties: placedPickupProperties({ kind: 'purchase' }),
       presentsMaterializedScreen: false,
     };
 
@@ -219,10 +220,11 @@ describe('Time Piece conversions', () => {
       assessTimePieceConversion(catalog, branch, source, 'hiddenSource', 'afterUnwrap'),
     ).toMatchObject({
       supported: false,
+      // The unwrapped boon carries the box unwrap's properties: given, not bought.
       evidence: {
         goldConversionEligible: true,
         blocksGoldConversion: true,
-        instanceProvenance: 'paid',
+        instanceProvenance: 'free',
       },
     });
     expect(branch.state.keepsakes.timePiece?.remainingCharges).toBe(4);

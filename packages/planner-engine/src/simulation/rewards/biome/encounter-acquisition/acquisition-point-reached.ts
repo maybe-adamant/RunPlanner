@@ -1,5 +1,9 @@
 import { roomRunsCages } from '../../../encounters/model';
 import {
+  hermesDeliveryPickupProperties,
+  placedPickupProperties,
+} from '../../../../authored-project/acquisition/pickup-properties';
+import {
   assessReachedHermesDeliveryPlacement,
   assessReachedClockedPickupPlacement,
   type TimedPickupJudgment,
@@ -35,7 +39,7 @@ import type { CanonicalAuthoredRoom } from '../../../materialization';
 import { pendingHermesShrineDelivery } from './hermes-shrine-purchase';
 import { foldTraitHistoryEvents } from '../../../traits';
 import { ownerRegion, type FindingRegionEntry } from '../../../finding-regions';
-import { canonicalArtificerSource } from '../reward-sources';
+import { canonicalArtificerSource, canonicalPickupProperties } from '../reward-sources';
 import {
   settleArtificerReplacementAcquisition,
   settleOwnedAcquisitionSite,
@@ -240,6 +244,7 @@ export function applyAcquisitionPointReachedTransition(
           presentsMaterializedScreen: false,
           requiredEntryKeys: new Set([input.address.entryKey]),
           producerLifecycleKey: 'HermesShrineDelivery',
+          entryProperties: hermesDeliveryPickupProperties,
           ...deliveryTraitContext,
           historySequence: event.sequence,
           atomicRegion: input.atomicRegion,
@@ -359,7 +364,7 @@ export function applyAcquisitionPointReachedTransition(
           room,
           Object.freeze({
             ...localReward,
-            instanceProvenance: 'free',
+            properties: placedPickupProperties({ kind: 'drop' }),
             presentsMaterializedScreen: true,
           }),
         ),
@@ -482,6 +487,7 @@ export function applyAcquisitionPointReachedTransition(
         ...(actionOwner === undefined ? {} : { timelineOwner: actionOwner }),
         requiredEntryKeys: new Set(),
         producerLifecycleKey: capability.producerLifecycleKey,
+        entryProperties: () => placedPickupProperties({ kind: 'drop' }),
         historySequence: event.sequence,
         facts: (state) => factsAt(acquisitionView, state),
         findingChronology: chronology,
@@ -564,6 +570,7 @@ export function applyAcquisitionPointReachedTransition(
         ...(deliveryActionOwner === undefined ? {} : { timelineOwner: deliveryActionOwner }),
         requiredEntryKeys: new Set([event.entryKey]),
         producerLifecycleKey: 'HermesShrineDelivery',
+        entryProperties: hermesDeliveryPickupProperties,
         ...deliveryTraitContext,
         historySequence: event.sequence,
         facts: (state) => factsAt(acquisitionView, state),
@@ -635,9 +642,7 @@ export function applyAcquisitionPointReachedTransition(
         sourceEntryKey: parsed.sourceKey,
         sourceOrigin: source.owner,
         sourceReward: source.reward,
-        ...(source.blocksSeaStarDuplication === true
-          ? { sourceBlocksSeaStarDuplication: true as const }
-          : {}),
+        sourceProperties: canonicalPickupProperties(catalog, room, source.owner),
         replacement,
         acquisitionRole: parsed.acquisitionRole,
         participation: row?.participation === 'required' ? 'mandatory' : 'optional',

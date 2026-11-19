@@ -47,6 +47,7 @@ import {
 import { applyMoonBeamEquip } from '../../src/simulation/keepsakes/branch-transitions';
 import { publicRewardBranch } from '../../src/simulation/rewards/branch-lifecycle';
 import { createGoldenFGHProject } from '@run-planner/test-fixtures/underworld';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 describe('finite Hex progress', () => {
   it('keeps the normal selected-option-3 Lung checkpoint within its finite capacity', () => {
@@ -448,7 +449,7 @@ describe('finite Hex progress', () => {
           origin: createAcquisitionEntryAddress(site, 'self'),
           offer: { rewardType },
           producerLifecycleKey: 'RoomReward',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: false,
           hexActivationsByAcquisitionRole: shallowestPathActivation(initial, grant),
         },
@@ -488,7 +489,7 @@ describe('finite Hex progress', () => {
             origin: createAcquisitionEntryAddress(site, 'self'),
             offer: { rewardType: 'TalentDrop' },
             producerLifecycleKey: 'RoomReward',
-            instanceProvenance: 'free',
+            properties: placedPickupProperties({ kind: 'drop' }),
             presentsMaterializedScreen: false,
             ...(selectedNodeKeys === undefined
               ? {}
@@ -570,7 +571,7 @@ describe('finite Hex progress', () => {
           origin: createAcquisitionEntryAddress(site, 'self'),
           offer: { rewardType: 'TalentDrop' },
           producerLifecycleKey: 'RoomReward',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: false,
         },
       },
@@ -620,7 +621,7 @@ describe('finite Hex progress', () => {
             origin: createAcquisitionEntryAddress(site, selectedOptionKey),
             offer: { rewardType: 'SpellDrop' },
             producerLifecycleKey: 'RoomReward',
-            instanceProvenance: 'free',
+            properties: placedPickupProperties({ kind: 'drop' }),
             presentsMaterializedScreen: false,
             traitOffersByAcquisitionRole: {
               self: {
@@ -671,7 +672,7 @@ describe('finite Hex progress', () => {
           origin: createAcquisitionEntryAddress(site, 'missing'),
           offer: { rewardType: 'SpellDrop' },
           producerLifecycleKey: 'RoomReward',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: false,
           traitOffersByAcquisitionRole: { self: null },
         },
@@ -719,7 +720,7 @@ describe('finite Hex progress', () => {
           origin: createAcquisitionEntryAddress(site, 'self'),
           offer: { rewardType: 'SpellDrop' },
           producerLifecycleKey: 'RoomReward',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: true,
           traitContext: {},
           hexActivationsByAcquisitionRole: shallowestPathActivation(initial, 3),
@@ -748,7 +749,7 @@ describe('finite Hex progress', () => {
           origin: createAcquisitionEntryAddress(site, 'self'),
           offer: { rewardType: 'TalentBigDrop' },
           producerLifecycleKey: 'RoomReward',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: false,
           hexActivationsByAcquisitionRole: shallowestPathActivation(settled, 5),
         },

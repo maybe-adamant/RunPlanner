@@ -40,6 +40,7 @@ import {
   initializeTestRewardBranch,
 } from './shop-trait-purchase-support';
 import type { RewardBranchState } from '../../src/simulation/rewards/branch-primitives';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const origin = createBiomeAddress('Underworld', 'F');
 
@@ -416,7 +417,7 @@ describe('Olympian reward pressure', () => {
             payload: { kind: 'BoonSource', source: 'HestiaUpgrade' },
           },
           producerLifecycleKey: 'NarcissusPickup',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: false,
           traitOffersByAcquisitionRole: {
             hiddenSource: {
@@ -471,7 +472,7 @@ describe('Olympian reward pressure', () => {
             payload: { kind: 'BoonSource', source: 'ApolloUpgrade' },
           },
           producerLifecycleKey: 'RoomReward',
-          instanceProvenance: 'free',
+          properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: false,
           traitOffersByAcquisitionRole: {
             source: {
@@ -672,6 +673,7 @@ describe('Olympian reward pressure', () => {
           entries: { replay },
           order: ['replay'],
           producerLifecycleKey: 'EchoLastReward',
+          entryProperties: () => placedPickupProperties({ kind: 'echoReplay' }),
           producerByEntryKey: {
             replay: { kind: 'echoLastReward', sourceOwner: occurrence, sourceRole: 'self' },
           },

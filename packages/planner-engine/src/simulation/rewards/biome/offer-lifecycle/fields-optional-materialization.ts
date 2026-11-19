@@ -1,4 +1,5 @@
 import { roomRunsCages } from '../../../encounters/model';
+import { placedPickupProperties } from '../../../../authored-project/acquisition/pickup-properties';
 import type { Catalog, RoomDeclaration } from '../../../../catalog-schema';
 import { semanticAddressKey, type SemanticAddress } from '../../../../authored-project/addresses';
 import { createUnresolvedAcquisitionRewardState } from '../../../../authored-project/traits/state';
@@ -224,7 +225,7 @@ export function materializeFieldsOptionalOfferPoint(
             ...(concreteBySlot.get(selectedReward.slotKey) ??
               candidateState(unresolvedBySlot.get(selectedReward.slotKey)!, offer)),
             offer,
-            instanceProvenance: 'free',
+            properties: placedPickupProperties({ kind: 'drop' }),
             presentsMaterializedScreen: true,
           }),
           historySequence: acquisitionEvent.sequence,

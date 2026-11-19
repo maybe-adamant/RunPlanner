@@ -1,4 +1,5 @@
 import { routeRoomDeclaration } from '../../../../authored-project/route-profile';
+import { placedPickupProperties } from '../../../../authored-project/acquisition/pickup-properties';
 import type { Catalog, RoomDeclaration } from '../../../../catalog-schema';
 import { createBiomeAddress, semanticAddressKey } from '../../../../authored-project/addresses';
 import type { RouteLoadout, ShipCombatState } from '../../../../authored-project/model';
@@ -56,7 +57,7 @@ export function shipWheelRoomRewardSource(
     offer,
     producerLifecycleKey: wheel.producerLifecycleKey,
     resolvedStoreKey: wheel.storeKey,
-    instanceProvenance: 'free',
+    properties: placedPickupProperties({ kind: 'drop' }),
     roomRewardForfeitEligible: true,
     // A picked wheel offer is the materialized screen the player acted on.
     presentsMaterializedScreen: true,

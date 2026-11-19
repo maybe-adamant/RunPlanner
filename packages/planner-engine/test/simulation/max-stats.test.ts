@@ -48,6 +48,7 @@ import type {
 import { initializeTestRewardBranchForRoute } from '../support/arcana-fear';
 import { traitFrontierState } from '../support/simulation-state';
 import { baseFacts } from './shop-trait-purchase-support';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const NO_STAT_ASPECT = { weaponKey: 'WeaponStaffSwing', aspectKey: 'StaffClearCastAspect' };
 const NEUTRAL_KEEPSAKE = 'BossPreDamageKeepsake';
@@ -461,7 +462,9 @@ describe('pickup max-stat settlement', () => {
           origin,
           offer: Object.freeze({ rewardType }),
           producerLifecycleKey,
-          instanceProvenance: producerLifecycleKey === 'WorldShop' ? 'paid' : 'free',
+          properties: placedPickupProperties({
+            kind: producerLifecycleKey === 'WorldShop' ? 'purchase' : 'drop',
+          }),
           presentsMaterializedScreen: false,
           dispositionByAcquisitionRole: Object.freeze({
             self: Object.freeze({ kind: 'normal' as const }),
