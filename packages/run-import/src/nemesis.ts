@@ -63,6 +63,7 @@ function selectFamily(
  * reward is the use the room gained; a trait trade also lost that trait. A gold
  * and a damage trade grant the same items, so an accepted trade names its
  * family only when one of them admits the item; declined trades leave none.
+ * Each reward is judged where the walk reaches her, so until it does the answer waits.
  */
 export function answerNemesis(context: RunImportContext, reason: SemanticFinding): boolean {
   if (!reason.code.startsWith('nemesis') && reason.origin.kind !== 'nemesisRandomEvent')
@@ -79,6 +80,7 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
     readonly commands: readonly ProjectCommand[];
     readonly traitExact: boolean;
   }[] = [];
+  let assessed = false;
   for (const family of NEMESIS_RANDOM_EVENT_FAMILIES) {
     const select: ProjectCommand = { kind: 'SelectNemesisRandomEventFamily', event, family };
     context.transaction(() => {
@@ -89,6 +91,7 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
       );
       const branch = support?.assessment;
       if (support === undefined || branch === undefined) return false;
+      assessed = true;
       let value: Interaction | undefined;
       let traitExact = true;
       const first = (types: readonly string[]) => types.find(used);
@@ -164,6 +167,7 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
     });
     return true;
   }
-  context.refuse();
+  if (matches.length === 0 && !assessed) context.wait();
+  else context.refuse();
   return false;
 }

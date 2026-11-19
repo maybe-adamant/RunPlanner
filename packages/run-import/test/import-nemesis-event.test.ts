@@ -1,0 +1,99 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import {
+  nemesisGeneratedPickupSiteKey,
+  type RoomOccurrence,
+} from '@run-planner/engine/authored-project';
+import { catalog } from '@run-planner/hades2-catalog';
+import { projectFromRunRecord, type RunImport } from '../src/import';
+import type { RunRecord } from '../src/run-record';
+import { describeEntry, entryLines, fixture, occurrence, throughRoom } from './support/run-import';
+
+/** The free item Nemesis's event left, as the plan holds it. */
+const freeItem = (room: RoomOccurrence, phaseKey: string) =>
+  room.acquisitionSites?.[nemesisGeneratedPickupSiteKey(phaseKey)]?.pickupEntries?.['result']?.offer
+    .rewardType;
+
+const npcLines = (imported: RunImport, roomIndex: number) =>
+  imported.report.entries
+    .filter((entry) => entry.area === 'npc' && entry.record?.roomIndex === roomIndex)
+    .map(describeEntry);
+
+/**
+ * The Circe capture's H_Combat10 as if Nemesis's event had been its Passive
+ * encounter and given her free Armor, an item the Fields optional store also
+ * holds; the room's two listed optional rewards stay. Her H cage combat two
+ * rooms earlier becomes an ordinary one, so the event is eligible.
+ */
+function nemesisInFields(textLines?: readonly string[]): RunRecord {
+  const record = throughRoom(fixture('underworld-circe'), 29);
+  return {
+    ...record,
+    rooms: record.rooms.map((room, index) => {
+      if (index === 26)
+        return {
+          ...room,
+          fields: {
+            ...room.fields!,
+            cages: room.fields!.cages.map((cage, cageIndex) =>
+              cageIndex === 0
+                ? { ...cage, encounter: { ...cage.encounter, name: 'GeneratedH' } }
+                : cage,
+            ),
+          },
+        };
+      if (index === 29)
+        return {
+          ...room,
+          encounters: [{ name: 'NemesisRandomEvent' }],
+          uses: { ...room.uses, NPC_Nemesis_01: 1, ArmorBoost: 1 },
+          npcInteractions: { NPC_Nemesis_01: 1 },
+          traits: {
+            ...room.traits,
+            acquired: [...room.traits.acquired, { name: 'MinorArmorBoon', worldTime: 560 }],
+          },
+          ...(textLines === undefined ? {} : { textLines }),
+        };
+      if (index === 30)
+        return {
+          ...room,
+          entry: { ...room.entry!, traits: { ...room.entry!.traits, MinorArmorBoon: {} } },
+        };
+      return room;
+    }),
+  };
+}
+
+describe('run import of Nemesis random events', () => {
+  let probed: RunImport;
+  beforeAll(() => {
+    probed = projectFromRunRecord(catalog, nemesisInFields());
+  });
+
+  it('answers the Fields optional rewards before her event, whose reward waits for the walk', () => {
+    // Without the spoken set her family is probed, which only her reached interaction can judge.
+    expect(probed.kind).toBe('complete');
+    expect(probed.report.rooms?.[29]).toMatchObject({ verdict: 'accepted' });
+    const room = occurrence(probed.project, 'H-r29');
+    expect(room.encounters.nemesisRandomEventByPhase).toEqual({ Passive: { kind: 'freeItem' } });
+    expect(freeItem(room, 'Passive')).toBe('ArmorBoost');
+    // A cage's Max Mana is also a trade or contest reward, so her reward alone fits several families.
+    expect(npcLines(probed, 29)).toEqual([
+      'notInRecord npc r29 nemesisRandomEvent@H-r29 -> ReplaceNemesisRandomEventInteraction(H-r29 freeItem)',
+    ]);
+    expect(entryLines(probed.report).filter((line) => line.includes(' r29 '))).toEqual([
+      'assumption roomActionOrder r29 occurrence@H-r29',
+    ]);
+  });
+
+  it("counts the optional rewards by the optional store's draws, not her free Armor", () => {
+    for (const imported of [probed]) {
+      const state = occurrence(imported.project, 'H-r29').state;
+      expect(state.kind === 'fieldsCombat' && state.optionalRewardCount).toBe(2);
+      expect(
+        state.kind === 'fieldsCombat' &&
+          Object.values(state.optionalRewards).map((reward) => reward?.offer.rewardType ?? null),
+      ).toEqual(['RoomRewardHealDrop', 'MaxManaDropSmall', null, null]);
+    }
+  });
+});
