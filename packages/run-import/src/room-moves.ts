@@ -882,7 +882,7 @@ function lastPress(
       };
 }
 
-/** A value's text with its object keys sorted, which names a press target whatever its field order. */
+/** A value's text with its object keys sorted, which names it whatever its field order. */
 const canonicalText = (value: unknown): string =>
   JSON.stringify(value, (_key, entry: unknown) =>
     entry !== null && typeof entry === 'object' && !Array.isArray(entry)
@@ -2086,13 +2086,16 @@ function visibleRecord(
     : { visible, copies: '[]', copyFree: visible };
 }
 
-/** An occurrence's authored record with its actions in no order. */
+/**
+ * An occurrence's authored record with its actions in no order and its keys
+ * sorted: sites added in another order are the same record.
+ */
 function roomRecordKey(occurrence: object | undefined): string {
   if (occurrence === undefined) return '';
   const { roomActions, ...rest } = occurrence as {
     readonly roomActions?: { readonly order: readonly RoomActionReference[] };
   };
-  return JSON.stringify([
+  return canonicalText([
     rest,
     (roomActions?.order ?? []).map((reference) => roomActionKey(reference)).sort(),
   ]);
