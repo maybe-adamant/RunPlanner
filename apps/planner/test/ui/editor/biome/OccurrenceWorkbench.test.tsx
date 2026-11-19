@@ -483,7 +483,7 @@ describe('OccurrenceWorkbench', () => {
       roomMapAssetFor('N_Combat05')?.src,
     );
     const mapPoints = within(dialog).getByRole('group', { name: 'Combat 05 map points' });
-    expect(within(mapPoints).getByRole('img', { name: 'Side Room 03 · Not visited' })).toBeTruthy();
+    expect(within(mapPoints).getByRole('img', { name: 'Side Room 03 · Open' })).toBeTruthy();
     expect(within(mapPoints).queryByRole('button')).toBeNull();
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -523,7 +523,7 @@ describe('OccurrenceWorkbench', () => {
     );
   });
 
-  it('shows an N main room with its side doors on its map, each previewed from its row', () => {
+  it('shows an N main room with its side doors on its map, each previewed from its row, numbered by visit only on the Timeline', () => {
     renderOccurrenceWorkbench(
       loadSurfaceNOPQProject(),
       'Surface',
@@ -532,13 +532,26 @@ describe('OccurrenceWorkbench', () => {
     );
     const map = screen.getByRole('region', { name: 'Combat 05 map' });
     const points = within(map).getByRole('group', { name: 'Combat 05 map points' });
-    expect(within(points).getByRole('img', { name: 'Side Room 07 · Visit 1' })).toBeTruthy();
+    // Visit order is the Timeline's: the Overview's map shows the doors as set, unnumbered.
+    expect(within(points).getByRole('img', { name: 'Side Room 07 · Open' })).toBeTruthy();
+    expect(within(points).queryByRole('img', { name: /· (Visit \d|Not visited)/ })).toBeNull();
+    expect(points.querySelector('.room-map-number')).toBeNull();
     // Its exits open on the Timeline, never on the Overview's map.
     expect(within(points).queryByRole('img', { name: /^Door / })).toBeNull();
-    const door = within(points).getByRole('img', { name: 'Side Room 03 · Not visited' });
+    const door = within(points).getByRole('img', { name: 'Side Room 03 · Open' });
     expect(door.dataset.preview).toBeUndefined();
     fireEvent.pointerEnter(screen.getByRole('article', { name: 'Side Room 03 door' }));
     expect(door.dataset.preview).toBe('true');
+    openRoomTab('Room Timeline');
+    const timelinePoints = within(screen.getByRole('region', { name: 'Combat 05 map' })).getByRole(
+      'group',
+      { name: 'Combat 05 map points' },
+    );
+    const visited = within(timelinePoints).getByRole('img', { name: 'Side Room 07 · Visit 1' });
+    expect(visited.querySelector('.room-map-number')?.textContent).toBe('1');
+    expect(
+      within(timelinePoints).getByRole('img', { name: 'Side Room 03 · Not visited' }),
+    ).toBeTruthy();
   });
 
   it('allows invalid generation edits, reports checkbox findings, and repairs them without changing visit order', async () => {

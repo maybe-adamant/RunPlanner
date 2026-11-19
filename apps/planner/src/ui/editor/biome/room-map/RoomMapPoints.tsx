@@ -283,14 +283,17 @@ export function RoomMapNumber({ value }: { readonly value: number | undefined })
   );
 }
 
-/** An Ephyra side door as planned: shut, or open on its side room, and its visit. */
+/** An Ephyra side door as planned: shut, or open on its side room, and on the Timeline its visit. */
 export interface RoomMapSideDoor {
   readonly slotKey: string;
   readonly label: string;
   /** The open door's face: its side room and reward; absent while the door stays shut. */
   readonly face?: ReactNode;
-  /** Which of the main room's side visits enters it. */
-  readonly visit?: number | undefined;
+  /**
+   * Which of the main room's side visits enters it, null while none does; absent where the map
+   * shows no visit order (the Overview's).
+   */
+  readonly visit?: number | null;
 }
 
 /**
@@ -319,9 +322,16 @@ export function RoomMapSideDoors({
     const door = doors.find((candidate) => candidate.slotKey === marker.slotKey);
     if (door === undefined) return null;
     const shown = open && door.face !== undefined;
-    const visited = taken && door.visit !== undefined;
+    const visit = door.visit ?? undefined;
+    const visited = taken && visit !== undefined;
     const state =
-      door.face === undefined ? 'Closed' : visited ? `Visit ${door.visit}` : 'Not visited';
+      door.face === undefined
+        ? 'Closed'
+        : door.visit === undefined
+          ? 'Open'
+          : visited
+            ? `Visit ${visit}`
+            : 'Not visited';
     const here = hero === door.slotKey;
     return (
       <span
@@ -343,7 +353,7 @@ export function RoomMapSideDoors({
             {door.face}
           </span>
         ) : null}
-        <RoomMapNumber value={visited ? door.visit : undefined} />
+        <RoomMapNumber value={visited ? visit : undefined} />
         {here ? (
           <img alt="" className="room-map-door-hero" draggable={false} src={melinoeIcon} />
         ) : null}

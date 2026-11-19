@@ -430,7 +430,8 @@ and rows). On Overview the map shows only Overview facts, the room as entered: i
 anchors and what stands on them, the Chaos Gate's spawn point and the Ephyra side doors among its
 spawns. It stands each World Shop item on the point the game spawns it at, and the Contract
 pedestal's item on the pedestal. Exits and what lies behind them are Timeline facts and never
-show there. On the Timeline the map shows the room at its selected moment, its exits from Doors
+show there; so is side-visit order, so a side door shows its side room and reward there but no
+visit number. On the Timeline the map shows the room at its selected moment, its exits from Doors
 opened (see the moment strip below). Overview contains read-only
 incoming context and meaningful room-local setup: Fields identities, World
 Shop inventory, and Room features, whose Shrine and Well inventories likewise

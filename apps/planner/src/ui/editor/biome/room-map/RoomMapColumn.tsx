@@ -165,9 +165,8 @@ export function RoomMapColumn({
   // The ways out open on the Timeline; the Overview's Chaos gate stands closed at its spawn.
   const open = stage !== 'closed' && stage !== 'overview';
   const taken = stage === 'left' || stage === 'summary';
-  // Ephyra side doors and their side rooms are the Overview's spawns.
+  // Ephyra side doors and their side rooms are the Overview's spawns; their visits the Timeline's.
   const sideDoorsOpen = stage !== 'closed';
-  const sideVisitsTaken = taken || stage === 'overview';
   const chipFor = (doorIndex: number | undefined) =>
     doorIndex === undefined
       ? undefined
@@ -367,7 +366,7 @@ export function RoomMapColumn({
               {...(heroAtSideDoor ? { hero: heroSideDoor } : {})}
               markers={markers}
               open={sideDoorsOpen}
-              taken={sideVisitsTaken}
+              taken={taken}
             />
             {markers.chaosGate === undefined
               ? null

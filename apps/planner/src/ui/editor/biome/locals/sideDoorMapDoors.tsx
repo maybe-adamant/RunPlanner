@@ -3,7 +3,10 @@ import { DoorChipFace } from '../DecisionWorkbench';
 import { doorRewardIcons, roomNumberOf } from '../doorSummary';
 import type { RoomMapSideDoor } from '../room-map/RoomMapPoints';
 
-/** The main room's side doors as its map shows them: shut, or open on its side room and visit. */
+/**
+ * The main room's side doors as the Overview sets them: shut, or open on its side room. Visit
+ * order is a Timeline fact, so these doors carry none.
+ */
 export function sideDoorMapDoors(
   localVisit: WorkspaceLocalVisitDecision,
 ): readonly RoomMapSideDoor[] {
@@ -25,6 +28,15 @@ export function sideDoorMapDoors(
           ),
         }
       : {}),
-    ...(slot.enteredOrdinal === null ? {} : { visit: slot.enteredOrdinal }),
+  }));
+}
+
+/** The main room's side doors as the Timeline shows them: as set, each with its visit or none. */
+export function sideDoorVisitMapDoors(
+  localVisit: WorkspaceLocalVisitDecision,
+): readonly RoomMapSideDoor[] {
+  return sideDoorMapDoors(localVisit).map((door, index) => ({
+    ...door,
+    visit: localVisit.slots[index]!.enteredOrdinal,
   }));
 }

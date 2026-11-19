@@ -37,7 +37,7 @@ import { DirectRoomWorkbench, IncomingRewardSummary } from './OccurrenceDirectRo
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { roomKindIcon } from './roomIcon';
 import { SideDoorSpawns } from './locals/SideDoorSpawns';
-import { sideDoorMapDoors } from './locals/sideDoorMapDoors';
+import { sideDoorMapDoors, sideDoorVisitMapDoors } from './locals/sideDoorMapDoors';
 import { TimelineLegend } from './TimelineLegend';
 import type { TimelineDoors, TimelineDoorsContent } from './TimelineDoors';
 import { doorChipsAt, wheelOfferChips, wheelOfferSteps } from './doorSummary';
@@ -575,7 +575,14 @@ export function OccurrenceWorkbench({
               )}
               roomIdentity={roomIdentity}
               shop={room.roomLocal.kind === 'shop'}
-              {...(localVisit === undefined ? {} : { sideDoors: sideDoorMapDoors(localVisit) })}
+              {...(localVisit === undefined
+                ? {}
+                : {
+                    // Visit order is the Timeline's; the Overview's map shows the doors as set.
+                    sideDoors: timelineTab
+                      ? sideDoorVisitMapDoors(localVisit)
+                      : sideDoorMapDoors(localVisit),
+                  })}
               stage={shownMapStage}
               title={room.label}
             />
