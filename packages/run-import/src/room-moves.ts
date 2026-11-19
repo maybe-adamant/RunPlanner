@@ -46,8 +46,8 @@ import {
 import { introducesNothing } from './acceptance';
 import {
   shrinePendingMarker,
+  skeletonGaps,
   stampInversions,
-  stampLookahead,
   type AppendedAction,
 } from './action-order';
 import { areaOfFinding, isQuestionFinding } from './areas';
@@ -1338,11 +1338,21 @@ export function searchRoomMoves(
   // Rows the walk placed before the first move (its own answers at the root included) keep
   // their order, stamped or not: read at the first node.
   let rootInversions: ReadonlySet<string> | undefined;
-  const stampsOrder = (appended?: AppendedAction) =>
+  let rootGaps: ReadonlySet<string> | undefined;
+  const roomOrder = () =>
+    authoredOccurrence(context.assembly().project, facts.biomeKey, facts.occurrenceId)?.roomActions
+      .order ?? [];
+  // A play follows the save's stamps: no two of its actions inverted, and none passed while a
+  // stamp earlier than its own waits for an action still to come (`passed`: the rows the walk
+  // has passed; an appended action is placed last).
+  const stampsOrder = (passed: number, appended?: AppendedAction) =>
     stampOrder &&
-    [...stampInversions(context, facts.biomeKey, facts.occurrenceId, appended)].some(
+    ([...stampInversions(context, facts.biomeKey, facts.occurrenceId, appended)].some(
       (pair) => !rootInversions!.has(pair),
-    );
+    ) ||
+      [...skeletonGaps(context, facts.biomeKey, facts.occurrenceId, passed, appended)].some(
+        (gap) => !rootGaps!.has(gap),
+      ));
   let repeated = 0;
   /** Passed sequences not doing what the record counts, judged only when nothing else fits. */
   const deferred: Path[] = [];
@@ -1626,7 +1636,8 @@ export function searchRoomMoves(
     }
     // The save's trait stamps fix the order of the actions that granted them.
     rootInversions ??= stampInversions(context, facts.biomeKey, facts.occurrenceId);
-    if (stampsOrder()) {
+    rootGaps ??= skeletonGaps(context, facts.biomeKey, facts.occurrenceId, roomOrder().length);
+    if (stampsOrder(live?.frontier ?? roomOrder().length)) {
       stampPruned += 1;
       return;
     }
@@ -1720,11 +1731,7 @@ export function searchRoomMoves(
         if (drawPruned(path.tally, move.draw)) continue;
         // A row whose stamped trait the record already names is checked before it is settled.
         const predicted = appends ? predictedTraits(context, facts, move) : undefined;
-        if (
-          predicted !== undefined &&
-          (stampsOrder(predicted) ||
-            (stampOrder && stampLookahead(context, facts.biomeKey, facts.occurrenceId, predicted)))
-        ) {
+        if (predicted !== undefined && stampsOrder(roomOrder().length, predicted)) {
           stampPruned += 1;
           continue;
         }

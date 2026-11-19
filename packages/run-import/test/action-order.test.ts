@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import { roomActionKey, type RoomActionReference } from '@run-planner/engine/authored-project';
-import { stampInversions } from '../src/action-order';
+import { shrinePendingMarker, skeletonGaps, stampInversions } from '../src/action-order';
 import type { RunImportContext } from '../src/import';
 import type { RunRecordRoom, RunRecordTraitUpgrade } from '../src/run-record';
 import { fixture } from './support/run-import';
@@ -162,5 +162,71 @@ describe('ordering a room by its trait screens', () => {
     expect([...stampInversions(shopContext('Zeus'), 'P', 'P-r45')]).toEqual([
       pair(blindBox, refill),
     ]);
+  });
+});
+
+const purchase: RoomActionReference = {
+  kind: 'purchaseHermesShrineOffer',
+  generationKey: 'initial:first',
+} as RoomActionReference;
+
+/**
+ * N_PostBoss01 of the Surface capture with a Hermes Shrine whose first item
+ * was bought delayed by 4 rooms at 100, before its rack took Lucky Tooth at 150.
+ */
+function shrineContext(order: readonly RoomActionReference[]): RunImportContext {
+  const recorded = fixture('surface').rooms[19]!;
+  const marker = shrinePendingMarker(catalog, 4)!;
+  const room: RunRecordRoom = {
+    ...recorded,
+    traitScreens: [],
+    store: {
+      kind: 'hermesShrine',
+      stock: [{ slot: 1, name: 'ArmorBoost' }],
+      purchases: [{ slot: 1, delivery: 'delayed', delay: 4 }],
+    },
+    traits: {
+      acquired: [
+        { name: marker.name, worldTime: 100, remainingUses: marker.remainingUses },
+        { name: 'LuckyToothKeepsake', worldTime: 150 },
+      ],
+      removed: [],
+      upgraded: [],
+    },
+  };
+  const occurrence = {
+    occurrenceId: 'N-r19',
+    gameName: recorded.name,
+    state: { kind: 'postBoss' },
+    keepsakeRack: { keepsakeKey: 'LuckyToothKeepsake' },
+    hermesShrine: { offerBySlot: { first: { rewardType: 'ArmorBoost', delay: 4 } } },
+    roomActions: { order },
+  };
+  return {
+    catalog,
+    record: { rooms: [room] },
+    assembly: () => ({
+      project: {
+        route: {
+          routeKey: 'Surface',
+          biomes: [{ biomeKey: 'N', topology: { occurrences: [occurrence] } }],
+        },
+      },
+    }),
+    occurrences: { visitsOf: () => [0] },
+  } as unknown as RunImportContext;
+}
+
+describe("following a room's stamp skeleton", () => {
+  it('leaves a delayed purchase behind once a later-stamped action is passed', () => {
+    const marker = shrinePendingMarker(catalog, 4)!;
+    // The purchase's pending marker (100) comes before the rack's keepsake (150).
+    expect([...skeletonGaps(shrineContext([purchase, rack]), 'N', 'N-r19', 2)]).toEqual([]);
+    // Passing the rack first leaves the marker for an action still to come.
+    expect([...skeletonGaps(shrineContext([rack]), 'N', 'N-r19', 1)]).toEqual([
+      `${roomActionKey(rack)}|${marker.name}@100`,
+    ]);
+    // A rack the walk has not passed yet leaves nothing behind.
+    expect([...skeletonGaps(shrineContext([rack]), 'N', 'N-r19', 0)]).toEqual([]);
   });
 });

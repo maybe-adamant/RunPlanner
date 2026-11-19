@@ -271,25 +271,30 @@ function screenInversions(
 }
 
 /**
- * Whether placing a delayed Hermes purchase last already contradicts a stamp
- * the room must still claim: a stamp earlier than its pending marker's that no
- * placed action claims, so the action claiming it would come later with an
- * earlier stamp. Only stamps one of the room's own placed actions is bound to
- * claim count: the pick of a trait screen the room recorded (saved at the
- * pick's own level) and the keepsake its rack swap took.
+ * The stamp skeleton a room's play has passed: each pair of an action the walk
+ * has passed (a row before `passed`, or `appended` placed last) and a stamp the
+ * room is bound to claim, earlier than the action's own, that no placed action
+ * claims. Whatever claims it is placed after that action, against its stamp,
+ * so a play holding a pair its root did not hold has left the skeleton's order.
+ * Bound stamps are those only one of the room's own actions claims: the
+ * keepsake its rack swap took and a recorded delayed Hermes purchase's pending
+ * marker; for a delayed purchase placed last, also the pick of a trait screen
+ * the room recorded (saved at the pick's own level).
  */
-export function stampLookahead(
+export function skeletonGaps(
   context: RunImportContext,
   biomeKey: string,
   occurrenceId: string,
-  appended: AppendedAction,
-): boolean {
+  passed: number,
+  appended?: AppendedAction,
+): ReadonlySet<string> {
   const occurrence = context
     .assembly()
     .project.route.biomes.find((entry) => entry.biomeKey === biomeKey)
     ?.topology?.occurrences.find((entry) => entry.occurrenceId === occurrenceId);
   const visits = context.occurrences.visitsOf(occurrenceId);
-  if (occurrence === undefined || visits.length === 0) return false;
+  const gaps = new Set<string>();
+  if (occurrence === undefined || visits.length === 0) return gaps;
   const { times, claimed } = timedActions(
     context,
     createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
@@ -297,24 +302,42 @@ export function stampLookahead(
     visits,
     appended,
   );
-  const time = times.get(roomActionKey(appended.reference));
-  if (appended.pending === undefined || time === undefined) return false;
-  return visits.some((index) => {
+  const placed = [
+    ...occurrence.roomActions.order.slice(0, passed),
+    ...(appended === undefined ? [] : [appended.reference]),
+  ].flatMap((reference) => {
+    const key = roomActionKey(reference);
+    const time = times.get(key);
+    return time === undefined ? [] : [{ key, time, last: reference === appended?.reference }];
+  });
+  const marker = shrinePendingMarker(context.catalog, 0)?.name;
+  for (const index of visits) {
     const room = context.record.rooms[index]!;
     const picks = new Set(
       room.traitScreens.flatMap((screen) =>
         screen.options.filter((option) => option.chosen).map((option) => option.name),
       ),
     );
-    return room.traits.acquired.some(
-      (entry) =>
-        entry.worldTime !== undefined &&
-        entry.worldTime < time &&
-        !claimed.has(entry) &&
-        ((picks.has(entry.name) && (entry.level ?? 1) <= 1) ||
-          entry.name === room.keepsakeSwap?.to),
+    const store = room.store?.kind === 'hermesShrine' ? room.store : undefined;
+    const delays = new Set(
+      [...(store?.purchases ?? []), ...(store?.refill?.purchase ? [store.refill.purchase] : [])]
+        .filter((purchase) => purchase.delivery === 'delayed')
+        .map((purchase) => purchase.delay),
     );
-  });
+    for (const entry of room.traits.acquired) {
+      const time = entry.worldTime;
+      if (time === undefined || claimed.has(entry)) continue;
+      const picked = picks.has(entry.name) && (entry.level ?? 1) <= 1;
+      const bound =
+        entry.name === room.keepsakeSwap?.to ||
+        (entry.name === marker && delays.has(entry.remainingUses));
+      if (!bound && !picked) continue;
+      for (const action of placed)
+        if (action.time > time && (bound || (action.last && appended?.pending !== undefined)))
+          gaps.add(`${action.key}|${entry.name}@${time}`);
+    }
+  }
+  return gaps;
 }
 
 /** An action about to be placed last, with the traits the record says it grants. */
