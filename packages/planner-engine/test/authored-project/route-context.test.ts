@@ -92,7 +92,6 @@ describe('authored route context', () => {
       ordinal: 2,
       previousBiomeKey: 'N',
       nextBiomeKey: 'O',
-      previousPostbossRoomGameName: 'Dream_PostBoss01',
       isFirst: false,
       isLast: false,
       completion: { prebossRoomGameName: 'F_PreBoss01', postbossRoomGameName: 'Dream_PostBoss02' },

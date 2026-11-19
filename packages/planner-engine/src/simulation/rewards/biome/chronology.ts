@@ -174,11 +174,10 @@ function replayEchoKeepsake(
   accumulator: ChronologyAccumulator,
   walk: ChronologyWalkState,
 ): ChronologyWalkState {
-  const { catalog, snapshot, routePosition, routeLoadout, history } = context;
+  const { catalog, snapshot, routeLoadout, history } = context;
   const echoReplay = applyEchoKeepsakeReplayTransition(
     catalog,
     snapshot,
-    routePosition,
     routeLoadout,
     walk.branch,
     history.events[0]?.sequence ?? 0,

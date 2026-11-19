@@ -17,7 +17,6 @@ import { createKeepsakeState } from '../../../../../src/simulation/keepsakes/sta
 import { applyEchoKeepsakeReplayTransition } from '../../../../../src/simulation/rewards/biome/lifecycle-transitions/echo-keepsake-replay';
 import type { RewardBranchState } from '../../../../../src/simulation/rewards/branch-primitives';
 import { attachTraitHistory, foldTraitHistoryEvents } from '../../../../../src/simulation/traits';
-import { resolveRoutePosition } from '../../../../../src/authored-project/route-context';
 import { initializeTestRewardBranch } from '../../../../support/arcana-fear';
 
 const replayOwner = createEchoKeepsakeReplayAddress(createBiomeAddress('Underworld', 'G'));
@@ -31,7 +30,7 @@ function routeG() {
   );
   if (biome?.authoring !== 'complete' || biome.validity !== 'valid')
     throw new Error('expected valid G fixture');
-  return { route, snapshot: biome.snapshot, position: resolveRoutePosition(catalog, route, 'G') };
+  return { route, snapshot: biome.snapshot };
 }
 
 /** One branch holding an Echo gift that captured Experimental Hammer, now unequipped. */
@@ -73,12 +72,11 @@ function hammerGiftBranch(route: ReturnType<typeof routeG>['route']): RewardBran
 
 describe('Echo keepsake replay biome-start transition', () => {
   it('leaves the state untouched and emits nothing without a captured gift', () => {
-    const { route, snapshot, position } = routeG();
+    const { route, snapshot } = routeG();
     const branch = initializeTestRewardBranch();
     const transition = applyEchoKeepsakeReplayTransition(
       catalog,
       snapshot,
-      position,
       route.loadout,
       branch,
       0,
@@ -91,13 +89,12 @@ describe('Echo keepsake replay biome-start transition', () => {
   });
 
   it('publishes the equip-result candidate and a biome-start missing finding', () => {
-    const { route, snapshot, position } = routeG();
+    const { route, snapshot } = routeG();
     expect(snapshot.echoKeepsakeReplayResults).toBeUndefined();
     const branch = hammerGiftBranch(route);
     const transition = applyEchoKeepsakeReplayTransition(
       catalog,
       snapshot,
-      position,
       route.loadout,
       branch,
       7,
@@ -117,7 +114,7 @@ describe('Echo keepsake replay biome-start transition', () => {
   });
 
   it('replays an authored result and includes the replay Room Action', () => {
-    const { route, snapshot, position } = routeG();
+    const { route, snapshot } = routeG();
     const transition = applyEchoKeepsakeReplayTransition(
       catalog,
       {
@@ -126,7 +123,6 @@ describe('Echo keepsake replay biome-start transition', () => {
           experimentalHammer: { kind: 'selected', traitKey: 'StaffLongAttackTrait' },
         },
       },
-      position,
       route.loadout,
       hammerGiftBranch(route),
       0,

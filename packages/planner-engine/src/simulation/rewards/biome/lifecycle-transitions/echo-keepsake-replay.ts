@@ -1,5 +1,4 @@
 import type { Catalog } from '../../../../catalog-schema';
-import type { ResolvedRoutePosition } from '../../../../authored-project/route-context';
 import type { RouteLoadout } from '../../../../authored-project/model';
 import {
   createBiomeAddress,
@@ -62,7 +61,6 @@ export interface EchoKeepsakeReplayTransition {
 export function applyEchoKeepsakeReplayTransition(
   catalog: Catalog,
   snapshot: BiomeRewardSnapshot,
-  routePosition: ResolvedRoutePosition,
   routeLoadout: RouteLoadout,
   before: RewardBranchState | undefined,
   biomeStartSequence: number,
@@ -199,17 +197,9 @@ export function applyEchoKeepsakeReplayTransition(
       giftState.replayCount === 0 &&
       start.state.keepsakes.currentKey !== giftState.capturedKeepsakeKey
     ) {
-      const precedingPostbossWasBigPath =
-        routePosition.previousPostbossRoomGameName === 'H_PostBoss01' ||
-        routePosition.previousPostbossRoomGameName === 'P_PostBoss01';
+      // The replay runs in the biome's start room, never a Big Path Postboss.
       branch = recordReplay(
-        applyMoonBeamEquip(
-          catalog,
-          start,
-          giftState.capturedKeepsakeKey,
-          'Common',
-          precedingPostbossWasBigPath,
-        ),
+        applyMoonBeamEquip(catalog, start, giftState.capturedKeepsakeKey, 'Common'),
       );
     } else if (
       (replayEffect.kind === 'maxManaGrant' || replayEffect.kind === 'maxHealthCap') &&

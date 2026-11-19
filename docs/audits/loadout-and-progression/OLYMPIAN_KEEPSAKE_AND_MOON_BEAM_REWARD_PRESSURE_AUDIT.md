@@ -384,7 +384,9 @@ that actually contains `TalentBigDrop`.
 
 Shop and Shrine inventories do not consume Moon Beam priority. Gift replay
 reevaluates both `UseRecord.SpellDrop` and the current room when the replay
-occurs; it does not reuse the target selected by the original equip.
+occurs; it does not reuse the target selected by the original equip. The replay
+runs in the new biome's `BiomeStartRoom` (`RoomLogic.lua` `StartRoom`), never a
+Postboss room, so it queues `SpellDrop` or `TalentDrop`, never `TalentBigDrop`.
 
 ## Planner disposition summary
 

@@ -16,8 +16,6 @@ export interface ResolvedRoutePosition {
     readonly prebossRoomGameName: string;
     readonly postbossRoomGameName: string | null;
   };
-  /** Exact previous completion identity when the declaration resolves one. */
-  readonly previousPostbossRoomGameName?: string;
 }
 
 /**
@@ -64,12 +62,5 @@ export function resolveRoutePosition(
     isFirst: ordinalIndex === 0,
     isLast: ordinalIndex === route.itineraryBiomeKeys.length - 1,
     completion: Object.freeze({ prebossRoomGameName, postbossRoomGameName }),
-    ...(ordinalIndex <= 0 ||
-    declaration.completion.postbossRoomGameNamesByOrdinal[ordinalIndex - 1] === null
-      ? {}
-      : {
-          previousPostbossRoomGameName:
-            declaration.completion.postbossRoomGameNamesByOrdinal[ordinalIndex - 1]!,
-        }),
   });
 }

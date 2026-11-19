@@ -402,7 +402,7 @@ describe('Echo Gift Gift Gift', () => {
   });
 
   it.each(['I', 'Q'] as const)(
-    'replays Moon Beam after %s with the preceding Postboss Big Path priority',
+    'replays Moon Beam in the %s start room with its ordinary Talent priority',
     (biomeKey) => {
       const branch = branchWithGift('SpellTalentKeepsake', 'GoldifyKeepsake');
       const afterSpell = Object.freeze({
@@ -417,7 +417,7 @@ describe('Echo Gift Gift Gift', () => {
       });
       const replayed = replayBiomeAt(biomeKey, afterSpell).simulation.frontier!;
       expect(replayed.state.hexProgress.bankedPathPoints).toBe(3);
-      expect(replayed.state.rewardPriorities).toEqual(['TalentBigDrop']);
+      expect(replayed.state.rewardPriorities).toEqual(['TalentDrop']);
       expect(
         replayed.state.traitHistory?.equippedTraits[giftTraitKey]?.echoKeepsakeReplayCount,
       ).toBe(1);
