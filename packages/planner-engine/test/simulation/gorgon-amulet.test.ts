@@ -242,7 +242,7 @@ describe('Gorgon Amulet lifecycle', () => {
           },
           providerKey: 'Athena',
           rarityLevel,
-          roomOverride: undefined,
+          room: {},
         }),
       ).toBe(expected);
     },
@@ -277,7 +277,7 @@ describe('Gorgon Amulet lifecycle', () => {
         }),
         providerKey: 'Athena',
         rarityLevel: 3,
-        roomOverride: undefined,
+        room: {},
       }),
     ).toBe('Common');
   });
@@ -309,7 +309,7 @@ describe('Gorgon Amulet lifecycle', () => {
         },
         providerKey: 'Athena',
         rarityLevel: 1,
-        roomOverride: undefined,
+        room: {},
       }),
     ).toBe('Rare');
     expect(
@@ -318,7 +318,7 @@ describe('Gorgon Amulet lifecycle', () => {
         branch,
         providerKey: 'Athena',
         rarityLevel: 4,
-        roomOverride: { Rare: 1 },
+        room: { boonRarityOverride: { Rare: 1 } },
       }),
     ).toBe('Rare');
   });

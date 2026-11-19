@@ -40,7 +40,11 @@ import type {
   CanonicalInfernalContractPedestal,
   BiomeMaterializationLoadout,
 } from '../model';
-import { firstRunOfferSource, type TraitOfferSourceContext } from '../../traits/offer-domain';
+import {
+  firstRunOfferSource,
+  roomBoonRaritySource,
+  type TraitOfferSourceContext,
+} from '../../traits/offer-domain';
 import type { ResolvedRewardOffer } from '../../../reward-kernel/model';
 import type { ResolvedRoutePosition } from '../../../authored-project/route-context';
 import { composeStartingReward } from '../../../authored-project/room-state/starting-reward';
@@ -219,9 +223,7 @@ function traitContextForOffer(
   }
   return Object.freeze({
     blockGiftBoons: context.room.blockGiftBoons,
-    ...(context.room.boonRarityOverride === undefined
-      ? {}
-      : { boonRarityRoomOverride: context.room.boonRarityOverride }),
+    ...roomBoonRaritySource(context.room),
     devotionNoDuo: offer.rewardType === 'Devotion',
     ...firstRunOfferSource(context.room, context.routePosition.routeKey),
   });
@@ -684,9 +686,7 @@ export function materializeShipCombatState(
           dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
           traitContext: Object.freeze({
             blockGiftBoons: room.blockGiftBoons,
-            ...(room.boonRarityOverride === undefined
-              ? {}
-              : { boonRarityRoomOverride: room.boonRarityOverride }),
+            ...roomBoonRaritySource(room),
             devotionNoDuo: reward.offer.rewardType === 'Devotion',
           }),
         }),

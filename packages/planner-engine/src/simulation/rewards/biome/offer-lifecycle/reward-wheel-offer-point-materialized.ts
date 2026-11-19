@@ -32,6 +32,7 @@ import {
   shipWheelRoomRewardSource,
 } from './reward-wheel-lifecycle';
 import { createBiomeRewardFacts } from '../../facts';
+import { roomBoonRaritySource } from '../../../traits/offer-domain';
 import type { SimulationState } from '../../../state/model';
 
 export interface RewardWheelOfferPointMaterializationInputs {
@@ -375,9 +376,7 @@ export function applyRewardWheelOfferPointMaterialization(
           beforeFirstWheel: branch,
           routeLoadout: Object.freeze({
             ...routeLoadout,
-            ...(declaration.boonRarityOverride === undefined
-              ? {}
-              : { boonRarityRoomOverride: declaration.boonRarityOverride }),
+            ...roomBoonRaritySource(declaration),
           }),
         });
   return Object.freeze({

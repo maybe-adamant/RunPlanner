@@ -35,6 +35,7 @@ import {
   consumeGorgonAppearance,
 } from '../../../keepsakes/encounter-effects';
 import { expireMaxHealthCapAtBoss, refreshKeepsakeFatedStatus } from '../../../keepsakes/state';
+import { roomBoonRaritySource } from '../../../traits/offer-domain';
 import { consumeFigurine } from '../../../keepsakes/trait-effects';
 import {
   foldTraitHistoryEvents,
@@ -243,9 +244,7 @@ export function applyEncounterSettlementTransition(inputs: {
       declaration.blocksGorgon !== true &&
       !inputs.gorgonPhaseBlocked;
     const gorgonTraitContext = Object.freeze({
-      ...(declaration.boonRarityOverride === undefined
-        ? {}
-        : { boonRarityRoomOverride: declaration.boonRarityOverride }),
+      ...roomBoonRaritySource(declaration),
       ...(inputs.gorgonCandidate?.boonRarityItemOverride === undefined
         ? {}
         : { boonRarityItemOverride: inputs.gorgonCandidate.boonRarityItemOverride }),
@@ -888,11 +887,7 @@ export function applyEncounterSettlementTransition(inputs: {
       { kind: 'occurrence', occurrenceId: room.occurrenceId },
       event.phaseKey,
     );
-    const encounterSource = Object.freeze(
-      declaration.boonRarityOverride === undefined
-        ? {}
-        : { boonRarityRoomOverride: declaration.boonRarityOverride },
-    );
+    const encounterSource = roomBoonRaritySource(declaration);
     const provider = catalog.encounterDefinitions.byKey[encounterKey]?.traitOfferProducer?.giverKey;
     const settled =
       reached === undefined

@@ -1,4 +1,4 @@
-import type { BoonRarityOverride, Catalog, TraitRarity } from '../../../../catalog-schema';
+import type { Catalog, RoomDeclaration, TraitRarity } from '../../../../catalog-schema';
 import {
   createBiomeAddress,
   createEncounterPhaseAddress,
@@ -14,6 +14,7 @@ import {
   pendingGorgonRarityLevel,
 } from '../../../keepsakes/encounter-effects';
 import { deriveBoonRarityLedger } from '../../../traits/rarity';
+import { roomBoonRaritySource } from '../../../traits/offer-domain';
 import { ownerRegion } from '../../../finding-regions';
 import {
   boonRarityFactsForOffer,
@@ -37,7 +38,7 @@ export function resolveGorgonCandidateRarity(inputs: {
   readonly branch: RewardBranchState | undefined;
   readonly providerKey: string;
   readonly rarityLevel: NonNullable<GorgonPhaseCandidateSupport['rarityLevel']>;
-  readonly roomOverride: BoonRarityOverride | undefined;
+  readonly room: Pick<RoomDeclaration, 'boonRarityOverride'>;
 }): TraitRarity | undefined {
   const sourceOverride = gorgonSourceRarityOverride(inputs.rarityLevel);
   const suppressTemporaryBoonRarity = inputs.rarityLevel > 1;
@@ -50,7 +51,7 @@ export function resolveGorgonCandidateRarity(inputs: {
     {
       resolvedProviderKey: inputs.providerKey,
       boonRarityItemOverride: sourceOverride,
-      ...(inputs.roomOverride === undefined ? {} : { boonRarityRoomOverride: inputs.roomOverride }),
+      ...roomBoonRaritySource(inputs.room),
       ...(suppressTemporaryBoonRarity ? { suppressTemporaryBoonRarity: true } : {}),
     },
   );
@@ -120,7 +121,7 @@ export function applyGorgonOutcomeTransition(inputs: {
           branch: inputs.branch,
           providerKey: effect.providerKey,
           rarityLevel,
-          roomOverride: declaration.boonRarityOverride,
+          room: declaration,
         });
   const candidate = Object.freeze({
     key: semanticAddressKey(origin),

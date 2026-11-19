@@ -211,6 +211,7 @@ export function applyAcquisitionPointReachedTransition(
     reward: AuthoredRewardState | null,
   ) => {
     const readsRoomOverride =
+      // Guards the game's rule only: no Shrine-hosting room declares a rarity override.
       due.cause === 'rush' ||
       Object.keys(reward?.traitOffersByAcquisitionRole ?? {}).some((role) =>
         traitOfferKeepsSpawnBuild(state, createTraitOfferAddress(entry, role)),
@@ -536,19 +537,15 @@ export function applyAcquisitionPointReachedTransition(
       };
       const sourceKey = hermesShrineDeliveryEntryKey(sourceOrigin, shrineDelivery.generationKey);
       const due = inputs.sourceBranch.state.pendingHermesShrineDeliveries[sourceKey];
-      // The placement above found it due here and the row after its due spawn.
-      const agreedDue =
-        placement?.assessment.kind === 'valid' &&
-        due?.due !== undefined &&
-        isSameRoomDelivery(due.due.host, room.origin)
-          ? { ...due, due: due.due }
-          : undefined;
       const retained = site.entries[event.entryKey];
       const entry = createAcquisitionEntryAddress(site.address, event.entryKey);
+      // The placement above found it due here and the row after its due spawn.
       if (
-        agreedDue === undefined ||
+        placement?.assessment.kind !== 'valid' ||
+        due?.due === undefined ||
+        !isSameRoomDelivery(due.due.host, room.origin) ||
         retained === undefined ||
-        (retained !== null && retained.offer.rewardType !== agreedDue.rewardType)
+        (retained !== null && retained.offer.rewardType !== due.rewardType)
       ) {
         // The reached state assesses the placement valid or invalid.
         addFinding('rewardSourceUnavailable', entry, {
@@ -571,7 +568,7 @@ export function applyAcquisitionPointReachedTransition(
           candidate.reference.entryKey === event.entryKey,
       )?.owner;
       const traitContext = deliveryTraitContext(
-        agreedDue.due,
+        due.due,
         inputs.sourceBranch.state,
         entry,
         retained,
@@ -623,7 +620,7 @@ export function applyAcquisitionPointReachedTransition(
         producerFrontiers: Object.freeze([
           hermesDeliveryProducerFrontier({
             address: entry,
-            rewardType: agreedDue.rewardType,
+            rewardType: due.rewardType,
             beforeEntry: inputs.sourceBranch,
             acquisitionView,
             atomicRegion: ownerRegion(entry),
