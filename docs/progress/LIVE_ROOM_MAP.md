@@ -264,7 +264,7 @@ INTERACTION_TABLE, REAUDIT).
 | 9 Map hotspots             | done    | Things, ways out and wheel offers open their Timeline editors on their marks; shared batch and wheel rules head each member's popover.                                                                                           |
 | 10 Moment controls         | done    | The moment's Timeline choices, encounter and automatic alike, mirrored beside the caption as compact lines; customization stays in Overview.                                                                                     |
 | Overview map, Melinoë      | done    | 7f8824d01, 380f067b5 (Overview facts only); 493a07966 (Melinoë always drawn).                                                                                                                                                    |
-| 11–16 Interaction cleanup  | started | Owner-approved 2026-11-19.                                                                                                                                                                                                       |
+| 11–16 Interaction cleanup  | 13 open | 11 9f1a2d671, 12 7b6b2edda, 14 5eeec3364, 15 f0318ead5, 16 02679dd48. 13 waits on the engine: moving the first eligible purchase keeps the old Gold Gold Gold row and its payload, so its repair picker stays.                   |
 
 ## Step 7 engine contract (2026-11-16)
 
