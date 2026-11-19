@@ -425,13 +425,15 @@ export class RunImportWalk {
   }
 
   /**
-   * Accepts, in room order, each room whose next entry save the plan now
-   * reaches, keeping its verdict at that moment.
+   * Accepts, in room order, each room whose own turn has composed it and whose
+   * next entry save the plan now reaches, keeping its verdict at that moment.
+   * Before its turn a room holds nothing of its optional authorship, such as
+   * a shop's purchases.
    */
   private acceptReachedRooms(): void {
     for (
       let roomIndex = this.reached.length;
-      roomIndex < this.record.rooms.length;
+      roomIndex <= this.turnRoom && roomIndex < this.record.rooms.length;
       roomIndex += 1
     ) {
       const acceptance = this.judge(roomIndex);

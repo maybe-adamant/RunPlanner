@@ -161,6 +161,18 @@ describe('run import of the Underworld capture', () => {
     });
   });
 
+  it('judges a World Shop with purchases once its own turn authored them', () => {
+    // Record room 6 is the Shop F-r6; its purchases are optional, so nothing asks for them
+    // before the Shop's own turn.
+    expect(
+      occurrence(imported.project, 'F-r6').roomActions.order.some(
+        (action) => action.kind === 'interactShopOffer',
+      ),
+    ).toBe(true);
+    expect(imported.report.rooms![6]).toMatchObject({ roomIndex: 6, verdict: 'accepted' });
+    expect(imported.report.rooms![6]).not.toHaveProperty('whenReached');
+  });
+
   it('imports keepsake racks, the Embryo, the Spell and its Path of Stars', () => {
     expect(occurrence(imported.project, 'H-r30:postboss').keepsakeRack?.keepsakeKey).toBe(
       'LowHealthCritKeepsake',
