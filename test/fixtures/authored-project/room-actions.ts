@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from 'node:util';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import {
   applyProjectCommand,
@@ -205,12 +204,25 @@ export function retainTestAcquisitionDisposition(
     value: { kind },
   });
   const loaded = decodeProjectDocument(JSON.parse(encodeProjectDocument(retained)), catalog);
-  if (!isDeepStrictEqual(loaded, retained)) {
+  if (canonicalJson(loaded) !== canonicalJson(retained)) {
     throw new Error(
       `retained ${kind} disposition does not load as saved under the real catalog; edit the encoded save instead`,
     );
   }
   return retained;
+}
+
+/** A plain value's JSON with its object keys sorted, so field order never decides equality. */
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, entry: unknown) =>
+    entry !== null && typeof entry === 'object' && !Array.isArray(entry)
+      ? Object.fromEntries(
+          Object.entries(entry as Record<string, unknown>).sort(([left], [right]) =>
+            left < right ? -1 : left > right ? 1 : 0,
+          ),
+        )
+      : entry,
+  );
 }
 
 const declaringConversion = {
