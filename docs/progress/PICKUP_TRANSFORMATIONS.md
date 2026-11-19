@@ -132,10 +132,10 @@ came from breaking this:
 
 ## Tracker
 
-| Step                           | State                 | Notes                                                                                                                    |
-| ------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 1 Judge at the row             | done, awaiting review | Activation pass, Shop entry facts, placeholders and Sea Star side map removed. Equivalence: 54 cases, `simulation` only. |
-| 2 Property record              | not started           |                                                                                                                          |
-| 3 Artificer on a Sea Star copy | not started           | Schema revision.                                                                                                         |
-| 4 Game module                  | not started           |                                                                                                                          |
-| 5 Closure                      | not started           |                                                                                                                          |
+| Step                           | State                 | Notes                                                                                                                                                                                                                |
+| ------------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Judge at the row             | done, awaiting review | Activation pass, Shop entry facts, placeholders and Sea Star side map removed. Equivalence: 54 cases, `simulation` only.                                                                                             |
+| 2 Property record              | done, awaiting review | One authority in `pickup-properties.ts`; offer, commands, codec, settlement read it. Equivalence: 128 cases, `simulation` only, the renamed snapshot field. Artificer replacement rows stay `required`, not carried. |
+| 3 Artificer on a Sea Star copy | not started           | Schema revision.                                                                                                                                                                                                     |
+| 4 Game module                  | not started           |                                                                                                                                                                                                                      |
+| 5 Closure                      | not started           |                                                                                                                                                                                                                      |
