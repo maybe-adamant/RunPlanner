@@ -28,6 +28,7 @@ import type { RunImportContext } from './import';
 import { authoredOccurrence, deliveredCageReward } from './occurrences';
 import { recordedOffer } from './vocabulary';
 import { challengeSwitchPickups } from './room-uses';
+import { savedLosses } from './store-brackets';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
 
@@ -97,13 +98,19 @@ export function recordedCageOpening(
 function optionalRewards(
   context: RunImportContext,
   visit: NonNullable<ReturnType<typeof fieldsVisit>>,
-  rewardTypes: ReadonlySet<string>,
+  gameName: string,
 ): readonly { readonly reward: string; readonly point?: number; readonly collected?: boolean }[] {
   const listed = visit.fields.optionalRewards.map((entry) => ({
     reward: entry.reward,
     point: entry.point,
     ...(entry.collected === undefined ? {} : { collected: entry.collected }),
   }));
+  const unlisted = (counts: ReadonlyMap<string, number>) =>
+    [...counts].flatMap(([reward, count]) =>
+      Array.from({ length: Math.max(0, count) }, () => ({ reward, collected: true })),
+    );
+  const drawn = optionalStoreDraws(context, visit, gameName);
+  if (drawn !== undefined) return [...listed, ...unlisted(drawn)];
   const cages = new Map<string, number>();
   for (const cage of visit.fields.cages) {
     const name = cage.reward.lootName ?? cage.reward.type;
@@ -113,16 +120,60 @@ function optionalRewards(
   for (const entry of visit.fields.optionalRewards)
     if (entry.collected === true)
       collectedListed.set(entry.reward, (collectedListed.get(entry.reward) ?? 0) + 1);
-  // A use no cage, listed optional or used switch explains is an optional collected in combat.
+  // Without the store's draws, a use no cage, listed optional or used switch explains is an optional collected in combat.
+  const rewardTypes = optionalRewardTypes(context, gameName);
   const switched = challengeSwitchPickups(context.catalog, visit.room);
-  const unlisted = Object.entries(visit.room.uses).flatMap(([name, count]) => {
-    if (!rewardTypes.has(name)) return [];
-    const extra =
-      count - (cages.get(name) ?? 0) - (collectedListed.get(name) ?? 0) - (switched.get(name) ?? 0);
-    return Array.from({ length: Math.max(0, extra) }, () => ({ reward: name, collected: true }));
-  });
-  return [...listed, ...unlisted];
+  const extra = new Map<string, number>();
+  for (const [name, count] of Object.entries(visit.room.uses))
+    if (rewardTypes.has(name))
+      extra.set(
+        name,
+        count -
+          (cages.get(name) ?? 0) -
+          (collectedListed.get(name) ?? 0) -
+          (switched.get(name) ?? 0),
+      );
+  return [...listed, ...unlisted(extra)];
 }
+
+/**
+ * The room's optional rewards no save lists, by reward type: what its optional
+ * stores lost from its entry save to the next beyond the listed ones. A use the
+ * draws leave over, such as Nemesis's free item, is no optional reward.
+ * Undefined when the saves do not bound the draws (a refill, a missing save)
+ * or disagree with the listed ones; the room's uses then count them.
+ */
+function optionalStoreDraws(
+  context: RunImportContext,
+  visit: NonNullable<ReturnType<typeof fieldsVisit>>,
+  gameName: string,
+): ReadonlyMap<string, number> | undefined {
+  const storeKeys = context.catalog.rooms.byKey[gameName]?.fieldsOptionalRewards?.reward.storeKeys;
+  if (storeKeys === undefined || storeKeys.length === 0) return undefined;
+  const losses = savedLosses(context, [visit.roomIndex]);
+  const drawn = new Map<string, number>();
+  for (const storeKey of storeKeys) {
+    const lost = losses.get(storeKey);
+    if (lost === undefined) return undefined;
+    for (const [name, count] of Object.entries(lost))
+      if (count > 0) drawn.set(name, (drawn.get(name) ?? 0) + count);
+  }
+  for (const entry of visit.fields.optionalRewards) {
+    const left = (drawn.get(entry.reward) ?? 0) - 1;
+    if (left < 0) return undefined;
+    drawn.set(entry.reward, left);
+  }
+  // The room's uses order the unlisted ones, as when they count them.
+  const order = Object.keys(visit.room.uses);
+  return new Map(
+    [...drawn].filter(([, count]) => count > 0).sort(([a], [b]) => rank(order, a) - rank(order, b)),
+  );
+}
+
+const rank = (order: readonly string[], name: string) => {
+  const index = order.indexOf(name);
+  return index < 0 ? order.length : index;
+};
 
 /** The reward types an optional slot of this room admits: its stores' entries. */
 function optionalRewardTypes(context: RunImportContext, gameName: string): ReadonlySet<string> {
@@ -167,11 +218,7 @@ export function importFieldsPoints(context: RunImportContext): void {
       const used = `fieldsPoints:${occurrence.occurrenceId}`;
       if (context.used.has(used) || !context.pending(occurrence.occurrenceId)) continue;
       context.used.add(used);
-      const optionalCount = optionalRewards(
-        context,
-        visit,
-        optionalRewardTypes(context, occurrence.gameName),
-      ).length;
+      const optionalCount = optionalRewards(context, visit, occurrence.gameName).length;
       const targets = [
         ...visit.fields.cages.map((_cage, index) => ({
           kind: 'cage' as const,
@@ -572,11 +619,7 @@ function answerFieldsReward(context: RunImportContext, reward: Origin<'localRewa
       reward.occurrenceId,
     );
     if (occurrence === undefined) return false;
-    const entries = optionalRewards(
-      context,
-      visit,
-      optionalRewardTypes(context, occurrence.gameName),
-    );
+    const entries = optionalRewards(context, visit, occurrence.gameName);
     const name = entries[Number(/^optional(\d+)$/.exec(reward.slotKey)?.[1]) - 1]?.reward;
     offers = name === undefined ? [] : locallyValidRewardOffers(context.catalog.rewards, name);
     // No optional reward is natively a boon; one an Artificer replacement drew opens on its recorded screen's god.
@@ -748,11 +791,7 @@ export function importFieldsRooms(context: RunImportContext): void {
         createBiomeAddress(project.route.routeKey, biome.biomeKey),
         occurrence.occurrenceId,
       );
-      const count = optionalRewards(
-        context,
-        visit,
-        optionalRewardTypes(context, occurrence.gameName),
-      ).length;
+      const count = optionalRewards(context, visit, occurrence.gameName).length;
       if (
         count !== occurrence.state.optionalRewardCount &&
         !context.applyValid({
@@ -827,11 +866,7 @@ function recordedSpatialPoint(
     return unmatched.length === 1 && left.length === 1 ? { pointId: left[0]! } : undefined;
   }
   if (target.kind !== 'optional') return undefined;
-  const entries = optionalRewards(
-    context,
-    visit,
-    optionalRewardTypes(context, occurrence!.gameName),
-  );
+  const entries = optionalRewards(context, visit, occurrence!.gameName);
   const entry = entries[Number(/^optional(\d+)$/.exec(target.slotKey)?.[1]) - 1];
   if (entry === undefined) return undefined;
   return entry.point === undefined ? { assumed: true } : { pointId: entry.point };
