@@ -285,5 +285,5 @@ it are migrated with `schema:migrate` and pass the fixtures check.
 | 2 Engine and catalog | done        | Schema 104.1; load step; refused hosts name their flags.                                |
 | 3 Planner            | done        | Open Previous runs section with icons; picker and lock reasons name the flag.           |
 | 4 Importer           | done        | Record keeps history (6 runs, realm records); 1040 a2 rebuilt locally imports complete. |
-| 5 Execution check    | not started |                                                                                         |
+| 5 Execution check    | done        | Rooms, Armor and Echo fine; forced opening Boons left unmodeled (one-time, audit note). |
 | 6 Closure            | not started |                                                                                         |
