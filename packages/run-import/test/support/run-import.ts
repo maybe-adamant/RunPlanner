@@ -17,7 +17,7 @@ import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
 import { runStateStores, simulateProjectAssembly } from '@run-planner/engine/simulation';
 import type { RunImport } from '../../src/import';
 import type { RunImportReport, RunImportReportEntry } from '../../src/report';
-import { decodeRunRecord, type RunRecord } from '../../src/run-record';
+import { decodeRunRecord, type RunRecord, type RunRecordRoom } from '../../src/run-record';
 import { occurrenceSnapshot, recordedEntryStates } from '../../src/conformance';
 import { recordRoomBiomeKeys } from '../../src/vocabulary';
 
@@ -310,3 +310,24 @@ export function authoredOptions(
     ...Object.values(record).flatMap((nested) => authoredOptions(nested, traitKey)),
   ];
 }
+
+/** A record room as if `keepsake` were held on entry in place of `replaced`. */
+export const withKeepsake = (
+  room: RunRecordRoom,
+  replaced: string,
+  keepsake: string,
+): RunRecordRoom => {
+  const entry = room.entry;
+  if (entry === undefined) return room;
+  const { [replaced]: held, ...traits } = entry.traits ?? {};
+  return {
+    ...room,
+    entry: {
+      ...entry,
+      keepsake,
+      ...(entry.traits === undefined
+        ? {}
+        : { traits: held === undefined ? entry.traits : { ...traits, [keepsake]: held } }),
+    },
+  };
+};
