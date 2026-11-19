@@ -14,7 +14,7 @@ import { simulateProjectAssembly } from '@run-planner/engine/simulation';
 import { projectFromRunRecord, RunImportWalk } from '../src/import';
 import { searchRoomMoves } from '../src/room-moves';
 import type { RunRecord } from '../src/run-record';
-import { fixture, occurrence } from './support/run-import';
+import { fixture, occurrence, throughRoom, withoutShrinePlay } from './support/run-import';
 
 /** The Underworld capture through H_Combat15, abandoned there: G_PreBoss01 and its Fields room. */
 function throughCombat15(): RunRecord {
@@ -143,3 +143,30 @@ function postbossOf(project: ProjectDocument): string {
   if (found === undefined) throw new Error('missing G_PostBoss01');
   return found.occurrenceId;
 }
+
+describe("the room search over a Hermes Shrine's purchases", () => {
+  // The Surface capture's O_Reprieve01 (room 24): its first item bought delayed, its third
+  // bought and rushed, a Hermes boon delivered in the room.
+  const record = throughRoom(fixture('surface'), 24);
+  let project: ProjectDocument;
+  beforeAll(() => {
+    project = projectFromRunRecord(catalog, record).project;
+  });
+
+  it('drops a state another order of the same purchases reached', () => {
+    const shrine = record.rooms[24]!.name;
+    const occurrenceId = project.route.biomes
+      .flatMap((biome) => biome.topology?.occurrences ?? [])
+      .find((candidate) => candidate.gameName === shrine)!.occurrenceId;
+    const entered = withoutShrinePlay(project, occurrenceId);
+    // Without stamps to order them, buying the third item before or after the first reaches
+    // one state: the second order is dropped, whichever purchase came first. (The room's
+    // conversion stands from the walk, so no play counts it.)
+    const search = searchRoomMoves(walkOn(record, entered).context, 24, { stampOrder: false });
+    expect(search.repeated).toBeGreaterThan(0);
+    // Each state the room can be left in is judged once.
+    const judged = search.leaves.map((leaf) => leaf.visible);
+    expect(new Set(judged).size).toBe(judged.length);
+    expect(search.leaves.some((leaf) => leaf.accepted)).toBe(true);
+  });
+});

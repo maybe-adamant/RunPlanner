@@ -938,6 +938,24 @@ export function recordedPurchases(
   return purchases;
 }
 
+/**
+ * The Shrine stock item whose rush restocked the Travel Deal refill: the slot
+ * the record shows refilled, where the record also shows that slot rushed.
+ * Undefined where the record shows no refill.
+ */
+export function recordedRefillSource(
+  context: RunImportContext,
+  occurrenceId: string,
+): HermesShrineGenerationKey | undefined {
+  const store = storeVisit(context, occurrenceId, 'hermesShrine')?.store;
+  const slot = store?.refill?.option.slot;
+  const rushed = store?.purchases?.some(
+    (purchase) => purchase.slot === slot && purchase.delivery === 'rushed',
+  );
+  const slotKey = slot === undefined ? undefined : shrineSlots(context)[slot - 1];
+  return rushed === true && slotKey !== undefined ? shrineGenerationKey(slotKey) : undefined;
+}
+
 /** A Shrine stock slot's generation key. */
 const shrineGenerationKey = (slotKey: HermesShrineSlotKey): HermesShrineGenerationKey =>
   `initial:${slotKey}`;

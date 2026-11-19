@@ -6,7 +6,10 @@ import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
   createBiomeAddress,
+  createOccurrenceAddress,
   createRewardWheelOfferAddress,
+  createRoomActionAddress,
+  roomActionKey,
   type OccurrenceId,
   type ProjectCommand,
   type ProjectDocument,
@@ -118,6 +121,52 @@ export function occurrence(project: ProjectDocument, occurrenceId: string): Room
     for (const entry of biome.topology?.occurrences ?? [])
       if (entry.occurrenceId === occurrenceId) return entry;
   throw new Error(`missing occurrence ${occurrenceId}`);
+}
+
+/**
+ * The project with an occurrence's Hermes Shrine play taken back, last row
+ * first, each by its own command: its purchases, rushes and the pickups they
+ * delivered, as if the Shrine was not yet used.
+ */
+export function withoutShrinePlay(project: ProjectDocument, occurrenceId: string): ProjectDocument {
+  const biomeKey = project.route.biomes.find((biome) =>
+    biome.topology?.occurrences.some((entry) => entry.occurrenceId === occurrenceId),
+  )!.biomeKey;
+  const biome = createBiomeAddress(project.route.routeKey, biomeKey);
+  const room = createOccurrenceAddress(biome, occurrenceId as OccurrenceId);
+  return [...occurrence(project, occurrenceId).roomActions.order]
+    .reverse()
+    .reduce((document, action): ProjectDocument => {
+      switch (action.kind) {
+        case 'rushHermesShrineOffer':
+          return applyProjectCommand(document, catalog, {
+            kind: 'SetHermesShrineRush',
+            occurrence: room,
+            generationKey: action.generationKey,
+            rushed: false,
+          });
+        case 'purchaseHermesShrineOffer':
+          return applyProjectCommand(document, catalog, {
+            kind: 'SetHermesShrinePurchase',
+            occurrence: room,
+            generationKey: action.generationKey,
+            purchased: false,
+          });
+        case 'interactAcquisitionEntry':
+          return action.siteKey === 'hermesShrineDelivery'
+            ? applyProjectCommand(document, catalog, {
+                kind: 'RemoveRoomAction',
+                action: createRoomActionAddress(
+                  biome,
+                  occurrenceId as OccurrenceId,
+                  roomActionKey(action),
+                ),
+              })
+            : document;
+        default:
+          return document;
+      }
+    }, project);
 }
 
 /** Each timed outcome a room holds, by the room, as `occurrenceId: value` for one source kind. */

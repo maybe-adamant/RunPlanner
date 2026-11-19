@@ -46,14 +46,15 @@ import {
 import { introducesNothing } from './acceptance';
 import {
   shrinePendingMarker,
+  skeletonGaps,
   stampInversions,
-  stampLookahead,
   type AppendedAction,
 } from './action-order';
 import { areaOfFinding, isQuestionFinding } from './areas';
 import {
   recordedPedestalTaken,
   recordedPurchases,
+  recordedRefillSource,
   travelDealRefillValues,
   unknownShopSlots,
 } from './commerce';
@@ -318,6 +319,8 @@ interface RoomFacts {
   readonly copies: number;
   /** Door, cage and wheel presses the record counts there. */
   readonly presses: number;
+  /** The Shrine stock item whose rush the record's Travel Deal refill shows came first. */
+  readonly refillSource?: string;
 }
 
 /** A move at the frontier, with the record facts it spends. */
@@ -483,6 +486,7 @@ function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
     copies += room.doubleRewards ?? 0;
     presses += room.rerolls ?? 0;
   }
+  const refillSource = recordedRefillSource(context, occurrenceId);
   return {
     roomIndex,
     visits,
@@ -498,6 +502,7 @@ function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
     namedGods,
     copies,
     presses,
+    ...(refillSource === undefined ? {} : { refillSource }),
   };
 }
 
@@ -754,7 +759,19 @@ function itemMoves(
       continue;
     }
     if (verb.commands === undefined || verb.commands.length === 0) continue;
-    moves.push({ ...counted, label: base, commands: verb.commands });
+    // The rush the engine restocks the Travel Deal refill on is the one the record's refilled
+    // slot names.
+    const restocksElsewhere =
+      choice?.picker === 'travelDealRefill' &&
+      verb.reference?.kind === 'rushHermesShrineOffer' &&
+      facts.refillSource !== undefined &&
+      verb.reference.generationKey !== facts.refillSource;
+    moves.push({
+      ...counted,
+      label: base,
+      commands: verb.commands,
+      ...(restocksElsewhere ? { pruned: 'refillSource' } : {}),
+    });
   }
   return moves;
 }
@@ -1338,11 +1355,21 @@ export function searchRoomMoves(
   // Rows the walk placed before the first move (its own answers at the root included) keep
   // their order, stamped or not: read at the first node.
   let rootInversions: ReadonlySet<string> | undefined;
-  const stampsOrder = (appended?: AppendedAction) =>
+  let rootGaps: ReadonlySet<string> | undefined;
+  const roomOrder = () =>
+    authoredOccurrence(context.assembly().project, facts.biomeKey, facts.occurrenceId)?.roomActions
+      .order ?? [];
+  // A play follows the save's stamps: no two of its actions inverted, and none passed while a
+  // stamp earlier than its own waits for an action still to come (`passed`: the rows the walk
+  // has passed; an appended action is placed last).
+  const stampsOrder = (passed: number, appended?: AppendedAction) =>
     stampOrder &&
-    [...stampInversions(context, facts.biomeKey, facts.occurrenceId, appended)].some(
+    ([...stampInversions(context, facts.biomeKey, facts.occurrenceId, appended)].some(
       (pair) => !rootInversions!.has(pair),
-    );
+    ) ||
+      [...skeletonGaps(context, facts.biomeKey, facts.occurrenceId, passed, appended)].some(
+        (gap) => !rootGaps!.has(gap),
+      ));
   let repeated = 0;
   /** Passed sequences not doing what the record counts, judged only when nothing else fits. */
   const deferred: Path[] = [];
@@ -1626,7 +1653,8 @@ export function searchRoomMoves(
     }
     // The save's trait stamps fix the order of the actions that granted them.
     rootInversions ??= stampInversions(context, facts.biomeKey, facts.occurrenceId);
-    if (stampsOrder()) {
+    rootGaps ??= skeletonGaps(context, facts.biomeKey, facts.occurrenceId, roomOrder().length);
+    if (stampsOrder(live?.frontier ?? roomOrder().length)) {
       stampPruned += 1;
       return;
     }
@@ -1720,11 +1748,7 @@ export function searchRoomMoves(
         if (drawPruned(path.tally, move.draw)) continue;
         // A row whose stamped trait the record already names is checked before it is settled.
         const predicted = appends ? predictedTraits(context, facts, move) : undefined;
-        if (
-          predicted !== undefined &&
-          (stampsOrder(predicted) ||
-            (stampOrder && stampLookahead(context, facts.biomeKey, facts.occurrenceId, predicted)))
-        ) {
+        if (predicted !== undefined && stampsOrder(roomOrder().length, predicted)) {
           stampPruned += 1;
           continue;
         }
@@ -2113,7 +2137,10 @@ function actionOrder(context: RunImportContext, facts: RoomFacts): string {
 
 /**
  * The state a node stands in: the room's authored record with its actions in
- * no order, the walk's issue and frontier, and the record facts the path spent.
+ * no order, the walk's issue and frontier, the record facts the path spent and
+ * its World Shop Travel Deal refill's decision with the domain the first
+ * purchase gave it. Gold, which the first purchase's discount also sets, is not
+ * in it: the search does not judge gold.
  */
 function nodeKey(
   context: RunImportContext,
@@ -2133,10 +2160,11 @@ function nodeKey(
     reason === undefined ? null : [reason.code, semanticAddressKey(reason.origin)],
     tally.transforms,
     tally.goldifies,
-    tally.bought,
-    tally.rushed,
+    // Purchases in no order: keyed in the order they were made, two orders of one state differ.
+    canonicalText(tally.bought),
+    canonicalText(tally.rushed),
     tally.draws.map((draw) => `${draw.storeKey}:${draw.rewardType}`).sort(),
-    tally.refill?.bought ?? null,
+    tally.refill === undefined ? null : [tally.refill.bought, [...tally.refill.names].sort()],
     [...tally.cages].sort(),
     tally.copies,
   ]);
