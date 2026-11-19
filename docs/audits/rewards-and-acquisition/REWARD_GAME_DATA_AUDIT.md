@@ -115,7 +115,11 @@ eligibility scan, refills and `RewardPriorities` (line 163), setting
 supported room declaring one: an Apollo Boon while `GameState.UseRecord.ApolloUpgrade`
 is false (`RoomDataF.lua:F_Combat01`). The planner declares it on the room's
 counted producer with a `lifetimeGodUseRecord` requirement, so it applies on
-`FreshFile` and never on a mature save.
+`FreshFile` and never on a mature save. `F_Opening01` and `N_Opening01` also
+declare forced Boons, each a one-time story beat gated on a never-used god or
+an unseen story line (`RoomDataF.lua:478`, `RoomDataN.lua:564`); the planner
+does not model them, so a run that still meets one shows a first-room
+mismatch.
 
 ### Same-Item Bag Entries
 
