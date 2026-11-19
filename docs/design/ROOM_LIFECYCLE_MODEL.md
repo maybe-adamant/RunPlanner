@@ -670,6 +670,7 @@ projects over a long edit history.
 | Trait drop, trait held but matures elsewhere       | 4    | invalid                                 |
 | Reward swapped, a pickup role it no longer has     | 1    | removed, silent; the new reward is live |
 | Item replaced: same key, different content         | 1    | removed; the new item is live           |
+| Gold Gold Gold copy, its source purchase changed   | 1    | removed; the new copy is live           |
 
 A pickup, purchase or sale row records the content of the item it acts on
 ([item content](AUTHORED_PROJECT_MODEL.md#item-content-on-rows)); its key does
@@ -696,7 +697,7 @@ source's own discards; the payload itself is the new item's observation and
 stays, its item lying live to be placed again. Removing a Well or Pool reroll
 removes the purchases and sales of its list with it.
 
-Three replaced items carry no row content to judge, so settlement repairs them
+Four replaced items carry no row content to judge, so settlement repairs them
 from what the walk or the plan shows, in the edit that replaces them and in the
 same Undo step. Each discards the old item's observations and outcomes with its
 pickup and the items derived from it; the new item lies live. Each is silent in
@@ -722,6 +723,11 @@ items beside the removed rows:
   stays. A replay in a room the walk does not reach stays until an edit's
   settlement reaches it, and one never observed keeps only its missing-offer
   finding.
+- **A Gold Gold Gold copy** whose source the edit changed: the walk before
+  the edit copied one purchase and now copies another, because the room's
+  first eligible purchase was reordered, removed or replaced, or the copied
+  purchase is gone. The copy's pickup and choices go; the new first eligible
+  purchase's copy lies live, unresolved, as on first spawn.
 
 A delivery or rerolled reward the plan already held replaced before the edit
 goes only with an edit of its own room, as a row on a replaced item does: the

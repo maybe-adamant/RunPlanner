@@ -106,8 +106,8 @@ before assembly and returns the final project and its exact assembly.
   one stops the walk at its deadline with its placement finding.
 - A placed delivery the edit proves displaced (valid before, invalid now: the
   walk has it due at another host) loses its row first. Then a row on a
-  replaced item, a delivery, a rerolled reward and an Echo replay the edit
-  replaced are all judged and repaired by one
+  replaced item, a delivery, a rerolled reward, an Echo replay and a Gold
+  Gold Gold copy the edit replaced are all judged and repaired by one
   [policy](ROOM_LIFECYCLE_MODEL.md#rows-whose-context-or-source-is-gone): a
   delivery due at another host arrives there as a new item. A displaced clocked
   pickup is removed only when its trait is no longer held; one whose held trait

@@ -1321,7 +1321,11 @@ materializes before that paid entry's acquisition roles run; a pre-kernel
 rejection leaves Gold armed. Materialization does not acquire the duplicate,
 and Gold may retain its complete free-pickup payload before participation. A
 duplicated Anvil is a second Anvil use with its own result, assessed against
-the state after the paid Anvil settles. A native loot duplicate (Boon, Hermes,
+the state after the paid Anvil settles. The copy is its source purchase's
+item: an edit that changes which purchase is first eligible removes the old
+copy with its pickup and choices, and the new source's copy lies live
+([replaced items](ROOM_LIFECYCLE_MODEL.md#rows-whose-context-or-source-is-gone)).
+A native loot duplicate (Boon, Hermes,
 Hammer, or full Pom) requires pickup; a consumable duplicate, including an
 unopened Mystery Boon, may remain unpicked. An edit that newly makes the pickup
 required inserts its Timeline membership even before the paid source's child is

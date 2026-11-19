@@ -1,7 +1,12 @@
-import { authorLegalTraitOffers } from '@run-planner/test-fixtures/shared';
+import { authorLegalTraitOffers, replaceTestPlacedItem } from '@run-planner/test-fixtures/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
-import { createEchoGoldHPrebossProject, goldenHBiome } from '@run-planner/test-fixtures/underworld';
+import {
+  createEchoGoldHPrebossProject,
+  goldenFBiome,
+  goldenFOccurrenceId,
+  goldenHBiome,
+} from '@run-planner/test-fixtures/underworld';
 import {
   applyProjectCommand,
   createAcquisitionEntryAddress,
@@ -14,12 +19,19 @@ import {
   createRoomActionAddress,
   roomActionKey,
   seaStarDuplicateSourceIsActive,
+  createIncomingRewardAddress,
+  createTraitOfferAddress,
   type ProjectDocument,
   type ProjectCommand,
+  type RoomActionReference,
   seaStarDuplicateSiteKey,
   SEA_STAR_DUPLICATE_ENTRY_KEY,
 } from '@run-planner/engine/authored-project';
-import { settleProjectEdit, simulateProjectAssembly } from '@run-planner/engine/simulation';
+import {
+  derivedAcquisitionEntriesForProjectEvaluationAssembly,
+  settleProjectEdit,
+  simulateProjectAssembly,
+} from '@run-planner/engine/simulation';
 
 const owner = createOccurrenceAddress(goldenHBiome, createOccurrenceId('golden-h-preboss-shop'));
 const site = createAcquisitionSiteAddress(owner, 'roomExit');
@@ -38,6 +50,36 @@ const gold = (project: ProjectDocument) =>
     (reference) =>
       reference.kind === 'interactAcquisitionEntry' && reference.entryKey === entry.entryKey,
   );
+const goldPayload = (project: ProjectDocument) =>
+  shop(project).acquisitionSites?.roomExit?.pickupEntries?.echoDoubleShopReward;
+/** The purchase the walk copies: the room's first eligible one. */
+const goldSource = (assembly: ReturnType<typeof evaluate>) =>
+  derivedAcquisitionEntriesForProjectEvaluationAssembly(assembly, site).find(
+    (candidate) => candidate.kind === 'echoDoubleShopReward',
+  )?.sourceOfferKey;
+const slot = (offerKey: string) =>
+  createShopOfferAddress(goldenHBiome, owner.occurrenceId, offerKey);
+const buy = (offerKey: string): ProjectCommand => ({
+  kind: 'ReplaceShopPurchaseParticipation',
+  offer: slot(offerKey),
+  purchased: true,
+});
+const placeFrom = (sourceOfferKey: string): ProjectCommand => ({
+  kind: 'PlaceEchoGoldPickup',
+  entry,
+  sourceOfferKey,
+});
+const moveTo = (reference: RoomActionReference, toIndex: number): ProjectCommand => ({
+  kind: 'MoveRoomAction',
+  action: createRoomActionAddress(goldenHBiome, owner.occurrenceId, roomActionKey(reference)),
+  toIndex,
+});
+const bought = (offerKey: string): RoomActionReference => ({
+  kind: 'interactShopOffer',
+  offerKey,
+});
+const settleAll = (start: ProjectDocument, commands: readonly ProjectCommand[]) =>
+  commands.reduce((plan, command) => settle(plan, command).project, start);
 let project: ProjectDocument;
 beforeAll(() => {
   project = createEchoGoldHPrebossProject();
@@ -162,7 +204,7 @@ describe('required Echo Gold activation', () => {
       expect.objectContaining({ code: 'echoGoldPickupPlacementRequired' }),
     );
   });
-  it('retains populated incompatible children and placement when a different slot becomes the trigger', () => {
+  it('replaces the copy, children and all, when another purchase becomes the source', () => {
     const second = createShopOfferAddress(goldenHBiome, owner.occurrenceId, 'Minor');
     let initial = applyProjectCommand(settle(project, purchase).project, catalog, {
       kind: 'PlaceEchoGoldPickup',
@@ -190,34 +232,35 @@ describe('required Echo Gold activation', () => {
     });
     initial = authorLegalTraitOffers(initial);
     const previous = shop(initial);
-    const payload = previous.acquisitionSites?.roomExit?.pickupEntries?.echoDoubleShopReward;
-    expect(payload).toBeDefined();
-    expect(payload?.traitOffersByAcquisitionRole.source).toEqual(
-      expect.objectContaining({ selectedOptionKey: expect.any(String) }),
-    );
+    expect(
+      previous.acquisitionSites?.roomExit?.pickupEntries?.echoDoubleShopReward
+        ?.traitOffersByAcquisitionRole.source,
+    ).toEqual(expect.objectContaining({ selectedOptionKey: expect.any(String) }));
     const command = { kind: 'ReplaceShopPurchaseParticipation', offer, purchased: false } as const;
     const settled = settle(initial, command);
     expect(shop(settled.project).roomActions.order).toEqual(
       previous.roomActions.order.filter(
-        (reference) => !(reference.kind === 'interactShopOffer' && reference.offerKey === 'Boon'),
+        (reference) =>
+          !(reference.kind === 'interactShopOffer' && reference.offerKey === 'Boon') &&
+          roomActionKey(reference) !== roomActionKey(gold(initial)!),
       ),
     );
-    expect(
-      shop(settled.project).acquisitionSites?.roomExit?.pickupEntries?.echoDoubleShopReward,
-    ).toEqual(payload);
-    expect(settled.evaluation.findings).toContainEqual(
-      expect.objectContaining({
-        code: 'shopPurchaseUnavailable',
-        origin: entry,
-        evidence: { kind: 'echoShopDuplicatePayload', sourceOfferKey: 'Minor' },
-      }),
-    );
-    const reference = gold(initial)!;
+    expect(goldPayload(settled.project)).toBeUndefined();
+    expect(goldSource(settled)).toBe('Minor');
+    expect(settled.evaluation.findings.filter((finding) => finding.origin === entry)).toEqual([]);
+    // A copy retained unplaced goes the same way.
     const omitted = applyProjectCommand(initial, catalog, {
       kind: 'RemoveRoomAction',
-      action: createRoomActionAddress(goldenHBiome, owner.occurrenceId, roomActionKey(reference)),
+      action: createRoomActionAddress(
+        goldenHBiome,
+        owner.occurrenceId,
+        roomActionKey(gold(initial)!),
+      ),
     });
-    expect(gold(settle(omitted, command).project)).toBeUndefined();
+    expect(goldPayload(omitted)).toBeDefined();
+    const unplaced = settle(omitted, command).project;
+    expect(gold(unplaced)).toBeUndefined();
+    expect(goldPayload(unplaced)).toBeUndefined();
   });
   it('takes a placed duplicate with its purchase', () => {
     const placed = authorLegalTraitOffers(
@@ -261,5 +304,156 @@ describe('required Echo Gold activation', () => {
     expect(removed.evaluation.findings.map((finding) => finding.code)).toContain(
       'echoGoldPickupPlacementRequired',
     );
+  });
+});
+
+describe('a changed Gold Gold Gold source', () => {
+  it('moves the copy to a purchase reordered first, leaving no stale row', () => {
+    const placed = settleAll(project, [buy('Minor'), placeFrom('Minor'), buy('Boon')]);
+    expect(goldPayload(placed)?.offer).toEqual({ rewardType: 'MaxManaDrop' });
+    const settled = settleProjectEdit({
+      catalog,
+      before: evaluate(placed),
+      command: moveTo(bought('Boon'), 0),
+      evaluate,
+    });
+    expect(settled.fault).toBeUndefined();
+    const moved = settled.assembly;
+    expect(shop(moved.project).roomActions.order.map(roomActionKey)).toEqual([
+      roomActionKey(bought('Boon')),
+      roomActionKey(bought('Minor')),
+    ]);
+    expect(goldPayload(moved.project)).toBeUndefined();
+    expect(goldSource(moved)).toBe('Boon');
+    // The Boon's copy lies live, unresolved, until the owner places it.
+    const authored = authorLegalTraitOffers(moved.project);
+    expect(evaluate(authored).evaluation.findings).toContainEqual(
+      expect.objectContaining({ code: 'echoGoldPickupPlacementRequired' }),
+    );
+    const replaced = settle(authored, placeFrom('Boon')).project;
+    const state = shop(replaced).state;
+    expect(goldPayload(replaced)?.offer).toEqual(
+      state.kind === 'shop' ? state.shop?.offers.Boon?.reward?.offer : undefined,
+    );
+  });
+
+  it('deletes the copy with its source purchase', () => {
+    const placed = settleAll(project, [buy('Minor'), placeFrom('Minor')]);
+    const unbought = settle(placed, { ...buy('Minor'), purchased: false } as ProjectCommand);
+    expect(shop(unbought.project).roomActions.order).toEqual([]);
+    expect(goldPayload(unbought.project)).toBeUndefined();
+    expect(unbought.evaluation.findings.filter((finding) => finding.origin === entry)).toEqual([]);
+  });
+
+  it('copies the purchase after a Spell Drop, which never becomes the source', () => {
+    const spell = settle(project, {
+      kind: 'ReplaceShopOffer',
+      offer: slot('Minor'),
+      value: { rewardType: 'SpellDrop' },
+    }).project;
+    const placed = authorLegalTraitOffers(
+      settleAll(authorLegalTraitOffers(settleAll(spell, [buy('Minor'), buy('Boon')])), [
+        placeFrom('Boon'),
+        buy('MajorNonBoon'),
+      ]),
+    );
+    expect(goldSource(evaluate(placed))).toBe('Boon');
+    const payload = goldPayload(placed);
+    expect(payload).toBeDefined();
+    // Moving the Spell Drop after the Boon leaves the Boon first eligible.
+    const spellMoved = settle(placed, moveTo(bought('Minor'), 1)).project;
+    expect(gold(spellMoved)).toBeDefined();
+    expect(goldPayload(spellMoved)).toEqual(payload);
+    // An eligible purchase moved ahead of the Boon becomes the source.
+    const replaced = settle(spellMoved, moveTo(bought('MajorNonBoon'), 0));
+    expect(gold(replaced.project)).toBeUndefined();
+    expect(goldPayload(replaced.project)).toBeUndefined();
+    expect(goldSource(replaced)).toBe('MajorNonBoon');
+  });
+
+  it('copies a Travel Deal restock bought first, and follows a purchase moved before it', () => {
+    // F's Hermes gives Travel Deal before the H Shop, whose first purchase is a Spell Drop.
+    const hermes = createIncomingRewardAddress(goldenFBiome, goldenFOccurrenceId(8, 1));
+    const weapon = createIncomingRewardAddress(goldenFBiome, goldenFOccurrenceId(8, 2));
+    let travel = replaceTestPlacedItem(project, {
+      kind: 'ReplaceIncomingReward',
+      reward: weapon,
+      value: { rewardType: 'WeaponUpgrade' },
+    });
+    travel = applyProjectCommand(travel, catalog, {
+      kind: 'ReplaceTraitOffer',
+      trait: createTraitOfferAddress(weapon, 'self'),
+      value: {
+        kind: 'traits',
+        giverKey: 'WeaponUpgrade',
+        options: [
+          { traitKey: 'StaffDoubleAttackTrait' },
+          { traitKey: 'StaffLongAttackTrait' },
+          { traitKey: 'StaffDashAttackTrait' },
+        ],
+        selectedOptionKey: 'option1',
+      },
+    });
+    travel = replaceTestPlacedItem(travel, {
+      kind: 'ReplaceIncomingReward',
+      reward: hermes,
+      value: { rewardType: 'HermesUpgrade' },
+    });
+    travel = applyProjectCommand(travel, catalog, {
+      kind: 'ReplaceTraitOffer',
+      trait: createTraitOfferAddress(hermes, 'self'),
+      value: {
+        kind: 'traits',
+        giverKey: 'Hermes',
+        options: [
+          { traitKey: 'RestockBoon', rarity: 'Epic' },
+          { traitKey: 'HermesWeaponBoon', rarity: 'Rare' },
+          { traitKey: 'SprintShieldBoon', rarity: 'Common' },
+        ],
+        selectedOptionKey: 'option1',
+      },
+    });
+    const restock: RoomActionReference = {
+      kind: 'interactAcquisitionEntry',
+      siteKey: 'roomExit',
+      entryKey: 'travelDealRefill',
+    };
+    travel = authorLegalTraitOffers(
+      settleAll(authorLegalTraitOffers(travel), [
+        { kind: 'ReplaceShopOffer', offer: slot('Minor'), value: { rewardType: 'SpellDrop' } },
+        buy('Minor'),
+      ]),
+    );
+    travel = settleAll(travel, [
+      {
+        kind: 'ReplaceShopOffer',
+        offer: slot('travelDealRefill'),
+        value: { rewardType: 'MaxManaDrop' },
+      },
+      {
+        kind: 'InsertRoomAction',
+        action: createRoomActionAddress(goldenHBiome, owner.occurrenceId, roomActionKey(restock)),
+        reference: restock,
+        index: 1,
+      },
+      placeFrom('travelDealRefill'),
+      buy('Boon'),
+    ]);
+    const placed = evaluate(travel);
+    expect(goldSource(placed)).toBe('travelDealRefill');
+    expect(goldPayload(travel)?.offer).toEqual({ rewardType: 'MaxManaDrop' });
+    const moved = settleProjectEdit({
+      catalog,
+      before: placed,
+      command: moveTo(bought('Boon'), 1),
+      evaluate,
+    }).assembly;
+    expect(shop(moved.project).roomActions.order.map(roomActionKey)).toEqual([
+      roomActionKey(bought('Minor')),
+      roomActionKey(bought('Boon')),
+      roomActionKey(restock),
+    ]);
+    expect(goldPayload(moved.project)).toBeUndefined();
+    expect(goldSource(moved)).toBe('Boon');
   });
 });

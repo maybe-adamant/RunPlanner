@@ -946,8 +946,9 @@ activates them, after exact agreeing materialization evidence. Prior optional or
 inactive evidence establishes that delta; an unassessed prior Shop does not.
 Existing missing required pickups remain explicitly restorable, and loading
 stays read-only. `PlaceEchoGoldPickup` materializes unresolved children for
-that repair and for optional collection. Retained payload remains available for
-exact source mismatch repair; a changed trigger does not reset it. Subsequent
+that repair and for optional collection. A payload retained while its Echo is
+not held returns with it; a changed source purchase instead replaces the copy,
+payload included ([replaced items](ROOM_LIFECYCLE_MODEL.md#rows-whose-context-or-source-is-gone)). Subsequent
 outcome edits use the ordinary acquisition, trait, level, and conversion
 commands. Travel uses ordinary Shop inventory commands, not this
 derived-pickup family.
