@@ -269,9 +269,9 @@ prefix, the loadout choices the draft reads (weapon, aspect with its Hex tree,
 keepsake with its chosen equip result, familiar, Vows and manual Arcana; none
 on Fresh File), the ordered god pool and basket, NPC and rack picks, the
 Advanced overrides that differ from their defaults and the seed. It leaves out
-what the draft generates (the starting reward) and what sits outside the draft
-(the Practice start and run modifiers), so a code reproduces the plan only when
-those match.
+what the draft generates (the starting reward) and the route inputs the draft
+walks under as the plan keeps them (the Practice start, run modifiers and
+previous-run flags), so a code reproduces the plan only when those match.
 
 The engine codec packs positions in catalog-ordered lists into base32 behind a
 layout version and a fingerprint of those lists and the catalog facts that

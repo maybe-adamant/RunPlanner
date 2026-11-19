@@ -133,7 +133,8 @@ function draftRouteLoadout(loadout: DraftLoadout): RouteLoadout {
 
 /**
  * The base project's route with the draft loadout, its planned biomes
- * configured and no topology, strictly decoded. Run modifiers and the Practice start carry over.
+ * configured and no topology, strictly decoded. Run modifiers, the Practice start and the
+ * previous-run flags carry over, so the draft walks under the inputs the final plan keeps.
  */
 export function draftLoadoutProject(
   catalog: Catalog,
@@ -147,13 +148,14 @@ export function draftLoadoutProject(
     configuredBiomeCount: draftPlannedBiomeKeys(base.route).length,
   });
   const runModifiers = base.route.loadout.runModifiers;
-  const practiceStart = base.route.practiceStart;
+  const { practiceStart, previousRuns } = base.route;
   return decodeProjectDocument(
     {
       ...project,
       route: {
         ...project.route,
         ...(practiceStart === undefined ? {} : { practiceStart }),
+        ...(previousRuns === undefined ? {} : { previousRuns }),
         loadout: {
           ...draftRouteLoadout(loadout),
           ...(runModifiers === undefined ? {} : { runModifiers }),

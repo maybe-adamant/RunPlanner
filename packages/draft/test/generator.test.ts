@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
-import { applyProjectCommand, createProjectDocument } from '@run-planner/engine/authored-project';
+import {
+  applyProjectCommand,
+  createProjectDocument,
+  createRouteAddress,
+  type PreviousRuns,
+  type ProjectDocument,
+} from '@run-planner/engine/authored-project';
 import { draftProject, type DraftSpec } from '../src';
 import {
   simulateProjectAssembly,
@@ -9,7 +15,7 @@ import {
 } from '@run-planner/engine/simulation';
 import { latestRunState } from '../src/report';
 import { draftBasket } from './support/draft-basket';
-import { loadout, underworld, surface, dream } from './support/generator-specs';
+import { loadout, underworld, surface, dream, planned } from './support/generator-specs';
 
 describe('draftProject', () => {
   it('drafts a zero-finding Surface route that meets its story, field and rack targets', () => {
@@ -145,5 +151,61 @@ describe('draftProject', () => {
     if (result.kind !== 'drafted') throw new Error(`draft ${result.kind}`);
     const assembly = simulateProjectAssembly(catalog, result.project);
     expect(latestRunState(assembly)?.godPool.acquiredSourceKeys).toContain('ApolloUpgrade');
+  });
+
+  describe("the plan's previous-run flags", () => {
+    const withFlags = (previousRuns: PreviousRuns) =>
+      applyProjectCommand(planned('Underworld', 1), catalog, {
+        kind: 'ReplacePreviousRuns',
+        route: createRouteAddress('Underworld'),
+        previousRuns,
+      });
+    const installed = (base: ProjectDocument, spec: DraftSpec, seed: number) => {
+      const result = draftProject(catalog, base, spec, seed);
+      if (result.kind !== 'drafted') throw new Error(`draft ${result.kind}`);
+      return applyProjectCommand(base, catalog, result.command);
+    };
+    const hasArachne = (project: ProjectDocument) =>
+      project.route.biomes[0]!.topology!.occurrences.some(
+        (occurrence) => occurrence.gameName === 'F_Story01',
+      );
+
+    it('walks F under a forced Story room, which a flags-off draft leaves out', () => {
+      // No Arachne target: only the flag brings her room in.
+      const spec: DraftSpec = {
+        ...underworld.spec,
+        world: { ...underworld.spec.world, storyNpcByBiome: {}, fieldNpcsByBiome: {} },
+      };
+      const flagged = withFlags({ forcedStoryRooms: ['F_Story01'] });
+      for (const seed of [1, 2]) {
+        const drafted = installed(flagged, spec, seed);
+        expect(drafted.route.previousRuns).toEqual({ forcedStoryRooms: ['F_Story01'] });
+        expect(hasArachne(drafted)).toBe(true);
+        expect(simulateProjectAssembly(catalog, drafted).evaluation.findings).toEqual([]);
+      }
+      const plain = installed(planned('Underworld', 1), spec, 1);
+      expect(hasArachne(plain)).toBe(false);
+      expect(simulateProjectAssembly(catalog, plain).evaluation.findings).toEqual([]);
+    });
+
+    it('places a tool at the boss-area point only its flag forces', () => {
+      const spec: DraftSpec = { ...underworld.spec, resourceRoomChance: 40 };
+      const atBoss = (project: ProjectDocument) =>
+        project.route.resourcePlacements.Pickaxe?.occurrenceId.endsWith(':boss') === true;
+      const drafted = installed(withFlags({ forcedToolPoints: { F: ['Pickaxe'] } }), spec, 16);
+      expect(atBoss(drafted)).toBe(true);
+      expect(simulateProjectAssembly(catalog, drafted).evaluation.findings).toEqual([]);
+      const unflagged = applyProjectCommand(drafted, catalog, {
+        kind: 'ReplacePreviousRuns',
+        route: createRouteAddress('Underworld'),
+        previousRuns: {},
+      });
+      expect(
+        simulateProjectAssembly(catalog, unflagged).evaluation.findings.map(({ code }) => code),
+      ).toEqual(['resourcePlacementUnavailable']);
+      const plain = installed(planned('Underworld', 1), spec, 16);
+      expect(plain.route.resourcePlacements.Pickaxe).toBeNull();
+      expect(simulateProjectAssembly(catalog, plain).evaluation.findings).toEqual([]);
+    });
   });
 });
