@@ -1,8 +1,11 @@
 import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
 import type { WorkspacePreviousRunsControl } from '@planner/projections/structured-workspace';
+import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
+import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
+import { biomeIcon, gatheringToolIcon } from '@planner/ui/artwork/roomArtwork';
 
-/** The Route panel's previous-run flags, collapsed until opened. */
+/** The Route panel's previous-run flags: Story rooms skipped, then the tool grid. */
 export function RoutePreviousRuns({
   control,
   routeKey,
@@ -17,37 +20,41 @@ export function RoutePreviousRuns({
     control.toolPoints.some((entry) => entry.families.some((cell) => cell.family === family)),
   );
   return (
-    <details className="route-previous-runs">
-      <summary className="route-section-heading">
+    <section className="route-run-modifiers" aria-labelledby={`${prefix}-heading`}>
+      <h3 id={`${prefix}-heading`} className="route-section-heading">
         Previous runs
-        {control.onCount === 0 ? null : (
-          <span className="route-previous-runs-count"> · {control.onCount} on</span>
-        )}
-      </summary>
+      </h3>
       <div className="route-run-modifier-controls">
         {control.storyRooms.map((room) => (
-          <label className="route-run-modifier-toggle" key={room.gameName}>
-            <span>
-              {room.label} not met in the last {room.runs} runs
-            </span>
+          <label className="route-run-modifier-switch" key={room.gameName}>
             <input
               type="checkbox"
               checked={room.on}
               onChange={() => dispatch(authoredProjectCommandDispatched(room.toggle.command))}
             />
+            <ArtworkIcon className="artwork-label-icon" source={npcPortrait(room.npcKey)} />
+            <span>
+              {room.label} skipped in the last {room.runs} runs
+            </span>
           </label>
         ))}
         {control.toolPoints.length === 0 ? null : (
           <table className="route-previous-runs-tools" aria-labelledby={`${prefix}-tools`}>
             <caption id={`${prefix}-tools`}>
-              Last run reached the boss without its seed or ore
+              Last run reached the boss without this biome&rsquo;s seed or ore
             </caption>
             <thead>
               <tr>
                 <th scope="col" />
                 {families.map((family) => (
                   <th scope="col" key={family}>
-                    {family}
+                    <span className="route-previous-runs-label">
+                      <ArtworkIcon
+                        className="artwork-label-icon"
+                        source={gatheringToolIcon(family)}
+                      />
+                      {family}
+                    </span>
                   </th>
                 ))}
               </tr>
@@ -55,7 +62,15 @@ export function RoutePreviousRuns({
             <tbody>
               {control.toolPoints.map((entry) => (
                 <tr key={entry.biomeKey}>
-                  <th scope="row">{entry.label}</th>
+                  <th scope="row">
+                    <span className="route-previous-runs-label">
+                      <ArtworkIcon
+                        className="artwork-label-icon"
+                        source={biomeIcon(entry.biomeKey)}
+                      />
+                      {entry.label}
+                    </span>
+                  </th>
                   {families.map((family) => {
                     const cell = entry.families.find((candidate) => candidate.family === family);
                     return (
@@ -79,6 +94,6 @@ export function RoutePreviousRuns({
           </table>
         )}
       </div>
-    </details>
+    </section>
   );
 }

@@ -10,6 +10,7 @@ import {
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import type { PreviousRunToolForce } from '@run-planner/engine/simulation';
 import type { WorkspacePreviousRunsControl } from '../contracts/structure';
+import { declaredRoomIconEncounter } from '../presentation/room-icon';
 
 /**
  * The route's previous-run flags as one checkbox each; absent when its route
@@ -34,9 +35,15 @@ export function bindPreviousRuns(
   const storyRooms = domain.storyRooms.map((room) => {
     const on = storyRoomForcedByPreviousRuns(current, room.gameName);
     const others = (current.forcedStoryRooms ?? []).filter((name) => name !== room.gameName);
+    const declaration = catalog.rooms.byKey[room.gameName];
+    const npcKey =
+      declaration === undefined
+        ? undefined
+        : declaredRoomIconEncounter(catalog, declaration)?.npcKey;
     return Object.freeze({
       gameName: room.gameName,
-      label: catalog.rooms.byKey[room.gameName]?.label ?? room.gameName,
+      label: declaration?.label ?? room.gameName,
+      ...(npcKey === undefined ? {} : { npcKey }),
       runs: room.runs,
       on,
       toggle: replace({
@@ -73,12 +80,6 @@ export function bindPreviousRuns(
   return Object.freeze({
     storyRooms: Object.freeze(storyRooms),
     toolPoints: Object.freeze(toolPoints),
-    onCount:
-      storyRooms.filter((room) => room.on).length +
-      toolPoints.reduce(
-        (count, entry) => count + entry.families.filter((cell) => cell.on).length,
-        0,
-      ),
   });
 }
 

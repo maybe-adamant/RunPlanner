@@ -207,21 +207,21 @@ it are migrated with `schema:migrate` and pass the fixtures check.
 
 ### Planner
 
-- The Route panel gains a collapsed **Previous runs** group (closed by
-  default; the summary shows how many flags are on), after Run modifiers.
-- Story rows are one checkbox per domain room, labelled with the NPC and the
-  window. Proposed copy: "Arachne not met in the last 3 runs".
-- The tool table is a compact 4×2 grid. Rows are biome names; the columns
-  are Shovel and Pickaxe. Proposed caption: "Last run reached the boss
-  without its seed or ore".
+- The Route panel gains an open **Previous runs** section after Run
+  modifiers, in the same section style.
+- Story rows are one checkbox per domain room, with the NPC's portrait:
+  "Arachne skipped in the last 3 runs".
+- The tool table is a compact 4×2 grid. Rows are the biomes with their
+  icons; the columns are Shovel and Pickaxe with their tool icons. Caption:
+  "Last run reached the boss without this biome's seed or ore".
 - No hover hints. The group is hidden on Fresh File; Dream shows only the
   Story rows its itinerary has.
 - Removed: `projectResourcePlacementNote`, `WorkspaceResourceNote` and the
   "!" marks on the Overview Resources row and the route Resources index.
 - Open for the owner: whether a refused Story door or a refused tool target
   names the flag in its picker reason. Inline in the contextual picker, for
-  example "Forced only if Arachne was not met in the last 3 runs". It is not
-  a note and not a finding.
+  example "Offered here only if Arachne was skipped in the last 3 runs." It
+  is not a note and not a finding.
 
 ### Importer
 
@@ -260,7 +260,7 @@ it are migrated with `schema:migrate` and pass the fixtures check.
 
 1. **Design.**
    - The authored shape and where it lives (a "Previous runs" group in the
-     route settings, collapsed).
+     route settings).
    - The exact tool-point table.
    - The schema revision (new authored input with defaults).
    - The migration: plans whose resource placements rely on today's
@@ -282,7 +282,7 @@ it are migrated with `schema:migrate` and pass the fixtures check.
 | -------------------- | ----------- | --------------------------------------------------------------------------------------- |
 | 1 Design             | done        | Approved with all four decisions.                                                       |
 | 2 Engine and catalog | done        | Schema 104.1; load step; refused hosts name their flags.                                |
-| 3 Planner            | done        | Collapsed Previous runs group; picker and lock reasons name the flag.                   |
+| 3 Planner            | done        | Open Previous runs section with icons; picker and lock reasons name the flag.           |
 | 4 Importer           | done        | Record keeps history (6 runs, realm records); 1040 a2 rebuilt locally imports complete. |
 | 5 Execution check    | not started |                                                                                         |
 | 6 Closure            | not started |                                                                                         |

@@ -17,17 +17,14 @@ function open(routeKey: string) {
 }
 
 describe('Previous runs authoring', () => {
-  it("toggles the route's Story and tool flags from a collapsed group", () => {
+  it("toggles the route's Story and tool flags", () => {
     const view = open('Underworld');
-    const group = screen.getByText('Previous runs').closest('details')!;
-    expect(group.open).toBe(false);
-    fireEvent.click(toggle('Arachne not met in the last 3 runs'));
+    fireEvent.click(toggle('Arachne skipped in the last 3 runs'));
     fireEvent.click(toggle('Erebus Shovel'));
     expect(view.project().route.previousRuns).toEqual({
       forcedStoryRooms: ['F_Story01'],
       forcedToolPoints: { F: ['Shovel'] },
     });
-    expect(group.querySelector('summary')?.textContent).toBe('Previous runs · 2 on');
     expect(screen.getAllByRole('row').map((row) => row.textContent)).toEqual([
       'ShovelPickaxe',
       'Erebus',
@@ -35,14 +32,14 @@ describe('Previous runs authoring', () => {
       'Fields',
       'Tartarus',
     ]);
-    fireEvent.click(toggle('Arachne not met in the last 3 runs'));
+    fireEvent.click(toggle('Arachne skipped in the last 3 runs'));
     fireEvent.click(toggle('Erebus Shovel'));
     expect(view.project().route).not.toHaveProperty('previousRuns');
   });
 
   it('shows Surface only its own biomes and no Story flag', () => {
     open('Surface');
-    expect(screen.queryByText(/not met in the last/)).toBeNull();
+    expect(screen.queryByText(/skipped in the last/)).toBeNull();
     expect(toggle('Ephyra Pickaxe').checked).toBe(false);
     expect(screen.queryByRole('checkbox', { name: 'Erebus Shovel' })).toBeNull();
   });

@@ -986,6 +986,8 @@ export interface WorkspacePreviousRunsControl {
     readonly gameName: string;
     /** The Story room's NPC. */
     readonly label: string;
+    /** The NPC's catalog key, for its portrait. */
+    readonly npcKey?: string;
     readonly runs: number;
     readonly on: boolean;
     readonly toggle: WorkspaceCommandIntent;
@@ -999,7 +1001,6 @@ export interface WorkspacePreviousRunsControl {
       readonly toggle: WorkspaceCommandIntent;
     }[];
   }[];
-  readonly onCount: number;
 }
 
 export interface WorkspaceRoute {
