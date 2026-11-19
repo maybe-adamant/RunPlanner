@@ -15,6 +15,8 @@ import {
   createOccurrenceId,
   createRoomActionAddress,
   createShopOfferAddress,
+  hermesShrineDeliveryEntryKey,
+  roomActionDomainForOccurrence,
   roomActionKey,
   type OccurrenceAddress,
   type ProjectDocument,
@@ -26,12 +28,29 @@ import {
   spawnedLootForProjectEvaluationAssembly,
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
-import { loadUnderworldGeneratedCompositionCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
+import {
+  loadUnderworldGeneratedCompositionCheckpoint,
+  loadUnderworldWorldShopTravelDealCheckpoint,
+} from '@run-planner/test-fixtures/checkpoints/underworld';
 import { loadSurfaceNOHermesShrineDeliveryCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
+import {
+  authorTestArtificerReplacement,
+  collectTestRequiredItems,
+  purchaseTestHermesShrineOffer,
+} from '@run-planner/test-fixtures/shared';
+import {
+  qOccurrenceIds,
+  surfaceShrineDeliveriesProject,
+  surfaceShrineDeliverySources,
+} from '@run-planner/test-fixtures/surface';
 import { createEchoGoldHPrebossProject, goldenHBiome } from '@run-planner/test-fixtures/underworld';
+import { createUnresolvedAcquisitionRewardState } from '../../../src/authored-project/traits/state';
 import { shipRoom, shipRoomSeaStarShrineProject } from '../../support/live-verbs';
+import { withArcana, withJudgment } from '../../support/rerolls';
 
 const evaluate = (project: ProjectDocument) => simulateProjectAssembly(catalog, project);
+const codes = (assembly: ProjectEvaluationAssembly) =>
+  assembly.evaluation.findings.map((finding) => finding.code);
 
 /** Every pickup the walk lists in a room, by its row's key. */
 function spawned(assembly: ProjectEvaluationAssembly, room: OccurrenceAddress) {
@@ -71,9 +90,6 @@ describe('a created pickup is required only when it spawns before the doors open
       .find((biome) => biome.biomeKey === 'H')!
       .topology!.occurrences.find((occurrence) => occurrence.occurrenceId === roomId)!.roomActions
       .order;
-  const codes = (assembly: ProjectEvaluationAssembly) =>
-    assembly.evaluation.findings.map((finding) => finding.code);
-
   /** The Ashes taken at `index` and converted into `rewardType`, its replacement unplaced. */
   function converted(
     index: (order: readonly RoomActionReference[]) => number,
@@ -284,7 +300,7 @@ describe('a Hermes delivery is required only when it lands before the doors open
   });
 });
 
-describe("a World Shop's doors are open from entry", () => {
+describe('a World Shop holds its doors only for a required row of its own', () => {
   it("leaves Gold Gold Gold's copy of a purchase optional", () => {
     const shop = createOccurrenceAddress(goldenHBiome, createOccurrenceId('golden-h-preboss-shop'));
     const entry = createAcquisitionEntryAddress(
@@ -308,5 +324,93 @@ describe("a World Shop's doors are open from entry", () => {
       }),
     );
     expect(copy?.participation).toBe('optional');
+  });
+
+  it("leaves a Travel Deal's refill optional", () => {
+    const f = createBiomeAddress('Underworld', 'F');
+    const refill = roomActionDomainForOccurrence(
+      loadUnderworldWorldShopTravelDealCheckpoint(),
+      catalog,
+      f,
+      createOccurrenceId('golden-f-preboss-shop'),
+    )?.domain.contributions.find(
+      (action) =>
+        roomActionKey(action.reference) ===
+        roomActionKey({
+          kind: 'interactAcquisitionEntry',
+          siteKey: 'roomExit',
+          entryKey: 'travelDealRefill',
+        }),
+    );
+    expect(refill?.participation).toBe('optional');
+  });
+
+  it('requires the replacement of a delivery flushed into it, made before the doors open', () => {
+    // The fourth biome's Preboss shop holds the doors for its flushed deliveries; Nectar
+    // bought at P's Postboss Shrine lands there and the Artificer converts it.
+    const { pPostboss } = surfaceShrineDeliverySources;
+    let project = applyProjectCommand(surfaceShrineDeliveriesProject(), catalog, {
+      kind: 'ReplaceHermesShrineOffer',
+      occurrence: pPostboss,
+      slotKey: 'first',
+      value: { rewardType: 'GiftDrop' },
+    });
+    project = collectTestRequiredItems(
+      purchaseTestHermesShrineOffer(project, catalog, pPostboss, 'initial:first', {
+        delay: 8,
+        rushed: false,
+      }),
+    );
+    project = withArcana(project, ['MetaToRunUpgrade']);
+    for (const [biomeKey, occurrenceId, arcanaKeys] of [
+      [
+        'N',
+        'surface-n-preboss:boss',
+        ['ChanneledCast', 'StartingGold', 'HealthRegen', 'BonusDodge', 'SprintShield'],
+      ],
+      [
+        'O',
+        'surface-o-preboss:boss',
+        ['LowManaDamageBonus', 'CastCount', 'MagicCrit', 'CastBuff', 'BonusHealth'],
+      ],
+      [
+        'P',
+        'surface-p-preboss-shop:boss',
+        ['ManaOverTime', 'LastStand', 'MaxHealthPerRoom', 'StatusVulnerability', 'ChanneledBlock'],
+      ],
+    ] as const)
+      project = withJudgment(project, biomeKey, occurrenceId, arcanaKeys);
+    const shop = createOccurrenceAddress(
+      createBiomeAddress('Surface', 'Q'),
+      qOccurrenceIds.preboss,
+    );
+    const delivery = createAcquisitionEntryAddress(
+      createAcquisitionSiteAddress(shop, 'hermesShrineDelivery'),
+      hermesShrineDeliveryEntryKey(pPostboss, 'initial:first'),
+    );
+    project = authorTestArtificerReplacement(
+      project,
+      catalog,
+      createAcquisitionRoleAddress(delivery, 'self'),
+      createUnresolvedAcquisitionRewardState(
+        catalog,
+        { rewardType: 'RoomMoneyDrop' },
+        { kind: 'producerLifecycle', key: 'RoomReward' },
+        'Surface',
+      ),
+    );
+    const assembly = evaluate(project);
+    const replacement = spawned(assembly, shop).get(
+      roomActionKey({
+        kind: 'interactAcquisitionEntry',
+        siteKey: acquisitionSiteStorageKey(artificerAcquisitionSite(shop, delivery)),
+        entryKey: artificerReplacementEntryKey(delivery, 'self'),
+      }),
+    );
+    expect(replacement).toMatchObject({
+      participation: 'required',
+      placement: { kind: 'unplaced' },
+    });
+    expect(codes(assembly)).toEqual(['roomActionPlacementRequired']);
   });
 });

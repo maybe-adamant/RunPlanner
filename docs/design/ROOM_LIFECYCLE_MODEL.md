@@ -434,17 +434,17 @@ the room's events from the engine's structural action domain; membership and pos
 are the required participation and chronology.
 
 Required means the item holds the room's doors shut: the game checks its
-required objects only to unlock the exits (`CheckRoomExitsReady`,
-`RoomLogic.lua:3100-3107`), and doors once open never close again
-(`UnlockRoomExits` returns once `ExitsUnlocked` is set, `RoomLogic.lua:3778-3782`).
+required objects only to unlock the exits, and doors once open never close
+again ([source audit](../audits/rewards-and-acquisition/FIELDS_OPTIONAL_REWARDS_AND_ARTIFICER_GAME_DATA_AUDIT.md#conversion-chronology)).
 So a pickup a row of the room creates as it settles (an Artificer replacement,
 a Sea Star copy of loot, Echo's replay, Eris's gift, a Nemesis result, a
 rushed Shrine item) is required only when it spawns before Doors open, whatever
 produced it: its creating row stands at or before the row after which the
 doors open, and the row is not one usable only once they are open. Spawned
 later, it is optional. A Sea Star copy of a consumable is the same object used
-again and keeps its parent's participation. A World Shop's doors are open from
-entry, so everything created there is optional. Pickups the room's own events
+again and keeps its parent's participation. A World Shop holds nothing at
+entry, so what it creates is optional unless a required row of its own, such
+as a flushed delivery, still keeps its doors shut. Pickups the room's own events
 spawn (the room reward, cage rewards, a countdown delivery, a boss drop) keep
 their declared participation.
 

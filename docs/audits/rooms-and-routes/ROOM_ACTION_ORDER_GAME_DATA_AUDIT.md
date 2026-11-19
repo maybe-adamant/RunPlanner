@@ -204,6 +204,44 @@ Shrine and Well inventory (`:4392-4394`). The planner places the doors opening
 in the source room's Timeline, the door selection and exit work in its Exit,
 and the next room's preparation in that room's Overview.
 
+### A created pickup holds the doors only when it spawns before they open
+
+A required object holds only doors not yet open
+([Fields audit](../rewards-and-acquisition/FIELDS_OPTIONAL_REWARDS_AND_ARTIFICER_GAME_DATA_AUDIT.md#conversion-chronology)).
+Each producer whose pickup the game registers as required spawns it while its
+own required source still holds the doors (verified 2026-11-19):
+
+- **Eris.** `SpawnErisForCurse` registers her as a required object on entry
+  (`ShrineLogic.lua:755-765`). Her curse line's `EndFunctionName`
+  (`ApplyErisCurse`) runs inside `PlayTextLines` (`NarrativeLogic.lua:327`),
+  and `ErisCurseAppliedPresentation` drops the gift through
+  `GiveRandomConsumables` (`ShrinePresentation.lua:600-609`), which registers
+  it required (`RoomLogic.lua:1983-1984`). Only then does
+  `UseNPCPostTextLines` release Eris and check the exits
+  (`InteractLogic.lua:156`, `:366-377`).
+- **Nemesis.** She is required from her spawn (`EncounterLogic.lua:252`). An
+  accepted trade runs `TradeDoExchange` as the dialogue's close callback
+  (`EventLogic.lua:1276-1281`; `NarrativeLogic.lua:259`, `:285`;
+  `UILogic.lua:670-672`), which spawns the result and registers it required
+  (`TradeLogic.lua:211-223`) before her release. The damage contest drops its
+  result before it clears her (`EventLogic.lua:810-827`). A free item's
+  consumable is never registered (`InteractLogic.lua:478-519`).
+- **Echo.** `NPC_Echo_01` declares `RequiredRoomInteraction`
+  (`NPCData_Echo.lua:102`), which `SetupUnit` registers
+  (`RoomLogic.lua:3451-3453`). Reward Reward Reward's `AcquireFunctionName`
+  runs as her choice is taken (`TraitData_Echo.lua:29-41`,
+  `TraitLogic.lua:905`) and registers the replay required
+  (`EventLogic.lua:1537-1560`; loot through `CreateLoot`,
+  `RoomLogic.lua:2276-2278`); `EchoPostChoicePresentation` checks the exits
+  while Echo still holds them (`PresentationBiomeH.lua:363-365`).
+
+None of these pickups can therefore spawn once the doors are open. A World
+Shop's empty encounter unlocks the exits at its end only when
+`CheckRoomExitsReady` passes (`RoomLogic.lua:1936-1940`), so a required object
+already there, such as a delivery flushed into the fourth biome's Preboss
+([Shrine audit](../room-features/ROOM_FEATURES_GAME_DATA_AUDIT.md#shrines-of-hermes)),
+keeps the doors shut until it is collected.
+
 ### Gorgon Amulet creates a Death-Defiance-gated forced encounter contact
 
 `AthenaEncounterKeepsake` installs `HandleAthenaSpawn` on the qualifying

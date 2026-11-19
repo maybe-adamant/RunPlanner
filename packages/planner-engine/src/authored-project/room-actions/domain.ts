@@ -882,7 +882,8 @@ interface CreatedPickup {
  * (`UnlockRoomExits` returns once `ExitsUnlocked` is set, RoomLogic.lua:3778),
  * so a pickup spawned as a required object is required only when its creating
  * row settles before the doors open; a same-object Sea Star copy keeps its
- * parent's participation. A World Shop's doors are open from entry.
+ * parent's participation. A World Shop holds nothing at entry, so only a
+ * required row of its own (a flushed delivery) can keep its doors shut.
  *
  * The doors open after the last required row they wait on, which a required
  * created pickup extends, so the answer is the least fixed point: every
@@ -894,7 +895,6 @@ function createdPickupParticipation(
   actions: readonly RoomActionContribution[],
   created: ReadonlyMap<string, CreatedPickup>,
   order: readonly RoomActionReference[],
-  shopRoom: boolean,
 ): RoomActionContribution[] {
   if (created.size === 0) return [...actions];
   const byKey = new Map(actions.map((action) => [roomActionKey(action.reference), action]));
@@ -932,8 +932,7 @@ function createdPickupParticipation(
         creating !== undefined &&
         (pickup.carry === 'parent'
           ? participation.get(pickup.creatingKey!) === 'required'
-          : !shopRoom &&
-            creatingRank !== undefined &&
+          : creatingRank !== undefined &&
             creatingRank <= doorsAfter &&
             !opensAfterDoors(creating.bounds));
       if (required && participation.get(key) !== 'required') {
@@ -1206,12 +1205,7 @@ export function assembleRoomActionDomain(options: {
       return [frozen({ ...action, bounds: source.bounds, dependencies })];
     });
   }
-  actions = createdPickupParticipation(
-    actions,
-    created,
-    options.occurrence.roomActions.order,
-    options.occurrence.state.kind === 'shop',
-  );
+  actions = createdPickupParticipation(actions, created, options.occurrence.roomActions.order);
   if (fieldsRoom(eventGraph)) {
     const authoredOrder = new Map(
       options.occurrence.roomActions.order.map((reference, index) => [
