@@ -27,7 +27,11 @@ import { EditorDialog, EditorDialogDraftActions } from '@planner/ui/controls/Edi
 import { introducesIssue } from '@planner/ui/controls/introducesIssue';
 import { draftValueIdentity } from '@planner/ui/controls/draftValueIdentity';
 import { useCommandIntent, useStaged } from '@planner/ui/controls/useCommandIntent';
-import { useFindingFeedbackEntries, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
+import {
+  useFindingFeedbackEntries,
+  useFindingTarget,
+  useControlCopy,
+} from '@planner/ui/feedback/useFindingTarget';
 import { ChipLauncher } from './LauncherButton';
 
 type AnvilInteraction = NonNullable<WorkspaceAcquisitionConversionInteraction['anvil']>;
@@ -246,6 +250,8 @@ export function AnvilResultLauncher({
     const target = state.editorSession.anvilDialogTarget ?? null;
     return target !== null && semanticAddressKey(target) === semanticAddressKey(owner);
   });
+  // The dialog is shared session state: the Timeline's own launcher hosts it.
+  const copy = useControlCopy();
   const close = useCallback(() => dispatch(anvilResultDialogClosed()), [dispatch]);
   // The system closes a dialog whose context is lost; a later reach needs an explicit reopen.
   useEffect(() => {
@@ -260,7 +266,7 @@ export function AnvilResultLauncher({
         onClick={() => dispatch(anvilResultDialogOpened(owner))}
         target={launcher}
       />
-      {open && interaction.contextReached ? (
+      {open && interaction.contextReached && !copy ? (
         <AnvilResultDialog
           interaction={interaction}
           launcherId={launcher.id}

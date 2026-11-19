@@ -26,7 +26,7 @@ import { hintProps } from '@planner/ui/controls/hint';
 import { showTruncatedTitle } from '@planner/ui/controls/truncatedTitle';
 import { useCommandIntent, useStaged } from '@planner/ui/controls/useCommandIntent';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
-import { useFindingMark } from '@planner/ui/feedback/useFindingTarget';
+import { useFindingMark, useControlCopy } from '@planner/ui/feedback/useFindingTarget';
 import { HexBoard } from './HexBoard';
 import { ChipLauncher } from './LauncherButton';
 
@@ -179,6 +179,8 @@ export function HexActivationLauncher({
     const target = state.editorSession.hexActivationDialogTarget ?? null;
     return target !== null && semanticAddressKey(target) === semanticAddressKey(owner);
   });
+  // The dialog is shared session state: the Timeline's own launcher hosts it.
+  const copy = useControlCopy();
   const close = useCallback(() => dispatch(hexActivationDialogClosed()), [dispatch]);
   // The system closes a dialog whose context is lost; a later reach needs an explicit reopen.
   useEffect(() => {
@@ -193,7 +195,7 @@ export function HexActivationLauncher({
         onClick={() => dispatch(hexActivationDialogOpened(owner))}
         target={{ ...findingMark(owner, 'hexActivation'), id }}
       />
-      {open && interaction.contextReached ? (
+      {open && interaction.contextReached && !copy ? (
         <HexActivationDialog
           interaction={interaction}
           // A changed saved selection replaces the draft.
