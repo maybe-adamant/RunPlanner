@@ -424,12 +424,21 @@ export function projectRoomLive(input: {
         ? undefined
         : positionMenu({ kind: 'row', rowKey: position.rowKey });
     const loadable = Object.freeze({
-      // The moment's own row lists its thing's verbs in place; every other thing, the gap's.
+      // The moment's own row lists its thing's verbs in place; every other thing, and every
+      // other part of the same object, the gap's.
       load: (): WorkspaceVerbMenus | undefined => {
         const atGap = gapMenu.load();
         const atRow = rowMenu?.load();
         if (atRow === undefined) return atGap;
-        return Object.freeze({ items: new Map([...(atGap?.items ?? []), ...atRow.items]) });
+        const items = new Map(atGap?.items ?? []);
+        for (const [key, own] of atRow.items) {
+          const acted = new Set(own.map((entry) => entry.acts));
+          const others = (items.get(key) ?? []).filter(
+            (entry) => entry.acts !== undefined && !acted.has(entry.acts),
+          );
+          items.set(key, Object.freeze([...own, ...others]));
+        }
+        return Object.freeze({ items });
       },
     });
     menus.set(cacheKey, loadable);
@@ -555,6 +564,7 @@ export function projectRoomLive(input: {
           key: `${verb.verb}:${verb.reference === undefined ? index : roomActionKey(verb.reference)}`,
           label,
           action,
+          ...(verb.reference === undefined ? {} : { acts: roomActionKey(verb.reference) }),
           slot: subject?.slot,
         },
       ];

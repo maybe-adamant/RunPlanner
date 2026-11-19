@@ -340,6 +340,8 @@ export interface WorkspaceLiveVerb extends WorkspaceLiveFace {
   readonly key: string;
   readonly label: string;
   readonly action: WorkspaceLiveVerbAction;
+  /** The row it acts on, which names one part of an object. */
+  readonly acts?: string;
 }
 
 /** A thing live at the frontier: a pickup on the ground or a room object, with its verbs. */

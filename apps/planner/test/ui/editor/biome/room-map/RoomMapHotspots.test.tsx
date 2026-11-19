@@ -109,6 +109,24 @@ describe('room map hotspots', () => {
     await view.user.keyboard('{Escape}');
   });
 
+  it('opens another shop item’s purchase at a purchase’s moment', async () => {
+    const view = renderOccurrenceWorkbench(
+      loadUnderworldWorldShopTravelDealCheckpoint(),
+      'Underworld',
+      'F',
+      occurrenceById('golden-f-preboss-shop'),
+    );
+    openRoomTab('Room Timeline');
+    await selectMoment(view.user, 'After: Buy Max Health');
+    await view.user.click(hotspot('Apollo'));
+    const picker = screen.getByRole('dialog', { name: 'Apollo' });
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Buy Apollo']);
+  });
+
   it('opens a door, under the batch rules, only at Doors opened', async () => {
     const user = await roomTimeline(createGoldenFGHIProject(), goldenFBiome, 'golden-f-b5-e1');
     await selectMoment(user, 'At: Room entered');

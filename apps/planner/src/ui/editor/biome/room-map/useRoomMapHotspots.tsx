@@ -11,7 +11,8 @@ import { VerbPicker, type PlacedResult } from '../VerbPicker';
  * The map's live things as the Timeline's verb pickers, at the moment shown: a thing whose
  * row is that moment's own lists that row's verbs, replaced in place; any other thing lists
  * what the Timeline adds in the gap right after the moment (the live row's, at the frontier).
- * A thing with no verb there opens nothing. `onApplied` gets the gap the edit was made at and
+ * A thing with no verb there, or a part of an object the moment offers nothing for, opens
+ * nothing. `onApplied` gets the gap the edit was made at and
  * the result its placed row opens next, which the map's own controls open.
  */
 export function useRoomMapHotspots({
@@ -45,7 +46,7 @@ export function useRoomMapHotspots({
         : (live.gaps.find((candidate) => candidate.index === gap)?.items ?? []);
     return {
       gap,
-      keys: new Set(items.map((item) => item.key)),
+      items: new Map(items.map((item) => [item.key, item])),
       menu: live.menuAt({
         kind: 'moment',
         index: gap,
@@ -55,8 +56,15 @@ export function useRoomMapHotspots({
   }, [live, gap, row]);
   const hotspot = (thing: WorkspaceLiveMapThing) => {
     const verbs = thing.verbs;
-    if (position === undefined || verbs === undefined || !position.keys.has(verbs.item))
-      return undefined;
+    const item =
+      position === undefined || verbs === undefined ? undefined : position.items.get(verbs.item);
+    if (position === undefined || verbs === undefined || item === undefined) return undefined;
+    // A mark the moment offers nothing for opens nothing; the moment's own row lists its verbs.
+    const offered =
+      verbs.acts === undefined
+        ? item.verbs.length > 0
+        : verbs.acts === row || item.verbs.some((verb) => verb.acts === verbs.acts);
+    if (!offered) return undefined;
     return (trigger: ReactElement): ReactNode => (
       <VerbPicker
         {...(verbs.acts === undefined ? {} : { acts: verbs.acts })}
