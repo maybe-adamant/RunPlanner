@@ -1,5 +1,6 @@
 import { catalog } from '@run-planner/hades2-catalog';
 import {
+  NO_PREVIOUS_RUNS,
   applyProjectCommand,
   createCirceResolutionAddress,
   createEncounterPhaseAddress,
@@ -355,6 +356,7 @@ describe('Circe selected trait acquisition', () => {
     const progressive = evaluateProgressiveBiomeAssembly(catalog, oBiome, plan, {
       routePosition: ordinaryRoutePosition(catalog, 'Surface', 'O'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: suppressedProject.route.loadout,
       seed: { history: previous.history, rewardFrontier: previous.rewards.frontier! },
     });

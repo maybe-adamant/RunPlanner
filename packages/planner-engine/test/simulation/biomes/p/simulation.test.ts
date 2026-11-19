@@ -1,5 +1,6 @@
 import { catalog } from '@run-planner/hades2-catalog';
 import {
+  NO_PREVIOUS_RUNS,
   applyProjectCommand,
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
@@ -241,6 +242,7 @@ describe('P core loop', () => {
         ? evaluateProgressiveBiomeAssembly(catalog, pBiome, plan, {
             routePosition: ordinaryRoutePosition(catalog, 'Surface', 'P'),
             resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+            previousRuns: NO_PREVIOUS_RUNS,
             loadout: defaultRouteLoadout,
             seed: {
               history: previous.history,

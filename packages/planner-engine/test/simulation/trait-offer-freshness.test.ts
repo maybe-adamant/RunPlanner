@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import {
+  NO_PREVIOUS_RUNS,
   applyProjectCommand,
   createBiomeAddress,
   createEncounterPhaseAddress,
@@ -183,6 +184,7 @@ function evaluateBiome(
     {
       routePosition: ordinaryRoutePosition(catalog, fixture.routeKey, fixture.biomeKey),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: route.loadout,
       seed: { history: previous.history, rewardFrontier: seed(previous.rewards.frontier!) },
     },

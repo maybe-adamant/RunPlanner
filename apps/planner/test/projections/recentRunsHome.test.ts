@@ -403,6 +403,19 @@ describe('run guesses', () => {
     ]);
   });
 
+  it('says what a record without earlier runs leaves unmatched', () => {
+    const groups = projectRunGuesses(
+      catalog,
+      entry([{ area: 'previousRuns', reason: 'notInRecord' }]),
+    );
+    expect(groups.map((group) => [group.label, group.lines.map((line) => line.text)])).toEqual([
+      [
+        'Previous runs',
+        ["Not recorded: a Story room or tool point an earlier run forced can't be matched"],
+      ],
+    ]);
+  });
+
   it('words a mismatch as the game value, then the plan value, in room order', () => {
     const at = (roomIndex: number) => ({ record: { roomIndex, visit: 1 } });
     const mismatch = (

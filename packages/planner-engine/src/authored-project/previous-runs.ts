@@ -37,7 +37,8 @@ export interface PreviousRunsDomain {
 
 const forcedFamilies: readonly ForcedResourceFamily[] = Object.freeze(['Shovel', 'Pickaxe']);
 
-const NO_PREVIOUS_RUNS: PreviousRuns = Object.freeze({});
+/** Every flag off: a route without the record, or a direct biome evaluation. */
+export const NO_PREVIOUS_RUNS: PreviousRuns = Object.freeze({});
 
 /** The route's flags, every one off while the record is absent. */
 export function routePreviousRuns(route: { readonly previousRuns?: PreviousRuns }): PreviousRuns {

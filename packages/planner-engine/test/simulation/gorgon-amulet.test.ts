@@ -1,3 +1,4 @@
+import { NO_PREVIOUS_RUNS } from '@run-planner/engine/authored-project';
 import { describe, expect, it } from 'vitest';
 import { ordinaryRoutePosition } from '../support/route-position';
 
@@ -196,6 +197,7 @@ describe('Gorgon Amulet lifecycle', () => {
     const progressive = evaluateProgressiveBiomeAssembly(catalog, goldenGBiome, plan, {
       routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'G'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: route.loadout,
       seed: {
         history: previous.history,
@@ -1205,6 +1207,7 @@ describe('Gorgon Amulet lifecycle', () => {
     const progressive = evaluateProgressiveBiomeAssembly(catalog, pBiome, plan, {
       routePosition: ordinaryRoutePosition(catalog, 'Surface', 'P'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: createDefaultRouteLoadout(catalog),
       seed: {
         history: previous.history,

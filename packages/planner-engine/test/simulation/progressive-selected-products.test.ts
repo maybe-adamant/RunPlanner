@@ -5,6 +5,7 @@ import { ordinaryRoutePosition } from '../support/route-position';
 import * as fixture from './support/progressive-biome-fixtures';
 import { replaceTestPlacedItem, requireTraits } from '@run-planner/test-fixtures/shared';
 import {
+  NO_PREVIOUS_RUNS,
   createAcquisitionRoleAddress,
   createAcquisitionSiteAddress,
   createAdditionalExitAddress,
@@ -966,12 +967,14 @@ describe('progressive selected and blocked products', () => {
     const clamped = evaluateProgressiveBiomeAssembly(catalog, goldenGBiome, plan, {
       routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'G'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: defaultRouteLoadout,
       seed,
     });
     const beforeClamp = evaluateSelectedProgressiveBiomeAssembly(catalog, goldenGBiome, plan, {
       routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'G'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: defaultRouteLoadout,
       seed,
     });
@@ -1028,6 +1031,7 @@ describe('progressive selected and blocked products', () => {
     const blockedClamped = evaluateProgressiveBiomeAssembly(catalog, goldenGBiome, blockedPlan, {
       routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'G'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: defaultRouteLoadout,
       seed: blockedSeed,
     });
@@ -1038,6 +1042,7 @@ describe('progressive selected and blocked products', () => {
       {
         routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'G'),
         resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+        previousRuns: NO_PREVIOUS_RUNS,
         loadout: defaultRouteLoadout,
         seed: blockedSeed,
       },
@@ -1193,12 +1198,14 @@ describe('progressive selected and blocked products', () => {
     const clamped = evaluateProgressiveBiomeAssembly(catalog, oBiome, plan, {
       routePosition: ordinaryRoutePosition(catalog, 'Surface', 'O'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: defaultRouteLoadout,
       seed,
     });
     const beforeClamp = evaluateSelectedProgressiveBiomeAssembly(catalog, oBiome, plan, {
       routePosition: ordinaryRoutePosition(catalog, 'Surface', 'O'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: defaultRouteLoadout,
       seed,
     });

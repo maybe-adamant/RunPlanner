@@ -3,6 +3,7 @@ import { ordinaryRoutePosition } from '../support/route-position';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import {
+  NO_PREVIOUS_RUNS,
   applyProjectCommand,
   createBatchRewardStoreAddress,
   createBiomeAddress,
@@ -642,6 +643,7 @@ describe('unified biome simulation', () => {
     const o = evaluateBiome(catalog, 'Surface', oPlan, {
       routePosition: ordinaryRoutePosition(catalog, 'Surface', 'O'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: traitContext(oProject, 'Surface'),
     });
     expect(o.authoring).toBe('complete');
@@ -683,6 +685,7 @@ describe('unified biome simulation', () => {
       evaluateBiome(catalog, 'Surface', reversed, {
         routePosition: ordinaryRoutePosition(catalog, 'Surface', 'Q'),
         resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+        previousRuns: NO_PREVIOUS_RUNS,
         loadout: traitContext(qProject, 'Surface'),
       }).authoring,
     ).toBe('complete');
@@ -695,6 +698,7 @@ describe('unified biome simulation', () => {
     const biome = evaluateBiome(catalog, 'Underworld', plan, {
       routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'I'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: traitContext(project, 'Underworld'),
     });
     if (biome.authoring !== 'complete') throw new Error('I should remain structurally complete');

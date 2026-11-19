@@ -1,3 +1,4 @@
+import { NO_PREVIOUS_RUNS } from '@run-planner/engine/authored-project';
 import { describe, expect, it } from 'vitest';
 import { withUnstartedBiome } from '../authored-project/support/configured-projects';
 import { ordinaryRoutePosition } from '../support/route-position';
@@ -366,6 +367,7 @@ describe('progressive prefix and frontier products', () => {
     const options = {
       routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'H'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: defaultRouteLoadout,
       seed: {
         history: previous.history,

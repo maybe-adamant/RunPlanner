@@ -12,7 +12,10 @@ export function RoutePreviousRuns({
 }) {
   const dispatch = useAppDispatch();
   const prefix = `${routeKey}-previous-runs`;
-  const families = control.toolPoints[0]?.families.map((cell) => cell.family) ?? [];
+  // Every family any biome forces is a column; a biome without it leaves its cell empty.
+  const families = (['Shovel', 'Pickaxe'] as const).filter((family) =>
+    control.toolPoints.some((entry) => entry.families.some((cell) => cell.family === family)),
+  );
   return (
     <details className="route-previous-runs">
       <summary className="route-section-heading">
@@ -53,18 +56,23 @@ export function RoutePreviousRuns({
               {control.toolPoints.map((entry) => (
                 <tr key={entry.biomeKey}>
                   <th scope="row">{entry.label}</th>
-                  {entry.families.map((cell) => (
-                    <td key={cell.family}>
-                      <input
-                        type="checkbox"
-                        aria-label={`${entry.label} ${cell.family}`}
-                        checked={cell.on}
-                        onChange={() =>
-                          dispatch(authoredProjectCommandDispatched(cell.toggle.command))
-                        }
-                      />
-                    </td>
-                  ))}
+                  {families.map((family) => {
+                    const cell = entry.families.find((candidate) => candidate.family === family);
+                    return (
+                      <td key={family}>
+                        {cell === undefined ? null : (
+                          <input
+                            type="checkbox"
+                            aria-label={`${entry.label} ${family}`}
+                            checked={cell.on}
+                            onChange={() =>
+                              dispatch(authoredProjectCommandDispatched(cell.toggle.command))
+                            }
+                          />
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>

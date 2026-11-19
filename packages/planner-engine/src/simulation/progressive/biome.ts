@@ -1,4 +1,4 @@
-import { routePreviousRuns, type PreviousRuns } from '../../authored-project/previous-runs';
+import type { PreviousRuns } from '../../authored-project/previous-runs';
 import {
   isPlacementBlocker,
   type RoomActionPlacementBlocker,
@@ -116,8 +116,11 @@ export interface ProgressiveBiomeContext {
    * hosts. Direct biome evaluators supply the explicit empty record.
    */
   readonly resourcePlacements: ResourcePlacements;
-  /** What the route's previous runs force; absent is every flag off. */
-  readonly previousRuns?: PreviousRuns;
+  /**
+   * What the route's previous runs force. Direct biome evaluators supply the
+   * explicit empty record.
+   */
+  readonly previousRuns: PreviousRuns;
   readonly seed?: ProgressiveSeed;
   /** A mid-biome plan end: that room exits with no doors and nothing follows it. */
   readonly planEnd?: import('../../authored-project/model').OccurrenceId;
@@ -430,7 +433,7 @@ function products(
     prefix,
     history,
     context.routePosition,
-    routePreviousRuns(context),
+    context.previousRuns,
     rewards.simulation,
     rewards.producerArtifacts,
     rewards.lifecycleArtifacts,

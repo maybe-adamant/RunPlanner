@@ -768,7 +768,7 @@ function walkBiomeAssembly(
     snapshot,
     history,
     context.routePosition,
-    routePreviousRuns(context),
+    context.previousRuns,
     rewards.simulation,
     rewards.producerArtifacts,
     rewards.lifecycleArtifacts,

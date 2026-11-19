@@ -4,7 +4,7 @@ import { createProjectDocument } from '@run-planner/engine/authored-project';
 import { catalog } from '@run-planner/hades2-catalog';
 import { projectFromRunRecord } from '../src/import';
 import { recordedPreviousRuns } from '../src/previous-runs';
-import { decodeRunRecord, type RunRecordHistory } from '../src/run-record';
+import { decodeRunRecord, RUN_RECORD_RECENT_RUNS, type RunRecordHistory } from '../src/run-record';
 import { fixture, throughRoom } from './support/run-import';
 
 const underworld = createProjectDocument(catalog, {
@@ -18,6 +18,13 @@ const surface = createProjectDocument(catalog, {
 const run = (...roomsEntered: string[]) => ({ roomsEntered: [...roomsEntered].sort() });
 
 describe('previous-run flags read from a record', () => {
+  it('keeps as many completed runs as the widest modelled unseen window reads', () => {
+    const windows = catalog.rooms.values.flatMap((room) =>
+      room.force?.kind === 'unseenForRuns' ? [room.force.runs] : [],
+    );
+    expect(Math.max(...windows)).toBe(RUN_RECORD_RECENT_RUNS);
+  });
+
   it('forces a Story room no run of its window entered', () => {
     const history = (recentRuns: RunRecordHistory['recentRuns']): RunRecordHistory => ({
       recentRuns,

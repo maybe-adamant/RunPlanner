@@ -314,6 +314,7 @@ appends the previous run to `GameState.RunHistory` before the new run starts
 start save holds the record the boss-area tool force reads. The record keeps
 these as raw room and resource names; the import derives the
 [previous-run flags](../../design/AUTHORED_PROJECT_MODEL.md#route-loadout).
+A build from before the record kept them rejects a record that carries them.
 
 A run count 0 attempt is exempt: it is the Fresh File route. Over the corpus
 (2026-11-03) every mature raw passes every gate, including runs 333 and 334,

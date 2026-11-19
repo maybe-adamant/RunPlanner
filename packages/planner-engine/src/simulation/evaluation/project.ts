@@ -201,7 +201,7 @@ function evaluateCachedBiomeAssembly(
     context.routePosition,
     forcedChaos,
     placements,
-    routePreviousRuns(context),
+    context.previousRuns,
     end ?? null,
   ]);
   const owner = predecessor ?? catalog;

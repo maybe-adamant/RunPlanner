@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import {
+  NO_PREVIOUS_RUNS,
   applyProjectCommand,
   createBiomeAddress,
   createEncounterPhaseAddress,
@@ -251,6 +252,7 @@ describe('screen-produced pickup production', () => {
     const rewards = evaluateProgressiveBiomeAssembly(catalog, goldenHBiome, plan, {
       routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'H'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: project.route!.loadout,
       seed: {
         history: g.history,
