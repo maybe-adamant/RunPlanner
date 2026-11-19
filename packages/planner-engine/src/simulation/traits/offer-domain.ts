@@ -36,6 +36,18 @@ export interface TraitOfferSourceContext {
   readonly firstRunTraitKeys?: readonly string[];
 }
 
+/**
+ * Loot created in a room without `IgnoreRoomRarityBonus` reads the room's
+ * declared boon rarity override (RoomLogic.lua:2145-2149).
+ */
+export function roomBoonRaritySource(
+  room: Pick<import('../../catalog-schema').RoomDeclaration, 'boonRarityOverride'>,
+): Pick<TraitOfferSourceContext, 'boonRarityRoomOverride'> {
+  return room.boonRarityOverride === undefined
+    ? Object.freeze({})
+    : Object.freeze({ boonRarityRoomOverride: room.boonRarityOverride });
+}
+
 /** The room's first-run offer rule as source policy on the route it names. */
 export function firstRunOfferSource(
   room: Pick<import('../../catalog-schema').RoomDeclaration, 'firstRunOffer'>,

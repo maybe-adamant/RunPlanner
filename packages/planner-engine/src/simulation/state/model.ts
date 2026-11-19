@@ -83,6 +83,8 @@ export interface PendingTraitOfferContext {
 export interface PendingTraitOfferRecord {
   readonly context: PendingTraitOfferContext;
   readonly stale: boolean;
+  /** Whether a screen completion in its room rebuilt its options since it spawned. */
+  readonly rebuilt: boolean;
 }
 
 export interface SimulationState {

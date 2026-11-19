@@ -2239,7 +2239,7 @@ describe('Hermes Shrine pickup settlement', () => {
   }
 
   /** O Postboss Shrine countdown purchase placed at the P host it falls due in. */
-  function countdownDeliveryIntoP(delay: 5 | 6, hostOccurrenceId: string) {
+  function countdownDeliveryIntoP(delay: 5 | 6, hostOccurrenceId: string, index?: number) {
     const rewardType = 'ShopHermesUpgrade';
     const source = createOccurrenceAddress(
       oBiome,
@@ -2262,14 +2262,15 @@ describe('Hermes Shrine pickup settlement', () => {
       ),
       hermesShrineDeliveryEntryKey(source, 'initial:secondLeft'),
     );
+    const placement = timedPickupPlacementForProjectEvaluationAssembly(
+      catalog,
+      simulateProjectAssembly(catalog, project),
+      entry,
+    )!;
     project = applyProjectCommand(
       project,
       catalog,
-      timedPickupPlacementForProjectEvaluationAssembly(
-        catalog,
-        simulateProjectAssembly(catalog, project),
-        entry,
-      )!,
+      index === undefined ? placement : { ...placement, index },
     );
     project = applyProjectCommand(project, catalog, {
       kind: 'ReplaceAcquisitionEntryOffer',
@@ -2279,10 +2280,10 @@ describe('Hermes Shrine pickup settlement', () => {
     return Object.freeze({ project, entry });
   }
 
-  it('builds a countdown delivery with the miniboss host rarity override', () => {
+  it('builds a countdown delivery opened first with the miniboss host rarity override', () => {
     const override = catalog.rooms.byKey.P_MiniBoss01?.boonRarityOverride;
     if (override === undefined) throw new Error('missing P Miniboss rarity override');
-    const { project, entry } = countdownDeliveryIntoP(6, 'surface-p-5-1-p_miniboss01');
+    const { project, entry } = countdownDeliveryIntoP(6, 'surface-p-5-1-p_miniboss01', 0);
     expect(
       deliveredBoonRarityValues(project, createTraitOfferAddress(entry, 'hermes'), 'Hermes'),
     ).toEqual([

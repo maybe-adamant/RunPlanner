@@ -250,7 +250,9 @@ Mystery Boon's hidden source does not exist until unwrap and uses that state.
 No open-time Pom target check is modeled; the native `StackOnly` regeneration
 has no reachable trigger once duplicates re-anchor at their source screen. A
 delivered Shrine boon is built in its host room and takes that room's declared
-boon rarity override, whether it fell due there or was rushed. The
+boon rarity override at spawn. A countdown or flush delivery then ignores it:
+once a rebuild or invalidation reaches it before its open, and always for a
+Mystery Box's god. A rushed item keeps it. The
 [composition
 audit](../audits/traits/TRAIT_OFFER_COMPOSITION_AND_FEAR_PRESSURE_AUDIT.md#generation-position-and-option-rebuild)
 owns the native contacts.

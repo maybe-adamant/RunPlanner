@@ -19,6 +19,7 @@ import { replaceSimulationTraitHistory } from '../../../state/transitions';
 import type { Catalog, RoomDeclaration } from '../../../../catalog-schema';
 import {
   createAcquisitionEntryAddress,
+  createTraitOfferAddress,
   semanticAddressKey,
 } from '../../../../authored-project/addresses';
 import { parseArtificerReplacementEntryKey } from '../../../../authored-project/acquisition/artificer';
@@ -29,6 +30,9 @@ import {
 } from '../../../../authored-project/hermes-shrine-delivery';
 import { parseClockedTraitGeneratedPickupEntryKey } from '../../../../authored-project/acquisition/pickup-producers';
 import { createUnresolvedPickupRewardState } from '../../../../authored-project/traits/state';
+import type { AuthoredRewardState } from '../../../../authored-project/model';
+import { traitOfferKeepsSpawnBuild } from '../../../state/pending-trait-offers';
+import { roomBoonRaritySource } from '../../../traits/offer-domain';
 import type { ResolvedRewardOffer } from '../../../../reward-kernel';
 import type { HistoryEvent, ProgressiveRoomHistoryViews } from '../../../history';
 import type { CanonicalAuthoredRoom } from '../../../materialization';
@@ -67,7 +71,7 @@ import {
   type RewardProducerOwnerAddress,
   type RewardProducerFrontier,
 } from '../../producer-frontiers';
-import type { SimulationState } from '../../../state/model';
+import type { HermesDeliveryDueContact, SimulationState } from '../../../state/model';
 
 export interface AcquisitionPointReachedTransition {
   readonly generatedPickupPlacements: readonly GeneratedPickupPlacement[];
@@ -195,22 +199,33 @@ export function applyAcquisitionPointReachedTransition(
       findings,
     });
   }
-  // A Shrine delivery builds its loot inside the host room, so it reads that
-  // room's rarity override like any other loot created there.
-  const deliveryTraitContext =
-    declaration.boonRarityOverride === undefined
-      ? {}
-      : {
-          traitContext: Object.freeze({
-            boonRarityRoomOverride: declaration.boonRarityOverride,
-          }),
-        };
+  // A Shrine delivery's loot is built in its host room, so its spawn build reads
+  // the room's rarity override. A countdown or flush delivery is then marked to
+  // ignore it (TraitLogic.lua:1347), so any later build does not: a rebuild when
+  // another screen closes, a rebuild at open after an invalidation, and a Mystery
+  // Box's god built at unwrap. A rushed item is never marked.
+  const deliveryTraitContext = (
+    due: HermesDeliveryDueContact,
+    state: SimulationState,
+    entry: import('../../../../authored-project/addresses').AcquisitionEntryAddress,
+    reward: AuthoredRewardState | null,
+  ) => {
+    const readsRoomOverride =
+      due.cause === 'rush' ||
+      Object.keys(reward?.traitOffersByAcquisitionRole ?? {}).some((role) =>
+        traitOfferKeepsSpawnBuild(state, createTraitOfferAddress(entry, role)),
+      );
+    return readsRoomOverride && declaration.boonRarityOverride !== undefined
+      ? { traitContext: roomBoonRaritySource(declaration) }
+      : {};
+  };
   const hermesDeliveryProducerFrontier = (input: {
     readonly address: import('../../../../authored-project/addresses').AcquisitionEntryAddress;
     readonly rewardType: string;
     readonly beforeEntry: RewardBranchState | undefined;
     readonly acquisitionView: NonNullable<ProgressiveRoomHistoryViews['entry']>;
     readonly atomicRegion: string;
+    readonly traitContext: ReturnType<typeof deliveryTraitContext>;
   }): RewardProducerFrontier => {
     const addressKey = semanticAddressKey(input.address);
     return Object.freeze({
@@ -245,7 +260,7 @@ export function applyAcquisitionPointReachedTransition(
           requiredEntryKeys: new Set([input.address.entryKey]),
           producerLifecycleKey: 'HermesShrineDelivery',
           entryProperties: hermesDeliveryPickupProperties,
-          ...deliveryTraitContext,
+          ...input.traitContext,
           historySequence: event.sequence,
           atomicRegion: input.atomicRegion,
           facts: (state) => factsAt(input.acquisitionView, state),
@@ -526,7 +541,7 @@ export function applyAcquisitionPointReachedTransition(
         placement?.assessment.kind === 'valid' &&
         due?.due !== undefined &&
         isSameRoomDelivery(due.due.host, room.origin)
-          ? due
+          ? { ...due, due: due.due }
           : undefined;
       const retained = site.entries[event.entryKey];
       const entry = createAcquisitionEntryAddress(site.address, event.entryKey);
@@ -555,6 +570,12 @@ export function applyAcquisitionPointReachedTransition(
           candidate.reference.siteKey === event.siteKey &&
           candidate.reference.entryKey === event.entryKey,
       )?.owner;
+      const traitContext = deliveryTraitContext(
+        agreedDue.due,
+        inputs.sourceBranch.state,
+        entry,
+        retained,
+      );
       const settled = settlePickupAcquisitionSite(catalog, inputs.sourceBranch, {
         siteOwner: room.origin,
         site: site.address,
@@ -564,7 +585,7 @@ export function applyAcquisitionPointReachedTransition(
         requiredEntryKeys: new Set([event.entryKey]),
         producerLifecycleKey: 'HermesShrineDelivery',
         entryProperties: hermesDeliveryPickupProperties,
-        ...deliveryTraitContext,
+        ...traitContext,
         historySequence: event.sequence,
         facts: (state) => factsAt(acquisitionView, state),
         findingChronology: chronology,
@@ -606,6 +627,7 @@ export function applyAcquisitionPointReachedTransition(
             beforeEntry: inputs.sourceBranch,
             acquisitionView,
             atomicRegion: ownerRegion(entry),
+            traitContext,
           }),
         ]),
         roleFrontiers: settled.roleFrontiers,
@@ -644,6 +666,8 @@ export function applyAcquisitionPointReachedTransition(
         historySequence: event.sequence,
         facts: (state) => factsAt(acquisitionView, state),
         presentsMaterializedScreen: true,
+        // The Gift spawns the replacement as new room loot (GiftLogic.lua:29).
+        traitContext: roomBoonRaritySource(declaration),
         findingChronology: chronology,
         authoredSeaStarDuplicateSiteKeys,
       });

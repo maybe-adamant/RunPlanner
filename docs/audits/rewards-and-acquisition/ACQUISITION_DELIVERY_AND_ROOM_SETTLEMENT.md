@@ -342,9 +342,10 @@ Rarity is owned by the
 [Boon rarity ledger audit](../traits/BOON_RARITY_LEDGER_GAME_DATA_AUDIT.md#delayed-hermes-delivery-in-a-miniboss-room):
 both paths build their first offer before `IgnoreRoomRarityBonus` can apply,
 so a rushed item and a countdown delivery alike read the host room's rarity
-override on first build, and only a countdown rebuild ignores it. The planner
-attaches the host room's override to the delivered boon on both paths and
-models no rebuild.
+override on first build. A countdown delivery is rebuilt without it when another
+boon screen in the room closes first (`UpgradeChoiceLogic.lua:1144-1155`), and a
+delivered Mystery Box's god never reads it; the planner follows that room
+order.
 
 Two native flush paths share one gate. `CompleteSurfaceShopItems`
 (`EncounterSets.lua:414-430`, the `ShopRoomEvents` set) requires

@@ -61,8 +61,10 @@ import {
   traitOfferContextIdentity,
 } from '../../src/simulation/traits';
 import {
+  applyTraitOfferContextTransition,
   spawnPendingTraitOffers,
   traitOfferGenerationState,
+  traitOfferKeepsSpawnBuild,
 } from '../../src/simulation/state/pending-trait-offers';
 import { type RewardBranchState } from '../../src/simulation/rewards/branch-primitives';
 import { applyEncounterEndEffectsTransition } from '../../src/simulation/rewards/biome/lifecycle-transitions/encounter-end-effects';
@@ -820,6 +822,21 @@ describe('invalidation products', () => {
     );
     expect(transition.steadyGrowthThresholds[0]?.threshold.eligibleTargetKeys).toEqual([]);
     expect(transition.branch?.state.pendingTraitOffers[roomKey]?.[waitingKey]?.stale).toBe(true);
+  });
+
+  it('keeps the spawn build only until a screen completion or an invalidation', () => {
+    const address = createTraitOfferAddress(waiting.origin, 'self');
+    const base = initializeTestRewardBranch().state;
+    expect(traitOfferKeepsSpawnBuild(base, address)).toBe(false);
+    const spawned = spawnPendingTraitOffers(catalog, base, [waiting]);
+    expect(traitOfferKeepsSpawnBuild(spawned, address)).toBe(true);
+    for (const transition of [
+      { kind: 'screenCompleted', room: roomKey },
+      { kind: 'invalidated', room: roomKey, source: 'fountainRarity' },
+    ] as const)
+      expect(
+        traitOfferKeepsSpawnBuild(applyTraitOfferContextTransition(spawned, transition), address),
+      ).toBe(false);
   });
 
   it('distinguishes trait offer contexts with equal equipment but different spawn states', () => {

@@ -171,7 +171,7 @@ export function spawnPendingTraitOffers(
     const room = traitOfferRoomKey(loot.origin);
     const keys = spawnedKeys(catalog, loot, roles);
     if (room === undefined || keys.length === 0) continue;
-    const record = Object.freeze({ context: contextOf(next), stale: false });
+    const record = Object.freeze({ context: contextOf(next), stale: false, rebuilt: false });
     next = withRoom(next, room, {
       ...(next.pendingTraitOffers[room] ?? {}),
       ...Object.fromEntries(keys.map((key) => [key, record])),
@@ -216,7 +216,7 @@ export function applyTraitOfferContextTransition(
   if (records === undefined) return state;
   switch (transition.kind) {
     case 'screenCompleted': {
-      const record = Object.freeze({ context: contextOf(state), stale: false });
+      const record = Object.freeze({ context: contextOf(state), stale: false, rebuilt: true });
       return withRoom(
         state,
         transition.room,
@@ -235,6 +235,21 @@ export function applyTraitOfferContextTransition(
         ),
       );
   }
+}
+
+/**
+ * Whether a spawned, unopened loot still holds the options built as it spawned:
+ * no screen completion rebuilt them and no invalidation cleared them for a
+ * rebuild at open. False for loot never spawned earlier.
+ */
+export function traitOfferKeepsSpawnBuild(
+  state: SimulationState,
+  address: SemanticAddress,
+): boolean {
+  const room = traitOfferRoomKey(address);
+  const record =
+    room === undefined ? undefined : state.pendingTraitOffers[room]?.[semanticAddressKey(address)];
+  return record !== undefined && !record.stale && !record.rebuilt;
 }
 
 /**

@@ -174,29 +174,40 @@ reward. Any loot constructed there without an active
 
 A delayed Shrine purchase retains the original store item until its countdown
 expires. At delivery, the expiration handler calls `SpawnStoreItemInWorld`,
-which calls `CreateHermesLoot` or `GiveLoot`. `CreateLoot` immediately calls
-`SetTraitsOnLoot`, and that call reads the current room's rarity override.
+which calls `CreateHermesLoot` (`ShopHermesUpgrade`) or spawns the Mystery Box
+(`BlindBoxLoot`), the Shrine's only boon-bearing items. `CreateLoot` immediately
+calls `SetTraitsOnLoot`, and that call reads the current room's rarity override.
 
-Only **after** the loot and its options have been constructed does the
-expiration handler set `rewardItem.IgnoreRoomRarityBonus = true`. No pending
-Shrine item carries that flag into `CreateLoot`.
+Only **after** the item has been constructed does the expiration handler set
+`rewardItem.IgnoreRoomRarityBonus = true` (`TraitLogic.lua:1343-1347`). Every
+later build of that loot ignores the room override:
 
-Therefore, when a Hermes boon delivery resolves in a miniboss room, its initial
-trait offer does receive that miniboss room's rarity override. The effect is
-not restricted to the miniboss room reward. A later offer reroll preserves the
-already assembled rarity table while explicitly ignoring a second room-bonus
-application, so it does not erase or double the initial benefit.
+- `CloseUpgradeChoiceScreen` (`UpgradeChoiceLogic.lua:1144-1155`) recomputes
+  `RarityChances` and rebuilds the options of every live loot in the room
+  whenever any boon screen closes, and an invalidated offer is rebuilt the same
+  way at its open (`UpgradeChoiceLogic.lua:117-121`). A delivered Hermes boon
+  therefore keeps the room override only when its screen opens before another
+  boon screen in the room closes and before any invalidation; otherwise it rolls
+  from the Hermes base. This order dependence is what a recorded Q miniboss
+  showed: the room's boon first, then a Common Hermes delivery screen.
+- `UnwrapRandomLoot` (`StoreLogic.lua:1340`) passes the box's flag to `GiveLoot`,
+  so a delivered box's god never reads the room override. Its screen closing
+  also rebuilds an unopened Hermes delivery.
+
+A later offer reroll preserves the already assembled rarity table while
+explicitly ignoring a second room-bonus application.
 
 The rush path (`SurfaceShopLogic.lua:528-540`) never sets
 `IgnoreRoomRarityBonus`, so a rushed item reads the room override on every
-build. Planner disposition: a delivery's acquisition source carries the host
-room's declared `boonRarityOverride` on both paths, so its first build reads
-the host room values over the provider base. The planner builds each delivery
-once and models no `IgnoreRoomRarityBonus` rebuild.
+build; no miniboss room hosts a Shrine, so a rush never lands in one. The room's
+own boon, an Artificer-made boon (`GiftLogic.lua:29`, `SpawnRoomReward`) and
+any other loot created in the room carry no flag and always read it. Sea Star
+copies only loot declaring `CanDuplicate`, which no boon does.
 
-This result follows from the exact construction order and is important for the
-planner: the rarity context belongs to the room in which the delayed reward is
-materialized, not the earlier Shrine purchase room.
+The rarity context belongs to the room in which the delayed reward is
+materialized, not the earlier Shrine purchase room. Planner disposition: a
+countdown or flush delivery reads its host's override only while its spawn
+build stands, a rush always reads it, and a delivered box's god never does.
 
 ## Proper Upbringing
 
