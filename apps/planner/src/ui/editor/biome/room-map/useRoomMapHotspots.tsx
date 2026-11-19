@@ -14,7 +14,8 @@ import { VerbPicker, type PlacedResult } from '../VerbPicker';
  * what the Timeline adds in the gap right after the moment (the live row's, at the frontier).
  * A thing with no verb there, or a part of an object the moment offers nothing for, opens
  * nothing. `onApplied` gets the gap the edit was made at and
- * the result its placed row opens next, which the map's own controls open.
+ * the result its placed row opens next, which the map's own controls open; a staged verb's
+ * waits for its dialog.
  */
 export function useRoomMapHotspots({
   biomeKey,
@@ -28,7 +29,7 @@ export function useRoomMapHotspots({
   readonly live: WorkspaceRoomLive | undefined;
   /** The selected moment; none is the room as it stands now. */
   readonly moment: RoomMoment | undefined;
-  readonly onApplied: (gap: number, opens?: PlacedResult) => void;
+  readonly onApplied: (gap: number, opens?: PlacedResult, staged?: true) => void;
 }): {
   readonly hotspot: (
     thing: WorkspaceLiveMapThing,
@@ -77,7 +78,7 @@ export function useRoomMapHotspots({
         itemKey={verbs.item}
         label={thing.label}
         menu={position.menu}
-        onApplied={(opens) => onApplied(position.gap, opens)}
+        onApplied={(opens, staged) => onApplied(position.gap, opens, staged)}
         surface="map"
       >
         {trigger}
@@ -100,7 +101,7 @@ export function useRoomMapHotspots({
         key={key}
         label={door.label}
         menu={position.menu}
-        onApplied={(opens) => onApplied(position.gap, opens)}
+        onApplied={(opens, staged) => onApplied(position.gap, opens, staged)}
         surface="map"
         takeOnly
         {...picker}

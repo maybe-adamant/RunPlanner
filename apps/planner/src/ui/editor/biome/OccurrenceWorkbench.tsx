@@ -421,15 +421,28 @@ export function OccurrenceWorkbench({
     readonly next: string | undefined;
     readonly rows: unknown;
     readonly opens: PlacedResult | undefined;
+    /** A staged verb, published by its dialog's Save or take and dropped by its Cancel. */
+    readonly staged: boolean;
   }>(undefined);
+  const stageOpen = useAppSelector((state) => (state.editorSession.stagedEdit ?? null) !== null);
+  const stageTaken = useAppSelector((state) => state.editorSession.stagedEditTaken === true);
   // The result a map edit's placed row opens next, once the map shows that row's moment; it
-  // waits one render for the moment to move there.
-  const mapFollowUp = useRef<{ readonly opens: PlacedResult; waited: boolean }>(undefined);
+  // waits one render for the moment to move there. A result its dialog already picked is only
+  // focused.
+  const mapFollowUp = useRef<{
+    readonly opens: PlacedResult;
+    readonly open: boolean;
+    waited: boolean;
+  }>(undefined);
   const mapColumns = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const edit = selectAfterEdit.current;
-    // Waits for the edit's rebuilt rows.
-    if (edit === undefined || edit.rows === roomActions?.rows) return;
+    if (edit === undefined || (edit.staged && stageOpen)) return;
+    // Waits for the edit's rebuilt rows; a staged verb closed with none was cancelled.
+    if (edit.rows === roomActions?.rows) {
+      if (edit.staged) selectAfterEdit.current = undefined;
+      return;
+    }
     selectAfterEdit.current = undefined;
     // A row added or moved into the gap takes its next rank; a row replaced in place keeps its own.
     const placed = rowKeyAt(edit.gap + 1);
@@ -438,7 +451,12 @@ export function OccurrenceWorkbench({
       (placed !== undefined && placed !== edit.next ? placed : rowKeyAt(edit.gap));
     if (key === undefined) return;
     selectMoment(timelineMomentKey.action(key));
-    if (edit.opens !== undefined) mapFollowUp.current = { opens: edit.opens, waited: false };
+    if (edit.opens !== undefined)
+      mapFollowUp.current = {
+        opens: edit.opens,
+        open: !edit.staged || stageTaken,
+        waited: false,
+      };
   });
   useEffect(() => {
     const followUp = mapFollowUp.current;
@@ -450,15 +468,21 @@ export function OccurrenceWorkbench({
     mapFollowUp.current = undefined;
     const map = mapColumns.current?.querySelector<HTMLElement>('.room-map-column');
     if (map !== null && map !== undefined && selectedMoment?.row === followUp.opens.rowKey)
-      openRowChoice(map, followUp.opens.rowKey, followUp.opens.choice, map);
+      openRowChoice(map, followUp.opens.rowKey, followUp.opens.choice, map, followUp.open);
   });
   const mapHotspots = useRoomMapHotspots({
     biomeKey: room.address.biomeKey,
     interactions,
     live: liveMap === undefined ? undefined : roomActions?.live,
     moment: selectedMoment,
-    onApplied: (gap, opens) => {
-      selectAfterEdit.current = { gap, next: rowKeyAt(gap + 1), rows: roomActions?.rows, opens };
+    onApplied: (gap, opens, staged) => {
+      selectAfterEdit.current = {
+        gap,
+        next: rowKeyAt(gap + 1),
+        rows: roomActions?.rows,
+        opens,
+        staged: staged === true,
+      };
     },
   });
   const liveMoment =

@@ -111,6 +111,11 @@ export interface EditorSessionState {
    * commands with its own as one edit; closing the dialog drops them.
    */
   readonly stagedEdit?: StagedEdit | null;
+  /**
+   * Whether the last staged verb was taken without its dialog, which could not open on it: its
+   * placed row's choice is still to pick.
+   */
+  readonly stagedEditTaken?: boolean;
   /** Advances for every explicit semantic navigation, including repeat visits. */
   readonly semanticNavigationRevision: number;
   /** The presentation an explicit open asked for; any other navigation clears it. */
@@ -371,6 +376,7 @@ const editorSessionSlice = createSlice({
     stagedEditOpened(state, action: PayloadAction<StagedEdit>) {
       closeDialogs(state);
       state.stagedEdit = action.payload as never;
+      state.stagedEditTaken = false;
       state.selectedFinding = null;
       // The trait and Pom dialogs close through their own targets; the others close the stage.
       // Focus stays put: a staged owner, such as a box's god offer, may not exist in the plan yet.
@@ -380,6 +386,11 @@ const editorSessionSlice = createSlice({
     },
     stagedEditClosed(state) {
       closeDialogs(state);
+    },
+    /** Closes a staged verb its dialog could not open on, once its commands are published. */
+    stagedEditTaken(state) {
+      closeDialogs(state);
+      state.stagedEditTaken = true;
     },
     runStateOpened(state, action: PayloadAction<RunStateOwner>) {
       state.runStateTarget = action.payload;
@@ -422,6 +433,7 @@ export const {
   levelResolutionDialogOpened,
   stagedEditClosed,
   stagedEditOpened,
+  stagedEditTaken,
   runStateClosed,
   runStateOpened,
 } = editorSessionSlice.actions;

@@ -622,8 +622,11 @@ export function VerbPicker({
   /** The list's name: the thing or row its verbs act on. */
   readonly label: string;
   readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
-  /** Called once a verb applies, with the result its placed row opens next. */
-  readonly onApplied?: (opens?: PlacedResult) => void;
+  /**
+   * Called once a verb applies, with the result its placed row opens next; on the map, also once
+   * a staged verb's dialog opens, with the row it places, which waits for the dialog's Save.
+   */
+  readonly onApplied?: (opens?: PlacedResult, staged?: true) => void;
   /** The one target a press names here, whose result is picked next with no target step. */
   readonly rerollTarget?: string;
   /** Opens at the row's current way's result, where that way lists one. */
@@ -702,6 +705,11 @@ export function VerbPicker({
     dialog: (edit: StagedEdit) => {
       close();
       dispatch(stagedEditOpened(edit));
+      if (surface === 'map')
+        onApplied?.(
+          edit.rowKey === undefined ? undefined : { rowKey: edit.rowKey, choice: edit.picker },
+          true,
+        );
     },
     applied: (entry: WorkspaceVerbMenuEntry, said: string) => {
       const take = entry.take;

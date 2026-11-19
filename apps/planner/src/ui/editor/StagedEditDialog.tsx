@@ -5,12 +5,16 @@ import {
   type StructuredWorkspaceProjection,
   type WorkspaceStagedEdit,
 } from '@planner/projections/structured-workspace';
-import { stagedEditClosed, type StagedEdit } from '@planner/state/editorSessionSlice';
+import {
+  stagedEditClosed,
+  stagedEditTaken,
+  type StagedEdit,
+} from '@planner/state/editorSessionSlice';
 import { authoredProjectCommandsDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
 import { StagedCommandsContext } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
-import { openPlacedRow, openRowChoice } from './biome/placedRow';
+import { openPlacedRow } from './biome/placedRow';
 import { AnvilResultDialog } from './rewards/AnvilResultEditor';
 import { HexActivationDialog } from './rewards/HexActivationEditor';
 import { PomResolutionDialog } from './rewards/PomResolutionEditor';
@@ -57,26 +61,16 @@ export function StagedEditDialog({
             ? conversion?.anvil?.contextReached
             : conversion?.hexActivation?.contextReached;
   // A dialog that cannot open on the staged edit still takes the verb: it is committed, and its
-  // placed row opens the choice where the row shows it.
+  // placed row opens the choice where the row shows it. The map, which moves to the placed row's
+  // moment first, opens it among its own moment choices; they never reach the Timeline.
   const unavailable = interactions !== undefined && reached !== true;
   useEffect(() => {
     if (!unavailable) return;
     dispatch(authoredProjectCommandsDispatched(staged.commands));
-    dispatch(stagedEditClosed());
+    dispatch(stagedEditTaken());
     const rowKey = staged.rowKey;
-    if (rowKey === undefined) return;
+    if (rowKey === undefined || staged.surface === 'map') return;
     globalThis.setTimeout(() => {
-      // Only the surface the verb was picked on opens it: the map's moment choices never
-      // reach the Timeline.
-      if (staged.surface === 'map') {
-        const map = document
-          .querySelector<HTMLElement>(
-            `.room-map-column [data-row-choice-for="${CSS.escape(rowKey)}"][data-row-choice="${staged.picker}"]`,
-          )
-          ?.closest<HTMLElement>('.room-map-column');
-        if (map !== null && map !== undefined) openRowChoice(map, rowKey, staged.picker, map);
-        return;
-      }
       const row = document.querySelector<HTMLElement>(
         `.room-actions-workbench [data-room-action-key="${CSS.escape(rowKey)}"]`,
       );

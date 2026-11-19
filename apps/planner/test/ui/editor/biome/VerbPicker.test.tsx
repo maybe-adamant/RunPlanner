@@ -99,6 +99,12 @@ function present(view: ReturnType<typeof renderOccurrenceWorkbench>) {
   return view.application.store.getState().projectWorkspace.history!.present;
 }
 
+const roomMap = () =>
+  screen
+    .getAllByRole('region')
+    .find((region) => region.getAttribute('aria-label')?.endsWith(' map'))!;
+const caption = () => screen.getByRole('slider', { name: 'Moment' }).getAttribute('aria-valuetext');
+
 const transformVerb = () => screen.getByRole('button', { name: /^How to take .+: Transform$/ });
 
 /** The open picker's options by name, the selected one marked. */
@@ -301,19 +307,36 @@ describe('Timeline verb picker', () => {
     expect(screen.getByRole('button', { name: /^How to take .+: Collect$/ })).toBeTruthy();
   });
 
-  it('never opens the Timeline for a staged verb picked on the map', async () => {
+  it('selects a staged map verb’s row once its dialog saves, its pick focused there', async () => {
+    const view = renderUncollectedBoon();
+    const count = edits(view);
+    expect(caption()).toBe('Now');
+    await view.user.click(within(roomMap()).getByRole('button', { name: 'Apollo' }));
+    await view.user.click(screen.getByRole('option', { name: 'Collect' }));
+    const dialog = await screen.findByRole('dialog');
+    await view.user.click(within(dialog).getByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(edits(view)).toBe(count + 1));
+    await waitFor(() => expect(caption()).toBe('After: Collect Apollo'));
+    // The saved offer is focused among the map's moment choices; its dialog does not reopen.
+    await waitFor(() =>
+      expect(
+        document.activeElement?.closest(
+          '.room-map-column [data-row-choice="traitOffer"][data-row-choice-for]',
+        ),
+      ).not.toBeNull(),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens a staged map verb’s choice on the map when its dialog cannot open', async () => {
     const view = renderUncollectedGift();
     const count = edits(view);
-    const workspace = view.application.store.getState().projectWorkspace;
-    if (workspace.kind !== 'openProject') throw new Error('no open project');
-    const room = createOccurrenceAddress(createBiomeAddress('Surface', 'N'), seleneRoom);
-    const collect = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, workspace.assembly, {
-      kind: 'gap',
-      occurrence: room,
-      index: 0,
-    })!
-      .items.flatMap((item) => item.verbs)
-      .find((verb) => verb.verb === 'pickUp')!;
+    await view.user.click(within(roomMap()).getByRole('button', { name: "Selene's Gift" }));
+    await view.user.click(screen.getByRole('option', { name: 'Collect' }));
+    await screen.findByRole('dialog', { name: /Path of Stars/ });
+    const staged = view.application.store.getState().editorSession.stagedEdit!;
+    // No plan leaves a map verb's dialog unopenable: the stage is swapped for the room's retained
+    // Hex offer, which has no dialog on the staged collect.
     act(() =>
       view.application.store.dispatch(
         stagedEditOpened({
@@ -322,16 +345,19 @@ describe('Timeline verb picker', () => {
             createIncomingRewardAddress(createBiomeAddress('Surface', 'N'), seleneRoom),
             'self',
           ),
-          commands: collect.commands!,
-          rowKey: roomActionKey(collect.reference!),
+          commands: staged.commands,
+          rowKey: staged.rowKey!,
           surface: 'map',
         }),
       ),
     );
     await waitFor(() => expect(edits(view)).toBe(count + 1));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await waitFor(() => expect(caption()).toBe("After: Collect Selene's Gift"));
+    // The placed row's Path of Stars opens from the map's moment choices, never the Timeline's.
+    const pathOfStars = await screen.findByRole('dialog', { name: /Path of Stars/ });
+    expect(pathOfStars).toBeTruthy();
     expect(
-      document.activeElement?.closest('section[aria-label="Room Timeline"]') ?? null,
+      screen.getByRole('region', { name: 'Room Timeline' }).querySelector('[aria-expanded="true"]'),
     ).toBeNull();
   });
 });

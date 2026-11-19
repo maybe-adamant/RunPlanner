@@ -20,14 +20,15 @@ const enabled = (control: HTMLElement) =>
   !control.matches(':disabled') && control.getAttribute('aria-disabled') !== 'true';
 
 /**
- * Opens one row's outcome control within a scope: a picker opens, a toggle takes focus.
- * False when the row shows no enabled control for it.
+ * Opens one row's outcome control within a scope: a picker opens, a toggle takes focus; with
+ * `open` false the control only takes focus. False when the row shows no enabled control for it.
  */
 export function openRowChoice(
   scope: ParentNode,
   rowKey: string,
   choice: WorkspaceRowChoice,
   reveal: HTMLElement,
+  open = true,
 ): boolean {
   const holder = scope.querySelector<HTMLElement>(
     `[data-row-choice-for="${CSS.escape(rowKey)}"][data-row-choice="${CSS.escape(choice)}"]`,
@@ -36,7 +37,7 @@ export function openRowChoice(
   if (control === undefined) return false;
   control.focus({ preventScroll: true });
   reveal.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-  if (!control.hasAttribute('aria-pressed')) control.click();
+  if (open && !control.hasAttribute('aria-pressed')) control.click();
   return true;
 }
 
