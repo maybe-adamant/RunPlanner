@@ -1,5 +1,6 @@
 import { catalog } from '@run-planner/hades2-catalog';
 import {
+  NO_PREVIOUS_RUNS,
   applyProjectCommand,
   createAcquisitionRoleAddress,
   createBiomeAddress,
@@ -84,6 +85,7 @@ function replayEnteredFieldsForfeit(rank: 0 | 1) {
   const progressive = evaluateProgressiveBiomeAssembly(catalog, goldenHBiome, plan, {
     routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'H'),
     resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+    previousRuns: NO_PREVIOUS_RUNS,
     loadout: route.loadout,
     seed: {
       history: previous.history,

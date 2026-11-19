@@ -2,6 +2,7 @@ import { catalog, createCatalog } from '@run-planner/hades2-catalog';
 import { withUnstartedBiome } from '../authored-project/support/configured-projects';
 import { declarations } from '@run-planner/hades2-catalog/test-support';
 import {
+  NO_PREVIOUS_RUNS,
   applyProjectCommand,
   createBiomeAddress,
   createEncounterPhaseAddress,
@@ -245,6 +246,7 @@ function progressiveN(project: ReturnType<typeof openHub>) {
   const progressive = evaluateProgressiveBiome(catalog, nBiome, plan, {
     routePosition: ordinaryRoutePosition(catalog, 'Surface', 'N'),
     resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+    previousRuns: NO_PREVIOUS_RUNS,
     loadout: project.route.loadout,
   });
   if (progressive === null) throw new Error('N did not produce a progressive prefix');

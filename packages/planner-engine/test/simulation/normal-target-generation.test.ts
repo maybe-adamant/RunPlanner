@@ -200,6 +200,7 @@ describe('normal target generation support', () => {
         snapshot,
         baseline.history,
         1,
+        {},
         baseline.rewards.targetHistory,
       ),
     ).toThrowError(/source .* does not match its history appearance/);
@@ -226,6 +227,7 @@ describe('normal target generation support', () => {
         snapshot,
         baseline.history,
         1,
+        {},
         baseline.rewards.targetHistory,
       ),
     ).toThrowError(/target .* does not match its history creation/);

@@ -1,6 +1,7 @@
 export { decodeRunRecord, encodeRunRecord, RunRecordCodecError } from './codec';
 export { runRecordSavedValuePaths, type RunRecordSavedValuePaths } from './saved-values';
 export {
+  RUN_RECORD_RECENT_RUNS,
   RUN_RECORD_VERSION,
   type RunRecord,
   type RunRecordArcana,
@@ -13,16 +14,19 @@ export {
   type RunRecordFamiliar,
   type RunRecordFields,
   type RunRecordHeldTrait,
+  type RunRecordHistory,
   type RunRecordIdentity,
   type RunRecordKeepsakeSwap,
   type RunRecordLoadout,
   type RunRecordOptionalReward,
   type RunRecordOutcome,
   type RunRecordOutcomeKind,
+  type RunRecordPastRun,
   type RunRecordPool,
   type RunRecordPoolSlot,
   type RunRecordPurchase,
   type RunRecordRankedTrait,
+  type RunRecordRealmRun,
   type RunRecordRoom,
   type RunRecordRoomEntry,
   type RunRecordRoomReward,

@@ -1,0 +1,51 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  createOpenTestApplication,
+  renderPlannerForInteraction,
+} from '@planner-test/fixtures/renderPlanner';
+
+afterEach(cleanup);
+const toggle = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
+
+function open(routeKey: string) {
+  const application = createOpenTestApplication(routeKey);
+  const view = renderPlannerForInteraction({ application });
+  const project = () => view.application.store.getState().projectWorkspace.history!.present;
+  return { ...view, project };
+}
+
+describe('Previous runs authoring', () => {
+  it("toggles the route's Story and tool flags", () => {
+    const view = open('Underworld');
+    fireEvent.click(toggle('Arachne skipped in the last 3 runs'));
+    fireEvent.click(toggle('Erebus seed'));
+    expect(view.project().route.previousRuns).toEqual({
+      forcedStoryRooms: ['F_Story01'],
+      forcedToolPoints: { F: ['Shovel'] },
+    });
+    expect(screen.getAllByRole('row').map((row) => row.textContent)).toEqual([
+      'seedore',
+      'Erebus',
+      'Oceanus',
+      'Fields',
+      'Tartarus',
+    ]);
+    fireEvent.click(toggle('Arachne skipped in the last 3 runs'));
+    fireEvent.click(toggle('Erebus seed'));
+    expect(view.project().route).not.toHaveProperty('previousRuns');
+  });
+
+  it('shows Surface only its own biomes and no Story flag', () => {
+    open('Surface');
+    expect(screen.queryByText(/skipped in the last/)).toBeNull();
+    expect(toggle('Ephyra ore').checked).toBe(false);
+    expect(screen.queryByRole('checkbox', { name: 'Erebus seed' })).toBeNull();
+  });
+
+  it('is absent on a brand-new profile', () => {
+    open('FreshFile');
+    expect(screen.queryByText('Previous runs')).toBeNull();
+  });
+});

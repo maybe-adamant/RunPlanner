@@ -985,42 +985,54 @@ describe('filler take-back', () => {
 });
 
 describe('essence targets', () => {
-  it('never places a target that holds only through a last-run force branch', () => {
-    const project = applyProjectCommand(createCompleteFGProject(), catalog, {
+  const createProjectWithPickaxe = () =>
+    applyProjectCommand(createCompleteFGProject(), catalog, {
       kind: 'ReplaceResourcePlacement',
       route: createRouteAddress('Underworld'),
       family: 'Pickaxe',
       value: { biomeKey: 'F', occurrenceId: createOccurrenceId('golden-f-preboss-shop') },
     });
+
+  it('places a boss-area target only with its previous-run tool flag on', () => {
+    const placed = createProjectWithPickaxe();
     const boss = createOccurrenceId('golden-f-preboss-shop:boss');
-    // The engine's query admits a Shovel in F_Boss01 here only on its last-run condition.
-    const assembly = simulateProjectAssembly(catalog, project);
-    expect(
-      routeResourceTargets(
-        catalog,
-        project,
-        assembly.evaluation,
-      ).conditionalTargetsByFamily.Shovel.map(({ placement }) => placement.occurrenceId),
-    ).toEqual([boss]);
-    const { startingReward: _start, ...projectLoadout } = project.route.loadout;
-    void _start;
-    const spec: DraftSpec = {
-      loadout: projectLoadout,
-      world: { godKeys: ['Zeus', 'Apollo', 'Hestia'], storyNpcByBiome: {}, fieldNpcsByBiome: {} },
-      basketByGiver: {},
-      rackKeepsakeKeys: [null, null, null],
-      resourceRoomChance: 100,
+    const shovelAtBoss = (project: typeof placed) => {
+      const { startingReward: _start, ...projectLoadout } = project.route.loadout;
+      void _start;
+      const spec: DraftSpec = {
+        loadout: projectLoadout,
+        world: { godKeys: ['Zeus', 'Apollo', 'Hestia'], storyNpcByBiome: {}, fieldNpcsByBiome: {} },
+        basketByGiver: {},
+        rackKeepsakeKeys: [null, null, null],
+        resourceRoomChance: 100,
+      };
+      const walk = startDraftWalk(project, spec, 1, {
+        from: simulateProjectAssembly(catalog, project),
+      });
+      (
+        walk as unknown as {
+          rollEssence: (biomeKey: string, occurrenceId: string, gameName: string) => void;
+        }
+      ).rollEssence('F', boss, 'F_Boss01');
+      return walk.project.route.resourcePlacements.Shovel;
     };
-    const walk = startDraftWalk(project, spec, 1, { from: assembly });
-    (
-      walk as unknown as {
-        rollEssence: (biomeKey: string, occurrenceId: string, gameName: string) => void;
-      }
-    ).rollEssence('F', boss, 'F_Boss01');
-    expect(walk.project.route.resourcePlacements.Shovel).toBeNull();
+    // Off, the Pickaxe's spacing refuses the Shovel, and the engine names the flag that lifts it.
+    const assembly = simulateProjectAssembly(catalog, placed);
+    expect(
+      routeResourceTargets(catalog, placed, assembly.evaluation).refusedTargetsByFamily.Shovel.find(
+        ({ placement }) => placement.occurrenceId === boss,
+      )?.previousRunForces,
+    ).toEqual([{ biomeKey: 'F', family: 'Shovel' }]);
+    expect(shovelAtBoss(placed)).toBeNull();
+    const flagged = applyProjectCommand(placed, catalog, {
+      kind: 'ReplacePreviousRuns',
+      route: createRouteAddress('Underworld'),
+      previousRuns: { forcedToolPoints: { F: ['Shovel', 'Pickaxe'] } },
+    });
+    expect(shovelAtBoss(flagged)).toEqual({ biomeKey: 'F', occurrenceId: boss });
   });
 
-  it('steers to a familiar-forced target and skips the same room on its last-run branch', () => {
+  it('steers to a familiar-forced target and skips the same room without its flag', () => {
     const preboss = createOccurrenceId('golden-h-preboss-shop');
     const shovelAfterPickaxe = (familiarKey: string) => {
       const checkpoint = loadUnderworldFGHICheckpoint();
@@ -1056,7 +1068,7 @@ describe('essence targets', () => {
       ).rollEssence('H', preboss, 'H_PreBoss01');
       return walk.project.route.resourcePlacements.Shovel;
     };
-    // Hound forces the Shovel in H_PreBoss01 with no condition.
+    // Hound forces the Shovel in H_PreBoss01 with no flag.
     expect(shovelAfterPickaxe('HoundFamiliar')).toEqual({ biomeKey: 'H', occurrenceId: preboss });
     expect(shovelAfterPickaxe('FrogFamiliar')).toBeNull();
   });

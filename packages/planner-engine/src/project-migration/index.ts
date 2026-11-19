@@ -10,6 +10,7 @@ export { stampRoomActionItemContent } from './room-action-content';
 export { stripEncounterPhaseKey } from './strip-encounter-phase-key';
 export { dropRouteExcludedObjects } from './route-excluded-objects';
 export { dropUnhostedResourcePlacements } from './unhosted-resource-placements';
+export { forcePlacedToolPointsByPreviousRuns } from './previous-run-tool-flags';
 export { dropAutomaticRewardRows } from './automatic-reward-rows';
 export { dropUnduplicableSeaStarDuplicates } from './unduplicable-sea-star-duplicates';
 export { addHeraclesBountySites } from './heracles-bounty-sites';

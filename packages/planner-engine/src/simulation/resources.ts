@@ -23,6 +23,11 @@ import type {
 import type { BiomeHistoryPrefix } from './history/model';
 import type { RoomHistoryOrigin } from './lifecycle/model';
 import type { ProjectEvaluation } from './evaluation/evaluation-products';
+import {
+  routePreviousRuns,
+  toolPointForcedByPreviousRuns,
+  type PreviousRuns,
+} from '../authored-project/previous-runs';
 
 const resourceKindByFamily = Object.freeze({
   Pickaxe: 'simple',
@@ -33,21 +38,9 @@ const resourceKindByFamily = Object.freeze({
 
 const resourceFamilies = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'] as const;
 
-/**
- * A legal placement that holds only if the room forces its point through the
- * last-run branch: the realm's last run entered `enteredRoomKey` and gained
- * none of `resourceKey`. It is guidance, never a finding.
- */
-export type ResourcePlacementCondition = Extract<
-  ResourcePointForceBranch,
-  { readonly kind: 'lastRun' }
-> & { readonly family: ForcedResourceFamily };
-
 export interface ResourcePlacementLegality {
   readonly legal: boolean;
   readonly refusals: readonly ResourcePlacementRefusal[];
-  /** Present only on a legal placement that relies on the last-run force branch. */
-  readonly condition?: ResourcePlacementCondition;
 }
 
 /** One RoomHistory entry: a room's entry or a restore of it. */
@@ -95,19 +88,6 @@ export interface RouteResourceTargets {
   /** Each entered host where placing the family adds no finding anywhere. */
   readonly legalTargetsByFamily: Readonly<Record<ResourceFamily, readonly ResourcePlacement[]>>;
   /**
-   * The legal targets that hold only through a last-run force branch, with
-   * every condition the placement would attach, its own or a placed family's.
-   */
-  readonly conditionalTargetsByFamily: Readonly<
-    Record<
-      ResourceFamily,
-      readonly {
-        readonly placement: ResourcePlacement;
-        readonly conditions: readonly ResourcePlacementCondition[];
-      }[]
-    >
-  >;
-  /**
    * Each entered host of a family it cannot take now, with every rule
    * refusing it: its own, or a later target's that it would break.
    */
@@ -117,9 +97,17 @@ export interface RouteResourceTargets {
       readonly {
         readonly placement: ResourcePlacement;
         readonly refusals: readonly Exclude<ResourcePlacementRefusal, NotHostRefusal>[];
+        /** The fewest previous-run tool flags, now off, that would make the host legal. */
+        readonly previousRunForces?: readonly PreviousRunToolForce[];
       }[]
     >
   >;
+}
+
+/** One previous-run tool flag: the biome's boss-area point of this family. */
+export interface PreviousRunToolForce {
+  readonly biomeKey: string;
+  readonly family: ForcedResourceFamily;
 }
 
 /**
@@ -200,7 +188,7 @@ const noPlacements: ResourcePlacements = Object.freeze({
 export function judgeBiomeResourceTargets(
   catalog: Catalog,
   routeKey: string,
-  familiarKey: string | null,
+  forces: ResourcePointForces,
   placements: ResourcePlacements,
   history: Pick<BiomeHistoryPrefix, 'biomeKey' | 'ledgers' | 'viewsBySequence'>,
 ): BiomeResourceTargets {
@@ -212,7 +200,7 @@ export function judgeBiomeResourceTargets(
   const judged = judgeResourceTargets(
     catalog,
     routeKey,
-    familiarKey,
+    forces,
     placements,
     historyAppearances(history),
     hosted,
@@ -338,7 +326,7 @@ function placementKey(placement: {
 function judgeResourceTargets(
   catalog: Catalog,
   routeKey: string,
-  familiarKey: string | null,
+  forces: ResourcePointForces,
   placements: ResourcePlacements,
   appearances: readonly ResourceRoomAppearance[],
   judged: readonly ResourceFamily[],
@@ -368,7 +356,7 @@ function judgeResourceTargets(
     result[family] = assessIndexedPlacement(
       catalog,
       routeKey,
-      familiarKey,
+      forces,
       family,
       placements[family]!,
       appearances,
@@ -387,7 +375,7 @@ function judgeResourceTargets(
 export function assessResourcePlacement(
   catalog: Catalog,
   routeKey: string,
-  familiarKey: string | null,
+  forces: ResourcePointForces,
   family: ResourceFamily,
   placement: ResourcePlacement,
   appearances: readonly ResourceRoomAppearance[],
@@ -396,7 +384,7 @@ export function assessResourcePlacement(
   return assessIndexedPlacement(
     catalog,
     routeKey,
-    familiarKey,
+    forces,
     family,
     placement,
     appearances,
@@ -408,7 +396,7 @@ export function assessResourcePlacement(
 function assessIndexedPlacement(
   catalog: Catalog,
   routeKey: string,
-  familiarKey: string | null,
+  forces: ResourcePointForces,
   family: ResourceFamily,
   placement: ResourcePlacement,
   appearances: readonly ResourceRoomAppearance[],
@@ -454,8 +442,7 @@ function assessIndexedPlacement(
     appearances: indices,
     room,
   };
-  const targetForce = pointForce(targetCandidate, family, familiarKey);
-  let forcedByLastRun = false;
+  const targetForce = pointForce(targetCandidate, family, forces);
   for (const otherFamily of resourceFamilies) {
     const other = selected[otherFamily];
     if (
@@ -476,32 +463,17 @@ function assessIndexedPlacement(
       appearances: otherIndices,
       room: otherRoom,
     };
-    const otherForce = pointForce(otherCandidate, otherFamily, familiarKey);
+    const otherForce = pointForce(otherCandidate, otherFamily, forces);
     // Only the target's own rule: a spot after it judges the pair at its own room.
     for (const refusal of resourcePointConflicts(
       { family, candidate: targetCandidate },
       { family: otherFamily, candidate: otherCandidate },
     )) {
-      if (forceWaives(refusal, targetForce, otherForce)) {
-        forcedByLastRun ||= targetForce?.kind === 'lastRun';
-        continue;
-      }
+      if (forceWaives(refusal, targetForce, otherForce)) continue;
       refuse({ ...refusal, ...('family' in refusal ? { family: otherFamily } : {}) });
     }
   }
-  const legal = refusals.length === 0;
-  return Object.freeze({
-    legal,
-    refusals: Object.freeze(refusals),
-    ...(legal && forcedByLastRun && targetForce?.kind === 'lastRun'
-      ? {
-          condition: Object.freeze({
-            ...targetForce.branch,
-            family: family as ForcedResourceFamily,
-          }),
-        }
-      : {}),
-  });
+  return Object.freeze({ legal: refusals.length === 0, refusals: Object.freeze(refusals) });
 }
 
 type ExplainedRefusal = Exclude<ResourcePlacementRefusal, NotHostRefusal>;
@@ -525,20 +497,68 @@ export function routeResourceTargets(
         )
       : Object.freeze([]);
   const index = indexAppearances(appearances);
-  const judgeAll = (proposal: ResourcePlacements) =>
+  const forces = resourcePointForces(route);
+  const judgeAll = (proposal: ResourcePlacements, judgedForces = forces) =>
     judgeResourceTargets(
       catalog,
       route.routeKey,
-      route.loadout.familiarKey,
+      judgedForces,
       proposal,
       appearances,
       resourceFamilies.filter((family) => proposal[family] !== null),
       index,
     );
   const current = judgeAll(placements);
+  /** `forces` with the given tool flags turned on as well. */
+  const withFlags = (flags: readonly PreviousRunToolForce[]): ResourcePointForces => {
+    const byBiome: Record<string, ForcedResourceFamily[]> = {};
+    for (const [biomeKey, families] of Object.entries(forces.previousRuns.forcedToolPoints ?? {}))
+      byBiome[biomeKey] = [...families];
+    for (const flag of flags) (byBiome[flag.biomeKey] ??= []).push(flag.family);
+    return Object.freeze({
+      ...forces,
+      previousRuns: Object.freeze({ ...forces.previousRuns, forcedToolPoints: byBiome }),
+    });
+  };
+  /**
+   * The fewest previous-run tool flags, now off, that make a refused host legal:
+   * its own boss-area point or a placed family's that it would break.
+   */
+  const previousRunUnlock = (
+    placement: ResourcePlacement,
+    family: ResourceFamily,
+  ): readonly PreviousRunToolForce[] | undefined => {
+    const proposal = Object.freeze({ ...placements, [family]: placement });
+    const offFlags = resourceFamilies.flatMap((candidate): PreviousRunToolForce[] => {
+      if (candidate !== 'Shovel' && candidate !== 'Pickaxe') return [];
+      const host = proposal[candidate];
+      const hostRoom =
+        host === null ? undefined : appearances[index.get(placementKey(host))?.[0] ?? -1];
+      const room = hostRoom === undefined ? undefined : catalog.rooms.byKey[hostRoom.gameName];
+      if (
+        host === null ||
+        room === undefined ||
+        lastRunBranch(room, candidate) === undefined ||
+        toolPointForcedByPreviousRuns(forces.previousRuns, host.biomeKey, candidate)
+      )
+        return [];
+      return [Object.freeze({ biomeKey: host.biomeKey, family: candidate })];
+    });
+    const legalWith = (flags: readonly PreviousRunToolForce[]) => {
+      const flagged = withFlags(flags);
+      const before = judgeAll(placements, flagged);
+      const after = judgeAll(proposal, flagged);
+      return resourceFamilies.every((other) =>
+        other === family
+          ? after[other]?.legal === true
+          : before[other]?.legal !== true || after[other]?.legal === true,
+      );
+    };
+    const single = offFlags.find((flag) => legalWith([flag]));
+    if (single !== undefined) return Object.freeze([single]);
+    return offFlags.length > 1 && legalWith(offFlags) ? Object.freeze(offFlags) : undefined;
+  };
   const legalTargets = familyLists<ResourcePlacement>();
-  const conditionalTargets =
-    familyLists<RouteResourceTargets['conditionalTargetsByFamily'][ResourceFamily][number]>();
   const refusedTargets =
     familyLists<RouteResourceTargets['refusedTargetsByFamily'][ResourceFamily][number]>();
   for (const entry of enteredOccurrences(appearances)) {
@@ -563,7 +583,6 @@ export function routeResourceTargets(
           refusals.push(Object.freeze(refusal));
       };
       own.refusals.forEach(add);
-      const conditions = own.condition === undefined ? [] : [own.condition];
       for (const other of resourceFamilies) {
         const before = current[other];
         const after = proposed[other];
@@ -580,21 +599,19 @@ export function routeResourceTargets(
                   }
                 : refusal,
             );
-        // A placed family's forced point may now hold only through its last-run branch.
-        else if (before.condition === undefined && after.condition !== undefined)
-          conditions.push(after.condition);
       }
       if (refusals.length > 0) {
-        refusedTargets
-          .get(family)!
-          .push(Object.freeze({ placement, refusals: Object.freeze(refusals) }));
+        const unlock = previousRunUnlock(placement, family);
+        refusedTargets.get(family)!.push(
+          Object.freeze({
+            placement,
+            refusals: Object.freeze(refusals),
+            ...(unlock === undefined ? {} : { previousRunForces: unlock }),
+          }),
+        );
         continue;
       }
       legalTargets.get(family)!.push(placement);
-      if (conditions.length > 0)
-        conditionalTargets
-          .get(family)!
-          .push(Object.freeze({ placement, conditions: Object.freeze(conditions) }));
     }
   }
   return Object.freeze({
@@ -603,7 +620,6 @@ export function routeResourceTargets(
       Object.fromEntries(resourceFamilies.map((family) => [family, current[family]])),
     ) as RouteResourceTargets['assessmentByFamily'],
     legalTargetsByFamily: frozenByFamily(legalTargets),
-    conditionalTargetsByFamily: frozenByFamily(conditionalTargets),
     refusedTargetsByFamily: frozenByFamily(refusedTargets),
   });
 }
@@ -622,12 +638,33 @@ function frozenByFamily<Value>(
   ) as Readonly<Record<ResourceFamily, readonly Value[]>>;
 }
 
-type PointForce =
-  | { readonly kind: 'familiar' }
-  | {
-      readonly kind: 'lastRun';
-      readonly branch: Extract<ResourcePointForceBranch, { readonly kind: 'lastRun' }>;
-    };
+type PointForce = 'familiar' | 'lastRun';
+
+/** What forces a route's resource points: its familiar and its previous runs. */
+export interface ResourcePointForces {
+  readonly familiarKey: string | null;
+  readonly previousRuns: PreviousRuns;
+}
+
+export function resourcePointForces(route: {
+  readonly loadout: { readonly familiarKey: string | null };
+  readonly previousRuns?: PreviousRuns;
+}): ResourcePointForces {
+  return Object.freeze({
+    familiarKey: route.loadout.familiarKey,
+    previousRuns: routePreviousRuns(route),
+  });
+}
+
+function lastRunBranch(
+  room: ResourceCandidate['room'],
+  family: ForcedResourceFamily,
+): Extract<ResourcePointForceBranch, { readonly kind: 'lastRun' }> | undefined {
+  return room.resourcePointSupport.forcedPoints?.[family]?.find(
+    (branch): branch is Extract<ResourcePointForceBranch, { readonly kind: 'lastRun' }> =>
+      branch.kind === 'lastRun',
+  );
+}
 
 /**
  * How the room's force requirement can make this family's point. The familiar
@@ -637,17 +674,21 @@ type PointForce =
 function pointForce(
   candidate: ResourceCandidate,
   family: ResourceFamily,
-  familiarKey: string | null,
+  forces: ResourcePointForces,
 ): PointForce | undefined {
   if (family !== 'Shovel' && family !== 'Pickaxe') return undefined;
   const branches = candidate.room.resourcePointSupport.forcedPoints?.[family] ?? [];
-  if (branches.some((branch) => branch.kind === 'familiar' && branch.familiarKey === familiarKey))
-    return { kind: 'familiar' };
-  const lastRun = branches.find(
-    (branch): branch is Extract<ResourcePointForceBranch, { readonly kind: 'lastRun' }> =>
-      branch.kind === 'lastRun',
-  );
-  return lastRun === undefined ? undefined : { kind: 'lastRun', branch: lastRun };
+  if (
+    branches.some(
+      (branch) => branch.kind === 'familiar' && branch.familiarKey === forces.familiarKey,
+    )
+  )
+    return 'familiar';
+  // The last-run branch holds exactly when the plan's previous runs say so.
+  return lastRunBranch(candidate.room, family) !== undefined &&
+    toolPointForcedByPreviousRuns(forces.previousRuns, candidate.biomeKey, family)
+    ? 'lastRun'
+    : undefined;
 }
 
 /**
@@ -776,14 +817,14 @@ function resourcePointConflicts(
 export function legalResourceTargets(
   catalog: Catalog,
   routeKey: string,
-  familiarKey: string | null,
+  forces: ResourcePointForces,
   placements: ResourcePlacements,
   appearances: readonly ResourceRoomAppearance[],
 ): ResourcePlacements {
   const judged = judgeResourceTargets(
     catalog,
     routeKey,
-    familiarKey,
+    forces,
     placements,
     appearances,
     resourceFamilies.filter((family) => placements[family] !== null),
@@ -807,7 +848,7 @@ export function legalResourceTargets(
 export function deriveResourceExecutionPolicy(
   catalog: Catalog,
   routeKey: string,
-  familiarKey: string | null,
+  forces: ResourcePointForces,
   /** The published biomes' RoomHistory entries in order. */
   appearances: readonly ResourceRoomAppearance[],
   /** The targets the walk judged legal. */
@@ -872,8 +913,8 @@ export function deriveResourceExecutionPolicy(
           points[family] = 'suppress';
           continue;
         }
-        const targetForce = pointForce(target, targetFamily, familiarKey);
-        const otherForce = pointForce(candidate, family, familiarKey);
+        const targetForce = pointForce(target, targetFamily, forces);
+        const otherForce = pointForce(candidate, family, forces);
         if (!conflicts.every((refusal) => forceWaives(refusal, targetForce, otherForce)))
           throw new Error(
             `resource ${family} selected point conflicts with ${target.occurrenceId}`,

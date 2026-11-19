@@ -290,6 +290,7 @@ const AREA_LABELS: Readonly<Record<RunImportArea, string>> = {
   forfeit: 'Vow of Forfeit',
   elements: 'Elements',
   challengeSwitch: 'Challenge switches',
+  previousRuns: 'Previous runs',
   lockedDoors: 'Locked doors',
   other: 'Other',
 };
@@ -434,6 +435,11 @@ export interface RunGuessLine {
   readonly mismatch: boolean;
 }
 
+/** What an area's unrecorded value means for the plan, where `Guessed` would mislead. */
+const NOT_RECORDED_TEXT: Partial<Record<RunImportArea, string>> = {
+  previousRuns: "Not recorded: a Story room or tool point an earlier run forced can't be matched",
+};
+
 /** The decision an area's value-less assumptions concern, where it differs from the area. */
 const ASSUMED_LABELS: Partial<Record<RunImportArea, string>> = {
   doors: 'Door order',
@@ -486,7 +492,8 @@ export function projectRunGuesses(
         reported.mismatch !== undefined
           ? `${REASON_TEXT[reported.reason]}: ${mismatchText(catalog, reported.area, reported.mismatch)}`
           : value === null
-            ? REASON_TEXT[reported.reason]
+            ? ((reported.reason === 'notInRecord' ? NOT_RECORDED_TEXT[reported.area] : undefined) ??
+              REASON_TEXT[reported.reason])
             : `${REASON_TEXT[reported.reason]} ${value}${
                 alternatives.length === 0 ? '' : ` or ${alternatives.join(', ')}`
               }`,

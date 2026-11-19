@@ -1,4 +1,5 @@
 import {
+  RUN_RECORD_RECENT_RUNS as RECENT_RUNS,
   RUN_RECORD_VERSION,
   type RunRecord,
   type RunRecordCage,
@@ -8,12 +9,14 @@ import {
   type RunRecordDoorTarget,
   type RunRecordEncounter,
   type RunRecordFields,
+  type RunRecordHistory,
   type RunRecordHeldTrait,
   type RunRecordKeepsakeSwap,
   type RunRecordLoadout,
   type RunRecordOutcome,
   type RunRecordPool,
   type RunRecordPurchase,
+  type RunRecordRealmRun,
   type RunRecordRankedTrait,
   type RunRecordRoom,
   type RunRecordRoomEntry,
@@ -832,7 +835,12 @@ function room(value: unknown, label: string): RunRecordRoom {
 
 export function decodeRunRecord(value: unknown): RunRecord {
   const record = object(value, 'run record');
-  exact(record, ['recordVersion', 'run', 'route', 'outcome', 'loadout', 'rooms'], [], 'run record');
+  exact(
+    record,
+    ['recordVersion', 'run', 'route', 'outcome', 'loadout', 'rooms'],
+    ['history'],
+    'run record',
+  );
   if (record.recordVersion !== RUN_RECORD_VERSION) fail('run record.recordVersion is unsupported');
   const run = object(record.run, 'run record.run');
   exact(run, ['runCount', 'startedAt'], [], 'run record.run');
@@ -868,6 +876,43 @@ export function decodeRunRecord(value: unknown): RunRecord {
     outcome: decodedOutcome,
     loadout: loadout(record.loadout),
     rooms,
+    ...optional(record, 'history', 'run record', history),
+  });
+}
+
+/** Distinct names in sorted order. */
+function names(value: unknown, label: string): readonly string[] {
+  const result = list(value, label, text);
+  if (result.some((name, index) => index > 0 && result[index - 1]! >= name))
+    fail(`${label} must be distinct and sorted`);
+  return result;
+}
+
+function realmRun(value: unknown, label: string): RunRecordRealmRun {
+  const record = object(value, label);
+  exact(record, ['roomsEntered', 'resourcesGained'], [], label);
+  return Object.freeze({
+    roomsEntered: names(record.roomsEntered, `${label}.roomsEntered`),
+    resourcesGained: names(record.resourcesGained, `${label}.resourcesGained`),
+  });
+}
+
+function history(value: unknown, label: string): RunRecordHistory {
+  const record = object(value, label);
+  exact(record, ['recentRuns'], ['lastUnderworldRun', 'lastSurfaceRun'], label);
+  return Object.freeze({
+    recentRuns: list(
+      record.recentRuns,
+      `${label}.recentRuns`,
+      (entry, path) => {
+        const run = object(entry, path);
+        exact(run, ['roomsEntered'], [], path);
+        return Object.freeze({ roomsEntered: names(run.roomsEntered, `${path}.roomsEntered`) });
+      },
+      RECENT_RUNS,
+    ),
+    ...optional(record, 'lastUnderworldRun', label, realmRun),
+    ...optional(record, 'lastSurfaceRun', label, realmRun),
   });
 }
 

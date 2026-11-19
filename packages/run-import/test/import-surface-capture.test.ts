@@ -700,7 +700,8 @@ describe('run import of the Surface capture', () => {
       // O_Combat01, O_Combat02 and O_Combat05 hold one play each: their wheel choices, rewards
       // and replacements follow one another, so the room search finds no other order.
       assumption: { menace: 14, roomActionOrder: 2 },
-      notInRecord: { menace: 17 },
+      // The record predates the previous-run history.
+      notInRecord: { menace: 17, previousRuns: 1 },
     });
     expect(entryLines(imported.report)).toEqual([
       'assumption menace r1 encounterPhase@N-r1:Encounter -> ReplaceEncounterCustomization(N-r1 generated)',

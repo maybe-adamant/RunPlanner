@@ -1,3 +1,4 @@
+import { routePreviousRuns } from '../../authored-project/previous-runs';
 import type { OccurrenceId } from '../../authored-project/model';
 import type { Catalog } from '../../catalog-schema';
 import { deriveNpcShoppingExecutionPolicy } from '../encounters/npc-shopping';
@@ -51,6 +52,7 @@ import {
   legalResourceTargets,
   walkedResourceAppearances,
 } from '../resources';
+import { resourcePointForces } from '../resources';
 import {
   candidateArtifactsForProjectEvaluationAssembly,
   createExactProjectEvaluationAssembly,
@@ -195,7 +197,13 @@ function evaluateCachedBiomeAssembly(
     ([, placement]) => placement?.biomeKey === plan.biomeKey,
   );
   // Earlier biomes' targets reach this one through its predecessor's history.
-  const key = JSON.stringify([context.routePosition, forcedChaos, placements, end ?? null]);
+  const key = JSON.stringify([
+    context.routePosition,
+    forcedChaos,
+    placements,
+    context.previousRuns,
+    end ?? null,
+  ]);
   const owner = predecessor ?? catalog;
   let byPlan = biomeAssemblies.get(owner);
   if (byPlan === undefined) biomeAssemblies.set(owner, (byPlan = new WeakMap()));
@@ -488,6 +496,7 @@ function evaluateRouteAssembly(
       forcedChaosOccurrenceKeys: forcedChaos,
       loadout: route.loadout,
       resourcePlacements: route.resourcePlacements,
+      previousRuns: routePreviousRuns(route),
       ...(seed === undefined ? {} : { seed }),
     });
     const walked =
@@ -573,12 +582,12 @@ function evaluateRouteAssembly(
   const resources = deriveResourceExecutionPolicy(
     catalog,
     route.routeKey,
-    route.loadout.familiarKey,
+    resourcePointForces(route),
     publishedAppearances,
     legalResourceTargets(
       catalog,
       route.routeKey,
-      route.loadout.familiarKey,
+      resourcePointForces(route),
       route.resourcePlacements,
       publishedAppearances,
     ),

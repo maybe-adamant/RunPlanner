@@ -2,6 +2,7 @@ import { createRewardBagState } from '../../src/reward-kernel';
 import { catalog } from '@run-planner/hades2-catalog';
 import { simulateProject, type RunStateSnapshot } from '@run-planner/engine/simulation';
 import {
+  NO_PREVIOUS_RUNS,
   applyProjectCommand,
   createBiomeAddress,
   createExitDecisionAddress,
@@ -1192,6 +1193,7 @@ describe('decision run-state snapshots', () => {
     const progressive = evaluateProgressiveBiome(catalog, biomeAddress, plan, {
       routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'F'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: project.route!.loadout,
     });
     const decisions = decisionSnapshots(progressive?.rewards.runStateSnapshots ?? []);

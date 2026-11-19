@@ -43,6 +43,7 @@ import {
   type HistoryFindingChronology,
 } from '../finding-regions';
 import { readBiomeEncounterDepth } from '../encounters/biome-encounter-depth';
+import type { PreviousRuns } from '../../authored-project/previous-runs';
 
 export class BiomeRoomGenerationContractError extends Error {
   constructor(detail: string) {
@@ -183,6 +184,8 @@ function assertGenerationForce(force: RoomForce): void {
     case 'requirement':
       assertGenerationRequirement(force.requirement);
       return;
+    case 'unseenForRuns':
+      return;
     case 'depthWindow':
       if (force.axis !== 'biomeDepthCache' && force.axis !== 'biomeEncounterDepth') {
         throw new BiomeRoomGenerationContractError(
@@ -212,6 +215,8 @@ function projectRoomGenerationRequirementContext(
   sourceDeclaration: RoomDeclaration,
   view: HistoryStateView,
   enteredBiomeCount: number,
+  /** Absent where the context judges no room's force. */
+  previousRuns: PreviousRuns | undefined,
   rewardHistory?: RewardHistoryState,
   pendingSpellDrop = false,
   allSpellInvested = false,
@@ -277,6 +282,9 @@ function projectRoomGenerationRequirementContext(
         }
       : undefined,
     flags: Object.freeze({ allSpellInvested, pendingSpellDrop }),
+    ...(previousRuns === undefined
+      ? {}
+      : { forcedStoryRoomGameNames: new Set(previousRuns.forcedStoryRooms ?? []) }),
   });
 }
 
@@ -320,14 +328,20 @@ function compatible(
   }
 }
 
-function forceSupport(
-  force: RoomForce | undefined,
-  context: RequirementEvaluationContext,
-): ForceSupport {
+/** Forcing applies only within eligibility; the caller asks only for an eligible candidate. */
+function forceSupport(room: RoomDeclaration, context: RequirementEvaluationContext): ForceSupport {
+  const force = room.force;
   if (force === undefined) {
     return 'none';
   }
   switch (force.kind) {
+    case 'unseenForRuns': {
+      // `ForceIfUnseenForRuns` has no depth window: forced at every eligible door while it holds.
+      const forced = context.forcedStoryRoomGameNames;
+      if (forced === undefined)
+        throw new BiomeRoomGenerationContractError('room generation has no previous-run flags');
+      return forced.has(room.gameName) ? 'required' : 'none';
+    }
     case 'always':
       return 'required';
     case 'requirement':
@@ -458,7 +472,7 @@ function evaluateCandidate(
     room,
     reasons: Object.freeze(reasons),
     exclusions: Object.freeze(exclusions),
-    forceSupport: reasons.length === 0 ? forceSupport(room.force, context) : 'none',
+    forceSupport: reasons.length === 0 ? forceSupport(room, context) : 'none',
   });
 }
 

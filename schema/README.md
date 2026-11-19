@@ -31,6 +31,14 @@ npm run test:schema:migrate
 
 ## History
 
+Revision 104.1 adds the route's optional `previousRuns` record: Story rooms
+forced as unseen in recent runs and, by biome, the Shovel and Pickaxe whose
+boss-area point the realm's last run forces. Until then such a tool target was
+legal with a note; now it needs its flag. A plan saved before 104.1 gains, on
+load, the flag of each Shovel or Pickaxe target on a room with a last-run
+force its familiar does not already cover, so nothing it held becomes invalid.
+An earlier build refuses a plan holding the record as newer.
+
 Schema 104 stores each Steady Growth target and Transcendent Embryo blessing at
 the room where its source lands, keyed by the source, instead of on the source
 keyed by cycle. The 103 → 104 transition moves every stored cycle to the room

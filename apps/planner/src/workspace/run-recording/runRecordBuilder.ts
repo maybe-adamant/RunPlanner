@@ -259,6 +259,7 @@ export function buildRunRecord(
     outcome: outcome(end, rooms[rooms.length - 1]!.name),
     loadout: loadout(first),
     rooms,
+    ...optional('history', first.profile.progression?.history),
   });
 }
 

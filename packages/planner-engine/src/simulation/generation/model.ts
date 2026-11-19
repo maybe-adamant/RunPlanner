@@ -47,6 +47,8 @@ export type RoomGenerationExclusionEvidence =
   | {
       readonly kind: 'forcedPool';
       readonly requiredRoomGameNames: readonly string[];
+      /** The room's own unseen-runs force, off in the plan's previous runs, would put it in the pool. */
+      readonly unseenForRuns?: number;
     };
 
 export interface ForcePressureLedgerEntry {

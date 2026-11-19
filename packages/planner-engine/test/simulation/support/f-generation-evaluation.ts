@@ -56,7 +56,14 @@ export function evaluate(project = createFGenerationProject()) {
     snapshot,
     history,
     rewards,
-    generation: evaluateBiomeRoomGeneration(catalog, snapshot, history, 1, rewards.targetHistory),
+    generation: evaluateBiomeRoomGeneration(
+      catalog,
+      snapshot,
+      history,
+      1,
+      {},
+      rewards.targetHistory,
+    ),
   };
 }
 

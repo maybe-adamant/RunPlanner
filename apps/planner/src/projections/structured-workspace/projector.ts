@@ -3,6 +3,7 @@ import type {
   WorkspaceLevelResolutionControl,
   WorkspaceTraitOfferControl,
 } from './contracts/traits';
+import { bindPreviousRuns } from './interactions/previous-runs';
 import {
   createBiomeAddress,
   createIncomingRewardAddress,
@@ -70,7 +71,6 @@ import {
 import { assembleWorkspaceBiomeSemantics } from './assembly/biome-semantic-assembly';
 import { requireWorkspaceRoom } from './assembly/catalog-room';
 import { projectRoutePlanEnd } from './assembly/plan-end-assembly';
-import { projectResourcePlacementNote } from './assembly/resource-notes';
 import { presentWorkspaceBiome } from './presentation/biome-presentation';
 import { roomPlace } from './presentation/room-location';
 import { registerWorkspaceFindingDestinations } from './navigation/finding-routing';
@@ -851,6 +851,10 @@ export function createStructuredWorkspaceProjection(
       );
       const route = Object.freeze({
         runModifiers: bindRunModifiers(catalog, project, evaluation, devBuild),
+        ...(() => {
+          const previousRuns = bindPreviousRuns(catalog, project);
+          return previousRuns === undefined ? {} : { previousRuns };
+        })(),
         ...(fixedLoadout ? {} : { startingReward }),
         startingArcana: Object.freeze(
           createArcanaFearState(catalog, project.route.loadout).arcana.active.map(
@@ -896,12 +900,6 @@ export function createStructuredWorkspaceProjection(
                   )
                 : requireWorkspaceRoom(catalog, placementRoom)
             )?.resourcePointSupport?.rules[family]?.element;
-            const note = projectResourcePlacementNote(
-              catalog,
-              family,
-              element,
-              routeSource.resourceAuthoring.assessmentByFamily[family],
-            );
             const presentedPlacement =
               placement === null || placementAddress === undefined
                 ? undefined
@@ -913,7 +911,6 @@ export function createStructuredWorkspaceProjection(
                       ? { pastPlanEnd: true as const }
                       : {}),
                     ...roomPlace(catalog, placementAddress, routeSource.roomLocation),
-                    ...(note === undefined ? {} : { note }),
                   });
             return Object.freeze({
               family,

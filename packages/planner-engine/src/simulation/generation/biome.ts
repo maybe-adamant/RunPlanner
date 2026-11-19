@@ -1,6 +1,7 @@
 import type { Catalog } from '../../catalog-schema';
 import type { TargetRewardHistoryCheckpoint } from '../rewards';
 import type { GeneratedRoomGenerationValidation } from './model';
+import type { PreviousRuns } from '../../authored-project/previous-runs';
 import {
   BiomeRoomGenerationContractError,
   finding,
@@ -79,6 +80,7 @@ export function evaluateBiomeRoomGenerationAssemblyInternal(
   snapshot: BiomeGenerationSnapshot,
   history: BiomeGenerationHistory,
   enteredBiomeCount: number,
+  previousRuns: PreviousRuns,
   rewardHistoryCheckpoints?: readonly TargetRewardHistoryCheckpoint[],
   forcedChaosOccurrenceKeys: ReadonlySet<string> = new Set(),
   carriedRewardLookups?: Readonly<Record<string, readonly string[]>>,
@@ -223,6 +225,7 @@ export function evaluateBiomeRoomGenerationAssemblyInternal(
         batch.origin,
         gameName,
         enteredBiomeCount,
+        previousRuns,
         rewardHistoryCheckpoints,
       );
       support.findings.forEach((value) => addFinding(value, batch.origin));
@@ -305,6 +308,7 @@ export function evaluateBiomeRoomGenerationAssemblyInternal(
       findings,
       findingRegions,
       enteredBiomeCount,
+      previousRuns,
       rewardHistories,
       initialRewardLookups,
     );
@@ -365,6 +369,7 @@ export function evaluateBiomeRoomGeneration(
   snapshot: BiomeGenerationSnapshot,
   history: BiomeGenerationHistory,
   enteredBiomeCount: number,
+  previousRuns: PreviousRuns,
   rewardHistoryCheckpoints?: readonly TargetRewardHistoryCheckpoint[],
   forcedChaosOccurrenceKeys: ReadonlySet<string> = new Set(),
 ): GeneratedRoomGenerationValidation {
@@ -373,6 +378,7 @@ export function evaluateBiomeRoomGeneration(
     snapshot,
     history,
     enteredBiomeCount,
+    previousRuns,
     rewardHistoryCheckpoints,
     forcedChaosOccurrenceKeys,
   ).validation;

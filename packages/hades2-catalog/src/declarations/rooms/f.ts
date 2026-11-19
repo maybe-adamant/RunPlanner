@@ -1281,6 +1281,8 @@ const fRoomDeclarations: readonly RawRoomDeclaration[] = [
         },
       ],
     },
+    // RoomDataF.lua:3146 `ForceIfUnseenForRuns`; the plan's previous-run flag says whether it holds.
+    force: { kind: 'unseenForRuns', runs: 3 },
   },
   {
     gameName: 'F_Reprieve01',

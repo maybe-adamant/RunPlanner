@@ -51,6 +51,7 @@ import {
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import {
   authorTestArtificerReplacement,
+  createCompleteFGProject,
   createGoldenFGHIProject,
   echoGoldIPrebossShopId,
   goldenFBiome,
@@ -313,6 +314,40 @@ describe('project document loader', () => {
         catalog,
       ).project;
       expect(upgraded.route.resourcePlacements.Fishing).toBeNull();
+    });
+  });
+
+  describe('a boss-area tool target saved before 104.1', () => {
+    const fg = createCompleteFGProject();
+    const at = (occurrenceId: string) => ({ biomeKey: 'F', occurrenceId });
+    const saved = (revision: number) => {
+      const document = JSON.parse(encodeProjectDocument(fg)) as {
+        route: { resourcePlacements: Record<string, unknown> };
+      };
+      document.route.resourcePlacements = {
+        ...document.route.resourcePlacements,
+        Pickaxe: at('golden-f-preboss-shop'),
+        Shovel: at('golden-f-preboss-shop:boss'),
+      };
+      return JSON.stringify({
+        ...document,
+        schemaVersion: PROJECT_DOCUMENT_SCHEMA_VERSION,
+        schemaRevision: revision,
+      });
+    };
+
+    it('gains the tool flag it relied on, so it stays legal', () => {
+      const opened = loadProjectDocument(saved(0), catalog).project;
+      expect(opened.route.previousRuns).toEqual({ forcedToolPoints: { F: ['Shovel'] } });
+      expect(simulateProject(catalog, opened).findings).toEqual([]);
+    });
+
+    it('loads as saved from 104.1 on', () => {
+      const opened = loadProjectDocument(saved(1), catalog).project;
+      expect(opened.route).not.toHaveProperty('previousRuns');
+      expect(simulateProject(catalog, opened).findings).toContainEqual(
+        expect.objectContaining({ code: 'resourcePlacementUnavailable' }),
+      );
     });
   });
 

@@ -125,3 +125,40 @@ describe('profile gates', () => {
     ]);
   });
 });
+
+describe('earlier runs at the run start', () => {
+  it('keeps the newest six completed runs and each realm record, sorted', () => {
+    const entered = (...names: string[]) => ({
+      RoomsEntered: Object.fromEntries(names.map((name) => [name, 1])),
+    });
+    const start = checkpoint('surface-002', {
+      gameState: (state) => ({
+        ...state,
+        RunHistory: Object.fromEntries(
+          Array.from({ length: 8 }, (_, index) => [
+            String(index + 1),
+            index === 7 ? entered('N_Hub', 'F_Story01') : entered(`R${index + 1}`),
+          ]),
+        ),
+        LastUnderworldRunRecord: {
+          RoomsEntered: { I_Boss01: 1, F_PreBoss01: 1 },
+          ResourcesGained: { OreFSilver: 3 },
+        },
+      }),
+    });
+    expect(start.profile.progression?.history).toEqual({
+      recentRuns: [
+        { roomsEntered: ['F_Story01', 'N_Hub'] },
+        { roomsEntered: ['R7'] },
+        { roomsEntered: ['R6'] },
+        { roomsEntered: ['R5'] },
+        { roomsEntered: ['R4'] },
+        { roomsEntered: ['R3'] },
+      ],
+      lastUnderworldRun: {
+        roomsEntered: ['F_PreBoss01', 'I_Boss01'],
+        resourcesGained: ['OreFSilver'],
+      },
+    });
+  });
+});

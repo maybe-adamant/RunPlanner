@@ -56,6 +56,7 @@ export type RunImportArea =
   | 'elements'
   | 'challengeSwitch'
   | 'lockedDoors'
+  | 'previousRuns'
   | 'other';
 
 /** One record room visit: its `rooms` index and the visit ordinal of its occurrence. */

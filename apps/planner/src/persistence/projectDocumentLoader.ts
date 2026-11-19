@@ -6,6 +6,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import { PROJECT_TRANSITION_STEPS } from './project-transitions.js';
+import { forcePlacedToolPointsByPreviousRuns } from './project-103-to-104.js';
 import {
   dropAutomaticRewardRows,
   dropRouteExcludedObjects,
@@ -103,7 +104,7 @@ export function loadProjectDocument(
         `Project schema ${envelope.schemaVersion}.${revision} is newer than supported schema ${PROJECT_DOCUMENT_SCHEMA_VERSION}.${PROJECT_DOCUMENT_SCHEMA_REVISION}.`,
       );
     }
-    return currentProject(json, catalog);
+    return currentProject(json, catalog, typeof revision === 'number' ? revision : 0);
   }
 
   if (envelope.schemaVersion < PROJECT_DOCUMENT_SCHEMA_SUPPORT_FLOOR) {
@@ -158,7 +159,7 @@ export function loadProjectDocument(
   // A migrated plan lands at the major's first revision.
   const savedRevision = (parsed as Record<string, unknown>).schemaRevision;
   const migratedJson = JSON.stringify(
-    dropImpossibleState(migrated.document, catalog, {
+    loadSteps(migrated.document, catalog, {
       schemaVersion: envelope.schemaVersion,
       schemaRevision: typeof savedRevision === 'number' ? savedRevision : 0,
     }),
@@ -247,14 +248,38 @@ function dropImpossibleState(
   return dropUnduplicableSeaStarDuplicates(dropAutomaticRewardRows(resources, catalog), catalog);
 }
 
-function currentProject(json: string, catalog: Catalog): LoadedProjectDocument {
+// From this 104 revision a boss-area tool target needs its previous-run flag.
+const PREVIOUS_RUN_TOOL_FLAGS_REVISION = 1;
+
+/**
+ * Every load step a plan's saved schema calls for: the impossible state it
+ * drops, and from before 104.1 the previous-run tool flags its boss-area
+ * Shovel and Pickaxe targets relied on without saying so.
+ */
+function loadSteps(
+  document: unknown,
+  catalog: Catalog,
+  saved: { readonly schemaVersion: number; readonly schemaRevision: number },
+): unknown {
+  const possible = dropImpossibleState(document, catalog, saved);
+  return saved.schemaVersion < PROJECT_DOCUMENT_SCHEMA_VERSION ||
+    saved.schemaRevision < PREVIOUS_RUN_TOOL_FLAGS_REVISION
+    ? forcePlacedToolPointsByPreviousRuns(possible, catalog)
+    : possible;
+}
+
+function currentProject(
+  json: string,
+  catalog: Catalog,
+  schemaRevision = PROJECT_DOCUMENT_SCHEMA_REVISION,
+): LoadedProjectDocument {
   return Object.freeze({
     migrationProvenance: noMigrations,
     project: parseProjectDocument(
       JSON.stringify(
-        dropImpossibleState(parseJson(json), catalog, {
+        loadSteps(parseJson(json), catalog, {
           schemaVersion: PROJECT_DOCUMENT_SCHEMA_VERSION,
-          schemaRevision: PROJECT_DOCUMENT_SCHEMA_REVISION,
+          schemaRevision,
         }),
       ),
       catalog,

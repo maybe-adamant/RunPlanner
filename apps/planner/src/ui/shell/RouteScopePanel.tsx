@@ -7,6 +7,7 @@ import { FindingCount } from '../feedback/EvaluationFeedback';
 import { DreamItineraryControl } from './DreamItineraryControl';
 import { RoutePrefixControl } from './RoutePrefixControl';
 import { RoutePlanEndControl } from './RoutePlanEndControl';
+import { RoutePreviousRuns } from './RoutePreviousRuns';
 import { RouteRunModifiers } from './RouteRunModifiers';
 
 /** The plan's extent and its run modifiers, with the whole-plan status. */
@@ -59,6 +60,12 @@ export function RouteScopePanel({
           <RoutePlanEndControl planEnd={planEnd} route={workspaceRoute} />
         )}
       </div>
+      {workspaceRoute.previousRuns === undefined ? null : (
+        <RoutePreviousRuns
+          control={workspaceRoute.previousRuns}
+          routeKey={workspaceRoute.routeKey}
+        />
+      )}
       <RouteRunModifiers replacementKey={replacementKey} workspaceRoute={workspaceRoute} />
     </section>
   );

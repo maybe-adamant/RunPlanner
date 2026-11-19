@@ -41,7 +41,6 @@ import type {
   WorkspaceInteractionChoice,
   WorkspaceRoomChoice,
   WorkspaceProjectionSource,
-  WorkspaceResourceNote,
   WorkspaceRoomSummary,
   WorkspaceStatus,
 } from '../contract';
@@ -981,8 +980,35 @@ export interface WorkspaceRunModifiersControl {
   ) => WorkspaceRunModifierDraftResult;
 }
 
+/** The route's previous-run flags, one checkbox each; every toggle is a complete replacement. */
+export interface WorkspacePreviousRunsControl {
+  readonly storyRooms: readonly {
+    readonly gameName: string;
+    /** The Story room's NPC. */
+    readonly label: string;
+    /** The NPC's catalog key, for its portrait. */
+    readonly npcKey?: string;
+    readonly runs: number;
+    readonly on: boolean;
+    readonly toggle: WorkspaceCommandIntent;
+  }[];
+  readonly toolPoints: readonly {
+    readonly biomeKey: string;
+    readonly label: string;
+    readonly families: readonly {
+      readonly family: 'Shovel' | 'Pickaxe';
+      /** What the last run missed: the biome's seed (Shovel) or ore (Pickaxe). */
+      readonly missed: 'seed' | 'ore';
+      readonly on: boolean;
+      readonly toggle: WorkspaceCommandIntent;
+    }[];
+  }[];
+}
+
 export interface WorkspaceRoute {
   readonly runModifiers: WorkspaceRunModifiersControl;
+  /** Absent when the route can hold no previous-run flag. */
+  readonly previousRuns?: WorkspacePreviousRunsControl;
   /**
    * The route-owned offer; any acquisition payload remains on the first entry Timeline.
    * Absent when the route's save profile starts without a reward.
@@ -1012,8 +1038,6 @@ export interface WorkspaceRoute {
       readonly pastPlanEnd?: true;
       /** The placement room's run depth on entry, where it is reached. */
       readonly runDepth?: number;
-      /** A condition the placement relies on. */
-      readonly note?: WorkspaceResourceNote;
     };
   }[];
   readonly routeKey: string;

@@ -251,10 +251,11 @@ and two forced targets share the room; later targets still count it. The
 familiar branch is decided from the loadout: a family has one target, so the
 plan has seen none of it earlier in the biome, and
 execution suppresses the incidental points a target's own rule sees, which
-also keeps the last-run branch's current-run term true. The last run is not a
-planner input, so a target legal only through the last-run branch is legal
-with its condition published (family, realm, entered room, seed or ore). It is
-guidance, never a finding, and Draft never places one. Every tool unlock is
+also keeps the last-run branch's current-run term true. The last run is the
+route's previous-run tool flag for that biome and family
+([Route Loadout](../../design/AUTHORED_PROJECT_MODEL.md#route-loadout)): on,
+the branch holds; off, the room has no force for the family. A refused host
+names the flags that would make it legal. Every tool unlock is
 assumed, as for natural points. A point the game may force beside a target is
 still suppressed when the target's rule sees it; the module realizes points
 at `SetupHarvestPoints`, so the plan's points hold either way.

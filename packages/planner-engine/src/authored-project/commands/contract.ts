@@ -63,6 +63,7 @@ function commandContractAddress(command: CommandContractSubject): SemanticAddres
     case 'ReplaceRunModifiers':
     case 'ReplacePracticeStart':
     case 'ReplacePlanEnd':
+    case 'ReplacePreviousRuns':
     case 'ReplaceDraftSpec':
     case 'ReplaceManualArcanaSelection':
     case 'ReplaceFearVowRank':

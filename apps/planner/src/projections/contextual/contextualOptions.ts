@@ -470,7 +470,19 @@ function roomExclusionExplanations(
         roomName(catalog, name, routeKey),
       );
       const subject = rooms.length === 1 ? 'This room must' : 'These rooms must';
-      return [{ kind: 'force', message: `${subject} be included here: ${rooms.join(', ')}.` }];
+      const forced = {
+        kind: 'force',
+        message: `${subject} be included here: ${rooms.join(', ')}.`,
+      } as const;
+      if (exclusion.unseenForRuns === undefined) return [forced];
+      const story = roomName(catalog, pressure.selectedGameName, routeKey);
+      return [
+        forced,
+        {
+          kind: 'force',
+          message: `Offered here only if ${story} was skipped in the last ${exclusion.unseenForRuns} runs. Turn it on in Previous runs.`,
+        },
+      ];
     }
   }
 }

@@ -3,6 +3,7 @@ import { ordinaryRoutePosition } from '../support/route-position';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import {
+  NO_PREVIOUS_RUNS,
   createBiomeAddress,
   createEncounterPhaseAddress,
   createOccurrenceId,
@@ -492,6 +493,7 @@ describe('Cherished Heirloom active keepsake advance', () => {
     const input = {
       routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'G'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: route.loadout,
       seed: {
         history: previous.history,

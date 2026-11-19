@@ -1,5 +1,6 @@
 import { catalog } from '@run-planner/hades2-catalog';
 import {
+  NO_PREVIOUS_RUNS,
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
   createBiomeAddress,
@@ -229,6 +230,7 @@ describe('finite Hex progress', () => {
       routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'G'),
       loadout: routePlan.loadout,
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       seed: {
         history: f.history,
         rewardFrontier: seededBranch,

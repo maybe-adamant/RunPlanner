@@ -1,3 +1,4 @@
+import type { PreviousRuns } from '../../authored-project/previous-runs';
 import {
   isPlacementBlocker,
   type RoomActionPlacementBlocker,
@@ -60,6 +61,7 @@ import { assessmentRepairOwner, findingRegion, type FindingRegionEntry } from '.
 import { createAssessmentIssue } from '../assessment-issue';
 import { evaluateBiomeRewardsAssemblyInternal } from '../rewards/biome';
 import { judgeBiomeResourceTargets } from '../resources';
+import { resourcePointForces } from '../resources';
 import {
   biomeRoomStarts,
   roomStartSequence,
@@ -114,6 +116,11 @@ export interface ProgressiveBiomeContext {
    * hosts. Direct biome evaluators supply the explicit empty record.
    */
   readonly resourcePlacements: ResourcePlacements;
+  /**
+   * What the route's previous runs force. Direct biome evaluators supply the
+   * explicit empty record.
+   */
+  readonly previousRuns: PreviousRuns;
   readonly seed?: ProgressiveSeed;
   /** A mid-biome plan end: that room exits with no doors and nothing follows it. */
   readonly planEnd?: import('../../authored-project/model').OccurrenceId;
@@ -264,6 +271,7 @@ function generation(
   },
   history: BiomeHistoryPrefix,
   routePosition: ResolvedRoutePosition,
+  previousRuns: PreviousRuns,
   rewards: BiomeRewardSimulation,
   rewardProducers: RewardProducerCandidateArtifacts,
   roomLifecycles: RoomLifecycleCandidateArtifacts,
@@ -290,6 +298,7 @@ function generation(
     productPrefix,
     history,
     routePosition.ordinal,
+    previousRuns,
     rewards.targetHistory,
     forcedChaosOccurrenceKeys,
     carriedRewardLookups,
@@ -402,7 +411,7 @@ function products(
   const resources = judgeBiomeResourceTargets(
     catalog,
     prefix.routeKey,
-    context.loadout.familiarKey,
+    resourcePointForces(context),
     context.resourcePlacements,
     history,
   );
@@ -424,6 +433,7 @@ function products(
     prefix,
     history,
     context.routePosition,
+    context.previousRuns,
     rewards.simulation,
     rewards.producerArtifacts,
     rewards.lifecycleArtifacts,

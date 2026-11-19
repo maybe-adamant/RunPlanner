@@ -4,6 +4,12 @@ import { assessStartingArcanaGrasp } from './loadout';
 import { decodeRunModifiers, encodeRunModifiers } from './run-modifiers';
 import { decodePracticeStart, samePracticeStart, type RunStartPoint } from './practice-start';
 import { decodePlanEnd, samePlanEnd, type PlanEnd } from './plan-end';
+import {
+  decodePreviousRuns,
+  previousRunsDomain,
+  samePreviousRuns,
+  type PreviousRuns,
+} from './previous-runs';
 import { decodeDraftSpec } from './draft-spec';
 import { normalizeProjectName, PROJECT_NAME_MAX } from './project-name';
 import { decodeAuthoredHexTree } from './traits/hex-tree';
@@ -127,6 +133,7 @@ function decodeRoutePlan(
       'resourcePlacements',
       ...('practiceStart' in plan ? ['practiceStart'] : []),
       ...('planEnd' in plan ? ['planEnd'] : []),
+      ...('previousRuns' in plan ? ['previousRuns'] : []),
       'draft',
       'biomes',
     ],
@@ -406,6 +413,19 @@ function decodeRoutePlan(
     Object.isFrozen(plan.planEnd) && samePlanEnd(plan.planEnd as PlanEnd, decodedPlanEnd)
       ? (plan.planEnd as PlanEnd | undefined)
       : decodedPlanEnd;
+  const decodedPreviousRuns =
+    plan.previousRuns === undefined
+      ? undefined
+      : decodePreviousRuns(
+          plan.previousRuns,
+          `${path}.previousRuns`,
+          previousRunsDomain(catalog, routeContext),
+        );
+  const previousRuns =
+    Object.isFrozen(plan.previousRuns) &&
+    samePreviousRuns(plan.previousRuns as PreviousRuns, decodedPreviousRuns)
+      ? (plan.previousRuns as PreviousRuns | undefined)
+      : decodedPreviousRuns;
   const draft = reuseDecoded(plan.draft, [catalog, route], () =>
     decodeDraftSpec(plan.draft, catalog, route.key),
   );
@@ -419,6 +439,7 @@ function decodeRoutePlan(
     previous.loadout === decodedLoadout &&
     previous.practiceStart === practiceStart &&
     previous.planEnd === planEnd &&
+    previous.previousRuns === previousRuns &&
     previous.draft === draft &&
     previous.biomes.length === biomes.length &&
     previous.biomes.every((biome, index) => biome === biomes[index])
@@ -431,6 +452,7 @@ function decodeRoutePlan(
     loadout: decodedLoadout,
     ...(practiceStart === undefined ? {} : { practiceStart }),
     ...(planEnd === undefined ? {} : { planEnd }),
+    ...(previousRuns === undefined ? {} : { previousRuns }),
     draft,
     biomes: Object.freeze(biomes),
   });

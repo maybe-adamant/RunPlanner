@@ -207,6 +207,22 @@ The route optionally owns `practiceStart`, the Practice mode start point;
 [Run-Start Installation](RUN_START_INSTALLATION.md#authored-start-point) owns
 its decoding, command and eligibility.
 
+The route optionally owns `previousRuns`, what the player's recent completed
+runs make legal that the engine refuses otherwise. It holds the Story rooms
+forced as unseen in their last `ForceIfUnseenForRuns` runs
+([Game Generation Rules](GAME_GENERATION_RULES.md#candidate-and-door-contract))
+and, by biome, the Shovel and Pickaxe whose boss-area point the realm's last
+run forces
+([resource audit](../audits/room-features/ROOM_FEATURES_GAME_DATA_AUDIT.md)).
+A history condition that only makes the game stricter gets no flag. Every flag
+is off while absent, so the record exists only while one is on. The route's
+itinerary bounds which flags it may hold, and a brand-new profile holds none.
+Decoding is strict and canonical (itinerary order, Shovel before Pickaxe, no
+empty entries). `ReplacePreviousRuns` replaces the record as one route history
+edit, keeps identity on a no-op and removes it when every flag is off.
+`ReplaceRoute` keeps it; `ReplaceDreamItinerary` drops the flags of biomes
+that leave the itinerary.
+
 The route optionally owns `planEnd`, the room after which the plan stops:
 its biome and occurrence. Decoding is strict (a configured biome, an existing
 occurrence of its topology). `ReplacePlanEnd` sets or clears it as one route

@@ -1,3 +1,4 @@
+import { routePreviousRuns } from '../../authored-project/previous-runs';
 import { resolveRoutePosition } from '../../authored-project/route-context';
 import type { Catalog } from '../../catalog-schema';
 import { semanticAddressKey, type ExitDecisionAddress } from '../../authored-project/addresses';
@@ -87,6 +88,7 @@ function evaluatePrefixTakeover(
       ownerHistory,
       query.gameName,
       resolveRoutePosition(catalog, project.route, query.source.biomeKey).ordinal,
+      routePreviousRuns(project.route),
       ordinaryBatchCount(catalog, prefix.decisions),
       biome.rewards.targetHistory,
     ),
@@ -144,6 +146,7 @@ export function evaluateTakeoverPrebossBatch(
       query.source,
       query.gameName,
       resolveRoutePosition(catalog, project.route, query.source.biomeKey).ordinal,
+      routePreviousRuns(project.route),
       candidate.rewards.targetHistory,
     ),
   });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import {
+  NO_PREVIOUS_RUNS,
   applyProjectCommand,
   createLocalRewardAddress,
   createOccurrenceId,
@@ -103,6 +104,7 @@ function combat09GoldEvents(
     {
       routePosition: ordinaryRoutePosition(catalog, 'Underworld', 'H'),
       resourcePlacements: EMPTY_RESOURCE_PLACEMENTS,
+      previousRuns: NO_PREVIOUS_RUNS,
       loadout: ordered.route!.loadout,
       seed: {
         history: g.history,

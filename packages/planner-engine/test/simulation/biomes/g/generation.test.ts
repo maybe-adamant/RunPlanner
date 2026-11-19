@@ -164,6 +164,7 @@ describe('G generation and takeover', () => {
         }),
         'G_PreBoss01',
         2,
+        {},
       ),
     ).toMatchObject({
       gameName: 'G_PreBoss01',
