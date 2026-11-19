@@ -225,6 +225,7 @@ export function materializeAuthoredRoom(
           context.catalog,
           context.biome,
           context.occurrence,
+          pickupProducers,
           siteKey,
           routeStartIncoming ?? undefined,
         ))) ||

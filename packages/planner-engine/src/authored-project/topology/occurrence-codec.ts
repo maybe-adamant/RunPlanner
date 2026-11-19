@@ -1237,7 +1237,9 @@ export function decodeRoomOccurrence(input: {
       `${rawOccurrence.path}.fountainRarityResult`,
       'requires the declaration-owned fountain action',
     );
-  // A pickup takes Artificer only where its properties allow it.
+  // A pickup takes Artificer only where its properties allow it. A producer's
+  // own block stays a repairable finding, as saves have held it, so the codec
+  // reads no producer.
   const converted = authoredAcquisitionSources(
     biomeAddress,
     decodedOccurrence,
@@ -1251,6 +1253,7 @@ export function decodeRoomOccurrence(input: {
     const pickupRoom = authoredPickupRoom(
       biomeAddress,
       decodedOccurrence,
+      [],
       routeStartIncoming ?? undefined,
     );
     for (const source of converted) {

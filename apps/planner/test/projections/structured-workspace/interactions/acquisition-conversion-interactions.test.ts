@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import * as support from '@planner-test/support/structured-workspace/interaction-binding.test-support';
 import type { CandidateProjectionSession } from '@planner-test/support/structured-workspace/interaction-binding.test-support';
 import { projectStructuredWorkspaceFixture } from '@planner-test/fixtures/structuredWorkspace';
-import { collectTestRequiredItems } from '@run-planner/test-fixtures/shared';
+import {
+  collectTestRequiredItems,
+  loadTestSavedOccurrenceEdit,
+  loadTestSavedSeaStarResult,
+} from '@run-planner/test-fixtures/shared';
 import {
   surfaceTravelDealRefillAnvilProject,
   surfaceTravelDealRefillAnvilResult,
@@ -123,11 +127,25 @@ describe('acquisition-conversion-interactions', () => {
       selection: createRouteStartKeepsakeSelectionAddress('Surface'),
       keepsakeKey: 'GoldifyKeepsake',
     });
-    project = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceAcquisitionDisposition',
-      acquisition,
-      value: { kind: 'timePiece' },
-    });
+    // Its command refuses a bought item; an older save may still hold the conversion.
+    project = loadTestSavedOccurrenceEdit(
+      project,
+      catalog,
+      createOccurrenceAddress(pBiome, pOccurrenceIds.prebossShop),
+      (shop) => {
+        const saved = shop.state as {
+          shop: {
+            offers: Record<
+              string,
+              { reward: { dispositionByAcquisitionRole: Record<string, unknown> } }
+            >;
+          };
+        };
+        saved.shop.offers.MajorNonBoon!.reward.dispositionByAcquisitionRole.weaponUpgrade = {
+          kind: 'timePiece',
+        };
+      },
+    );
 
     const assembly = simulateProjectAssembly(catalog, project);
     const candidate = services.candidateSessions.bind(assembly).acquisitionConversion(acquisition);
@@ -243,11 +261,21 @@ describe('acquisition-conversion-interactions', () => {
       ['Minor'],
     );
     project = prepareLegalPomTraitOffers(project).project;
-    project = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceSeaStarResult',
+    // Its command refuses a bought Pom; an older save may still hold the result.
+    project = loadTestSavedSeaStarResult(
+      project,
+      catalog,
+      createOccurrenceAddress(pBiome, shopId),
       acquisition,
-      procced: true,
-    });
+      {
+        offer: { rewardType: 'StackUpgrade' },
+        traitOffersByAcquisitionRole: {},
+        levelResolutionsByAcquisitionRole: {
+          self: { kind: 'choice', offeredTraitKeys: [], selectedTraitKey: null },
+        },
+        dispositionByAcquisitionRole: { self: { kind: 'normal' } },
+      },
+    );
     const shop = project.route.biomes
       .find((biome) => biome.biomeKey === 'P')
       ?.topology?.occurrences.find((occurrence) => occurrence.occurrenceId === shopId);

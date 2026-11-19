@@ -850,8 +850,10 @@ trait acquisition. Its optional same-room drops spawn with it and stay
 unplaced until the owner picks them up, after the source acquisition or in the
 room-exit window for drops that settle there; clocked drops likewise, and a
 whole-route replacement keeps exactly the pickups it carries. Removing or
-replacing the source removes its drops with it. A Sea Star result owns at most one non-recursive duplicate
-entry at its normal source acquisition role. The proc is an observation:
+replacing the source removes its drops with it. A Sea Star result owns at most one duplicate
+entry at its normal source acquisition role; the duplicate is never copied
+again, though a consumable's duplicate may still take the Artificer, whose
+replacement entry it then owns like any other source. The proc is an observation:
 setting it adds the entry, whose duplicate then lies live for its owner to
 pick up through its ordinary Room Action, and clearing it removes the entry and
 any such action, each as one semantic command and one undo step. A retained

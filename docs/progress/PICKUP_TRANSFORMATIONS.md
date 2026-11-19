@@ -69,7 +69,7 @@ came from breaking this:
      | ---------------------------- | -------- | --------------- | ------------------------ | ------- | ------- | -------- |
      | Sea Star, boon or Pom        | new      | no              | n/a                      | type    | no      | yes      |
      | Sea Star, consumable         | same     | no              | carried                  | carried | carried | carried  |
-     | Artificer                    | new      | parent and type | type (none in its store) | type    | no      | carried  |
+     | Artificer                    | new      | parent and type | type (none in its store) | type    | no      | yes      |
      | Store spawn, Hermes delivery | new      | no              | type                     | type    | no      | per site |
      | Box unwrap                   | new      | type            | n/a                      | no      | no      | per site |
      | Goldify                      | terminal |                 |                          |         |         |          |
@@ -136,6 +136,6 @@ came from breaking this:
 | ------------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1 Judge at the row             | done, awaiting review | Activation pass, Shop entry facts, placeholders and Sea Star side map removed. Equivalence: 54 cases, `simulation` only.                                                                                             |
 | 2 Property record              | done, awaiting review | One authority in `pickup-properties.ts`; offer, commands, codec, settlement read it. Equivalence: 128 cases, `simulation` only, the renamed snapshot field. Artificer replacement rows stay `required`, not carried. |
-| 3 Artificer on a Sea Star copy | not started           | Schema revision.                                                                                                                                                                                                     |
+| 3 Artificer on a Sea Star copy | done, awaiting review | Schema 104.2. Copy and Hermes delivery take Artificer; replacement stays required. Producer blocks moved into the record; commands refuse what it refuses. Equivalence: 130 cases, no drift.                         |
 | 4 Game module                  | not started           |                                                                                                                                                                                                                      |
 | 5 Closure                      | not started           |                                                                                                                                                                                                                      |

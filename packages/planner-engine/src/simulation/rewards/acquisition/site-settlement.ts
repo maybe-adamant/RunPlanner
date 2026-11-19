@@ -16,13 +16,12 @@ import {
 } from '../../../authored-project/acquisition/artificer';
 import type { AuthoredRewardState } from '../../../authored-project/model';
 import {
-  derivedPickupProperties,
+  artificerReplacementProperties,
   type PickupProperties,
 } from '../../../authored-project/acquisition/pickup-properties';
 import type { Catalog } from '../../../catalog-schema';
 import {
   isOfferSupportedAtResolutionPoint,
-  resolveAcquisitionRole,
   type ResolvedRewardOffer,
 } from '../../../reward-kernel';
 import {
@@ -508,15 +507,6 @@ export function settleArtificerReplacementAcquisition(
     throw new Error(`${replacement.offer.rewardType} has no RoomReward lifecycle`);
   const roleFrontiers: AcquisitionRoleFrontier[] = [];
   const traitChildSettlements: ReachedTraitChildCheckpoint[] = [];
-  const sourceAcquisition = resolveAcquisitionRole(
-    catalog.rewards,
-    request.sourceReward.offer,
-    request.acquisitionRole,
-    'roomRewardPickup',
-  );
-  const sourceCanDuplicate =
-    catalog.rewards.acquisitions.byKey[sourceAcquisition.acquisition.gameName]?.canDuplicate ===
-    true;
   let current = reached;
   for (const binding of lifecycle.acquisitionLifecycle) {
     const settled = applyProducerRoleHistory(
@@ -534,10 +524,11 @@ export function settleArtificerReplacementAcquisition(
             : { sourceTimelineOwner: request.timelineOwner }),
           sourceRole: request.acquisitionRole,
         }),
-        properties: derivedPickupProperties(
-          'artificer',
+        properties: artificerReplacementProperties(
+          catalog,
           request.sourceProperties,
-          sourceCanDuplicate,
+          request.sourceReward.offer,
+          request.acquisitionRole,
         ),
         roomRewardForfeitEligible: true as const,
         traitOffersByAcquisitionRole: replacement.traitOffersByAcquisitionRole,

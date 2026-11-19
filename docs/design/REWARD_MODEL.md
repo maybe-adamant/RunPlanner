@@ -1213,9 +1213,13 @@ source or no reachable replacement entry, blocks at its role: the source is
 neither converted nor acquired normally, and the authored disposition and
 replacement stay for repair.
 
-A retained Sea Star consumable/resource duplicate keeps the exact source
-participation, producer-lifecycle conversion capabilities, and concrete
-identity for its second use; only its Sea Star capability is cleared. A fresh
+A retained Sea Star consumable/resource duplicate is the same object used
+again: it keeps the source's participation, producer lifecycle, concrete
+identity and its Artificer, Time Piece and payment properties, and loses only
+Sea Star. Its Artificer replacement, like every replacement, is a required
+room reward, and it inherits the duplicate's cleared `CanDuplicate`, so Sea
+Star cannot copy it either. A Hermes Shrine delivery is free, so a delivered
+meta drop takes the Artificer too. A fresh
 full Pom instead uses the `RoomReward` lifecycle with fresh unresolved Pom
 detail and no copied Shop or source payload state.
 

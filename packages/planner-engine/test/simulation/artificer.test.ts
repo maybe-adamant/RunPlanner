@@ -90,6 +90,7 @@ import { installHexTree } from '../../src/simulation/hex-progress';
 import {
   derivedPickupProperties,
   placedPickupProperties,
+  producerDropProperties,
 } from '../../src/authored-project/acquisition/pickup-properties';
 
 const biome = createBiomeAddress('Underworld', 'H');
@@ -590,8 +591,12 @@ describe('The Artificer', () => {
       presentsMaterializedScreen: false,
       producerLifecycleKey: 'GeneratedTraitPickup',
       requiredEntryKeys: new Set(),
+      // The copy carries Buried Treasure's drop, which its spawn bars from the Artificer.
       entryProperties: () =>
-        derivedPickupProperties('seaStarSameObject', placedPickupProperties({ kind: 'drop' })),
+        derivedPickupProperties(
+          'seaStarSameObject',
+          producerDropProperties(catalog, 'GeneratedTraitPickup', 'MetaCurrencyDrop'),
+        ),
       historySequence: 1,
       facts: (state) => factsWithHistory(facts(), state.rewardHistory, new Set()),
     });
@@ -651,12 +656,16 @@ describe('The Artificer', () => {
       supported: false,
       evidence: { artificerConversionEligible: false },
     });
-    // Echo's replay binding refuses the Artificer for every replayed type.
+    // Echo's replay is placed barred from the Artificer for every replayed type.
     expect(
       assessArtificerConversion(
         catalog,
         branch,
-        Object.freeze({ ...source('GiftDrop'), producerLifecycleKey: 'EchoLastReward' }),
+        Object.freeze({
+          ...source('GiftDrop'),
+          producerLifecycleKey: 'EchoLastReward',
+          properties: placedPickupProperties({ kind: 'echoReplay' }),
+        }),
         { role: 'self', lifecyclePoint: 'echoReplay' },
       ),
     ).toMatchObject({

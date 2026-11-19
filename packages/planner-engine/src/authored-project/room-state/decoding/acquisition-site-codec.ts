@@ -1,6 +1,5 @@
 import type { Catalog } from '../../../catalog-schema';
 import type { AuthoredRewardState } from '../../model';
-import { parseArtificerReplacementEntryKey } from '../../acquisition/artificer';
 import { parseHermesShrineDeliveryEntryKey } from '../../hermes-shrine-delivery';
 import {
   parseSeaStarDuplicateSiteKey,
@@ -97,8 +96,6 @@ export function decodeAcquisitionSites(
     const hermesShrineDeliverySite = pointKey === 'hermesShrineDelivery';
     const hermesDeliveryEntry = (entryKey: string) =>
       hermesShrineDeliverySite && parseHermesShrineDeliveryEntryKey(entryKey) !== undefined;
-    const hermesArtificerEntry = (entryKey: string) =>
-      hermesShrineDeliverySite && parseArtificerReplacementEntryKey(entryKey) !== undefined;
     const pedestalSite = pointKey === INFERNAL_CONTRACT_PEDESTAL_SITE_KEY;
     const artificerSite =
       pointKey !== 'roomExit' &&
@@ -178,7 +175,7 @@ export function decodeAcquisitionSites(
       continue;
     }
     const levelEffectSource = (key: string): LevelResolutionEffectSource =>
-      artificerSite || hermesArtificerEntry(key)
+      artificerSite
         ? { kind: 'producerLifecycle', key: 'RoomReward' }
         : hermesDeliveryEntry(key)
           ? { kind: 'producerLifecycle', key: 'HermesShrineDelivery' }

@@ -45,6 +45,7 @@ import { baseFacts } from './shop-trait-purchase-support';
 import {
   derivedPickupProperties,
   placedPickupProperties,
+  producerDropProperties,
 } from '../../src/authored-project/acquisition/pickup-properties';
 
 const biome = createBiomeAddress('Underworld', 'F');
@@ -123,7 +124,11 @@ function collectSettlement(
         origin: pickup.origin,
         offer: pickup.offer,
         producerLifecycleKey: pickup.producerLifecycleKey,
-        properties: placedPickupProperties({ kind: 'drop' }),
+        properties: producerDropProperties(
+          catalog,
+          pickup.producerLifecycleKey,
+          pickup.offer.rewardType,
+        ),
         presentsMaterializedScreen: false,
         dispositionByAcquisitionRole: Object.freeze({
           self: Object.freeze({ kind: 'normal' as const }),

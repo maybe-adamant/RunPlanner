@@ -2,6 +2,7 @@ import { roomRunsCages } from '../../../encounters/model';
 import {
   hermesDeliveryPickupProperties,
   placedPickupProperties,
+  producerDropProperties,
 } from '../../../../authored-project/acquisition/pickup-properties';
 import {
   assessReachedHermesDeliveryPlacement,
@@ -20,12 +21,7 @@ import {
   createAcquisitionEntryAddress,
   semanticAddressKey,
 } from '../../../../authored-project/addresses';
-import {
-  acquisitionSiteStorageKey,
-  artificerAcquisitionSite,
-  artificerReplacementEntryKey,
-  parseArtificerReplacementEntryKey,
-} from '../../../../authored-project/acquisition/artificer';
+import { parseArtificerReplacementEntryKey } from '../../../../authored-project/acquisition/artificer';
 import {
   hermesShrineDeliveryEntryKey,
   isSameRoomDelivery,
@@ -39,7 +35,11 @@ import type { CanonicalAuthoredRoom } from '../../../materialization';
 import { pendingHermesShrineDelivery } from './hermes-shrine-purchase';
 import { foldTraitHistoryEvents } from '../../../traits';
 import { ownerRegion, type FindingRegionEntry } from '../../../finding-regions';
-import { canonicalArtificerSource, canonicalPickupProperties } from '../reward-sources';
+import {
+  canonicalArtificerReplacements,
+  canonicalArtificerSource,
+  canonicalPickupProperties,
+} from '../reward-sources';
 import {
   settleArtificerReplacementAcquisition,
   settleOwnedAcquisitionSite,
@@ -251,17 +251,7 @@ export function applyAcquisitionPointReachedTransition(
           facts: (state) => factsAt(input.acquisitionView, state),
           findingChronology: chronology,
           authoredSeaStarDuplicateSiteKeys,
-          artificerReplacementFor(source, role) {
-            const site = artificerAcquisitionSite(room.origin, source);
-            return (
-              room.acquisitionSites[acquisitionSiteStorageKey(site)]?.entries[
-                artificerReplacementEntryKey(source, role)
-              ] ?? null
-            );
-          },
-          artificerReplacementSiteFor(source) {
-            return artificerAcquisitionSite(room.origin, source);
-          },
+          ...canonicalArtificerReplacements(room),
         });
         // A blocked trait child still reaches the delivery's acquisition.
         return Object.freeze({
@@ -468,6 +458,7 @@ export function applyAcquisitionPointReachedTransition(
         });
         return publish({ branch: inputs.sourceBranch, findings });
       }
+      const producerLifecycleKey = capability.producerLifecycleKey;
       const acquisitionView =
         roomView.acquisitionPoints?.find((point) => point.point === event.point)?.before ??
         roomView.preOutgoing ??
@@ -486,8 +477,9 @@ export function applyAcquisitionPointReachedTransition(
         order: Object.freeze([event.entryKey]),
         ...(actionOwner === undefined ? {} : { timelineOwner: actionOwner }),
         requiredEntryKeys: new Set(),
-        producerLifecycleKey: capability.producerLifecycleKey,
-        entryProperties: () => placedPickupProperties({ kind: 'drop' }),
+        producerLifecycleKey,
+        entryProperties: () =>
+          producerDropProperties(catalog, producerLifecycleKey, retained.offer.rewardType),
         historySequence: event.sequence,
         facts: (state) => factsAt(acquisitionView, state),
         findingChronology: chronology,
@@ -577,6 +569,7 @@ export function applyAcquisitionPointReachedTransition(
         findingChronology: chronology,
         authoredSeaStarDuplicateSiteKeys,
         presentsMaterializedScreen: false,
+        ...canonicalArtificerReplacements(room),
       });
       mergeRewardFindingEmissions(findings, settled.findingEmissions);
       const settledEntryKey = semanticAddressKey(entry);

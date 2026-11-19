@@ -1,6 +1,9 @@
 import { catalog } from '@run-planner/hades2-catalog';
 import {
+  acquisitionSiteStorageKey,
   applyProjectCommand,
+  artificerAcquisitionSite,
+  artificerReplacementEntryKey,
   createBiomeAddress,
   createIncomingRewardAddress,
   createAcquisitionEntryAddress,
@@ -17,6 +20,7 @@ import {
   createRouteStartKeepsakeSelectionAddress,
   createTraitOfferAddress,
   roomActionKey,
+  type AcquisitionRoleAddress,
   type OccurrenceAddress,
   type ProjectCommand,
   type ProjectDocument,
@@ -39,6 +43,8 @@ import {
   replaceTestPlacedItem,
   supportedTraitOffer,
 } from '@run-planner/test-fixtures/shared';
+import { authorTestArtificerReplacement } from '@run-planner/test-fixtures/underworld';
+import { createUnresolvedAcquisitionRewardState } from '../../src/authored-project/traits/state';
 import { withArcana, withJudgment } from './rerolls';
 
 export const evaluate = (project: ProjectDocument) => simulateProjectAssembly(catalog, project);
@@ -205,5 +211,40 @@ export function shipRoomSeaStarShrineProject(): ProjectDocument {
       siteKey: seaStarDuplicateSiteKey(shipBones),
       entryKey: SEA_STAR_DUPLICATE_ENTRY_KEY,
     }),
+  );
+}
+
+/** The ship room with the Artificer converting one of its pickups into Max Health, picked up. */
+export function shipRoomArtificerProject(acquisition: AcquisitionRoleAddress): ProjectDocument {
+  const project = authorTestArtificerReplacement(
+    shipRoomSeaStarShrineProject(),
+    catalog,
+    acquisition,
+    createUnresolvedAcquisitionRewardState(
+      catalog,
+      { rewardType: 'MaxHealthDrop' },
+      { kind: 'producerLifecycle', key: 'RoomReward' },
+      shipRoom.routeKey,
+    ),
+  );
+  return placeTestLivePickup(
+    project,
+    shipRoom,
+    roomActionKey({
+      kind: 'interactAcquisitionEntry',
+      siteKey: acquisitionSiteStorageKey(artificerAcquisitionSite(shipRoom, acquisition.owner)),
+      entryKey: artificerReplacementEntryKey(acquisition.owner, acquisition.acquisitionRole),
+    }),
+  );
+}
+
+/** The Artificer's replacement of one ship room pickup. */
+export function shipRoomReplacement(acquisition: AcquisitionRoleAddress): AcquisitionRoleAddress {
+  return createAcquisitionRoleAddress(
+    createAcquisitionEntryAddress(
+      artificerAcquisitionSite(shipRoom, acquisition.owner),
+      artificerReplacementEntryKey(acquisition.owner, acquisition.acquisitionRole),
+    ),
+    'self',
   );
 }

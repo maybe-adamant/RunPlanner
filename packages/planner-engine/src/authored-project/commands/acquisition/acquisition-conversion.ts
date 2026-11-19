@@ -22,6 +22,8 @@ import {
 } from '../../acquisition/artificer';
 import { createBiomeAddress, createOccurrenceAddress } from '../../addresses';
 import { authoredPickupProperties } from '../../acquisition/pickup-properties';
+import { selectedPickupProducers } from '../../acquisition/pickup-producers';
+import { resolveEntryDeclaration } from '../../room-state/entry-resolution';
 import {
   defaultHermesShrineDeliveryReward,
   parseHermesShrineDeliveryEntryKey,
@@ -122,19 +124,38 @@ export function applyAcquisitionDispositionCommand(
   ) {
     failCommand(command, 'acquisition owner is outside its addressed biome');
   }
-  if (
-    command.value.kind === 'artificer' &&
-    !authoredPickupProperties(
-      catalog,
-      createBiomeAddress(owner.routeKey, owner.biomeKey),
-      occurrence,
-      owner,
-      routeStartIncomingReward(document, located.routePosition, occurrence) ?? undefined,
-    ).artificer
-  )
-    failCommand(command, 'its pickup cannot take Artificer');
+  const biome = createBiomeAddress(owner.routeKey, owner.biomeKey);
+  const routeStart = routeStartIncomingReward(document, located.routePosition, occurrence);
   const role = command.acquisition.acquisitionRole;
   const replace = (reward: AuthoredRewardState) => {
+    if (command.value.kind !== 'normal') {
+      const properties = authoredPickupProperties(
+        catalog,
+        biome,
+        occurrence,
+        selectedPickupProducers(
+          catalog,
+          biome,
+          occurrence,
+          resolveEntryDeclaration(catalog.rooms.byKey[occurrence.gameName]!, located.routePosition),
+          located.routePosition.ordinal,
+          routeStart ?? undefined,
+        ),
+        command.acquisition.owner,
+        routeStart ?? undefined,
+      );
+      // A bought pickup takes neither.
+      if (
+        properties.paid ||
+        (command.value.kind === 'artificer' ? !properties.artificer : !properties.goldify)
+      )
+        failCommand(
+          command,
+          command.value.kind === 'artificer'
+            ? 'its pickup cannot take Artificer'
+            : 'its pickup cannot take the Time Piece',
+        );
+    }
     try {
       return updateReward(reward, catalog, role, command.value);
     } catch (error) {

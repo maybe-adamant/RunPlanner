@@ -365,15 +365,16 @@ export function activeRoomActionReferences(
   const structuralEchoEntries = new Set(
     echoLastRewardPickupEntryKeys(catalog, occurrence.encounters),
   );
+  const activeProducers = activeSelectedPickupProducers(
+    catalog,
+    biome,
+    occurrence,
+    room,
+    routePosition.ordinal,
+    scope?.incomingRewardState ?? undefined,
+  );
   const activePickupEntries = new Set(
-    activeSelectedPickupProducers(
-      catalog,
-      biome,
-      occurrence,
-      room,
-      routePosition.ordinal,
-      scope?.incomingRewardState ?? undefined,
-    ).flatMap((producer) =>
+    activeProducers.flatMap((producer) =>
       producer.pickups.map((pickup) => JSON.stringify([producer.siteKey, pickup.key])),
     ),
   );
@@ -415,6 +416,7 @@ export function activeRoomActionReferences(
           catalog,
           biome,
           occurrence,
+          activeProducers,
           siteKey,
           scope?.incomingRewardState ?? undefined,
         )

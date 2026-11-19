@@ -16,6 +16,8 @@ export type {
 export {
   authorTestArtificerReplacement,
   editTestRoomActionOrder,
+  loadTestSavedOccurrenceEdit,
+  loadTestSavedSeaStarResult,
   purchaseTestHermesShrineOffer,
   replaceTestRoomActionOrder,
   replaceTestShopOfferActions,

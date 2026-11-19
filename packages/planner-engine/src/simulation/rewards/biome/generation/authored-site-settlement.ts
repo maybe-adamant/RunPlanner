@@ -7,11 +7,6 @@ import {
 } from '../../../../authored-project/addresses';
 import { roomActionKey } from '../../../../authored-project/room-actions/key';
 import {
-  acquisitionSiteStorageKey,
-  artificerAcquisitionSite,
-  artificerReplacementEntryKey,
-} from '../../../../authored-project/acquisition/artificer';
-import {
   SEA_STAR_DUPLICATE_ENTRY_KEY,
   parseSeaStarDuplicateSiteKey,
   seaStarDuplicateUsesFreshObject,
@@ -28,6 +23,7 @@ import { assessSeaStarDuplication } from '../../acquisition/conversions';
 import {
   derivedPickupProperties,
   placedPickupProperties,
+  producerDropProperties,
 } from '../../../../authored-project/acquisition/pickup-properties';
 import { settlePickupAcquisitionSite } from '../../acquisition/site-settlement';
 import { settleShopAcquisitionSite } from '../../shop/settlement';
@@ -39,7 +35,7 @@ import {
 } from '../../producer-frontiers';
 import { createBiomeRewardFacts } from '../../facts';
 import { BiomeRewardSimulationContractError } from '../biome-contract';
-import { canonicalArtificerSource } from '../reward-sources';
+import { canonicalArtificerReplacements, canonicalArtificerSource } from '../reward-sources';
 import { erisGiftDropped } from '../lifecycle-transitions/eris-interacted';
 import { rewardFindingChronologyForRoom } from '../finding-chronology';
 import {
@@ -272,6 +268,7 @@ export function settleAuthoredAcquisitionSite(
             duplicateUsesFreshObject ? 'seaStarFresh' : 'seaStarSameObject',
             seaStarSourceFrontier.source.properties,
           ),
+        ...canonicalArtificerReplacements(room),
         authoredSeaStarDuplicateSiteKeys,
         historySequence,
         findingChronology: rewardFindingChronologyForRoom(
@@ -355,11 +352,15 @@ export function settleAuthoredAcquisitionSite(
               { kind: 'producerLifecycle', key: 'EchoLastReward' },
               room.origin.routeKey,
             );
-      // Echo's replay is placed as one; every other producer pickup is a free drop.
-      const pickupProperties = (entryKey: string) =>
-        placedPickupProperties({
-          kind: echoReplay && entryKey === replayEntryKey ? 'echoReplay' : 'drop',
-        });
+      // Echo's replay is placed as one; every other producer pickup is its producer's drop.
+      const pickupProperties = (entryKey: string, rewardType?: string) => {
+        if (echoReplay && entryKey === replayEntryKey)
+          return placedPickupProperties({ kind: 'echoReplay' });
+        const placed = rewardType ?? selectedSite.entries[entryKey]?.offer.rewardType;
+        return placed === undefined
+          ? placedPickupProperties({ kind: 'drop' })
+          : producerDropProperties(catalog, producer.producerLifecycleKey, placed);
+      };
       const pickupFacts = (state: SimulationState) =>
         createBiomeRewardFacts({
           catalog,
@@ -425,24 +426,14 @@ export function settleAuthoredAcquisitionSite(
               }),
             }
           : {}),
-        entryProperties: pickupProperties,
+        entryProperties: (entryKey) => pickupProperties(entryKey),
         authoredSeaStarDuplicateSiteKeys,
         requiredEntryKeys,
         historySequence,
         findingChronology,
         facts: pickupFacts,
         presentsMaterializedScreen: true,
-        artificerReplacementFor(source, role) {
-          const site = artificerAcquisitionSite(room.origin, source);
-          return (
-            room.acquisitionSites[acquisitionSiteStorageKey(site)]?.entries[
-              artificerReplacementEntryKey(source, role)
-            ] ?? null
-          );
-        },
-        artificerReplacementSiteFor(source) {
-          return artificerAcquisitionSite(room.origin, source);
-        },
+        ...canonicalArtificerReplacements(room),
       });
       mergeRewardFindingEmissions(targetFindings, settled.findingEmissions);
       if (!replayUnreached) {
@@ -517,24 +508,14 @@ export function settleAuthoredAcquisitionSite(
                   ...(echoReplay && replayEntryKey === frontier.address.entryKey
                     ? { createdNotGivenEntryKeys: new Set([replayEntryKey]) }
                     : {}),
-                  entryProperties: pickupProperties,
+                  entryProperties: (entryKey) => pickupProperties(entryKey, offer.rewardType),
                   authoredSeaStarDuplicateSiteKeys,
                   requiredEntryKeys,
                   historySequence,
                   findingChronology,
                   facts: pickupFacts,
                   presentsMaterializedScreen: true,
-                  artificerReplacementFor(source, role) {
-                    const site = artificerAcquisitionSite(room.origin, source);
-                    return (
-                      room.acquisitionSites[acquisitionSiteStorageKey(site)]?.entries[
-                        artificerReplacementEntryKey(source, role)
-                      ] ?? null
-                    );
-                  },
-                  artificerReplacementSiteFor(source) {
-                    return artificerAcquisitionSite(room.origin, source);
-                  },
+                  ...canonicalArtificerReplacements(room),
                 },
               );
               return Object.freeze({

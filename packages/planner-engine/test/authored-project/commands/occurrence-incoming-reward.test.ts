@@ -531,14 +531,16 @@ describe('authored-project incoming reward commands', () => {
         (candidate) => candidate.occurrenceId === goldenFOccurrenceId(1, 1),
       )!;
     const siteKey = seaStarDuplicateSiteKey(acquisition);
-    expect(seaStarDuplicateSourceIsActive(catalog, goldenFBiome, occurrence(), siteKey)).toBe(true);
+    expect(seaStarDuplicateSourceIsActive(catalog, goldenFBiome, occurrence(), [], siteKey)).toBe(
+      true,
+    );
     project = applyProjectCommand(project, catalog, {
       kind: 'ReplaceAcquisitionDisposition',
       acquisition,
       value: { kind: 'timePiece' },
     });
     expect(occurrence().acquisitionSites?.[siteKey]).toBeDefined();
-    expect(seaStarDuplicateSourceIsActive(catalog, goldenFBiome, occurrence(), siteKey)).toBe(
+    expect(seaStarDuplicateSourceIsActive(catalog, goldenFBiome, occurrence(), [], siteKey)).toBe(
       false,
     );
   });
@@ -595,7 +597,7 @@ describe('authored-project incoming reward commands', () => {
     });
 
     expect(
-      seaStarDuplicateSourceIsActive(catalog, pBiome, nestedFreePickup, duplicateSiteKey),
+      seaStarDuplicateSourceIsActive(catalog, pBiome, nestedFreePickup, [], duplicateSiteKey),
     ).toBe(true);
   });
 

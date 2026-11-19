@@ -8,6 +8,8 @@ import {
   createRoomActionAddress,
   createShopOfferAddress,
   createTraitOfferAddress,
+  encodeProjectDocument,
+  parseProjectDocument,
   roomActionDomainForOccurrence,
   roomActionKey,
   scheduleRequiredRoomActions,
@@ -380,5 +382,50 @@ export function procTestSeaStar(
     ),
     reference,
     index: order.length,
+  });
+}
+
+/**
+ * The plan as a save holds one occurrence edited by hand, loaded through the
+ * save codec: an authored value its commands now refuse, which an older save
+ * may still hold and the editor must still repair.
+ */
+export function loadTestSavedOccurrenceEdit(
+  initial: ProjectDocument,
+  catalog: Catalog,
+  occurrence: ReturnType<typeof createOccurrenceAddress>,
+  edit: (saved: Record<string, unknown>) => void,
+): ProjectDocument {
+  const saved = JSON.parse(encodeProjectDocument(initial)) as {
+    readonly route: {
+      readonly biomes: readonly {
+        readonly biomeKey: string;
+        readonly topology?: { readonly occurrences: readonly Record<string, unknown>[] };
+      }[];
+    };
+  };
+  const room = saved.route.biomes
+    .find((biome) => biome.biomeKey === occurrence.biomeKey)
+    ?.topology?.occurrences.find((candidate) => candidate.occurrenceId === occurrence.occurrenceId);
+  if (room === undefined) throw new Error('the saved plan holds no such occurrence');
+  edit(room);
+  return parseProjectDocument(JSON.stringify(saved), catalog);
+}
+
+/** A Sea Star result held on a pickup its command now refuses to copy, as a save holds it. */
+export function loadTestSavedSeaStarResult(
+  initial: ProjectDocument,
+  catalog: Catalog,
+  occurrence: ReturnType<typeof createOccurrenceAddress>,
+  acquisition: AcquisitionRoleAddress,
+  duplicate: unknown,
+): ProjectDocument {
+  return loadTestSavedOccurrenceEdit(initial, catalog, occurrence, (room) => {
+    room.acquisitionSites = {
+      ...(room.acquisitionSites as Record<string, unknown> | undefined),
+      [seaStarDuplicateSiteKey(acquisition)]: {
+        pickupEntries: { [SEA_STAR_DUPLICATE_ENTRY_KEY]: duplicate },
+      },
+    };
   });
 }

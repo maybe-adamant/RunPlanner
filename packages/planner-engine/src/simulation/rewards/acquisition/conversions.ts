@@ -30,7 +30,7 @@ import type { AcquisitionRoleResolution, RewardFactsFactory } from './contracts'
 
 import { resolvedAcquisitionSource, type AcquisitionSource } from './source';
 import {
-  derivedPickupProperties,
+  artificerReplacementProperties,
   pickupRoleStatic,
   type PickupRoleStatic,
 } from '../../../authored-project/acquisition/pickup-properties';
@@ -86,9 +86,8 @@ export function assessSeaStarDuplication(
   const role = pickupRoleStatic(
     catalog,
     source.properties,
-    source,
+    source.offer,
     resolution.role,
-    resolution.lifecyclePoint,
     resolved.acquisition.gameName,
   );
   const seaStarActive = branch.state.traitHistory.equippedTraits.DoubleRewardBoon !== undefined;
@@ -103,7 +102,7 @@ export function assessSeaStarDuplication(
     seaStarActive,
     instanceProvenance: provenance(role.properties),
     normalDisposition,
-    blocksSeaStarDuplication: !role.properties.seaStar || role.duplicationExempt,
+    blocksSeaStarDuplication: !role.properties.seaStar,
   });
   return Object.freeze({
     supported: role.seaStar && seaStarActive && normalDisposition,
@@ -131,9 +130,8 @@ export function assessTimePieceConversion(
   const roleStatic = pickupRoleStatic(
     catalog,
     source.properties,
-    source,
+    source.offer,
     role,
-    lifecyclePoint,
     acquisition.acquisition.gameName,
   );
   const remainingCharges = branch.state.keepsakes.timePiece?.remainingCharges ?? 0;
@@ -170,9 +168,8 @@ export function assessArtificerConversion(
   const role = pickupRoleStatic(
     catalog,
     source.properties,
-    source,
+    source.offer,
     resolution.role,
-    resolution.lifecyclePoint,
     acquisition.acquisition.gameName,
   );
   // The Artificer converts only while Barren has not unequipped its card.
@@ -186,7 +183,7 @@ export function assessArtificerConversion(
     role: resolution.role,
     lifecyclePoint: resolution.lifecyclePoint,
     artificerConversionEligible: role.artificerConversionEligible,
-    blocksArtificerConversion: role.blocksArtificerConversion || !role.properties.artificer,
+    blocksArtificerConversion: !role.properties.artificer,
     instanceProvenance: provenance(role.properties),
     ...(status === undefined ? {} : { artificerRarity: status.rarity }),
     artificerCapacity: status?.capacity ?? 0,
@@ -329,11 +326,11 @@ export function generateArtificerReplacement(
               : { sourceTimelineOwner: incoming.timelineOwner }),
             sourceRole: resolution.role,
           }),
-          properties: derivedPickupProperties(
-            'artificer',
+          properties: artificerReplacementProperties(
+            catalog,
             incoming.properties,
-            catalog.rewards.acquisitions.byKey[acquisition.acquisition.gameName]?.canDuplicate ===
-              true,
+            incoming.offer,
+            resolution.role,
           ),
           roomRewardForfeitEligible: true as const,
           traitOffersByAcquisitionRole: artificerReplacement.traitOffersByAcquisitionRole,

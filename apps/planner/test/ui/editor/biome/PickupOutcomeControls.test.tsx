@@ -15,6 +15,7 @@ import { pickerOptions } from '@planner-test/support/live-row';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadNemesisPomSeaStarCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import {
+  loadTestSavedSeaStarResult,
   prepareLegalPomTraitOffers,
   replaceTestShopOfferActions,
 } from '@run-planner/test-fixtures/shared';
@@ -66,11 +67,21 @@ describe('Pickup outcome controls', () => {
       ['Minor'],
     );
     project = prepareLegalPomTraitOffers(project).project;
-    project = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceSeaStarResult',
+    // Its command refuses a bought Pom; an older save may still hold the result.
+    project = loadTestSavedSeaStarResult(
+      project,
+      catalog,
+      createOccurrenceAddress(pBiome, shopId),
       acquisition,
-      procced: true,
-    });
+      {
+        offer: { rewardType: 'StackUpgrade' },
+        traitOffersByAcquisitionRole: {},
+        levelResolutionsByAcquisitionRole: {
+          self: { kind: 'choice', offeredTraitKeys: [], selectedTraitKey: null },
+        },
+        dispositionByAcquisitionRole: { self: { kind: 'normal' } },
+      },
+    );
     expect(
       simulateProject(catalog, project).findings.some(
         (finding) =>

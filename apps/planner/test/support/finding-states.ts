@@ -16,6 +16,7 @@ import {
 import {
   authorLegalTraitOffers,
   collectTestRequiredItems,
+  loadTestSavedSeaStarResult,
   replaceTestPlacedItem,
   prepareLegalPomTraitOffers,
   replaceTestRoomActionOrder,
@@ -84,11 +85,21 @@ export function staleSeaStarProject(): ProjectDocument {
     'Minor',
   ]);
   project = prepareLegalPomTraitOffers(project).project;
-  return applyProjectCommand(project, catalog, {
-    kind: 'ReplaceSeaStarResult',
-    acquisition: createAcquisitionRoleAddress(offer, 'self'),
-    procced: true,
-  });
+  // Its command refuses a bought Pom; an older save may still hold the result.
+  return loadTestSavedSeaStarResult(
+    project,
+    catalog,
+    createOccurrenceAddress(pBiome, shopId),
+    createAcquisitionRoleAddress(offer, 'self'),
+    {
+      offer: { rewardType: 'StackUpgrade' },
+      traitOffersByAcquisitionRole: {},
+      levelResolutionsByAcquisitionRole: {
+        self: { kind: 'choice', offeredTraitKeys: [], selectedTraitKey: null },
+      },
+      dispositionByAcquisitionRole: { self: { kind: 'normal' } },
+    },
+  );
 }
 
 /** An unresolved All Together or Natural Selection pick after the boons it requires. */

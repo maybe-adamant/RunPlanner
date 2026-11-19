@@ -28,6 +28,8 @@ import {
   createDefaultAuthoredHexTree,
   resolveRoutePosition,
   type ProjectDocument,
+  seaStarDuplicateSiteKey,
+  SEA_STAR_DUPLICATE_ENTRY_KEY,
 } from '@run-planner/engine/authored-project';
 import {
   derivedAcquisitionEntriesForProjectEvaluationAssembly,
@@ -851,23 +853,31 @@ describe('Hermes Shrine delayed deliveries', () => {
       ),
       'self',
     );
-    const duplicated = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceSeaStarResult',
-      acquisition,
-      procced: true,
+    // The spawned store item has CanDuplicate cleared.
+    expect(() =>
+      applyProjectCommand(project, catalog, {
+        kind: 'ReplaceSeaStarResult',
+        acquisition,
+        procced: true,
+      }),
+    ).toThrow(/its pickup cannot be copied by Sea Star/);
+    // A result a plan already holds stays dormant.
+    const siteKey = seaStarDuplicateSiteKey(acquisition);
+    const retained = Object.freeze({
+      ...host,
+      acquisitionSites: Object.freeze({
+        ...host.acquisitionSites,
+        [siteKey]: Object.freeze({
+          pickupEntries: Object.freeze({
+            [SEA_STAR_DUPLICATE_ENTRY_KEY]:
+              host.acquisitionSites!.hermesShrineDelivery!.pickupEntries![entryKey]!,
+          }),
+        }),
+      }),
     });
-    const duplicatedHost = duplicated.route.biomes
-      .find((candidate) => candidate.biomeKey === biome.biomeKey)!
-      .topology!.occurrences.find((occurrence) => occurrence.occurrenceId === host.occurrenceId)!;
-    const siteKey = Object.keys(duplicatedHost.acquisitionSites!).find((key) =>
-      key.startsWith('seaStarDuplicate:'),
-    )!;
-
-    // The spawned store item has CanDuplicate cleared, so the result stays dormant.
-    expect(seaStarDuplicateSourceIsActive(catalog, biomeAddress, duplicatedHost, siteKey)).toBe(
+    expect(seaStarDuplicateSourceIsActive(catalog, biomeAddress, retained, [], siteKey)).toBe(
       false,
     );
-    expect(() => simulateProject(catalog, duplicated)).not.toThrow();
   });
 
   it('keeps a delivery pending past the end of a short itinerary without a finding', () => {

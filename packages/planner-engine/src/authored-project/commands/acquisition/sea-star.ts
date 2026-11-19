@@ -1,16 +1,17 @@
 import type { Catalog } from '../../../catalog-schema';
 import type { ProjectDocument } from '../../model';
-import { createBiomeAddress, createOccurrenceAddress, semanticAddressKey } from '../../addresses';
+import { createBiomeAddress, createOccurrenceAddress } from '../../addresses';
 import { acquisitionSiteStorageKey } from '../../acquisition/artificer';
 import {
   createSeaStarDuplicateRewardState,
-  encounterUnduplicableOwnerKeys,
   SEA_STAR_DUPLICATE_ENTRY_KEY,
   seaStarDuplicateAcquisitionSite,
 } from '../../acquisition/sea-star';
 import { authoredAcquisitionSourceAt } from '../../acquisition/acquisition-sources';
 import { routeStartIncomingReward } from '../../room-state/starting-reward';
-import { resolveAcquisitionRole } from '../../../reward-kernel/history';
+import { authoredPickupRoleStatic } from '../../acquisition/pickup-properties';
+import { selectedPickupProducers } from '../../acquisition/pickup-producers';
+import { resolveEntryDeclaration } from '../../room-state/entry-resolution';
 import { failCommand, requireOccurrence, requireTopology, type LocatedBiome } from '../contract';
 import { replaceOccurrence, updateOccurrenceTopology } from '../occurrence/mutation';
 import type { SeaStarResultCommand } from '../types';
@@ -42,28 +43,30 @@ export function applySeaStarResultCommand(
   );
   if (source === undefined) failCommand(command, 'has no authored concrete acquisition');
   const reward = source.reward;
+  // Sea Star copies only a pickup whose static answers let it.
   if (command.procced) {
+    const biome = createBiomeAddress(command.acquisition.routeKey, command.acquisition.biomeKey);
+    const routeStart =
+      routeStartIncomingReward(document, located.routePosition, occurrence) ?? undefined;
     if (
-      command.acquisition.owner.kind === 'acquisitionEntry' &&
-      command.acquisition.owner.site.pointKey.startsWith('seaStarDuplicate:')
-    )
-      failCommand(command, 'cannot duplicate a Sea Star duplicate');
-    const resolved = resolveAcquisitionRole(
-      catalog.rewards,
-      reward.offer,
-      command.acquisition.acquisitionRole,
-      'roomRewardPickup',
-    );
-    if (catalog.rewards.acquisitions.byKey[resolved.acquisition.gameName]?.canDuplicate !== true)
-      failCommand(command, 'source declaration cannot duplicate');
-    if (
-      encounterUnduplicableOwnerKeys(
+      !authoredPickupRoleStatic(
         catalog,
-        createBiomeAddress(command.acquisition.routeKey, command.acquisition.biomeKey),
+        biome,
         occurrence,
-      ).has(semanticAddressKey(command.acquisition.owner))
+        selectedPickupProducers(
+          catalog,
+          biome,
+          occurrence,
+          resolveEntryDeclaration(catalog.rooms.byKey[occurrence.gameName]!, located.routePosition),
+          located.routePosition.ordinal,
+          routeStart,
+        ),
+        command.acquisition,
+        reward,
+        routeStart,
+      ).seaStar
     )
-      failCommand(command, 'its room encounter spawned a reward that cannot duplicate');
+      failCommand(command, 'its pickup cannot be copied by Sea Star');
   }
   if (reward.dispositionByAcquisitionRole[command.acquisition.acquisitionRole] === undefined)
     failCommand(command, 'does not own the addressed acquisition role');

@@ -1221,7 +1221,7 @@ describe('route-detour simulation', () => {
           acquisition: createAcquisitionRoleAddress(owner, 'self'),
           procced: true,
         }),
-      ).toThrow(/its room encounter spawned a reward that cannot duplicate/);
+      ).toThrow(/its pickup cannot be copied by Sea Star/);
     expect(() =>
       applyProjectCommand(project, catalog, {
         kind: 'ReplaceSeaStarResult',

@@ -8,6 +8,9 @@ import {
   createIncomingRewardAddress,
   createRoomActionAddress,
   createLevelResolutionAddress,
+  encodeProjectDocument,
+  parseProjectDocument,
+  type ProjectDocument,
   createOccurrenceAddress,
   createOccurrenceId,
   roomActionKey,
@@ -41,6 +44,8 @@ import {
   shipBonesCopy,
   shipNectarDelivery,
   shipRoom,
+  shipRoomArtificerProject,
+  shipRoomReplacement,
   shipRoomSeaStarShrineProject,
   unplace,
   withSeaStar,
@@ -284,15 +289,83 @@ describe('verbs at a position, settled with their results', () => {
             verb.verb,
           ]);
     }
-    // The Artificer converts the Bones; neither its Sea Star copy nor a Shrine delivery takes it.
-    expect(verbsByOwner.get(semanticAddressKey(shipBones))).toContain('transform');
-    expect(verbsByOwner.get(semanticAddressKey(shipBonesCopy))).toEqual(['pickUp']);
-    expect(verbsByOwner.get(semanticAddressKey(shipNectarDelivery))).toEqual(['pickUp']);
-    for (const acquisition of [shipBonesCopy, shipNectarDelivery])
+    // The Artificer converts the Bones, its Sea Star copy and the free Shrine delivery alike.
+    for (const acquisition of [shipBones, shipBonesCopy, shipNectarDelivery]) {
+      expect(verbsByOwner.get(semanticAddressKey(acquisition))).toContain('transform');
       expect(
         acquisitionConversionCandidateForProjectEvaluationAssembly(assembly, acquisition)
           ?.artificerAssessment,
-      ).toMatchObject({ supported: false, permitted: false });
+      ).toMatchObject({ supported: true, permitted: true });
+    }
+  });
+
+  it.each([
+    ['its Sea Star copy of the wheel Bones', shipBonesCopy],
+    ['a Hermes-delivered Nectar', shipNectarDelivery],
+  ] as const)('transforms %s, whose replacement takes no Sea Star nor Artificer', (_, source) => {
+    const before = evaluate(shipRoomSeaStarShrineProject());
+    const rowOf = (project: ProjectDocument) =>
+      project.route.biomes
+        .find((biome) => biome.biomeKey === shipRoom.biomeKey)!
+        .topology!.occurrences.find((room) => room.occurrenceId === shipRoom.occurrenceId)!
+        .roomActions.order.find(
+          (reference) =>
+            reference.kind === 'interactAcquisitionEntry' &&
+            source.owner.kind === 'acquisitionEntry' &&
+            reference.entryKey === source.owner.entryKey,
+        )!;
+    const verb = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, before, {
+      kind: 'row',
+      action: createRoomActionAddress(
+        createBiomeAddress(shipRoom.routeKey, shipRoom.biomeKey),
+        shipRoom.occurrenceId,
+        roomActionKey(rowOf(before.project)),
+      ),
+    })
+      ?.items.flatMap((item) => item.verbs)
+      .find(
+        (candidate) =>
+          candidate.verb === 'transform' &&
+          candidate.acquisition !== undefined &&
+          semanticAddressKey(candidate.acquisition) === semanticAddressKey(source),
+      );
+    if (verb?.choice?.picker !== 'artificerReplacement' || verb.choice.timing !== 'before')
+      throw new Error('expected Artificer picks');
+    const pick = verb.choice.values.find((value) => value.offer.rewardType === 'MaxHealthDrop')!;
+    expect(pick.supported).toBe(true);
+    // The conversion commits clean: only the replacement waits to be picked up.
+    const converted = commit(before, pick.commands);
+    expect(
+      findingsAddedSince(before.evaluation.findings, converted.evaluation.findings).map(
+        (finding) => finding.code,
+      ),
+    ).toEqual(['roomActionPlacementRequired']);
+
+    // Picked up, the replacement leaves its room with no finding of its own.
+    const placed = evaluate(shipRoomArtificerProject(source));
+    expect(
+      findingsAddedSince(before.evaluation.findings, placed.evaluation.findings).filter((finding) =>
+        JSON.stringify(finding.origin).includes(shipRoom.occurrenceId),
+      ),
+    ).toEqual([]);
+    const replacement = acquisitionConversionCandidateForProjectEvaluationAssembly(
+      placed,
+      shipRoomReplacement(source),
+    );
+    // The game carries CanDuplicate = false onto it, and its redraw store holds no meta drop.
+    expect(replacement?.seaStarAssessment).toMatchObject({ permitted: false });
+    expect(replacement?.artificerAssessment).toMatchObject({ permitted: false });
+    expect(() =>
+      applyProjectCommand(placed.project, catalog, {
+        kind: 'ReplaceAcquisitionDisposition',
+        acquisition: shipRoomReplacement(source),
+        value: { kind: 'artificer' },
+      }),
+    ).toThrow(/its pickup cannot take Artificer/);
+    // The converted plan saves and loads as it was.
+    expect(parseProjectDocument(encodeProjectDocument(placed.project), catalog)).toEqual(
+      placed.project,
+    );
   });
 
   it('publishes nothing at the frontier of a room the walk stopped in on another block', () => {

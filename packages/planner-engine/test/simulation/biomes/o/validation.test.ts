@@ -1519,7 +1519,7 @@ describe('selected O validation', () => {
       key.startsWith('seaStarDuplicate:'),
     )!;
     const sourceActive = (project: ProjectDocument) =>
-      seaStarDuplicateSourceIsActive(catalog, oBiome, combat04(project), duplicateSiteKey);
+      seaStarDuplicateSourceIsActive(catalog, oBiome, combat04(project), [], duplicateSiteKey);
     const generatedFindings = (project: ProjectDocument) =>
       JSON.stringify(simulateProject(catalog, project).findings).match(
         /seaStarDuplicate:|artificer:/g,

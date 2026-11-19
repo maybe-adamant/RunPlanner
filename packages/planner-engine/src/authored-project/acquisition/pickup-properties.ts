@@ -1,7 +1,7 @@
 import type { Catalog } from '../../catalog-schema';
-import type { ProducerLifecyclePointKey, ResolvedRewardOffer } from '../../reward-kernel';
+import type { ResolvedRewardOffer } from '../../reward-kernel';
 import { resolveAcquisitionRole } from '../../reward-kernel/history';
-import type { BiomeAddress, TraitOfferOwnerAddress } from '../addresses';
+import type { AcquisitionRoleAddress, BiomeAddress, TraitOfferOwnerAddress } from '../addresses';
 import { semanticAddressKey } from '../addresses';
 import type { AuthoredRewardState, RoomOccurrence } from '../model';
 import {
@@ -9,7 +9,12 @@ import {
   authoredAcquisitionSources,
 } from './acquisition-sources';
 import { parseArtificerReplacementEntryKey } from './artificer';
-import { parseEchoLastRewardPickupEntryKey } from './pickup-producers';
+import {
+  parseClockedTraitGeneratedPickupEntryKey,
+  parseEchoLastRewardPickupEntryKey,
+  producerOwnedSiteKey,
+  type SelectedPickupProducer,
+} from './pickup-producers';
 import {
   SEA_STAR_DUPLICATE_ENTRY_KEY,
   parseSeaStarDuplicateSiteKey,
@@ -66,9 +71,13 @@ export type PickupTransformation =
 export type PickupParticipationCarry = 'required' | 'parent' | 'site';
 
 interface PickupCarry {
+  /** `parentCanDuplicate`: whether the parent's own acquisition can duplicate; only the Artificer reads it. */
   readonly properties: (parent: PickupProperties, parentCanDuplicate: boolean) => PickupProperties;
   readonly participation: PickupParticipationCarry;
 }
+
+/** Clocked trait pickups share one lifecycle and have no producer site. */
+const CLOCKED_TRAIT_PICKUP_LIFECYCLE_KEY = 'GeneratedTraitPickup';
 
 const DROP: PickupProperties = Object.freeze({
   seaStar: true,
@@ -89,6 +98,16 @@ const ORPHAN: PickupProperties = Object.freeze({
   goldify: false,
   paid: false,
 });
+/**
+ * An entry no producer places, which no real plan holds: it takes nothing,
+ * so an unrecognised producer is never granted every permission.
+ */
+export const UNPLACED: PickupProperties = Object.freeze({
+  seaStar: false,
+  artificer: false,
+  goldify: false,
+  paid: false,
+});
 
 /**
  * The closed carry table: what each transformation's new pickup carries from
@@ -101,18 +120,18 @@ export const PICKUP_CARRY: Readonly<Record<PickupTransformation, PickupCarry>> =
     participation: 'required',
   }),
   seaStarSameObject: Object.freeze({
-    // A copy's Artificer replacement has no persisted home, so the copy takes none.
     properties: (parent: PickupProperties) =>
       Object.freeze({
         seaStar: false,
-        artificer: false,
+        artificer: parent.artificer,
         goldify: parent.goldify,
         paid: parent.paid,
       }),
     participation: 'parent',
   }),
   artificer: Object.freeze({
-    // Its redraw store holds no type the Artificer converts.
+    // Its redraw store holds no type the Artificer converts. The game spawns
+    // it required whatever its source was (GiftLogic.lua:29, SpawnRoomReward).
     properties: (parent: PickupProperties, parentCanDuplicate: boolean) =>
       Object.freeze({
         seaStar: parent.seaStar && parentCanDuplicate,
@@ -129,7 +148,7 @@ export const PICKUP_CARRY: Readonly<Record<PickupTransformation, PickupCarry>> =
   }),
   hermesDelivery: Object.freeze({
     properties: () =>
-      Object.freeze({ seaStar: false, artificer: false, goldify: true, paid: false }),
+      Object.freeze({ seaStar: false, artificer: true, goldify: true, paid: false }),
     participation: 'site',
   }),
   boxUnwrap: Object.freeze({
@@ -153,14 +172,56 @@ export function placedPickupProperties(placed: PlacedPickup): PickupProperties {
   }
 }
 
+/**
+ * A free drop a producer places: its spawn may clear `MetaConversionEligible`
+ * (its binding blocks the Artificer) or `CanDuplicate` (its objects are exempt
+ * from Sea Star), as Eris's, Nemesis's and Buried Treasure's do.
+ */
+export function producerDropProperties(
+  catalog: Catalog,
+  producerLifecycleKey: string,
+  rewardType: string,
+): PickupProperties {
+  const producer = catalog.rewards.producerLifecycles.byKey[producerLifecycleKey];
+  const blocksArtificer =
+    producer?.rewardTypes.byKey[rewardType]?.acquisitionLifecycle.some(
+      (binding) => binding.blocksArtificerConversion === true,
+    ) === true;
+  const exempt = producer?.duplicationExempt === true;
+  return !blocksArtificer && !exempt
+    ? DROP
+    : Object.freeze({ ...DROP, seaStar: !exempt, artificer: !blocksArtificer });
+}
+
 /** The properties a transformation's new pickup carries from its parent's. */
 export function derivedPickupProperties(
-  transformation: PickupTransformation,
+  transformation: Exclude<PickupTransformation, 'artificer'>,
   parent: PickupProperties,
-  /** Whether the parent's own acquisition can duplicate; only the Artificer reads it. */
-  parentCanDuplicate = false,
 ): PickupProperties {
-  return PICKUP_CARRY[transformation].properties(parent, parentCanDuplicate);
+  return PICKUP_CARRY[transformation].properties(parent, false);
+}
+
+/**
+ * The properties of an Artificer replacement of one parent role: it keeps the
+ * parent's Sea Star only where the parent's own acquisition can duplicate
+ * (GiftLogic.lua:34-36).
+ */
+export function artificerReplacementProperties(
+  catalog: Catalog,
+  parent: PickupProperties,
+  parentOffer: ResolvedRewardOffer,
+  acquisitionRole: string,
+): PickupProperties {
+  const acquisition = resolveAcquisitionRole(
+    catalog.rewards,
+    parentOffer,
+    acquisitionRole,
+    'roomRewardPickup',
+  );
+  return PICKUP_CARRY.artificer.properties(
+    parent,
+    catalog.rewards.acquisitions.byKey[acquisition.acquisition.gameName]?.canDuplicate === true,
+  );
 }
 
 /** A store item's free spawn, which is never bought itself. */
@@ -174,19 +235,16 @@ export function hermesDeliveryPickupProperties(): PickupProperties {
 }
 
 /**
- * One role's static answers: its pickup's properties (an unwrapped box's
- * content carries the box unwrap's) and-ed with what its acquisition and its
- * producer declare. The catalog's conversion and duplication flags are read here
- * only.
+ * One role's static answers: its pickup's properties (a box's hidden source
+ * carries the box unwrap's) and-ed with what its acquisition declares. The
+ * catalog's acquisition flags are read here, the producer's in
+ * {@link producerDropProperties} and the parent's duplication flag in
+ * {@link artificerReplacementProperties}.
  */
 export interface PickupRoleStatic {
   readonly properties: PickupProperties;
   readonly canDuplicate: boolean;
-  /** The producer's objects can never duplicate (`CanDuplicate = false` on its spawn). */
-  readonly duplicationExempt: boolean;
   readonly artificerConversionEligible: boolean;
-  /** The producer's binding for this role refuses the Artificer. */
-  readonly blocksArtificerConversion: boolean;
   readonly goldConversionEligible: boolean;
   /** The role has no window of its own to turn it to gold. */
   readonly blocksGoldConversion: boolean;
@@ -198,41 +256,32 @@ export interface PickupRoleStatic {
 export function pickupRoleStatic(
   catalog: Catalog,
   properties: PickupProperties,
-  source: { readonly offer: ResolvedRewardOffer; readonly producerLifecycleKey: string },
+  offer: ResolvedRewardOffer,
   role: string,
-  lifecyclePoint: ProducerLifecyclePointKey,
   /** The concrete acquisition the role realizes. */
   acquisitionGameName: string,
 ): PickupRoleStatic {
+  const rewardType = catalog.rewards.rewardTypes.byKey[offer.rewardType];
   const roleProperties =
-    lifecyclePoint === 'afterUnwrap'
+    rewardType?.sourceResolution?.kind === 'acquisitionRole' &&
+    rewardType.sourceResolution.role === role
       ? derivedPickupProperties('boxUnwrap', properties)
       : properties;
   const acquisition = catalog.rewards.acquisitions.byKey[acquisitionGameName];
-  const producer = catalog.rewards.producerLifecycles.byKey[source.producerLifecycleKey];
-  const binding = producer?.rewardTypes.byKey[source.offer.rewardType]?.acquisitionLifecycle.find(
-    (candidate) => candidate.role === role,
-  );
   const canDuplicate = acquisition?.canDuplicate === true;
-  const duplicationExempt = producer?.duplicationExempt === true;
   const artificerConversionEligible = acquisition?.artificerConversionEligible === true;
-  const blocksArtificerConversion = binding?.blocksArtificerConversion === true;
   const goldConversionEligible = acquisition?.goldConversionEligible === true;
   const blocksGoldConversion =
-    catalog.rewards.rewardTypes.byKey[source.offer.rewardType]?.acquisitionRoles.byKey[role]
-      ?.blocksGoldConversion === true;
+    rewardType?.acquisitionRoles.byKey[role]?.blocksGoldConversion === true;
   const free = !roleProperties.paid;
   return Object.freeze({
     properties: roleProperties,
     canDuplicate,
-    duplicationExempt,
     artificerConversionEligible,
-    blocksArtificerConversion,
     goldConversionEligible,
     blocksGoldConversion,
-    seaStar: roleProperties.seaStar && canDuplicate && !duplicationExempt && free,
-    artificer:
-      roleProperties.artificer && artificerConversionEligible && !blocksArtificerConversion && free,
+    seaStar: roleProperties.seaStar && canDuplicate && free,
+    artificer: roleProperties.artificer && artificerConversionEligible && free,
     goldify: roleProperties.goldify && goldConversionEligible && !blocksGoldConversion && free,
   });
 }
@@ -246,6 +295,8 @@ export interface PickupRoom {
   readonly source: (
     ownerKey: string,
   ) => { readonly owner: TraitOfferOwnerAddress; readonly reward: AuthoredRewardState } | undefined;
+  /** The lifecycle of the producer that places a producer-owned site's entry. */
+  readonly producerLifecycleKey: (siteKey: string, entryKey: string) => string | undefined;
 }
 
 /**
@@ -302,16 +353,11 @@ export function pickupPropertiesIn(
       ] === undefined
     )
       return ORPHAN;
-    const acquisition = resolveAcquisitionRole(
-      catalog.rewards,
+    return artificerReplacementProperties(
+      catalog,
+      pickupPropertiesIn(catalog, room, parent.owner),
       parent.reward.offer,
       artificer.acquisitionRole,
-      'roomRewardPickup',
-    );
-    return derivedPickupProperties(
-      'artificer',
-      pickupPropertiesIn(catalog, room, parent.owner),
-      catalog.rewards.acquisitions.byKey[acquisition.acquisition.gameName]?.canDuplicate === true,
     );
   }
   if (
@@ -320,19 +366,40 @@ export function pickupPropertiesIn(
   )
     return hermesDeliveryPickupProperties();
   if (siteKey === INFERNAL_CONTRACT_PEDESTAL_SITE_KEY) return storeSpawnPickupProperties();
+  // A trait's, Nemesis's, Heracles's, Eris's or a challenge switch's pickup is its producer's drop.
+  if (producerOwnedSiteKey(siteKey)) {
+    const producerLifecycleKey = room.producerLifecycleKey(siteKey, entryKey);
+    const reward = room.source(semanticAddressKey(owner))?.reward;
+    return producerLifecycleKey === undefined || reward === undefined
+      ? DROP
+      : producerDropProperties(catalog, producerLifecycleKey, reward.offer.rewardType);
+  }
   if (siteKey === 'roomExit') {
     if (entryKey === ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY) return storeSpawnPickupProperties();
     if (parseEchoLastRewardPickupEntryKey(entryKey) !== undefined)
       return placedPickupProperties({ kind: 'echoReplay' });
+    if (parseClockedTraitGeneratedPickupEntryKey(entryKey) !== undefined) {
+      const reward = room.source(semanticAddressKey(owner))?.reward;
+      return reward === undefined
+        ? DROP
+        : producerDropProperties(
+            catalog,
+            CLOCKED_TRAIT_PICKUP_LIFECYCLE_KEY,
+            reward.offer.rewardType,
+          );
+    }
     if (room.sellsEntry(entryKey)) return PURCHASE;
   }
-  return DROP;
+  // No producer places this entry: it takes nothing.
+  return UNPLACED;
 }
 
 /** An authored room's pickups, as their properties read them. */
 export function authoredPickupRoom(
   biome: BiomeAddress,
   occurrence: RoomOccurrence,
+  /** The room's selected pickup producers. */
+  producers: readonly SelectedPickupProducer[],
   routeStartIncoming?: AuthoredRewardState,
 ): PickupRoom {
   const sources = new Map<
@@ -352,6 +419,12 @@ export function authoredPickupRoom(
       (Object.hasOwn(shop.offers, entryKey) ||
         (entryKey === TRAVEL_DEAL_REFILL_ENTRY_KEY && shop.travelDealRefill !== undefined)),
     source: (ownerKey: string) => sources.get(ownerKey),
+    producerLifecycleKey: (siteKey: string, entryKey: string) =>
+      producers.find(
+        (producer) =>
+          producer.siteKey === siteKey &&
+          producer.pickups.some((pickup) => pickup.key === entryKey),
+      )?.producerLifecycleKey,
   });
 }
 
@@ -360,13 +433,48 @@ export function authoredPickupProperties(
   catalog: Catalog,
   biome: BiomeAddress,
   occurrence: RoomOccurrence,
+  producers: readonly SelectedPickupProducer[],
   owner: TraitOfferOwnerAddress,
   routeStartIncoming?: AuthoredRewardState,
 ): PickupProperties {
   return pickupPropertiesIn(
     catalog,
-    authoredPickupRoom(biome, occurrence, routeStartIncoming),
+    authoredPickupRoom(biome, occurrence, producers, routeStartIncoming),
     owner,
+  );
+}
+
+/**
+ * The static answers of one authored acquisition role: the Sea Star command
+ * takes a result only where they allow it.
+ */
+export function authoredPickupRoleStatic(
+  catalog: Catalog,
+  biome: BiomeAddress,
+  occurrence: RoomOccurrence,
+  producers: readonly SelectedPickupProducer[],
+  acquisition: AcquisitionRoleAddress,
+  reward: AuthoredRewardState,
+  routeStartIncoming?: AuthoredRewardState,
+): PickupRoleStatic {
+  return pickupRoleStatic(
+    catalog,
+    authoredPickupProperties(
+      catalog,
+      biome,
+      occurrence,
+      producers,
+      acquisition.owner,
+      routeStartIncoming,
+    ),
+    reward.offer,
+    acquisition.acquisitionRole,
+    resolveAcquisitionRole(
+      catalog.rewards,
+      reward.offer,
+      acquisition.acquisitionRole,
+      'roomRewardPickup',
+    ).acquisition.gameName,
   );
 }
 
@@ -378,6 +486,7 @@ export function seaStarDuplicateSourceIsActive(
   catalog: Catalog,
   biome: BiomeAddress,
   occurrence: RoomOccurrence,
+  producers: readonly SelectedPickupProducer[],
   siteKey: string,
   routeStartIncoming?: AuthoredRewardState,
 ): boolean {
@@ -394,6 +503,7 @@ export function seaStarDuplicateSourceIsActive(
       catalog,
       biome,
       occurrence,
+      producers,
       matched.acquisition.owner,
       routeStartIncoming,
     ).seaStar &&

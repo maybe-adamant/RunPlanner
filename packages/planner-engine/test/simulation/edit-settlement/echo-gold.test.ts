@@ -16,6 +16,8 @@ import {
   seaStarDuplicateSourceIsActive,
   type ProjectDocument,
   type ProjectCommand,
+  seaStarDuplicateSiteKey,
+  SEA_STAR_DUPLICATE_ENTRY_KEY,
 } from '@run-planner/engine/authored-project';
 import { settleProjectEdit, simulateProjectAssembly } from '@run-planner/engine/simulation';
 
@@ -100,30 +102,42 @@ describe('required Echo Gold activation', () => {
   });
   it('never lets Sea Star duplicate the Echo Gold copy', () => {
     const minor = createShopOfferAddress(goldenHBiome, owner.occurrenceId, 'Minor');
-    let duplicated = applyProjectCommand(project, catalog, {
+    let placed = applyProjectCommand(project, catalog, {
       kind: 'ReplaceShopPurchaseParticipation',
       offer: minor,
       purchased: true,
     });
-    duplicated = applyProjectCommand(duplicated, catalog, {
+    placed = applyProjectCommand(placed, catalog, {
       kind: 'PlaceEchoGoldPickup',
       entry: createAcquisitionEntryAddress(site, 'echoDoubleShopReward'),
       sourceOfferKey: 'Minor',
     });
-    duplicated = applyProjectCommand(duplicated, catalog, {
-      kind: 'ReplaceSeaStarResult',
-      acquisition: createAcquisitionRoleAddress(entry, 'self'),
-      procced: true,
+    const acquisition = createAcquisitionRoleAddress(entry, 'self');
+    // The copy is spawned with CanDuplicate cleared.
+    expect(() =>
+      applyProjectCommand(placed, catalog, {
+        kind: 'ReplaceSeaStarResult',
+        acquisition,
+        procced: true,
+      }),
+    ).toThrow(/its pickup cannot be copied by Sea Star/);
+    // A result a plan already holds stays dormant.
+    const siteKey = seaStarDuplicateSiteKey(acquisition);
+    const retained = Object.freeze({
+      ...shop(placed),
+      acquisitionSites: Object.freeze({
+        ...shop(placed).acquisitionSites,
+        [siteKey]: Object.freeze({
+          pickupEntries: Object.freeze({
+            [SEA_STAR_DUPLICATE_ENTRY_KEY]:
+              shop(placed).acquisitionSites!.roomExit!.pickupEntries!.echoDoubleShopReward!,
+          }),
+        }),
+      }),
     });
-    const siteKey = Object.keys(shop(duplicated).acquisitionSites ?? {}).find((key) =>
-      key.startsWith('seaStarDuplicate:'),
-    )!;
-
-    // The copy is spawned with CanDuplicate cleared, so the result stays dormant.
-    expect(seaStarDuplicateSourceIsActive(catalog, goldenHBiome, shop(duplicated), siteKey)).toBe(
+    expect(seaStarDuplicateSourceIsActive(catalog, goldenHBiome, retained, [], siteKey)).toBe(
       false,
     );
-    expect(() => evaluate(duplicated)).not.toThrow();
   });
   it('leaves a newly required duplicate live when an optional source becomes loot', () => {
     let optional = applyProjectCommand(project, catalog, {

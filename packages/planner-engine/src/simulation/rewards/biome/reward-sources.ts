@@ -1,11 +1,18 @@
 import {
   createAcquisitionEntryAddress,
   semanticAddressKey,
+  type AcquisitionEntryAddress,
+  type AcquisitionSiteAddress,
   type TraitOfferOwnerAddress,
 } from '../../../authored-project/addresses';
 import type { AuthoredRewardState } from '../../../authored-project/model';
 import { parseClockedTraitGeneratedPickupEntryKey } from '../../../authored-project/acquisition/pickup-producers';
-import { parseArtificerReplacementEntryKey } from '../../../authored-project/acquisition/artificer';
+import {
+  acquisitionSiteStorageKey,
+  artificerAcquisitionSite,
+  artificerReplacementEntryKey,
+  parseArtificerReplacementEntryKey,
+} from '../../../authored-project/acquisition/artificer';
 import type { CanonicalAuthoredRoom } from '../../materialization';
 import type { Catalog } from '../../../catalog-schema';
 import {
@@ -115,7 +122,31 @@ export function canonicalPickupProperties(
         (shop.offers.some((offer) => offer.offerKey === entryKey) ||
           (entryKey === TRAVEL_DEAL_REFILL_ENTRY_KEY && shop.travelDealRefill !== undefined)),
       source: (ownerKey) => sources.get(ownerKey),
+      producerLifecycleKey: (siteKey, entryKey) =>
+        room.pickupProducers?.find(
+          (producer) =>
+            producer.siteKey === siteKey &&
+            producer.pickups.some((pickup) => pickup.key === entryKey),
+        )?.producerLifecycleKey,
     },
     owner,
   );
+}
+
+/** Where a room keeps each acquisition entry's Artificer replacement, and the reward it holds. */
+export function canonicalArtificerReplacements(room: CanonicalAuthoredRoom): {
+  readonly artificerReplacementFor: (
+    source: AcquisitionEntryAddress,
+    role: string,
+  ) => AuthoredRewardState | null;
+  readonly artificerReplacementSiteFor: (source: AcquisitionEntryAddress) => AcquisitionSiteAddress;
+} {
+  return Object.freeze({
+    artificerReplacementFor: (source: AcquisitionEntryAddress, role: string) =>
+      room.acquisitionSites[
+        acquisitionSiteStorageKey(artificerAcquisitionSite(room.origin, source))
+      ]?.entries[artificerReplacementEntryKey(source, role)] ?? null,
+    artificerReplacementSiteFor: (source: AcquisitionEntryAddress) =>
+      artificerAcquisitionSite(room.origin, source),
+  });
 }
