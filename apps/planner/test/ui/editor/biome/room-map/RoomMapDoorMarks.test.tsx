@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -86,6 +86,39 @@ describe('room map door marks', () => {
     expect(
       screen.getByRole('region', { name: 'Room Timeline' }).querySelector('[aria-expanded="true"]'),
     ).toBeNull();
+  });
+
+  it('unlocks a door once from its mark under StrictMode', async () => {
+    const room = createOccurrenceAddress(goldenGBiome, createOccurrenceId('golden-g-b1-e1'));
+    const project = applyProjectCommand(createGoldenFGHIProject(), catalog, {
+      kind: 'ReplaceLockedExit',
+      occurrence: room,
+      exitKey: 'exit2',
+      locked: true,
+    });
+    configure({ reactStrictMode: true });
+    try {
+      const view = await roomTimeline(project, room);
+      const edits = () => view.application.store.getState().projectWorkspace.history!.past.length;
+      await selectMoment(view, 'At: Doors opened');
+      const count = edits();
+      await view.user.click(doorMark(2));
+      const popover = screen.getByRole('dialog', { name: 'Door 2' });
+      await view.user.click(within(popover).getByRole('button', { name: 'Unlock' }));
+      const unlock = roomActionKey({ kind: 'unlockExit', exitKey: 'exit2' });
+      await waitFor(() =>
+        expect(roomOf(view, room).roomActions.order.map(roomActionKey)).toContain(unlock),
+      );
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      expect(edits()).toBe(count + 1);
+      expect(
+        roomOf(view, room).roomActions.order.filter(
+          (reference) => roomActionKey(reference) === unlock,
+        ),
+      ).toHaveLength(1);
+    } finally {
+      configure({ reactStrictMode: false });
+    }
   });
 
   it('presses a reroll of the clicked door and picks its result', async () => {

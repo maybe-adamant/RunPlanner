@@ -75,7 +75,8 @@ type Step =
   | {
       readonly kind: 'rerollTarget';
       readonly interactionKey: string;
-      readonly rowKey: string;
+      /** The staged press's row; a press that names none is taken with its result unpicked. */
+      readonly rowKey: string | undefined;
       readonly said: string;
     }
   | {
@@ -238,13 +239,12 @@ function EntriesStep({
         });
         return;
       case 'rerollPress':
-        if (take.rowKey !== undefined)
-          flow.go({
-            kind: 'rerollTarget',
-            interactionKey: take.interactionKey,
-            rowKey: take.rowKey,
-            said,
-          });
+        flow.go({
+          kind: 'rerollTarget',
+          interactionKey: take.interactionKey,
+          rowKey: take.rowKey,
+          said,
+        });
         return;
       case 'staged':
         switch (take.picker) {
@@ -280,9 +280,12 @@ function EntriesStep({
     }
   };
   const lone = step.entries.length === 1 && step.entries[0]!.disabled === undefined;
+  // Takes the lone pick once, as the step opens: a remounted effect never takes it again.
+  const took = useRef(false);
   useEffect(() => {
-    if (takeOnly && lone) select(step.entries[0]!.key);
-    // Takes the lone pick once, as the step opens.
+    if (!takeOnly || !lone || took.current) return;
+    took.current = true;
+    select(step.entries[0]!.key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
@@ -349,6 +352,10 @@ function RerollTargetStep({
       onSelect={(target) => {
         const intent = rerolls.pressIntent(target);
         if (intent === undefined) return;
+        if (step.rowKey === undefined) {
+          flow.finish([intent.command], step.said);
+          return;
+        }
         flow.go({
           kind: 'rerollResult',
           commands: [intent.command],
@@ -686,9 +693,13 @@ export function VerbPicker({
               rerollTarget,
             )
           : undefined;
+      if (next.kind === 'rerollTarget' && press !== undefined && next.rowKey === undefined) {
+        finish([press.command], next.said);
+        return;
+      }
       setAt({
         step:
-          next.kind === 'rerollTarget' && press !== undefined
+          next.kind === 'rerollTarget' && press !== undefined && next.rowKey !== undefined
             ? {
                 kind: 'rerollResult',
                 commands: [press.command],
