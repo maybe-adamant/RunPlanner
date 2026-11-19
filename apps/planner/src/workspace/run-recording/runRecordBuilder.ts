@@ -570,6 +570,7 @@ function buildRoom(
     ...optional('conversions', conversions),
     ...optional('keepsakeSwap', keepsakeSwap),
     ...optional('npcInteractions', nonEmpty(gains(before.npcInteractions, after.npcInteractions))),
+    ...optional('textLines', textLines(before, after)),
     ...optional('bannedTraits', bannedTraits(before.bannedTraits, after.bannedTraits)),
     ...optional('spell', spellChange(traitsBefore?.spell, traitsAfter?.spell)),
     ...optional('toolElements', toolElements(before, after)),
@@ -753,6 +754,13 @@ function doorRerolls(
 function toolElements(before: SavedRunState, after: SavedRunState): string[] | undefined {
   const tools = Object.keys(gains(before.toolElementsSpawned, after.toolElementsSpawned)).sort();
   return tools.length === 0 ? undefined : tools;
+}
+
+/** Conversation sets first spoken within the room's bracket. */
+function textLines(before: SavedRunState, after: SavedRunState): string[] | undefined {
+  const spoken = new Set(before.textLines);
+  const added = after.textLines.filter((name) => !spoken.has(name));
+  return added.length === 0 ? undefined : added;
 }
 
 /** Names Vow of Denial banned within the room's bracket. */

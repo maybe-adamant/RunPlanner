@@ -139,6 +139,11 @@ export interface RunRecordRoom {
   readonly keepsakeSwap?: RunRecordKeepsakeSwap;
   /** `NPCInteractions` counts gained in this room. */
   readonly npcInteractions?: Readonly<Record<string, number>>;
+  /**
+   * Conversation sets first spoken in this room (`TextLinesRecord` gained), sorted;
+   * absent when none, and in a record made before it was read.
+   */
+  readonly textLines?: readonly string[];
   /** Names added to `BannedTraits` in this room (Vow of Denial), in no particular order. */
   readonly bannedTraits?: readonly string[];
   /** The slotted Spell and its Path of Stars when either changed in this room. */

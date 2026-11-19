@@ -75,6 +75,7 @@ function checkpoint(spec: SaveSpec): SaveCheckpoint {
       wellShopPurchases: {},
       toolElementsSpawned: {},
       npcInteractions: {},
+      textLines: [],
       rewardStores: {},
       lootChoices: [],
       bannedTraits: [],
