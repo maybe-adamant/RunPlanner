@@ -735,8 +735,8 @@ purchase state is persisted beside them. The codec rejects a purchase action
 whose item is not stocked, a rush without its purchase, and a same-room Shrine
 pickup without its rush; a rush ordered before its purchase is kept with its
 ordering finding. Its rushed or delayed delivery owns concrete acquisition
-payload. A Stygian Well or Pool of Purging holds what the game rolled on it,
-with no interaction flag: its initial stock (a Pool's entry list, the list its
+payload, an Artificer replacement included. A Stygian Well or Pool of Purging
+holds what the game rolled on it, with no interaction flag: its initial stock (a Pool's entry list, the list its
 room generates on entry), stored slot by slot like any stock; use follows from
 the room's actions. A Pool also holds, while its fountain use makes the entry
 list stale, the list the Pool regenerates when it opens. Each later roll is a
@@ -1249,7 +1249,8 @@ is structurally representable. Command handlers may enforce exact semantic
 ownership and address contact, catalog membership and declaration-owned static
 domains, topology closure and bounds, fixed-versus-selectable slots, declared
 set membership, and complete declaration-owned defaults. A Sea Star, Artificer
-or Time Piece command may also refuse what a pickup's static properties refuse:
+or Time Piece command may also refuse what a pickup's static
+[properties](REWARD_MODEL.md#pickup-properties) refuse:
 how its producer spawned it, whether it was bought, and its acquisition's
 declared conversions. A plan that already holds such a state still loads as a
 repairable finding, except an Artificer on a pickup that is itself a conversion

@@ -345,8 +345,8 @@ duplication facts rather than a broad category test.
 
 ### Consumable branch: reuse the same object
 
-`UseConsumableItem` rolls Sea Star before destroying the consumed object. On
-success it:
+`UseConsumableItem` rolls Sea Star before destroying the consumed object
+(`InteractLogic.lua:1098,1118-1122`). On success it:
 
 - applies the first normal pickup effect;
 - leaves the same world object usable and visible;
@@ -370,7 +370,7 @@ normal consumable-use branch.
 
 Artificer does not preserve optional participation. Its ordinary replacement
 producer creates a required Run Progress reward, even when the transformed
-source was optional. It carries forward the source's `CanDuplicate` value only
+source was optional (`GiftLogic.lua:29-36`). It carries forward the source's `CanDuplicate` value only
 when the generated replacement is itself duplication-capable. A
 duplication-capable source converted into a compatible replacement can
 consequently roll Sea Star when that replacement is later picked up; a
@@ -381,8 +381,8 @@ eligibility.
 
 ### Loot branch: create a fresh required object
 
-Loot choice screens use a different path. When a duplicable loot object such
-as a Pom succeeds, the first choice is resolved and the game creates a fresh
+Loot choice screens use a different path (`UpgradeChoiceLogic.lua:1031-1060`).
+When a duplicable loot object such as a Pom succeeds, the first choice is resolved and the game creates a fresh
 loot object of the same game name at the old location. The new object:
 
 - is inserted as a required room object;

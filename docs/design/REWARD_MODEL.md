@@ -1113,9 +1113,10 @@ still one ordinary concrete acquisition. Nemesis's free-item and contest
 results are optional, while an accepted trade result is required after its
 required encounter interaction. Quick Buck and Buried Treasure entries are
 optional, spawned when their trait is taken and placed by the owner
-([acquisition sites](AUTHORED_PROJECT_MODEL.md#acquisition-sites)). Artificer replacements and fresh full-Pom Sea Star duplicates are
-required. A spawned pickup owns its exact authored reward and acquisition-time
-children at the site; the action row references that payload owner and does
+([acquisition sites](AUTHORED_PROJECT_MODEL.md#acquisition-sites)). A pickup
+made from another takes its participation from the
+[carry table](#pickup-properties). A spawned pickup owns its exact authored
+reward and acquisition-time children at the site; the action row references that payload owner and does
 not duplicate its editor. Its roster row and derived-entry capability name its
 source family (a trait by key, Echo, Artificer, Sea Star, a Nemesis event, Eris's
 gift, a challenge switch, Heracles's bounty, a Hermes Shrine delivery or the
@@ -1206,22 +1207,51 @@ one exact currently reachable `RunProgress` bag entry with Devotion and Spell
 excluded, records the replacement offer, and destroys the source without
 folding its acquisition history. The complete replacement remains a separate
 source-owned entry and reaches this same concrete-acquisition fold only at its
-later required or optional checkpoint, within the declaration-owned lifecycle
-window. No pending registry, private order, or second bag transition exists.
+later required pickup, within the declaration-owned lifecycle window. No
+pending registry, private order, or second bag transition exists.
 A conversion the game cannot make, with no usable Artificer, an ineligible
 source or no reachable replacement entry, blocks at its role: the source is
 neither converted nor acquired normally, and the authored disposition and
 replacement stay for repair.
 
-A retained Sea Star consumable/resource duplicate is the same object used
-again: it keeps the source's participation, producer lifecycle, concrete
-identity and its Artificer, Time Piece and payment properties, and loses only
-Sea Star. Its Artificer replacement, like every replacement, is a required
-room reward, and it inherits the duplicate's cleared `CanDuplicate`, so Sea
-Star cannot copy it either. A Hermes Shrine delivery is free, so a delivered
-meta drop takes the Artificer too. A fresh
-full Pom instead uses the `RoomReward` lifecycle with fresh unresolved Pom
-detail and no copied Shop or source payload state.
+### Pickup properties
+
+Each pickup carries one static property record: whether Sea Star may copy it,
+the Artificer convert it and Time Piece turn it to gold, and whether it was
+bought. It only narrows: the acquisition's declaration still decides each
+capability, and the walk adds the moment's facts (Sea Star equipped, charges,
+Fated, the Barren card) where the game decides
+([pickup legality at its row](SIMULATION_AND_VALIDATION.md#pickup-legality-at-its-row)).
+The verb offer, the conversion and Sea Star commands, the save codec and
+settlement all read this one record, so nothing is offered that a save cannot
+hold.
+
+A placed pickup takes its record from how its producer spawned it. A free drop
+allows all three unless its producer clears one: Eris's, Nemesis's and Buried
+Treasure's bindings block the Artificer, Eris's gift and the room reward an
+encounter spawns uncopyable (an Anomaly's) are exempt from Sea Star, and Echo's
+replay never takes the Artificer. A purchase is paid and never copied. A
+pickup made from another derives its record from its parent's through one
+closed carry table; "yes" leaves the decision to the new pickup's declaration.
+
+| Transformation                                  | Object | Sea Star               | Artificer | Time Piece | Paid     | Participation |
+| ----------------------------------------------- | ------ | ---------------------- | --------- | ---------- | -------- | ------------- |
+| Sea Star, boon or Pom                           | fresh  | no                     | no        | yes        | no       | required      |
+| Sea Star, consumable                            | same   | no                     | parent's  | parent's   | parent's | parent's      |
+| Artificer                                       | fresh  | if the parent could be | no        | yes        | no       | required      |
+| Store spawn (Contract pedestal, Gold Gold Gold) | fresh  | no                     | yes       | yes        | no       | its site's    |
+| Hermes Shrine delivery                          | fresh  | no                     | yes       | yes        | no       | its site's    |
+| Mystery Boon unwrap                             | fresh  | yes                    | no        | no         | no       | its site's    |
+
+Time Piece is terminal: it leaves no pickup. By the table, a consumable's Sea
+Star copy may take the Artificer, as may a free Shrine delivery of a meta drop;
+the replacement is a required room reward that neither Sea Star nor the
+Artificer takes again. The game facts are owned by the
+[Sea Star](../audits/traits/RUN_IMPACTING_TRAIT_EFFECTS_GAME_DATA_AUDIT.md#sea-star),
+[Artificer](../audits/rewards-and-acquisition/FIELDS_OPTIONAL_REWARDS_AND_ARTIFICER_GAME_DATA_AUDIT.md#per-instance-eligibility)
+and [Time Piece](../audits/loadout-and-progression/KEEPSAKE_GAME_DATA_AUDIT.md#time-piece)
+audits. A fresh full Pom copy uses the `RoomReward` lifecycle with fresh
+unresolved Pom detail and no copied Shop or source payload state.
 
 ### Keepsake outcomes
 

@@ -328,6 +328,19 @@ Purchasing Travel Deal itself cannot retroactively trigger Travel Deal in the
 same Shop because `wasFirstPurchase` and the trait check occur before the newly
 selected Hermes trait is acquired.
 
+`RemoveStoreItem` (`StoreLogic.lua:326-405`) reads both Travel Deal
+(`FirstPurchaseDiscount`) and Gold Gold Gold (`DuplicateWorldShopItem`, any
+item but `SpellDrop`) from the hero's traits at each purchase; nothing captures
+them at Shop entry. Inside a Shop room, only the fourth-biome Preboss delivery
+flush at `Q_PreBoss01`
+([flush](../rewards-and-acquisition/ACQUISITION_DELIVERY_AND_ROOM_SETTLEMENT.md#a-shrine-of-hermes-purchase-schedules-delivery))
+can grant Travel Deal before the first purchase, through a delivered
+`ShopHermesUpgrade`. A countdown delivery never lands in a Shop, whose
+`NonCombat` encounter skips `EndEncounterEffects` (`RoomLogic.lua:2869-2872`),
+the delivery's only countdown; the Contract pedestal's Blind Box resolves only
+`GodLoot` (`RewardLogic.lua:187-208`), which excludes Hermes; and the Shop NPC
+events grant no trait.
+
 The refill is a fresh declaration-owned Shop option. It is not a duplicate of
 the purchased concrete payload, and its loot or Blind Box child state resolves
 freshly through the normal selected option.

@@ -727,6 +727,20 @@ change the next one's support. The generated replacement is separate from its
 later pickup. Source capabilities, conversion history and replacement
 acquisition must not be conflated.
 
+### Pickup legality at its row
+
+The walk judges a pickup's legality when it reaches the row where the game
+decides it, from the state there; nothing judges it ahead of that row, at the
+doors opening or otherwise. A Sea Star copy is judged at its own row from its
+source's settled pre-acquisition state: the game rolls Sea Star as the source
+is used, and the copy's row always follows its source's, so a copy of a
+pickup that settles late in the room (an Artificer replacement, a drop in a
+Shop) is judged once that source has settled, and a copy whose source the
+walk never settled is refused. A required entry's repair finding sits at its
+own row. The pickup's static
+[property record](REWARD_MODEL.md#pickup-properties) bounds what any judgment
+can allow.
+
 ### Shop settlement
 
 Shop inventory generation and acquisition settlement are different products.
@@ -734,11 +748,15 @@ The ordered Shop coordinator retains the inventory witness, the reached
 purchase state and pending state across interleaved actions; an inventory with
 more than one generation witness is a contract failure.
 
-Travel Deal uses its settled triggering purchase and post-purchase generation
-facts. Echo Gold consumes its use and registers the duplicate as a pending
-trait offer before the source acquisition, and the source screen's completion
-rebuilds it. Resuming the
-room must not regenerate inventory, replay the first purchase or substitute
+Travel Deal's restock and Echo's double shop are judged at each purchase, from
+the traits held before it, as the game checks both while taking payment
+([restock audit](../audits/traits/ALL_TOGETHER_AND_SHOP_TRAITS_GAME_DATA_AUDIT.md#physical-world-shop-restock)):
+a first purchase that grants Travel Deal does not restock itself, and no
+Shop-entry snapshot stands in for either. A restock then uses its settled
+triggering purchase and post-purchase generation facts. Echo Gold consumes its
+use and registers the duplicate as a pending trait offer before the source
+acquisition, and the source screen's completion rebuilds it. Resuming the room
+must not regenerate inventory, replay the first purchase or substitute
 Shop-entry history for those captured contacts. Room exit closes pending
 inventory. Exact ordinary/boosted item witnesses remain distinct even when
 their resolved god is identical.

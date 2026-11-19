@@ -212,6 +212,10 @@ true:
 - the hero has at least one remaining `MetaConversionUses`; and
 - the target has no positive resource cost.
 
+That check comes first (`GiftLogic.lua:304`), before the object's own
+`CanReceiveGift` field, so a store object's `CanReceiveGift = false`
+(`StoreLogic.lua:640`) blocks nothing; only a positive cost does.
+
 Eligibility belongs to the concrete spawned instance, not merely its reward
 name. A declaration may normally inherit Artificer eligibility while one
 producer overrides its instance to false. Likewise, the same identity can be
@@ -318,11 +322,18 @@ The following source cases are explicit:
 - Echo's Reward Reward Reward explicitly sets
   `MetaConversionEligible = false` on its recreated consumable;
 - Eris's G/H/I opening catch-up drops and Poseidon's resource-bonus drop
-  explicitly set the flag false; and
+  explicitly set the flag false;
 - Echo's Gold Gold Gold free consumable duplicate is created at zero cost from
   the duplicated identity. When that identity inherits
   `BaseMetaRoomReward` and no producer override removes it, the free duplicate
-  is Artificer-eligible.
+  is Artificer-eligible;
+- a Shrine of Hermes delivery spawns at `Money = 0`
+  (`SurfaceShopLogic.lua:478-484`), so a delivered Nectar is Artificer-eligible;
+  and
+- a consumable Sea Star retained for a second use keeps its
+  `MetaConversionEligible`
+  ([Sea Star](../traits/RUN_IMPACTING_TRAIT_EFFECTS_GAME_DATA_AUDIT.md#consumable-branch-reuse-the-same-object)),
+  so its second use may be converted instead.
 
 `BlindBoxLoot` is not a `BaseMetaRoomReward`; neither the box nor its resolved
 god loot is an Artificer source.
@@ -346,9 +357,11 @@ When the player selects Artificer on an eligible target, `GiftLogic.lua`:
    `Devotion` and `SpellDrop` and ignoring the room's forced reward;
 6. remembers whether the original target was required and whether it could be
    duplicated;
-7. spawns the selected replacement on the original object position;
-8. transfers required-object membership and duplicate capability when
-   applicable; and
+7. spawns the selected replacement on the original object position through
+   `SpawnRoomReward`, which registers it as a required room object whatever
+   the source was (`GiftLogic.lua:29`);
+8. re-registers it as required if the source was, and lowers its
+   `CanDuplicate` to the source's (`GiftLogic.lua:30-36`); and
 9. destroys the original target.
 
 The original metaprogression pickup is not acquired. It does not add its
@@ -360,10 +373,8 @@ occur only if and when the player later interacts with that replacement.
 
 Consequently:
 
-- converting an optional Fields pickup produces an optional replacement that
-  may also be left behind;
-- converting a required reward transfers the required-object obligation to
-  the replacement; and
+- every replacement is a required room object, even of an optional Fields
+  pickup; and
 - multiple conversions can occur before any generated replacement enters
   history, provided the player can reach the other source interactions.
 
