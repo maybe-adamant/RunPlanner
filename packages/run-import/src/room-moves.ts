@@ -95,18 +95,14 @@ import { mixedLeftUses, sideSplits } from './wheels';
  */
 
 /**
- * Nodes one room search expands at most: a runaway guard, not a budget. The
- * largest measured room took about 300 nodes; at the measured settlement cost
- * of about 130 ms a node, a search stopped here still ends in about two minutes.
+ * Nodes one room search pass expands at most, unless the caller's budget says
+ * otherwise. The largest measured capture room took about 260 nodes; at the
+ * measured settlement cost of 130 to 280 ms a node, a pass stopped here ends in
+ * about one minute. The pass keeping repeated states, which expands orders and
+ * grows with the factorial of a room's moves, takes the same budget. A room
+ * that reaches it is reported, and the walk goes on.
  */
-export const ROOM_MOVES_LIMIT = 1000;
-
-/**
- * Nodes the pass keeping repeated states expands at most: it expands orders,
- * not states, so its tree grows with the factorial of a room's moves. About
- * the largest measured room, a minute or so; a pass stopped here is reported.
- */
-const REORDER_MOVES_LIMIT = 300;
+export const ROOM_MOVES_LIMIT = 300;
 
 /** Questions one settlement answers at most before it stops; each is answered once. */
 const SETTLE_LIMIT = 64;
@@ -1280,7 +1276,10 @@ function pinBranches(
   }));
 }
 
-/** How a room search runs: its node guard, and whether the save's trait stamps order its moves. */
+/**
+ * How a room search runs: its node guard, whether the save's trait stamps order its moves, and
+ * who hears of each pass.
+ */
 export interface RoomSearchOptions {
   readonly limit?: number;
   /** Off only to check that stamp ordering leaves every room's result unchanged. */
@@ -1300,6 +1299,8 @@ export interface RoomSearchOptions {
    * once an earlier one reached that state.
    */
   readonly dedupe?: boolean;
+  /** Called as each search pass over the room begins, with its `rooms` index. */
+  readonly onRoomSearch?: (roomIndex: number) => void;
 }
 
 /** The search's product: every judged sequence, in search order. */
@@ -1330,8 +1331,10 @@ export function searchRoomMoves(
     dedupe = true,
     copySymmetry = true,
     presses,
+    onRoomSearch,
   }: RoomSearchOptions = {},
 ): RoomMoves {
+  onRoomSearch?.(roomIndex);
   const recorded = roomFacts(context, roomIndex);
   const facts = presses === undefined ? recorded : { ...recorded, presses };
   const leaves: RoomLeaf[] = [];
@@ -2264,7 +2267,8 @@ export function roomSearchEntries(
   choice: ReturnType<typeof chooseRoomSequence>,
 ): readonly RoomEntry[] {
   const entries: RoomEntry[] = [];
-  if (search.capped) entries.push({ area: 'roomActionOrder', reason: 'assumption', address: room });
+  if (search.capped)
+    entries.push({ area: 'roomActionOrder', reason: 'searchCapped', address: room });
   // A room no sequence passes is left to the walk: its next entry save's verdict, or the
   // walk's stop, reports it.
   if (choice === undefined) return entries;
@@ -2780,12 +2784,7 @@ function fittingSearch(
   const orderRefused = last.leaves.some(
     (leaf) => leaf.checked && !leaf.accepted && leaf.nodes.some((key) => last.reordered.has(key)),
   );
-  const unrepeated = orderRefused
-    ? again({
-        dedupe: false,
-        limit: Math.min(options.limit ?? REORDER_MOVES_LIMIT, REORDER_MOVES_LIMIT),
-      })
-    : undefined;
+  const unrepeated = orderRefused ? again({ dedupe: false }) : undefined;
   if (unrepeated !== undefined) return unrepeated;
   // The pool spent more than the record counts, as a gain hides a spend: those presses too.
   const spent = Math.max(

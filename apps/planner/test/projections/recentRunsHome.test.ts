@@ -24,9 +24,12 @@ import {
   projectRecentRunsView,
   projectRunGuesses,
   recentRunCopyKey,
+  recordedRoomLabel,
   recordingIndicator,
   shownSaveFolder,
 } from '@planner/projections/recentRunsHome';
+import { RUN_IMPORT_BUDGETS } from '@planner/workspace/run-recording/runImport';
+import type { LibraryCopyStamp } from '@planner/persistence/projectLibrary';
 import type { LibraryItem } from '@planner/workspace/projectLibrary';
 import type { RecentRunEntry, RecentRunSummary } from '@planner/workspace/run-recording/recentRuns';
 
@@ -57,8 +60,11 @@ function summary(values: Partial<RecentRunSummary> = {}): RecentRunSummary {
     loadout: { weapon: 'WeaponStaffSwing', aspect: 'StaffClearCastAspect' },
     reportCount: 4,
     hasRecord: true,
+    hasRawSaves: false,
     gap: false,
     gameClosed: false,
+    cappedRooms: [],
+    searchLevel: 0,
     ...values,
   };
 }
@@ -80,13 +86,19 @@ function item(key: string, projectId: string): LibraryItem {
 
 const view = (
   runs: readonly RecentRunSummary[],
-  library: { items?: readonly LibraryItem[]; copies?: Record<string, string> } = {},
+  library: {
+    items?: readonly LibraryItem[];
+    copies?: Record<string, string>;
+    stamps?: Record<string, LibraryCopyStamp>;
+  } = {},
+  activity: Parameters<typeof projectRecentRunsView>[4] = null,
 ) =>
   projectRecentRunsView(
     catalog,
     runs,
-    { items: library.items ?? [], copies: library.copies ?? {} },
+    { items: library.items ?? [], copies: library.copies ?? {}, stamps: library.stamps ?? {} },
     NOW,
+    activity,
   );
 
 describe('recent runs view', () => {
@@ -94,6 +106,7 @@ describe('recent runs view', () => {
     const [row] = view([summary({ attempt: 2, outcome: 'reset' })]).rows;
     expect(row).toMatchObject({
       identity: 'Profile 2 · Run 1001 · Attempt 2',
+      run: 'Run 1001 · Attempt 2',
       route: 'Erebus › Oceanus',
       routeKey: 'Underworld',
       rooms: '18 rooms',
@@ -103,27 +116,47 @@ describe('recent runs view', () => {
       outcome: { text: 'Reset', tone: null },
       planName: 'Profile 2 · Run 1001 · Attempt 2 (Reset)',
       guesses: 4,
-      marker: null,
+      status: { kind: 'imported', label: 'Imported · 4 guesses', reason: null },
       action: { kind: 'add' },
     });
     expect(row!.played.text).toMatch(/^Today, /);
+    expect(view([summary({ reportCount: 1 })]).rows[0]!.run).toBe('Run 1001');
     expect(view([summary()]).context).toEqual([{ text: '1 run', tone: null }]);
   });
 
-  it('marks a failed, cut or partial run, and offers no addition without a plan', () => {
+  it('gives a failed, cut or partial run its status and reason, and offers no opening without a plan', () => {
     const rows = view([
       summary({ failure: 'no entry save' }),
       summary({ gap: true }),
-      summary({ gameClosed: true }),
-      summary({ importKind: 'stopped' }),
+      summary({ gameClosed: true, reportCount: 1 }),
+      summary({ importKind: 'stopped', reportCount: 0 }),
+      summary({ reportCount: 0 }),
+      summary({ failure: 'cancelled', halt: { kind: 'cancelled' } }),
     ]).rows;
-    expect(rows.map((row) => [row.marker?.label, row.marker?.hint])).toEqual([
-      ['Not imported', 'no entry save'],
-      ['Cut', 'A room was missed; the plan ends before it.'],
-      ['Cut', 'Recording stopped: the game was closed during the run.'],
-      ['Partial', 'The plan ends early; see guesses.'],
+    expect(rows.map((row) => row.status)).toEqual([
+      { kind: 'notImported', label: 'Not imported', reason: 'no entry save' },
+      {
+        kind: 'partial',
+        label: 'Partial · 4 guesses',
+        reason: 'A room was missed; the plan ends before it.',
+      },
+      {
+        kind: 'partial',
+        label: 'Partial · 1 guess',
+        reason: 'The game was closed during the run.',
+      },
+      { kind: 'partial', label: 'Partial', reason: 'The plan ends early.' },
+      { kind: 'imported', label: 'Imported', reason: null },
+      { kind: 'cancelled', label: 'Cancelled', reason: null },
     ]);
-    expect(rows.map((row) => row.action.kind)).toEqual(['none', 'add', 'add', 'add']);
+    expect(rows.map((row) => row.action.kind)).toEqual([
+      'none',
+      'add',
+      'add',
+      'add',
+      'add',
+      'none',
+    ]);
   });
 
   it("marks a run its profile's gates refused with what it needs, offering nothing", () => {
@@ -134,22 +167,107 @@ describe('recent runs view', () => {
         unmetGates: ['aspectRank', 'keepsakeRanks', 'autoHarvestOnExit'],
       }),
     ]).rows;
-    expect(rows.map((row) => [row.marker?.label, row.marker?.hint])).toEqual([
-      ['Not recorded', 'Needs the true ending.'],
+    expect(rows.map((row) => [row.status.label, row.status.reason])).toEqual([
+      ['Not recorded', 'This profile needs the true ending.'],
       [
         'Not recorded',
-        'Needs this aspect at rank V, every keepsake used at rank III and Greatest Gift of Gaia.',
+        'This profile needs this aspect at rank V, every keepsake used at rank III and Greatest Gift of Gaia.',
       ],
     ]);
-    expect(rows.map((row) => [row.action.kind, row.rebuildable])).toEqual([
-      ['none', false],
-      ['none', false],
+    // The status already says why, so the retry adds no second reason.
+    expect(rows.map((row) => [row.action.kind, row.retry])).toEqual([
+      ['none', { kind: 'unavailable', reason: null }],
+      ['none', { kind: 'unavailable', reason: null }],
     ]);
   });
 
-  it('offers a rebuild only for a run whose record is stored', () => {
-    const rows = view([summary(), summary({ hasRecord: false, failure: 'no entry save' })]).rows;
-    expect(rows.map((row) => row.rebuildable)).toEqual([true, false]);
+  it('offers a rebuild from a stored record or kept saves, and says why there is nothing to import', () => {
+    const rows = view([
+      summary(),
+      summary({ hasRecord: false, hasRawSaves: true, failure: 'no entry save' }),
+      summary({ hasRecord: false, failure: 'no entry save' }),
+    ]).rows;
+    expect(rows.map((row) => row.retry.kind)).toEqual(['rebuild', 'longer', 'unavailable']);
+    expect(rows[2]!.retry).toMatchObject({ reason: expect.stringContaining('No saves') });
+  });
+
+  it('escalates the search after a failure, a stall or a capped room, up to the longest budget', () => {
+    const last = RUN_IMPORT_BUDGETS.length - 1;
+    const rows = view([
+      summary({ failure: 'the importer broke' }),
+      summary({ failure: 'stalled', halt: { kind: 'stalled' }, searchLevel: 1 }),
+      summary({ cappedRooms: [{ order: 31, name: 'O_PostBoss01' }], searchLevel: last }),
+      summary({ failure: 'cancelled', halt: { kind: 'cancelled' }, searchLevel: 1 }),
+      summary({ searchLevel: 1 }),
+    ]).rows;
+    expect(rows.map((row) => row.retry)).toEqual([
+      {
+        kind: 'longer',
+        searchLevel: 1,
+        minutes: RUN_IMPORT_BUDGETS[1]!.stallMs / 60_000,
+      },
+      {
+        kind: 'longer',
+        searchLevel: Math.min(2, last),
+        minutes: RUN_IMPORT_BUDGETS[Math.min(2, last)]!.stallMs / 60_000,
+      },
+      { kind: 'longer', searchLevel: last, minutes: RUN_IMPORT_BUDGETS[last]!.stallMs / 60_000 },
+      { kind: 'retry', searchLevel: 1 },
+      { kind: 'rebuild', searchLevel: 1 },
+    ]);
+  });
+
+  it('names the room whose search was cut short or stalled in the status reason', () => {
+    const postBoss = recordedRoomLabel(catalog, 'O_PostBoss01');
+    const rows = view([
+      summary({ cappedRooms: [{ order: 31, name: 'O_PostBoss01' }] }),
+      summary({
+        cappedRooms: [
+          { order: 31, name: 'O_PostBoss01' },
+          { order: 24, name: 'O_Combat05' },
+        ],
+      }),
+      summary({
+        failure: 'stalled',
+        halt: { kind: 'stalled', room: { order: 31, name: 'O_PostBoss01' } },
+      }),
+      summary({ failure: 'cancelled', halt: { kind: 'cancelled' } }),
+    ]).rows;
+    expect(rows.map((row) => row.status.kind)).toEqual([
+      'partial',
+      'partial',
+      'notImported',
+      'cancelled',
+    ]);
+    for (const row of rows.slice(0, 3)) expect(row.status.reason).toContain(`Room 31, ${postBoss}`);
+    expect(rows[1]!.status.reason).toContain('1 more');
+    expect(rows.map((row) => row.action.kind)).toEqual(['add', 'add', 'none', 'none']);
+  });
+
+  it('shows the import underway as its row status, and its room progress on the indicator', () => {
+    const activity = {
+      id: 'p2-1793000000-1001',
+      runCount: 1001,
+      searchLevel: 1,
+      rooms: 50,
+      roomIndex: 30,
+    };
+    const shown = view([summary()], {}, activity);
+    expect(shown.rows[0]!.status).toEqual({
+      kind: 'importing',
+      label: 'Importing…',
+      reason: null,
+    });
+    // Nothing else in the row changes while it imports.
+    const withoutStatus = (row: object) => ({ ...row, status: null });
+    expect(withoutStatus(shown.rows[0]!)).toEqual(withoutStatus(view([summary()]).rows[0]!));
+    expect(recordingIndicator({ kind: 'watching', folder: '/f' }, activity)).toEqual({
+      text: 'Importing Run 1001 · Room 31 of 50',
+      tone: 'next',
+    });
+    expect(
+      recordingIndicator({ kind: 'importing', folder: '/f' }, { ...activity, rooms: null }).text,
+    ).toBe('Importing Run 1001 · Reading the run');
   });
 
   it('shows a run in the library while the copy it was added as is still there', () => {
@@ -159,6 +277,40 @@ describe('recent runs view', () => {
       view([summary()], { copies, items: [item('Run.runplanner.json', 'copy-id')] }).rows[0]!
         .action,
     ).toEqual({ kind: 'inLibrary', key: 'Run.runplanner.json' });
+  });
+
+  it('offers replacing the library copy only when the run holds an import the copy was not taken from', () => {
+    const key = recentRunCopyKey('p2-1793000000-1001');
+    const linked = {
+      copies: { [key]: 'copy-id' },
+      items: [item('Run.runplanner.json', 'copy-id')],
+    };
+    const stamped = (importStamp: string) => ({
+      ...linked,
+      stamps: { [key]: { importStamp, planSha256: 'aa' } },
+    });
+    const replaceable = (
+      run: RecentRunSummary,
+      library: Parameters<typeof view>[1],
+      activity: Parameters<typeof view>[2] = null,
+    ) => view([run], library, activity).rows[0]!.replaceable;
+    const rebuilt = summary({ importStamp: '10:new' });
+    expect(replaceable(rebuilt, stamped('10:old'))).toBe(true);
+    expect(replaceable(rebuilt, stamped('10:new'))).toBe(false);
+    // A copy added before copies were stamped may hold any import.
+    expect(replaceable(rebuilt, linked)).toBe(true);
+    // Nothing to replace without a copy, without an import, or while the run imports.
+    expect(replaceable(rebuilt, {})).toBe(false);
+    expect(replaceable(summary({ failure: 'stopped' }), stamped('10:old'))).toBe(false);
+    expect(
+      replaceable(rebuilt, stamped('10:old'), {
+        id: rebuilt.id,
+        runCount: 1001,
+        searchLevel: 0,
+        rooms: null,
+        roomIndex: null,
+      }),
+    ).toBe(false);
   });
 
   it('classifies the route from the catalog route opening on the first biome', () => {

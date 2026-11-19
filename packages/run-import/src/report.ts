@@ -12,6 +12,11 @@ export type RunImportReason =
   | 'unsupportedArea'
   /** The record holds the fact, but its mapping onto the plan rests on a stated assumption. */
   | 'assumption'
+  /**
+   * The room's search reached its node budget before trying every play; what it
+   * kept is the best play found, and a longer search may find another.
+   */
+  | 'searchCapped'
   /** The record cannot tell the choices apart, and each leaves the same run. */
   | 'equivalent'
   /** No answer or guess settled this question; the plan ends before it. */

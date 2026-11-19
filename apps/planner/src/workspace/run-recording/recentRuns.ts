@@ -4,7 +4,7 @@ import type { RunImportReport } from '@run-planner/run-import';
 import type { RecentRunsHost } from '@planner/persistence/recordHost';
 import { PROFILE_GATES, type ProfileGate } from './profileGates';
 import type { RawSaveCapture } from './rawSaves';
-import type { RunImportResult } from './runImportProtocol';
+import type { RunImportHalt, RunImportResult } from './runImportProtocol';
 import type { ClosedRun } from './runRecorder';
 
 /** How many recorded runs are kept; the oldest start is dropped first. */
@@ -46,8 +46,18 @@ export interface RecentRunEntry {
   readonly gameClosed?: true;
   /** Why the record or plan could not be built. */
   readonly failure?: string;
+  /** Why the import was stopped before it answered, beside its `failure`. */
+  readonly halt?: RunImportHalt;
+  /** The longest import budget tried for the run, by its place in the budgets; absent for the first. */
+  readonly searchLevel?: number;
   /** The profile gates the run failed, so it was not recorded; it has no record or plan. */
   readonly unmetGates?: readonly ProfileGate[];
+}
+
+/** A record room by its place in the run, from 1, and its game name. */
+export interface RecordedRoom {
+  readonly order: number;
+  readonly name: string;
 }
 
 /** A stored run without its record, plan and report. */
@@ -65,10 +75,33 @@ export interface RecentRunSummary {
   readonly reportCount: number;
   /** The run's record is stored, so its plan can be imported again. */
   readonly hasRecord: boolean;
+  /** The saves the run was recorded from are kept, so its record can be built again. */
+  readonly hasRawSaves: boolean;
   readonly gap: boolean;
   readonly gameClosed: boolean;
   readonly failure?: string;
+  /** Why the import was stopped; a stall names the room being searched when the record says it. */
+  readonly halt?:
+    { readonly kind: 'stalled'; readonly room?: RecordedRoom } | { readonly kind: 'cancelled' };
+  /** Rooms whose search reached its node budget, in run order. */
+  readonly cappedRooms: readonly RecordedRoom[];
+  readonly searchLevel: number;
   readonly unmetGates?: readonly ProfileGate[];
+  /** Names the imported plan, so a library copy can tell a newer import; absent without one. */
+  readonly importStamp?: string;
+}
+
+/** Names a run's imported plan: equal plans share it, a different import differs. */
+export function recentRunImportStamp(entry: RecentRunEntry): string | undefined {
+  const project = entry.project;
+  if (project === undefined) return undefined;
+  // FNV-1a with the length beside it; it only tells one import from the next.
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < project.length; index += 1) {
+    hash ^= project.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `${project.length}:${hash.toString(16).padStart(8, '0')}`;
 }
 
 export function recentRunId(run: Pick<ClosedRun, 'profile' | 'startedAt' | 'runCount'>): string {
@@ -111,21 +144,73 @@ export function refusedRunEntry(run: ClosedRun, gates: readonly ProfileGate[]): 
   };
 }
 
-/** The stored entry for a closed run and its import. */
-export function recentRunEntry(run: ClosedRun, result: RunImportResult): RecentRunEntry {
+/** The stored entry for a closed run and its import, run within the budget at `searchLevel`. */
+export function recentRunEntry(
+  run: ClosedRun,
+  result: RunImportResult,
+  searchLevel = 0,
+): RecentRunEntry {
   const recordJson = result.recordJson;
   return {
     ...closedRunEntry(run),
     ...(recordJson === undefined ? {} : { record: decodeRunRecord(JSON.parse(recordJson)) }),
     ...(result.kind === 'imported'
       ? { project: result.projectJson, report: result.report, importKind: result.importKind }
-      : { failure: result.message }),
+      : {
+          failure: result.message,
+          ...(result.halt === undefined ? {} : { halt: result.halt }),
+        }),
+    ...(searchLevel === 0 ? {} : { searchLevel }),
     ...(run.gap ? { gap: true as const } : {}),
     ...(run.gameClosed ? { gameClosed: true as const } : {}),
   };
 }
 
-export function summarizeRecentRun(entry: RecentRunEntry): RecentRunSummary {
+/**
+ * The budget a retry of the run takes, among `levels` budgets: the next after one that
+ * fell short, by a stop, a failure or a room that reached its cap, else the one it last took.
+ */
+export function retryLevel(summary: RecentRunSummary, levels: number): number {
+  const shortfall =
+    (summary.failure !== undefined && summary.halt?.kind !== 'cancelled') ||
+    summary.cappedRooms.length > 0;
+  return Math.min(summary.searchLevel + (shortfall ? 1 : 0), levels - 1);
+}
+
+/** The record's room at `roomIndex`, when the record holds it. */
+const recordedRoom = (
+  record: RunRecord | undefined,
+  roomIndex: number,
+): RecordedRoom | undefined => {
+  const room = record?.rooms[roomIndex];
+  return room === undefined ? undefined : { order: roomIndex + 1, name: room.name };
+};
+
+function cappedRooms(entry: RecentRunEntry): readonly RecordedRoom[] {
+  const indices = new Set(
+    (entry.report?.entries ?? []).flatMap((reported) =>
+      reported.reason === 'searchCapped' && reported.record !== undefined
+        ? [reported.record.roomIndex]
+        : [],
+    ),
+  );
+  return [...indices]
+    .sort((left, right) => left - right)
+    .flatMap((roomIndex) => recordedRoom(entry.record, roomIndex) ?? []);
+}
+
+function summaryHalt(
+  halt: RunImportHalt,
+  entry: RecentRunEntry,
+): NonNullable<RecentRunSummary['halt']> {
+  if (halt.kind === 'cancelled') return halt;
+  const room =
+    halt.roomIndex === undefined ? undefined : recordedRoom(entry.record, halt.roomIndex);
+  return { kind: 'stalled', ...(room === undefined ? {} : { room }) };
+}
+
+export function summarizeRecentRun(entry: RecentRunEntry, hasRawSaves = false): RecentRunSummary {
+  const importStamp = recentRunImportStamp(entry);
   return {
     id: entry.id,
     profile: entry.profile,
@@ -149,10 +234,15 @@ export function summarizeRecentRun(entry: RecentRunEntry): RecentRunSummary {
         }),
     reportCount: entry.report?.entries.length ?? 0,
     hasRecord: entry.record !== undefined,
+    hasRawSaves,
     gap: entry.gap === true,
     gameClosed: entry.gameClosed === true,
     ...(entry.failure === undefined ? {} : { failure: entry.failure }),
+    ...(entry.halt === undefined ? {} : { halt: summaryHalt(entry.halt, entry) }),
+    cappedRooms: cappedRooms(entry),
+    searchLevel: entry.searchLevel ?? 0,
     ...(entry.unmetGates === undefined ? {} : { unmetGates: entry.unmetGates }),
+    ...(importStamp === undefined ? {} : { importStamp }),
   };
 }
 
@@ -213,6 +303,19 @@ export function decodeRecentRunEntry(json: string): RecentRunEntry {
   if (value.gap !== undefined && value.gap !== true) return fail('gap');
   if (value.gameClosed !== undefined && value.gameClosed !== true) return fail('gameClosed');
   if (value.failure !== undefined && typeof value.failure !== 'string') return fail('failure');
+  const { halt, searchLevel } = value;
+  if (
+    halt !== undefined &&
+    !(
+      isObject(halt) &&
+      (halt.kind === 'cancelled'
+        ? Object.keys(halt).length === 1
+        : halt.kind === 'stalled' && (halt.roomIndex === undefined || isWhole(halt.roomIndex)))
+    )
+  )
+    return fail('halt');
+  if (searchLevel !== undefined && (!isWhole(searchLevel) || searchLevel === 0))
+    return fail('searchLevel');
   const { unmetGates } = value;
   if (
     unmetGates !== undefined &&
@@ -242,6 +345,18 @@ export function decodeRecentRunEntry(json: string): RecentRunEntry {
     ...(value.gap === undefined ? {} : { gap: true as const }),
     ...(value.gameClosed === undefined ? {} : { gameClosed: true as const }),
     ...(value.failure === undefined ? {} : { failure: value.failure }),
+    ...(halt === undefined
+      ? {}
+      : {
+          halt:
+            halt.kind === 'cancelled'
+              ? { kind: 'cancelled' as const }
+              : {
+                  kind: 'stalled' as const,
+                  ...(halt.roomIndex === undefined ? {} : { roomIndex: halt.roomIndex as number }),
+                },
+        }),
+    ...(searchLevel === undefined ? {} : { searchLevel }),
     ...(unmetGates === undefined ? {} : { unmetGates: unmetGates as ProfileGate[] }),
   };
 }

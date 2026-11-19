@@ -190,6 +190,9 @@ export interface RunImportContext {
   ) => void;
 }
 
+/** How an import runs: its room searches' options, and who hears of each search pass. */
+export type RunImportOptions = RoomSearchOptions;
+
 /**
  * Imports an observed run as an ordinary plan. The walk follows the route's
  * assessment issue: each question is answered from the record and validated
@@ -200,7 +203,7 @@ export interface RunImportContext {
 export function projectFromRunRecord(
   catalog: Catalog,
   record: RunRecord,
-  options: RoomSearchOptions = {},
+  options: RunImportOptions = {},
 ): RunImport {
   const entries: RunImportReportEntry[] = [];
   const finish = (
@@ -365,7 +368,7 @@ export class RunImportWalk {
     readonly record: RunRecord,
     start: ProjectEvaluationAssembly,
     private readonly entries: RunImportReportEntry[],
-    private readonly searchOptions: RoomSearchOptions = {},
+    private readonly options: RunImportOptions = {},
   ) {
     this.authoring = createAuthoringSession(catalog, start);
     this.occurrences = new RecordOccurrences(catalog, record);
@@ -604,7 +607,7 @@ export class RunImportWalk {
     )
       return;
     this.context.used.add(composedKey(occurrenceId));
-    composeRoom(this.context, roomIndex, this.searchOptions);
+    composeRoom(this.context, roomIndex, this.options);
     this.context.used.add(solvedKey(occurrenceId));
   }
 

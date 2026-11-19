@@ -6,6 +6,7 @@ import {
   decodeRecentRunEntry,
   RECENT_RUNS_LIMIT,
   RecentRunEntryError,
+  recentRunImportStamp,
   summarizeRecentRun,
   type RecentRunEntry,
 } from '@planner/workspace/run-recording/recentRuns';
@@ -88,9 +89,43 @@ describe('recent runs store', () => {
       importKind: 'complete',
       reportCount: 0,
       hasRecord: false,
+      hasRawSaves: false,
       gap: true,
       gameClosed: true,
+      cappedRooms: [],
+      searchLevel: 0,
+      importStamp: recentRunImportStamp(gapped),
     });
+  });
+
+  it('stamps an imported plan so an equal import shares the stamp and another differs', () => {
+    const first = entry(7, { project: '{"name":"a"}' });
+    expect(recentRunImportStamp(first)).toBe(
+      recentRunImportStamp(entry(8, { project: '{"name":"a"}' })),
+    );
+    expect(recentRunImportStamp(first)).not.toBe(
+      recentRunImportStamp(entry(7, { project: '{"name":"b"}' })),
+    );
+    const { project: _project, ...failed } = entry(7, { failure: 'stopped' });
+    void _project;
+    expect(recentRunImportStamp(failed)).toBeUndefined();
+    expect(summarizeRecentRun(failed)).not.toHaveProperty('importStamp');
+  });
+
+  it('keeps why an import stopped and the search it took, and names the rooms it cut short', () => {
+    const stopped = entry(8, {
+      failure: 'stopped',
+      halt: { kind: 'stalled', roomIndex: 0 },
+      searchLevel: 2,
+    });
+    expect(decodeRecentRunEntry(JSON.stringify(stopped))).toEqual(stopped);
+    expect(
+      decodeRecentRunEntry(JSON.stringify({ ...stopped, halt: { kind: 'cancelled' } })),
+    ).toEqual({ ...stopped, halt: { kind: 'cancelled' } });
+    for (const malformed of [{ halt: { kind: 'slow' } }, { searchLevel: 0 }, { searchLevel: 1.5 }])
+      expect(() => decodeRecentRunEntry(JSON.stringify({ ...stopped, ...malformed }))).toThrow(
+        RecentRunEntryError,
+      );
   });
 
   it('keeps a failure without a plan', () => {

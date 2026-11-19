@@ -16,6 +16,7 @@ import {
 import {
   EMPTY_LIBRARY_SESSION,
   projectFileStem,
+  type LibraryCopyStamp,
   type LibrarySession,
   type OutsideProjectFile,
   type ProjectLibraryAdapter,
@@ -192,9 +193,25 @@ export interface ProjectLibraryOperations {
    */
   recoveredPlanOffer(): Promise<StartupImportOffer | null>;
   settleRecoveredPlanOffer(): Promise<void>;
+  /**
+   * Files `file` in place of the plan at `key` under that plan's identity and name, in its
+   * folder; resolves the stored entry.
+   */
+  replace(
+    key: string,
+    file: OutsideProjectFile,
+    keep: { readonly projectId: string; readonly name: string },
+  ): Promise<LibraryItem>;
+  /** Writes a plan's earlier document back over it, as an undone replace. */
+  restoreJson(key: string, json: string): Promise<LibraryItem>;
   /** The `projectId` of the copy each outside source was added as, by source key. */
   libraryCopies(): Promise<Readonly<Record<string, string>>>;
-  recordLibraryCopy(sourceKey: string, projectId: string): Promise<void>;
+  /** What each recorded run's copy was taken from, by source key. */
+  libraryCopyStamps(): Promise<Readonly<Record<string, LibraryCopyStamp>>>;
+  /** Remembers a source's copy; a copy added without a stamp drops any earlier one. */
+  recordLibraryCopy(sourceKey: string, projectId: string, stamp?: LibraryCopyStamp): Promise<void>;
+  /** Replaces, or with null removes, the stamp of a source's copy. */
+  recordCopyStamp(sourceKey: string, stamp: LibraryCopyStamp | null): Promise<void>;
 }
 
 interface CreateProjectLibraryOperationsOptions {
@@ -263,6 +280,13 @@ function classify(entry: ProjectLibraryEntry): LibraryItem {
     aspectKey: summary.aspectKey,
     biomeCount: summary.biomeCount,
   });
+}
+
+function stampsWithout(
+  stamps: Readonly<Record<string, LibraryCopyStamp>>,
+  sourceKey: string,
+): Record<string, LibraryCopyStamp> {
+  return Object.fromEntries(Object.entries(stamps).filter(([key]) => key !== sourceKey));
 }
 
 /** Oldest first, so the plan that held an identity first keeps it. */
@@ -568,11 +592,45 @@ export function createProjectLibraryOperations(
       clearLegacyAutosave();
       return Promise.resolve();
     },
+    async replace(
+      key: string,
+      file: OutsideProjectFile,
+      keep: { readonly projectId: string; readonly name: string },
+    ): Promise<LibraryItem> {
+      const renamed = applyProjectCommand(load(file.json, file.fileName).project, catalog, {
+        kind: 'RenameProject',
+        project: createProjectAddress(),
+        name: keep.name,
+      });
+      const project = reidentifyProjectHistory(
+        createProjectHistory(renamed),
+        keep.projectId,
+      ).present;
+      return classify(await adapter.write(key, encodeProjectDocument(project)));
+    },
+    restoreJson: async (key: string, json: string) => classify(await adapter.write(key, json)),
     libraryCopies: async () => (await currentSession()).catalogCopies,
-    async recordLibraryCopy(sourceKey: string, projectId: string): Promise<void> {
-      const { catalogCopies } = await currentSession();
+    libraryCopyStamps: async () => (await currentSession()).copyStamps,
+    async recordLibraryCopy(
+      sourceKey: string,
+      projectId: string,
+      stamp?: LibraryCopyStamp,
+    ): Promise<void> {
+      const { catalogCopies, copyStamps } = await currentSession();
+      const otherStamps = stampsWithout(copyStamps, sourceKey);
       await updateSession({
         catalogCopies: Object.freeze({ ...catalogCopies, [sourceKey]: projectId }),
+        copyStamps: Object.freeze(
+          stamp === undefined ? otherStamps : { ...otherStamps, [sourceKey]: stamp },
+        ),
+      });
+    },
+    async recordCopyStamp(sourceKey: string, stamp: LibraryCopyStamp | null): Promise<void> {
+      const otherStamps = stampsWithout((await currentSession()).copyStamps, sourceKey);
+      await updateSession({
+        copyStamps: Object.freeze(
+          stamp === null ? otherStamps : { ...otherStamps, [sourceKey]: stamp },
+        ),
       });
     },
   });

@@ -80,6 +80,7 @@ describe('recording controller', () => {
       recentRuns: [],
       unreadableRuns: [],
       problem: null,
+      importing: null,
     });
     await context.controller.setEnabled(true);
     expect(context.saved()).toEqual({ enabled: true, folder: null, keepRawSaves: false });
@@ -269,14 +270,15 @@ describe('recording controller', () => {
     const real = createInProcessRunImporter(catalog);
     const started: { readonly runCount: number; readonly finish: () => void }[] = [];
     const importer: RunImporter = {
-      importRun: (run) =>
+      importRun: (run, budget) =>
         new Promise<RunImportResult>((resolve) => {
           started.push({
             runCount: run.runCount,
-            finish: () => void real.importRun(run).then(resolve),
+            finish: () => void real.importRun(run, budget).then(resolve),
           });
         }),
-      importRecord: (json) => real.importRecord(json),
+      importRecord: (json, budget) => real.importRecord(json, budget),
+      cancel: () => real.cancel(),
     };
     const context = setup({ prebossRooms: new Map([['N', new Set(['N_Hub'])]]), importer });
     await context.controller.setEnabled(true);
@@ -304,11 +306,12 @@ describe('recording controller', () => {
     let calls = 0;
     const real = createInProcessRunImporter(catalog);
     const importer: RunImporter = {
-      importRun: (run) => {
+      importRun: (run, budget) => {
         calls += 1;
-        return calls === 1 ? Promise.reject(new Error('worker lost')) : real.importRun(run);
+        return calls === 1 ? Promise.reject(new Error('worker lost')) : real.importRun(run, budget);
       },
-      importRecord: (json) => real.importRecord(json),
+      importRecord: (json, budget) => real.importRecord(json, budget),
+      cancel: () => real.cancel(),
     };
     const context = setup({ prebossRooms: new Map([['N', new Set(['N_Hub'])]]), importer });
     await context.controller.setEnabled(true);

@@ -17,6 +17,17 @@ export type RecordingStatus =
   | { readonly kind: 'importing'; readonly folder: string }
   | { readonly kind: 'error'; readonly message: string };
 
+/** A run being imported: the stored run's id, the budget level, and its room progress. */
+export interface RunImportActivity {
+  readonly id: string;
+  readonly runCount: number;
+  readonly searchLevel: number;
+  /** The record's room count, once it is built. */
+  readonly rooms: number | null;
+  /** The record room being searched, by its index. */
+  readonly roomIndex: number | null;
+}
+
 export interface RecordingSessionState {
   readonly status: RecordingStatus;
   /** Newest start first; null until the store has been read. */
@@ -25,6 +36,8 @@ export interface RecordingSessionState {
   readonly unreadableRuns: readonly UnreadableRecentRun[];
   /** The last save that could not be read or run that could not be stored, while recording goes on. */
   readonly problem: string | null;
+  /** The import underway, null when none is. */
+  readonly importing: RunImportActivity | null;
 }
 
 const initialState: RecordingSessionState = {
@@ -32,6 +45,7 @@ const initialState: RecordingSessionState = {
   recentRuns: null,
   unreadableRuns: [],
   problem: null,
+  importing: null,
 };
 
 const recordingSessionSlice = createSlice({
@@ -57,11 +71,18 @@ const recordingSessionSlice = createSlice({
     recordingProblemReported(state, action: PayloadAction<string | null>) {
       return { ...state, problem: action.payload };
     },
+    runImportProgressed(state, action: PayloadAction<RunImportActivity | null>) {
+      return { ...state, importing: action.payload };
+    },
   },
 });
 
-export const { recordingStatusChanged, recentRunsLoaded, recordingProblemReported } =
-  recordingSessionSlice.actions;
+export const {
+  recordingStatusChanged,
+  recentRunsLoaded,
+  recordingProblemReported,
+  runImportProgressed,
+} = recordingSessionSlice.actions;
 
 export function createRecordingSessionReducer(): Reducer<RecordingSessionState> {
   return recordingSessionSlice.reducer;

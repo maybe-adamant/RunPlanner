@@ -339,6 +339,8 @@ export function createBrowserProjectLibraryAdapter(
             previousFileOffered: session.previousFileOffered,
             // Sessions stored before the catalog have no copies.
             catalogCopies: Object.freeze({ ...(session.catalogCopies ?? {}) }),
+            // Sessions stored before copies were stamped have none.
+            copyStamps: Object.freeze({ ...(session.copyStamps ?? {}) }),
           });
     },
     async writeSession(session: LibrarySession): Promise<void> {

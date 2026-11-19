@@ -1,4 +1,5 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import * as Popover from '@radix-ui/react-popover';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import {
@@ -6,17 +7,19 @@ import {
   projectRunGuesses,
   recentRunCopyKey,
   shownSaveFolder,
+  type RecentRunRetry,
   type RecentRunRow,
   type RunGuessGroup,
 } from '@planner/projections/recentRunsHome';
 import { recordingProblemReported } from '@planner/state/recordingSessionSlice';
 import { useAppDispatch, useAppSelector } from '@planner/state/store';
-import type { ProjectOperations } from '@planner/workspace/projectOperations';
+import type { ProjectOperations, ReplacedPlan } from '@planner/workspace/projectOperations';
 import type { RecordingController } from '@planner/workspace/run-recording/recordingController';
-import type { RecentRunEntry } from '@planner/workspace/run-recording/recentRuns';
-import { ActionIcon } from '@planner/ui/controls/ActionIcon';
+import {
+  recentRunImportStamp,
+  type RecentRunEntry,
+} from '@planner/workspace/run-recording/recentRuns';
 import { IconActionButton } from '@planner/ui/controls/IconActionButton';
-import { hintProps } from '@planner/ui/controls/hint';
 import { HomeContext } from './HomeContext';
 import { HomeToast } from './HomeToast';
 import { useLibraryCopies } from './useLibraryCopies';
@@ -98,49 +101,163 @@ function GuessList({ groups }: { readonly groups: readonly RunGuessGroup[] }) {
   );
 }
 
-function RowAction({
-  busy,
-  onAdd,
-  onOpen,
-  row,
+/**
+ * The details' actions: importing the run again as offered (a rebuild, a retry, or a longer
+ * search), then `replace` when the library copy can take the run's import.
+ */
+function DetailsActions({
+  disabled,
+  onRetry,
+  replace,
+  retry,
 }: {
-  readonly busy: boolean;
-  readonly onAdd: () => void;
-  readonly onOpen: (key: string) => void;
-  readonly row: RecentRunRow;
+  readonly disabled: boolean;
+  readonly onRetry: () => void;
+  readonly replace: ReactNode;
+  readonly retry: RecentRunRetry;
 }) {
-  const { action } = row;
-  switch (action.kind) {
-    case 'inLibrary':
+  switch (retry.kind) {
+    case 'rebuild':
+    case 'retry':
       return (
-        <span className="catalog-in-library">
-          In library
+        <div className="recent-run-details-action">
           <button
-            aria-label={`Open ${row.identity}`}
             className="secondary-action action-compact"
-            disabled={busy}
-            onClick={() => onOpen(action.key)}
+            disabled={disabled}
+            onClick={onRetry}
             type="button"
           >
-            Open
+            {retry.kind === 'rebuild' ? 'Rebuild' : 'Retry'}
           </button>
-        </span>
+          {replace}
+        </div>
       );
-    case 'add':
+    case 'longer':
       return (
-        <button
-          aria-label={`Add ${row.identity} to library`}
-          className="secondary-action action-compact"
-          disabled={busy}
-          onClick={onAdd}
-          type="button"
-        >
-          Add to library
-        </button>
+        <div className="recent-run-details-action">
+          <span>
+            Search longer — up to {retry.minutes} {retry.minutes === 1 ? 'minute' : 'minutes'}
+          </span>
+          <button
+            className="secondary-action action-compact"
+            disabled={disabled}
+            onClick={onRetry}
+            type="button"
+          >
+            Start
+          </button>
+          {replace}
+        </div>
       );
-    case 'none':
-      return null;
+    case 'unavailable':
+      return (
+        <>
+          {retry.reason === null ? null : (
+            <p className="recent-run-details-reason">{retry.reason}</p>
+          )}
+          {replace === null ? null : <div className="recent-run-details-action">{replace}</div>}
+        </>
+      );
   }
+}
+
+/**
+ * The row's status chip, which opens the run's guesses, reason, retry and library replace
+ * unless it is importing.
+ */
+function RunStatus({
+  confirmingReplace,
+  details,
+  disabled,
+  onCancelReplace,
+  onOpenChange,
+  onReplace,
+  onRetry,
+  row,
+}: {
+  /** The library copy holds edits, so its replace waits for a confirmation. */
+  readonly confirmingReplace: boolean;
+  readonly details: readonly RunGuessGroup[] | null | undefined;
+  readonly disabled: boolean;
+  readonly onCancelReplace: () => void;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onReplace: (confirmed: boolean) => void;
+  readonly onRetry: () => void;
+  readonly row: RecentRunRow;
+}) {
+  const { status } = row;
+  if (status.kind === 'importing')
+    return (
+      <span className="recent-run-status" data-kind={status.kind}>
+        <span className="recent-run-status-text">{status.label}</span>
+      </span>
+    );
+  return (
+    <Popover.Root onOpenChange={onOpenChange} open={details !== undefined}>
+      <Popover.Trigger asChild>
+        <button className="recent-run-status" data-kind={status.kind} type="button">
+          <span className="recent-run-status-text">{status.label}</span>
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          aria-label={`${row.run} import`}
+          className="recent-run-details"
+          data-wide={row.guesses > 0 || undefined}
+          collisionPadding={12}
+          sideOffset={6}
+        >
+          {status.reason === null ? null : (
+            <p className="recent-run-details-reason">{status.reason}</p>
+          )}
+          {row.guesses === 0 ? null : details === null || details === undefined ? (
+            <p className="home-muted recent-run-guesses-empty">Loading…</p>
+          ) : (
+            <GuessList groups={details} />
+          )}
+          {confirmingReplace ? (
+            <div className="recent-run-details-action" role="group" aria-label="Replace in library">
+              <span>Any edits to the library plan will be lost.</span>
+              <button
+                className="danger-action action-compact"
+                disabled={disabled}
+                onClick={() => onReplace(true)}
+                type="button"
+              >
+                Replace
+              </button>
+              <button
+                className="quiet-action action-compact"
+                onClick={onCancelReplace}
+                type="button"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <DetailsActions
+              disabled={disabled}
+              onRetry={onRetry}
+              replace={
+                row.replaceable ? (
+                  <button
+                    className="secondary-action action-compact"
+                    disabled={disabled}
+                    onClick={() => onReplace(false)}
+                    type="button"
+                  >
+                    Replace in library
+                  </button>
+                ) : null
+              }
+              retry={row.retry}
+            />
+          )}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
 }
 
 /** Runs recorded from the game, each added to the library as a plan. */
@@ -156,12 +273,13 @@ export function RecentRunsScreen({
   readonly operations: ProjectOperations;
 }) {
   const dispatch = useAppDispatch();
-  const { status, recentRuns, unreadableRuns, problem } = useAppSelector(
+  const { status, recentRuns, unreadableRuns, problem, importing } = useAppSelector(
     (state) => state.recordingSession,
   );
-  const { copies, refresh: refreshCopies } = useLibraryCopies(operations);
+  const { copies, stamps, refresh: refreshCopies } = useLibraryCopies(operations);
   const { folder, refresh: refreshFolder } = useSaveFolder(controller, status);
   const [busy, setBusy] = useState<string | null>(null);
+  /** The run whose rebuild was asked for, until it settles. */
   const [rebuilding, setRebuilding] = useState<string | null>(null);
   const [actionProblem, setActionProblem] = useState<string | null>(null);
   /** Deleted runs whose Undo is still offered, oldest first; each toast shows in turn. */
@@ -174,7 +292,16 @@ export function RecentRunsScreen({
   const nextUndo = () => (undoCount.current += 1);
   const settleUndo = (id: number) =>
     setDeleted((current) => current.filter((pending) => pending.id !== id));
-  const [expanded, setExpanded] = useState<{
+  /** The run whose library replace waits for a confirmation. */
+  const [confirmingReplace, setConfirmingReplace] = useState<string | null>(null);
+  /** The latest replace, while its Undo is offered. */
+  const [replaced, setReplaced] = useState<{
+    readonly replaced: ReplacedPlan;
+    readonly text: string;
+    readonly id: number;
+  } | null>(null);
+  /** The run whose details are open, with its guesses once read. */
+  const [details, setDetails] = useState<{
     readonly id: string;
     readonly groups: readonly RunGuessGroup[] | null;
   } | null>(null);
@@ -182,11 +309,12 @@ export function RecentRunsScreen({
   const view = projectRecentRunsView(
     catalog,
     recentRuns ?? [],
-    { items: index.items, copies },
+    { items: index.items, copies, stamps },
     index.readAt,
+    importing,
   );
   const recording = status.kind !== 'off' && status.kind !== 'error';
-  const importing = status.kind === 'importing';
+  const importUnderway = importing !== null || status.kind === 'importing' || rebuilding !== null;
   const shownProblem = actionProblem ?? (status.kind === 'error' ? status.message : problem);
 
   /** Changes the save folder, reporting a failure with recording's problems. */
@@ -202,54 +330,107 @@ export function RecentRunsScreen({
       .catch((error: unknown) => setActionProblem(message(error)))
       .finally(() => setBusy(null));
   };
-  const add = (row: RecentRunRow) =>
+  /** Opens the run's library copy, adding it to the library first when it has none. */
+  const open = (row: RecentRunRow) => {
+    const { action } = row;
+    if (action.kind === 'none') return;
     act(row.id, async () => {
-      const entry = await controller.readRun(row.id);
-      if (entry.project === undefined) {
-        setActionProblem('This run has no plan to add.');
+      if (action.kind === 'inLibrary') {
+        const result = await operations.openPlan(action.key);
+        if (result.status === 'failure') setActionProblem(result.message);
         return;
       }
+      const entry = await controller.readRun(row.id);
+      if (entry.project === undefined) {
+        setActionProblem('This run has no plan to open.');
+        return;
+      }
+      const importStamp = recentRunImportStamp(entry);
       const result = await operations.addLibraryCopy(
-        { key: recentRunCopyKey(row.id), title: row.planName },
+        {
+          key: recentRunCopyKey(row.id),
+          title: row.planName,
+          ...(importStamp === undefined ? {} : { importStamp }),
+        },
         entry.project,
+        { open: true },
       );
       if (result.status === 'failure') setActionProblem(result.message);
       refreshCopies();
       index.refresh();
     });
-  const rebuild = (row: RecentRunRow) => {
-    setRebuilding(row.id);
+  };
+  /** Replaces the run's library copy with its import, once confirmed when the copy holds edits. */
+  const replace = (row: RecentRunRow, confirmed: boolean) => {
+    const key = recentRunCopyKey(row.id);
     act(row.id, async () => {
-      try {
-        await controller.rebuildRun(row.id);
-        // The open guesses belong to the plan that was replaced.
-        setExpanded((current) => (current?.id === row.id ? null : current));
-      } finally {
-        setRebuilding(null);
+      if (!confirmed && (await operations.libraryCopyEdited(key))) {
+        setConfirmingReplace(row.id);
+        return;
       }
+      const entry = await controller.readRun(row.id);
+      const importStamp = recentRunImportStamp(entry);
+      if (entry.project === undefined || importStamp === undefined) {
+        setActionProblem('This run has no plan to open.');
+        return;
+      }
+      const result = await operations.replaceLibraryCopy({ key, importStamp }, entry.project);
+      setConfirmingReplace(null);
+      refreshCopies();
+      index.refresh();
+      if (result.replaced === null) {
+        setActionProblem(result.message);
+        return;
+      }
+      // Replaced, though its stamp may not be: the problem shows beside the undo.
+      if (result.status === 'failure') setActionProblem(result.message);
+      setDetails(null);
+      setReplaced({
+        replaced: result.replaced,
+        text: `Replaced ${row.run} in the library`,
+        id: nextUndo(),
+      });
     });
   };
-  const open = (key: string) => {
-    setActionProblem(null);
-    void operations.openPlan(key).then((result) => {
+  const undoReplace = (target: ReplacedPlan) => {
+    setReplaced(null);
+    act(target.sourceKey, async () => {
+      const result = await operations.undoReplace(target);
+      refreshCopies();
+      index.refresh();
       if (result.status === 'failure') setActionProblem(result.message);
     });
   };
-  const toggleGuesses = (row: RecentRunRow) => {
-    if (expanded?.id === row.id) {
-      setExpanded(null);
+  const rebuild = (row: RecentRunRow) => {
+    if (row.retry.kind === 'unavailable') return;
+    const { searchLevel } = row.retry;
+    // The open guesses belong to the plan being replaced.
+    setDetails(null);
+    setActionProblem(null);
+    setRebuilding(row.id);
+    // Only the chip follows a rebuild, so the row's other actions stay as they are.
+    void controller
+      .rebuildRun(row.id, searchLevel)
+      .catch((error: unknown) => setActionProblem(message(error)))
+      .finally(() => setRebuilding(null));
+  };
+  const showDetails = (row: RecentRunRow, shown: boolean) => {
+    setConfirmingReplace(null);
+    if (!shown) {
+      setDetails((current) => (current?.id === row.id ? null : current));
       return;
     }
-    setExpanded({ id: row.id, groups: null });
+    setDetails({ id: row.id, groups: null });
+    if (row.guesses === 0) return;
     controller.readRun(row.id).then(
       (entry) =>
-        setExpanded((current) =>
+        setDetails((current) =>
           current?.id === row.id
             ? { id: row.id, groups: projectRunGuesses(catalog, entry) }
             : current,
         ),
       (error: unknown) => {
-        setExpanded(null);
+        setDetails(null);
         setActionProblem(message(error));
       },
     );
@@ -316,7 +497,7 @@ export function RecentRunsScreen({
               <th scope="col">Played</th>
               <th scope="col">Run</th>
               <th scope="col">Outcome</th>
-              <th scope="col">Guesses</th>
+              <th scope="col">Status</th>
               <th className="recent-runs-actions-column" scope="col">
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -333,119 +514,74 @@ export function RecentRunsScreen({
               </tr>
             ) : null}
             {view.rows.map((row) => (
-              <Fragment key={row.id}>
-                <tr data-expanded={expanded?.id === row.id || undefined}>
-                  <td>
-                    <time dateTime={row.played.iso}>{row.played.text}</time>
-                    <div className="home-muted recent-run-count">{row.identity}</div>
-                  </td>
-                  <td>
-                    <div className="library-plan-summary recent-run-route">
-                      <span
-                        aria-hidden="true"
-                        className="route-dot"
-                        data-tone={routeTone(row.routeKey)}
-                      />
-                      {row.route}
-                    </div>
-                    {row.loadout === null ? null : (
-                      <div className="catalog-description">{row.loadout}</div>
-                    )}
-                  </td>
-                  <td>
-                    <div>
-                      <span
-                        className="recent-run-outcome"
-                        data-tone={row.outcome.tone ?? undefined}
-                      >
-                        {row.outcome.text}
-                      </span>
-                      <span className="home-muted"> · {row.rooms}</span>
-                    </div>
-                    {row.outcome.room === null ? null : (
-                      <div className="catalog-description">{row.outcome.room}</div>
-                    )}
-                  </td>
-                  <td>
-                    <div className="recent-run-guess-cell">
-                      {row.guesses === 0 ? (
-                        <span className="home-muted">—</span>
-                      ) : (
-                        <button
-                          aria-expanded={expanded?.id === row.id}
-                          className="text-action"
-                          onClick={() => toggleGuesses(row)}
-                          type="button"
-                        >
-                          {row.guesses} {row.guesses === 1 ? 'guess' : 'guesses'}
-                        </button>
-                      )}
-                      {row.marker === null ? null : (
-                        <span
-                          className="recent-run-marker"
-                          data-kind={row.marker.kind}
-                          {...hintProps(row.marker.hint ?? undefined)}
-                        >
-                          {row.marker.label}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="library-row-actions">
-                      {rebuilding === row.id ? (
-                        <span className="home-muted recent-run-rebuilding" role="status">
-                          Rebuilding…
-                        </span>
-                      ) : null}
-                      <RowAction
-                        busy={busy !== null}
-                        onAdd={() => add(row)}
-                        onOpen={open}
-                        row={row}
-                      />
-                      <button
-                        aria-label="Rebuild plan"
-                        className="icon-action"
-                        disabled={busy !== null || importing || !row.rebuildable}
-                        onClick={() => rebuild(row)}
-                        type="button"
-                      >
-                        <ActionIcon name="reset" />
-                      </button>
-                      <IconActionButton
-                        disabled={busy !== null}
-                        hint="Delete"
-                        icon="trash"
-                        label={`Delete ${row.identity}`}
-                        onClick={() =>
-                          act(row.id, async () => {
-                            const entry = await controller.deleteRun(row.id);
-                            if (expanded?.id === row.id) setExpanded(null);
-                            if (entry !== null)
-                              setDeleted((current) => [
-                                ...current,
-                                { entry, text: `Deleted ${row.identity}`, id: nextUndo() },
-                              ]);
-                          })
-                        }
-                        tone="danger"
-                      />
-                    </div>
-                  </td>
-                </tr>
-                {expanded?.id === row.id ? (
-                  <tr className="recent-run-guesses-row">
-                    <td colSpan={5}>
-                      {expanded.groups === null ? (
-                        <p className="home-muted recent-run-guesses-empty">Loading…</p>
-                      ) : (
-                        <GuessList groups={expanded.groups} />
-                      )}
-                    </td>
-                  </tr>
-                ) : null}
-              </Fragment>
+              <tr aria-label={row.identity} className="recent-run-row" key={row.id}>
+                <td>
+                  <time dateTime={row.played.iso}>{row.played.text}</time>
+                  <span className="home-muted"> · {row.run}</span>
+                </td>
+                <td>
+                  <span
+                    aria-hidden="true"
+                    className="route-dot"
+                    data-tone={routeTone(row.routeKey)}
+                  />
+                  <span className="recent-run-route">{row.route}</span>
+                  {row.loadout === null ? null : (
+                    <span className="home-muted"> · {row.loadout}</span>
+                  )}
+                </td>
+                <td>
+                  <span className="recent-run-outcome" data-tone={row.outcome.tone ?? undefined}>
+                    {row.outcome.text}
+                  </span>
+                  <span className="home-muted"> · {row.rooms}</span>
+                </td>
+                <td>
+                  <RunStatus
+                    confirmingReplace={confirmingReplace === row.id}
+                    details={details?.id === row.id ? details.groups : undefined}
+                    disabled={busy !== null || importUnderway}
+                    onCancelReplace={() => setConfirmingReplace(null)}
+                    onOpenChange={(shown) => showDetails(row, shown)}
+                    onReplace={(confirmed) => replace(row, confirmed)}
+                    onRetry={() => rebuild(row)}
+                    row={row}
+                  />
+                </td>
+                <td>
+                  <div className="library-row-actions">
+                    <button
+                      aria-label={`Open ${row.identity}`}
+                      className="secondary-action action-compact"
+                      disabled={busy !== null || row.action.kind === 'none'}
+                      onClick={() => open(row)}
+                      type="button"
+                    >
+                      Open
+                    </button>
+                    <IconActionButton
+                      disabled={
+                        busy !== null || row.status.kind === 'importing' || rebuilding === row.id
+                      }
+                      hint="Delete"
+                      icon="trash"
+                      label={`Delete ${row.identity}`}
+                      onClick={() =>
+                        act(row.id, async () => {
+                          const entry = await controller.deleteRun(row.id);
+                          setDetails((current) => (current?.id === row.id ? null : current));
+                          if (entry !== null)
+                            setDeleted((current) => [
+                              ...current,
+                              { entry, text: `Deleted ${row.identity}`, id: nextUndo() },
+                            ]);
+                        })
+                      }
+                      tone="danger"
+                    />
+                  </div>
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>
@@ -483,6 +619,14 @@ export function RecentRunsScreen({
           key={undoable.id}
           onDismiss={() => settleUndo(undoable.id)}
           text={undoable.text}
+        />
+      )}
+      {replaced === null || undoable !== undefined ? null : (
+        <HomeToast
+          action={{ label: 'Undo', run: () => undoReplace(replaced.replaced) }}
+          key={replaced.id}
+          onDismiss={() => setReplaced((current) => (current?.id === replaced.id ? null : current))}
+          text={replaced.text}
         />
       )}
     </section>

@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import type { LibraryCopyStamp } from '@planner/persistence/projectLibrary';
 import type { ProjectOperations } from '@planner/workspace/projectOperations';
 
-const NO_COPIES: Readonly<Record<string, string>> = Object.freeze({});
+const NO_COPIES: {
+  readonly copies: Readonly<Record<string, string>>;
+  readonly stamps: Readonly<Record<string, LibraryCopyStamp>>;
+} = Object.freeze({ copies: Object.freeze({}), stamps: Object.freeze({}) });
 
-/** Library copies of catalog entries and recorded runs, read again after each addition. */
+/**
+ * Library copies of catalog entries and recorded runs, with what each run's copy was taken
+ * from, read again after each addition or replace.
+ */
 export function useLibraryCopies(operations: ProjectOperations) {
-  const [copies, setCopies] = useState(NO_COPIES);
+  const [read, setRead] = useState(NO_COPIES);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     let live = true;
-    operations.libraryCopies().then(
-      (read) => {
-        if (live) setCopies(read);
+    Promise.all([operations.libraryCopies(), operations.libraryCopyStamps()]).then(
+      ([copies, stamps]) => {
+        if (live) setRead({ copies, stamps });
       },
       () => undefined,
     );
@@ -20,5 +27,5 @@ export function useLibraryCopies(operations: ProjectOperations) {
       live = false;
     };
   }, [operations, revision]);
-  return { copies, refresh: useCallback(() => setRevision((current) => current + 1), []) };
+  return { ...read, refresh: useCallback(() => setRevision((current) => current + 1), []) };
 }

@@ -1,4 +1,5 @@
-export { projectFromRunRecord, type RunImport } from './import';
+export { projectFromRunRecord, type RunImport, type RunImportOptions } from './import';
+export { ROOM_MOVES_LIMIT } from './room-moves';
 export type {
   RunImportArea,
   RunImportReason,

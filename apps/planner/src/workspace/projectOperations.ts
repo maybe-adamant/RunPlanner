@@ -22,6 +22,7 @@ import { createInitialProject } from '../composition/projectBootstrap';
 import type { GamePlanPublisher, GamePlanSlotNumber } from '../persistence/gameModuleHost';
 import { describePublicationBlocker } from '../projections/gamePanel';
 import { projectGameSlotSummary } from '../projections/gameSlotSummary';
+import type { LibraryCopyStamp } from '../persistence/projectLibrary';
 import { encodeSlotSource } from '../persistence/slotSource';
 import {
   previousFileOffered,
@@ -41,6 +42,7 @@ import {
   gameSentSlotNotActivated,
 } from '../state/gameSendSessionSlice';
 import type { PlannerStore } from '../state/store';
+import { projectFileSha256 } from './feedBuild';
 import type { LibrarySaver } from './librarySave';
 import { compileProjectFile } from './projectFileCompilation';
 import {
@@ -72,9 +74,11 @@ export type ProjectOperation =
   | 'openCopy'
   | 'openPlan'
   | 'publishGame'
+  | 'replaceCopy'
   | 'reveal'
   | 'revert'
-  | 'undoDelete';
+  | 'undoDelete'
+  | 'undoReplace';
 
 export type CurrentGamePlan =
   | { readonly kind: 'noProject' }
@@ -113,6 +117,20 @@ export type LibrarySendResult = ProjectOperationResult & {
 export type DeletePlanResult = ProjectOperationResult & { readonly deleted: DeletedPlan | null };
 export type DeleteFolderResult = ProjectOperationResult & {
   readonly deleted: DeletedFolder | null;
+};
+
+/** A library copy as it was before a replace, and the stamp it had; kept in memory for undo. */
+export interface ReplacedPlan {
+  readonly sourceKey: string;
+  readonly key: string;
+  readonly projectId: string;
+  readonly json: string;
+  readonly stamp: LibraryCopyStamp | null;
+}
+
+/** A replace and what undoing it needs; `replaced` is null when nothing was replaced. */
+export type ReplacePlanResult = ProjectOperationResult & {
+  readonly replaced: ReplacedPlan | null;
 };
 
 /** The names of the plans an import filed, and the files it could not, with their reasons. */
@@ -174,14 +192,33 @@ export interface ProjectOperations {
   /**
    * Files a plan from outside the library (a catalog entry or a recorded run) at the top of the
    * library as a copy with its own identity, named `source.title`, and remembers which source
-   * it came from.
+   * it came from, stamped with the import it holds when `source.importStamp` names one; `open`
+   * then opens the copy. A source whose copy is still in the library is not copied again.
    */
   addLibraryCopy(
-    source: { readonly key: string; readonly title: string },
+    source: { readonly key: string; readonly title: string; readonly importStamp?: string },
     json: string,
+    options?: { readonly open?: boolean },
   ): Promise<ProjectOperationResult>;
   /** The `projectId` of the copy each source was added as, by source key. */
   libraryCopies(): Promise<Readonly<Record<string, string>>>;
+  /** What each recorded run's copy was taken from, by source key. */
+  libraryCopyStamps(): Promise<Readonly<Record<string, LibraryCopyStamp>>>;
+  /**
+   * Whether a source's library copy may have changed since it was added or last replaced; a copy
+   * without a stamp may have.
+   */
+  libraryCopyEdited(sourceKey: string): Promise<boolean>;
+  /**
+   * Files `json` in place of a source's library copy, keeping the copy's identity, name and
+   * folder, and stamps it with `source.importStamp`; the open copy is closed first.
+   */
+  replaceLibraryCopy(
+    source: { readonly key: string; readonly importStamp: string },
+    json: string,
+  ): Promise<ReplacePlanResult>;
+  /** Puts a replaced copy back as it was, with its earlier stamp. */
+  undoReplace(replaced: ReplacedPlan): Promise<ProjectOperationResult>;
   /** Imports the file open before the library, once offered, and opens it. */
   acceptPreviousFile(): Promise<ProjectOperationResult>;
   declinePreviousFile(): Promise<void>;
@@ -239,9 +276,11 @@ const operationLabels: Readonly<Record<ProjectOperation, string>> = Object.freez
   openCopy: 'Open project',
   openPlan: 'Open plan',
   publishGame: 'Send to game',
+  replaceCopy: 'Replace in library',
   reveal: 'Open folder',
   revert: 'Revert to opened',
   undoDelete: 'Undo delete',
+  undoReplace: 'Undo replace',
 });
 const COPY_SUFFIX = ' (copy)';
 
@@ -314,6 +353,36 @@ export function createProjectOperations(
     }
     return options.library.saver;
   };
+  /** Closes the open plan when it is `key`, writing its pending edits first. */
+  const closeIfOpen = async (key: string) => {
+    if (saver().openKey() !== key) return;
+    await saver().flush();
+    saver().close();
+    options.store.dispatch(authoredProjectClosed());
+  };
+  /** A source's library copy, as listed now; undefined when it has none or it is gone. */
+  const mappedCopy = async (sourceKey: string) => {
+    const copies = await library().libraryCopies();
+    if (!Object.hasOwn(copies, sourceKey)) return undefined;
+    const item = (await library().scan()).items.find(
+      (candidate) => candidate.kind === 'ready' && candidate.projectId === copies[sourceKey],
+    );
+    return item?.kind === 'ready' ? item : undefined;
+  };
+  const sourceCopy = async (sourceKey: string) => {
+    const item = await mappedCopy(sourceKey);
+    if (item === undefined) throw new Error('The library plan is no longer there.');
+    return item;
+  };
+  const sourceStamp = async (sourceKey: string): Promise<LibraryCopyStamp | null> => {
+    const stamps = await library().libraryCopyStamps();
+    return Object.hasOwn(stamps, sourceKey) ? stamps[sourceKey]! : null;
+  };
+  /** The stamp of a plan as it is stored now, holding the import `importStamp` names. */
+  const filedStamp = async (key: string, importStamp: string): Promise<LibraryCopyStamp> => ({
+    importStamp,
+    planSha256: await projectFileSha256(await library().readJson(key)),
+  });
   /** Opens a filed plan, after writing the open one's pending edits. */
   const openFiled = async (
     operation: ProjectOperation,
@@ -333,6 +402,18 @@ export function createProjectOperations(
         ? message
         : migratedPlanMessage(plan.project, plan.migrationProvenance),
     );
+  };
+  /** Opens a stored plan, or shows it when it is the open one. */
+  const openStored = async (
+    operation: ProjectOperation,
+    key: string,
+  ): Promise<ProjectOperationResult> => {
+    // A plan whose latest edit could not be shown reopens as its item last saved it.
+    if (options.library !== undefined && saver().openKey() === key && !saver().refusedPresent()) {
+      options.store.dispatch(viewChanged({ kind: 'editor' }));
+      return result(operation, 'success', 'Opened the plan.');
+    }
+    return await openFiled(operation, await library().read(key), 'Opened the plan.');
   };
   /** Writes a compiled plan to a slot, with its document so the slot can be rebuilt. */
   const publishCompiled = async (
@@ -605,16 +686,7 @@ export function createProjectOperations(
     },
     async openPlan(key: string): Promise<ProjectOperationResult> {
       try {
-        // A plan whose latest edit could not be shown reopens as its item last saved it.
-        if (
-          options.library !== undefined &&
-          saver().openKey() === key &&
-          !saver().refusedPresent()
-        ) {
-          options.store.dispatch(viewChanged({ kind: 'editor' }));
-          return result('openPlan', 'success', 'Opened the plan.');
-        }
-        return await openFiled('openPlan', await library().read(key), 'Opened the plan.');
+        return await openStored('openPlan', key);
       } catch (error) {
         return failure('openPlan', error);
       }
@@ -645,11 +717,7 @@ export function createProjectOperations(
     },
     async deletePlan(key: string): Promise<DeletePlanResult> {
       try {
-        if (saver().openKey() === key) {
-          await saver().flush();
-          saver().close();
-          options.store.dispatch(authoredProjectClosed());
-        }
+        await closeIfOpen(key);
         const deleted = await exclusive(() => library().deletePlan(key));
         return Object.freeze({ ...result('delete', 'success', 'Deleted the plan.'), deleted });
       } catch (error) {
@@ -789,23 +857,133 @@ export function createProjectOperations(
       }
     },
     async addLibraryCopy(
-      source: { readonly key: string; readonly title: string },
+      source: { readonly key: string; readonly title: string; readonly importStamp?: string },
       json: string,
+      copyOptions: { readonly open?: boolean } = {},
     ): Promise<ProjectOperationResult> {
       try {
-        const plan = await exclusive(() =>
-          library().importFile(
+        const added = await exclusive(async () => {
+          // A source already copied is not copied again: a repeated Open opens the same copy.
+          const existing = await mappedCopy(source.key);
+          if (existing !== undefined) return { existing } as const;
+          const filed = await library().importFile(
             { fileName: `${source.key.replace(/[^\w-]/g, '-')}.runplanner.json`, json },
             { newIdentity: true, name: source.title },
-          ),
-        );
-        await library().recordLibraryCopy(source.key, plan.project.projectId);
-        return result('addCopy', 'success', `Added “${plan.project.name}” to the library.`);
+          );
+          // The copy is filed: what it was taken from is remembered as far as it can be.
+          let unrecorded: unknown = null;
+          let stamp: LibraryCopyStamp | undefined;
+          if (source.importStamp !== undefined) {
+            try {
+              stamp = await filedStamp(filed.key, source.importStamp);
+            } catch (error) {
+              unrecorded = error;
+            }
+          }
+          try {
+            await library().recordLibraryCopy(source.key, filed.project.projectId, stamp);
+          } catch (error) {
+            unrecorded = error;
+          }
+          return { plan: filed, problem: unrecorded } as const;
+        });
+        if ('existing' in added) {
+          return copyOptions.open === true
+            ? await openStored('addCopy', added.existing.key)
+            : result('addCopy', 'success', `“${added.existing.name}” is already in the library.`);
+        }
+        const { plan, problem } = added;
+        const message = `Added “${plan.project.name}” to the library.`;
+        const opened =
+          copyOptions.open === true
+            ? await openFiled('addCopy', plan, message)
+            : result('addCopy', 'success', message);
+        return problem === null
+          ? opened
+          : result(
+              'addCopy',
+              'failure',
+              `Added “${plan.project.name}” to the library, but couldn’t remember where it came from: ${errorDetail(problem)}`,
+            );
       } catch (error) {
         return failure('addCopy', error);
       }
     },
     libraryCopies: async () => (options.library === undefined ? {} : library().libraryCopies()),
+    libraryCopyStamps: async () =>
+      options.library === undefined ? {} : library().libraryCopyStamps(),
+    async libraryCopyEdited(sourceKey: string): Promise<boolean> {
+      const item = await sourceCopy(sourceKey);
+      const stamp = await sourceStamp(sourceKey);
+      if (stamp === null) return true;
+      if (saver().openKey() === item.key && saver().hasUnwrittenEdits()) return true;
+      // Only the content tells: a quick edit can keep the modified time, and a plan rewritten
+      // unchanged, as an undone replace is, still counts as unedited.
+      return (await projectFileSha256(await library().readJson(item.key))) !== stamp.planSha256;
+    },
+    async replaceLibraryCopy(
+      source: { readonly key: string; readonly importStamp: string },
+      json: string,
+    ): Promise<ReplacePlanResult> {
+      try {
+        const { name, replaced, problem } = await exclusive(async () => {
+          const item = await sourceCopy(source.key);
+          await closeIfOpen(item.key);
+          const earlier = await library().readJson(item.key);
+          const stamp = await sourceStamp(source.key);
+          const filed = await library().replace(
+            item.key,
+            { fileName: `${source.key.replace(/[^\w-]/g, '-')}.runplanner.json`, json },
+            { projectId: item.projectId, name: item.name },
+          );
+          // The plan is overwritten: its undo is kept whatever happens to the stamp.
+          const replacedPlan: ReplacedPlan = Object.freeze({
+            sourceKey: source.key,
+            key: filed.key,
+            projectId: item.projectId,
+            json: earlier,
+            stamp,
+          });
+          try {
+            await library().recordCopyStamp(
+              source.key,
+              await filedStamp(filed.key, source.importStamp),
+            );
+          } catch (error) {
+            return { name: item.name, replaced: replacedPlan, problem: error };
+          }
+          return { name: item.name, replaced: replacedPlan, problem: null };
+        });
+        return Object.freeze({
+          ...(problem === null
+            ? result('replaceCopy', 'success', `Replaced “${name}” in the library.`)
+            : result(
+                'replaceCopy',
+                'failure',
+                `Replaced “${name}” in the library, but couldn’t remember which import it holds: ${errorDetail(problem)}`,
+              )),
+          replaced,
+        });
+      } catch (error) {
+        return Object.freeze({ ...failure('replaceCopy', error), replaced: null });
+      }
+    },
+    async undoReplace(replaced: ReplacedPlan): Promise<ProjectOperationResult> {
+      try {
+        await exclusive(async () => {
+          // A copy deleted, moved or no longer its source's is not written back at its old key.
+          const item = await mappedCopy(replaced.sourceKey);
+          if (item?.key !== replaced.key || item.projectId !== replaced.projectId)
+            throw new Error('The library plan is no longer there.');
+          await closeIfOpen(replaced.key);
+          await library().restoreJson(replaced.key, replaced.json);
+          await library().recordCopyStamp(replaced.sourceKey, replaced.stamp);
+        });
+        return result('undoReplace', 'success', 'Restored the library plan.');
+      } catch (error) {
+        return failure('undoReplace', error);
+      }
+    },
     async acceptPreviousFile(): Promise<ProjectOperationResult> {
       try {
         const offer = previousFile;
