@@ -91,11 +91,15 @@ its first biome's Preboss; one whose profile fails the
 is listed with the gates it failed and no plan. The plan is built when the
 run ends, never while it is open.
 
-The screen lists the latest recorded runs, a fixed number kept. Each row keeps
-its run record beside its plan and the import's report of guesses, which is
-stored with the run, never in the plan. Add to library copies the plan the way
-the Catalog does, and Rebuild imports the record again with the current
-importer. With the desktop setting to keep full recordings on, which is off by
+The screen lists the latest recorded runs, a fixed number kept, one line per
+run with fixed columns, so no state changes a row's size. Each run keeps its
+run record beside its plan and the import's report of guesses, which is
+stored with the run, never in the plan. A row's actions are Open, which opens
+the run's library copy, first copying the plan the way the Catalog does, and
+Delete. Its status (imported, partial, not imported, cancelled, not recorded
+or importing) opens the run's details: the guesses, why the import stopped or
+the plan ends early, and the import it offers again. Rebuild imports the
+record again with the current importer. With the desktop setting to keep full recordings on, which is off by
 default, each run started afterwards also keeps every save it was recorded
 from, and Rebuild builds the record from those saves first; a run keeps the
 choice it started with. Clearing them removes only the kept runs' saves, never
@@ -104,12 +108,14 @@ the runs or an open run's saves.
 An import runs within a budget: a node cap on each room's search, and a
 progress limit that stops the import when no room's search begins for a long
 stretch. The record is kept as soon as it is built, so a stopped, cancelled or
-failed import never loses it. A room whose search reached its cap is named on
-the row and the import goes on past it. After a failure, a stop or a capped
-room, the row offers a longer search, each retry taking the next larger budget
-up to the longest, with a notice of how long it can take; Cancel stops an
-import underway. A row that cannot be imported again, a refused run or one
-with no record and no kept saves, says why.
+failed import never loses it. A room whose search reached its cap is named in
+the details and the import goes on past it. After a failure, a stop or a capped
+room, the details offer a longer search, each retry taking the next larger
+budget up to the longest, naming how long it can take; after a cancel they
+offer a retry. A run that cannot be imported again, a refused run or one with
+no record and no kept saves, says why and offers nothing. An import underway,
+of a new run or an earlier one, shows its progress and Cancel only in the
+recording status in the Home header; its row shows only that it is importing.
 
 ## Plan operations
 

@@ -33,13 +33,16 @@ export type RecentRunRowAction =
   /** No plan was built, so there is nothing to add. */
   | { readonly kind: 'none' };
 
-export interface RecentRunMarker {
-  readonly kind: 'cut' | 'partial' | 'failed';
+export type RecentRunStatusKind =
+  'imported' | 'partial' | 'notImported' | 'cancelled' | 'notRecorded' | 'importing';
+
+/** The row's status chip and the reason its details give. */
+export interface RecentRunStatus {
+  readonly kind: RecentRunStatusKind;
+  /** Such as "Imported · 2 guesses" or "Importing…". */
   readonly label: string;
-  /** Why, when the marker alone does not say it. */
-  readonly hint: string | null;
-  /** The reason is shown on the row, not only as a hint: why a plan is missing or cut short. */
-  readonly why: boolean;
+  /** Why the import stopped or the plan ends early, when it did. */
+  readonly reason: string | null;
 }
 
 /** What importing the run again offers. */
@@ -48,19 +51,18 @@ export type RecentRunRetry =
   | { readonly kind: 'rebuild'; readonly searchLevel: number }
   /** Import again after a cancel, within the same budget. */
   | { readonly kind: 'retry'; readonly searchLevel: number }
-  /** Search longer than before; the notice names the time it can take. */
+  /** Search longer than before, naming the time it can take. */
   | { readonly kind: 'longer'; readonly searchLevel: number; readonly minutes: number }
-  /** Nothing to import from, and why. */
-  | { readonly kind: 'unavailable'; readonly reason: string };
+  /** Nothing to import from; why, when the status reason does not already say it. */
+  | { readonly kind: 'unavailable'; readonly reason: string | null };
 
-/** The import underway on a row, or of a run not yet listed. */
+/** The import underway, of a listed run or one not yet listed. */
 export interface RecentRunImport {
   readonly id: string;
   /** Such as "Run 1043". */
   readonly run: string;
   /** Such as "Room 12 of 50", or "Reading the run" before the record is built. */
   readonly progress: string;
-  readonly longer: boolean;
 }
 
 export interface RecentRunRow {
@@ -69,20 +71,17 @@ export interface RecentRunRow {
   readonly played: { readonly text: string; readonly iso: string };
   /** Such as "Profile 2 · Run 1001 · Attempt 1". */
   readonly identity: string;
+  /** Such as "Run 1001", with the attempt after the first. */
+  readonly run: string;
   /** Biome names in visit order, such as "Erebus › Oceanus". */
   readonly route: string;
   /** The catalog route whose biomes the run walked, null when none matches. */
   readonly routeKey: string | null;
   readonly rooms: string;
   readonly loadout: string | null;
-  readonly outcome: {
-    readonly text: string;
-    readonly tone: 'ok' | null;
-    /** Where it ended, such as "Thessaly · Eris". */
-    readonly room: string | null;
-  };
+  readonly outcome: { readonly text: string; readonly tone: 'ok' | null };
   readonly guesses: number;
-  readonly marker: RecentRunMarker | null;
+  readonly status: RecentRunStatus;
   readonly action: RecentRunRowAction;
   readonly retry: RecentRunRetry;
   /** The name a library copy takes. */
@@ -92,8 +91,6 @@ export interface RecentRunRow {
 export interface RecentRunsView {
   readonly rows: readonly RecentRunRow[];
   readonly context: readonly HomeContextPart[];
-  /** The import underway: on its row when the run is listed, else above the table. */
-  readonly importing: RecentRunImport | null;
 }
 
 const OUTCOME_TEXT: Readonly<Record<RecentRunSummary['outcome'], string>> = {
@@ -172,73 +169,58 @@ function roomText(catalog: Catalog, room: RecordedRoom): string {
   return `Room ${room.order}, ${recordedRoomLabel(catalog, room.name)}`;
 }
 
-function marker(catalog: Catalog, summary: RecentRunSummary): RecentRunMarker | null {
+const guessCount = (count: number) => `${count} ${count === 1 ? 'guess' : 'guesses'}`;
+
+function status(catalog: Catalog, summary: RecentRunSummary, importing: boolean): RecentRunStatus {
+  if (importing) return { kind: 'importing', label: 'Importing…', reason: null };
   if (summary.unmetGates !== undefined)
     return {
-      kind: 'failed',
+      kind: 'notRecorded',
       label: 'Not recorded',
-      hint: `Needs ${gatesText(summary.unmetGates)}.`,
-      why: true,
+      reason: `This profile needs ${gatesText(summary.unmetGates)}.`,
     };
   if (summary.halt?.kind === 'cancelled')
-    return { kind: 'failed', label: 'Cancelled', hint: null, why: false };
+    return { kind: 'cancelled', label: 'Cancelled', reason: null };
   if (summary.halt?.kind === 'stalled')
     return {
-      kind: 'failed',
+      kind: 'notImported',
       label: 'Not imported',
-      hint:
+      reason:
         summary.halt.room === undefined
           ? 'The search took too long.'
           : `${roomText(catalog, summary.halt.room)} took too long to search.`,
-      why: true,
     };
   if (summary.failure !== undefined)
-    return { kind: 'failed', label: 'Not imported', hint: summary.failure, why: true };
+    return { kind: 'notImported', label: 'Not imported', reason: summary.failure };
+  const partial = (reason: string): RecentRunStatus => ({
+    kind: 'partial',
+    label: summary.reportCount === 0 ? 'Partial' : `Partial · ${guessCount(summary.reportCount)}`,
+    reason,
+  });
   const [capped, ...moreCapped] = summary.cappedRooms;
   if (capped !== undefined)
-    return {
-      kind: 'partial',
-      label: 'Search cut short',
-      hint:
-        moreCapped.length === 0
-          ? `${roomText(catalog, capped)} needs a longer search.`
-          : `${roomText(catalog, capped)} and ${moreCapped.length} more ${
-              moreCapped.length === 1 ? 'room need' : 'rooms need'
-            } a longer search.`,
-      why: true,
-    };
-  if (summary.gap)
-    return {
-      kind: 'cut',
-      label: 'Cut',
-      hint: 'A room was missed; the plan ends before it.',
-      why: false,
-    };
-  if (summary.gameClosed)
-    return {
-      kind: 'cut',
-      label: 'Cut',
-      hint: 'Recording stopped: the game was closed during the run.',
-      why: false,
-    };
-  if (summary.importKind === 'stopped')
-    return {
-      kind: 'partial',
-      label: 'Partial',
-      hint: 'The plan ends early; see guesses.',
-      why: false,
-    };
-  return null;
+    return partial(
+      moreCapped.length === 0
+        ? `${roomText(catalog, capped)} needs a longer search.`
+        : `${roomText(catalog, capped)} and ${moreCapped.length} more ${
+            moreCapped.length === 1 ? 'room need' : 'rooms need'
+          } a longer search.`,
+    );
+  if (summary.gap) return partial('A room was missed; the plan ends before it.');
+  if (summary.gameClosed) return partial('The game was closed during the run.');
+  if (summary.importKind === 'stopped') return partial('The plan ends early.');
+  return {
+    kind: 'imported',
+    label: summary.reportCount === 0 ? 'Imported' : `Imported · ${guessCount(summary.reportCount)}`,
+    reason: null,
+  };
 }
 
 function retry(summary: RecentRunSummary): RecentRunRetry {
-  if (summary.unmetGates !== undefined)
-    return {
-      kind: 'unavailable',
-      reason: `Can't import: this profile needs ${gatesText(summary.unmetGates)}.`,
-    };
+  // The status names what a refused run's profile needs.
+  if (summary.unmetGates !== undefined) return { kind: 'unavailable', reason: null };
   if (!summary.hasRecord && !summary.hasRawSaves)
-    return { kind: 'unavailable', reason: "Can't import: no saves were kept for this run." };
+    return { kind: 'unavailable', reason: 'No saves were kept, so this run can’t be imported.' };
   const searchLevel = retryLevel(summary, RUN_IMPORT_BUDGETS.length);
   if (summary.halt?.kind === 'cancelled') return { kind: 'retry', searchLevel };
   if (summary.failure !== undefined || summary.cappedRooms.length > 0)
@@ -250,7 +232,8 @@ function retry(summary: RecentRunSummary): RecentRunRetry {
   return { kind: 'rebuild', searchLevel };
 }
 
-function importing(activity: RunImportActivity | null): RecentRunImport | null {
+/** The import underway, with its room progress. */
+export function projectRunImport(activity: RunImportActivity | null): RecentRunImport | null {
   if (activity === null) return null;
   return {
     id: activity.id,
@@ -261,7 +244,6 @@ function importing(activity: RunImportActivity | null): RecentRunImport | null {
         : activity.roomIndex === null
           ? `${activity.rooms} rooms`
           : `Room ${activity.roomIndex + 1} of ${activity.rooms}`,
-    longer: activity.searchLevel > 0,
   };
 }
 
@@ -295,6 +277,10 @@ export function projectRecentRunsView(
       runCount: summary.runCount,
       played: played(summary.startedAt, now),
       identity,
+      run:
+        summary.attempt > 1
+          ? `Run ${summary.runCount} · Attempt ${summary.attempt}`
+          : `Run ${summary.runCount}`,
       route,
       routeKey: recordedRouteKey(catalog, summary.route),
       rooms: `${summary.route.rooms} ${summary.route.rooms === 1 ? 'room' : 'rooms'}`,
@@ -302,13 +288,9 @@ export function projectRecentRunsView(
       outcome: {
         text: OUTCOME_TEXT[summary.outcome],
         tone: summary.outcome === 'victory' ? 'ok' : null,
-        room:
-          summary.route.endingRoom === ''
-            ? null
-            : recordedRoomLabel(catalog, summary.route.endingRoom),
       },
       guesses: summary.reportCount,
-      marker: marker(catalog, summary),
+      status: status(catalog, summary, activity?.id === summary.id),
       action:
         copy !== undefined
           ? { kind: 'inLibrary', key: copy }
@@ -322,7 +304,6 @@ export function projectRecentRunsView(
   return Object.freeze({
     rows,
     context: [{ text: `${rows.length} ${rows.length === 1 ? 'run' : 'runs'}`, tone: null }],
-    importing: importing(activity),
   });
 }
 
@@ -343,11 +324,17 @@ export function shownSaveFolder(folder: string, home: string | null): string {
   return `${windows ? '%USERPROFILE%' : '~'}${rest}`;
 }
 
-/** The recording indicator: what the watch is doing, in a few words. */
-export function recordingIndicator(status: RecordingStatus): {
+/** The recording indicator: what the watch or the import underway is doing, in a few words. */
+export function recordingIndicator(
+  status: RecordingStatus,
+  activity: RunImportActivity | null = null,
+): {
   readonly text: string;
   readonly tone: 'ok' | 'next' | 'error' | null;
 } {
+  const underway = projectRunImport(activity);
+  if (underway !== null)
+    return { text: `Importing ${underway.run} · ${underway.progress}`, tone: 'next' };
   switch (status.kind) {
     case 'off':
       return { text: 'Off', tone: null };

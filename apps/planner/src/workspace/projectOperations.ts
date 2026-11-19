@@ -174,11 +174,12 @@ export interface ProjectOperations {
   /**
    * Files a plan from outside the library (a catalog entry or a recorded run) at the top of the
    * library as a copy with its own identity, named `source.title`, and remembers which source
-   * it came from.
+   * it came from; `open` then opens the copy.
    */
   addLibraryCopy(
     source: { readonly key: string; readonly title: string },
     json: string,
+    options?: { readonly open?: boolean },
   ): Promise<ProjectOperationResult>;
   /** The `projectId` of the copy each source was added as, by source key. */
   libraryCopies(): Promise<Readonly<Record<string, string>>>;
@@ -791,6 +792,7 @@ export function createProjectOperations(
     async addLibraryCopy(
       source: { readonly key: string; readonly title: string },
       json: string,
+      copyOptions: { readonly open?: boolean } = {},
     ): Promise<ProjectOperationResult> {
       try {
         const plan = await exclusive(() =>
@@ -800,7 +802,10 @@ export function createProjectOperations(
           ),
         );
         await library().recordLibraryCopy(source.key, plan.project.projectId);
-        return result('addCopy', 'success', `Added “${plan.project.name}” to the library.`);
+        const added = `Added “${plan.project.name}” to the library.`;
+        return copyOptions.open === true
+          ? await openFiled('addCopy', plan, added)
+          : result('addCopy', 'success', added);
       } catch (error) {
         return failure('addCopy', error);
       }

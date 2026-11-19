@@ -11,8 +11,9 @@ import { createGoldenFGHProject } from '@run-planner/test-fixtures/underworld';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createApplication } from '@planner/composition/createApplication';
+import { viewChanged } from '@planner/state/librarySessionSlice';
 import type { RecordingPreference } from '@planner/persistence/recordHost';
-import { recordingStatusChanged } from '@planner/state/recordingSessionSlice';
+import { recordingStatusChanged, runImportProgressed } from '@planner/state/recordingSessionSlice';
 import {
   RUN_IMPORT_BUDGETS,
   type RunImportBudget,
@@ -109,7 +110,22 @@ async function renderRecentRuns(
 }
 
 const page = () => screen.getByRole('region', { name: 'Recent runs' });
-const rowOf = (identity: string) => within(page()).getByText(identity).closest('tr')!;
+const rowOf = (identity: string) =>
+  within(page()).getByRole('row', { name: identity }) as HTMLTableRowElement;
+/** The row's status chip, a button unless the run is importing. */
+const chipOf = (identity: string) => rowOf(identity).querySelector('.recent-run-status')!;
+const VICTORY = 'Profile 2 · Run 1003 · Attempt 1';
+const RESET = 'Profile 2 · Run 1002 · Attempt 2';
+
+/** Opens a row's status details, the popover holding its guesses, reason and retry. */
+async function openDetails(user: { click: (element: Element) => Promise<void> }, identity: string) {
+  await user.click(chipOf(identity));
+  return screen.findByRole('dialog', { name: /^Run \d+.* import$/ });
+}
+
+/** The row's shape: its cells, each kept to one line. */
+const rowShape = (identity: string) =>
+  [...rowOf(identity).cells].map((cell) => cell.childElementCount > 0 && cell.tagName);
 
 describe('Recent runs screen', () => {
   afterEach(cleanup);
@@ -123,17 +139,82 @@ describe('Recent runs screen', () => {
     expect(screen.queryByRole('button', { name: 'Record runs' })).toBeNull();
   });
 
-  it('lists recorded runs newest first, with a muted line for unreadable ones', async () => {
+  it('lists recorded runs newest first, one line each, with a muted line for unreadable ones', async () => {
     await renderRecentRuns();
-    const first = rowOf('Profile 2 · Run 1003 · Attempt 1');
+    const rows = within(page()).getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([VICTORY, RESET]);
+    const first = rowOf(VICTORY);
     expect(within(first).getByText('Victory')).toBeTruthy();
     expect(within(first).getByText('Erebus › Oceanus › Fields › Tartarus')).toBeTruthy();
-    expect(within(first).getByRole('button', { name: '2 guesses' })).toBeTruthy();
-    const second = rowOf('Profile 2 · Run 1002 · Attempt 2');
-    expect(within(second).getByText('Reset')).toBeTruthy();
-    expect(within(second).getByText('Not imported')).toBeTruthy();
-    expect(within(second).queryByRole('button', { name: /to library/ })).toBeNull();
+    expect(within(first).getByText('· Run 1003')).toBeTruthy();
+    expect(chipOf(VICTORY).textContent).toBe('Imported · 2 guesses');
+    expect(chipOf(RESET).textContent).toBe('Not imported');
+    // A run with no plan has nothing to open.
+    expect(within(rowOf(RESET)).getByRole('button', { name: `Open ${RESET}` })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    // Open and Delete are the only row actions.
+    expect(
+      within(first.cells[4]!)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual([`Open ${VICTORY}`, `Delete ${VICTORY}`]);
     expect(within(page()).getByText('1 run can’t be read.')).toBeTruthy();
+  });
+
+  it('shows one status chip per state', async () => {
+    const partial: RecentRunEntry = {
+      ...victory,
+      id: `p2-${NOW_SECONDS - 4_000}-1005`,
+      runCount: 1005,
+      importKind: 'stopped',
+    };
+    const cancelled: RecentRunEntry = {
+      ...reset,
+      id: `p2-${NOW_SECONDS - 5_000}-1006`,
+      runCount: 1006,
+      record,
+      failure: 'cancelled',
+      halt: { kind: 'cancelled' },
+    };
+    const { failure: _failure, ...refused } = {
+      ...reset,
+      id: `p2-${NOW_SECONDS - 6_000}-1004`,
+      runCount: 1004,
+      unmetGates: ['trueEnding'] as const,
+    };
+    void _failure;
+    const { application } = await renderRecentRuns({
+      entries: [victory, partial, cancelled, refused, reset],
+    });
+    const chips = () =>
+      within(page())
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => {
+          const chip = row.querySelector('.recent-run-status')!;
+          return [chip.getAttribute('data-kind'), chip.textContent];
+        });
+    expect(chips()).toEqual([
+      ['imported', 'Imported · 2 guesses'],
+      ['partial', 'Partial · 2 guesses'],
+      ['cancelled', 'Cancelled'],
+      ['notRecorded', 'Not recorded'],
+      ['notImported', 'Not imported'],
+    ]);
+    application.store.dispatch(
+      runImportProgressed({
+        id: victory.id,
+        runCount: 1003,
+        searchLevel: 0,
+        rooms: 9,
+        roomIndex: 2,
+      }),
+    );
+    await waitFor(() => expect(chips()[0]).toEqual(['importing', 'Importing…']));
+    // An importing chip opens nothing.
+    expect(chipOf(VICTORY).tagName).toBe('SPAN');
   });
 
   it('toggles recording from the header, whose status opens the tab from any Home tab', async () => {
@@ -156,38 +237,42 @@ describe('Recent runs screen', () => {
     expect(host.watched()).toBeNull();
   });
 
-  it('adds a run to the library named after it, then opens it from the row', async () => {
+  it('opens a run by adding it to the library named after it, then opens that copy', async () => {
     const { application, library, user } = await renderRecentRuns();
-    const row = rowOf('Profile 2 · Run 1003 · Attempt 1');
-    await user.click(
-      within(row).getByRole('button', {
-        name: 'Add Profile 2 · Run 1003 · Attempt 1 to library',
-      }),
-    );
-    expect(await within(row).findByText('In library')).toBeTruthy();
-    expect((await library.plans(catalog)).map((plan) => plan.name)).toEqual([
-      'Profile 2 · Run 1003 · Attempt 1 (Victory)',
-    ]);
-    await user.click(
-      within(row).getByRole('button', { name: 'Open Profile 2 · Run 1003 · Attempt 1' }),
-    );
+    await user.click(within(rowOf(VICTORY)).getByRole('button', { name: `Open ${VICTORY}` }));
     await waitFor(() =>
       expect(application.store.getState().librarySession.view).toEqual({ kind: 'editor' }),
     );
+    expect((await library.plans(catalog)).map((plan) => plan.name)).toEqual([
+      'Profile 2 · Run 1003 · Attempt 1 (Victory)',
+    ]);
+    application.store.dispatch(viewChanged({ kind: 'home', tab: 'runs' }));
+    const row = await screen.findByRole('row', { name: VICTORY });
+    await waitFor(() =>
+      expect(within(row).getByRole('button', { name: `Open ${VICTORY}` })).toHaveProperty(
+        'disabled',
+        false,
+      ),
+    );
+    await user.click(within(row).getByRole('button', { name: `Open ${VICTORY}` }));
+    await waitFor(() =>
+      expect(application.store.getState().librarySession.view).toEqual({ kind: 'editor' }),
+    );
+    // The second Open reopens the copy rather than adding another.
+    expect(await library.plans(catalog)).toHaveLength(1);
   });
 
-  it('expands a run guesses by area', async () => {
+  it('shows a run’s guesses by area in its status details, opened by click and closed by Escape', async () => {
     const { user } = await renderRecentRuns();
-    const guesses = within(rowOf('Profile 2 · Run 1003 · Attempt 1')).getByRole('button', {
-      name: '2 guesses',
-    });
-    await user.click(guesses);
-    expect(guesses.getAttribute('aria-expanded')).toBe('true');
-    expect(await within(page()).findByText('Door order assumed in 1 room')).toBeTruthy();
-    const offers = within(page()).getByRole('region', { name: 'Boon offers' });
+    const details = await openDetails(user, VICTORY);
+    expect(chipOf(VICTORY).getAttribute('aria-expanded')).toBe('true');
+    expect(await within(details).findByText('Door order assumed in 1 room')).toBeTruthy();
+    const offers = within(details).getByRole('region', { name: 'Boon offers' });
     expect(within(offers).getByText('Guessed')).toBeTruthy();
-    await user.click(guesses);
-    expect(within(page()).queryByText('Door order assumed in 1 room')).toBeNull();
+    expect(within(details).getByRole('button', { name: 'Rebuild' })).toBeTruthy();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(chipOf(VICTORY).getAttribute('aria-expanded')).toBe('false');
   });
 
   it('deletes a run and puts it back on Undo', async () => {
@@ -199,12 +284,10 @@ describe('Recent runs screen', () => {
     );
     const toast = await screen.findByRole('status');
     expect(within(toast).getByText('Deleted Profile 2 · Run 1002 · Attempt 2')).toBeTruthy();
-    await waitFor(() =>
-      expect(within(page()).queryByText('Profile 2 · Run 1002 · Attempt 2')).toBeNull(),
-    );
+    await waitFor(() => expect(within(page()).queryByRole('row', { name: RESET })).toBeNull());
     expect(host.recentRuns.files.has(reset.id)).toBe(false);
     await user.click(within(toast).getByRole('button', { name: 'Undo' }));
-    expect(await within(page()).findByText('Profile 2 · Run 1002 · Attempt 2')).toBeTruthy();
+    expect(await within(page()).findByRole('row', { name: RESET })).toBeTruthy();
     expect(JSON.parse(host.recentRuns.files.get(reset.id)!)).toEqual(reset);
   });
 
@@ -233,20 +316,32 @@ describe('Recent runs screen', () => {
     };
   }
 
-  it('rebuilds a run’s plan from its row, with the status shown while it runs', async () => {
-    const { importer, settle } = heldImporter();
+  it('rebuilds a run’s plan from its details, changing only its chip while the header shows the progress', async () => {
+    const { importer, progress, settle } = heldImporter();
     const { host, library, user } = await renderRecentRuns({ runImporter: importer });
-    const row = rowOf('Profile 2 · Run 1003 · Attempt 1');
-    const rebuild = within(row).getByRole('button', { name: 'Rebuild plan' });
-    expect(rebuild.hasAttribute('data-hint')).toBe(false);
-    // The trash icon follows it.
-    expect(rebuild.nextElementSibling?.getAttribute('aria-label')).toBe(
-      'Delete Profile 2 · Run 1003 · Attempt 1',
-    );
-    await user.click(rebuild);
-    expect(await within(row).findByRole('status')).toBeTruthy();
-    expect(within(row).queryByRole('button', { name: 'Rebuild plan' })).toBeNull();
-    expect(within(row).getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    const before = rowShape(VICTORY);
+    const rowCount = within(page()).getAllByRole('row').length;
+    const otherCells = () =>
+      [...rowOf(VICTORY).cells].filter((_, index) => index !== 3).map((cell) => cell.textContent);
+    const others = otherCells();
+    const details = await openDetails(user, VICTORY);
+    await user.click(within(details).getByRole('button', { name: 'Rebuild' }));
+    await waitFor(() => expect(chipOf(VICTORY).textContent).toBe('Importing…'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // The same cells and no extra lines: nothing in the row shifts but the chip.
+    expect(rowShape(VICTORY)).toEqual(before);
+    expect(within(page()).getAllByRole('row')).toHaveLength(rowCount);
+    expect(otherCells()).toEqual(others);
+    progress({ rooms: 9, roomIndex: 4 });
+    expect(
+      await screen.findByRole('button', {
+        name: statusName('Importing Run 1003 · Room 5 of 9'),
+      }),
+    ).toBeTruthy();
+    // The header is the one progress surface; the page shows neither progress nor Cancel.
+    expect(within(page()).queryByText(/Room 5 of 9/)).toBeNull();
+    expect(within(page()).queryByRole('button', { name: /Cancel/ })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Cancel import' })).toHaveLength(1);
     settle({
       kind: 'imported',
       recordJson: encodeRunRecord(record),
@@ -254,13 +349,9 @@ describe('Recent runs screen', () => {
       report: { entries: [{ area: 'doors', reason: 'assumption' }] },
       importKind: 'stopped',
     });
-    expect(
-      await within(rowOf('Profile 2 · Run 1003 · Attempt 1')).findByRole('button', {
-        name: '1 guess',
-      }),
-    ).toBeTruthy();
-    expect(within(rowOf('Profile 2 · Run 1003 · Attempt 1')).getByText('Partial')).toBeTruthy();
-    expect(within(rowOf('Profile 2 · Run 1003 · Attempt 1')).queryByRole('status')).toBeNull();
+    await waitFor(() => expect(chipOf(VICTORY).textContent).toBe('Partial · 1 guess'));
+    expect(rowShape(VICTORY)).toEqual(before);
+    expect(screen.queryByRole('button', { name: 'Cancel import' })).toBeNull();
     const stored = JSON.parse(host.recentRuns.files.get(victory.id)!) as RecentRunEntry;
     expect(stored.report).toEqual({ entries: [{ area: 'doors', reason: 'assumption' }] });
     expect(stored.importKind).toBe('stopped');
@@ -272,52 +363,43 @@ describe('Recent runs screen', () => {
     const { importer, settle } = heldImporter();
     const { host, user } = await renderRecentRuns({ runImporter: importer });
     const before = host.recentRuns.files.get(victory.id);
-    await user.click(
-      within(rowOf('Profile 2 · Run 1003 · Attempt 1')).getByRole('button', {
-        name: 'Rebuild plan',
-      }),
-    );
-    await within(rowOf('Profile 2 · Run 1003 · Attempt 1')).findByRole('status');
+    const details = await openDetails(user, VICTORY);
+    await user.click(within(details).getByRole('button', { name: 'Rebuild' }));
+    await waitFor(() => expect(chipOf(VICTORY).textContent).toBe('Importing…'));
     settle({ kind: 'failed', message: 'the importer broke' });
     expect((await within(page()).findByRole('alert')).textContent).toContain(
       'Run 1003 could not be rebuilt: the importer broke',
     );
     expect(host.recentRuns.files.get(victory.id)).toBe(before);
-    expect(
-      within(rowOf('Profile 2 · Run 1003 · Attempt 1')).getByRole('button', { name: '2 guesses' }),
-    ).toBeTruthy();
+    expect(chipOf(VICTORY).textContent).toBe('Imported · 2 guesses');
   });
 
-  it('says why a run with nothing to import from cannot be retried, and offers no rebuild while a run imports', async () => {
-    const refused: RecentRunEntry = {
+  it('says in its details why a run cannot be imported, offering no action, and no rebuild while a run imports', async () => {
+    const { failure: _failure, ...refused } = {
       ...reset,
       id: `p2-${NOW_SECONDS - 5_000}-1004`,
       runCount: 1004,
-      unmetGates: ['trueEnding'],
+      unmetGates: ['trueEnding'] as const,
     };
-    const { failure: _failure, ...refusedEntry } = refused;
     void _failure;
-    const { application } = await renderRecentRuns({ entries: [victory, reset, refusedEntry] });
-    for (const identity of [
-      'Profile 2 · Run 1002 · Attempt 2',
-      'Profile 2 · Run 1004 · Attempt 2',
-    ]) {
-      const retry = within(rowOf(identity)).getByRole('button', { name: 'Retry' });
-      expect(retry).toHaveProperty('disabled', true);
-      expect(retry.getAttribute('aria-description')).toBeTruthy();
-      expect(retry.parentElement?.getAttribute('data-hint')).toBe(
-        retry.getAttribute('aria-description'),
-      );
-    }
-    const rebuild = within(rowOf('Profile 2 · Run 1003 · Attempt 1')).getByRole('button', {
-      name: 'Rebuild plan',
-    });
+    const { application, user } = await renderRecentRuns({ entries: [victory, reset, refused] });
+    const refusedDetails = await openDetails(user, 'Profile 2 · Run 1004 · Attempt 2');
+    expect(refusedDetails.textContent).toBe('This profile needs the true ending.');
+    expect(within(refusedDetails).queryByRole('button')).toBeNull();
+    await user.keyboard('{Escape}');
+    const resetDetails = await openDetails(user, RESET);
+    expect(within(resetDetails).getByText('room 3 has no entry save')).toBeTruthy();
+    expect(within(resetDetails).getByText(/No saves were kept/)).toBeTruthy();
+    expect(within(resetDetails).queryByRole('button')).toBeNull();
+    await user.keyboard('{Escape}');
+    const details = await openDetails(user, VICTORY);
+    const rebuild = within(details).getByRole('button', { name: 'Rebuild' });
     expect(rebuild).toHaveProperty('disabled', false);
     application.store.dispatch(recordingStatusChanged({ kind: 'importing', folder: '/saves' }));
     await waitFor(() => expect(rebuild).toHaveProperty('disabled', true));
   });
 
-  it('searches longer after a stalled import, once its notice is accepted, and cancels it keeping the run', async () => {
+  it('searches longer after a stalled import from its details, and cancels it from the header keeping the run', async () => {
     const stalled: RecentRunEntry = {
       ...reset,
       record,
@@ -329,22 +411,33 @@ describe('Recent runs screen', () => {
       runImporter: importer,
       entries: [victory, stalled],
     });
-    const identity = 'Profile 2 · Run 1002 · Attempt 2';
-    // The row says which room stopped the import.
-    expect(within(rowOf(identity)).getByText(/Room 4/)).toBeTruthy();
-    await user.click(within(rowOf(identity)).getByRole('button', { name: 'Search longer' }));
-    const notice = within(page()).getByRole('group', { name: 'Search longer' });
+    const before = rowShape(RESET);
+    const details = await openDetails(user, RESET);
+    // The details name the room that stopped the import, and the longer search's time.
+    expect(within(details).getByText(/Room 4/)).toBeTruthy();
+    expect(
+      within(details).getByText(
+        `Search longer — up to ${RUN_IMPORT_BUDGETS[1]!.stallMs / 60_000} minutes`,
+      ),
+    ).toBeTruthy();
     expect(budgets).toEqual([]);
-    await user.click(within(notice).getByRole('button', { name: 'Start' }));
+    await user.click(within(details).getByRole('button', { name: 'Start' }));
     await waitFor(() => expect(budgets).toEqual([RUN_IMPORT_BUDGETS[1]]));
     progress({ rooms: 9, roomIndex: 4 });
-    expect((await within(rowOf(identity)).findByRole('status')).textContent).toContain('5');
-    await user.click(within(rowOf(identity)).getByRole('button', { name: 'Cancel' }));
-    expect(await within(rowOf(identity)).findByText('Cancelled')).toBeTruthy();
+    expect(
+      await screen.findByRole('button', {
+        name: statusName('Importing Run 1002 · Room 5 of 9'),
+      }),
+    ).toBeTruthy();
+    expect(chipOf(RESET).textContent).toBe('Importing…');
+    expect(rowShape(RESET)).toEqual(before);
+    await user.click(screen.getByRole('button', { name: 'Cancel import' }));
+    await waitFor(() => expect(chipOf(RESET).textContent).toBe('Cancelled'));
     const stored = JSON.parse(host.recentRuns.files.get(stalled.id)!) as RecentRunEntry;
     expect(stored.record).toEqual(record);
     expect(stored).toMatchObject({ halt: { kind: 'cancelled' }, searchLevel: 1 });
-    expect(within(rowOf(identity)).getByRole('button', { name: 'Retry' })).toHaveProperty(
+    const cancelled = await openDetails(user, RESET);
+    expect(within(cancelled).getByRole('button', { name: 'Retry' })).toHaveProperty(
       'disabled',
       false,
     );
@@ -379,7 +472,7 @@ describe('Recent runs screen', () => {
         true,
       ]),
     );
-    expect(await within(page()).findByText('Profile 2 · Run 1002 · Attempt 2')).toBeTruthy();
+    expect(await within(page()).findByRole('row', { name: RESET })).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
   });
 

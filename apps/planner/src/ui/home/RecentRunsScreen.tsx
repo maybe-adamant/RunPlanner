@@ -1,4 +1,5 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import * as Popover from '@radix-ui/react-popover';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import {
@@ -6,7 +7,7 @@ import {
   projectRunGuesses,
   recentRunCopyKey,
   shownSaveFolder,
-  type RecentRunImport,
+  type RecentRunRetry,
   type RecentRunRow,
   type RunGuessGroup,
 } from '@planner/projections/recentRunsHome';
@@ -15,9 +16,7 @@ import { useAppDispatch, useAppSelector } from '@planner/state/store';
 import type { ProjectOperations } from '@planner/workspace/projectOperations';
 import type { RecordingController } from '@planner/workspace/run-recording/recordingController';
 import type { RecentRunEntry } from '@planner/workspace/run-recording/recentRuns';
-import { ActionIcon } from '@planner/ui/controls/ActionIcon';
 import { IconActionButton } from '@planner/ui/controls/IconActionButton';
-import { hintProps } from '@planner/ui/controls/hint';
 import { HomeContext } from './HomeContext';
 import { HomeToast } from './HomeToast';
 import { useLibraryCopies } from './useLibraryCopies';
@@ -99,139 +98,104 @@ function GuessList({ groups }: { readonly groups: readonly RunGuessGroup[] }) {
   );
 }
 
-function ImportProgress({
-  importing,
-  onCancel,
-  showRun,
-}: {
-  readonly importing: RecentRunImport;
-  readonly onCancel: () => void;
-  readonly showRun: boolean;
-}) {
-  return (
-    <>
-      <span className="recent-run-rebuilding" role="status">
-        <span>
-          {importing.longer ? 'Searching longer' : 'Importing'}
-          {showRun ? ` ${importing.run}` : ''}…
-        </span>
-        <span className="home-muted">{importing.progress}</span>
-      </span>
-      <button className="secondary-action action-compact" onClick={onCancel} type="button">
-        Cancel
-      </button>
-    </>
-  );
-}
-
-/** Imports the run again as its row offers: a rebuild, a retry, or a longer search. */
+/** Imports the run again as its details offer: a rebuild, a retry, or a longer search. */
 function RetryAction({
   disabled,
-  onLonger,
   onRetry,
-  row,
+  retry,
 }: {
   readonly disabled: boolean;
-  readonly onLonger: () => void;
   readonly onRetry: () => void;
-  readonly row: RecentRunRow;
+  readonly retry: RecentRunRetry;
 }) {
-  const { retry } = row;
   switch (retry.kind) {
     case 'rebuild':
-      return (
-        <button
-          aria-label="Rebuild plan"
-          className="icon-action"
-          disabled={disabled}
-          onClick={onRetry}
-          type="button"
-        >
-          <ActionIcon name="reset" />
-        </button>
-      );
     case 'retry':
       return (
-        <button
-          className="secondary-action action-compact"
-          disabled={disabled}
-          onClick={onRetry}
-          type="button"
-        >
-          Retry
-        </button>
+        <div className="recent-run-details-action">
+          <button
+            className="secondary-action action-compact"
+            disabled={disabled}
+            onClick={onRetry}
+            type="button"
+          >
+            {retry.kind === 'rebuild' ? 'Rebuild' : 'Retry'}
+          </button>
+        </div>
       );
     case 'longer':
       return (
-        <button
-          className="secondary-action action-compact"
-          disabled={disabled}
-          onClick={onLonger}
-          type="button"
-        >
-          Search longer
-        </button>
-      );
-    case 'unavailable':
-      // A disabled button takes no pointer events, so its reason sits on a wrapper.
-      return (
-        <span className="icon-toggle-disabled" data-hint={retry.reason}>
+        <div className="recent-run-details-action">
+          <span>
+            Search longer — up to {retry.minutes} {retry.minutes === 1 ? 'minute' : 'minutes'}
+          </span>
           <button
-            aria-description={retry.reason}
             className="secondary-action action-compact"
-            disabled
+            disabled={disabled}
+            onClick={onRetry}
             type="button"
           >
-            Retry
+            Start
           </button>
-        </span>
+        </div>
+      );
+    case 'unavailable':
+      return retry.reason === null ? null : (
+        <p className="recent-run-details-reason">{retry.reason}</p>
       );
   }
 }
 
-function RowAction({
-  busy,
-  onAdd,
-  onOpen,
+/** The row's status chip, which opens the run's guesses, reason and retry unless it is importing. */
+function RunStatus({
+  details,
+  disabled,
+  onOpenChange,
+  onRetry,
   row,
 }: {
-  readonly busy: boolean;
-  readonly onAdd: () => void;
-  readonly onOpen: (key: string) => void;
+  readonly details: readonly RunGuessGroup[] | null | undefined;
+  readonly disabled: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onRetry: () => void;
   readonly row: RecentRunRow;
 }) {
-  const { action } = row;
-  switch (action.kind) {
-    case 'inLibrary':
-      return (
-        <span className="catalog-in-library">
-          In library
-          <button
-            aria-label={`Open ${row.identity}`}
-            className="secondary-action action-compact"
-            disabled={busy}
-            onClick={() => onOpen(action.key)}
-            type="button"
-          >
-            Open
-          </button>
-        </span>
-      );
-    case 'add':
-      return (
-        <button
-          aria-label={`Add ${row.identity} to library`}
-          className="secondary-action action-compact"
-          disabled={busy}
-          onClick={onAdd}
-          type="button"
-        >
-          Add to library
+  const { status } = row;
+  if (status.kind === 'importing')
+    return (
+      <span className="recent-run-status" data-kind={status.kind}>
+        <span className="recent-run-status-text">{status.label}</span>
+      </span>
+    );
+  return (
+    <Popover.Root onOpenChange={onOpenChange} open={details !== undefined}>
+      <Popover.Trigger asChild>
+        <button className="recent-run-status" data-kind={status.kind} type="button">
+          <span className="recent-run-status-text">{status.label}</span>
         </button>
-      );
-    case 'none':
-      return null;
-  }
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          aria-label={`${row.run} import`}
+          className="recent-run-details"
+          data-wide={row.guesses > 0 || undefined}
+          collisionPadding={12}
+          sideOffset={6}
+        >
+          {status.reason === null ? null : (
+            <p className="recent-run-details-reason">{status.reason}</p>
+          )}
+          {row.guesses === 0 ? null : details === null || details === undefined ? (
+            <p className="home-muted recent-run-guesses-empty">Loading…</p>
+          ) : (
+            <GuessList groups={details} />
+          )}
+          <RetryAction disabled={disabled} onRetry={onRetry} retry={row.retry} />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
 }
 
 /** Runs recorded from the game, each added to the library as a plan. */
@@ -253,8 +217,8 @@ export function RecentRunsScreen({
   const { copies, refresh: refreshCopies } = useLibraryCopies(operations);
   const { folder, refresh: refreshFolder } = useSaveFolder(controller, status);
   const [busy, setBusy] = useState<string | null>(null);
-  /** The row whose longer search waits on its notice. */
-  const [confirming, setConfirming] = useState<string | null>(null);
+  /** The run whose rebuild was asked for, until it settles. */
+  const [rebuilding, setRebuilding] = useState<string | null>(null);
   const [actionProblem, setActionProblem] = useState<string | null>(null);
   /** Deleted runs whose Undo is still offered, oldest first; each toast shows in turn. */
   const [deleted, setDeleted] = useState<
@@ -266,7 +230,8 @@ export function RecentRunsScreen({
   const nextUndo = () => (undoCount.current += 1);
   const settleUndo = (id: number) =>
     setDeleted((current) => current.filter((pending) => pending.id !== id));
-  const [expanded, setExpanded] = useState<{
+  /** The run whose details are open, with its guesses once read. */
+  const [details, setDetails] = useState<{
     readonly id: string;
     readonly groups: readonly RunGuessGroup[] | null;
   } | null>(null);
@@ -279,12 +244,7 @@ export function RecentRunsScreen({
     importing,
   );
   const recording = status.kind !== 'off' && status.kind !== 'error';
-  const importUnderway = view.importing !== null || status.kind === 'importing';
-  const unlistedImport =
-    view.importing !== null && !view.rows.some((row) => row.id === view.importing!.id)
-      ? view.importing
-      : null;
-  const cancelImport = () => controller.cancelImport();
+  const importUnderway = importing !== null || status.kind === 'importing' || rebuilding !== null;
   const shownProblem = actionProblem ?? (status.kind === 'error' ? status.message : problem);
 
   /** Changes the save folder, reporting a failure with recording's problems. */
@@ -300,52 +260,60 @@ export function RecentRunsScreen({
       .catch((error: unknown) => setActionProblem(message(error)))
       .finally(() => setBusy(null));
   };
-  const add = (row: RecentRunRow) =>
+  /** Opens the run's library copy, adding it to the library first when it has none. */
+  const open = (row: RecentRunRow) => {
+    const { action } = row;
+    if (action.kind === 'none') return;
     act(row.id, async () => {
+      if (action.kind === 'inLibrary') {
+        const result = await operations.openPlan(action.key);
+        if (result.status === 'failure') setActionProblem(result.message);
+        return;
+      }
       const entry = await controller.readRun(row.id);
       if (entry.project === undefined) {
-        setActionProblem('This run has no plan to add.');
+        setActionProblem('This run has no plan to open.');
         return;
       }
       const result = await operations.addLibraryCopy(
         { key: recentRunCopyKey(row.id), title: row.planName },
         entry.project,
+        { open: true },
       );
       if (result.status === 'failure') setActionProblem(result.message);
       refreshCopies();
       index.refresh();
     });
+  };
   const rebuild = (row: RecentRunRow) => {
     if (row.retry.kind === 'unavailable') return;
     const { searchLevel } = row.retry;
-    setConfirming(null);
-    act(row.id, async () => {
-      await controller.rebuildRun(row.id, searchLevel);
-      // The open guesses belong to the plan that was replaced.
-      setExpanded((current) => (current?.id === row.id ? null : current));
-    });
-  };
-  const open = (key: string) => {
+    // The open guesses belong to the plan being replaced.
+    setDetails(null);
     setActionProblem(null);
-    void operations.openPlan(key).then((result) => {
-      if (result.status === 'failure') setActionProblem(result.message);
-    });
+    setRebuilding(row.id);
+    // Only the chip follows a rebuild, so the row's other actions stay as they are.
+    void controller
+      .rebuildRun(row.id, searchLevel)
+      .catch((error: unknown) => setActionProblem(message(error)))
+      .finally(() => setRebuilding(null));
   };
-  const toggleGuesses = (row: RecentRunRow) => {
-    if (expanded?.id === row.id) {
-      setExpanded(null);
+  const showDetails = (row: RecentRunRow, shown: boolean) => {
+    if (!shown) {
+      setDetails((current) => (current?.id === row.id ? null : current));
       return;
     }
-    setExpanded({ id: row.id, groups: null });
+    setDetails({ id: row.id, groups: null });
+    if (row.guesses === 0) return;
     controller.readRun(row.id).then(
       (entry) =>
-        setExpanded((current) =>
+        setDetails((current) =>
           current?.id === row.id
             ? { id: row.id, groups: projectRunGuesses(catalog, entry) }
             : current,
         ),
       (error: unknown) => {
-        setExpanded(null);
+        setDetails(null);
         setActionProblem(message(error));
       },
     );
@@ -406,18 +374,13 @@ export function RecentRunsScreen({
             ) : null}
           </div>
         </div>
-        {unlistedImport === null ? null : (
-          <div className="recent-runs-importing">
-            <ImportProgress importing={unlistedImport} onCancel={cancelImport} showRun />
-          </div>
-        )}
         <table className="library-table recent-runs-table">
           <thead>
             <tr>
               <th scope="col">Played</th>
               <th scope="col">Run</th>
               <th scope="col">Outcome</th>
-              <th scope="col">Guesses</th>
+              <th scope="col">Status</th>
               <th className="recent-runs-actions-column" scope="col">
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -434,156 +397,71 @@ export function RecentRunsScreen({
               </tr>
             ) : null}
             {view.rows.map((row) => (
-              <Fragment key={row.id}>
-                <tr data-expanded={expanded?.id === row.id || undefined}>
-                  <td>
-                    <time dateTime={row.played.iso}>{row.played.text}</time>
-                    <div className="home-muted recent-run-count">{row.identity}</div>
-                  </td>
-                  <td>
-                    <div className="library-plan-summary recent-run-route">
-                      <span
-                        aria-hidden="true"
-                        className="route-dot"
-                        data-tone={routeTone(row.routeKey)}
-                      />
-                      {row.route}
-                    </div>
-                    {row.loadout === null ? null : (
-                      <div className="catalog-description">{row.loadout}</div>
-                    )}
-                  </td>
-                  <td>
-                    <div>
-                      <span
-                        className="recent-run-outcome"
-                        data-tone={row.outcome.tone ?? undefined}
-                      >
-                        {row.outcome.text}
-                      </span>
-                      <span className="home-muted"> · {row.rooms}</span>
-                    </div>
-                    {row.outcome.room === null ? null : (
-                      <div className="catalog-description">{row.outcome.room}</div>
-                    )}
-                  </td>
-                  <td>
-                    <div className="recent-run-guess-cell">
-                      {row.guesses === 0 ? (
-                        <span className="home-muted">—</span>
-                      ) : (
-                        <button
-                          aria-expanded={expanded?.id === row.id}
-                          className="text-action"
-                          onClick={() => toggleGuesses(row)}
-                          type="button"
-                        >
-                          {row.guesses} {row.guesses === 1 ? 'guess' : 'guesses'}
-                        </button>
-                      )}
-                      {row.marker === null ? null : (
-                        <span
-                          className="recent-run-marker"
-                          data-kind={row.marker.kind}
-                          {...hintProps(
-                            row.marker.why ? undefined : (row.marker.hint ?? undefined),
-                          )}
-                        >
-                          {row.marker.label}
-                        </span>
-                      )}
-                    </div>
-                    {row.marker?.why === true &&
-                    row.marker.hint !== null &&
-                    view.importing?.id !== row.id ? (
-                      <div className="catalog-description recent-run-why">{row.marker.hint}</div>
-                    ) : null}
-                  </td>
-                  <td>
-                    <div className="library-row-actions">
-                      {view.importing?.id === row.id ? (
-                        <ImportProgress
-                          importing={view.importing}
-                          onCancel={cancelImport}
-                          showRun={false}
-                        />
-                      ) : (
-                        <>
-                          <RowAction
-                            busy={busy !== null}
-                            onAdd={() => add(row)}
-                            onOpen={open}
-                            row={row}
-                          />
-                          <RetryAction
-                            disabled={busy !== null || importUnderway}
-                            onLonger={() =>
-                              setConfirming((current) => (current === row.id ? null : row.id))
-                            }
-                            onRetry={() => rebuild(row)}
-                            row={row}
-                          />
-                        </>
-                      )}
-                      <IconActionButton
-                        disabled={busy !== null}
-                        hint="Delete"
-                        icon="trash"
-                        label={`Delete ${row.identity}`}
-                        onClick={() =>
-                          act(row.id, async () => {
-                            const entry = await controller.deleteRun(row.id);
-                            if (expanded?.id === row.id) setExpanded(null);
-                            if (entry !== null)
-                              setDeleted((current) => [
-                                ...current,
-                                { entry, text: `Deleted ${row.identity}`, id: nextUndo() },
-                              ]);
-                          })
-                        }
-                        tone="danger"
-                      />
-                    </div>
-                  </td>
-                </tr>
-                {confirming === row.id && row.retry.kind === 'longer' ? (
-                  <tr className="recent-run-notice-row">
-                    <td colSpan={5}>
-                      <div className="recent-run-notice" role="group" aria-label="Search longer">
-                        <span>
-                          Search longer — this can take up to {row.retry.minutes} minutes.
-                        </span>
-                        <button
-                          className="secondary-action action-compact"
-                          disabled={busy !== null || importUnderway}
-                          onClick={() => rebuild(row)}
-                          type="button"
-                        >
-                          Start
-                        </button>
-                        <button
-                          className="text-action"
-                          onClick={() => setConfirming(null)}
-                          type="button"
-                        >
-                          Not now
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ) : null}
-                {expanded?.id === row.id ? (
-                  <tr className="recent-run-guesses-row">
-                    <td colSpan={5}>
-                      {expanded.groups === null ? (
-                        <p className="home-muted recent-run-guesses-empty">Loading…</p>
-                      ) : (
-                        <GuessList groups={expanded.groups} />
-                      )}
-                    </td>
-                  </tr>
-                ) : null}
-              </Fragment>
+              <tr aria-label={row.identity} className="recent-run-row" key={row.id}>
+                <td>
+                  <time dateTime={row.played.iso}>{row.played.text}</time>
+                  <span className="home-muted"> · {row.run}</span>
+                </td>
+                <td>
+                  <span
+                    aria-hidden="true"
+                    className="route-dot"
+                    data-tone={routeTone(row.routeKey)}
+                  />
+                  <span className="recent-run-route">{row.route}</span>
+                  {row.loadout === null ? null : (
+                    <span className="home-muted"> · {row.loadout}</span>
+                  )}
+                </td>
+                <td>
+                  <span className="recent-run-outcome" data-tone={row.outcome.tone ?? undefined}>
+                    {row.outcome.text}
+                  </span>
+                  <span className="home-muted"> · {row.rooms}</span>
+                </td>
+                <td>
+                  <RunStatus
+                    details={details?.id === row.id ? details.groups : undefined}
+                    disabled={busy !== null || importUnderway}
+                    onOpenChange={(shown) => showDetails(row, shown)}
+                    onRetry={() => rebuild(row)}
+                    row={row}
+                  />
+                </td>
+                <td>
+                  <div className="library-row-actions">
+                    <button
+                      aria-label={`Open ${row.identity}`}
+                      className="secondary-action action-compact"
+                      disabled={busy !== null || row.action.kind === 'none'}
+                      onClick={() => open(row)}
+                      type="button"
+                    >
+                      Open
+                    </button>
+                    <IconActionButton
+                      disabled={
+                        busy !== null || row.status.kind === 'importing' || rebuilding === row.id
+                      }
+                      hint="Delete"
+                      icon="trash"
+                      label={`Delete ${row.identity}`}
+                      onClick={() =>
+                        act(row.id, async () => {
+                          const entry = await controller.deleteRun(row.id);
+                          setDetails((current) => (current?.id === row.id ? null : current));
+                          if (entry !== null)
+                            setDeleted((current) => [
+                              ...current,
+                              { entry, text: `Deleted ${row.identity}`, id: nextUndo() },
+                            ]);
+                        })
+                      }
+                      tone="danger"
+                    />
+                  </div>
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>
