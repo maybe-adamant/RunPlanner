@@ -29,6 +29,100 @@ import {
   minibossMoneyStore,
 } from './money-stores';
 
+// Nemesis's random-event conversation sets by the family each opens: VariantSetData
+// NPC_Nemesis_01.NemesisRandomEvent.InteractTextLineSets, one per family.
+// NemesisGetFreeItemArgs drops (NPCData_Nemesis.lua:8489-9769). The Bridge set
+// NemesisGetFreeItemIntroBridge01 needs H_Bridge01, which hosts only BridgeNemesisRandomEvent.
+const nemesisFreeItemTextLines = [
+  'NemesisGetFreeItemIntro01',
+  'NemesisGetFreeItemIntro02',
+  'NemesisGetFreeItem01',
+  'NemesisGetFreeItem02',
+  'NemesisGetFreeItem03',
+  'NemesisGetFreeItem04',
+  'NemesisGetFreeItem05',
+  'NemesisGetFreeItem06',
+  'NemesisGetFreeItem07',
+  'NemesisGetFreeItem08',
+  'NemesisGetFreeItem09',
+  'NemesisGetFreeItem10',
+  'NemesisGetFreeItem11',
+  'NemesisGetFreeItem12',
+  'NemesisGetFreeItem13',
+  'NemesisGetFreeItem14',
+  'NemesisGetFreeItem15',
+  'NemesisBecomingCloserGetFreeItem01',
+  'NemesisBecomingCloserGetFreeItem02',
+  'NemesisBecomingCloserGetFreeItem03',
+  'NemesisBecomingCloserGetFreeItem04',
+  'NemesisBecomingCloserGetFreeItem05',
+  'NemesisBecomingCloserGetFreeItem06',
+] as const;
+// NemesisTradeChoice over NemesisBuyItemChoices (NPCData_Nemesis.lua:9808-10198).
+const nemesisGoldTradeTextLines = [
+  'NemesisBuyItemIntro01',
+  'NemesisBuyItemFields01',
+  'NemesisBuyItem01',
+  'NemesisBuyItem02',
+  'NemesisBuyItem03',
+  'NemesisBuyItem04',
+  'NemesisBuyItem05',
+  'NemesisBuyItem06',
+  'NemesisBuyItem07',
+  'NemesisBuyItem08',
+  'NemesisBuyItem09',
+  'NemesisBuyItem10',
+  'NemesisBuyItem11',
+  'NemesisBuyItem12',
+  'NemesisBuyItem13',
+] as const;
+// NemesisTradeChoice over NemesisTakeDamageForItemChoices (NPCData_Nemesis.lua:10199-10606).
+const nemesisDamageTradeTextLines = [
+  'NemesisTakeDamageForItemIntro01',
+  'NemesisTakeDamageForItemRepeatSightings01',
+  'NemesisTakeDamageForItem01',
+  'NemesisTakeDamageForItem02',
+  'NemesisTakeDamageForItem03',
+  'NemesisTakeDamageForItem04',
+  'NemesisTakeDamageForItem05',
+  'NemesisTakeDamageForItem06',
+  'NemesisTakeDamageForItem07',
+  'NemesisTakeDamageForItem08',
+  'NemesisTakeDamageForItem09',
+  'NemesisTakeDamageForItem10',
+  'NemesisTakeDamageForItem11',
+  'NemesisTakeDamageForItem12',
+] as const;
+// NemesisTradeChoice over NemesisGiveTraitForItemChoices (NPCData_Nemesis.lua:10607-10912).
+const nemesisTraitTradeTextLines = [
+  'NemesisGiveTraitForItemIntro01',
+  'NemesisGiveTraitForItem01',
+  'NemesisGiveTraitForItem02',
+  'NemesisGiveTraitForItem03',
+  'NemesisGiveTraitForItem04',
+  'NemesisGiveTraitForItem05',
+  'NemesisGiveTraitForItem06',
+  'NemesisGiveTraitForItem07',
+  'NemesisGiveTraitForItem08',
+  'NemesisGiveTraitForItem09',
+  'NemesisGiveTraitForItem10',
+] as const;
+// StartNemesisDamageContest (NPCData_Nemesis.lua:10913-11245).
+const nemesisDamageContestTextLines = [
+  'NemesisDamageContestIntro01',
+  'NemesisDamageContest01',
+  'NemesisDamageContest02',
+  'NemesisDamageContest03',
+  'NemesisDamageContest04',
+  'NemesisDamageContest05',
+  'NemesisDamageContest06',
+  'NemesisDamageContest07',
+  'NemesisDamageContest08',
+  'NemesisDamageContest09',
+  'NemesisDamageContest10',
+  'NemesisDamageContest11',
+] as const;
+
 export const fEncounterDefinitions = [
   {
     key: 'OpeningGeneratedF',
@@ -215,6 +309,7 @@ export const fEncounterDefinitions = [
     suppressesIncomingReward: true,
     nemesisRandomEvent: {
       freeItem: {
+        textLines: nemesisFreeItemTextLines,
         resultRewardTypes: ['EmptyMaxHealthDrop', 'HealDrop', 'LastStandDrop', 'ArmorBoost'],
         conditionalResultRewardType: 'LastStandDrop',
         response: 'none',
@@ -222,6 +317,7 @@ export const fEncounterDefinitions = [
       },
       // NPCData.lua:5560-5650 GetOptions CostResourceMin/Max, drawn by RandomInt (TradeLogic.lua:21).
       goldTrade: {
+        textLines: nemesisGoldTradeTextLines,
         variants: [
           {
             rewardType: 'MaxHealthDrop',
@@ -270,6 +366,7 @@ export const fEncounterDefinitions = [
         pickupRequiredOnAccept: true,
       },
       damageTrade: {
+        textLines: nemesisDamageTradeTextLines,
         variants: [
           {
             rewardType: 'MaxHealthDrop',
@@ -324,12 +421,14 @@ export const fEncounterDefinitions = [
         pickupRequiredOnAccept: true,
       },
       traitTrade: {
+        textLines: nemesisTraitTradeTextLines,
         response: ['accept', 'decline'],
         pickupRequiredOnAccept: true,
         fixedResultRewardType: 'RoomMoneyTripleDrop',
         traitSelection: 'eligibleGodTraitCommonPriority',
       },
       damageContest: {
+        textLines: nemesisDamageContestTextLines,
         successResultRewardTypes: [
           'MaxHealthDrop',
           'MaxManaDrop',

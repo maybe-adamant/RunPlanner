@@ -631,6 +631,15 @@ room's entry, not a menu from which the player chooses. External dialogue and
 profile-history requirements affect which lines can be selected, but do not
 change the five ordinary mechanical families.
 
+Each conversation set of the `NemesisRandomEvent` variant
+(`NPCData_Nemesis.lua:8487-11245`) opens exactly one family, by what its
+dialogue runs: `NemesisGetFreeItemArgs` drops (free item, the
+`NemesisBecomingCloserGetFreeItem` sets included), `NemesisTradeChoice` over
+the buy, take-damage or give-trait choices (the three trades), or
+`StartNemesisDamageContest`. `NemesisGetFreeItemIntroBridge01` needs
+`H_Bridge01`, which hosts only `BridgeNemesisRandomEvent`. The spoken set
+joins `CurrentRun.TextLinesRecord`, so the room's next save names the family.
+
 ### Biome placement and ordinary reward delivery
 
 | Biome | Clean combat placement | Random-event placement | Ordinary room or cage reward                                                          |

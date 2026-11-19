@@ -665,8 +665,13 @@ export interface EncounterDefinition {
     /** The pickup's fixed gold estimate: credited kills depend on play. */
     readonly goldEstimate: GoldFixedEstimate;
   };
+  /**
+   * Each family is the conversation she is given at room entry (`CheckAvailableTextLines`);
+   * `textLines` names the conversation sets that open it.
+   */
   readonly nemesisRandomEvent?: {
     readonly freeItem: {
+      readonly textLines: readonly string[];
       readonly resultRewardTypes: readonly [
         'EmptyMaxHealthDrop',
         'HealDrop',
@@ -678,6 +683,7 @@ export interface EncounterDefinition {
       readonly pickupRequired: false;
     };
     readonly goldTrade: {
+      readonly textLines: readonly string[];
       readonly variants: readonly {
         readonly rewardType: string;
         readonly enteredBiome: { readonly min?: number; readonly max?: number };
@@ -689,6 +695,7 @@ export interface EncounterDefinition {
       readonly pickupRequiredOnAccept: true;
     };
     readonly damageTrade: {
+      readonly textLines: readonly string[];
       readonly variants: readonly {
         readonly rewardType: string;
         readonly enteredBiome: { readonly min?: number; readonly max?: number };
@@ -700,12 +707,14 @@ export interface EncounterDefinition {
       readonly pickupRequiredOnAccept: true;
     };
     readonly traitTrade: {
+      readonly textLines: readonly string[];
       readonly response: readonly ['accept', 'decline'];
       readonly pickupRequiredOnAccept: true;
       readonly fixedResultRewardType: 'RoomMoneyTripleDrop';
       readonly traitSelection: 'eligibleGodTraitCommonPriority';
     };
     readonly damageContest: {
+      readonly textLines: readonly string[];
       readonly successResultRewardTypes: readonly [
         'MaxHealthDrop',
         'MaxManaDrop',

@@ -107,6 +107,8 @@ export interface RawEncounterDefinitionDeclaration {
   /** Closed policy owned by the one ordinary Nemesis random-event identity. */
   readonly nemesisRandomEvent?: {
     readonly freeItem: {
+      /** The conversation sets that open this family. */
+      readonly textLines: readonly string[];
       readonly resultRewardTypes: readonly [
         'EmptyMaxHealthDrop',
         'HealDrop',
@@ -118,6 +120,8 @@ export interface RawEncounterDefinitionDeclaration {
       readonly pickupRequired: false;
     };
     readonly goldTrade: {
+      /** The conversation sets that open this family. */
+      readonly textLines: readonly string[];
       readonly variants: readonly {
         readonly rewardType: string;
         readonly enteredBiome: { readonly min?: number; readonly max?: number };
@@ -129,6 +133,8 @@ export interface RawEncounterDefinitionDeclaration {
       readonly pickupRequiredOnAccept: true;
     };
     readonly damageTrade: {
+      /** The conversation sets that open this family. */
+      readonly textLines: readonly string[];
       readonly variants: readonly {
         readonly rewardType: string;
         readonly enteredBiome: { readonly min?: number; readonly max?: number };
@@ -140,12 +146,16 @@ export interface RawEncounterDefinitionDeclaration {
       readonly pickupRequiredOnAccept: true;
     };
     readonly traitTrade: {
+      /** The conversation sets that open this family. */
+      readonly textLines: readonly string[];
       readonly response: readonly ['accept', 'decline'];
       readonly pickupRequiredOnAccept: true;
       readonly fixedResultRewardType: 'RoomMoneyTripleDrop';
       readonly traitSelection: 'eligibleGodTraitCommonPriority';
     };
     readonly damageContest: {
+      /** The conversation sets that open this family. */
+      readonly textLines: readonly string[];
       readonly successResultRewardTypes: readonly [
         'MaxHealthDrop',
         'MaxManaDrop',

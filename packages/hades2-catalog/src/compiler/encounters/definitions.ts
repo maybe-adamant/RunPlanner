@@ -464,17 +464,24 @@ export function normalizeEncounterDefinitions(
               );
               exactKeys(
                 policy.goldTrade,
-                ['variants', 'response', 'pickupRequiredOnAccept'],
+                ['textLines', 'variants', 'response', 'pickupRequiredOnAccept'],
                 `${path}.nemesisRandomEvent.goldTrade`,
               );
               exactKeys(
                 policy.damageTrade,
-                ['variants', 'unavailableWhileHeldTraitKeys', 'response', 'pickupRequiredOnAccept'],
+                [
+                  'textLines',
+                  'variants',
+                  'unavailableWhileHeldTraitKeys',
+                  'response',
+                  'pickupRequiredOnAccept',
+                ],
                 `${path}.nemesisRandomEvent.damageTrade`,
               );
               exactKeys(
                 policy.damageContest,
                 [
+                  'textLines',
                   'successResultRewardTypes',
                   'failureResultRewardType',
                   'response',
@@ -484,12 +491,24 @@ export function normalizeEncounterDefinitions(
               );
               exactKeys(
                 policy.freeItem,
-                ['resultRewardTypes', 'conditionalResultRewardType', 'response', 'pickupRequired'],
+                [
+                  'textLines',
+                  'resultRewardTypes',
+                  'conditionalResultRewardType',
+                  'response',
+                  'pickupRequired',
+                ],
                 `${path}.nemesisRandomEvent.freeItem`,
               );
               exactKeys(
                 policy.traitTrade,
-                ['response', 'pickupRequiredOnAccept', 'fixedResultRewardType', 'traitSelection'],
+                [
+                  'textLines',
+                  'response',
+                  'pickupRequiredOnAccept',
+                  'fixedResultRewardType',
+                  'traitSelection',
+                ],
                 `${path}.nemesisRandomEvent.traitTrade`,
               );
               const normalizeEnteredBiome = (
@@ -639,6 +658,24 @@ export function normalizeEncounterDefinitions(
                 contest.successResultRewardTypes,
                 `${path}.nemesisRandomEvent.damageContest.successResultRewardTypes`,
               );
+              const familyTextLines = (
+                family: 'freeItem' | 'goldTrade' | 'damageTrade' | 'traitTrade' | 'damageContest',
+              ) => {
+                const linesPath = `${path}.nemesisRandomEvent.${family}.textLines`;
+                const lines = freezeUniqueStrings(policy[family].textLines, linesPath);
+                if (lines.length === 0) fail(linesPath, 'must name the sets that open the family');
+                return lines;
+              };
+              const textLines = {
+                freeItem: familyTextLines('freeItem'),
+                goldTrade: familyTextLines('goldTrade'),
+                damageTrade: familyTextLines('damageTrade'),
+                traitTrade: familyTextLines('traitTrade'),
+                damageContest: familyTextLines('damageContest'),
+              };
+              const allTextLines = Object.values(textLines).flat();
+              if (new Set(allTextLines).size !== allTextLines.length)
+                fail(`${path}.nemesisRandomEvent`, 'must open each conversation set in one family');
               if (raw.nemesisRandomEvent.hOptionalCapacityReservation !== 1)
                 fail(`${path}.nemesisRandomEvent.hOptionalCapacityReservation`, 'must be 1');
               if (
@@ -649,6 +686,7 @@ export function normalizeEncounterDefinitions(
                 fail(`${path}.nemesisRandomEvent`, 'requires a required noncombat interaction');
               return Object.freeze({
                 freeItem: Object.freeze({
+                  textLines: textLines.freeItem,
                   resultRewardTypes: freeResults as unknown as readonly [
                     'EmptyMaxHealthDrop',
                     'HealDrop',
@@ -660,11 +698,13 @@ export function normalizeEncounterDefinitions(
                   pickupRequired: false as const,
                 }),
                 goldTrade: Object.freeze({
+                  textLines: textLines.goldTrade,
                   variants: normalizeGoldVariants(),
                   response: Object.freeze(['accept', 'decline']) as readonly ['accept', 'decline'],
                   pickupRequiredOnAccept: true as const,
                 }),
                 damageTrade: Object.freeze({
+                  textLines: textLines.damageTrade,
                   variants: normalizeDamageVariants(),
                   unavailableWhileHeldTraitKeys: freezeUniqueStrings(
                     policy.damageTrade.unavailableWhileHeldTraitKeys,
@@ -674,12 +714,14 @@ export function normalizeEncounterDefinitions(
                   pickupRequiredOnAccept: true as const,
                 }),
                 traitTrade: Object.freeze({
+                  textLines: textLines.traitTrade,
                   response: Object.freeze(['accept', 'decline']) as readonly ['accept', 'decline'],
                   pickupRequiredOnAccept: true as const,
                   fixedResultRewardType: 'RoomMoneyTripleDrop' as const,
                   traitSelection: 'eligibleGodTraitCommonPriority' as const,
                 }),
                 damageContest: Object.freeze({
+                  textLines: textLines.damageContest,
                   successResultRewardTypes: contestResults as unknown as readonly [
                     'MaxHealthDrop',
                     'MaxManaDrop',
