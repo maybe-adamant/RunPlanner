@@ -35,6 +35,7 @@ import {
   applyProjectCommand,
   type ProjectCommand,
   type ProjectDocument,
+  type RoomOccurrence,
 } from '@run-planner/engine/authored-project';
 import {
   createPreparedProjectCandidateSession,
@@ -44,6 +45,7 @@ import {
   spawnedLootForProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
 import { loadDreamHeraArtificerEchoCheckpoint } from '@run-planner/test-fixtures/checkpoints/dream';
+import { loadSurfaceScheduledLifecycleCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 import {
   authorTestTraitsAndRequiredItems,
   placeTestLivePickup,
@@ -1813,6 +1815,112 @@ describe('Sea Star on an Artificer replacement', () => {
     expect(replacementTypes(narrowed)).not.toContain('MaxHealthDrop');
   });
 });
+
+describe('A retained Artificer disposition on a Supply Chain Pom Slice', () => {
+  // The game never converts a Slice (it is not a meta reward); a retained
+  // disposition still reads its authored replacement, so the walk reports the
+  // conversion it cannot make rather than a missing replacement.
+  it('reads its authored replacement and reports the conversion unavailable', () => {
+    const project = loadSurfaceScheduledLifecycleCheckpoint();
+    const room = createOccurrenceAddress(
+      createBiomeAddress('Surface', 'P'),
+      createOccurrenceId('surface-p-1-1-p_combat03'),
+    );
+    const slice = spawnedLootForProjectEvaluationAssembly(
+      catalog,
+      simulateProjectAssembly(catalog, project),
+      room,
+    )!.moments[0]!.items.find(
+      (item) =>
+        item.placement.kind === 'placed' &&
+        item.source.kind === 'generated' &&
+        item.source.family.kind === 'trait' &&
+        item.source.family.traitKey === 'SupplyDropBoon',
+    )!;
+    if (slice.owner.kind !== 'acquisitionEntry') throw new Error('the Slice is not an entry');
+    const owner = slice.owner;
+    const siteKey = acquisitionSiteStorageKey(owner.site);
+    // A state an earlier revision's command accepted, injected as saved.
+    const retained = withOccurrence(project, room.occurrenceId, (occurrence) => {
+      const site = occurrence.acquisitionSites![siteKey]!;
+      const entry = site.pickupEntries![owner.entryKey]!;
+      return {
+        ...occurrence,
+        acquisitionSites: {
+          ...occurrence.acquisitionSites,
+          [siteKey]: {
+            ...site,
+            pickupEntries: {
+              ...site.pickupEntries,
+              [owner.entryKey]: {
+                ...entry,
+                dispositionByAcquisitionRole: { self: { kind: 'artificer' } },
+              },
+            },
+          },
+        },
+      };
+    });
+    const replacement = createAcquisitionEntryAddress(
+      artificerAcquisitionSite(room, owner),
+      artificerReplacementEntryKey(owner, 'self'),
+    );
+    const replacementSiteKey = acquisitionSiteStorageKey(replacement.site);
+    const authored = withOccurrence(retained, room.occurrenceId, (occurrence) => ({
+      ...occurrence,
+      acquisitionSites: {
+        ...occurrence.acquisitionSites,
+        [replacementSiteKey]: {
+          pickupEntries: {
+            [replacement.entryKey]: {
+              offer: { rewardType: 'MaxHealthDrop' },
+              traitOffersByAcquisitionRole: {},
+              dispositionByAcquisitionRole: { self: { kind: 'normal' } },
+            },
+          },
+        },
+      },
+    }));
+    const loaded = decodeProjectDocument(JSON.parse(encodeProjectDocument(authored)), catalog);
+    expect(loaded).toEqual(authored);
+    const findings = simulateProjectAssembly(catalog, loaded).evaluation.findings;
+    expect(findings.map((finding) => finding.code)).toContain('artificerConversionUnavailable');
+    expect(findings).not.toContainEqual(
+      expect.objectContaining({
+        code: 'rewardMissing',
+        owner: expect.objectContaining({ entryKey: replacement.entryKey }),
+      }),
+    );
+  });
+});
+
+function withOccurrence(
+  project: ProjectDocument,
+  occurrenceId: string,
+  update: (occurrence: RoomOccurrence) => unknown,
+): ProjectDocument {
+  return {
+    ...project,
+    route: {
+      ...project.route,
+      biomes: project.route.biomes.map((biome) =>
+        biome.topology === undefined || biome.topology === null
+          ? biome
+          : {
+              ...biome,
+              topology: {
+                ...biome.topology,
+                occurrences: biome.topology.occurrences.map((occurrence) =>
+                  occurrence.occurrenceId === occurrenceId
+                    ? (update(occurrence) as RoomOccurrence)
+                    : occurrence,
+                ),
+              },
+            },
+      ),
+    },
+  } as ProjectDocument;
+}
 
 /** The Pom at `role` targets its first eligible trait, as its own candidate offers. */
 function withPomTarget(

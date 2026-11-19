@@ -485,6 +485,7 @@ export function applyAcquisitionPointReachedTransition(
         findingChronology: chronology,
         authoredSeaStarDuplicateSiteKeys,
         presentsMaterializedScreen: true,
+        ...canonicalArtificerReplacements(room),
       });
       mergeRewardFindingEmissions(findings, settled.findingEmissions);
       return publish({
