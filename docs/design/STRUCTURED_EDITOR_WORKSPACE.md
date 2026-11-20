@@ -673,7 +673,11 @@ once. Its hover says what clicking does. The
 Artificer's new reward reads under its Transform row, shown and changed through
 the row's verb picker, and a rushed Shrine item under its Rush row; a Sea Star
 copy is instead a ×2 chip on the copied pickup's own row. A World Shop Travel Deal refill is a purchase, added from
-the World Shop.
+the World Shop. A created pickup's own chip on its row hints what made it and
+reopens that decision at the step that made it: an Artificer result at the
+Transform's result, a World Shop restock at its purchase's restock, a Sea Star
+copy or Echo's gold at its source's verbs. A creator with no such step, or one in
+another room (a Hermes delivery's purchase), has its row focused instead.
 
 ### Doors on the Timeline
 

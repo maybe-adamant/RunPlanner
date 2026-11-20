@@ -4107,22 +4107,14 @@ span.hub-board-status-line {
   height: 22px;
 }
 
-/* A created pickup's link to the row that made it. */
+/* A created pickup's own chip, which reopens what made it. */
 .timeline-made-by {
-  margin-inline-start: 6px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--muted);
-  font-size: 0.8rem;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.timeline-made-by:hover,
-.timeline-made-by:focus-visible {
   color: inherit;
+  font: inherit;
+  cursor: help;
 }
 
 /* What a map mark offers beyond its verbs: its Overview facts, and its row's removal. */

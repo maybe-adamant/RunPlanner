@@ -167,6 +167,12 @@ export interface WorkspaceRoomActionRow {
     readonly label: string;
     /** The creator's row in this room; absent for one in another room. */
     readonly rowKey?: string;
+    /**
+     * The creator's step that made it, which reopens there: its result (an Artificer's), the
+     * item its Travel Deal restocks, or its verbs (a Sea Star copy, Echo's gold); absent where
+     * no step made it, such as a boon's own pickup.
+     */
+    readonly stage?: 'result' | 'restock' | 'verbs';
     readonly owner: import('@run-planner/engine/authored-project').RoomActionSemanticAddress;
   };
   /** The room's assessment stops at the product this row belongs to: its repair region. */

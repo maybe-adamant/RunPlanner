@@ -700,13 +700,13 @@ describe('Hermes Shrine workbench', () => {
     );
     await view.user.click(screen.getByRole('tab', { name: /Timeline$/ }));
     await takeLive(view.user, 'Big Heal', 'Collect');
-    await view.user.click(
-      await waitFor(() =>
-        within(timelineRow('Collect Big Heal')).getByRole('button', {
-          name: 'Made by Hermes Shrine',
-        }),
-      ),
-    );
+    // The delivery's own chip leads to its purchase.
+    const chip = await waitFor(() => {
+      const found = timelineRow('Collect Big Heal').querySelector<HTMLElement>('.timeline-made-by');
+      expect(found?.getAttribute('data-hint')).toBe('Made by Hermes Shrine');
+      return found!;
+    });
+    await view.user.click(chip);
     expect(application.store.getState().editorSession.focusedSemanticOwner).toEqual(
       createRoomActionAddress(
         oBiome,

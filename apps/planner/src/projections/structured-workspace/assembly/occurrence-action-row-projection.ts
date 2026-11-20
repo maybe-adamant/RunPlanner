@@ -1105,19 +1105,42 @@ function rowsWithCreators(
         return undefined;
     }
   };
-  const inRoom = (creator: WorkspaceRoomActionRow): NonNullable<WorkspaceRoomActionRow['madeBy']> =>
+  const inRoom = (
+    creator: WorkspaceRoomActionRow,
+    stage: NonNullable<WorkspaceRoomActionRow['madeBy']>['stage'],
+  ): NonNullable<WorkspaceRoomActionRow['madeBy']> =>
     Object.freeze({
       label: creator.shownLabel ?? creator.label,
       rowKey: creator.key,
       owner: creator.address,
+      ...(stage === undefined ? {} : { stage }),
     });
+  /** The creator's step that made the row's pickup, by what made it. */
+  const stageOf = (
+    row: WorkspaceRoomActionRow,
+  ): NonNullable<WorkspaceRoomActionRow['madeBy']>['stage'] => {
+    switch (row.sourceFamily?.kind) {
+      case 'artificer':
+        return 'result';
+      case 'shopTravelDealRefill':
+        return 'restock';
+      case 'seaStar':
+        return 'verbs';
+      case 'echo':
+        return row.sourceFamily.effect === 'doubleShop' ? 'verbs' : undefined;
+      default:
+        return undefined;
+    }
+  };
   const madeBy = (row: WorkspaceRoomActionRow): WorkspaceRoomActionRow['madeBy'] => {
     const spawner = creatorKey.get(row.key);
     const creator = spawner === undefined ? undefined : rowByKey.get(spawner);
-    if (creator !== undefined && creator.key !== row.key) return inRoom(creator);
+    if (creator !== undefined && creator.key !== row.key) return inRoom(creator, stageOf(row));
     const line = restockLine(row);
     const purchase = line === undefined ? undefined : restockedBy.get(line);
-    if (purchase !== undefined && purchase.key !== row.key) return inRoom(purchase);
+    // Only a World Shop purchase reopens at the item it restocked; a rush or Well purchase does not.
+    if (purchase !== undefined && purchase.key !== row.key)
+      return inRoom(purchase, line === 'worldShop' ? 'restock' : undefined);
     const source = row.placementAssessment?.source;
     if (source?.kind !== 'hermesShrineDelivery') return undefined;
     const shrine = source.shrine;

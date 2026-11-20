@@ -4,6 +4,7 @@ import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { wellItemIcon } from '@planner/ui/artwork/roomArtwork';
 import { hintProps } from '@planner/ui/controls/hint';
+import { MadeByChip, type MadeBy } from './MadeByChip';
 
 /**
  * How a row names its reward: `icon` shows the reward's icon alone (its name is
@@ -21,6 +22,7 @@ export function RowRewardName({
   boosted = false,
   devotionRole,
   itemKey,
+  madeBy,
   name,
   offer,
   origin,
@@ -31,6 +33,8 @@ export function RowRewardName({
   /** A Trial god's side: a whole heart for the chosen god, a broken one for the spurned. */
   readonly devotionRole?: WorkspaceDevotionRole;
   readonly itemKey?: string;
+  /** What created the pickup: the icon becomes the chip reopening it, its one hint naming it. */
+  readonly madeBy?: MadeBy;
   readonly name: string;
   readonly offer: ResolvedRewardOffer;
   /** What produced the pickup; it joins the name in the one hint ("Gold · Created by Quick Buck"). */
@@ -43,49 +47,62 @@ export function RowRewardName({
   const spoken = offer.payload?.kind === 'BoonSource' ? `${name} boon` : name;
   const named = place === undefined ? spoken : `${spoken} · ${place.label}`;
   const hint = origin === undefined ? named : `${named} · ${origin}`;
+  const badges = (
+    <>
+      <ArtworkIcon
+        className="artwork-label-icon"
+        source={itemKey === undefined ? offerIcon(offer) : wellItemIcon(itemKey)}
+      />
+      {sourceBadge === undefined ? null : (
+        <img
+          alt=""
+          aria-hidden="true"
+          className="corner-badge timeline-source-badge"
+          src={sourceBadge}
+        />
+      )}
+      {place === undefined ? null : (
+        <span aria-hidden="true" className="corner-badge timeline-chip-badge">
+          {place.badge}
+        </span>
+      )}
+      {devotionRole === undefined ? null : (
+        <span aria-hidden="true" className="corner-badge corner-badge-top row-reward-devotion">
+          <svg viewBox="0 0 16 16">
+            <path d={HEART} />
+            {devotionRole === 'spurned' ? (
+              <path className="row-reward-devotion-crack" d={HEART_CRACK} />
+            ) : null}
+          </svg>
+        </span>
+      )}
+      {boosted ? (
+        <span aria-hidden="true" className="corner-badge corner-badge-top row-reward-boosted">
+          ↑
+        </span>
+      ) : null}
+    </>
+  );
   return (
     <span className="row-reward-name">
-      <span
-        {...hintProps(hint, undefined, named)}
-        aria-label={named}
-        // An origin is told by the icon's one hint, so the icon takes focus to show it.
-        className={origin === undefined ? 'row-reward-icon' : 'row-reward-icon timeline-row-origin'}
-        role="img"
-        {...(origin === undefined ? {} : { tabIndex: 0 })}
-      >
-        <ArtworkIcon
-          className="artwork-label-icon"
-          source={itemKey === undefined ? offerIcon(offer) : wellItemIcon(itemKey)}
-        />
-        {sourceBadge === undefined ? null : (
-          <img
-            alt=""
-            aria-hidden="true"
-            className="corner-badge timeline-source-badge"
-            src={sourceBadge}
-          />
-        )}
-        {place === undefined ? null : (
-          <span aria-hidden="true" className="corner-badge timeline-chip-badge">
-            {place.badge}
-          </span>
-        )}
-        {devotionRole === undefined ? null : (
-          <span aria-hidden="true" className="corner-badge corner-badge-top row-reward-devotion">
-            <svg viewBox="0 0 16 16">
-              <path d={HEART} />
-              {devotionRole === 'spurned' ? (
-                <path className="row-reward-devotion-crack" d={HEART_CRACK} />
-              ) : null}
-            </svg>
-          </span>
-        )}
-        {boosted ? (
-          <span aria-hidden="true" className="corner-badge corner-badge-top row-reward-boosted">
-            ↑
-          </span>
-        ) : null}
-      </span>
+      {madeBy === undefined ? (
+        <span
+          {...hintProps(hint, undefined, named)}
+          aria-label={named}
+          // An origin is told by the icon's one hint, so the icon takes focus to show it.
+          className={
+            origin === undefined ? 'row-reward-icon' : 'row-reward-icon timeline-row-origin'
+          }
+          role="img"
+          {...(origin === undefined ? {} : { tabIndex: 0 })}
+        >
+          {badges}
+        </span>
+      ) : (
+        <MadeByChip {...madeBy} className="row-reward-icon" label={named}>
+          {badges}
+        </MadeByChip>
+      )}
       {ROW_REWARD_NAMES === 'iconAndName' ? <span aria-hidden="true">{name}</span> : null}
     </span>
   );

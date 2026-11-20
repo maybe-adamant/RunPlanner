@@ -47,7 +47,6 @@ import { RowNpcName } from './RowNpcName';
 import { foughtEncounterIcon } from '@planner/ui/artwork/encounterArtwork';
 import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
 import { RoomActionEntryAnchor } from './RoomActionEntryAnchor';
-import { MadeByLink } from './MadeByLink';
 import { roomActionRemoval, rowRemovalOwned } from './roomActionRemoval';
 import {
   RoomActionArtificerOutput,
@@ -688,6 +687,17 @@ export function RoomActionsWorkbench({
               {...(row.labelParts.reward.itemKey === undefined
                 ? {}
                 : { itemKey: row.labelParts.reward.itemKey })}
+              {...(row.madeBy === undefined
+                ? {}
+                : {
+                    madeBy: {
+                      madeBy: row.madeBy,
+                      announce: setAnnouncement,
+                      biomeKey: actions.owner.biomeKey,
+                      interactions,
+                      live: actions.live,
+                    },
+                  })}
               name={row.labelParts.name}
               offer={row.labelParts.reward.offer}
               {...(row.labelParts.origin === undefined ? {} : { origin: row.labelParts.origin })}
@@ -873,7 +883,6 @@ export function RoomActionsWorkbench({
               )}
               <RoomActionInlineEditors interactions={interactions} row={row} />
               <RoomActionEntryAnchor row={row} />
-              {row.madeBy === undefined ? null : <MadeByLink madeBy={row.madeBy} />}
               {nemesisInteraction?.value === null ? <NemesisEventPending /> : null}
               {renderSupplement(supplement)}
               {/* Sea Star's copy follows the pickup and its decisions. */}
