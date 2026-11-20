@@ -2254,6 +2254,30 @@ function buildLiveRoom(
         return undefined;
     }
   };
+  /** Whether the Phial wants a target where the fountain's own edit leaves it; kept when unread. */
+  const fountainTargetRequired = (
+    commands: readonly ProjectCommand[],
+    reference: RoomActionReference,
+  ): boolean => {
+    const settled =
+      commands.length === 0
+        ? undefined
+        : settleProjectEdits({
+            catalog,
+            before: assembly,
+            commands,
+            evaluate: (project, previous) => simulateProjectAssembly(catalog, project, previous),
+          });
+    const stage =
+      settled === undefined ? assembly : settled.kind === 'settled' ? settled.assembly : undefined;
+    if (stage === undefined) return true;
+    const verdict = createPreparedProjectCandidateSession(catalog, stage).evaluate({
+      kind: 'fountainRarityOutcome',
+      outcome: createFountainRarityOutcomeAddress(actionAddress(reference)),
+      targetTraitKey: null,
+    });
+    return verdict.kind !== 'fountainRarityOutcome' || verdict.result.targetRequired;
+  };
   /** At the focus, a result read after its row stands is read on the staged edit instead. */
   const staged = (item: LiveItem): LiveItem => {
     const verbs = item.verbs.map((verb): LiveVerb => {
@@ -2308,9 +2332,14 @@ function buildLiveRoom(
       if (verb.commands === undefined) return verb;
       const picker = choice.picker as LiveStagedPicker;
       const owner = stagedOwner(picker, item, verb);
-      return owner === undefined
-        ? verb
-        : frozen({ ...verb, choice: frozen({ picker, timing: 'staged' as const, owner }) });
+      if (owner === undefined) return verb;
+      // A fountain whose use needs no Phial target is taken by its own commands.
+      if (picker === 'fountainRarity' && !fountainTargetRequired(verb.commands, verb.reference!)) {
+        const { choice: _choice, ...rest } = verb;
+        void _choice;
+        return frozen(rest);
+      }
+      return frozen({ ...verb, choice: frozen({ picker, timing: 'staged' as const, owner }) });
     });
     return frozen({ ...item, verbs: frozen(verbs) });
   };

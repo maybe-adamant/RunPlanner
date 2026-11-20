@@ -6,11 +6,13 @@ import {
   createIncomingRewardAddress,
   createOccurrenceAddress,
   createOccurrenceId,
+  createRouteStartKeepsakeSelectionAddress,
   createTraitOfferAddress,
   roomActionKey,
 } from '@run-planner/engine/authored-project';
 import { liveVerbsAtPositionForProjectEvaluationAssembly } from '@run-planner/engine/simulation';
 import { catalog } from '@run-planner/hades2-catalog';
+import { loadDreamMixedHandoffCheckpoint } from '@run-planner/test-fixtures/checkpoints/dream';
 import { loadSurfaceSeleneHexPathCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -178,6 +180,35 @@ describe('Timeline verb picker', () => {
     await view.user.click(screen.getByRole('button', { name: /^Mystery Boon god/ }));
     await screen.findByText('God');
     expect(options()).toEqual(expect.arrayContaining(['Zeus', '✓Hera']));
+  });
+
+  it('uses a Dream Postboss fountain the Phial wants no target from at once', async () => {
+    const room = createOccurrenceId('dream-q-preboss:postboss');
+    const view = renderOccurrenceWorkbench(
+      applyProjectCommand(
+        withoutRoomActionOrder(loadDreamMixedHandoffCheckpoint(), 'Q', room),
+        catalog,
+        {
+          kind: 'ReplaceStartingKeepsake',
+          selection: createRouteStartKeepsakeSelectionAddress('Dream'),
+          keepsakeKey: 'BonusMoneyKeepsake',
+        },
+      ),
+      'Dream',
+      'Q',
+      occurrenceById(room),
+    );
+    openRoomTab('Room Timeline');
+    const count = edits(view);
+    await takeLive(view.user, 'Fountain', 'Use Fountain');
+    // The required row is placed by the verb alone; no Phial target step opens.
+    await waitFor(() => expect(edits(view)).toBe(count + 1));
+    expect(screen.queryByRole('option')).toBeNull();
+    const order = present(view)
+      .route.biomes.find((biome) => biome.biomeKey === 'Q')!
+      .topology!.occurrences.find((occurrence) => occurrence.occurrenceId === room)!.roomActions
+      .order;
+    expect(order.some((reference) => reference.kind === 'useFountain')).toBe(true);
   });
 
   it('talks to Nemesis with her event, answer and traded boon as one edit', async () => {

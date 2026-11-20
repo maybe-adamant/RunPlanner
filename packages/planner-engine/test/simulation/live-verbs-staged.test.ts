@@ -7,6 +7,7 @@ import {
   createOccurrenceAddress,
   createOccurrenceId,
   createRoomActionAddress,
+  createRouteStartKeepsakeSelectionAddress,
   projectCommandAuthoringAddresses,
   roomActionKey,
   semanticAddressKey,
@@ -35,12 +36,17 @@ import {
 } from '@run-planner/engine/simulation';
 import { checkpointRegistry } from '@run-planner/test-fixtures/checkpoints/registry';
 import { loadUnderworldFGCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
-import { purchaseTestHermesShrineOffer } from '@run-planner/test-fixtures/shared';
+import {
+  authorTestTraitsAndRequiredItems,
+  purchaseTestHermesShrineOffer,
+} from '@run-planner/test-fixtures/shared';
 import { loadSurfaceNOProject } from '@run-planner/test-fixtures/surface';
 import {
+  createCompleteFGProject,
   createFMidshopUnresolvedBlindBoxBeforePomProject,
   fMidshopPomShopId,
   goldenFBiome,
+  goldenFOccurrenceId,
 } from '@run-planner/test-fixtures/underworld';
 import {
   liveRoomForProjectEvaluationAssembly,
@@ -60,9 +66,33 @@ interface Found {
   readonly choice: LiveStagedChoice;
 }
 
+function checkpoint(id: string): ProjectDocument {
+  return checkpointRegistry.find(({ entry }) => entry.id === id)!.load();
+}
+
+/** Golden F with its Reprieve fountain reached while the Phial is held. */
+function phialReprieveProject(): ProjectDocument {
+  const project = applyProjectCommand(createCompleteFGProject(), catalog, {
+    kind: 'ReplaceOccurrenceRoom',
+    occurrence: createOccurrenceAddress(goldenFBiome, goldenFOccurrenceId(5, 1)),
+    gameName: 'F_Reprieve01',
+  });
+  return authorTestTraitsAndRequiredItems(
+    applyProjectCommand(project, catalog, {
+      kind: 'ReplaceStartingKeepsake',
+      selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
+      keepsakeKey: 'FountainRarityKeepsake',
+    }),
+  );
+}
+
 /** A plan's room taken back to its entry, and the frontier verb its picker stages. */
-function stagedVerb(id: string, picker: LiveStagedPicker, verbKind: LiveVerb['verb']): Found {
-  const project = checkpointRegistry.find(({ entry }) => entry.id === id)!.load();
+function stagedVerb(
+  plan: string | ProjectDocument,
+  picker: LiveStagedPicker,
+  verbKind: LiveVerb['verb'],
+): Found {
+  const project = typeof plan === 'string' ? checkpoint(plan) : plan;
   for (const biome of project.route.biomes)
     for (const occurrence of biome.topology?.occurrences ?? []) {
       const room = createOccurrenceAddress(
@@ -95,7 +125,7 @@ function stagedVerb(id: string, picker: LiveStagedPicker, verbKind: LiveVerb['ve
       if (verb !== undefined)
         return { before, room, verb, choice: verb.choice as LiveStagedChoice };
     }
-  throw new Error(`no staged ${picker} on ${verbKind} in ${id}`);
+  throw new Error(`no staged ${picker} on ${verbKind}`);
 }
 
 /** The verb's own edit committed command by command, then the plan evaluated afresh. */
@@ -336,7 +366,7 @@ describe('staged results, read where the verb’s own edit leaves them', () => {
   });
 
   it('stages the fountain’s rarity target as a choice list', () => {
-    const found = stagedVerb('underworld-fg', 'fountainRarity', 'use');
+    const found = stagedVerb(phialReprieveProject(), 'fountainRarity', 'use');
     const owner = found.choice.owner as FountainRarityOutcomeAddress;
     witness(
       found,
@@ -350,6 +380,37 @@ describe('staged results, read where the verb’s own edit leaves them', () => {
       },
       () => ({ kind: 'ReplaceFountainRarityTarget', outcome: owner, targetTraitKey: null }),
     );
+  });
+
+  it('takes a fountain the Phial wants no target from by its own edit', () => {
+    const project = checkpoint('dream-mixed-handoff');
+    const biome = project.route.biomes.find(({ biomeKey }) => biomeKey === 'Q')!;
+    const occurrence = biome.topology!.occurrences.find(
+      ({ occurrenceId }) => occurrenceId === 'dream-q-preboss:postboss',
+    )!;
+    expect(occurrence.gameName).toBe('Dream_PostBoss01');
+    const room = createOccurrenceAddress(
+      createBiomeAddress(project.route.routeKey, biome.biomeKey),
+      occurrence.occurrenceId,
+    );
+    const before = evaluate(
+      applyProjectCommand(project, catalog, {
+        kind: 'ResetRoomActionsAfter',
+        occurrence: room,
+        afterActionKey: null,
+      }),
+    );
+    const live = liveRoomForProjectEvaluationAssembly(catalog, before, room)!;
+    const use = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, before, {
+      kind: 'gap',
+      occurrence: room,
+      index: live.frontier,
+    })!
+      .items.flatMap((item) => item.verbs)
+      .find((verb) => verb.verb === 'use' && verb.reference?.kind === 'useFountain')!;
+    expect(use.choice).toBeUndefined();
+    const taken = settleEdit(before, use.commands!).assembly;
+    expect(findingsAddedSince(before.evaluation.findings, taken.evaluation.findings)).toEqual([]);
   });
 
   it('stages a Nemesis event’s family and response', () => {
@@ -464,9 +525,12 @@ describe('staged owners', () => {
       'dream-h-artificer-echo',
       'nemesis-f-trait-trade',
     ];
+    const plans: readonly (readonly [string, ProjectDocument])[] = [
+      ...ids.map((id) => [id, checkpoint(id)] as const),
+      ['phial-reprieve', phialReprieveProject()],
+    ];
     const seen = new Map<LiveStagedPicker, number>();
-    for (const id of ids) {
-      const project = checkpointRegistry.find(({ entry }) => entry.id === id)!.load();
+    for (const [id, project] of plans) {
       const assembly = evaluate(project);
       for (const biome of project.route.biomes)
         for (const occurrence of biome.topology?.occurrences ?? []) {
