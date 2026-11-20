@@ -4162,3 +4162,44 @@ span.hub-board-status-line {
   align-items: center;
   gap: inherit;
 }
+
+/* A new decision's fields after its trigger: filled stages, then blanks in reading order. */
+.row-flow-form,
+.row-flow-form-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.row-flow-form {
+  flex-wrap: wrap;
+  min-width: 0;
+  margin-inline-start: 6px;
+}
+
+/* A live row being filled stays at full strength while its picker holds focus. */
+.timeline-live-row .live-row-groups:has(.row-flow-form) {
+  opacity: 1;
+}
+
+.row-flow-blank {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.row-flow-blank[data-current] {
+  border-color: var(--selection-accent);
+  color: var(--text);
+}
+
+.row-flow-filled {
+  font-weight: 600;
+  white-space: nowrap;
+}

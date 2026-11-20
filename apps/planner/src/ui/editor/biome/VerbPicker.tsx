@@ -158,6 +158,25 @@ interface Flow {
   readonly go: (step: Step, later?: readonly string[], picked?: string) => void;
   readonly finish: (commands: readonly ProjectCommand[], said: string) => void;
   readonly dialog: (edit: StagedEdit) => void;
+  /**
+   * Names the stage the step is filling and the stages after it, where the product the step reads
+   * names them more closely than its kind does (a reroll's slots, Nemesis's answers).
+   */
+  readonly within: (stage: string, later: readonly string[]) => void;
+  /** Fills the stage being filled with `picked`, within a step that asks several stages. */
+  readonly fill: (picked: string) => void;
+}
+
+function sameNames(left: readonly string[] | undefined, right: readonly string[]): boolean {
+  return (
+    left !== undefined && left.length === right.length && left.every((name, i) => name === right[i])
+  );
+}
+
+/** One filled part of a decision: its verb, then each filled stage and its pick. */
+interface FilledPart {
+  readonly stage?: string;
+  readonly value: string;
 }
 
 /** A staged verb whose result a dialog picks, for the dialog host. */
@@ -289,7 +308,7 @@ function SentenceHeader({
   later,
   stage,
 }: {
-  readonly filled: readonly string[];
+  readonly filled: readonly FilledPart[];
   readonly later: readonly string[];
   readonly stage: string;
 }) {
@@ -299,7 +318,7 @@ function SentenceHeader({
       {filled.map((part, index) => (
         <span key={`filled:${index}`}>
           {index === 0 ? null : arrow}
-          {part}
+          {part.stage === undefined ? part.value : `${part.stage}: ${part.value}`}
         </span>
       ))}
       <span>
@@ -313,6 +332,52 @@ function SentenceHeader({
         </span>
       ))}
     </p>
+  );
+}
+
+/**
+ * A new decision's fields on its Timeline row, after the trigger: the verb and each filled
+ * stage, the stage being filled as a blank the picker opens under, then the stages after it.
+ */
+function RowForm({
+  blank,
+  filled,
+  later,
+  stage,
+}: {
+  /** Receives the blank being filled, which the picker anchors on. */
+  readonly blank: (element: HTMLElement | null) => void;
+  readonly filled: readonly FilledPart[];
+  readonly later: readonly string[];
+  readonly stage: string;
+}) {
+  const arrow = (
+    <span aria-hidden="true" className="row-reward-arrow">
+      →
+    </span>
+  );
+  return (
+    <span className="row-flow-form">
+      {filled.map((part, index) => (
+        <span className="row-flow-form-part" key={`filled:${index}`}>
+          {index === 0 ? null : arrow}
+          <span className="row-flow-filled">{part.value}</span>
+        </span>
+      ))}
+      {/* Each stage's blank is its own element, so the picker moves to it. */}
+      <span className="row-flow-form-part" key={`current:${filled.length}:${stage}`}>
+        {filled.length === 0 ? null : arrow}
+        <span className="row-flow-blank" data-current="" ref={blank}>
+          {`${stage} ▢`}
+        </span>
+      </span>
+      {later.map((name, index) => (
+        <span className="row-flow-form-part" key={`later:${index}`}>
+          {arrow}
+          <span className="row-flow-blank">{`${name} ▢`}</span>
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -455,24 +520,27 @@ function EntriesStep({
             );
             return;
           case 'nemesisEvent':
-            flow.go({
-              kind: 'nemesisFamily',
-              commands: take.commands,
-              owner: take.owner,
-              said,
-            });
+            flow.go(
+              { kind: 'nemesisFamily', commands: take.commands, owner: take.owner, said },
+              stagesOf(take).slice(1),
+              entry.label,
+            );
             return;
           case 'stygianWellRoll':
           case 'purgingPoolRoll':
             if (take.rowKey !== undefined)
-              flow.go({
-                kind: 'roll',
-                commands: take.commands,
-                owner: take.owner,
-                rowKey: take.rowKey,
-                slot: 0,
-                said,
-              });
+              flow.go(
+                {
+                  kind: 'roll',
+                  commands: take.commands,
+                  owner: take.owner,
+                  rowKey: take.rowKey,
+                  slot: 0,
+                  said,
+                },
+                stagesOf(take).slice(1),
+                entry.label,
+              );
             return;
           case 'stygianWellTwist':
           case 'challengeSwitchOutcome':
@@ -494,12 +562,11 @@ function EntriesStep({
             return;
           case 'rerollResult':
             if (take.rowKey !== undefined)
-              flow.go({
-                kind: 'rerollResult',
-                commands: take.commands,
-                rowKey: take.rowKey,
-                said,
-              });
+              flow.go(
+                { kind: 'rerollResult', commands: take.commands, rowKey: take.rowKey, said },
+                stagesOf(take).slice(1),
+                entry.label,
+              );
             return;
         }
     }
@@ -620,6 +687,8 @@ function RerollResultStep({
           step.said,
         )
       }
+      onPicked={flow.fill}
+      onStage={(stage) => flow.within(stage, [])}
       resolver={resolver}
     />
   );
@@ -630,6 +699,8 @@ function RewardSteps({
   current,
   heading,
   onCommit,
+  onPicked,
+  onStage,
   resolver,
 }: {
   /** The reward as it stands, selected as each step's default; absent where the step asks. */
@@ -637,6 +708,10 @@ function RewardSteps({
   /** What the reward belongs to, before each step's label, where one edit asks several. */
   readonly heading?: string | undefined;
   readonly onCommit: (reward: ResolvedRewardOffer) => void;
+  /** Receives each pick that leads to a further step, by its label. */
+  readonly onPicked?: (label: string) => void;
+  /** Receives each step's label as the step opens. */
+  readonly onStage?: (label: string) => void;
   readonly resolver: WorkspaceRewardOfferResolver;
 }) {
   const domain = useWorkspaceInteraction(resolver);
@@ -650,6 +725,11 @@ function RewardSteps({
     readonly seed?: ResolvedRewardOffer;
   }>({ step: 'type' });
   const label = resolver.choiceLabel(at.step, at.seed);
+  useEffect(() => {
+    onStage?.(label);
+    // Names each step once as it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [label]);
   // The standing reward marks each step it passes through.
   const selected =
     at.seed === undefined
@@ -667,8 +747,16 @@ function RewardSteps({
       }
       onSelect={(offer) => {
         const next = rewardPickerNext(at.step, offer);
-        if (next.kind === 'commit') onCommit(next.offer);
-        else setAt({ step: next.step, seed: offer });
+        if (next.kind === 'commit') {
+          onCommit(next.offer);
+          return;
+        }
+        const picked =
+          domain.result === undefined
+            ? undefined
+            : pickedLabel(resolver.model(domain.result, at.step, selected), offer);
+        if (picked !== undefined) onPicked?.(picked);
+        setAt({ step: next.step, seed: offer });
       }}
     />
   );
@@ -700,6 +788,14 @@ function RollStep({
     // Loads once per staged slot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [interaction]);
+  // The staged list names its slots: this one, then those after it.
+  const slotLabel = slot?.label;
+  const laterSlots = roll?.slots.slice(step.slot + 1).map((later) => later.label) ?? [];
+  useEffect(() => {
+    if (slotLabel !== undefined) flow.within(slotLabel, laterSlots);
+    // Names the slots once per staged slot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slotLabel, laterSlots.join('\n')]);
   // A list with no slot left to pin is the whole edit.
   const done = staged !== undefined && slot === undefined;
   useEffect(() => {
@@ -842,6 +938,12 @@ function SwitchOutcomeStep({
       }}
     />
   );
+}
+
+/** The label a list shows for `value`, which fills its stage. */
+function pickedLabel<T>(model: ContextualPickerModel<T> | undefined, value: T): string | undefined {
+  return model?.sections.flatMap((section) => section.items).find((item) => item.value === value)
+    ?.label;
 }
 
 /** A step that asks: no value is selected, the edit's own draw being no default. */
@@ -1057,18 +1159,29 @@ function NemesisFamilyStep({
       model={event?.familyPicker}
       onSelect={(family) => {
         if (event === undefined) return;
-        flow.go({
-          kind: 'nemesisDetail',
-          commands: [...step.commands, event.familyIntentFor(family).command],
-          owner: step.owner,
-          said: step.said,
-        });
+        flow.go(
+          {
+            kind: 'nemesisDetail',
+            commands: [...step.commands, event.familyIntentFor(family).command],
+            owner: step.owner,
+            said: step.said,
+          },
+          [],
+          pickedLabel(event.familyPicker, family),
+        );
       }}
     />
   );
 }
 
 type NemesisPart = 'response' | 'trait' | 'reward';
+
+/** Each of her event's answers, named as its list is. */
+const nemesisPartNames: Record<NemesisPart, string> = {
+  response: 'Response',
+  trait: 'Boon',
+  reward: 'Reward',
+};
 
 /** Her chosen event's answer, traded boon and reward, read where choosing the event leaves it. */
 function NemesisDetailStep({
@@ -1137,10 +1250,25 @@ function NemesisDetailStep({
     );
   };
   /** Records an answer, settling the event when nothing is left to ask. */
-  const answer = (answers: typeof picked) => {
-    if (unasked(answers) === undefined) settle(answers, event?.reward ?? null);
-    else setPicked(answers);
+  const answer = (answers: typeof picked, label: string | undefined) => {
+    if (unasked(answers) === undefined) {
+      settle(answers, event?.reward ?? null);
+      return;
+    }
+    if (label !== undefined) flow.fill(label);
+    setPicked(answers);
   };
+  // The event names its answers: the one being asked, then those after it.
+  const laterParts = part === undefined ? [] : parts.slice(parts.indexOf(part) + 1);
+  useEffect(() => {
+    if (part !== undefined)
+      flow.within(
+        nemesisPartNames[part],
+        laterParts.map((later) => nemesisPartNames[later]),
+      );
+    // Names the answers once per asked part.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [part, laterParts.join('\n')]);
   const ready = event !== undefined && (domain.result !== undefined || !event.contextReached);
   // Nothing left to ask: the event is the whole edit.
   useEffect(() => {
@@ -1156,7 +1284,7 @@ function NemesisDetailStep({
       const outcome = event.outcome!;
       return (
         <StepList
-          choiceLabel="Response"
+          choiceLabel={nemesisPartNames.response}
           key="response"
           model={declaredChoicesPicker(
             outcome.choices.map((choice) => ({
@@ -1166,24 +1294,31 @@ function NemesisDetailStep({
             })),
             undefined,
           )}
-          onSelect={(response) => answer({ ...picked, response })}
+          onSelect={(response) =>
+            answer(
+              { ...picked, response },
+              outcome.choices.find((choice) => choice.value === response)?.label,
+            )
+          }
         />
       );
     }
     case 'trait':
       return (
         <StepList
-          choiceLabel="Boon"
+          choiceLabel={nemesisPartNames.trait}
           itemIcon={(traitKey) => traitIcon(traitKey)}
           key="trait"
           model={domain.result!.traitPicker}
-          onSelect={(traitKey) => answer({ ...picked, traitKey })}
+          onSelect={(traitKey) =>
+            answer({ ...picked, traitKey }, pickedLabel(domain.result!.traitPicker, traitKey))
+          }
         />
       );
     case 'reward':
       return (
         <StepList
-          choiceLabel="Reward"
+          choiceLabel={nemesisPartNames.reward}
           itemIcon={(rewardType) => rewardIcon(rewardType)}
           key="reward"
           model={domain.result!.rewardPicker}
@@ -1258,6 +1393,8 @@ export function VerbPicker({
 }) {
   const dispatch = useAppDispatch();
   const rowFlow = useContext(RowFlowContext);
+  const inline = useContext(InlinePickersContext);
+  const [blank, setBlank] = useState<HTMLElement | null>(null);
   const executeCommands = useCommandsIntent();
   const controller = useWorkspaceInteractionController<WorkspaceVerbMenus | undefined>();
   const observed = controller.observe(menu);
@@ -1268,9 +1405,13 @@ export function VerbPicker({
     readonly depth: number;
     readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
     /** The decision so far: the verb, then each filled stage. */
-    readonly filled?: readonly string[];
+    readonly filled?: readonly FilledPart[];
     /** The stages after this step, as the picks so far name them. */
     readonly later?: readonly string[];
+    /** The stage being filled, where the step names it more closely than its kind. */
+    readonly stage?: string;
+    /** The decision's fields are drawn on the row, its stage's own field not being shown. */
+    readonly formed?: true;
   }>();
   const at = opened?.menu === menu ? opened : undefined;
   const step = at?.step;
@@ -1300,16 +1441,16 @@ export function VerbPicker({
   const flow: Flow = {
     go: (next: Step, later?: readonly string[], picked?: string) => {
       const current = at?.step;
-      const stage = current === undefined ? undefined : stageOf(current);
+      const stage = current === undefined ? undefined : (at?.stage ?? stageOf(current));
       // The verb opens the sentence; each later pick fills its stage.
-      const filled =
+      const filled: readonly FilledPart[] =
         current?.kind === 'verbs' || current === undefined
           ? next.kind === 'verbs' || !('said' in next) || next.said === ''
             ? []
-            : [next.said]
+            : [{ value: next.said }]
           : stage === undefined || picked === undefined
             ? (at?.filled ?? [])
-            : [...(at?.filled ?? []), `${stage}: ${picked}`];
+            : [...(at?.filled ?? []), { stage, value: picked }];
       const press =
         next.kind === 'rerollTarget' && rerollTarget !== undefined
           ? requireWorkspaceInteraction(interactions.roomRerolls, next.interactionKey).pressIntent(
@@ -1320,22 +1461,32 @@ export function VerbPicker({
         finish([press.command], next.said);
         return;
       }
+      const step: Step =
+        next.kind === 'rerollTarget' && press !== undefined && next.rowKey !== undefined
+          ? {
+              kind: 'rerollResult',
+              commands: [press.command],
+              interactionKey: next.interactionKey,
+              rowKey: next.rowKey,
+              said: next.said,
+            }
+          : next;
+      // Off the map and outside a popover, a stage the row does not show draws the form.
+      const field = fieldOf(step);
+      const formed =
+        at?.formed === true ||
+        (sentence !== true &&
+          inline === undefined &&
+          step.kind !== 'restock' &&
+          (field === undefined || rowFlow?.fields.get(field) === undefined));
       setAt({
-        step:
-          next.kind === 'rerollTarget' && press !== undefined && next.rowKey !== undefined
-            ? {
-                kind: 'rerollResult',
-                commands: [press.command],
-                interactionKey: next.interactionKey,
-                rowKey: next.rowKey,
-                said: next.said,
-              }
-            : next,
+        step,
         depth: (at?.depth ?? 0) + 1,
         menu,
         filled,
         // A step that names none continues with what the earlier picks named, less itself.
         later: later ?? at?.later?.slice(1) ?? [],
+        ...(formed ? { formed: true as const } : {}),
       });
     },
     finish,
@@ -1344,6 +1495,20 @@ export function VerbPicker({
       dispatch(stagedEditOpened(edit));
       onApplied?.(true);
     },
+    within: (stage, later) =>
+      setAt((prior) =>
+        prior === undefined || (prior.stage === stage && sameNames(prior.later, later))
+          ? prior
+          : { ...prior, stage, later },
+      ),
+    fill: (picked) =>
+      setAt((prior) => {
+        if (prior === undefined) return prior;
+        const stage = prior.stage ?? stageOf(prior.step);
+        return stage === undefined
+          ? prior
+          : { ...prior, filled: [...(prior.filled ?? []), { stage, value: picked }] };
+      }),
   };
   const body = () => {
     switch (step?.kind) {
@@ -1419,7 +1584,7 @@ export function VerbPicker({
         return <NemesisDetailStep flow={flow} step={step} />;
     }
   };
-  const stage = step === undefined ? undefined : stageOf(step);
+  const stage = step === undefined ? undefined : (at?.stage ?? stageOf(step));
   const headed =
     sentence === true && stage !== undefined ? (
       <>
@@ -1427,12 +1592,22 @@ export function VerbPicker({
         {body()}
       </>
     ) : undefined;
-  // On a Timeline row, each step opens under the field it fills, where the row shows it.
+  // On a Timeline row, each step opens under the field it fills, where the row shows it; a new
+  // decision's fields the row does not show yet are drawn after the trigger as blanks.
   const field = step === undefined ? undefined : fieldOf(step);
-  const anchor = field === undefined ? undefined : rowFlow?.fields.get(field);
+  const shownField = field === undefined ? undefined : rowFlow?.fields.get(field);
+  const form =
+    at?.formed === true && stage !== undefined && step?.kind !== 'verbs' ? (
+      <RowForm blank={setBlank} filled={at.filled ?? []} later={at.later ?? []} stage={stage} />
+    ) : undefined;
+  const anchor = shownField ?? (form === undefined ? undefined : (blank ?? undefined));
   return (
     <StepPopover
+      after={form}
       anchor={anchor}
+      {...(shownField === undefined && form !== undefined && stage !== undefined
+        ? { formStage: stage }
+        : {})}
       body={
         headed !== undefined ? (
           headed
@@ -1467,19 +1642,25 @@ export function VerbPicker({
  * a popover, the list opens inline under the trigger instead.
  */
 function StepPopover({
+  after,
   anchor,
   body,
   children,
   depth,
+  formStage,
   label,
   onOpenChange,
   open,
 }: {
+  /** What follows the trigger while the picker is open: a new decision's fields on its row. */
+  readonly after?: ReactNode;
   /** The row field the current step fills, which the list opens under in place of the trigger. */
   readonly anchor?: HTMLElement | undefined;
   readonly body: ReactNode;
   readonly children: ReactElement;
   readonly depth: number | undefined;
+  /** The stage whose blank the list opens under, where the row draws the decision's form. */
+  readonly formStage?: string;
   readonly label: string;
   readonly onOpenChange: (open: boolean) => void;
   readonly open: boolean;
@@ -1523,6 +1704,7 @@ function StepPopover({
     <span className="live-action-menu">
       <Popover.Root onOpenChange={onOpenChange} open={open}>
         <Popover.Trigger asChild>{children}</Popover.Trigger>
+        {after}
         {anchor === undefined ? null : <Popover.Anchor virtualRef={anchorRef} />}
         <Popover.Portal>
           <Popover.Content
@@ -1530,6 +1712,7 @@ function StepPopover({
             aria-label={label}
             className="contextual-picker-popover"
             collisionPadding={12}
+            data-form-stage={formStage}
             data-row-field={anchor?.dataset.rowField}
             side="bottom"
             sideOffset={6}

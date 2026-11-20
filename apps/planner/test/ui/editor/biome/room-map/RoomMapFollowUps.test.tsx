@@ -153,9 +153,10 @@ describe('a follow-up as a step of its verb', () => {
     const sentences: (string | undefined)[] = [];
     await takeStepDefaults(view.user, sentences);
     expect(sentences).toHaveLength(3);
-    expect(sentences[0]).toBe('Reroll → Slot: ▢');
-    expect(sentences[1]).toMatch(/^Reroll → Slot: [^▢]+ → Slot: ▢$/);
-    expect(sentences[2]).toMatch(/^Reroll → Slot: [^▢]+ → Slot: [^▢]+ → Slot: ▢$/);
+    // The staged list names its slots, the later ones following the blank.
+    expect(sentences[0]).toBe('Reroll → Offer 1: ▢ → Offer 2 → Offer 3');
+    expect(sentences[1]).toMatch(/^Reroll → Offer 1: [^▢]+ → Offer 2: ▢ → Offer 3$/);
+    expect(sentences[2]).toMatch(/^Reroll → Offer 1: [^▢]+ → Offer 2: [^▢]+ → Offer 3: ▢$/);
     // On the Timeline the row is the sentence: no header.
     cleanup();
     const onTimeline = await openRoom(withScreenRerolls(), postboss);
