@@ -628,8 +628,8 @@ describe('OccurrenceRoomFeatures', () => {
       expect(row).not.toBeNull();
       return row!;
     });
-    expect(within(collect).getByRole('img', { name: 'Red Onion' })).toBeTruthy();
-    expect(within(collect).queryByRole('img', { name: 'Max Health' })).toBeNull();
+    expect(within(collect).getByRole('button', { name: 'Red Onion' })).toBeTruthy();
+    expect(within(collect).queryByRole('button', { name: 'Max Health' })).toBeNull();
     expect(reward()?.offer.rewardType).toBe('MaxHealthDrop');
   });
 

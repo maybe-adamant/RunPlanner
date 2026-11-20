@@ -51,8 +51,8 @@ describe('Fresh File Eris', () => {
     await openTab('Room Timeline');
     expect(within(timeline()).queryByRole('checkbox', { name: 'Eris has spawned' })).toBeNull();
     expect(within(timeline()).getByRole('img', { name: 'Eris' })).toBeTruthy();
-    // The gift's reward is named by its icon.
-    expect(within(timeline()).getByRole('img', { name: /Ashes/ })).toBeTruthy();
+    // The gift's reward is named by its icon, the chip leading to the talk that made it.
+    expect(within(timeline()).getAllByRole('button', { name: /^Ashes/ }).length).toBeGreaterThan(0);
 
     await openTab('Room Overview');
     await view.user.click(spawned());
