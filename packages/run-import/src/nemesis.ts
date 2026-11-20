@@ -1,5 +1,6 @@
 import {
   createBiomeAddress,
+  type AuthoredNemesisBetOutcome,
   createEncounterPhaseAddress,
   createOccurrenceAddress,
   createNemesisRandomEventAddress,
@@ -138,10 +139,12 @@ function selectFamily(
  * reward is the use the room gained; a trait trade also lost that trait. The
  * family is the recorded one; a record without it probes every family, and
  * since a gold and a damage trade grant the same items, an accepted trade names
- * its family only when one of them admits the item. A contest's result is the
- * item it dropped, its Consolation on failure. A declined trade leaves no item,
- * so only the spoken family names it, and what she offered stays unanswered.
- * Each reward is judged where the walk reaches her, so until it does the answer waits.
+ * its family only when one of them admits the item. A contest succeeded when
+ * its objective was marked, and failed when it dropped her Consolation instead.
+ * A spoken trade was declined when her screen opened and the room paid its
+ * cost and took its item neither; what she offered stays unanswered. A record
+ * that does not say leaves the answer open. Each reward is judged where the
+ * walk reaches her, so until it does the answer waits.
  */
 export function answerNemesis(context: RunImportContext, reason: SemanticFinding): boolean {
   if (!reason.code.startsWith('nemesis') && reason.origin.kind !== 'nemesisRandomEvent')
@@ -162,7 +165,10 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
     occurrence === undefined
       ? undefined
       : recordedFamily(context, occurrence, event.encounter.phaseKey, roomIndex!);
-  const policy = context.catalog.encounterDefinitions.byKey.NemesisRandomEvent?.nemesisRandomEvent;
+  // A response the plan already holds from the record leaves only what she offered open.
+  const held = occurrence?.encounters.nemesisRandomEventByPhase?.[event.encounter.phaseKey];
+  const heldResponse = held !== null && held !== undefined && 'response' in held ? held : undefined;
+  let offerOpen = false;
   const matches: {
     readonly family: string;
     readonly commands: readonly [
@@ -186,19 +192,17 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
       let value: Interaction | undefined;
       let traitExact = true;
       const first = (types: readonly string[]) => types.find(used);
-      // A spoken trade whose room took nothing she gives was declined: an accepted one
-      // spawns its required result. What she offered is not saved, so it stays unanswered.
+      // Accepting pays the cost and spawns her required result (TradeDoExchange), so a
+      // spoken trade whose screen opened, with neither, was declined. Damage is not saved.
       const declined = (trade: 'goldTrade' | 'damageTrade' | 'traitTrade') =>
         recorded === trade &&
-        policy !== undefined &&
-        ![
-          ...policy.freeItem.resultRewardTypes,
-          ...policy.goldTrade.variants.map((variant) => variant.rewardType),
-          ...policy.damageTrade.variants.map((variant) => variant.rewardType),
-          policy.traitTrade.fixedResultRewardType,
-          ...policy.damageContest.successResultRewardTypes,
-          policy.damageContest.failureResultRewardType,
-        ].some(used);
+        (room.tradeScreenViews ?? 0) > 0 &&
+        !(trade === 'goldTrade' && (room.moneySpent ?? 0) > 0) &&
+        !(
+          trade === 'traitTrade' &&
+          (room.traits.removed.some((name) => branch.traitTradeTraitKeys.includes(name)) ||
+            used(support.traitTradeRewardType))
+        );
       switch (family) {
         case 'freeItem': {
           const type = first(branch.freeItemRewardTypes);
@@ -233,20 +237,32 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
           break;
         }
         case 'damageContest': {
-          const type = first([
-            support.damageContestFailureRewardType,
-            ...branch.damageContestSuccessRewardTypes,
-          ]);
-          if (type !== undefined)
+          // Success marks its objective (NemesisDamageContestTimer); failure marks none.
+          const won = (room.objectivesCompleted?.['NemesisDamageContest'] ?? 0) > 0;
+          const consoled = used(support.damageContestFailureRewardType);
+          const type = won
+            ? first(branch.damageContestSuccessRewardTypes)
+            : consoled
+              ? support.damageContestFailureRewardType
+              : undefined;
+          if (type !== undefined && !(won && consoled))
             value = {
               kind: 'damageContest',
-              result: type === support.damageContestFailureRewardType ? 'failure' : 'success',
+              result: won ? 'success' : 'failure',
               reward: { rewardType: type },
             };
           break;
         }
       }
-      if (value !== undefined)
+      if (
+        value !== undefined &&
+        'response' in value &&
+        value.response === 'decline' &&
+        heldResponse?.kind === value.kind &&
+        heldResponse.response === 'decline'
+      )
+        offerOpen = true;
+      else if (value !== undefined)
         matches.push({
           family,
           commands: [select, { kind: 'ReplaceNemesisRandomEventInteraction', event, value }],
@@ -278,6 +294,39 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
     return true;
   }
   if (matches.length === 0 && !assessed) context.wait();
-  else context.refuse();
+  else if (matches.length > 0 || !offerOpen) context.refuse();
+  return false;
+}
+
+/**
+ * A Nemesis combat's kill race from the objectives its room marked
+ * (`HandleNemesisEncounterReward`): a win marks `PlayerKills` and `NemesisBet`, a
+ * loss `NemesisKills`, a tie all three. A room that marked none, as a record made
+ * before they were read or a game with UI animations off, leaves it unanswered.
+ */
+export function answerNemesisBet(context: RunImportContext, reason: SemanticFinding): boolean {
+  if (reason.origin.kind !== 'nemesisBetPhase') return false;
+  const phase = reason.origin.encounter;
+  const roomIndex = context.occurrences.locationOf(reason.origin)?.roomIndex;
+  const marked = (roomIndex === undefined ? undefined : context.record.rooms[roomIndex])
+    ?.objectivesCompleted;
+  const player = (marked?.['PlayerKills'] ?? 0) > 0;
+  const nemesis = (marked?.['NemesisKills'] ?? 0) > 0;
+  const bet = (marked?.['NemesisBet'] ?? 0) > 0;
+  if (!player && !nemesis && !bet) return false;
+  const value: AuthoredNemesisBetOutcome | undefined =
+    player && bet && nemesis
+      ? 'tie'
+      : player && bet
+        ? 'win'
+        : nemesis && !player && !bet
+          ? 'loss'
+          : undefined;
+  if (
+    value !== undefined &&
+    context.transaction(() => context.apply({ kind: 'ReplaceNemesisBetOutcome', phase, value }))
+  )
+    return true;
+  context.refuse();
   return false;
 }

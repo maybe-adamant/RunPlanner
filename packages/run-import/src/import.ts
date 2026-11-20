@@ -26,7 +26,7 @@ import {
   type SettlementFault,
 } from '@run-planner/engine/simulation';
 import type { RunRecord } from './run-record/model';
-import { answerNemesis } from './nemesis';
+import { answerNemesis, answerNemesisBet } from './nemesis';
 import { answerByAcceptance } from './open-questions';
 import { occurrenceIdOf, RecordOccurrences } from './occurrences';
 import type {
@@ -1101,6 +1101,7 @@ export class RunImportWalk {
       answerFeatures(this.context, reason) ||
       answerWheels(this.context, reason) ||
       answerFields(this.context, reason) ||
+      answerNemesisBet(this.context, reason) ||
       answerNemesis(this.context, reason) ||
       answerArcanaGrant(this.context, reason) ||
       answerTopology(this.context, reason) ||

@@ -7,8 +7,15 @@ import {
 import { catalog } from '@run-planner/hades2-catalog';
 import type { SemanticFinding } from '@run-planner/engine/simulation';
 import { projectFromRunRecord, RunImportWalk, type RunImport } from '../src/import';
-import type { RunRecord } from '../src/run-record';
-import { describeEntry, entryLines, fixture, occurrence, throughRoom } from './support/run-import';
+import type { RunRecord, RunRecordRoom } from '../src/run-record';
+import {
+  describeEntry,
+  entryLines,
+  fixture,
+  occurrence,
+  throughRoom,
+  withNemesisBet,
+} from './support/run-import';
 
 /** The free item Nemesis's event left, as the plan holds it. */
 const freeItem = (room: RoomOccurrence, phaseKey: string) =>
@@ -19,6 +26,42 @@ const npcLines = (imported: RunImport, roomIndex: number) =>
   imported.report.entries
     .filter((entry) => entry.area === 'npc' && entry.record?.roomIndex === roomIndex)
     .map(describeEntry);
+
+/**
+ * Imports a record noting how the record answered each Nemesis question:
+ * `answered`, `refused`, `waits`, or `open` when it does not say.
+ */
+function importObservingNemesisAnswers(record: RunRecord): {
+  readonly imported: RunImport;
+  readonly outcomes: ReadonlySet<string>;
+} {
+  const proto = RunImportWalk.prototype as unknown as {
+    answer: (this: RunImportWalk, reason: SemanticFinding) => boolean;
+  };
+  const { answer } = proto;
+  const outcomes = new Set<string>();
+  proto.answer = function (this: RunImportWalk, reason) {
+    const answered = answer.call(this, reason);
+    if (reason.code.startsWith('nemesis')) {
+      const walk = this as unknown as { refusedAnswer: boolean; waitingAnswer: boolean };
+      outcomes.add(
+        answered
+          ? 'answered'
+          : walk.refusedAnswer
+            ? 'refused'
+            : walk.waitingAnswer
+              ? 'waits'
+              : 'open',
+      );
+    }
+    return answered;
+  };
+  try {
+    return { imported: projectFromRunRecord(catalog, record), outcomes };
+  } finally {
+    proto.answer = answer;
+  }
+}
 
 /**
  * The Circe capture's H_Combat10 as if Nemesis's event had been its Passive
@@ -71,6 +114,61 @@ function nemesisInFields(textLines?: readonly string[]): RunRecord {
   };
 }
 
+/** The Nemesis record without her free Armor, with the room's recorded facts for her event. */
+function withoutHerArmor(
+  record: RunRecord,
+  facts: Pick<RunRecordRoom, 'objectivesCompleted' | 'tradeScreenViews' | 'moneySpent'> = {},
+): RunRecord {
+  return {
+    ...record,
+    rooms: record.rooms.map((room, index) => {
+      if (index === 29) {
+        const { ArmorBoost: _armor, ...uses } = room.uses;
+        void _armor;
+        return {
+          ...room,
+          ...facts,
+          uses,
+          traits: {
+            ...room.traits,
+            acquired: room.traits.acquired.filter((trait) => trait.name !== 'MinorArmorBoon'),
+          },
+        };
+      }
+      if (index === 30) {
+        const { MinorArmorBoon: _boon, ...traits } = room.entry!.traits!;
+        void _boon;
+        return { ...room, entry: { ...room.entry!, traits } };
+      }
+      return room;
+    }),
+  };
+}
+
+const BET_ROOM = 20;
+
+describe('run import of a Nemesis combat bet', () => {
+  // Run 1020's G_Combat14 fought her kill race; its capture predates the recorded objectives.
+  const record = throughRoom(fixture('underworld-1020'), BET_ROOM);
+  const betOf = (imported: RunImport) =>
+    occurrence(imported.project, `G-r${BET_ROOM}`).encounters.nemesisBetOutcomeByPhase;
+
+  it.each(['win', 'tie', 'loss'] as const)(
+    'writes a %s from the objectives the room marked',
+    (outcome) => {
+      const imported = projectFromRunRecord(catalog, withNemesisBet(record, BET_ROOM, outcome));
+      expect(imported.kind).toBe('complete');
+      expect(Object.values(betOf(imported))).toEqual([outcome]);
+    },
+  );
+
+  it('leaves the bet unanswered when the room marked none of its objectives', () => {
+    const imported = projectFromRunRecord(catalog, record);
+    expect(imported.kind === 'stopped' && imported.stop.code).toBe('nemesisBetOutcomeMissing');
+    expect(Object.values(betOf(imported))).toEqual([null]);
+  });
+});
+
 describe('run import of Nemesis random events', () => {
   let probed: RunImport;
   let spoken: RunImport;
@@ -90,11 +188,13 @@ describe('run import of Nemesis random events', () => {
       Passive: { kind: 'freeItem' },
     });
     expect(freeItem(room, 'Passive')).toBe('ArmorBoost');
-    // A cage's Max Mana is also a trade or contest reward, so her reward alone fits several families.
+    // The room's Max Mana is a contest reward too, but no contest objective was marked, so
+    // only her free item fits: an inferred family.
     expect(npcLines(probed, 29)).toEqual([
-      'notInRecord npc r29 nemesisRandomEvent@H-r29 -> ReplaceNemesisRandomEventInteraction(H-r29 freeItem)',
+      'assumption npc r29 nemesisRandomEvent@H-r29 -> ReplaceNemesisRandomEventInteraction(H-r29 freeItem)',
     ]);
     expect(entryLines(probed.report).filter((line) => line.includes(' r29 '))).toEqual([
+      'assumption npc r29 nemesisRandomEvent@H-r29 -> ReplaceNemesisRandomEventInteraction(H-r29 freeItem)',
       'assumption roomActionOrder r29 occurrence@H-r29',
     ]);
   });
@@ -122,67 +222,22 @@ describe('run import of Nemesis random events', () => {
 
   it('refuses her reward once reached when the spoken family does not grant it', () => {
     // She spoke a trait trade, but the room lost no trait: the record contradicts her free Armor.
-    const proto = RunImportWalk.prototype as unknown as {
-      answer: (this: RunImportWalk, reason: SemanticFinding) => boolean;
-    };
-    const { answer } = proto;
-    const outcomes = new Set<string>();
-    proto.answer = function (this: RunImportWalk, reason) {
-      const answered = answer.call(this, reason);
-      if (reason.code.startsWith('nemesis')) {
-        const walk = this as unknown as { refusedAnswer: boolean; waitingAnswer: boolean };
-        outcomes.add(
-          answered
-            ? 'answered'
-            : walk.refusedAnswer
-              ? 'refused'
-              : walk.waitingAnswer
-                ? 'waits'
-                : '',
-        );
-      }
-      return answered;
-    };
-    let imported: RunImport;
-    try {
-      imported = projectFromRunRecord(catalog, nemesisInFields(['NemesisGiveTraitForItem01']));
-    } finally {
-      proto.answer = answer;
-    }
+    const { imported, outcomes } = importObservingNemesisAnswers(
+      nemesisInFields(['NemesisGiveTraitForItem01']),
+    );
     // Before the walk reaches her the answer waits; reached, the record refuses it.
     expect([...outcomes].sort()).toEqual(['refused', 'waits']);
     const room = occurrence(imported.project, 'H-r29');
     expect(room.encounters.nemesisRandomEventByPhase?.['Passive']?.kind).toBe('traitTrade');
   });
 
-  it('writes a spoken trade the room took nothing from as declined, its offer unanswered', () => {
+  it('writes a spoken trade declined when her screen opened and the room paid and took nothing', () => {
     const gold =
       catalog.encounterDefinitions.byKey.NemesisRandomEvent!.nemesisRandomEvent!.goldTrade;
-    const record = nemesisInFields([gold.textLines[0]!]);
-    const declined: RunRecord = {
-      ...record,
-      rooms: record.rooms.map((room, index) => {
-        if (index === 29) {
-          const { ArmorBoost: _armor, ...uses } = room.uses;
-          void _armor;
-          return {
-            ...room,
-            uses,
-            traits: {
-              ...room.traits,
-              acquired: room.traits.acquired.filter((trait) => trait.name !== 'MinorArmorBoon'),
-            },
-          };
-        }
-        if (index === 30) {
-          const { MinorArmorBoon: _boon, ...traits } = room.entry!.traits!;
-          void _boon;
-          return { ...room, entry: { ...room.entry!, traits } };
-        }
-        return room;
-      }),
-    };
-    const imported = projectFromRunRecord(catalog, declined);
+    const { imported, outcomes } = importObservingNemesisAnswers(
+      withoutHerArmor(nemesisInFields([gold.textLines[0]!]), { tradeScreenViews: 1 }),
+    );
+    expect(outcomes).toContain('answered');
     const room = occurrence(imported.project, 'H-r29');
     expect(room.encounters.nemesisRandomEventByPhase).toEqual({
       Passive: { kind: 'goldTrade', response: 'decline' },
@@ -201,6 +256,35 @@ describe('run import of Nemesis random events', () => {
         }),
       }),
     ]);
+  });
+
+  it('leaves a spoken trade unanswered by the record when her screen never opened or gold was spent', () => {
+    const gold =
+      catalog.encounterDefinitions.byKey.NemesisRandomEvent!.nemesisRandomEvent!.goldTrade;
+    for (const facts of [{}, { tradeScreenViews: 1, moneySpent: 60 }]) {
+      const { outcomes } = importObservingNemesisAnswers(
+        withoutHerArmor(nemesisInFields([gold.textLines[0]!]), facts),
+      );
+      expect(outcomes).not.toContain('answered');
+    }
+  });
+
+  it('writes a contest succeeded from its marked objective and its reward', () => {
+    const contest =
+      catalog.encounterDefinitions.byKey.NemesisRandomEvent!.nemesisRandomEvent!.damageContest;
+    const record = withoutHerArmor(nemesisInFields([contest.textLines[0]!]), {
+      objectivesCompleted: { NemesisDamageContest: 1 },
+    });
+    const { imported, outcomes } = importObservingNemesisAnswers(record);
+    expect(outcomes).toContain('answered');
+    expect(occurrence(imported.project, 'H-r29').encounters.nemesisRandomEventByPhase).toEqual({
+      Passive: { kind: 'damageContest', result: 'success' },
+    });
+    // Her reward alone, without the objective, does not say the contest succeeded.
+    const unmarked = importObservingNemesisAnswers(
+      withoutHerArmor(nemesisInFields([contest.textLines[0]!])),
+    );
+    expect(unmarked.outcomes).not.toContain('answered');
   });
 
   it('reads the family of an event outside the Fields from the set she spoke', () => {

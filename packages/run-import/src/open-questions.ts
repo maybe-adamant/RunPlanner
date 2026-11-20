@@ -204,11 +204,17 @@ function* nemesisAnswers(
   context: RunImportContext,
   event: NemesisRandomEventAddress,
 ): Generator<readonly ProjectCommand[]> {
-  const selected = authoredOccurrence(
+  const held = authoredOccurrence(
     context.assembly().project,
     event.biomeKey,
     event.encounter.owner.occurrenceId,
-  )?.encounters.nemesisRandomEventByPhase?.[event.encounter.phaseKey]?.kind;
+  )?.encounters.nemesisRandomEventByPhase?.[event.encounter.phaseKey];
+  const selected = held?.kind;
+  // A trade response the record answered stays; only what she offered is searched.
+  const responses = <Response>(all: readonly Response[]): readonly Response[] =>
+    held !== null && held !== undefined && 'response' in held && held.response !== null
+      ? all.filter((response) => response === held.response)
+      : all;
   // A selected family keeps its selection; only its interaction is open.
   for (const family of selected === undefined ? NEMESIS_RANDOM_EVENT_FAMILIES : [selected]) {
     const select: readonly ProjectCommand[] =
@@ -230,7 +236,7 @@ function* nemesisAnswers(
             reward,
           }));
         case 'goldTrade':
-          return support.goldTradeResponses.flatMap((response) =>
+          return responses(support.goldTradeResponses).flatMap((response) =>
             rewards(branch.goldTradeRewardTypes).map((reward) => ({
               kind: 'goldTrade' as const,
               response,
@@ -238,7 +244,7 @@ function* nemesisAnswers(
             })),
           );
         case 'damageTrade':
-          return support.damageTradeResponses.flatMap((response) =>
+          return responses(support.damageTradeResponses).flatMap((response) =>
             rewards(branch.damageTradeRewardTypes).map((reward) => ({
               kind: 'damageTrade' as const,
               response,
@@ -246,7 +252,7 @@ function* nemesisAnswers(
             })),
           );
         case 'traitTrade':
-          return support.traitTradeResponses.flatMap((response) =>
+          return responses(support.traitTradeResponses).flatMap((response) =>
             (branch.traitTradeTraitKeys.length === 0 ? [null] : branch.traitTradeTraitKeys).map(
               (traitKey) => ({
                 kind: 'traitTrade' as const,

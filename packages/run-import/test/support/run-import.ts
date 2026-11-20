@@ -116,6 +116,38 @@ export function withReroll(
   };
 }
 
+/** The objectives `HandleNemesisEncounterReward` marks for each kill-race outcome. */
+const NEMESIS_BET_OBJECTIVES = {
+  win: { PlayerKills: 1, NemesisBet: 1 },
+  tie: { PlayerKills: 1, NemesisKills: 1, NemesisBet: 1 },
+  loss: { NemesisKills: 1 },
+} as const;
+
+/**
+ * The record as if room `roomIndex` had marked the objectives of its Nemesis
+ * combat's `outcome`, for a capture recorded before the recorder read them.
+ */
+export function withNemesisBet(
+  record: RunRecord,
+  roomIndex: number,
+  outcome: keyof typeof NEMESIS_BET_OBJECTIVES,
+): RunRecord {
+  return {
+    ...record,
+    rooms: record.rooms.map((room, index) =>
+      index === roomIndex
+        ? {
+            ...room,
+            objectivesCompleted: {
+              ...room.objectivesCompleted,
+              ...NEMESIS_BET_OBJECTIVES[outcome],
+            },
+          }
+        : room,
+    ),
+  };
+}
+
 export function occurrence(project: ProjectDocument, occurrenceId: string): RoomOccurrence {
   for (const biome of project.route.biomes)
     for (const entry of biome.topology?.occurrences ?? [])

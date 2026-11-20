@@ -4,7 +4,13 @@ import { catalog } from '@run-planner/hades2-catalog';
 import type { RunImport } from '../src/import';
 import type { ComposedRoom } from './support/composed-rooms';
 import { importObservingLateEdits, type LateEdit } from './support/late-edits';
-import { enteredRooms, fixture, mismatchLines, occurrence } from './support/run-import';
+import {
+  enteredRooms,
+  fixture,
+  mismatchLines,
+  occurrence,
+  withNemesisBet,
+} from './support/run-import';
 
 const composed = vi.hoisted((): ComposedRoom[] => []);
 vi.mock('../src/room-moves', async (original) =>
@@ -12,7 +18,8 @@ vi.mock('../src/room-moves', async (original) =>
 );
 
 describe('run import of an Underworld victory with a Pickaxe beside an Exorcism in F_Story01', () => {
-  const record = fixture('underworld-1020');
+  // The capture predates the recorded kill race of G_Combat14's Nemesis combat, so the test states it.
+  const record = withNemesisBet(fixture('underworld-1020'), 20, 'win');
   let imported: RunImport;
   let late: readonly LateEdit[];
   beforeAll(() => {

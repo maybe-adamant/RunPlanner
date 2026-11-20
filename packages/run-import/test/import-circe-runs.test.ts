@@ -3,7 +3,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import type { RunImport } from '../src/import';
 import { importObservingLateEdits, type LateEdit } from './support/late-edits';
-import { fixture, occurrence, mismatchLines, enteredRooms } from './support/run-import';
+import {
+  enteredRooms,
+  fixture,
+  mismatchLines,
+  occurrence,
+  withNemesisBet,
+} from './support/run-import';
 
 describe('run import of the 6-fear Surface victory with Circe', () => {
   const record = fixture('surface-circe');
@@ -36,7 +42,8 @@ describe('run import of the 6-fear Surface victory with Circe', () => {
 });
 
 describe('run import of the 6-fear Underworld victory with Circe', () => {
-  const record = fixture('underworld-circe');
+  // The capture predates the recorded kill race of H_Combat03's Nemesis cage, so the test states it.
+  const record = withNemesisBet(fixture('underworld-circe'), 26, 'win');
   let imported: RunImport;
   let late: readonly LateEdit[];
   beforeAll(() => {
