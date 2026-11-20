@@ -1317,7 +1317,8 @@
   display: contents;
 }
 
-.timeline-cell-editors .trait-offer-launcher {
+.timeline-cell-editors .trait-offer-launcher,
+.moment-controls .trait-offer-launcher {
   width: auto;
   max-width: min(16rem, 100%);
 }
@@ -2674,17 +2675,15 @@ button.timeline-chip {
 }
 
 /* An unset chip is an empty slot. */
-.timeline-cell-editors .trait-offer-launcher.timeline-chip-slot,
+.trait-offer-launcher.timeline-chip-slot,
 .contextual-picker-trigger.timeline-chip[data-empty] {
   width: var(--timeline-chip-size, 30px);
   border: 1px dashed var(--border);
   background: none;
 }
 
-.timeline-cell-editors .timeline-chip-edit,
-.encounter-phase-settings .timeline-chip-edit,
-.shop-family-offer-row .timeline-chip-edit,
-.challenge-switch .timeline-chip-edit {
+/* The pencil beside a row's chips, wherever the row's controls are drawn. */
+.timeline-chip-edit {
   display: inline-grid;
   width: 22px;
   min-width: 22px;
@@ -2698,10 +2697,7 @@ button.timeline-chip {
   color: var(--muted);
 }
 
-.timeline-cell-editors .timeline-chip-edit:hover:not(:disabled),
-.encounter-phase-settings .timeline-chip-edit:hover:not(:disabled),
-.shop-family-offer-row .timeline-chip-edit:hover:not(:disabled),
-.challenge-switch .timeline-chip-edit:hover:not(:disabled) {
+.timeline-chip-edit:hover:not(:disabled) {
   color: var(--selection-accent);
 }
 
