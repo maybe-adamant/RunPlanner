@@ -162,6 +162,33 @@ describe('run import of a Nemesis combat bet', () => {
     },
   );
 
+  it('writes a win from her winnings when the room marked no objective', () => {
+    const imported = projectFromRunRecord(catalog, {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === BET_ROOM ? { ...room, nemesisBetWinnings: 100 } : room,
+      ),
+    });
+    expect(imported.kind).toBe('complete');
+    expect(Object.values(betOf(imported))).toEqual(['win']);
+  });
+
+  it.each(['tie', 'loss'] as const)(
+    'refuses a %s marked beside her winnings, answering neither',
+    (outcome) => {
+      const marked = withNemesisBet(record, BET_ROOM, outcome);
+      const { imported, outcomes } = importObservingNemesisAnswers({
+        ...marked,
+        rooms: marked.rooms.map((room, index) =>
+          index === BET_ROOM ? { ...room, nemesisBetWinnings: 100 } : room,
+        ),
+      });
+      expect([...outcomes]).toEqual(['refused']);
+      expect(imported.kind === 'stopped' && imported.stop.code).toBe('nemesisBetOutcomeMissing');
+      expect(Object.values(betOf(imported))).toEqual([null]);
+    },
+  );
+
   it('leaves the bet unanswered when the room marked none of its objectives', () => {
     const imported = projectFromRunRecord(catalog, record);
     expect(imported.kind === 'stopped' && imported.stop.code).toBe('nemesisBetOutcomeMissing');
@@ -262,10 +289,19 @@ describe('run import of Nemesis random events', () => {
     const gold =
       catalog.encounterDefinitions.byKey.NemesisRandomEvent!.nemesisRandomEvent!.goldTrade;
     for (const facts of [{}, { tradeScreenViews: 1, moneySpent: 60 }]) {
-      const { outcomes } = importObservingNemesisAnswers(
+      const { imported, outcomes } = importObservingNemesisAnswers(
         withoutHerArmor(nemesisInFields([gold.textLines[0]!]), facts),
       );
       expect(outcomes).not.toContain('answered');
+      // Her response is never searched: the plan keeps the spoken family and stops at her event.
+      expect(imported.kind === 'stopped' && imported.stop).toMatchObject({
+        code: 'nemesisOutcomeMissing',
+        record: { roomIndex: 29 },
+      });
+      expect(npcLines(imported, 29)).toEqual(['stopped npc r29 roomAction@H-r29']);
+      expect(
+        occurrence(imported.project, 'H-r29').encounters.nemesisRandomEventByPhase?.['Passive'],
+      ).toEqual({ kind: 'goldTrade', response: null });
     }
   });
 

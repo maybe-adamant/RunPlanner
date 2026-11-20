@@ -301,29 +301,35 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
 /**
  * A Nemesis combat's kill race from the objectives its room marked
  * (`HandleNemesisEncounterReward`): a win marks `PlayerKills` and `NemesisBet`, a
- * loss `NemesisKills`, a tie all three. A room that marked none, as a record made
- * before they were read or a game with UI animations off, leaves it unanswered.
+ * loss `NemesisKills`, a tie all three. A win also raises `NemesisBetWinnings`
+ * whatever is marked, so winnings answer a win when no objective was marked
+ * (UI animations off); winnings beside another marked outcome are refused. A
+ * room with neither, as a loss or tie unmarked or an older record, leaves it unanswered.
  */
 export function answerNemesisBet(context: RunImportContext, reason: SemanticFinding): boolean {
   if (reason.origin.kind !== 'nemesisBetPhase') return false;
   const phase = reason.origin.encounter;
   const roomIndex = context.occurrences.locationOf(reason.origin)?.roomIndex;
-  const marked = (roomIndex === undefined ? undefined : context.record.rooms[roomIndex])
-    ?.objectivesCompleted;
+  const room = roomIndex === undefined ? undefined : context.record.rooms[roomIndex];
+  const marked = room?.objectivesCompleted;
   const player = (marked?.['PlayerKills'] ?? 0) > 0;
   const nemesis = (marked?.['NemesisKills'] ?? 0) > 0;
   const bet = (marked?.['NemesisBet'] ?? 0) > 0;
-  if (!player && !nemesis && !bet) return false;
+  const won = (room?.nemesisBetWinnings ?? 0) > 0;
+  if (!player && !nemesis && !bet && !won) return false;
   const value: AuthoredNemesisBetOutcome | undefined =
-    player && bet && nemesis
-      ? 'tie'
-      : player && bet
-        ? 'win'
-        : nemesis && !player && !bet
-          ? 'loss'
-          : undefined;
+    !player && !nemesis && !bet
+      ? 'win'
+      : player && bet && nemesis
+        ? 'tie'
+        : player && bet
+          ? 'win'
+          : nemesis && !player && !bet
+            ? 'loss'
+            : undefined;
   if (
     value !== undefined &&
+    (!won || value === 'win') &&
     context.transaction(() => context.apply({ kind: 'ReplaceNemesisBetOutcome', phase, value }))
   )
     return true;

@@ -28,7 +28,7 @@ import { searchRoom } from './room-search';
  * The first the save accepts is authored; without one the question stays open.
  * Domains: a Shop slot's or refill's options, a Fields cage roll, a batch
  * store, a fountain, Steady Growth or random level-up target, a Fields point,
- * Nemesis's family and interaction, and a carrier child's values.
+ * Nemesis's family and what she offered, and a carrier child's values.
  */
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
@@ -210,11 +210,13 @@ function* nemesisAnswers(
     event.encounter.owner.occurrenceId,
   )?.encounters.nemesisRandomEventByPhase?.[event.encounter.phaseKey];
   const selected = held?.kind;
-  // A trade response the record answered stays; only what she offered is searched.
+  // Her trade's response and her contest's result are answered only by the record, which
+  // the plan holds; without it none is searched, so only what she offered is.
   const responses = <Response>(all: readonly Response[]): readonly Response[] =>
     held !== null && held !== undefined && 'response' in held && held.response !== null
       ? all.filter((response) => response === held.response)
-      : all;
+      : [];
+  const result = held !== null && held !== undefined && 'result' in held ? held.result : null;
   // A selected family keeps its selection; only its interaction is open.
   for (const family of selected === undefined ? NEMESIS_RANDOM_EVENT_FAMILIES : [selected]) {
     const select: readonly ProjectCommand[] =
@@ -263,18 +265,21 @@ function* nemesisAnswers(
             ),
           );
         case 'damageContest':
-          return [
-            {
-              kind: 'damageContest' as const,
-              result: 'failure' as const,
-              reward: { rewardType: support.damageContestFailureRewardType },
-            },
-            ...branch.damageContestSuccessRewardTypes.map((rewardType) => ({
-              kind: 'damageContest' as const,
-              result: 'success' as const,
-              reward: { rewardType },
-            })),
-          ];
+          return result === 'failure'
+            ? [
+                {
+                  kind: 'damageContest' as const,
+                  result,
+                  reward: { rewardType: support.damageContestFailureRewardType },
+                },
+              ]
+            : result === 'success'
+              ? branch.damageContestSuccessRewardTypes.map((rewardType) => ({
+                  kind: 'damageContest' as const,
+                  result,
+                  reward: { rewardType },
+                }))
+              : [];
       }
       return [];
     });
