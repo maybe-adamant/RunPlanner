@@ -1,5 +1,6 @@
 {
   "schemaVersion": 104,
+  "schemaRevision": 5,
   "projectId": "golden-fg",
   "name": "New plan",
   "catalogVersion": "0.55.0-anvil-of-fates",
@@ -1790,7 +1791,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": "win"
+                  "Encounter": null
                 }
               },
               "roomActions": {
@@ -1828,7 +1829,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": "win"
+                  "Encounter": null
                 }
               },
               "roomActions": {
@@ -1880,7 +1881,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": "win"
+                  "Encounter": null
                 }
               },
               "roomActions": {
@@ -1918,7 +1919,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": "win"
+                  "Encounter": null
                 }
               },
               "roomActions": {
@@ -1969,7 +1970,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": "win"
+                  "Encounter": null
                 }
               },
               "roomActions": {
@@ -2007,7 +2008,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": "win"
+                  "Encounter": null
                 }
               },
               "roomActions": {
@@ -2045,7 +2046,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": "win"
+                  "Encounter": null
                 }
               },
               "roomActions": {
@@ -2103,7 +2104,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": "win"
+                  "Encounter": null
                 }
               },
               "roomActions": {
@@ -2221,7 +2222,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": "win"
+                  "Encounter": null
                 }
               },
               "roomActions": {
@@ -2364,7 +2365,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": "win"
+                  "Encounter": null
                 }
               },
               "roomActions": {
@@ -2415,7 +2416,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": "win"
+                  "Encounter": null
                 }
               },
               "roomActions": {
