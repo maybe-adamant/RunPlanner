@@ -53,6 +53,7 @@ import {
 import {
   applyKeepsakeReplacement,
   createKeepsakeState,
+  keepsakeSelectionUnavailableReason,
   type KeepsakeState,
 } from '../../src/simulation/keepsakes/state';
 import { evaluateBiomeRewardsAssemblyInternal } from '../../src/simulation/rewards/biome';
@@ -542,6 +543,22 @@ describe('Echo Gift Gift Gift', () => {
       expect(held.state.keepsakes[ledger]?.remainingCharges).toBeGreaterThan(0);
       expect(replayed(key, 'BlockDeathKeepsake').state.keepsakes.echoCopyKey).toBe(key);
     });
+  });
+
+  it('keeps a rack from picking the keepsake Echo holds as a copy, since the swap blocked it', () => {
+    const captured = 'ReincarnationKeepsake';
+    const arcanaFear = createArcanaFearState(catalog, route().value.loadout);
+    const swapped = applyKeepsakeReplacement(
+      catalog,
+      createKeepsakeState(catalog, captured, arcanaFear),
+      'BlockDeathKeepsake',
+      arcanaFear,
+    );
+    const copied = replayBiome(
+      branchWithGift(captured, 'BlockDeathKeepsake', { keepsakes: swapped }),
+    ).simulation.frontier!.state.keepsakes;
+    expect(copied.echoCopyKey).toBe(captured);
+    expect(keepsakeSelectionUnavailableReason(catalog, copied, captured)).toBe('removed');
   });
 
   describe('pays a captured Gold Purse at every biome start from the one held', () => {

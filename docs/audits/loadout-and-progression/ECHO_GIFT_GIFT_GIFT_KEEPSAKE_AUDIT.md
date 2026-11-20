@@ -130,6 +130,12 @@ kind including the planner's neutral ones; a held Calling Card or Time Piece
 gains charges instead. The planner records the copy in the keepsake ledger
 when it is made.
 
+A rack never reaches `EquipKeepsake` for the copied keepsake: the copy exists
+only after an in-run rack swapped the captured keepsake away, which adds it to
+`CurrentRun.BlockedKeepsakes` and locks its rack button
+(`KeepsakeLogic.lua:831-836, 1205-1207`). Free swaps happen only in the
+Crossroads (`KeepsakeFreeSwap`, `DeathLoopData.lua`).
+
 ## Two Independent Declaration Axes
 
 A faithful planner declaration needs two independent facts:
