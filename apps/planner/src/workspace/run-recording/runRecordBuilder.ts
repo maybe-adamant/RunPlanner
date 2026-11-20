@@ -571,6 +571,7 @@ function buildRoom(
     ...optional('keepsakeSwap', keepsakeSwap),
     ...optional('npcInteractions', nonEmpty(gains(before.npcInteractions, after.npcInteractions))),
     ...optional('textLines', textLines(before, after)),
+    ...nemesisAnswers(before, after),
     ...optional('bannedTraits', bannedTraits(before.bannedTraits, after.bannedTraits)),
     ...optional('spell', spellChange(traitsBefore?.spell, traitsAfter?.spell)),
     ...optional('toolElements', toolElements(before, after)),
@@ -761,6 +762,33 @@ function textLines(before: SavedRunState, after: SavedRunState): string[] | unde
   const spoken = new Set(before.textLines);
   const added = after.textLines.filter((name) => !spoken.has(name));
   return added.length === 0 ? undefined : added;
+}
+
+/**
+ * The objectives, trade screens and gold spend that answer Nemesis's events,
+ * gained within the room's bracket; none when either save was kept before they were read.
+ */
+function nemesisAnswers(
+  before: SavedRunState,
+  after: SavedRunState,
+): Pick<RunRecordRoom, 'objectivesCompleted' | 'tradeScreenViews' | 'moneySpent'> {
+  if (
+    before.objectivesCompleted === undefined ||
+    after.objectivesCompleted === undefined ||
+    before.tradeScreenViews === undefined ||
+    after.tradeScreenViews === undefined ||
+    before.moneySpent === undefined ||
+    after.moneySpent === undefined
+  )
+    return {};
+  return {
+    ...optional(
+      'objectivesCompleted',
+      nonEmpty(gains(before.objectivesCompleted, after.objectivesCompleted)),
+    ),
+    ...optional('tradeScreenViews', gain(before.tradeScreenViews, after.tradeScreenViews)),
+    ...optional('moneySpent', gain(before.moneySpent, after.moneySpent)),
+  };
 }
 
 /** Names Vow of Denial banned within the room's bracket. */

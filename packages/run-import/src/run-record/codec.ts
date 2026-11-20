@@ -766,6 +766,9 @@ const ROOM_OPTIONAL = [
   'keepsakeSwap',
   'npcInteractions',
   'textLines',
+  'objectivesCompleted',
+  'tradeScreenViews',
+  'moneySpent',
   'bannedTraits',
   'spell',
   'toolElements',
@@ -804,6 +807,13 @@ function room(value: unknown, label: string): RunRecordRoom {
     ...optional(record, 'keepsakeSwap', label, keepsakeSwap),
     ...optional(record, 'npcInteractions', label, (entry, path) => counts(entry, path)),
     ...optional(record, 'textLines', label, (entry, path) => sortedNames(entry, path)),
+    ...optional(record, 'objectivesCompleted', label, (entry, path) => {
+      const result = counts(entry, path);
+      if (Object.keys(result).length === 0) fail(`${path} must not be empty`);
+      return result;
+    }),
+    ...optional(record, 'tradeScreenViews', label, (entry, path) => integer(entry, path, 1)),
+    ...optional(record, 'moneySpent', label, (entry, path) => integer(entry, path, 1)),
     ...optional(record, 'bannedTraits', label, (entry, path) => {
       const names = list(entry, path, text, MAX_ITEMS);
       if (names.length === 0) fail(`${path} must not be empty`);

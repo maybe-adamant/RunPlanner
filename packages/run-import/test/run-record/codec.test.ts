@@ -243,6 +243,33 @@ describe('run record codec', () => {
     );
   });
 
+  it("keeps a room's objectives, trade screens and gold spent, and decodes an older record without them", () => {
+    const saved = minimal();
+    Object.assign(room(saved, 1), {
+      objectivesCompleted: { PlayerKills: 1, NemesisBet: 1 },
+      tradeScreenViews: 1,
+      moneySpent: 100,
+    });
+    expect(decodeRunRecord(saved).rooms[1]).toMatchObject({
+      objectivesCompleted: { PlayerKills: 1, NemesisBet: 1 },
+      tradeScreenViews: 1,
+      moneySpent: 100,
+    });
+    expect(decodeRunRecord(JSON.parse(encodeRunRecord(decodeRunRecord(saved))))).toEqual(
+      decodeRunRecord(saved),
+    );
+    const older = decodeRunRecord(minimal()).rooms[1];
+    for (const field of ['objectivesCompleted', 'tradeScreenViews', 'moneySpent'])
+      expect(older).not.toHaveProperty(field);
+    rejects((record) => (room(record, 1).objectivesCompleted = {}), /objectivesCompleted/);
+    rejects(
+      (record) => (room(record, 1).objectivesCompleted = { NemesisBet: 0 }),
+      /objectivesCompleted/,
+    );
+    rejects((record) => (room(record, 1).tradeScreenViews = 0), /tradeScreenViews/);
+    rejects((record) => (room(record, 1).moneySpent = 1.5), /moneySpent/);
+  });
+
   it('keeps the visit chain and outcome consistent', () => {
     rejects((record) => (room(record, 0).exit = 'F_Combat02'), /exit must name the next room/);
     rejects((record) => (room(record, 1).exit = 'F_Combat02'), /rooms\[1\].exit must be absent/);

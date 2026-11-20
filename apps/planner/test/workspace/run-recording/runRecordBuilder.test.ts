@@ -360,6 +360,58 @@ describe('run record builder', () => {
     ]);
   });
 
+  it("records each room's completed objectives, trade screens and gold spent", () => {
+    const counters = (
+      objectivesCompleted: Record<string, number>,
+      tradeScreenViews: number,
+      moneySpent: number,
+    ) => ({ objectivesCompleted, tradeScreenViews, moneySpent });
+    const record = buildRunRecord([
+      save({ history: [], current: room('G_Intro'), run: counters({ KillSkelly: 1 }, 0, 40) }),
+      save({
+        history: ['G_Intro'],
+        current: room('G_Combat14'),
+        departure: room('G_Intro'),
+        run: counters({ KillSkelly: 1 }, 0, 40),
+      }),
+      save({
+        history: ['G_Intro', 'G_Combat14'],
+        current: room('G_Combat19'),
+        departure: room('G_Combat14'),
+        run: counters({ KillSkelly: 1, PlayerKills: 1, NemesisBet: 1 }, 0, 40),
+      }),
+      save({
+        history: ['G_Intro', 'G_Combat14', 'G_Combat19'],
+        current: room('G_PreBoss01'),
+        departure: room('G_Combat19'),
+        run: counters({ KillSkelly: 1, PlayerKills: 1, NemesisBet: 1 }, 1, 140),
+      }),
+      // An open run's checkpoint kept before these were read leaves its room without them.
+      save({
+        history: ['G_Intro', 'G_Combat14', 'G_Combat19', 'G_PreBoss01'],
+        current: room('G_Boss01'),
+        departure: room('G_PreBoss01'),
+      }),
+    ]);
+    expect(
+      record.rooms.map(({ objectivesCompleted, tradeScreenViews, moneySpent }) => ({
+        objectivesCompleted,
+        tradeScreenViews,
+        moneySpent,
+      })),
+    ).toEqual([
+      { objectivesCompleted: undefined, tradeScreenViews: undefined, moneySpent: undefined },
+      {
+        objectivesCompleted: { PlayerKills: 1, NemesisBet: 1 },
+        tradeScreenViews: undefined,
+        moneySpent: undefined,
+      },
+      { objectivesCompleted: undefined, tradeScreenViews: 1, moneySpent: 100 },
+      { objectivesCompleted: undefined, tradeScreenViews: undefined, moneySpent: undefined },
+      { objectivesCompleted: undefined, tradeScreenViews: undefined, moneySpent: undefined },
+    ]);
+  });
+
   it('places Stygian Well purchases only when their names are unambiguous', () => {
     const option = (slot: number, name: string) => ({
       slot,

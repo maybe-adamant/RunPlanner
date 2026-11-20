@@ -49,6 +49,14 @@ export interface SavedRunState {
   readonly npcInteractions: Readonly<Record<string, number>>;
   /** `TextLinesRecord`: conversation sets spoken this run, sorted. */
   readonly textLines: readonly string[];
+  /**
+   * `ObjectivesCompleted`, `ScreenViewRecord.TradeScreen` and `ResourcesSpent.Money`:
+   * objective completions by name, Nemesis trade screens opened and gold spent this
+   * run. Absent on an open run's checkpoint kept before they were read.
+   */
+  readonly objectivesCompleted?: Readonly<Record<string, number>>;
+  readonly tradeScreenViews?: number;
+  readonly moneySpent?: number;
   /** Entry names per reward store, in store order. */
   readonly rewardStores: Readonly<Record<string, readonly string[]>>;
   readonly lootChoices: readonly SavedLootChoice[];
@@ -691,6 +699,9 @@ export function extractSaveCheckpoint(
         .filter(([, spoken]) => spoken === true)
         .map(([name]) => name)
         .sort(),
+      objectivesCompleted: counts(run.ObjectivesCompleted),
+      tradeScreenViews: number(table(run.ScreenViewRecord).TradeScreen) ?? 0,
+      moneySpent: number(table(run.ResourcesSpent).Money) ?? 0,
       rewardStores: rewardStores(run.RewardStores),
       lootChoices: lootChoices(run.LootChoiceHistory),
       bannedTraits: Object.entries(table(run.BannedTraits))

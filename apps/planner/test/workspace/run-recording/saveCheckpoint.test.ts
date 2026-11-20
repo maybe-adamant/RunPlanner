@@ -391,6 +391,35 @@ describe('save checkpoint extraction', () => {
     ).toBe(135);
   });
 
+  it('reads completed objectives, trade screens opened and gold spent, zero when unsaved', () => {
+    const save = sample('underworld-062');
+    const run = save.globals.CurrentRun as LuaTable;
+    const withCounters: DecodedSave = {
+      ...save,
+      globals: {
+        ...save.globals,
+        CurrentRun: {
+          ...run,
+          ObjectivesCompleted: { PlayerKills: 2, NemesisBet: 1 },
+          ScreenViewRecord: { TradeScreen: 1, BoonMenu: 6 },
+          ResourcesSpent: { Money: 250, MetaCurrency: 5 },
+        },
+      },
+    };
+    expect(
+      extractSaveCheckpoint(withCounters, true, NO_SAVED_VALUES, NO_WEAPONS).run,
+    ).toMatchObject({
+      objectivesCompleted: { PlayerKills: 2, NemesisBet: 1 },
+      tradeScreenViews: 1,
+      moneySpent: 250,
+    });
+    expect(extractSaveCheckpoint(save, true, NO_SAVED_VALUES, NO_WEAPONS).run).toMatchObject({
+      objectivesCompleted: {},
+      tradeScreenViews: 0,
+      moneySpent: 0,
+    });
+  });
+
   it("reads a Rarify source's charges from its nested data, not the keepsake's own uses", () => {
     const save = sample('underworld-062');
     const run = save.globals.CurrentRun as LuaTable;

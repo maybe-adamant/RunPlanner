@@ -144,6 +144,23 @@ export interface RunRecordRoom {
    * absent when none, and in a record made before it was read.
    */
   readonly textLines?: readonly string[];
+  /**
+   * `ObjectivesCompleted` gained in this room, such as Nemesis's kill race
+   * (`PlayerKills`, `NemesisKills`, `NemesisBet`) or her `NemesisDamageContest`.
+   * The game marks only objectives its shown set made active, so none shows when
+   * UI animations are off. Absent when none, and in a record made before it was read.
+   */
+  readonly objectivesCompleted?: Readonly<Record<string, number>>;
+  /**
+   * `ScreenViewRecord.TradeScreen` gained here: Nemesis's trade screen opened.
+   * Absent when none, and in a record made before it was read.
+   */
+  readonly tradeScreenViews?: number;
+  /**
+   * `ResourcesSpent.Money` gained here. Absent when none, and in a record made
+   * before it was read; a room with `tradeScreenViews` was read for it too.
+   */
+  readonly moneySpent?: number;
   /** Names added to `BannedTraits` in this room (Vow of Denial), in no particular order. */
   readonly bannedTraits?: readonly string[];
   /** The slotted Spell and its Path of Stars when either changed in this room. */
