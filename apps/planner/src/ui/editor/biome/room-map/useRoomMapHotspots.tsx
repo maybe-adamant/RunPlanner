@@ -6,10 +6,12 @@ import {
   requireWorkspaceInteraction,
   type WorkspaceInteractionCatalog,
   type WorkspaceLiveMapThing,
+  type WorkspaceRoomActions,
   type WorkspaceRoomLive,
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { VerbPicker } from '../VerbPicker';
+import type { LiveMapTrail } from './liveMapMoment';
 import type { TimelineEditPosition } from './momentAfterEdit';
 import { OverviewFactsContext } from './overviewFacts';
 import { RoomMapDoorEditor } from './RoomMapDoorEditor';
@@ -23,12 +25,15 @@ import { RoomMapDoorEditor } from './RoomMapDoorEditor';
  * staged verb's reports as its dialog opens.
  */
 export function useRoomMapHotspots({
+  actions,
   biomeKey,
   interactions,
   live,
   moment,
   onApplied,
 }: {
+  /** The room's rows, which a taken thing's mark reopens. */
+  readonly actions: WorkspaceRoomActions | undefined;
   readonly biomeKey: string;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly live: WorkspaceRoomLive | undefined;
@@ -39,6 +44,8 @@ export function useRoomMapHotspots({
   readonly hotspot: (
     thing: WorkspaceLiveMapThing,
   ) => ((trigger: ReactElement) => ReactNode) | undefined;
+  /** A taken thing's faint mark: the flow of the row that took it, reopened. */
+  readonly trail: (trail: LiveMapTrail) => ((trigger: ReactElement) => ReactNode) | undefined;
   /** What the moment lets one door do from its mark: unlock it, or press a reroll of it. */
   readonly doorActions: (door: { readonly exitKey: string; readonly label: string }) => ReactNode[];
   readonly announcement: string;
@@ -127,6 +134,30 @@ export function useRoomMapHotspots({
       </VerbPicker>
     );
   };
+  const trail = ({ thing, row: rowKey }: LiveMapTrail) => {
+    const verbs = thing.verbs;
+    if (live === undefined || verbs === undefined) return undefined;
+    const row = actions?.rows.find((candidate) => candidate.key === rowKey);
+    if (row === undefined || row.rank === null) return undefined;
+    const overview = overviewLink(thing.about);
+    return (trigger: ReactElement): ReactNode => (
+      <VerbPicker
+        {...(verbs.acts === undefined ? {} : { acts: verbs.acts })}
+        {...(overview === undefined ? {} : { footer: overview })}
+        announce={setAnnouncement}
+        applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
+        biomeKey={biomeKey}
+        current={row.shownLabel ?? row.label}
+        interactions={interactions}
+        itemKey={verbs.item}
+        label={thing.label}
+        menu={live.menuAt({ kind: 'row', rowKey })}
+        onApplied={(staged) => onApplied({ kind: 'row', rowKey }, staged)}
+      >
+        {trigger}
+      </VerbPicker>
+    );
+  };
   const doorActions = (door: { readonly exitKey: string; readonly label: string }) => {
     if (position === undefined) return [];
     const action = (
@@ -171,5 +202,5 @@ export function useRoomMapHotspots({
         : [action('reroll', 'Reroll', { rerollTarget: target }, item.key)];
     });
   };
-  return { hotspot, doorActions, announcement };
+  return { hotspot, trail, doorActions, announcement };
 }

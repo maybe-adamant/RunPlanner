@@ -57,7 +57,7 @@ import {
   roomTimelineSequence,
   type RoomMoment,
 } from '@planner/projections/timelineSequence';
-import { liveMapMomentAt } from './room-map/liveMapMoment';
+import { liveMapMomentAt, liveMapTrailAt } from './room-map/liveMapMoment';
 import {
   editedMoment,
   momentAfterEdit,
@@ -473,6 +473,7 @@ export function OccurrenceWorkbench({
     };
   };
   const mapHotspots = useRoomMapHotspots({
+    actions: roomActions,
     biomeKey: room.address.biomeKey,
     interactions,
     live: liveMap === undefined ? undefined : roomActions?.live,
@@ -595,6 +596,7 @@ export function OccurrenceWorkbench({
               })}
               gameName={room.gameName}
               hotspot={mapHotspots.hotspot}
+              trailHotspot={mapHotspots.trail}
               markHotspot={markHotspot}
               {...(mapStageShown && mapStage.heroDoor !== undefined
                 ? { heroSideDoor: mapStage.heroDoor }
@@ -608,6 +610,11 @@ export function OccurrenceWorkbench({
                       ...(liveMoment?.hero === undefined ? {} : { hero: liveMoment.hero }),
                       ...(liveMoment?.foe === undefined ? {} : { foe: liveMoment.foe }),
                       things: liveMoment?.things ?? [],
+                      trail: liveMapTrailAt(
+                        liveMap,
+                        moments,
+                        mapStageShown ? mapStage.moment : undefined,
+                      ),
                     },
                   })}
               map={room.map}

@@ -34,6 +34,7 @@ import {
 } from './RoomMapPoints';
 import { useRoomMapHighlight, useRoomMapPointers } from './roomMapHighlight';
 import { markerPlacement, position } from './roomMapPosition';
+import type { LiveMapTrail } from './liveMapMoment';
 
 /**
  * The room at one point of its Timeline: `closed` before its doors open,
@@ -50,6 +51,28 @@ const chipName = (chip: DoorChip): string =>
 /** A mark on the map whose editor can open from it: a way out of the room, or a wheel offer. */
 export type RoomMapMarkPart =
   TimelineDoorPart | { readonly kind: 'wheelOffer'; readonly offerKey: string };
+
+/** A live thing's face on its mark: its icon (or initial), its lock and its place badge. */
+function liveFace(thing: WorkspaceLiveMapThing, biomeKey: string): ReactNode {
+  const icon = liveThingIcon(thing, biomeKey);
+  return (
+    <>
+      {icon === undefined ? (
+        <span aria-hidden="true" className="room-map-live-text">
+          {thing.label.slice(0, 1)}
+        </span>
+      ) : (
+        <ArtworkIcon className="artwork-label-icon" source={icon} />
+      )}
+      {thing.locked === true ? <IconToggleLock /> : null}
+      {thing.place === undefined ? null : (
+        <span aria-hidden="true" className="room-map-number">
+          {thing.place.badge}
+        </span>
+      )}
+    </>
+  );
+}
 
 /**
  * The room's map beside its controls: its entries, anchors, side doors, Chaos gate, Fields
@@ -74,6 +97,7 @@ export function RoomMapColumn({
   stage,
   strip,
   title,
+  trailHotspot,
 }: {
   /** The room's Timeline moments, under the map; its key stands above, so the map keeps its place. */
   readonly strip?: ReactNode;
@@ -97,6 +121,8 @@ export function RoomMapColumn({
         /** Absent once the room is left, or where the walk reached no moment of the room. */
         readonly hero?: RoomMapSpot;
         readonly things: readonly WorkspaceLiveMapThing[];
+        /** What the room's rows took by the moment shown, faint where each last stood. */
+        readonly trail?: readonly LiveMapTrail[];
         /** The fight at the moment shown. */
         readonly foe?: WorkspaceLiveMapFoe;
       }
@@ -116,6 +142,10 @@ export function RoomMapColumn({
    */
   readonly hotspot?: (
     thing: WorkspaceLiveMapThing,
+  ) => ((trigger: ReactElement) => ReactNode) | undefined;
+  /** A taken thing's faint mark reopens the row that took it: given its trigger, that row's flow. */
+  readonly trailHotspot?: (
+    trail: LiveMapTrail,
   ) => ((trigger: ReactElement) => ReactNode) | undefined;
   /** The wheel's active offers, shown instead of the doors: one on the wheel, two on its sides. */
   readonly wheelChips?: readonly DoorChip[] | undefined;
@@ -276,26 +306,43 @@ export function RoomMapColumn({
                 style={position(roomMapPlace(live.foe.spot, calibration, shownFlip))}
               />
             )}
-            {live?.things.map((thing) => {
-              const icon = liveThingIcon(thing, live.biomeKey);
-              const label = thing.locked === true ? `${thing.label}, locked` : thing.label;
-              const face = (
-                <>
-                  {icon === undefined ? (
-                    <span aria-hidden="true" className="room-map-live-text">
-                      {thing.label.slice(0, 1)}
-                    </span>
-                  ) : (
-                    <ArtworkIcon className="artwork-label-icon" source={icon} />
+            {live?.trail?.map((trail) => {
+              const { thing } = trail;
+              const label = `${thing.label}, taken`;
+              const point = {
+                'data-point': 'trail',
+                style: position(roomMapPlace(thing.spot, calibration, shownFlip)),
+              };
+              const opens = trailHotspot?.(trail);
+              return opens === undefined ? (
+                <span
+                  {...point}
+                  aria-label={label}
+                  className="room-map-point"
+                  key={`trail:${thing.key}`}
+                  role="img"
+                >
+                  {liveFace(thing, live.biomeKey)}
+                </span>
+              ) : (
+                <Fragment key={`trail:${thing.key}`}>
+                  {opens(
+                    <button
+                      {...point}
+                      aria-label={label}
+                      className="room-map-point"
+                      data-hotspot
+                      type="button"
+                    >
+                      {liveFace(thing, live.biomeKey)}
+                    </button>,
                   )}
-                  {thing.locked === true ? <IconToggleLock /> : null}
-                  {thing.place === undefined ? null : (
-                    <span aria-hidden="true" className="room-map-number">
-                      {thing.place.badge}
-                    </span>
-                  )}
-                </>
+                </Fragment>
               );
+            })}
+            {live?.things.map((thing) => {
+              const label = thing.locked === true ? `${thing.label}, locked` : thing.label;
+              const face = liveFace(thing, live.biomeKey);
               const point = {
                 'data-occupied': true,
                 'data-point': 'live',
