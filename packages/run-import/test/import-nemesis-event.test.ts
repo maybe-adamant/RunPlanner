@@ -155,6 +155,54 @@ describe('run import of Nemesis random events', () => {
     expect(room.encounters.nemesisRandomEventByPhase?.['Passive']?.kind).toBe('traitTrade');
   });
 
+  it('writes a spoken trade the room took nothing from as declined, its offer unanswered', () => {
+    const gold =
+      catalog.encounterDefinitions.byKey.NemesisRandomEvent!.nemesisRandomEvent!.goldTrade;
+    const record = nemesisInFields([gold.textLines[0]!]);
+    const declined: RunRecord = {
+      ...record,
+      rooms: record.rooms.map((room, index) => {
+        if (index === 29) {
+          const { ArmorBoost: _armor, ...uses } = room.uses;
+          void _armor;
+          return {
+            ...room,
+            uses,
+            traits: {
+              ...room.traits,
+              acquired: room.traits.acquired.filter((trait) => trait.name !== 'MinorArmorBoon'),
+            },
+          };
+        }
+        if (index === 30) {
+          const { MinorArmorBoon: _boon, ...traits } = room.entry!.traits!;
+          void _boon;
+          return { ...room, entry: { ...room.entry!, traits } };
+        }
+        return room;
+      }),
+    };
+    const imported = projectFromRunRecord(catalog, declined);
+    const room = occurrence(imported.project, 'H-r29');
+    expect(room.encounters.nemesisRandomEventByPhase).toEqual({
+      Passive: { kind: 'goldTrade', response: 'decline' },
+    });
+    // What she offered is not saved: the next entry save's accepted offer is reported as such.
+    expect(imported.kind).toBe('complete');
+    expect(
+      imported.report.entries.filter(
+        (entry) => entry.area === 'npc' && entry.record?.roomIndex === 29,
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        reason: 'notInRecord',
+        applied: expect.objectContaining({
+          value: expect.objectContaining({ kind: 'goldTrade', response: 'decline' }),
+        }),
+      }),
+    ]);
+  });
+
   it('reads the family of an event outside the Fields from the set she spoke', () => {
     const record = throughRoom(fixture('underworld'), 18);
     const imported = projectFromRunRecord(catalog, {

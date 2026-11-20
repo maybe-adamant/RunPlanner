@@ -244,6 +244,11 @@ describe('run import door assignment', () => {
     expect(entered.gameName).toBe('B_Combat06');
     expect(entered.state).toMatchObject({ kind: 'anomaly', success: true });
     expect(occurrence(imported.project, 'G-r20-d558528').gameName).toBe('B_Combat05');
+    // An Anomaly only offered was never fought: its outcome stays unanswered.
+    expect(occurrence(imported.project, 'G-r20-d558528').state).toMatchObject({
+      kind: 'anomaly',
+      success: null,
+    });
     expect(occurrence(imported.project, 'G-r22').gameName).toBe('G_PreBoss01');
     // The displaced G room is never created and leaves no trace, so it goes unreported.
     expect(

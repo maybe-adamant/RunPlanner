@@ -407,7 +407,8 @@ function replaceableRooms(context: RunImportContext, target: TargetAddress): rea
  * An Anomaly door is a G target the game swapped for the Anomaly map, so it is
  * authored as the first G room the engine admits there and switched to the
  * recorded map. The entered map's challenge succeeded when its reward was
- * picked up.
+ * picked up and failed otherwise; a map only offered, or a record that does
+ * not say what its reward was, leaves it unanswered.
  */
 function placeAnomaly(
   context: RunImportContext,
@@ -446,8 +447,10 @@ function switchAnomaly(
   const switched = context.transaction(() => {
     if (!context.apply({ kind: 'SwitchTargetToAnomaly', target })) return false;
     context.apply({ kind: 'ReplaceAnomalyMap', occurrence, gameName: door.room });
-    if (entered !== undefined && roomRewardUseCount(context.catalog, entered) === 0)
-      context.apply({ kind: 'ReplaceAnomalySuccess', occurrence, success: false });
+    const rewardUses =
+      entered === undefined ? undefined : roomRewardUseCount(context.catalog, entered);
+    if (rewardUses !== undefined)
+      context.apply({ kind: 'ReplaceAnomalySuccess', occurrence, success: rewardUses > 0 });
     return topologyOccurrence(context, target.biomeKey, occurrenceId)?.gameName === door.room;
   });
   if (!switched)

@@ -138,7 +138,9 @@ function selectFamily(
  * reward is the use the room gained; a trait trade also lost that trait. The
  * family is the recorded one; a record without it probes every family, and
  * since a gold and a damage trade grant the same items, an accepted trade names
- * its family only when one of them admits the item; declined trades leave none.
+ * its family only when one of them admits the item. A contest's result is the
+ * item it dropped, its Consolation on failure. A declined trade leaves no item,
+ * so only the spoken family names it, and what she offered stays unanswered.
  * Each reward is judged where the walk reaches her, so until it does the answer waits.
  */
 export function answerNemesis(context: RunImportContext, reason: SemanticFinding): boolean {
@@ -160,6 +162,7 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
     occurrence === undefined
       ? undefined
       : recordedFamily(context, occurrence, event.encounter.phaseKey, roomIndex!);
+  const policy = context.catalog.encounterDefinitions.byKey.NemesisRandomEvent?.nemesisRandomEvent;
   const matches: {
     readonly family: string;
     readonly commands: readonly [
@@ -183,6 +186,19 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
       let value: Interaction | undefined;
       let traitExact = true;
       const first = (types: readonly string[]) => types.find(used);
+      // A spoken trade whose room took nothing she gives was declined: an accepted one
+      // spawns its required result. What she offered is not saved, so it stays unanswered.
+      const declined = (trade: 'goldTrade' | 'damageTrade' | 'traitTrade') =>
+        recorded === trade &&
+        policy !== undefined &&
+        ![
+          ...policy.freeItem.resultRewardTypes,
+          ...policy.goldTrade.variants.map((variant) => variant.rewardType),
+          ...policy.damageTrade.variants.map((variant) => variant.rewardType),
+          policy.traitTrade.fixedResultRewardType,
+          ...policy.damageContest.successResultRewardTypes,
+          policy.damageContest.failureResultRewardType,
+        ].some(used);
       switch (family) {
         case 'freeItem': {
           const type = first(branch.freeItemRewardTypes);
@@ -196,6 +212,7 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
           );
           if (type !== undefined)
             value = { kind: family, response: 'accept', reward: { rewardType: type } };
+          else if (declined(family)) value = { kind: family, response: 'decline', reward: null };
           break;
         }
         case 'traitTrade': {
@@ -211,7 +228,8 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
               response: 'accept',
               reward: { rewardType: support.traitTradeRewardType },
             };
-          }
+          } else if (declined(family))
+            value = { kind: 'traitTrade', traitKey: null, response: 'decline', reward: null };
           break;
         }
         case 'damageContest': {

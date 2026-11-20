@@ -15,7 +15,9 @@ import { authoredOccurrence, occurrenceIdOf } from './occurrences';
 import type { RunImportReportEntry } from './report';
 import { usesLeftByPlan } from './room-uses';
 
-type ChallengeSwitchOutcome = NonNullable<RoomOccurrence['challengeSwitch']>['outcome'];
+type ChallengeSwitchOutcome = NonNullable<
+  NonNullable<RoomOccurrence['challengeSwitch']>['outcome']
+>;
 
 const INTERACTION = Object.freeze({ kind: 'interactChallengeSwitch' as const });
 
