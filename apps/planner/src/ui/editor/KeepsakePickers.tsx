@@ -5,14 +5,18 @@ import type {
   WorkspaceKeepsakeSelectionInteraction,
 } from '@planner/projections/structured-workspace';
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
-import { dispatchCommandIntent, useCommandIntent } from '@planner/ui/controls/useCommandIntent';
+import {
+  StagedCommandsContext,
+  dispatchCommandIntent,
+  useCommandIntent,
+} from '@planner/ui/controls/useCommandIntent';
 import {
   useOptionalWorkspaceInteraction,
   useWorkspaceInteraction,
   useWorkspaceInteractionController,
 } from '@planner/ui/controls/useWorkspaceInteraction';
 import type { ContextualPickerModel } from '@planner/projections/contextual/contextualPicker';
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { authoredProjectCommandsDispatched } from '@planner/state/projectWorkspaceSlice';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { useAppDispatch } from '@planner/state/store';
@@ -160,9 +164,10 @@ export function KeepsakeSelectionLauncher({
 
 /**
  * The rack as one draft: the chosen keepsake and, while it stays the saved one, its equip
- * results. Save commits every change as one edit.
+ * results. Save commits every change as one edit; on a staged use of the rack, with the use,
+ * which keeping the held keepsake still takes.
  */
-function KeepsakeSelectionDialog({
+export function KeepsakeSelectionDialog({
   equipResults,
   held,
   id,
@@ -180,6 +185,7 @@ function KeepsakeSelectionDialog({
   readonly unavailableHint?: (keepsakeKey: string) => string | undefined;
 }) {
   const dispatch = useAppDispatch();
+  const staged = useContext(StagedCommandsContext);
   const projection = useWorkspaceInteraction(interaction);
   const { activate } = projection;
   useEffect(() => {
@@ -308,9 +314,15 @@ function KeepsakeSelectionDialog({
       onChoose={chooseKeepsake}
       onSave={() => {
         const [only] = intents;
-        if (intents.length === 1 && only !== undefined) dispatchCommandIntent(dispatch, only);
-        else if (intents.length > 1) {
-          dispatch(authoredProjectCommandsDispatched(intents.map((intent) => intent.command)));
+        if (intents.length === 1 && only !== undefined)
+          dispatchCommandIntent(dispatch, only, staged);
+        else if (intents.length > 1 || staged.length > 0) {
+          dispatch(
+            authoredProjectCommandsDispatched([
+              ...staged,
+              ...intents.map((intent) => intent.command),
+            ]),
+          );
           const focus = intents.find((intent) => intent.focus !== undefined)?.focus;
           if (focus !== undefined) dispatch(semanticOwnerFocused(focus.owner));
         }
@@ -319,7 +331,7 @@ function KeepsakeSelectionDialog({
       returnFocusId={id}
       // An incomplete outcome or a finding this draft introduced blocks Save; inherited ones do not.
       saveDisabled={
-        intents.length === 0 ||
+        (intents.length === 0 && staged.length === 0) ||
         incomplete ||
         introducesIssue(draftIssues, issuesOf(savedAssessment.result))
       }

@@ -4,6 +4,8 @@ import type {
   CirceResolutionAddress,
   FigurineArcanaAddress,
   JudgmentArcanaAddress,
+  KeepsakeSelectionAddress,
+  OccurrenceAddress,
   SemanticAddress,
   TraitOfferAddress,
   LevelResolutionAddress,
@@ -173,6 +175,11 @@ export type StagedEdit = { readonly rowKey?: string; readonly surface?: 'map' } 
   | {
       readonly picker: 'anvilResult' | 'hexActivation';
       readonly owner: AcquisitionRoleAddress;
+      readonly commands: readonly ProjectCommand[];
+    }
+  | {
+      readonly picker: 'keepsake';
+      readonly owner: Extract<KeepsakeSelectionAddress, { readonly owner: OccurrenceAddress }>;
       readonly commands: readonly ProjectCommand[];
     }
 );

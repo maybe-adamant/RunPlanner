@@ -19,7 +19,6 @@ import {
   loadUnderworldWorldShopTravelDealCheckpoint,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { createGoldenFGHIProject, goldenFBiome } from '@run-planner/test-fixtures/underworld';
-import type { WorkspaceRowChoice } from '@planner/projections/structured-workspace';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { authoredProjectUndoRequested } from '@planner/state/projectWorkspaceSlice';
 import { renderWorkspace } from '@planner-test/support/biome-workbench';
@@ -232,47 +231,34 @@ describe('reopening a follow-up from its mark', () => {
   });
 });
 
-describe('room map follow-ups', () => {
-  it("opens the Keepsake Rack's keepsake on the map", async () => {
-    await legacyTakeOnMap(
-      withoutRoomActionOrder(loadUnderworldFGCheckpoint(), 'F', postboss, 1),
-      postboss,
-      'Keepsake Rack',
-      'Use Keepsake Rack',
-    );
-    await expectOpenedOnMap('After: Use Keepsake Rack', 'keepsake');
+describe('a dialog result as a step of its verb', () => {
+  /** The F Postboss taken back to its first row, its rack not yet used. */
+  const rackUnused = () => withoutRoomActionOrder(loadUnderworldFGCheckpoint(), 'F', postboss, 1);
+
+  /** Saves the staged keepsake rack as it opens: the held keepsake stays, as one edit. */
+  async function keepHeld(
+    view: ReturnType<typeof renderWorkspace>,
+    before: ReturnType<typeof history>,
+  ) {
+    const rack = await screen.findByRole('dialog', { name: 'Choose Keepsake' });
+    // Nothing is published while the rack is open.
+    expect(history(view)).toEqual(before);
+    await view.user.click(within(rack).getByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await expectOneEdit(view, before);
+  }
+
+  it('uses the Keepsake Rack with its keepsake, on the map and on the Timeline', async () => {
+    const onMap = await openRoom(rackUnused(), postboss);
+    const beforeMap = history(onMap);
+    await onMap.user.click(within(map()).getByRole('button', { name: 'Keepsake Rack' }));
+    await onMap.user.click(screen.getByRole('option', { name: 'Use Keepsake Rack' }));
+    await keepHeld(onMap, beforeMap);
+    cleanup();
+    const onTimeline = await openRoom(rackUnused(), postboss);
+    const beforeTimeline = history(onTimeline);
+    await onTimeline.user.click(await waitFor(() => liveChip('Keepsake Rack')));
+    await onTimeline.user.click(await screen.findByRole('option', { name: 'Use Keepsake Rack' }));
+    await keepHeld(onTimeline, beforeTimeline);
   });
 });
-
-/** Takes a map thing's verb from its spot, on the room's Timeline in the biome workspace. */
-async function legacyTakeOnMap(
-  project: ProjectDocument,
-  room: OccurrenceId,
-  thing: string,
-  verb: string,
-): Promise<void> {
-  const view = await openRoom(project, room);
-  await view.user.click(within(map()).getByRole('button', { name: thing }));
-  await view.user.click(screen.getByRole('option', { name: verb }));
-}
-
-/**
- * The placed row's moment is selected and its choice opens among the map's moment choices: a
- * picker opens, a toggle takes focus. Nothing on the Timeline opens or takes focus.
- */
-async function expectOpenedOnMap(moment: string, choice: WorkspaceRowChoice): Promise<void> {
-  await waitFor(() => expect(caption()).toBe(moment));
-  await waitFor(() => {
-    const holder = document.querySelector<HTMLElement>(
-      `.room-map-column [data-row-choice="${choice}"]`,
-    );
-    expect(holder).not.toBeNull();
-    expect(
-      holder!.querySelector('[aria-expanded="true"]') !== null ||
-        holder!.contains(document.activeElement),
-    ).toBe(true);
-  });
-  const timeline = screen.getByRole('region', { name: 'Room Timeline' });
-  expect(timeline.querySelector('[aria-expanded="true"]')).toBeNull();
-  expect(timeline.contains(document.activeElement)).toBe(false);
-}

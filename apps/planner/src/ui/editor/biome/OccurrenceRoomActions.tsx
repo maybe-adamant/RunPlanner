@@ -871,9 +871,7 @@ export function RoomActionsWorkbench({
                   )}
                 </span>
               ) : doorPress === undefined ? (
-                <RowChoice choice="keepsake" rowKey={row.key}>
-                  {renderRowContent?.(row)}
-                </RowChoice>
+                renderRowContent?.(row)
               ) : (
                 <DoorRerollRowReward
                   {...(pressChips === undefined ? {} : { chips: pressChips })}

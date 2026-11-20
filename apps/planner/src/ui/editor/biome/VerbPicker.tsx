@@ -131,7 +131,7 @@ interface Flow {
 
 /** A staged verb whose result a dialog picks, for the dialog host. */
 function stagedEdit(
-  picker: 'traitOffer' | 'levelResolution' | 'anvilResult' | 'hexActivation',
+  picker: 'traitOffer' | 'levelResolution' | 'anvilResult' | 'hexActivation' | 'keepsake',
   owner: SemanticAddress,
   commands: readonly ProjectCommand[],
   rowKey: string | undefined,
@@ -149,6 +149,13 @@ function stagedEdit(
     case 'anvilResult':
     case 'hexActivation':
       return { ...row, picker, owner: owner as AcquisitionRoleAddress, commands };
+    case 'keepsake':
+      return {
+        ...row,
+        picker,
+        owner: owner as Extract<StagedEdit, { readonly picker: 'keepsake' }>['owner'],
+        commands,
+      };
   }
 }
 
@@ -273,6 +280,7 @@ function EntriesStep({
           case 'levelResolution':
           case 'anvilResult':
           case 'hexActivation':
+          case 'keepsake':
             flow.dialog(
               stagedEdit(take.picker, take.owner, take.commands, take.rowKey, flow.surface),
             );
@@ -1026,7 +1034,9 @@ export function VerbPicker({
       dispatch(stagedEditOpened(edit));
       if (surface === 'map')
         onApplied?.(
-          edit.rowKey === undefined ? undefined : { rowKey: edit.rowKey, choice: edit.picker },
+          edit.rowKey === undefined || edit.picker === 'keepsake'
+            ? undefined
+            : { rowKey: edit.rowKey, choice: edit.picker },
           true,
         );
     },

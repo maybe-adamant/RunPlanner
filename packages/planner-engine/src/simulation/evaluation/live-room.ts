@@ -17,6 +17,7 @@ import {
   createOccurrenceAddress,
   createRoomActionAddress,
   createRoomFeatureAddress,
+  createPostbossKeepsakeSelectionAddress,
   semanticAddressKey,
   type OccurrenceAddress,
   type RewardWheelAddress,
@@ -230,8 +231,6 @@ export type LiveVerbChoice =
       readonly owner: AcquisitionEntryAddress;
       readonly values: readonly LiveMysterySourcePick[];
     }
-  /** The keepsake the rack swaps in; with none chosen the held keepsake stays. */
-  | { readonly picker: 'keepsake'; readonly timing: 'after' }
   /**
    * The outcome the placed row settles, which its own picker shows where the
    * reached state has one: a pickup's or contact's trait offer (a boon, the
@@ -284,7 +283,9 @@ export type LiveStagedPicker =
    * (a Hermes Shrine item's) restocks its slot as it settles, so the restocked
    * item is that row's result. It is asked: the stocked draw is no default.
    */
-  | 'travelDealRefill';
+  | 'travelDealRefill'
+  /** The keepsake the rack swaps in, with its equip result; by default the held one stays. */
+  | 'keepsake';
 
 const STAGED_PICKERS: ReadonlySet<string> = new Set<LiveStagedPicker>([
   'traitOffer',
@@ -1388,14 +1389,14 @@ function rowAddress(occurrence: OccurrenceAddress, reference: RoomActionReferenc
 /** The results a row settles itself, read at the row, each with a default. */
 type RowResultPicker = Extract<
   LiveStagedPicker,
-  'stygianWellRoll' | 'purgingPoolRoll' | 'stygianWellTwist' | 'challengeSwitchOutcome'
+  'stygianWellRoll' | 'purgingPoolRoll' | 'stygianWellTwist' | 'challengeSwitchOutcome' | 'keepsake'
 >;
 
 /**
  * A row's own result, read on the edit placing the row (or as it stands) at
  * the address its picker edits, with the value that edit settles as its
  * default: a Well's or Pool's rerolled list stocked as its reroll first
- * settles, a Fateful Twist's item, a switch's outcome.
+ * settles, a Fateful Twist's item, a switch's outcome, the rack's keepsake.
  */
 function rowResult(picker: RowResultPicker, owner: SemanticAddress): LiveStagedChoice {
   return frozen({ picker, timing: 'staged' as const, owner, defaulted: true as const });
@@ -1428,7 +1429,7 @@ function rowChoice(
       return outcome === undefined ? undefined : after(outcome);
     }
     case 'interactKeepsakeRack':
-      return after('keepsake');
+      return rowResult('keepsake', createPostbossKeepsakeSelectionAddress(occurrence));
     case 'rerollStygianWell':
       return rowResult('stygianWellRoll', rowAddress(occurrence, reference));
     case 'rerollPurgingPool':

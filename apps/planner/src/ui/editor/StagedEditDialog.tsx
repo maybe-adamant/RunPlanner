@@ -15,6 +15,7 @@ import { useAppDispatch } from '@planner/state/store';
 import { StagedCommandsContext } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
 import { openPlacedRow } from './biome/placedRow';
+import { KeepsakeSelectionDialog } from './KeepsakePickers';
 import { AnvilResultDialog } from './rewards/AnvilResultEditor';
 import { HexActivationDialog } from './rewards/HexActivationEditor';
 import { PomResolutionDialog } from './rewards/PomResolutionEditor';
@@ -50,16 +51,27 @@ export function StagedEditDialog({
     staged.picker === 'anvilResult' || staged.picker === 'hexActivation'
       ? interactions?.acquisitionConversions.get(workspaceInteractionKey(staged.owner))
       : undefined;
+  const keepsakeRack =
+    staged.picker === 'keepsake'
+      ? result?.workspace.roomOf(staged.owner.owner)?.keepsakeSelection
+      : undefined;
+  const keepsake =
+    staged.picker === 'keepsake'
+      ? interactions?.keepsakeSelections.get(workspaceInteractionKey(staged.owner))
+      : undefined;
   const reached =
     interactions === undefined
       ? undefined
-      : staged.picker === 'traitOffer'
-        ? interactions.traitOffers.get(workspaceInteractionKey(staged.owner))?.contextReached
-        : staged.picker === 'levelResolution'
-          ? interactions.levelResolutions.get(workspaceInteractionKey(staged.owner))?.contextReached
-          : staged.picker === 'anvilResult'
-            ? conversion?.anvil?.contextReached
-            : conversion?.hexActivation?.contextReached;
+      : staged.picker === 'keepsake'
+        ? keepsake !== undefined
+        : staged.picker === 'traitOffer'
+          ? interactions.traitOffers.get(workspaceInteractionKey(staged.owner))?.contextReached
+          : staged.picker === 'levelResolution'
+            ? interactions.levelResolutions.get(workspaceInteractionKey(staged.owner))
+                ?.contextReached
+            : staged.picker === 'anvilResult'
+              ? conversion?.anvil?.contextReached
+              : conversion?.hexActivation?.contextReached;
   // A dialog that cannot open on the staged edit still takes the verb: it is committed, and its
   // placed row opens the choice where the row shows it. The map, which moves to the placed row's
   // moment first, opens it among its own moment choices; they never reach the Timeline.
@@ -69,12 +81,13 @@ export function StagedEditDialog({
     dispatch(authoredProjectCommandsDispatched(staged.commands));
     dispatch(stagedEditTaken());
     const rowKey = staged.rowKey;
-    if (rowKey === undefined || staged.surface === 'map') return;
+    const picker = staged.picker;
+    if (rowKey === undefined || staged.surface === 'map' || picker === 'keepsake') return;
     globalThis.setTimeout(() => {
       const row = document.querySelector<HTMLElement>(
         `.room-actions-workbench [data-room-action-key="${CSS.escape(rowKey)}"]`,
       );
-      if (row !== null) openPlacedRow(row, staged.picker);
+      if (row !== null) openPlacedRow(row, picker);
     }, 0);
   }, [dispatch, staged, unavailable]);
   if (result === undefined || interactions === undefined || unavailable) return null;
@@ -99,6 +112,25 @@ export function StagedEditDialog({
         return conversion?.hexActivation === undefined ? null : (
           <HexActivationDialog interaction={conversion.hexActivation} onClose={close} />
         );
+      case 'keepsake': {
+        const equipResult =
+          keepsakeRack?.equipResult === undefined
+            ? undefined
+            : interactions.keepsakeEquipResults.get(
+                workspaceInteractionKey(keepsakeRack.equipResult.address),
+              );
+        const held = keepsakeRack?.heldKeepsake;
+        return keepsake === undefined ? null : (
+          <KeepsakeSelectionDialog
+            equipResults={equipResult === undefined ? [] : [equipResult]}
+            {...(held === undefined ? {} : { held })}
+            id={`staged-keepsake-${keepsake.key}`}
+            interaction={keepsake}
+            label="Choose Keepsake"
+            onClose={close}
+          />
+        );
+      }
     }
   };
   return (

@@ -13,6 +13,7 @@ import {
   semanticAddressKey,
   type AcquisitionRoleAddress,
   type FountainRarityOutcomeAddress,
+  type KeepsakeSelectionAddress,
   type LevelResolutionAddress,
   type NemesisRandomEventAddress,
   type OccurrenceAddress,
@@ -259,6 +260,8 @@ function probePick(choice: LiveStagedChoice): ProjectCommand {
             occurrence: featureRoom(owner as RoomFeatureAddress),
             value: { rewardType: 'x' },
           };
+    case 'keepsake':
+      return { kind: 'ReplacePostbossKeepsake', selection: owner, keepsakeKey: null };
     case 'challengeSwitchOutcome':
       return {
         kind: 'ReplaceChallengeSwitchOutcome',
@@ -786,6 +789,44 @@ describe('a row’s own result as a step of its verb', () => {
         optionKey: refill(at)!.optionKey!,
         offer: { rewardType: refill(at)!.rewardType! },
       },
+    }));
+  });
+
+  it('stages the keepsake a rack swaps in, keeping the held one by default', () => {
+    // The F Postboss taken back to its first row, its rack not yet used.
+    const project = loadUnderworldFGCheckpoint();
+    const order = project.route.biomes
+      .find(({ biomeKey }) => biomeKey === 'F')!
+      .topology!.occurrences.find(({ occurrenceId }) => occurrenceId === postboss.occurrenceId)!
+      .roomActions.order;
+    const found = atFrontier(
+      applyProjectCommand(project, catalog, {
+        kind: 'ResetRoomActionsAfter',
+        occurrence: postboss,
+        afterActionKey: roomActionKey(order[0]!),
+      }),
+      postboss,
+      'keepsake',
+    );
+    expect(found.choice.defaulted).toBe(true);
+    const selection = found.choice.owner as Extract<
+      KeepsakeSelectionAddress,
+      { readonly owner: OccurrenceAddress }
+    >;
+    const keepsakes = (staged: ProjectEvaluationAssembly) => {
+      const result = createPreparedProjectCandidateSession(catalog, staged).evaluate({
+        kind: 'keepsakeSelection',
+        selection,
+      });
+      return result.kind === 'keepsakeSelection' ? result.result : undefined;
+    };
+    witness(found, keepsakes, (at) => ({
+      kind: 'ReplacePostbossKeepsake',
+      selection,
+      keepsakeKey:
+        keepsakes(at)!.options.find(
+          (option) => option.selectedPossible && option.equipResult === undefined,
+        )?.key ?? null,
     }));
   });
 

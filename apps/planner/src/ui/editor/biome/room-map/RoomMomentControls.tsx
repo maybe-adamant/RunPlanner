@@ -7,8 +7,11 @@ import {
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
+import { ChallengeSwitchOutcomeControls } from '../ChallengeSwitchOutcomeControls';
+import { FeatureRollSlots } from '../commerce/FeatureRollInteract';
 import { TravelDealLine } from '../commerce/PurchaseRowControls';
 import { PurgingPoolRefreshRow } from '../commerce/PurgingPoolRefreshRow';
+import { StygianWellTwistResult } from '../commerce/StygianWellTwist';
 import { EncounterEventControls } from '../OccurrenceDirectRoomWorkbench';
 import { roomActionInlineEditors } from '../rowChoiceEditors';
 import { RowChoice } from '../RowChoice';
@@ -20,7 +23,8 @@ import { UnlockExitFightControl } from '../UnlockExitFightControl';
 /**
  * The selected moment's choices under the map, each the control its Timeline line holds:
  * what the moment's event settles (its encounter choices, a Boss defeat's draws), the timed
- * effects that settle with it, and what the moment's action row resulted in.
+ * effects that settle with it, and what the moment's action row resulted in, which a taken
+ * thing's mark, no longer drawn, cannot reopen.
  */
 export function RoomMomentControls({
   boundaryContent,
@@ -65,11 +69,33 @@ export function RoomMomentControls({
     row === undefined
       ? []
       : [
+          row.featureRoll === undefined ? null : (
+            <FeatureRollSlots
+              feature={row.featureRoll.feature}
+              interactions={interactions}
+              key="roll"
+              label={row.label}
+              slots={row.featureRoll.slots}
+            />
+          ),
+          row.stygianWellTwist === undefined ? null : (
+            <StygianWellTwistResult
+              interactions={interactions}
+              key="twist"
+              label={row.label}
+              twist={row.stygianWellTwist}
+            />
+          ),
           ...roomActionInlineEditors(row, interactions),
+          row.challengeSwitchOutcome === undefined ? null : (
+            <ChallengeSwitchOutcomeControls
+              interactions={interactions}
+              key="switch"
+              outcome={row.challengeSwitchOutcome}
+            />
+          ),
           content === null || content === undefined || content === false ? null : (
-            <RowChoice choice="keepsake" key="keepsake" rowKey={row.key}>
-              {content}
-            </RowChoice>
+            <span key="keepsake">{content}</span>
           ),
           row.travelDealLine === undefined ? null : (
             <TravelDealLine interactions={interactions} key="restock" line={row.travelDealLine} />
