@@ -53,6 +53,19 @@ describe('the moment selected after an edit', () => {
     );
   });
 
+  it('lands on a frontier pick’s own new row past the new events it reaches', () => {
+    // The collect lets the walk reach an encounter, which is drawn ahead of the collect's row.
+    const after = [...before.slice(0, 4), event('encounter', 2), row('c', 3), doors, leave];
+    expect(momentAfterEdit({ before, at: { kind: 'gap', index: 2 }, frontier: true }, after)).toBe(
+      'action:c',
+    );
+    // A known moment between them keeps the one-moment step.
+    const between = [...before.slice(0, 4), event('encounter', 2), doors, row('c', 3), leave];
+    expect(
+      momentAfterEdit({ before, at: { kind: 'gap', index: 2 }, frontier: true }, between),
+    ).toBe('event:encounter');
+  });
+
   it('stays on a repair made earlier in the room', () => {
     const after = [before[0]!, before[1]!, row('x', 1), row('a', 2), row('b', 3), doors, leave];
     expect(

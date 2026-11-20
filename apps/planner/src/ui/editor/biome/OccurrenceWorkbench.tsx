@@ -423,8 +423,8 @@ export function OccurrenceWorkbench({
   const selectedMoment = mapStageShown
     ? moments.find((moment) => moment.key === mapStage.moment)
     : undefined;
-  // After an edit, the selection finds its moment again by key, and moves on one moment only
-  // where a frontier edit made the next one.
+  // After an edit, the selection finds its moment again by key, and moves on only where a
+  // frontier edit made the next one.
   const selectAfterEdit = useRef<{
     readonly edit: MomentEdit;
     readonly rows: unknown;

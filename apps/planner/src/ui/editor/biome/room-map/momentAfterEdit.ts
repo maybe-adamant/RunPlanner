@@ -60,8 +60,9 @@ export function survivingMoment(
 
 /**
  * The moment selected once an edit's rebuild lands: the edited moment, found again by its key
- * (or the nearest earlier one that survives). It moves on one moment only when the edit was made
- * at the frontier and the moment right after it is new; a repair earlier in the room stays.
+ * (or the nearest earlier one that survives). A frontier edit moves on to the new moments right
+ * after it: to its own new row where only new moments lead there, else one moment. A repair
+ * earlier in the room stays.
  */
 export function momentAfterEdit(
   edit: MomentEdit,
@@ -72,6 +73,12 @@ export function momentAfterEdit(
     edited === undefined ? after.at(0)?.key : survivingMoment(edit.before, edited, after);
   if (resolved === undefined || !edit.frontier) return resolved;
   const known = new Set(edit.before.map((moment) => moment.key));
-  const next = after[after.findIndex((moment) => moment.key === resolved) + 1];
-  return next !== undefined && !known.has(next.key) ? next.key : resolved;
+  // The run of new moments after the edited one: the events the edit reaches, and its own row.
+  const fresh: RoomMoment[] = [];
+  for (const moment of after.slice(after.findIndex((moment) => moment.key === resolved) + 1)) {
+    if (known.has(moment.key)) break;
+    fresh.push(moment);
+  }
+  // A frontier edit places one row at its gap, the first new row of the run.
+  return (fresh.find((moment) => moment.kind === 'action') ?? fresh[0])?.key ?? resolved;
 }
