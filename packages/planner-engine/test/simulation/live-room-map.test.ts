@@ -8,6 +8,7 @@ import {
   createOccurrenceAddress,
   createOccurrenceId,
   createEncounterPhaseAddress,
+  createRoomActionAddress,
   createGorgonPhaseAddress,
   createRouteStartKeepsakeSelectionAddress,
   createTraitOfferAddress,
@@ -30,6 +31,7 @@ import {
   freshFileGIntroId,
 } from '@run-planner/test-fixtures/fresh-file';
 import { collectTestRequiredItems } from '@run-planner/test-fixtures/shared';
+import { loadUnderworldFGHICheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { createGoldenFGHProject, goldenHBiome } from '@run-planner/test-fixtures/underworld';
 import { liveRoomForProjectEvaluationAssembly } from '../../src/simulation/evaluation/live-room';
 import {
@@ -715,6 +717,7 @@ describe('live room map', () => {
 
   it('stands the hero somewhere at every moment from the room’s entry on, a fight or a boss’s defeat included', () => {
     let kept = 0;
+    let marked = 0;
     for (const checkpoint of goldenCheckpoints) {
       const loaded = golden(checkpoint.entry.id);
       for (const biome of loaded.project.route.biomes)
@@ -745,9 +748,30 @@ describe('live room map', () => {
               expect(moment.hero.precision, `${label} ${moment.entry.key}`).toBe('arranged');
               kept += 1;
             }
+          // A fight is marked from its start until its end or its boss's defeat, apart from her.
+          const keys = map.moments.map(momentKey);
+          for (const [index, moment] of map.moments.entries()) {
+            const foe = moment.foe;
+            if (foe === undefined) continue;
+            const start = keys.indexOf(`encounterStarted:${foe.phaseKey}`);
+            const over = keys.findIndex((key) =>
+              [`bossDefeated:${foe.phaseKey}`, `encounterEnd:${foe.phaseKey}`].includes(key),
+            );
+            expect(start, `${label} ${keys[index]}`).toBeGreaterThanOrEqual(0);
+            expect(start <= index && (over < 0 || index < over), `${label} ${keys[index]}`).toBe(
+              true,
+            );
+            expect(
+              Math.hypot(moment.hero.x - foe.spot.x, moment.hero.y - foe.spot.y),
+              `${label} ${keys[index]}`,
+            ).toBeGreaterThanOrEqual(map.spacing);
+            marked += 1;
+          }
+          if (map.end !== undefined) expect('foe' in map.end, label).toBe(false);
         }
     }
     expect(kept).toBeGreaterThan(10);
+    expect(marked).toBeGreaterThan(100);
   });
 
   it('draws the hero beside what she used, clear of everything standing at that moment', () => {
@@ -861,6 +885,145 @@ describe('live room map', () => {
           expect(Math.hypot(spot.x - own.x, spot.y - own.y)).toBeLessThan(
             Math.hypot(spot.x - point.x, spot.y - point.y),
           );
+  });
+
+  it('marks a boss or miniboss fight on its lead’s point, from its start until its end or its boss’s defeat', () => {
+    for (const [checkpoint, gameName, kind, definitionKey] of [
+      ['underworld-fg', 'F_Boss01', 'boss', 'BossHecate01'],
+      ['underworld-fg', 'F_MiniBoss01', 'miniboss', 'MiniBossTreant'],
+      ['surface-encounter-showcase', 'Q_MiniBoss03', 'miniboss', 'BossTyphonTail01'],
+    ] as const) {
+      const loaded = golden(checkpoint);
+      const map = mapOf(loaded, roomNamed(loaded, gameName));
+      const keys = map.moments.map(momentKey);
+      const start = keys.indexOf('encounterStarted:Encounter');
+      const over = keys.findIndex((key) =>
+        ['bossDefeated:Encounter', 'encounterEnd:Encounter'].includes(key),
+      );
+      expect([gameName, start > 0, over > start]).toEqual([gameName, true, true]);
+      expect(
+        map.moments.map((moment) => moment.foe !== undefined),
+        gameName,
+      ).toEqual(keys.map((_key, index) => start <= index && index < over));
+      expect(map.moments[start]!.foe).toEqual({
+        kind,
+        phaseKey: 'Encounter',
+        definitionKey,
+        spot: exactly(mapPoints(gameName).foePoints![0]!),
+      });
+    }
+    // The boss is gone once defeated, before the encounter's end.
+    const hecate = mapOf(golden('underworld-fg'), roomNamed(golden('underworld-fg'), 'F_Boss01'));
+    expect(momentNamed(hecate, 'bossDefeated:Encounter').foe).toBeUndefined();
+  });
+
+  it('marks a combat at the room reward’s spot, arranged, where the reward then spawns', () => {
+    const loaded = golden('underworld-f-trait-order-checks');
+    const map = mapOf(loaded, roomNamed(loaded, 'F_Combat16'));
+    const reward = has(
+      momentNamed(map, 'encounterEnd:Encounter'),
+      roomActionKey({
+        kind: 'interactIncomingReward',
+        producerPoint: 'roomRewardPickup',
+        acquisitionRole: 'self',
+      }),
+    )!;
+    const foe = momentNamed(map, 'encounterStarted:Encounter').foe;
+    expect(foe).toEqual({
+      kind: 'combat',
+      phaseKey: 'Encounter',
+      definitionKey: expect.any(String),
+      spot: { ...at(reward.spot), precision: 'arranged' },
+    });
+    expect(catalog.encounterDefinitions.byKey[foe!.definitionKey]?.kind).toBe('combat');
+    expect(momentNamed(map, 'roomEntered').foe).toBeUndefined();
+    expect(momentNamed(map, 'encounterEnd:Encounter').foe).toBeUndefined();
+  });
+
+  it('marks each Fields cage fight beside its own cage, clear of what stands', () => {
+    const loaded = golden('nemesis-h-fields');
+    const fields = roomNamed(loaded, 'H_Combat05');
+    const map = mapOf(loaded, fields);
+    const room = canonicalRoom(loaded.assembly, fields)!;
+    const cagePoints = mapPoints('H_Combat05').fieldsCagePoints!;
+    const cagePhases = room.localRewards!.flatMap((reward) =>
+      reward.encounterPhaseKey === undefined ? [] : [reward],
+    );
+    expect(cagePhases.length).toBeGreaterThan(1);
+    for (const { encounterPhaseKey, slotKey } of cagePhases) {
+      const own = cagePoints.find(
+        (point) => point.id === room.fieldsSpatial!.cagePointIdBySlot[slotKey],
+      )!;
+      const started = momentNamed(map, `encounterStarted:${encounterPhaseKey}`);
+      const foe = started.foe!;
+      expect([foe.kind, foe.phaseKey, foe.spot.precision]).toEqual([
+        'combat',
+        encounterPhaseKey,
+        'arranged',
+      ]);
+      const away = (point: { readonly x: number; readonly y: number }) =>
+        Math.hypot(point.x - foe.spot.x, point.y - foe.spot.y);
+      expect(away(own)).toBeLessThanOrEqual(3 * map.spacing);
+      for (const point of cagePoints)
+        if (point !== own) expect(away(own)).toBeLessThan(away(point));
+      for (const thing of started.things)
+        expect(away(thing.spot), keyOf(thing)).toBeGreaterThanOrEqual(map.spacing);
+      expect(momentNamed(map, `encounterEnd:${encounterPhaseKey}`).foe).toBeUndefined();
+    }
+  });
+
+  it('marks a fight beside the Ship wheel or the cocoon that stands for its reward', () => {
+    for (const [checkpoint, gameName, phaseKey, source] of [
+      ['surface-scheduled-lifecycle', 'O_Combat04', 'Combat1', mapPoints('O_Combat04').shipWheel!],
+      ['underworld-arachne-cocoons', 'F_Combat06', 'Encounter', undefined],
+    ] as const) {
+      const loaded = golden(checkpoint);
+      const map = mapOf(loaded, roomNamed(loaded, gameName));
+      const stands = source ?? pickupOf(thingsOf(map), 'interactIncomingReward')!.spot; // the chosen cocoon
+      const foe = momentNamed(map, `encounterStarted:${phaseKey}`).foe!;
+      expect([gameName, foe.kind, foe.spot.precision]).toEqual([gameName, 'combat', 'arranged']);
+      const away = Math.hypot(stands.x - foe.spot.x, stands.y - foe.spot.y);
+      expect(away, gameName).toBeGreaterThanOrEqual(map.spacing);
+      expect(away, gameName).toBeLessThanOrEqual(3 * map.spacing);
+    }
+  });
+
+  it('marks no locked door’s fight: its press is a row, not a fight of the room', () => {
+    // G_Combat01's exit2 can lock; its press fights GeneratedG_ExtraDoor after the doors open.
+    const golden = loadUnderworldFGHICheckpoint();
+    const biome = createBiomeAddress(golden.route.routeKey, 'G');
+    const occurrenceId = createOccurrenceId('golden-g-b1-e1');
+    const host = createOccurrenceAddress(biome, occurrenceId);
+    const reference = { kind: 'unlockExit' as const, exitKey: 'exit2' };
+    const locked = applyProjectCommand(golden, catalog, {
+      kind: 'ReplaceLockedExit',
+      occurrence: host,
+      exitKey: 'exit2',
+      locked: true,
+    });
+    const order = locked.route.biomes
+      .find((plan) => plan.biomeKey === 'G')!
+      .topology!.occurrences.find((candidate) => candidate.occurrenceId === occurrenceId)!
+      .roomActions.order;
+    const project = applyProjectCommand(locked, catalog, {
+      kind: 'InsertRoomAction',
+      action: createRoomActionAddress(biome, occurrenceId, roomActionKey(reference)),
+      reference,
+      index: order.length,
+    });
+    const map = mapOf({ project, assembly: simulateProjectAssembly(catalog, project) }, host);
+    const keys = map.moments.map(momentKey);
+    const pressed = keys.indexOf(roomActionKey(reference));
+    expect(pressed).toBeGreaterThan(0);
+    // The press's fight starts after the doors open, as an event of its own.
+    expect(
+      keys.slice(keys.indexOf('doorsOpened')).some((key) => key.startsWith('encounterStarted:')),
+    ).toBe(true);
+    // Only the room's own Encounter is marked; nothing from the doors' opening on.
+    expect(
+      map.moments.flatMap((moment) => (moment.foe === undefined ? [] : [moment.foe.phaseKey])),
+    ).toEqual(['Encounter']);
+    expect(map.moments.slice(keys.indexOf('doorsOpened')).some((moment) => moment.foe)).toBe(false);
   });
 
   it('moves Eris off the Chaos gate she would share, and keeps her on her point otherwise', () => {

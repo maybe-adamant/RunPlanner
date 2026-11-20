@@ -80,6 +80,21 @@ export type LiveMapEntry =
   | { readonly kind: 'action'; readonly actionKey: string };
 
 /**
+ * The room's own fight in progress, from its start until its end or its
+ * boss's defeat. A boss or miniboss stands where the game starts its lead
+ * unit, exact; a combat's foes come from no fixed spot, so its mark is
+ * arranged at the room reward's spot, or beside what already stands for the
+ * fight (its Fields cage, its Ship wheel, the Arachne cocoon, a reward
+ * spawned at its start).
+ */
+export interface LiveMapFoe {
+  readonly kind: 'boss' | 'miniboss' | 'combat';
+  readonly phaseKey: string;
+  readonly definitionKey: string;
+  readonly spot: RoomMapSpot;
+}
+
+/**
  * What stands in the room right after one Timeline entry, and where Melinoë
  * is. Every moment follows the room's entry, and from it on she always
  * stands somewhere.
@@ -89,6 +104,8 @@ export interface LiveMapMoment {
   /** Arranged wherever the game moves her freely; in a fight, her last spot. */
   readonly hero: RoomMapSpot;
   readonly things: readonly LiveMapThing[];
+  /** Absent outside a fight, and in a locked door's or a challenge switch's fight. */
+  readonly foe?: LiveMapFoe;
 }
 
 /**
@@ -367,12 +384,16 @@ export function liveRoomMapForProjectEvaluationAssembly(
       }),
   )[0];
 
-  /** A Fields cage fight's NPC stands beside its own cage; undefined outside a cage's phase. */
-  const besideCage = (phaseKey: string): Placement | undefined => {
+  /** A Fields cage phase's own cage point; undefined outside a cage's phase. */
+  const cagePointOf = (phaseKey: string): Point | undefined => {
     const slotKey = room.localRewards?.find(
       (candidate) => candidate.encounterPhaseKey === phaseKey,
     )?.slotKey;
-    const point = slotKey === undefined ? undefined : fieldsPoint('cage', slotKey);
+    return slotKey === undefined ? undefined : fieldsPoint('cage', slotKey);
+  };
+  /** A Fields cage fight's NPC stands beside its own cage; undefined outside a cage's phase. */
+  const besideCage = (phaseKey: string): Placement | undefined => {
+    const point = cagePointOf(phaseKey);
     return point === undefined ? undefined : arranged({ kind: 'point', point });
   };
   const contactPlacement = (owner: SemanticAddress): Placement => {
@@ -584,6 +605,43 @@ export function liveRoomMapForProjectEvaluationAssembly(
     if (from === undefined) continue;
     for (const item of spawn.items) addLife(item, from, { sourceActionKey });
   }
+
+  // The room's own fights, each from its start until its end or its boss's defeat; a press's
+  // fight (a locked door, a challenge switch) is the press's row, not a fight of the room.
+  const graph = room.roomLifecycleTimeline.graph;
+  const pressPhaseKeys = new Set(graph.pressFights.map((fight) => fight.phaseKey));
+  const wheelPhaseKeys = new Set(
+    graph.phases.flatMap((phase) => (phase.rewardWheelKey === undefined ? [] : [phase.phaseKey])),
+  );
+  const fights = entries.flatMap((candidate, index) => {
+    if (
+      candidate.kind !== 'boundary' ||
+      candidate.boundary.kind !== 'encounterStarted' ||
+      candidate.boundary.markers === 'none' ||
+      pressPhaseKeys.has(candidate.boundary.phaseKey)
+    )
+      return [];
+    const phaseKey = candidate.boundary.phaseKey;
+    const definition = definitionOf(phaseKey);
+    const kind = definition?.kind;
+    if (kind !== 'boss' && kind !== 'miniboss' && kind !== 'combat') return [];
+    const over = entries.findIndex(
+      (later, laterIndex) =>
+        laterIndex > index &&
+        later.kind === 'boundary' &&
+        (later.boundary.kind === 'bossDefeated' || later.boundary.kind === 'encounterEnd') &&
+        later.boundary.phaseKey === phaseKey,
+    );
+    return [
+      {
+        kind,
+        phaseKey,
+        definition: definition!,
+        from: index,
+        until: over < 0 ? END : over,
+      },
+    ];
+  });
 
   // Objects: those live in the gap an entry stands in, once the earliest of their rows spawns.
   const roster = activeRoomActionRoster(assembly, occurrence, room);
@@ -844,6 +902,43 @@ export function liveRoomMapForProjectEvaluationAssembly(
     spots.set(thing.key, spot);
     if (share !== undefined) shared.set(share, spot);
   };
+  const foeSpots = new Map<string, RoomMapSpot>();
+  /**
+   * A fight's mark, fixed at its first moment: a boss's or miniboss's lead
+   * on its point (the first, for Q's two Stalkers); otherwise beside what
+   * stands for the fight, or at the reward spot, clear of what stands then.
+   */
+  const foeAt = (index: number, standing: readonly Point[]): LiveMapFoe | undefined => {
+    const fight = fights.findLast(
+      (candidate) => candidate.from <= index && index < candidate.until,
+    );
+    if (fight === undefined) return undefined;
+    let spot = foeSpots.get(fight.phaseKey);
+    if (spot === undefined) {
+      const lead = fight.kind === 'combat' ? undefined : points.foePoints?.[0];
+      const source =
+        cagePointOf(fight.phaseKey) ??
+        (wheelPhaseKeys.has(fight.phaseKey) ? points.shipWheel : undefined) ??
+        cocoon;
+      const near =
+        lead ??
+        (source === undefined
+          ? nearClear(fallback, standing, true, beside)
+          : nearClear(source, standing, false, beside));
+      spot = Object.freeze({
+        x: near.x,
+        y: near.y,
+        precision: lead === undefined ? ('arranged' as const) : ('exact' as const),
+      });
+      foeSpots.set(fight.phaseKey, spot);
+    }
+    return Object.freeze({
+      kind: fight.kind,
+      phaseKey: fight.phaseKey,
+      definitionKey: fight.definition.key,
+      spot,
+    });
+  };
   const heroAnchored = (thing: Thing) =>
     thing.placement.kind === 'arranged' && thing.placement.anchor.kind === 'hero';
 
@@ -906,9 +1001,15 @@ export function liveRoomMapForProjectEvaluationAssembly(
     // A fight or a boss's defeat never removes her: she stays at her last spot, assumed.
     const anchor = hero ?? asArranged(lastHero)!;
     lastHero = anchor;
-    // She is drawn beside her anchor, clear of what stands now; she claims no spot.
+    // She is drawn beside her anchor, clear of what stands now and of the fight; she claims no spot.
     const standing = present.map(({ thing }) => spots.get(thing.key)!);
-    const near = nearClear(anchor, standing, true, beside);
+    const foe = index < END ? foeAt(index, standing) : undefined;
+    const near = nearClear(
+      anchor,
+      foe === undefined ? standing : [...standing, foe.spot],
+      true,
+      beside,
+    );
     const heroHere: RoomMapSpot =
       near === anchor
         ? anchor
@@ -928,6 +1029,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
     return Object.freeze({
       hero: heroHere,
       things: Object.freeze([...unique.values()]),
+      ...(foe === undefined ? {} : { foe }),
     });
   };
 

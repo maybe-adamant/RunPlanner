@@ -398,6 +398,7 @@ export {
 export {
   liveRoomMapForProjectEvaluationAssembly,
   type LiveMapEntry,
+  type LiveMapFoe,
   type LiveMapItem,
   type LiveMapMoment,
   type LiveMapPart,
