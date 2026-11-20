@@ -1109,9 +1109,12 @@ door's press starts, by default as drawn.
 The result names its default; taking the verb as is keeps it, so editing the
 result is still the one edit. The item Travel Deal restocks is staged the same
 way at the purchase or rush that restocks it, but asked: the item that edit
-stocks is no default. A purchase whose pickup opens its own result, such as a
-bought boon's offer, stages that result instead and keeps the restocked item as
-stocked.
+stocks is no default. A purchase whose pickup opens its own result (a boon's or
+a Mystery Box god's offer, a Pom's level, an Anvil result, a Path of Stars
+screen) stages that result first and the restocked item after it, read where
+that result's pick leaves the edit; all of it is one edit. The standing
+purchase that restocked reopens at the restocked item, its stocked item then
+the default.
 
 At the frontier the room publishes its **progression**: leaving, once the
 walk passes the room with nothing required live, or choosing the next Ship

@@ -617,7 +617,8 @@ row that triggers Travel Deal renders the refill's inventory controls as its
 second line, a Restock line: for a Shrine, the rush of the engine's refill
 source (the first initial rush made with Travel Deal); for a Well,
 its first purchase; for a World Shop, the
-purchase the refill entry names as its source. The line has no placeholder. A
+purchase the refill entry names as its source, whose restocked item is a chip
+that reopens that purchase's picker at its restock step. The line has no placeholder. A
 purchased refill that no line hosts keeps its own purchase row with a bound
 removal, and refill findings route to the line's control or to that row.
 

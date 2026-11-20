@@ -288,6 +288,12 @@ export interface LiveStagedChoice {
    * taking the verb as is keeps; without one the picker asks.
    */
   readonly defaulted?: true;
+  /**
+   * The result read next, where this one's pick leaves the edit, as a further
+   * step of the same edit: the item Travel Deal restocks, after the bought
+   * item's own result.
+   */
+  readonly then?: LiveStagedChoice;
 }
 
 /** Whether Sea Star copies the pickup, with the commands taking it that way. */
@@ -541,12 +547,41 @@ interface ObjectPurchase {
   readonly reference: RoomActionReference;
   readonly command: ProjectCommand;
   readonly indexes: ReadonlySet<number>;
-  readonly choice?: LiveVerbChoice;
+  /** The item Travel Deal restocks as the purchase settles. */
+  readonly restocks?: LiveStagedChoice;
 }
 
-/** The item Travel Deal restocks, asked at the refill the purchase or rush stocks. */
-function travelDealRefillChoice(owner: SemanticAddress): LiveStagedChoice {
-  return frozen({ picker: 'travelDealRefill' as const, timing: 'staged' as const, owner });
+/**
+ * The item Travel Deal restocks, at the refill the purchase or rush stocks:
+ * asked on a new purchase, whose stocked draw is no default; a standing
+ * purchase's stocked item is its default.
+ */
+function travelDealRefillChoice(owner: SemanticAddress, defaulted = false): LiveStagedChoice {
+  return frozen({
+    picker: 'travelDealRefill' as const,
+    timing: 'staged' as const,
+    owner,
+    ...(defaulted ? { defaulted: true as const } : {}),
+  });
+}
+
+/** The item Travel Deal restocks among a purchase's steps, if any. */
+function restockOf(choice: LiveVerbChoice | undefined): LiveStagedChoice | undefined {
+  if (choice?.timing !== 'staged') return undefined;
+  return choice.picker === 'travelDealRefill' ? choice : choice.then;
+}
+
+/**
+ * A purchase's steps: the bought item's own result, then the item the purchase
+ * restocks; either alone where the other is absent.
+ */
+function thenRestock(
+  own: LiveVerbChoice | undefined,
+  restocks: LiveStagedChoice | undefined,
+): LiveVerbChoice | undefined {
+  if (restocks === undefined) return own;
+  if (own === undefined) return restocks;
+  return own.timing === 'staged' ? frozen({ ...own, then: restocks }) : own;
 }
 
 /**
@@ -568,7 +603,7 @@ function objectPurchases(
   const positioned = (
     object: LiveObjectKind,
     command: PositionedCommand,
-    choice?: LiveVerbChoice,
+    restocks?: LiveStagedChoice,
     probe: PositionedCommand = command,
   ) => {
     const indexes = positionedCommandInsertionIndexes(document, catalog, probe);
@@ -580,7 +615,7 @@ function objectPurchases(
         reference: positionedCommandReference(command),
         command,
         indexes: new Set(indexes),
-        ...(choice === undefined ? {} : { choice }),
+        ...(restocks === undefined ? {} : { restocks }),
       }),
     );
   };
@@ -808,7 +843,7 @@ function standingDispositionVerbs(
       : kind === 'artificer'
         ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
         : kind === 'normal'
-          ? standingSeaStarPicks(
+          ? (standingSeaStarPicks(
               catalog,
               assembly,
               authored,
@@ -816,7 +851,9 @@ function standingDispositionVerbs(
               commands,
               standing,
               outcome,
-            )
+            ) ??
+            // A standing purchase reopens at the item Travel Deal restocked on it.
+            (standing ? restockOf(outcome) : undefined))
           : undefined;
     return [
       frozen({
@@ -1293,6 +1330,8 @@ function mysterySourcePicks(
   box: ResolvedRewardOffer,
   role: string,
   commands: readonly ProjectCommand[],
+  /** The item the purchase restocks, asked after the god's boon offer. */
+  restocks?: LiveStagedChoice,
 ): LiveVerbChoice | undefined {
   const entry = takenEntry(occurrence, reference);
   if (entry === undefined) return undefined;
@@ -1320,6 +1359,7 @@ function mysterySourcePicks(
     picker: 'traitOffer' as const,
     timing: 'staged' as const,
     owner: createTraitOfferAddress(entry, role),
+    ...(restocks === undefined ? {} : { then: restocks }),
   });
   return frozen({
     picker: 'mysterySource' as const,
@@ -1427,7 +1467,24 @@ function rowChoice(
               authored,
               createShopOfferAddress(biome, occurrence.occurrenceId, reference.offerKey),
             )?.acquisition;
-      return outcome === undefined || role === undefined ? undefined : pickupOutcome(outcome, role);
+      const own =
+        outcome === undefined || role === undefined ? undefined : pickupOutcome(outcome, role);
+      // The purchase Travel Deal restocked on reopens at the item it restocked, after its own.
+      const restocked =
+        roomObjectInteractionsForProjectEvaluationAssembly(assembly, occurrence)?.worldShop
+          ?.travelDealRestockedOfferKey === reference.offerKey;
+      const stocked =
+        authored?.state.kind === 'shop' &&
+        authored.state.shop?.travelDealRefill?.reward?.offer !== undefined;
+      return thenRestock(
+        own,
+        restocked
+          ? travelDealRefillChoice(
+              createShopOfferAddress(biome, occurrence.occurrenceId, TRAVEL_DEAL_REFILL_ENTRY_KEY),
+              stocked,
+            )
+          : undefined,
+      );
     }
     case 'interactKeepsakeRack':
       return rowResult('keepsake', createPostbossKeepsakeSelectionAddress(occurrence));
@@ -2226,9 +2283,8 @@ function buildLiveRoom(
           purchase.reference,
           { participation: 'optional' },
           { kind: 'place', command: atIndex(purchase.command, gap) },
-          // A purchase whose own pickup opens a result takes that one; Travel Deal's item is
-          // then stocked by the purchase's settlement and kept as drawn.
-          pickerOf(purchase.reference) ?? purchase.choice,
+          // The bought item's own result first, then the item Travel Deal restocks.
+          thenRestock(pickerOf(purchase.reference), purchase.restocks),
         ),
       ]);
     for (const { object, owner, gap: verbGap, verb } of choiceVerbs)
@@ -2333,6 +2389,8 @@ function buildLiveRoom(
           offer!,
           role,
           verb.commands!,
+          // The item Travel Deal restocks follows the god's boon offer.
+          restockOf(choice),
         );
         if (mystery !== undefined) {
           // The god's pick supplies the verb's commands.

@@ -458,7 +458,9 @@ Anvil result, a Path of Stars screen, the rack's keepsake, a locked door's
 customized fight) closes the picker and opens that draft editor on the staged
 verb: the verb's edit is settled but not published, and the editor reads its
 options there, as on a placed row; its Save takes the verb even with the value
-unchanged. Nothing opens afterwards elsewhere: a result whose context the
+unchanged. A popup result the purchase Travel Deal restocks on continues, on
+its Save, with the restocked item in its own small editor, read where the popup's
+value leaves the verb; only that last pick commits. Nothing opens afterwards elsewhere: a result whose context the
 staged edit does not reach is taken as is and waits on its row. Every path is one settlement: the last pick, or the
 popup's Save, commits the verb and its result together as one Undo step. Escape
 at any step, or Cancel, leaves the plan as it was, and the picker or editor

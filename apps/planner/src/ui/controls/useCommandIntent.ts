@@ -18,6 +18,14 @@ import { useAppDispatch, type AppDispatch } from '@planner/state/store';
  */
 export const StagedCommandsContext = createContext<readonly ProjectCommand[]>([]);
 
+/**
+ * Where a staged picker's commit goes when the edit continues with a further result: the staged
+ * commands and the picker's own, which the next step completes instead of dispatching.
+ */
+export const StagedContinuationContext = createContext<
+  ((commands: readonly ProjectCommand[]) => void) | undefined
+>(undefined);
+
 /** Whether a picker completes a staged verb, whose unchanged value still takes the verb. */
 export function useStaged(): boolean {
   return useContext(StagedCommandsContext).length > 0;
@@ -28,7 +36,12 @@ export function dispatchCommandIntent(
   dispatch: AppDispatch,
   intent: WorkspaceCommandIntent,
   staged: readonly ProjectCommand[] = [],
+  continueWith?: (commands: readonly ProjectCommand[]) => void,
 ): void {
+  if (continueWith !== undefined) {
+    continueWith([...staged, intent.command]);
+    return;
+  }
   if (intent.focus?.timing === 'before') {
     dispatch(semanticOwnerFocused(intent.focus.owner));
   }
@@ -45,9 +58,10 @@ export function dispatchCommandIntent(
 export function useCommandIntent(): (intent: WorkspaceCommandIntent) => void {
   const dispatch = useAppDispatch();
   const staged = useContext(StagedCommandsContext);
+  const continueWith = useContext(StagedContinuationContext);
   return useCallback(
-    (intent) => dispatchCommandIntent(dispatch, intent, staged),
-    [dispatch, staged],
+    (intent) => dispatchCommandIntent(dispatch, intent, staged, continueWith),
+    [continueWith, dispatch, staged],
   );
 }
 
@@ -55,11 +69,13 @@ export function useCommandIntent(): (intent: WorkspaceCommandIntent) => void {
 export function useCommandsIntent(): (intent: WorkspaceCommandsIntent) => void {
   const dispatch = useAppDispatch();
   const staged = useContext(StagedCommandsContext);
+  const continueWith = useContext(StagedContinuationContext);
   return useCallback(
     (intent) => {
       const commands = [...staged, ...intent.commands];
-      if (commands.length > 0) dispatch(authoredProjectCommandsDispatched(commands));
+      if (continueWith !== undefined) continueWith(commands);
+      else if (commands.length > 0) dispatch(authoredProjectCommandsDispatched(commands));
     },
-    [dispatch, staged],
+    [continueWith, dispatch, staged],
   );
 }

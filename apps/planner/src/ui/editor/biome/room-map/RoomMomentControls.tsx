@@ -97,7 +97,22 @@ export function RoomMomentControls({
             <span key="keepsake">{content}</span>
           ),
           row.travelDealLine === undefined ? null : (
-            <TravelDealLine interactions={interactions} key="restock" line={row.travelDealLine} />
+            <TravelDealLine
+              interactions={interactions}
+              key="restock"
+              line={row.travelDealLine}
+              purchase={
+                actions?.live === undefined
+                  ? undefined
+                  : {
+                      // The Timeline announces the edit; the map adds no message of its own.
+                      announce: () => undefined,
+                      biomeKey: room.address.biomeKey,
+                      live: actions.live,
+                      row,
+                    }
+              }
+            />
           ),
           row.purgingPoolRefresh === undefined ? null : (
             <PurgingPoolRefreshRow

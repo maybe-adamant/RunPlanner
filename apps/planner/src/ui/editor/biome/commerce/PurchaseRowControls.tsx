@@ -5,22 +5,38 @@ import {
   requireWorkspaceInteraction,
   type WorkspaceInteractionCatalog,
   type WorkspaceRoomActionRow,
+  type WorkspaceRoomLive,
 } from '@planner/projections/structured-workspace';
+import { shopItemIcon } from '@planner/ui/artwork/rewardIcon';
+import { VerbPicker } from '../VerbPicker';
+import { hintProps } from '@planner/ui/controls/hint';
 import { RewardControlEditor } from '@planner/ui/editor/rewards/RewardControlEditor';
 import { TimelineRow } from '../TimelineRow';
 import { HermesShrineSlotEditor, StygianWellSlotEditor } from './RoomInventoryPanel';
 import { OfferConditionMark } from '@planner/ui/feedback/OfferConditionMark';
 
+/** The purchase row a World Shop restock reopens at its restock step. */
+export interface TravelDealPurchase {
+  readonly announce: (message: string) => void;
+  readonly biomeKey: string;
+  readonly live: WorkspaceRoomLive;
+  readonly row: WorkspaceRoomActionRow;
+}
+
 /**
  * The Travel Deal item authored as the continuation of the purchase that
- * triggers it; buying it is its own timeline action.
+ * triggers it; buying it is its own timeline action. A World Shop restock is a
+ * step of its purchase's picker, which its chip reopens at that step.
  */
 export function TravelDealLine({
   interactions,
   line,
+  purchase,
 }: {
   readonly interactions: WorkspaceInteractionCatalog;
   readonly line: NonNullable<WorkspaceRoomActionRow['travelDealLine']>;
+  /** The purchase row restocking it, once placed. */
+  readonly purchase?: TravelDealPurchase | undefined;
 }) {
   return (
     <TimelineRow
@@ -29,7 +45,11 @@ export function TravelDealLine({
       notice
       editors={
         <span className="offer-condition-line">
-          {travelDealLineEditor(interactions, line)}
+          {line.kind === 'worldShop' && purchase !== undefined && purchase.row.rank !== null ? (
+            <WorldShopRestock interactions={interactions} line={line} purchase={purchase} />
+          ) : (
+            travelDealLineEditor(interactions, line)
+          )}
           <OfferConditionMark conditions={[travelDealLineCondition(interactions, line)]} />
         </span>
       }
@@ -42,6 +62,53 @@ export function TravelDealLine({
         </>
       }
     />
+  );
+}
+
+/** The World Shop's restocked item as a chip opening its purchase's picker at the restock. */
+function WorldShopRestock({
+  interactions,
+  line,
+  purchase,
+}: {
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly line: Extract<
+    NonNullable<WorkspaceRoomActionRow['travelDealLine']>,
+    { readonly kind: 'worldShop' }
+  >;
+  readonly purchase: TravelDealPurchase;
+}) {
+  const control = line.offer.rewardControl;
+  const optionKey = control.shopOption?.selectedOptionKey ?? null;
+  const option = control.shopOption?.options.find((candidate) => candidate.key === optionKey);
+
+  const { row } = purchase;
+  return (
+    <VerbPicker
+      announce={purchase.announce}
+      applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
+      biomeKey={purchase.biomeKey}
+      interactions={interactions}
+      label="Restock"
+      menu={purchase.live.menuAt({ kind: 'row', rowKey: row.key })}
+      restock
+    >
+      <button
+        aria-label="Travel Deal Item"
+        className="timeline-chip"
+        type="button"
+        {...hintProps(option?.label, undefined, 'Travel Deal Item')}
+      >
+        {optionKey === null || control.offer === null ? (
+          <span aria-hidden="true">?</span>
+        ) : (
+          <ArtworkIcon
+            className="artwork-label-icon"
+            source={shopItemIcon(optionKey, control.offer)}
+          />
+        )}
+      </button>
+    </VerbPicker>
   );
 }
 

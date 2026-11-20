@@ -1247,19 +1247,27 @@ describe('live interactions at a gap', () => {
     const unbought = withShopRefill(stockedEarly, undefined);
     const first = shopVerbs(unbought);
     expect(first.length).toBeGreaterThan(0);
-    // Each purchase asks the item it restocks, but a bought boon, which asks its own offer.
+    // Each purchase asks the item it restocks; a bought boon asks its own offer first.
+    const steps = (choice: LiveVerb['choice']) =>
+      choice?.timing === 'staged' ? [choice.picker, choice.then?.picker] : [choice?.picker];
     expect(
       new Set(
-        first.map((verb) => [
-          (verb.reference as { readonly offerKey?: string }).offerKey,
-          verb.choice?.picker,
-        ]),
+        first.map((verb) =>
+          JSON.stringify([
+            (verb.reference as { readonly offerKey?: string }).offerKey,
+            ...steps(verb.choice),
+          ]),
+        ),
       ),
     ).toEqual(
       new Set(
         first.map((verb) => {
           const offerKey = (verb.reference as { readonly offerKey?: string }).offerKey;
-          return [offerKey, offerKey === 'Boon' ? 'traitOffer' : 'travelDealRefill'];
+          return JSON.stringify(
+            offerKey === 'Boon'
+              ? [offerKey, 'traitOffer', 'travelDealRefill']
+              : [offerKey, 'travelDealRefill', undefined],
+          );
         }),
       ),
     );

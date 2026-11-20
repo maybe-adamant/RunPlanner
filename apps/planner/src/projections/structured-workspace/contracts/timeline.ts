@@ -356,6 +356,13 @@ export interface WorkspaceLiveGap {
   >;
 }
 
+/** A further staged result of one edit: its picker, at the owner its command edits. */
+export interface WorkspaceStagedStep {
+  readonly picker: import('@run-planner/engine/simulation').LiveStagedPicker;
+  readonly owner: import('@run-planner/engine/authored-project').SemanticAddress;
+  readonly then?: WorkspaceStagedStep;
+}
+
 /** What picking a verb menu entry does. */
 export type WorkspaceVerbMenuTake =
   /** What the row already does: nothing changes. */
@@ -379,6 +386,10 @@ export type WorkspaceVerbMenuTake =
       readonly commands: readonly ProjectCommand[];
       /** The row the staged edit places or keeps, which the picker belongs to. */
       readonly rowKey?: string;
+      /** The verb's own edit settles the value the picker shows selected; else it asks. */
+      readonly defaulted?: true;
+      /** The result picked next, where the picker's own command leaves the edit. */
+      readonly then?: WorkspaceStagedStep;
     }
   /** Picks a door, cage or wheel press's target, then stages it and picks its result. */
   | {
