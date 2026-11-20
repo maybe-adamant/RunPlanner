@@ -41,6 +41,8 @@ export function isFineGrainedFindingOwner(address: SemanticAddress): boolean {
     case 'gorgonPhase':
     case 'figLeafPhase':
     case 'aetosPhase':
+    case 'nemesisBetPhase':
+    case 'anomalyClearedPhase':
     case 'nemesisRandomEvent':
     case 'traitOffer':
     case 'traitAcquisitionTarget':

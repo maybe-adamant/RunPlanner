@@ -1,9 +1,16 @@
-import type { WorkspaceRoomSummary } from '@planner/projections/structured-workspace';
+import type {
+  WorkspaceEncounterPhase,
+  WorkspaceRoomSummary,
+} from '@planner/projections/structured-workspace';
 import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import { declaredChoicesPicker } from '@planner/projections/contextual/contextualPicker';
-import { useControlElementId, useFindingMark } from '@planner/ui/feedback/useFindingTarget';
+import {
+  useControlElementId,
+  useFindingMark,
+  useFindingTarget,
+} from '@planner/ui/feedback/useFindingTarget';
 import { roomKindIcon } from '../roomIcon';
 import { RoomOptionFace } from '../RoomNumberIcon';
 import { WordOutcomePicker } from '../NemesisEventEditor';
@@ -68,15 +75,28 @@ const anomalyOutcomes = [
   { value: 'notCleared', label: 'Not cleared' },
 ] as const;
 
-export function AnomalyClearedControl({ room }: { readonly room: WorkspaceRoomSummary }) {
+/** Whether the Anomaly's capture was cleared, answered at its fight's outcome. */
+export function AnomalyClearedControl({
+  phase,
+  room,
+}: {
+  readonly phase: WorkspaceEncounterPhase;
+  readonly room: WorkspaceRoomSummary;
+}) {
   const dispatch = useAppDispatch();
   const controlId = useControlElementId();
+  const findingTarget = useFindingTarget();
   const anomaly = room.anomaly;
   if (anomaly === undefined) return null;
+  const id = controlId(`anomaly-cleared-${semanticAddressKey(room.address)}`);
   return (
     <WordOutcomePicker
       choices={anomalyOutcomes}
-      id={controlId(`anomaly-cleared-${semanticAddressKey(room.address)}`)}
+      empty="Outcome"
+      {...(phase.anomalyCleared === undefined
+        ? {}
+        : { findingTarget: findingTarget(phase.anomalyCleared.address, id, phase.address) })}
+      id={id}
       name="Anomaly outcome"
       onSelect={(value) =>
         dispatch(
@@ -87,7 +107,7 @@ export function AnomalyClearedControl({ room }: { readonly room: WorkspaceRoomSu
           }),
         )
       }
-      selected={anomaly.success ? 'cleared' : 'notCleared'}
+      selected={anomaly.success === null ? null : anomaly.success ? 'cleared' : 'notCleared'}
     />
   );
 }

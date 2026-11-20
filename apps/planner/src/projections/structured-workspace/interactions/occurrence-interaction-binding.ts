@@ -188,11 +188,8 @@ function nemesisEventOutcome(
       intentFor: (result: string) =>
         intent({ ...value, result: result === 'failure' ? 'failure' : 'success' }),
     });
-  // Her answer follows what she trades: until that is chosen, the stored default is not hers.
-  const unanswered = value.kind === 'traitTrade' ? value.traitKey === null : reward === null;
   return Object.freeze({
     selected: value.response,
-    ...(unanswered ? { unanswered: true as const } : {}),
     choices: Object.freeze(
       (['accept', 'decline'] as const).map((response) =>
         Object.freeze({ value: response, label: nemesisResponseLabels[response] }),

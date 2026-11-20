@@ -177,7 +177,9 @@ export function EncounterEventControls({
           phase={controls.phase}
         />
       )}
-      {controls.choices.includes('anomalyCleared') ? <AnomalyClearedControl room={room} /> : null}
+      {controls.choices.includes('anomalyCleared') ? (
+        <AnomalyClearedControl phase={controls.phase} room={room} />
+      ) : null}
     </>
   );
 }

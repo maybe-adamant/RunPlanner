@@ -127,6 +127,8 @@ export function workspaceOccurrenceOwnedMarkers(
         : [phase.traitOffer.marker, ...phase.traitOffer.children.map((child) => child.marker)]),
       ...(phase.figLeaf === undefined ? [] : [phase.figLeaf.marker]),
       ...(phase.aetos === undefined ? [] : [phase.aetos.marker]),
+      ...(phase.nemesisBet === undefined ? [] : [phase.nemesisBet.marker]),
+      ...(phase.anomalyCleared === undefined ? [] : [phase.anomalyCleared.marker]),
       ...(phase.gorgonCondition === undefined ? [] : [phase.gorgonCondition.marker]),
       ...(phase.gorgonAthena === undefined ? [] : [phase.gorgonAthena.marker]),
     ]),

@@ -5,6 +5,8 @@ import type {
   AuthoredNemesisRandomEventKind,
   AuthoredNemesisRandomEventOutcome,
   AetosPhaseAddress,
+  AnomalyClearedPhaseAddress,
+  NemesisBetPhaseAddress,
   EncounterPhaseAddress,
   FigLeafPhaseAddress,
   GorgonPhaseAddress,
@@ -323,9 +325,8 @@ export interface WorkspaceNemesisEventInteraction extends WorkspaceNemesisEventS
 
 /** The settled end of a Nemesis event, chosen where its encounter ends. */
 export interface WorkspaceNemesisEventOutcome {
-  readonly selected: string;
-  /** What she trades is not chosen yet, so the stored default answer is not hers yet. */
-  readonly unanswered?: true;
+  /** Null while her answer is unanswered. */
+  readonly selected: string | null;
   readonly choices: readonly { readonly value: string; readonly label: string }[];
   readonly intentFor: (
     value: string,
@@ -385,7 +386,8 @@ export interface WorkspaceNemesisBetInteraction {
     Extract<ProjectCommand, { readonly kind: 'ReplaceNemesisBetOutcome' }>
   >;
   readonly key: string;
-  readonly outcome: AuthoredNemesisBetOutcome;
+  /** Null while the kill race is unanswered. */
+  readonly outcome: AuthoredNemesisBetOutcome | null;
   readonly owner: EncounterPhaseAddress;
 }
 
@@ -551,8 +553,16 @@ export interface WorkspaceEncounterPhase {
   };
   /** Present while the phase resolves to a Nemesis combat with a kill race. */
   readonly nemesisBet?: {
+    readonly address: NemesisBetPhaseAddress;
+    readonly marker: WorkspaceMarker;
     readonly interactionKey: string;
-    readonly outcome: AuthoredNemesisBetOutcome;
+    /** Null while the kill race is unanswered. */
+    readonly outcome: AuthoredNemesisBetOutcome | null;
+  };
+  /** Present in an Anomaly, whose capture is answered at this phase's outcome. */
+  readonly anomalyCleared?: {
+    readonly address: AnomalyClearedPhaseAddress;
+    readonly marker: WorkspaceMarker;
   };
   /** Selected encounter-local trait offer, when this phase owns one. */
   readonly traitOffer?: WorkspaceTraitOfferControl;

@@ -869,7 +869,7 @@ function TwistStep({
   );
 }
 
-/** How a pressed switch's fight ends, read where pressing it leaves it, its claim the default. */
+/** How a pressed switch's fight ends, read where pressing it leaves it; asked, with no default. */
 function SwitchOutcomeStep({
   flow,
   step,
@@ -896,7 +896,7 @@ function SwitchOutcomeStep({
                 value: choice.key,
                 label: choice.nectar ? `${choice.label} with Nectar` : choice.label,
               })),
-              outcome.current,
+              outcome.current ?? undefined,
             )
       }
       onSelect={(key) => {

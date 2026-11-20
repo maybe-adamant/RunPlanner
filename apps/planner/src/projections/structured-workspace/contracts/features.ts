@@ -555,12 +555,14 @@ export interface WorkspaceChallengeSwitchElite {
 /** How a pressed switch's fight ended and whether its claim dropped the bonus Nectar, picked on its use row. */
 export interface WorkspaceChallengeSwitchOutcome {
   readonly interactionKey: string;
-  /** The current choice's key. */
-  readonly current: string;
+  /** The current choice's key; null while the pressed fight's outcome is unanswered. */
+  readonly current: string | null;
   /** Each outcome, followed by the same outcome with the Nectar where its claim can drop it. */
   readonly choices: readonly {
     readonly key: string;
-    readonly outcome: import('@run-planner/engine/simulation').ChallengeSwitchOutcomeInteraction['current'];
+    readonly outcome: NonNullable<
+      import('@run-planner/engine/simulation').ChallengeSwitchOutcomeInteraction['current']
+    >;
     readonly nectar: boolean;
     readonly label: string;
   }[];

@@ -821,6 +821,12 @@ export function EncounterOutcomeControls({
     nemesisBetInteraction === undefined ? null : (
       <WordOutcomePicker
         choices={nemesisBetInteraction.choices}
+        empty="Outcome"
+        findingTarget={findingTarget(
+          nemesisBet!.address,
+          `nemesis-bet-${nemesisBetInteraction.key}`,
+          phase.address,
+        )}
         id={`nemesis-bet-${nemesisBetInteraction.key}`}
         key="nemesisBet"
         name="Outcome"

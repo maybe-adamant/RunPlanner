@@ -279,8 +279,9 @@ describe('room map hotspots', () => {
     expect(mark.tagName).toBe('BUTTON');
     await view.user.click(mark);
     const popover = screen.getByRole('dialog', { name: mark.getAttribute('aria-label')! });
+    // Whether it was cleared is asked: unanswered, the outcome shows its empty face.
     expect(within(popover).getByRole('button', { name: /^Anomaly outcome/ }).textContent).toBe(
-      'Cleared',
+      'Outcome',
     );
   });
 

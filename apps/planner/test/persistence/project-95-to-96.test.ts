@@ -79,6 +79,7 @@ function withoutChain(project: ProjectDocument): Encoded {
  * What an old save holds once migrated, where room creation now seeds no rows:
  * schema-95 Hub creation seeded the N Boss's required reward and Postboss's
  * fountain, and schema 97 gave every keepsake rack its use after the fountain.
+ * An old save's kill race was a win by omission, where a new room leaves it unanswered.
  */
 function withLegacySeededRows(project: ProjectDocument): ProjectDocument {
   const seeded = (biomeKey: string, occurrence: RoomOccurrence): RoomActionReference[] => {
@@ -111,6 +112,14 @@ function withLegacySeededRows(project: ProjectDocument): ProjectDocument {
                 ...biome.topology,
                 occurrences: biome.topology.occurrences.map((occurrence) => ({
                   ...occurrence,
+                  encounters: {
+                    ...occurrence.encounters,
+                    nemesisBetOutcomeByPhase: Object.fromEntries(
+                      Object.entries(occurrence.encounters.nemesisBetOutcomeByPhase).map(
+                        ([phaseKey, outcome]) => [phaseKey, outcome ?? 'win'],
+                      ),
+                    ),
+                  },
                   roomActions: { order: seeded(biome.biomeKey, occurrence) },
                 })),
               },

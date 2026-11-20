@@ -173,7 +173,13 @@ describe('OccurrenceRoomFeatures', () => {
   });
 
   it('decides the Anomaly outcome at its Combat, before its end and reward pickup', async () => {
-    const { occurrenceId, project } = reachedAnomalyProject();
+    const reached = reachedAnomalyProject();
+    const occurrenceId = reached.occurrenceId;
+    const project = applyProjectCommand(reached.project, catalog, {
+      kind: 'ReplaceAnomalySuccess',
+      occurrence: createOccurrenceAddress(createBiomeAddress('Underworld', 'G'), occurrenceId),
+      success: true,
+    });
     const application = createApplication();
     const dispatch = vi.spyOn(application.store, 'dispatch');
     const view = renderOccurrenceWorkbench(
@@ -290,7 +296,7 @@ describe('OccurrenceRoomFeatures', () => {
     await waitFor(() =>
       expect(authoredEvent()?.encounters.nemesisRandomEventByPhase?.Encounter).toEqual({
         kind: 'goldTrade',
-        response: 'decline',
+        response: null,
       }),
     );
     const actionOwner = createRoomActionAddress(
@@ -336,7 +342,8 @@ describe('OccurrenceRoomFeatures', () => {
       within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
         name: /^Nemesis outcome/,
       });
-    expect(outcome().textContent).toBe('Declined');
+    // Choosing her item answers nothing: her answer is still empty.
+    expect(outcome().textContent).toBe('Response');
     await view.user.click(outcome());
     await view.user.click(await screen.findByRole('option', { name: 'Accepted' }));
     await waitFor(() =>
@@ -365,7 +372,7 @@ describe('OccurrenceRoomFeatures', () => {
     // Undo takes back the pickup, then her answer.
     act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
     act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
-    await waitFor(() => expect(outcome().textContent).toBe('Declined'));
+    await waitFor(() => expect(outcome().textContent).toBe('Response'));
     expect(
       [...document.querySelectorAll<HTMLElement>('[data-room-action-key]')].some(
         (row) => row.dataset.roomActionKey === generatedAction,
@@ -416,7 +423,7 @@ describe('OccurrenceRoomFeatures', () => {
     await waitFor(() =>
       expect(authoredOccurrence()?.encounters.nemesisRandomEventByPhase?.Encounter).toEqual({
         kind: 'goldTrade',
-        response: 'decline',
+        response: null,
       }),
     );
     expect(history().past).toHaveLength(pastCount + 2);
@@ -526,23 +533,23 @@ describe('OccurrenceRoomFeatures', () => {
     expect(
       trait.compareDocumentPosition(fixedReward) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    // Her answer ends the sentence, empty and waiting until the boon she takes is chosen.
+    // Her answer ends the sentence, empty until it is answered.
     const traitAnswer = within(freeAction).getByRole('button', { name: /^Nemesis outcome/ });
     expect(
       fixedReward.compareDocumentPosition(traitAnswer) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(traitAnswer.textContent).toBe('Response');
-    expect((traitAnswer as HTMLButtonElement).disabled).toBe(true);
     await view.user.click(trait);
     const listbox = await screen.findByRole('listbox');
     const firstChoice = within(listbox).getAllByRole('option')[0];
     if (firstChoice === undefined) throw new Error('Nemesis trait choices are missing');
     await view.user.click(firstChoice);
     expect(trait.textContent).not.toContain('Choose a boon');
+    // Choosing what she takes answers nothing: her answer stays empty.
     await waitFor(() =>
       expect(
         within(nemesisAction()).getByRole('button', { name: /^Nemesis outcome/ }).textContent,
-      ).toBe('Declined'),
+      ).toBe('Response'),
     );
 
     await waitFor(() =>
@@ -560,10 +567,9 @@ describe('OccurrenceRoomFeatures', () => {
     freeAction = nemesisAction();
     expect(within(freeAction).getByText('hits you to get')).toBeTruthy();
     expect(within(freeAction).getByRole('button', { name: 'Reward' })).toBeTruthy();
-    // Her unchosen reward stops the walk at her row; her stored default is not her answer yet.
+    // Her unchosen reward and answer stop the walk at her row; her answer stands empty.
     const damageAnswer = within(freeAction).getByRole('button', { name: /^Nemesis outcome/ });
     expect(damageAnswer.textContent).toBe('Response');
-    expect((damageAnswer as HTMLButtonElement).disabled).toBe(true);
     const damageReward = within(freeAction).getByRole('button', { name: 'Reward' });
     expect(
       damageReward.compareDocumentPosition(damageAnswer) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -610,16 +616,22 @@ describe('OccurrenceRoomFeatures', () => {
     const reward = () =>
       authoredOccurrence()?.acquisitionSites?.['nemesisGenerated:Encounter']?.pickupEntries?.result;
 
-    // A new contest has lost, with no success item planned; the row shows her Consolation.
-    expect(result().textContent).toBe('Failed');
+    // A new contest reads "Hit Nemesis → Result": unanswered, no item and no Consolation.
+    expect(result().textContent).toBe('Result');
     expect(sentence().contains(result())).toBe(true);
     expect(reward() ?? null).toBeNull();
+    expect(within(sentence()).queryByRole('img', { name: 'Red Onion' })).toBeNull();
+    expect(within(sentence()).queryByRole('button', { name: 'Reward' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^Nemesis outcome/ })).toHaveLength(1);
+
+    // A failure drops her Consolation, shown after the result.
+    await choose('Failed');
+    await waitFor(() => expect(result().textContent).toBe('Failed'));
     const consolation = within(sentence()).getByRole('img', { name: 'Red Onion' });
     expect(
       result().compareDocumentPosition(consolation) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(within(sentence()).queryByRole('button', { name: 'Reward' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: /^Nemesis outcome/ })).toHaveLength(1);
 
     // A success draws her own item, chosen after the result.
     await choose('Succeeded');
@@ -970,7 +982,7 @@ describe('OccurrenceRoomFeatures', () => {
     await view.user.click(await screen.findByRole('option', { name: 'Damage contest' }));
     expect(authoredFields()?.encounters.nemesisRandomEventByPhase?.Passive).toEqual({
       kind: 'damageContest',
-      result: 'failure',
+      result: null,
     });
     act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
     expect(view.application.store.getState().projectWorkspace.history!.present).toBe(beforeEvent);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { takeStepDefaults } from '@planner-test/support/live-row';
+import { takeFirstStepItem } from '@planner-test/support/live-row';
 import { act, cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -117,13 +117,14 @@ describe('challenge switch rows on the room Overview', () => {
     await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
 
     await pickRoomObjectAction(user, 'Infernal Trove', 'Press Infernal Trove');
-    // The press takes its fight's outcome as drawn.
-    await takeStepDefaults(user);
+    // The press asks its fight's outcome: nothing is selected until it is answered.
+    await takeFirstStepItem(user);
     expect(
       hostRoom(application).roomActions.order.some(
         (reference) => reference.kind === 'interactChallengeSwitch',
       ),
     ).toBe(true);
+    expect(hostRoom(application).challengeSwitch?.outcome).toBe('left');
   });
 
   it("picks a pressed switch's outcome with or without its Nectar on its Timeline row", async () => {

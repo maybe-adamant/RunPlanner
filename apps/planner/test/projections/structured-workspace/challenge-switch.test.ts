@@ -45,6 +45,17 @@ function observed(
     variantKey,
   });
   if (!used) return next;
+  // A used switch's fight ends with its clean claim.
+  const kind =
+    catalog.challengeSwitches.kinds.byKey[
+      catalog.challengeSwitches.variants.byKey[variantKey]!.switchKind
+    ]!;
+  next = applyProjectCommand(next, catalog, {
+    kind: 'ReplaceChallengeSwitchOutcome',
+    occurrence,
+    outcome: kind.hitRewardType === undefined ? 'finished' : 'hitless',
+    nectarDropped: false,
+  });
   const room = next.route.biomes
     .find((biome) => biome.biomeKey === biomeKey)!
     .topology!.occurrences.find((candidate) => candidate.occurrenceId === occurrenceId)!;
@@ -276,6 +287,36 @@ describe('challenge switch in the structured workspace', () => {
       outcome: 'finished',
       nectar: false,
     });
+    // A press whose fight is not answered yet binds no current outcome.
+    const unansweredProject = observed(
+      createGoldenFGHIProject(),
+      'F',
+      'golden-f-b5-e1',
+      'TimeChallengeSwitch_Money',
+    );
+    const pressed = applyProjectCommand(unansweredProject, catalog, {
+      kind: 'InsertRoomAction',
+      action: createRoomActionAddress(
+        createBiomeAddress(unansweredProject.route.routeKey, 'F'),
+        createOccurrenceId('golden-f-b5-e1'),
+        roomActionKey(use),
+      ),
+      reference: use,
+      index: room(
+        projectStructuredWorkspaceFixture(unansweredProject).workspace,
+        'F',
+        'golden-f-b5-e1',
+      ).roomActions!.rows.filter((candidate) => candidate.rank !== null).length,
+    });
+    const unanswered = room(
+      projectStructuredWorkspaceFixture(pressed).workspace,
+      'F',
+      'golden-f-b5-e1',
+    ).roomActions!.rows.find(
+      (candidate) => candidate.reference.kind === 'interactChallengeSwitch',
+    )!.challengeSwitchOutcome!;
+    expect(unanswered.current).toBeNull();
+    expect(unanswered.choices).toEqual(outcome.choices);
     expect(interaction.outcomeIntentFor('left', false)?.command).toMatchObject({
       kind: 'ReplaceChallengeSwitchOutcome',
       outcome: 'left',

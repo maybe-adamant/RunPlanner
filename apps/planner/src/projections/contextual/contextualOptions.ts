@@ -873,6 +873,9 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
     case 'challengeSwitchEliteUnavailable':
     case 'challengeSwitchCustomizationUnavailable':
     case 'challengeSwitchLeftNotLast':
+    case 'challengeSwitchOutcomeMissing':
+    case 'nemesisBetOutcomeMissing':
+    case 'anomalyOutcomeMissing':
     case 'unlockExitCustomizationUnavailable':
     case 'lockedExitSelected':
     case 'roomLayoutEntryUnavailable':

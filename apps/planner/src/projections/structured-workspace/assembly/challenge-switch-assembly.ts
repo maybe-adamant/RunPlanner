@@ -41,7 +41,7 @@ export function observedChallengeSwitchKind(
     : catalog.challengeSwitches.variants.byKey[variantKey]?.switchKind;
 }
 
-type SwitchOutcome = ChallengeSwitchOutcomeInteraction['current'];
+type SwitchOutcome = NonNullable<ChallengeSwitchOutcomeInteraction['current']>;
 
 /** Each outcome as the verb that ends the row's "Use the switch and …" sentence. */
 const outcomeLabels: Readonly<Record<SwitchOutcome, string>> = Object.freeze({
@@ -62,7 +62,10 @@ function outcomeProduct(
 ): WorkspaceChallengeSwitchOutcome {
   return Object.freeze({
     interactionKey,
-    current: challengeSwitchOutcomeKey(outcome.current, outcome.nectarDropped),
+    current:
+      outcome.current === null
+        ? null
+        : challengeSwitchOutcomeKey(outcome.current, outcome.nectarDropped),
     choices: Object.freeze(
       outcome.choices.map((choice) =>
         Object.freeze({

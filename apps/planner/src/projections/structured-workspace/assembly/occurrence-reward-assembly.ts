@@ -16,6 +16,8 @@ import type {
 import {
   createAcquisitionRoleAddress,
   createAetosPhaseAddress,
+  createAnomalyClearedPhaseAddress,
+  createNemesisBetPhaseAddress,
   createFigLeafPhaseAddress,
   createGorgonPhaseAddress,
   createIncomingRewardAddress,
@@ -1125,8 +1127,19 @@ export function activeEncounterPhasesForOwner(
           ? {}
           : {
               nemesisBet: Object.freeze({
+                address: createNemesisBetPhaseAddress(address),
+                marker: input.markerDestinations.marker(createNemesisBetPhaseAddress(address)),
                 interactionKey: semanticAddressKey(address),
                 outcome: requiredNemesisBetOutcome(encounters, domain.slotKey),
+              }),
+            }),
+        // An Anomaly's capture is answered at its fight's outcome.
+        ...(input.occurrence?.anomalyReplacement === undefined
+          ? {}
+          : {
+              anomalyCleared: Object.freeze({
+                address: createAnomalyClearedPhaseAddress(address),
+                marker: input.markerDestinations.marker(createAnomalyClearedPhaseAddress(address)),
               }),
             }),
         // Fig Leaf appears where the engine supports a skip or a skip is authored.
@@ -1172,7 +1185,7 @@ export function activeEncounterPhasesForOwner(
 function requiredNemesisBetOutcome(
   encounters: RoomOccurrence['encounters'],
   phaseKey: string,
-): AuthoredNemesisBetOutcome {
+): AuthoredNemesisBetOutcome | null {
   const outcome = encounters.nemesisBetOutcomeByPhase[phaseKey];
   if (outcome === undefined)
     throw new StructuredWorkspaceProjectionContractError(

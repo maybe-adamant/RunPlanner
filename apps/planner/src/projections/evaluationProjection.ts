@@ -342,6 +342,9 @@ export const findingCopy = {
   challengeSwitchLeftNotLast: {
     title: 'Leaving the switch fight ends the room',
   },
+  challengeSwitchOutcomeMissing: {
+    title: 'Choose how the switch fight ended',
+  },
   unlockExitCustomizationUnavailable: {
     title: "The door's fight cannot spawn these enemies",
   },
@@ -448,6 +451,12 @@ export const findingCopy = {
   aetosAppearanceUnavailable: {
     title: 'Aetos appearance unavailable',
     description: 'Use a supported wave in an eligible encounter; Olympus allows one appearance.',
+  },
+  nemesisBetOutcomeMissing: {
+    title: "Choose how Nemesis's bet ended",
+  },
+  anomalyOutcomeMissing: {
+    title: 'Choose whether the Anomaly was cleared',
   },
   naturalSelectionResultMissing: {
     title: 'Choose Natural Selection targets',

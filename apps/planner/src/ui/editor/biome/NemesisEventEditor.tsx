@@ -10,7 +10,11 @@ import { declaredChoicesPicker } from '@planner/projections/contextual/contextua
 import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
 import { ArtworkChip } from '@planner/ui/editor/rewards/TimelineChip';
 import { RowNpcName } from './RowNpcName';
-import { useFindingTarget, type FindingMarkProps } from '@planner/ui/feedback/useFindingTarget';
+import {
+  useFindingTarget,
+  type FindingMarkProps,
+  type FindingTargetProps,
+} from '@planner/ui/feedback/useFindingTarget';
 import type { WorkspaceFindingControl } from '@planner/projections/structured-workspace';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
@@ -229,20 +233,21 @@ export function NemesisInteractionSentence({
             {reward}
           </span>
         );
-      // The game draws the item once the result is known: hers on success, else her drop.
+      // The game draws the item once the result is known: hers on success, else her drop;
+      // unanswered, she has dropped nothing yet.
       const result =
         pendingResponse === undefined
-          ? interaction.outcome?.selected
+          ? (interaction.outcome?.selected ?? null)
           : pendingResponse.kind === 'picked'
             ? pendingResponse.value
-            : undefined;
+            : null;
       const settled = interaction.settledResult;
       return (
         <span className="nemesis-interaction-sentence">
           {words('Hit')}
           {nemesis}
           {answered}
-          {result === undefined ? null : (
+          {result === null ? null : (
             <>
               <span aria-hidden="true" className="nemesis-result-colon">
                 :
@@ -279,58 +284,61 @@ export function NemesisEventOutcomeControl({
   const pending = usePendingField('response');
   const outcome = interaction.outcome;
   if (outcome === undefined) return null;
-  const emptyLabel = interaction.value?.kind === 'damageContest' ? 'Result' : 'Response';
-  // Until what she trades is chosen, her answer stands empty and waits on it.
-  const unanswered = pending === undefined && outcome.unanswered === true;
   return (
     <RowFlowField field="response">
       <WordOutcomePicker
         choices={outcome.choices}
-        {...(pending?.kind === 'empty' || unanswered ? { empty: emptyLabel } : {})}
-        {...(unanswered ? { disabledHint: candidateWaitingHint } : {})}
+        empty={interaction.value?.kind === 'damageContest' ? 'Result' : 'Response'}
         id={`nemesis-outcome-${interaction.key}`}
         name="Nemesis outcome"
         onSelect={(value) => executeIntent(outcome.intentFor(value))}
-        selected={pending?.kind === 'picked' ? pending.value : outcome.selected}
+        selected={
+          pending === undefined
+            ? outcome.selected
+            : pending.kind === 'picked'
+              ? pending.value
+              : null
+        }
       />
     </RowFlowField>
   );
 }
 
-/** A settled outcome named by its word, which opens the other words it could be. */
+/** An outcome named by its word, which opens the other words it could be; empty until answered. */
 export function WordOutcomePicker({
   choices,
-  disabledHint,
   empty,
+  findingTarget,
   id,
   name,
   onSelect,
   selected,
 }: {
   readonly choices: readonly { readonly value: string; readonly label: string }[];
-  /** Why it cannot be picked yet. */
-  readonly disabledHint?: string;
-  /** Shown empty under this stage's name, its outcome not picked yet. */
-  readonly empty?: string;
+  /** The stage's name, shown while no outcome is picked. */
+  readonly empty: string;
+  /** Marks the outcome's own finding, such as its missing answer. */
+  readonly findingTarget?: FindingTargetProps;
   readonly id: string;
   readonly name: string;
   readonly onSelect: (value: string) => void;
-  readonly selected: string;
+  /** Null while the outcome is unanswered. */
+  readonly selected: string | null;
 }) {
   const label =
-    empty !== undefined
+    selected === null
       ? empty
       : (choices.find((choice) => choice.value === selected)?.label ?? selected);
   return (
     <ContextualPicker
       ariaLabel={name}
-      {...(disabledHint === undefined ? {} : { disabledHint })}
+      {...(findingTarget === undefined ? {} : { findingTarget })}
       id={id}
       label=""
       layout="inline"
       model={declaredChoicesPicker(
         choices.map((choice) => ({ key: choice.value, value: choice.value, label: choice.label })),
-        selected,
+        selected ?? undefined,
       )}
       onSelect={(value) => {
         // Picking the current outcome is no edit.

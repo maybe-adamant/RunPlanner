@@ -821,6 +821,8 @@ export function assembleWorkspaceOccurrence(
       ...(phase.traitOffer === undefined ? [] : [phase.traitOffer.marker]),
       ...(phase.figLeaf === undefined ? [] : [phase.figLeaf.marker]),
       ...(phase.aetos === undefined ? [] : [phase.aetos.marker]),
+      ...(phase.nemesisBet === undefined ? [] : [phase.nemesisBet.marker]),
+      ...(phase.anomalyCleared === undefined ? [] : [phase.anomalyCleared.marker]),
       ...(phase.gorgonCondition === undefined ? [] : [phase.gorgonCondition.marker]),
       ...(phase.gorgonAthena === undefined ? [] : [phase.gorgonAthena.marker]),
     ]),
@@ -1180,6 +1182,8 @@ export function assembleWorkspaceOccurrence(
       [
         ...(phase.figLeaf === undefined ? [] : [phase.figLeaf.marker]),
         ...(phase.aetos === undefined ? [] : [phase.aetos.marker]),
+        ...(phase.nemesisBet === undefined ? [] : [phase.nemesisBet.marker]),
+        ...(phase.anomalyCleared === undefined ? [] : [phase.anomalyCleared.marker]),
         ...(phase.gorgonCondition === undefined ? [] : [phase.gorgonCondition.marker]),
         ...(phase.traitOffer === undefined ? [] : [phase.traitOffer.marker]),
         ...(phase.gorgonAthena === undefined ? [] : [phase.gorgonAthena.marker]),

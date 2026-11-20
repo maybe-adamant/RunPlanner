@@ -25,7 +25,12 @@ import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { authoredProjectUndoRequested } from '@planner/state/projectWorkspaceSlice';
 import { renderWorkspace } from '@planner-test/support/biome-workbench';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
-import { liveChip, saveStaged, takeStepDefaults } from '@planner-test/support/live-row';
+import {
+  liveChip,
+  saveStaged,
+  takeFirstStepItem,
+  takeStepDefaults,
+} from '@planner-test/support/live-row';
 
 afterEach(() => cleanup());
 
@@ -233,14 +238,21 @@ describe('a purchase’s or press’s result as a step of its verb', () => {
     ).toEqual(steps);
   });
 
-  it("presses a switch with its fight's outcome, on the map and on the Timeline", async () => {
-    const steps = await takeOnMap(withSwitch(), switchRoom, 'Unseen Sigil', 'Press Unseen Sigil');
-    expect(steps).toHaveLength(1);
-    expect(steps[0]).toContain('Outcome');
+  it("presses a switch with its fight's outcome asked, on the map and on the Timeline", async () => {
+    // How the fight ended is asked: its step selects nothing, and the answer is one edit.
+    const onMap = await openRoom(withSwitch(), switchRoom);
+    const beforeMap = history(onMap);
+    await onMap.user.click(within(map()).getByRole('button', { name: 'Unseen Sigil' }));
+    await onMap.user.click(screen.getByRole('option', { name: 'Press Unseen Sigil' }));
+    expect(await takeFirstStepItem(onMap.user)).toContain('Outcome');
+    await expectOneEdit(onMap, beforeMap);
     cleanup();
-    expect(
-      await takeOnTimeline(withSwitch(), switchRoom, 'Unseen Sigil', 'Press Unseen Sigil'),
-    ).toEqual(steps);
+    const onTimeline = await openRoom(withSwitch(), switchRoom);
+    const beforeTimeline = history(onTimeline);
+    await onTimeline.user.click(await waitFor(() => liveChip('Unseen Sigil')));
+    await onTimeline.user.click(await screen.findByRole('option', { name: 'Press Unseen Sigil' }));
+    expect(await takeFirstStepItem(onTimeline.user)).toContain('Outcome');
+    await expectOneEdit(onTimeline, beforeTimeline);
   });
 });
 
@@ -405,7 +417,7 @@ describe('a pressed switch reopened from its mark', () => {
     );
     await view.user.click(within(map()).getByRole('button', { name: 'Unseen Sigil' }));
     await view.user.click(screen.getByRole('option', { name: 'Press Unseen Sigil' }));
-    await takeStepDefaults(view.user);
+    await takeFirstStepItem(view.user);
     // At the moment the press moves on to, the pressed switch's mark reopens its press.
     await view.user.click(within(map()).getByRole('button', { name: /^Unseen Sigil/ }));
     const press = screen

@@ -54,7 +54,8 @@ import type { WorkspaceFountainRarityControl } from './timeline';
 
 export interface WorkspaceAnomalyControl {
   readonly mapChoices: readonly WorkspaceRoomChoice[];
-  readonly success: boolean;
+  /** Null while whether its capture was cleared is unanswered. */
+  readonly success: boolean | null;
 }
 
 export interface WorkspaceDoorReward {

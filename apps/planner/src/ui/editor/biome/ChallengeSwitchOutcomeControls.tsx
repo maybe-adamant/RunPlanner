@@ -26,7 +26,8 @@ export function ChallengeSwitchOutcomeControls({
   const spoken = (choice: WorkspaceChallengeSwitchOutcome['choices'][number]) =>
     choice.nectar ? `${choice.label} with Nectar` : choice.label;
   const current = outcome.choices.find((choice) => choice.key === outcome.current);
-  const currentLabel = current?.label ?? outcome.current;
+  // Unanswered, the outcome stands empty under its stage's name.
+  const currentLabel = current?.label ?? outcome.current ?? 'Outcome';
   return (
     <div className="room-action-switch-outcome">
       <strong>and</strong>
@@ -47,7 +48,7 @@ export function ChallengeSwitchOutcomeControls({
             label: choice.label,
             ...(choice.nectar ? { ariaLabel: spoken(choice) } : {}),
           })),
-          outcome.current,
+          outcome.current ?? undefined,
           'Outcome',
         )}
         onSelect={(key) => {
