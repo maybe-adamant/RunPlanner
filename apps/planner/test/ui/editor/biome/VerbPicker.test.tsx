@@ -161,6 +161,50 @@ describe('Timeline verb picker', () => {
     expect(present(view)).toBe(before);
   });
 
+  it('moves a Transform row’s picker from its verb to its result, then drops it all on Escape', async () => {
+    const view = renderArtificerRoom();
+    const before = present(view);
+    const row = transformVerb().closest<HTMLElement>('[data-room-action-key]')!;
+    await view.user.click(transformVerb());
+    // The verb's list opens under the verb itself.
+    const picker = () => document.querySelector<HTMLElement>('.contextual-picker-popover')!;
+    await waitFor(() => expect(options()).toEqual(['Collect', '✓Transform']));
+    expect(picker().dataset.rowField).toBeUndefined();
+    await view.user.click(screen.getByRole('option', { name: 'Transform' }));
+    await screen.findByText('Reward');
+    // The reward is the result chip's field: the list moves under it on the same row.
+    expect(picker().dataset.rowField).toBe('result');
+    expect(row.querySelector('[data-row-field="result"]')).not.toBeNull();
+    await view.user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+    expect(present(view)).toBe(before);
+  });
+
+  it('moves a Mystery Box row’s picker from its verb to its god', async () => {
+    const view = renderOccurrenceWorkbench(
+      underworldCheckpointArtifacts['underworld-f-trait-order-checks'].load(),
+      'Underworld',
+      'F',
+      occurrenceById(mysteryRoom),
+    );
+    openRoomTab('Room Timeline');
+    const god = screen.getByRole('button', { name: /^Mystery Boon god/ });
+    const row = god.closest<HTMLElement>('[data-room-action-key]')!;
+    await view.user.click(within(row).getByRole('button', { name: /^How to take / }));
+    const current = await waitFor(() => {
+      const option = screen
+        .getAllByRole('option')
+        .find((candidate) => candidate.getAttribute('data-selected-value') === 'true');
+      expect(option).toBeTruthy();
+      return option!;
+    });
+    await view.user.click(current);
+    await screen.findByText('God');
+    expect(
+      document.querySelector<HTMLElement>('.contextual-picker-popover')!.dataset.rowField,
+    ).toBe('result');
+  });
+
   it('reopens the Artificer’s result chip at its result', async () => {
     const view = renderArtificerRoom();
     await view.user.click(screen.getByRole('button', { name: /^Artificer / }));

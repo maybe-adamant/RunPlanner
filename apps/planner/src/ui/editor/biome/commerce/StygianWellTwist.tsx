@@ -12,6 +12,7 @@ import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceIntera
 import { useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import { OfferConditionMark } from '@planner/ui/feedback/OfferConditionMark';
+import { RowFlowField } from '../rowFlow';
 
 const wellIcon = (itemKey: string): string | undefined => wellArtwork[itemKey] ?? undefined;
 
@@ -38,7 +39,9 @@ export function StygianWellTwistChips({
       <span aria-hidden="true" className="row-reward-arrow">
         →
       </span>
-      <StygianWellTwistResult interactions={interactions} label={label} twist={twist} />
+      <RowFlowField field="result">
+        <StygianWellTwistResult interactions={interactions} label={label} twist={twist} />
+      </RowFlowField>
     </>
   );
 }

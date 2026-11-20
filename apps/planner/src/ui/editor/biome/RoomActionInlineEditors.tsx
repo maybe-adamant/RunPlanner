@@ -13,6 +13,7 @@ import { hintProps } from '@planner/ui/controls/hint';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { VerbPicker } from './VerbPicker';
+import { RowFlowField } from './rowFlow';
 import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
 import { roomActionInlineEditors } from './rowChoiceEditors';
 import { useTimelineVerbApplied } from './timelineMapStage';
@@ -135,22 +136,24 @@ export function RoomActionMysteryGod({
         →
       </span>
       <span className="visually-hidden">resolved to</span>
-      {live === undefined || row.rank === null ? (
-        chip
-      ) : (
-        <VerbPicker
-          announce={announce}
-          applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
-          biomeKey={biomeKey}
-          interactions={interactions}
-          label={row.labelParts?.name ?? row.label}
-          menu={live.menuAt({ kind: 'row', rowKey: row.key })}
-          {...(edited === undefined ? {} : { onApplied: edited })}
-          result
-        >
-          {chip}
-        </VerbPicker>
-      )}
+      <RowFlowField field="result">
+        {live === undefined || row.rank === null ? (
+          chip
+        ) : (
+          <VerbPicker
+            announce={announce}
+            applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
+            biomeKey={biomeKey}
+            interactions={interactions}
+            label={row.labelParts?.name ?? row.label}
+            menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+            {...(edited === undefined ? {} : { onApplied: edited })}
+            result
+          >
+            {chip}
+          </VerbPicker>
+        )}
+      </RowFlowField>
     </>
   );
 }
@@ -199,22 +202,24 @@ export function RoomActionArtificerOutput({
       <span aria-hidden="true" className="row-reward-arrow">
         →
       </span>
-      {live === undefined || row.rank === null ? (
-        chip
-      ) : (
-        <VerbPicker
-          announce={announce}
-          applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
-          biomeKey={biomeKey}
-          interactions={interactions}
-          label={row.labelParts?.name ?? row.label}
-          menu={live.menuAt({ kind: 'row', rowKey: row.key })}
-          {...(edited === undefined ? {} : { onApplied: edited })}
-          result
-        >
-          {chip}
-        </VerbPicker>
-      )}
+      <RowFlowField field="result">
+        {live === undefined || row.rank === null ? (
+          chip
+        ) : (
+          <VerbPicker
+            announce={announce}
+            applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
+            biomeKey={biomeKey}
+            interactions={interactions}
+            label={row.labelParts?.name ?? row.label}
+            menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+            {...(edited === undefined ? {} : { onApplied: edited })}
+            result
+          >
+            {chip}
+          </VerbPicker>
+        )}
+      </RowFlowField>
     </>
   );
 }
@@ -231,10 +236,12 @@ export function RoomActionInlineEditors({
     <>
       {roomActionInlineEditors(row, interactions)}
       {row.challengeSwitchOutcome === undefined ? null : (
-        <ChallengeSwitchOutcomeControls
-          interactions={interactions}
-          outcome={row.challengeSwitchOutcome}
-        />
+        <RowFlowField field="outcome">
+          <ChallengeSwitchOutcomeControls
+            interactions={interactions}
+            outcome={row.challengeSwitchOutcome}
+          />
+        </RowFlowField>
       )}
     </>
   );

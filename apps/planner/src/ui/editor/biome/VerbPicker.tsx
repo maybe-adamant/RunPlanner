@@ -70,6 +70,7 @@ import { pickerRowIcon, rewardPickerNext } from '../rewards/rewardPickerSteps';
 import { rollIcon } from './commerce/rollIcon';
 import { WorkspaceStageContext } from '../workspaceStage';
 import { InlinePickersContext } from './inlinePickers';
+import { RowFlowContext } from './rowFlowContext';
 import { faceIcon } from './liveThingIcon';
 import { roomKindIcon } from './roomIcon';
 
@@ -249,6 +250,33 @@ function stageOf(step: Step): string | undefined {
     case 'nemesisFamily':
     case 'nemesisDetail':
       return 'Event';
+  }
+}
+
+/** The row field a step fills, where the row shows one: its result, a slot, an outcome. */
+function fieldOf(step: Step): string | undefined {
+  switch (step.kind) {
+    case 'verbs':
+    case 'restock':
+      return undefined;
+    case 'entries':
+      return 'result';
+    case 'fountain':
+    case 'rerollTarget':
+      return 'target';
+    case 'rerollResult':
+      return 'reward';
+    case 'roll':
+      return `slot:${step.slot}`;
+    case 'rowResult':
+      return step.picker === 'stygianWellTwist'
+        ? 'result'
+        : step.picker === 'challengeSwitchOutcome'
+          ? 'outcome'
+          : 'fight';
+    case 'nemesisFamily':
+    case 'nemesisDetail':
+      return 'event';
   }
 }
 
@@ -1229,6 +1257,7 @@ export function VerbPicker({
   readonly takeOnly?: true;
 }) {
   const dispatch = useAppDispatch();
+  const rowFlow = useContext(RowFlowContext);
   const executeCommands = useCommandsIntent();
   const controller = useWorkspaceInteractionController<WorkspaceVerbMenus | undefined>();
   const observed = controller.observe(menu);
@@ -1398,8 +1427,12 @@ export function VerbPicker({
         {body()}
       </>
     ) : undefined;
+  // On a Timeline row, each step opens under the field it fills, where the row shows it.
+  const field = step === undefined ? undefined : fieldOf(step);
+  const anchor = field === undefined ? undefined : rowFlow?.fields.get(field);
   return (
     <StepPopover
+      anchor={anchor}
       body={
         headed !== undefined ? (
           headed
@@ -1434,6 +1467,7 @@ export function VerbPicker({
  * a popover, the list opens inline under the trigger instead.
  */
 function StepPopover({
+  anchor,
   body,
   children,
   depth,
@@ -1441,6 +1475,8 @@ function StepPopover({
   onOpenChange,
   open,
 }: {
+  /** The row field the current step fills, which the list opens under in place of the trigger. */
+  readonly anchor?: HTMLElement | undefined;
   readonly body: ReactNode;
   readonly children: ReactElement;
   readonly depth: number | undefined;
@@ -1448,6 +1484,7 @@ function StepPopover({
   readonly onOpenChange: (open: boolean) => void;
   readonly open: boolean;
 }) {
+  const anchorRef = useMemo(() => ({ current: anchor ?? null }), [anchor]);
   const inline = useContext(InlinePickersContext);
   useEffect(() => {
     if (inline === undefined || !open) return;
@@ -1486,12 +1523,14 @@ function StepPopover({
     <span className="live-action-menu">
       <Popover.Root onOpenChange={onOpenChange} open={open}>
         <Popover.Trigger asChild>{children}</Popover.Trigger>
+        {anchor === undefined ? null : <Popover.Anchor virtualRef={anchorRef} />}
         <Popover.Portal>
           <Popover.Content
             align="start"
             aria-label={label}
             className="contextual-picker-popover"
             collisionPadding={12}
+            data-row-field={anchor?.dataset.rowField}
             side="bottom"
             sideOffset={6}
           >

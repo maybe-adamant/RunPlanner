@@ -12,6 +12,7 @@ import { useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import { NumberedSlot, NumberedSlots } from '@planner/ui/editor/rewards/NumberedSlots';
 import { rollIcon } from './rollIcon';
+import { RowFlowField } from '../rowFlow';
 
 const emptyPicker: ContextualPickerModel<string> = Object.freeze({
   sections: Object.freeze([]),
@@ -33,12 +34,14 @@ export function FeatureRollSlots({
     <NumberedSlots label={`${label} slots`}>
       {slots.map((slot, index) => (
         <NumberedSlot key={slot.slotKey} number={index + 1}>
-          <FeatureRollSlotPicker
-            feature={feature}
-            interactions={interactions}
-            rowLabel={label}
-            slot={slot}
-          />
+          <RowFlowField field={`slot:${index}`}>
+            <FeatureRollSlotPicker
+              feature={feature}
+              interactions={interactions}
+              rowLabel={label}
+              slot={slot}
+            />
+          </RowFlowField>
         </NumberedSlot>
       ))}
     </NumberedSlots>
