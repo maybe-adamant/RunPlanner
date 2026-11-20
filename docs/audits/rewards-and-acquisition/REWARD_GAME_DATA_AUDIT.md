@@ -1091,7 +1091,9 @@ purchases, as the gold ledger counts it.
   2.5 (`TraitData_Narcissus.lua:208-262`), fallback gold 90
   (`TraitData.lua:1147-1175`, `UpgradeChoiceLogic.lua:149-151`) and a Gold
   Purse equipped mid-run (`KeepsakeLogic.lua:1209-1210, 1365-1366`) or repeated
-  by Echo at Common (`RoomLogic.lua:1237`) pay `round(gold × Σ)`. Gold Purse
+  by Echo pay `round(gold × Σ)`. Echo's repeat pays at every biome start from the
+  held Purse, Common for its copy, even when it equipped nothing
+  (`RoomLogic.lua:1231-1237`). Gold Purse
   `BonusMoney` is 100 / 125 / 150 / 200 by rank
   (`TraitData_Keepsake.lua:683-715`).
 - **Time Piece.** `GetRewardGoldifyValue` pays `round((GoldifyValue or 100,

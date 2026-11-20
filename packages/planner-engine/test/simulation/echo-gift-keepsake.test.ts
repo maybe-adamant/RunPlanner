@@ -544,17 +544,38 @@ describe('Echo Gift Gift Gift', () => {
     });
   });
 
-  it('pays a replayed Gold Purse its Common gold at the biome start', () => {
-    const replay = replayBiome(branchWithGift('BonusMoneyKeepsake', 'BlockDeathKeepsake'));
-    expect(replay.simulation.goldEvents).toContainEqual(
-      expect.objectContaining({
-        kind: 'gain',
-        context: {
-          gain: { kind: 'keepsakeGold', gold: 100 },
-          multipliers: { moneyMultiplier: 1, moneyRewardBonus: 1, blocksGold: false },
-        },
-      }),
-    );
+  describe('pays a captured Gold Purse at every biome start from the one held', () => {
+    const purseGold = (replay: ReturnType<typeof replayBiome>) =>
+      replay.simulation.goldEvents.flatMap((event) =>
+        event.kind === 'gain' && event.context?.gain.kind === 'keepsakeGold'
+          ? [event.context.gain.gold]
+          : [],
+      );
+
+    it('pays the Common copy when it is made and again while it is held', () => {
+      const first = replayBiome(branchWithGift('BonusMoneyKeepsake', 'BlockDeathKeepsake'));
+      expect(first.simulation.goldEvents).toContainEqual(
+        expect.objectContaining({
+          kind: 'gain',
+          context: {
+            gain: { kind: 'keepsakeGold', gold: 100 },
+            multipliers: { moneyMultiplier: 1, moneyRewardBonus: 1, blocksGold: false },
+          },
+        }),
+      );
+      expect(purseGold(replayBiome(first.simulation.frontier!))).toEqual([100]);
+    });
+
+    it('pays the slotted Gold Purse at its held rank, with no copy', () => {
+      const first = replayBiome(branchWithGift('BonusMoneyKeepsake', 'BonusMoneyKeepsake'));
+      expect(purseGold(first)).toEqual([150]);
+      expect(first.simulation.frontier!.state.keepsakes.echoCopyKey).toBeUndefined();
+      expect(purseGold(replayBiome(first.simulation.frontier!))).toEqual([150]);
+    });
+
+    it('pays nothing for another captured keepsake', () => {
+      expect(purseGold(replayBiome(branchWithGift('ReincarnationKeepsake')))).toEqual([]);
+    });
   });
 
   it('replays Crystal Figurine at Common, removes the Echo source at Boss, and replays later', () => {

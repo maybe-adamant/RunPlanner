@@ -2,6 +2,7 @@ import type { Catalog, GoldFixedEstimate, InRunTraitRarity } from '../../../cata
 import {
   createAcquisitionEntryAddress,
   createBiomeAddress,
+  createEchoKeepsakeReplayAddress,
   createEncounterPhaseAddress,
   createRoomActionAddress,
   createRoomFeatureAddress,
@@ -36,7 +37,7 @@ import { knownEncounterRoster, type KnownRoster } from '../../commerce/gold/know
 import { GoldLedgerContractError } from '../../commerce/gold/ledger';
 import type { PurchasePriceUnpriced } from '../../commerce/gold/price-context';
 import type { HistoryEvent } from '../../history';
-import { keepsakeRankForEquip } from '../../keepsakes/state';
+import { heldEchoCopyKey, keepsakeRankForEquip } from '../../keepsakes/state';
 import type { CanonicalAuthoredRoom } from '../../materialization';
 import type { RoomActionRow } from '../../room-actions';
 import type { SimulationState } from '../../state/model';
@@ -242,35 +243,40 @@ function boostedConversionBonus(catalog: Catalog): number {
   return 0;
 }
 
-/** Echo's biome-start keepsake copy: a captured Gold Purse pays its Common gold. */
+/**
+ * Echo's biome-start replay pays a captured Gold Purse from the one held after
+ * it, slotted or Echo's Common copy, even when nothing was equipped
+ * (RoomLogic.lua:1231-1237).
+ */
 export function withEchoKeepsakeGold(
   context: ChronologyWalkContext,
-  before: ChronologyWalkState,
   after: ChronologyWalkState,
 ): ChronologyWalkState {
   const { branch } = after;
   if (branch === undefined) return after;
-  const seen = new Set(before.branch?.state.traitHistory.events ?? []);
+  const gift = branch.state.traitHistory.equippedTraits.EchoRepeatKeepsakeBoon;
+  const key = gift?.echoRepeatedKeepsakeKey;
+  if (key === undefined || gift?.acquisitionIdentity === undefined) return after;
+  const { keepsakes } = branch.state;
+  const gold =
+    keepsakes.currentKey === key
+      ? keepsakeGold(context.catalog, key, branch.state)
+      : heldEchoCopyKey(context.catalog, keepsakes) === key
+        ? context.catalog.keepsakes.byKey[key]?.goldByRank?.Common
+        : undefined;
+  if (gold === undefined) return after;
   const firstEntered = context.history.events.find((event) => event.kind === 'roomEntered');
   const firstRoom =
     firstEntered === undefined
       ? undefined
       : context.rooms.get(semanticAddressKey(firstEntered.origin));
-  const replays = branch.state.traitHistory.events.filter(
-    (traitEvent): traitEvent is Extract<typeof traitEvent, { kind: 'echoKeepsakeReplay' }> =>
-      !seen.has(traitEvent) && traitEvent.kind === 'echoKeepsakeReplay',
-  );
-  const replay = replays.length === 1 ? replays[0] : undefined;
-  const gold =
-    replay === undefined
-      ? undefined
-      : context.catalog.keepsakes.byKey[replay.capturedKeepsakeKey]?.goldByRank?.Common;
-  if (replay === undefined || gold === undefined) return after;
   return withGoldPublications(after, [
     goldGainPublication({
-      sequence: replay.sequence,
+      sequence: context.history.events[0]?.sequence ?? 0,
       ...(firstRoom?.origin.kind === 'occurrence' ? { room: firstRoom.origin } : {}),
-      owner: replay.owner,
+      owner: createEchoKeepsakeReplayAddress(
+        createBiomeAddress(context.snapshot.routeKey, context.snapshot.biomeKey),
+      ),
       reading: {
         gain: Object.freeze({ kind: 'keepsakeGold' as const, gold }),
         multipliers: goldMultipliers(context.catalog, branch.state),

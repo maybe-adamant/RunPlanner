@@ -440,7 +440,7 @@ export function evaluateBiomeRewardChronology(
   let walk =
     resume !== undefined
       ? entered
-      : withEchoKeepsakeGold(context, entered, replayEchoKeepsake(context, accumulator, entered));
+      : withEchoKeepsakeGold(context, replayEchoKeepsake(context, accumulator, entered));
   if (resume === undefined && seedFrontier === undefined)
     walk = withRunStartGold(context, walk, routeLoadout);
   const steps: WalkStep[] = [];
