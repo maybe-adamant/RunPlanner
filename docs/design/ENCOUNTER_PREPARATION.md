@@ -367,16 +367,20 @@ its native runtime outcome is best-effort and is not folded back into planner
 history.
 
 `encounters.nemesisBetOutcomeByPhase[phaseKey]` owns the kill race of a
-Nemesis combat whose declaration carries a bet: `win`, `tie` or `loss`. It is
-a complete leaf over every phase whose binding can field such a combat,
-defaulting to a win; a phase whose binding can never field one owns none.
-`ReplaceNemesisBetOutcome` sets a tie or loss only while the phase resolves to
-the bet combat, a win at any time, and never removes the value. Selecting
-another encounter, such as a random event, keeps the value dormant, and
-structural phase reconciliation gives a newly hosting phase the default and
-drops a phase that no longer hosts.
-The outcome feeds only the [gold ledger](REWARD_MODEL.md#gold-ledger): it
-creates no finding, history or execution field.
+Nemesis combat whose declaration carries a bet: `win`, `tie` or `loss`, or
+`null` while it is [asked](AUTHORED_PROJECT_MODEL.md#asked-outcomes-and-filled-draws)
+and unanswered. It is a complete leaf over every phase whose binding can field
+such a combat, starting unanswered; a phase whose binding can never field one
+owns none. `ReplaceNemesisBetOutcome` sets a tie or loss only while the phase
+resolves to the bet combat, a win at any time, and never clears the value.
+Selecting another encounter, such as a random event, keeps the value dormant,
+and structural phase reconciliation gives a newly hosting phase an unanswered
+outcome and drops a phase that no longer hosts.
+A fought bet combat whose outcome is unanswered is a missing-input finding of
+the phase's bet at the fight's
+[outcome](ROOM_LIFECYCLE_MODEL.md#encounter-outcome), where the walk stops.
+An answered outcome feeds only the [gold ledger](REWARD_MODEL.md#gold-ledger):
+it creates no history or execution field.
 
 These event choices share an encounter-local presentation without replacing
 the independent Fig Leaf and Gorgon authored contracts.

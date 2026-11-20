@@ -961,7 +961,8 @@ over one (Quick Buck, Chaos Affluence's authored value), at the contact:
 - A Nemesis trade costs an even roll over its range. A Nemesis combat's bet
   stakes the balance's mean up to the cap and settles by the phase's authored
   kill race: a win pays the bet times the money multiplier, a tie nothing, and
-  a loss takes the bet.
+  a loss takes the bet. An unanswered kill race, like a Nemesis trade not yet
+  answered, leaves its gold unpriced, as an unresolved item does.
 - While a held curse blocks gold (Pauper's), every gain the game pays as
   collected coins pays nothing: money pickups, Heracles's bounty, Medea's
   drops, Narcissus's and fallback gold, kill and urn drops, and a loan's

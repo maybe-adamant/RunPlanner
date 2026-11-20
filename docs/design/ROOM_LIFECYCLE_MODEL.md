@@ -333,8 +333,13 @@ Timeline boundary between the phase's start and end wherever the phase could
 host a choice or the room authors one; it changes no plan wire. The walk
 reads each choice there: the Aetos wave is assessed against the biome's
 earlier completed fights and the Gorgon condition against the state at the
-completion, both ineligible after a Fig Leaf skip. An unset or invalid choice
-therefore stops the walk at the outcome, never at the start. At most two
+completion, both ineligible after a Fig Leaf skip. Aetos and the Gorgon
+condition default to nothing happening (no appearance; the condition not met,
+so the encounter plays normally and Athena appears only when it is met). The
+Nemesis bet, her trade's answer or contest's result and Anomaly cleared are
+[asked](AUTHORED_PROJECT_MODEL.md#asked-outcomes-and-filled-draws): an
+unanswered one, like an invalid choice, stops the walk at the outcome, never at
+the start. At most two
 choices share one outcome (Aetos and the Gorgon condition); a Nemesis, Anomaly
 or Boss outcome stands alone. An engine query publishes, per entered room,
 each outcome that hosts an eligible choice or an authored value (which never
@@ -1103,9 +1108,10 @@ names its result the same way once its target is chosen.
 A result the verb's own edit settles with a default is staged the same way, at
 the address its picker edits: a Well's or
 Pool's rerolled list, stocked as the reroll first settles, a Fateful Twist's
-item, rolled as its purchase settles, a pressed challenge switch's outcome, and
-the keepsake a rack swaps in, by default the one held, and the fight a locked
-door's press starts, by default as drawn.
+item, rolled as its purchase settles, the keepsake a rack swaps in, by default
+the one held, and the fight a locked door's press starts, by default as drawn.
+A pressed challenge switch's outcome is staged the same way with no default:
+the press settles none, so its step asks.
 The result names its default; taking the verb as is keeps it, so editing the
 result is still the one edit. A purchase ends at its own result: a purchase
 whose pickup opens one (a boon's or a Mystery Box god's offer, a Pom's level,
@@ -1517,6 +1523,8 @@ advances biome and route encounter depth, but fires no encounter-end effects. It
 counted store; its claim pickups are optional rows ranked right after it and
 settle through the ordinary acquisition machinery. A press whose fight is
 left ends the room's actions: nothing is claimed and no action may follow it.
+A press whose outcome is unanswered claims nothing and stops the walk at the
+press with its missing-input finding.
 
 An Oceanus locked door is an observation of the room's doors opening: the
 room's `lockedExits` change nothing until a door is pressed. Each press is an

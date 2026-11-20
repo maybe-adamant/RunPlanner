@@ -451,9 +451,11 @@ reroll's target then its reward, a Well or Pool reroll's restocked slots, a
 Fateful Twist's item, a switch's outcome, a
 locked door's fight, the fountain's Phial target, a Nemesis event's family,
 then what she trades and her answer, as the game shows them (a contest's
-result before the item only a success draws). A step with a default (a restocked slot, a
-Twist's item, a switch's outcome, a fight as drawn) shows it selected and
-taking it keeps it. A
+result before the item only a success draws). A step whose value the verb's
+edit settles (a restocked slot or a Twist's item, each a stable draw, or a
+fight as drawn) shows it selected and taking it keeps it. A step for an
+[asked outcome](AUTHORED_PROJECT_MODEL.md#asked-outcomes-and-filled-draws) (a
+switch's outcome, Nemesis's answer) selects nothing until it is picked. A
 result read in a popup editor (a boon's offer on Collect, a Pom's level, an
 Anvil result, a Path of Stars screen, the rack's keepsake, a locked door's
 customized fight) closes the picker and opens that draft editor on the staged

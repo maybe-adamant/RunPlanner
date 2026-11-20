@@ -366,8 +366,10 @@ wave it joins. The title gives way first; only a line that still cannot fit
 wraps its controls. A Nemesis event's answer or result is part of her
 interaction row's sentence, in the game's order: what she gives or trades,
 then her answer; a contest's result, then the item it drops (hers on a
-success, the engine's Consolation on a failure). An answer whose traded item or boon is not chosen stays empty and waits on it,
-never showing the stored default. Event
+success, the engine's Consolation on a failure). An unanswered answer or
+result shows its empty face, whatever else is chosen; a contest with no result
+shows no item and no Consolation. The Nemesis bet, an Anomaly's capture point
+and a pressed switch's outcome show the same empty face while unanswered. Event
 findings have their own phase-child owners and navigate to that Timeline
 control.
 

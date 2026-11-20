@@ -780,8 +780,10 @@ A room the catalog declares as a challenge-switch host may carry an optional
 `challengeSwitch` leaf, the observed switch: its `variantKey` (which fixes the
 kind, Time, Perfect Clear or Elite, and the claim reward), and, once pressed,
 its `outcome` (Time and Elite `left` or `finished`; Perfect Clear `left`,
-`hitless` or `failed`), and `nectarDropped` (only with a clean claim: `finished`
-or `hitless`). A Time claim's gold is not authored: the gold ledger pays the
+`hitless` or `failed`; `null` until
+[answered](#asked-outcomes-and-filled-draws), which a newly observed switch
+starts as), and `nectarDropped` (only with a clean claim: `finished` or
+`hitless`). A Time claim's gold is not authored: the gold ledger pays the
 catalog's fixed estimate. Optional `elite` pins an Elite switch's enemy and its ordered
 forced attributes, and optional `customization` holds sparse decisions of the
 kind's encounter at the host. Absence means no switch. The press is one
@@ -793,7 +795,8 @@ placing an action after it is refused, other edits keep it last, and a
 preserved order with actions after it is a finding. `ReplaceChallengeSwitch`
 sets the variant or clears the leaf with its press and site (a variant change
 keeps what the new kind allows, the encounter customization only within the
-same kind); `ReplaceChallengeSwitchOutcome`, `ReplaceChallengeSwitchElite` and
+same kind, an outcome the new kind cannot end with becoming unanswered);
+`ReplaceChallengeSwitchOutcome`, `ReplaceChallengeSwitchElite` and
 `ReplaceChallengeSwitchCustomization` edit the rest. Each is one history step.
 The game rules and spawn conditions are owned by the
 [room features audit](../audits/room-features/ROOM_FEATURES_GAME_DATA_AUDIT.md#challenge-switches).
@@ -889,7 +892,10 @@ Changing the event's kind or the contest's result renews the entry without
 its authored choices and unplaces its pickup.
 What spawns derives from the outcome: the offer for her free item, an
 accepted trade or a won contest, nothing for a declined trade, and the fixed
-Consolation prize for a lost contest, which therefore needs no offer.
+Consolation prize for a lost contest, which therefore needs no offer. A trade's
+answer and a contest's result are
+[asked](#asked-outcomes-and-filled-draws): selecting the family leaves them
+`null`, and nothing spawns while they are.
 Consolation is never a contest's offer: a lost contest whose file stores it
 there reads as no success item chosen yet.
 
@@ -1034,6 +1040,22 @@ recorded content, reading a god recorded after a Mystery Box as the box alone;
 a row whose item holds other content is
 [an item-replaced row](ROOM_LIFECYCLE_MODEL.md#rows-whose-context-or-source-is-gone).
 
+### Asked outcomes and filled draws
+
+When the game always ends one of several ways and none of them is "nothing
+happens", the plan asks for the outcome: it is stored as `null` until the
+owner answers it, and a blank the walk reaches is a missing-input finding where
+the game settles it, so the walk stops there, as for an unset route reward.
+The asked outcomes are a Nemesis trade's answer and her contest's result, a
+Nemesis combat's kill race, an Anomaly's capture and a pressed challenge
+switch's outcome. Where one of the outcomes is the game's own do-nothing state,
+it stays the default: the keepsake rack keeps the held keepsake, Fig Leaf does
+not skip, a locked door's fight plays as drawn, the Gorgon condition is not met
+and a switch claim drops no bonus Nectar. What the game draws at random is
+filled instead with a stable draw: stock
+([Stock filled on first reach](SIMULATION_AND_VALIDATION.md#stock-filled-on-first-reach))
+and positions (below).
+
 ### Room layout and positions
 
 Whether something exists is never optional; where an existing thing stands is
@@ -1151,8 +1173,10 @@ continuation after its Chaos room.
 
 An Anomaly takeover retains one normal G target occurrence identity, its
 incoming reward, and the remembered displaced G game name; it owns the retained
-offer plus success state. It resets incompatible room-local leaves, installs
-the declared Anomaly defaults, and never creates the remembered room. Map
+offer plus success state, whether its capture was cleared, which starts
+[unanswered](#asked-outcomes-and-filled-draws) (`null`). It resets
+incompatible room-local leaves, installs the declared Anomaly defaults, and
+never creates the remembered room. Map
 changes retain that offer, outcome, and provenance. Takeover atomically
 reconciles the prior G decision to the Anomaly declaration's one automatic
 exit: excess normal targets, their descendants, and source-owned additional
@@ -1204,8 +1228,8 @@ encounter-owned offers.
 ### Encounter Choices
 
 `RoomOccurrence.encounters` persists per-phase encounter choices, sparse
-customization and Aetos requests, complete Nemesis kill-race outcomes and
-encounter trait offers.
+customization and Aetos requests, complete Nemesis kill-race outcomes (each
+[asked](#asked-outcomes-and-filled-draws)) and encounter trait offers.
 [Encounter Preparation](ENCOUNTER_PREPARATION.md) owns their authored shape,
 commands, identity resolution and repair.
 

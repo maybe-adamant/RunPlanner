@@ -449,16 +449,16 @@ so the entry stands with its controls to repair it; a stop **before** its
 entry did not reach it. The stop is where the walk actually stopped, never
 past it: it claims no entry the walk did not pass.
 
-| Stop                                                                                                                             | Entry                                                                                                      | Reached |
-| -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------- |
-| Overview                                                                                                                         | The entry after **Room entered**: entry and its entry effects are reached, nothing the Timeline settles is | Before  |
-| A Timeline row                                                                                                                   | The first row of the blocking product the walk reached by the contact                                      | At      |
-| A contact with its own entry (a Fig Leaf at its phase start; Aetos or the Gorgon condition at its fight's **Encounter outcome**) | That entry                                                                                                 | At      |
-| A door's generation or offer, or the store the doors draw from                                                                   | **Doors open**                                                                                             | At      |
-| A boundary's own contact: Boss defeated's Judgment, an encounter end's due outcome, a wheel's offers at **Wheels open**          | That boundary                                                                                              | At      |
-| A required item left unplaced, at its deadline                                                                                   | The first entry the walk did not reach; a deferred Ship phase's end is reached at its completion           | Before  |
-| Any other Timeline contact                                                                                                       | The entry after the last boundary the walk passed before the contact                                       | Before  |
-| Exit work, after the room committed or as a restored room departs again                                                          | Past every entry                                                                                           | Before  |
+| Stop                                                                                                                                                                  | Entry                                                                                                      | Reached |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------- |
+| Overview                                                                                                                                                              | The entry after **Room entered**: entry and its entry effects are reached, nothing the Timeline settles is | Before  |
+| A Timeline row                                                                                                                                                        | The first row of the blocking product the walk reached by the contact                                      | At      |
+| A contact with its own entry (a Fig Leaf at its phase start; Aetos, the Gorgon condition, a Nemesis bet or an Anomaly's capture at its fight's **Encounter outcome**) | That entry                                                                                                 | At      |
+| A door's generation or offer, or the store the doors draw from                                                                                                        | **Doors open**                                                                                             | At      |
+| A boundary's own contact: Boss defeated's Judgment, an encounter end's due outcome, a wheel's offers at **Wheels open**                                               | That boundary                                                                                              | At      |
+| A required item left unplaced, at its deadline                                                                                                                        | The first entry the walk did not reach; a deferred Ship phase's end is reached at its completion           | Before  |
+| Any other Timeline contact                                                                                                                                            | The entry after the last boundary the walk passed before the contact                                       | Before  |
+| Exit work, after the room committed or as a restored room departs again                                                                                               | Past every entry                                                                                           | Before  |
 
 The blocking product's rows are the row whose own contact the blocking region
 is (a Well or Pool reroll's list, a Pool sale, a wheel's choice) and every row
@@ -968,10 +968,13 @@ additional generic purchase failure.
 Encounter identity, composition and
 [introduction](ENCOUNTER_PREPARATION.md#enemy-introductions) findings stop
 assessment at the room's Overview; the Fresh File introduction finding on the
-exact phase of a retained enemy withholds execution. Fig Leaf, Aetos and Gorgon findings have
-their own phase-child owners: a Fig Leaf finding stops assessment where the phase starts, an
-Aetos or Gorgon finding at the fight's [Encounter outcome](ROOM_LIFECYCLE_MODEL.md#encounter-outcome),
-so its control stands reached.
+exact phase of a retained enemy withholds execution. Fig Leaf, Aetos, Gorgon, Nemesis bet and
+Anomaly capture findings have their own phase-child owners: a Fig Leaf finding stops assessment
+where the phase starts, the others at the fight's
+[Encounter outcome](ROOM_LIFECYCLE_MODEL.md#encounter-outcome), so its control stands reached. An
+[asked outcome](AUTHORED_PROJECT_MODEL.md#asked-outcomes-and-filled-draws) left unanswered is a
+missing input there; a Nemesis trade's answer or contest's result is missing at her interaction
+row and a challenge switch's outcome at its press.
 
 Reroll findings belong to the press, the roll or the screen that made the
 spend: an unset or unavailable target, reward or roll at its press or roll action, an
