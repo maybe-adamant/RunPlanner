@@ -468,9 +468,16 @@ adds show beside the value and never disable Save.
 ### Multi-stage decisions
 
 A decision with several stages is filled like a form. One action and every
-result it produces form one decision: buy a boon and its offer; transform,
-its reward and the reward's god; a door, its room and each reward it shows. The stages stay separate controls. What makes the decision
-read as one is the way it is filled.
+result it produces form one decision: buy a boon and its offer; a Nemesis
+talk, her answer, the boon she takes and what she gives; a door, its room and
+each reward it shows. The stages stay separate controls. What makes the
+decision read as one is the way it is filled.
+
+- **A stage is a thing, not a filter.** Steps that narrow the same thing are
+  one stage in one picker: a transform's result is one thing, picked by its
+  kind and, for a boon, its god. The narrowing stays inside the picker and
+  never shows on the row or in the map's sentence. The picker moves only to
+  fill a different thing.
 
 - **Lists first, then at most one popup, last.** A popup editor (a trait offer,
   a Pom level, a Path of Stars tree, a customized fight) ends the chain, and no
@@ -487,14 +494,13 @@ read as one is the way it is filled.
   of the purchase. In every shop it is a separate decision after the
   purchase, opened from its Restock line or the restocked slot, showing
   the drawn item until changed.
-- **On a Timeline row, the picker moves with the form.** The row's wording
-  already states the decision ("Transform → Boon → Apollo"). The
-  picker opens under the field it fills, then moves to the next field. While
-  a decision is filled, its row shows its settled controls, pending: where a
-  stage stages its edit, the row is read where that edit leaves it; a stage
-  the picker still holds is its own control in an empty state, named by its
-  stage and filled as it is picked (a Transform's result chip goes
-  "Reward ▢", "Boon ▢", then Apollo's boon). A new decision's row stands
+- **On a Timeline row, the picker moves with the form.** The row's own
+  controls are the form, in reading order. The picker opens under the
+  control it fills, then moves to the next one. While a decision is filled,
+  its row is its settled row, pending: where a stage stages its edit, the
+  row is read where that edit leaves it; a stage the picker still holds is
+  its own control, empty until its thing is chosen, then showing it as the
+  settled row does. A new decision's row stands
   where it will be inserted. The pending row is never authored: one edit is
   taken at the last stage or the popup's Save, and Escape leaves the row as it
   was. Once taken, the row looks the same, no longer pending. Inside
@@ -502,8 +508,8 @@ read as one is the way it is filled.
   under that field, never as a second popover over the first.
 - **On the map, the picker stays at the mark it started from.** A mark has no
   row of fields, so the picker's header spells out the sentence being filled,
-  with blanks completing as it goes, for example "Transform → Reward: ▢ →
-  God: ▢".
+  with blanks completing as it goes, for example "Reroll → Offer 1: ▢ →
+  Offer 2 → Offer 3".
 - **One commit and one cancel.** Picks stay pending until the last stage. The
   last pick, or the closing popup's Save, commits the whole decision as one
   Undo step. Escape at any stage drops all of it.
