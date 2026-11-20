@@ -1162,6 +1162,12 @@ export class DraftWalk {
       case 'steadyGrowthOutcomeMissing':
       case 'steadyGrowthOutcomeUnavailable':
         return origin.kind === 'steadyGrowthOutcome' && sampleSteadyGrowth(this.samples, origin);
+      // A Nemesis combat's kill race: the draft wins it, as plans did before it was asked.
+      case 'nemesisBetOutcomeMissing':
+        return (
+          origin.kind === 'nemesisBetPhase' &&
+          this.apply({ kind: 'ReplaceNemesisBetOutcome', phase: origin.encounter, value: 'win' })
+        );
       case 'biomeFieldMissing':
         return origin.kind === 'biomeField' && this.biomeField(origin);
       case 'biomeTopologyMissing':

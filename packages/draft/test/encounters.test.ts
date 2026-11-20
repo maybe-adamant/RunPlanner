@@ -256,6 +256,25 @@ describe('draft encounter keepsakes', () => {
     expect(total).toBeGreaterThan(0);
   });
 
+  it('wins the kill race of every Nemesis combat it reaches, as plans did before it was asked', () => {
+    const result = draftProject(
+      catalog,
+      base,
+      { ...spec, world: { ...spec.world, fieldNpcsByBiome: { F: ['Nemesis'] } } },
+      1,
+    );
+    if (result.kind !== 'drafted') throw new Error(`draft ${result.kind}`);
+    const bets = result.project.route.biomes.flatMap((biome) =>
+      (biome.topology?.occurrences ?? []).flatMap((occurrence) =>
+        Object.entries(occurrence.encounters.encounterKeyByPhase)
+          .filter(([, key]) => catalog.encounterDefinitions.byKey[key]?.goldBet !== undefined)
+          .map(([phaseKey]) => occurrence.encounters.nemesisBetOutcomeByPhase[phaseKey]),
+      ),
+    );
+    expect(bets.length).toBeGreaterThan(0);
+    expect(bets).toEqual(bets.map(() => 'win'));
+  });
+
   it("meets Gorgon's trigger at the first encounter offering it and takes the basket Athena trait", () => {
     const surface = createProjectDocument(catalog, {
       projectId: 'g',
