@@ -5,7 +5,8 @@ import {
   type RoomOccurrence,
 } from '@run-planner/engine/authored-project';
 import { catalog } from '@run-planner/hades2-catalog';
-import { projectFromRunRecord, type RunImport } from '../src/import';
+import type { SemanticFinding } from '@run-planner/engine/simulation';
+import { projectFromRunRecord, RunImportWalk, type RunImport } from '../src/import';
 import type { RunRecord } from '../src/run-record';
 import { describeEntry, entryLines, fixture, occurrence, throughRoom } from './support/run-import';
 
@@ -117,6 +118,41 @@ describe('run import of Nemesis random events', () => {
           Object.values(state.optionalRewards).map((reward) => reward?.offer.rewardType ?? null),
       ).toEqual(['RoomRewardHealDrop', 'MaxManaDropSmall', null, null]);
     }
+  });
+
+  it('refuses her reward once reached when the spoken family does not grant it', () => {
+    // She spoke a trait trade, but the room lost no trait: the record contradicts her free Armor.
+    const proto = RunImportWalk.prototype as unknown as {
+      answer: (this: RunImportWalk, reason: SemanticFinding) => boolean;
+    };
+    const { answer } = proto;
+    const outcomes = new Set<string>();
+    proto.answer = function (this: RunImportWalk, reason) {
+      const answered = answer.call(this, reason);
+      if (reason.code.startsWith('nemesis')) {
+        const walk = this as unknown as { refusedAnswer: boolean; waitingAnswer: boolean };
+        outcomes.add(
+          answered
+            ? 'answered'
+            : walk.refusedAnswer
+              ? 'refused'
+              : walk.waitingAnswer
+                ? 'waits'
+                : '',
+        );
+      }
+      return answered;
+    };
+    let imported: RunImport;
+    try {
+      imported = projectFromRunRecord(catalog, nemesisInFields(['NemesisGiveTraitForItem01']));
+    } finally {
+      proto.answer = answer;
+    }
+    // Before the walk reaches her the answer waits; reached, the record refuses it.
+    expect([...outcomes].sort()).toEqual(['refused', 'waits']);
+    const room = occurrence(imported.project, 'H-r29');
+    expect(room.encounters.nemesisRandomEventByPhase?.['Passive']?.kind).toBe('traitTrade');
   });
 
   it('reads the family of an event outside the Fields from the set she spoke', () => {
