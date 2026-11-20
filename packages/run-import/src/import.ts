@@ -120,6 +120,8 @@ const MAX_CHOICES_PER_ISSUE = 3;
 /**
  * How a question was answered: itself, or another of its room's first while it
  * waits; `waits` when it waits on the walk and no other question was answered.
+ * One still waiting when it is settled is reported `notInRecord`: the record
+ * did not answer it, unlike an answer the record contradicts, which is refused.
  */
 export type RunImportAnswer = false | 'answered' | 'another' | 'waits';
 
@@ -573,6 +575,20 @@ export class RunImportWalk {
   }
 
   probe<Result>(run: () => Result): Result {
+    const restore = this.savepoint();
+    try {
+      return this.authoring.probe(run);
+    } finally {
+      restore();
+    }
+  }
+
+  /**
+   * Restores, when called, the walk's own state besides the plan: report
+   * entries, retractions, used record facts, claimed kills, occurrence bindings
+   * and what it last swept.
+   */
+  private savepoint(): () => void {
     const entries = this.entries.length;
     const retractions = new Map(this.retractions);
     const refusedAnswer = this.refusedAnswer;
@@ -585,9 +601,7 @@ export class RunImportWalk {
     const seen = new Map(this.seen);
     const seenBindings = this.seenBindings;
     const seenTurn = this.seenTurn;
-    try {
-      return this.authoring.probe(run);
-    } finally {
+    return () => {
       this.entries.length = entries;
       this.retractions.clear();
       for (const [key, retraction] of retractions) this.retractions.set(key, retraction);
@@ -604,7 +618,7 @@ export class RunImportWalk {
       for (const [key, marker] of seen) this.seen.set(key, marker);
       this.seenBindings = seenBindings;
       this.seenTurn = seenTurn;
-    }
+    };
   }
 
   /** The record room whose turn it is; the walk enters the next room only through it. */
@@ -711,7 +725,10 @@ export class RunImportWalk {
       // Each question is answered once; one that survives its answer stays open.
       const key = `${reason.code} ${semanticAddressKey(reason.origin)}`;
       if (asked.has(key)) return;
-      const answered = this.answerInOrder(reason, asked);
+      const answered = this.answerInOrder(reason, asked, (other) => {
+        const otherId = occurrenceIdOf(other.origin);
+        return otherId !== undefined && owns(otherId);
+      });
       if (answered === false || answered === 'waits') return;
       if (answered === 'answered') asked.add(key);
     }
@@ -719,15 +736,19 @@ export class RunImportWalk {
 
   /**
    * Answers a question from the record; when its answer waits on the walk,
-   * another of its room's open questions `answered` has not taken, so the walk
-   * can reach it and it is asked again.
+   * another of its room's open questions `owns` admits and `answered` has not
+   * taken, so the walk can reach it and it is asked again.
    */
-  private answerInOrder(reason: SemanticFinding, answered: Set<string>): RunImportAnswer {
+  private answerInOrder(
+    reason: SemanticFinding,
+    answered: Set<string>,
+    owns: (other: SemanticFinding) => boolean = () => true,
+  ): RunImportAnswer {
     this.refusedAnswer = false;
     this.waitingAnswer = false;
     if (this.answer(reason)) return 'answered';
     if (!this.waitingAnswer) return false;
-    const another = this.answerAnother(reason, answered);
+    const another = this.answerAnother(reason, answered, owns);
     this.refusedAnswer = false;
     this.waitingAnswer = true;
     return another ? 'another' : 'waits';
@@ -739,22 +760,32 @@ export class RunImportWalk {
    * false when none is answered. An unanswered one leaves no trace and is asked
    * again in its turn.
    */
-  private answerAnother(waiting: SemanticFinding, answered: Set<string>): boolean {
+  private answerAnother(
+    waiting: SemanticFinding,
+    answered: Set<string>,
+    owns: (other: SemanticFinding) => boolean,
+  ): boolean {
     const room = this.questionRoom(waiting);
     for (const other of this.assembly.evaluation.issue?.reasons ?? []) {
       const key = `${other.code} ${semanticAddressKey(other.origin)}`;
-      if (other === waiting || answered.has(key) || this.questionRoom(other) !== room) continue;
-      const entries = this.entries.length;
-      const used = new Set(this.context.used);
+      if (
+        other === waiting ||
+        answered.has(key) ||
+        !isQuestionFinding(other) ||
+        !owns(other) ||
+        this.questionRoom(other) !== room
+      )
+        continue;
+      const before = this.assembly;
+      const restore = this.savepoint();
       this.refusedAnswer = false;
       this.waitingAnswer = false;
       if (this.answer(other)) {
         answered.add(key);
         return true;
       }
-      this.entries.length = entries;
-      this.context.used.clear();
-      for (const fact of used) this.context.used.add(fact);
+      this.authoring.restore(before);
+      restore();
     }
     return false;
   }
