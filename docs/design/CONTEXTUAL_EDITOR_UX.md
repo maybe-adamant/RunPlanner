@@ -485,8 +485,8 @@ read as one is the way it is filled.
   decision.** The Travel Deal restock is drawn once the bought item is
   resolved, and what it may offer depends on that pick, so it is not a stage
   of the purchase. In every shop it is a separate decision after the
-  purchase, opened from its Restock line or the restocked slot. It shows
-  nothing selected until set.
+  purchase, opened from its Restock line or the restocked slot, showing
+  the drawn item until changed.
 - **On a Timeline row, the picker moves with the form.** The row's wording
   already states the decision ("Transform → Boon → Apollo"). The
   picker opens under the field it fills, then moves to the next field. Inside
