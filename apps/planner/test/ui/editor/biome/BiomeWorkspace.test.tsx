@@ -2,6 +2,7 @@
 
 import { FindingTargetScope } from '@planner/ui/feedback/useFindingTarget';
 import { hintOf } from '@planner-test/support/hints';
+import { takeRemainingSteps } from '@planner-test/support/live-row';
 import { catalog } from '@run-planner/hades2-catalog';
 import {
   authorLegalTraitOffers,
@@ -1360,6 +1361,8 @@ describe('BiomeWorkspace', () => {
       .find((option) => option.getAttribute('data-candidate-state') !== 'impossible');
     if (possible === undefined) throw new Error('F Exit 1 has no selectable projected room');
     await view.user.click(possible);
+    // The door's reward follows its room in the same edit.
+    await takeRemainingSteps(view.user);
 
     expect(view.application.store.getState().editorSession.focusedSemanticOwner).toEqual(
       createTargetAddress(goldenFBiome, owner.source, 'exit1'),

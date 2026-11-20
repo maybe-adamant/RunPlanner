@@ -9,7 +9,8 @@ import {
 import { useAppSelector } from '@planner/state/store';
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { clockworkCountdownArtwork } from '@planner/ui/artwork/clockwork/clockworkCountdownArtwork';
-import { useFindingAnchor } from '@planner/ui/feedback/useFindingTarget';
+import { useFindingAnchor, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
+import { DoorPicker, type DoorFlow } from './VerbPicker';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
 import { FixedValueChip } from '@planner/ui/controls/FixedValueChip';
 import { RewardControlEditor } from '../rewards/RewardControlEditor';
@@ -21,6 +22,7 @@ import { useEffect, type ReactNode } from 'react';
 /** Shared editor for any complete room-owned offer reward surface. */
 export function RewardSurfaceEditor({
   ariaLabel,
+  flow,
   idPrefix,
   interactions,
   focusOwner,
@@ -29,6 +31,8 @@ export function RewardSurfaceEditor({
   visibility,
 }: {
   readonly ariaLabel: string;
+  /** The door the rewards belong to, whose picker each reward chip opens at that reward. */
+  readonly flow?: DoorFlow | undefined;
   readonly idPrefix: string;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly focusOwner?: SemanticAddress;
@@ -61,6 +65,7 @@ export function RewardSurfaceEditor({
     return (
       <RowRewardSurface
         ariaLabel={ariaLabel}
+        flow={flow}
         idPrefix={idPrefix}
         interactions={interactions}
         rewards={rewards}
@@ -177,17 +182,24 @@ export function DoorRewardHiddenTag({ door }: { readonly door: WorkspaceDoorCont
 
 function RowRewardSurface({
   ariaLabel,
+  flow,
   idPrefix,
   interactions,
   rewards,
 }: {
   readonly ariaLabel: string;
+  readonly flow: DoorFlow | undefined;
   readonly idPrefix: string;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly rewards: readonly WorkspaceDoorReward[];
 }) {
   const findingAnchor = useFindingAnchor();
+  const findingTarget = useFindingTarget();
   const firstEditable = rewards.findIndex((reward) => reward.control !== undefined);
+  // Each editable reward's step among the door's, as its flow reads them.
+  const steps = rewards
+    .filter((reward) => reward.control !== undefined && reward.control.shopOption === undefined)
+    .map((reward) => reward.key);
   if (rewards.length === 0) {
     return (
       <div aria-label={ariaLabel} className="door-row-rewards">
@@ -203,6 +215,9 @@ function RowRewardSurface({
       {rewards.map((reward, index) => {
         const status = firstEditable < 0 && index === 0;
         const badge = labelled ? reward.badge : undefined;
+        const name = rewardChipName(reward, labelled, reward.control);
+        const target =
+          reward.control === undefined ? undefined : findingTarget(reward.control.owner.address);
         const first =
           reward.control === undefined ? (
             <span
@@ -223,6 +238,49 @@ function RowRewardSurface({
                 }
                 name={rewardChipName(reward, labelled)}
               />
+            </span>
+          ) : flow !== undefined && steps.includes(reward.key) ? (
+            <span
+              className="field-control contextual-picker field-control-inline"
+              data-trigger-size="icon"
+            >
+              <DoorPicker
+                at={steps.indexOf(reward.key)}
+                door={flow}
+                interactions={interactions}
+                label={name}
+              >
+                <button
+                  {...target}
+                  aria-haspopup="listbox"
+                  aria-label={name}
+                  className="contextual-picker-trigger timeline-chip"
+                  data-unknown={reward.offer === null || undefined}
+                  disabled={target?.['data-authoring-locked'] === true}
+                  type="button"
+                  {...hintProps(
+                    // The chip's name says the reward; a Vow of Forfeit conversion is told apart.
+                    reward.control.realizedAcquisition === undefined
+                      ? name
+                      : 'Converted by the Vow of Forfeit.',
+                    target?.['aria-description'],
+                    name,
+                  )}
+                >
+                  {reward.offer === null ? (
+                    <span aria-hidden="true" className="timeline-chip-unknown">
+                      ?
+                    </span>
+                  ) : (
+                    <ArtworkIcon className="artwork-label-icon" source={offerIcon(reward.offer)} />
+                  )}
+                  {badge === undefined ? null : (
+                    <span aria-hidden="true" className="corner-badge timeline-chip-badge">
+                      {badge}
+                    </span>
+                  )}
+                </button>
+              </DoorPicker>
             </span>
           ) : (
             <RewardControlEditor
@@ -309,12 +367,15 @@ export function RerolledRewardLine({
 /** Exact base reward identity editor for one physical door contract. */
 export function DoorRewardEditor({
   door,
+  flow,
   focusOwner,
   idPrefix,
   interactions,
   layout = 'field',
 }: {
   readonly door: WorkspaceDoorContract;
+  /** The door as one unit, whose picker its reward chips open; absent where edited apart. */
+  readonly flow?: DoorFlow;
   readonly focusOwner?: SemanticAddress;
   readonly idPrefix: string;
   readonly interactions: WorkspaceInteractionCatalog;
@@ -322,6 +383,7 @@ export function DoorRewardEditor({
 }) {
   return (
     <RewardSurfaceEditor
+      flow={flow}
       ariaLabel={`${door.room.label} door rewards`}
       idPrefix={idPrefix}
       interactions={interactions}

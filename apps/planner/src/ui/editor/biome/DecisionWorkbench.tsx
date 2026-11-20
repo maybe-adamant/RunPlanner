@@ -40,7 +40,7 @@ import {
   MakeAnomalyAction,
   RevertAnomalyAction,
 } from './room-features/AnomalyControls';
-import { RoomSelector } from './RoomSelector';
+import { DoorPicker, type DoorFlow } from './VerbPicker';
 import { roomKindIcon } from './roomIcon';
 import { RoomNumberIcon, RoomOptionFace } from './RoomNumberIcon';
 import { DoorRewardEditor, DoorRewardHiddenTag, FixedRewardChip } from './DoorRewardEditor';
@@ -68,41 +68,66 @@ function targetAddress(marker: WorkspaceMarker): TargetAddress {
   return marker.address;
 }
 
-function TargetRoomSelector({
-  ariaLabel,
+/**
+ * A door's room as its flow's first step: the room it leads to, opening the door's picker at its
+ * room, whose later steps are the rewards the door shows.
+ */
+function DoorRoomTrigger({
+  door,
   idPrefix,
+  index,
   interactionKey,
   interactions,
-  label,
-  placeholder,
+  placeholder = 'Select a room',
 }: {
-  readonly ariaLabel?: string;
+  readonly door: DoorFlow;
   readonly idPrefix: string;
+  readonly index: number;
   readonly interactionKey: string;
   readonly interactions: WorkspaceInteractionCatalog;
-  readonly label: string;
   readonly placeholder?: string;
 }) {
   const interaction = requireWorkspaceInteraction(interactions.rooms, interactionKey);
   const findingTarget = useFindingTarget();
-  const executeIntent = useCommandIntent();
   if (interaction.kind !== 'targetRoom' && interaction.kind !== 'decisionEntryRoom') {
     throw new BiomeWorkspaceContractError(`${interactionKey} is not a target-room interaction.`);
   }
+  const target = findingTarget(
+    interaction.owner,
+    `${idPrefix}-room`,
+    interaction.kind === 'decisionEntryRoom' ? interaction.readinessOwner : interaction.owner,
+  );
+  const selected = interaction.selected;
+  const icon = selected === undefined ? undefined : roomKindIcon(interaction.roomIcon(selected));
+  const badge = selected === undefined ? undefined : interaction.roomNumber(selected);
+  const label = `Door ${index} room`;
   return (
-    <RoomSelector
-      findingTarget={findingTarget(
-        interaction.owner,
-        `${idPrefix}-room`,
-        interaction.kind === 'decisionEntryRoom' ? interaction.readinessOwner : interaction.owner,
-      )}
-      {...(ariaLabel === undefined ? {} : { ariaLabel })}
-      idPrefix={idPrefix}
-      interaction={interaction}
-      label={label}
-      onSelect={(gameName) => executeIntent(interaction.intentFor(gameName))}
-      {...(placeholder === undefined ? {} : { placeholder })}
-    />
+    <div className="field-control contextual-picker field-control-inline">
+      <DoorPicker at="room" door={door} interactions={interactions} label={label}>
+        <button
+          {...target}
+          aria-haspopup="listbox"
+          aria-label={label}
+          className="contextual-picker-trigger"
+          disabled={target['data-authoring-locked'] === true}
+          type="button"
+        >
+          <span className="contextual-picker-trigger-value">
+            {icon === undefined ? null : badge === undefined ? (
+              <ArtworkIcon className="contextual-picker-trigger-image" source={icon} />
+            ) : (
+              <span className="contextual-picker-trigger-badged">
+                <ArtworkIcon className="contextual-picker-trigger-image" source={icon} />
+                <span aria-hidden="true" className="corner-badge timeline-chip-badge">
+                  {badge}
+                </span>
+              </span>
+            )}
+            <span>{selected?.label ?? placeholder}</span>
+          </span>
+        </button>
+      </DoorPicker>
+    </div>
   );
 }
 
@@ -387,6 +412,13 @@ function TargetRow({
     node.targetInteraction === 'replaceable' &&
     door.room.roomPicker !== undefined &&
     door.room.anomaly === undefined;
+  // The door as one unit: its room where chosen here, then the rewards it shows.
+  const flow: DoorFlow = {
+    ...(authorsRoom && door.room.roomPicker !== undefined
+      ? { roomInteractionKey: workspaceInteractionKey(door.room.roomPicker.address) }
+      : {}),
+    room: door.room.address,
+  };
   const replaceWithAnomaly =
     !target.selected || target.anomalyTakeover === undefined ? null : (
       <MakeAnomalyAction
@@ -417,6 +449,7 @@ function TargetRow({
       reward={
         <DoorRewardEditor
           door={firstDrawDoor(door)}
+          flow={flow}
           focusOwner={target.marker.address}
           idPrefix={`door-${target.marker.focusKey}`}
           interactions={interactions}
@@ -424,13 +457,13 @@ function TargetRow({
         />
       }
       room={
-        authorsRoom && door.room.roomPicker !== undefined ? (
-          <TargetRoomSelector
-            ariaLabel={`Door ${target.index} room`}
+        authorsRoom && flow.roomInteractionKey !== undefined ? (
+          <DoorRoomTrigger
+            door={flow}
             idPrefix={`target-${target.marker.focusKey}`}
-            interactionKey={workspaceInteractionKey(door.room.roomPicker.address)}
+            index={target.index}
+            interactionKey={flow.roomInteractionKey}
             interactions={interactions}
-            label=""
           />
         ) : door.room.anomaly !== undefined ? (
           <AnomalyRoomControl ariaLabel={`Door ${target.index} room`} room={door.room} />
@@ -488,12 +521,12 @@ function MissingTargetRow({
       }
       room={
         canAuthorRoom ? (
-          <TargetRoomSelector
-            ariaLabel={`Door ${target.index} room`}
+          <DoorRoomTrigger
+            door={{ roomInteractionKey: target.marker.focusKey }}
             idPrefix={`target-${target.marker.focusKey}`}
+            index={target.index}
             interactionKey={target.marker.focusKey}
             interactions={interactions}
-            label=""
             placeholder="Choose room"
           />
         ) : (

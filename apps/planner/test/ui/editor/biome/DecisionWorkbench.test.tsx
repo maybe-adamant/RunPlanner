@@ -43,6 +43,7 @@ import type {
 import {
   authoredProjectReplaced,
   authoredProjectCommandDispatched,
+  authoredProjectCommandsDispatched,
   authoredProjectUndoRequested,
 } from '@planner/state/projectWorkspaceSlice';
 import {
@@ -95,6 +96,7 @@ import {
 } from '@planner-test/support/biome-workbench';
 
 import { getAllByHint, getByHint, hintOf } from '@planner-test/support/hints';
+import { takeRemainingSteps } from '@planner-test/support/live-row';
 
 afterEach(() => {
   cleanup();
@@ -880,6 +882,7 @@ describe('DecisionWorkbench', () => {
     expect(screen.queryByText(/Preboss/)).toBeNull();
 
     await view.user.click(options[0]!);
+    await takeRemainingSteps(view.user);
     await waitFor(() =>
       expect(
         view.application.store
@@ -912,6 +915,7 @@ describe('DecisionWorkbench', () => {
         name: 'Combat 03 (2 Doors)',
       }),
     );
+    await takeRemainingSteps(view.user);
     expect(await screen.findByRole('article', { name: 'Combat 03 room offer' })).toBeTruthy();
     expect(screen.getByRole('article', { name: 'Door 2 unspecified room offer' })).toBeTruthy();
     expect(within(leaveRow()).getByText('1 of 2 doors set')).toBeTruthy();
@@ -942,6 +946,7 @@ describe('DecisionWorkbench', () => {
       .find((option) => option.getAttribute('aria-disabled') !== 'true');
     if (possible === undefined) throw new Error('F Exit 1 has no selectable projected room');
     await view.user.click(possible);
+    await takeRemainingSteps(view.user);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Door 2 room' })).toHaveProperty('disabled', false),
     );
@@ -1003,6 +1008,7 @@ describe('DecisionWorkbench', () => {
     const indoorRooms = within(await screen.findByRole('group', { name: 'Indoor' }));
     await view.user.type(screen.getByRole('combobox', { name: 'Door 1 room choices' }), 'Indoor');
     await view.user.click(indoorRooms.getByRole('option', { name: /Combat 04 \(2I\)/ }));
+    await takeRemainingSteps(view.user);
 
     expect(screen.getByRole('article', { name: 'Combat 04 room offer' })).toBeTruthy();
     expect(doorLabelled('Door 1', 'Indoor')).toBe(true);
@@ -2083,11 +2089,18 @@ describe('DecisionWorkbench', () => {
       );
     if (replacement === undefined) throw new Error('F target has no replacement room');
     await view.user.click(replacement);
+    // The door's reward follows its room in the same edit.
+    await takeRemainingSteps(view.user);
 
     const replacementCommand = dispatch.mock.calls
       .map(([action]) => action)
-      .filter(authoredProjectCommandDispatched.match)
-      .map((action) => action.payload)
+      .flatMap((action) =>
+        authoredProjectCommandsDispatched.match(action)
+          ? action.payload
+          : authoredProjectCommandDispatched.match(action)
+            ? [action.payload]
+            : [],
+      )
       .find((command) => command.kind === 'ReplaceOccurrenceRoom');
     expect(replacementCommand).toMatchObject({
       kind: 'ReplaceOccurrenceRoom',

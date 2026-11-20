@@ -1,15 +1,30 @@
 import * as Popover from '@radix-ui/react-popover';
-import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
 import type {
   AcquisitionRoleAddress,
   AuthoredNemesisRandomEventOutcome,
   LevelResolutionAddress,
+  OccurrenceAddress,
   ProjectCommand,
   SemanticAddress,
   TraitOfferAddress,
 } from '@run-planner/engine/authored-project';
-import type { ResolvedRewardOffer, ShopOptionSelection } from '@run-planner/engine/reward-kernel';
+import { createBiomeAddress, createOccurrenceAddress } from '@run-planner/engine/authored-project';
+import type { RoomDeclaration } from '@run-planner/engine/catalog-schema';
+import {
+  sameRewardOffer,
+  type ResolvedRewardOffer,
+  type ShopOptionSelection,
+} from '@run-planner/engine/reward-kernel';
 
 import {
   declaredChoicesPicker,
@@ -19,6 +34,7 @@ import type { RewardPickerStep } from '@planner/projections/rewards/rewardPicker
 import {
   requireWorkspaceInteraction,
   workspaceInteractionKey,
+  type WorkspaceCommandIntent,
   type WorkspaceInteractionCatalog,
   type WorkspaceLoadable,
   type WorkspaceRewardOfferResolver,
@@ -27,7 +43,11 @@ import {
   type WorkspaceVerbMenuEntry,
   type WorkspaceVerbMenus,
 } from '@planner/projections/structured-workspace';
-import { stagedEditOpened, type StagedEdit } from '@planner/state/editorSessionSlice';
+import {
+  semanticOwnerFocused,
+  stagedEditOpened,
+  type StagedEdit,
+} from '@planner/state/editorSessionSlice';
 import { useAppDispatch } from '@planner/state/store';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
@@ -45,6 +65,7 @@ import { pickerRowIcon, rewardPickerNext } from '../rewards/rewardPickerSteps';
 import { rollIcon } from './commerce/rollIcon';
 import { WorkspaceStageContext } from '../workspaceStage';
 import { faceIcon } from './liveThingIcon';
+import { roomKindIcon } from './roomIcon';
 
 /** A list shorter than this opens without a search field. */
 const SEARCH_FROM = 8;
@@ -461,9 +482,15 @@ function RerollResultStep({
 
 /** A reward picker's own steps over one resolver, as the reward picker takes them. */
 function RewardSteps({
+  current,
+  heading,
   onCommit,
   resolver,
 }: {
+  /** The reward as it stands, selected as each step's default; absent where the step asks. */
+  readonly current?: ResolvedRewardOffer | undefined;
+  /** What the reward belongs to, before each step's label, where one edit asks several. */
+  readonly heading?: string | undefined;
   readonly onCommit: (reward: ResolvedRewardOffer) => void;
   readonly resolver: WorkspaceRewardOfferResolver;
 }) {
@@ -477,13 +504,21 @@ function RewardSteps({
     readonly step: RewardPickerStep;
     readonly seed?: ResolvedRewardOffer;
   }>({ step: 'type' });
+  const label = resolver.choiceLabel(at.step, at.seed);
+  // The standing reward marks each step it passes through.
+  const selected =
+    at.seed === undefined
+      ? current
+      : current !== undefined && current.rewardType === at.seed.rewardType
+        ? current
+        : at.seed;
   return (
     <StepList
-      choiceLabel={resolver.choiceLabel(at.step, at.seed)}
+      choiceLabel={heading === undefined ? label : `${heading} ${label.toLowerCase()}`}
       itemIcon={(offer) => pickerRowIcon(offer, at.step)}
       key={at.step}
       model={
-        domain.result === undefined ? undefined : resolver.model(domain.result, at.step, at.seed)
+        domain.result === undefined ? undefined : resolver.model(domain.result, at.step, selected)
       }
       onSelect={(offer) => {
         const next = rewardPickerNext(at.step, offer);
@@ -1201,18 +1236,44 @@ export function VerbPicker({
     }
   };
   return (
+    <StepPopover
+      body={body()}
+      depth={at?.depth}
+      label={label}
+      onOpenChange={(next) => {
+        if (!next) {
+          close();
+          return;
+        }
+        controller.activate(menu);
+        setAt({ step: { kind: 'verbs' }, depth: 0, menu });
+      }}
+      open={open}
+    >
+      {children}
+    </StepPopover>
+  );
+}
+
+/** The picker's popover on its trigger, its current step's list keyed by the step's depth. */
+function StepPopover({
+  body,
+  children,
+  depth,
+  label,
+  onOpenChange,
+  open,
+}: {
+  readonly body: ReactNode;
+  readonly children: ReactElement;
+  readonly depth: number | undefined;
+  readonly label: string;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly open: boolean;
+}) {
+  return (
     <span className="live-action-menu">
-      <Popover.Root
-        onOpenChange={(next) => {
-          if (!next) {
-            close();
-            return;
-          }
-          controller.activate(menu);
-          setAt({ step: { kind: 'verbs' }, depth: 0, menu });
-        }}
-        open={open}
-      >
+      <Popover.Root onOpenChange={onOpenChange} open={open}>
         <Popover.Trigger asChild>{children}</Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
@@ -1223,10 +1284,239 @@ export function VerbPicker({
             side="bottom"
             sideOffset={6}
           >
-            <div key={at?.depth}>{body()}</div>
+            <div key={depth}>{body}</div>
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
     </span>
+  );
+}
+
+/**
+ * A door as one unit: its room, then each reward the door shows (one per Fields cage), each a
+ * step of one edit. A door whose room is fixed starts at its rewards.
+ */
+export interface DoorFlow {
+  /** The door's room picker; absent where its room is not chosen here. */
+  readonly roomInteractionKey?: string;
+  /** The door's room as it stands; absent while it has none. */
+  readonly room?: OccurrenceAddress;
+}
+
+/** One step of a door's flow, each carrying the commands every step before it chose. */
+type DoorStep =
+  | { readonly kind: 'room' }
+  | {
+      readonly kind: 'reward';
+      readonly room: OccurrenceAddress;
+      readonly commands: readonly ProjectCommand[];
+      /** The step's reward, by its place among the door's editable rewards. */
+      readonly slot: number;
+      /** Where the room's own edit moves focus once the door's edit applies. */
+      readonly focus?: WorkspaceCommandIntent['focus'];
+    };
+
+/** The room a door's room command leaves it leading to; undefined for a decision's own room. */
+function doorRoomOf(command: ProjectCommand): OccurrenceAddress | undefined {
+  switch (command.kind) {
+    case 'CreateTarget':
+      return createOccurrenceAddress(
+        createBiomeAddress(command.target.routeKey, command.target.biomeKey),
+        command.occurrenceId,
+      );
+    case 'ReplaceOccurrenceRoom':
+      return command.occurrence;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * The picker of one door: its room, then each reward it shows, read where the steps before leave
+ * the edit, so a room change lets settlement clear a reward that no longer fits and the reward
+ * step asks again. Opened on a reward, it starts at that reward. Every pick is the whole edit,
+ * dispatched once; closing the picker at any step drops it.
+ */
+export function DoorPicker({
+  at,
+  children,
+  door,
+  interactions,
+  label,
+}: {
+  /** Where the flow opens: the room, or the reward at this place among the door's rewards. */
+  readonly at: 'room' | number;
+  /** The trigger, which keeps its own name and marks. */
+  readonly children: ReactElement;
+  readonly door: DoorFlow;
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly label: string;
+}) {
+  const dispatch = useAppDispatch();
+  const executeCommands = useCommandsIntent();
+  // A change to the published plan drops the pick in progress.
+  const [opened, setAt] = useState<{
+    readonly step: DoorStep;
+    readonly depth: number;
+    readonly interactions: WorkspaceInteractionCatalog;
+  }>();
+  const current = opened?.interactions === interactions ? opened : undefined;
+  const close = () => setAt(undefined);
+  const finish = (commands: readonly ProjectCommand[], focus?: WorkspaceCommandIntent['focus']) => {
+    close();
+    if (commands.length === 0) return;
+    if (focus?.timing === 'before') dispatch(semanticOwnerFocused(focus.owner));
+    executeCommands({ commands });
+    if (focus?.timing === 'after') dispatch(semanticOwnerFocused(focus.owner));
+  };
+  const go = (step: DoorStep) => setAt({ step, depth: (current?.depth ?? 0) + 1, interactions });
+  const start = (): DoorStep | undefined =>
+    at === 'room' && door.roomInteractionKey !== undefined
+      ? { kind: 'room' }
+      : door.room === undefined
+        ? undefined
+        : { kind: 'reward', room: door.room, commands: [], slot: at === 'room' ? 0 : at };
+  const step = current?.step;
+  const body = () => {
+    switch (step?.kind) {
+      case undefined:
+        return null;
+      case 'room':
+        return (
+          <DoorRoomStep
+            door={door}
+            interactions={interactions}
+            label={label}
+            onPick={(intent) => {
+              const room = intent === undefined ? door.room : doorRoomOf(intent.command);
+              const commands = intent === undefined ? [] : [intent.command];
+              if (room === undefined) finish(commands, intent?.focus);
+              else
+                go({
+                  kind: 'reward',
+                  room,
+                  commands,
+                  slot: 0,
+                  ...(intent?.focus === undefined ? {} : { focus: intent.focus }),
+                });
+            }}
+          />
+        );
+      case 'reward':
+        return (
+          <DoorRewardStep
+            finish={(commands) => finish(commands, step.focus)}
+            next={(commands) => go({ ...step, commands, slot: step.slot + 1 })}
+            step={step}
+          />
+        );
+    }
+  };
+  return (
+    <StepPopover
+      body={body()}
+      depth={current?.depth}
+      label={label}
+      onOpenChange={(next) => {
+        if (!next) {
+          close();
+          return;
+        }
+        const first = start();
+        if (first !== undefined) setAt({ step: first, depth: 0, interactions });
+      }}
+      open={step !== undefined}
+    >
+      {children}
+    </StepPopover>
+  );
+}
+
+/** A door's room, its current room selected; picking it again keeps the room. */
+function DoorRoomStep({
+  door,
+  interactions,
+  label,
+  onPick,
+}: {
+  readonly door: DoorFlow;
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly label: string;
+  /** The room's edit, none where the current room is kept. */
+  readonly onPick: (intent: WorkspaceCommandIntent | undefined) => void;
+}) {
+  const interaction = requireWorkspaceInteraction(interactions.rooms, door.roomInteractionKey!);
+  const domain = useWorkspaceInteraction(interaction);
+  useEffect(() => {
+    domain.activate();
+    // Loads once per room picker.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interaction]);
+  if (interaction.kind === 'startRoom') return null;
+  return (
+    <StepList<RoomDeclaration>
+      choiceLabel={label}
+      itemIcon={(room) => roomKindIcon(interaction.roomIcon(room))}
+      model={domain.result}
+      onSelect={(room) =>
+        onPick(
+          interaction.selected?.gameName === room.gameName
+            ? undefined
+            : interaction.intentFor(room.gameName),
+        )
+      }
+    />
+  );
+}
+
+/**
+ * One reward the door shows, read where the steps before leave the edit, its standing value
+ * selected; the door's last reward, or a door showing none, takes the edit.
+ */
+function DoorRewardStep({
+  finish,
+  next,
+  step,
+}: {
+  readonly finish: (commands: readonly ProjectCommand[]) => void;
+  readonly next: (commands: readonly ProjectCommand[]) => void;
+  readonly step: Extract<DoorStep, { readonly kind: 'reward' }>;
+}) {
+  const staged = useStaged(step.commands);
+  const rewards = staged?.workspace
+    .roomOf(step.room)
+    ?.offerRewardRewards.filter(
+      (reward) => reward.control !== undefined && reward.control.shopOption === undefined,
+    );
+  const reward = rewards?.[step.slot];
+  const resolver =
+    reward?.control === undefined
+      ? undefined
+      : staged?.workspace.interactions.rewards.get(
+          workspaceInteractionKey(reward.control.owner.address),
+        );
+  const done = staged !== undefined && resolver === undefined;
+  useEffect(() => {
+    if (done) finish(step.commands);
+    // Settles once the staged door is read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
+  if (reward === undefined || resolver === undefined)
+    return <StepList choiceLabel="Reward" model={undefined} onSelect={() => undefined} />;
+  const standing = reward.control?.offer ?? undefined;
+  return (
+    <RewardSteps
+      current={standing}
+      heading={rewards!.length > 1 ? reward.label : undefined}
+      onCommit={(offer) => {
+        const commands =
+          standing !== undefined && sameRewardOffer(standing, offer)
+            ? step.commands
+            : [...step.commands, resolver.intentFor(offer).command];
+        if (step.slot + 1 >= rewards!.length) finish(commands);
+        else next(commands);
+      }}
+      resolver={resolver}
+    />
   );
 }

@@ -1027,7 +1027,16 @@ that kind. An additional exit's room shows its exit's door art instead. A door
 awaiting its room shows the room picker alone, or what it waits
 for, and reserves no reward slot. Because the selected room owns the complete
 reward surface of its door, a room with several reward owners (Fields cages)
-lists each in the reward cell. The door contract keeps game preview visibility
+lists each in the reward cell. A door is one unit: its room and each reward it
+shows are the steps of one contextual picker, room then reward then the
+reward's own step (a Boon's god), one step per cage on a Fields door and none
+on a Ship door, whose wheel offers stay in the room. Each step reads where the
+steps before it leave the edit, so a room change lets settlement clear a reward
+that no longer fits, and that step asks again; the last pick commits the whole
+door as one Undo step, and Escape leaves the plan as it was. The room opens the
+picker at its first step and a reward chip at its own; the same rows open from
+a door's map mark. Rerolls stay a verb of their own, and the batch rules head
+the doors. The door contract keeps game preview visibility
 separate from planner authorship: a hidden reward is marked on its row, and an
 Anomaly or Zagreus automatic return, hidden in game, still keeps its reward
 editor and finding destination because its fresh host reward consumes the

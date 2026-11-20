@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, screen, within } from '@testing-library/react';
+import { takeRemainingSteps } from '@planner-test/support/live-row';
 import { afterEach, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import {
@@ -67,6 +68,8 @@ it('preserves scheduled timed choices through an equivalent room picker edit and
   );
   await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
   await view.user.click(await screen.findByRole('option', { name: /Combat 05/ }));
+  // The door's reward follows its room in the same edit.
+  await takeRemainingSteps(view.user);
   const history = application.store.getState().projectWorkspace.history!;
   const after = history.present.route.biomes
     .find((biome) => biome.biomeKey === 'P')!

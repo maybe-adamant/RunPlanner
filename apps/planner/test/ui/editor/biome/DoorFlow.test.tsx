@@ -1,0 +1,243 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import {
+  applyProjectCommand,
+  createBiomeAddress,
+  createRouteAddress,
+  createOccurrenceAddress,
+  createOccurrenceId,
+  type OccurrenceAddress,
+  type ProjectDocument,
+} from '@run-planner/engine/authored-project';
+import { catalog } from '@run-planner/hades2-catalog';
+import { loadUnderworldFGCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
+import { loadSurfaceNOPQProject, oBiome, oOccurrenceIds } from '@run-planner/test-fixtures/surface';
+import {
+  createGoldenFGHIProject,
+  goldenFOccurrenceId,
+  goldenHBiome,
+} from '@run-planner/test-fixtures/underworld';
+import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
+import { authoredProjectUndoRequested } from '@planner/state/projectWorkspaceSlice';
+import { doorsEditor, expandDoors, renderWorkspace } from '@planner-test/support/biome-workbench';
+
+afterEach(() => cleanup());
+
+type View = ReturnType<typeof renderWorkspace>;
+
+const f = createBiomeAddress('Underworld', 'F');
+const fRoom = createOccurrenceAddress(f, createOccurrenceId('golden-f-b2-e1'));
+
+/** The published plan and the number of edits in history. */
+function history(view: View) {
+  const state = view.application.store.getState().projectWorkspace.history!;
+  return { present: state.present, edits: state.past.length };
+}
+
+const map = () =>
+  screen
+    .getAllByRole('region')
+    .find((region) => region.getAttribute('aria-label')?.endsWith(' map'))!;
+const strip = () => screen.getByRole('slider', { name: 'Moment' });
+
+async function roomTimeline(project: ProjectDocument, room: OccurrenceAddress): Promise<View> {
+  const view = renderWorkspace(project, room.routeKey, room.biomeKey);
+  act(() => {
+    view.application.store.dispatch(semanticOwnerFocused(room));
+  });
+  const details = screen.getByRole('complementary', { name: 'Details' });
+  const tab =
+    within(details).queryByRole('tab', { name: 'Room Timeline' }) ??
+    within(details)
+      .getAllByRole('tab', { name: /Timeline$/ })
+      .at(-1)!;
+  await view.user.click(tab);
+  return view;
+}
+
+/** The open picker, its current step's options by name, the selected one marked with a check. */
+function stepOptions(): string[] {
+  const picker = document.querySelector<HTMLElement>('.contextual-picker-popover')!;
+  return [...picker.querySelectorAll<HTMLElement>('[role="option"]')].map((option) => {
+    const name = option.querySelector('.contextual-picker-item-label')?.textContent ?? '';
+    return option.getAttribute('data-selected-value') === 'true' ? `✓${name}` : name;
+  });
+}
+
+/** The open picker's current step: its labels and options as read. */
+function stepLabel(): string {
+  return document.querySelector<HTMLElement>('.contextual-picker-popover')?.textContent ?? '';
+}
+
+/** Picks the open step's first open option other than the one selected; returns its name. */
+async function pickOther(view: View): Promise<string> {
+  const option = await waitFor(() => {
+    const picker = document.querySelector<HTMLElement>('.contextual-picker-popover');
+    const found = picker?.querySelector<HTMLElement>(
+      '[role="option"]:not([aria-disabled="true"]):not([data-selected-value="true"])',
+    );
+    expect(found).toBeTruthy();
+    return found!;
+  });
+  const name = option.querySelector('.contextual-picker-item-label')?.textContent ?? '';
+  await view.user.click(option);
+  return name;
+}
+
+/** Picks the open step's option of this name. */
+async function pick(view: View, name: string | RegExp): Promise<void> {
+  const picker = await waitFor(() => {
+    const open = document.querySelector<HTMLElement>('.contextual-picker-popover');
+    expect(open).not.toBeNull();
+    return open!;
+  });
+  await view.user.click(await within(picker).findByRole('option', { name }));
+}
+
+/** The flow committed as one edit, nothing left open, and one Undo takes it back whole. */
+async function expectOneEdit(view: View, before: ReturnType<typeof history>): Promise<void> {
+  await waitFor(() => expect(history(view).edits).toBe(before.edits + 1));
+  expect(document.querySelector('.contextual-picker-popover')).toBeNull();
+  act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
+  await waitFor(() => expect(history(view).present).toBe(before.present));
+}
+
+/** Takes the open flow's room, then its reward as a Boon and the Boon's first god. */
+async function roomThenBoon(view: View): Promise<string[]> {
+  const steps: string[] = [];
+  await pickOther(view);
+  await waitFor(() => expect(stepOptions()).toContain('Boon'));
+  steps.push(stepLabel());
+  await pick(view, /^Boon/);
+  await waitFor(() => expect(stepOptions().length).toBeGreaterThan(1));
+  steps.push(stepLabel());
+  await pickOther(view);
+  return steps;
+}
+
+describe('a door as one flow', () => {
+  it('takes a door’s room, then its reward, then the Boon’s god, as one edit from the Timeline doors', async () => {
+    const view = await roomTimeline(loadUnderworldFGCheckpoint(), fRoom);
+    const before = history(view);
+    const doors = expandDoors();
+    await view.user.click(within(doors).getByRole('button', { name: 'Door 1 room' }));
+    expect(stepOptions().some((option) => option.startsWith('✓'))).toBe(true);
+    await roomThenBoon(view);
+    await expectOneEdit(view, before);
+  });
+
+  it('takes the same flow from the door’s mark on the map, its reroll a verb apart', async () => {
+    const withRerolls = applyProjectCommand(loadUnderworldFGCheckpoint(), catalog, {
+      kind: 'ReplaceManualArcanaSelection',
+      route: createRouteAddress('Underworld'),
+      arcanaKeys: ['DoorReroll'],
+    });
+    const view = await roomTimeline(withRerolls, fRoom);
+    const before = history(view);
+    strip().focus();
+    for (let step = 0; step < 40; step += 1) {
+      if (strip().getAttribute('aria-valuetext') === 'At: Doors opened') break;
+      await view.user.keyboard('{ArrowRight}');
+    }
+    await view.user.click(within(map()).getByRole('button', { name: /^Door 1\b/ }));
+    const popover = screen.getByRole('dialog', { name: 'Door 1' });
+    // The batch rules head the door, and the reroll stays a verb of its own, outside the flow.
+    expect(within(popover).getByText('Reward Pool')).toBeTruthy();
+    expect(within(popover).getByRole('button', { name: 'Reroll' })).toBeTruthy();
+    await view.user.click(within(popover).getByRole('button', { name: 'Door 1 room' }));
+    const steps = await roomThenBoon(view);
+    expect(steps.some((step) => /Reroll/.test(step))).toBe(false);
+    await expectOneEdit(view, before);
+  });
+
+  it('drops the whole flow when closed before its last step', async () => {
+    const view = await roomTimeline(loadUnderworldFGCheckpoint(), fRoom);
+    const before = history(view);
+    await view.user.click(within(expandDoors()).getByRole('button', { name: 'Door 1 room' }));
+    await pickOther(view);
+    await waitFor(() => expect(stepOptions()).toContain('Boon'));
+    await view.user.keyboard('{Escape}');
+    expect(history(view).present).toBe(before.present);
+  });
+
+  it('opens a reward chip at its reward step', async () => {
+    const view = await roomTimeline(loadUnderworldFGCheckpoint(), fRoom);
+    const before = history(view);
+    const doors = expandDoors();
+    const reward = within(within(doors).getAllByRole('article')[0]!).getByRole('button', {
+      name: /^Reward/,
+    });
+    await view.user.click(reward);
+    // No room step: the door's reward, its standing value selected.
+    await waitFor(() => expect(stepOptions()).toContain('✓Max Health'));
+    expect(stepLabel()).toContain('Reward type');
+    await pick(view, /^Boon/);
+    await pickOther(view);
+    await expectOneEdit(view, before);
+  });
+
+  it('lets settlement clear a reward the new room no longer holds', async () => {
+    const room = createOccurrenceAddress(f, goldenFOccurrenceId(6, 1));
+    const view = await roomTimeline(createGoldenFGHIProject(), room);
+    const before = history(view);
+    const door = () => within(expandDoors()).getAllByRole('article')[0]!;
+    expect(within(door()).getByRole('button', { name: /^Reward/ })).toBeTruthy();
+    await view.user.click(within(door()).getByRole('button', { name: 'Door 1 room' }));
+    // A Story room holds no reward: the flow ends with its room, the old reward gone with it.
+    await pick(view, 'Arachne');
+    await waitFor(() => expect(history(view).edits).toBe(before.edits + 1));
+    expect(document.querySelector('.contextual-picker-popover')).toBeNull();
+    const target = history(view)
+      .present.route.biomes.find((biome) => biome.biomeKey === 'F')!
+      .topology!.occurrences.find(
+        (occurrence) => occurrence.occurrenceId === goldenFOccurrenceId(7, 1),
+      )!;
+    expect(target.gameName).toBe('F_Story01');
+    expect(within(door()).queryByRole('button', { name: /^Reward/ })).toBeNull();
+    await expectOneEdit(view, before);
+  });
+
+  it('takes a Fields door’s room, then one reward step per cage', async () => {
+    const room = createOccurrenceAddress(goldenHBiome, createOccurrenceId('golden-h-combat02'));
+    const view = await roomTimeline(createGoldenFGHIProject(), room);
+    const before = history(view);
+    await view.user.click(within(expandDoors()).getByRole('button', { name: 'Door 1 room' }));
+    const labels: string[] = [];
+    // The room kept, then each cage's reward kept at its default.
+    for (let step = 0; step < 12; step += 1) {
+      const picker = document.querySelector<HTMLElement>('.contextual-picker-popover');
+      if (picker === null) break;
+      labels.push(stepLabel());
+      await view.user.click(
+        await waitFor(() => {
+          const option = picker.querySelector<HTMLElement>(
+            '[role="option"][data-selected-value="true"]',
+          );
+          expect(option).not.toBeNull();
+          return option!;
+        }),
+      );
+    }
+    // The room, then one step per cage the door shows, in cage order.
+    expect(labels[0]).toContain('Door 1 room');
+    const cages = labels.slice(1).map((label) => /^Cage \d/.exec(label)?.[0]);
+    expect(cages.length).toBeGreaterThanOrEqual(2);
+    expect(cages.length).toBeLessThanOrEqual(3);
+    expect(cages).toEqual(cages.map((_, index) => `Cage ${index + 1}`));
+    // Every default kept: nothing changed.
+    expect(history(view)).toEqual(before);
+  });
+
+  it('takes a Ship door’s room alone', async () => {
+    const room = createOccurrenceAddress(oBiome, oOccurrenceIds.intro);
+    const view = await roomTimeline(loadSurfaceNOPQProject(), room);
+    const before = history(view);
+    await view.user.click(within(expandDoors()).getByRole('button', { name: 'Door 1 room' }));
+    await pickOther(view);
+    await expectOneEdit(view, before);
+    expect(doorsEditor()).toBeTruthy();
+  });
+});

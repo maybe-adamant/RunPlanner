@@ -161,3 +161,25 @@ export async function changeMysteryGod(
   await user.click(await screen.findByRole('button', { name: /^Save/ }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 }
+
+/**
+ * Takes each remaining step of the open picker at its selected default, or its first open item
+ * where the step asks, until the picker closes; returns what each step showed.
+ */
+export async function takeRemainingSteps(user: UserEvent): Promise<string[]> {
+  const steps: string[] = [];
+  for (;;) {
+    const picker = document.querySelector<HTMLElement>('.contextual-picker-popover');
+    if (picker === null) return steps;
+    const option = await waitFor(() => {
+      const shown =
+        picker.querySelector<HTMLElement>(
+          '[role="option"][data-selected-value="true"]:not([aria-disabled="true"])',
+        ) ?? picker.querySelector<HTMLElement>('[role="option"]:not([aria-disabled="true"])');
+      expect(shown).not.toBeNull();
+      return shown!;
+    });
+    steps.push(picker.textContent ?? '');
+    await user.click(option);
+  }
+}
