@@ -71,6 +71,7 @@ export function useRoomMapHotspots({
       : (close: () => void) => (
           <button
             aria-label={`Remove ${row.label}`}
+            className="room-map-remove"
             onClick={() => {
               close();
               executeIntent(removal);
