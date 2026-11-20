@@ -1512,7 +1512,7 @@ select {
 }
 
 /* A picker opened inside a popover: its list under its field, in the same popover. */
-.live-action-menu-inline {
+.live-action-menu.live-action-menu-inline {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1532,4 +1532,10 @@ select {
   border-bottom: 1px solid #484954;
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+/* A door row whose flow is open inline keeps its fields on their line, the list hanging below. */
+.door-row:has(.contextual-picker-inline),
+.door-row-rewards:has(.contextual-picker-inline) {
+  align-items: start;
 }
