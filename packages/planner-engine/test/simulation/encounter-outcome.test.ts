@@ -66,12 +66,12 @@ const herTalk = (phaseKey: string) => ({
 });
 
 describe('Encounter outcome', () => {
-  it('ties to the fight only how its foes fared: the Gorgon condition, a Nemesis bet, an Anomaly cleared', () => {
+  it('ties to the fight how it went: Aetos, the Gorgon condition, a Nemesis bet, an Anomaly cleared', () => {
     expect(
       Object.entries(ENCOUNTER_OUTCOME_CHOICE_TIED_TO_FIGHT).flatMap(([choice, tied]) =>
         tied ? [choice] : [],
       ),
-    ).toEqual(['gorgonCondition', 'nemesisBet', 'anomalyCleared']);
+    ).toEqual(['aetos', 'gorgonCondition', 'nemesisBet', 'anomalyCleared']);
   });
 
   it('hosts the Aetos wave only while the fight can field it', () => {

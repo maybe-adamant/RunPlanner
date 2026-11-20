@@ -562,20 +562,11 @@
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 85%));
 }
 
-/* A spot the game picks by where Melinoë stands: a faint dashed ring. */
-.room-map-point[data-point='live'][data-arranged] {
-  border: 1.5px dashed rgb(232 228 218 / 55%);
-}
-
 /* The fight in progress: its foes' icon on a dark red disc, a size over the things around it. */
 .room-map-point[data-point='live'][data-foe] {
   width: max(4%, 30px);
   border: 2px solid rgb(226 84 72 / 85%);
   background: rgb(58 14 14 / 70%);
-}
-
-.room-map-point[data-point='live'][data-foe][data-arranged] {
-  border-style: dashed;
 }
 
 /* A locked reward wears the Timeline's lock, on the corner its point's number leaves free. */
@@ -706,14 +697,6 @@
   width: 100%;
   height: auto;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 85%));
-}
-
-/* A spot the game picks at random or by her live position: a faint dashed ring. */
-.room-map-hero[data-arranged],
-.room-map-entry[data-arranged] {
-  outline: 1.5px dashed rgb(232 228 218 / 55%);
-  outline-offset: 1px;
-  border-radius: 50%;
 }
 
 .room-map-entry > .room-map-number {
@@ -969,11 +952,6 @@
 .room-map-legend > li[data-kind='cage'] > .room-map-legend-swatch {
   border-color: var(--legend-cage);
   background: radial-gradient(circle, var(--legend-cage) 0 28%, rgb(17 25 35 / 88%) 32%);
-}
-
-.room-map-legend > li[data-kind='arranged'] > .room-map-legend-swatch {
-  border: 1.5px dashed rgb(232 228 218 / 55%);
-  background: transparent;
 }
 
 .room-map-legend > li[data-kind='pickup'] > .room-map-legend-swatch {

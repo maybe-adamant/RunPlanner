@@ -89,6 +89,29 @@ export function workspaceRoomIcon(input: {
 }
 
 /**
+ * How a room's fight in progress is pictured: a miniboss by its own icon,
+ * Zagreus as his Contract room is, any other boss and other foes by the
+ * biome the room stands in.
+ */
+export function liveMapFoeIcon(input: {
+  readonly biomeKey: string;
+  readonly declaration: RoomDeclaration;
+  readonly kind: 'boss' | 'miniboss' | 'combat';
+  readonly definitionKey: string;
+}): WorkspaceRoomIcon {
+  const { biomeKey, declaration, definitionKey, kind } = input;
+  if (kind === 'miniboss')
+    return Object.freeze({ kind: 'miniboss' as const, encounterDefinitionKey: definitionKey });
+  if (
+    kind === 'boss' &&
+    declaration.mode.kind === 'authored' &&
+    declaration.mode.templateKey === 'ContractBoss'
+  )
+    return Object.freeze({ kind: 'contract' as const });
+  return Object.freeze({ kind, biomeKey });
+}
+
+/**
  * A room's number where many rooms share its icon, such as 13 for Combat 13 or
  * 01 for Chaos 01; rooms with an icon of their own need none. The catalog
  * declares the number only as its name's numeric word. Side rooms share their

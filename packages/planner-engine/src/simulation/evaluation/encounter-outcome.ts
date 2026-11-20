@@ -36,15 +36,14 @@ export interface EncounterOutcome {
 }
 
 /**
- * Whether a choice says how the room's foes' fight went, and so belongs with the
- * fight: the Gorgon condition, a Nemesis bet and an Anomaly cleared. Aetos is an
- * appearance of its own in one wave, no foe of the fight's roster, and a Nemesis
- * random event is a talk no fight runs for.
+ * Whether a choice says how the room's fight went, and so belongs with the
+ * fight: Aetos appearing in one of its waves, the Gorgon condition, a Nemesis bet
+ * and an Anomaly cleared. A Nemesis random event is a talk no fight runs for.
  */
 export const ENCOUNTER_OUTCOME_CHOICE_TIED_TO_FIGHT: Readonly<
   Record<EncounterOutcomeChoice, boolean>
 > = Object.freeze({
-  aetos: false,
+  aetos: true,
   gorgonCondition: true,
   nemesisBet: true,
   nemesisEvent: false,

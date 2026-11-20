@@ -364,14 +364,11 @@ export function RoomMapSideDoors({
 
 /** The kinds of point a map shows, one swatch each, under the map. */
 export function RoomMapLegend({
-  arranged = false,
   chaos,
   exits,
   markers,
   wheel = false,
 }: {
-  /** Whether the map shows a thing at an assumed spot. */
-  readonly arranged?: boolean;
   /** Whether the map shows a Chaos gate or Chaos points. */
   readonly chaos: boolean;
   /** The ways out as the Timeline opens them; absent, the Overview's shut exits. */
@@ -390,7 +387,6 @@ export function RoomMapLegend({
     ...(markers.anchors.length > 0 ? (['anchor'] as const) : []),
     ...(markers.fieldsCagePoints.length > 0 ? (['cage'] as const) : []),
     ...(markers.fieldsOptionalPoints.length > 0 ? (['pickup'] as const) : []),
-    ...(arranged ? (['arranged'] as const) : []),
   ];
   if (kinds.length === 0) return null;
   const names = {
@@ -403,7 +399,6 @@ export function RoomMapLegend({
     anchor: 'Object',
     cage: 'Cage',
     pickup: 'Pickup',
-    arranged: 'Assumed',
   } as const;
   return (
     <ul aria-label="Map key" className="room-map-legend">

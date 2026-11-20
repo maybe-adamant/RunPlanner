@@ -660,6 +660,7 @@ export function assembleWorkspaceOccurrence(
       : projectRoomLive({
           catalog: input.catalog,
           owner: address,
+          declaration: room,
           live: engineLive,
           resets: input.roomActionResets?.(address) ?? [],
           ...(input.roomLiveMap === undefined ? {} : { liveMap: input.roomLiveMap }),

@@ -469,6 +469,8 @@ export interface WorkspaceLiveMapFoe {
   readonly definitionKey: string;
   /** The encounter's name. */
   readonly label: string;
+  /** What pictures its foes. */
+  readonly icon: import('./structure').WorkspaceRoomIcon;
   readonly spot: import('@run-planner/engine/simulation').RoomMapSpot;
 }
 
@@ -484,7 +486,10 @@ export interface WorkspaceLiveMapMoment {
   readonly foe?: WorkspaceLiveMapFoe;
 }
 
-/** The room's live things at each Timeline entry the walk reached, in Timeline order. */
+/**
+ * The room's live things at each Timeline entry the walk reached, in Timeline order. Each spot
+ * keeps the engine's precision, exact or arranged, though the map draws both alike.
+ */
 export interface WorkspaceLiveMap {
   /** Where the room is entered. */
   readonly entry?: import('@run-planner/engine/simulation').RoomMapSpot;

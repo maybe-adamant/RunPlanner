@@ -60,6 +60,7 @@ const project = (blocked: LiveRoom['blocked']) =>
   projectRoomLive({
     catalog,
     owner,
+    declaration: catalog.rooms.byKey.F_Combat01!,
     live: live(blocked),
     rows,
     resets: [],

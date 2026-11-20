@@ -7,6 +7,7 @@ import type {
 } from '@planner/projections/structured-workspace';
 import {
   roomMapExitMarkers,
+  liveRoomMapMarkers,
   roomMapMarkers,
   roomMapPlace,
   type RoomMapMarkers,
@@ -42,17 +43,6 @@ import { markerPlacement, position } from './roomMapPosition';
  * face, since what lies behind them opens on the Timeline.
  */
 export type RoomMapStage = 'closed' | 'open' | 'left' | 'summary' | 'overview';
-
-/** The planned points stay as rings while the live things stand on them. */
-const withoutOccupants = (
-  placements: Omit<RoomMapPlacements, 'preview'>,
-): Omit<RoomMapPlacements, 'preview'> => ({
-  ...placements,
-  anchors: new Map(),
-  fieldsPoints: new Map(),
-  shopItems: new Map(),
-  contractPedestal: undefined,
-});
 
 const chipName = (chip: DoorChip): string =>
   chip.locked === true ? `${chip.label} · Locked` : chip.label;
@@ -148,7 +138,8 @@ export function RoomMapColumn({
   // The flip a previewed entry sets shows the room that way.
   const shownFlip =
     highlight?.kind === 'entry' && highlight.flipped !== undefined ? highlight.flipped : flipped;
-  const markers = roomMapMarkers(map, calibration, shownFlip);
+  const planned = roomMapMarkers(map, calibration, shownFlip);
+  const markers = live === undefined ? planned : liveRoomMapMarkers(planned);
   const exits = stage === 'overview' ? undefined : roomMapExitMarkers(map, calibration, shownFlip);
   const preview =
     highlight?.kind === 'entry'
@@ -230,15 +221,6 @@ export function RoomMapColumn({
   return (
     <section aria-label={`${title} map`} className="room-map-column">
       <RoomMapLegend
-        arranged={
-          live !== undefined &&
-          [
-            ...live.things.flatMap((thing) => (thing.ownMark ? [] : [thing.spot])),
-            live.foe?.spot,
-            live.hero,
-            live.entry,
-          ].some((spot) => spot?.precision === 'arranged')
-        }
         chaos={markers.chaosGate !== undefined || chaosPoints.length > 0}
         {...(exits === undefined ? {} : { exits: { ...exits, doors } })}
         markers={markers}
@@ -262,7 +244,7 @@ export function RoomMapColumn({
                 ? {}
                 : {
                     placements: {
-                      ...(live === undefined ? placements : withoutOccupants(placements)),
+                      ...placements,
                       ...(preview === undefined ? {} : { preview }),
                     },
                   })}
@@ -271,7 +253,6 @@ export function RoomMapColumn({
               <span
                 aria-label="Entry"
                 className="room-map-entry"
-                data-arranged={live.entry.precision === 'arranged' || undefined}
                 role="img"
                 style={position(roomMapPlace(live.entry, calibration, shownFlip))}
               >
@@ -282,7 +263,6 @@ export function RoomMapColumn({
               <span
                 aria-label="Melinoë"
                 className="room-map-hero"
-                data-arranged={live.hero.precision === 'arranged' || undefined}
                 role="img"
                 style={position(roomMapPlace(live.hero, calibration, shownFlip))}
               >
@@ -291,7 +271,6 @@ export function RoomMapColumn({
             )}
             {live?.foe === undefined ? null : (
               <RoomMapFoe
-                biomeKey={live.biomeKey}
                 foe={live.foe}
                 opens={foeHotspot}
                 style={position(roomMapPlace(live.foe.spot, calibration, shownFlip))}
@@ -318,7 +297,6 @@ export function RoomMapColumn({
                 </>
               );
               const point = {
-                'data-arranged': thing.spot.precision === 'arranged' || undefined,
                 'data-occupied': true,
                 'data-point': 'live',
                 style: position(roomMapPlace(thing.spot, calibration, shownFlip)),
@@ -510,42 +488,24 @@ export function RoomMapColumn({
   );
 }
 
-/**
- * The fight at the moment shown, pictured as its room is: a boss's or a miniboss's own icon,
- * else the biome's foes. A button where its choices open from it.
- */
+/** The fight at the moment shown, pictured by its foes. A button where its choices open from it. */
 function RoomMapFoe({
-  biomeKey,
   foe,
   opens,
   style,
 }: {
-  readonly biomeKey: string;
   readonly foe: WorkspaceLiveMapFoe;
   readonly opens: ((trigger: ReactElement) => ReactNode) | undefined;
   readonly style: CSSProperties;
 }) {
-  const icon = roomKindIcon(
-    foe.kind === 'miniboss'
-      ? { kind: 'miniboss', encounterDefinitionKey: foe.definitionKey }
-      : { kind: foe.kind, biomeKey },
-  );
   const point = {
     'aria-label': foe.label,
-    'data-arranged': foe.spot.precision === 'arranged' || undefined,
     'data-foe': true,
     'data-occupied': true,
     'data-point': 'live',
     style,
   };
-  const face =
-    icon === undefined ? (
-      <span aria-hidden="true" className="room-map-live-text">
-        {foe.label.slice(0, 1)}
-      </span>
-    ) : (
-      <ArtworkIcon className="artwork-label-icon" source={icon} />
-    );
+  const face = <ArtworkIcon className="artwork-label-icon" source={roomKindIcon(foe.icon)} />;
   return opens === undefined ? (
     <span {...point} className="room-map-point" role="img">
       {face}

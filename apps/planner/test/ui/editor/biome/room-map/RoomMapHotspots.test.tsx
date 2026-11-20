@@ -19,6 +19,7 @@ import {
   goldenFOccurrenceId,
   goldenGBiome,
 } from '@run-planner/test-fixtures/underworld';
+import { loadSurfaceNOPQProject, pOccurrenceId } from '@run-planner/test-fixtures/surface';
 import {
   loadUnderworldWorldShopTravelDealCheckpoint,
   loadUnderworldZagreusContractCheckpoint,
@@ -188,6 +189,30 @@ describe('room map hotspots', () => {
     expect(within(popover).getByRole('button', { name: /^Outcome/ })).toBeTruthy();
     // Only how the fight went: its Fig Leaf skip stays at its Combat's own controls.
     expect(within(popover).queryByRole('button', { name: 'Fig Leaf skip' })).toBeNull();
+    // An Underworld fight never fields Aetos.
+    expect(within(popover).queryByRole('button', { name: /^Aetos appearance/ })).toBeNull();
+  });
+
+  it('opens a fight’s Aetos appearance from its foes’ mark, only where it can field Aetos', async () => {
+    const occurrenceId = pOccurrenceId('P_Combat03', 1, 1);
+    const view = renderOccurrenceWorkbench(
+      loadSurfaceNOPQProject(),
+      'Surface',
+      'P',
+      occurrenceById(occurrenceId),
+    );
+    openRoomTab('Room Timeline');
+    // Its pre-combat wave never fields Aetos, so its mark opens nothing.
+    await selectMoment(view.user, 'At: Encounter started · Pre-combat');
+    expect(map().querySelector<HTMLElement>('[data-foe]')!.tagName).toBe('SPAN');
+    await selectMoment(view.user, 'At: Encounter started · Follow-up');
+    const mark = map().querySelector<HTMLElement>('[data-foe]')!;
+    expect(mark.tagName).toBe('BUTTON');
+    await view.user.click(mark);
+    const popover = screen.getByRole('dialog', { name: mark.getAttribute('aria-label')! });
+    expect(within(popover).getByRole('button', { name: /^Aetos appearance: / }).textContent).toBe(
+      'No',
+    );
   });
 
   it('opens an Anomaly’s capture from its foes’ mark', async () => {

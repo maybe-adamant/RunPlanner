@@ -1280,6 +1280,22 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('F', traitOrderChecks.preboss),
   },
   {
+    id: 'room-map-boon-collect',
+    label: 'Room map at a boon’s collect: its offer’s controls under the map',
+    shows: ['moment controls', 'trait offer adjust button'],
+    project: loadUnderworldFGCheckpoint,
+    target: room('F', 'golden-f-start'),
+    mapRow: 0,
+  },
+  {
+    id: 'room-map-fields-moment',
+    label: 'Fields room map at a cage’s fight: only what stands in the room',
+    shows: ['live map moment', 'cages, rewards and foes', 'map key'],
+    project: loadUnderworldFGHICheckpoint,
+    target: room('H', 'golden-h-combat09'),
+    mapRow: 1,
+  },
+  {
     id: 'room-map-shop-stock-before-purchase',
     label:
       'Preboss Shop map at its pedestal collect: the pedestal item gone, every Shop item stands',
