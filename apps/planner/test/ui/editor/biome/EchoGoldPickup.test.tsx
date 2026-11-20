@@ -42,7 +42,6 @@ import {
   pickRoomObjectAction,
 } from '@planner-test/support/occurrence-workbench';
 import {
-  authoredProjectCommandDispatched,
   authoredProjectUndoRequested,
   authoredProjectRedoRequested,
 } from '@planner/state/projectWorkspaceSlice';
@@ -131,7 +130,7 @@ it('buys the Gold Gold Gold source without placing its Gold, through one Undo an
   expect(view.application.store.getState().projectWorkspace.history!.present).toBe(history.present);
 });
 
-it('restores an imported missing duplicated Boon and exposes its fresh trait editor on the Timeline', async () => {
+it('restores an imported missing duplicated Boon with its trait offer on Collect as one edit', async () => {
   const project = authorLegalTraitOffers(
     applyProjectCommand(createEchoGoldHPrebossProject(), catalog, {
       kind: 'ReplaceShopPurchaseParticipation',
@@ -142,6 +141,7 @@ it('restores an imported missing duplicated Boon and exposes its fresh trait edi
   const view = renderOccurrenceWorkbench(project, 'Underworld', 'H', occurrenceById(shopId));
   const findings = () =>
     view.application.store.getState().projectWorkspace.assembly!.evaluation.findings;
+  const traitKey = semanticAddressKey(createTraitOfferAddress(gold, 'source'));
   expect(findings()).toContainEqual(
     expect.objectContaining({ code: 'echoGoldPickupPlacementRequired', origin: gold }),
   );
@@ -149,40 +149,23 @@ it('restores an imported missing duplicated Boon and exposes its fresh trait edi
   expect(workspace.focusByOwner.get(semanticAddressKey(gold))).toMatchObject({
     focusAddress: { kind: 'roomAction' },
   });
-  expect(
-    workspace.interactions.traitOffers.has(
-      semanticAddressKey(createTraitOfferAddress(gold, 'source')),
-    ),
-  ).toBe(false);
+  expect(workspace.interactions.traitOffers.has(traitKey)).toBe(false);
   expect(screen.queryByText(/^Gold Gold Gold duplicate of/)).toBeNull();
   openRoomTab('Room Timeline');
   expect(queryGoldRow()).toBeNull();
+  // Collect stages the placement and opens the Boon's offer on it; Save takes both.
   await takeLive(view.user, 'Boon', 'Collect');
-  expect(findings().some((finding) => finding.code === 'echoGoldPickupPlacementRequired')).toBe(
-    false,
-  );
-  const trait = workspaceProjection(view.application).interactions.traitOffers.get(
-    semanticAddressKey(createTraitOfferAddress(gold, 'source')),
-  );
-  const draft = trait?.traitOfferStartingOutcome?.();
-  if (trait === undefined || draft === undefined)
-    throw new Error('placed Gold Boon has no supported starting draft');
-  act(() =>
-    view.application.store.dispatch(
-      authoredProjectCommandDispatched(trait.intentFor(draft).command),
-    ),
-  );
+  expect(view.application.store.getState().projectWorkspace.history!.past).toHaveLength(0);
+  await saveStaged(view.user);
+  expect(view.application.store.getState().projectWorkspace.history!.past).toHaveLength(1);
   expect(
     findings().some((finding) =>
       semanticAddressKey(finding.origin).includes('echoDoubleShopReward'),
     ),
   ).toBe(false);
+  expect(workspaceProjection(view.application).interactions.traitOffers.has(traitKey)).toBe(true);
   act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
-  expect(
-    workspaceProjection(view.application).interactions.traitOffers.has(
-      semanticAddressKey(createTraitOfferAddress(gold, 'source')),
-    ),
-  ).toBe(true);
+  expect(view.application.store.getState().projectWorkspace.history!.present).toBe(project);
 });
 
 it('leaves a Gold Mystery Boon optional and authors its hidden source with its placement', async () => {
