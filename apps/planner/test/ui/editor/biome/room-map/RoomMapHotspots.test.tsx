@@ -25,7 +25,11 @@ import {
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { renderOccurrenceWorkbench, renderWorkspace } from '@planner-test/support/biome-workbench';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
-import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
+import {
+  occurrenceById,
+  openRoomTab,
+  reachedAnomalyProject,
+} from '@planner-test/support/occurrence-workbench';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
 
 afterEach(() => cleanup());
@@ -186,6 +190,39 @@ describe('room map hotspots', () => {
     expect(within(popover).getByRole('button', { name: /^Outcome/ })).toBeTruthy();
     // Only how the fight went: its Fig Leaf skip stays at its Combat's own controls.
     expect(within(popover).queryByRole('button', { name: 'Fig Leaf skip' })).toBeNull();
+  });
+
+  it('opens an Anomaly’s capture from its foes’ mark', async () => {
+    const { occurrenceId, project } = reachedAnomalyProject();
+    const view = renderOccurrenceWorkbench(
+      project,
+      'Underworld',
+      'G',
+      occurrenceById(occurrenceId),
+    );
+    openRoomTab('Room Timeline');
+    await selectMoment(view.user, 'At: Combat started');
+    const mark = map().querySelector<HTMLElement>('[data-foe]')!;
+    expect(mark.tagName).toBe('BUTTON');
+    await view.user.click(mark);
+    const popover = screen.getByRole('dialog', { name: mark.getAttribute('aria-label')! });
+    expect(within(popover).getByRole('button', { name: /^Anomaly outcome/ }).textContent).toBe(
+      'Cleared',
+    );
+  });
+
+  it('draws a fight with no choices of its own as its foes’ picture, opening nothing', async () => {
+    const view = renderOccurrenceWorkbench(
+      createGoldenFGHIProject(),
+      'Underworld',
+      'F',
+      occurrenceById('golden-f-b10-e1'),
+    );
+    openRoomTab('Room Timeline');
+    await selectMoment(view.user, 'At: Encounter started');
+    const mark = map().querySelector<HTMLElement>('[data-foe]')!;
+    expect(mark.getAttribute('role')).toBe('img');
+    expect(mark.tagName).toBe('SPAN');
   });
 
   it('draws the live row as the moment it stands under', async () => {

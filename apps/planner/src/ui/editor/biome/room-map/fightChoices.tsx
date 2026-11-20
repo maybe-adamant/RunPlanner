@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import type { EncounterOutcomeChoice } from '@run-planner/engine/simulation';
+import { ENCOUNTER_OUTCOME_CHOICE_TIED_TO_FIGHT } from '@run-planner/engine/simulation';
 import type {
   WorkspaceEncounterEvents,
   WorkspaceInteractionCatalog,
@@ -11,16 +11,9 @@ import { EncounterEventControls } from '../OccurrenceDirectRoomWorkbench';
 import { TimelineRowCompactContext } from '../timelineMapStage';
 import { RoomMapDoorEditor } from './RoomMapDoorEditor';
 
-/** How a fight went, as its encounter markers host it: the choices its foes' mark opens. */
-const fightChoices: ReadonlySet<EncounterOutcomeChoice> = new Set([
-  'gorgonCondition',
-  'nemesisBet',
-  'anomalyCleared',
-]);
-
 /**
  * The fight's choices opened from its mark on the map: the controls its encounter markers
- * hold on the Timeline, limited to how the fight went. Absent where the fight hosts none.
+ * hold on the Timeline, limited to those the engine ties to the fight. Absent where the fight hosts none.
  */
 export function fightChoicesHotspot({
   foe,
@@ -37,7 +30,9 @@ export function fightChoicesHotspot({
   const controls = moments.flatMap((moment): WorkspaceEncounterEvents[] => {
     const events = moment.encounter;
     if (events === undefined || events.phase.address.phaseKey !== foe.phaseKey) return [];
-    const choices = events.choices.filter((choice) => fightChoices.has(choice));
+    const choices = events.choices.filter(
+      (choice) => ENCOUNTER_OUTCOME_CHOICE_TIED_TO_FIGHT[choice],
+    );
     return choices.length === 0 ? [] : [{ phase: events.phase, choices }];
   });
   if (controls.length === 0) return undefined;
