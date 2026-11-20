@@ -164,6 +164,7 @@ export function useRoomMapHotspots({
         announce={setAnnouncement}
         biomeKey={biomeKey}
         interactions={interactions}
+        sentence
         itemKey={verbs.item}
         label={thing.label}
         menu={position.menu}
@@ -188,6 +189,7 @@ export function useRoomMapHotspots({
         biomeKey={biomeKey}
         current={row.shownLabel ?? row.label}
         interactions={interactions}
+        sentence
         itemKey={verbs.item}
         label={thing.label}
         menu={live.menuAt({ kind: 'row', rowKey })}
@@ -218,6 +220,7 @@ export function useRoomMapHotspots({
               biomeKey={biomeKey}
               current={unlocked.shownLabel ?? unlocked.label}
               interactions={interactions}
+              sentence
               key="unlocked"
               label={door.label}
               menu={live.menuAt({ kind: 'row', rowKey: unlocked.key })}
@@ -238,6 +241,7 @@ export function useRoomMapHotspots({
         announce={setAnnouncement}
         biomeKey={biomeKey}
         interactions={interactions}
+        sentence
         itemKey={itemKey}
         key={key}
         label={door.label}

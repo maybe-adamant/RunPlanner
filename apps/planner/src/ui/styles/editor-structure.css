@@ -1524,3 +1524,12 @@ select {
   margin-top: 6px;
   box-shadow: none;
 }
+
+/* A map mark's multi-stage picker: the decision's sentence, its blanks filling in. */
+.verb-picker-sentence {
+  margin: 0 0 6px;
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid #484954;
+  color: var(--muted);
+  font-size: 0.85rem;
+}

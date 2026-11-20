@@ -53,16 +53,33 @@ export async function takeAtStop(
   await user.click(await screen.findByRole('option', { name: verb }));
 }
 
+/** The open picker's own list as read, without a map mark's sentence over it. */
+export function stepText(picker: HTMLElement): string {
+  const list = picker.cloneNode(true) as HTMLElement;
+  list.querySelector('.verb-picker-sentence')?.remove();
+  return list.textContent ?? '';
+}
+
+/** The sentence over a map mark's open picker, where it shows one. */
+export function stepSentence(): string | undefined {
+  return document.querySelector('.verb-picker-sentence')?.textContent ?? undefined;
+}
+
 /**
  * Takes each step the open verb picker continues with at its selected value, the default the
- * verb's edit settles, until the picker closes; returns what each step showed.
+ * verb's edit settles, until the picker closes; returns what each step's list showed, and with
+ * `sentences`, the sentence over each.
  */
-export async function takeStepDefaults(user: UserEvent): Promise<string[]> {
+export async function takeStepDefaults(
+  user: UserEvent,
+  sentences?: (string | undefined)[],
+): Promise<string[]> {
   const steps: string[] = [];
   for (;;) {
     const picker = document.querySelector<HTMLElement>('.contextual-picker-popover');
     if (picker === null) return steps;
-    steps.push(picker.textContent ?? '');
+    steps.push(stepText(picker));
+    sentences?.push(stepSentence());
     const selected = await waitFor(() => {
       const option = picker.querySelector<HTMLElement>(
         '[role="option"][data-selected-value="true"]',

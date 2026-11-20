@@ -111,7 +111,13 @@ async function takeOnMap(
   const before = history(view);
   await view.user.click(within(map()).getByRole('button', { name: thing }));
   await view.user.click(screen.getByRole('option', { name: verb }));
-  const steps = await takeStepDefaults(view.user);
+  const sentences: (string | undefined)[] = [];
+  const steps = await takeStepDefaults(view.user, sentences);
+  // Each step spells out the decision from its verb, its own stage a blank.
+  for (const sentence of sentences) {
+    expect(sentence?.startsWith(verb)).toBe(true);
+    expect(sentence).toContain(': ▢');
+  }
   const timeline = screen.getByRole('region', { name: 'Room Timeline' });
   expect(timeline.contains(document.activeElement)).toBe(false);
   await expectOneEdit(view, before);
@@ -143,6 +149,26 @@ describe('a follow-up as a step of its verb', () => {
     expect(await takeOnTimeline(withScreenRerolls(), postboss, 'Stygian Well', 'Reroll')).toEqual(
       steps,
     );
+  });
+
+  it('fills in a map mark’s sentence as each of a Pool reroll’s slots is picked', async () => {
+    const view = await openRoom(withScreenRerolls(), postboss);
+    await view.user.click(within(map()).getByRole('button', { name: 'Pool of Purging' }));
+    await view.user.click(screen.getByRole('option', { name: 'Reroll' }));
+    const sentences: (string | undefined)[] = [];
+    await takeStepDefaults(view.user, sentences);
+    expect(sentences).toHaveLength(3);
+    expect(sentences[0]).toBe('Reroll → Slot: ▢');
+    expect(sentences[1]).toMatch(/^Reroll → Slot: [^▢]+ → Slot: ▢$/);
+    expect(sentences[2]).toMatch(/^Reroll → Slot: [^▢]+ → Slot: [^▢]+ → Slot: ▢$/);
+    // On the Timeline the row is the sentence: no header.
+    cleanup();
+    const onTimeline = await openRoom(withScreenRerolls(), postboss);
+    await onTimeline.user.click(await waitFor(() => liveChip('Pool of Purging')));
+    await onTimeline.user.click(await screen.findByRole('option', { name: 'Reroll' }));
+    const plain: (string | undefined)[] = [];
+    await takeStepDefaults(onTimeline.user, plain);
+    expect(plain.every((sentence) => sentence === undefined)).toBe(true);
   });
 
   it('takes a Pool reroll with its restocked list, on the map and on the Timeline', async () => {

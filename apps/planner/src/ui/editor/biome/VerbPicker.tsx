@@ -146,7 +146,11 @@ type Step =
 
 /** What a step does with a pick: the next step, the whole edit, or a staged result's dialog. */
 interface Flow {
-  readonly go: (step: Step) => void;
+  /**
+   * Moves to `step`. `later` names the stages after it, where the pick leading there knows them;
+   * `picked` names that pick, which fills the current stage's blank.
+   */
+  readonly go: (step: Step, later?: readonly string[], picked?: string) => void;
   readonly finish: (commands: readonly ProjectCommand[], said: string) => void;
   readonly dialog: (edit: StagedEdit) => void;
 }
@@ -190,6 +194,104 @@ function stagedEdit(
         commands,
       };
   }
+}
+
+/** A staged result's stage, named as its Timeline control names it. */
+const stageNames: Record<WorkspaceStagedStep['picker'], string> = {
+  traitOffer: 'Trait',
+  levelResolution: 'Pom',
+  anvilResult: 'Anvil',
+  hexActivation: 'Path of Stars',
+  fountainRarity: 'Target',
+  rerollResult: 'Reward',
+  nemesisEvent: 'Event',
+  stygianWellRoll: 'Slot',
+  purgingPoolRoll: 'Slot',
+  stygianWellTwist: 'Twist result',
+  challengeSwitchOutcome: 'Outcome',
+  travelDealRefill: 'Restock',
+  keepsake: 'Keepsake',
+  unlockExitFight: 'Fight',
+};
+
+/** The stages a pick continues with, in order, as far as the pick names them. */
+function stagesOf(take: WorkspaceVerbMenuEntry['take']): readonly string[] {
+  switch (take.kind) {
+    case 'staged': {
+      const names = [stageNames[take.picker]];
+      for (let next = take.then; next !== undefined; next = next.then)
+        names.push(stageNames[next.picker]);
+      return names;
+    }
+    case 'next': {
+      // A list's picks continue alike (a Mystery Box's gods, each with its god's offer).
+      const after = take.entries[0] === undefined ? [] : stagesOf(take.entries[0].take);
+      return [take.choiceLabel, ...after];
+    }
+    case 'rerollPress':
+      return ['Reroll', 'Reward'];
+    default:
+      return [];
+  }
+}
+
+/** The stage a step fills, named as its list is. */
+function stageOf(step: Step): string | undefined {
+  switch (step.kind) {
+    case 'verbs':
+      return undefined;
+    case 'entries':
+      return step.choiceLabel;
+    case 'fountain':
+      return 'Target';
+    case 'rerollTarget':
+      return 'Reroll';
+    case 'rerollResult':
+      return 'Reward';
+    case 'roll':
+      return 'Slot';
+    case 'rowResult':
+      return stageNames[step.picker];
+    case 'nemesisFamily':
+    case 'nemesisDetail':
+      return 'Event';
+  }
+}
+
+/**
+ * The decision's sentence over a map mark's picker: the verb and each filled stage, the stage
+ * being filled as a blank, then the stages after it.
+ */
+function SentenceHeader({
+  filled,
+  later,
+  stage,
+}: {
+  readonly filled: readonly string[];
+  readonly later: readonly string[];
+  readonly stage: string;
+}) {
+  const arrow = <span aria-hidden="true"> → </span>;
+  return (
+    <p className="verb-picker-sentence">
+      {filled.map((part, index) => (
+        <span key={`filled:${index}`}>
+          {index === 0 ? null : arrow}
+          {part}
+        </span>
+      ))}
+      <span>
+        {filled.length === 0 ? null : arrow}
+        {stage}: <span aria-label="unfilled">▢</span>
+      </span>
+      {later.map((name, index) => (
+        <span key={`later:${index}`}>
+          {arrow}
+          {name}
+        </span>
+      ))}
+    </p>
+  );
 }
 
 /**
@@ -291,20 +393,28 @@ function EntriesStep({
         flow.finish(take.intent.commands, said);
         return;
       case 'next':
-        flow.go({
-          kind: 'entries',
-          choiceLabel: take.choiceLabel,
-          entries: take.entries,
-          said,
-        });
+        flow.go(
+          {
+            kind: 'entries',
+            choiceLabel: take.choiceLabel,
+            entries: take.entries,
+            said,
+          },
+          stagesOf(take).slice(1),
+          entry.label,
+        );
         return;
       case 'rerollPress':
-        flow.go({
-          kind: 'rerollTarget',
-          interactionKey: take.interactionKey,
-          rowKey: take.rowKey,
-          said,
-        });
+        flow.go(
+          {
+            kind: 'rerollTarget',
+            interactionKey: take.interactionKey,
+            rowKey: take.rowKey,
+            said,
+          },
+          stagesOf(take).slice(1),
+          entry.label,
+        );
         return;
       case 'staged':
         switch (take.picker) {
@@ -316,7 +426,11 @@ function EntriesStep({
             flow.dialog(stagedEdit(take.picker, take.owner, take.commands, take.rowKey, take.then));
             return;
           case 'fountainRarity':
-            flow.go({ kind: 'fountain', commands: take.commands, owner: take.owner, said });
+            flow.go(
+              { kind: 'fountain', commands: take.commands, owner: take.owner, said },
+              stagesOf(take).slice(1),
+              entry.label,
+            );
             return;
           case 'nemesisEvent':
             flow.go({
@@ -343,15 +457,19 @@ function EntriesStep({
           case 'travelDealRefill':
           case 'unlockExitFight':
             if (take.rowKey !== undefined)
-              flow.go({
-                kind: 'rowResult',
-                picker: take.picker,
-                commands: take.commands,
-                owner: take.owner,
-                rowKey: take.rowKey,
-                said,
-                ...(take.defaulted === true ? { defaulted: true as const } : {}),
-              });
+              flow.go(
+                {
+                  kind: 'rowResult',
+                  picker: take.picker,
+                  commands: take.commands,
+                  owner: take.owner,
+                  rowKey: take.rowKey,
+                  said,
+                  ...(take.defaulted === true ? { defaulted: true as const } : {}),
+                },
+                stagesOf(take).slice(1),
+                entry.label,
+              );
             return;
           case 'rerollResult':
             if (take.rowKey !== undefined)
@@ -581,7 +699,14 @@ function RollStep({
             ? step.commands
             : [...step.commands, interaction.intentFor(value).command];
         if (step.slot + 1 >= roll!.slots.length) flow.finish(commands, step.said);
-        else flow.go({ ...step, commands, slot: step.slot + 1 });
+        else
+          flow.go(
+            { ...step, commands, slot: step.slot + 1 },
+            undefined,
+            domain.result?.sections
+              .flatMap((section) => section.items)
+              .find((item) => item.value === value)?.label,
+          );
       }}
     />
   );
@@ -1064,6 +1189,7 @@ export function VerbPicker({
   rerollTarget,
   restock,
   result,
+  sentence,
   takeOnly,
 }: {
   /** One part of an object: only the picks acting on its row are listed. */
@@ -1095,6 +1221,11 @@ export function VerbPicker({
   readonly result?: true;
   /** Opens at the item Travel Deal restocked on the row, where its current way restocks one. */
   readonly restock?: true;
+  /**
+   * Opened from a map mark, which has no row of fields: a multi-stage pick spells out the
+   * decision's sentence above its list.
+   */
+  readonly sentence?: true;
   /** Takes the one listed verb at once, its trigger already naming it. */
   readonly takeOnly?: true;
 }) {
@@ -1108,6 +1239,10 @@ export function VerbPicker({
     readonly step: Step;
     readonly depth: number;
     readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
+    /** The decision so far: the verb, then each filled stage. */
+    readonly filled?: readonly string[];
+    /** The stages after this step, as the picks so far name them. */
+    readonly later?: readonly string[];
   }>();
   const at = opened?.menu === menu ? opened : undefined;
   const step = at?.step;
@@ -1135,7 +1270,18 @@ export function VerbPicker({
     onApplied?.();
   };
   const flow: Flow = {
-    go: (next: Step) => {
+    go: (next: Step, later?: readonly string[], picked?: string) => {
+      const current = at?.step;
+      const stage = current === undefined ? undefined : stageOf(current);
+      // The verb opens the sentence; each later pick fills its stage.
+      const filled =
+        current?.kind === 'verbs' || current === undefined
+          ? next.kind === 'verbs' || !('said' in next) || next.said === ''
+            ? []
+            : [next.said]
+          : stage === undefined || picked === undefined
+            ? (at?.filled ?? [])
+            : [...(at?.filled ?? []), `${stage}: ${picked}`];
       const press =
         next.kind === 'rerollTarget' && rerollTarget !== undefined
           ? requireWorkspaceInteraction(interactions.roomRerolls, next.interactionKey).pressIntent(
@@ -1159,6 +1305,9 @@ export function VerbPicker({
             : next,
         depth: (at?.depth ?? 0) + 1,
         menu,
+        filled,
+        // A step that names none continues with what the earlier picks named, less itself.
+        later: later ?? at?.later?.slice(1) ?? [],
       });
     },
     finish,
@@ -1244,10 +1393,20 @@ export function VerbPicker({
         return <NemesisDetailStep flow={flow} step={step} />;
     }
   };
+  const stage = step === undefined ? undefined : stageOf(step);
+  const headed =
+    sentence === true && stage !== undefined ? (
+      <>
+        <SentenceHeader filled={at?.filled ?? []} later={at?.later ?? []} stage={stage} />
+        {body()}
+      </>
+    ) : undefined;
   return (
     <StepPopover
       body={
-        footer === undefined || step?.kind !== 'verbs' ? (
+        headed !== undefined ? (
+          headed
+        ) : footer === undefined || step?.kind !== 'verbs' ? (
           body()
         ) : (
           <>
