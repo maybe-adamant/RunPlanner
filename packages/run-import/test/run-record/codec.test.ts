@@ -223,6 +223,26 @@ describe('run record codec', () => {
     rejects(acquire({ name: 'BoonDecayBoon', upgradedTrait: '' }), /upgradedTrait/);
   });
 
+  it("keeps a room's spoken conversation sets, and decodes an older record without them", () => {
+    const saved = minimal();
+    room(saved, 1).textLines = ['MelinoeAboutNemesis01', 'NemesisGetFreeItem03'];
+    expect(decodeRunRecord(saved).rooms[1]?.textLines).toEqual([
+      'MelinoeAboutNemesis01',
+      'NemesisGetFreeItem03',
+    ]);
+    expect(decodeRunRecord(JSON.parse(encodeRunRecord(decodeRunRecord(saved))))).toEqual(
+      decodeRunRecord(saved),
+    );
+    const older = decodeRunRecord(minimal());
+    expect(older.rooms[1]).not.toHaveProperty('textLines');
+    expect(decodeRunRecord(JSON.parse(encodeRunRecord(older)))).toEqual(older);
+    rejects((record) => (room(record, 1).textLines = []), /textLines/);
+    rejects(
+      (record) => (room(record, 1).textLines = ['NemesisGetFreeItem03', 'MelinoeAboutNemesis01']),
+      /textLines/,
+    );
+  });
+
   it('keeps the visit chain and outcome consistent', () => {
     rejects((record) => (room(record, 0).exit = 'F_Combat02'), /exit must name the next room/);
     rejects((record) => (room(record, 1).exit = 'F_Combat02'), /rooms\[1\].exit must be absent/);

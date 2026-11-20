@@ -47,6 +47,8 @@ export interface SavedRunState {
   readonly toolElementsSpawned: Readonly<Record<string, number>>;
   readonly maxClockworkNonGoalRewards?: number;
   readonly npcInteractions: Readonly<Record<string, number>>;
+  /** `TextLinesRecord`: conversation sets spoken this run, sorted. */
+  readonly textLines: readonly string[];
   /** Entry names per reward store, in store order. */
   readonly rewardStores: Readonly<Record<string, readonly string[]>>;
   readonly lootChoices: readonly SavedLootChoice[];
@@ -685,6 +687,10 @@ export function extractSaveCheckpoint(
       toolElementsSpawned: counts(run.ToolElementsSpawned),
       ...optional('maxClockworkNonGoalRewards', number(run.MaxClockworkNonGoalRewards)),
       npcInteractions: counts(run.NPCInteractions),
+      textLines: Object.entries(table(run.TextLinesRecord))
+        .filter(([, spoken]) => spoken === true)
+        .map(([name]) => name)
+        .sort(),
       rewardStores: rewardStores(run.RewardStores),
       lootChoices: lootChoices(run.LootChoiceHistory),
       bannedTraits: Object.entries(table(run.BannedTraits))

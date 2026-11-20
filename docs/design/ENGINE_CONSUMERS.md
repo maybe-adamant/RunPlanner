@@ -38,8 +38,10 @@ next room only through the room the turn solved:
 
 1. **Overview from the entry save.** Every fact the game fixes before it
    writes the room's entry save is read directly: encounters, Fields cages,
-   Shop, Well and Shrine stock with its delays, layout and resources. Nothing
-   in the Overview is left for the solve, so no later move's item is replaced.
+   Shop, Well and Shrine stock with its delays, layout and resources. Nemesis's
+   event family, fixed as she spawns, is read from the conversation set the
+   record says she spoke. Nothing in the Overview is left for the solve, so no
+   later move's item is replaced.
 2. **Bracket and record facts.** The walk's entry state, the next entry save,
    and the record's exact facts: trait stamps, uses, conversion charges,
    store shifts, purchases and picks.
@@ -60,7 +62,9 @@ next room only through the room the turn solved:
 
 A question is answered in its room's turn: a later room's question waits for
 that room, and a room's facts are read only in its own turn, so no edit lands
-in a room the walk has passed.
+in a room the walk has passed. An answer the engine can judge only where the
+walk reaches its owner, such as Nemesis's reward, waits: the room's other
+questions are answered first, and it is asked again.
 
 ## Entry Tiers
 

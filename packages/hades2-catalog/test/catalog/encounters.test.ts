@@ -1621,14 +1621,48 @@ describe('encounter envelope catalog', () => {
 
   it('closes the one Nemesis random-event descriptor and its F/G/H placement', () => {
     const catalog = createCatalog(declarations);
+    // Every InteractTextLineSets entry of NPC_Nemesis_01's NemesisRandomEvent variant
+    // (NPCData_Nemesis.lua:8487-11245) by the args its dialogue runs; only the
+    // Bridge set, which needs H_Bridge01, is out of the event's reach.
+    const numbered = (prefix: string, count: number) =>
+      Array.from(
+        { length: count },
+        (_line, index) => `${prefix}${String(index + 1).padStart(2, '0')}`,
+      );
+    const freeItemLines = [
+      'NemesisGetFreeItemIntro01',
+      'NemesisGetFreeItemIntro02',
+      ...numbered('NemesisGetFreeItem', 15),
+      ...numbered('NemesisBecomingCloserGetFreeItem', 6),
+    ];
+    const goldTradeLines = [
+      'NemesisBuyItemIntro01',
+      'NemesisBuyItemFields01',
+      ...numbered('NemesisBuyItem', 13),
+    ];
+    const damageTradeLines = [
+      'NemesisTakeDamageForItemIntro01',
+      'NemesisTakeDamageForItemRepeatSightings01',
+      ...numbered('NemesisTakeDamageForItem', 12),
+    ];
+    const traitTradeLines = [
+      'NemesisGiveTraitForItemIntro01',
+      ...numbered('NemesisGiveTraitForItem', 10),
+    ];
+    const damageContestLines = [
+      'NemesisDamageContestIntro01',
+      ...numbered('NemesisDamageContest', 11),
+    ];
     expect(catalog.encounterDefinitions.byKey.NemesisRandomEvent?.nemesisRandomEvent).toEqual({
       freeItem: {
+        textLines: freeItemLines,
         resultRewardTypes: ['EmptyMaxHealthDrop', 'HealDrop', 'LastStandDrop', 'ArmorBoost'],
         conditionalResultRewardType: 'LastStandDrop',
         response: 'none',
         pickupRequired: false,
       },
       goldTrade: {
+        textLines: goldTradeLines,
         variants: [
           {
             rewardType: 'MaxHealthDrop',
@@ -1677,6 +1711,7 @@ describe('encounter envelope catalog', () => {
         pickupRequiredOnAccept: true,
       },
       damageTrade: {
+        textLines: damageTradeLines,
         variants: [
           { rewardType: 'MaxHealthDrop', enteredBiome: { max: 2 }, requirement: 'none' },
           { rewardType: 'MaxHealthDropBig', enteredBiome: { min: 3 }, requirement: 'none' },
@@ -1693,12 +1728,14 @@ describe('encounter envelope catalog', () => {
         pickupRequiredOnAccept: true,
       },
       traitTrade: {
+        textLines: traitTradeLines,
         response: ['accept', 'decline'],
         pickupRequiredOnAccept: true,
         fixedResultRewardType: 'RoomMoneyTripleDrop',
         traitSelection: 'eligibleGodTraitCommonPriority',
       },
       damageContest: {
+        textLines: damageContestLines,
         successResultRewardTypes: [
           'MaxHealthDrop',
           'MaxManaDrop',
@@ -1871,6 +1908,38 @@ describe('encounter envelope catalog', () => {
             hOptionalCapacityReservation: 2,
           },
         })),
+      ),
+    ).toThrow(CatalogContractError);
+    // A conversation set opens one family, and each family is opened by some set.
+    expect(() =>
+      createCatalog(
+        mutateEvent((event) => {
+          const policy = event.nemesisRandomEvent as Record<string, { textLines: string[] }>;
+          return {
+            ...event,
+            nemesisRandomEvent: {
+              ...policy,
+              goldTrade: {
+                ...policy.goldTrade,
+                textLines: [...policy.goldTrade!.textLines, 'NemesisGetFreeItem03'],
+              },
+            },
+          };
+        }),
+      ),
+    ).toThrow(CatalogContractError);
+    expect(() =>
+      createCatalog(
+        mutateEvent((event) => {
+          const policy = event.nemesisRandomEvent as Record<string, Record<string, unknown>>;
+          return {
+            ...event,
+            nemesisRandomEvent: {
+              ...policy,
+              damageContest: { ...policy.damageContest, textLines: [] },
+            },
+          };
+        }),
       ),
     ).toThrow(CatalogContractError);
     expect(() =>

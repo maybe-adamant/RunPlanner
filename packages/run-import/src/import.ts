@@ -117,6 +117,14 @@ const solvedKey = (occurrenceId: string) => `roomSolved:${occurrenceId}`;
 /** Choices one question may take; one it keeps surviving cannot be settled. */
 const MAX_CHOICES_PER_ISSUE = 3;
 
+/**
+ * How a question was answered: itself, or another of its room's first while it
+ * waits; `waits` when it waits on the walk and no other question was answered.
+ * One still waiting when it is settled is reported `notInRecord`: the record
+ * did not answer it, unlike an answer the record contradicts, which is refused.
+ */
+export type RunImportAnswer = false | 'answered' | 'another' | 'waits';
+
 /** What each area's answerer borrows from the import walk. */
 export interface RunImportContext {
   readonly catalog: Catalog;
@@ -131,8 +139,13 @@ export interface RunImportContext {
    * collection, as playing forward would; false when it placed nothing.
    */
   readonly collectRequired: (occurrence: OccurrenceAddress) => boolean;
-  /** Answers one question from the record, as the walk would; false when nothing answered it. */
-  readonly answer: (reason: SemanticFinding) => boolean;
+  /**
+   * Answers one question from the record, as the walk would: `another` when its
+   * answer waits on the walk and another of its room's questions was answered
+   * instead, so it is asked again; `waits` when it waits and nothing else was
+   * answered; false when the record does not answer it.
+   */
+  readonly answer: (reason: SemanticFinding) => RunImportAnswer;
   /** Applies one command unless it is refused or adds a finding other than missing input. */
   readonly applyValid: (command: ProjectCommand) => boolean;
   /** Runs several applications as one, kept only when they succeed and stay valid as `applyValid`. */
@@ -177,6 +190,11 @@ export interface RunImportContext {
   readonly acceptance: (roomIndex: number) => RunImportRoomAcceptance;
   /** Marks that the record answered the current question but the engine refused the value. */
   readonly refuse: () => void;
+  /**
+   * Marks that the current question's answer waits on the walk: the engine
+   * judges it only where the walk reaches its owner, past the room's other questions.
+   */
+  readonly wait: () => void;
   /** Ends the walk at a record fact no answer can explain; the plan stops before it. */
   readonly halt: (stop: RunImportStop) => void;
   /**
@@ -352,6 +370,7 @@ function recordItinerary(
 export class RunImportWalk {
   private readonly authoring: AuthoringSession;
   private refusedAnswer = false;
+  private waitingAnswer = false;
   private halted: RunImportStop | undefined;
   private readonly retractions = new Map<
     string,
@@ -381,7 +400,7 @@ export class RunImportWalk {
       candidates: () => this.authoring.candidates(),
       apply: (command) => this.apply(command),
       collectRequired: (occurrence) => this.collectRequired(occurrence),
-      answer: (reason) => this.answer(reason),
+      answer: (reason) => this.answerInOrder(reason, new Set()),
       applyValid: (command) => this.transaction(() => this.apply(command)),
       transaction: (run) => this.transaction(run),
       probe: (run) => this.probe(run),
@@ -401,6 +420,9 @@ export class RunImportWalk {
       acceptance: (roomIndex) => this.judge(roomIndex),
       refuse: () => {
         this.refusedAnswer = true;
+      },
+      wait: () => {
+        this.waitingAnswer = true;
       },
       halt: (stop) => {
         this.halted ??= stop;
@@ -553,9 +575,24 @@ export class RunImportWalk {
   }
 
   probe<Result>(run: () => Result): Result {
+    const restore = this.savepoint();
+    try {
+      return this.authoring.probe(run);
+    } finally {
+      restore();
+    }
+  }
+
+  /**
+   * Restores, when called, the walk's own state besides the plan: report
+   * entries, retractions, used record facts, claimed kills, occurrence bindings
+   * and what it last swept.
+   */
+  private savepoint(): () => void {
     const entries = this.entries.length;
     const retractions = new Map(this.retractions);
     const refusedAnswer = this.refusedAnswer;
+    const waitingAnswer = this.waitingAnswer;
     const halted = this.halted;
     const used = new Set(this.context.used);
     const maxHealthRolls = new Map(this.context.maxHealthRolls);
@@ -564,13 +601,12 @@ export class RunImportWalk {
     const seen = new Map(this.seen);
     const seenBindings = this.seenBindings;
     const seenTurn = this.seenTurn;
-    try {
-      return this.authoring.probe(run);
-    } finally {
+    return () => {
       this.entries.length = entries;
       this.retractions.clear();
       for (const [key, retraction] of retractions) this.retractions.set(key, retraction);
       this.refusedAnswer = refusedAnswer;
+      this.waitingAnswer = waitingAnswer;
       this.halted = halted;
       this.context.used.clear();
       for (const key of used) this.context.used.add(key);
@@ -582,7 +618,7 @@ export class RunImportWalk {
       for (const [key, marker] of seen) this.seen.set(key, marker);
       this.seenBindings = seenBindings;
       this.seenTurn = seenTurn;
-    }
+    };
   }
 
   /** The record room whose turn it is; the walk enters the next room only through it. */
@@ -689,9 +725,69 @@ export class RunImportWalk {
       // Each question is answered once; one that survives its answer stays open.
       const key = `${reason.code} ${semanticAddressKey(reason.origin)}`;
       if (asked.has(key)) return;
-      asked.add(key);
-      if (!this.answer(reason)) return;
+      const answered = this.answerInOrder(reason, asked, (other) => {
+        const otherId = occurrenceIdOf(other.origin);
+        return otherId !== undefined && owns(otherId);
+      });
+      if (answered === false || answered === 'waits') return;
+      if (answered === 'answered') asked.add(key);
     }
+  }
+
+  /**
+   * Answers a question from the record; when its answer waits on the walk,
+   * another of its room's open questions `owns` admits and `answered` has not
+   * taken, so the walk can reach it and it is asked again.
+   */
+  private answerInOrder(
+    reason: SemanticFinding,
+    answered: Set<string>,
+    owns: (other: SemanticFinding) => boolean = () => true,
+  ): RunImportAnswer {
+    this.refusedAnswer = false;
+    this.waitingAnswer = false;
+    if (this.answer(reason)) return 'answered';
+    if (!this.waitingAnswer) return false;
+    const another = this.answerAnother(reason, answered, owns);
+    this.refusedAnswer = false;
+    this.waitingAnswer = true;
+    return another ? 'another' : 'waits';
+  }
+
+  /**
+   * Answers the first other open question of a waiting question's room the
+   * record answers, in the walk's order, so the walk can reach the waiting one;
+   * false when none is answered. An unanswered one leaves no trace and is asked
+   * again in its turn.
+   */
+  private answerAnother(
+    waiting: SemanticFinding,
+    answered: Set<string>,
+    owns: (other: SemanticFinding) => boolean,
+  ): boolean {
+    const room = this.questionRoom(waiting);
+    for (const other of this.assembly.evaluation.issue?.reasons ?? []) {
+      const key = `${other.code} ${semanticAddressKey(other.origin)}`;
+      if (
+        other === waiting ||
+        answered.has(key) ||
+        !isQuestionFinding(other) ||
+        !owns(other) ||
+        this.questionRoom(other) !== room
+      )
+        continue;
+      const before = this.assembly;
+      const restore = this.savepoint();
+      this.refusedAnswer = false;
+      this.waitingAnswer = false;
+      if (this.answer(other)) {
+        answered.add(key);
+        return true;
+      }
+      this.authoring.restore(before);
+      restore();
+    }
+    return false;
   }
 
   /** Restores `before`, dropping the faults of applications made since `mark`. */
@@ -960,9 +1056,11 @@ export class RunImportWalk {
       }
       const key = `${reason.code} ${semanticAddressKey(reason.origin)}`;
       if (!answered.has(key)) {
+        const answer = this.answerInOrder(reason, answered);
+        // An answer that waits on the walk is asked again once another of its room's questions is answered.
+        if (answer === 'another') continue;
         answered.add(key);
-        this.refusedAnswer = false;
-        if (this.answer(reason)) continue;
+        if (answer === 'answered') continue;
         if (this.refusedAnswer) refused.add(key);
       } else if (!choiceCounts.has(key)) {
         // The record's answer applied, but the question survived it.

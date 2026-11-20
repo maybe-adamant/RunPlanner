@@ -57,6 +57,7 @@ const baseRun: SavedRunState = {
   wellShopPurchases: {},
   toolElementsSpawned: {},
   npcInteractions: {},
+  textLines: [],
   rewardStores: {},
   lootChoices: [],
   bannedTraits: [],
@@ -330,6 +331,33 @@ describe('run record builder', () => {
       undefined,
     ]);
     expect(record.route.maxClockworkNonGoalRewards).toBe(4);
+  });
+
+  it("records the conversation sets each room's bracket first spoke", () => {
+    const record = buildRunRecord([
+      save({
+        history: [],
+        current: room('H_Intro'),
+        run: { textLines: ['MelinoeFirstMeeting01'] },
+      }),
+      save({
+        history: ['H_Intro'],
+        current: room('H_Combat06'),
+        departure: room('H_Intro'),
+        run: { textLines: ['MelinoeFirstMeeting01'] },
+      }),
+      save({
+        history: ['H_Intro', 'H_Combat06'],
+        current: room('H_PreBoss01'),
+        departure: room('H_Combat06'),
+        run: { textLines: ['MelinoeFirstMeeting01', 'NemesisGetFreeItem03'] },
+      }),
+    ]);
+    expect(record.rooms.map((entry) => entry.textLines)).toEqual([
+      undefined,
+      ['NemesisGetFreeItem03'],
+      undefined,
+    ]);
   });
 
   it('places Stygian Well purchases only when their names are unambiguous', () => {

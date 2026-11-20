@@ -4,8 +4,10 @@ import {
   createOccurrenceAddress,
   createNemesisRandomEventAddress,
   NEMESIS_RANDOM_EVENT_FAMILIES,
+  type AuthoredNemesisRandomEventKind,
   type NemesisRandomEventAddress,
   type ProjectCommand,
+  type RoomOccurrence,
   type SemanticAddress,
 } from '@run-planner/engine/authored-project';
 import {
@@ -13,6 +15,7 @@ import {
   type SemanticFinding,
 } from '@run-planner/engine/simulation';
 import type { RunImportContext } from './import';
+import { authoredOccurrence } from './occurrences';
 
 type Interaction = Extract<
   ProjectCommand,
@@ -42,13 +45,85 @@ export function nemesisEventOf(
       );
 }
 
+/**
+ * The family the record names: the conversation set she spoke in the room,
+ * which the catalog says opens it. Undefined in a record made before it was read.
+ */
+function recordedFamily(
+  context: RunImportContext,
+  occurrence: RoomOccurrence,
+  phaseKey: string,
+  roomIndex: number,
+): AuthoredNemesisRandomEventKind | undefined {
+  const encounterKey = occurrence.encounters.encounterKeyByPhase[phaseKey];
+  const event =
+    encounterKey === undefined
+      ? undefined
+      : context.catalog.encounterDefinitions.byKey[encounterKey]?.nemesisRandomEvent;
+  const spoken = context.record.rooms[roomIndex]?.textLines ?? [];
+  if (event === undefined) return undefined;
+  return NEMESIS_RANDOM_EVENT_FAMILIES.find((family) =>
+    event[family].textLines.some((line) => spoken.includes(line)),
+  );
+}
+
+/** The family the event's phase holds, null while unset. */
+function heldFamily(context: RunImportContext, event: NemesisRandomEventAddress) {
+  return (
+    authoredOccurrence(
+      context.assembly().project,
+      event.biomeKey,
+      event.encounter.owner.occurrenceId,
+    )?.encounters.nemesisRandomEventByPhase?.[event.encounter.phaseKey]?.kind ?? null
+  );
+}
+
+/**
+ * Stage 1: the family of each Nemesis event of the turn's room, which the game
+ * gives her as she spawns at room entry. The record names it by the set she
+ * spoke, which the room's next save keeps.
+ */
+export function importNemesisFamilies(context: RunImportContext): void {
+  const roomIndex = context.turn();
+  const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
+  if (context.occurrences.visitsOf(occurrenceId)[0] !== roomIndex || !context.entered(occurrenceId))
+    return;
+  const project = context.assembly().project;
+  const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
+  const occurrence = authoredOccurrence(project, biomeKey, occurrenceId);
+  if (occurrence === undefined) return;
+  for (const phaseKey of Object.keys(occurrence.encounters.nemesisRandomEventByPhase ?? {})) {
+    const used = `nemesisFamily:${occurrenceId}:${phaseKey}`;
+    if (context.used.has(used)) continue;
+    const family = recordedFamily(context, occurrence, phaseKey, roomIndex);
+    if (family === undefined) continue;
+    context.used.add(used);
+    const event = createNemesisRandomEventAddress(
+      createEncounterPhaseAddress(
+        createBiomeAddress(project.route.routeKey, biomeKey),
+        { kind: 'occurrence', occurrenceId },
+        phaseKey,
+      ),
+    );
+    const select: ProjectCommand = { kind: 'SelectNemesisRandomEventFamily', event, family };
+    if (!context.transaction(() => selectFamily(context, select, event)))
+      context.note({
+        area: 'npc',
+        reason: 'refused',
+        address: event,
+        applied: select,
+        record: { roomIndex, visit: 0 },
+      });
+  }
+}
+
 /** Selects the event's family and takes its contact, which the player meets to see the offer. */
 function selectFamily(
   context: RunImportContext,
-  select: ProjectCommand,
+  select: Extract<ProjectCommand, { readonly kind: 'SelectNemesisRandomEventFamily' }>,
   event: NemesisRandomEventAddress,
 ): boolean {
-  if (!context.apply(select)) return false;
+  if (heldFamily(context, event) !== select.family && !context.apply(select)) return false;
   context.collectRequired(
     createOccurrenceAddress(
       createBiomeAddress(event.routeKey, event.biomeKey),
@@ -60,9 +135,11 @@ function selectFamily(
 
 /**
  * Nemesis's event from the room's record: a free item, a trade or a contest
- * reward is the use the room gained; a trait trade also lost that trait. A gold
- * and a damage trade grant the same items, so an accepted trade names its
- * family only when one of them admits the item; declined trades leave none.
+ * reward is the use the room gained; a trait trade also lost that trait. The
+ * family is the recorded one; a record without it probes every family, and
+ * since a gold and a damage trade grant the same items, an accepted trade names
+ * its family only when one of them admits the item; declined trades leave none.
+ * Each reward is judged where the walk reaches her, so until it does the answer waits.
  */
 export function answerNemesis(context: RunImportContext, reason: SemanticFinding): boolean {
   if (!reason.code.startsWith('nemesis') && reason.origin.kind !== 'nemesisRandomEvent')
@@ -74,13 +151,26 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
   if (room === undefined || (room.uses['NPC_Nemesis_01'] ?? 0) === 0) return false;
   // The room's own reward is the one the event suppresses, not its result.
   const used = (type: string) => type !== room.reward?.type && (room.uses[type] ?? 0) > 0;
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    event.biomeKey,
+    event.encounter.owner.occurrenceId,
+  );
+  const recorded =
+    occurrence === undefined
+      ? undefined
+      : recordedFamily(context, occurrence, event.encounter.phaseKey, roomIndex!);
   const matches: {
     readonly family: string;
-    readonly commands: readonly ProjectCommand[];
+    readonly commands: readonly [
+      Extract<ProjectCommand, { readonly kind: 'SelectNemesisRandomEventFamily' }>,
+      ProjectCommand,
+    ];
     readonly traitExact: boolean;
   }[] = [];
-  for (const family of NEMESIS_RANDOM_EVENT_FAMILIES) {
-    const select: ProjectCommand = { kind: 'SelectNemesisRandomEventFamily', event, family };
+  let assessed = false;
+  for (const family of recorded === undefined ? NEMESIS_RANDOM_EVENT_FAMILIES : [recorded]) {
+    const select = { kind: 'SelectNemesisRandomEventFamily' as const, event, family };
     context.transaction(() => {
       if (!selectFamily(context, select, event)) return false;
       const support = nemesisRandomEventCandidateSupportForProjectEvaluationAssembly(
@@ -89,6 +179,7 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
       );
       const branch = support?.assessment;
       if (support === undefined || branch === undefined) return false;
+      assessed = true;
       let value: Interaction | undefined;
       let traitExact = true;
       const first = (types: readonly string[]) => types.find(used);
@@ -150,20 +241,25 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
   for (const match of matches) {
     if (
       !context.transaction(
-        () => selectFamily(context, match.commands[0]!, event) && context.apply(match.commands[1]!),
+        () => selectFamily(context, match.commands[0], event) && context.apply(match.commands[1]),
       )
     )
       continue;
-    // The event itself is not saved: a unique match is inferred, several leave the family open.
-    context.note({
-      area: 'npc',
-      reason: matches.length > 1 || !match.traitExact ? 'notInRecord' : 'assumption',
-      address: event,
-      applied: match.commands[1]!,
-      record: { roomIndex: roomIndex!, visit: 0 },
-    });
+    // Without the recorded family a unique match is inferred, and several leave the family open.
+    if (recorded === undefined || !match.traitExact)
+      context.note({
+        area: 'npc',
+        reason:
+          matches.length > 1 || !match.traitExact || recorded !== undefined
+            ? 'notInRecord'
+            : 'assumption',
+        address: event,
+        applied: match.commands[1],
+        record: { roomIndex: roomIndex!, visit: 0 },
+      });
     return true;
   }
-  context.refuse();
+  if (matches.length === 0 && !assessed) context.wait();
+  else context.refuse();
   return false;
 }

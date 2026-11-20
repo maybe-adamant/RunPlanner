@@ -1518,7 +1518,10 @@ export function searchRoomMoves(
         for (const branch of branches) takeBranch(path, branch, settle);
         return;
       }
-      if (!context.answer(reason)) {
+      const answered = context.answer(reason);
+      // A waiting question is asked again once the walk reaches it.
+      if (answered === 'another') asked.delete(key);
+      if (answered === false || answered === 'waits') {
         const answers = openAnswers(reason);
         if (answers.length === 0) break;
         for (const branch of answers)
@@ -1622,7 +1625,10 @@ export function searchRoomMoves(
         for (const branch of branches) takeBranch(path, branch, visit);
         return;
       }
-      if (!context.answer(reason)) {
+      const answered = context.answer(reason);
+      // A question whose answer waits on the walk is asked again once a move reaches it.
+      if (answered === 'waits') break;
+      if (answered === false) {
         // A question the record leaves open takes each engine-legal answer.
         for (const branch of openAnswers(reason))
           context.probe(() => {
@@ -1895,7 +1901,8 @@ function replaySteps(
     if (step.op === 'sweep') context.sweep();
     else if (step.op === 'answer') {
       const reason = context.assembly().evaluation.issue?.reasons[0];
-      if (reason === undefined || !context.answer(reason)) replayed = false;
+      const answered = reason === undefined ? false : context.answer(reason);
+      if (answered === false || answered === 'waits') replayed = false;
     } else {
       if (step.pin !== undefined) context.used.add(step.pin.key);
       if (!applyMove(context, step.commands, (reason) => owns(context, facts, reason)))
