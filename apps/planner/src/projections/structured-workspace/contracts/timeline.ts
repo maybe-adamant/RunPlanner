@@ -451,6 +451,16 @@ export interface WorkspaceLiveMapThing extends WorkspaceLiveFace {
   readonly ownMark?: true;
 }
 
+/** The room's own fight in progress, pictured by its foes at their spot. */
+export interface WorkspaceLiveMapFoe {
+  readonly kind: import('@run-planner/engine/simulation').LiveMapFoe['kind'];
+  readonly phaseKey: string;
+  readonly definitionKey: string;
+  /** The encounter's name. */
+  readonly label: string;
+  readonly spot: import('@run-planner/engine/simulation').RoomMapSpot;
+}
+
 /** What stands in the room right after one Timeline entry, and where Melinoë is. */
 export interface WorkspaceLiveMapMoment {
   /**
@@ -459,6 +469,8 @@ export interface WorkspaceLiveMapMoment {
    */
   readonly hero?: import('@run-planner/engine/simulation').RoomMapSpot;
   readonly things: readonly WorkspaceLiveMapThing[];
+  /** From a fight's start until its end or its boss's defeat. */
+  readonly foe?: WorkspaceLiveMapFoe;
 }
 
 /** The room's live things at each Timeline entry the walk reached, in Timeline order. */

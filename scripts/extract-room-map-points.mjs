@@ -18,7 +18,8 @@ import { runnerImport } from 'vite';
  * pedestal points, Contract door points and the orientation facts (entrance side, flip chance,
  * direction flags, forced entries) come from RoomData*.lua with InheritFrom
  * resolved. Every room keeps its LootPoints, declared reward point and nearby free-spot pool;
- * story rooms their interactable NPCs and intro rooms their Eris spot. Each room's count of
+ * story rooms their interactable NPCs, intro rooms their Eris spot, and boss and miniboss rooms
+ * where their fight's lead unit stands (EncounterData*.lua). Each room's count of
  * tool-point objects per resource family goes to the catalog tests, which hold the declared
  * families to them.
  * The output is deterministic: rerunning against the same install changes nothing.
@@ -274,6 +275,101 @@ function erisPoint(things, roomData, room) {
   return ids.length === 0 ? undefined : declaredPoints(things, ids, room, 'Eris')[0];
 }
 
+/** The encounter definition keys a room can field, by its slot bindings, route overlays and entry rules. */
+function roomEncounterKeys(room, encounterSets) {
+  const ofBindings = (bindings) =>
+    bindings.flatMap((binding) =>
+      binding.kind === 'fixed'
+        ? [
+            binding.encounterDefinitionKey,
+            binding.rivalsEncounterDefinitionKey,
+            binding.shadowEncounterDefinitionKey,
+          ].filter((key) => key !== undefined)
+        : (encounterSets.get(binding.encounterSetKey)?.encounterDefinitionKeys ?? []),
+    );
+  return new Set([
+    ...ofBindings(room.encounterSlotBindings ?? []),
+    ...(room.routeOverlays ?? []).flatMap((overlay) => ofBindings(overlay.encounterSlotBindings)),
+    ...(room.entryContextualEncounterRules ?? []).map((rule) => rule.encounterDefinitionKey),
+  ]);
+}
+
+/**
+ * Where a boss or miniboss encounter's lead unit stands as its fight starts:
+ * the one id its first non-Shrine `ForceFirst` spawn names (`SpawnOnId` or a
+ * one-id `SpawnOnIds`, EncounterLogic.lua:826), else every unit of the first
+ * type a whole `ActivatePrePlaced` wakes (EventLogic.lua:75-145). Undefined
+ * where the game picks the spot at random.
+ */
+function encounterLead(encounters, key) {
+  const field = (name) => inheritedField(encounters, key, name);
+  const waves = [field('ManualWaveTemplates'), field('SpawnWaves')].join('\n');
+  const spawns = waves
+    .split(/(?=\bName\s*=\s*")/)
+    .slice(1)
+    .map((block) => ({
+      name: /^Name\s*=\s*"([^"]+)"/.exec(block)[1],
+      forced: /\bForceFirst\s*=\s*true/.test(block),
+      shrine: /\bRequiredMiniBossShrine\s*=\s*true/.test(block),
+      ids: [
+        ...(/\bSpawnOnId\s*=\s*(\d+)/.exec(block)?.slice(1) ?? []),
+        ...(/\bSpawnOnIds\s*=\s*\{([^}]*)\}/.exec(block)?.[1].match(/\d+/g) ?? []),
+      ].map(Number),
+    }));
+  const spawned = spawns.find((spawn) => spawn.forced && !spawn.shrine);
+  if (spawned !== undefined)
+    return spawned.ids.length === 1 ? { unit: spawned.name, spotId: spawned.ids[0] } : undefined;
+  const events = [field('StartRoomUnthreadedEvents'), field('UnthreadedEvents')].join('\n');
+  const preplaced =
+    /FunctionName\s*=\s*"ActivatePrePlaced",\s*Args\s*=\s*\{\s*FractionMin\s*=\s*1\.0,\s*FractionMax\s*=\s*1\.0,\s*LegalTypes\s*=\s*\{\s*"([^"]+)"/.exec(
+      events,
+    );
+  return preplaced === null ? undefined : { unit: preplaced[1] };
+}
+
+/**
+ * Boss and miniboss encounters whose lead the game spawns at no fixed spot, each with why; any
+ * other such encounter without a readable lead fails the run. Every one names its spot today.
+ */
+const randomlyPlacedFoes = {};
+
+/**
+ * The room's boss or miniboss lead units as their fight starts, where every
+ * such encounter the room fields agrees on them; see `encounterLead`.
+ */
+function foePoints(things, encounters, declarations, room) {
+  const definitions = new Map(declarations.encounterDefinitions.map((entry) => [entry.key, entry]));
+  const sets = new Map(declarations.encounterSets.map((entry) => [entry.key, entry]));
+  const found = new Map();
+  for (const key of [...roomEncounterKeys(room, sets)].sort()) {
+    const definition = definitions.get(key);
+    if (definition?.kind !== 'boss' && definition?.kind !== 'miniboss') continue;
+    if (!encounters.has(key)) throw new Error(`${room.gameName}: no EncounterData ${key}`);
+    const lead = encounterLead(encounters, key);
+    if (lead === undefined) {
+      if (key in randomlyPlacedFoes) continue;
+      throw new Error(`${room.gameName}: ${key} has no lead spawn the extractor reads`);
+    }
+    const rostered = definition.bossRoster?.waves[0]?.[0]?.enemyKey;
+    if (rostered !== undefined && rostered !== lead.unit)
+      throw new Error(
+        `${room.gameName}: ${key} leads with ${lead.unit}, its roster with ${rostered}`,
+      );
+    const points =
+      lead.spotId === undefined
+        ? thingsNamed(things, lead.unit).map(point)
+        : declaredPoints(things, [lead.spotId], room.gameName, `${key} spawn`);
+    if (points.length === 0) throw new Error(`${room.gameName}: ${key} places no ${lead.unit}`);
+    found.set(key, points);
+  }
+  const readings = new Set([...found.values()].map((points) => JSON.stringify(points)));
+  if (readings.size > 1)
+    throw new Error(
+      `${room.gameName}: its fights disagree on the lead's spot ${[...found.keys()]}`,
+    );
+  return readings.size === 0 ? undefined : JSON.parse([...readings][0]);
+}
+
 // RoomLogic.lua ShipsEncounterSetup spawns the two-offer wheels at these offsets from the wheel.
 const shipWheelOfferOffsets = { left: { x: -185, y: -105 }, right: { x: 175, y: 80 } };
 
@@ -424,6 +520,7 @@ export function extractRoomMapPoints(content, declarations) {
     [...obstacles.keys()].filter((key) => inheritsFrom(obstacles, key, 'HealthFountain')),
   );
   const roomData = readLuaEntries(scripts, /^RoomData\w*\.lua$/);
+  const encounters = readLuaEntries(scripts, /^EncounterData\w*\.lua$/);
   const rooms = [...declarations.rooms].sort((left, right) =>
     left.gameName < right.gameName ? -1 : left.gameName > right.gameName ? 1 : 0,
   );
@@ -466,6 +563,7 @@ export function extractRoomMapPoints(content, declarations) {
     const reward = rewardPoint(things, roomData, room.gameName);
     const npcs = npcPoints(things, room.gameName);
     const eris = erisPoint(things, roomData, room.gameName);
+    const foes = foePoints(things, encounters, declarations, room);
     if (fountains.length > 1)
       throw new Error(`${room.gameName}: ${fountains.length} health fountains`);
     result[room.gameName] = {
@@ -536,6 +634,7 @@ export function extractRoomMapPoints(content, declarations) {
       ]),
       ...(npcs === undefined ? {} : { npcPoints: npcs }),
       ...(eris === undefined ? {} : { erisPoint: eris }),
+      ...(foes === undefined ? {} : { foePoints: foes }),
       ...(pedestal === undefined ? {} : { contractPedestalPoint: pedestal }),
       ...(contractExit === undefined ? {} : { contractExitPoint: contractExit }),
       ...(fountains.length === 0 ? {} : { healthFountainPoint: point(fountains[0]) }),
@@ -556,7 +655,7 @@ export function renderMapPointsModule(roomMapPoints) {
     `// Generated by scripts/extract-room-map-points.mjs from Content/Maps/bin/<room>.thing_bin,
 // ObstacleData*.lua (exit door and health fountain types), RoomLogic.lua (ship wheel offer offsets) and RoomData*.lua (WellShopChallengeBaseId,
 // ZagContractRewardDestinationId, ZagContractDestinationId, SpawnRewardOnId, the SpawnErisForCurse SpawnOnId and the direction flags
-// naming entry pairs and door exits); do not edit.
+// naming entry pairs and door exits) and EncounterData*.lua (boss and miniboss lead spawns); do not edit.
 import type { RoomMapPoints } from '@run-planner/engine/catalog-schema';
 
 /** Each declared room's map points, by room game name. */

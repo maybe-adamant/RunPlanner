@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { ReactElement } from 'react';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -28,10 +29,17 @@ type Live = NonNullable<Parameters<typeof RoomMapColumn>[0]['live']>;
 const exact = { x: 7000, y: 8400, precision: 'exact' as const };
 const assumed = { x: 7100, y: 8300, precision: 'arranged' as const };
 
-function LiveMap({ live }: { readonly live?: Live }) {
+function LiveMap({
+  foeHotspot,
+  live,
+}: {
+  readonly foeHotspot?: (trigger: ReactElement) => ReactElement;
+  readonly live?: Live;
+}) {
   return (
     <RoomMapHighlightScope scope="live">
       <RoomMapColumn
+        foeHotspot={foeHotspot}
         gameName="F_PreBoss01"
         {...(live === undefined ? {} : { live })}
         map={map}
@@ -82,6 +90,45 @@ describe('room map live marks', () => {
       { name: 'Melinoë', assumed: true },
       { name: 'Pom', assumed: false },
     ]);
+  });
+
+  it('draws a fight’s foes at their spot, assumed where arranged, and opens its choices from them', () => {
+    const foe = {
+      kind: 'combat' as const,
+      phaseKey: 'Encounter',
+      definitionKey: 'GeneratedF',
+      label: 'Erebus foes',
+      spot: { x: 7200, y: 8200, precision: 'arranged' as const },
+    };
+    render(<LiveMap live={{ biomeKey: 'F', entry: exact, hero: assumed, things: [], foe }} />);
+    expect(marks()).toEqual([
+      { name: 'Entry', assumed: false },
+      { name: 'Melinoë', assumed: true },
+      { name: 'Erebus foes', assumed: true },
+    ]);
+    const mark = screen.getByRole('img', { name: 'Erebus foes' });
+    expect(mark.dataset.foe).toBeDefined();
+    expect(mark.querySelector('img')).not.toBeNull();
+    cleanup();
+    render(
+      <LiveMap
+        foeHotspot={(trigger) => trigger}
+        live={{
+          biomeKey: 'F',
+          entry: exact,
+          things: [],
+          foe: {
+            ...foe,
+            kind: 'boss',
+            definitionKey: 'BossHecate01',
+            label: 'Hecate',
+            spot: exact,
+          },
+        }}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Hecate' });
+    expect(button.dataset.arranged).toBeUndefined();
   });
 
   it('draws no Melinoë where the moment has no spot for her', () => {

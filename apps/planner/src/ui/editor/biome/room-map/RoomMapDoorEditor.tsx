@@ -3,7 +3,10 @@ import type { ReactElement, ReactNode } from 'react';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
 import { RoomMapPointedValue } from './roomMapHighlight';
 
-/** A way out's or wheel offer's row under its shared rules, opened from its mark on the map. */
+/**
+ * A way out's or wheel offer's row under its shared rules, or a fight's choices, opened from
+ * its mark on the map.
+ */
 export function RoomMapDoorEditor({
   children,
   label,

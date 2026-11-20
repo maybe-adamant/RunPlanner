@@ -4,13 +4,19 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  applyProjectCommand,
+  createEncounterPhaseAddress,
   createOccurrenceAddress,
   createOccurrenceId,
+  createRouteStartKeepsakeSelectionAddress,
   type ProjectDocument,
 } from '@run-planner/engine/authored-project';
+import { catalog } from '@run-planner/hades2-catalog';
 import {
+  createCompleteFGProject,
   createGoldenFGHIProject,
   goldenFBiome,
+  goldenFOccurrenceId,
   goldenGBiome,
 } from '@run-planner/test-fixtures/underworld';
 import {
@@ -19,7 +25,11 @@ import {
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { renderOccurrenceWorkbench, renderWorkspace } from '@planner-test/support/biome-workbench';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
-import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
+import {
+  occurrenceById,
+  openRoomTab,
+  reachedAnomalyProject,
+} from '@planner-test/support/occurrence-workbench';
 import { takeFirstStepItem } from '@planner-test/support/live-row';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
 
@@ -135,6 +145,82 @@ describe('room map hotspots', () => {
     expect(within(popover).getByText('Reward Pool')).toBeTruthy();
     expect(within(popover).getAllByRole('article')).toHaveLength(1);
     expect(popover.querySelector('[data-map-pointed]')).toBeNull();
+  });
+
+  it('opens a fight’s choices from its foes’ mark, drawn once the fight is on', async () => {
+    // A Nemesis fight with the Gorgon's condition at its encounter and her bet at its Combat.
+    const occurrenceId = goldenFOccurrenceId(5, 1);
+    const phase = createEncounterPhaseAddress(
+      goldenFBiome,
+      { kind: 'occurrence', occurrenceId },
+      'Encounter',
+    );
+    let project = applyProjectCommand(createCompleteFGProject(), catalog, {
+      kind: 'SelectEncounter',
+      phase,
+      encounterKey: 'NemesisCombatF',
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceStartingKeepsake',
+      selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
+      keepsakeKey: 'AthenaEncounterKeepsake',
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceGorgonDeathDefianceCondition',
+      phase,
+      value: true,
+    });
+    const view = renderOccurrenceWorkbench(
+      project,
+      'Underworld',
+      'F',
+      occurrenceById(occurrenceId),
+    );
+    openRoomTab('Room Timeline');
+    const label = catalog.encounterDefinitions.byKey.NemesisCombatF!.label;
+    // Her encounter begins before its Combat starts: no fight is on yet.
+    await selectMoment(view.user, 'At: Encounter started');
+    expect(within(map()).queryByLabelText(label)).toBeNull();
+    await selectMoment(view.user, 'At: Combat started');
+    await view.user.click(hotspot(label));
+    const popover = screen.getByRole('dialog', { name: label });
+    expect(within(popover).getByRole('button', { name: 'No Death Defiance' })).toBeTruthy();
+    expect(within(popover).getByRole('button', { name: /^Outcome/ })).toBeTruthy();
+    // Only how the fight went: its Fig Leaf skip stays at its Combat's own controls.
+    expect(within(popover).queryByRole('button', { name: 'Fig Leaf skip' })).toBeNull();
+  });
+
+  it('opens an Anomaly’s capture from its foes’ mark', async () => {
+    const { occurrenceId, project } = reachedAnomalyProject();
+    const view = renderOccurrenceWorkbench(
+      project,
+      'Underworld',
+      'G',
+      occurrenceById(occurrenceId),
+    );
+    openRoomTab('Room Timeline');
+    await selectMoment(view.user, 'At: Combat started');
+    const mark = map().querySelector<HTMLElement>('[data-foe]')!;
+    expect(mark.tagName).toBe('BUTTON');
+    await view.user.click(mark);
+    const popover = screen.getByRole('dialog', { name: mark.getAttribute('aria-label')! });
+    expect(within(popover).getByRole('button', { name: /^Anomaly outcome/ }).textContent).toBe(
+      'Cleared',
+    );
+  });
+
+  it('draws a fight with no choices of its own as its foes’ picture, opening nothing', async () => {
+    const view = renderOccurrenceWorkbench(
+      createGoldenFGHIProject(),
+      'Underworld',
+      'F',
+      occurrenceById('golden-f-b10-e1'),
+    );
+    openRoomTab('Room Timeline');
+    await selectMoment(view.user, 'At: Encounter started');
+    const mark = map().querySelector<HTMLElement>('[data-foe]')!;
+    expect(mark.getAttribute('role')).toBe('img');
+    expect(mark.tagName).toBe('SPAN');
   });
 
   it('draws the live row as the moment it stands under', async () => {

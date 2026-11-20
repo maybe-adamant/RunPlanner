@@ -257,6 +257,57 @@ describe('room map points', () => {
     });
   });
 
+  it('places each boss and miniboss fight lead where the game starts it', () => {
+    // EncounterData*.lua: a forced spawn's one id, else the pre-placed lead units (Scylla's
+    // sirens, Cerberus's adds and other followers are not leads).
+    expect(
+      Object.fromEntries(
+        catalog.rooms.values
+          .filter((room) => room.mapPoints?.foePoints !== undefined)
+          .map((room) => [room.gameName, ids(room.mapPoints!.foePoints)]),
+      ),
+    ).toEqual({
+      C_Boss01: [543855], // Zagreus, pre-placed
+      F_Boss01: [510167], // Hecate
+      F_Boss02: [571032],
+      F_MiniBoss01: [40191], // Treant: SpawnOnIds { 40191 }
+      F_MiniBoss02: [40191], // FogEmitter_Elite
+      F_MiniBoss03: [40191], // ZombieAssassin_Miniboss
+      G_Boss01: [557843], // Scylla
+      G_Boss02: [609649],
+      G_MiniBoss01: [568842], // WaterUnitMiniboss
+      G_MiniBoss02: [568815], // CrawlerMiniboss, pre-placed
+      G_MiniBoss03: [737255], // Octofish_Miniboss: SpawnOnId 737255
+      H_Boss01: [619155], // InfestedCerberus
+      H_Boss02: [738212],
+      H_MiniBoss01: [621276], // Vampire
+      H_MiniBoss02: [621276], // Lamia_Miniboss
+      I_Boss01: [609246], // Chronos
+      I_MiniBoss01: [40191], // SatyrRatCatcher_Miniboss
+      I_MiniBoss02: [40191], // GoldElemental_MiniBoss
+      N_Boss01: [558039], // Polyphemus
+      N_Boss02: [675068],
+      N_MiniBoss01: [40191], // SatyrCrossbow
+      N_MiniBoss02: [40191], // Boar
+      O_Boss01: [558020], // Eris
+      O_Boss02: [744503],
+      O_MiniBoss01: [737128], // Charybdis, pre-placed
+      O_MiniBoss02: [723378], // Captain, pre-placed
+      P_Boss01: [560670], // Prometheus
+      P_MiniBoss01: [774525], // Talos, pre-placed
+      P_MiniBoss02: [775781], // Dragon_MiniBoss, pre-placed
+      Q_Boss01: [768121], // TyphonHead
+      Q_Boss02: [768121],
+      Q_MiniBoss02: [768689], // Brute_Miniboss, pre-placed
+      Q_MiniBoss03: [768130], // TyphonTail
+      Q_MiniBoss04: [768121], // TyphonEye
+      Q_MiniBoss05: [768837, 768838], // the two Stalker_Miniboss
+    });
+    expect(catalog.rooms.byKey.F_Boss01?.mapPoints?.foePoints).toEqual([
+      { id: 510167, x: 7190.95, y: 8604.2 },
+    ]);
+  });
+
   it.each([
     [
       'an undeclared room',
@@ -340,6 +391,13 @@ describe('room map points', () => {
         (input.F_Story01!.npcPoints![0] as { unitName: unknown }).unitName = '';
       },
       /roomMapPoints\.F_Story01\.npcPoints\[0\]\.unitName/,
+    ],
+    [
+      'an empty foe point family',
+      (input: Record<string, RoomMapPoints>) => {
+        (input.F_Boss01 as { foePoints: unknown }).foePoints = [];
+      },
+      /roomMapPoints\.F_Boss01\.foePoints: must name a point when present/,
     ],
   ])('rejects %s', (_label, change, message) => {
     const input = cloneCatalogInput();

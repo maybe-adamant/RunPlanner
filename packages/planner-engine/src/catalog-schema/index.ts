@@ -1498,6 +1498,11 @@ export interface RoomMapPoints {
   readonly npcPoints?: readonly RoomMapNpcPoint[];
   /** The `SpawnErisForCurse` `SpawnOnId`: where Eris stands in an intro room. */
   readonly erisPoint?: RoomMapPoint;
+  /**
+   * Where a boss or miniboss fight's lead unit stands as it starts: its forced
+   * spawn point, or each of its pre-placed units (Q's Stalkers are two).
+   */
+  readonly foePoints?: readonly RoomMapPoint[];
   /** RoomData `ZagContractRewardDestinationId`: where the Infernal Contract pedestal item spawns. */
   readonly contractPedestalPoint?: RoomMapPoint;
   /** RoomData `ZagContractDestinationId`: where a Midshop's Contract door spawns. */

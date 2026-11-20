@@ -343,7 +343,11 @@ chronology, and an NPC chronology. Those are interactions in the same room.
 
 The physical structure is nevertheless fixed. After room entry, the player
 chooses one unresolved cage, runs that encounter to completion, chooses another
-unresolved cage, and repeats until the active cage count is exhausted. Cage
+unresolved cage, and repeats until the active cage count is exhausted. Two cage
+fights never run at once: `StartFieldsEncounter` refuses a cage while any
+active encounter without `ExitsDontRequireCompleted` is incomplete
+(EncounterLogic.lua:2890-2902). Only the passive encounter, the challenge
+fights and Hub returns carry that flag, so none of them holds a cage back. Cage
 identity order is fluid; the sequence of Start/End encounter pairs is not. A
 cage reward may remain unpicked across a later cage start because
 `StartFieldsEncounter` blocks only an incomplete required encounter or an

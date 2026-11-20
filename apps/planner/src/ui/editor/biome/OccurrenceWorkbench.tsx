@@ -51,6 +51,7 @@ import { RoomMomentStrip } from './room-map/RoomMomentStrip';
 import { RoomMomentControls } from './room-map/RoomMomentControls';
 import { useRoomMapHotspots } from './room-map/useRoomMapHotspots';
 import { RoomMapDoorEditor } from './room-map/RoomMapDoorEditor';
+import { fightChoicesHotspot } from './room-map/fightChoices';
 import {
   roomMoments,
   roomTimelineSequence,
@@ -557,6 +558,12 @@ export function OccurrenceWorkbench({
                   ? { chips: mapChips }
                   : { wheelChips: mapChips })}
               flipped={room.layout?.flipped === true}
+              foeHotspot={fightChoicesHotspot({
+                foe: liveMoment?.foe,
+                interactions,
+                moments,
+                room,
+              })}
               gameName={room.gameName}
               hotspot={mapHotspots.hotspot}
               markHotspot={markHotspot}
@@ -570,6 +577,7 @@ export function OccurrenceWorkbench({
                       biomeKey: room.address.biomeKey,
                       ...(liveMap.entry === undefined ? {} : { entry: liveMap.entry }),
                       ...(liveMoment?.hero === undefined ? {} : { hero: liveMoment.hero }),
+                      ...(liveMoment?.foe === undefined ? {} : { foe: liveMoment.foe }),
                       things: liveMoment?.things ?? [],
                     },
                   })}
