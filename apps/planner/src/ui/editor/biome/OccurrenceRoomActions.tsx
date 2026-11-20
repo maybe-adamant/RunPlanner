@@ -66,7 +66,6 @@ import { NemesisEventPending, NemesisInteractionSentence } from './NemesisEventE
 import { StygianWellTwistChips } from './commerce/StygianWellTwist';
 import { TravelDealLine } from './commerce/PurchaseRowControls';
 import { SpawnCopyChips, SpawnedLootRow } from './SpawnedLootRow';
-import { RowChoice } from './RowChoice';
 import { FightGoldAmount, GoldAmount, PurchaseCost } from './commerce/GoldAmount';
 import { hintProps } from '@planner/ui/controls/hint';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
@@ -758,12 +757,10 @@ export function RoomActionsWorkbench({
               ) : row.unlockDoorLabel !== undefined ? (
                 <strong>Unlock</strong>
               ) : nemesisInteraction !== undefined && nemesisInteraction.value !== null ? (
-                <RowChoice choice="nemesisEvent" rowKey={row.key}>
-                  <NemesisInteractionSentence
-                    findingMark={(control) => findingMark(row.address, control)}
-                    interaction={nemesisInteraction}
-                  />
-                </RowChoice>
+                <NemesisInteractionSentence
+                  findingMark={(control) => findingMark(row.address, control)}
+                  interaction={nemesisInteraction}
+                />
               ) : row.labelParts === undefined ? (
                 // A reroll's object icon and die already say what it does.
                 row.featureRoll === undefined ? (

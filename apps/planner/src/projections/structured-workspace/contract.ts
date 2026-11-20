@@ -117,7 +117,6 @@ export type {
   WorkspaceVerbMenuTake,
   WorkspaceVerbMenus,
   WorkspaceRoomLive,
-  WorkspaceRowChoice,
   WorkspaceSteadyGrowthControl,
   WorkspaceSteadyGrowthDomain,
   WorkspaceSteadyGrowthInteraction,

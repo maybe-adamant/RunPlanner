@@ -1,15 +1,13 @@
 import type { ReactNode } from 'react';
 
-import type { WorkspaceRowChoice } from '@planner/projections/structured-workspace';
-
-/** Marks the control that settles one outcome of a Timeline row, which placing the row opens. */
+/** Marks a press's drawn reward on its row, which placing the press from its list opens. */
 export function RowChoice({
   children,
   choice,
   rowKey,
 }: {
   readonly children: ReactNode;
-  readonly choice: WorkspaceRowChoice;
+  readonly choice: 'rerollResult';
   readonly rowKey: string;
 }) {
   return (

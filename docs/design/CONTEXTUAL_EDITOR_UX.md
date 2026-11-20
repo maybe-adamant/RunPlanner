@@ -447,12 +447,19 @@ A Timeline verb and its result are one contextual picker. Its first step is
 the verb, with the row's current way selected and refused verbs in the
 unavailable section with their reasons; a verb with a result continues in the
 same picker, each step under its own label: Transform's reward then its god, a
-reroll's target then its reward, the fountain's Phial target, a Nemesis event's
-family, answer, traded boon and reward. A result read in a popup editor (a
-boon's offer on Collect, a Pom's level, an Anvil result, a Path of Stars
-screen) closes the picker and opens that draft editor on the staged verb: the
-verb's edit is settled but not published, and the editor reads its options
-there, as on a placed row. Every path is one settlement: the last pick, or the
+reroll's target then its reward, a Well or Pool reroll's restocked slots, a
+Fateful Twist's item, a switch's outcome, the item Travel Deal restocks, a
+locked door's fight, the fountain's Phial target, a Nemesis event's family,
+answer, traded boon and reward. A step with a default (a restocked slot, a
+Twist's item, a switch's outcome, a fight as drawn) shows it selected and
+taking it keeps it; a step without one (Travel Deal's item) selects nothing. A
+result read in a popup editor (a boon's offer on Collect, a Pom's level, an
+Anvil result, a Path of Stars screen, the rack's keepsake, a locked door's
+customized fight) closes the picker and opens that draft editor on the staged
+verb: the verb's edit is settled but not published, and the editor reads its
+options there, as on a placed row; its Save takes the verb even with the value
+unchanged. Nothing opens afterwards elsewhere: a result whose context the
+staged edit does not reach is taken as is and waits on its row. Every path is one settlement: the last pick, or the
 popup's Save, commits the verb and its result together as one Undo step. Escape
 at any step, or Cancel, leaves the plan as it was, and the picker or editor
 closes if the published plan changes underneath. The findings the staged verb

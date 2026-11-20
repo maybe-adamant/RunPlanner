@@ -882,7 +882,11 @@ describe('live interactions at a gap', () => {
         verb.reference !== undefined &&
         roomActionKey(verb.reference) === key,
     );
-    expect(standing?.verb.choice).toEqual({ picker: 'rerollResult', timing: 'after' });
+    expect(standing?.verb.choice).toEqual({
+      picker: 'rerollResult',
+      timing: 'staged',
+      owner: createRoomActionAddress(fBiome, doorRoom.occurrenceId, key),
+    });
     // A saved plan keeps the unset result.
     expect(decodeProjectDocument(JSON.parse(encodeProjectDocument(placed)), catalog)).toEqual(
       placed,
@@ -1384,9 +1388,9 @@ describe('live interactions at a gap', () => {
     expect(shrineVerbs(stocked).filter((verb) => verb.choice !== undefined)).toEqual([]);
   });
 
-  it('names the outcome each placed row settles, opened on the row its edit places', () => {
+  it('names the outcome each placed row settles, staged on the edit placing its row', () => {
     // Each plan's rooms, taken back to their entry one at a time, show the row's placement
-    // with the picker its outcome takes once it stands.
+    // with the picker its outcome takes, read where that placement leaves it.
     const expected: readonly (readonly [string, string, LiveVerb['verb']])[] = [
       ['surface-n-entry-frontier', 'traitOffer', 'pickUp'],
       ['underworld-fg', 'traitOffer', 'talkTo'],
@@ -1424,8 +1428,8 @@ describe('live interactions at a gap', () => {
               (candidate) => candidate.choice?.picker === picker && candidate.verb === verbKind,
             );
           if (verb === undefined) return false;
-          // The outcome follows the edit that places its row.
-          expect(verb.choice?.timing).toBe('after');
+          // The outcome is read where the edit that places its row leaves it.
+          expect(verb.choice?.timing).toBe('staged');
           const placed = verb.commands!.reduce(
             (document, command) => applyProjectCommand(document, catalog, command),
             reset,

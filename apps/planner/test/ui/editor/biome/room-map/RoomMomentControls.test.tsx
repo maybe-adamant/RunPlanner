@@ -103,8 +103,9 @@ describe('room moment controls', () => {
       if (strip().getAttribute('aria-valuetext')?.startsWith('After: Collect') === true) break;
       await view.user.keyboard('{ArrowRight}');
     }
-    const offer = momentChoices()?.querySelector('[data-row-choice="traitOffer"]');
-    expect(offer?.querySelector('button')).toBeTruthy();
+    expect(
+      within(momentChoices()!).getAllByRole('button', { name: /^Edit Trait/ }).length,
+    ).toBeGreaterThan(0);
   });
 
   it("mirrors a locked door's fight launcher at its Unlock row", async () => {

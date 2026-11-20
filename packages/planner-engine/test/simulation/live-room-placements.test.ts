@@ -584,9 +584,10 @@ describe('live placements at a gap', () => {
         item.verbs.map((verb) => verb.choice?.picker),
       ]),
     ).toEqual([
-      // It may go anywhere after the encounter end, the room's last gap included.
+      // It may go anywhere after the encounter end, the room's last gap included. The drop's
+      // Pom level is read where its position is asked, once its placement makes its role.
       ['hermesShrineDelivery', 'required', 3, [undefined]],
-      ['trait', 'optional', undefined, ['levelResolution']],
+      ['trait', 'optional', undefined, [undefined]],
     ]);
     const delivery = unplaced[0]!.verbs[0]!;
     expect(delivery.commands).toMatchObject([{ index: 2 }]);

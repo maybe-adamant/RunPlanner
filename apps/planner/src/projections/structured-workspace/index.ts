@@ -126,7 +126,6 @@ export type {
   WorkspaceVerbMenuEntry,
   WorkspaceVerbMenuTake,
   WorkspaceVerbMenus,
-  WorkspaceRowChoice,
   WorkspaceRoomFeature,
   WorkspaceRoomWorkbenchPresentation,
   WorkspaceShipPhasePresentation,

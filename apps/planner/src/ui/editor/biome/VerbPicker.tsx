@@ -24,7 +24,6 @@ import {
   type WorkspaceRewardOfferResolver,
   type WorkspaceStagedEdit,
   type WorkspaceVerbMenuEntry,
-  type WorkspaceVerbMenuTake,
   type WorkspaceVerbMenus,
 } from '@planner/projections/structured-workspace';
 import { stagedEditOpened, type StagedEdit } from '@planner/state/editorSessionSlice';
@@ -45,18 +44,12 @@ import { pickerRowIcon, rewardPickerNext } from '../rewards/rewardPickerSteps';
 import { rollIcon } from './commerce/rollIcon';
 import { WorkspaceStageContext } from '../workspaceStage';
 import { faceIcon } from './liveThingIcon';
-import { actionRowElement, openPlacedRow } from './placedRow';
 
 /** A list shorter than this opens without a search field. */
 const SEARCH_FROM = 8;
 
 /** The heading of a list's open choices, which a step names by its own label. */
 const AVAILABLE = 'Available';
-
-/** A placed row's result its placement opens next. */
-export type PlacedResult = NonNullable<
-  Extract<WorkspaceVerbMenuTake, { readonly kind: 'apply' }>['opens']
->;
 
 /** One step of a verb's picker; each carries the commands every step before it chose. */
 type Step =
@@ -123,8 +116,6 @@ type Step =
 
 /** What a step does with a pick: the next step, the whole edit, or a staged result's dialog. */
 interface Flow {
-  /** The map's picker, whose placed rows open their results on the map. */
-  readonly surface: 'map' | undefined;
   readonly go: (step: Step) => void;
   readonly finish: (commands: readonly ProjectCommand[], said: string) => void;
   readonly dialog: (edit: StagedEdit) => void;
@@ -142,12 +133,8 @@ function stagedEdit(
   owner: SemanticAddress,
   commands: readonly ProjectCommand[],
   rowKey: string | undefined,
-  surface: 'map' | undefined,
 ): StagedEdit {
-  const row = {
-    ...(rowKey === undefined ? {} : { rowKey }),
-    ...(surface === undefined ? {} : { surface }),
-  };
+  const row = rowKey === undefined ? {} : { rowKey };
   switch (picker) {
     case 'traitOffer':
       return { ...row, picker, owner: owner as TraitOfferAddress, commands };
@@ -234,7 +221,7 @@ function EntriesStep({
   takeOnly = false,
 }: {
   readonly biomeKey: string;
-  readonly flow: Flow & { readonly applied: (entry: WorkspaceVerbMenuEntry, said: string) => void };
+  readonly flow: Flow;
   readonly step: Extract<Step, { readonly kind: 'entries' }>;
   /** Takes a lone pick at once, its trigger already naming it. */
   readonly takeOnly?: boolean;
@@ -264,8 +251,7 @@ function EntriesStep({
         flow.finish([], '');
         return;
       case 'commit':
-      case 'apply':
-        flow.applied(entry, said);
+        flow.finish(take.intent.commands, said);
         return;
       case 'next':
         flow.go({
@@ -290,9 +276,7 @@ function EntriesStep({
           case 'anvilResult':
           case 'hexActivation':
           case 'keepsake':
-            flow.dialog(
-              stagedEdit(take.picker, take.owner, take.commands, take.rowKey, flow.surface),
-            );
+            flow.dialog(stagedEdit(take.picker, take.owner, take.commands, take.rowKey));
             return;
           case 'fountainRarity':
             flow.go({ kind: 'fountain', commands: take.commands, owner: take.owner, said });
@@ -797,10 +781,7 @@ function UnlockExitFightStep({
       }
       onSelect={(value) => {
         if (value === AS_DRAWN) flow.finish(step.commands, step.said);
-        else
-          flow.dialog(
-            stagedEdit('unlockExitFight', step.owner, step.commands, step.rowKey, flow.surface),
-          );
+        else flow.dialog(stagedEdit('unlockExitFight', step.owner, step.commands, step.rowKey));
       }}
     />
   );
@@ -981,7 +962,6 @@ export function VerbPicker({
   onApplied,
   rerollTarget,
   result,
-  surface,
   takeOnly,
 }: {
   /** One part of an object: only the picks acting on its row are listed. */
@@ -1001,19 +981,14 @@ export function VerbPicker({
   readonly label: string;
   readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
   /**
-   * Called once a verb applies, with the result its placed row opens next; on the map, also once
-   * a staged verb's dialog opens, with the row it places, which waits for the dialog's Save.
+   * Called once a verb applies, and once a staged verb's dialog opens (`staged`), whose row waits
+   * for the dialog's Save.
    */
-  readonly onApplied?: (opens?: PlacedResult, staged?: true) => void;
+  readonly onApplied?: (staged?: true) => void;
   /** The one target a press names here, whose result is picked next with no target step. */
   readonly rerollTarget?: string;
   /** Opens at the row's current way's result, where that way lists one. */
   readonly result?: true;
-  /**
-   * The map's picker: a placed row's result is left to `onApplied`, which opens it among the
-   * map's own controls, never on the Timeline.
-   */
-  readonly surface?: 'map';
   /** Takes the one listed verb at once, its trigger already naming it. */
   readonly takeOnly?: true;
 }) {
@@ -1030,8 +1005,6 @@ export function VerbPicker({
   }>();
   const at = opened?.menu === menu ? opened : undefined;
   const step = at?.step;
-  const anchor = useRef<HTMLSpanElement>(null);
-  const afterClose = useRef<() => boolean>(undefined);
   const open = step !== undefined;
   const listed =
     loaded === undefined
@@ -1048,15 +1021,14 @@ export function VerbPicker({
       ? entries
       : [{ key: 'current', label: current, current: true, take: { kind: 'current' } }];
   const close = () => setAt(undefined);
-  const finish = (commands: readonly ProjectCommand[], said: string, opens?: PlacedResult) => {
+  const finish = (commands: readonly ProjectCommand[], said: string) => {
     close();
     if (commands.length === 0) return;
     executeCommands({ commands });
     announce(applied(said));
-    onApplied?.(opens);
+    onApplied?.();
   };
-  const flow = {
-    surface,
+  const flow: Flow = {
     go: (next: Step) => {
       const press =
         next.kind === 'rerollTarget' && rerollTarget !== undefined
@@ -1087,36 +1059,7 @@ export function VerbPicker({
     dialog: (edit: StagedEdit) => {
       close();
       dispatch(stagedEditOpened(edit));
-      if (surface === 'map')
-        onApplied?.(
-          edit.rowKey === undefined ||
-            edit.picker === 'keepsake' ||
-            edit.picker === 'unlockExitFight'
-            ? undefined
-            : { rowKey: edit.rowKey, choice: edit.picker },
-          true,
-        );
-    },
-    applied: (entry: WorkspaceVerbMenuEntry, said: string) => {
-      const take = entry.take;
-      if (take.kind !== 'commit' && take.kind !== 'apply') return;
-      const opens = take.kind === 'apply' ? take.opens : undefined;
-      // On the Timeline, the placed row's own result opens once the row shows it; the edit may
-      // replace the picker's own row, so the Timeline is found now.
-      const timeline = anchor.current?.closest<HTMLElement>('.room-actions-workbench');
-      if (
-        opens !== undefined &&
-        timeline !== null &&
-        timeline !== undefined &&
-        surface === undefined
-      )
-        afterClose.current = () => {
-          const row = actionRowElement(timeline, opens.rowKey);
-          if (row === null) return false;
-          openPlacedRow(row, opens.choice);
-          return true;
-        };
-      finish(take.intent.commands, said, opens);
+      onApplied?.(true);
     },
   };
   const body = () => {
@@ -1175,7 +1118,7 @@ export function VerbPicker({
     }
   };
   return (
-    <span className="live-action-menu" ref={anchor}>
+    <span className="live-action-menu">
       <Popover.Root
         onOpenChange={(next) => {
           if (!next) {
@@ -1194,11 +1137,6 @@ export function VerbPicker({
             aria-label={label}
             className="contextual-picker-popover"
             collisionPadding={12}
-            onCloseAutoFocus={(event) => {
-              const next = afterClose.current;
-              afterClose.current = undefined;
-              if (next?.() === true) event.preventDefault();
-            }}
             side="bottom"
             sideOffset={6}
           >

@@ -62,7 +62,10 @@ import {
 } from '@run-planner/test-fixtures/underworld';
 
 import { createDefaultRouteLoadout } from '../../src/authored-project/loadout';
-import { liveRoomForProjectEvaluationAssembly } from '../../src/simulation/evaluation/live-room';
+import {
+  liveRoomForProjectEvaluationAssembly,
+  liveVerbsAtPositionForProjectEvaluationAssembly,
+} from '../../src/simulation/evaluation/live-room';
 import { createUnresolvedAcquisitionRewardState } from '../../src/authored-project/traits/state';
 import {
   artificerStatus,
@@ -1583,8 +1586,18 @@ describe('Sea Star on an Artificer replacement', () => {
           ? item.verbs.map((verb) => [verb.verb, verb.choice?.picker])
           : [],
       );
-    // At the frontier Sea Star is held: the placement opens its picker.
-    expect(verbsAt(live.frontier)).toEqual([['pickUp', 'seaStar']]);
+    // At the frontier Sea Star is held: asked there, the placement takes it as a step.
+    expect(verbsAt(live.frontier)).toEqual([['pickUp', undefined]]);
+    const asked = liveVerbsAtPositionForProjectEvaluationAssembly(
+      catalog,
+      simulateProjectAssembly(catalog, unplaced),
+      { kind: 'gap', occurrence: fields, index: live.frontier },
+    )!.items.flatMap((item) =>
+      item.kind === 'pickup' && roomActionKey(item.reference) === goldRow
+        ? item.verbs.map((verb) => [verb.verb, verb.choice?.picker])
+        : [],
+    );
+    expect(asked).toEqual([['pickUp', 'seaStar']]);
     // Before the Poseidon Boon giving Sea Star is picked up, it is only picked up.
     expect(verbsAt(live.frontier - 1)).toEqual([['pickUp', undefined]]);
   });

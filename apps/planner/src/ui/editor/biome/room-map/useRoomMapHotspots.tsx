@@ -6,16 +6,15 @@ import {
   type WorkspaceRoomLive,
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
-import { VerbPicker, type PlacedResult } from '../VerbPicker';
+import { VerbPicker } from '../VerbPicker';
 
 /**
  * The map's live things as the Timeline's verb pickers, at the moment shown: a thing whose
  * row is that moment's own lists that row's verbs, replaced in place; any other thing lists
  * what the Timeline adds in the gap right after the moment (the live row's, at the frontier).
  * A thing with no verb there, or a part of an object the moment offers nothing for, opens
- * nothing. `onApplied` gets the gap the edit was made at and
- * the result its placed row opens next, which the map's own controls open; a staged verb's
- * waits for its dialog.
+ * nothing. `onApplied` gets the gap the edit was made at; a staged verb's waits for its
+ * dialog.
  */
 export function useRoomMapHotspots({
   biomeKey,
@@ -29,7 +28,7 @@ export function useRoomMapHotspots({
   readonly live: WorkspaceRoomLive | undefined;
   /** The selected moment; none is the room as it stands now. */
   readonly moment: RoomMoment | undefined;
-  readonly onApplied: (gap: number, opens?: PlacedResult, staged?: true) => void;
+  readonly onApplied: (gap: number, staged?: true) => void;
 }): {
   readonly hotspot: (
     thing: WorkspaceLiveMapThing,
@@ -81,8 +80,7 @@ export function useRoomMapHotspots({
         itemKey={verbs.item}
         label={thing.label}
         menu={position.menu}
-        onApplied={(opens, staged) => onApplied(position.gap, opens, staged)}
-        surface="map"
+        onApplied={(staged) => onApplied(position.gap, staged)}
       >
         {trigger}
       </VerbPicker>
@@ -104,8 +102,7 @@ export function useRoomMapHotspots({
         key={key}
         label={door.label}
         menu={position.menu}
-        onApplied={(opens, staged) => onApplied(position.gap, opens, staged)}
-        surface="map"
+        onApplied={(staged) => onApplied(position.gap, staged)}
         takeOnly
         {...picker}
       >

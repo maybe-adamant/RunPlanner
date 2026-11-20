@@ -338,7 +338,7 @@ describe('Timeline verb picker', () => {
     expect(screen.getByRole('button', { name: /^How to take .+: Collect$/ })).toBeTruthy();
   });
 
-  it('selects a staged map verb’s row once its dialog saves, its pick focused there', async () => {
+  it('selects a staged map verb’s row once its dialog saves, opening nothing else', async () => {
     const view = renderUncollectedBoon();
     const count = edits(view);
     expect(caption()).toBe('Now');
@@ -348,18 +348,14 @@ describe('Timeline verb picker', () => {
     await view.user.click(within(dialog).getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(edits(view)).toBe(count + 1));
     await waitFor(() => expect(caption()).toBe('After: Collect Apollo'));
-    // The saved offer is focused among the map's moment choices; its dialog does not reopen.
-    await waitFor(() =>
-      expect(
-        document.activeElement?.closest(
-          '.room-map-column [data-row-choice="traitOffer"][data-row-choice-for]',
-        ),
-      ).not.toBeNull(),
-    );
+    // The decision is whole: its dialog does not reopen and nothing else opens.
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.getByRole('region', { name: 'Room Timeline' }).querySelector('[aria-expanded="true"]'),
+    ).toBeNull();
   });
 
-  it('opens a staged map verb’s choice on the map when its dialog cannot open', async () => {
+  it('takes a staged map verb whose dialog cannot open, opening nothing afterwards', async () => {
     const view = renderUncollectedGift();
     const count = edits(view);
     await view.user.click(within(roomMap()).getByRole('button', { name: "Selene's Gift" }));
@@ -378,15 +374,13 @@ describe('Timeline verb picker', () => {
           ),
           commands: staged.commands,
           rowKey: staged.rowKey!,
-          surface: 'map',
         }),
       ),
     );
     await waitFor(() => expect(edits(view)).toBe(count + 1));
     await waitFor(() => expect(caption()).toBe("After: Collect Selene's Gift"));
-    // The placed row's Path of Stars opens from the map's moment choices, never the Timeline's.
-    const pathOfStars = await screen.findByRole('dialog', { name: /Path of Stars/ });
-    expect(pathOfStars).toBeTruthy();
+    // The row holds its result; nothing opens on the map or on the Timeline.
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(
       screen.getByRole('region', { name: 'Room Timeline' }).querySelector('[aria-expanded="true"]'),
     ).toBeNull();

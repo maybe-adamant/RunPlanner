@@ -306,33 +306,19 @@ export interface WorkspaceLiveChoice {
   readonly intent: import('../contract').WorkspaceCommandsIntent;
 }
 
-/** An outcome a placed row settles on its own picker, as the engine names it. */
-export type WorkspaceRowChoice = Extract<
-  import('@run-planner/engine/simulation').LiveVerbChoice,
-  { readonly timing: 'after' }
->['picker'];
-
 /** What choosing a verb does. */
 export type WorkspaceLiveVerbAction =
   /** What a placed row already does: choosing it changes nothing. */
   | { readonly kind: 'current' }
-  /** Applies its commands as one edit; the placed row then opens the choice `opens` names. */
-  | {
-      readonly kind: 'apply';
-      readonly intent: import('../contract').WorkspaceCommandsIntent;
-      readonly opens?: { readonly rowKey: string; readonly choice: WorkspaceRowChoice };
-    }
+  /** Applies its commands as one edit. */
+  | { readonly kind: 'apply'; readonly intent: import('../contract').WorkspaceCommandsIntent }
   /** Lists its values first. */
   | { readonly kind: 'choose'; readonly choices: readonly WorkspaceLiveChoice[] }
   /**
-   * Picks a door, cage or wheel offer from the surface's rerolls; the press is placed with
-   * a drawn reward, which its row then opens on.
+   * Picks a door, cage or wheel offer from the surface's rerolls, then the press's drawn
+   * reward on its row `rowKey`.
    */
-  | {
-      readonly kind: 'rerollPress';
-      readonly interactionKey: string;
-      readonly opens?: { readonly rowKey: string; readonly choice: 'rerollResult' };
-    };
+  | { readonly kind: 'rerollPress'; readonly interactionKey: string; readonly rowKey?: string };
 
 /** One interaction with a live thing. */
 export interface WorkspaceLiveVerb extends WorkspaceLiveFace {
@@ -400,12 +386,6 @@ export type WorkspaceVerbMenuTake =
       readonly interactionKey: string;
       /** The staged press's row, whose result is picked next. */
       readonly rowKey?: string;
-    }
-  /** Commits the verb as is; the placed row then opens the result `opens` names. */
-  | {
-      readonly kind: 'apply';
-      readonly intent: import('../contract').WorkspaceCommandsIntent;
-      readonly opens?: { readonly rowKey: string; readonly choice: WorkspaceRowChoice };
     };
 
 /** One pick of a verb menu, as the engine settles it at the menu's position. */

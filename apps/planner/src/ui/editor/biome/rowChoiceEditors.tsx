@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import {
   requireWorkspaceInteraction,
   workspaceInteractionKey,
@@ -10,11 +10,10 @@ import { HexActivationLauncher } from '../rewards/HexActivationEditor';
 import { PomResolutionLauncher } from '../rewards/PomResolutionEditor';
 import { TraitOfferLauncher } from '../rewards/TraitOfferEditor';
 import { FountainRarityEffectRow } from './FountainRarityEffectRow';
-import { RowChoice } from './RowChoice';
 
 /**
  * The row's decisions in slot order: trait, Pom, Anvil and Path of Stars chips, then the
- * fountain's target, each marked as its row's choice; only those the row holds.
+ * fountain's target; only those the row holds.
  */
 export function roomActionInlineEditors(
   row: WorkspaceRoomActionRow,
@@ -43,7 +42,7 @@ export function roomActionInlineEditors(
   );
   return [
     traitControls.length === 0 ? null : (
-      <RowChoice choice="traitOffer" key="traitOffer" rowKey={row.key}>
+      <Fragment key="traitOffer">
         {traitControls.map((control) => (
           <TraitOfferLauncher
             control={control}
@@ -51,10 +50,10 @@ export function roomActionInlineEditors(
             key={workspaceInteractionKey(control.address)}
           />
         ))}
-      </RowChoice>
+      </Fragment>
     ),
     levels.length === 0 ? null : (
-      <RowChoice choice="levelResolution" key="levelResolution" rowKey={row.key}>
+      <Fragment key="levelResolution">
         {levels.map((control) => (
           <PomResolutionLauncher
             control={control}
@@ -62,10 +61,10 @@ export function roomActionInlineEditors(
             key={workspaceInteractionKey(control.address)}
           />
         ))}
-      </RowChoice>
+      </Fragment>
     ),
     anvilInteractions.length === 0 ? null : (
-      <RowChoice choice="anvilResult" key="anvilResult" rowKey={row.key}>
+      <Fragment key="anvilResult">
         {anvilInteractions.map(({ anvil, owner }) => (
           <AnvilResultLauncher
             interaction={anvil}
@@ -73,10 +72,10 @@ export function roomActionInlineEditors(
             owner={owner}
           />
         ))}
-      </RowChoice>
+      </Fragment>
     ),
     hexActivations.length === 0 ? null : (
-      <RowChoice choice="hexActivation" key="hexActivation" rowKey={row.key}>
+      <Fragment key="hexActivation">
         {hexActivations.map(({ hexActivation, owner }) => (
           <HexActivationLauncher
             interaction={hexActivation}
@@ -84,12 +83,12 @@ export function roomActionInlineEditors(
             owner={owner}
           />
         ))}
-      </RowChoice>
+      </Fragment>
     ),
     row.fountainRarity === undefined ? null : (
-      <RowChoice choice="fountainRarity" key="fountainRarity" rowKey={row.key}>
+      <Fragment key="fountainRarity">
         <FountainRarityEffectRow control={row.fountainRarity} interactions={interactions} />
-      </RowChoice>
+      </Fragment>
     ),
   ].filter((node) => node !== null);
 }

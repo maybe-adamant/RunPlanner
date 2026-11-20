@@ -583,9 +583,13 @@ places: a thing's chip on the live row at the walk's frontier, a thing in the
 engine publishes at that position (Collect, Collect + Sea Star, Goldify,
 Transform, Reroll, Talk), and a verb with a result continues in the same picker
 (see [Popup Editors](CONTEXTUAL_EDITOR_UX.md#popup-editors)): Transform's reward
-then god, a reroll's target then reward, a fountain's Phial target, a Nemesis
-event's family, answer, traded boon and reward. A trait offer, Pom, Anvil or
-Path of Stars result opens its existing popup draft editor on the staged verb.
+then god, a reroll's target then reward, a Well or Pool reroll's slots, a
+Fateful Twist's item, a switch's outcome, Travel Deal's item, a locked door's
+fight, a fountain's Phial target, a Nemesis event's family, answer, traded boon
+and reward. A trait offer, Pom, Anvil, Path of Stars, keepsake rack or
+customized fight result opens its existing popup draft editor on the staged
+verb. The map's marks open the same picker, and nothing opens afterwards on
+either surface.
 Nothing changes until the last pick or Save: the whole chain is one Timeline
 row and one Undo step, and Escape or Cancel leaves the plan as it was. On a
 placed row the picker reads that row's position and a pick replaces its verb in

@@ -1312,7 +1312,7 @@
 }
 
 /* Trait-family chips in the timeline fit their name up to a cap, then end in an ellipsis. */
-/* Marks a row's outcome control for opening once the row is placed; lays out nothing. */
+/* Marks a press's drawn reward for opening once its list places it; lays out nothing. */
 .row-choice {
   display: contents;
 }

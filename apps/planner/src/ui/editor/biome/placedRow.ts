@@ -1,5 +1,3 @@
-import type { WorkspaceRowChoice } from '@planner/projections/structured-workspace';
-
 /** Finds, focuses and opens a room action's Timeline row from a control beside it. */
 
 export function actionRowElement(from: HTMLElement, actionKey: string): HTMLElement | null {
@@ -20,13 +18,13 @@ const enabled = (control: HTMLElement) =>
   !control.matches(':disabled') && control.getAttribute('aria-disabled') !== 'true';
 
 /**
- * Opens one row's outcome control within a scope: a picker opens, a toggle takes focus; with
+ * Opens a placed press's drawn reward within a scope: a picker opens, a toggle takes focus; with
  * `open` false the control only takes focus. False when the row shows no enabled control for it.
  */
 export function openRowChoice(
   scope: ParentNode,
   rowKey: string,
-  choice: WorkspaceRowChoice,
+  choice: 'rerollResult',
   reveal: HTMLElement,
   open = true,
 ): boolean {
@@ -39,14 +37,4 @@ export function openRowChoice(
   reveal.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   if (open && !control.hasAttribute('aria-pressed')) control.click();
   return true;
-}
-
-/**
- * A newly placed row opens the outcome its placement names, where the row shows it.
- * Otherwise the row is focused.
- */
-export function openPlacedRow(row: HTMLElement, choice: WorkspaceRowChoice): void {
-  const rowKey = row.getAttribute('data-room-action-key') ?? '';
-  const scope = row.closest('.room-actions-workbench');
-  if (scope === null || !openRowChoice(scope, rowKey, choice, row)) focusActionRow(row);
 }

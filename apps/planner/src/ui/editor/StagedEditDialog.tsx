@@ -5,16 +5,11 @@ import {
   type StructuredWorkspaceProjection,
   type WorkspaceStagedEdit,
 } from '@planner/projections/structured-workspace';
-import {
-  stagedEditClosed,
-  stagedEditTaken,
-  type StagedEdit,
-} from '@planner/state/editorSessionSlice';
+import { stagedEditClosed, type StagedEdit } from '@planner/state/editorSessionSlice';
 import { authoredProjectCommandsDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
 import { StagedCommandsContext } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
-import { openPlacedRow } from './biome/placedRow';
 import { KeepsakeSelectionDialog } from './KeepsakePickers';
 import { EncounterCustomizationDialog } from './biome/locals/EncounterPhaseControl';
 import { unlockExitFightSubject } from './biome/unlockExitFightSubject';
@@ -84,29 +79,13 @@ export function StagedEditDialog({
               : staged.picker === 'anvilResult'
                 ? conversion?.anvil?.contextReached
                 : conversion?.hexActivation?.contextReached;
-  // A dialog that cannot open on the staged edit still takes the verb: it is committed, and its
-  // placed row opens the choice where the row shows it. The map, which moves to the placed row's
-  // moment first, opens it among its own moment choices; they never reach the Timeline.
+  // A dialog that cannot open on the staged edit, its context unreached there, still takes the
+  // verb as is; its row then holds the result, which waits on the earlier choice.
   const unavailable = interactions !== undefined && reached !== true;
   useEffect(() => {
     if (!unavailable) return;
     dispatch(authoredProjectCommandsDispatched(staged.commands));
-    dispatch(stagedEditTaken());
-    const rowKey = staged.rowKey;
-    const picker = staged.picker;
-    if (
-      rowKey === undefined ||
-      staged.surface === 'map' ||
-      picker === 'keepsake' ||
-      picker === 'unlockExitFight'
-    )
-      return;
-    globalThis.setTimeout(() => {
-      const row = document.querySelector<HTMLElement>(
-        `.room-actions-workbench [data-room-action-key="${CSS.escape(rowKey)}"]`,
-      );
-      if (row !== null) openPlacedRow(row, picker);
-    }, 0);
+    dispatch(stagedEditClosed());
   }, [dispatch, staged, unavailable]);
   if (result === undefined || interactions === undefined || unavailable) return null;
   const close = () => dispatch(stagedEditClosed());

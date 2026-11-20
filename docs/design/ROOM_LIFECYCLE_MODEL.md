@@ -1042,18 +1042,18 @@ whose row a choice creates are offered where the engine already reads them: a do
 or wheel reroll press at its surface's append point, and a Well or Pool
 reroll where the room's reached actions end, each only while a held card
 enables it and the reroll pool pays. Each stocked Pool slot's sale is a
-roster row. A picker comes **before** a verb
-whose commands it supplies (a reroll press's target, the offer a wheel's
-choice takes, each offer placing the choice with it picked) or
-**after** one that applies as is: the outcome the placed row settles, opened
-once the row stands (a Pom's level, a
-pickup's, purchase's or contact's trait offer, an Anvil of Fates result, a Path of Stars screen, a
-Nemesis event's reward and traded boon, the Phial's target, a press's
-reward). A press takes its target first and is placed with its reward
-unset; its row's picker then asks it, offering the rewards its target's store
-can redraw there, and until it is set the press is a required missing input
-where the walk stops, like an unset door reward. A moved row
-keeps the outcome it has, so its move opens nothing. Travel
+roster row. Every picker is a step of its verb's one edit. It comes
+**before** a verb whose commands it supplies (a reroll press's target, the
+offer a wheel's choice takes, each offer placing the choice with it picked),
+or is **staged** on one that applies as is: the outcome the placed row
+settles, read where the verb's edit leaves it (a Pom's level, a pickup's,
+purchase's or contact's trait offer, an Anvil of Fates result, a Path of Stars
+screen, a Nemesis event, the Phial's target, a press's reward, and a row's own
+result below). No result is left for a later edit. A press takes its target
+first and is placed with its reward unset, which its next step asks, offering
+the rewards its target's store can redraw there; a press placed without it is
+a required missing input where the walk stops, like an unset door reward. A
+moved row keeps the outcome it has, so its move asks nothing. Travel
 Deal restocks as the purchase (the World Shop's first) or rush (the Shrine's
 first initial one) that triggers it settles, so the restocked item is that
 row's outcome, stocked by the edit that first reaches it, and offered to buy. Each verb is one edit against the current plan; verbs
@@ -1086,11 +1086,13 @@ stays with its source while the row converts, so taking the item as is again
 brings it back with no command. A row on a replaced item gives the item its
 place holds now, whose placement takes the row's place.
 
-A result that only the row's own contact can offer is **staged** at the asked
-position: a trait offer (a pickup's, a purchase's, a contact's, the Gorgon's
-Athena), a Pom's level, an Anvil of Fates result, a Path of Stars screen, the
-Phial's target at the fountain, a press's drawn reward and a Nemesis event. The
-verb names the result's owner; its commands are settled as one edit and not
+A result that only the row's own contact can offer is **staged**: a trait
+offer (a pickup's, a purchase's, a contact's, the Gorgon's Athena), a Pom's
+level, an Anvil of Fates result, a Path of Stars screen, the Phial's target at
+the fountain, a press's drawn reward and a Nemesis event. The verb names the
+result's owner everywhere it is offered, but a Mystery Box's god, a new press's
+result and whether the fountain's use wants a Phial target at all are read only
+where the position is asked, since reading them settles the edit; its commands are settled as one edit and not
 published, none for a row standing there, and the result's options are read
 at that owner on the staged plan exactly as on a placed row. The verb is taken
 by settling its commands with the result's own command as one edit, which is
@@ -1099,7 +1101,7 @@ staged edit adds is shown with its result and never refuses it. A new press
 names its result the same way once its target is chosen.
 
 A result the verb's own edit settles with a default is staged the same way, at
-the address its picker edits, everywhere the verb is offered: a Well's or
+the address its picker edits: a Well's or
 Pool's rerolled list, stocked as the reroll first settles, a Fateful Twist's
 item, rolled as its purchase settles, a pressed challenge switch's outcome, and
 the keepsake a rack swaps in, by default the one held, and the fight a locked

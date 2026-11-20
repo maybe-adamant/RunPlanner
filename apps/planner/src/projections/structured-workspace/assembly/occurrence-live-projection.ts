@@ -366,19 +366,7 @@ export function projectRoomLive(input: {
       if (verb.standing === true)
         return [entry({ key, label, current: true, take: { kind: 'current' } })];
       if (verb.commands === undefined || verb.commands.length === 0) return [];
-      return [
-        entry({
-          key,
-          label,
-          take: Object.freeze({
-            kind: 'apply' as const,
-            intent: Object.freeze({ commands: verb.commands }),
-            ...(choice?.timing === 'after' && rowKey !== undefined
-              ? { opens: Object.freeze({ rowKey, choice: choice.picker }) }
-              : {}),
-          }),
-        }),
-      ];
+      return [entry({ key, label, take: commit(verb.commands) })];
     });
   const itemKey = (item: EngineItem) =>
     item.kind === 'pickup'
@@ -456,14 +444,7 @@ export function projectRoomLive(input: {
           return Object.freeze({
             kind: 'rerollPress' as const,
             interactionKey: `rerolls:${rerollSurfaceKey(choice.surface)}`,
-            ...(verb.rerollId === undefined
-              ? {}
-              : {
-                  opens: Object.freeze({
-                    rowKey: rerollActionKey(verb.rerollId),
-                    choice: 'rerollResult' as const,
-                  }),
-                }),
+            ...(verb.rerollId === undefined ? {} : { rowKey: rerollActionKey(verb.rerollId) }),
           });
         case 'rewardWheelPick':
           return Object.freeze({
@@ -490,11 +471,6 @@ export function projectRoomLive(input: {
     return Object.freeze({
       kind: 'apply' as const,
       intent: Object.freeze({ commands: verb.commands }),
-      ...(choice?.timing === 'after' && verb.reference !== undefined
-        ? {
-            opens: Object.freeze({ rowKey: roomActionKey(verb.reference), choice: choice.picker }),
-          }
-        : {}),
     });
   };
   const verbsOf = (gap: EngineGap, item: EngineItem, pickup: boolean): WorkspaceLiveVerb[] => {

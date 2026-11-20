@@ -120,6 +120,7 @@ import {
 import {
   rewardOutcome,
   spawnedLootForProjectEvaluationAssembly,
+  type PickupOutcomeChoice,
   type SpawnCause,
   type SpawnedLootItem,
   type SpawnedLootReward,
@@ -176,14 +177,12 @@ export type LiveVerbKind =
   | 'press';
 
 /**
- * The picker a verb needs. `before`: the picker supplies the verb's commands,
- * which are then absent; the indices a command accepts do not depend on the
- * value chosen. `after`: the commands apply as is and the picker then sets the
- * placed row's own outcome, which placing the row opens.
+ * The picker a verb needs, each a step of the verb's one edit. `before`: the
+ * picker supplies the verb's commands, which are then absent; the indices a
+ * command accepts do not depend on the value chosen. `staged`: the verb's
+ * commands apply as is and the picker reads its result where they leave it.
  */
 export type LiveVerbChoice =
-  /** A Pom's level, or the trait a level resolution takes. */
-  | { readonly picker: 'levelResolution'; readonly timing: 'after' }
   /**
    * Which of a Ship wheel's offers its choice takes: each offer, in side
    * order, with the commands that place the choice with that offer picked.
@@ -206,8 +205,6 @@ export type LiveVerbChoice =
       readonly result?: LiveStagedChoice;
     }
   | LiveStagedChoice
-  /** The reward a placed door, cage or wheel press draws. */
-  | { readonly picker: 'rerollResult'; readonly timing: 'after' }
   /** Taking a plain pickup with or without Sea Star's copy, each as one edit. */
   | {
       readonly picker: 'seaStar';
@@ -230,18 +227,6 @@ export type LiveVerbChoice =
       /** The entry where the box's hidden source resolves, which each pick's source command edits. */
       readonly owner: AcquisitionEntryAddress;
       readonly values: readonly LiveMysterySourcePick[];
-    }
-  /**
-   * The outcome the placed row settles, which its own picker shows where the
-   * reached state has one: a pickup's or contact's trait offer (a boon, the
-   * Gorgon's Athena), an Anvil of Fates result, a Path of Stars screen, a
-   * Nemesis event's reward and traded boon, or the Phial's target at the
-   * fountain.
-   */
-  | {
-      readonly picker:
-        'traitOffer' | 'anvilResult' | 'hexActivation' | 'nemesisEvent' | 'fountainRarity';
-      readonly timing: 'after';
     };
 
 /** One offer a wheel's choice can take. */
@@ -255,8 +240,11 @@ export interface LiveWheelPick {
 }
 
 /**
- * The pickers whose options are read on a staged edit, as on a placed row. A
- * row's own result (a rerolled list) is read at the row itself.
+ * The pickers whose options are read on a staged edit, as on a placed row: a
+ * pickup's, purchase's or contact's trait offer (a boon, the Gorgon's Athena),
+ * a Pom's level, an Anvil of Fates result, a Path of Stars screen, the Phial's
+ * target at the fountain, a press's drawn reward, a Nemesis event, and a row's
+ * own result.
  */
 export type LiveStagedPicker =
   | 'traitOffer'
@@ -283,16 +271,6 @@ export type LiveStagedPicker =
   | 'keepsake'
   /** The fight a locked door's press starts, customized or, by default, as drawn. */
   | 'unlockExitFight';
-
-const STAGED_PICKERS: ReadonlySet<string> = new Set<LiveStagedPicker>([
-  'traitOffer',
-  'levelResolution',
-  'anvilResult',
-  'hexActivation',
-  'fountainRarity',
-  'rerollResult',
-  'nemesisEvent',
-]);
 
 /**
  * A result read where the verb's own edit leaves it. The verb's commands are
@@ -906,14 +884,15 @@ function standingSeaStarPicks(
 
 /**
  * Where a pickup's own outcome is read once the edit taking it settles: the
- * address its picker's command edits. Undefined for an outcome not staged.
+ * address its picker's command edits, from the role it acquires. Undefined for
+ * a choice that is no pickup outcome.
  */
 function pickupOutcome(
-  outcome: LiveVerbChoice,
+  outcome: LiveVerbChoice | PickupOutcomeChoice,
   acquisition: AcquisitionRoleAddress,
 ): LiveStagedChoice | undefined {
-  if (outcome.timing !== 'after') return undefined;
-  switch (outcome.picker) {
+  const picker = typeof outcome === 'string' ? outcome : outcome.picker;
+  switch (picker) {
     case 'levelResolution':
       return frozen({
         picker: 'levelResolution' as const,
@@ -928,7 +907,7 @@ function pickupOutcome(
       });
     case 'anvilResult':
     case 'hexActivation':
-      return frozen({ picker: outcome.picker, timing: 'staged' as const, owner: acquisition });
+      return frozen({ picker, timing: 'staged' as const, owner: acquisition });
     default:
       return undefined;
   }
@@ -1371,8 +1350,9 @@ function mysterySourcePicks(
   });
 }
 
-const after = (picker: Extract<LiveVerbChoice, { readonly timing: 'after' }>['picker']) =>
-  frozen({ picker, timing: 'after' as const }) as LiveVerbChoice;
+/** A result read on the staged edit at the address its picker edits. */
+const stagedAt = (picker: LiveStagedPicker, owner: SemanticAddress): LiveStagedChoice =>
+  frozen({ picker, timing: 'staged' as const, owner });
 
 /** A row's own address in its room. */
 function rowAddress(occurrence: OccurrenceAddress, reference: RoomActionReference) {
@@ -1406,10 +1386,11 @@ function rowResult(picker: RowResultPicker, owner: SemanticAddress): LiveStagedC
 }
 
 /**
- * The outcome a row of this kind settles on its own picker once it stands: the
- * rack's keepsake, a rerolled list, a contact's trait offer or Nemesis event,
- * a Fateful Twist's result, the Phial's target, a switch's outcome, a
- * locked door's fight or a press's drawn reward.
+ * The result a row of this kind settles, staged at the address its picker
+ * edits: a bought item's pickup outcome, the rack's keepsake, a rerolled list,
+ * a contact's trait offer or Nemesis event, a Fateful Twist's result, the
+ * Phial's target, a switch's outcome, a locked door's fight or a press's drawn
+ * reward.
  */
 function rowChoice(
   catalog: Catalog,
@@ -1418,6 +1399,13 @@ function rowChoice(
   occurrence: OccurrenceAddress,
   reference: RoomActionReference,
 ): LiveVerbChoice | undefined {
+  const biome = createBiomeAddress(occurrence.routeKey, occurrence.biomeKey);
+  const phase = (phaseKey: string) =>
+    createEncounterPhaseAddress(
+      biome,
+      { kind: 'occurrence', occurrenceId: occurrence.occurrenceId },
+      phaseKey,
+    );
   switch (reference.kind) {
     case 'interactShopOffer': {
       // A bought item settles what its pickup opens, as a picked-up one does.
@@ -1429,7 +1417,17 @@ function rowChoice(
         undefined,
         isAspectSpellDropDormant(catalog, assembly.project.route.loadout.aspectKey),
       );
-      return outcome === undefined ? undefined : after(outcome);
+      const authored = authoredOccurrence(assembly.project, occurrence);
+      const role =
+        outcome === undefined || authored === undefined
+          ? undefined
+          : pickupAcquisitionSource(
+              assembly.project,
+              occurrence,
+              authored,
+              createShopOfferAddress(biome, occurrence.occurrenceId, reference.offerKey),
+            )?.acquisition;
+      return outcome === undefined || role === undefined ? undefined : pickupOutcome(outcome, role);
     }
     case 'interactKeepsakeRack':
       return rowResult('keepsake', createPostbossKeepsakeSelectionAddress(occurrence));
@@ -1438,22 +1436,28 @@ function rowChoice(
     case 'rerollPurgingPool':
       return rowResult('purgingPoolRoll', rowAddress(occurrence, reference));
     case 'interactGorgon':
-      return after('traitOffer');
+      return stagedAt(
+        'traitOffer',
+        createTraitOfferAddress(
+          createGorgonPhaseAddress(phase(reference.phaseKey)),
+          'gorgonAthena',
+        ),
+      );
     case 'interactEncounter': {
       const status = encounterPhaseSequenceStatusForProjectEvaluationAssembly(
         assembly,
-        createEncounterPhaseAddress(
-          createBiomeAddress(occurrence.routeKey, occurrence.biomeKey),
-          { kind: 'occurrence', occurrenceId: occurrence.occurrenceId },
-          reference.phaseKey,
-        ),
+        phase(reference.phaseKey),
       );
       const definition =
         status?.kind === 'active' && status.encounterDefinitionKey !== undefined
           ? catalog.encounterDefinitions.byKey[status.encounterDefinitionKey]
           : undefined;
-      if (definition?.nemesisRandomEvent !== undefined) return after('nemesisEvent');
-      return definition?.traitOfferProducer === undefined ? undefined : after('traitOffer');
+      // A contact's screen is addressed by its phase's bound selection role.
+      if (definition?.nemesisRandomEvent !== undefined)
+        return stagedAt('nemesisEvent', createNemesisRandomEventAddress(phase(reference.phaseKey)));
+      return definition?.traitOfferProducer === undefined
+        ? undefined
+        : stagedAt('traitOffer', createTraitOfferAddress(phase(reference.phaseKey), 'selection'));
     }
     case 'purchaseStygianWellOffer': {
       const authored = authoredOccurrence(assembly.project, occurrence);
@@ -1476,7 +1480,10 @@ function rowChoice(
         : undefined;
     }
     case 'useFountain':
-      return after('fountainRarity');
+      return stagedAt(
+        'fountainRarity',
+        createFountainRarityOutcomeAddress(rowAddress(occurrence, reference)),
+      );
     case 'interactChallengeSwitch':
       return rowResult(
         'challengeSwitchOutcome',
@@ -1488,7 +1495,7 @@ function rowChoice(
         createRoomFeatureAddress(occurrence, { kind: 'lockedExits' }),
       );
     case 'reroll':
-      return after('rerollResult');
+      return stagedAt('rerollResult', rowAddress(occurrence, reference));
     default:
       return undefined;
   }
@@ -2053,6 +2060,27 @@ function buildLiveRoom(
       );
     return pickupAcquisitions.get(key);
   };
+  /** A pickup's outcome where the edit placing it leaves its acquisition role. */
+  const placedOutcome = (
+    outcome: PickupOutcomeChoice,
+    owner: SemanticAddress,
+    placing: ProjectCommand,
+  ): LiveStagedChoice | undefined => {
+    const settled = settleProjectEdits({
+      catalog,
+      before: assembly,
+      commands: [placing],
+      evaluate: (project, previous) => simulateProjectAssembly(catalog, project, previous),
+    });
+    if (settled.kind !== 'settled') return undefined;
+    const project = settled.assembly.project;
+    const authored = authoredOccurrence(project, occurrence);
+    const role =
+      authored === undefined
+        ? undefined
+        : pickupAcquisitionSource(project, occurrence, authored, owner)?.acquisition;
+    return role === undefined ? undefined : pickupOutcome(outcome, role);
+  };
   const pickupAt = (spawn: PickupSpawn, gap: number): LivePickup | undefined => {
     const { item } = spawn;
     if (gap < spawn.gap) return undefined;
@@ -2065,7 +2093,11 @@ function buildLiveRoom(
     const unlockGap = item.lockedUntil === undefined ? undefined : unlockGaps.get(item.lockedUntil);
     // A caged pickup cannot be taken until its cage unlocks; a row already there stands.
     const locked = item.lockedUntil !== undefined && (unlockGap === undefined || unlockGap > gap);
-    const placeChoice = item.needsChoice === undefined ? undefined : after(item.needsChoice);
+    const role = item.needsChoice === undefined ? undefined : pickupAcquisition(item.owner);
+    const placeChoice =
+      item.needsChoice === undefined || role === undefined
+        ? undefined
+        : pickupOutcome(item.needsChoice, role);
     if (row !== undefined && (row.rank !== null || item.placement.kind === 'unplaced')) {
       deadline = rowDeadline(row, (at) => !gatedPast(spawn, at));
       const step = gatedPast(spawn, gap) ? undefined : rowStep(row, gap);
@@ -2103,15 +2135,24 @@ function buildLiveRoom(
       }
       lastIndex = indexes.length === 0 ? undefined : Math.max(...indexes);
       if (item.participation === 'required') deadline = lastIndex;
-      if (!locked && indexes.includes(gap))
+      if (!locked && indexes.includes(gap)) {
+        const placing = atIndex(command, gap);
         verbs.push(
           stepVerb(
             item.reference,
             { participation: item.participation, deadline },
-            { kind: 'place', command: atIndex(command, gap) },
-            pickerOf(item.reference, placeChoice),
+            { kind: 'place', command: placing },
+            pickerOf(
+              item.reference,
+              placeChoice ??
+                // A derived pickup's role exists once placed: its outcome is read there.
+                (interactions && item.needsChoice !== undefined && settledAt(gap, item.reference)
+                  ? placedOutcome(item.needsChoice, item.owner, placing)
+                  : undefined),
+            ),
           ),
         );
+      }
     }
     const acquisition = pickupAcquisition(item.owner);
     return frozen({
@@ -2202,76 +2243,6 @@ function buildLiveRoom(
     );
   };
 
-  const phaseOf = (phaseKey: string) =>
-    createEncounterPhaseAddress(
-      biome,
-      { kind: 'occurrence', occurrenceId: occurrence.occurrenceId },
-      phaseKey,
-    );
-  /** The one acquisition role a verb takes: its own, else its item's or purchase's single role. */
-  const roleOf = (item: LiveItem, verb: LiveVerb): AcquisitionRoleAddress | undefined => {
-    if (verb.acquisition !== undefined) return verb.acquisition;
-    const owner =
-      verb.reference?.kind === 'interactShopOffer'
-        ? createShopOfferAddress(biome, occurrence.occurrenceId, verb.reference.offerKey)
-        : item.kind === 'pickup'
-          ? item.owner
-          : undefined;
-    const authored = authoredOccurrence(assembly.project, occurrence);
-    if (owner === undefined || authored === undefined) return undefined;
-    const key = semanticAddressKey(owner);
-    const roles = authoredAcquisitionSources(
-      biome,
-      authored,
-      routeStartIncoming(assembly.project, occurrence, authored),
-    ).filter(
-      ({ acquisition }) =>
-        semanticAddressKey(acquisition) === key || semanticAddressKey(acquisition.owner) === key,
-    );
-    return roles.length === 1 ? roles[0]!.acquisition : undefined;
-  };
-  /** Where a staged picker reads its options, by the address its own command edits. */
-  const stagedOwner = (
-    picker: LiveStagedPicker,
-    item: LiveItem,
-    verb: LiveVerb,
-  ): SemanticAddress | undefined => {
-    const reference = verb.reference;
-    if (reference === undefined) return undefined;
-    switch (picker) {
-      case 'traitOffer': {
-        if (reference.kind === 'interactGorgon')
-          return createTraitOfferAddress(
-            createGorgonPhaseAddress(phaseOf(reference.phaseKey)),
-            'gorgonAthena',
-          );
-        // A contact's screen is addressed by its phase's bound selection role.
-        if (reference.kind === 'interactEncounter')
-          return createTraitOfferAddress(phaseOf(reference.phaseKey), 'selection');
-        const role = roleOf(item, verb);
-        return role === undefined
-          ? undefined
-          : createTraitOfferAddress(role.owner, role.acquisitionRole);
-      }
-      case 'levelResolution': {
-        const role = roleOf(item, verb);
-        return role === undefined
-          ? undefined
-          : createLevelResolutionAddress(role.owner, role.acquisitionRole);
-      }
-      case 'anvilResult':
-      case 'hexActivation':
-        return roleOf(item, verb);
-      case 'fountainRarity':
-        return createFountainRarityOutcomeAddress(actionAddress(reference));
-      case 'rerollResult':
-        return actionAddress(reference);
-      case 'nemesisEvent':
-        return reference.kind === 'interactEncounter'
-          ? createNemesisRandomEventAddress(phaseOf(reference.phaseKey))
-          : undefined;
-    }
-  };
   /** The reward a verb takes, as spawned or stocked, where it may be a Mystery Box. */
   const takenOffer = (
     item: LiveItem,
@@ -2334,7 +2305,10 @@ function buildLiveRoom(
     });
     return verdict.kind !== 'fountainRarityOutcome' || verdict.result.targetRequired;
   };
-  /** At the focus, a result read after its row stands is read on the staged edit instead. */
+  /**
+   * At the focus, the results whose options need the edit settled: a Mystery Box's god, a
+   * press's result, and the fountain whose use needs no Phial target.
+   */
   const staged = (item: LiveItem): LiveItem => {
     const verbs = item.verbs.map((verb): LiveVerb => {
       const choice = verb.choice;
@@ -2384,18 +2358,17 @@ function buildLiveRoom(
             }),
           }),
         });
-      if (choice.timing !== 'after' || !STAGED_PICKERS.has(choice.picker)) return verb;
-      if (verb.commands === undefined) return verb;
-      const picker = choice.picker as LiveStagedPicker;
-      const owner = stagedOwner(picker, item, verb);
-      if (owner === undefined) return verb;
       // A fountain whose use needs no Phial target is taken by its own commands.
-      if (picker === 'fountainRarity' && !fountainTargetRequired(verb.commands, verb.reference!)) {
+      if (
+        choice.picker === 'fountainRarity' &&
+        verb.commands !== undefined &&
+        !fountainTargetRequired(verb.commands, verb.reference!)
+      ) {
         const { choice: _choice, ...rest } = verb;
         void _choice;
         return frozen(rest);
       }
-      return frozen({ ...verb, choice: frozen({ picker, timing: 'staged' as const, owner }) });
+      return verb;
     });
     return frozen({ ...item, verbs: frozen(verbs) });
   };
