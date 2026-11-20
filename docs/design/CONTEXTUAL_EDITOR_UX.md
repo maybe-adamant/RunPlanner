@@ -489,7 +489,11 @@ read as one is the way it is filled.
   the drawn item until changed.
 - **On a Timeline row, the picker moves with the form.** The row's wording
   already states the decision ("Transform → Boon → Apollo"). The
-  picker opens under the field it fills, then moves to the next field. Inside
+  picker opens under the field it fills, then moves to the next field. A new
+  decision's stages the row does not show yet, as on the live row, are drawn
+  after its trigger as blanks in reading order ("Transform → Reward ▢ → God
+  ▢"), each filling in as it is picked; they are pending and vanish on
+  Escape. Inside
   a popover, such as the doors table, the next field's picker opens inline
   under that field, never as a second popover over the first.
 - **On the map, the picker stays at the mark it started from.** A mark has no
