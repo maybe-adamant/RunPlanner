@@ -567,6 +567,17 @@
   border: 1.5px dashed rgb(232 228 218 / 55%);
 }
 
+/* The fight in progress: its foes' icon on a dark red disc, a size over the things around it. */
+.room-map-point[data-point='live'][data-foe] {
+  width: max(4%, 30px);
+  border: 2px solid rgb(226 84 72 / 85%);
+  background: rgb(58 14 14 / 70%);
+}
+
+.room-map-point[data-point='live'][data-foe][data-arranged] {
+  border-style: dashed;
+}
+
 /* A locked reward wears the Timeline's lock, on the corner its point's number leaves free. */
 .room-map-point[data-point='live'] > .icon-toggle-lock {
   top: auto;

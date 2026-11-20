@@ -4,13 +4,19 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  applyProjectCommand,
+  createEncounterPhaseAddress,
   createOccurrenceAddress,
   createOccurrenceId,
+  createRouteStartKeepsakeSelectionAddress,
   type ProjectDocument,
 } from '@run-planner/engine/authored-project';
+import { catalog } from '@run-planner/hades2-catalog';
 import {
+  createCompleteFGProject,
   createGoldenFGHIProject,
   goldenFBiome,
+  goldenFOccurrenceId,
   goldenGBiome,
 } from '@run-planner/test-fixtures/underworld';
 import {
@@ -137,6 +143,49 @@ describe('room map hotspots', () => {
     expect(within(popover).getByText('Reward Pool')).toBeTruthy();
     expect(within(popover).getAllByRole('article')).toHaveLength(1);
     expect(popover.querySelector('[data-map-pointed]')).toBeNull();
+  });
+
+  it('opens a fight’s choices from its foes’ mark, drawn once the fight is on', async () => {
+    // A Nemesis fight with the Gorgon's condition at its encounter and her bet at its Combat.
+    const occurrenceId = goldenFOccurrenceId(5, 1);
+    const phase = createEncounterPhaseAddress(
+      goldenFBiome,
+      { kind: 'occurrence', occurrenceId },
+      'Encounter',
+    );
+    let project = applyProjectCommand(createCompleteFGProject(), catalog, {
+      kind: 'SelectEncounter',
+      phase,
+      encounterKey: 'NemesisCombatF',
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceStartingKeepsake',
+      selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
+      keepsakeKey: 'AthenaEncounterKeepsake',
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceGorgonDeathDefianceCondition',
+      phase,
+      value: true,
+    });
+    const view = renderOccurrenceWorkbench(
+      project,
+      'Underworld',
+      'F',
+      occurrenceById(occurrenceId),
+    );
+    openRoomTab('Room Timeline');
+    const label = catalog.encounterDefinitions.byKey.NemesisCombatF!.label;
+    // Her encounter begins before its Combat starts: no fight is on yet.
+    await selectMoment(view.user, 'At: Encounter started');
+    expect(within(map()).queryByLabelText(label)).toBeNull();
+    await selectMoment(view.user, 'At: Combat started');
+    await view.user.click(hotspot(label));
+    const popover = screen.getByRole('dialog', { name: label });
+    expect(within(popover).getByRole('button', { name: 'No Death Defiance' })).toBeTruthy();
+    expect(within(popover).getByRole('button', { name: /^Outcome/ })).toBeTruthy();
+    // Only how the fight went: its Fig Leaf skip stays at its Combat's own controls.
+    expect(within(popover).queryByRole('button', { name: 'Fig Leaf skip' })).toBeNull();
   });
 
   it('draws the live row as the moment it stands under', async () => {

@@ -117,6 +117,7 @@ export type {
   WorkspaceLiveChoice,
   WorkspaceLiveGap,
   WorkspaceLiveMap,
+  WorkspaceLiveMapFoe,
   WorkspaceLiveMapMoment,
   WorkspaceLiveMapThing,
   WorkspaceLiveObjectKind,

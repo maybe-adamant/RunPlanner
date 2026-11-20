@@ -1,6 +1,7 @@
-import { Fragment, type ReactElement, type ReactNode } from 'react';
+import { Fragment, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import type { RoomMapSpot } from '@run-planner/engine/simulation';
 import type {
+  WorkspaceLiveMapFoe,
   WorkspaceLiveMapThing,
   WorkspaceRoomMap,
 } from '@planner/projections/structured-workspace';
@@ -17,6 +18,7 @@ import { RoomMapViewport } from '@planner/ui/room-maps/RoomMapViewport';
 import { roomMapImageFor } from '@planner/ui/room-maps/roomMapAssets';
 import { DoorChipFace } from '../DecisionWorkbench';
 import { liveThingIcon } from '../liveThingIcon';
+import { roomKindIcon } from '../roomIcon';
 import type { DoorChip } from '../doorSummary';
 import type { TimelineDoorPart } from '../TimelineDoors';
 import {
@@ -68,6 +70,7 @@ export function RoomMapColumn({
   chips = [],
   flipped = false,
   wheelChips,
+  foeHotspot,
   gameName,
   heroSideDoor,
   hotspot,
@@ -104,8 +107,12 @@ export function RoomMapColumn({
         /** Absent once the room is left, or where the walk reached no moment of the room. */
         readonly hero?: RoomMapSpot;
         readonly things: readonly WorkspaceLiveMapThing[];
+        /** The fight at the moment shown. */
+        readonly foe?: WorkspaceLiveMapFoe;
       }
     | undefined;
+  /** The fight's own choices, opened from its mark: given its trigger, their popover. */
+  readonly foeHotspot?: ((trigger: ReactElement) => ReactNode) | undefined;
   /**
    * A way out or a wheel offer whose editor opens from its mark at the moment shown: given
    * its trigger, the editor; absent where the mark opens nothing.
@@ -227,6 +234,7 @@ export function RoomMapColumn({
           live !== undefined &&
           [
             ...live.things.flatMap((thing) => (thing.ownMark ? [] : [thing.spot])),
+            live.foe?.spot,
             live.hero,
             live.entry,
           ].some((spot) => spot?.precision === 'arranged')
@@ -280,6 +288,14 @@ export function RoomMapColumn({
               >
                 <img alt="" draggable={false} src={melinoeIcon} />
               </span>
+            )}
+            {live?.foe === undefined ? null : (
+              <RoomMapFoe
+                biomeKey={live.biomeKey}
+                foe={live.foe}
+                opens={foeHotspot}
+                style={position(roomMapPlace(live.foe.spot, calibration, shownFlip))}
+              />
             )}
             {live?.things.map((thing) => {
               const icon = liveThingIcon(thing, live.biomeKey);
@@ -491,6 +507,55 @@ export function RoomMapColumn({
       />
       {strip}
     </section>
+  );
+}
+
+/**
+ * The fight at the moment shown, pictured as its room is: a boss's or a miniboss's own icon,
+ * else the biome's foes. A button where its choices open from it.
+ */
+function RoomMapFoe({
+  biomeKey,
+  foe,
+  opens,
+  style,
+}: {
+  readonly biomeKey: string;
+  readonly foe: WorkspaceLiveMapFoe;
+  readonly opens: ((trigger: ReactElement) => ReactNode) | undefined;
+  readonly style: CSSProperties;
+}) {
+  const icon = roomKindIcon(
+    foe.kind === 'miniboss'
+      ? { kind: 'miniboss', encounterDefinitionKey: foe.definitionKey }
+      : { kind: foe.kind, biomeKey },
+  );
+  const point = {
+    'aria-label': foe.label,
+    'data-arranged': foe.spot.precision === 'arranged' || undefined,
+    'data-foe': true,
+    'data-occupied': true,
+    'data-point': 'live',
+    style,
+  };
+  const face =
+    icon === undefined ? (
+      <span aria-hidden="true" className="room-map-live-text">
+        {foe.label.slice(0, 1)}
+      </span>
+    ) : (
+      <ArtworkIcon className="artwork-label-icon" source={icon} />
+    );
+  return opens === undefined ? (
+    <span {...point} className="room-map-point" role="img">
+      {face}
+    </span>
+  ) : (
+    opens(
+      <button {...point} className="room-map-point" data-hotspot type="button">
+        {face}
+      </button>,
+    )
   );
 }
 

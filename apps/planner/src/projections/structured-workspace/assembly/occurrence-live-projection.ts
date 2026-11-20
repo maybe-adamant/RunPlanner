@@ -12,6 +12,7 @@ import {
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import type {
   LiveGap,
+  LiveMapFoe,
   LiveMapMoment,
   LiveMapThing,
   LivePosition,
@@ -31,6 +32,7 @@ import type {
   WorkspaceLiveGap,
   WorkspaceLiveItem,
   WorkspaceLiveMap,
+  WorkspaceLiveMapFoe,
   WorkspaceLiveMapMoment,
   WorkspaceLiveMapThing,
   WorkspaceLiveObjectKind,
@@ -802,12 +804,22 @@ export function projectRoomLive(input: {
       verbs: Object.freeze({ item: itemKey(object) }),
     });
   };
+  const mapFoe = (foe: LiveMapFoe): WorkspaceLiveMapFoe =>
+    Object.freeze({
+      kind: foe.kind,
+      phaseKey: foe.phaseKey,
+      definitionKey: foe.definitionKey,
+      label:
+        input.catalog.encounterDefinitions.byKey[foe.definitionKey]?.label ?? foe.definitionKey,
+      spot: foe.spot,
+    });
   const mapMoment = (
-    moment: Pick<LiveMapMoment, 'things'> & Partial<Pick<LiveMapMoment, 'hero'>>,
+    moment: Pick<LiveMapMoment, 'things'> & Partial<Pick<LiveMapMoment, 'hero' | 'foe'>>,
   ): WorkspaceLiveMapMoment =>
     Object.freeze({
       ...(moment.hero === undefined ? {} : { hero: moment.hero }),
       things: Object.freeze(moment.things.flatMap((thing) => mapThing(thing) ?? [])),
+      ...(moment.foe === undefined ? {} : { foe: mapFoe(moment.foe) }),
     });
   let map: WorkspaceLiveMap | null | undefined;
   const loadMap = (): WorkspaceLiveMap | undefined => {
