@@ -331,6 +331,18 @@ MAP_ACTORS_AND_FORWARD, REAUDIT).
     - Faint trail marks, so a taken thing can be reopened from the map.
     - Remove or undo a taken thing from its mark.
 
+21. **Multi-stage decisions follow the form rule** (owner-settled 2026-11-20;
+    rule in CONTEXTUAL_EDITOR_UX.md "Multi-stage decisions").
+    - The Travel Deal chain runs restock first, then the item's own popup
+      last. Remove the separate restock popup. Confirm the engine judges the
+      restock on the pre-purchase state.
+    - On Timeline rows, the picker moves to the field each stage fills.
+      Inside a popover such as the doors table, the next field's picker opens
+      inline under its field instead of stacking a second popover.
+    - Pickers on the map carry the decision's sentence as a header, with
+      blanks that fill in as you go.
+    - The engine never publishes a popup stage that isn't last.
+
 ## Tracker
 
 | Step                       | State       | Notes                                                                                                                                                                                                                                                                           |
@@ -349,6 +361,7 @@ MAP_ACTORS_AND_FORWARD, REAUDIT).
 | 17 Follow-ups as steps     | done        | Seven follow-ups and Sea Star/Artificer unsettled are picker steps (`after` and `opens` gone). Travel Deal's restock chains after a purchase's own result; a door is one flow (room, reward, a step per Fields cage). Moment copies stay until 20's trail marks.                |
 | 18 Enemy marks             | done        | 96f86141b, 9cd8f2868, 65c66bb4d + review fixes; enemy-marks-2: Aetos on the mark, Zagreus and Anomaly icons, no letter fallback, no Assumed key or styling, Timeline map draws only entry, exits, wheel, side doors, Chaos and the room's things. No Foes legend entry (owner). |
 | 19–20 Edit model           | not started | Owner-settled 2026-11-19; then review what still feels rough.                                                                                                                                                                                                                   |
+| 21 Multi-stage form rule   | queued      | After 19–20. Restock first, popup last; picker moves along a row; inline in popovers; map sentence header.                                                                                                                                                                      |
 | 11–16 Interaction cleanup  | done        | 11 9f1a2d671, 12 7b6b2edda, 13 7565bdb5b + 205b0633d (settlement replaces the Gold Gold Gold copy when its source changes; repair picker gone), 14 5eeec3364, 15 f0318ead5, 16 02679dd48.                                                                                       |
 
 ## Step 7 engine contract (2026-11-16)
