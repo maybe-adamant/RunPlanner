@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -21,7 +21,7 @@ import {
   requireWorkspaceBiome,
   projectStructuredWorkspaceFixture,
 } from '@planner-test/fixtures/structuredWorkspace';
-import { takeLive } from '@planner-test/support/live-row';
+import { takeLive, takeStepDefaults } from '@planner-test/support/live-row';
 import { pressWithPickedResult } from '@planner-test/support/reroll-press';
 import { renderWorkspace } from '@planner-test/support/biome-workbench';
 
@@ -70,8 +70,12 @@ describe('room map door steps', () => {
     focusRoom(application, host);
     await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
     await takeLive(user, 'Locked doors', 'Unlock Door 2');
-    // With no row marked, the Timeline's map shows the doors as the room is left.
-    expect(mapDoor(2).getAttribute('data-locked')).toBeNull();
+    await takeStepDefaults(user);
+    await waitFor(() =>
+      expect(
+        timelineRows().some((row) => row.getAttribute('data-room-action-key')?.includes('exit2')),
+      ).toBe(true),
+    );
 
     await user.click(doorsOpenRow());
     expect(mapDoor(2).getAttribute('data-locked')).not.toBeNull();

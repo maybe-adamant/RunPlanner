@@ -21,7 +21,7 @@ import {
   openLeavePicker,
   renderWorkspace,
 } from '@planner-test/support/biome-workbench';
-import { takeLive } from '@planner-test/support/live-row';
+import { takeLive, takeStepDefaults } from '@planner-test/support/live-row';
 
 afterEach(() => cleanup());
 
@@ -81,6 +81,7 @@ describe('locked doors', () => {
     expect((await exitNames()).some((name) => name.startsWith('Door 2'))).toBe(false);
 
     await takeLive(user, 'Locked doors', 'Unlock Door 2');
+    await takeStepDefaults(user);
     expect(hostRoom(application).roomActions.order.at(-1)).toEqual({
       kind: 'unlockExit',
       exitKey: 'exit2',

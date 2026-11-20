@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useContext, useMemo, useState, type ReactNode } from 'react';
 import type { EncounterOutcomeChoice } from '@run-planner/engine/simulation';
 import type {
   AuthoredEncounterCustomization,
@@ -21,7 +21,7 @@ import {
   type FindingTargetFilter,
 } from '@planner/ui/feedback/useFindingTarget';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
-import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
+import { StagedCommandsContext, useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import {
   EditorDialog,
@@ -133,7 +133,11 @@ function encounterDialogTitle(label: string, subject: EncounterCustomizationSubj
 }
 
 /** The encounter's decisions as one draft: Save commits every changed decision as one edit. */
-function EncounterCustomizationDialog({
+/**
+ * An encounter's customization as one draft; on a staged verb, Save takes the verb with it,
+ * the encounter as drawn included.
+ */
+export function EncounterCustomizationDialog({
   customizationId,
   interaction,
   interactionKey,
@@ -149,6 +153,7 @@ function EncounterCustomizationDialog({
   readonly savedDecisions: readonly CustomizationDecision[];
 }) {
   const dispatch = useAppDispatch();
+  const staged = useContext(StagedCommandsContext);
   const [initializationFailure, setInitializationFailure] = useState(false);
   const saved = useMemo<DraftValues>(
     () => Object.fromEntries(savedDecisions.map((decision) => [decision.key, decision.value])),
@@ -204,7 +209,8 @@ function EncounterCustomizationDialog({
           draftValueIdentity(values[decision.key]) !== draftValueIdentity(decision.value),
       )
       .map((decision) => interaction.intentFor(decision.key, values[decision.key] ?? null).command);
-    if (commands.length > 0) dispatch(authoredProjectCommandsDispatched(commands));
+    if (staged.length > 0 || commands.length > 0)
+      dispatch(authoredProjectCommandsDispatched([...staged, ...commands]));
     onClose();
   };
   const savedComposition = interaction.generatedComposition ?? subject.composition;
@@ -227,7 +233,7 @@ function EncounterCustomizationDialog({
         }
         onSave={save}
         resetDisabled={Object.values(values).every((value) => value === undefined)}
-        saveDisabled={atRest || introduced}
+        saveDisabled={(atRest && staged.length === 0) || introduced}
       />
       <div className="encounter-customization-fields">
         {composition === undefined ? (

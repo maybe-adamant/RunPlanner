@@ -23,7 +23,7 @@ import { loadSurfaceNProject, nOccurrenceIds } from '@run-planner/test-fixtures/
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { renderOccurrenceWorkbench, renderWorkspace } from '@planner-test/support/biome-workbench';
 import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
-import { takeLive } from '@planner-test/support/live-row';
+import { takeLive, takeStepDefaults } from '@planner-test/support/live-row';
 
 afterEach(() => cleanup());
 
@@ -121,6 +121,7 @@ describe('room moment controls', () => {
     });
     await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
     await takeLive(user, 'Locked doors', 'Unlock Door 2');
+    await takeStepDefaults(user);
     const launcher = (scope: HTMLElement) =>
       within(scope)
         .getAllByRole('button')

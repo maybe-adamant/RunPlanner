@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   applyProjectCommand,
+  createBiomeAddress,
   createOccurrenceAddress,
   createOccurrenceId,
   createRouteAddress,
@@ -14,6 +15,7 @@ import {
 import { catalog } from '@run-planner/hades2-catalog';
 import {
   loadUnderworldFGCheckpoint,
+  loadUnderworldFGHICheckpoint,
   loadUnderworldFStygianWellCheckpoint,
   loadUnderworldTwistScyllaCheckpoint,
   loadUnderworldWorldShopTravelDealCheckpoint,
@@ -63,11 +65,13 @@ function history(view: ReturnType<typeof renderWorkspace>) {
 }
 
 /** Opens the room's Timeline in the biome workspace, at the room as it stands now. */
-async function openRoom(project: ProjectDocument, room: OccurrenceId) {
-  const view = renderWorkspace(project, 'Underworld', 'F');
+async function openRoom(project: ProjectDocument, room: OccurrenceId, biomeKey = 'F') {
+  const view = renderWorkspace(project, 'Underworld', biomeKey);
   act(() => {
     view.application.store.dispatch(
-      semanticOwnerFocused(createOccurrenceAddress(goldenFBiome, room)),
+      semanticOwnerFocused(
+        createOccurrenceAddress(createBiomeAddress('Underworld', biomeKey), room),
+      ),
     );
   });
   await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
@@ -206,6 +210,62 @@ describe('an asked result as a step of its verb', () => {
     await onTimeline.user.click(await waitFor(() => liveChip('World Shop')));
     await onTimeline.user.click(await screen.findByRole('option', { name: 'Buy Max Health' }));
     await pickAsked(onTimeline, beforeTimeline);
+  });
+});
+
+describe('a locked door’s fight as a step of its unlock', () => {
+  const host = createOccurrenceId('golden-g-b1-e1');
+  /** An Oceanus room with its second door locked, its press not yet placed. */
+  const locked = () =>
+    applyProjectCommand(loadUnderworldFGHICheckpoint(), catalog, {
+      kind: 'ReplaceLockedExit',
+      occurrence: createOccurrenceAddress(createBiomeAddress('Underworld', 'G'), host),
+      exitKey: 'exit2',
+      locked: true,
+    });
+
+  it('unlocks a door with its fight as drawn, on the map and on the Timeline', async () => {
+    const onMap = await openRoom(locked(), host, 'G');
+    const beforeMap = history(onMap);
+    await onMap.user.click(within(map()).getByRole('button', { name: /^Door 2/ }));
+    await onMap.user.click(await screen.findByRole('button', { name: 'Unlock' }));
+    const mapSteps = await takeStepDefaults(onMap.user);
+    expect(mapSteps).toHaveLength(1);
+    expect(mapSteps[0]).toContain('As drawn');
+    await expectOneEdit(onMap, beforeMap);
+    cleanup();
+    const onTimeline = await openRoom(locked(), host, 'G');
+    const beforeTimeline = history(onTimeline);
+    await onTimeline.user.click(await waitFor(() => liveChip('Locked doors')));
+    await onTimeline.user.click((await screen.findAllByRole('option', { name: /^Unlock/ }))[0]!);
+    expect(await takeStepDefaults(onTimeline.user)).toEqual(mapSteps);
+    await expectOneEdit(onTimeline, beforeTimeline);
+  });
+});
+
+describe('a locked door’s customized fight', () => {
+  it('unlocks a door with its fight customized in its editor, as one edit', async () => {
+    const host = createOccurrenceId('golden-g-b1-e1');
+    const view = await openRoom(
+      applyProjectCommand(loadUnderworldFGHICheckpoint(), catalog, {
+        kind: 'ReplaceLockedExit',
+        occurrence: createOccurrenceAddress(createBiomeAddress('Underworld', 'G'), host),
+        exitKey: 'exit2',
+        locked: true,
+      }),
+      host,
+      'G',
+    );
+    const before = history(view);
+    await view.user.click(await waitFor(() => liveChip('Locked doors')));
+    await view.user.click((await screen.findAllByRole('option', { name: /^Unlock/ }))[0]!);
+    await view.user.click(await screen.findByRole('option', { name: 'Customize fight' }));
+    const editor = await screen.findByRole('dialog');
+    // Nothing is published while the fight's editor is open; saving it as drawn takes the press.
+    expect(history(view)).toEqual(before);
+    await view.user.click(within(editor).getByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await expectOneEdit(view, before);
   });
 });
 

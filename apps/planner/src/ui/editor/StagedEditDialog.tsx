@@ -16,6 +16,8 @@ import { StagedCommandsContext } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
 import { openPlacedRow } from './biome/placedRow';
 import { KeepsakeSelectionDialog } from './KeepsakePickers';
+import { EncounterCustomizationDialog } from './biome/locals/EncounterPhaseControl';
+import { unlockExitFightSubject } from './biome/unlockExitFightSubject';
 import { AnvilResultDialog } from './rewards/AnvilResultEditor';
 import { HexActivationDialog } from './rewards/HexActivationEditor';
 import { PomResolutionDialog } from './rewards/PomResolutionEditor';
@@ -59,19 +61,29 @@ export function StagedEditDialog({
     staged.picker === 'keepsake'
       ? interactions?.keepsakeSelections.get(workspaceInteractionKey(staged.owner))
       : undefined;
+  const fight =
+    staged.picker === 'unlockExitFight'
+      ? result?.workspace
+          .roomOf(staged.owner)
+          ?.roomActions?.rows.find((row) => row.key === staged.rowKey)?.unlockExitEncounter
+      : undefined;
+  const fightInteraction =
+    fight === undefined ? undefined : interactions?.unlockExitEncounters.get(fight.interactionKey);
   const reached =
     interactions === undefined
       ? undefined
-      : staged.picker === 'keepsake'
-        ? keepsake !== undefined
-        : staged.picker === 'traitOffer'
-          ? interactions.traitOffers.get(workspaceInteractionKey(staged.owner))?.contextReached
-          : staged.picker === 'levelResolution'
-            ? interactions.levelResolutions.get(workspaceInteractionKey(staged.owner))
-                ?.contextReached
-            : staged.picker === 'anvilResult'
-              ? conversion?.anvil?.contextReached
-              : conversion?.hexActivation?.contextReached;
+      : staged.picker === 'unlockExitFight'
+        ? fightInteraction !== undefined
+        : staged.picker === 'keepsake'
+          ? keepsake !== undefined
+          : staged.picker === 'traitOffer'
+            ? interactions.traitOffers.get(workspaceInteractionKey(staged.owner))?.contextReached
+            : staged.picker === 'levelResolution'
+              ? interactions.levelResolutions.get(workspaceInteractionKey(staged.owner))
+                  ?.contextReached
+              : staged.picker === 'anvilResult'
+                ? conversion?.anvil?.contextReached
+                : conversion?.hexActivation?.contextReached;
   // A dialog that cannot open on the staged edit still takes the verb: it is committed, and its
   // placed row opens the choice where the row shows it. The map, which moves to the placed row's
   // moment first, opens it among its own moment choices; they never reach the Timeline.
@@ -82,7 +94,13 @@ export function StagedEditDialog({
     dispatch(stagedEditTaken());
     const rowKey = staged.rowKey;
     const picker = staged.picker;
-    if (rowKey === undefined || staged.surface === 'map' || picker === 'keepsake') return;
+    if (
+      rowKey === undefined ||
+      staged.surface === 'map' ||
+      picker === 'keepsake' ||
+      picker === 'unlockExitFight'
+    )
+      return;
     globalThis.setTimeout(() => {
       const row = document.querySelector<HTMLElement>(
         `.room-actions-workbench [data-room-action-key="${CSS.escape(rowKey)}"]`,
@@ -112,6 +130,20 @@ export function StagedEditDialog({
         return conversion?.hexActivation === undefined ? null : (
           <HexActivationDialog interaction={conversion.hexActivation} onClose={close} />
         );
+      case 'unlockExitFight': {
+        if (fight === undefined || fightInteraction === undefined) return null;
+        const subject = unlockExitFightSubject(fight);
+        return fight.customization === undefined ? null : (
+          <EncounterCustomizationDialog
+            customizationId={subject.controlId}
+            interaction={fightInteraction}
+            interactionKey={workspaceInteractionKey(fight.address)}
+            onClose={close}
+            savedDecisions={fight.customization}
+            subject={subject}
+          />
+        );
+      }
       case 'keepsake': {
         const equipResult =
           keepsakeRack?.equipResult === undefined

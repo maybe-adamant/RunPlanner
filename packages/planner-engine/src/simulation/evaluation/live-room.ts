@@ -235,17 +235,12 @@ export type LiveVerbChoice =
    * The outcome the placed row settles, which its own picker shows where the
    * reached state has one: a pickup's or contact's trait offer (a boon, the
    * Gorgon's Athena), an Anvil of Fates result, a Path of Stars screen, a
-   * Nemesis event's reward and traded boon, the Phial's target at the
-   * fountain, or the fight a locked door's press starts.
+   * Nemesis event's reward and traded boon, or the Phial's target at the
+   * fountain.
    */
   | {
       readonly picker:
-        | 'traitOffer'
-        | 'anvilResult'
-        | 'hexActivation'
-        | 'nemesisEvent'
-        | 'fountainRarity'
-        | 'unlockExitFight';
+        'traitOffer' | 'anvilResult' | 'hexActivation' | 'nemesisEvent' | 'fountainRarity';
       readonly timing: 'after';
     };
 
@@ -285,7 +280,9 @@ export type LiveStagedPicker =
    */
   | 'travelDealRefill'
   /** The keepsake the rack swaps in, with its equip result; by default the held one stays. */
-  | 'keepsake';
+  | 'keepsake'
+  /** The fight a locked door's press starts, customized or, by default, as drawn. */
+  | 'unlockExitFight';
 
 const STAGED_PICKERS: ReadonlySet<string> = new Set<LiveStagedPicker>([
   'traitOffer',
@@ -1389,14 +1386,20 @@ function rowAddress(occurrence: OccurrenceAddress, reference: RoomActionReferenc
 /** The results a row settles itself, read at the row, each with a default. */
 type RowResultPicker = Extract<
   LiveStagedPicker,
-  'stygianWellRoll' | 'purgingPoolRoll' | 'stygianWellTwist' | 'challengeSwitchOutcome' | 'keepsake'
+  | 'stygianWellRoll'
+  | 'purgingPoolRoll'
+  | 'stygianWellTwist'
+  | 'challengeSwitchOutcome'
+  | 'keepsake'
+  | 'unlockExitFight'
 >;
 
 /**
  * A row's own result, read on the edit placing the row (or as it stands) at
  * the address its picker edits, with the value that edit settles as its
  * default: a Well's or Pool's rerolled list stocked as its reroll first
- * settles, a Fateful Twist's item, a switch's outcome, the rack's keepsake.
+ * settles, a Fateful Twist's item, a switch's outcome, the rack's keepsake, a
+ * locked door's fight.
  */
 function rowResult(picker: RowResultPicker, owner: SemanticAddress): LiveStagedChoice {
   return frozen({ picker, timing: 'staged' as const, owner, defaulted: true as const });
@@ -1480,7 +1483,10 @@ function rowChoice(
         createRoomFeatureAddress(occurrence, { kind: 'challengeSwitch' }),
       );
     case 'unlockExit':
-      return after('unlockExitFight');
+      return rowResult(
+        'unlockExitFight',
+        createRoomFeatureAddress(occurrence, { kind: 'lockedExits' }),
+      );
     case 'reroll':
       return after('rerollResult');
     default:

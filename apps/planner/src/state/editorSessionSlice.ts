@@ -178,6 +178,12 @@ export type StagedEdit = { readonly rowKey?: string; readonly surface?: 'map' } 
       readonly commands: readonly ProjectCommand[];
     }
   | {
+      /** The fight a locked door's press starts; `rowKey` names the press. */
+      readonly picker: 'unlockExitFight';
+      readonly owner: SemanticAddress;
+      readonly commands: readonly ProjectCommand[];
+    }
+  | {
       readonly picker: 'keepsake';
       readonly owner: Extract<KeepsakeSelectionAddress, { readonly owner: OccurrenceAddress }>;
       readonly commands: readonly ProjectCommand[];

@@ -862,12 +862,10 @@ export function RoomActionsWorkbench({
                     label={row.unlockDoorLabel}
                   />
                   {row.unlockExitEncounter === undefined ? null : (
-                    <RowChoice choice="unlockExitFight" rowKey={row.key}>
-                      <UnlockExitFightControl
-                        encounter={row.unlockExitEncounter}
-                        interactions={interactions}
-                      />
-                    </RowChoice>
+                    <UnlockExitFightControl
+                      encounter={row.unlockExitEncounter}
+                      interactions={interactions}
+                    />
                   )}
                 </span>
               ) : doorPress === undefined ? (

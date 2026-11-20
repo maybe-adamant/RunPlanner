@@ -101,7 +101,8 @@ type Step =
   | {
       /** A purchase's or press's own result, its settled value selected as the default. */
       readonly kind: 'rowResult';
-      readonly picker: 'stygianWellTwist' | 'challengeSwitchOutcome' | 'travelDealRefill';
+      readonly picker:
+        'stygianWellTwist' | 'challengeSwitchOutcome' | 'travelDealRefill' | 'unlockExitFight';
       readonly commands: readonly ProjectCommand[];
       readonly owner: SemanticAddress;
       readonly rowKey: string;
@@ -131,7 +132,13 @@ interface Flow {
 
 /** A staged verb whose result a dialog picks, for the dialog host. */
 function stagedEdit(
-  picker: 'traitOffer' | 'levelResolution' | 'anvilResult' | 'hexActivation' | 'keepsake',
+  picker:
+    | 'traitOffer'
+    | 'levelResolution'
+    | 'anvilResult'
+    | 'hexActivation'
+    | 'keepsake'
+    | 'unlockExitFight',
   owner: SemanticAddress,
   commands: readonly ProjectCommand[],
   rowKey: string | undefined,
@@ -149,6 +156,8 @@ function stagedEdit(
     case 'anvilResult':
     case 'hexActivation':
       return { ...row, picker, owner: owner as AcquisitionRoleAddress, commands };
+    case 'unlockExitFight':
+      return { ...row, picker, owner, commands };
     case 'keepsake':
       return {
         ...row,
@@ -311,6 +320,7 @@ function EntriesStep({
           case 'stygianWellTwist':
           case 'challengeSwitchOutcome':
           case 'travelDealRefill':
+          case 'unlockExitFight':
             if (take.rowKey !== undefined)
               flow.go({
                 kind: 'rowResult',
@@ -751,6 +761,51 @@ function TravelDealRefillStep({
   );
 }
 
+const AS_DRAWN = 'drawn';
+const CUSTOMIZE = 'customize';
+
+/**
+ * The fight a locked door's press starts: as drawn, its default, or customized in its draft
+ * editor on the staged press.
+ */
+function UnlockExitFightStep({
+  flow,
+  step,
+}: {
+  readonly flow: Flow;
+  readonly step: Extract<Step, { readonly kind: 'rowResult' }>;
+}) {
+  const { staged, row } = useStagedRow(step);
+  const encounter = row?.unlockExitEncounter;
+  const customizable =
+    encounter?.customization !== undefined &&
+    staged?.workspace.interactions.unlockExitEncounters.has(encounter.interactionKey) === true;
+  useFinishWithout(flow, step, staged !== undefined && !customizable);
+  return (
+    <StepList
+      choiceLabel="Fight"
+      model={
+        !customizable
+          ? undefined
+          : declaredChoicesPicker(
+              [
+                { key: AS_DRAWN, value: AS_DRAWN, label: 'As drawn' },
+                { key: CUSTOMIZE, value: CUSTOMIZE, label: 'Customize fight' },
+              ],
+              AS_DRAWN,
+            )
+      }
+      onSelect={(value) => {
+        if (value === AS_DRAWN) flow.finish(step.commands, step.said);
+        else
+          flow.dialog(
+            stagedEdit('unlockExitFight', step.owner, step.commands, step.rowKey, flow.surface),
+          );
+      }}
+    />
+  );
+}
+
 /** Nemesis's event, read where talking to her leaves it. */
 function NemesisFamilyStep({
   flow,
@@ -1034,7 +1089,9 @@ export function VerbPicker({
       dispatch(stagedEditOpened(edit));
       if (surface === 'map')
         onApplied?.(
-          edit.rowKey === undefined || edit.picker === 'keepsake'
+          edit.rowKey === undefined ||
+            edit.picker === 'keepsake' ||
+            edit.picker === 'unlockExitFight'
             ? undefined
             : { rowKey: edit.rowKey, choice: edit.picker },
           true,
@@ -1107,6 +1164,8 @@ export function VerbPicker({
             return <SwitchOutcomeStep flow={flow} step={step} />;
           case 'travelDealRefill':
             return <TravelDealRefillStep flow={flow} step={step} />;
+          case 'unlockExitFight':
+            return <UnlockExitFightStep flow={flow} step={step} />;
         }
         return null;
       case 'nemesisFamily':

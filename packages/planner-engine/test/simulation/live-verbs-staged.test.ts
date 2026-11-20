@@ -36,6 +36,7 @@ import {
   purgingPoolCandidateForProjectEvaluationAssembly,
   roomObjectInteractionsForProjectEvaluationAssembly,
   stygianWellCandidateForProjectEvaluationAssembly,
+  unlockExitEncounterSupportForProjectEvaluationAssembly,
   nemesisRandomEventCandidateSupportForProjectEvaluationAssembly,
   rerollSurfaceForProjectEvaluationAssembly,
   settleProjectEdits,
@@ -44,6 +45,7 @@ import {
 import { checkpointRegistry } from '@run-planner/test-fixtures/checkpoints/registry';
 import {
   loadUnderworldFGCheckpoint,
+  loadUnderworldFGHICheckpoint,
   loadUnderworldFStygianWellCheckpoint,
   loadUnderworldTwistScyllaCheckpoint,
   loadUnderworldWorldShopTravelDealCheckpoint,
@@ -262,6 +264,14 @@ function probePick(choice: LiveStagedChoice): ProjectCommand {
           };
     case 'keepsake':
       return { kind: 'ReplacePostbossKeepsake', selection: owner, keepsakeKey: null };
+    case 'unlockExitFight':
+      return {
+        kind: 'ReplaceLockedExitCustomization',
+        occurrence: featureRoom(owner as RoomFeatureAddress),
+        exitKey: 'exit2',
+        decisionKey: 'generatedComposition',
+        value: null,
+      };
     case 'challengeSwitchOutcome':
       return {
         kind: 'ReplaceChallengeSwitchOutcome',
@@ -827,6 +837,39 @@ describe('a row’s own result as a step of its verb', () => {
         keepsakes(at)!.options.find(
           (option) => option.selectedPossible && option.equipResult === undefined,
         )?.key ?? null,
+    }));
+  });
+
+  it('stages the fight a locked door’s press starts, drawn by default', () => {
+    // An Oceanus room with its second door locked, its press not yet placed.
+    const host = createOccurrenceAddress(
+      createBiomeAddress('Underworld', 'G'),
+      'golden-g-b1-e1' as never,
+    );
+    const found = atFrontier(
+      applyProjectCommand(loadUnderworldFGHICheckpoint(), catalog, {
+        kind: 'ReplaceLockedExit',
+        occurrence: host,
+        exitKey: 'exit2',
+        locked: true,
+      }),
+      host,
+      'unlockExitFight',
+    );
+    expect(found.choice.defaulted).toBe(true);
+    const press = createRoomActionAddress(
+      createBiomeAddress('Underworld', 'G'),
+      host.occurrenceId,
+      roomActionKey(found.verb.reference!),
+    );
+    const fight = (staged: ProjectEvaluationAssembly) =>
+      unlockExitEncounterSupportForProjectEvaluationAssembly(staged, press)?.waveCount;
+    witness(found, fight, (at) => ({
+      kind: 'ReplaceLockedExitCustomization',
+      occurrence: host,
+      exitKey: 'exit2',
+      decisionKey: 'generatedComposition',
+      value: unlockExitEncounterSupportForProjectEvaluationAssembly(at, press)!.initialize()!,
     }));
   });
 

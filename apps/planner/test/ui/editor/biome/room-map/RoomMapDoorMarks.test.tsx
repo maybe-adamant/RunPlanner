@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { takeStepDefaults } from '@planner-test/support/live-row';
 import { act, cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -77,25 +78,16 @@ describe('room map door marks', () => {
     expect(within(popover).getByText('Reward Pool')).toBeTruthy();
     expect(within(popover).queryByRole('button', { name: 'Reroll' })).toBeNull();
     await view.user.click(within(popover).getByRole('button', { name: 'Unlock' }));
+    // Its fight is the unlock's next step, as drawn by default, in the same picker.
+    expect(await takeStepDefaults(view.user)).toEqual([expect.stringContaining('As drawn')]);
     await waitFor(() =>
       expect(roomOf(view, room).roomActions.order.map(roomActionKey)).toContain(
         roomActionKey({ kind: 'unlockExit', exitKey: 'exit2' }),
       ),
     );
-    // Its fight opens among the map's own choices at the unlock's moment, never on the Timeline.
     await waitFor(() =>
       expect(strip().getAttribute('aria-valuetext')).toBe('After: Unlock Door 2'),
     );
-    await waitFor(() => {
-      const fight = document.querySelector<HTMLElement>(
-        '.room-map-column [data-row-choice="unlockExitFight"]',
-      );
-      expect(fight).not.toBeNull();
-      expect(
-        fight!.querySelector('[aria-expanded="true"]') !== null ||
-          fight!.contains(document.activeElement),
-      ).toBe(true);
-    });
     const timeline = screen.getByRole('region', { name: 'Room Timeline' });
     expect(timeline.querySelector('[aria-expanded="true"]')).toBeNull();
     expect(timeline.contains(document.activeElement)).toBe(false);
@@ -118,6 +110,7 @@ describe('room map door marks', () => {
       await view.user.click(doorMark(2));
       const popover = screen.getByRole('dialog', { name: 'Door 2' });
       await view.user.click(within(popover).getByRole('button', { name: 'Unlock' }));
+      await takeStepDefaults(view.user);
       const unlock = roomActionKey({ kind: 'unlockExit', exitKey: 'exit2' });
       await waitFor(() =>
         expect(roomOf(view, room).roomActions.order.map(roomActionKey)).toContain(unlock),

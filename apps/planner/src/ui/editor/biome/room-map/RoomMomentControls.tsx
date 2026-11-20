@@ -14,7 +14,6 @@ import { PurgingPoolRefreshRow } from '../commerce/PurgingPoolRefreshRow';
 import { StygianWellTwistResult } from '../commerce/StygianWellTwist';
 import { EncounterEventControls } from '../OccurrenceDirectRoomWorkbench';
 import { roomActionInlineEditors } from '../rowChoiceEditors';
-import { RowChoice } from '../RowChoice';
 import { SteadyGrowthEffectRow } from '../SteadyGrowthEffectRow';
 import { TimelineRowCompactContext } from '../timelineMapStage';
 import { TranscendentEmbryoEffectRow } from '../TranscendentEmbryoEffectRow';
@@ -120,13 +119,11 @@ export function RoomMomentControls({
     <CopiedControlsScope suffix="--moment">
       <TimelineRowCompactContext.Provider value>
         <div aria-label="Moment choices" className="moment-controls" role="group">
-          {moment.unlockExitFight === undefined || moment.row === undefined ? null : (
-            <RowChoice choice="unlockExitFight" rowKey={moment.row}>
-              <UnlockExitFightControl
-                encounter={moment.unlockExitFight}
-                interactions={interactions}
-              />
-            </RowChoice>
+          {moment.unlockExitFight === undefined ? null : (
+            <UnlockExitFightControl
+              encounter={moment.unlockExitFight}
+              interactions={interactions}
+            />
           )}
           {moment.encounter === undefined ? null : (
             <EncounterEventControls
