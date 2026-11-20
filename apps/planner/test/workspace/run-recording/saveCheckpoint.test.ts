@@ -391,7 +391,7 @@ describe('save checkpoint extraction', () => {
     ).toBe(135);
   });
 
-  it('reads completed objectives, trade screens opened and gold spent, zero when unsaved', () => {
+  it('reads completed objectives, trade screens opened, gold spent and bet winnings, zero when unsaved', () => {
     const save = sample('underworld-062');
     const run = save.globals.CurrentRun as LuaTable;
     const withCounters: DecodedSave = {
@@ -404,6 +404,7 @@ describe('save checkpoint extraction', () => {
           ScreenViewRecord: { TradeScreen: 1, BoonMenu: 6 },
           ResourcesSpent: { Money: 250, MetaCurrency: 5 },
         },
+        GameState: { ...(save.globals.GameState as LuaTable), NemesisBetWinnings: 700 },
       },
     };
     expect(
@@ -412,6 +413,7 @@ describe('save checkpoint extraction', () => {
       objectivesCompleted: { PlayerKills: 2, NemesisBet: 1 },
       tradeScreenViews: 1,
       moneySpent: 250,
+      nemesisBetWinnings: 700,
     });
     expect(extractSaveCheckpoint(save, true, NO_SAVED_VALUES, NO_WEAPONS).run).toMatchObject({
       objectivesCompleted: {},

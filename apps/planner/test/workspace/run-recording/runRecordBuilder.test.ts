@@ -360,31 +360,32 @@ describe('run record builder', () => {
     ]);
   });
 
-  it("records each room's completed objectives, trade screens and gold spent", () => {
+  it("records each room's completed objectives, trade screens, gold spent and bet winnings", () => {
     const counters = (
       objectivesCompleted: Record<string, number>,
       tradeScreenViews: number,
       moneySpent: number,
-    ) => ({ objectivesCompleted, tradeScreenViews, moneySpent });
+      nemesisBetWinnings: number,
+    ) => ({ objectivesCompleted, tradeScreenViews, moneySpent, nemesisBetWinnings });
     const record = buildRunRecord([
-      save({ history: [], current: room('G_Intro'), run: counters({ KillSkelly: 1 }, 0, 40) }),
+      save({ history: [], current: room('G_Intro'), run: counters({ KillSkelly: 1 }, 0, 40, 300) }),
       save({
         history: ['G_Intro'],
         current: room('G_Combat14'),
         departure: room('G_Intro'),
-        run: counters({ KillSkelly: 1 }, 0, 40),
+        run: counters({ KillSkelly: 1 }, 0, 40, 300),
       }),
       save({
         history: ['G_Intro', 'G_Combat14'],
         current: room('G_Combat19'),
         departure: room('G_Combat14'),
-        run: counters({ KillSkelly: 1, PlayerKills: 1, NemesisBet: 1 }, 0, 40),
+        run: counters({ KillSkelly: 1, PlayerKills: 1, NemesisBet: 1 }, 0, 40, 400),
       }),
       save({
         history: ['G_Intro', 'G_Combat14', 'G_Combat19'],
         current: room('G_PreBoss01'),
         departure: room('G_Combat19'),
-        run: counters({ KillSkelly: 1, PlayerKills: 1, NemesisBet: 1 }, 1, 140),
+        run: counters({ KillSkelly: 1, PlayerKills: 1, NemesisBet: 1 }, 1, 140, 400),
       }),
       // An open run's checkpoint kept before these were read leaves its room without them.
       save({
@@ -394,21 +395,45 @@ describe('run record builder', () => {
       }),
     ]);
     expect(
-      record.rooms.map(({ objectivesCompleted, tradeScreenViews, moneySpent }) => ({
-        objectivesCompleted,
-        tradeScreenViews,
-        moneySpent,
-      })),
+      record.rooms.map(
+        ({ objectivesCompleted, tradeScreenViews, moneySpent, nemesisBetWinnings }) => ({
+          objectivesCompleted,
+          tradeScreenViews,
+          moneySpent,
+          nemesisBetWinnings,
+        }),
+      ),
     ).toEqual([
-      { objectivesCompleted: undefined, tradeScreenViews: undefined, moneySpent: undefined },
+      {
+        objectivesCompleted: undefined,
+        tradeScreenViews: undefined,
+        moneySpent: undefined,
+        nemesisBetWinnings: undefined,
+      },
       {
         objectivesCompleted: { PlayerKills: 1, NemesisBet: 1 },
         tradeScreenViews: undefined,
         moneySpent: undefined,
+        nemesisBetWinnings: 100,
       },
-      { objectivesCompleted: undefined, tradeScreenViews: 1, moneySpent: 100 },
-      { objectivesCompleted: undefined, tradeScreenViews: undefined, moneySpent: undefined },
-      { objectivesCompleted: undefined, tradeScreenViews: undefined, moneySpent: undefined },
+      {
+        objectivesCompleted: undefined,
+        tradeScreenViews: 1,
+        moneySpent: 100,
+        nemesisBetWinnings: undefined,
+      },
+      {
+        objectivesCompleted: undefined,
+        tradeScreenViews: undefined,
+        moneySpent: undefined,
+        nemesisBetWinnings: undefined,
+      },
+      {
+        objectivesCompleted: undefined,
+        tradeScreenViews: undefined,
+        moneySpent: undefined,
+        nemesisBetWinnings: undefined,
+      },
     ]);
   });
 

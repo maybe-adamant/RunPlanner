@@ -769,6 +769,7 @@ const ROOM_OPTIONAL = [
   'objectivesCompleted',
   'tradeScreenViews',
   'moneySpent',
+  'nemesisBetWinnings',
   'bannedTraits',
   'spell',
   'toolElements',
@@ -814,6 +815,7 @@ function room(value: unknown, label: string): RunRecordRoom {
     }),
     ...optional(record, 'tradeScreenViews', label, (entry, path) => integer(entry, path, 1)),
     ...optional(record, 'moneySpent', label, (entry, path) => integer(entry, path, 1)),
+    ...optional(record, 'nemesisBetWinnings', label, (entry, path) => integer(entry, path, 1)),
     ...optional(record, 'bannedTraits', label, (entry, path) => {
       const names = list(entry, path, text, MAX_ITEMS);
       if (names.length === 0) fail(`${path} must not be empty`);

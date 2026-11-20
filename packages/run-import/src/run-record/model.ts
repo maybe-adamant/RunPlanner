@@ -161,6 +161,12 @@ export interface RunRecordRoom {
    * before it was read; a room with `tradeScreenViews` was read for it too.
    */
   readonly moneySpent?: number;
+  /**
+   * `GameState.NemesisBetWinnings` gained here: gold won from Nemesis's kill race,
+   * which a win adds whatever objectives show. Absent when none (a loss, a tie, a
+   * win with no gold bet or under `BlockMoney`), and in a record made before it was read.
+   */
+  readonly nemesisBetWinnings?: number;
   /** Names added to `BannedTraits` in this room (Vow of Denial), in no particular order. */
   readonly bannedTraits?: readonly string[];
   /** The slotted Spell and its Path of Stars when either changed in this room. */

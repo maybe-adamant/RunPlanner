@@ -765,13 +765,20 @@ function textLines(before: SavedRunState, after: SavedRunState): string[] | unde
 }
 
 /**
- * The objectives, trade screens and gold spend that answer Nemesis's events,
+ * The objectives, trade screens, gold spend and bet winnings that answer Nemesis's events,
  * gained within the room's bracket; none when either save was kept before they were read.
  */
 function nemesisAnswers(
   before: SavedRunState,
   after: SavedRunState,
-): Pick<RunRecordRoom, 'objectivesCompleted' | 'tradeScreenViews' | 'moneySpent'> {
+): Pick<
+  RunRecordRoom,
+  'objectivesCompleted' | 'tradeScreenViews' | 'moneySpent' | 'nemesisBetWinnings'
+> {
+  const winnings =
+    before.nemesisBetWinnings === undefined || after.nemesisBetWinnings === undefined
+      ? {}
+      : optional('nemesisBetWinnings', gain(before.nemesisBetWinnings, after.nemesisBetWinnings));
   if (
     before.objectivesCompleted === undefined ||
     after.objectivesCompleted === undefined ||
@@ -780,8 +787,9 @@ function nemesisAnswers(
     before.moneySpent === undefined ||
     after.moneySpent === undefined
   )
-    return {};
+    return winnings;
   return {
+    ...winnings,
     ...optional(
       'objectivesCompleted',
       nonEmpty(gains(before.objectivesCompleted, after.objectivesCompleted)),

@@ -57,6 +57,11 @@ export interface SavedRunState {
   readonly objectivesCompleted?: Readonly<Record<string, number>>;
   readonly tradeScreenViews?: number;
   readonly moneySpent?: number;
+  /**
+   * `GameState.NemesisBetWinnings`: gold won from Nemesis's kill races over the profile,
+   * raised on a win whatever objectives show. Absent on a checkpoint kept before it was read.
+   */
+  readonly nemesisBetWinnings?: number;
   /** Entry names per reward store, in store order. */
   readonly rewardStores: Readonly<Record<string, readonly string[]>>;
   readonly lootChoices: readonly SavedLootChoice[];
@@ -702,6 +707,7 @@ export function extractSaveCheckpoint(
       objectivesCompleted: counts(run.ObjectivesCompleted),
       tradeScreenViews: number(table(run.ScreenViewRecord).TradeScreen) ?? 0,
       moneySpent: number(table(run.ResourcesSpent).Money) ?? 0,
+      nemesisBetWinnings: number(gameState.NemesisBetWinnings) ?? 0,
       rewardStores: rewardStores(run.RewardStores),
       lootChoices: lootChoices(run.LootChoiceHistory),
       bannedTraits: Object.entries(table(run.BannedTraits))
