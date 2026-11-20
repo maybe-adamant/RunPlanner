@@ -1288,7 +1288,12 @@ describe('OccurrenceEncounterWorkbench', () => {
     // Talked to before the blocked Athena offer, the Gorgon row is reached with its unsupported support.
     // The blocked offer stops the walk, so the Gorgon is taken through the gap above the stop.
     await takeAtStop(view.user, 'Gorgon', /^Talk to/);
-    expect(screen.getByRole('button', { name: 'Edit Trait · Divine Dash' })).toBeTruthy();
+    // Its offer cannot open on the staged talk, so the talk is taken and the row holds the offer.
+    expect(
+      within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+        name: 'Edit Trait · Divine Dash',
+      }),
+    ).toBeTruthy();
     await view.user.click(condition);
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'No Death Defiance' })).toBeNull();

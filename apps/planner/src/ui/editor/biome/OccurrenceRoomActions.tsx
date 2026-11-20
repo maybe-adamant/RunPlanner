@@ -846,15 +846,13 @@ export function RoomActionsWorkbench({
                   />
                 </RowChoice>
               )}
-              <RowChoice choice="artificerReplacement" rowKey={row.key}>
-                <RoomActionArtificerOutput
-                  announce={setAnnouncement}
-                  biomeKey={actions.owner.biomeKey}
-                  interactions={interactions}
-                  {...(actions.live === undefined ? {} : { live: actions.live })}
-                  row={row}
-                />
-              </RowChoice>
+              <RoomActionArtificerOutput
+                announce={setAnnouncement}
+                biomeKey={actions.owner.biomeKey}
+                interactions={interactions}
+                {...(actions.live === undefined ? {} : { live: actions.live })}
+                row={row}
+              />
               {row.slot === undefined ? null : (
                 <span className="visually-hidden">{` · slot ${row.slot}`}</span>
               )}

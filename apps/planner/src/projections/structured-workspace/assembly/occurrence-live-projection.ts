@@ -384,34 +384,6 @@ export function projectRoomLive(input: {
     item.kind === 'pickup'
       ? semanticAddressKey(item.owner)
       : `${item.object}:${semanticAddressKey(item.owner)}`;
-  const rebuiltEntry = ({ action, ...verb }: WorkspaceLiveVerb): WorkspaceVerbMenuEntry =>
-    Object.freeze({
-      ...verb,
-      ...(action.kind === 'current' ? { current: true as const } : {}),
-      take:
-        action.kind === 'choose'
-          ? Object.freeze({
-              kind: 'next' as const,
-              choiceLabel: 'Side',
-              entries: Object.freeze(
-                action.choices.map((choice) =>
-                  Object.freeze({
-                    key: `${verb.key}:${choice.key}`,
-                    label: choice.label,
-                    ...(choice.offer === undefined ? {} : { offer: choice.offer }),
-                    take: Object.freeze({ kind: 'commit' as const, intent: choice.intent }),
-                  }),
-                ),
-              ),
-            })
-          : action.kind === 'rerollPress'
-            ? Object.freeze({
-                kind: 'rerollPress' as const,
-                interactionKey: action.interactionKey,
-                ...(action.opens === undefined ? {} : { rowKey: action.opens.rowKey }),
-              })
-            : action,
-    });
   const menus = new Map<string, WorkspaceLoadable<WorkspaceVerbMenus | undefined>>();
   const menuAt: WorkspaceRoomLive['menuAt'] = (position) => {
     if (position.kind !== 'moment') return positionMenu(position);
@@ -462,23 +434,7 @@ export function projectRoomLive(input: {
                 action: createRoomActionAddress(biome, owner.occurrenceId, position.rowKey),
               },
         );
-        if (gap === undefined) {
-          // At a stop no live item answers, the engine settles no position: the rebuilt
-          // gap's verbs, which the `+` above the stopped row shows, are offered as they stand.
-          const rebuilt =
-            position.kind === 'gap'
-              ? live.gaps.find((candidate) => candidate.index === position.index)
-              : undefined;
-          if (rebuilt === undefined) return undefined;
-          return Object.freeze({
-            items: new Map(
-              rebuilt.items.map((item) => [
-                itemKey(item),
-                Object.freeze(verbsOf(rebuilt, item, item.kind === 'pickup').map(rebuiltEntry)),
-              ]),
-            ),
-          });
-        }
+        if (gap === undefined) return undefined;
         return Object.freeze({
           items: new Map(
             gap.items.map((item) => [

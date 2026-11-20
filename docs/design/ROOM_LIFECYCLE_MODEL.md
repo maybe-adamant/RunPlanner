@@ -1046,9 +1046,9 @@ roster row. A picker comes **before** a verb
 whose commands it supplies (a reroll press's target, the offer a wheel's
 choice takes, each offer placing the choice with it picked) or
 **after** one that applies as is: the outcome the placed row settles, opened
-once the row stands (a Pom's level, Sea Star's copy of a plain pickup, a
+once the row stands (a Pom's level, a
 pickup's, purchase's or contact's trait offer, an Anvil of Fates result, a Path of Stars screen, a rerolled list, the
-rack's keepsake, the Artificer's replacement, the item Travel Deal restocks, a
+rack's keepsake, the item Travel Deal restocks, a
 Fateful Twist's result, a Nemesis event's reward and traded boon, the Phial's
 target, a challenge switch's outcome, a locked door's fight, a press's
 reward). A press takes its target first and is placed with its reward
@@ -1072,9 +1072,11 @@ of its whole edit. The results are the ones the placed row offers: Sea Star's
 copy is judged at the state the row meets there, as a pickup taken as is, and
 the replacement's rewards are its one declared domain, each with the verdict
 and reason of the replacement's own judge where the transform settles, an
-unsupported reward still offered. Nothing is offered at the frontier of a room the
-walk stopped in on a block no live item answers, since a row placed there may
-lie past the stop.
+unsupported reward still offered. Sea Star's copy and the replacement's rewards
+are read only where a position is asked, never in the rebuilt live room. At the
+frontier of a room the walk stopped in on a block no live item answers, a row
+placed there may lie past the stop, so its results are offered without a
+verdict.
 Asked for a placed row, it gives that row's gap holding only the row's item,
 no other item of the gap: its own verb standing, with its results marked
 current, and each other way of taking it. Only the position asked for is

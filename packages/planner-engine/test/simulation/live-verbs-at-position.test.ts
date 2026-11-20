@@ -85,11 +85,12 @@ describe('verbs at a position, settled with their results', () => {
     } as const;
     const before = evaluate(unplace(withSeaStar(loadSurfaceNCheckpoint()), room, pickup));
     const frontier = liveRoomForProjectEvaluationAssembly(catalog, before, room)!.frontier;
-    // The rebuilt live room keeps the copy a picker on the placed row.
+    // The rebuilt live room reads the copy only where the position is asked.
     const rebuilt = liveRoomForProjectEvaluationAssembly(catalog, before, room)!
       .gaps[frontier]!.items.flatMap((item) => item.verbs)
       .find((verb) => verb.verb === 'pickUp' && verb.acquisition !== undefined);
-    expect(rebuilt?.choice).toEqual({ picker: 'seaStar', timing: 'after' });
+    expect(rebuilt?.choice).toBeUndefined();
+    expect(rebuilt?.commands?.map((command) => command.kind)).toEqual(['InsertRoomAction']);
 
     const verb = verbAt(before, room, frontier, pickup, 'pickUp');
     expect(verb.commands).toBeUndefined();
@@ -372,9 +373,9 @@ describe('verbs at a position, settled with their results', () => {
     },
   );
 
-  it('publishes nothing at the frontier of a room the walk stopped in on another block', () => {
+  it('settles the frontier of a room the walk stopped in on another block, its results unjudged', () => {
     // This P room's walk stops on a Steady Growth outcome its rows cannot answer: a reward
-    // placed there may lie past the stop, where its row's conversions are never judged.
+    // placed there may lie past the stop, where its row's results are never judged.
     const project = checkpointRegistry
       .find(({ entry }) => entry.id === 'surface-p-steady-growth-shrine-frontier')!
       .load();
@@ -391,15 +392,20 @@ describe('verbs at a position, settled with their results', () => {
     );
     const live = liveRoomForProjectEvaluationAssembly(catalog, before, room)!;
     expect(live.blocked).toEqual({ kind: 'stop' });
-    expect(
-      liveVerbsAtPositionForProjectEvaluationAssembly(catalog, before, {
-        kind: 'gap',
-        occurrence: room,
-        index: live.frontier,
-      }),
-    ).toBeUndefined();
+    const verbsOf = (gap: { readonly items: readonly { readonly verbs: readonly LiveVerb[] }[] }) =>
+      gap.items.flatMap((item) => item.verbs.map((verb) => verb.verb));
+    const frontier = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, before, {
+      kind: 'gap',
+      occurrence: room,
+      index: live.frontier,
+    })!;
+    // The same verbs as the rebuilt gap, each transform's rewards offered without a verdict.
+    expect(verbsOf(frontier)).toEqual(verbsOf(live.gaps[live.frontier]!));
+    for (const verb of frontier.items.flatMap((item) => item.verbs))
+      if (verb.choice?.picker === 'artificerReplacement' && verb.choice.timing === 'before')
+        expect(verb.choice.values.every((value) => value.supported === undefined)).toBe(true);
 
-    // A stopped room with an earlier gap still offers that gap, which the walk passed.
+    // A stopped room with an earlier gap offers that gap as the rebuilt one does.
     const stopped = createOccurrenceAddress(
       createBiomeAddress('Underworld', 'F'),
       createOccurrenceId('golden-f-b5-e1'),
@@ -416,10 +422,6 @@ describe('verbs at a position, settled with their results', () => {
         occurrence: stopped,
         index,
       });
-    expect(at(stoppedLive.frontier)).toBeUndefined();
-    // The same verbs as the rebuilt gap, their results now staged where the edit leaves them.
-    const verbsOf = (gap: { readonly items: readonly { readonly verbs: readonly LiveVerb[] }[] }) =>
-      gap.items.flatMap((item) => item.verbs.map((verb) => verb.verb));
     expect(verbsOf(at(stoppedLive.frontier - 1)!)).toEqual(
       verbsOf(stoppedLive.gaps[stoppedLive.frontier - 1]!),
     );

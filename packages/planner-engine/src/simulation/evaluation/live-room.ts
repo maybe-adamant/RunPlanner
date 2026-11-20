@@ -239,12 +239,9 @@ export type LiveVerbChoice =
   | { readonly picker: 'stygianWellRoll' | 'purgingPoolRoll'; readonly timing: 'after' }
   /** The keepsake the rack swaps in; with none chosen the held keepsake stays. */
   | { readonly picker: 'keepsake'; readonly timing: 'after' }
-  /** The reward the Artificer's replacement takes. */
-  | { readonly picker: 'artificerReplacement'; readonly timing: 'after' }
   /**
    * The outcome the placed row settles, which its own picker shows where the
-   * reached state has one: Sea Star's copy of a pickup, a pickup's or
-   * contact's trait offer (a boon, the
+   * reached state has one: a pickup's or contact's trait offer (a boon, the
    * Gorgon's Athena), an Anvil of Fates result, a Path of Stars screen, a
    * Fateful Twist's result, a Nemesis event's reward and traded boon, the
    * Phial's target at the fountain, a challenge switch's outcome, or the
@@ -252,7 +249,6 @@ export type LiveVerbChoice =
    */
   | {
       readonly picker:
-        | 'seaStar'
         | 'traitOffer'
         | 'anvilResult'
         | 'hexActivation'
@@ -765,7 +761,8 @@ const DISPOSITION_VERBS: readonly (readonly [
  * keeping the row. Undefined when the row acquires no single role the walk
  * reached: its conversions are then unknown. `settled`: Sea Star's copy of a
  * plain pickup and the Artificer's replacement are offered as results, each
- * the whole edit, and a standing transform offers its replacement's others.
+ * the whole edit, and a standing transform offers its replacement's others;
+ * elsewhere they are read only where their position is asked.
  */
 function standingDispositionVerbs(
   catalog: Catalog,
@@ -812,12 +809,11 @@ function standingDispositionVerbs(
             value: frozen({ kind }),
           }),
         ]);
-    const choice: LiveVerbChoice | undefined =
-      kind === 'artificer'
-        ? settled
-          ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
-          : after('artificerReplacement')
-        : kind === 'normal' && settled
+    const choice: LiveVerbChoice | undefined = !settled
+      ? undefined
+      : kind === 'artificer'
+        ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
+        : kind === 'normal'
           ? standingSeaStarPicks(
               catalog,
               assembly,
@@ -1037,7 +1033,8 @@ function pickupAcquisitionSource(
  * else Sea Star's copy where it applies. Undefined when its owner is no
  * single acquisition role whose source the room holds. `settled`: Sea Star's
  * copy and the Artificer's replacement are offered as the results the verb
- * settles with, each its whole edit.
+ * settles with, each its whole edit; elsewhere they are read only where their
+ * position is asked.
  */
 function placementDispositionVerbs(
   catalog: Catalog,
@@ -1117,7 +1114,7 @@ function placementDispositionVerbs(
         kind === 'artificer'
           ? settled
             ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
-            : after('artificerReplacement')
+            : undefined
           : kind === 'normal'
             ? seaStar && settled
               ? seaStarPicks({
@@ -1127,7 +1124,7 @@ function placementDispositionVerbs(
                   standing: false,
                   ...(result === undefined ? {} : { result }),
                 })
-              : (outcome ?? (seaStar ? after('seaStar') : undefined))
+              : outcome
             : undefined;
       return [
         frozen({
@@ -1703,10 +1700,11 @@ export type LivePosition =
  * What is live at one position of a room, every verb with the results it
  * settles with: Sea Star's copy of a plain pickup, the reward an Artificer
  * transform makes and the god a Mystery Box opens to, each with the commands
- * of its whole edit. Read when a verb
- * is opened, never per rebuild. Undefined past the walk's frontier, for a room
- * the live room does not cover, and at the frontier of a room the walk stopped
- * in on a block no live item answers, where a placed row may lie past the stop.
+ * of its whole edit. Read when a verb is opened, never per rebuild. At the
+ * frontier of a room the walk stopped in on a block no live item answers, a
+ * row placed there may lie past the stop, so its results carry no verdict.
+ * Undefined past the walk's frontier and for a room the live room does not
+ * cover.
  */
 export function liveVerbsAtPositionForProjectEvaluationAssembly(
   catalog: Catalog,
@@ -1717,9 +1715,7 @@ export function liveVerbsAtPositionForProjectEvaluationAssembly(
   const live = buildLiveRoom(catalog, assembly, position.occurrence, {
     gap: position.index,
   });
-  if (live === undefined) return undefined;
-  if (live.blocked?.kind === 'stop' && position.index === live.frontier) return undefined;
-  return live.gaps[position.index];
+  return live?.gaps[position.index];
 }
 
 /**
