@@ -182,6 +182,27 @@ export function roomMapMarkers(
   });
 }
 
+/**
+ * The room's points at a Timeline moment: only its ways in and out (entries, doors, the Contract
+ * door, the Ship wheel, side doors and Chaos). Its object, Fields and stock spots are the
+ * Overview's setup; at a moment what stands in the room is drawn by its own things.
+ */
+export function liveRoomMapMarkers(markers: RoomMapMarkers): RoomMapMarkers {
+  return Object.freeze({
+    doors: markers.doors,
+    ...(markers.contractExit === undefined ? {} : { contractExit: markers.contractExit }),
+    ...(markers.wheel === undefined ? {} : { wheel: markers.wheel }),
+    sideDoors: markers.sideDoors,
+    entries: markers.entries,
+    anchors: Object.freeze([]),
+    chaosPoints: markers.chaosPoints,
+    ...(markers.chaosGate === undefined ? {} : { chaosGate: markers.chaosGate }),
+    fieldsCagePoints: Object.freeze([]),
+    fieldsOptionalPoints: Object.freeze([]),
+    shopItems: Object.freeze([]),
+  });
+}
+
 /** Places the room's ways out on its calibrated image, mirrored with a flipped room. */
 export function roomMapExitMarkers(
   map: WorkspaceRoomMap,

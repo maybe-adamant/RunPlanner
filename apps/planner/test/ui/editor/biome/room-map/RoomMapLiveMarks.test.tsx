@@ -29,12 +29,24 @@ type Live = NonNullable<Parameters<typeof RoomMapColumn>[0]['live']>;
 const exact = { x: 7000, y: 8400, precision: 'exact' as const };
 const assumed = { x: 7100, y: 8300, precision: 'arranged' as const };
 
+/** The same room with an object spot, a Fields cage point and a Fields pickup point. */
+const setupMap: WorkspaceRoomMap = {
+  ...map,
+  anchors: [{ id: 2, x: 7200, y: 8200 }],
+  fieldsCagePoints: [{ id: 3, x: 7300, y: 8300 }],
+  fieldsOptionalPoints: [{ id: 4, x: 7400, y: 8400 }],
+};
+
 function LiveMap({
   foeHotspot,
   live,
+  roomMap = map,
+  stage = 'open',
 }: {
   readonly foeHotspot?: (trigger: ReactElement) => ReactElement;
   readonly live?: Live;
+  readonly roomMap?: WorkspaceRoomMap;
+  readonly stage?: Parameters<typeof RoomMapColumn>[0]['stage'];
 }) {
   return (
     <RoomMapHighlightScope scope="live">
@@ -42,7 +54,7 @@ function LiveMap({
         foeHotspot={foeHotspot}
         gameName="F_PreBoss01"
         {...(live === undefined ? {} : { live })}
-        map={map}
+        map={roomMap}
         placements={{
           entryId: 1,
           entryEligible: [1],
@@ -53,7 +65,7 @@ function LiveMap({
           shopItems: new Map(),
         }}
         roomIdentity="live"
-        stage="open"
+        stage={stage}
         title="Preboss"
       />
     </RoomMapHighlightScope>
@@ -129,6 +141,21 @@ describe('room map live marks', () => {
   it('draws no Melinoë where the moment has no spot for her', () => {
     render(<LiveMap live={{ biomeKey: 'F', entry: exact, things: [] }} />);
     expect(marks()).toEqual(['Entry']);
+  });
+
+  it('draws at a moment only what stands in the room, leaving the setup spots to the Overview', () => {
+    render(<LiveMap live={{ biomeKey: 'F', entry: exact, things: [] }} roomMap={setupMap} />);
+    expect(marks()).toEqual(['Entry']);
+    expect(keyNames()).toEqual(['Entry']);
+    cleanup();
+    render(<LiveMap roomMap={setupMap} stage="overview" />);
+    expect(marks()).toEqual([
+      'Object spot',
+      'Fields cage point',
+      'Fields pickup point',
+      'Entry E1',
+    ]);
+    expect(keyNames()).toEqual(['Entry', 'Object', 'Cage', 'Pickup']);
   });
 
   it('marks the planned entry where no moment is shown', () => {

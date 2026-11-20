@@ -7,6 +7,7 @@ import type {
 } from '@planner/projections/structured-workspace';
 import {
   roomMapExitMarkers,
+  liveRoomMapMarkers,
   roomMapMarkers,
   roomMapPlace,
   type RoomMapMarkers,
@@ -42,17 +43,6 @@ import { markerPlacement, position } from './roomMapPosition';
  * face, since what lies behind them opens on the Timeline.
  */
 export type RoomMapStage = 'closed' | 'open' | 'left' | 'summary' | 'overview';
-
-/** The planned points stay as rings while the live things stand on them. */
-const withoutOccupants = (
-  placements: Omit<RoomMapPlacements, 'preview'>,
-): Omit<RoomMapPlacements, 'preview'> => ({
-  ...placements,
-  anchors: new Map(),
-  fieldsPoints: new Map(),
-  shopItems: new Map(),
-  contractPedestal: undefined,
-});
 
 const chipName = (chip: DoorChip): string =>
   chip.locked === true ? `${chip.label} · Locked` : chip.label;
@@ -148,7 +138,8 @@ export function RoomMapColumn({
   // The flip a previewed entry sets shows the room that way.
   const shownFlip =
     highlight?.kind === 'entry' && highlight.flipped !== undefined ? highlight.flipped : flipped;
-  const markers = roomMapMarkers(map, calibration, shownFlip);
+  const planned = roomMapMarkers(map, calibration, shownFlip);
+  const markers = live === undefined ? planned : liveRoomMapMarkers(planned);
   const exits = stage === 'overview' ? undefined : roomMapExitMarkers(map, calibration, shownFlip);
   const preview =
     highlight?.kind === 'entry'
@@ -253,7 +244,7 @@ export function RoomMapColumn({
                 ? {}
                 : {
                     placements: {
-                      ...(live === undefined ? placements : withoutOccupants(placements)),
+                      ...placements,
                       ...(preview === undefined ? {} : { preview }),
                     },
                   })}
