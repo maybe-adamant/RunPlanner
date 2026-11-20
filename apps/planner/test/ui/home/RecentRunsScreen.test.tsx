@@ -129,7 +129,7 @@ const RESET = 'Profile 2 · Run 1002 · Attempt 2';
 /** Opens a row's status details, the popover holding its guesses, reason and retry. */
 async function openDetails(user: { click: (element: Element) => Promise<void> }, identity: string) {
   await user.click(chipOf(identity));
-  return screen.findByRole('dialog', { name: /^Run \d+.* import$/ });
+  return screen.findByRole('dialog', { name: /^Profile \d+ · Run \d+ · Attempt \d+ import$/ });
 }
 
 /** The row's shape: its cells, each kept to one line. */
@@ -153,9 +153,17 @@ describe('Recent runs screen', () => {
     const rows = within(page()).getAllByRole('row').slice(1);
     expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([VICTORY, RESET]);
     const first = rowOf(VICTORY);
-    expect(within(first).getByText('Victory')).toBeTruthy();
-    expect(within(first).getByText('Erebus › Oceanus › Fields › Tartarus')).toBeTruthy();
-    expect(within(first).getByText('· Run 1003')).toBeTruthy();
+    // The run names its profile, run and attempt, a first attempt too.
+    expect(first.cells[0]!.textContent).toBe(VICTORY);
+    expect(within(first).getByText('Victory').dataset.tone).toBe('ok');
+    expect(within(rowOf(RESET)).getByText('Reset').dataset.tone).toBe('attention');
+    // The aspect and each biome walked show as icons named for what they are.
+    expect(within(first).getByRole('img', { name: 'Aspect of Circe' })).toBeTruthy();
+    expect(
+      within(first.cells[3]!)
+        .getAllByRole('img')
+        .map((icon) => icon.getAttribute('alt')),
+    ).toEqual(['Erebus', 'Oceanus', 'Fields', 'Tartarus']);
     expect(chipOf(VICTORY).textContent).toBe('Imported · 2 guesses');
     expect(chipOf(RESET).textContent).toBe('Not imported');
     // A run with no plan has nothing to open.
@@ -165,7 +173,7 @@ describe('Recent runs screen', () => {
     );
     // Open and Delete are the only row actions.
     expect(
-      within(first.cells[4]!)
+      within(first.cells[6]!)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label')),
     ).toEqual([`Open ${VICTORY}`, `Delete ${VICTORY}`]);
@@ -331,7 +339,7 @@ describe('Recent runs screen', () => {
     const before = rowShape(VICTORY);
     const rowCount = within(page()).getAllByRole('row').length;
     const otherCells = () =>
-      [...rowOf(VICTORY).cells].filter((_, index) => index !== 3).map((cell) => cell.textContent);
+      [...rowOf(VICTORY).cells].filter((_, index) => index !== 5).map((cell) => cell.textContent);
     const others = otherCells();
     const details = await openDetails(user, VICTORY);
     await user.click(within(details).getByRole('button', { name: 'Rebuild' }));
@@ -596,7 +604,7 @@ describe('Recent runs screen', () => {
       const details = await openDetails(user, VICTORY);
       await user.click(within(details).getByRole('button', { name: 'Replace in library' }));
       const toast = await screen.findByRole('status');
-      expect(within(toast).getByText('Replaced Run 1003 in the library')).toBeTruthy();
+      expect(within(toast).getByText(`Replaced ${VICTORY} in the library`)).toBeTruthy();
       expect(await biomesOfCopy(library)).toEqual([[added[0]![0], 2]]);
       expect(await rendered.application.projectOperations.listLibrary()).toMatchObject({
         items: [{ folder: '' }],
@@ -641,7 +649,7 @@ describe('Recent runs screen', () => {
       await user.click(within(details).getByRole('button', { name: 'Replace in library' }));
       confirm = await within(details).findByRole('group', { name: 'Replace in library' });
       await user.click(within(confirm).getByRole('button', { name: 'Replace' }));
-      await screen.findByText('Replaced Run 1003 in the library');
+      await screen.findByText(`Replaced ${VICTORY} in the library`);
       expect(await biomesOfCopy(library)).toEqual([['My run', 2]]);
       details = await openDetails(user, VICTORY);
       expect(within(details).queryByRole('button', { name: 'Replace in library' })).toBeNull();

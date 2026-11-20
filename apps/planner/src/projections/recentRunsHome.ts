@@ -72,15 +72,12 @@ export interface RecentRunRow {
   readonly played: { readonly text: string; readonly iso: string };
   /** Such as "Profile 2 · Run 1001 · Attempt 1". */
   readonly identity: string;
-  /** Such as "Run 1001", with the attempt after the first. */
-  readonly run: string;
-  /** Biome names in visit order, such as "Erebus › Oceanus". */
-  readonly route: string;
-  /** The catalog route whose biomes the run walked, null when none matches. */
-  readonly routeKey: string | null;
+  /** The aspect the run was played with, null when the record names none the catalog knows. */
+  readonly aspect: { readonly key: string; readonly label: string } | null;
+  /** The biomes the run walked, in visit order. */
+  readonly biomes: readonly { readonly key: string; readonly label: string }[];
   readonly rooms: string;
-  readonly loadout: string | null;
-  readonly outcome: { readonly text: string; readonly tone: 'ok' | null };
+  readonly outcome: { readonly text: string; readonly tone: 'ok' | 'error' | 'attention' | null };
   readonly guesses: number;
   readonly status: RecentRunStatus;
   readonly action: RecentRunRowAction;
@@ -105,15 +102,6 @@ const OUTCOME_TEXT: Readonly<Record<RecentRunSummary['outcome'], string>> = {
   reset: 'Reset',
   unfinished: 'Unfinished',
 };
-
-/** The catalog route a recorded run walked: the Dream route, or the route opening on its first biome. */
-function recordedRouteKey(catalog: Catalog, route: RecentRunSummary['route']): string | null {
-  const first = route.biomes[0];
-  const match = catalog.routes.values.find((candidate) =>
-    route.dream ? candidate.dreamItinerary !== undefined : candidate.biomeKeys[0] === first,
-  );
-  return match?.key ?? null;
-}
 
 function played(startedAt: number, now: number): { readonly text: string; readonly iso: string } {
   const date = new Date(startedAt * 1000);
@@ -145,13 +133,14 @@ export function recordedRoomLabel(catalog: Catalog, gameName: string): string {
   return biome === null ? room.label : `${biome} · ${room.label}`;
 }
 
-function loadoutText(catalog: Catalog, summary: RecentRunSummary): string | null {
-  if (summary.loadout === undefined) return null;
-  const weapon = ownEntry(catalog.weapons.byKey, summary.loadout.weapon)?.label ?? null;
-  const aspect = ownEntry(catalog.aspects.byKey, summary.loadout.aspect)?.label ?? null;
-  if (weapon === null) return aspect;
-  return aspect === null ? weapon : `${weapon}, ${aspect}`;
+function recordedAspect(catalog: Catalog, summary: RecentRunSummary): RecentRunRow['aspect'] {
+  const key = summary.loadout?.aspect;
+  const label = ownEntry(catalog.aspects.byKey, key)?.label;
+  return key === undefined || label === undefined ? null : { key, label };
 }
+
+const OUTCOME_TONE: Readonly<Record<RecentRunSummary['outcome'], RecentRunRow['outcome']['tone']>> =
+  { victory: 'ok', death: 'error', reset: 'attention', unfinished: null };
 
 /** What a refused run's profile still needs, as the hint lists it. */
 const GATE_TEXT: Readonly<Record<ProfileGate, string>> = {
@@ -275,9 +264,6 @@ export function projectRecentRunsView(
     const copy = Object.hasOwn(library.copies, copyKey)
       ? keyByProjectId.get(library.copies[copyKey]!)
       : undefined;
-    const route = summary.route.dream
-      ? 'Dream'
-      : summary.route.biomes.map((biome) => biomeLabel(catalog, biome) ?? biome).join(' › ');
     const stamp = Object.hasOwn(library.stamps, copyKey) ? library.stamps[copyKey] : undefined;
     const importing = activity?.id === summary.id;
     const identity = `Profile ${summary.profile} · Run ${summary.runCount} · Attempt ${summary.attempt}`;
@@ -286,18 +272,10 @@ export function projectRecentRunsView(
       runCount: summary.runCount,
       played: played(summary.startedAt, now),
       identity,
-      run:
-        summary.attempt > 1
-          ? `Run ${summary.runCount} · Attempt ${summary.attempt}`
-          : `Run ${summary.runCount}`,
-      route,
-      routeKey: recordedRouteKey(catalog, summary.route),
+      aspect: recordedAspect(catalog, summary),
+      biomes: summary.route.biomes.map((key) => ({ key, label: biomeLabel(catalog, key) ?? key })),
       rooms: `${summary.route.rooms} ${summary.route.rooms === 1 ? 'room' : 'rooms'}`,
-      loadout: loadoutText(catalog, summary),
-      outcome: {
-        text: OUTCOME_TEXT[summary.outcome],
-        tone: summary.outcome === 'victory' ? 'ok' : null,
-      },
+      outcome: { text: OUTCOME_TEXT[summary.outcome], tone: OUTCOME_TONE[summary.outcome] },
       guesses: summary.reportCount,
       status: status(catalog, summary, importing),
       action:

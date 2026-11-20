@@ -102,25 +102,29 @@ const view = (
   );
 
 describe('recent runs view', () => {
-  it('names each run by profile, run count and attempt, with its route and loadout', () => {
+  it('names each run by profile, run count and attempt, with its aspect and biomes', () => {
     const [row] = view([summary({ attempt: 2, outcome: 'reset' })]).rows;
     expect(row).toMatchObject({
       identity: 'Profile 2 · Run 1001 · Attempt 2',
-      run: 'Run 1001 · Attempt 2',
-      route: 'Erebus › Oceanus',
-      routeKey: 'Underworld',
+      aspect: {
+        key: 'StaffClearCastAspect',
+        label: catalog.aspects.byKey.StaffClearCastAspect!.label,
+      },
+      biomes: [
+        { key: 'F', label: 'Erebus' },
+        { key: 'G', label: 'Oceanus' },
+      ],
       rooms: '18 rooms',
-      loadout: `${catalog.weapons.byKey.WeaponStaffSwing!.label}, ${
-        catalog.aspects.byKey.StaffClearCastAspect!.label
-      }`,
-      outcome: { text: 'Reset', tone: null },
+      outcome: { text: 'Reset', tone: 'attention' },
       planName: 'Profile 2 · Run 1001 · Attempt 2 (Reset)',
       guesses: 4,
       status: { kind: 'imported', label: 'Imported · 4 guesses', reason: null },
       action: { kind: 'add' },
     });
     expect(row!.played.text).toMatch(/^Today, /);
-    expect(view([summary({ reportCount: 1 })]).rows[0]!.run).toBe('Run 1001');
+    // The first attempt is named too, so every row reads the same.
+    expect(view([summary()]).rows[0]!.identity).toBe('Profile 2 · Run 1001 · Attempt 1');
+    expect(view([summary({ loadout: { weapon: 'WeaponStaffSwing' } })]).rows[0]!.aspect).toBeNull();
     expect(view([summary()]).context).toEqual([{ text: '1 run', tone: null }]);
   });
 
@@ -313,15 +317,13 @@ describe('recent runs view', () => {
     ).toBe(false);
   });
 
-  it('classifies the route from the catalog route opening on the first biome', () => {
-    const routeOf = (route: Partial<RecentRunSummary['route']>) =>
-      view([summary({ route: { ...summary().route, ...route } })]).rows[0]!.routeKey;
-    expect(routeOf({ biomes: ['N', 'O'] })).toBe('Surface');
-    expect(routeOf({ biomes: ['F', 'G'] })).toBe('Underworld');
-    expect(routeOf({ biomes: ['F'], dream: true })).toBe(
-      catalog.routes.values.find((route) => route.dreamItinerary !== undefined)!.key,
-    );
-    expect(routeOf({ biomes: ['Z'] })).toBeNull();
+  it('tones each outcome', () => {
+    const toneOf = (outcome: RecentRunSummary['outcome']) =>
+      view([summary({ outcome })]).rows[0]!.outcome;
+    expect(toneOf('victory')).toEqual({ text: 'Victory', tone: 'ok' });
+    expect(toneOf('death')).toEqual({ text: 'Death', tone: 'error' });
+    expect(toneOf('reset')).toEqual({ text: 'Reset', tone: 'attention' });
+    expect(toneOf('unfinished')).toEqual({ text: 'Unfinished', tone: null });
   });
 });
 

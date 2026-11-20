@@ -1462,20 +1462,40 @@ button.home-slot-name {
   max-width: 34rem;
 }
 
-.recent-runs-table th:first-child {
-  width: 15.5rem;
+/*
+ * Each column is sized to what it holds; a wider panel widens them all in proportion rather
+ * than opening one gap.
+ */
+.recent-runs-identity-column {
+  width: 17rem;
 }
 
-.recent-runs-table th:nth-child(3) {
-  width: 12rem;
+.recent-runs-played-column {
+  width: 10rem;
 }
 
-.recent-runs-table th:nth-child(4) {
-  width: 12.5rem;
+.recent-runs-aspect-column {
+  width: 4.5rem;
+}
+
+.recent-runs-biomes-column {
+  width: 8.5rem;
+}
+
+.recent-runs-outcome-column {
+  width: 10.5rem;
+}
+
+.recent-runs-status-column {
+  width: 13rem;
 }
 
 .recent-runs-actions-column {
-  width: 7.5rem;
+  width: 5.5rem;
+}
+
+.recent-runs-table th:first-child {
+  width: auto;
 }
 
 /* One line per run: no cell wraps, so a row keeps its height in every state. */
@@ -1485,15 +1505,42 @@ button.home-slot-name {
   white-space: nowrap;
 }
 
-.recent-run-row .route-dot {
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: 1px;
-}
-
-.recent-run-route {
+.recent-run-identity {
   color: #f3eee5;
   font-weight: 600;
+}
+
+.recent-run-played {
+  color: var(--muted);
+}
+
+.recent-run-played time {
+  font-size: 0.78rem;
+}
+
+.recent-run-biomes {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.recent-run-icon {
+  display: inline-grid;
+  width: 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  vertical-align: middle;
+}
+
+.recent-run-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.recent-run-icon-missing {
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 .recent-run-outcome {
@@ -1501,7 +1548,15 @@ button.home-slot-name {
 }
 
 .recent-run-outcome[data-tone='ok'] {
-  color: #9fd6a8;
+  color: var(--success);
+}
+
+.recent-run-outcome[data-tone='error'] {
+  color: var(--danger);
+}
+
+.recent-run-outcome[data-tone='attention'] {
+  color: var(--attention);
 }
 
 /* One width for every status, so a row's chip never moves its neighbours. */
