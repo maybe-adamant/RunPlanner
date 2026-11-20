@@ -156,6 +156,8 @@ export function normalizeRoomMapPoints(raw: RoomMapPoints, path: string): RoomMa
   const fieldsCagePoints = optionalFamily(raw.fieldsCagePoints, 'fieldsCagePoints');
   const fieldsOptionalPoints = optionalFamily(raw.fieldsOptionalPoints, 'fieldsOptionalPoints');
   const cocoonRewardPoints = optionalFamily(raw.cocoonRewardPoints, 'cocoonRewardPoints');
+  const foePoints = optionalFamily(raw.foePoints, 'foePoints');
+  if (foePoints?.length === 0) fail(`${path}.foePoints`, 'must name a point when present');
   const npcPoints =
     raw.npcPoints === undefined
       ? undefined
@@ -190,6 +192,7 @@ export function normalizeRoomMapPoints(raw: RoomMapPoints, path: string): RoomMa
     ...(raw.erisPoint === undefined
       ? {}
       : { erisPoint: normalizeOwnPoint(raw.erisPoint, seen, `${path}.erisPoint`) }),
+    ...(foePoints === undefined ? {} : { foePoints }),
     ...(raw.contractPedestalPoint === undefined
       ? {}
       : {
