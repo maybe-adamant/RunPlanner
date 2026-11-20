@@ -1,4 +1,7 @@
-import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import type { SemanticAddress } from '@run-planner/engine/authored-project';
+import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
+import { useAppDispatch } from '@planner/state/store';
 import {
   requireWorkspaceInteraction,
   type WorkspaceInteractionCatalog,
@@ -8,6 +11,8 @@ import {
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { VerbPicker } from '../VerbPicker';
 import type { TimelineEditPosition } from './momentAfterEdit';
+import { OverviewFactsContext } from './overviewFacts';
+import { RoomMapDoorEditor } from './RoomMapDoorEditor';
 
 /**
  * The map's live things as the Timeline's verb pickers, at the moment shown: a thing whose
@@ -39,6 +44,24 @@ export function useRoomMapHotspots({
   readonly announcement: string;
 } {
   const [announcement, setAnnouncement] = useState('');
+  const dispatch = useAppDispatch();
+  const overviewFacts = useContext(OverviewFactsContext);
+  // What a thing is or holds is the Overview's: its mark links there, next to its verbs.
+  const overviewLink = (about: SemanticAddress | undefined) =>
+    about === undefined || overviewFacts?.(about) !== true
+      ? undefined
+      : (close: () => void) => (
+          <button
+            className="room-map-overview-link"
+            onClick={() => {
+              close();
+              dispatch(semanticOwnerFocused(about));
+            }}
+            type="button"
+          >
+            Open in Overview
+          </button>
+        );
   const frontier = live?.frontier;
   const gap = moment?.gap ?? frontier;
   const row = moment?.row;
@@ -66,7 +89,17 @@ export function useRoomMapHotspots({
   }, [live, gap, row, momentKey]);
   const hotspot = (thing: WorkspaceLiveMapThing) => {
     const verbs = thing.verbs;
-    if (position === undefined || verbs === undefined) return undefined;
+    const overview = overviewLink(thing.about);
+    // A thing the moment offers nothing for still leads to what it is.
+    const factsOnly =
+      overview === undefined
+        ? undefined
+        : (trigger: ReactElement): ReactNode => (
+            <RoomMapDoorEditor label={thing.label} trigger={trigger}>
+              <div className="verb-picker-footer">{overview(() => undefined)}</div>
+            </RoomMapDoorEditor>
+          );
+    if (position === undefined || verbs === undefined) return factsOnly;
     const item = position.items.get(verbs.item);
     // The moment's own row reopens its decision on the thing it acts on; any other mark the
     // moment offers nothing for opens nothing.
@@ -77,10 +110,11 @@ export function useRoomMapHotspots({
         (verbs.acts === undefined
           ? item.verbs.length > 0
           : item.verbs.some((verb) => verb.acts === verbs.acts)));
-    if (!offered) return undefined;
+    if (!offered) return factsOnly;
     return (trigger: ReactElement): ReactNode => (
       <VerbPicker
         {...(verbs.acts === undefined ? {} : { acts: verbs.acts })}
+        {...(overview === undefined ? {} : { footer: overview })}
         announce={setAnnouncement}
         biomeKey={biomeKey}
         interactions={interactions}

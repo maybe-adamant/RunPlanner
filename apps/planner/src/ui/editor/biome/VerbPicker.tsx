@@ -1049,6 +1049,7 @@ export function VerbPicker({
   biomeKey,
   children,
   current,
+  footer,
   interactions,
   itemKey,
   label,
@@ -1069,6 +1070,8 @@ export function VerbPicker({
   readonly children: ReactElement;
   /** A placed row's own way, listed alone where its position offers no other. */
   readonly current?: string;
+  /** What else its mark offers, under the verbs: given the picker's close. */
+  readonly footer?: (close: () => void) => ReactNode;
   readonly interactions: WorkspaceInteractionCatalog;
   /** The live thing whose verbs are listed; a row's picker lists its one thing. */
   readonly itemKey?: string;
@@ -1237,7 +1240,16 @@ export function VerbPicker({
   };
   return (
     <StepPopover
-      body={body()}
+      body={
+        footer === undefined || step?.kind !== 'verbs' ? (
+          body()
+        ) : (
+          <>
+            {body()}
+            <div className="verb-picker-footer">{footer(close)}</div>
+          </>
+        )
+      }
       depth={at?.depth}
       label={label}
       onOpenChange={(next) => {

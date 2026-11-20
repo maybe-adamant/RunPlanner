@@ -4124,3 +4124,31 @@ span.hub-board-status-line {
 .timeline-made-by:focus-visible {
   color: inherit;
 }
+
+/* What a map mark offers beyond its verbs: its Overview facts, and its row's removal. */
+.verb-picker-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+}
+
+.contextual-picker-popover .verb-picker-footer {
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.verb-picker-footer button {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.verb-picker-footer button:hover,
+.verb-picker-footer button:focus-visible {
+  background: var(--surface-hover, rgb(255 255 255 / 6%));
+}
