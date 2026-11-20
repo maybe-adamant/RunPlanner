@@ -742,7 +742,7 @@ describe('a row’s own result as a step of its verb', () => {
     }));
   });
 
-  it('stages a pressed switch’s outcome with its claim as the default', () => {
+  it('stages a pressed switch’s outcome as a question, its press settling none', () => {
     const switchRoom = createOccurrenceAddress(goldenFBiome, 'golden-f-b5-e1' as never);
     const found = atFrontier(
       applyProjectCommand(createGoldenFGHIProject(), catalog, {
@@ -753,7 +753,7 @@ describe('a row’s own result as a step of its verb', () => {
       switchRoom,
       'challengeSwitchOutcome',
     );
-    expect(found.choice.defaulted).toBe(true);
+    expect(found.choice.defaulted).toBeUndefined();
     const outcome = (staged: ProjectEvaluationAssembly) =>
       roomObjectInteractionsForProjectEvaluationAssembly(staged, found.room)?.challengeSwitch
         ?.outcome;

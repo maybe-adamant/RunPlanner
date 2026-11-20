@@ -42,7 +42,10 @@ export type EncounterResolutionFindingCode =
   | 'encounterIntroductionRequired'
   | 'figLeafSkipUnavailable'
   | 'gorgonConditionUnavailable'
-  | 'aetosAppearanceUnavailable';
+  | 'aetosAppearanceUnavailable'
+  /** A reached Nemesis bet or Anomaly capture whose outcome is unanswered. */
+  | 'nemesisBetOutcomeMissing'
+  | 'anomalyOutcomeMissing';
 
 export type RewardGenerationFindingCode =
   | 'baseRewardStoreUnavailable'
@@ -75,6 +78,7 @@ export type RewardGenerationFindingCode =
   | 'challengeSwitchEliteUnavailable'
   | 'challengeSwitchCustomizationUnavailable'
   | 'challengeSwitchLeftNotLast'
+  | 'challengeSwitchOutcomeMissing'
   | 'unlockExitCustomizationUnavailable'
   | 'lockedExitSelected'
   | 'timePieceConversionUnavailable'
@@ -277,6 +281,9 @@ export function isRequiredMissingInputFinding(
     case 'stygianWellMissing':
     case 'purgingPoolTraitMissing':
     case 'nemesisOutcomeMissing':
+    case 'nemesisBetOutcomeMissing':
+    case 'anomalyOutcomeMissing':
+    case 'challengeSwitchOutcomeMissing':
     case 'naturalSelectionResultMissing':
     case 'concaveStoneResultMissing':
     case 'circeResolutionMissing':

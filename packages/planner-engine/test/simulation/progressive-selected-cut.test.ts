@@ -5,7 +5,10 @@ import {
   createBiomeAddress,
   createAdditionalExitAddress,
   createAetosPhaseAddress,
+  createAnomalyClearedPhaseAddress,
   createEncounterPhaseAddress,
+  createNemesisBetPhaseAddress,
+  encodeProjectDocument,
   createGorgonPhaseAddress,
   createRoomActionAddress,
   createRoomFeatureAddress,
@@ -82,6 +85,7 @@ import {
   loadSurfaceNOHermesShrineDeliveryCheckpoint,
   loadSurfaceNOPQCheckpoint,
 } from '@run-planner/test-fixtures/checkpoints/surface';
+import { loadCheckpoint } from '@run-planner/test-fixtures/checkpoints/registry';
 
 import * as fixture from './support/progressive-biome-fixtures';
 import {
@@ -1279,6 +1283,47 @@ describe('room stop', () => {
     });
   }
 
+  /** A plan with one room's stored state edited raw, as a file holding it reads. */
+  function withRawRoom(
+    project: ProjectDocument,
+    occurrenceId: string,
+    edit: (occurrence: {
+      encounters: { nemesisBetOutcomeByPhase: Record<string, unknown> };
+      state: { success?: unknown };
+    }) => void,
+  ): ProjectDocument {
+    const raw = JSON.parse(encodeProjectDocument(project));
+    for (const biome of raw.route.biomes)
+      for (const occurrence of biome.topology?.occurrences ?? [])
+        if (occurrence.occurrenceId === occurrenceId) edit(occurrence);
+    return decodeProjectDocument(raw, catalog);
+  }
+
+  const fNemesis = createEncounterPhaseAddress(
+    goldenFBiome,
+    { kind: 'occurrence', occurrenceId: createOccurrenceId('golden-f-b5-e1') },
+    'Encounter',
+  );
+
+  /** A Nemesis combat whose kill race is unanswered: its outcome, read when the fight ends, blocks. */
+  function nemesisBetUnanswered() {
+    const combat = applyProjectCommand(loadUnderworldFGCheckpoint(), catalog, {
+      kind: 'SelectEncounter',
+      phase: fNemesis,
+      encounterKey: 'NemesisCombatF',
+    });
+    return withRawRoom(combat, 'golden-f-b5-e1', (occurrence) => {
+      occurrence.encounters.nemesisBetOutcomeByPhase.Encounter = null;
+    });
+  }
+
+  /** An Anomaly whose capture is unanswered: its outcome blocks. */
+  function anomalyUnanswered() {
+    return withRawRoom(loadCheckpoint('underworld-g-anomaly-roster'), 'golden-g-b3-e2', (room) => {
+      room.state.success = null;
+    });
+  }
+
   function partialWheel() {
     const wheel = createRewardWheelAddress(oBiome, oOccurrenceIds.combat07, 'wheel1');
     const project = applyProjectCommand(loadSurfaceNOProject(), catalog, {
@@ -1663,6 +1708,28 @@ describe('room stop', () => {
       },
     ],
     [
+      "an outcome contact (a Nemesis bet unanswered): the fight's outcome, reached",
+      nemesisBetUnanswered,
+      'F',
+      {
+        room: 'golden-f-b5-e1',
+        kind: 'timeline',
+        at: 'entry',
+        entry: 'encounterStarted:Encounter',
+      },
+    ],
+    [
+      "an outcome contact (an Anomaly's capture unanswered): the fight's outcome, reached",
+      anomalyUnanswered,
+      'G',
+      {
+        room: 'golden-g-b3-e2',
+        kind: 'timeline',
+        at: 'entry',
+        entry: 'encounterStarted:Encounter',
+      },
+    ],
+    [
       'Boss defeated: reached, blocked on its due Judgment',
       () =>
         applyProjectCommand(loadSurfaceNOProject(), catalog, {
@@ -1822,6 +1889,38 @@ describe('room stop', () => {
     });
     const gorgon = simulateProjectAssembly(catalog, gorgonConditionUnavailable());
     expect(gorgon.evaluation.issue).toMatchObject({ owner: createGorgonPhaseAddress(pCombat) });
+    const bet = simulateProjectAssembly(catalog, nemesisBetUnanswered());
+    expect(bet.evaluation.issue).toMatchObject({
+      owner: createNemesisBetPhaseAddress(fNemesis),
+      kind: 'incomplete',
+      reasons: [expect.objectContaining({ code: 'nemesisBetOutcomeMissing' })],
+    });
+    // Whether the bet paid or cost is unknown, so the gold it moves is unpriced.
+    expect(
+      bet.evaluation.route.biomes.flatMap((biome) =>
+        'rewards' in biome
+          ? biome.rewards.goldEvents.filter(
+              (event) =>
+                event.kind === 'gain' &&
+                event.owner !== undefined &&
+                semanticAddressKey(event.owner) === semanticAddressKey(fNemesis) &&
+                event.context?.gain.kind !== 'enemyGold',
+            )
+          : [],
+      ),
+    ).toEqual([expect.objectContaining({ unpriced: { kind: 'itemUnresolved' } })]);
+    const anomaly = simulateProjectAssembly(catalog, anomalyUnanswered());
+    expect(anomaly.evaluation.issue).toMatchObject({
+      owner: createAnomalyClearedPhaseAddress(
+        createEncounterPhaseAddress(
+          createBiomeAddress('Underworld', 'G'),
+          { kind: 'occurrence', occurrenceId: createOccurrenceId('golden-g-b3-e2') },
+          'Encounter',
+        ),
+      ),
+      kind: 'incomplete',
+      reasons: [expect.objectContaining({ code: 'anomalyOutcomeMissing' })],
+    });
     expect(encounterPhaseGorgonSupportForProjectEvaluationAssembly(gorgon, pCombat)).toMatchObject({
       supported: false,
     });

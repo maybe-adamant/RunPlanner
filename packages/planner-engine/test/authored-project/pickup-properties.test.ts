@@ -351,6 +351,12 @@ describe('a pickup offers exactly what acceptance takes', () => {
       occurrence: switchRoom,
       variantKey: 'PerfectClearChallengeSwitch_MaxHealth',
     });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceChallengeSwitchOutcome',
+      occurrence: switchRoom,
+      outcome: 'hitless',
+      nectarDropped: false,
+    });
     const interaction = { kind: 'interactChallengeSwitch' } as const;
     project = applyProjectCommand(project, catalog, {
       kind: 'InsertRoomAction',

@@ -145,7 +145,8 @@ describe('authored-project route detour commands', () => {
       occurrenceId: target,
       gameName: 'B_Combat01',
       anomalyReplacement: { replacedRoomGameName: 'G_Combat01' },
-      state: { kind: 'anomaly', success: true },
+      // Whether its capture is cleared is asked.
+      state: { kind: 'anomaly', success: null },
     });
     const anomalyOutgoing = biomeTopology(switched, 'Underworld', 'G').decisions.find(
       (decision) =>
@@ -302,6 +303,12 @@ describe('authored-project route detour commands', () => {
       kind: 'ReplaceChallengeSwitch',
       occurrence: host,
       variantKey: 'PerfectClearChallengeSwitch_Pom',
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceChallengeSwitchOutcome',
+      occurrence: host,
+      outcome: 'hitless',
+      nectarDropped: false,
     });
     // The room's reward, the switch and its claim, each placed by its owner.
     for (const reference of [

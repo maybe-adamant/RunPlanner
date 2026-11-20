@@ -64,11 +64,6 @@ export function challengeSwitchOutcomes(
     : Object.freeze(['left', 'failed', 'hitless'] as const);
 }
 
-/** The outcome a newly observed switch starts from: the claim of a clean fight. */
-function defaultOutcome(kind: ChallengeSwitchKindDeclaration): ChallengeSwitchOutcome {
-  return kind.hitRewardType === undefined ? 'finished' : 'hitless';
-}
-
 /** Whether the fight ended so the claim can drop the bonus Nectar (`HandleChallengeLoot`). */
 export function challengeSwitchOutcomeDropsNectar(outcome: ChallengeSwitchOutcome): boolean {
   return outcome === 'finished' || outcome === 'hitless';
@@ -80,7 +75,7 @@ export function challengeSwitchOutcomeDropsNectar(outcome: ChallengeSwitchOutcom
  */
 export function challengeSwitchOutcomeChoices(
   kind: ChallengeSwitchKindDeclaration,
-): readonly Pick<AuthoredChallengeSwitch, 'outcome' | 'nectarDropped'>[] {
+): readonly { readonly outcome: ChallengeSwitchOutcome; readonly nectarDropped: boolean }[] {
   return Object.freeze(
     challengeSwitchOutcomes(kind).flatMap((outcome) =>
       (challengeSwitchOutcomeDropsNectar(outcome) ? [false, true] : [false]).map((nectarDropped) =>
@@ -92,7 +87,7 @@ export function challengeSwitchOutcomeChoices(
 
 /**
  * The outcome a variant change keeps: the same one where the new kind has it,
- * else the new kind's default; Nectar follows it.
+ * else none, so the new kind's fight is asked; Nectar follows it.
  */
 export function challengeSwitchOutcomeForVariant(
   catalog: Catalog,
@@ -101,27 +96,24 @@ export function challengeSwitchOutcomeForVariant(
 ): Pick<AuthoredChallengeSwitch, 'outcome' | 'nectarDropped'> | undefined {
   const resolved = resolveChallengeSwitch(catalog, variantKey);
   if (resolved === undefined) return undefined;
-  const outcome = challengeSwitchOutcomes(resolved.kind).includes(current.outcome)
-    ? current.outcome
-    : defaultOutcome(resolved.kind);
+  const outcome =
+    current.outcome !== null && challengeSwitchOutcomes(resolved.kind).includes(current.outcome)
+      ? current.outcome
+      : null;
   return Object.freeze({
     outcome,
-    nectarDropped: current.nectarDropped && challengeSwitchOutcomeDropsNectar(outcome),
+    nectarDropped:
+      current.nectarDropped && outcome !== null && challengeSwitchOutcomeDropsNectar(outcome),
   });
 }
 
-/** A newly observed switch of one variant, with the declaration's claim defaults. */
+/** A newly observed switch of one variant: how its fight ends is asked once it is pressed. */
 export function defaultChallengeSwitch(
   catalog: Catalog,
   variantKey: string,
 ): AuthoredChallengeSwitch | undefined {
-  const resolved = resolveChallengeSwitch(catalog, variantKey);
-  if (resolved === undefined) return undefined;
-  return Object.freeze({
-    variantKey,
-    outcome: defaultOutcome(resolved.kind),
-    nectarDropped: false,
-  });
+  if (resolveChallengeSwitch(catalog, variantKey) === undefined) return undefined;
+  return Object.freeze({ variantKey, outcome: null, nectarDropped: false });
 }
 
 /** The reward and bonus pickups one claim spawns, by entry key. */
@@ -131,8 +123,10 @@ export function challengeSwitchClaimPickups(
 ): readonly { readonly key: string; readonly rewardType: string }[] {
   const resolved = resolveChallengeSwitch(catalog, challengeSwitch.variantKey);
   if (resolved === undefined) return Object.freeze([]);
-  // A left fight ends early: native never re-arms the switch for a claim.
-  if (challengeSwitch.outcome === 'left') return Object.freeze([]);
+  // A left fight ends early: native never re-arms the switch for a claim. An
+  // unanswered outcome has claimed nothing yet.
+  if (challengeSwitch.outcome === null || challengeSwitch.outcome === 'left')
+    return Object.freeze([]);
   const reward =
     challengeSwitch.outcome === 'failed' && resolved.kind.hitRewardType !== undefined
       ? resolved.kind.hitRewardType
@@ -178,9 +172,16 @@ export function challengeSwitchShapeIssue(
 ): string | undefined {
   const resolved = resolveChallengeSwitch(catalog, challengeSwitch.variantKey);
   if (resolved === undefined) return `unknown challenge switch ${challengeSwitch.variantKey}`;
-  if (!challengeSwitchOutcomes(resolved.kind).includes(challengeSwitch.outcome))
+  if (
+    challengeSwitch.outcome !== null &&
+    !challengeSwitchOutcomes(resolved.kind).includes(challengeSwitch.outcome)
+  )
     return `${resolved.kind.key} switches cannot end ${challengeSwitch.outcome}`;
-  if (challengeSwitch.nectarDropped && !challengeSwitchOutcomeDropsNectar(challengeSwitch.outcome))
+  if (
+    challengeSwitch.nectarDropped &&
+    (challengeSwitch.outcome === null ||
+      !challengeSwitchOutcomeDropsNectar(challengeSwitch.outcome))
+  )
     return 'the bonus Nectar drops only on a claim with no damage taken';
   const elite = challengeSwitch.elite;
   if (elite !== undefined) {

@@ -80,11 +80,16 @@ function withSwitch(
       index: occurrence(next, biomeKey, occurrenceId).roomActions.order.length,
     });
   const current = occurrence(next, biomeKey, occurrenceId).challengeSwitch!;
-  if (options.outcome !== undefined)
+  // A used switch's fight ends with its clean claim unless the test answers otherwise.
+  const kind =
+    catalog.challengeSwitches.kinds.byKey[
+      catalog.challengeSwitches.variants.byKey[variantKey]!.switchKind
+    ]!;
+  if (options.outcome !== undefined || options.used === true)
     next = applyProjectCommand(next, catalog, {
       kind: 'ReplaceChallengeSwitchOutcome',
       occurrence: createOccurrenceAddress(biome, id),
-      outcome: current.outcome,
+      outcome: current.outcome ?? (kind.hitRewardType === undefined ? 'finished' : 'hitless'),
       nectarDropped: false,
       ...options.outcome,
     } as ProjectCommand);
@@ -561,6 +566,29 @@ describe('challenge switch claims', () => {
     expect(claimAcquisitions(observed)).toEqual([]);
   });
 
+  it('stops the walk at a press whose outcome is unanswered, claiming nothing', () => {
+    const biome = createBiomeAddress('Underworld', 'F');
+    const id = createOccurrenceId('golden-f-b5-e1');
+    const observed = withSwitch(golden(), 'F', 'golden-f-b5-e1', 'TimeChallengeSwitch_Money');
+    const pressed = applyProjectCommand(observed, catalog, {
+      kind: 'InsertRoomAction',
+      action: createRoomActionAddress(biome, id, roomActionKey(interaction)),
+      reference: interaction,
+      index: occurrence(observed, 'F', 'golden-f-b5-e1').roomActions.order.length,
+    });
+    const result = simulateProject(catalog, pressed);
+    expect(result.status).toBe('incomplete');
+    expect(result.issue?.reasons).toEqual([
+      expect.objectContaining({
+        code: 'challengeSwitchOutcomeMissing',
+        origin: createRoomActionAddress(biome, id, roomActionKey(interaction)),
+      }),
+    ]);
+    expect(occurrence(pressed, 'F', 'golden-f-b5-e1').acquisitionSites?.challengeSwitch).toBe(
+      undefined,
+    );
+  });
+
   it('lets pickup effects treat the consumable claims as usual and the gold gush as no consumable', () => {
     const conversion = (variantKey: string) => {
       const project = withSwitch(golden(), 'F', 'golden-f-b8-e1', variantKey, { used: true });
@@ -683,8 +711,9 @@ describe('challenge switch outcome product', () => {
   it('publishes each claim the kind allows, Nectar only after a clean fight, with bound commands', () => {
     expect(product(golden())).toBeUndefined();
     const time = withSwitch(golden(), 'F', 'golden-f-b8-e1', 'TimeChallengeSwitch_Money');
+    // An observed switch's fight is unanswered until the plan says how it ended.
     const finished = product(time);
-    expect(finished).toMatchObject({ current: 'finished', nectarDropped: false });
+    expect(finished).toMatchObject({ current: null, nectarDropped: false });
     expect(claims(finished)).toEqual([
       ['left', false],
       ['finished', false],
@@ -710,7 +739,7 @@ describe('challenge switch outcome product', () => {
     const perfect = product(
       withSwitch(golden(), 'F', 'golden-f-b8-e1', 'PerfectClearChallengeSwitch_MaxHealth'),
     );
-    expect(perfect).toMatchObject({ current: 'hitless', nectarDropped: false });
+    expect(perfect).toMatchObject({ current: null, nectarDropped: false });
     expect(claims(perfect)).toEqual([
       ['left', false],
       ['failed', false],

@@ -35,7 +35,10 @@ export function reconcileRoomEncounterState(
   const selections: Record<string, string> = {};
   const figLeafSkipByPhase: Record<string, boolean> = {};
   const aetosWaveByPhase: Record<string, number> = {};
-  const nemesisBetOutcomeByPhase: Record<string, import('../model').AuthoredNemesisBetOutcome> = {};
+  const nemesisBetOutcomeByPhase: Record<
+    string,
+    import('../model').AuthoredNemesisBetOutcome | null
+  > = {};
   const gorgonResultByPhase: Record<string, import('../model').AuthoredGorgonPhaseResult> = {};
   for (const binding of replacementBindings.values()) {
     figLeafSkipByPhase[binding.slotKey] = previous.figLeafSkipByPhase[binding.slotKey] === true;
@@ -50,7 +53,7 @@ export function reconcileRoomEncounterState(
       )
     )
       nemesisBetOutcomeByPhase[binding.slotKey] =
-        previous.nemesisBetOutcomeByPhase[binding.slotKey] ?? 'win';
+        previous.nemesisBetOutcomeByPhase[binding.slotKey] ?? null;
     if (binding.kind !== 'set') continue;
     const fallback = replacement.encounterKeyByPhase[binding.slotKey];
     if (fallback === undefined) {

@@ -206,7 +206,7 @@ function switchTargetToAnomaly(
     state: Object.freeze({
       kind: 'anomaly',
       reward: occurrence.state.reward,
-      success: true,
+      success: null,
     }),
     encounters: createDefaultRoomEncounterState(
       catalog,

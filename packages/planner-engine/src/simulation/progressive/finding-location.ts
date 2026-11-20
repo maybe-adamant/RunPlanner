@@ -60,6 +60,8 @@ function findingParentAddress(address: SemanticAddress): SemanticAddress | undef
     case 'nemesisRandomEvent':
     case 'figLeafPhase':
     case 'aetosPhase':
+    case 'nemesisBetPhase':
+    case 'anomalyClearedPhase':
       return address.encounter;
     case 'acquisitionEntry':
       return address.site;
@@ -833,13 +835,15 @@ export function locateOwner(
   let entryIndex = room.roomLifecycleTimeline.entries.findIndex((entry) => {
     if (entry.kind === 'action') return roomActionOwns(entry.action, address);
     if (entry.kind === 'automaticEffect') return same(entry.address, address);
-    // Fig Leaf settles as its phase's combat starts; Aetos and the Gorgon condition are
-    // observed at that Combat.
+    // Fig Leaf settles as its phase's combat starts; Aetos, the Gorgon condition, a
+    // Nemesis bet and an Anomaly's capture are observed at that Combat.
     return (
       entry.boundary.kind === 'encounterStarted' &&
       (address.kind === 'figLeafPhase' ||
         address.kind === 'aetosPhase' ||
-        address.kind === 'gorgonPhase') &&
+        address.kind === 'gorgonPhase' ||
+        address.kind === 'nemesisBetPhase' ||
+        address.kind === 'anomalyClearedPhase') &&
       entry.boundary.phaseKey === address.encounter.phaseKey
     );
   });

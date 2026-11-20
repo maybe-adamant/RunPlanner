@@ -1190,17 +1190,31 @@ export function withGoldEvents(
               { kind: 'occurrence', occurrenceId: room.occurrenceId },
               event.phaseKey,
             ),
-            {
-              gain: {
-                kind: 'nemesisBet',
-                maxBet: bet.maxBet,
-                outcome,
-              },
-            },
+            // An unanswered bet leaves the gold it pays or takes unknown.
+            outcome === null
+              ? { unpriced: { kind: 'itemUnresolved' } }
+              : {
+                  gain: {
+                    kind: 'nemesisBet',
+                    maxBet: bet.maxBet,
+                    outcome,
+                  },
+                },
           );
       }
       if (event.kind === 'encounterInteractionReached' && event.interaction === 'encounter') {
         const outcome = room.encounters.nemesisRandomEventByPhase?.[event.phaseKey];
+        // An unanswered trade leaves whether she took gold unknown.
+        if (outcome?.kind === 'goldTrade' && outcome.response === null)
+          detect(
+            `nemesisTrade:${event.phaseKey}`,
+            createEncounterPhaseAddress(
+              biome,
+              { kind: 'occurrence', occurrenceId: room.occurrenceId },
+              event.phaseKey,
+            ),
+            { unpriced: { kind: 'itemUnresolved' } },
+          );
         if (outcome?.kind === 'goldTrade' && outcome.response === 'accept') {
           const rewardType =
             room.acquisitionSites?.[`nemesisGenerated:${encodeURIComponent(event.phaseKey)}`]

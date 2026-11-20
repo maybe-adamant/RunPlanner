@@ -33,7 +33,10 @@ import {
 } from '../contract';
 import { replaceOccurrence, updateOccurrenceTopology } from './mutation';
 import { createUnresolvedPickupRewardState } from '../../traits/state';
-import { nemesisGeneratedPickupSiteKey } from '../../acquisition/pickup-producers';
+import {
+  nemesisGeneratedPickupSiteKey,
+  nemesisOutcomeAnswered,
+} from '../../acquisition/pickup-producers';
 import { withoutItemsDerivedFromEntry } from '../../acquisition/derived-items';
 import { sameOccurrenceValue } from './leaf-value';
 import type { EncounterOccurrenceCommand, NemesisRandomEventInteraction } from '../types';
@@ -93,7 +96,8 @@ function validateNemesisInteraction(
   }
 }
 
-function defaultNemesisOutcome(
+/** A newly selected family: what she trades and how she is answered are both asked. */
+function unansweredNemesisOutcome(
   family: AuthoredNemesisRandomEventKind,
 ): AuthoredNemesisRandomEventOutcome {
   switch (family) {
@@ -101,11 +105,11 @@ function defaultNemesisOutcome(
       return Object.freeze({ kind: family });
     case 'goldTrade':
     case 'damageTrade':
-      return Object.freeze({ kind: family, response: 'decline' });
+      return Object.freeze({ kind: family, response: null });
     case 'traitTrade':
-      return Object.freeze({ kind: family, traitKey: null, response: 'decline' });
+      return Object.freeze({ kind: family, traitKey: null, response: null });
     case 'damageContest':
-      return Object.freeze({ kind: family, result: 'failure' });
+      return Object.freeze({ kind: family, result: null });
   }
 }
 
@@ -299,7 +303,7 @@ function updatedNemesisRandomEvent(
     return current;
   const outcome =
     command.kind === 'SelectNemesisRandomEventFamily'
-      ? defaultNemesisOutcome(command.family)
+      ? unansweredNemesisOutcome(command.family)
       : (() => {
           if (currentOutcome === null || currentOutcome === undefined)
             failCommand(command, 'select a Nemesis event family before editing its interaction');
@@ -325,7 +329,7 @@ function nemesisInteractionReward(
   >,
 ): import('../../../reward-kernel/model').ResolvedRewardOffer | null {
   if (command.kind === 'SelectNemesisRandomEventFamily')
-    return fixedNemesisReward(catalog, defaultNemesisOutcome(command.family));
+    return fixedNemesisReward(catalog, unansweredNemesisOutcome(command.family));
   const fixed = fixedNemesisReward(catalog, command.value);
   if (fixed !== null) return fixed;
   // Consolation is what a failed contest spawns, never its offer: it leaves the offer unset.
@@ -343,6 +347,7 @@ function hasActiveNemesisPickup(
   outcome: AuthoredNemesisRandomEventOutcome,
   reward: import('../../../reward-kernel/model').ResolvedRewardOffer | null,
 ): boolean {
+  if (!nemesisOutcomeAnswered(outcome)) return false;
   if (outcome.kind === 'damageContest' && outcome.result === 'failure') return true;
   return reward !== null && !('response' in outcome && outcome.response === 'decline');
 }

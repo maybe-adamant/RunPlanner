@@ -258,6 +258,16 @@ export interface AetosPhaseAddress extends BiomeOwnedAddress {
   readonly kind: 'aetosPhase';
   readonly encounter: EncounterPhaseAddress;
 }
+/** The kill-race bet of one Nemesis combat phase, settled at that fight's outcome. */
+export interface NemesisBetPhaseAddress extends BiomeOwnedAddress {
+  readonly kind: 'nemesisBetPhase';
+  readonly encounter: EncounterPhaseAddress;
+}
+/** Whether an Anomaly's capture point was cleared, settled at its fight's outcome. */
+export interface AnomalyClearedPhaseAddress extends BiomeOwnedAddress {
+  readonly kind: 'anomalyClearedPhase';
+  readonly encounter: EncounterPhaseAddress;
+}
 /** Exact phase-local child of the one selected Nemesis random-event identity. */
 export interface NemesisRandomEventAddress extends BiomeOwnedAddress {
   readonly kind: 'nemesisRandomEvent';
@@ -462,6 +472,8 @@ export type SemanticAddress =
   | GorgonPhaseAddress
   | FigLeafPhaseAddress
   | AetosPhaseAddress
+  | NemesisBetPhaseAddress
+  | AnomalyClearedPhaseAddress
   | NemesisRandomEventAddress
   | RewardWheelAddress
   | RewardWheelOfferAddress
@@ -917,6 +929,26 @@ export function createAetosPhaseAddress(encounter: EncounterPhaseAddress): Aetos
     encounter,
   });
 }
+export function createNemesisBetPhaseAddress(
+  encounter: EncounterPhaseAddress,
+): NemesisBetPhaseAddress {
+  return Object.freeze({
+    kind: 'nemesisBetPhase',
+    routeKey: encounter.routeKey,
+    biomeKey: encounter.biomeKey,
+    encounter,
+  });
+}
+export function createAnomalyClearedPhaseAddress(
+  encounter: EncounterPhaseAddress,
+): AnomalyClearedPhaseAddress {
+  return Object.freeze({
+    kind: 'anomalyClearedPhase',
+    routeKey: encounter.routeKey,
+    biomeKey: encounter.biomeKey,
+    encounter,
+  });
+}
 export function createNemesisRandomEventAddress(
   encounter: EncounterPhaseAddress,
 ): NemesisRandomEventAddress {
@@ -1310,6 +1342,8 @@ export function semanticAddressKey(address: SemanticAddress): string {
       return JSON.stringify([...base, semanticAddressKey(address.encounter)]);
     case 'figLeafPhase':
     case 'aetosPhase':
+    case 'nemesisBetPhase':
+    case 'anomalyClearedPhase':
     case 'nemesisRandomEvent':
       return JSON.stringify([...base, semanticAddressKey(address.encounter)]);
     case 'rewardWheel':

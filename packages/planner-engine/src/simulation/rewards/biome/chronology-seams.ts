@@ -77,6 +77,7 @@ import {
 import { applyAcquisitionPointReachedTransition } from './encounter-acquisition/acquisition-point-reached';
 import { applyEncounterSettlementTransition } from './encounter-acquisition/encounter-settlement';
 import { applyGorgonOutcomeTransition } from './encounter-acquisition/gorgon-outcome';
+import { unansweredEncounterOutcomeFindings } from './encounter-acquisition/unanswered-outcomes';
 import {
   applyHermesShrinePurchaseReachedTransition,
   applyHermesShrineRushReachedTransition,
@@ -385,8 +386,10 @@ const erisInteracted: ChronologySeamHandler<'erisInteracted'> = (context, state,
 };
 
 /**
- * Leaving the switch fight leaves the room (`EndedEarly`, RoomLogic.lua:4213),
- * so a left press after which the room orders more actions blocks at the press.
+ * The press asks how its fight ended, so an unanswered outcome blocks at the
+ * press. Leaving the switch fight leaves the room (`EndedEarly`,
+ * RoomLogic.lua:4213), so a left press after which the room orders more
+ * actions blocks there too.
  */
 const challengeSwitchInteracted: ChronologySeamHandler<'challengeSwitchInteracted'> = (
   context,
@@ -402,15 +405,21 @@ const challengeSwitchInteracted: ChronologySeamHandler<'challengeSwitchInteracte
       ? 0
       : room.roomActionRoster.rows.filter((row) => row.rank !== null && row.rank > press.rank!)
           .length;
+  const finding =
+    room?.challengeSwitch?.outcome === null
+      ? rewardFinding('challengeSwitchOutcomeMissing', event.owner, {})
+      : following === 0
+        ? undefined
+        : rewardFinding('challengeSwitchLeftNotLast', event.owner, {
+            followingActionCount: following,
+          });
   const emissions =
-    room === undefined || following === 0
+    room === undefined || finding === undefined
       ? []
       : [
           lifecycleFindings([
             Object.freeze({
-              finding: rewardFinding('challengeSwitchLeftNotLast', event.owner, {
-                followingActionCount: following,
-              }),
+              finding,
               region: ownerRegion(event.owner),
               chronology: rewardFindingChronologyForRoom(
                 context.snapshot,
@@ -1358,7 +1367,7 @@ const encounterStarted: ChronologySeamHandler<'encounterStarted'> = (context, st
   };
 };
 
-function gorgonOutcome(
+function fightOutcome(
   context: Parameters<ChronologySeamHandler<'encounterCompleted'>>[0],
   state: Parameters<ChronologySeamHandler<'encounterCompleted'>>[1],
   event: Extract<HistoryEvent, { readonly kind: 'encounterCompleted' }>,
@@ -1373,13 +1382,25 @@ function gorgonOutcome(
           (record) => record.slotKey === event.phaseKey,
         )?.encounterKey;
   if (room === undefined || encounterKey === undefined) return undefined;
-  return applyGorgonOutcomeTransition({
+  const gorgon = applyGorgonOutcomeTransition({
     catalog: context.catalog,
     event: { ...event, encounterKey },
     room,
     view,
     branch: state.branch,
     evaluationBlocked: state.gorgonEvaluationBlocked,
+  });
+  return Object.freeze({
+    ...gorgon,
+    findings: Object.freeze([
+      ...gorgon.findings,
+      ...unansweredEncounterOutcomeFindings({
+        catalog: context.catalog,
+        event,
+        encounterKey,
+        room,
+      }),
+    ]),
   });
 }
 
@@ -1388,9 +1409,10 @@ const encounterSettled: ChronologySeamHandler<
   'bossDefeated' | 'encounterInteractionReached' | 'encounterCompleted'
 > = (context, received, event) => {
   const room = context.rooms.get(semanticAddressKey(event.origin));
-  // The Gorgon condition is read at the fight's outcome, its completion.
+  // The Gorgon condition, a Nemesis bet and an Anomaly's capture are read at the
+  // fight's outcome, its completion.
   const gorgon =
-    event.kind !== 'encounterCompleted' ? undefined : gorgonOutcome(context, received, event);
+    event.kind !== 'encounterCompleted' ? undefined : fightOutcome(context, received, event);
   const state =
     gorgon === undefined
       ? received

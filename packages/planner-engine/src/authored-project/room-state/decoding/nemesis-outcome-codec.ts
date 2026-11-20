@@ -1,5 +1,5 @@
 import type { Catalog } from '../../../catalog-schema';
-import type { AuthoredNemesisRandomEventOutcome } from '../../model';
+import type { AuthoredNemesisRandomEventOutcome, AuthoredNemesisTradeResponse } from '../../model';
 import { expectExactKeys, expectRecord, expectString, failProjectDocument } from '../../validation';
 
 export function decodeNemesisRandomEventOutcome(
@@ -39,9 +39,10 @@ export function decodeNemesisRandomEventOutcome(
     }
     case 'damageContest': {
       expectExactKeys(record, ['kind', 'result'], path);
+      if (record.result === null) return Object.freeze({ kind, result: null });
       const result = expectString(record.result, `${path}.result`);
       if (result !== 'success' && result !== 'failure')
-        failProjectDocument(`${path}.result`, 'must be success or failure');
+        failProjectDocument(`${path}.result`, 'must be null, success or failure');
       return Object.freeze({ kind, result });
     }
     default:
@@ -49,10 +50,11 @@ export function decodeNemesisRandomEventOutcome(
   }
 }
 
-function decodeNemesisResponse(value: unknown, path: string): 'accept' | 'decline' {
+function decodeNemesisResponse(value: unknown, path: string): AuthoredNemesisTradeResponse {
+  if (value === null) return null;
   const response = expectString(value, path);
   if (response !== 'accept' && response !== 'decline')
-    failProjectDocument(path, 'must be accept or decline');
+    failProjectDocument(path, 'must be null, accept or decline');
   return response;
 }
 

@@ -58,7 +58,10 @@ import {
 import { addRewardFinding, rewardFinding } from '../../findings';
 import type { BossArcanaOutcome } from '../../model';
 import type { PlannerTimelineFacts } from '../../../timeline-facts';
-import { nemesisGeneratedPickupSiteKey } from '../../../../authored-project/acquisition/pickup-producers';
+import {
+  nemesisGeneratedPickupSiteKey,
+  nemesisOutcomeAnswered,
+} from '../../../../authored-project/acquisition/pickup-producers';
 import {
   nemesisRandomEventFamilyRefusal,
   nemesisTraitTradeTraitKeys,
@@ -777,10 +780,13 @@ export function applyEncounterSettlementTransition(inputs: {
       const familyMissing = outcome === null || outcome === undefined;
       // A failed contest drops its fixed Consolation; its success offer stays dormant.
       const contestFailed = outcome?.kind === 'damageContest' && outcome.result === 'failure';
+      // Her answer, like what she trades, is asked: unanswered, the interaction settles nothing.
       const interactionMissing =
         !familyMissing &&
-        !contestFailed &&
-        (rewardType === undefined || (outcome.kind === 'traitTrade' && outcome.traitKey === null));
+        (!nemesisOutcomeAnswered(outcome) ||
+          (!contestFailed &&
+            (rewardType === undefined ||
+              (outcome.kind === 'traitTrade' && outcome.traitKey === null))));
       const legal =
         !familyMissing &&
         !interactionMissing &&

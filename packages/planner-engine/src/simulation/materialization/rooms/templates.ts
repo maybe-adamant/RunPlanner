@@ -396,7 +396,9 @@ function materializeAnomaly(context: AuthoredRoomMaterializationContext): Materi
       ? {
           incomingReward: Object.freeze({
             ...incoming.incomingReward,
-            acquisitionEnabled: state.success,
+            // A capture not cleared spawns no reward; an unanswered one stops the walk at its
+            // outcome, before the reward, and keeps the room's reward rows.
+            acquisitionEnabled: state.success !== false,
           }),
         }
       : incoming),

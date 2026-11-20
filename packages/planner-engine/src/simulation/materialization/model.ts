@@ -228,8 +228,8 @@ export interface CanonicalAuthoredRoom {
    */
   readonly anomalyReplacement?: {
     readonly replacedRoomGameName: string;
-    /** Authored result of the one closed Anomaly capture-point encounter. */
-    readonly success: boolean;
+    /** Authored result of the one closed Anomaly capture-point encounter; null while unanswered. */
+    readonly success: boolean | null;
   };
   readonly encounters: RoomEncounterState;
   readonly encounterEnvelopeKey: string;

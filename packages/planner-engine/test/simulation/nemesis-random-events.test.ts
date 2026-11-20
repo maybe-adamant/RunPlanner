@@ -620,6 +620,38 @@ describe('Nemesis random events', () => {
     ).toBeDefined();
   });
 
+  it.each([
+    [{ kind: 'goldTrade', response: null } as const, 'MaxHealthDrop'],
+    [{ kind: 'damageContest', result: null } as const, 'StackUpgrade'],
+  ])('asks her answer at the required action once her offer is set: %o', (value, rewardType) => {
+    const event = createNemesisRandomEventAddress(phase);
+    const project = replaceNemesisRandomEventInteraction(selectEvent(), event, value, {
+      rewardType,
+    });
+    const interaction = createRoomActionAddress(
+      goldenFBiome,
+      goldenFOccurrenceId(5, 1),
+      roomActionKey({ kind: 'interactEncounter', phaseKey: 'Encounter' }),
+    );
+    const assembly = simulateProjectAssembly(catalog, collectTestRequiredItems(project));
+    expect(assembly.evaluation.issue).toMatchObject({
+      kind: 'incomplete',
+      reasons: [
+        expect.objectContaining({
+          code: 'nemesisOutcomeMissing',
+          origin: interaction,
+          evidence: { kind: value.kind },
+        }),
+      ],
+    });
+    // Unanswered, her result has not spawned: no pickup to place, not even a Consolation.
+    expect(
+      project.route.biomes[0]!.topology!.occurrences.find(
+        (candidate) => candidate.occurrenceId === goldenFOccurrenceId(5, 1),
+      )!.roomActions.order,
+    ).not.toContainEqual(expect.objectContaining({ siteKey: 'nemesisGenerated:Encounter' }));
+  });
+
   it('retains a declined trade result without activating its pickup or trait removal', () => {
     let project = createGoldenFGHIProject();
     project = applyProjectCommand(project, catalog, {

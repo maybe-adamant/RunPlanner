@@ -81,19 +81,29 @@ function editOccurrence(
 }
 
 describe('challenge switch observation', () => {
-  it('observes a switch with its claim defaults and the claim pickup site', () => {
+  it('observes a switch with its outcome unanswered, and its claim site once answered', () => {
     const observed = observe(golden(), 'PerfectClearChallengeSwitch_Pom');
     const occurrence = occurrenceOf(observed);
     expect(occurrence.challengeSwitch).toEqual({
       variantKey: 'PerfectClearChallengeSwitch_Pom',
-      outcome: 'hitless',
+      outcome: null,
       nectarDropped: false,
     });
-    expect(Object.keys(occurrence.acquisitionSites?.challengeSwitch?.pickupEntries ?? {})).toEqual([
+    // An unanswered fight has claimed nothing yet.
+    expect(occurrence.acquisitionSites?.challengeSwitch).toBeUndefined();
+    const answered = occurrenceOf(
+      applyProjectCommand(observed, catalog, {
+        kind: 'ReplaceChallengeSwitchOutcome',
+        occurrence: host,
+        outcome: 'hitless',
+        nectarDropped: false,
+      }),
+    );
+    expect(Object.keys(answered.acquisitionSites?.challengeSwitch?.pickupEntries ?? {})).toEqual([
       'reward',
     ]);
     expect(
-      occurrence.acquisitionSites?.challengeSwitch?.pickupEntries?.reward?.offer.rewardType,
+      answered.acquisitionSites?.challengeSwitch?.pickupEntries?.reward?.offer.rewardType,
     ).toBe('StackUpgrade');
     // Observing a switch does not use it.
     expect(occurrence.roomActions.order).toEqual(occurrenceOf(golden()).roomActions.order);
@@ -107,18 +117,19 @@ describe('challenge switch observation', () => {
     const time = occurrenceOf(observe(golden(), 'TimeChallengeSwitch_Money'));
     expect(time.challengeSwitch).toEqual({
       variantKey: 'TimeChallengeSwitch_Money',
-      outcome: 'finished',
+      outcome: null,
       nectarDropped: false,
     });
-    expect(time.acquisitionSites?.challengeSwitch?.pickupEntries?.reward?.offer.rewardType).toBe(
-      'Money',
-    );
     const finished = applyProjectCommand(observe(golden(), 'TimeChallengeSwitch_Money'), catalog, {
       kind: 'ReplaceChallengeSwitchOutcome',
       occurrence: host,
       outcome: 'finished',
       nectarDropped: true,
     });
+    expect(
+      occurrenceOf(finished).acquisitionSites?.challengeSwitch?.pickupEntries?.reward?.offer
+        .rewardType,
+    ).toBe('Money');
     // Elite ends finished as Time does; the claim keeps its Nectar.
     const elite = occurrenceOf(observe(finished, 'EliteChallengeSwitch_MaxMana'));
     expect(elite.challengeSwitch).toEqual({
@@ -126,13 +137,13 @@ describe('challenge switch observation', () => {
       outcome: 'finished',
       nectarDropped: true,
     });
-    // PerfectClear cannot end finished: it starts from its own clean claim.
+    // PerfectClear cannot end finished: how its fight ended is asked again.
     expect(
       occurrenceOf(observe(finished, 'PerfectClearChallengeSwitch_Pom')).challengeSwitch,
     ).toEqual({
       variantKey: 'PerfectClearChallengeSwitch_Pom',
-      outcome: 'hitless',
-      nectarDropped: true,
+      outcome: null,
+      nectarDropped: false,
     });
     // A left fight is a left fight of any kind, and carries no gold or Nectar.
     const left = applyProjectCommand(finished, catalog, {
@@ -152,7 +163,14 @@ describe('challenge switch observation', () => {
   });
 
   it('places no claim pickup with the interaction; placed claims follow the outcome', () => {
-    const interacted = insertInteraction(observe(golden(), 'PerfectClearChallengeSwitch_Pom'));
+    const interacted = insertInteraction(
+      applyProjectCommand(observe(golden(), 'PerfectClearChallengeSwitch_Pom'), catalog, {
+        kind: 'ReplaceChallengeSwitchOutcome',
+        occurrence: host,
+        outcome: 'hitless',
+        nectarDropped: false,
+      }),
+    );
     expect(occurrenceOf(interacted).roomActions.order.at(-1)).toEqual(interaction);
     const used = insertClaim(interacted, 'reward');
     const order = occurrenceOf(used).roomActions.order;
@@ -256,7 +274,16 @@ describe('challenge switch observation', () => {
   });
 
   it('decodes strictly: host, shape, and an interaction without a switch', () => {
-    const observed = observe(golden(), 'PerfectClearChallengeSwitch_MaxHealth');
+    const observed = applyProjectCommand(
+      observe(golden(), 'PerfectClearChallengeSwitch_MaxHealth'),
+      catalog,
+      {
+        kind: 'ReplaceChallengeSwitchOutcome',
+        occurrence: host,
+        outcome: 'hitless',
+        nectarDropped: false,
+      },
+    );
     expect(() =>
       decodeProjectDocument(
         editOccurrence(observed, 'golden-f-start', (occurrence) => {

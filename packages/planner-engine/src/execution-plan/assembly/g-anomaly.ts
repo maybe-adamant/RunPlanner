@@ -18,6 +18,12 @@ export function assembleGAnomalyReplacement(
       'executionCoverageMissing',
       `${room.gameName} has an Anomaly replacement outside supported G execution`,
     );
+  // An unanswered capture stops the walk at its outcome, so it never publishes.
+  if (room.anomalyReplacement.success === null)
+    throw new ExecutionCompilerError(
+      'executionCoverageMissing',
+      `${room.gameName} has an unanswered Anomaly outcome`,
+    );
   return Object.freeze({
     replacedRoomGameName: room.anomalyReplacement.replacedRoomGameName,
     success: room.anomalyReplacement.success,

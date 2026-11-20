@@ -1336,20 +1336,14 @@ function rowAddress(occurrence: OccurrenceAddress, reference: RoomActionReferenc
 /** The results a row settles itself, read at the row, each with a default. */
 type RowResultPicker = Extract<
   LiveStagedPicker,
-  | 'stygianWellRoll'
-  | 'purgingPoolRoll'
-  | 'stygianWellTwist'
-  | 'challengeSwitchOutcome'
-  | 'keepsake'
-  | 'unlockExitFight'
+  'stygianWellRoll' | 'purgingPoolRoll' | 'stygianWellTwist' | 'keepsake' | 'unlockExitFight'
 >;
 
 /**
  * A row's own result, read on the edit placing the row (or as it stands) at
  * the address its picker edits, with the value that edit settles as its
  * default: a Well's or Pool's rerolled list stocked as its reroll first
- * settles, a Fateful Twist's item, a switch's outcome, the rack's keepsake, a
- * locked door's fight.
+ * settles, a Fateful Twist's item, the rack's keepsake, a locked door's fight.
  */
 function rowResult(picker: RowResultPicker, owner: SemanticAddress): LiveStagedChoice {
   return frozen({ picker, timing: 'staged' as const, owner, defaulted: true as const });
@@ -1454,8 +1448,9 @@ function rowChoice(
         'fountainRarity',
         createFountainRarityOutcomeAddress(rowAddress(occurrence, reference)),
       );
+    // How the pressed fight ended is asked: the press settles no outcome of its own.
     case 'interactChallengeSwitch':
-      return rowResult(
+      return stagedAt(
         'challengeSwitchOutcome',
         createRoomFeatureAddress(occurrence, { kind: 'challengeSwitch' }),
       );

@@ -251,7 +251,7 @@ export function createDefaultRoomState(
       return Object.freeze({
         kind: 'anomaly',
         reward: null,
-        success: true,
+        success: null,
       });
     }
     case 'Devotion':

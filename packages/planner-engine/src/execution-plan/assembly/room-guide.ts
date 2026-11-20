@@ -187,6 +187,12 @@ function descriptionFor(
           'executionCoverageMissing',
           `${room.gameName} presses a switch it does not observe`,
         );
+      // A press whose outcome is unanswered stops the walk, so it never publishes.
+      if (observed.outcome === null)
+        throw new CompilerError(
+          'executionCoverageMissing',
+          `${room.gameName} presses a switch whose outcome is unanswered`,
+        );
       return Object.freeze({ kind: reference.kind, outcome: observed.outcome });
     }
     case 'unlockExit':

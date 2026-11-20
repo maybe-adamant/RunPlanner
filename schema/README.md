@@ -31,6 +31,14 @@ npm run test:schema:migrate
 
 ## History
 
+Revision 104.5 leaves unanswered what the game always settles one way or
+another: a Nemesis trade's answer, her contest's result, her combat's bet, an
+Anomaly's capture and a pressed challenge switch's outcome may be stored as
+`null`, and a new one starts there, blank with its finding until the plan
+answers it. A plan saved earlier keeps every stored answer, so there is no
+load step; an earlier build refuses a plan holding an unanswered outcome as
+newer.
+
 Revision 104.4 replays Echo's Moon Beam with the biome start room's priority,
 `SpellDrop` or `TalentDrop`, never `TalentBigDrop`, so an Echo route through H
 or P no longer adds the reward set that name appended. Echo's repeat of a Gold

@@ -14,7 +14,7 @@ import { stableHash } from './stable-hash';
 
 export const PROJECT_DOCUMENT_SCHEMA_VERSION = 104 as const;
 /** The minor version within the current major; a saved document omits it at 0. */
-export const PROJECT_DOCUMENT_SCHEMA_REVISION: number = 4;
+export const PROJECT_DOCUMENT_SCHEMA_REVISION: number = 5;
 export type ResourceFamily = import('../catalog-schema').ResourceFamily;
 /** Route ownership supplies the route key; the selected host is exact and durable. */
 export interface ResourcePlacement {
@@ -497,17 +497,21 @@ export const NEMESIS_RANDOM_EVENT_FAMILIES = Object.freeze([
   'damageContest',
 ] as const satisfies readonly AuthoredNemesisRandomEventKind[]);
 
+/** Her answer to a trade; null until the plan says how she was answered. */
+export type AuthoredNemesisTradeResponse = 'accept' | 'decline' | null;
+
 export type AuthoredNemesisRandomEventOutcome =
   | { readonly kind: 'freeItem' }
-  | { readonly kind: 'goldTrade'; readonly response: 'accept' | 'decline' }
-  | { readonly kind: 'damageTrade'; readonly response: 'accept' | 'decline' }
+  | { readonly kind: 'goldTrade'; readonly response: AuthoredNemesisTradeResponse }
+  | { readonly kind: 'damageTrade'; readonly response: AuthoredNemesisTradeResponse }
   | {
       readonly kind: 'traitTrade';
       /** The family may be selected before its interaction-time boon is chosen. */
       readonly traitKey: string | null;
-      readonly response: 'accept' | 'decline';
+      readonly response: AuthoredNemesisTradeResponse;
     }
-  | { readonly kind: 'damageContest'; readonly result: 'success' | 'failure' };
+  /** The contest's result; null until the plan says how it went. */
+  | { readonly kind: 'damageContest'; readonly result: 'success' | 'failure' | null };
 
 /** A Nemesis combat's kill race against the player. */
 export type AuthoredNemesisBetOutcome = 'win' | 'tie' | 'loss';
@@ -584,9 +588,9 @@ export interface RoomEncounterState {
   >;
   /**
    * Complete kill-race outcomes keyed by every phase whose binding can field a
-   * Nemesis bet combat; dormant while another encounter is selected.
+   * Nemesis bet combat, null until answered; dormant while another encounter is selected.
    */
-  readonly nemesisBetOutcomeByPhase: Readonly<Record<string, AuthoredNemesisBetOutcome>>;
+  readonly nemesisBetOutcomeByPhase: Readonly<Record<string, AuthoredNemesisBetOutcome | null>>;
   /** Sparse explicit decisions keyed by stable phase and declaration decision key. */
   readonly customizationByPhase?: Readonly<
     Record<string, Readonly<Record<string, AuthoredEncounterCustomization>>>
@@ -613,7 +617,8 @@ export interface EphyraCombatState {
 export interface AnomalyRoomState {
   readonly kind: 'anomaly';
   readonly reward: AuthoredRewardState | null;
-  readonly success: boolean;
+  /** Whether the capture point was cleared; null until answered. */
+  readonly success: boolean | null;
 }
 
 export type AuthoredRoomState =
@@ -738,8 +743,8 @@ export type ChallengeSwitchOutcome = 'left' | 'finished' | 'hitless' | 'failed';
  */
 export interface AuthoredChallengeSwitch {
   readonly variantKey: string;
-  /** How the pressed switch's fight ended; read only while it is pressed. */
-  readonly outcome: ChallengeSwitchOutcome;
+  /** How the pressed switch's fight ended, null until answered; read only while it is pressed. */
+  readonly outcome: ChallengeSwitchOutcome | null;
   /** The claim's bonus Nectar dropped; only a claim with no damage taken can drop it. */
   readonly nectarDropped: boolean;
   /** Elite switch only: its pinned elite and attributes; absent leaves both native. */

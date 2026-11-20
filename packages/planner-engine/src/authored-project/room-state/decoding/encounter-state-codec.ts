@@ -124,12 +124,16 @@ export function decodeRoomEncounterState(
     )
     .map((binding) => binding.slotKey);
   expectExactKeys(rawBetOutcomes, betHostingPhaseKeys, `${path}.nemesisBetOutcomeByPhase`);
-  const nemesisBetOutcomeByPhase: Record<string, AuthoredNemesisBetOutcome> = {};
+  const nemesisBetOutcomeByPhase: Record<string, AuthoredNemesisBetOutcome | null> = {};
   for (const phaseKey of betHostingPhaseKeys) {
     const label = `${path}.nemesisBetOutcomeByPhase.${phaseKey}`;
+    if (rawBetOutcomes[phaseKey] === null) {
+      nemesisBetOutcomeByPhase[phaseKey] = null;
+      continue;
+    }
     const value = expectString(rawBetOutcomes[phaseKey], label);
     if (!(NEMESIS_BET_OUTCOMES as readonly string[]).includes(value))
-      failProjectDocument(label, 'must be win, tie or loss');
+      failProjectDocument(label, 'must be null, win, tie or loss');
     nemesisBetOutcomeByPhase[phaseKey] = value as AuthoredNemesisBetOutcome;
   }
   const judgmentArcanaKeysByPhase: Record<string, readonly string[]> = {};

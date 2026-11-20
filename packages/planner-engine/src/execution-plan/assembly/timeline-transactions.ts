@@ -15,7 +15,10 @@ import {
 import { parseHermesShrineDeliveryEntryKey } from '../../authored-project/hermes-shrine-delivery';
 import { optionIndex, type RerolledScreens } from '../../authored-project/traits/state';
 import type { SemanticAddress, TraitOfferOwnerAddress } from '../../authored-project/addresses';
-import { nemesisGeneratedPickupSiteKey } from '../../authored-project/acquisition/pickup-producers';
+import {
+  nemesisGeneratedPickupSiteKey,
+  nemesisOutcomeAnswered,
+} from '../../authored-project/acquisition/pickup-producers';
 import { acquisitionSiteStorageKey } from '../../authored-project/acquisition/artificer';
 import { TRAVEL_DEAL_REFILL_ENTRY_KEY } from '../../authored-project/shop';
 import type { AnvilResultsByAcquisitionRole } from '../../authored-project/model';
@@ -669,6 +672,11 @@ export function executionTimelineTransactions(
           'executionCoverageMissing',
           `unresolved Nemesis trait trade ${owner}:${phaseKey}`,
         );
+      if (nemesis !== undefined && nemesis !== null && !nemesisOutcomeAnswered(nemesis))
+        throw new CompilerError(
+          'executionCoverageMissing',
+          `unanswered Nemesis event ${owner}:${phaseKey}`,
+        );
       const nemesisFreeItem =
         nemesis?.kind === 'freeItem'
           ? room.acquisitionSites[nemesisGeneratedPickupSiteKey(phaseKey)]?.entries.result
@@ -703,9 +711,11 @@ export function executionTimelineTransactions(
                       ? Object.freeze({
                           kind: 'traitTrade' as const,
                           traitKey: nemesis.traitKey!,
-                          response: nemesis.response,
+                          response: nemesis.response!,
                         })
-                      : nemesis,
+                      : nemesis.kind === 'damageContest'
+                        ? Object.freeze({ kind: nemesis.kind, result: nemesis.result! })
+                        : Object.freeze({ kind: nemesis.kind, response: nemesis.response! }),
               }),
             }),
         window: windowFor(semanticAddressKey(timeline.action.owner)),

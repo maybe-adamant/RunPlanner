@@ -234,11 +234,14 @@ export function createDefaultRoomEncounterState(
   const values: Record<string, string> = {};
   const figLeafSkipByPhase: Record<string, boolean> = {};
   const gorgonResultByPhase: Record<string, import('../model').AuthoredGorgonPhaseResult> = {};
-  const nemesisBetOutcomeByPhase: Record<string, import('../model').AuthoredNemesisBetOutcome> = {};
+  const nemesisBetOutcomeByPhase: Record<
+    string,
+    import('../model').AuthoredNemesisBetOutcome | null
+  > = {};
   for (const binding of bindings.values()) {
     figLeafSkipByPhase[binding.slotKey] = false;
     if (encounterBindingHostsNemesisBet(catalog, binding, `${path}.${binding.slotKey}`))
-      nemesisBetOutcomeByPhase[binding.slotKey] = 'win';
+      nemesisBetOutcomeByPhase[binding.slotKey] = null;
     if (binding.kind === 'fixed') {
       encounterDefinitionForKey(
         catalog,

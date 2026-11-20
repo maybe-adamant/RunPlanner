@@ -1015,7 +1015,8 @@ export function assembleRoomActionDomain(options: {
             return {
               incomingRewardActive:
                 !selectedEncounterSuppressesIncoming &&
-                (options.occurrence.state.kind !== 'anomaly' || options.occurrence.state.success),
+                (options.occurrence.state.kind !== 'anomaly' ||
+                  options.occurrence.state.success !== false),
             };
           })()
         : { incomingRewardActive: options.incomingRewardActive }),

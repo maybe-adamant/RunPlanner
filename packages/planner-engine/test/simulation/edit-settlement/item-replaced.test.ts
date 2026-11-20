@@ -84,6 +84,12 @@ const withSwitchClaimed = () => {
     occurrence: room,
     variantKey: 'PerfectClearChallengeSwitch_MaxHealth',
   });
+  project = applyProjectCommand(project, catalog, {
+    kind: 'ReplaceChallengeSwitchOutcome',
+    occurrence: room,
+    outcome: 'hitless',
+    nectarDropped: false,
+  });
   const press = { kind: 'interactChallengeSwitch' } as const;
   project = applyProjectCommand(project, catalog, {
     kind: 'InsertRoomAction',

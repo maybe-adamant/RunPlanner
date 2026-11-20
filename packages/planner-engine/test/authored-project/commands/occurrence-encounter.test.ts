@@ -263,6 +263,15 @@ describe('Nemesis bet outcome', () => {
         ),
       ),
     ).toEqual({ Encounter: 'tie' });
+    // An unanswered kill race is stored as null.
+    expect(
+      bets(
+        decodeProjectDocument(
+          withRaw(combat, goldenFOccurrenceId(5, 1), { Encounter: null }),
+          catalog,
+        ),
+      ),
+    ).toEqual({ Encounter: null });
     expect(() =>
       decodeProjectDocument(
         withRaw(combat, goldenFOccurrenceId(5, 1), { Encounter: 'win', Missing: 'win' }),
@@ -438,8 +447,9 @@ describe('authored encounter occurrence commands', () => {
       occurrence(familySelected, 'F', goldenFOccurrenceId(5, 1)).encounters
         .nemesisRandomEventByPhase?.Encounter,
     ).toEqual({
+      // Her answer is asked: selecting the family leaves it unanswered.
       kind: 'goldTrade',
-      response: 'decline',
+      response: null,
     });
     expect(
       occurrence(familySelected, 'F', goldenFOccurrenceId(5, 1)).acquisitionSites?.[
@@ -452,6 +462,31 @@ describe('authored encounter occurrence commands', () => {
       siteKey: 'nemesisGenerated:Encounter',
       entryKey: 'result',
     };
+    // What she trades may be chosen before her answer, which stays unanswered: no result yet.
+    const offered = replaceNemesisRandomEventInteraction(
+      withNemesisContact(familySelected),
+      event,
+      { kind: 'goldTrade', response: null },
+      { rewardType: 'MaxHealthDrop' },
+    );
+    const offeredOccurrence = occurrence(offered, 'F', goldenFOccurrenceId(5, 1));
+    expect(offeredOccurrence.encounters.nemesisRandomEventByPhase?.Encounter).toEqual({
+      kind: 'goldTrade',
+      response: null,
+    });
+    expect(
+      offeredOccurrence.acquisitionSites?.['nemesisGenerated:Encounter']?.pickupEntries?.result
+        ?.offer,
+    ).toEqual({ rewardType: 'MaxHealthDrop' });
+    expect(
+      activeRoomActionReferences(
+        catalog,
+        goldenFBiome,
+        offered.route.biomes[0]!.topology!,
+        offeredOccurrence,
+        ordinaryPositionFor(catalog, goldenFBiome),
+      ),
+    ).not.toContainEqual(result);
     const accepted = replaceNemesisRandomEventInteraction(
       withNemesisContact(familySelected),
       event,
@@ -636,7 +671,7 @@ describe('authored encounter occurrence commands', () => {
       ]?.pickupEntries?.result;
     const contest = (
       document: ProjectDocument,
-      result: 'success' | 'failure',
+      result: 'success' | 'failure' | null,
       rewardType: string | null,
     ) =>
       applyProjectCommand(document, catalog, {
@@ -658,8 +693,15 @@ describe('authored encounter occurrence commands', () => {
       event,
       family: 'damageContest',
     });
-    // A new contest has no planned success item yet; its failure still drops Consolation.
+    // A new contest has no planned success item and no result yet.
     expect(offerOf(project) ?? null).toBeNull();
+    expect(
+      occurrence(project, 'F', goldenFOccurrenceId(5, 1)).encounters.nemesisRandomEventByPhase
+        ?.Encounter,
+    ).toEqual({ kind: 'damageContest', result: null });
+    // Its item may be chosen first; it stays the offer while the result is unanswered.
+    project = contest(project, null, 'StackUpgrade');
+    expect(offerOf(project)?.offer).toEqual({ rewardType: 'StackUpgrade' });
 
     project = contest(project, 'success', 'StackUpgrade');
     const planned = offerOf(project);
@@ -692,7 +734,7 @@ describe('authored encounter occurrence commands', () => {
     expect(
       occurrence(project, 'F', goldenFOccurrenceId(5, 1)).encounters.nemesisRandomEventByPhase
         ?.Encounter,
-    ).toEqual({ kind: 'traitTrade', traitKey: null, response: 'decline' });
+    ).toEqual({ kind: 'traitTrade', traitKey: null, response: null });
     expect(offerOf(project)?.offer).toEqual({ rewardType: 'RoomMoneyTripleDrop' });
   });
 

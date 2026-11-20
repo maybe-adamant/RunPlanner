@@ -149,7 +149,8 @@ export interface ChallengeSwitchInteraction {
  * sets it.
  */
 export interface ChallengeSwitchOutcomeInteraction {
-  readonly current: import('../../authored-project/model').ChallengeSwitchOutcome;
+  /** Null while the pressed fight's outcome is unanswered. */
+  readonly current: import('../../authored-project/model').ChallengeSwitchOutcome | null;
   /** The current claim dropped the bonus Nectar. */
   readonly nectarDropped: boolean;
   readonly choices: readonly {

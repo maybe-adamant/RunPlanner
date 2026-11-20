@@ -800,6 +800,23 @@ function erisPickupProducers(
 }
 
 /**
+ * Whether the plan says how she was answered: a trade's response or a contest's
+ * result. Her free item is given, with nothing to answer.
+ */
+export function nemesisOutcomeAnswered(outcome: AuthoredNemesisRandomEventOutcome): boolean {
+  switch (outcome.kind) {
+    case 'freeItem':
+      return true;
+    case 'damageContest':
+      return outcome.result !== null;
+    case 'goldTrade':
+    case 'damageTrade':
+    case 'traitTrade':
+      return outcome.response !== null;
+  }
+}
+
+/**
  * The pickup her result settles. The site holds the authored offer; a failed
  * contest drops the fixed Consolation prize instead, leaving the offer dormant.
  */
@@ -809,7 +826,7 @@ export function nemesisResultPickup(
   offer: AuthoredRewardState | null | undefined,
   routeKey: string,
 ): AuthoredRewardState | null {
-  if (outcome.kind !== 'damageContest' || outcome.result === 'success') return offer ?? null;
+  if (outcome.kind !== 'damageContest' || outcome.result !== 'failure') return offer ?? null;
   const policy = catalog.encounterDefinitions.byKey.NemesisRandomEvent?.nemesisRandomEvent;
   if (policy === undefined) return null;
   return createUnresolvedPickupRewardState(
@@ -865,7 +882,10 @@ function nemesisPickupProducers(
           ?.result,
         biome.routeKey,
       );
-      const declined = 'response' in outcome && outcome.response === 'decline';
+      // Her result exists only once she is answered: a trade accepted, a contest's result set.
+      const declined =
+        !nemesisOutcomeAnswered(outcome) ||
+        ('response' in outcome && outcome.response === 'decline');
       const policy = catalog.encounterDefinitions.byKey.NemesisRandomEvent?.nemesisRandomEvent;
       if (policy === undefined) return [];
       const required =

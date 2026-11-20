@@ -1520,7 +1520,7 @@ describe('Sea Star on an Artificer replacement', () => {
     project = applyProjectCommand(project, catalog, {
       kind: 'ReplaceChallengeSwitchOutcome',
       occurrence: fields,
-      outcome: fieldsRoom(project).challengeSwitch!.outcome,
+      outcome: 'hitless',
       nectarDropped: true,
     } as ProjectCommand);
     project = placeTestLivePickupsAtSite(project, fields, 'challengeSwitch');

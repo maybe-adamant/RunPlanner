@@ -258,7 +258,7 @@ export function decodeRoomState(
         return Object.freeze({
           kind: 'anomaly',
           reward: null,
-          success: expectBoolean(state.success, `${path}.success`),
+          success: state.success === null ? null : expectBoolean(state.success, `${path}.success`),
         });
       const offer = decodeCountedOffer(
         reward.offer,
@@ -272,7 +272,7 @@ export function decodeRoomState(
         // would not normally offer. The remembered G declaration remains the
         // persisted offer domain; evaluation reports the Anomaly mismatch.
         reward: Object.freeze({ ...reward, offer }),
-        success: expectBoolean(state.success, `${path}.success`),
+        success: state.success === null ? null : expectBoolean(state.success, `${path}.success`),
       });
     }
     case 'Devotion':

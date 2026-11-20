@@ -162,8 +162,11 @@ function decodeChallengeSwitch(
       })()
     : undefined;
   const variantKey = expectString(raw.variantKey, `${path}.variantKey`);
-  if (!['left', 'finished', 'hitless', 'failed'].includes(raw.outcome as string))
-    failProjectDocument(`${path}.outcome`, 'must be left, finished, hitless or failed');
+  if (
+    raw.outcome !== null &&
+    !['left', 'finished', 'hitless', 'failed'].includes(raw.outcome as string)
+  )
+    failProjectDocument(`${path}.outcome`, 'must be null, left, finished, hitless or failed');
   if (typeof raw.nectarDropped !== 'boolean')
     failProjectDocument(`${path}.nectarDropped`, 'must be boolean');
   const customization = hasCustomization
@@ -195,7 +198,7 @@ function decodeChallengeSwitch(
     : undefined;
   const challengeSwitch = Object.freeze({
     variantKey,
-    outcome: raw.outcome as ChallengeSwitchOutcome,
+    outcome: raw.outcome as ChallengeSwitchOutcome | null,
     nectarDropped: raw.nectarDropped,
     ...(elite === undefined ? {} : { elite }),
     ...(customization === undefined ? {} : { customization }),
