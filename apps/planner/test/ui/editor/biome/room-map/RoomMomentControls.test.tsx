@@ -108,7 +108,7 @@ describe('room moment controls', () => {
     ).toBeGreaterThan(0);
   });
 
-  it("mirrors a locked door's fight launcher at its Unlock row", async () => {
+  it("leaves a locked door's fight to the door's mark, which reopens its unlock", async () => {
     const host = createOccurrenceAddress(goldenGBiome, createOccurrenceId('golden-g-b1-e1'));
     const locked = applyProjectCommand(createGoldenFGHIProject(), catalog, {
       kind: 'ReplaceLockedExit',
@@ -123,21 +123,22 @@ describe('room moment controls', () => {
     await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
     await takeLive(user, 'Locked doors', 'Unlock Door 2');
     await takeStepDefaults(user);
-    const launcher = (scope: HTMLElement) =>
-      within(scope)
-        .getAllByRole('button')
-        .filter((button) => button.id.startsWith('unlock-exit-customization-'));
     const unlockRow = [...screen.getByRole('list', { name: 'Room timeline' }).children].find(
       (row) => row.getAttribute('data-room-action-key')?.includes('exit2'),
     ) as HTMLElement;
-    const original = launcher(unlockRow);
-    expect(original).toHaveLength(1);
-
     await user.click(unlockRow);
-    const mirrored = launcher(momentChoices()!);
-    expect(mirrored).toHaveLength(1);
-    expect(mirrored[0]!.getAttribute('aria-label')).toBe(original[0]!.getAttribute('aria-label'));
-    expect(mirrored[0]!.id).not.toBe(original[0]!.id);
+    expect(momentChoices()).toBeNull();
+
+    const map = screen
+      .getAllByRole('region')
+      .find((region) => region.getAttribute('aria-label')?.endsWith(' map'))!;
+    await user.click(within(map).getByRole('button', { name: /^Door 2/ }));
+    await user.click(await screen.findByRole('button', { name: 'Unlock' }));
+    const unlock = screen
+      .getAllByRole('option', { name: /^Unlock/ })
+      .find((option) => option.getAttribute('data-selected-value') === 'true')!;
+    await user.click(unlock);
+    expect(document.querySelector('.contextual-picker-popover')?.textContent).toContain('As drawn');
   });
 
   it("mirrors a Boss defeat's draws once, at its own defeat", async () => {

@@ -374,6 +374,29 @@ describe('reopening a follow-up from its mark', () => {
   });
 });
 
+describe('a pressed switch reopened from its mark', () => {
+  it('reopens the press at its outcome from the switch once pressed', async () => {
+    const view = await openRoom(
+      applyProjectCommand(createGoldenFGHIProject(), catalog, {
+        kind: 'ReplaceChallengeSwitch',
+        occurrence: createOccurrenceAddress(goldenFBiome, switchRoom),
+        variantKey: 'PerfectClearChallengeSwitch_Pom',
+      }),
+      switchRoom,
+    );
+    await view.user.click(within(map()).getByRole('button', { name: 'Unseen Sigil' }));
+    await view.user.click(screen.getByRole('option', { name: 'Press Unseen Sigil' }));
+    await takeStepDefaults(view.user);
+    // At the moment the press moves on to, the pressed switch's mark reopens its press.
+    await view.user.click(within(map()).getByRole('button', { name: /^Unseen Sigil/ }));
+    const press = screen
+      .getAllByRole('option', { name: 'Press Unseen Sigil' })
+      .find((option) => option.getAttribute('data-selected-value') === 'true')!;
+    await view.user.click(press);
+    expect(document.querySelector('.contextual-picker-popover')?.textContent).toContain('Outcome');
+  });
+});
+
 describe('a dialog result as a step of its verb', () => {
   /** The F Postboss taken back to its first row, its rack not yet used. */
   const rackUnused = () => withoutRoomActionOrder(loadUnderworldFGCheckpoint(), 'F', postboss, 1);

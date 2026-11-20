@@ -4,7 +4,6 @@ import type {
   WorkspaceRoomLifecycleBoundary,
   WorkspaceRoomLifecycleTimelineEntry,
   WorkspaceShipPhasePresentation,
-  WorkspaceUnlockExitEncounter,
 } from '@planner/projections/structured-workspace';
 
 type BoundaryEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'boundary' }>;
@@ -187,8 +186,6 @@ export interface RoomMoment {
   readonly shows?: string;
   /** The encounter choices the Timeline settles at this moment, as its row hosts them. */
   readonly encounter?: WorkspaceEncounterEvents;
-  /** The fight a locked door's Unlock row starts, customized on that row. */
-  readonly unlockExitFight?: WorkspaceUnlockExitEncounter;
   /**
    * The gap right after the moment, where an action added at it goes; absent for the doors
    * and the way out, which stand at the walk's frontier.
@@ -263,9 +260,6 @@ export function roomMoments(
         const row = rowByKey.get(entry.actionKey);
         const label = row?.label ?? '';
         const encounter = entry.supplement?.events;
-        // The Timeline hosts the fight's launcher beside the door its Unlock row names.
-        const unlockExitFight =
-          row?.unlockDoorLabel === undefined ? undefined : row.unlockExitEncounter;
         return [
           {
             key,
@@ -275,7 +269,6 @@ export function roomMoments(
             ...group(entry.phaseKey),
             shows: key,
             ...(encounter === undefined ? {} : { encounter }),
-            ...(unlockExitFight === undefined ? {} : { unlockExitFight }),
             gap: entry.rank,
             row: entry.actionKey,
           },

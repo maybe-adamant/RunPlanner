@@ -197,7 +197,36 @@ export function useRoomMapHotspots({
     );
   };
   const doorActions = (door: { readonly exitKey: string; readonly label: string }) => {
-    if (position === undefined) return [];
+    if (position === undefined || live === undefined) return [];
+    // At its own unlock's moment, the door reopens that unlock, its fight a step of it.
+    const unlocked = actions?.rows.find(
+      (candidate) =>
+        candidate.key === row &&
+        candidate.reference.kind === 'unlockExit' &&
+        candidate.reference.exitKey === door.exitKey,
+    );
+    const unlockedFooter = unlocked === undefined ? undefined : removeRow(unlocked.key);
+    const reopen =
+      unlocked === undefined
+        ? []
+        : [
+            <VerbPicker
+              {...(unlockedFooter === undefined ? {} : { footer: unlockedFooter })}
+              announce={setAnnouncement}
+              applied={(label) => `${unlocked.label}: ${label}.`}
+              biomeKey={biomeKey}
+              current={unlocked.shownLabel ?? unlocked.label}
+              interactions={interactions}
+              key="unlocked"
+              label={door.label}
+              menu={live.menuAt({ kind: 'row', rowKey: unlocked.key })}
+              onApplied={(staged) => onApplied({ kind: 'row', rowKey: unlocked.key }, staged)}
+            >
+              <button className="contextual-picker-trigger room-map-door-action" type="button">
+                Unlock
+              </button>
+            </VerbPicker>,
+          ];
     const action = (
       key: string,
       word: string,
@@ -221,24 +250,27 @@ export function useRoomMapHotspots({
         </button>
       </VerbPicker>
     );
-    return [...position.items.values()].flatMap((item) => {
-      if (item.object === 'lockedDoors') {
-        const unlock = item.verbs.find((verb) => verb.door === door.exitKey);
-        return unlock?.acts === undefined
+    return [
+      ...reopen,
+      ...[...position.items.values()].flatMap((item) => {
+        if (item.object === 'lockedDoors') {
+          const unlock = item.verbs.find((verb) => verb.door === door.exitKey);
+          return unlock?.acts === undefined
+            ? []
+            : [action('unlock', 'Unlock', { acts: unlock.acts }, item.key)];
+        }
+        if (item.object !== 'doorRerolls') return [];
+        const press = item.verbs.find((verb) => verb.action.kind === 'rerollPress');
+        if (press?.action.kind !== 'rerollPress') return [];
+        const target = requireWorkspaceInteraction(
+          interactions.roomRerolls,
+          press.action.interactionKey,
+        ).doorTarget(door.exitKey);
+        return target === undefined
           ? []
-          : [action('unlock', 'Unlock', { acts: unlock.acts }, item.key)];
-      }
-      if (item.object !== 'doorRerolls') return [];
-      const press = item.verbs.find((verb) => verb.action.kind === 'rerollPress');
-      if (press?.action.kind !== 'rerollPress') return [];
-      const target = requireWorkspaceInteraction(
-        interactions.roomRerolls,
-        press.action.interactionKey,
-      ).doorTarget(door.exitKey);
-      return target === undefined
-        ? []
-        : [action('reroll', 'Reroll', { rerollTarget: target }, item.key)];
-    });
+          : [action('reroll', 'Reroll', { rerollTarget: target }, item.key)];
+      }),
+    ];
   };
   return { hotspot, trail, doorActions, announcement };
 }

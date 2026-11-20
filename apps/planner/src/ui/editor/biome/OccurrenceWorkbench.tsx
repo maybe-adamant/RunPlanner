@@ -636,9 +636,6 @@ export function OccurrenceWorkbench({
                               interactions={interactions}
                               moment={selectedMoment}
                               room={room}
-                              {...(renderRoomActionRowContent === undefined
-                                ? {}
-                                : { rowContent: renderRoomActionRowContent })}
                             />
                             <span aria-live="polite" className="visually-hidden">
                               {mapHotspots.announcement}

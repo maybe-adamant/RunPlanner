@@ -2,40 +2,32 @@ import type { ReactNode } from 'react';
 import {
   workspaceInteractionKey,
   type WorkspaceInteractionCatalog,
-  type WorkspaceRoomActionRow,
   type WorkspaceRoomSummary,
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
-import { ChallengeSwitchOutcomeControls } from '../ChallengeSwitchOutcomeControls';
-import { FeatureRollSlots } from '../commerce/FeatureRollInteract';
 import { TravelDealLine } from '../commerce/PurchaseRowControls';
-import { PurgingPoolRefreshRow } from '../commerce/PurgingPoolRefreshRow';
-import { StygianWellTwistResult } from '../commerce/StygianWellTwist';
 import { EncounterEventControls } from '../OccurrenceDirectRoomWorkbench';
 import { roomActionInlineEditors } from '../rowChoiceEditors';
 import { SteadyGrowthEffectRow } from '../SteadyGrowthEffectRow';
 import { TimelineRowCompactContext } from '../timelineMapStage';
 import { TranscendentEmbryoEffectRow } from '../TranscendentEmbryoEffectRow';
-import { UnlockExitFightControl } from '../UnlockExitFightControl';
 
 /**
- * The selected moment's choices under the map, each the control its Timeline line holds:
- * what the moment's event settles (its encounter choices, a Boss defeat's draws), the timed
- * effects that settle with it, and what the moment's action row resulted in, which a taken
- * thing's mark, no longer drawn, cannot reopen.
+ * The selected moment's choices under the map, each the control its Timeline line holds: what
+ * the moment's event settles (its encounter choices, a Boss defeat's draws), the timed effects
+ * that settle with it, and the outcomes of the moment's own pickup or fountain. A thing's own
+ * follow-ups (a roll, a Twist, a switch's outcome, a keepsake, a locked door's fight) reopen
+ * from its mark or its trail mark instead; Travel Deal's restock, which no mark reopens, stays.
  */
 export function RoomMomentControls({
   boundaryContent,
   interactions,
   moment,
   room,
-  rowContent,
 }: {
   /** The rows the moment's event hosts on the Timeline, such as Judgment. */
   readonly boundaryContent?: ReactNode;
-  /** What the moment's row holds on its Timeline line beyond its own controls, such as its keepsake. */
-  readonly rowContent?: (row: WorkspaceRoomActionRow) => ReactNode;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly moment: RoomMoment | undefined;
   readonly room: WorkspaceRoomSummary;
@@ -63,39 +55,11 @@ export function RoomMomentControls({
       ? []
       : [<TranscendentEmbryoEffectRow control={control} interactions={interactions} key={key} />];
   });
-  const content = row === undefined ? undefined : rowContent?.(row);
   const results =
     row === undefined
       ? []
       : [
-          row.featureRoll === undefined ? null : (
-            <FeatureRollSlots
-              feature={row.featureRoll.feature}
-              interactions={interactions}
-              key="roll"
-              label={row.label}
-              slots={row.featureRoll.slots}
-            />
-          ),
-          row.stygianWellTwist === undefined ? null : (
-            <StygianWellTwistResult
-              interactions={interactions}
-              key="twist"
-              label={row.label}
-              twist={row.stygianWellTwist}
-            />
-          ),
           ...roomActionInlineEditors(row, interactions),
-          row.challengeSwitchOutcome === undefined ? null : (
-            <ChallengeSwitchOutcomeControls
-              interactions={interactions}
-              key="switch"
-              outcome={row.challengeSwitchOutcome}
-            />
-          ),
-          content === null || content === undefined || content === false ? null : (
-            <span key="keepsake">{content}</span>
-          ),
           row.travelDealLine === undefined ? null : (
             <TravelDealLine
               interactions={interactions}
@@ -114,17 +78,9 @@ export function RoomMomentControls({
               }
             />
           ),
-          row.purgingPoolRefresh === undefined ? null : (
-            <PurgingPoolRefreshRow
-              interactions={interactions}
-              key="pool"
-              refresh={row.purgingPoolRefresh}
-            />
-          ),
         ].filter((node) => node !== null);
   if (
     moment.encounter === undefined &&
-    moment.unlockExitFight === undefined &&
     boundaryContent == null &&
     effects.length === 0 &&
     results.length === 0
@@ -134,12 +90,6 @@ export function RoomMomentControls({
     <CopiedControlsScope suffix="--moment">
       <TimelineRowCompactContext.Provider value>
         <div aria-label="Moment choices" className="moment-controls" role="group">
-          {moment.unlockExitFight === undefined ? null : (
-            <UnlockExitFightControl
-              encounter={moment.unlockExitFight}
-              interactions={interactions}
-            />
-          )}
           {moment.encounter === undefined ? null : (
             <EncounterEventControls
               controls={moment.encounter}
