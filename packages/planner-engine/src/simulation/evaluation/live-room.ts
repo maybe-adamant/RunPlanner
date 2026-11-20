@@ -16,6 +16,7 @@ import {
   createRewardWheelAddress,
   createOccurrenceAddress,
   createRoomActionAddress,
+  createRoomFeatureAddress,
   semanticAddressKey,
   type OccurrenceAddress,
   type RewardWheelAddress,
@@ -241,19 +242,16 @@ export type LiveVerbChoice =
    * The outcome the placed row settles, which its own picker shows where the
    * reached state has one: a pickup's or contact's trait offer (a boon, the
    * Gorgon's Athena), an Anvil of Fates result, a Path of Stars screen, a
-   * Fateful Twist's result, a Nemesis event's reward and traded boon, the
-   * Phial's target at the fountain, a challenge switch's outcome, or the
-   * fight a locked door's press starts.
+   * Nemesis event's reward and traded boon, the Phial's target at the
+   * fountain, or the fight a locked door's press starts.
    */
   | {
       readonly picker:
         | 'traitOffer'
         | 'anvilResult'
         | 'hexActivation'
-        | 'stygianWellTwist'
         | 'nemesisEvent'
         | 'fountainRarity'
-        | 'challengeSwitchOutcome'
         | 'unlockExitFight';
       readonly timing: 'after';
     };
@@ -282,7 +280,11 @@ export type LiveStagedPicker =
   | 'nemesisEvent'
   /** The list a Well or Pool reroll restocks, pinned slot by slot. */
   | 'stygianWellRoll'
-  | 'purgingPoolRoll';
+  | 'purgingPoolRoll'
+  /** The item a Fateful Twist rolls as its purchase settles. */
+  | 'stygianWellTwist'
+  /** How a pressed challenge switch's fight ends. */
+  | 'challengeSwitchOutcome';
 
 const STAGED_PICKERS: ReadonlySet<string> = new Set<LiveStagedPicker>([
   'traitOffer',
@@ -1367,32 +1369,29 @@ function mysterySourcePicks(
 const after = (picker: Extract<LiveVerbChoice, { readonly timing: 'after' }>['picker']) =>
   frozen({ picker, timing: 'after' as const }) as LiveVerbChoice;
 
+/** A row's own address in its room. */
+function rowAddress(occurrence: OccurrenceAddress, reference: RoomActionReference) {
+  return createRoomActionAddress(
+    createBiomeAddress(occurrence.routeKey, occurrence.biomeKey),
+    occurrence.occurrenceId,
+    roomActionKey(reference),
+  );
+}
+
+/** The results a row settles itself, read at the row, each with a default. */
+type RowResultPicker = Extract<
+  LiveStagedPicker,
+  'stygianWellRoll' | 'purgingPoolRoll' | 'stygianWellTwist' | 'challengeSwitchOutcome'
+>;
+
 /**
- * A row's own result, read at the row on the edit placing it (or as it stands)
- * with the value that edit settles as its default: a Well's or Pool's rerolled
- * list, stocked as its reroll first settles.
+ * A row's own result, read on the edit placing the row (or as it stands) at
+ * the address its picker edits, with the value that edit settles as its
+ * default: a Well's or Pool's rerolled list stocked as its reroll first
+ * settles, a Fateful Twist's item, a switch's outcome.
  */
-function rowResult(
-  occurrence: OccurrenceAddress,
-  reference: RoomActionReference,
-): LiveStagedChoice {
-  const picker =
-    reference.kind === 'rerollStygianWell'
-      ? ('stygianWellRoll' as const)
-      : reference.kind === 'rerollPurgingPool'
-        ? ('purgingPoolRoll' as const)
-        : undefined;
-  if (picker === undefined) throw new Error(`${reference.kind} has no row result`);
-  return frozen({
-    picker,
-    timing: 'staged' as const,
-    owner: createRoomActionAddress(
-      createBiomeAddress(occurrence.routeKey, occurrence.biomeKey),
-      occurrence.occurrenceId,
-      roomActionKey(reference),
-    ),
-    defaulted: true as const,
-  });
+function rowResult(picker: RowResultPicker, owner: SemanticAddress): LiveStagedChoice {
+  return frozen({ picker, timing: 'staged' as const, owner, defaulted: true as const });
 }
 
 /**
@@ -1424,8 +1423,9 @@ function rowChoice(
     case 'interactKeepsakeRack':
       return after('keepsake');
     case 'rerollStygianWell':
+      return rowResult('stygianWellRoll', rowAddress(occurrence, reference));
     case 'rerollPurgingPool':
-      return rowResult(occurrence, reference);
+      return rowResult('purgingPoolRoll', rowAddress(occurrence, reference));
     case 'interactGorgon':
       return after('traitOffer');
     case 'interactEncounter': {
@@ -1454,12 +1454,23 @@ function rowChoice(
       const grant = catalog.rewards.shops.byKey.RoomShop?.groups.values
         .flatMap((group) => group.options.values)
         .find((option) => option.key === itemKey)?.stygianWell?.grant;
-      return grant?.kind === 'twist' ? after('stygianWellTwist') : undefined;
+      return grant?.kind === 'twist'
+        ? rowResult(
+            'stygianWellTwist',
+            createRoomFeatureAddress(occurrence, {
+              kind: 'stygianWellTwist',
+              generationKey: reference.generationKey,
+            }),
+          )
+        : undefined;
     }
     case 'useFountain':
       return after('fountainRarity');
     case 'interactChallengeSwitch':
-      return after('challengeSwitchOutcome');
+      return rowResult(
+        'challengeSwitchOutcome',
+        createRoomFeatureAddress(occurrence, { kind: 'challengeSwitch' }),
+      );
     case 'unlockExit':
       return after('unlockExitFight');
     case 'reroll':
@@ -1573,7 +1584,10 @@ function objectChoiceVerbs(
           participation: 'optional' as const,
           reference,
           commands: frozen([command]),
-          choice: rowResult(occurrence, reference),
+          choice: rowResult(
+            object === 'stygianWell' ? 'stygianWellRoll' : 'purgingPoolRoll',
+            rowAddress(occurrence, reference),
+          ),
         }),
       }),
     );

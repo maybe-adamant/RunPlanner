@@ -9,13 +9,12 @@ import { AnvilResultLauncher } from '../rewards/AnvilResultEditor';
 import { HexActivationLauncher } from '../rewards/HexActivationEditor';
 import { PomResolutionLauncher } from '../rewards/PomResolutionEditor';
 import { TraitOfferLauncher } from '../rewards/TraitOfferEditor';
-import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
 import { FountainRarityEffectRow } from './FountainRarityEffectRow';
 import { RowChoice } from './RowChoice';
 
 /**
- * The row's decisions in slot order: trait, Pom, Anvil and Path of Stars chips, then the pickup
- * outcome and what follows it, each marked as its row's choice; only those the row holds.
+ * The row's decisions in slot order: trait, Pom, Anvil and Path of Stars chips, then the
+ * fountain's target, each marked as its row's choice; only those the row holds.
  */
 export function roomActionInlineEditors(
   row: WorkspaceRoomActionRow,
@@ -90,14 +89,6 @@ export function roomActionInlineEditors(
     row.fountainRarity === undefined ? null : (
       <RowChoice choice="fountainRarity" key="fountainRarity" rowKey={row.key}>
         <FountainRarityEffectRow control={row.fountainRarity} interactions={interactions} />
-      </RowChoice>
-    ),
-    row.challengeSwitchOutcome === undefined ? null : (
-      <RowChoice choice="challengeSwitchOutcome" key="challengeSwitchOutcome" rowKey={row.key}>
-        <ChallengeSwitchOutcomeControls
-          interactions={interactions}
-          outcome={row.challengeSwitchOutcome}
-        />
       </RowChoice>
     ),
   ].filter((node) => node !== null);

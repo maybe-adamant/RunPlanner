@@ -9,7 +9,6 @@ import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
 import { TravelDealLine } from '../commerce/PurchaseRowControls';
 import { PurgingPoolRefreshRow } from '../commerce/PurgingPoolRefreshRow';
-import { StygianWellTwistResult } from '../commerce/StygianWellTwist';
 import { EncounterEventControls } from '../OccurrenceDirectRoomWorkbench';
 import { roomActionInlineEditors } from '../rowChoiceEditors';
 import { RowChoice } from '../RowChoice';
@@ -66,15 +65,6 @@ export function RoomMomentControls({
     row === undefined
       ? []
       : [
-          row.stygianWellTwist === undefined ? null : (
-            <StygianWellTwistResult
-              interactions={interactions}
-              key="twist"
-              label={row.label}
-              rowKey={row.key}
-              twist={row.stygianWellTwist}
-            />
-          ),
           ...roomActionInlineEditors(row, interactions),
           content === null || content === undefined || content === false ? null : (
             <RowChoice choice="keepsake" key="keepsake" rowKey={row.key}>

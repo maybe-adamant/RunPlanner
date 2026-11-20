@@ -1380,7 +1380,6 @@ describe('live interactions at a gap', () => {
       ['surface-anvil', 'anvilResult', 'buy'],
       ['surface-ordinary-hex-path', 'hexActivation', 'pickUp'],
       ['nemesis-f-trait-trade', 'nemesisEvent', 'talkTo'],
-      ['dream-mixed-handoff', 'stygianWellTwist', 'buy'],
       ['underworld-fg', 'fountainRarity', 'use'],
     ];
     const missing: string[] = [];

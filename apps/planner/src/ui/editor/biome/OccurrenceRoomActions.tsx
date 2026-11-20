@@ -791,7 +791,6 @@ export function RoomActionsWorkbench({
                         bought={rowName}
                         interactions={interactions}
                         label={row.label}
-                        rowKey={row.key}
                         twist={row.stygianWellTwist}
                       />
                     )

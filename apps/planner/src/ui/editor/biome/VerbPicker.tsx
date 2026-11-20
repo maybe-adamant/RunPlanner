@@ -33,6 +33,7 @@ import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
+import { wellArtwork } from '@planner/ui/artwork/well/wellArtwork';
 import { ContextualPickerList } from '@planner/ui/controls/ContextualPicker';
 import { useCommandsIntent } from '@planner/ui/controls/useCommandIntent';
 import {
@@ -95,6 +96,15 @@ type Step =
       readonly rowKey: string;
       /** The slot this step pins, by its place in the list. */
       readonly slot: number;
+      readonly said: string;
+    }
+  | {
+      /** A purchase's or press's own result, its settled value selected as the default. */
+      readonly kind: 'rowResult';
+      readonly picker: 'stygianWellTwist' | 'challengeSwitchOutcome';
+      readonly commands: readonly ProjectCommand[];
+      readonly owner: SemanticAddress;
+      readonly rowKey: string;
       readonly said: string;
     }
   | {
@@ -287,6 +297,18 @@ function EntriesStep({
                 owner: take.owner,
                 rowKey: take.rowKey,
                 slot: 0,
+                said,
+              });
+            return;
+          case 'stygianWellTwist':
+          case 'challengeSwitchOutcome':
+            if (take.rowKey !== undefined)
+              flow.go({
+                kind: 'rowResult',
+                picker: take.picker,
+                commands: take.commands,
+                owner: take.owner,
+                rowKey: take.rowKey,
                 said,
               });
             return;
@@ -505,6 +527,117 @@ function RollStep({
             : [...step.commands, interaction.intentFor(value).command];
         if (step.slot + 1 >= roll!.slots.length) flow.finish(commands, step.said);
         else flow.go({ ...step, commands, slot: step.slot + 1 });
+      }}
+    />
+  );
+}
+
+/** The staged edit's own row, read in the room holding the step's owner. */
+function useStagedRow(step: {
+  readonly commands: readonly ProjectCommand[];
+  readonly owner: SemanticAddress;
+  readonly rowKey: string;
+}) {
+  const staged = useStaged(step.commands);
+  const row = staged?.workspace
+    .roomOf(step.owner)
+    ?.roomActions?.rows.find((candidate) => candidate.key === step.rowKey);
+  return { staged, row };
+}
+
+/** Takes the verb as is when its staged row shows no result to pick. */
+function useFinishWithout(
+  flow: Flow,
+  step: { readonly commands: readonly ProjectCommand[]; readonly said: string },
+  none: boolean,
+) {
+  useEffect(() => {
+    if (none) flow.finish(step.commands, step.said);
+    // Settles once the staged row is read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [none]);
+}
+
+/** A Fateful Twist's item, read where buying it leaves it, the rolled item as its default. */
+function TwistStep({
+  flow,
+  step,
+}: {
+  readonly flow: Flow;
+  readonly step: Extract<Step, { readonly kind: 'rowResult' }>;
+}) {
+  const { staged, row } = useStagedRow(step);
+  const twist = row?.stygianWellTwist;
+  const interaction =
+    twist === undefined
+      ? undefined
+      : staged?.workspace.interactions.stygianWellTwistResults.get(twist.interactionKey);
+  const domain = useOptionalWorkspaceInteraction(interaction);
+  useEffect(() => {
+    domain.activate();
+    // Loads once per staged result.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interaction]);
+  useFinishWithout(flow, step, staged !== undefined && interaction === undefined);
+  return (
+    <StepList
+      choiceLabel="Twist result"
+      itemIcon={(itemKey: string) => wellArtwork[itemKey] ?? undefined}
+      model={domain.result}
+      onSelect={(itemKey) => {
+        if (twist === undefined || interaction === undefined) return;
+        flow.finish(
+          itemKey === twist.itemKey
+            ? step.commands
+            : [...step.commands, interaction.intentFor(itemKey).command],
+          step.said,
+        );
+      }}
+    />
+  );
+}
+
+/** How a pressed switch's fight ends, read where pressing it leaves it, its claim the default. */
+function SwitchOutcomeStep({
+  flow,
+  step,
+}: {
+  readonly flow: Flow;
+  readonly step: Extract<Step, { readonly kind: 'rowResult' }>;
+}) {
+  const { staged, row } = useStagedRow(step);
+  const outcome = row?.challengeSwitchOutcome;
+  const interaction =
+    outcome === undefined
+      ? undefined
+      : staged?.workspace.interactions.challengeSwitches.get(outcome.interactionKey);
+  useFinishWithout(flow, step, staged !== undefined && interaction === undefined);
+  return (
+    <StepList
+      choiceLabel="Outcome"
+      model={
+        outcome === undefined
+          ? undefined
+          : declaredChoicesPicker(
+              outcome.choices.map((choice) => ({
+                key: choice.key,
+                value: choice.key,
+                label: choice.nectar ? `${choice.label} with Nectar` : choice.label,
+              })),
+              outcome.current,
+            )
+      }
+      onSelect={(key) => {
+        const choice = outcome?.choices.find((candidate) => candidate.key === key);
+        if (outcome === undefined || interaction === undefined || choice === undefined) return;
+        const intent =
+          key === outcome.current
+            ? undefined
+            : interaction.outcomeIntentFor(choice.outcome, choice.nectar);
+        flow.finish(
+          intent === undefined ? step.commands : [...step.commands, intent.command],
+          step.said,
+        );
       }}
     />
   );
@@ -856,6 +989,12 @@ export function VerbPicker({
         return <RerollResultStep flow={flow} step={step} />;
       case 'roll':
         return <RollStep flow={flow} step={step} />;
+      case 'rowResult':
+        return step.picker === 'stygianWellTwist' ? (
+          <TwistStep flow={flow} step={step} />
+        ) : (
+          <SwitchOutcomeStep flow={flow} step={step} />
+        );
       case 'nemesisFamily':
         return <NemesisFamilyStep flow={flow} step={step} />;
       case 'nemesisDetail':

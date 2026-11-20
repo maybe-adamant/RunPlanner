@@ -13,6 +13,7 @@ import { hintProps } from '@planner/ui/controls/hint';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { VerbPicker } from './VerbPicker';
+import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
 import { roomActionInlineEditors } from './rowChoiceEditors';
 
 type Conversion = NonNullable<WorkspaceRewardControl['conversions']>[number];
@@ -211,7 +212,7 @@ export function RoomActionArtificerOutput({
   );
 }
 
-/** The row's decisions on its Timeline line. */
+/** The row's decisions on its Timeline line, then the outcome of a switch it presses. */
 export function RoomActionInlineEditors({
   row,
   interactions,
@@ -219,5 +220,15 @@ export function RoomActionInlineEditors({
   readonly row: WorkspaceRoomActionRow;
   readonly interactions: WorkspaceInteractionCatalog;
 }) {
-  return <>{roomActionInlineEditors(row, interactions)}</>;
+  return (
+    <>
+      {roomActionInlineEditors(row, interactions)}
+      {row.challengeSwitchOutcome === undefined ? null : (
+        <ChallengeSwitchOutcomeControls
+          interactions={interactions}
+          outcome={row.challengeSwitchOutcome}
+        />
+      )}
+    </>
+  );
 }

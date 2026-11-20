@@ -147,6 +147,38 @@ describe('a follow-up as a step of its verb', () => {
   });
 });
 
+describe('a purchase’s or press’s result as a step of its verb', () => {
+  /** The F Postboss taken back to its first two rows, its Fateful Twist still unbought. */
+  const twistUnbought = () =>
+    withoutRoomActionOrder(loadUnderworldTwistScyllaCheckpoint(), 'F', postboss, 2);
+  /** Golden F with an Unseen Sigil switch observed in its fifth room. */
+  const withSwitch = () =>
+    applyProjectCommand(createGoldenFGHIProject(), catalog, {
+      kind: 'ReplaceChallengeSwitch',
+      occurrence: createOccurrenceAddress(goldenFBiome, switchRoom),
+      variantKey: 'PerfectClearChallengeSwitch_Pom',
+    });
+
+  it('buys a Fateful Twist with its rolled item, on the map and on the Timeline', async () => {
+    const steps = await takeOnMap(twistUnbought(), postboss, 'Stygian Well', 'Buy Fateful Twist');
+    expect(steps).toHaveLength(1);
+    cleanup();
+    expect(
+      await takeOnTimeline(twistUnbought(), postboss, 'Stygian Well', 'Buy Fateful Twist'),
+    ).toEqual(steps);
+  });
+
+  it("presses a switch with its fight's outcome, on the map and on the Timeline", async () => {
+    const steps = await takeOnMap(withSwitch(), switchRoom, 'Unseen Sigil', 'Press Unseen Sigil');
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toContain('Outcome');
+    cleanup();
+    expect(
+      await takeOnTimeline(withSwitch(), switchRoom, 'Unseen Sigil', 'Press Unseen Sigil'),
+    ).toEqual(steps);
+  });
+});
+
 describe('reopening a follow-up from its mark', () => {
   it("reopens a Well reroll's restocked list from the Well at its moment", async () => {
     const view = await openRoom(withScreenRerolls(), postboss);
@@ -170,16 +202,6 @@ describe('reopening a follow-up from its mark', () => {
 });
 
 describe('room map follow-ups', () => {
-  it("opens a Fateful Twist's result on the map", async () => {
-    await legacyTakeOnMap(
-      withoutRoomActionOrder(loadUnderworldTwistScyllaCheckpoint(), 'F', postboss, 2),
-      postboss,
-      'Stygian Well',
-      'Buy Fateful Twist',
-    );
-    await expectOpenedOnMap('After: Buy Fateful Twist', 'stygianWellTwist');
-  });
-
   it("opens the Keepsake Rack's keepsake on the map", async () => {
     await legacyTakeOnMap(
       withoutRoomActionOrder(loadUnderworldFGCheckpoint(), 'F', postboss, 1),
@@ -188,16 +210,6 @@ describe('room map follow-ups', () => {
       'Use Keepsake Rack',
     );
     await expectOpenedOnMap('After: Use Keepsake Rack', 'keepsake');
-  });
-
-  it("opens a pressed switch's outcome on the map", async () => {
-    const project = applyProjectCommand(createGoldenFGHIProject(), catalog, {
-      kind: 'ReplaceChallengeSwitch',
-      occurrence: createOccurrenceAddress(goldenFBiome, switchRoom),
-      variantKey: 'PerfectClearChallengeSwitch_Pom',
-    });
-    await legacyTakeOnMap(project, switchRoom, 'Unseen Sigil', 'Press Unseen Sigil');
-    await expectOpenedOnMap('After: Use Unseen Sigil', 'challengeSwitchOutcome');
   });
 });
 

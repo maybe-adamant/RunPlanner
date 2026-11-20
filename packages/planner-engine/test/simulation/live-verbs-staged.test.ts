@@ -19,6 +19,8 @@ import {
   type ProjectCommand,
   type ProjectDocument,
   type RoomActionAddress,
+  type RoomFeatureAddress,
+  type StygianWellGenerationKey,
   type SemanticAddress,
   type TraitOfferAddress,
   createTraitOfferAddress,
@@ -30,6 +32,7 @@ import {
   findingsAddedSince,
   levelResolutionCandidateForProjectEvaluationAssembly,
   purgingPoolCandidateForProjectEvaluationAssembly,
+  roomObjectInteractionsForProjectEvaluationAssembly,
   stygianWellCandidateForProjectEvaluationAssembly,
   nemesisRandomEventCandidateSupportForProjectEvaluationAssembly,
   rerollSurfaceForProjectEvaluationAssembly,
@@ -40,6 +43,7 @@ import { checkpointRegistry } from '@run-planner/test-fixtures/checkpoints/regis
 import {
   loadUnderworldFGCheckpoint,
   loadUnderworldFStygianWellCheckpoint,
+  loadUnderworldTwistScyllaCheckpoint,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import {
   authorTestTraitsAndRequiredItems,
@@ -48,6 +52,7 @@ import {
 import { loadSurfaceNOProject } from '@run-planner/test-fixtures/surface';
 import {
   createCompleteFGProject,
+  createGoldenFGHIProject,
   createFMidshopUnresolvedBlindBoxBeforePomProject,
   fMidshopPomShopId,
   goldenFBiome,
@@ -180,6 +185,14 @@ function witness(
   return { staged, saved: saved.assembly, pick };
 }
 
+/** The room a room feature belongs to. */
+function featureRoom(feature: RoomFeatureAddress): OccurrenceAddress {
+  return createOccurrenceAddress(
+    createBiomeAddress(feature.routeKey, feature.biomeKey),
+    feature.occurrenceId,
+  );
+}
+
 /** A command of the picker's kind, for checking which owner it edits. */
 function probePick(choice: LiveStagedChoice): ProjectCommand {
   const owner = choice.owner as never;
@@ -221,6 +234,24 @@ function probePick(choice: LiveStagedChoice): ProjectCommand {
       };
     case 'purgingPoolRoll':
       return { kind: 'ReplacePurgingPoolRollSlot', action: owner, slotKey: 'left', traitKey: 'x' };
+    case 'stygianWellTwist': {
+      const twist = owner as RoomFeatureAddress & {
+        readonly target: { readonly generationKey: StygianWellGenerationKey };
+      };
+      return {
+        kind: 'ReplaceStygianWellTwistResult',
+        occurrence: featureRoom(twist),
+        generationKey: twist.target.generationKey,
+        itemKey: null,
+      };
+    }
+    case 'challengeSwitchOutcome':
+      return {
+        kind: 'ReplaceChallengeSwitchOutcome',
+        occurrence: featureRoom(owner as RoomFeatureAddress),
+        outcome: 'left',
+        nectarDropped: false,
+      };
   }
 }
 
@@ -662,6 +693,55 @@ describe('a row’s own result as a step of its verb', () => {
       slotKey: 'healing',
       itemKey: roll(at)!.candidateItemKeysBySlot.healing![0]!,
     }));
+  });
+
+  it('stages a Fateful Twist’s item with the drawn item as its default', () => {
+    // The F Postboss taken back to its first two rows, its Fateful Twist still unbought.
+    const project = loadUnderworldTwistScyllaCheckpoint();
+    const order = project.route.biomes
+      .find(({ biomeKey }) => biomeKey === 'F')!
+      .topology!.occurrences.find(({ occurrenceId }) => occurrenceId === postboss.occurrenceId)!
+      .roomActions.order;
+    const found = atFrontier(
+      applyProjectCommand(project, catalog, {
+        kind: 'ResetRoomActionsAfter',
+        occurrence: postboss,
+        afterActionKey: roomActionKey(order[1]!),
+      }),
+      postboss,
+      'stygianWellTwist',
+    );
+    expect(found.choice.defaulted).toBe(true);
+    const owner = found.choice.owner as RoomFeatureAddress & {
+      readonly target: { readonly generationKey: StygianWellGenerationKey };
+    };
+    const twist = (staged: ProjectEvaluationAssembly) =>
+      stygianWellCandidateForProjectEvaluationAssembly(staged, found.room)
+        ?.twistCandidateItemKeysByGeneration[owner.target.generationKey];
+    witness(found, twist, (at) => ({
+      kind: 'ReplaceStygianWellTwistResult',
+      occurrence: found.room,
+      generationKey: owner.target.generationKey,
+      itemKey: twist(at)!.at(-1)!,
+    }));
+  });
+
+  it('stages a pressed switch’s outcome with its claim as the default', () => {
+    const switchRoom = createOccurrenceAddress(goldenFBiome, 'golden-f-b5-e1' as never);
+    const found = atFrontier(
+      applyProjectCommand(createGoldenFGHIProject(), catalog, {
+        kind: 'ReplaceChallengeSwitch',
+        occurrence: switchRoom,
+        variantKey: 'PerfectClearChallengeSwitch_Pom',
+      }),
+      switchRoom,
+      'challengeSwitchOutcome',
+    );
+    expect(found.choice.defaulted).toBe(true);
+    const outcome = (staged: ProjectEvaluationAssembly) =>
+      roomObjectInteractionsForProjectEvaluationAssembly(staged, found.room)?.challengeSwitch
+        ?.outcome;
+    witness(found, outcome, (at) => outcome(at)!.choices.at(-1)!.command);
   });
 
   it('stages a Pool reroll’s restocked list with the drawn list as its default', () => {
