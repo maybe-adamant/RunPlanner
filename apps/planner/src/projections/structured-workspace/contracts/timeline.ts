@@ -459,9 +459,14 @@ export interface WorkspaceLiveMapThing extends WorkspaceLiveFace {
   readonly spot: import('@run-planner/engine/simulation').RoomMapSpot;
   /**
    * Where its verbs are listed: the live thing whose menu holds them and, for one part of an
-   * object (a World Shop item, the Travel Deal refill), the row its own verbs act on.
+   * object (a World Shop item, the Travel Deal refill), the row its own verbs act on; `rows`
+   * are every row acting on it, so the moment of any of them reopens its decision here.
    */
-  readonly verbs?: { readonly item: string; readonly acts?: string };
+  readonly verbs?: {
+    readonly item: string;
+    readonly acts?: string;
+    readonly rows: readonly string[];
+  };
   /** The map draws it as its own mark (the Ship wheel, a Fields cage); only its verbs open here. */
   readonly ownMark?: true;
 }

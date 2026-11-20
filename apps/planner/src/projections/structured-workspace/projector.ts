@@ -948,13 +948,14 @@ export function createStructuredWorkspaceProjection(
       registerWorkspaceFindingDestinations(evaluation.findings, focusByOwner, route);
       const projectAddress = { kind: 'project' as const };
       const walkStop = walkStopOf(catalog, evaluation.route.issue, focusByOwner, route);
-      const roomActionsOf = roomActionsByOwner(route);
+      const roomOf = roomsByOwner(route);
       const result = Object.freeze({
         ...(walkStop === undefined ? {} : { walkStop }),
+        roomOf,
         roomActionLabel: (owner: SemanticAddress, actionKey: string) =>
-          roomActionsOf(owner)?.rows.find((row) => row.key === actionKey)?.label,
+          roomOf(owner)?.roomActions?.rows.find((row) => row.key === actionKey)?.label,
         roomEventPointName: (owner: SemanticAddress, point: RoomEventPoint) =>
-          roomActionsOf(owner)?.pointName(point),
+          roomOf(owner)?.roomActions?.pointName(point),
         authoringReadiness: (owner: SemanticAddress) => authoringReadinessAt(assembly, owner),
         focusByOwner,
         findingsByRepairTarget: indexFindingsByRepairTarget(
@@ -982,15 +983,15 @@ export function createStructuredWorkspaceProjection(
   return service;
 }
 
-/** Each projected room's Timeline, read by the room holding an owner. */
-function roomActionsByOwner(
+/** Each projected room, read by the room holding an owner. */
+function roomsByOwner(
   route: import('./contracts/structure').WorkspaceRoute,
-): (owner: SemanticAddress) => import('./contracts/timeline').WorkspaceRoomActions | undefined {
-  const rooms = new Map<string, import('./contracts/timeline').WorkspaceRoomActions>();
+): (owner: SemanticAddress) => import('./contract').WorkspaceRoomSummary | undefined {
+  const rooms = new Map<string, import('./contract').WorkspaceRoomSummary>();
   for (const biome of route.biomes)
     for (const node of [...biome.nodes, ...biome.completionOutline])
-      if (node.kind === 'occurrenceWorkbench' && node.room.roomActions !== undefined)
-        rooms.set(`${biome.biomeKey}\u0000${node.room.occurrenceId}`, node.room.roomActions);
+      if (node.kind === 'occurrenceWorkbench')
+        rooms.set(`${biome.biomeKey}\u0000${node.room.occurrenceId}`, node.room);
   return (owner) =>
     'biomeKey' in owner && 'occurrenceId' in owner
       ? rooms.get(`${owner.biomeKey}\u0000${owner.occurrenceId}`)

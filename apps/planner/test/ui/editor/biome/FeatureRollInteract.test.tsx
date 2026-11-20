@@ -9,7 +9,7 @@ import type { PlannerApplication } from '@planner/composition/createApplication'
 import { loadUnderworldFStygianWellCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { renderOccurrenceWorkbench } from '@planner-test/support/biome-workbench';
 import { completionOccurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
-import { takeLive } from '@planner-test/support/live-row';
+import { takeLive, takeStepDefaults } from '@planner-test/support/live-row';
 
 afterEach(cleanup);
 
@@ -66,7 +66,9 @@ it('rerolls the Well from the live row', async () => {
   const well = screen.getByRole('group', { name: 'Stygian Well configuration' });
   expect(within(well).queryByRole('checkbox', { name: /^Purchased/ })).toBeNull();
   openRoomTab('Room Timeline');
+  // The reroll takes its restocked list as drawn.
   await takeLive(view.user, 'Stygian Well', 'Reroll');
+  await takeStepDefaults(view.user);
   await waitFor(() =>
     expect(roomOrder(view.application).at(-1)).toMatchObject({ kind: 'rerollStygianWell' }),
   );

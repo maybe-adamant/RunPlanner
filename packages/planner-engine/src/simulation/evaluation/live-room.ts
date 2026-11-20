@@ -235,8 +235,6 @@ export type LiveVerbChoice =
       readonly owner: AcquisitionEntryAddress;
       readonly values: readonly LiveMysterySourcePick[];
     }
-  /** The list a Well or Pool reroll restocks, pinned slot by slot. */
-  | { readonly picker: 'stygianWellRoll' | 'purgingPoolRoll'; readonly timing: 'after' }
   /** The keepsake the rack swaps in; with none chosen the held keepsake stays. */
   | { readonly picker: 'keepsake'; readonly timing: 'after' }
   /**
@@ -270,7 +268,10 @@ export interface LiveWheelPick {
   readonly commands: readonly ProjectCommand[];
 }
 
-/** The pickers whose options are read on a staged edit, as on a placed row. */
+/**
+ * The pickers whose options are read on a staged edit, as on a placed row. A
+ * row's own result (a rerolled list) is read at the row itself.
+ */
 export type LiveStagedPicker =
   | 'traitOffer'
   | 'levelResolution'
@@ -278,7 +279,10 @@ export type LiveStagedPicker =
   | 'hexActivation'
   | 'fountainRarity'
   | 'rerollResult'
-  | 'nemesisEvent';
+  | 'nemesisEvent'
+  /** The list a Well or Pool reroll restocks, pinned slot by slot. */
+  | 'stygianWellRoll'
+  | 'purgingPoolRoll';
 
 const STAGED_PICKERS: ReadonlySet<string> = new Set<LiveStagedPicker>([
   'traitOffer',
@@ -301,6 +305,11 @@ export interface LiveStagedChoice {
   readonly picker: LiveStagedPicker;
   readonly timing: 'staged';
   readonly owner: SemanticAddress;
+  /**
+   * The verb's own edit settles a value the picker shows as its default, which
+   * taking the verb as is keeps; without one the picker asks.
+   */
+  readonly defaulted?: true;
 }
 
 /** Whether Sea Star copies the pickup, with the commands taking it that way. */
@@ -1359,6 +1368,34 @@ const after = (picker: Extract<LiveVerbChoice, { readonly timing: 'after' }>['pi
   frozen({ picker, timing: 'after' as const }) as LiveVerbChoice;
 
 /**
+ * A row's own result, read at the row on the edit placing it (or as it stands)
+ * with the value that edit settles as its default: a Well's or Pool's rerolled
+ * list, stocked as its reroll first settles.
+ */
+function rowResult(
+  occurrence: OccurrenceAddress,
+  reference: RoomActionReference,
+): LiveStagedChoice {
+  const picker =
+    reference.kind === 'rerollStygianWell'
+      ? ('stygianWellRoll' as const)
+      : reference.kind === 'rerollPurgingPool'
+        ? ('purgingPoolRoll' as const)
+        : undefined;
+  if (picker === undefined) throw new Error(`${reference.kind} has no row result`);
+  return frozen({
+    picker,
+    timing: 'staged' as const,
+    owner: createRoomActionAddress(
+      createBiomeAddress(occurrence.routeKey, occurrence.biomeKey),
+      occurrence.occurrenceId,
+      roomActionKey(reference),
+    ),
+    defaulted: true as const,
+  });
+}
+
+/**
  * The outcome a row of this kind settles on its own picker once it stands: the
  * rack's keepsake, a rerolled list, a contact's trait offer or Nemesis event,
  * a Fateful Twist's result, the Phial's target, a switch's outcome, a
@@ -1387,9 +1424,8 @@ function rowChoice(
     case 'interactKeepsakeRack':
       return after('keepsake');
     case 'rerollStygianWell':
-      return after('stygianWellRoll');
     case 'rerollPurgingPool':
-      return after('purgingPoolRoll');
+      return rowResult(occurrence, reference);
     case 'interactGorgon':
       return after('traitOffer');
     case 'interactEncounter': {
@@ -1537,13 +1573,7 @@ function objectChoiceVerbs(
           participation: 'optional' as const,
           reference,
           commands: frozen([command]),
-          choice: frozen({
-            picker:
-              object === 'stygianWell'
-                ? ('stygianWellRoll' as const)
-                : ('purgingPoolRoll' as const),
-            timing: 'after' as const,
-          }),
+          choice: rowResult(occurrence, reference),
         }),
       }),
     );

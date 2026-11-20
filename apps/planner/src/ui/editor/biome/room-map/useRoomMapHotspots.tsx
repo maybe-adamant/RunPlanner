@@ -60,14 +60,17 @@ export function useRoomMapHotspots({
   }, [live, gap, row]);
   const hotspot = (thing: WorkspaceLiveMapThing) => {
     const verbs = thing.verbs;
-    const item =
-      position === undefined || verbs === undefined ? undefined : position.items.get(verbs.item);
-    if (position === undefined || verbs === undefined || item === undefined) return undefined;
-    // A mark the moment offers nothing for opens nothing; the moment's own row lists its verbs.
+    if (position === undefined || verbs === undefined) return undefined;
+    const item = position.items.get(verbs.item);
+    // The moment's own row reopens its decision on the thing it acts on; any other mark the
+    // moment offers nothing for opens nothing.
+    const own = row !== undefined && verbs.rows.includes(row);
     const offered =
-      verbs.acts === undefined
-        ? item.verbs.length > 0
-        : verbs.acts === row || item.verbs.some((verb) => verb.acts === verbs.acts);
+      own ||
+      (item !== undefined &&
+        (verbs.acts === undefined
+          ? item.verbs.length > 0
+          : item.verbs.some((verb) => verb.acts === verbs.acts)));
     if (!offered) return undefined;
     return (trigger: ReactElement): ReactNode => (
       <VerbPicker

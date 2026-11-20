@@ -1063,6 +1063,8 @@ export interface StructuredWorkspaceProjection {
   readonly interactions: WorkspaceInteractionCatalog;
   readonly marker: WorkspaceMarker;
   readonly runStateLaunchers: ReadonlyMap<string, WorkspaceRunStateLauncher>;
+  /** The projected room holding an owner, such as a row's address. */
+  readonly roomOf: (owner: SemanticAddress) => WorkspaceRoomSummary | undefined;
   /** A Timeline row's label, in the projected room holding the owner. */
   readonly roomActionLabel: (owner: SemanticAddress, actionKey: string) => string | undefined;
   /** An event point named with its phase, in the projected room holding the owner. */

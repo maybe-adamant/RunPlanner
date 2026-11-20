@@ -5,22 +5,17 @@ import {
   type WorkspaceFeatureRollSlot,
   type WorkspaceInteractionCatalog,
 } from '@planner/projections/structured-workspace';
-import { traitIcon } from '@planner/ui/artwork/traitArtwork';
-import { wellArtwork } from '@planner/ui/artwork/well/wellArtwork';
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
 import { useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import { NumberedSlot, NumberedSlots } from '@planner/ui/editor/rewards/NumberedSlots';
+import { rollIcon } from './rollIcon';
 
 const emptyPicker: ContextualPickerModel<string> = Object.freeze({
   sections: Object.freeze([]),
 });
-
-function rollIcon(feature: RollFeature, key: string) {
-  return feature === 'stygianWell' ? (wellArtwork[key] ?? undefined) : traitIcon(key);
-}
 
 /** The restocked slots of a Well or Pool reroll on its Timeline row. */
 export function FeatureRollSlots({

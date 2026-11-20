@@ -830,21 +830,12 @@ export function RoomActionsWorkbench({
               )}
               {row.featureRoll === undefined ? null : (
                 // A reroll's restocked slots follow its die on the label's line.
-                <RowChoice
-                  choice={
-                    row.featureRoll.feature === 'stygianWell'
-                      ? 'stygianWellRoll'
-                      : 'purgingPoolRoll'
-                  }
-                  rowKey={row.key}
-                >
-                  <FeatureRollSlots
-                    feature={row.featureRoll.feature}
-                    interactions={interactions}
-                    label={row.label}
-                    slots={row.featureRoll.slots}
-                  />
-                </RowChoice>
+                <FeatureRollSlots
+                  feature={row.featureRoll.feature}
+                  interactions={interactions}
+                  label={row.label}
+                  slots={row.featureRoll.slots}
+                />
               )}
               <RoomActionArtificerOutput
                 announce={setAnnouncement}

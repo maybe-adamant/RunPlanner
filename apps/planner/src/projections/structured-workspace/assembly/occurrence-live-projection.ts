@@ -712,13 +712,22 @@ export function projectRoomLive(input: {
         key: `pickup:${rowKey}`,
         label: face.place === undefined ? name : `${name} · ${face.place.label}`,
         spot: thing.spot,
-        ...(pickup === undefined ? {} : { verbs: Object.freeze({ item: itemKey(pickup) }) }),
+        ...(pickup === undefined
+          ? {}
+          : { verbs: Object.freeze({ item: itemKey(pickup), rows: Object.freeze([rowKey]) }) }),
       });
     }
     const ownerKey = semanticAddressKey(item.owner);
     const object = liveObject(item);
     if (object === undefined) return undefined;
     const part = thing.part;
+    const rows = Object.freeze([
+      ...new Set(
+        object.verbs.flatMap((verb) =>
+          verb.reference === undefined ? [] : [roomActionKey(verb.reference)],
+        ),
+      ),
+    ]);
     if (item.object === 'rewardWheel' || item.object === 'fieldsCage')
       return part !== undefined
         ? undefined
@@ -727,7 +736,7 @@ export function projectRoomLive(input: {
             label: objectFace(object).label,
             object: item.object,
             spot: thing.spot,
-            verbs: Object.freeze({ item: itemKey(object) }),
+            verbs: Object.freeze({ item: itemKey(object), rows }),
             ownMark: true as const,
           });
     if (part !== undefined) {
@@ -745,7 +754,11 @@ export function projectRoomLive(input: {
         key: `${item.object}:${ownerKey}:${part.kind === 'travelDealRefill' ? part.kind : part.offerKey}`,
         label: name,
         spot: thing.spot,
-        verbs: Object.freeze({ item: itemKey(object), acts: roomActionKey(reference) }),
+        verbs: Object.freeze({
+          item: itemKey(object),
+          acts: roomActionKey(reference),
+          rows: Object.freeze([roomActionKey(reference)]),
+        }),
       });
     }
     const { label, portrait } = objectFace(object);
@@ -755,7 +768,7 @@ export function projectRoomLive(input: {
       label,
       object: item.object,
       spot: thing.spot,
-      verbs: Object.freeze({ item: itemKey(object) }),
+      verbs: Object.freeze({ item: itemKey(object), rows }),
     });
   };
   const mapMoment = (

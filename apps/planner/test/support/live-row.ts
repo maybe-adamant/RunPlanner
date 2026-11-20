@@ -53,6 +53,27 @@ export async function takeAtStop(
   await user.click(await screen.findByRole('option', { name: verb }));
 }
 
+/**
+ * Takes each step the open verb picker continues with at its selected value, the default the
+ * verb's edit settles, until the picker closes; returns what each step showed.
+ */
+export async function takeStepDefaults(user: UserEvent): Promise<string[]> {
+  const steps: string[] = [];
+  for (;;) {
+    const picker = document.querySelector<HTMLElement>('.contextual-picker-popover');
+    if (picker === null) return steps;
+    steps.push(picker.textContent ?? '');
+    const selected = await waitFor(() => {
+      const option = picker.querySelector<HTMLElement>(
+        '[role="option"][data-selected-value="true"]',
+      );
+      expect(option).not.toBeNull();
+      return option!;
+    });
+    await user.click(selected);
+  }
+}
+
 /** Saves the dialog a staged verb opened on the value it opened with, taking the verb. */
 export async function saveStaged(user: UserEvent): Promise<void> {
   const dialog = await screen.findByRole('dialog');

@@ -1047,7 +1047,7 @@ whose commands it supplies (a reroll press's target, the offer a wheel's
 choice takes, each offer placing the choice with it picked) or
 **after** one that applies as is: the outcome the placed row settles, opened
 once the row stands (a Pom's level, a
-pickup's, purchase's or contact's trait offer, an Anvil of Fates result, a Path of Stars screen, a rerolled list, the
+pickup's, purchase's or contact's trait offer, an Anvil of Fates result, a Path of Stars screen, the
 rack's keepsake, the item Travel Deal restocks, a
 Fateful Twist's result, a Nemesis event's reward and traded boon, the Phial's
 target, a challenge switch's outcome, a locked door's fight, a press's
@@ -1099,6 +1099,11 @@ by settling its commands with the result's own command as one edit, which is
 the two edits in one; discarding the stage leaves the plan untouched. What the
 staged edit adds is shown with its result and never refuses it. A new press
 names its result the same way once its target is chosen.
+
+A result the verb's own edit settles with a default is staged the same way, at
+its row, everywhere the verb is offered: a Well's or Pool's rerolled list,
+stocked as the reroll first settles. The result names its default; taking the
+verb as is keeps it, so editing the result is still the one edit.
 
 At the frontier the room publishes its **progression**: leaving, once the
 walk passes the room with nothing required live, or choosing the next Ship

@@ -7,7 +7,6 @@ import {
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
-import { FeatureRollSlots } from '../commerce/FeatureRollInteract';
 import { TravelDealLine } from '../commerce/PurchaseRowControls';
 import { PurgingPoolRefreshRow } from '../commerce/PurgingPoolRefreshRow';
 import { StygianWellTwistResult } from '../commerce/StygianWellTwist';
@@ -67,22 +66,6 @@ export function RoomMomentControls({
     row === undefined
       ? []
       : [
-          row.featureRoll === undefined ? null : (
-            <RowChoice
-              choice={
-                row.featureRoll.feature === 'stygianWell' ? 'stygianWellRoll' : 'purgingPoolRoll'
-              }
-              key="roll"
-              rowKey={row.key}
-            >
-              <FeatureRollSlots
-                feature={row.featureRoll.feature}
-                interactions={interactions}
-                label={row.label}
-                slots={row.featureRoll.slots}
-              />
-            </RowChoice>
-          ),
           row.stygianWellTwist === undefined ? null : (
             <StygianWellTwistResult
               interactions={interactions}

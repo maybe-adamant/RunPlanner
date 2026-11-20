@@ -41,6 +41,7 @@ import {
   useWorkspaceInteractionController,
 } from '@planner/ui/controls/useWorkspaceInteraction';
 import { pickerRowIcon, rewardPickerNext } from '../rewards/rewardPickerSteps';
+import { rollIcon } from './commerce/rollIcon';
 import { WorkspaceStageContext } from '../workspaceStage';
 import { faceIcon } from './liveThingIcon';
 import { actionRowElement, openPlacedRow } from './placedRow';
@@ -84,6 +85,16 @@ type Step =
       readonly commands: readonly ProjectCommand[];
       readonly interactionKey?: string;
       readonly rowKey: string;
+      readonly said: string;
+    }
+  | {
+      readonly kind: 'roll';
+      readonly commands: readonly ProjectCommand[];
+      /** The reroll row, whose restocked slots are pinned one after another. */
+      readonly owner: SemanticAddress;
+      readonly rowKey: string;
+      /** The slot this step pins, by its place in the list. */
+      readonly slot: number;
       readonly said: string;
     }
   | {
@@ -267,6 +278,18 @@ function EntriesStep({
               said,
             });
             return;
+          case 'stygianWellRoll':
+          case 'purgingPoolRoll':
+            if (take.rowKey !== undefined)
+              flow.go({
+                kind: 'roll',
+                commands: take.commands,
+                owner: take.owner,
+                rowKey: take.rowKey,
+                slot: 0,
+                said,
+              });
+            return;
           case 'rerollResult':
             if (take.rowKey !== undefined)
               flow.go({
@@ -430,6 +453,58 @@ function RewardSteps({
         const next = rewardPickerNext(at.step, offer);
         if (next.kind === 'commit') onCommit(next.offer);
         else setAt({ step: next.step, seed: offer });
+      }}
+    />
+  );
+}
+
+/**
+ * A reroll's restocked list, read where the reroll's edit leaves it: each slot in turn, its drawn
+ * item selected as the default, each pick read where the picks before it leave the list.
+ */
+function RollStep({
+  flow,
+  step,
+}: {
+  readonly flow: Flow;
+  readonly step: Extract<Step, { readonly kind: 'roll' }>;
+}) {
+  const staged = useStaged(step.commands);
+  const roll = staged?.workspace
+    .roomOf(step.owner)
+    ?.roomActions?.rows.find((row) => row.key === step.rowKey)?.featureRoll;
+  const slot = roll?.slots[step.slot];
+  const interaction =
+    slot === undefined
+      ? undefined
+      : staged?.workspace.interactions.featureRollSlots.get(slot.interactionKey);
+  const domain = useOptionalWorkspaceInteraction(interaction);
+  useEffect(() => {
+    domain.activate();
+    // Loads once per staged slot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interaction]);
+  // A list with no slot left to pin is the whole edit.
+  const done = staged !== undefined && slot === undefined;
+  useEffect(() => {
+    if (done) flow.finish(step.commands, step.said);
+    // Settles once the staged list is read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
+  return (
+    <StepList
+      choiceLabel={slot?.label ?? 'Slot'}
+      {...(roll === undefined ? {} : { itemIcon: (key: string) => rollIcon(roll.feature, key) })}
+      key={step.slot}
+      model={domain.result}
+      onSelect={(value) => {
+        if (slot === undefined || interaction === undefined) return;
+        const commands =
+          value === slot.value
+            ? step.commands
+            : [...step.commands, interaction.intentFor(value).command];
+        if (step.slot + 1 >= roll!.slots.length) flow.finish(commands, step.said);
+        else flow.go({ ...step, commands, slot: step.slot + 1 });
       }}
     />
   );
@@ -779,6 +854,8 @@ export function VerbPicker({
         return <RerollTargetStep flow={flow} interactions={interactions} step={step} />;
       case 'rerollResult':
         return <RerollResultStep flow={flow} step={step} />;
+      case 'roll':
+        return <RollStep flow={flow} step={step} />;
       case 'nemesisFamily':
         return <NemesisFamilyStep flow={flow} step={step} />;
       case 'nemesisDetail':

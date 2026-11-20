@@ -29,13 +29,18 @@ import {
   createPreparedProjectCandidateSession,
   findingsAddedSince,
   levelResolutionCandidateForProjectEvaluationAssembly,
+  purgingPoolCandidateForProjectEvaluationAssembly,
+  stygianWellCandidateForProjectEvaluationAssembly,
   nemesisRandomEventCandidateSupportForProjectEvaluationAssembly,
   rerollSurfaceForProjectEvaluationAssembly,
   settleProjectEdits,
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
 import { checkpointRegistry } from '@run-planner/test-fixtures/checkpoints/registry';
-import { loadUnderworldFGCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
+import {
+  loadUnderworldFGCheckpoint,
+  loadUnderworldFStygianWellCheckpoint,
+} from '@run-planner/test-fixtures/checkpoints/underworld';
 import {
   authorTestTraitsAndRequiredItems,
   purchaseTestHermesShrineOffer,
@@ -57,7 +62,7 @@ import {
 } from '../../src/simulation/evaluation/live-room';
 import { roomOrder, throughBiome } from '../support/live-room';
 import { evaluate, settleEdit } from '../support/live-verbs';
-import { supportedRerollRewards, withArcana } from '../support/rerolls';
+import { supportedRerollRewards, withArcana, withJudgment } from '../support/rerolls';
 
 interface Found {
   readonly before: ProjectEvaluationAssembly;
@@ -207,6 +212,15 @@ function probePick(choice: LiveStagedChoice): ProjectCommand {
       };
     case 'nemesisEvent':
       return { kind: 'SelectNemesisRandomEventFamily', event: owner, family: 'freeItem' };
+    case 'stygianWellRoll':
+      return {
+        kind: 'ReplaceStygianWellRollOffer',
+        action: owner,
+        slotKey: 'healing',
+        itemKey: 'x',
+      };
+    case 'purgingPoolRoll':
+      return { kind: 'ReplacePurgingPoolRollSlot', action: owner, slotKey: 'left', traitKey: 'x' };
   }
 }
 
@@ -598,6 +612,71 @@ describe('staged owners', () => {
         'traitOffer',
       ]),
     );
+  });
+});
+
+describe('a row’s own result as a step of its verb', () => {
+  /** The F Postboss with the screen-reroll card held, so its Well and Pool can reroll. */
+  const postboss = createOccurrenceAddress(goldenFBiome, 'golden-f-preboss-shop:postboss' as never);
+  const rerollingPostboss = () =>
+    withJudgment(
+      withArcana(loadUnderworldFStygianWellCheckpoint(), ['DoorReroll']),
+      'F',
+      'golden-f-preboss-shop:boss',
+      ['ScreenReroll', 'StartingGold', 'HealthRegen', 'BonusDodge', 'TradeOff'],
+    );
+  /** The verb the room's frontier stages its result on, the room as the plan stands. */
+  const atFrontier = (
+    project: ProjectDocument,
+    room: OccurrenceAddress,
+    picker: LiveStagedPicker,
+  ) => {
+    const before = evaluate(project);
+    const live = liveRoomForProjectEvaluationAssembly(catalog, before, room)!;
+    const verb = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, before, {
+      kind: 'gap',
+      occurrence: room,
+      index: live.frontier,
+    })!
+      .items.flatMap((item) => item.verbs)
+      .find(
+        (candidate) => candidate.choice?.timing === 'staged' && candidate.choice.picker === picker,
+      );
+    if (verb === undefined) throw new Error(`no staged ${picker}`);
+    return { before, room, verb, choice: verb.choice as LiveStagedChoice };
+  };
+
+  it('stages a Well reroll’s restocked list with the drawn list as its default', () => {
+    const found = atFrontier(rerollingPostboss(), postboss, 'stygianWellRoll');
+    const owner = found.choice.owner as RoomActionAddress;
+    expect(found.choice.defaulted).toBe(true);
+    const rerollId = (found.verb.reference as { readonly rerollId: string }).rerollId;
+    const roll = (staged: ProjectEvaluationAssembly) =>
+      stygianWellCandidateForProjectEvaluationAssembly(staged, found.room)?.rolls[rerollId];
+    // The staged reroll is stocked as it first settles: its default is a whole list.
+    const staged = settleEdit(found.before, found.verb.commands!).assembly;
+    expect(Object.keys(roll(staged)?.candidateItemKeysBySlot ?? {}).length).toBeGreaterThan(0);
+    witness(found, roll, (at) => ({
+      kind: 'ReplaceStygianWellRollOffer',
+      action: owner,
+      slotKey: 'healing',
+      itemKey: roll(at)!.candidateItemKeysBySlot.healing![0]!,
+    }));
+  });
+
+  it('stages a Pool reroll’s restocked list with the drawn list as its default', () => {
+    const found = atFrontier(rerollingPostboss(), postboss, 'purgingPoolRoll');
+    const owner = found.choice.owner as RoomActionAddress;
+    expect(found.choice.defaulted).toBe(true);
+    const rerollId = (found.verb.reference as { readonly rerollId: string }).rerollId;
+    const roll = (staged: ProjectEvaluationAssembly) =>
+      purgingPoolCandidateForProjectEvaluationAssembly(staged, found.room)?.rolls[rerollId];
+    witness(found, roll, (at) => ({
+      kind: 'ReplacePurgingPoolRollSlot',
+      action: owner,
+      slotKey: 'left',
+      traitKey: roll(at)!.candidateTraitKeysBySlot.left![0]!,
+    }));
   });
 });
 

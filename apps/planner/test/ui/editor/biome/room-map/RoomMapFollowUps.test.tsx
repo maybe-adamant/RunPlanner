@@ -20,8 +20,10 @@ import {
 import { createGoldenFGHIProject, goldenFBiome } from '@run-planner/test-fixtures/underworld';
 import type { WorkspaceRowChoice } from '@planner/projections/structured-workspace';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
+import { authoredProjectUndoRequested } from '@planner/state/projectWorkspaceSlice';
 import { renderWorkspace } from '@planner-test/support/biome-workbench';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
+import { liveChip, takeStepDefaults } from '@planner-test/support/live-row';
 
 afterEach(() => cleanup());
 
@@ -54,13 +56,14 @@ function withScreenRerolls(): ProjectDocument {
   });
 }
 
-/** Takes a map thing's verb from its spot, on the room's Timeline in the biome workspace. */
-async function takeOnMap(
-  project: ProjectDocument,
-  room: OccurrenceId,
-  thing: string,
-  verb: string,
-) {
+/** The published plan and the number of edits in history. */
+function history(view: ReturnType<typeof renderWorkspace>) {
+  const state = view.application.store.getState().projectWorkspace.history!;
+  return { present: state.present, edits: state.past.length };
+}
+
+/** Opens the room's Timeline in the biome workspace, at the room as it stands now. */
+async function openRoom(project: ProjectDocument, room: OccurrenceId) {
   const view = renderWorkspace(project, 'Underworld', 'F');
   act(() => {
     view.application.store.dispatch(
@@ -69,6 +72,143 @@ async function takeOnMap(
   });
   await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
   expect(caption()).toBe('Now');
+  return view;
+}
+
+/** The decision is one edit, nothing opens afterwards, and one Undo takes it back whole. */
+async function expectOneEdit(
+  view: ReturnType<typeof renderWorkspace>,
+  before: ReturnType<typeof history>,
+): Promise<void> {
+  await waitFor(() => expect(history(view).edits).toBe(before.edits + 1));
+  expect(document.querySelector('.contextual-picker-popover')).toBeNull();
+  // Nothing opens afterwards, on the map or on the Timeline.
+  const timeline = screen.getByRole('region', { name: 'Room Timeline' });
+  for (const surface of [map(), timeline])
+    expect(surface.querySelector('[aria-expanded="true"]')).toBeNull();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
+  await waitFor(() => expect(history(view).present).toBe(before.present));
+}
+
+/** Takes a verb from a map thing's spot and each step it continues with, at its default. */
+async function takeOnMap(
+  project: ProjectDocument,
+  room: OccurrenceId,
+  thing: string,
+  verb: string,
+): Promise<string[]> {
+  const view = await openRoom(project, room);
+  const before = history(view);
+  await view.user.click(within(map()).getByRole('button', { name: thing }));
+  await view.user.click(screen.getByRole('option', { name: verb }));
+  const steps = await takeStepDefaults(view.user);
+  const timeline = screen.getByRole('region', { name: 'Room Timeline' });
+  expect(timeline.contains(document.activeElement)).toBe(false);
+  await expectOneEdit(view, before);
+  return steps;
+}
+
+/** Takes a verb from the Timeline's live row and each step it continues with, at its default. */
+async function takeOnTimeline(
+  project: ProjectDocument,
+  room: OccurrenceId,
+  thing: string | RegExp,
+  verb: string,
+): Promise<string[]> {
+  const view = await openRoom(project, room);
+  const before = history(view);
+  await view.user.click(await waitFor(() => liveChip(thing)));
+  await view.user.click(await screen.findByRole('option', { name: verb }));
+  const steps = await takeStepDefaults(view.user);
+  await expectOneEdit(view, before);
+  return steps;
+}
+
+describe('a follow-up as a step of its verb', () => {
+  it('takes a Well reroll with its restocked list, on the map and on the Timeline', async () => {
+    // The Well restocks only the slot its reroll offers here.
+    const steps = await takeOnMap(withScreenRerolls(), postboss, 'Stygian Well', 'Reroll');
+    expect(steps).toHaveLength(1);
+    cleanup();
+    expect(await takeOnTimeline(withScreenRerolls(), postboss, 'Stygian Well', 'Reroll')).toEqual(
+      steps,
+    );
+  });
+
+  it('takes a Pool reroll with its restocked list, on the map and on the Timeline', async () => {
+    // One step per restocked slot.
+    const steps = await takeOnMap(withScreenRerolls(), postboss, 'Pool of Purging', 'Reroll');
+    expect(steps).toHaveLength(3);
+    cleanup();
+    expect(
+      await takeOnTimeline(withScreenRerolls(), postboss, 'Pool of Purging', 'Reroll'),
+    ).toEqual(steps);
+  });
+});
+
+describe('reopening a follow-up from its mark', () => {
+  it("reopens a Well reroll's restocked list from the Well at its moment", async () => {
+    const view = await openRoom(withScreenRerolls(), postboss);
+    await view.user.click(within(map()).getByRole('button', { name: 'Stygian Well' }));
+    await view.user.click(screen.getByRole('option', { name: 'Reroll' }));
+    await takeStepDefaults(view.user);
+    // The map shows the reroll's moment, where the Well reopens it at its list.
+    await waitFor(() => expect(caption()).toBe('After: Reroll Well'));
+    const before = history(view);
+    await view.user.click(within(map()).getByRole('button', { name: 'Stygian Well' }));
+    // The reroll the moment's row stands as, beside another reroll the gap after it offers.
+    const reroll = (await screen.findAllByRole('option', { name: 'Reroll' })).find(
+      (option) => option.getAttribute('data-selected-value') === 'true',
+    );
+    expect(reroll).toBeDefined();
+    await view.user.click(reroll!);
+    expect(await takeStepDefaults(view.user)).toHaveLength(1);
+    // Taking the list as it stands changes nothing.
+    expect(history(view)).toEqual(before);
+  });
+});
+
+describe('room map follow-ups', () => {
+  it("opens a Fateful Twist's result on the map", async () => {
+    await legacyTakeOnMap(
+      withoutRoomActionOrder(loadUnderworldTwistScyllaCheckpoint(), 'F', postboss, 2),
+      postboss,
+      'Stygian Well',
+      'Buy Fateful Twist',
+    );
+    await expectOpenedOnMap('After: Buy Fateful Twist', 'stygianWellTwist');
+  });
+
+  it("opens the Keepsake Rack's keepsake on the map", async () => {
+    await legacyTakeOnMap(
+      withoutRoomActionOrder(loadUnderworldFGCheckpoint(), 'F', postboss, 1),
+      postboss,
+      'Keepsake Rack',
+      'Use Keepsake Rack',
+    );
+    await expectOpenedOnMap('After: Use Keepsake Rack', 'keepsake');
+  });
+
+  it("opens a pressed switch's outcome on the map", async () => {
+    const project = applyProjectCommand(createGoldenFGHIProject(), catalog, {
+      kind: 'ReplaceChallengeSwitch',
+      occurrence: createOccurrenceAddress(goldenFBiome, switchRoom),
+      variantKey: 'PerfectClearChallengeSwitch_Pom',
+    });
+    await legacyTakeOnMap(project, switchRoom, 'Unseen Sigil', 'Press Unseen Sigil');
+    await expectOpenedOnMap('After: Use Unseen Sigil', 'challengeSwitchOutcome');
+  });
+});
+
+/** Takes a map thing's verb from its spot, on the room's Timeline in the biome workspace. */
+async function legacyTakeOnMap(
+  project: ProjectDocument,
+  room: OccurrenceId,
+  thing: string,
+  verb: string,
+): Promise<void> {
+  const view = await openRoom(project, room);
   await view.user.click(within(map()).getByRole('button', { name: thing }));
   await view.user.click(screen.getByRole('option', { name: verb }));
 }
@@ -93,45 +233,3 @@ async function expectOpenedOnMap(moment: string, choice: WorkspaceRowChoice): Pr
   expect(timeline.querySelector('[aria-expanded="true"]')).toBeNull();
   expect(timeline.contains(document.activeElement)).toBe(false);
 }
-
-describe('room map follow-ups', () => {
-  it("opens a Well reroll's restocked list on the map", async () => {
-    await takeOnMap(withScreenRerolls(), postboss, 'Stygian Well', 'Reroll');
-    await expectOpenedOnMap('After: Reroll Well', 'stygianWellRoll');
-  });
-
-  it("opens a Pool reroll's restocked list on the map", async () => {
-    await takeOnMap(withScreenRerolls(), postboss, 'Pool of Purging', 'Reroll');
-    await expectOpenedOnMap('After: Reroll Pool', 'purgingPoolRoll');
-  });
-
-  it("opens a Fateful Twist's result on the map", async () => {
-    await takeOnMap(
-      withoutRoomActionOrder(loadUnderworldTwistScyllaCheckpoint(), 'F', postboss, 2),
-      postboss,
-      'Stygian Well',
-      'Buy Fateful Twist',
-    );
-    await expectOpenedOnMap('After: Buy Fateful Twist', 'stygianWellTwist');
-  });
-
-  it("opens the Keepsake Rack's keepsake on the map", async () => {
-    await takeOnMap(
-      withoutRoomActionOrder(loadUnderworldFGCheckpoint(), 'F', postboss, 1),
-      postboss,
-      'Keepsake Rack',
-      'Use Keepsake Rack',
-    );
-    await expectOpenedOnMap('After: Use Keepsake Rack', 'keepsake');
-  });
-
-  it("opens a pressed switch's outcome on the map", async () => {
-    const project = applyProjectCommand(createGoldenFGHIProject(), catalog, {
-      kind: 'ReplaceChallengeSwitch',
-      occurrence: createOccurrenceAddress(goldenFBiome, switchRoom),
-      variantKey: 'PerfectClearChallengeSwitch_Pom',
-    });
-    await takeOnMap(project, switchRoom, 'Unseen Sigil', 'Press Unseen Sigil');
-    await expectOpenedOnMap('After: Use Unseen Sigil', 'challengeSwitchOutcome');
-  });
-});
