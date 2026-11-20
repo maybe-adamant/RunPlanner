@@ -723,6 +723,22 @@ The complete role-resolution families are:
 An optional semantic-effect alias may later help trait/resource simulation, but
 it must not replace the concrete acquisition identity used by requirements.
 
+### What a door shows
+
+A door previews the room it leads to once the doors open, from what that
+room's creation drew (`CreateDoorRewardPreview`, `RewardPresentation.lua:1-171`).
+It shows the reward only; whatever the room holds beyond it is shown inside the
+room.
+
+| Door                                                        | What it shows                                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Normal                                                      | One icon for the room's reward: a Boon's god (`:93-100`), a Devotion's two gods (`:101-129`), any other reward's own door icon (`:130-142`), or a room with no reward or Story (`:83-89`). Below it, the room's sub-icon (a miniboss, Preboss or Boss room's `RewardPreviewIcon`) and resource pins (`PopulateDoorRewardPreviewSubIcons`) |
+| Fields (an H room with cages)                               | Each cage's reward, stacked, one icon per cage (`:11-16`). The two or three cage rewards are drawn as the door is created (`RoomLogic.lua:3933-3976`); a door reroll redraws one cage chosen at random (`InteractLogic.lua:1373-1375, 1449-1462`)                                                                                         |
+| Ship (`ShipsExitDoor`)                                      | No reward: O combat rooms have `NoReward` (`RoomDataO.lua:1881`), so the door shows its `ExitAheadPreview` (`ObstacleDataO.lua:125-136`, `RewardPresentation.lua:84-85`). It cannot be rerolled (`AllowReroll = false`). The wheels' offers are shown in the room                                                                         |
+| Shop                                                        | `ShopPreview` (`RewardPresentation.lua:90-92`); a door to a Shop is never rerolled (`RoomLogic.lua:792, 4126`)                                                                                                                                                                                                                            |
+| Hub board door                                              | An ordinary door, showing its room's reward. A door into the Hub (`N_Hub` has `HideRewardPreview`, `RoomDataN.lua:977-978`), a side-room door and its return (`ObstacleDataN.lua:386, 429`) and Ephyra's return door (`ObstacleDataN.lua:90-100`) show nothing                                                                            |
+| Biome exit, or any door while a hidden-reward curse is held | `ExitPreview` for a room leading to the next biome (`:76-78`); `ChaosPreview` hiding the reward while `HiddenRoomReward` is held (`:79-82`, `TraitData_Chaos.lua:797-810`)                                                                                                                                                                |
+
 ### Exhaustive concrete acquisition registry
 
 The supported reward surface uses two history projection profiles, independent
