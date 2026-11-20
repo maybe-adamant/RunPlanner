@@ -19,15 +19,13 @@ import {
   recentRunImportStamp,
   type RecentRunEntry,
 } from '@planner/workspace/run-recording/recentRuns';
+import { biomeIcon } from '@planner/ui/artwork/roomArtwork';
+import { aspectArtwork } from '@planner/ui/controls/aspects/aspectArtwork';
 import { IconActionButton } from '@planner/ui/controls/IconActionButton';
 import { HomeContext } from './HomeContext';
 import { HomeToast } from './HomeToast';
 import { useLibraryCopies } from './useLibraryCopies';
 import type { LibrarySlotIndex } from './useLibrarySlotLinks';
-
-function routeTone(routeKey: string | null): string {
-  return routeKey === 'Surface' || routeKey === 'Dream' ? 'surface' : 'underworld';
-}
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -52,6 +50,27 @@ function useSaveFolder(controller: RecordingController, status: unknown) {
     };
   }, [controller, status, revision]);
   return { folder, refresh: useCallback(() => setRevision((current) => current + 1), []) };
+}
+
+/** An aspect or biome shown by its icon alone, named on hover and to screen readers. */
+function RunIcon({
+  label,
+  source,
+}: {
+  readonly label: string;
+  readonly source: string | undefined;
+}) {
+  return (
+    <span className="recent-run-icon" data-hint={label}>
+      {source === undefined ? (
+        <span aria-label={label} className="recent-run-icon-missing" role="img">
+          {label.slice(0, 1)}
+        </span>
+      ) : (
+        <img alt={label} src={source} />
+      )}
+    </span>
+  );
 }
 
 function GuessList({ groups }: { readonly groups: readonly RunGuessGroup[] }) {
@@ -121,14 +140,13 @@ function DetailsActions({
     case 'retry':
       return (
         <div className="recent-run-details-action">
-          <button
-            className="secondary-action action-compact"
+          <IconActionButton
             disabled={disabled}
+            hint={retry.kind === 'rebuild' ? 'Rebuild' : 'Retry'}
+            icon="reset"
+            label={retry.kind === 'rebuild' ? 'Rebuild' : 'Retry'}
             onClick={onRetry}
-            type="button"
-          >
-            {retry.kind === 'rebuild' ? 'Rebuild' : 'Retry'}
-          </button>
+          />
           {replace}
         </div>
       );
@@ -202,7 +220,7 @@ function RunStatus({
       <Popover.Portal>
         <Popover.Content
           align="start"
-          aria-label={`${row.run} import`}
+          aria-label={`${row.identity} import`}
           className="recent-run-details"
           data-wide={row.guesses > 0 || undefined}
           collisionPadding={12}
@@ -241,14 +259,13 @@ function RunStatus({
               onRetry={onRetry}
               replace={
                 row.replaceable ? (
-                  <button
-                    className="secondary-action action-compact"
+                  <IconActionButton
                     disabled={disabled}
+                    hint="Replace in library"
+                    icon="replace"
+                    label="Replace in library"
                     onClick={() => onReplace(false)}
-                    type="button"
-                  >
-                    Replace in library
-                  </button>
+                  />
                 ) : null
               }
               retry={row.retry}
@@ -387,7 +404,7 @@ export function RecentRunsScreen({
       setDetails(null);
       setReplaced({
         replaced: result.replaced,
-        text: `Replaced ${row.run} in the library`,
+        text: `Replaced ${row.identity} in the library`,
         id: nextUndo(),
       });
     });
@@ -492,13 +509,24 @@ export function RecentRunsScreen({
           </div>
         </div>
         <table className="library-table recent-runs-table">
+          <colgroup>
+            <col className="recent-runs-identity-column" />
+            <col className="recent-runs-played-column" />
+            <col className="recent-runs-aspect-column" />
+            <col className="recent-runs-biomes-column" />
+            <col className="recent-runs-outcome-column" />
+            <col className="recent-runs-status-column" />
+            <col className="recent-runs-actions-column" />
+          </colgroup>
           <thead>
             <tr>
-              <th scope="col">Played</th>
               <th scope="col">Run</th>
+              <th scope="col">Played</th>
+              <th scope="col">Aspect</th>
+              <th scope="col">Biomes</th>
               <th scope="col">Outcome</th>
               <th scope="col">Status</th>
-              <th className="recent-runs-actions-column" scope="col">
+              <th scope="col">
                 <span className="visually-hidden">Actions</span>
               </th>
             </tr>
@@ -506,7 +534,7 @@ export function RecentRunsScreen({
           <tbody>
             {recentRuns === null ? null : view.rows.length === 0 ? (
               <tr>
-                <td className="library-empty" colSpan={5}>
+                <td className="library-empty" colSpan={7}>
                   {recording
                     ? 'Play a run to see it here.'
                     : 'Turn on Record runs, then play a run.'}
@@ -515,20 +543,21 @@ export function RecentRunsScreen({
             ) : null}
             {view.rows.map((row) => (
               <tr aria-label={row.identity} className="recent-run-row" key={row.id}>
-                <td>
+                <td className="recent-run-identity">{row.identity}</td>
+                <td className="recent-run-played">
                   <time dateTime={row.played.iso}>{row.played.text}</time>
-                  <span className="home-muted"> · {row.run}</span>
                 </td>
                 <td>
-                  <span
-                    aria-hidden="true"
-                    className="route-dot"
-                    data-tone={routeTone(row.routeKey)}
-                  />
-                  <span className="recent-run-route">{row.route}</span>
-                  {row.loadout === null ? null : (
-                    <span className="home-muted"> · {row.loadout}</span>
+                  {row.aspect === null ? null : (
+                    <RunIcon label={row.aspect.label} source={aspectArtwork[row.aspect.key]} />
                   )}
+                </td>
+                <td>
+                  <span className="recent-run-biomes">
+                    {row.biomes.map((biome, index) => (
+                      <RunIcon key={index} label={biome.label} source={biomeIcon(biome.key)} />
+                    ))}
+                  </span>
                 </td>
                 <td>
                   <span className="recent-run-outcome" data-tone={row.outcome.tone ?? undefined}>
@@ -550,15 +579,13 @@ export function RecentRunsScreen({
                 </td>
                 <td>
                   <div className="library-row-actions">
-                    <button
-                      aria-label={`Open ${row.identity}`}
-                      className="secondary-action action-compact"
+                    <IconActionButton
                       disabled={busy !== null || row.action.kind === 'none'}
+                      hint="Open"
+                      icon="openInEditor"
+                      label={`Open ${row.identity}`}
                       onClick={() => open(row)}
-                      type="button"
-                    >
-                      Open
-                    </button>
+                    />
                     <IconActionButton
                       disabled={
                         busy !== null || row.status.kind === 'importing' || rebuilding === row.id

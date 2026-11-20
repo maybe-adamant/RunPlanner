@@ -10,6 +10,7 @@ export type ActionIconName =
   | 'openInEditor'
   | 'redo'
   | 'rename'
+  | 'replace'
   | 'reset'
   | 'resetAfter'
   | 'shuffle'
@@ -91,6 +92,14 @@ export function ActionIcon({ name }: { readonly name: ActionIconName }) {
             <path d="M2.5 4.5h3m3 0h5M2.5 11.5h7m3 0h1" />
             <circle cx="7" cy="4.5" r="1.5" />
             <circle cx="11" cy="11.5" r="1.5" />
+          </>
+        );
+      // One copy swapped for another.
+      case 'replace':
+        return (
+          <>
+            <path d="M2.5 5.5h10m-2.5-2.5 2.5 2.5-2.5 2.5" />
+            <path d="M13.5 10.5h-10m2.5-2.5-2.5 2.5 2.5 2.5" />
           </>
         );
       case 'rename':
