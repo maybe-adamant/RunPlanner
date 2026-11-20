@@ -159,6 +159,16 @@ export interface WorkspaceRoomActionRow {
     };
   };
   readonly placementAssessment?: import('@run-planner/engine/simulation').RoomActionRow['placementAssessment'];
+  /**
+   * The row whose action created this pickup, as the engine names it: the action that spawned
+   * it, the purchase whose Travel Deal restocked it, or the Hermes Shrine purchase it delivers.
+   */
+  readonly madeBy?: {
+    readonly label: string;
+    /** The creator's row in this room; absent for one in another room. */
+    readonly rowKey?: string;
+    readonly owner: import('@run-planner/engine/authored-project').RoomActionSemanticAddress;
+  };
   /** The room's assessment stops at the product this row belongs to: its repair region. */
   readonly blockingProduct?: true;
   readonly stale: boolean;

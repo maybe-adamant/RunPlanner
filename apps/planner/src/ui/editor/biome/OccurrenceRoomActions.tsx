@@ -47,6 +47,7 @@ import { RowNpcName } from './RowNpcName';
 import { foughtEncounterIcon } from '@planner/ui/artwork/encounterArtwork';
 import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
 import { RoomActionEntryAnchor } from './RoomActionEntryAnchor';
+import { MadeByLink } from './MadeByLink';
 import {
   RoomActionArtificerOutput,
   RoomActionInlineEditors,
@@ -877,6 +878,7 @@ export function RoomActionsWorkbench({
               )}
               <RoomActionInlineEditors interactions={interactions} row={row} />
               <RoomActionEntryAnchor row={row} />
+              {row.madeBy === undefined ? null : <MadeByLink madeBy={row.madeBy} />}
               {nemesisInteraction?.value === null ? <NemesisEventPending /> : null}
               {renderSupplement(supplement)}
               {/* Sea Star's copy follows the pickup and its decisions. */}

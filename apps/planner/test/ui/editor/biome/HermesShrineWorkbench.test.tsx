@@ -13,7 +13,9 @@ import {
   hermesShrineDeliveryEntryKey,
   createOccurrenceAddress,
   createOccurrenceId,
+  createRoomActionAddress,
   createTraitOfferAddress,
+  roomActionKey,
   semanticAddressKey,
   type ProjectDocument,
 } from '@run-planner/engine/authored-project';
@@ -678,6 +680,39 @@ describe('Hermes Shrine workbench', () => {
         siteKey: 'hermesShrineDelivery',
         entryKey,
       }),
+    );
+  });
+
+  it('leads a delayed delivery to its purchase in the Shrine’s room', async () => {
+    const source = createOccurrenceAddress(oBiome, oOccurrenceIds.combat07);
+    let project = completeOrdinaryShrine();
+    project = purchaseTestHermesShrineOffer(project, catalog, source, 'initial:first', {
+      delay: 3,
+      rushed: false,
+    });
+    const application = createApplication();
+    const view = renderOccurrenceWorkbench(
+      project,
+      'Surface',
+      'O',
+      occurrence(oOccurrenceIds.devotion),
+      application,
+    );
+    await view.user.click(screen.getByRole('tab', { name: /Timeline$/ }));
+    await takeLive(view.user, 'Big Heal', 'Collect');
+    await view.user.click(
+      await waitFor(() =>
+        within(timelineRow('Collect Big Heal')).getByRole('button', {
+          name: 'Made by Hermes Shrine',
+        }),
+      ),
+    );
+    expect(application.store.getState().editorSession.focusedSemanticOwner).toEqual(
+      createRoomActionAddress(
+        oBiome,
+        oOccurrenceIds.combat07,
+        roomActionKey({ kind: 'purchaseHermesShrineOffer', generationKey: 'initial:first' }),
+      ),
     );
   });
 

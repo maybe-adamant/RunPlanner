@@ -1,4 +1,5 @@
 import {
+  createBiomeAddress,
   createEncounterPhaseAddress,
   createFountainRarityOutcomeAddress,
   createOccurrenceAddress,
@@ -1042,6 +1043,7 @@ function roomActionsForOccurrence(
     allProjectedRows,
     roomLocal,
   );
+  const rows = rowsWithCreators(allProjectedRows, spawned);
   // The Timeline ends where the room's walk stops; what spawns past it is not yet shown.
   const stop = splitAtRoomStop(spawned.entries, lifecycleTimeline.entries, input);
   return Object.freeze({
@@ -1059,12 +1061,86 @@ function roomActionsForOccurrence(
     owner,
     proposals: Object.freeze(proposals),
     repairRows,
-    rows: allProjectedRows,
+    rows,
     ...(steadyGrowth.length === 0 ? {} : { steadyGrowth }),
     ...(transcendentEmbryo.length === 0 ? {} : { transcendentEmbryo }),
     ...phaseFightGold(fightGold, input.gold, owner),
     ...roomEntryGold(input.gold, owner),
   });
+}
+
+/**
+ * Each created pickup's row with the row that made it: the source action of what an action
+ * spawned or Sea Star copied, the purchase whose Travel Deal restocked it, and for a Hermes
+ * Shrine delivery, its purchase in the Shrine's room.
+ */
+function rowsWithCreators(
+  rows: readonly WorkspaceRoomActionRow[],
+  spawned: Pick<ReturnType<typeof projectSpawnedLoot>, 'actionSpawns' | 'copies'>,
+): readonly WorkspaceRoomActionRow[] {
+  const rowByKey = new Map(rows.map((row) => [row.key, row]));
+  const creatorKey = new Map<string, string>();
+  for (const spawn of spawned.actionSpawns)
+    for (const group of spawn.groups)
+      for (const item of group.items) creatorKey.set(item.actionKey, spawn.sourceActionKey);
+  for (const copy of spawned.copies) creatorKey.set(copy.item.actionKey, copy.sourceActionKey);
+  const restockedBy = new Map(
+    rows.flatMap((row) =>
+      row.travelDealLine === undefined ? [] : [[row.travelDealLine.kind, row] as const],
+    ),
+  );
+  const restockLine = (
+    row: WorkspaceRoomActionRow,
+  ): NonNullable<WorkspaceRoomActionRow['travelDealLine']>['kind'] | undefined => {
+    if (row.sourceFamily?.kind === 'shopTravelDealRefill') return 'worldShop';
+    if (row.travelDeal !== true) return undefined;
+    switch (row.reference.kind) {
+      case 'interactAcquisitionEntry':
+        return 'worldShop';
+      case 'purchaseStygianWellOffer':
+        return 'stygianWell';
+      case 'purchaseHermesShrineOffer':
+        return 'hermesShrine';
+      default:
+        return undefined;
+    }
+  };
+  const inRoom = (creator: WorkspaceRoomActionRow): NonNullable<WorkspaceRoomActionRow['madeBy']> =>
+    Object.freeze({
+      label: creator.shownLabel ?? creator.label,
+      rowKey: creator.key,
+      owner: creator.address,
+    });
+  const madeBy = (row: WorkspaceRoomActionRow): WorkspaceRoomActionRow['madeBy'] => {
+    const spawner = creatorKey.get(row.key);
+    const creator = spawner === undefined ? undefined : rowByKey.get(spawner);
+    if (creator !== undefined && creator.key !== row.key) return inRoom(creator);
+    const line = restockLine(row);
+    const purchase = line === undefined ? undefined : restockedBy.get(line);
+    if (purchase !== undefined && purchase.key !== row.key) return inRoom(purchase);
+    const source = row.placementAssessment?.source;
+    if (source?.kind !== 'hermesShrineDelivery') return undefined;
+    const shrine = source.shrine;
+    if (
+      shrine.occurrenceId === row.address.occurrenceId &&
+      shrine.biomeKey === row.address.biomeKey
+    )
+      return undefined;
+    return Object.freeze({
+      label: 'Hermes Shrine',
+      owner: createRoomActionAddress(
+        createBiomeAddress(shrine.routeKey, shrine.biomeKey),
+        shrine.occurrenceId,
+        roomActionKey({ kind: 'purchaseHermesShrineOffer', generationKey: source.generationKey }),
+      ),
+    });
+  };
+  return Object.freeze(
+    rows.map((row) => {
+      const creator = madeBy(row);
+      return creator === undefined ? row : Object.freeze({ ...row, madeBy: creator });
+    }),
+  );
 }
 
 /** A whole gold number; a balance below zero takes the typographic minus. */
