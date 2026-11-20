@@ -22,6 +22,7 @@ import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
   findingsAddedSince,
   levelResolutionCandidateForProjectEvaluationAssembly,
+  simulateProjectAssembly,
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
 import {
@@ -438,5 +439,80 @@ describe('verbs at a position, settled with their results', () => {
         index: live.frontier + 1,
       }),
     ).toBeUndefined();
+  });
+});
+
+/** The pickers a result opens as a popup editor, which ends its decision. */
+const POPUPS: ReadonlySet<string> = new Set([
+  'traitOffer',
+  'levelResolution',
+  'anvilResult',
+  'hexActivation',
+  'keepsake',
+]);
+
+/** Every sequence of pickers a choice may lead through, read off its shape alone. */
+function pickerChains(choice: object): readonly (readonly string[])[] {
+  const node = choice as Record<string, unknown>;
+  const nested = (holder: Record<string, unknown>) =>
+    ['result', 'then'].flatMap((key) =>
+      typeof holder[key] === 'object' && holder[key] !== null
+        ? pickerChains(holder[key] as object)
+        : [],
+    );
+  const tails = [
+    ...nested(node),
+    ...(Array.isArray(node.values)
+      ? node.values.flatMap((value) => nested(value as Record<string, unknown>))
+      : []),
+  ];
+  const own = String(node.picker);
+  return tails.length === 0 ? [[own]] : tails.map((tail) => [own, ...tail]);
+}
+
+describe('a decision’s popup', () => {
+  it('ends its chain at every verb of every golden plan', () => {
+    const failures: string[] = [];
+    let chains = 0;
+    for (const { entry, load } of checkpointRegistry.filter(
+      ({ entry: candidate }) => candidate.route === 'Underworld' || candidate.route === 'Surface',
+    )) {
+      const project = load();
+      const assembly = simulateProjectAssembly(catalog, project);
+      for (const biome of project.route.biomes)
+        for (const occurrence of biome.topology?.occurrences ?? []) {
+          const room = createOccurrenceAddress(
+            createBiomeAddress(project.route.routeKey, biome.biomeKey),
+            occurrence.occurrenceId,
+          );
+          const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, room);
+          if (live === undefined) continue;
+          const positions = [
+            { kind: 'gap' as const, occurrence: room, index: live.frontier },
+            ...occurrence.roomActions.order.slice(0, live.frontier).map((reference) => ({
+              kind: 'row' as const,
+              action: createRoomActionAddress(
+                createBiomeAddress(project.route.routeKey, biome.biomeKey),
+                occurrence.occurrenceId,
+                roomActionKey(reference),
+              ),
+            })),
+          ];
+          for (const position of positions)
+            for (const verb of liveVerbsAtPositionForProjectEvaluationAssembly(
+              catalog,
+              assembly,
+              position,
+            )?.items.flatMap((item) => item.verbs) ?? [])
+              for (const chain of verb.choice === undefined ? [] : pickerChains(verb.choice)) {
+                chains += 1;
+                const popup = chain.findIndex((picker) => POPUPS.has(picker));
+                if (popup >= 0 && popup < chain.length - 1)
+                  failures.push(`${entry.id} ${occurrence.occurrenceId}: ${chain.join(' → ')}`);
+              }
+        }
+    }
+    expect(failures).toEqual([]);
+    expect(chains).toBeGreaterThan(100);
   });
 });
