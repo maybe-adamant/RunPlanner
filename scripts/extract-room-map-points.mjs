@@ -328,6 +328,12 @@ function encounterLead(encounters, key) {
 }
 
 /**
+ * Boss and miniboss encounters whose lead the game spawns at no fixed spot, each with why; any
+ * other such encounter without a readable lead fails the run. Every one names its spot today.
+ */
+const randomlyPlacedFoes = {};
+
+/**
  * The room's boss or miniboss lead units as their fight starts, where every
  * such encounter the room fields agrees on them; see `encounterLead`.
  */
@@ -340,7 +346,10 @@ function foePoints(things, encounters, declarations, room) {
     if (definition?.kind !== 'boss' && definition?.kind !== 'miniboss') continue;
     if (!encounters.has(key)) throw new Error(`${room.gameName}: no EncounterData ${key}`);
     const lead = encounterLead(encounters, key);
-    if (lead === undefined) continue;
+    if (lead === undefined) {
+      if (key in randomlyPlacedFoes) continue;
+      throw new Error(`${room.gameName}: ${key} has no lead spawn the extractor reads`);
+    }
     const rostered = definition.bossRoster?.waves[0]?.[0]?.enemyKey;
     if (rostered !== undefined && rostered !== lead.unit)
       throw new Error(
