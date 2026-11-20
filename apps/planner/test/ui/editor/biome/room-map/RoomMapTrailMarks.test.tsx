@@ -16,6 +16,7 @@ import {
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { renderWorkspace } from '@planner-test/support/biome-workbench';
+import { queryTimelineRow } from '@planner-test/support/timeline-rows';
 
 afterEach(() => cleanup());
 
@@ -67,6 +68,22 @@ describe('trail marks', () => {
     expect(use.getAttribute('data-selected-value')).toBe('true');
     await view.user.click(use);
     expect(await screen.findByRole('dialog', { name: 'Choose Keepsake' })).toBeTruthy();
+  });
+
+  it('removes a used rack’s row from its trail mark, as its Timeline row’s Remove does', async () => {
+    const view = await openRoom(loadUnderworldFGCheckpoint(), postboss);
+    expect(queryTimelineRow('Use Keepsake Rack')).not.toBeNull();
+    const edits = view.application.store.getState().projectWorkspace.history!.past.length;
+    await view.user.click(within(map()).getByRole('button', { name: 'Keepsake Rack, taken' }));
+    await view.user.click(
+      within(screen.getByRole('dialog', { name: 'Keepsake Rack' })).getByRole('button', {
+        name: 'Remove Use Keepsake Rack',
+      }),
+    );
+    await waitFor(() => expect(queryTimelineRow('Use Keepsake Rack')).toBeNull());
+    expect(view.application.store.getState().projectWorkspace.history!.past.length).toBe(edits + 1);
+    // Back on its mark, unused.
+    expect(trailMarks()).toEqual(['Fountain, taken']);
   });
 
   it('shows the last item bought from a shop slot', async () => {

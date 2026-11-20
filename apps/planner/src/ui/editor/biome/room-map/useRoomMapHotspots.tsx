@@ -1,7 +1,8 @@
-import { useContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { Fragment, useContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import type { SemanticAddress } from '@run-planner/engine/authored-project';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { useAppDispatch } from '@planner/state/store';
+import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import {
   requireWorkspaceInteraction,
   type WorkspaceInteractionCatalog,
@@ -10,6 +11,7 @@ import {
   type WorkspaceRoomLive,
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
+import { roomActionRemoval } from '../roomActionRemoval';
 import { VerbPicker } from '../VerbPicker';
 import type { LiveMapTrail } from './liveMapMoment';
 import type { TimelineEditPosition } from './momentAfterEdit';
@@ -53,6 +55,41 @@ export function useRoomMapHotspots({
   const [announcement, setAnnouncement] = useState('');
   const dispatch = useAppDispatch();
   const overviewFacts = useContext(OverviewFactsContext);
+  const executeIntent = useCommandIntent();
+  // A placed thing's row is removed from its mark as its Timeline row's Remove does.
+  const removeRow = (rowKey: string | undefined) => {
+    const row =
+      rowKey === undefined
+        ? undefined
+        : actions?.rows.find((candidate) => candidate.key === rowKey);
+    const removal =
+      row === undefined || actions === undefined
+        ? undefined
+        : roomActionRemoval(row, actions, interactions);
+    return row === undefined || removal === undefined
+      ? undefined
+      : (close: () => void) => (
+          <button
+            aria-label={`Remove ${row.label}`}
+            onClick={() => {
+              close();
+              executeIntent(removal);
+              setAnnouncement(`${row.label} removed.`);
+            }}
+            type="button"
+          >
+            Remove
+          </button>
+        );
+  };
+  const footerOf = (
+    ...parts: readonly (((close: () => void) => ReactNode) | undefined)[]
+  ): ((close: () => void) => ReactNode) | undefined => {
+    const shown = parts.filter((part) => part !== undefined);
+    return shown.length === 0
+      ? undefined
+      : (close) => shown.map((part, index) => <Fragment key={index}>{part(close)}</Fragment>);
+  };
   // What a thing is or holds is the Overview's: its mark links there, next to its verbs.
   const overviewLink = (about: SemanticAddress | undefined) =>
     about === undefined || overviewFacts?.(about) !== true
@@ -118,10 +155,11 @@ export function useRoomMapHotspots({
           ? item.verbs.length > 0
           : item.verbs.some((verb) => verb.acts === verbs.acts)));
     if (!offered) return factsOnly;
+    const footer = footerOf(overview, own ? removeRow(row) : undefined);
     return (trigger: ReactElement): ReactNode => (
       <VerbPicker
         {...(verbs.acts === undefined ? {} : { acts: verbs.acts })}
-        {...(overview === undefined ? {} : { footer: overview })}
+        {...(footer === undefined ? {} : { footer })}
         announce={setAnnouncement}
         biomeKey={biomeKey}
         interactions={interactions}
@@ -139,11 +177,11 @@ export function useRoomMapHotspots({
     if (live === undefined || verbs === undefined) return undefined;
     const row = actions?.rows.find((candidate) => candidate.key === rowKey);
     if (row === undefined || row.rank === null) return undefined;
-    const overview = overviewLink(thing.about);
+    const footer = footerOf(overviewLink(thing.about), removeRow(rowKey));
     return (trigger: ReactElement): ReactNode => (
       <VerbPicker
         {...(verbs.acts === undefined ? {} : { acts: verbs.acts })}
-        {...(overview === undefined ? {} : { footer: overview })}
+        {...(footer === undefined ? {} : { footer })}
         announce={setAnnouncement}
         applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
         biomeKey={biomeKey}

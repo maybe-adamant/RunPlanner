@@ -4,6 +4,7 @@ import type {
 } from '@planner/projections/structured-workspace';
 import type { FindingMarkProps } from '@planner/ui/feedback/useFindingTarget';
 import { TimelineActionDeleteButton } from './TimelineActionDeleteButton';
+import { rowRemovalProposal } from './roomActionRemoval';
 
 /** Delete slot for one action; a row whose removal is owned elsewhere keeps it disabled. */
 export function RoomActionRemovalControl({
@@ -20,9 +21,7 @@ export function RoomActionRemovalControl({
   readonly onRemove: () => void;
   readonly showRemoval?: boolean;
 }) {
-  const removable = proposals.find(
-    (proposal) => proposal.kind === 'remove' || proposal.kind === 'unplace',
-  );
+  const removable = rowRemovalProposal(proposals);
   const owned = showRemoval || removable?.kind === 'unplace';
   const removalEnabled =
     owned && (removable?.structurallyAuthorable === true || row.purchaseRemoval !== undefined);

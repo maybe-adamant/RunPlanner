@@ -48,6 +48,7 @@ import { foughtEncounterIcon } from '@planner/ui/artwork/encounterArtwork';
 import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
 import { RoomActionEntryAnchor } from './RoomActionEntryAnchor';
 import { MadeByLink } from './MadeByLink';
+import { roomActionRemoval, rowRemovalOwned } from './roomActionRemoval';
 import {
   RoomActionArtificerOutput,
   RoomActionInlineEditors,
@@ -649,14 +650,8 @@ export function RoomActionsWorkbench({
           ? undefined
           : 'required';
     const removeRow = (): void => {
-      const removable = proposals.find(
-        (proposal) => proposal.kind === 'remove' || proposal.kind === 'unplace',
-      );
-      if (row.purchaseRemoval !== undefined) {
-        executeIntent(row.purchaseRemoval);
-        return;
-      }
-      if (removable?.structurallyAuthorable === true) apply(removable.key);
+      const removal = roomActionRemoval(row, actions, interactions);
+      if (removal !== undefined) executeIntent(removal);
     };
     const sourceBadge = pickupSourceBadgeIcon(row.sourceFamily, row.challengeSwitchKind);
     // The row's name: a reward's icon, an NPC's portrait, or its words.
@@ -919,7 +914,7 @@ export function RoomActionsWorkbench({
               onRemove={removeRow}
               proposals={proposals}
               row={row}
-              showRemoval={row.reference.kind !== 'interactEris'}
+              showRemoval={rowRemovalOwned(row, undefined)}
             />
           }
         />
