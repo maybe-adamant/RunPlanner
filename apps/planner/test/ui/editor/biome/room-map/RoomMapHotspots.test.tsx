@@ -31,7 +31,7 @@ import {
   openRoomTab,
   reachedAnomalyProject,
 } from '@planner-test/support/occurrence-workbench';
-import { saveStaged, takeFirstStepItem, takeLive } from '@planner-test/support/live-row';
+import { saveStaged, takeLive } from '@planner-test/support/live-row';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
 
 afterEach(() => cleanup());
@@ -115,8 +115,7 @@ describe('room map hotspots', () => {
         .map((option) => option.textContent),
     ).toEqual(['Buy Max Health']);
     await view.user.click(within(picker).getByRole('option', { name: 'Buy Max Health' }));
-    // The purchase asks the item Travel Deal restocks in the same picker, then selects its row.
-    expect(await takeFirstStepItem(view.user)).toContain('Restock');
+    // The purchase is the whole edit: the restock is its own decision. It selects its row.
     await waitFor(() => expect(caption()).toBe('After: Buy Max Health'));
     expect(
       screen.getByRole('region', { name: 'Room Timeline' }).querySelector('[aria-expanded="true"]'),
@@ -137,7 +136,6 @@ describe('room map hotspots', () => {
     openRoomTab('Room Timeline');
     // The live row stands at the frontier: its pick lands on the row it places.
     await takeLive(view.user, 'World Shop', 'Buy Max Health');
-    await takeFirstStepItem(view.user);
     await waitFor(() => expect(caption()).toBe('After: Buy Max Health'));
     // A boon bought before it, from the map, is a repair: the moment stays through its dialog.
     const keys = momentKeys();

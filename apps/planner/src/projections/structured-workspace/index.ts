@@ -126,7 +126,6 @@ export type {
   WorkspaceRoomLive,
   WorkspaceVerbMenuEntry,
   WorkspaceVerbMenuTake,
-  WorkspaceStagedStep,
   WorkspaceVerbMenus,
   WorkspaceRoomFeature,
   WorkspaceRoomWorkbenchPresentation,

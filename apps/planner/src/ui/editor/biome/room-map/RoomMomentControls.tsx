@@ -6,7 +6,6 @@ import {
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
-import { TravelDealLine } from '../commerce/PurchaseRowControls';
 import { EncounterEventControls } from '../OccurrenceDirectRoomWorkbench';
 import { roomActionInlineEditors } from '../rowChoiceEditors';
 import { SteadyGrowthEffectRow } from '../SteadyGrowthEffectRow';
@@ -18,7 +17,7 @@ import { TranscendentEmbryoEffectRow } from '../TranscendentEmbryoEffectRow';
  * the moment's event settles (its encounter choices, a Boss defeat's draws), the timed effects
  * that settle with it, and the outcomes of the moment's own pickup or fountain. A thing's own
  * follow-ups (a roll, a Twist, a switch's outcome, a keepsake, a locked door's fight) reopen
- * from its mark or its trail mark instead; Travel Deal's restock, which no mark reopens, stays.
+ * from its mark or its trail mark instead, and Travel Deal's restock from the restocked slot's.
  */
 export function RoomMomentControls({
   boundaryContent,
@@ -55,30 +54,7 @@ export function RoomMomentControls({
       ? []
       : [<TranscendentEmbryoEffectRow control={control} interactions={interactions} key={key} />];
   });
-  const results =
-    row === undefined
-      ? []
-      : [
-          ...roomActionInlineEditors(row, interactions),
-          row.travelDealLine === undefined ? null : (
-            <TravelDealLine
-              interactions={interactions}
-              key="restock"
-              line={row.travelDealLine}
-              purchase={
-                actions?.live === undefined
-                  ? undefined
-                  : {
-                      // The Timeline announces the edit; the map adds no message of its own.
-                      announce: () => undefined,
-                      biomeKey: room.address.biomeKey,
-                      live: actions.live,
-                      row,
-                    }
-              }
-            />
-          ),
-        ].filter((node) => node !== null);
+  const results = row === undefined ? [] : roomActionInlineEditors(row, interactions);
   if (
     moment.encounter === undefined &&
     boundaryContent == null &&

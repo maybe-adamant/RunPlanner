@@ -168,11 +168,11 @@ export interface WorkspaceRoomActionRow {
     /** The creator's row in this room; absent for one in another room. */
     readonly rowKey?: string;
     /**
-     * The creator's step that made it, which reopens there: its result (an Artificer's), the
-     * item its Travel Deal restocks, or its verbs (a Sea Star copy, Echo's gold); absent where
-     * no step made it, such as a boon's own pickup.
+     * The creator's step that made it, which reopens there: its result (an Artificer's) or its
+     * verbs (a Sea Star copy, Echo's gold); absent where no step made it, such as a boon's own
+     * pickup or the item Travel Deal restocked, its own decision on its purchase's Restock line.
      */
-    readonly stage?: 'result' | 'restock' | 'verbs';
+    readonly stage?: 'result' | 'verbs';
     readonly owner: import('@run-planner/engine/authored-project').RoomActionSemanticAddress;
   };
   /** The room's assessment stops at the product this row belongs to: its repair region. */
@@ -372,13 +372,6 @@ export interface WorkspaceLiveGap {
   >;
 }
 
-/** A further staged result of one edit: its picker, at the owner its command edits. */
-export interface WorkspaceStagedStep {
-  readonly picker: import('@run-planner/engine/simulation').LiveStagedPicker;
-  readonly owner: import('@run-planner/engine/authored-project').SemanticAddress;
-  readonly then?: WorkspaceStagedStep;
-}
-
 /** What picking a verb menu entry does. */
 export type WorkspaceVerbMenuTake =
   /** What the row already does: nothing changes. */
@@ -404,8 +397,6 @@ export type WorkspaceVerbMenuTake =
       readonly rowKey?: string;
       /** The verb's own edit settles the value the picker shows selected; else it asks. */
       readonly defaulted?: true;
-      /** The result picked next, where the picker's own command leaves the edit. */
-      readonly then?: WorkspaceStagedStep;
     }
   /** Picks a door, cage or wheel press's target, then stages it and picks its result. */
   | {

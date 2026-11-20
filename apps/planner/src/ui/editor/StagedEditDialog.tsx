@@ -1,25 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import {
   workspaceInteractionKey,
   type StructuredWorkspaceProjection,
   type WorkspaceStagedEdit,
 } from '@planner/projections/structured-workspace';
-import {
-  stagedEditClosed,
-  stagedEditContinued,
-  type StagedEdit,
-} from '@planner/state/editorSessionSlice';
+import { stagedEditClosed, type StagedEdit } from '@planner/state/editorSessionSlice';
 import { authoredProjectCommandsDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
-import { EditorDialog } from '@planner/ui/controls/EditorDialog';
-import {
-  StagedCommandsContext,
-  StagedContinuationContext,
-} from '@planner/ui/controls/useCommandIntent';
-import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
-import { traitIcon } from '@planner/ui/artwork/traitArtwork';
-import { TravelDealRestockList } from './biome/VerbPicker';
+import { StagedCommandsContext } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
 import { KeepsakeSelectionDialog } from './KeepsakePickers';
 import { EncounterCustomizationDialog } from './biome/locals/EncounterPhaseControl';
@@ -32,8 +21,7 @@ import { TraitOfferDialog } from './rewards/TraitOfferEditor';
 /**
  * The dialog of a staged verb: the existing trait, Pom, Anvil or Path of Stars editor, reading
  * its options where the verb's own edit leaves them. Its Save takes the verb with the picked
- * result as one edit, or, where the stage continues with a further result (the item Travel Deal
- * restocks), opens that step on the commands so far; its Cancel, or any change to the published
+ * result as one edit, the decision's last step; its Cancel, or any change to the published
  * plan, drops the stage.
  */
 export function StagedEditDialog({
@@ -45,19 +33,6 @@ export function StagedEditDialog({
 }) {
   const dispatch = useAppDispatch();
   const [publishedAtOpen] = useState(workspace);
-  // A dialog closing right after its commit continued the stage leaves the next step open.
-  const continued = useRef(false);
-  useEffect(() => {
-    continued.current = false;
-  }, [staged]);
-  const next = staged.then;
-  const continueWith =
-    next === undefined
-      ? undefined
-      : (commands: readonly import('@run-planner/engine/authored-project').ProjectCommand[]) => {
-          continued.current = true;
-          dispatch(stagedEditContinued(commands));
-        };
   const loadable = useMemo(
     () => publishedAtOpen.stage(staged.commands),
     [publishedAtOpen, staged.commands],
@@ -93,36 +68,28 @@ export function StagedEditDialog({
   const reached =
     interactions === undefined
       ? undefined
-      : staged.picker === 'travelDealRefill'
-        ? true
-        : staged.picker === 'unlockExitFight'
-          ? fightInteraction !== undefined
-          : staged.picker === 'keepsake'
-            ? keepsake !== undefined
-            : staged.picker === 'traitOffer'
-              ? interactions.traitOffers.get(workspaceInteractionKey(staged.owner))?.contextReached
-              : staged.picker === 'levelResolution'
-                ? interactions.levelResolutions.get(workspaceInteractionKey(staged.owner))
-                    ?.contextReached
-                : staged.picker === 'anvilResult'
-                  ? conversion?.anvil?.contextReached
-                  : conversion?.hexActivation?.contextReached;
+      : staged.picker === 'unlockExitFight'
+        ? fightInteraction !== undefined
+        : staged.picker === 'keepsake'
+          ? keepsake !== undefined
+          : staged.picker === 'traitOffer'
+            ? interactions.traitOffers.get(workspaceInteractionKey(staged.owner))?.contextReached
+            : staged.picker === 'levelResolution'
+              ? interactions.levelResolutions.get(workspaceInteractionKey(staged.owner))
+                  ?.contextReached
+              : staged.picker === 'anvilResult'
+                ? conversion?.anvil?.contextReached
+                : conversion?.hexActivation?.contextReached;
   // A dialog that cannot open on the staged edit, its context unreached there, still takes the
   // verb as is; its row then holds the result, which waits on the earlier choice.
   const unavailable = interactions !== undefined && reached !== true;
   useEffect(() => {
     if (!unavailable) return;
-    if (staged.then !== undefined) {
-      dispatch(stagedEditContinued(staged.commands));
-      return;
-    }
     dispatch(authoredProjectCommandsDispatched(staged.commands));
     dispatch(stagedEditClosed());
   }, [dispatch, staged, unavailable]);
   if (result === undefined || interactions === undefined || unavailable) return null;
-  const close = () => {
-    if (!continued.current) dispatch(stagedEditClosed());
-  };
+  const close = () => dispatch(stagedEditClosed());
   const dialog = () => {
     switch (staged.picker) {
       case 'traitOffer':
@@ -157,32 +124,6 @@ export function StagedEditDialog({
           />
         );
       }
-      case 'travelDealRefill':
-        return staged.rowKey === undefined ? null : (
-          <EditorDialog
-            icon={<ArtworkIcon className="artwork-label-icon" source={traitIcon('RestockBoon')} />}
-            // Each pick takes the edit; closing drops it, as a picker step's Escape does.
-            model={{ kind: 'view', onClose: close }}
-            size="narrow"
-            title="Restock"
-          >
-            <div className="contextual-picker-popover staged-step-list">
-              <TravelDealRestockList
-                onTake={(command) => {
-                  dispatch(
-                    authoredProjectCommandsDispatched(
-                      command === undefined ? staged.commands : [...staged.commands, command],
-                    ),
-                  );
-                  close();
-                }}
-                owner={staged.owner}
-                rowKey={staged.rowKey}
-                staged={result}
-              />
-            </div>
-          </EditorDialog>
-        );
       case 'keepsake': {
         const equipResult =
           keepsakeRack?.equipResult === undefined
@@ -206,9 +147,7 @@ export function StagedEditDialog({
   };
   return (
     <StagedCommandsContext.Provider value={staged.commands}>
-      <StagedContinuationContext.Provider value={continueWith}>
-        {dialog()}
-      </StagedContinuationContext.Provider>
+      {dialog()}
     </StagedCommandsContext.Provider>
   );
 }

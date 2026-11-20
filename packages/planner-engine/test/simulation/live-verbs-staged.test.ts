@@ -12,6 +12,7 @@ import {
   projectCommandAuthoringAddresses,
   roomActionKey,
   semanticAddressKey,
+  TRAVEL_DEAL_REFILL_ENTRY_KEY,
   type AcquisitionRoleAddress,
   type FountainRarityOutcomeAddress,
   type KeepsakeSelectionAddress,
@@ -24,7 +25,6 @@ import {
   type RoomFeatureAddress,
   type StygianWellGenerationKey,
   type SemanticAddress,
-  type ShopOfferAddress,
   type TraitOfferAddress,
   createTraitOfferAddress,
 } from '@run-planner/engine/authored-project';
@@ -251,18 +251,6 @@ function probePick(choice: LiveStagedChoice): ProjectCommand {
         itemKey: null,
       };
     }
-    case 'travelDealRefill':
-      return (owner as SemanticAddress).kind === 'shopOffer'
-        ? {
-            kind: 'ReplaceShopOfferOption',
-            offer: owner,
-            value: { optionKey: 'x', offer: { rewardType: 'x' } },
-          }
-        : {
-            kind: 'ReplaceHermesShrineTravelDealRefill',
-            occurrence: featureRoom(owner as RoomFeatureAddress),
-            value: { rewardType: 'x' },
-          };
     case 'keepsake':
       return { kind: 'ReplacePostbossKeepsake', selection: owner, keepsakeKey: null };
     case 'unlockExitFight':
@@ -772,71 +760,55 @@ describe('a row’s own result as a step of its verb', () => {
     witness(found, outcome, (at) => outcome(at)!.choices.at(-1)!.command);
   });
 
-  it('asks the item Travel Deal restocks at the purchase that restocks it', () => {
-    // The F World Shop with nothing bought yet: the first purchase restocks its slot.
-    const shop = createOccurrenceAddress(goldenFBiome, 'golden-f-preboss-shop' as never);
-    const found = atFrontier(
-      applyProjectCommand(
-        throughBiome(loadUnderworldWorldShopTravelDealCheckpoint(), 'F'),
-        catalog,
-        { kind: 'ResetRoomActionsAfter', occurrence: shop, afterActionKey: null },
-      ),
-      shop,
-      'travelDealRefill',
-    );
-    // A bought boon asks its own offer first, its restock after it (below).
-    expect(found.verb.reference).toMatchObject({ offerKey: 'MajorNonBoon' });
-    // Asked: the item the purchase stocks is no default.
-    expect(found.choice.defaulted).toBeUndefined();
-    expect(found.choice.owner.kind).toBe('shopOffer');
-    const refill = (staged: ProjectEvaluationAssembly) =>
-      roomObjectInteractionsForProjectEvaluationAssembly(staged, shop)?.worldShop?.travelDealRefill;
-    const staged = settleEdit(found.before, found.verb.commands!).assembly;
-    expect(refill(staged)?.rewardType).not.toBeNull();
-    witness(found, refill, (at) => ({
-      kind: 'ReplaceShopOfferOption',
-      offer: found.choice.owner as ShopOfferAddress,
-      value: {
-        optionKey: refill(at)!.optionKey!,
-        offer: { rewardType: refill(at)!.rewardType! },
-      },
-    }));
-  });
+  /** The F World Shop with nothing bought yet: its first purchase restocks with Travel Deal. */
+  const unboughtShop = () =>
+    applyProjectCommand(throughBiome(loadUnderworldWorldShopTravelDealCheckpoint(), 'F'), catalog, {
+      kind: 'ResetRoomActionsAfter',
+      occurrence: createOccurrenceAddress(goldenFBiome, 'golden-f-preboss-shop' as never),
+      afterActionKey: null,
+    });
 
-  it('takes a first-bought boon with its offer, then the item Travel Deal restocks, as one edit', () => {
+  it('ends a first purchase at its own result, the item Travel Deal restocks its own decision', () => {
     const shop = createOccurrenceAddress(goldenFBiome, 'golden-f-preboss-shop' as never);
-    const found = atFrontier(
-      applyProjectCommand(
-        throughBiome(loadUnderworldWorldShopTravelDealCheckpoint(), 'F'),
-        catalog,
-        { kind: 'ResetRoomActionsAfter', occurrence: shop, afterActionKey: null },
-      ),
-      shop,
-      'traitOffer',
-    );
+    const found = atFrontier(unboughtShop(), shop, 'traitOffer');
+    // A bought boon ends at its offer, the popup; nothing follows it.
     expect(found.verb.reference).toMatchObject({ offerKey: 'Boon' });
-    const restock = found.choice.then!;
-    expect(restock).toMatchObject({ picker: 'travelDealRefill', timing: 'staged' });
-    expect(restock.defaulted).toBeUndefined();
-    // The offer picked where the purchase leaves it, the restock read where both leave it.
+    expect(found.choice).toEqual({
+      picker: 'traitOffer',
+      timing: 'staged',
+      owner: found.choice.owner,
+    });
+    const frontier = liveRoomForProjectEvaluationAssembly(catalog, found.before, shop)!.frontier;
+    const purchases = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, found.before, {
+      kind: 'gap',
+      occurrence: shop,
+      index: frontier,
+    })!
+      .items.flatMap((item) => item.verbs)
+      .filter((verb) => verb.reference?.kind === 'interactShopOffer');
+    // An item with no result of its own is the whole edit.
+    const plain = purchases.filter(
+      (verb) => verb.reference?.kind === 'interactShopOffer' && verb.reference.offerKey !== 'Boon',
+    );
+    expect(plain.length).toBeGreaterThan(0);
+    expect(plain.map((verb) => verb.choice)).toEqual(plain.map(() => undefined));
+    // The boon picked, the restock is read where that pick leaves the room, and set on its own.
     const offered = settleEdit(found.before, found.verb.commands!).assembly;
     const offer = traitOfferPick(offered, found.choice.owner as TraitOfferAddress);
     const picked = settleEdit(offered, [offer]).assembly;
     const refill = roomObjectInteractionsForProjectEvaluationAssembly(picked, shop)?.worldShop
       ?.travelDealRefill;
     expect(refill?.rewardType).not.toBeNull();
-    const restocked: ProjectCommand = {
+    const restock: ProjectCommand = {
       kind: 'ReplaceShopOfferOption',
-      offer: restock.owner as ShopOfferAddress,
+      offer: createShopOfferAddress(goldenFBiome, shop.occurrenceId, TRAVEL_DEAL_REFILL_ENTRY_KEY),
       value: { optionKey: refill!.optionKey!, offer: { rewardType: refill!.rewardType! } },
     };
-    expect(pickEditsOwner(restocked, picked.project, restock.owner)).toBe(true);
-    const commands = [...found.verb.commands!, offer, restocked];
-    const saved = settleProjectEdits({ catalog, before: found.before, commands, evaluate });
-    if (saved.kind !== 'settled') throw new Error('Save was refused');
-    expect(saved.assembly.project).toEqual(settleEdit(picked, [restocked]).assembly.project);
-    // Reopened, the standing purchase is at the item it restocked, now its default.
-    const row = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, saved.assembly, {
+    expect(
+      settleProjectEdits({ catalog, before: picked, commands: [restock], evaluate }).kind,
+    ).toBe('settled');
+    // Reopened, the standing purchase holds no restock step: its offer is its row's own control.
+    const row = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, picked, {
       kind: 'row',
       action: createRoomActionAddress(
         goldenFBiome,
@@ -844,22 +816,12 @@ describe('a row’s own result as a step of its verb', () => {
         roomActionKey(found.verb.reference!),
       ),
     })!.items.flatMap((item) => item.verbs);
-    expect(row.find((verb) => verb.standing === true)!.choice).toEqual({
-      picker: 'travelDealRefill',
-      timing: 'staged',
-      owner: restock.owner,
-      defaulted: true,
-    });
+    expect(row.find((verb) => verb.standing === true)!.choice).toBeUndefined();
   });
 
-  it('asks the item Travel Deal restocks after a first-bought Mystery Box’s god and boon offer', () => {
+  it('ends a first-bought Mystery Box at its god’s boon offer', () => {
     const shop = createOccurrenceAddress(goldenFBiome, 'golden-f-preboss-shop' as never);
-    let project = applyProjectCommand(
-      throughBiome(loadUnderworldWorldShopTravelDealCheckpoint(), 'F'),
-      catalog,
-      { kind: 'ResetRoomActionsAfter', occurrence: shop, afterActionKey: null },
-    );
-    project = applyProjectCommand(project, catalog, {
+    const project = applyProjectCommand(unboughtShop(), catalog, {
       kind: 'ReplaceShopOfferOption',
       offer: createShopOfferAddress(goldenFBiome, shop.occurrenceId, 'Boon'),
       value: { optionKey: 'BlindBoxLoot', offer: { rewardType: 'BlindBoxLoot' } },
@@ -879,51 +841,13 @@ describe('a row’s own result as a step of its verb', () => {
     const choice = box.choice!;
     if (choice.picker !== 'mysterySource') throw new Error('no Mystery Box god step');
     expect(choice.values.length).toBeGreaterThan(0);
+    // The god's list, then its offer last.
     for (const value of choice.values)
-      expect(value.result).toMatchObject({
+      expect(value.result).toEqual({
         picker: 'traitOffer',
-        then: { picker: 'travelDealRefill', timing: 'staged' },
+        timing: 'staged',
+        owner: value.result.owner,
       });
-  });
-
-  it('reopens a first-bought item that opens nothing at the item Travel Deal restocked', () => {
-    const shop = createOccurrenceAddress(goldenFBiome, 'golden-f-preboss-shop' as never);
-    const found = atFrontier(
-      applyProjectCommand(
-        throughBiome(loadUnderworldWorldShopTravelDealCheckpoint(), 'F'),
-        catalog,
-        { kind: 'ResetRoomActionsAfter', occurrence: shop, afterActionKey: null },
-      ),
-      shop,
-      'travelDealRefill',
-    );
-    expect(found.choice.then).toBeUndefined();
-    const staged = settleEdit(found.before, found.verb.commands!).assembly;
-    const refill = roomObjectInteractionsForProjectEvaluationAssembly(staged, shop)?.worldShop
-      ?.travelDealRefill;
-    const bought = settleEdit(staged, [
-      {
-        kind: 'ReplaceShopOfferOption',
-        offer: found.choice.owner as ShopOfferAddress,
-        value: { optionKey: refill!.optionKey!, offer: { rewardType: refill!.rewardType! } },
-      },
-    ]).assembly;
-    const standing = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, bought, {
-      kind: 'row',
-      action: createRoomActionAddress(
-        goldenFBiome,
-        shop.occurrenceId,
-        roomActionKey(found.verb.reference!),
-      ),
-    })!
-      .items.flatMap((item) => item.verbs)
-      .find((verb) => verb.standing === true)!;
-    expect(standing.choice).toEqual({
-      picker: 'travelDealRefill',
-      timing: 'staged',
-      owner: found.choice.owner,
-      defaulted: true,
-    });
   });
 
   it('stages the keepsake a rack swaps in, keeping the held one by default', () => {

@@ -1247,15 +1247,13 @@ describe('live interactions at a gap', () => {
     const unbought = withShopRefill(stockedEarly, undefined);
     const first = shopVerbs(unbought);
     expect(first.length).toBeGreaterThan(0);
-    // Each purchase asks the item it restocks; a bought boon asks its own offer first.
-    const steps = (choice: LiveVerb['choice']) =>
-      choice?.timing === 'staged' ? [choice.picker, choice.then?.picker] : [choice?.picker];
+    // A purchase ends at its own item's result: the restock is no step of it.
     expect(
       new Set(
         first.map((verb) =>
           JSON.stringify([
             (verb.reference as { readonly offerKey?: string }).offerKey,
-            ...steps(verb.choice),
+            verb.choice?.picker,
           ]),
         ),
       ),
@@ -1263,15 +1261,10 @@ describe('live interactions at a gap', () => {
       new Set(
         first.map((verb) => {
           const offerKey = (verb.reference as { readonly offerKey?: string }).offerKey;
-          return JSON.stringify(
-            offerKey === 'Boon'
-              ? [offerKey, 'traitOffer', 'travelDealRefill']
-              : [offerKey, 'travelDealRefill', undefined],
-          );
+          return JSON.stringify([offerKey, offerKey === 'Boon' ? 'traitOffer' : undefined]);
         }),
       ),
     );
-    expect(first.some((verb) => verb.choice?.picker === 'travelDealRefill')).toBe(true);
     // The purchase stops the walk at its own row until the restocked item is chosen.
     // The plan's own first purchase, whose item needs no further choice.
     const trigger = first.find(
@@ -1292,7 +1285,7 @@ describe('live interactions at a gap', () => {
     });
     expect(interactions(stocked, worldShop).frontier).toBe(1);
     const later = shopVerbs(stocked);
-    // Past the restock each purchase keeps only its own item's outcome: a boon's offer.
+    // Past the restock each purchase keeps its own item's outcome: a boon's offer.
     expect(later.map(summary)).toEqual([
       ...first
         .filter((verb) => verb !== trigger)
@@ -1329,7 +1322,7 @@ describe('live interactions at a gap', () => {
     expect(walked([major])).toEqual({ findings: [], restocksNext: false });
   });
 
-  it('offers the rush Travel Deal refills on with its refill picker after it', () => {
+  it('offers the rush Travel Deal refills on as its whole edit, the refill its own decision', () => {
     const shrineAddress = createOccurrenceAddress(
       createBiomeAddress('Surface', 'N'),
       createOccurrenceId('surface-n-preboss:postboss'),
@@ -1365,7 +1358,7 @@ describe('live interactions at a gap', () => {
     expect(summary(rush)).toEqual([
       'rush',
       roomActionKey({ kind: 'rushHermesShrineOffer', generationKey: 'initial:first' }),
-      'travelDealRefill',
+      undefined,
       ['SetHermesShrineRush'],
     ]);
     // A blank refill is not bought: it stops the walk at the rush that refills it.

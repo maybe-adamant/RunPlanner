@@ -928,20 +928,7 @@ export function RoomActionsWorkbench({
           }
         />
         {row.travelDealLine === undefined ? null : (
-          <TravelDealLine
-            interactions={interactions}
-            line={row.travelDealLine}
-            purchase={
-              actions.live === undefined
-                ? undefined
-                : {
-                    announce: setAnnouncement,
-                    biomeKey: actions.owner.biomeKey,
-                    live: actions.live,
-                    row,
-                  }
-            }
-          />
+          <TravelDealLine interactions={interactions} line={row.travelDealLine} />
         )}
         {row.purgingPoolRefresh === undefined ? null : (
           <PurgingPoolRefreshRow interactions={interactions} refresh={row.purgingPoolRefresh} />

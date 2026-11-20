@@ -72,7 +72,6 @@ export function MadeByChip({
       menu={live.menuAt({ kind: 'row', rowKey })}
       {...(edited === undefined ? {} : { onApplied: edited })}
       {...(madeBy.stage === 'result' ? { result: true as const } : {})}
-      {...(madeBy.stage === 'restock' ? { restock: true as const } : {})}
     >
       {chip()}
     </VerbPicker>

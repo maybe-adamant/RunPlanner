@@ -25,12 +25,7 @@ import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { authoredProjectUndoRequested } from '@planner/state/projectWorkspaceSlice';
 import { renderWorkspace } from '@planner-test/support/biome-workbench';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
-import {
-  liveChip,
-  saveStaged,
-  takeFirstStepItem,
-  takeStepDefaults,
-} from '@planner-test/support/live-row';
+import { liveChip, saveStaged, takeStepDefaults } from '@planner-test/support/live-row';
 
 afterEach(() => cleanup());
 
@@ -214,106 +209,69 @@ describe('a purchase’s or press’s result as a step of its verb', () => {
   });
 });
 
-describe('an asked result as a step of its verb', () => {
+describe('the item Travel Deal restocks, its own decision after the purchase', () => {
   const shop = createOccurrenceId('golden-f-preboss-shop');
   /** The F World Shop with nothing bought yet: its first purchase restocks with Travel Deal. */
   const unbought = () =>
     withoutRoomActionOrder(loadUnderworldWorldShopTravelDealCheckpoint(), 'F', shop);
+  const restockLine = () =>
+    within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('listitem', {
+      name: 'Restock',
+    });
 
-  /** Picks the step's first item: it asks, so nothing is selected until picked. */
-  async function pickAsked(
-    view: ReturnType<typeof renderWorkspace>,
-    before: ReturnType<typeof history>,
-  ) {
-    expect(await takeFirstStepItem(view.user)).toContain('Restock');
-    await expectOneEdit(view, before);
-  }
-
-  it('buys a World Shop item with the item Travel Deal restocks, on the map and on the Timeline', async () => {
+  it('buys an item as its whole edit, on the map and on the Timeline', async () => {
     const onMap = await openRoom(unbought(), shop);
     const beforeMap = history(onMap);
     await onMap.user.click(within(map()).getByRole('button', { name: 'Max Health' }));
     await onMap.user.click(screen.getByRole('option', { name: 'Buy Max Health' }));
-    await pickAsked(onMap, beforeMap);
+    await expectOneEdit(onMap, beforeMap);
     cleanup();
     const onTimeline = await openRoom(unbought(), shop);
     const beforeTimeline = history(onTimeline);
     await onTimeline.user.click(await waitFor(() => liveChip('World Shop')));
     await onTimeline.user.click(await screen.findByRole('option', { name: 'Buy Max Health' }));
-    await pickAsked(onTimeline, beforeTimeline);
+    await expectOneEdit(onTimeline, beforeTimeline);
   });
-});
 
-describe('a bought item’s result, then the item Travel Deal restocks', () => {
-  const shop = createOccurrenceId('golden-f-preboss-shop');
-  const unbought = () =>
-    withoutRoomActionOrder(loadUnderworldWorldShopTravelDealCheckpoint(), 'F', shop);
-  /** The open dialog's list, asked: nothing selected; picks its first open item. */
-  async function pickFirstAsked(view: ReturnType<typeof renderWorkspace>, dialog: HTMLElement) {
-    const first = await waitFor(() => {
-      const option = dialog.querySelector<HTMLElement>(
-        '[role="option"]:not([aria-disabled="true"])',
-      );
-      expect(option).not.toBeNull();
-      return option!;
-    });
-    expect(dialog.querySelector('[role="option"][data-selected-value="true"]')).toBeNull();
-    await view.user.click(first);
-  }
-
-  it('buys a boon with its offer, then the restocked item, as one edit and one Undo', async () => {
+  it('ends a boon’s purchase at its offer: nothing opens after its Save', async () => {
     const view = await openRoom(unbought(), shop);
     const before = history(view);
     await view.user.click(await waitFor(() => liveChip('World Shop')));
     await view.user.click(await screen.findByRole('option', { name: 'Buy Apollo' }));
-    // The boon's offer first, in its dialog; nothing is published by its Save.
     await saveStaged(view.user);
-    const restock = await screen.findByRole('dialog', { name: 'Restock' });
-    expect(history(view).edits).toBe(before.edits);
-    await pickFirstAsked(view, restock);
     await expectOneEdit(view, before);
   });
 
-  it('buys gold with the restocked item as its only step', async () => {
-    const view = await openRoom(unbought(), shop);
-    const before = history(view);
-    await view.user.click(await waitFor(() => liveChip('World Shop')));
-    await view.user.click(await screen.findByRole('option', { name: 'Buy Max Health' }));
-    expect(await takeFirstStepItem(view.user)).toContain('Restock');
-    expect(screen.queryByRole('dialog', { name: 'Restock' })).toBeNull();
-    await expectOneEdit(view, before);
-  });
-
-  it('reopens the purchase at its restock step from the Restock row', async () => {
+  it('sets the restocked item from its Restock line, and from the restocked slot’s mark', async () => {
     const view = await openRoom(unbought(), shop);
     await view.user.click(await waitFor(() => liveChip('World Shop')));
     await view.user.click(await screen.findByRole('option', { name: 'Buy Max Health' }));
-    await takeFirstStepItem(view.user);
-    const timeline = screen.getByRole('region', { name: 'Room Timeline' });
-    const line = await waitFor(() => within(timeline).getByRole('listitem', { name: 'Restock' }));
-    const chip = within(line).getByRole('button', { name: 'Travel Deal Item' });
-    const was = chip.getAttribute('data-hint');
+    await waitFor(() => expect(restockLine()).toBeTruthy());
+    expect(within(restockLine()).getByRole('button', { name: 'Travel Deal Item' })).toBeTruthy();
+    // On the map the restocked slot's mark opens it beside its own verbs.
     const before = history(view);
-    await view.user.click(chip);
-    // The restock step alone, the restocked item its default.
+    await view.user.click(within(map()).getByRole('button', { name: /Travel Deal$/ }));
+    await view.user.click(await screen.findByRole('button', { name: 'Restock' }));
     const picker = await waitFor(() => {
       const open = document.querySelector<HTMLElement>('.contextual-picker-popover');
-      expect(open).not.toBeNull();
+      expect(open?.textContent).toContain('Restock');
       return open!;
     });
-    expect(picker.textContent).toContain('Restock');
-    const other = await waitFor(() => {
-      const option = picker.querySelector<HTMLElement>(
+    // The item as it stands is marked; another is its own edit.
+    await waitFor(() =>
+      expect(picker.querySelector('[role="option"][data-selected-value="true"]')).not.toBeNull(),
+    );
+    const was = within(restockLine())
+      .getByRole('button', { name: 'Travel Deal Item' })
+      .getAttribute('data-hint');
+    await view.user.click(
+      picker.querySelector<HTMLElement>(
         '[role="option"]:not([aria-disabled="true"]):not([data-selected-value="true"])',
-      );
-      expect(option).not.toBeNull();
-      return option!;
-    });
-    expect(picker.querySelector('[role="option"][data-selected-value="true"]')).not.toBeNull();
-    await view.user.click(other);
+      )!,
+    );
     await waitFor(() =>
       expect(
-        within(within(timeline).getByRole('listitem', { name: 'Restock' }))
+        within(restockLine())
           .getByRole('button', { name: 'Travel Deal Item' })
           .getAttribute('data-hint'),
       ).not.toBe(was),

@@ -261,12 +261,6 @@ export type LiveStagedPicker =
   | 'stygianWellTwist'
   /** How a pressed challenge switch's fight ends. */
   | 'challengeSwitchOutcome'
-  /**
-   * The item Travel Deal restocks: the purchase (a World Shop item's) or rush
-   * (a Hermes Shrine item's) restocks its slot as it settles, so the restocked
-   * item is that row's result. It is asked: the stocked draw is no default.
-   */
-  | 'travelDealRefill'
   /** The keepsake the rack swaps in, with its equip result; by default the held one stays. */
   | 'keepsake'
   /** The fight a locked door's press starts, customized or, by default, as drawn. */
@@ -288,12 +282,6 @@ export interface LiveStagedChoice {
    * taking the verb as is keeps; without one the picker asks.
    */
   readonly defaulted?: true;
-  /**
-   * The result read next, where this one's pick leaves the edit, as a further
-   * step of the same edit: the item Travel Deal restocks, after the bought
-   * item's own result.
-   */
-  readonly then?: LiveStagedChoice;
 }
 
 /** Whether Sea Star copies the pickup, with the commands taking it that way. */
@@ -547,49 +535,15 @@ interface ObjectPurchase {
   readonly reference: RoomActionReference;
   readonly command: ProjectCommand;
   readonly indexes: ReadonlySet<number>;
-  /** The item Travel Deal restocks as the purchase settles. */
-  readonly restocks?: LiveStagedChoice;
-}
-
-/**
- * The item Travel Deal restocks, at the refill the purchase or rush stocks:
- * asked on a new purchase, whose stocked draw is no default; a standing
- * purchase's stocked item is its default.
- */
-function travelDealRefillChoice(owner: SemanticAddress, defaulted = false): LiveStagedChoice {
-  return frozen({
-    picker: 'travelDealRefill' as const,
-    timing: 'staged' as const,
-    owner,
-    ...(defaulted ? { defaulted: true as const } : {}),
-  });
-}
-
-/** The item Travel Deal restocks among a purchase's steps, if any. */
-function restockOf(choice: LiveVerbChoice | undefined): LiveStagedChoice | undefined {
-  if (choice?.timing !== 'staged') return undefined;
-  return choice.picker === 'travelDealRefill' ? choice : choice.then;
-}
-
-/**
- * A purchase's steps: the bought item's own result, then the item the purchase
- * restocks; either alone where the other is absent.
- */
-function thenRestock(
-  own: LiveVerbChoice | undefined,
-  restocks: LiveStagedChoice | undefined,
-): LiveVerbChoice | undefined {
-  if (restocks === undefined) return own;
-  if (own === undefined) return restocks;
-  return own.timing === 'staged' ? frozen({ ...own, then: restocks }) : own;
 }
 
 /**
  * The purchases a room's objects offer that are not yet rows: a World Shop's
  * unbought items and stocked Travel Deal item, a Shrine's unbought items to
  * buy, its stocked refill and bought ones to rush, a Well's unbought stocked
- * items, and an uncollected Pedestal, which only appends. The purchase or rush
- * Travel Deal restocks on settles the restocked item, so its picker follows it.
+ * items, and an uncollected Pedestal, which only appends. The item Travel Deal
+ * restocks is no step of the purchase: the game draws it once the bought item
+ * resolves, so it is its own decision.
  */
 function objectPurchases(
   catalog: Catalog,
@@ -603,7 +557,6 @@ function objectPurchases(
   const positioned = (
     object: LiveObjectKind,
     command: PositionedCommand,
-    restocks?: LiveStagedChoice,
     probe: PositionedCommand = command,
   ) => {
     const indexes = positionedCommandInsertionIndexes(document, catalog, probe);
@@ -615,20 +568,13 @@ function objectPurchases(
         reference: positionedCommandReference(command),
         command,
         indexes: new Set(indexes),
-        ...(restocks === undefined ? {} : { restocks }),
       }),
     );
   };
   const interactions = roomObjectInteractionsForProjectEvaluationAssembly(assembly, occurrence);
   const shop = interactions?.worldShop;
   const biome = createBiomeAddress(occurrence.routeKey, occurrence.biomeKey);
-  const restocks =
-    shop?.travelDealRestocksNextPurchase === true
-      ? travelDealRefillChoice(
-          createShopOfferAddress(biome, occurrence.occurrenceId, TRAVEL_DEAL_REFILL_ENTRY_KEY),
-        )
-      : undefined;
-  for (const offer of shop?.offers ?? []) positioned('worldShop', offer.command, restocks);
+  for (const offer of shop?.offers ?? []) positioned('worldShop', offer.command);
   // A blank item stops the walk at the purchase that restocks it, so only a stocked one is bought.
   const refill = shop?.travelDealRefill;
   if (refill !== undefined && refill.rewardType !== null) positioned('worldShop', refill.command);
@@ -640,23 +586,12 @@ function objectPurchases(
     if (offer.rewardType !== null) positioned('hermesShrine', offer.buy);
   // A bought item's rush, wherever its rush row may enter; an initial item's may refill.
   for (const { rush } of shrine?.rushes ?? [])
-    positioned(
-      'hermesShrine',
-      {
-        kind: rush.kind,
-        occurrence: rush.occurrence,
-        generationKey: rush.generationKey,
-        rushed: rush.rushed,
-      },
-      shrine?.travelDealRefillsNextRush === true && rush.generationKey !== 'travelDealRefill'
-        ? travelDealRefillChoice(
-            createRoomFeatureAddress(occurrence, {
-              kind: 'hermesShrineOffer',
-              generationKey: 'travelDealRefill',
-            }),
-          )
-        : undefined,
-    );
+    positioned('hermesShrine', {
+      kind: rush.kind,
+      occurrence: rush.occurrence,
+      generationKey: rush.generationKey,
+      rushed: rush.rushed,
+    });
   const pedestal = interactions?.championItem?.collect;
   if (pedestal !== undefined && 'command' in pedestal)
     purchases.push(
@@ -843,7 +778,7 @@ function standingDispositionVerbs(
       : kind === 'artificer'
         ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
         : kind === 'normal'
-          ? (standingSeaStarPicks(
+          ? standingSeaStarPicks(
               catalog,
               assembly,
               authored,
@@ -851,9 +786,7 @@ function standingDispositionVerbs(
               commands,
               standing,
               outcome,
-            ) ??
-            // A standing purchase reopens at the item Travel Deal restocked on it.
-            (standing ? restockOf(outcome) : undefined))
+            )
           : undefined;
     return [
       frozen({
@@ -1330,8 +1263,6 @@ function mysterySourcePicks(
   box: ResolvedRewardOffer,
   role: string,
   commands: readonly ProjectCommand[],
-  /** The item the purchase restocks, asked after the god's boon offer. */
-  restocks?: LiveStagedChoice,
 ): LiveVerbChoice | undefined {
   const entry = takenEntry(occurrence, reference);
   if (entry === undefined) return undefined;
@@ -1359,7 +1290,6 @@ function mysterySourcePicks(
     picker: 'traitOffer' as const,
     timing: 'staged' as const,
     owner: createTraitOfferAddress(entry, role),
-    ...(restocks === undefined ? {} : { then: restocks }),
   });
   return frozen({
     picker: 'mysterySource' as const,
@@ -1467,24 +1397,7 @@ function rowChoice(
               authored,
               createShopOfferAddress(biome, occurrence.occurrenceId, reference.offerKey),
             )?.acquisition;
-      const own =
-        outcome === undefined || role === undefined ? undefined : pickupOutcome(outcome, role);
-      // The purchase Travel Deal restocked on reopens at the item it restocked, after its own.
-      const restocked =
-        roomObjectInteractionsForProjectEvaluationAssembly(assembly, occurrence)?.worldShop
-          ?.travelDealRestockedOfferKey === reference.offerKey;
-      const stocked =
-        authored?.state.kind === 'shop' &&
-        authored.state.shop?.travelDealRefill?.reward?.offer !== undefined;
-      return thenRestock(
-        own,
-        restocked
-          ? travelDealRefillChoice(
-              createShopOfferAddress(biome, occurrence.occurrenceId, TRAVEL_DEAL_REFILL_ENTRY_KEY),
-              stocked,
-            )
-          : undefined,
-      );
+      return outcome === undefined || role === undefined ? undefined : pickupOutcome(outcome, role);
     }
     case 'interactKeepsakeRack':
       return rowResult('keepsake', createPostbossKeepsakeSelectionAddress(occurrence));
@@ -2283,8 +2196,8 @@ function buildLiveRoom(
           purchase.reference,
           { participation: 'optional' },
           { kind: 'place', command: atIndex(purchase.command, gap) },
-          // The bought item's own result first, then the item Travel Deal restocks.
-          thenRestock(pickerOf(purchase.reference), purchase.restocks),
+          // A purchase ends at the bought item's own result.
+          pickerOf(purchase.reference),
         ),
       ]);
     for (const { object, owner, gap: verbGap, verb } of choiceVerbs)
@@ -2389,8 +2302,6 @@ function buildLiveRoom(
           offer!,
           role,
           verb.commands!,
-          // The item Travel Deal restocks follows the god's boon offer.
-          restockOf(choice),
         );
         if (mystery !== undefined) {
           // The god's pick supplies the verb's commands.

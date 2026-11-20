@@ -19,7 +19,6 @@ import type {
   LivePosition,
   LiveRoom,
   LiveRoomMap,
-  LiveStagedChoice,
   LiveVerb,
 } from '@run-planner/engine/simulation';
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
@@ -42,7 +41,6 @@ import type {
   WorkspaceLiveVerbAction,
   WorkspaceRoomActionRow,
   WorkspaceRoomLive,
-  WorkspaceStagedStep,
   WorkspaceVerbMenuEntry,
   WorkspaceVerbMenus,
 } from '../contracts/timeline';
@@ -159,16 +157,6 @@ export function projectRoomLive(input: {
     };
   };
 
-  /** The staged results a step continues with, in order. */
-  const stepsAfter = (choice: LiveStagedChoice): { readonly then?: WorkspaceStagedStep } => {
-    const step = (next: LiveStagedChoice): WorkspaceStagedStep =>
-      Object.freeze({
-        picker: next.picker,
-        owner: next.owner,
-        ...(next.then === undefined ? {} : { then: step(next.then) }),
-      });
-    return choice.then === undefined ? {} : { then: step(choice.then) };
-  };
   /** The reward a pick makes, named; a reward with several picks names its payload alone. */
   const offerLabel = (offer: ResolvedRewardOffer) => summarizeRewardOffer(input.catalog, offer);
   /** A verb's picks as the engine settles them at the position, each its whole edit. */
@@ -212,7 +200,6 @@ export function projectRoomLive(input: {
                           owner: value.result.owner,
                           commands: value.commands,
                           ...(rowKey === undefined ? {} : { rowKey }),
-                          ...stepsAfter(value.result),
                         }),
               }),
             );
@@ -308,7 +295,6 @@ export function projectRoomLive(input: {
                       owner: value.result.owner,
                       commands: value.commands,
                       ...(rowKey === undefined ? {} : { rowKey }),
-                      ...stepsAfter(value.result),
                     }),
               });
             });
@@ -381,7 +367,6 @@ export function projectRoomLive(input: {
               commands: verb.commands,
               ...(rowKey === undefined ? {} : { rowKey }),
               ...(choice.defaulted === true ? { defaulted: true as const } : {}),
-              ...stepsAfter(choice),
             }),
           }),
         ];

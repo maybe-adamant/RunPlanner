@@ -38,6 +38,7 @@ import {
   nextRequiredPlacement,
   rerollPressForProjectEvaluationAssembly,
   rerollSurfaceForProjectEvaluationAssembly,
+  roomObjectInteractionsForProjectEvaluationAssembly,
   type CountedRewardDomainQuery,
   type LivePickup,
   type LiveRoom,
@@ -758,8 +759,12 @@ function itemMoves(
     // The rush the engine restocks the Travel Deal refill on is the one the record's refilled
     // slot names.
     const restocksElsewhere =
-      choice?.picker === 'travelDealRefill' &&
       verb.reference?.kind === 'rushHermesShrineOffer' &&
+      item.kind === 'object' &&
+      item.owner.kind === 'occurrence' &&
+      roomObjectInteractionsForProjectEvaluationAssembly(context.assembly(), item.owner)
+        ?.hermesShrine?.travelDealRefillsNextRush === true &&
+      verb.reference.generationKey !== 'travelDealRefill' &&
       facts.refillSource !== undefined &&
       verb.reference.generationKey !== facts.refillSource;
     moves.push({

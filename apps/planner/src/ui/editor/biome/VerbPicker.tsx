@@ -25,6 +25,7 @@ import type {
 } from '@run-planner/engine/authored-project';
 import { createBiomeAddress, createOccurrenceAddress } from '@run-planner/engine/authored-project';
 import type { RoomDeclaration } from '@run-planner/engine/catalog-schema';
+import type { LiveStagedPicker } from '@run-planner/engine/simulation';
 import {
   sameRewardOffer,
   type ResolvedRewardOffer,
@@ -44,7 +45,6 @@ import {
   type WorkspaceLoadable,
   type WorkspaceRewardOfferResolver,
   type WorkspaceStagedEdit,
-  type WorkspaceStagedStep,
   type WorkspaceVerbMenuEntry,
   type WorkspaceVerbMenus,
 } from '@planner/projections/structured-workspace';
@@ -122,14 +122,18 @@ type Step =
   | {
       /** A purchase's or press's own result, its settled value selected as the default. */
       readonly kind: 'rowResult';
-      readonly picker:
-        'stygianWellTwist' | 'challengeSwitchOutcome' | 'travelDealRefill' | 'unlockExitFight';
+      readonly picker: 'stygianWellTwist' | 'challengeSwitchOutcome' | 'unlockExitFight';
       readonly commands: readonly ProjectCommand[];
       readonly owner: SemanticAddress;
       readonly rowKey: string;
       readonly said: string;
       /** The step's settled value is its default; else it asks. */
       readonly defaulted?: true;
+    }
+  | {
+      /** The item Travel Deal restocked, its own decision after the purchase that restocked it. */
+      readonly kind: 'restock';
+      readonly restock: TravelDealRestock;
     }
   | {
       readonly kind: 'nemesisFamily';
@@ -167,15 +171,8 @@ function stagedEdit(
   owner: SemanticAddress,
   commands: readonly ProjectCommand[],
   rowKey: string | undefined,
-  then?: WorkspaceStagedStep,
 ): StagedEdit {
-  // Only Travel Deal's restock follows a dialog's result.
-  const row = {
-    ...(rowKey === undefined ? {} : { rowKey }),
-    ...(then?.picker === 'travelDealRefill'
-      ? { then: { picker: then.picker, owner: then.owner } }
-      : {}),
-  };
+  const row = rowKey === undefined ? {} : { rowKey };
   switch (picker) {
     case 'traitOffer':
       return { ...row, picker, owner: owner as TraitOfferAddress, commands };
@@ -197,7 +194,7 @@ function stagedEdit(
 }
 
 /** A staged result's stage, named as its Timeline control names it. */
-const stageNames: Record<WorkspaceStagedStep['picker'], string> = {
+const stageNames: Record<LiveStagedPicker, string> = {
   traitOffer: 'Trait',
   levelResolution: 'Pom',
   anvilResult: 'Anvil',
@@ -209,7 +206,6 @@ const stageNames: Record<WorkspaceStagedStep['picker'], string> = {
   purgingPoolRoll: 'Slot',
   stygianWellTwist: 'Twist result',
   challengeSwitchOutcome: 'Outcome',
-  travelDealRefill: 'Restock',
   keepsake: 'Keepsake',
   unlockExitFight: 'Fight',
 };
@@ -217,12 +213,8 @@ const stageNames: Record<WorkspaceStagedStep['picker'], string> = {
 /** The stages a pick continues with, in order, as far as the pick names them. */
 function stagesOf(take: WorkspaceVerbMenuEntry['take']): readonly string[] {
   switch (take.kind) {
-    case 'staged': {
-      const names = [stageNames[take.picker]];
-      for (let next = take.then; next !== undefined; next = next.then)
-        names.push(stageNames[next.picker]);
-      return names;
-    }
+    case 'staged':
+      return [stageNames[take.picker]];
     case 'next': {
       // A list's picks continue alike (a Mystery Box's gods, each with its god's offer).
       const after = take.entries[0] === undefined ? [] : stagesOf(take.entries[0].take);
@@ -252,6 +244,8 @@ function stageOf(step: Step): string | undefined {
       return 'Slot';
     case 'rowResult':
       return stageNames[step.picker];
+    case 'restock':
+      return undefined;
     case 'nemesisFamily':
     case 'nemesisDetail':
       return 'Event';
@@ -423,7 +417,7 @@ function EntriesStep({
           case 'anvilResult':
           case 'hexActivation':
           case 'keepsake':
-            flow.dialog(stagedEdit(take.picker, take.owner, take.commands, take.rowKey, take.then));
+            flow.dialog(stagedEdit(take.picker, take.owner, take.commands, take.rowKey));
             return;
           case 'fountainRarity':
             flow.go(
@@ -454,7 +448,6 @@ function EntriesStep({
             return;
           case 'stygianWellTwist':
           case 'challengeSwitchOutcome':
-          case 'travelDealRefill':
           case 'unlockExitFight':
             if (take.rowKey !== undefined)
               flow.go(
@@ -837,6 +830,14 @@ function asked<T>(
       };
 }
 
+/** The purchase row whose Travel Deal restock a mark sets, in the room holding `owner`. */
+export interface TravelDealRestock {
+  readonly owner: SemanticAddress;
+  readonly rowKey: string;
+}
+
+const NO_COMMANDS: readonly ProjectCommand[] = Object.freeze([]);
+
 /** One list of the item Travel Deal restocks, read where the purchase leaves it. */
 interface RefillList<T> {
   readonly model: ContextualPickerModel<T> | undefined;
@@ -948,23 +949,21 @@ export function TravelDealRestockList({
   );
 }
 
-/** The item Travel Deal restocks, asked where the purchase or rush restocking it leaves it. */
-function TravelDealRefillStep({
+/** The item Travel Deal restocked, read in the room as it stands and set on its own. */
+function RestockStep({
   flow,
-  step,
+  restock,
 }: {
   readonly flow: Flow;
-  readonly step: Extract<Step, { readonly kind: 'rowResult' }>;
+  readonly restock: TravelDealRestock;
 }) {
-  const staged = useStaged(step.commands);
+  const staged = useStaged(NO_COMMANDS);
   return (
     <TravelDealRestockList
-      defaulted={step.defaulted === true}
-      onTake={(command) =>
-        flow.finish(command === undefined ? step.commands : [...step.commands, command], step.said)
-      }
-      owner={step.owner}
-      rowKey={step.rowKey}
+      defaulted
+      onTake={(command) => flow.finish(command === undefined ? [] : [command], 'Restock')}
+      owner={restock.owner}
+      rowKey={restock.rowKey}
       staged={staged}
     />
   );
@@ -1219,8 +1218,8 @@ export function VerbPicker({
   readonly rerollTarget?: string;
   /** Opens at the row's current way's result, where that way lists one. */
   readonly result?: true;
-  /** Opens at the item Travel Deal restocked on the row, where its current way restocks one. */
-  readonly restock?: true;
+  /** The item Travel Deal restocked on this mark's slot, set from it as its own decision. */
+  readonly restock?: TravelDealRestock;
   /**
    * Opened from a map mark, which has no row of fields: a multi-stage pick spells out the
    * decision's sentence above its list.
@@ -1325,29 +1324,11 @@ export function VerbPicker({
         // Activation is synchronous: once opened, an empty result is the position's answer.
         if (observed.pending)
           return <StepList choiceLabel={label} model={undefined} onSelect={() => undefined} />;
-        const way =
-          result === true || restock === true
-            ? shown.find((entry) => entry.current === true)
-            : undefined;
-        if (restock === true && way?.take.kind === 'staged' && way.take.rowKey !== undefined) {
-          const take = way.take;
-          if (take.picker === 'travelDealRefill')
-            return (
-              <TravelDealRefillStep
-                flow={flow}
-                step={{
-                  kind: 'rowResult',
-                  picker: 'travelDealRefill',
-                  commands: take.commands,
-                  owner: take.owner,
-                  rowKey: take.rowKey!,
-                  said: way.label,
-                  ...(take.defaulted === true ? { defaulted: true as const } : {}),
-                }}
-              />
-            );
-        }
-        return (
+        const way = result === true ? shown.find((entry) => entry.current === true) : undefined;
+        // A mark with nothing else to do here opens at its restock.
+        if (restock !== undefined && shown.length === 0)
+          return <RestockStep flow={flow} restock={restock} />;
+        const entries = (
           <EntriesStep
             biomeKey={biomeKey}
             flow={flow}
@@ -1363,6 +1344,22 @@ export function VerbPicker({
             }
             takeOnly={takeOnly === true && way === undefined}
           />
+        );
+        return restock === undefined ? (
+          entries
+        ) : (
+          <>
+            {entries}
+            <div className="verb-picker-footer">
+              <button
+                className="room-map-restock"
+                onClick={() => flow.go({ kind: 'restock', restock })}
+                type="button"
+              >
+                Restock
+              </button>
+            </div>
+          </>
         );
       }
       case 'entries':
@@ -1381,12 +1378,12 @@ export function VerbPicker({
             return <TwistStep flow={flow} step={step} />;
           case 'challengeSwitchOutcome':
             return <SwitchOutcomeStep flow={flow} step={step} />;
-          case 'travelDealRefill':
-            return <TravelDealRefillStep flow={flow} step={step} />;
           case 'unlockExitFight':
             return <UnlockExitFightStep flow={flow} step={step} />;
         }
         return null;
+      case 'restock':
+        return <RestockStep flow={flow} restock={step.restock} />;
       case 'nemesisFamily':
         return <NemesisFamilyStep flow={flow} step={step} />;
       case 'nemesisDetail':

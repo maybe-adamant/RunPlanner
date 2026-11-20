@@ -12,7 +12,7 @@ import {
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { roomActionRemoval } from '../roomActionRemoval';
-import { VerbPicker } from '../VerbPicker';
+import { VerbPicker, type TravelDealRestock } from '../VerbPicker';
 import type { LiveMapTrail } from './liveMapMoment';
 import type { TimelineEditPosition } from './momentAfterEdit';
 import { OverviewFactsContext } from './overviewFacts';
@@ -107,6 +107,24 @@ export function useRoomMapHotspots({
             Open in Overview
           </button>
         );
+  // The Travel Deal restock is its own decision, set from the restocked slot's mark: a World
+  // Shop's refill, or the Shrine or Well it restocks.
+  const restockOf = (thing: WorkspaceLiveMapThing): TravelDealRestock | undefined => {
+    const kind = thing.key.endsWith(':travelDealRefill')
+      ? 'worldShop'
+      : thing.object === 'hermesShrine' || thing.object === 'stygianWell'
+        ? thing.object
+        : undefined;
+    const purchase =
+      kind === undefined
+        ? undefined
+        : actions?.rows.find(
+            (candidate) => candidate.rank !== null && candidate.travelDealLine?.kind === kind,
+          );
+    return purchase === undefined || actions === undefined
+      ? undefined
+      : { owner: actions.owner, rowKey: purchase.key };
+  };
   const frontier = live?.frontier;
   const gap = moment?.gap ?? frontier;
   const row = moment?.row;
@@ -135,6 +153,7 @@ export function useRoomMapHotspots({
   const hotspot = (thing: WorkspaceLiveMapThing) => {
     const verbs = thing.verbs;
     const overview = overviewLink(thing.about);
+    const restock = restockOf(thing);
     // A thing the moment offers nothing for still leads to what it is.
     const factsOnly =
       overview === undefined
@@ -155,7 +174,7 @@ export function useRoomMapHotspots({
         (verbs.acts === undefined
           ? item.verbs.length > 0
           : item.verbs.some((verb) => verb.acts === verbs.acts)));
-    if (!offered) return factsOnly;
+    if (!offered && restock === undefined) return factsOnly;
     const footer = footerOf(overview, own ? removeRow(row) : undefined);
     return (trigger: ReactElement): ReactNode => (
       <VerbPicker
@@ -169,6 +188,7 @@ export function useRoomMapHotspots({
         label={thing.label}
         menu={position.menu}
         onApplied={(staged) => onApplied(own ? { kind: 'row', rowKey: row } : position.at, staged)}
+        {...(restock === undefined ? {} : { restock })}
       >
         {trigger}
       </VerbPicker>
@@ -180,6 +200,7 @@ export function useRoomMapHotspots({
     const row = actions?.rows.find((candidate) => candidate.key === rowKey);
     if (row === undefined || row.rank === null) return undefined;
     const footer = footerOf(overviewLink(thing.about), removeRow(rowKey));
+    const restock = restockOf(thing);
     return (trigger: ReactElement): ReactNode => (
       <VerbPicker
         {...(verbs.acts === undefined ? {} : { acts: verbs.acts })}
@@ -194,6 +215,7 @@ export function useRoomMapHotspots({
         label={thing.label}
         menu={live.menuAt({ kind: 'row', rowKey })}
         onApplied={(staged) => onApplied({ kind: 'row', rowKey }, staged)}
+        {...(restock === undefined ? {} : { restock })}
       >
         {trigger}
       </VerbPicker>

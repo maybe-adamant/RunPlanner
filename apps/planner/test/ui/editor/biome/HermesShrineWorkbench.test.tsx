@@ -71,7 +71,6 @@ import {
   liveChip,
   takeLive,
   takeMysteryBox,
-  takeFirstStepItem,
 } from '@planner-test/support/live-row';
 import { pickRoomObjectAction } from '@planner-test/support/occurrence-workbench';
 import {
@@ -944,10 +943,13 @@ describe('Hermes Shrine workbench', () => {
     expect(screen.queryByRole('listitem', { name: 'Restock' })).toBeNull();
     expect(stockedRefill?.rewardType).toBe('ArmorBoost');
     expect(shrine().hermesShrine?.travelDealRefill?.offer).toEqual(stockedRefill);
-    // The rush asks the item Travel Deal refills, as one edit with it.
+    // The rush is the whole edit; the item Travel Deal refills is its own decision on its line.
     await pickRoomObjectAction(view.user, 'Hermes Shrine', sourceAction);
-    expect(await takeFirstStepItem(view.user)).toContain('Restock');
-    expect(travelDealLine().previousElementSibling).toBe(sourceRow());
+    expect(document.querySelector('.contextual-picker-popover')).toBeNull();
+    await waitFor(() => expect(travelDealLine().previousElementSibling).toBe(sourceRow()));
+    expect(
+      within(travelDealLine()).getByRole('button', { name: 'Hermes Shrine Travel Deal Item' }),
+    ).toBeTruthy();
   });
 
   it('indexes only present Shrines and navigates to their owning room', async () => {

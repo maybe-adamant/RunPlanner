@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { WorkspaceOccurrenceWorkbenchNode } from '@planner/projections/structured-workspace';
@@ -91,7 +91,7 @@ describe('a created pickup’s made-by chip', () => {
     expect(document.activeElement).toBe(actionRow(rush.key));
   });
 
-  it('reopens a World Shop purchase at its restock from the item it restocked', async () => {
+  it('leads a World Shop restocked item to the purchase whose Restock line sets it', async () => {
     const view = renderOccurrenceWorkbench(
       loadUnderworldWorldShopTravelDealCheckpoint(),
       'Underworld',
@@ -102,15 +102,10 @@ describe('a created pickup’s made-by chip', () => {
     const rows = roomRows(view, 'Underworld', 'F', 'golden-f-preboss-shop');
     const refill = rows.find((row) => row.sourceFamily?.kind === 'shopTravelDealRefill')!;
     const purchase = rows.find((row) => row.key === refill.madeBy?.rowKey)!;
-    expect(refill.madeBy?.stage).toBe('restock');
+    expect(purchase.travelDealLine?.kind).toBe('worldShop');
+    // The restock is its own decision, no step of the purchase: the chip focuses its row.
+    expect(refill.madeBy?.stage).toBeUndefined();
     await view.user.click(madeByChip(refill.key, purchase.shownLabel ?? purchase.label));
-    const picker = await screen.findByRole('dialog', {
-      name: purchase.shownLabel ?? purchase.label,
-    });
-    // The restock step alone, the restocked item its default.
-    expect(picker.textContent).toContain('Restock');
-    await waitFor(() =>
-      expect(picker.querySelector('[role="option"][data-selected-value="true"]')).not.toBeNull(),
-    );
+    expect(document.activeElement).toBe(actionRow(purchase.key));
   });
 });

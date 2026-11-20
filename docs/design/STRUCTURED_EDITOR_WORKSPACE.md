@@ -617,8 +617,9 @@ row that triggers Travel Deal renders the refill's inventory controls as its
 second line, a Restock line: for a Shrine, the rush of the engine's refill
 source (the first initial rush made with Travel Deal); for a Well,
 its first purchase; for a World Shop, the
-purchase the refill entry names as its source, whose restocked item is a chip
-that reopens that purchase's picker at its restock step. The line has no placeholder. A
+purchase the refill entry names as its source. The line's control sets the
+restocked item as its own decision, which the restocked slot's map mark also
+opens; it is no step of the purchase. The line has no placeholder. A
 purchased refill that no line hosts keeps its own purchase row with a bound
 removal, and refill findings route to the line's control or to that row.
 
@@ -638,9 +639,8 @@ or Pool offers buy or sell for each offered slot and Reroll with its cost, disab
 hint when screen rerolls are not enabled, nothing is left to reroll or the
 pool cannot pay. A World Shop offers each unbought item; a Shrine offers Buy
 for each unbought item and Rush for each bought one not yet rushed, one pick
-and one Undo step each; the purchase or rush Travel Deal restocks on opens
-its row's refill choice, and once its Travel Deal item is stocked, either
-offers to buy it; a Pedestal offers its collect. Every entry is
+and one Undo step each; once its Travel Deal item is stocked, either offers
+to buy it; a Pedestal offers its collect. Every entry is
 shown while its object is present and is disabled with the reason when nothing
 can be done there (everything bought or sold, the only option left a reroll
 that cannot be made, the item collected or not yet chosen, the pedestal

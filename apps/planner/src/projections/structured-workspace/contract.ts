@@ -116,7 +116,6 @@ export type {
   WorkspaceLiveVerb,
   WorkspaceVerbMenuEntry,
   WorkspaceVerbMenuTake,
-  WorkspaceStagedStep,
   WorkspaceVerbMenus,
   WorkspaceRoomLive,
   WorkspaceSteadyGrowthControl,

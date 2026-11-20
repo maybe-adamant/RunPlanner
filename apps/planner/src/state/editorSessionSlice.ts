@@ -151,19 +151,11 @@ function panelForOrigin(origin: SemanticAddress): RoutePanel {
   return biome === null ? routeLoadoutPanel : Object.freeze({ kind: 'biome', biomeKey: biome });
 }
 
-/** A further result of a staged edit, picked where the one before it leaves the edit. */
-export interface StagedStep {
-  /** The item Travel Deal restocks, after the bought item's own result. */
-  readonly picker: 'travelDealRefill';
-  readonly owner: SemanticAddress;
-}
-
 /**
  * A verb staged unpublished, whose result the dialog on its owner picks; `rowKey` names the
- * row the verb places or keeps, and `then` the result picked next, which the dialog's commit
- * continues with instead of publishing.
+ * row the verb places or keeps.
  */
-export type StagedEdit = { readonly rowKey?: string; readonly then?: StagedStep } & (
+export type StagedEdit = { readonly rowKey?: string } & (
   | {
       readonly picker: 'traitOffer';
       readonly owner: TraitOfferAddress;
@@ -188,11 +180,6 @@ export type StagedEdit = { readonly rowKey?: string; readonly then?: StagedStep 
   | {
       readonly picker: 'keepsake';
       readonly owner: Extract<KeepsakeSelectionAddress, { readonly owner: OccurrenceAddress }>;
-      readonly commands: readonly ProjectCommand[];
-    }
-  | {
-      readonly picker: 'travelDealRefill';
-      readonly owner: SemanticAddress;
       readonly commands: readonly ProjectCommand[];
     }
 );
@@ -407,19 +394,6 @@ const editorSessionSlice = createSlice({
     stagedEditClosed(state) {
       closeDialogs(state);
     },
-    /** The staged dialog's commit continues with the stage's next step, on all its commands. */
-    stagedEditContinued(state, action: PayloadAction<readonly ProjectCommand[]>) {
-      const next = state.stagedEdit?.then;
-      if (next === undefined) return;
-      const rowKey = state.stagedEdit?.rowKey;
-      state.traitDialogTarget = null;
-      state.levelResolutionDialogTarget = null;
-      state.stagedEdit = {
-        ...next,
-        commands: action.payload,
-        ...(rowKey === undefined ? {} : { rowKey }),
-      } as never;
-    },
     runStateOpened(state, action: PayloadAction<RunStateOwner>) {
       state.runStateTarget = action.payload;
     },
@@ -460,7 +434,6 @@ export const {
   levelResolutionDialogClosed,
   levelResolutionDialogOpened,
   stagedEditClosed,
-  stagedEditContinued,
   stagedEditOpened,
   runStateClosed,
   runStateOpened,
