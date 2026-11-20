@@ -489,11 +489,15 @@ read as one is the way it is filled.
   the drawn item until changed.
 - **On a Timeline row, the picker moves with the form.** The row's wording
   already states the decision ("Transform → Boon → Apollo"). The
-  picker opens under the field it fills, then moves to the next field. A new
-  decision's stages the row does not show yet, as on the live row, are drawn
-  after its trigger as blanks in reading order ("Transform → Reward ▢ → God
-  ▢"), each filling in as it is picked; they are pending and vanish on
-  Escape. Inside
+  picker opens under the field it fills, then moves to the next field. While
+  a decision is filled, its row shows its settled controls, pending: where a
+  stage stages its edit, the row is read where that edit leaves it; a stage
+  the picker still holds is its own control in an empty state, named by its
+  stage and filled as it is picked (a Transform's result chip goes
+  "Reward ▢", "Boon ▢", then Apollo's boon). A new decision's row stands
+  where it will be inserted. The pending row is never authored: one edit is
+  taken at the last stage or the popup's Save, and Escape leaves the row as it
+  was. Once taken, the row looks the same, no longer pending. Inside
   a popover, such as the doors table, the next field's picker opens inline
   under that field, never as a second popover over the first.
 - **On the map, the picker stays at the mark it started from.** A mark has no
