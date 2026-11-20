@@ -12,6 +12,7 @@ import { VerbPicker } from '../VerbPicker';
 import { hintProps } from '@planner/ui/controls/hint';
 import { RewardControlEditor } from '@planner/ui/editor/rewards/RewardControlEditor';
 import { TimelineRow } from '../TimelineRow';
+import { useTimelineVerbApplied } from '../timelineMapStage';
 import { HermesShrineSlotEditor, StygianWellSlotEditor } from './RoomInventoryPanel';
 import { OfferConditionMark } from '@planner/ui/feedback/OfferConditionMark';
 
@@ -83,6 +84,7 @@ function WorldShopRestock({
   const option = control.shopOption?.options.find((candidate) => candidate.key === optionKey);
 
   const { row } = purchase;
+  const edited = useTimelineVerbApplied({ kind: 'row', rowKey: row.key });
   return (
     <VerbPicker
       announce={purchase.announce}
@@ -91,6 +93,7 @@ function WorldShopRestock({
       interactions={interactions}
       label="Restock"
       menu={purchase.live.menuAt({ kind: 'row', rowKey: row.key })}
+      {...(edited === undefined ? {} : { onApplied: edited })}
       restock
     >
       <button

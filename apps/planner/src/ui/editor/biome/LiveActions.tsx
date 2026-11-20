@@ -21,6 +21,7 @@ import {
   type FindingMarkProps,
 } from '@planner/ui/feedback/useFindingTarget';
 import { liveThingIcon } from './liveThingIcon';
+import { useTimelineVerbApplied } from './timelineMapStage';
 import { TimelineRow } from './TimelineRow';
 import { VerbPicker } from './VerbPicker';
 
@@ -58,8 +59,8 @@ function LiveItemChip({
   readonly interactions: WorkspaceInteractionCatalog;
   readonly item: WorkspaceLiveItem;
   readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
-  /** Called once a verb's rows are added. */
-  readonly onApplied?: () => void;
+  /** Called once a verb's rows are added, or a staged verb's dialog opens. */
+  readonly onApplied?: (staged?: true) => void;
 }) {
   const findingMark = useFindingMark();
   const findingAnchor = useFindingAnchor();
@@ -156,7 +157,7 @@ function LiveGroups({
   readonly items: readonly WorkspaceLiveItem[];
   readonly label: string;
   readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
-  readonly onApplied?: () => void;
+  readonly onApplied?: (staged?: true) => void;
 }) {
   const groups = (['required', 'optional', 'object'] as const)
     .map((group) => ({ group, items: items.filter((item) => item.group === group) }))
@@ -203,6 +204,7 @@ export function LiveRow({
   readonly interactions: WorkspaceInteractionCatalog;
   readonly live: WorkspaceRoomLive;
 }) {
+  const edited = useTimelineVerbApplied({ kind: 'gap', index: live.frontier });
   if (live.items.length === 0) return null;
   return (
     <TimelineRow
@@ -221,6 +223,7 @@ export function LiveRow({
             items={live.items}
             label="Next"
             menu={live.menuAt({ kind: 'gap', index: live.frontier })}
+            {...(edited === undefined ? {} : { onApplied: edited })}
           />
         </>
       }
@@ -247,6 +250,7 @@ export function TimelineGapControl({
 }) {
   const executeIntent = useCommandIntent();
   const [open, setOpen] = useState(false);
+  const edited = useTimelineVerbApplied({ kind: 'gap', index: gap?.index ?? -1 });
   if (gap === undefined || (gap.items.length === 0 && gap.reset === undefined)) return null;
   const reset = gap.reset;
   return (
@@ -278,7 +282,10 @@ export function TimelineGapControl({
               items={gap.items}
               label="Insert here"
               menu={live.menuAt({ kind: 'gap', index: gap.index })}
-              onApplied={() => setOpen(false)}
+              onApplied={(staged) => {
+                setOpen(false);
+                edited?.(staged);
+              }}
             />
           )}
           {reset === undefined ? null : (

@@ -7,14 +7,15 @@ import {
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { VerbPicker } from '../VerbPicker';
+import type { TimelineEditPosition } from './momentAfterEdit';
 
 /**
  * The map's live things as the Timeline's verb pickers, at the moment shown: a thing whose
  * row is that moment's own lists that row's verbs, replaced in place; any other thing lists
  * what the Timeline adds in the gap right after the moment (the live row's, at the frontier).
  * A thing with no verb there, or a part of an object the moment offers nothing for, opens
- * nothing. `onApplied` gets the gap the edit was made at; a staged verb's waits for its
- * dialog.
+ * nothing. `onApplied` gets where the edit was made: the moment's own row, else the gap; a
+ * staged verb's reports as its dialog opens.
  */
 export function useRoomMapHotspots({
   biomeKey,
@@ -28,7 +29,7 @@ export function useRoomMapHotspots({
   readonly live: WorkspaceRoomLive | undefined;
   /** The selected moment; none is the room as it stands now. */
   readonly moment: RoomMoment | undefined;
-  readonly onApplied: (gap: number, staged?: true) => void;
+  readonly onApplied: (at: TimelineEditPosition, staged?: true) => void;
 }): {
   readonly hotspot: (
     thing: WorkspaceLiveMapThing,
@@ -41,6 +42,7 @@ export function useRoomMapHotspots({
   const frontier = live?.frontier;
   const gap = moment?.gap ?? frontier;
   const row = moment?.row;
+  const momentKey = moment?.key;
   const position = useMemo(() => {
     if (live === undefined || gap === undefined || gap > live.frontier) return undefined;
     const items =
@@ -49,6 +51,11 @@ export function useRoomMapHotspots({
         : (live.gaps.find((candidate) => candidate.index === gap)?.items ?? []);
     return {
       gap,
+      at: {
+        kind: 'gap' as const,
+        index: gap,
+        ...(momentKey === undefined ? {} : { moment: momentKey }),
+      },
       items: new Map(items.map((item) => [item.key, item])),
       menu: live.menuAt({
         kind: 'moment',
@@ -56,7 +63,7 @@ export function useRoomMapHotspots({
         ...(row === undefined ? {} : { rowKey: row }),
       }),
     };
-  }, [live, gap, row]);
+  }, [live, gap, row, momentKey]);
   const hotspot = (thing: WorkspaceLiveMapThing) => {
     const verbs = thing.verbs;
     if (position === undefined || verbs === undefined) return undefined;
@@ -80,7 +87,7 @@ export function useRoomMapHotspots({
         itemKey={verbs.item}
         label={thing.label}
         menu={position.menu}
-        onApplied={(staged) => onApplied(position.gap, staged)}
+        onApplied={(staged) => onApplied(own ? { kind: 'row', rowKey: row } : position.at, staged)}
       >
         {trigger}
       </VerbPicker>
@@ -102,7 +109,7 @@ export function useRoomMapHotspots({
         key={key}
         label={door.label}
         menu={position.menu}
-        onApplied={(staged) => onApplied(position.gap, staged)}
+        onApplied={(staged) => onApplied(position.at, staged)}
         takeOnly
         {...picker}
       >

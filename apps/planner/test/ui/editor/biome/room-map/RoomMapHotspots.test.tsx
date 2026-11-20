@@ -31,7 +31,7 @@ import {
   openRoomTab,
   reachedAnomalyProject,
 } from '@planner-test/support/occurrence-workbench';
-import { takeFirstStepItem } from '@planner-test/support/live-row';
+import { saveStaged, takeFirstStepItem, takeLive } from '@planner-test/support/live-row';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
 
 afterEach(() => cleanup());
@@ -45,6 +45,11 @@ const map = () =>
 const hotspot = (name: string | RegExp) => within(map()).getByRole('button', { name });
 const strip = () => screen.getByRole('slider', { name: 'Moment' });
 const caption = () => strip().getAttribute('aria-valuetext');
+/** The strip's moments as its marks key them. */
+const momentKeys = (): string[] =>
+  [...strip().parentElement!.querySelectorAll<HTMLElement>('[data-moment]')].map(
+    (mark) => mark.dataset.moment!,
+  );
 
 /** Steps the moment strip until its caption names the wanted moment. */
 async function selectMoment(user: User, wanted: string): Promise<void> {
@@ -116,6 +121,35 @@ describe('room map hotspots', () => {
     expect(
       screen.getByRole('region', { name: 'Room Timeline' }).querySelector('[aria-expanded="true"]'),
     ).toBeNull();
+  });
+
+  it('moves on one moment from a frontier pick on the Timeline, and stays on a repair', async () => {
+    const view = renderOccurrenceWorkbench(
+      withoutRoomActionOrder(
+        loadUnderworldWorldShopTravelDealCheckpoint(),
+        'F',
+        'golden-f-preboss-shop',
+      ),
+      'Underworld',
+      'F',
+      occurrenceById('golden-f-preboss-shop'),
+    );
+    openRoomTab('Room Timeline');
+    // The live row stands at the frontier: its pick lands on the row it places.
+    await takeLive(view.user, 'World Shop', 'Buy Max Health');
+    await takeFirstStepItem(view.user);
+    await waitFor(() => expect(caption()).toBe('After: Buy Max Health'));
+    // A boon bought before it, from the map, is a repair: the moment stays through its dialog.
+    const keys = momentKeys();
+    strip().focus();
+    await view.user.keyboard('{ArrowLeft}{ArrowLeft}');
+    const earlier = caption();
+    expect(earlier).not.toBe('After: Buy Max Health');
+    await view.user.click(hotspot('Apollo'));
+    await view.user.click(screen.getByRole('option', { name: 'Buy Apollo' }));
+    await saveStaged(view.user);
+    await waitFor(() => expect(momentKeys()).not.toEqual(keys));
+    expect(caption()).toBe(earlier);
   });
 
   it('opens another shop item’s purchase at a purchase’s moment', async () => {

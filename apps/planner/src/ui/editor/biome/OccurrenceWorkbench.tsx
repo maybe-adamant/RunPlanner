@@ -55,9 +55,17 @@ import { fightChoicesHotspot } from './room-map/fightChoices';
 import {
   roomMoments,
   roomTimelineSequence,
-  timelineMomentKey,
+  type RoomMoment,
 } from '@planner/projections/timelineSequence';
 import { liveMapMomentAt } from './room-map/liveMapMoment';
+import {
+  editedMoment,
+  momentAfterEdit,
+  survivingMoment,
+  type MomentEdit,
+  type TimelineEditPosition,
+} from './room-map/momentAfterEdit';
+import { TimelineVerbAppliedContext } from './timelineMapStage';
 
 /**
  * The Timeline row a map stage is read from: a row of the room's (or a Ship
@@ -352,24 +360,27 @@ export function OccurrenceWorkbench({
     const step = timelineDoorStep(row, new Set(stepsShown.map((candidate) => candidate.actionKey)));
     const heroDoor = timelineHeroDoor(row);
     const made = timelineMadeRows(row);
-    if (
-      stage !== mapStage?.stage ||
-      made.join('\n') !== mapStage.made.join('\n') ||
-      step !== mapStage.step ||
-      heroDoor !== mapStage.heroDoor ||
-      moment !== mapStage.moment ||
-      mapStage.tab !== activeTab ||
-      mapStage.roomIdentity !== roomIdentity
-    )
-      setMapStage({
-        roomIdentity,
-        tab: activeTab,
-        stage,
-        ...(step === undefined ? {} : { step }),
-        ...(heroDoor === undefined ? {} : { heroDoor }),
-        made,
-        ...(moment === undefined ? {} : { moment }),
-      });
+    // Read against the state as it stands, which a focus moved in this same pass may have set.
+    setMapStage((current) =>
+      current !== undefined &&
+      stage === current.stage &&
+      made.join('\n') === current.made.join('\n') &&
+      step === current.step &&
+      heroDoor === current.heroDoor &&
+      moment === current.moment &&
+      current.tab === activeTab &&
+      current.roomIdentity === roomIdentity
+        ? current
+        : {
+            roomIdentity,
+            tab: activeTab,
+            stage,
+            ...(step === undefined ? {} : { step }),
+            ...(heroDoor === undefined ? {} : { heroDoor }),
+            made,
+            ...(moment === undefined ? {} : { moment }),
+          },
+    );
   };
   const workOnTimeline = (event: SyntheticEvent<HTMLElement>): void => {
     const row = timelineMapRow(event.target as Element);
@@ -412,45 +423,61 @@ export function OccurrenceWorkbench({
   const selectedMoment = mapStageShown
     ? moments.find((moment) => moment.key === mapStage.moment)
     : undefined;
-  // After a map edit, the selection moves to just after the row it placed or replaced.
-  const rowKeyAt = (rank: number) =>
-    roomActions?.rows.find((candidate) => candidate.rank === rank)?.key;
+  // After an edit, the selection finds its moment again by key, and moves on one moment only
+  // where a frontier edit made the next one.
   const selectAfterEdit = useRef<{
-    readonly gap: number;
-    readonly next: string | undefined;
+    readonly edit: MomentEdit;
     readonly rows: unknown;
     /** A staged verb, published by its dialog's Save or take and dropped by its Cancel. */
     readonly staged: boolean;
   }>(undefined);
+  // The moments as last shown, to find where a selection the rebuild took away stood.
+  const momentsShown = useRef<readonly RoomMoment[]>([]);
   const stageOpen = useAppSelector((state) => (state.editorSession.stagedEdit ?? null) !== null);
   useEffect(() => {
+    const shown = momentsShown.current;
+    momentsShown.current = moments;
     const edit = selectAfterEdit.current;
-    if (edit === undefined || (edit.staged && stageOpen)) return;
-    // Waits for the edit's rebuilt rows; a staged verb closed with none was cancelled.
-    if (edit.rows === roomActions?.rows) {
-      if (edit.staged) selectAfterEdit.current = undefined;
-      return;
+    if (edit !== undefined && !(edit.staged && stageOpen)) {
+      // Waits for the edit's rebuilt rows; a staged verb closed with none was cancelled.
+      if (edit.rows === roomActions?.rows) {
+        if (edit.staged) selectAfterEdit.current = undefined;
+      } else {
+        selectAfterEdit.current = undefined;
+        const key = momentAfterEdit(edit.edit, moments);
+        if (key !== undefined) selectMoment(key);
+        return;
+      }
     }
-    selectAfterEdit.current = undefined;
-    // A row added or moved into the gap takes its next rank; a row replaced in place keeps its own.
-    const placed = rowKeyAt(edit.gap + 1);
-    const key = placed !== undefined && placed !== edit.next ? placed : rowKeyAt(edit.gap);
-    if (key === undefined) return;
-    selectMoment(timelineMomentKey.action(key));
+    // A selected moment the rebuild took away falls back to the nearest earlier one left.
+    const selected = mapStageShown ? mapStage.moment : undefined;
+    if (
+      selected === undefined ||
+      moments.some((moment) => moment.key === selected) ||
+      !shown.some((moment) => moment.key === selected)
+    )
+      return;
+    const fallback = survivingMoment(shown, selected, moments);
+    if (fallback !== undefined) selectMoment(fallback);
   });
+  const edited = (at: TimelineEditPosition, staged?: true): void => {
+    const frontier = roomActions?.live?.frontier;
+    const gap =
+      at.kind === 'gap'
+        ? at.index
+        : moments.find((moment) => moment.key === editedMoment(moments, at))?.gap;
+    selectAfterEdit.current = {
+      edit: { before: moments, at, frontier: frontier !== undefined && gap === frontier },
+      rows: roomActions?.rows,
+      staged: staged === true,
+    };
+  };
   const mapHotspots = useRoomMapHotspots({
     biomeKey: room.address.biomeKey,
     interactions,
     live: liveMap === undefined ? undefined : roomActions?.live,
     moment: selectedMoment,
-    onApplied: (gap, staged) => {
-      selectAfterEdit.current = {
-        gap,
-        next: rowKeyAt(gap + 1),
-        rows: roomActions?.rows,
-        staged: staged === true,
-      };
-    },
+    onApplied: edited,
   });
   const liveMoment =
     liveMap === undefined
@@ -549,7 +576,9 @@ export function OccurrenceWorkbench({
                 ? { onFocusCapture: workOnTimeline, onPointerDownCapture: workOnTimeline }
                 : {})}
             >
-              {controls}
+              <TimelineVerbAppliedContext.Provider value={timelineTab ? edited : undefined}>
+                {controls}
+              </TimelineVerbAppliedContext.Provider>
             </div>
             <RoomMapColumn
               {...(mapChips === undefined

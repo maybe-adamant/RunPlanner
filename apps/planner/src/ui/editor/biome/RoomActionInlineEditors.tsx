@@ -15,6 +15,7 @@ import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { VerbPicker } from './VerbPicker';
 import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
 import { roomActionInlineEditors } from './rowChoiceEditors';
+import { useTimelineVerbApplied } from './timelineMapStage';
 
 type Conversion = NonNullable<WorkspaceRewardControl['conversions']>[number];
 
@@ -46,6 +47,7 @@ export function RoomActionVerb({
   readonly verb: string;
 }) {
   const findingMark = useFindingMark();
+  const edited = useTimelineVerbApplied({ kind: 'row', rowKey: row.key });
   const conversions = row.rewardPayload?.control.conversions ?? [];
   const shown = shownConversion(conversions);
   if (live === undefined || row.rank === null) return <strong>{verb}</strong>;
@@ -75,6 +77,7 @@ export function RoomActionVerb({
       interactions={interactions}
       label={name}
       menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+      {...(edited === undefined ? {} : { onApplied: edited })}
     >
       <button
         {...(mark?.['data-has-findings'] === true ? mark : {})}
@@ -107,6 +110,7 @@ export function RoomActionMysteryGod({
   readonly row: WorkspaceRoomActionRow;
 }) {
   const findingTarget = useFindingTarget();
+  const edited = useTimelineVerbApplied({ kind: 'row', rowKey: row.key });
   const payload = row.rewardPayload;
   const god = payload?.mysteryGod;
   if (payload === undefined || god === undefined) return null;
@@ -141,6 +145,7 @@ export function RoomActionMysteryGod({
           interactions={interactions}
           label={row.labelParts?.name ?? row.label}
           menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+          {...(edited === undefined ? {} : { onApplied: edited })}
           result
         >
           {chip}
@@ -168,6 +173,7 @@ export function RoomActionArtificerOutput({
   readonly row: WorkspaceRoomActionRow;
 }) {
   const findingTarget = useFindingTarget();
+  const edited = useTimelineVerbApplied({ kind: 'row', rowKey: row.key });
   const output = row.artificerOutput;
   if (output === undefined) return null;
   const offer = output.control.offer;
@@ -203,6 +209,7 @@ export function RoomActionArtificerOutput({
           interactions={interactions}
           label={row.labelParts?.name ?? row.label}
           menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+          {...(edited === undefined ? {} : { onApplied: edited })}
           result
         >
           {chip}
