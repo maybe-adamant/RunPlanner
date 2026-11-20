@@ -98,6 +98,7 @@ describe('room map live marks', () => {
       phaseKey: 'Encounter',
       definitionKey: 'GeneratedF',
       label: 'Erebus foes',
+      icon: { kind: 'combat' as const, biomeKey: 'F' },
       spot: { x: 7200, y: 8200, precision: 'arranged' as const },
     };
     render(<LiveMap live={{ biomeKey: 'F', entry: exact, hero: assumed, things: [], foe }} />);
@@ -122,6 +123,7 @@ describe('room map live marks', () => {
             kind: 'boss',
             definitionKey: 'BossHecate01',
             label: 'Hecate',
+            icon: { kind: 'boss', biomeKey: 'F' },
             spot: exact,
           },
         }}

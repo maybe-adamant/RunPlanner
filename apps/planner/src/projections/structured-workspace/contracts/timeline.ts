@@ -458,6 +458,8 @@ export interface WorkspaceLiveMapFoe {
   readonly definitionKey: string;
   /** The encounter's name. */
   readonly label: string;
+  /** What pictures its foes. */
+  readonly icon: import('./structure').WorkspaceRoomIcon;
   readonly spot: import('@run-planner/engine/simulation').RoomMapSpot;
 }
 

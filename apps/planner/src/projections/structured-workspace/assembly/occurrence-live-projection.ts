@@ -9,7 +9,7 @@ import {
   type ProjectCommand,
   type RoomActionReference,
 } from '@run-planner/engine/authored-project';
-import type { Catalog } from '@run-planner/engine/catalog-schema';
+import type { Catalog, RoomDeclaration } from '@run-planner/engine/catalog-schema';
 import type {
   LiveGap,
   LiveMapFoe,
@@ -46,6 +46,7 @@ import type {
 import type { WorkspaceLoadable } from '../contracts/structure';
 import type { OccurrenceActionLabelParts } from './occurrence-action-label';
 import { spawnedRewardFace } from './occurrence-spawned-loot-projection';
+import { liveMapFoeIcon } from '../presentation/room-icon';
 
 type EngineGap = LiveRoom['gaps'][number];
 type EngineItem = EngineGap['items'][number];
@@ -94,6 +95,8 @@ const verbWords: Readonly<Record<LiveVerb['verb'], string>> = {
 export function projectRoomLive(input: {
   readonly catalog: Catalog;
   readonly owner: OccurrenceAddress;
+  /** The room's declaration as entered, which pictures its fights' foes. */
+  readonly declaration: RoomDeclaration;
   readonly live: LiveRoom;
   readonly rows: readonly WorkspaceRoomActionRow[];
   /** The engine's Reset from here for each entry of the room's lifecycle Timeline. */
@@ -756,6 +759,12 @@ export function projectRoomLive(input: {
       definitionKey: foe.definitionKey,
       label:
         input.catalog.encounterDefinitions.byKey[foe.definitionKey]?.label ?? foe.definitionKey,
+      icon: liveMapFoeIcon({
+        biomeKey: owner.biomeKey,
+        declaration: input.declaration,
+        kind: foe.kind,
+        definitionKey: foe.definitionKey,
+      }),
       spot: foe.spot,
     });
   const mapMoment = (

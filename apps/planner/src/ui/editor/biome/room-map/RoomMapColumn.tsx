@@ -291,7 +291,6 @@ export function RoomMapColumn({
             )}
             {live?.foe === undefined ? null : (
               <RoomMapFoe
-                biomeKey={live.biomeKey}
                 foe={live.foe}
                 opens={foeHotspot}
                 style={position(roomMapPlace(live.foe.spot, calibration, shownFlip))}
@@ -510,26 +509,16 @@ export function RoomMapColumn({
   );
 }
 
-/**
- * The fight at the moment shown, pictured as its room is: a boss's or a miniboss's own icon,
- * else the biome's foes. A button where its choices open from it.
- */
+/** The fight at the moment shown, pictured by its foes. A button where its choices open from it. */
 function RoomMapFoe({
-  biomeKey,
   foe,
   opens,
   style,
 }: {
-  readonly biomeKey: string;
   readonly foe: WorkspaceLiveMapFoe;
   readonly opens: ((trigger: ReactElement) => ReactNode) | undefined;
   readonly style: CSSProperties;
 }) {
-  const icon = roomKindIcon(
-    foe.kind === 'miniboss'
-      ? { kind: 'miniboss', encounterDefinitionKey: foe.definitionKey }
-      : { kind: foe.kind, biomeKey },
-  );
   const point = {
     'aria-label': foe.label,
     'data-arranged': foe.spot.precision === 'arranged' || undefined,
@@ -538,14 +527,7 @@ function RoomMapFoe({
     'data-point': 'live',
     style,
   };
-  const face =
-    icon === undefined ? (
-      <span aria-hidden="true" className="room-map-live-text">
-        {foe.label.slice(0, 1)}
-      </span>
-    ) : (
-      <ArtworkIcon className="artwork-label-icon" source={icon} />
-    );
+  const face = <ArtworkIcon className="artwork-label-icon" source={roomKindIcon(foe.icon)} />;
   return opens === undefined ? (
     <span {...point} className="room-map-point" role="img">
       {face}
