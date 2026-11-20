@@ -188,8 +188,11 @@ function nemesisEventOutcome(
       intentFor: (result: string) =>
         intent({ ...value, result: result === 'failure' ? 'failure' : 'success' }),
     });
+  // Her answer follows what she trades: until that is chosen, the stored default is not hers.
+  const unanswered = value.kind === 'traitTrade' ? value.traitKey === null : reward === null;
   return Object.freeze({
     selected: value.response,
+    ...(unanswered ? { unanswered: true as const } : {}),
     choices: Object.freeze(
       (['accept', 'decline'] as const).map((response) =>
         Object.freeze({ value: response, label: nemesisResponseLabels[response] }),
@@ -717,6 +720,16 @@ export function bindOccurrenceLocalInteractions(
                 ...(event.value === null || event.value.kind === 'freeItem'
                   ? {}
                   : { outcome: nemesisEventOutcome(event.owner, event.value, event.reward) }),
+                ...(event.result === null || event.result.rewardType === event.reward?.rewardType
+                  ? {}
+                  : {
+                      settledResult: Object.freeze({
+                        label:
+                          catalog.rewards.rewardTypes.byKey[event.result.rewardType]?.label ??
+                          'Unknown reward',
+                        rewardType: event.result.rewardType,
+                      }),
+                    }),
                 ...(event.value?.kind !== 'freeItem' || event.reward === null
                   ? {}
                   : selectedCondition(

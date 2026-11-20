@@ -621,7 +621,9 @@ export type WorkspaceRoomLifecycleTimelineEntry =
       readonly supplement?: {
         readonly kind: 'nemesisInteraction';
         readonly owner: NemesisRandomEventAddress;
-        /** Her event's result, observed as she is answered. */
+        /** Her trade's answer or contest's result is chosen in the row's own sentence. */
+        readonly answer?: true;
+        /** The row's other encounter choices, observed as she is answered. */
         readonly events?: WorkspaceEncounterEvents;
       };
     }

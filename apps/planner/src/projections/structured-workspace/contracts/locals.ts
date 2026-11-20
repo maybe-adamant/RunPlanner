@@ -311,6 +311,8 @@ export interface WorkspaceNemesisEventInteraction extends WorkspaceNemesisEventS
   readonly fixedResultLabel?: string;
   /** The fixed result's reward type, drawn as its chip. */
   readonly fixedResultRewardType?: string;
+  /** What her event drops in place of her offer, such as a failed contest's Consolation. */
+  readonly settledResult?: { readonly label: string; readonly rewardType: string };
   readonly selectedRewardLabel?: string;
   readonly selectedTraitLabel?: string;
   /** The free item's game offer condition on hero state the plan does not track. */
@@ -322,6 +324,8 @@ export interface WorkspaceNemesisEventInteraction extends WorkspaceNemesisEventS
 /** The settled end of a Nemesis event, chosen where its encounter ends. */
 export interface WorkspaceNemesisEventOutcome {
   readonly selected: string;
+  /** What she trades is not chosen yet, so the stored default answer is not hers yet. */
+  readonly unanswered?: true;
   readonly choices: readonly { readonly value: string; readonly label: string }[];
   readonly intentFor: (
     value: string,
@@ -572,6 +576,8 @@ export interface WorkspaceEncounterPhase {
     readonly marker: WorkspaceMarker;
     readonly owner: NemesisRandomEventAddress;
     readonly reward: ResolvedRewardOffer | null;
+    /** The pickup her event settles: her offer, or a failed contest's Consolation. */
+    readonly result: ResolvedRewardOffer | null;
     readonly value: AuthoredNemesisRandomEventOutcome | null;
   };
 }

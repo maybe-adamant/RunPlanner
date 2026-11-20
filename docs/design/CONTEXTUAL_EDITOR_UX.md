@@ -450,7 +450,8 @@ same picker, each step under its own label: Transform's reward then its god, a
 reroll's target then its reward, a Well or Pool reroll's restocked slots, a
 Fateful Twist's item, a switch's outcome, a
 locked door's fight, the fountain's Phial target, a Nemesis event's family,
-answer, traded boon and reward. A step with a default (a restocked slot, a
+then what she trades and her answer, as the game shows them (a contest's
+result before the item only a success draws). A step with a default (a restocked slot, a
 Twist's item, a switch's outcome, a fight as drawn) shows it selected and
 taking it keeps it. A
 result read in a popup editor (a boon's offer on Collect, a Pom's level, an
@@ -469,7 +470,7 @@ adds show beside the value and never disable Save.
 
 A decision with several stages is filled like a form. One action and every
 result it produces form one decision: buy a boon and its offer; a Nemesis
-talk, her answer, the boon she takes and what she gives; a door, its room and
+talk, the boon she takes, what she gives and her answer; a door, its room and
 each reward it shows. The stages stay separate controls. What makes the
 decision read as one is the way it is filled.
 

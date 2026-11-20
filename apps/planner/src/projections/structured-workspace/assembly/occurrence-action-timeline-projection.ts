@@ -394,12 +394,15 @@ function projectRoomLifecycleTimeline(
       return undefined;
     const phase = encounterByPhase.get(action.action.reference.phaseKey);
     if (phase?.nemesisEvent === undefined) return undefined;
+    const choices = choicesAtAction.get(action.action.key) ?? [];
+    // Her answer is part of her sentence, not one of the row's other choices.
     const events = encounterEvents(phase, {
-      choices: choicesAtAction.get(action.action.key) ?? [],
+      choices: choices.filter((choice) => choice !== 'nemesisEvent'),
     });
     return Object.freeze({
       kind: 'nemesisInteraction' as const,
       owner: phase.nemesisEvent.owner,
+      ...(choices.includes('nemesisEvent') ? { answer: true as const } : {}),
       ...(events === undefined ? {} : { events }),
     });
   };

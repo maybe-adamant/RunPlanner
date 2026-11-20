@@ -261,15 +261,8 @@ describe('Nemesis interaction family', () => {
         supplement: {
           kind: 'nemesisInteraction',
           owner: createNemesisRandomEventAddress(phase),
-          // The trade's result is observed on that row.
-          events: expect.objectContaining({
-            choices: ['nemesisEvent'],
-            phase: expect.objectContaining({
-              nemesisEvent: expect.objectContaining({
-                value: expect.objectContaining({ kind: 'goldTrade' }),
-              }),
-            }),
-          }),
+          // The trade's answer is chosen in that row's sentence, with no other choice beside it.
+          answer: true,
         },
       }),
     ]);

@@ -753,6 +753,11 @@
   gap: 6px;
 }
 
+/* The colon reads as part of the result before it. */
+.nemesis-result-colon {
+  margin-inline-start: -8px;
+}
+
 .ship-phase-list {
   display: grid;
   gap: 8px;

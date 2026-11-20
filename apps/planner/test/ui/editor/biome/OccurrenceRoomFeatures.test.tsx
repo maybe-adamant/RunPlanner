@@ -526,13 +526,24 @@ describe('OccurrenceRoomFeatures', () => {
     expect(
       trait.compareDocumentPosition(fixedReward) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(within(freeAction).getByRole('button', { name: /^Nemesis outcome/ })).toBeTruthy();
+    // Her answer ends the sentence, empty and waiting until the boon she takes is chosen.
+    const traitAnswer = within(freeAction).getByRole('button', { name: /^Nemesis outcome/ });
+    expect(
+      fixedReward.compareDocumentPosition(traitAnswer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(traitAnswer.textContent).toBe('Response');
+    expect((traitAnswer as HTMLButtonElement).disabled).toBe(true);
     await view.user.click(trait);
     const listbox = await screen.findByRole('listbox');
     const firstChoice = within(listbox).getAllByRole('option')[0];
     if (firstChoice === undefined) throw new Error('Nemesis trait choices are missing');
     await view.user.click(firstChoice);
     expect(trait.textContent).not.toContain('Choose a boon');
+    await waitFor(() =>
+      expect(
+        within(nemesisAction()).getByRole('button', { name: /^Nemesis outcome/ }).textContent,
+      ).toBe('Declined'),
+    );
 
     await waitFor(() =>
       expect(
@@ -549,10 +560,14 @@ describe('OccurrenceRoomFeatures', () => {
     freeAction = nemesisAction();
     expect(within(freeAction).getByText('hits you to get')).toBeTruthy();
     expect(within(freeAction).getByRole('button', { name: 'Reward' })).toBeTruthy();
-    // Her unchosen reward stops the walk at her row, which keeps the trade's outcome.
-    expect(within(freeAction).getByRole('button', { name: /^Nemesis outcome/ }).textContent).toBe(
-      'Declined',
-    );
+    // Her unchosen reward stops the walk at her row; her stored default is not her answer yet.
+    const damageAnswer = within(freeAction).getByRole('button', { name: /^Nemesis outcome/ });
+    expect(damageAnswer.textContent).toBe('Response');
+    expect((damageAnswer as HTMLButtonElement).disabled).toBe(true);
+    const damageReward = within(freeAction).getByRole('button', { name: 'Reward' });
+    expect(
+      damageReward.compareDocumentPosition(damageAnswer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('keeps the contest offer through its result; a failed contest spawns Consolation', async () => {
@@ -577,9 +592,8 @@ describe('OccurrenceRoomFeatures', () => {
     await chooseNemesisEvent(view.user, 'Damage contest');
     meetNemesis(view, occurrenceId);
     openRoomTab('Room Timeline');
-    const sentence = () =>
-      screen.getByText('to get').closest<HTMLElement>('[data-room-action-key]')!;
-    // The Timeline's own picker; the map mirrors it at the talk row's moment.
+    const sentence = () => screen.getByText('Hit').closest<HTMLElement>('[data-room-action-key]')!;
+    // Her result is only on her Timeline row; the map's moment holds no copy of it.
     const result = () =>
       within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
         name: /^Nemesis outcome/,
@@ -596,14 +610,18 @@ describe('OccurrenceRoomFeatures', () => {
     const reward = () =>
       authoredOccurrence()?.acquisitionSites?.['nemesisGenerated:Encounter']?.pickupEntries?.result;
 
-    // A new contest has lost, with no success item planned; she still drops Consolation.
+    // A new contest has lost, with no success item planned; the row shows her Consolation.
     expect(result().textContent).toBe('Failed');
     expect(sentence().contains(result())).toBe(true);
     expect(reward() ?? null).toBeNull();
-    await view.user.click(within(sentence()).getByRole('button', { name: 'Reward' }));
-    await view.user.click(await screen.findByRole('option', { name: 'Max Health' }));
-    await waitFor(() => expect(reward()?.offer.rewardType).toBe('MaxHealthDrop'));
+    const consolation = within(sentence()).getByRole('img', { name: 'Red Onion' });
+    expect(
+      result().compareDocumentPosition(consolation) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(sentence()).queryByRole('button', { name: 'Reward' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^Nemesis outcome/ })).toHaveLength(1);
 
+    // A success draws her own item, chosen after the result.
     await choose('Succeeded');
     await waitFor(() =>
       expect(authoredOccurrence()?.encounters.nemesisRandomEventByPhase?.Encounter).toEqual({
@@ -611,12 +629,18 @@ describe('OccurrenceRoomFeatures', () => {
         result: 'success',
       }),
     );
-    expect(reward()?.offer.rewardType).toBe('MaxHealthDrop');
+    const item = within(sentence()).getByRole('button', { name: 'Reward' });
+    expect(result().compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await view.user.click(item);
+    await view.user.click(await screen.findByRole('option', { name: 'Max Health' }));
+    await waitFor(() => expect(reward()?.offer.rewardType).toBe('MaxHealthDrop'));
 
+    // Failing again keeps her planned item, unshown, and shows the Consolation she drops.
     await choose('Failed');
     await waitFor(() => expect(result().textContent).toBe('Failed'));
     expect(reward()?.offer.rewardType).toBe('MaxHealthDrop');
-    expect(within(sentence()).getByRole('button', { name: 'Reward' })).toBeTruthy();
+    expect(within(sentence()).queryByRole('button', { name: 'Reward' })).toBeNull();
+    expect(within(sentence()).getByRole('img', { name: 'Red Onion' })).toBeTruthy();
     // Her Consolation spawns and is picked up, never the planned item.
     await takeLive(view.user, 'Red Onion', 'Collect');
     const collect = await waitFor(() => {

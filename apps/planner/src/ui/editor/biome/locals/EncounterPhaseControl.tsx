@@ -34,11 +34,7 @@ import { authoredProjectCommandsDispatched } from '@planner/state/projectWorkspa
 import { useAppDispatch } from '@planner/state/store';
 import { declaredChoicesPicker } from '@planner/projections/contextual/contextualPicker';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
-import {
-  NemesisEventOutcomeControl,
-  NemesisEventSelector,
-  WordOutcomePicker,
-} from '../NemesisEventEditor';
+import { NemesisEventSelector, WordOutcomePicker } from '../NemesisEventEditor';
 import { compositionIssues, EncounterCompositionControl } from './EncounterCompositionControl';
 import { CocoonCountControl } from './CocoonCountControl';
 import { CocoonRewardPointControl } from './CocoonRewardPointControl';
@@ -700,8 +696,8 @@ export function EncounterStartControls({
 }
 
 /**
- * How a phase's fight ended, on its outcome's line: the Aetos wave and Gorgon condition,
- * the kill race, or how answering Nemesis ended her trade or contest; only the choices the
+ * How a phase's fight ended, on its outcome's line: the Aetos wave and Gorgon condition
+ * or the kill race (her answer is her row's own sentence); only the choices the
  * outcome hosts render. A retained condition its skipped phase cannot use stays shown and
  * clearable, marked quiet.
  */
@@ -835,17 +831,9 @@ export function EncounterOutcomeControls({
         selected={nemesisBetInteraction.outcome}
       />
     );
-  const nemesisEvent =
-    phase.nemesisEvent === undefined || !choices.has('nemesisEvent')
-      ? undefined
-      : interactions.nemesisEvents.get(workspaceInteractionKey(phase.nemesisEvent.owner));
-  const nemesisEventControl =
-    nemesisEvent?.outcome === undefined ? null : (
-      <NemesisEventOutcomeControl interaction={nemesisEvent} key="nemesisEvent" />
-    );
   return (
     <EncounterEventGroup label={`${phase.identityLabel} outcome choices`}>
-      {[aetosControl, gorgonControl, nemesisBetControl, nemesisEventControl]}
+      {[aetosControl, gorgonControl, nemesisBetControl]}
     </EncounterEventGroup>
   );
 }

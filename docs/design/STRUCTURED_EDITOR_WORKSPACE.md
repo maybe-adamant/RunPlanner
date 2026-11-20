@@ -346,7 +346,7 @@ A marker hosts the events of its moment, as the
 The start marker carries only the Fig Leaf skip. The **Encounter outcome**
 carries how the fight ended: the Aetos appearance and its wave, the Gorgon
 Amulet's Death Defiance condition (whose Athena appears in that fight), a
-Nemesis kill race, a Nemesis event's result and an Anomaly's capture point. It
+Nemesis kill race and an Anomaly's capture point. It
 appears only where the engine lists a choice for it, an eligible one or an
 authored value; a stop at the outcome keeps it with its controls to repair
 them. In a Boss room **Boss defeated** is the outcome, its own event between
@@ -363,7 +363,11 @@ event lines up across markers and an absent event leaves its slot empty. The Fig
 Defiance condition are icon toggles named by their meaning, which their hint
 also tells; the Aetos appearance is one compact choice of no appearance or the
 wave it joins. The title gives way first; only a line that still cannot fit
-wraps its controls. A Nemesis response stays on its interaction row. Event
+wraps its controls. A Nemesis event's answer or result is part of her
+interaction row's sentence, in the game's order: what she gives or trades,
+then her answer; a contest's result, then the item it drops (hers on a
+success, the engine's Consolation on a failure). An answer whose traded item or boon is not chosen stays empty and waits on it,
+never showing the stored default. Event
 findings have their own phase-child owners and navigate to that Timeline
 control.
 
@@ -537,7 +541,7 @@ row at Wheels opened. A shared contract heads each of its members' popovers: a
 door batch's rules above each door, a wheel's settings above each offer. Beside
 the strip's caption, the selected moment offers the choices its Timeline line
 holds, as the same controls editing the same values: its encounter choices (Fig
-Leaf, the Gorgon condition, the Aetos wave, the Nemesis bet or event result,
+Leaf, the Gorgon condition, the Aetos wave, the Nemesis bet,
 Anomaly cleared, a locked door's fight) and the automatic events and results that
 carry a choice (timed growths, a Boss defeat's draws, a Travel Deal restock, the
 Phial target, a Pool's refreshed list, a Fateful Twist's result, a challenge
@@ -585,8 +589,8 @@ Transform, Reroll, Talk), and a verb with a result continues in the same picker
 (see [Popup Editors](CONTEXTUAL_EDITOR_UX.md#popup-editors)): Transform's reward
 then god, a reroll's target then reward, a Well or Pool reroll's slots, a
 Fateful Twist's item, a switch's outcome, Travel Deal's item, a locked door's
-fight, a fountain's Phial target, a Nemesis event's family, answer, traded boon
-and reward. A trait offer, Pom, Anvil, Path of Stars, keepsake rack or
+fight, a fountain's Phial target, a Nemesis event's family, then her traded
+boon or item and her answer (a contest's result, then its item). A trait offer, Pom, Anvil, Path of Stars, keepsake rack or
 customized fight result opens its existing popup draft editor on the staged
 verb. The map's marks open the same picker, and nothing opens afterwards on
 either surface.

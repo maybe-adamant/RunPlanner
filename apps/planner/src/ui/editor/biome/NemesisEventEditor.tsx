@@ -76,13 +76,16 @@ export function NemesisEventSelector({
 }
 
 /**
- * The interaction row as one sentence: Nemesis, what she does, and the chips it
- * trades; how it ends is chosen where her encounter ends.
+ * The interaction row as one sentence in the game's order: Nemesis, what she does and the
+ * chips it trades, then her answer; a contest's result comes before the item it drops.
  */
 export function NemesisInteractionSentence({
+  answer = false,
   findingMark,
   interaction,
 }: {
+  /** The row hosts her answer, which ends the sentence. */
+  readonly answer?: boolean;
   /** Marks the interaction-time choice that repairs the action row outcome. */
   readonly findingMark?: (control: WorkspaceFindingControl) => FindingMarkProps;
   readonly interaction: WorkspaceNemesisEventInteraction;
@@ -91,6 +94,7 @@ export function NemesisInteractionSentence({
   const candidates = useWorkspaceInteraction(interaction);
   const pendingBoon = usePendingField('boon');
   const pendingReward = usePendingField('reward');
+  const pendingResponse = usePendingField('response');
   const value = interaction.value;
   if (value === null) return null;
   const commit = (next: AuthoredNemesisRandomEventOutcome, reward = interaction.reward): void =>
@@ -140,6 +144,15 @@ export function NemesisInteractionSentence({
     </RowFlowField>
   );
   const words = (text: string) => <strong>{text}</strong>;
+  const answered =
+    !answer || interaction.outcome === undefined ? null : (
+      <>
+        <span aria-hidden="true" className="row-reward-arrow">
+          →
+        </span>
+        <NemesisEventOutcomeControl interaction={interaction} />
+      </>
+    );
   switch (value.kind) {
     case 'traitTrade':
       return (
@@ -176,6 +189,7 @@ export function NemesisInteractionSentence({
           </RowFlowField>
           {words('to give')}
           {reward}
+          {answered}
         </span>
       );
     case 'freeItem':
@@ -193,6 +207,7 @@ export function NemesisInteractionSentence({
           {nemesis}
           {words('sells')}
           {reward}
+          {answered}
         </span>
       );
     case 'damageTrade':
@@ -201,17 +216,47 @@ export function NemesisInteractionSentence({
           {nemesis}
           {words('hits you to get')}
           {reward}
+          {answered}
         </span>
       );
-    case 'damageContest':
+    case 'damageContest': {
+      if (answered === null)
+        return (
+          <span className="nemesis-interaction-sentence">
+            {words('Hit')}
+            {nemesis}
+            {words('to get')}
+            {reward}
+          </span>
+        );
+      // The game draws the item once the result is known: hers on success, else her drop.
+      const result =
+        pendingResponse === undefined
+          ? interaction.outcome?.selected
+          : pendingResponse.kind === 'picked'
+            ? pendingResponse.value
+            : undefined;
+      const settled = interaction.settledResult;
       return (
         <span className="nemesis-interaction-sentence">
           {words('Hit')}
           {nemesis}
-          {words('to get')}
-          {reward}
+          {answered}
+          {result === undefined ? null : (
+            <>
+              <span aria-hidden="true" className="nemesis-result-colon">
+                :
+              </span>
+              {result === 'failure' && settled !== undefined ? (
+                <ArtworkChip icon={rewardIcon(settled.rewardType)} label={settled.label} />
+              ) : (
+                reward
+              )}
+            </>
+          )}
         </span>
       );
+    }
   }
 }
 
@@ -234,11 +279,15 @@ export function NemesisEventOutcomeControl({
   const pending = usePendingField('response');
   const outcome = interaction.outcome;
   if (outcome === undefined) return null;
+  const emptyLabel = interaction.value?.kind === 'damageContest' ? 'Result' : 'Response';
+  // Until what she trades is chosen, her answer stands empty and waits on it.
+  const unanswered = pending === undefined && outcome.unanswered === true;
   return (
     <RowFlowField field="response">
       <WordOutcomePicker
         choices={outcome.choices}
-        {...(pending?.kind === 'empty' ? { empty: 'Response' } : {})}
+        {...(pending?.kind === 'empty' || unanswered ? { empty: emptyLabel } : {})}
+        {...(unanswered ? { disabledHint: candidateWaitingHint } : {})}
         id={`nemesis-outcome-${interaction.key}`}
         name="Nemesis outcome"
         onSelect={(value) => executeIntent(outcome.intentFor(value))}
@@ -251,6 +300,7 @@ export function NemesisEventOutcomeControl({
 /** A settled outcome named by its word, which opens the other words it could be. */
 export function WordOutcomePicker({
   choices,
+  disabledHint,
   empty,
   id,
   name,
@@ -258,6 +308,8 @@ export function WordOutcomePicker({
   selected,
 }: {
   readonly choices: readonly { readonly value: string; readonly label: string }[];
+  /** Why it cannot be picked yet. */
+  readonly disabledHint?: string;
   /** Shown empty under this stage's name, its outcome not picked yet. */
   readonly empty?: string;
   readonly id: string;
@@ -272,6 +324,7 @@ export function WordOutcomePicker({
   return (
     <ContextualPicker
       ariaLabel={name}
+      {...(disabledHint === undefined ? {} : { disabledHint })}
       id={id}
       label=""
       layout="inline"

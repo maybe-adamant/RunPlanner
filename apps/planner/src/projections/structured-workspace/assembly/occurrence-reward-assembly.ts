@@ -30,6 +30,7 @@ import {
   createTraitOfferAddress,
   materializeGorgonAthenaOffer,
   nemesisGeneratedPickupSiteKey,
+  sitesWithNemesisResultPickups,
   rerolledRewardOf,
   semanticAddressKey,
   discoverAuthoredTraitCarrierChildren,
@@ -977,6 +978,13 @@ export function activeEncounterPhasesForOwner(
             reward:
               input.occurrence?.acquisitionSites?.[nemesisGeneratedPickupSiteKey(domain.slotKey)]
                 ?.pickupEntries?.result?.offer ?? null,
+            result:
+              sitesWithNemesisResultPickups(
+                input.catalog,
+                { ...input.occurrence, encounters },
+                input.biome.routeKey,
+              )?.[nemesisGeneratedPickupSiteKey(domain.slotKey)]?.pickupEntries?.result?.offer ??
+              null,
             value: encounters.nemesisRandomEventByPhase?.[domain.slotKey] ?? null,
           })
         : undefined;

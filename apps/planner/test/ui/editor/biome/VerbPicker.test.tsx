@@ -152,6 +152,45 @@ const readsBefore = (first: HTMLElement, second: HTMLElement) =>
 const pickerField = () =>
   document.querySelector<HTMLElement>('.contextual-picker-popover')?.dataset.rowField;
 
+/** The Erebus room where Nemesis waits to be talked to. */
+const nemesisRoom = createOccurrenceId('golden-f-b5-e1');
+
+function renderNemesisTalk() {
+  const view = renderOccurrenceWorkbench(
+    withoutRoomActionOrder(loadNemesisTraitTradeCheckpoint(), 'F', nemesisRoom),
+    'Underworld',
+    'F',
+    occurrenceById(nemesisRoom),
+  );
+  openRoomTab('Room Timeline');
+  return view;
+}
+
+function nemesisOccurrence(view: ReturnType<typeof renderOccurrenceWorkbench>) {
+  return present(view)
+    .route.biomes.find((biome) => biome.biomeKey === 'F')!
+    .topology!.occurrences.find((occurrence) => occurrence.occurrenceId === nemesisRoom)!;
+}
+
+const nemesisOutcome = (view: ReturnType<typeof renderOccurrenceWorkbench>) =>
+  nemesisOccurrence(view).encounters.nemesisRandomEventByPhase?.Encounter;
+
+const nemesisReward = (view: ReturnType<typeof renderOccurrenceWorkbench>) =>
+  nemesisOccurrence(view).acquisitionSites?.['nemesisGenerated:Encounter']?.pickupEntries?.result ??
+  null;
+
+/** Picks the open list's first available option. */
+async function pickFirstOption(view: ReturnType<typeof renderOccurrenceWorkbench>) {
+  const choices = await screen.findAllByRole('option');
+  const available = choices.find((choice) => choice.getAttribute('aria-disabled') !== 'true');
+  if (available === undefined) throw new Error('no available option');
+  await view.user.click(available);
+}
+
+/** A placed row's field for one stage of its decision. */
+const settledField = (field: string) =>
+  document.querySelector<HTMLElement>(`[data-room-action-key] [data-row-field="${field}"]`);
+
 describe('Timeline verb picker', () => {
   it('reads a placed row’s ways at its own position and replaces its verb as one edit', async () => {
     const view = renderArtificerRoom();
@@ -339,36 +378,24 @@ describe('Timeline verb picker', () => {
     expect(order.some((reference) => reference.kind === 'useFountain')).toBe(true);
   });
 
-  it('talks to Nemesis with her event, answer and traded boon as one edit', async () => {
-    const view = renderOccurrenceWorkbench(
-      withoutRoomActionOrder(loadNemesisTraitTradeCheckpoint(), 'F', 'golden-f-b5-e1'),
-      'Underworld',
-      'F',
-      occurrenceById(createOccurrenceId('golden-f-b5-e1')),
-    );
-    openRoomTab('Room Timeline');
+  it('talks to Nemesis with her event, traded boon and answer as one edit', async () => {
+    const view = renderNemesisTalk();
     const before = present(view);
     const count = edits(view);
     await takeLive(view.user, 'Nemesis', /^Talk/);
     await view.user.click(await screen.findByRole('option', { name: 'Boon trade' }));
-    await view.user.click(await screen.findByRole('option', { name: 'Accepted' }));
-    // Nothing is published until her last answer is picked.
+    await pickFirstOption(view);
+    // Nothing is published until her answer, the last stage, is picked.
     expect(present(view)).toBe(before);
-    const [boon] = await screen.findAllByRole('option');
-    await view.user.click(boon!);
+    await view.user.click(await screen.findByRole('option', { name: 'Accepted' }));
     await waitFor(() => expect(edits(view)).toBe(count + 1));
+    expect(nemesisOutcome(view)).toEqual(expect.objectContaining({ response: 'accept' }));
     act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
     await waitFor(() => expect(present(view)).toBe(before));
   });
 
-  it('fills a live Nemesis talk’s own controls: event, answer, then traded boon', async () => {
-    const view = renderOccurrenceWorkbench(
-      withoutRoomActionOrder(loadNemesisTraitTradeCheckpoint(), 'F', 'golden-f-b5-e1'),
-      'Underworld',
-      'F',
-      occurrenceById(createOccurrenceId('golden-f-b5-e1')),
-    );
-    openRoomTab('Room Timeline');
+  it('fills a live Nemesis boon trade in game order: event, boon, then answer', async () => {
+    const view = renderNemesisTalk();
     const before = present(view);
     const count = edits(view);
     await takeLive(view.user, 'Nemesis', /^Talk/);
@@ -376,25 +403,107 @@ describe('Timeline verb picker', () => {
     await waitFor(() => expect(drawnField('event')?.textContent).toBe('Event'));
     expect(pickerField()).toBe('event');
     await view.user.click(await screen.findByRole('option', { name: 'Boon trade' }));
-    // Her trade's sentence, its answer and traded boon empty, the answer asked and read first.
+    // Her trade's sentence, the boon asked first and her answer empty at its end.
     await waitFor(() => expect(drawnField('response')?.textContent).toBe('Response'));
     expect(drawnField('boon')!.textContent).toBe('');
-    expect(readsBefore(drawnField('response')!, drawnField('boon')!)).toBe(true);
-    expect(pickerField()).toBe('response');
-    await view.user.click(await screen.findByRole('option', { name: 'Accepted' }));
-    await waitFor(() => expect(drawnField('response')?.textContent).toBe('Accepted'));
-    expect(drawnField('boon')!.textContent).toBe('');
+    expect(readsBefore(drawnField('boon')!, drawnField('response')!)).toBe(true);
     expect(pickerField()).toBe('boon');
+    await pickFirstOption(view);
+    await waitFor(() => expect(pickerField()).toBe('response'));
+    expect(drawnField('response')!.textContent).toBe('Response');
     expect(present(view)).toBe(before);
-    const [boon] = await screen.findAllByRole('option');
-    await view.user.click(boon!);
+    await view.user.click(await screen.findByRole('option', { name: 'Declined' }));
     await waitFor(() => expect(edits(view)).toBe(count + 1));
     expect(drawnRow()).toBeNull();
     // The settled row shows the same controls, picked, in the same order.
-    const settled = (field: string) =>
-      document.querySelector<HTMLElement>(`[data-room-action-key] [data-row-field="${field}"]`);
-    expect(settled('response')?.textContent).toBe('Accepted');
-    expect(readsBefore(settled('response')!, settled('boon')!)).toBe(true);
+    expect(settledField('response')?.textContent).toBe('Declined');
+    expect(readsBefore(settledField('boon')!, settledField('response')!)).toBe(true);
+    expect(nemesisOutcome(view)).toEqual(expect.objectContaining({ response: 'decline' }));
+  });
+
+  for (const [family, answer, response] of [
+    ['Gold trade', 'Accepted', 'accept'],
+    ['Damage trade', 'Declined', 'decline'],
+  ] as const)
+    it(`fills a live Nemesis ${family.toLowerCase()} in game order: item, then answer`, async () => {
+      const view = renderNemesisTalk();
+      const count = edits(view);
+      await takeLive(view.user, 'Nemesis', /^Talk/);
+      await view.user.click(await screen.findByRole('option', { name: family }));
+      await waitFor(() => expect(pickerField()).toBe('reward'));
+      expect(drawnField('response')!.textContent).toBe('Response');
+      expect(readsBefore(drawnField('reward')!, drawnField('response')!)).toBe(true);
+      await pickFirstOption(view);
+      await waitFor(() => expect(pickerField()).toBe('response'));
+      await view.user.click(await screen.findByRole('option', { name: answer }));
+      await waitFor(() => expect(edits(view)).toBe(count + 1));
+      expect(settledField('response')?.textContent).toBe(answer);
+      expect(readsBefore(settledField('reward')!, settledField('response')!)).toBe(true);
+      expect(nemesisOutcome(view)).toEqual(expect.objectContaining({ response }));
+      expect(nemesisReward(view)).not.toBeNull();
+    });
+
+  it('fills a live Nemesis free item with her item alone', async () => {
+    const view = renderNemesisTalk();
+    const count = edits(view);
+    await takeLive(view.user, 'Nemesis', /^Talk/);
+    await view.user.click(await screen.findByRole('option', { name: 'Free item' }));
+    await waitFor(() => expect(pickerField()).toBe('reward'));
+    // She gives it: no answer.
+    expect(drawnField('response')).toBeNull();
+    await pickFirstOption(view);
+    await waitFor(() => expect(edits(view)).toBe(count + 1));
+    expect(settledField('response')).toBeNull();
+    expect(nemesisReward(view)).not.toBeNull();
+  });
+
+  it('fills a live Nemesis contest by its result, then the item only a success draws', async () => {
+    const view = renderNemesisTalk();
+    const count = edits(view);
+    await takeLive(view.user, 'Nemesis', /^Talk/);
+    await view.user.click(await screen.findByRole('option', { name: 'Damage contest' }));
+    await waitFor(() => expect(pickerField()).toBe('response'));
+    // The result comes first; no item stands before it is known.
+    expect(drawnField('response')!.textContent).toBe('Result');
+    expect(drawnField('reward')).toBeNull();
+    await view.user.click(await screen.findByRole('option', { name: 'Succeeded' }));
+    await waitFor(() => expect(pickerField()).toBe('reward'));
+    expect(drawnField('response')!.textContent).toBe('Succeeded');
+    expect(readsBefore(drawnField('response')!, drawnField('reward')!)).toBe(true);
+    await pickFirstOption(view);
+    await waitFor(() => expect(edits(view)).toBe(count + 1));
+    expect(settledField('response')?.textContent).toBe('Succeeded');
+    expect(readsBefore(settledField('response')!, settledField('reward')!)).toBe(true);
+    expect(nemesisOutcome(view)).toEqual({ kind: 'damageContest', result: 'success' });
+    expect(nemesisReward(view)).not.toBeNull();
+  });
+
+  it('settles a failed Nemesis contest at its result, showing the Consolation she drops', async () => {
+    const view = renderNemesisTalk();
+    const count = edits(view);
+    await takeLive(view.user, 'Nemesis', /^Talk/);
+    await view.user.click(await screen.findByRole('option', { name: 'Damage contest' }));
+    await view.user.click(await screen.findByRole('option', { name: 'Failed' }));
+    await waitFor(() => expect(edits(view)).toBe(count + 1));
+    expect(nemesisOutcome(view)).toEqual({ kind: 'damageContest', result: 'failure' });
+    const row = settledField('response')!.closest<HTMLElement>('[data-room-action-key]')!;
+    expect(settledField('response')?.textContent).toBe('Failed');
+    expect(
+      readsBefore(settledField('response')!, within(row).getByRole('img', { name: 'Red Onion' })),
+    ).toBe(true);
+    expect(within(row).queryByRole('button', { name: 'Reward' })).toBeNull();
+  });
+
+  it('drops a Nemesis talk at its answer on Escape', async () => {
+    const view = renderNemesisTalk();
+    const before = present(view);
+    await takeLive(view.user, 'Nemesis', /^Talk/);
+    await view.user.click(await screen.findByRole('option', { name: 'Gold trade' }));
+    await pickFirstOption(view);
+    await waitFor(() => expect(pickerField()).toBe('response'));
+    await view.user.keyboard('{Escape}');
+    await waitFor(() => expect(drawnRow()).toBeNull());
+    expect(present(view)).toBe(before);
   });
 
   it('saves a staged boon offer with its collect as one edit', async () => {

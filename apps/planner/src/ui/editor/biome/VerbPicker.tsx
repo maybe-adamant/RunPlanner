@@ -1152,21 +1152,35 @@ function NemesisFamilyStep({
 
 type NemesisPart = 'response' | 'trait' | 'reward';
 
-/** Each of her event's answers, named as its list is. */
-const nemesisPartNames: Record<NemesisPart, string> = {
-  response: 'Response',
-  trait: 'Boon',
-  reward: 'Reward',
-};
+/** Each of her event's stages, named as its list is: a contest's answer is its result. */
+function nemesisPartName(part: NemesisPart, kind: AuthoredNemesisRandomEventOutcome['kind']) {
+  switch (part) {
+    case 'response':
+      return kind === 'damageContest' ? 'Result' : 'Response';
+    case 'trait':
+      return 'Boon';
+    case 'reward':
+      return 'Reward';
+  }
+}
 
-/** The row field showing each of her event's answers. */
+/** The row field showing each of her event's stages. */
 const nemesisPartFields: Record<NemesisPart, string> = {
   response: 'response',
   trait: 'boon',
   reward: 'reward',
 };
 
-/** Her chosen event's answer, traded boon and reward, read where choosing the event leaves it. */
+interface NemesisAnswers {
+  readonly response?: string;
+  readonly traitKey?: string;
+  readonly rewardType?: string;
+}
+
+/**
+ * Her chosen event's stages in the game's order, read where choosing the event leaves it: what
+ * she trades, then her answer; a contest's result, then the item only a success draws.
+ */
 function NemesisDetailStep({
   flow,
   step,
@@ -1184,36 +1198,38 @@ function NemesisDetailStep({
     // Loads once per staged event.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event]);
-  const [picked, setPicked] = useState<{
-    readonly response?: string;
-    readonly traitKey?: string;
-  }>({});
+  const [picked, setPicked] = useState<NemesisAnswers>({});
   const value = event?.value ?? null;
-  const parts: readonly NemesisPart[] =
+  const asksResponse = event?.outcome !== undefined && event.outcome.choices.length > 1;
+  const asksTrait = value?.kind === 'traitTrade' && domain.result?.traitPicker !== undefined;
+  const asksReward =
+    event?.fixedResultLabel === undefined && domain.result?.rewardPicker !== undefined;
+  /** Her stages once these are picked: a failed contest draws no item of hers. */
+  const partsFor = (answers: NemesisAnswers): readonly NemesisPart[] =>
     event === undefined || value === null || !event.contextReached
       ? []
-      : [
-          ...(event.outcome !== undefined && event.outcome.choices.length > 1
-            ? (['response'] as const)
-            : []),
-          ...(value.kind === 'traitTrade' && domain.result?.traitPicker !== undefined
-            ? (['trait'] as const)
-            : []),
-          ...(event.fixedResultLabel === undefined && domain.result?.rewardPicker !== undefined
-            ? (['reward'] as const)
-            : []),
-        ];
-  /** The first part still unasked once these are picked. */
-  const unasked = (answers: typeof picked) =>
-    parts.find((candidate) =>
-      candidate === 'response'
-        ? answers.response === undefined
-        : candidate === 'trait'
-          ? answers.traitKey === undefined
-          : true,
-    );
+      : value.kind === 'damageContest'
+        ? [
+            ...(asksResponse ? (['response'] as const) : []),
+            ...(asksReward && answers.response !== 'failure' ? (['reward'] as const) : []),
+          ]
+        : [
+            ...(asksTrait ? (['trait'] as const) : []),
+            ...(asksReward ? (['reward'] as const) : []),
+            ...(asksResponse ? (['response'] as const) : []),
+          ];
+  const answerOf = (answers: NemesisAnswers, part: NemesisPart) =>
+    part === 'response'
+      ? answers.response
+      : part === 'trait'
+        ? answers.traitKey
+        : answers.rewardType;
+  /** The first stage still unasked once these are picked. */
+  const unasked = (answers: NemesisAnswers) =>
+    partsFor(answers).find((candidate) => answerOf(answers, candidate) === undefined);
+  const parts = partsFor(picked);
   const part = unasked(picked);
-  const settle = (answers: typeof picked, reward: ResolvedRewardOffer | null) => {
+  const settle = (answers: NemesisAnswers) => {
     if (event === undefined || value === null) return;
     const answered: AuthoredNemesisRandomEventOutcome =
       answers.response === undefined
@@ -1227,64 +1243,65 @@ function NemesisDetailStep({
       answered.kind === 'traitTrade' && answers.traitKey !== undefined
         ? { ...answered, traitKey: answers.traitKey }
         : answered;
+    const reward =
+      answers.rewardType === undefined ? event.reward : { rewardType: answers.rewardType };
     flow.finish(
       [...step.commands, event.detailIntentFor({ ...traded, reward }).command],
       step.said,
     );
   };
-  /** Records an answer, settling the event when nothing is left to ask. */
-  const answer = (answers: typeof picked, label: string | undefined) => {
+  /** Records a stage, settling the event when nothing is left to ask. */
+  const answer = (answers: NemesisAnswers, label: string | undefined) => {
     if (unasked(answers) === undefined) {
-      settle(answers, event?.reward ?? null);
+      settle(answers);
       return;
     }
     if (label !== undefined) flow.fill(label);
     setPicked(answers);
   };
-  // The event names its answers: the one being asked, then those after it.
+  const kind = value?.kind ?? 'freeItem';
+  // The event names its stages: the one being asked, then those after it.
   const laterParts = part === undefined ? [] : parts.slice(parts.indexOf(part) + 1);
   useEffect(() => {
     if (part !== undefined)
       flow.within(
-        nemesisPartNames[part],
-        laterParts.map((later) => nemesisPartNames[later]),
+        nemesisPartName(part, kind),
+        laterParts.map((later) => nemesisPartName(later, kind)),
       );
-    // Names the answers once per asked part.
+    // Names the stages once per asked part.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [part, laterParts.join('\n')]);
-  // Her row shows each answer as it is picked, and those still to ask empty.
-  const responseLabel = event?.outcome?.choices.find(
-    (choice) => choice.value === picked.response,
-  )?.label;
-  const traitLabel =
-    picked.traitKey === undefined
-      ? undefined
-      : pickedLabel(domain.result?.traitPicker, picked.traitKey);
+  // Her row shows each stage as it is picked, and those still to ask empty.
+  const labels: Record<NemesisPart, string | undefined> = {
+    response: event?.outcome?.choices.find((choice) => choice.value === picked.response)?.label,
+    trait:
+      picked.traitKey === undefined
+        ? undefined
+        : pickedLabel(domain.result?.traitPicker, picked.traitKey),
+    reward:
+      picked.rewardType === undefined
+        ? undefined
+        : pickedLabel(domain.result?.rewardPicker, picked.rewardType),
+  };
   useEffect(() => {
     if (part === undefined) return;
-    const answered: Partial<Record<NemesisPart, { value: string; label: string }>> = {
-      ...(picked.response === undefined
-        ? {}
-        : { response: { value: picked.response, label: responseLabel ?? picked.response } }),
-      ...(picked.traitKey === undefined
-        ? {}
-        : { trait: { value: picked.traitKey, label: traitLabel ?? picked.traitKey } }),
-    };
     flow.pend({
       fields: new Map(
         parts.map((asked): [string, PendingField] => {
-          const value = answered[asked];
+          const shown = answerOf(picked, asked);
           return [
             nemesisPartFields[asked],
-            value === undefined ? { kind: 'empty' } : { kind: 'picked', ...value },
+            shown === undefined
+              ? { kind: 'empty' }
+              : { kind: 'picked', value: shown, label: labels[asked] ?? shown },
           ];
         }),
       ),
       current: nemesisPartFields[part],
     });
-    // Holds the answers once per asked part.
+    // Holds the stages once per asked part.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [part, parts.join('\n'), picked.response, picked.traitKey]);
+  }, [part, parts.join('\n'), picked.response, picked.traitKey, picked.rewardType]);
   const ready = event !== undefined && (domain.result !== undefined || !event.contextReached);
   // Nothing left to ask: the event is the whole edit.
   useEffect(() => {
@@ -1300,7 +1317,7 @@ function NemesisDetailStep({
       const outcome = event.outcome!;
       return (
         <StepList
-          choiceLabel={nemesisPartNames.response}
+          choiceLabel={nemesisPartName('response', kind)}
           key="response"
           model={declaredChoicesPicker(
             outcome.choices.map((choice) => ({
@@ -1322,7 +1339,7 @@ function NemesisDetailStep({
     case 'trait':
       return (
         <StepList
-          choiceLabel={nemesisPartNames.trait}
+          choiceLabel={nemesisPartName('trait', kind)}
           itemIcon={(traitKey) => traitIcon(traitKey)}
           key="trait"
           model={domain.result!.traitPicker}
@@ -1334,11 +1351,13 @@ function NemesisDetailStep({
     case 'reward':
       return (
         <StepList
-          choiceLabel={nemesisPartNames.reward}
+          choiceLabel={nemesisPartName('reward', kind)}
           itemIcon={(rewardType) => rewardIcon(rewardType)}
           key="reward"
           model={domain.result!.rewardPicker}
-          onSelect={(rewardType) => settle(picked, { rewardType })}
+          onSelect={(rewardType) =>
+            answer({ ...picked, rewardType }, pickedLabel(domain.result!.rewardPicker, rewardType))
+          }
         />
       );
   }

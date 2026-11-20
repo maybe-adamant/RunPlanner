@@ -140,6 +140,7 @@ export type WorkspaceOccurrenceInteractionRequirement =
         readonly nemesisEvent?: {
           readonly owner: NemesisRandomEventAddress;
           readonly reward: import('@run-planner/engine/reward-kernel').ResolvedRewardOffer | null;
+          readonly result: import('@run-planner/engine/reward-kernel').ResolvedRewardOffer | null;
           readonly value: AuthoredNemesisRandomEventOutcome | null;
         };
         readonly figLeaf?: {
