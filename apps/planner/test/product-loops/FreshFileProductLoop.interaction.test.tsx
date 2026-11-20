@@ -55,6 +55,13 @@ describe('Fresh File product loop', () => {
 
     await user.click(screen.getByText('Choose room'));
     await user.click(within(screen.getByRole('listbox')).getAllByRole('option')[0]!);
+    // The door's reward follows its room in the same picker: the forced Apollo boon only.
+    const rewards = within(await screen.findByRole('listbox')).getAllByRole('option');
+    expect(rewards.map((option) => option.textContent)).toEqual(['Boon']);
+    await user.click(rewards[0]!);
+    const gods = within(screen.getByRole('listbox')).getAllByRole('option');
+    expect(gods.map((option) => option.textContent)).toEqual(['✓Apollo']);
+    await user.click(gods[0]!);
     const occurrences = () => project().route.biomes[0]!.topology!.occurrences;
     expect(occurrences()).toHaveLength(2);
     expect(occurrences()[1]?.gameName).toBe('F_Combat01');
@@ -68,14 +75,7 @@ describe('Fresh File product loop', () => {
     application.store.dispatch(authoredProjectRedoRequested());
     expect(occurrences()).toHaveLength(2);
 
-    // The forced Apollo boon is the only reward, and its screen is the Common trio.
-    await user.click(screen.getByLabelText('Reward'));
-    const rewards = within(await screen.findByRole('listbox')).getAllByRole('option');
-    expect(rewards.map((option) => option.textContent)).toEqual(['Boon']);
-    await user.click(rewards[0]!);
-    const gods = within(screen.getByRole('listbox')).getAllByRole('option');
-    expect(gods.map((option) => option.textContent)).toEqual(['✓Apollo']);
-    await user.click(gods[0]!);
+    // The forced Apollo boon's screen is the Common trio.
     // The rail opens the room the doors lead to.
     await user.click(screen.getByRole('button', { name: /^Decision 1/ }));
     await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
