@@ -16,6 +16,7 @@ import {
   loadUnderworldFGCheckpoint,
   loadUnderworldFStygianWellCheckpoint,
   loadUnderworldTwistScyllaCheckpoint,
+  loadUnderworldWorldShopTravelDealCheckpoint,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { createGoldenFGHIProject, goldenFBiome } from '@run-planner/test-fixtures/underworld';
 import type { WorkspaceRowChoice } from '@planner/projections/structured-workspace';
@@ -23,7 +24,7 @@ import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { authoredProjectUndoRequested } from '@planner/state/projectWorkspaceSlice';
 import { renderWorkspace } from '@planner-test/support/biome-workbench';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
-import { liveChip, takeStepDefaults } from '@planner-test/support/live-row';
+import { liveChip, takeFirstStepItem, takeStepDefaults } from '@planner-test/support/live-row';
 
 afterEach(() => cleanup());
 
@@ -176,6 +177,36 @@ describe('a purchase’s or press’s result as a step of its verb', () => {
     expect(
       await takeOnTimeline(withSwitch(), switchRoom, 'Unseen Sigil', 'Press Unseen Sigil'),
     ).toEqual(steps);
+  });
+});
+
+describe('an asked result as a step of its verb', () => {
+  const shop = createOccurrenceId('golden-f-preboss-shop');
+  /** The F World Shop with nothing bought yet: its first purchase restocks with Travel Deal. */
+  const unbought = () =>
+    withoutRoomActionOrder(loadUnderworldWorldShopTravelDealCheckpoint(), 'F', shop);
+
+  /** Picks the step's first item: it asks, so nothing is selected until picked. */
+  async function pickAsked(
+    view: ReturnType<typeof renderWorkspace>,
+    before: ReturnType<typeof history>,
+  ) {
+    expect(await takeFirstStepItem(view.user)).toContain('Restock');
+    await expectOneEdit(view, before);
+  }
+
+  it('buys a World Shop item with the item Travel Deal restocks, on the map and on the Timeline', async () => {
+    const onMap = await openRoom(unbought(), shop);
+    const beforeMap = history(onMap);
+    await onMap.user.click(within(map()).getByRole('button', { name: 'Max Health' }));
+    await onMap.user.click(screen.getByRole('option', { name: 'Buy Max Health' }));
+    await pickAsked(onMap, beforeMap);
+    cleanup();
+    const onTimeline = await openRoom(unbought(), shop);
+    const beforeTimeline = history(onTimeline);
+    await onTimeline.user.click(await waitFor(() => liveChip('World Shop')));
+    await onTimeline.user.click(await screen.findByRole('option', { name: 'Buy Max Health' }));
+    await pickAsked(onTimeline, beforeTimeline);
   });
 });
 

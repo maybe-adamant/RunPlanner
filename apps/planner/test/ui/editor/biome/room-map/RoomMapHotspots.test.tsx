@@ -20,6 +20,7 @@ import {
 import { renderOccurrenceWorkbench, renderWorkspace } from '@planner-test/support/biome-workbench';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
+import { takeFirstStepItem } from '@planner-test/support/live-row';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
 
 afterEach(() => cleanup());
@@ -98,15 +99,12 @@ describe('room map hotspots', () => {
         .map((option) => option.textContent),
     ).toEqual(['Buy Max Health']);
     await view.user.click(within(picker).getByRole('option', { name: 'Buy Max Health' }));
-    expect(caption()).toBe('After: Buy Max Health');
-    // The purchase's Travel Deal restock opens under the map at its moment, never on the Timeline.
-    const choices = screen.getByRole('group', { name: 'Moment choices' });
-    const restock = within(choices).getByRole('group', { name: 'Restock' });
-    await waitFor(() => expect(restock.querySelector('[aria-expanded="true"]')).not.toBeNull());
+    // The purchase asks the item Travel Deal restocks in the same picker, then selects its row.
+    expect(await takeFirstStepItem(view.user)).toContain('Restock');
+    await waitFor(() => expect(caption()).toBe('After: Buy Max Health'));
     expect(
       screen.getByRole('region', { name: 'Room Timeline' }).querySelector('[aria-expanded="true"]'),
     ).toBeNull();
-    await view.user.keyboard('{Escape}');
   });
 
   it('opens another shop item’s purchase at a purchase’s moment', async () => {

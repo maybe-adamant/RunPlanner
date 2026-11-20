@@ -22,6 +22,7 @@ import {
   type RoomFeatureAddress,
   type StygianWellGenerationKey,
   type SemanticAddress,
+  type ShopOfferAddress,
   type TraitOfferAddress,
   createTraitOfferAddress,
 } from '@run-planner/engine/authored-project';
@@ -44,6 +45,7 @@ import {
   loadUnderworldFGCheckpoint,
   loadUnderworldFStygianWellCheckpoint,
   loadUnderworldTwistScyllaCheckpoint,
+  loadUnderworldWorldShopTravelDealCheckpoint,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import {
   authorTestTraitsAndRequiredItems,
@@ -245,6 +247,18 @@ function probePick(choice: LiveStagedChoice): ProjectCommand {
         itemKey: null,
       };
     }
+    case 'travelDealRefill':
+      return (owner as SemanticAddress).kind === 'shopOffer'
+        ? {
+            kind: 'ReplaceShopOfferOption',
+            offer: owner,
+            value: { optionKey: 'x', offer: { rewardType: 'x' } },
+          }
+        : {
+            kind: 'ReplaceHermesShrineTravelDealRefill',
+            occurrence: featureRoom(owner as RoomFeatureAddress),
+            value: { rewardType: 'x' },
+          };
     case 'challengeSwitchOutcome':
       return {
         kind: 'ReplaceChallengeSwitchOutcome',
@@ -742,6 +756,37 @@ describe('a row’s own result as a step of its verb', () => {
       roomObjectInteractionsForProjectEvaluationAssembly(staged, found.room)?.challengeSwitch
         ?.outcome;
     witness(found, outcome, (at) => outcome(at)!.choices.at(-1)!.command);
+  });
+
+  it('asks the item Travel Deal restocks at the purchase that restocks it', () => {
+    // The F World Shop with nothing bought yet: the first purchase restocks its slot.
+    const shop = createOccurrenceAddress(goldenFBiome, 'golden-f-preboss-shop' as never);
+    const found = atFrontier(
+      applyProjectCommand(
+        throughBiome(loadUnderworldWorldShopTravelDealCheckpoint(), 'F'),
+        catalog,
+        { kind: 'ResetRoomActionsAfter', occurrence: shop, afterActionKey: null },
+      ),
+      shop,
+      'travelDealRefill',
+    );
+    // A bought boon asks its own offer first; the item it restocks stays as drawn.
+    expect(found.verb.reference).toMatchObject({ offerKey: 'MajorNonBoon' });
+    // Asked: the item the purchase stocks is no default.
+    expect(found.choice.defaulted).toBeUndefined();
+    expect(found.choice.owner.kind).toBe('shopOffer');
+    const refill = (staged: ProjectEvaluationAssembly) =>
+      roomObjectInteractionsForProjectEvaluationAssembly(staged, shop)?.worldShop?.travelDealRefill;
+    const staged = settleEdit(found.before, found.verb.commands!).assembly;
+    expect(refill(staged)?.rewardType).not.toBeNull();
+    witness(found, refill, (at) => ({
+      kind: 'ReplaceShopOfferOption',
+      offer: found.choice.owner as ShopOfferAddress,
+      value: {
+        optionKey: refill(at)!.optionKey!,
+        offer: { rewardType: refill(at)!.rewardType! },
+      },
+    }));
   });
 
   it('stages a Pool reroll’s restocked list with the drawn list as its default', () => {

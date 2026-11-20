@@ -184,12 +184,6 @@ export type LiveVerbChoice =
   /** A Pom's level, or the trait a level resolution takes. */
   | { readonly picker: 'levelResolution'; readonly timing: 'after' }
   /**
-   * The item Travel Deal restocks: the purchase (a World Shop item's) or rush
-   * (a Hermes Shrine item's) restocks its slot as it settles, so the restocked
-   * item is that row's outcome, from the room's object interactions.
-   */
-  | { readonly picker: 'travelDealRefill'; readonly timing: 'after' }
-  /**
    * Which of a Ship wheel's offers its choice takes: each offer, in side
    * order, with the commands that place the choice with that offer picked.
    */
@@ -284,7 +278,13 @@ export type LiveStagedPicker =
   /** The item a Fateful Twist rolls as its purchase settles. */
   | 'stygianWellTwist'
   /** How a pressed challenge switch's fight ends. */
-  | 'challengeSwitchOutcome';
+  | 'challengeSwitchOutcome'
+  /**
+   * The item Travel Deal restocks: the purchase (a World Shop item's) or rush
+   * (a Hermes Shrine item's) restocks its slot as it settles, so the restocked
+   * item is that row's result. It is asked: the stocked draw is no default.
+   */
+  | 'travelDealRefill';
 
 const STAGED_PICKERS: ReadonlySet<string> = new Set<LiveStagedPicker>([
   'traitOffer',
@@ -568,10 +568,10 @@ interface ObjectPurchase {
   readonly choice?: LiveVerbChoice;
 }
 
-const TRAVEL_DEAL_REFILL_CHOICE: LiveVerbChoice = frozen({
-  picker: 'travelDealRefill',
-  timing: 'after',
-});
+/** The item Travel Deal restocks, asked at the refill the purchase or rush stocks. */
+function travelDealRefillChoice(owner: SemanticAddress): LiveStagedChoice {
+  return frozen({ picker: 'travelDealRefill' as const, timing: 'staged' as const, owner });
+}
 
 /**
  * The purchases a room's objects offer that are not yet rows: a World Shop's
@@ -610,8 +610,13 @@ function objectPurchases(
   };
   const interactions = roomObjectInteractionsForProjectEvaluationAssembly(assembly, occurrence);
   const shop = interactions?.worldShop;
+  const biome = createBiomeAddress(occurrence.routeKey, occurrence.biomeKey);
   const restocks =
-    shop?.travelDealRestocksNextPurchase === true ? TRAVEL_DEAL_REFILL_CHOICE : undefined;
+    shop?.travelDealRestocksNextPurchase === true
+      ? travelDealRefillChoice(
+          createShopOfferAddress(biome, occurrence.occurrenceId, TRAVEL_DEAL_REFILL_ENTRY_KEY),
+        )
+      : undefined;
   for (const offer of shop?.offers ?? []) positioned('worldShop', offer.command, restocks);
   // A blank item stops the walk at the purchase that restocks it, so only a stocked one is bought.
   const refill = shop?.travelDealRefill;
@@ -633,7 +638,12 @@ function objectPurchases(
         rushed: rush.rushed,
       },
       shrine?.travelDealRefillsNextRush === true && rush.generationKey !== 'travelDealRefill'
-        ? TRAVEL_DEAL_REFILL_CHOICE
+        ? travelDealRefillChoice(
+            createRoomFeatureAddress(occurrence, {
+              kind: 'hermesShrineOffer',
+              generationKey: 'travelDealRefill',
+            }),
+          )
         : undefined,
     );
   const pedestal = interactions?.championItem?.collect;
@@ -641,10 +651,7 @@ function objectPurchases(
     purchases.push(
       frozen({
         object: 'contractPedestal' as const,
-        owner: createInfernalContractPedestalAddress(
-          createBiomeAddress(occurrence.routeKey, occurrence.biomeKey),
-          occurrence.occurrenceId,
-        ),
+        owner: createInfernalContractPedestalAddress(biome, occurrence.occurrenceId),
         reference: frozen({ kind: 'interactInfernalContractPedestal' as const }),
         command: pedestal.command,
         // Collecting appends where the room's actions end.
@@ -2171,7 +2178,9 @@ function buildLiveRoom(
           purchase.reference,
           { participation: 'optional' },
           { kind: 'place', command: atIndex(purchase.command, gap) },
-          pickerOf(purchase.reference, purchase.choice),
+          // A purchase whose own pickup opens a result takes that one; Travel Deal's item is
+          // then stocked by the purchase's settlement and kept as drawn.
+          pickerOf(purchase.reference) ?? purchase.choice,
         ),
       ]);
     for (const { object, owner, gap: verbGap, verb } of choiceVerbs)

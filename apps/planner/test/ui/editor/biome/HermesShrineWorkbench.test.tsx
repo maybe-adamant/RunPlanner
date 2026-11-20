@@ -69,6 +69,7 @@ import {
   liveChip,
   takeLive,
   takeMysteryBox,
+  takeFirstStepItem,
 } from '@planner-test/support/live-row';
 import { pickRoomObjectAction } from '@planner-test/support/occurrence-workbench';
 import {
@@ -908,7 +909,9 @@ describe('Hermes Shrine workbench', () => {
     expect(screen.queryByRole('listitem', { name: 'Restock' })).toBeNull();
     expect(stockedRefill?.rewardType).toBe('ArmorBoost');
     expect(shrine().hermesShrine?.travelDealRefill?.offer).toEqual(stockedRefill);
+    // The rush asks the item Travel Deal refills, as one edit with it.
     await pickRoomObjectAction(view.user, 'Hermes Shrine', sourceAction);
+    expect(await takeFirstStepItem(view.user)).toContain('Restock');
     expect(travelDealLine().previousElementSibling).toBe(sourceRow());
   });
 

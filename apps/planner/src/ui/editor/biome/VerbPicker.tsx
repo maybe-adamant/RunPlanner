@@ -9,7 +9,7 @@ import type {
   SemanticAddress,
   TraitOfferAddress,
 } from '@run-planner/engine/authored-project';
-import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
+import type { ResolvedRewardOffer, ShopOptionSelection } from '@run-planner/engine/reward-kernel';
 
 import {
   declaredChoicesPicker,
@@ -31,7 +31,7 @@ import { stagedEditOpened, type StagedEdit } from '@planner/state/editorSessionS
 import { useAppDispatch } from '@planner/state/store';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
-import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
+import { offerIcon, rewardIcon, shopItemIcon } from '@planner/ui/artwork/rewardIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { wellArtwork } from '@planner/ui/artwork/well/wellArtwork';
 import { ContextualPickerList } from '@planner/ui/controls/ContextualPicker';
@@ -101,7 +101,7 @@ type Step =
   | {
       /** A purchase's or press's own result, its settled value selected as the default. */
       readonly kind: 'rowResult';
-      readonly picker: 'stygianWellTwist' | 'challengeSwitchOutcome';
+      readonly picker: 'stygianWellTwist' | 'challengeSwitchOutcome' | 'travelDealRefill';
       readonly commands: readonly ProjectCommand[];
       readonly owner: SemanticAddress;
       readonly rowKey: string;
@@ -302,6 +302,7 @@ function EntriesStep({
             return;
           case 'stygianWellTwist':
           case 'challengeSwitchOutcome':
+          case 'travelDealRefill':
             if (take.rowKey !== undefined)
               flow.go({
                 kind: 'rowResult',
@@ -638,6 +639,105 @@ function SwitchOutcomeStep({
           intent === undefined ? step.commands : [...step.commands, intent.command],
           step.said,
         );
+      }}
+    />
+  );
+}
+
+/** A step that asks: no value is selected, the edit's own draw being no default. */
+function asked<T>(
+  model: ContextualPickerModel<T> | undefined,
+): ContextualPickerModel<T> | undefined {
+  return model === undefined
+    ? undefined
+    : {
+        sections: model.sections.map((section) => ({
+          ...section,
+          items: section.items.map((item) => ({ ...item, selected: false })),
+        })),
+      };
+}
+
+/** One list of the item Travel Deal restocks, read where the purchase leaves it. */
+interface RefillList<T> {
+  readonly model: ContextualPickerModel<T> | undefined;
+  readonly icon: (value: T) => ArtworkSource | undefined;
+  readonly command: (value: T) => ProjectCommand | undefined;
+}
+
+/** The item Travel Deal restocks, asked where the purchase or rush restocking it leaves it. */
+function TravelDealRefillStep({
+  flow,
+  step,
+}: {
+  readonly flow: Flow;
+  readonly step: Extract<Step, { readonly kind: 'rowResult' }>;
+}) {
+  const { staged, row } = useStagedRow(step);
+  const line = row?.travelDealLine;
+  const interactions = staged?.workspace.interactions;
+  const interaction =
+    line === undefined || interactions === undefined
+      ? undefined
+      : line.kind === 'worldShop'
+        ? interactions.shopOffers.get(
+            workspaceInteractionKey(line.offer.rewardControl.owner.address),
+          )
+        : line.kind === 'hermesShrine'
+          ? interactions.hermesShrineOffers.get(line.refill.offerInteractionKey)
+          : interactions.stygianWellOffers.get(line.refill.offerInteractionKey);
+  const domain = useOptionalWorkspaceInteraction<unknown>(interaction);
+  useEffect(() => {
+    domain.activate();
+    // Loads once per staged refill.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interaction]);
+  useFinishWithout(flow, step, staged !== undefined && interaction === undefined);
+  const list = ((): RefillList<unknown> | undefined => {
+    if (line === undefined || interactions === undefined) return undefined;
+    switch (line.kind) {
+      case 'worldShop': {
+        const offer = interactions.shopOffers.get(
+          workspaceInteractionKey(line.offer.rewardControl.owner.address),
+        );
+        return {
+          model: domain.result as ContextualPickerModel<unknown> | undefined,
+          icon: (value) => {
+            const selection = value as ShopOptionSelection | null;
+            return selection === null
+              ? undefined
+              : shopItemIcon(selection.optionKey, selection.offer);
+          },
+          command: (value) =>
+            value === null ? undefined : offer?.intentFor(value as ShopOptionSelection).command,
+        };
+      }
+      case 'hermesShrine': {
+        const offer = interactions.hermesShrineOffers.get(line.refill.offerInteractionKey);
+        return {
+          model: domain.result as ContextualPickerModel<unknown> | undefined,
+          icon: (value) => rewardIcon(value as string),
+          command: (value) => offer?.intentFor(value as string).command,
+        };
+      }
+      case 'stygianWell': {
+        const offer = interactions.stygianWellOffers.get(line.refill.offerInteractionKey);
+        return {
+          model: domain.result as ContextualPickerModel<unknown> | undefined,
+          icon: (value) => wellArtwork[value as string] ?? undefined,
+          command: (value) => offer?.intentFor(value as string).command,
+        };
+      }
+    }
+  })();
+  return (
+    <StepList<unknown>
+      choiceLabel="Restock"
+      {...(list === undefined ? {} : { itemIcon: list.icon })}
+      model={asked(list?.model)}
+      onSelect={(value) => {
+        const command = list?.command(value);
+        if (command !== undefined) flow.finish([...step.commands, command], step.said);
       }}
     />
   );
@@ -990,11 +1090,15 @@ export function VerbPicker({
       case 'roll':
         return <RollStep flow={flow} step={step} />;
       case 'rowResult':
-        return step.picker === 'stygianWellTwist' ? (
-          <TwistStep flow={flow} step={step} />
-        ) : (
-          <SwitchOutcomeStep flow={flow} step={step} />
-        );
+        switch (step.picker) {
+          case 'stygianWellTwist':
+            return <TwistStep flow={flow} step={step} />;
+          case 'challengeSwitchOutcome':
+            return <SwitchOutcomeStep flow={flow} step={step} />;
+          case 'travelDealRefill':
+            return <TravelDealRefillStep flow={flow} step={step} />;
+        }
+        return null;
       case 'nemesisFamily':
         return <NemesisFamilyStep flow={flow} step={step} />;
       case 'nemesisDetail':

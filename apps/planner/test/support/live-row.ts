@@ -74,6 +74,24 @@ export async function takeStepDefaults(user: UserEvent): Promise<string[]> {
   }
 }
 
+/** Picks the open verb picker's first open item: a step that asks has nothing selected. */
+export async function takeFirstStepItem(user: UserEvent): Promise<string> {
+  const picker = await waitFor(() => {
+    const open = document.querySelector<HTMLElement>('.contextual-picker-popover');
+    expect(open).not.toBeNull();
+    return open!;
+  });
+  expect(picker.querySelector('[role="option"][data-selected-value="true"]')).toBeNull();
+  const first = await waitFor(() => {
+    const option = picker.querySelector<HTMLElement>('[role="option"]:not([aria-disabled="true"])');
+    expect(option).not.toBeNull();
+    return option!;
+  });
+  const label = picker.textContent ?? '';
+  await user.click(first);
+  return label;
+}
+
 /** Saves the dialog a staged verb opened on the value it opened with, taking the verb. */
 export async function saveStaged(user: UserEvent): Promise<void> {
   const dialog = await screen.findByRole('dialog');

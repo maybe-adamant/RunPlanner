@@ -72,12 +72,7 @@ export function RoomMomentControls({
             </RowChoice>
           ),
           row.travelDealLine === undefined ? null : (
-            <TravelDealLine
-              interactions={interactions}
-              key="restock"
-              line={row.travelDealLine}
-              rowKey={row.key}
-            />
+            <TravelDealLine interactions={interactions} key="restock" line={row.travelDealLine} />
           ),
           row.purgingPoolRefresh === undefined ? null : (
             <PurgingPoolRefreshRow

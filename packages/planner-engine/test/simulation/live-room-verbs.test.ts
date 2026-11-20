@@ -1243,9 +1243,23 @@ describe('live interactions at a gap', () => {
     const unbought = withShopRefill(stockedEarly, undefined);
     const first = shopVerbs(unbought);
     expect(first.length).toBeGreaterThan(0);
-    expect(new Set(first.map((verb) => verb.choice?.picker))).toEqual(
-      new Set(['travelDealRefill']),
+    // Each purchase asks the item it restocks, but a bought boon, which asks its own offer.
+    expect(
+      new Set(
+        first.map((verb) => [
+          (verb.reference as { readonly offerKey?: string }).offerKey,
+          verb.choice?.picker,
+        ]),
+      ),
+    ).toEqual(
+      new Set(
+        first.map((verb) => {
+          const offerKey = (verb.reference as { readonly offerKey?: string }).offerKey;
+          return [offerKey, offerKey === 'Boon' ? 'traitOffer' : 'travelDealRefill'];
+        }),
+      ),
     );
+    expect(first.some((verb) => verb.choice?.picker === 'travelDealRefill')).toBe(true);
     // The purchase stops the walk at its own row until the restocked item is chosen.
     // The plan's own first purchase, whose item needs no further choice.
     const trigger = first.find(

@@ -7,7 +7,6 @@ import {
   type WorkspaceRoomActionRow,
 } from '@planner/projections/structured-workspace';
 import { RewardControlEditor } from '@planner/ui/editor/rewards/RewardControlEditor';
-import { RowChoice } from '../RowChoice';
 import { TimelineRow } from '../TimelineRow';
 import { HermesShrineSlotEditor, StygianWellSlotEditor } from './RoomInventoryPanel';
 import { OfferConditionMark } from '@planner/ui/feedback/OfferConditionMark';
@@ -19,12 +18,9 @@ import { OfferConditionMark } from '@planner/ui/feedback/OfferConditionMark';
 export function TravelDealLine({
   interactions,
   line,
-  rowKey,
 }: {
   readonly interactions: WorkspaceInteractionCatalog;
   readonly line: NonNullable<WorkspaceRoomActionRow['travelDealLine']>;
-  /** The purchase or rush row that restocks. */
-  readonly rowKey: string;
 }) {
   return (
     <TimelineRow
@@ -33,9 +29,7 @@ export function TravelDealLine({
       notice
       editors={
         <span className="offer-condition-line">
-          <RowChoice choice="travelDealRefill" rowKey={rowKey}>
-            {travelDealLineEditor(interactions, line)}
-          </RowChoice>
+          {travelDealLineEditor(interactions, line)}
           <OfferConditionMark conditions={[travelDealLineCondition(interactions, line)]} />
         </span>
       }
