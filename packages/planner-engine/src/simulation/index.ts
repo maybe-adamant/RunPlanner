@@ -360,6 +360,7 @@ export {
 } from './evaluation/gold-query';
 export { roomActionResetsForProjectEvaluationAssembly } from './evaluation/room-action-reset';
 export {
+  ENCOUNTER_OUTCOME_CHOICE_TIED_TO_FIGHT,
   encounterOutcomesForProjectEvaluationAssembly,
   type EncounterOutcome,
   type EncounterOutcomeChoice,

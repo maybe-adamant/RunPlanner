@@ -31,7 +31,10 @@ import {
   freshFileGIntroId,
 } from '@run-planner/test-fixtures/fresh-file';
 import { collectTestRequiredItems } from '@run-planner/test-fixtures/shared';
-import { loadUnderworldFGHICheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
+import {
+  loadUnderworldFGHICheckpoint,
+  loadUnderworldFigLeafCheckpoint,
+} from '@run-planner/test-fixtures/checkpoints/underworld';
 import { createGoldenFGHProject, goldenHBiome } from '@run-planner/test-fixtures/underworld';
 import { liveRoomForProjectEvaluationAssembly } from '../../src/simulation/evaluation/live-room';
 import {
@@ -766,6 +769,15 @@ describe('live room map', () => {
               `${label} ${keys[index]}`,
             ).toBeGreaterThanOrEqual(map.spacing);
             marked += 1;
+            // What appears mid-fight stands clear of the mark, which holds its spot.
+            const standing = new Set(map.moments[start]!.things.map(keyOf));
+            for (const thing of moment.things)
+              if (!standing.has(keyOf(thing))) {
+                expect(
+                  Math.hypot(thing.spot.x - foe.spot.x, thing.spot.y - foe.spot.y),
+                  `${label} ${keys[index]} ${keyOf(thing)}`,
+                ).toBeGreaterThanOrEqual(1);
+              }
           }
           if (map.end !== undefined) expect('foe' in map.end, label).toBe(false);
         }
@@ -1024,6 +1036,80 @@ describe('live room map', () => {
       map.moments.flatMap((moment) => (moment.foe === undefined ? [] : [moment.foe.phaseKey])),
     ).toEqual(['Encounter']);
     expect(map.moments.slice(keys.indexOf('doorsOpened')).some((moment) => moment.foe)).toBe(false);
+  });
+
+  it('marks no fight a Fig Leaf skip short-circuits: no foes stand', () => {
+    const golden = loadUnderworldFigLeafCheckpoint();
+    const biome = createBiomeAddress(golden.route.routeKey, 'F');
+    const occurrenceId = createOccurrenceId('golden-f-b2-e1');
+    const room = createOccurrenceAddress(biome, occurrenceId);
+    expect(
+      golden.route.biomes
+        .find((plan) => plan.biomeKey === 'F')!
+        .topology!.occurrences.find((candidate) => candidate.occurrenceId === occurrenceId)!
+        .encounters.figLeafSkipByPhase,
+    ).toEqual({ Encounter: true });
+    const marks = (project: ProjectDocument) => {
+      const map = mapOf({ project, assembly: simulateProjectAssembly(catalog, project) }, room);
+      return map.moments.flatMap((moment) => (moment.foe === undefined ? [] : [momentKey(moment)]));
+    };
+    expect(marks(golden)).toEqual([]);
+    const fought = applyProjectCommand(golden, catalog, {
+      kind: 'ReplaceFigLeafSkip',
+      phase: createEncounterPhaseAddress(biome, { kind: 'occurrence', occurrenceId }, 'Encounter'),
+      value: false,
+    });
+    expect(marks(fought)).toEqual(['encounterStarted:Encounter']);
+  });
+
+  it('keeps a fight’s mark only within its window when the walk stops in the fight', () => {
+    // A second skip in one biome is refused, so the walk stops where that fight starts.
+    const golden = loadUnderworldFigLeafCheckpoint();
+    const biome = createBiomeAddress(golden.route.routeKey, 'F');
+    const occurrenceId = createOccurrenceId('golden-f-b3-e1');
+    const project = applyProjectCommand(golden, catalog, {
+      kind: 'ReplaceFigLeafSkip',
+      phase: createEncounterPhaseAddress(biome, { kind: 'occurrence', occurrenceId }, 'Encounter'),
+      value: true,
+    });
+    const map = mapOf(
+      { project, assembly: simulateProjectAssembly(catalog, project) },
+      createOccurrenceAddress(biome, occurrenceId),
+    );
+    expect(map.end).toBeUndefined();
+    expect(map.moments.map((moment) => [momentKey(moment), moment.foe !== undefined])).toEqual([
+      ['roomEntered', false],
+      ['encounterBegun:Encounter', false],
+      ['encounterStarted:Encounter', true],
+    ]);
+  });
+
+  it('marks a boss or miniboss fight at the reward spot, arranged, where its room names no lead', () => {
+    const loaded = golden('underworld-fg');
+    const occurrence = roomNamed(loaded, 'F_MiniBoss01');
+    const declared = catalog.rooms.byKey.F_MiniBoss01!;
+    const { foePoints: lead, ...points } = declared.mapPoints!;
+    expect(lead).toBeDefined();
+    const room = Object.freeze({ ...declared, mapPoints: Object.freeze(points) });
+    const unled = Object.freeze({
+      ...catalog,
+      rooms: Object.freeze({
+        values: Object.freeze(
+          catalog.rooms.values.map((candidate) => (candidate === declared ? room : candidate)),
+        ),
+        byKey: Object.freeze({ ...catalog.rooms.byKey, F_MiniBoss01: room }),
+      }),
+    });
+    const assembly = simulateProjectAssembly(unled, loaded.project);
+    const live = liveRoomForProjectEvaluationAssembly(unled, assembly, occurrence)!;
+    const map = liveRoomMapForProjectEvaluationAssembly(unled, assembly, live)!;
+    const reward = pickupOf(thingsOf(map), 'interactIncomingReward')!;
+    expect(momentNamed(map, 'encounterStarted:Encounter').foe).toEqual({
+      kind: 'miniboss',
+      phaseKey: 'Encounter',
+      definitionKey: 'MiniBossTreant',
+      spot: { ...at(reward.spot), precision: 'arranged' },
+    });
   });
 
   it('moves Eris off the Chaos gate she would share, and keeps her on her point otherwise', () => {

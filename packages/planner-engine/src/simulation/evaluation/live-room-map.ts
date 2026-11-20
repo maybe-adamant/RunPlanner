@@ -359,8 +359,8 @@ export function liveRoomMapForProjectEvaluationAssembly(
   const restockedOfferKey = roomObjectInteractionsForProjectEvaluationAssembly(assembly, occurrence)
     ?.worldShop?.travelDealRestockedOfferKey;
 
-  const definitionOf = (phaseKey: string) => {
-    const status = encounterPhaseSequenceStatusForProjectEvaluationAssembly(
+  const statusOf = (phaseKey: string) =>
+    encounterPhaseSequenceStatusForProjectEvaluationAssembly(
       assembly,
       createEncounterPhaseAddress(
         biome,
@@ -368,6 +368,12 @@ export function liveRoomMapForProjectEvaluationAssembly(
         phaseKey,
       ),
     );
+  const skippedByFigLeaf = (phaseKey: string) => {
+    const status = statusOf(phaseKey);
+    return status?.kind === 'active' && status.execution === 'skippedByFigLeaf';
+  };
+  const definitionOf = (phaseKey: string) => {
+    const status = statusOf(phaseKey);
     return status?.kind === 'active' && status.encounterDefinitionKey !== undefined
       ? catalog.encounterDefinitions.byKey[status.encounterDefinitionKey]
       : undefined;
@@ -607,7 +613,9 @@ export function liveRoomMapForProjectEvaluationAssembly(
   }
 
   // The room's own fights, each from its start until its end or its boss's defeat; a press's
-  // fight (a locked door, a challenge switch) is the press's row, not a fight of the room.
+  // fight (a locked door, a challenge switch) is the press's row, not a fight of the room, and
+  // a Fig Leaf skip short-circuits its fight, so no foes stand. The game never runs two of a
+  // room's fights at once: a Fields cage waits for the running one (`StartFieldsEncounter`).
   const graph = room.roomLifecycleTimeline.graph;
   const pressPhaseKeys = new Set(graph.pressFights.map((fight) => fight.phaseKey));
   const wheelPhaseKeys = new Set(
@@ -618,7 +626,8 @@ export function liveRoomMapForProjectEvaluationAssembly(
       candidate.kind !== 'boundary' ||
       candidate.boundary.kind !== 'encounterStarted' ||
       candidate.boundary.markers === 'none' ||
-      pressPhaseKeys.has(candidate.boundary.phaseKey)
+      pressPhaseKeys.has(candidate.boundary.phaseKey) ||
+      skippedByFigLeaf(candidate.boundary.phaseKey)
     )
       return [];
     const phaseKey = candidate.boundary.phaseKey;
@@ -844,8 +853,12 @@ export function liveRoomMapForProjectEvaluationAssembly(
       }
     return anchor;
   };
+  // A fight's mark holds its spot through its window; what is placed during the fight stands clear.
+  let fightHolds: Point | undefined;
+  const claimed = (): readonly Point[] =>
+    fightHolds === undefined ? taken : [...taken, fightHolds];
   const claimNear = (anchor: Point, includeAnchor: boolean, reach = Infinity): Point =>
-    nearClear(anchor, taken, includeAnchor, reach);
+    nearClear(anchor, claimed(), includeAnchor, reach);
 
   const sourceSpot = (actionKey: string): RoomMapSpot | undefined => {
     for (const thing of things.values())
@@ -887,7 +900,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
     }
     // A fixed thing on a point already taken is arranged beside it.
     const exact =
-      placement.kind === 'fixed' && !taken.some((spot) => distance(spot, placement.point) < 1);
+      placement.kind === 'fixed' && !claimed().some((spot) => distance(spot, placement.point) < 1);
     const point = exact
       ? placement.point
       : arrangedNear(
@@ -908,10 +921,10 @@ export function liveRoomMapForProjectEvaluationAssembly(
    * on its point (the first, for Q's two Stalkers); otherwise beside what
    * stands for the fight, or at the reward spot, clear of what stands then.
    */
+  const fightAt = (index: number) =>
+    fights.find((candidate) => candidate.from <= index && index < candidate.until);
   const foeAt = (index: number, standing: readonly Point[]): LiveMapFoe | undefined => {
-    const fight = fights.findLast(
-      (candidate) => candidate.from <= index && index < candidate.until,
-    );
+    const fight = fightAt(index);
     if (fight === undefined) return undefined;
     let spot = foeSpots.get(fight.phaseKey);
     if (spot === undefined) {
@@ -990,6 +1003,9 @@ export function liveRoomMapForProjectEvaluationAssembly(
     const fresh = lives
       .filter((life) => life.from === index || life.unlockAt === index)
       .map(pickupThing);
+    // Fixed at the fight's first moment, after what stands for it there.
+    const fight = fightAt(index);
+    fightHolds = fight === undefined ? undefined : foeSpots.get(fight.phaseKey);
     const deferred: Thing[] = [];
     for (const { thing } of present)
       if (spots.has(thing.key)) continue;
@@ -998,6 +1014,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
     // Past the Timeline she is where she was until she leaves.
     if (index < END) hero = heroAfter(index, fresh);
     for (const thing of deferred) claim(thing);
+    fightHolds = undefined;
     // A fight or a boss's defeat never removes her: she stays at her last spot, assumed.
     const anchor = hero ?? asArranged(lastHero)!;
     lastHero = anchor;
