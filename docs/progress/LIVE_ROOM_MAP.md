@@ -342,7 +342,8 @@ MAP_ACTORS_AND_FORWARD, REAUDIT).
 | 9 Map hotspots             | done        | Things, ways out and wheel offers open their Timeline editors on their marks; shared batch and wheel rules head each member's popover.                                                                                           |
 | 10 Moment controls         | done        | The moment's Timeline choices, encounter and automatic alike, mirrored beside the caption as compact lines; customization stays in Overview.                                                                                     |
 | Overview map, Melinoë      | done        | 7f8824d01, 380f067b5 (Overview facts only); 493a07966 (Melinoë always drawn).                                                                                                                                                    |
-| 17–20 Edit model           | not started | Owner-settled 2026-11-19; then review what still feels rough.                                                                                                                                                                    |
+| 17 Follow-ups as steps     | partial     | Seven follow-ups and Sea Star/Artificer unsettled are picker steps (`after` and `opens` gone); door flow stopped on a policy question (a Fields door shows its cage rewards). Moment copies stay until 20's trail marks.         |
+| 18–20 Edit model           | not started | Owner-settled 2026-11-19; then review what still feels rough.                                                                                                                                                                    |
 | 11–16 Interaction cleanup  | done        | 11 9f1a2d671, 12 7b6b2edda, 13 7565bdb5b + 205b0633d (settlement replaces the Gold Gold Gold copy when its source changes; repair picker gone), 14 5eeec3364, 15 f0318ead5, 16 02679dd48.                                        |
 
 ## Step 7 engine contract (2026-11-16)
@@ -370,9 +371,10 @@ are the owner's Gate A approvals; the engine owns every product named here.
     edits): trait offers, Pom level, Anvil, Path of Stars, fountain rarity (a
     click-time list), a press's result (`rerollPress.result`) and the Nemesis
     event.
-  - `after`: only results settled with a default and edited later (keepsake,
-    Well/Pool roll, Travel Deal refill, Fateful Twist, switch outcome, locked
-    door fight).
+  - Step 17 retired `after`: the keepsake, Well/Pool roll, Travel Deal refill,
+    Fateful Twist, switch outcome and locked-door fight are `staged` too, at
+    the address their picker edits, marked `defaulted` except the asked
+    Travel Deal refill.
 - **Stage, Save, Cancel.** Stage: `settleProjectEdits({ before: published,
 commands: verb.commands })`, never published; a standing row stages nothing
   and reads the published plan. The picker reads its options at `owner` on
