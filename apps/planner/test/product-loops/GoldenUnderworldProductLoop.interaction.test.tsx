@@ -385,12 +385,13 @@ describe('underworld product loop', () => {
       throw new Error('focused Echo Room Action row is missing');
     const actionRow = replayRow.closest<HTMLElement>('[data-room-action-key]');
     if (actionRow === null) throw new Error('Echo replay row is missing');
-    // The row names the current replay reward by its icon.
+    // The row names the current replay reward by its icon, the chip leading to what made it.
     const replaySummary = rewardInteraction.summary({ rewardType: repairRewardType });
     expect(
-      within(actionRow)
-        .getAllByRole('img')
-        .some((icon) => icon.getAttribute('aria-label')?.startsWith(replaySummary)),
+      [
+        ...within(actionRow).queryAllByRole('img'),
+        ...within(actionRow).queryAllByRole('button'),
+      ].some((icon) => icon.getAttribute('aria-label')?.startsWith(replaySummary)),
     ).toBe(true);
     expect(actionRow.textContent).not.toMatch(/Set replay reward|Update replay reward/);
 
