@@ -334,9 +334,12 @@ MAP_ACTORS_AND_FORWARD, REAUDIT).
 
 21. **Multi-stage decisions follow the form rule** (owner-settled 2026-11-20;
     rule in CONTEXTUAL_EDITOR_UX.md "Multi-stage decisions").
-    - The Travel Deal chain runs restock first, then the item's own popup
-      last. Remove the separate restock popup. Confirm the engine judges the
-      restock on the pre-purchase state.
+    - Travel Deal (owner, 2026-11-20): the game draws the restock after the
+      bought item resolves, and its eligibility reads that pick, so the
+      restock is its own decision after the purchase in every shop (World
+      Shop, Hermes shrine, Stygian Well). The purchase chain ends at its own
+      result; the restock no longer chains after it. It is set from its
+      Restock line or the restocked slot's mark, blank until set.
     - On Timeline rows, the picker moves to the field each stage fills.
       Inside a popover such as the doors table, the next field's picker opens
       inline under its field instead of stacking a second popover.

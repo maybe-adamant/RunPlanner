@@ -448,19 +448,17 @@ the verb, with the row's current way selected and refused verbs in the
 unavailable section with their reasons; a verb with a result continues in the
 same picker, each step under its own label: Transform's reward then its god, a
 reroll's target then its reward, a Well or Pool reroll's restocked slots, a
-Fateful Twist's item, a switch's outcome, the item Travel Deal restocks, a
+Fateful Twist's item, a switch's outcome, a
 locked door's fight, the fountain's Phial target, a Nemesis event's family,
 answer, traded boon and reward. A step with a default (a restocked slot, a
 Twist's item, a switch's outcome, a fight as drawn) shows it selected and
-taking it keeps it; a step without one (Travel Deal's item) selects nothing. A
+taking it keeps it. A
 result read in a popup editor (a boon's offer on Collect, a Pom's level, an
 Anvil result, a Path of Stars screen, the rack's keepsake, a locked door's
 customized fight) closes the picker and opens that draft editor on the staged
 verb: the verb's edit is settled but not published, and the editor reads its
 options there, as on a placed row; its Save takes the verb even with the value
-unchanged. A popup result the purchase Travel Deal restocks on continues, on
-its Save, with the restocked item in its own small editor, read where the popup's
-value leaves the verb; only that last pick commits. Nothing opens afterwards elsewhere: a result whose context the
+unchanged. Nothing opens afterwards elsewhere: a result whose context the
 staged edit does not reach is taken as is and waits on its row. Every path is one settlement: the last pick, or the
 popup's Save, commits the verb and its result together as one Undo step. Escape
 at any step, or Cancel, leaves the plan as it was, and the picker or editor
@@ -470,9 +468,8 @@ adds show beside the value and never disable Save.
 ### Multi-stage decisions
 
 A decision with several stages is filled like a form. One action and every
-result it produces form one decision: buy a boon, its offer and the Travel Deal
-restock; transform, its reward and the reward's god; a door, its room and each
-reward it shows. The stages stay separate controls. What makes the decision
+result it produces form one decision: buy a boon and its offer; transform,
+its reward and the reward's god; a door, its room and each reward it shows. The stages stay separate controls. What makes the decision
 read as one is the way it is filled.
 
 - **Lists first, then at most one popup, last.** A popup editor (a trait offer,
@@ -483,22 +480,26 @@ read as one is the way it is filled.
   action's results do not constrain each other's choices, they are filled in
   reading order, lists first and the popup last, whatever order the game draws
   them in. The engine still judges each result at its own game moment, so a
-  result drawn earlier in the game never sees a later one. For example, the
-  Travel Deal restock is judged on the state before the purchased boon is
-  picked, though its offer is filled last.
+  result drawn earlier in the game never sees a later one.
+- **A result the game draws after another result's pick is its own
+  decision.** The Travel Deal restock is drawn once the bought item is
+  resolved, and what it may offer depends on that pick, so it is not a stage
+  of the purchase. In every shop it is a separate decision after the
+  purchase, opened from its Restock line or the restocked slot. It shows
+  nothing selected until set.
 - **On a Timeline row, the picker moves with the form.** The row's wording
-  already states the decision ("Buy Apollo Boon", with its Restock line). The
+  already states the decision ("Transform → Boon → Apollo"). The
   picker opens under the field it fills, then moves to the next field. Inside
   a popover, such as the doors table, the next field's picker opens inline
   under that field, never as a second popover over the first.
 - **On the map, the picker stays at the mark it started from.** A mark has no
   row of fields, so the picker's header spells out the sentence being filled,
-  with blanks completing as it goes, for example "Buy Apollo Boon → Restock: ▢
-  → Offer".
+  with blanks completing as it goes, for example "Transform → Reward: ▢ →
+  God: ▢".
 - **One commit and one cancel.** Picks stay pending until the last stage. The
   last pick, or the closing popup's Save, commits the whole decision as one
   Undo step. Escape at any stage drops all of it.
-- **Reopening lands on a stage.** A result's own control (a restock line, a
+- **Reopening lands on a stage.** A result's own control (a
   transform's result chip, a door's cage chip) reopens its decision at that
   stage, with the current value marked.
 
