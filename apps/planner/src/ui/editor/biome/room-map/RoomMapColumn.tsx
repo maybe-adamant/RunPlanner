@@ -230,15 +230,6 @@ export function RoomMapColumn({
   return (
     <section aria-label={`${title} map`} className="room-map-column">
       <RoomMapLegend
-        arranged={
-          live !== undefined &&
-          [
-            ...live.things.flatMap((thing) => (thing.ownMark ? [] : [thing.spot])),
-            live.foe?.spot,
-            live.hero,
-            live.entry,
-          ].some((spot) => spot?.precision === 'arranged')
-        }
         chaos={markers.chaosGate !== undefined || chaosPoints.length > 0}
         {...(exits === undefined ? {} : { exits: { ...exits, doors } })}
         markers={markers}
@@ -271,7 +262,6 @@ export function RoomMapColumn({
               <span
                 aria-label="Entry"
                 className="room-map-entry"
-                data-arranged={live.entry.precision === 'arranged' || undefined}
                 role="img"
                 style={position(roomMapPlace(live.entry, calibration, shownFlip))}
               >
@@ -282,7 +272,6 @@ export function RoomMapColumn({
               <span
                 aria-label="Melinoë"
                 className="room-map-hero"
-                data-arranged={live.hero.precision === 'arranged' || undefined}
                 role="img"
                 style={position(roomMapPlace(live.hero, calibration, shownFlip))}
               >
@@ -317,7 +306,6 @@ export function RoomMapColumn({
                 </>
               );
               const point = {
-                'data-arranged': thing.spot.precision === 'arranged' || undefined,
                 'data-occupied': true,
                 'data-point': 'live',
                 style: position(roomMapPlace(thing.spot, calibration, shownFlip)),
@@ -521,7 +509,6 @@ function RoomMapFoe({
 }) {
   const point = {
     'aria-label': foe.label,
-    'data-arranged': foe.spot.precision === 'arranged' || undefined,
     'data-foe': true,
     'data-occupied': true,
     'data-point': 'live',

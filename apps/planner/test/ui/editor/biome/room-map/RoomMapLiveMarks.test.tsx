@@ -63,10 +63,7 @@ function LiveMap({
 const marks = () =>
   within(screen.getByRole('group', { name: 'Preboss map points' }))
     .getAllByRole('img')
-    .map((mark) => ({
-      name: mark.getAttribute('aria-label'),
-      assumed: mark.dataset.arranged !== undefined,
-    }));
+    .map((mark) => mark.getAttribute('aria-label'));
 
 const keyNames = () =>
   within(screen.getByRole('list', { name: 'Map key' }))
@@ -74,7 +71,7 @@ const keyNames = () =>
     .map((item) => item.textContent);
 
 describe('room map live marks', () => {
-  it('draws the entry and Melinoë as two marks, each assumed only where its spot is', () => {
+  it('draws the entry and Melinoë as two marks, an assumed spot like an exact one', () => {
     render(
       <LiveMap
         live={{
@@ -85,14 +82,15 @@ describe('room map live marks', () => {
         }}
       />,
     );
-    expect(marks()).toEqual([
-      { name: 'Entry', assumed: false },
-      { name: 'Melinoë', assumed: true },
-      { name: 'Pom', assumed: false },
-    ]);
+    expect(marks()).toEqual(['Entry', 'Melinoë', 'Pom']);
+    expect(
+      screen.getByRole('group', { name: 'Preboss map points' }).querySelector('[data-arranged]'),
+    ).toBeNull();
+    // The key names no assumed spot.
+    expect(keyNames()).not.toContain('Assumed');
   });
 
-  it('draws a fight’s foes at their spot, assumed where arranged, and opens its choices from them', () => {
+  it('draws a fight’s foes at their spot and opens its choices from them', () => {
     const foe = {
       kind: 'combat' as const,
       phaseKey: 'Encounter',
@@ -102,11 +100,7 @@ describe('room map live marks', () => {
       spot: { x: 7200, y: 8200, precision: 'arranged' as const },
     };
     render(<LiveMap live={{ biomeKey: 'F', entry: exact, hero: assumed, things: [], foe }} />);
-    expect(marks()).toEqual([
-      { name: 'Entry', assumed: false },
-      { name: 'Melinoë', assumed: true },
-      { name: 'Erebus foes', assumed: true },
-    ]);
+    expect(marks()).toEqual(['Entry', 'Melinoë', 'Erebus foes']);
     const mark = screen.getByRole('img', { name: 'Erebus foes' });
     expect(mark.dataset.foe).toBeDefined();
     expect(mark.querySelector('img')).not.toBeNull();
@@ -129,39 +123,28 @@ describe('room map live marks', () => {
         }}
       />,
     );
-    const button = screen.getByRole('button', { name: 'Hecate' });
-    expect(button.dataset.arranged).toBeUndefined();
+    expect(screen.getByRole('button', { name: 'Hecate' }).dataset.foe).toBeDefined();
   });
 
   it('draws no Melinoë where the moment has no spot for her', () => {
     render(<LiveMap live={{ biomeKey: 'F', entry: exact, things: [] }} />);
-    expect(marks()).toEqual([{ name: 'Entry', assumed: false }]);
+    expect(marks()).toEqual(['Entry']);
   });
 
   it('marks the planned entry where no moment is shown', () => {
     render(<LiveMap />);
-    expect(marks()).toEqual([{ name: 'Entry E1', assumed: false }]);
+    expect(marks()).toEqual(['Entry E1']);
   });
 });
 
 describe('room map key', () => {
   const calibration = roomMapCalibrations.F_PreBoss01!;
 
-  it('names Assumed only while an assumed spot is drawn, and Entry only for a room with one', () => {
-    const markers = roomMapMarkers(map, calibration);
-    render(<RoomMapLegend chaos={false} markers={markers} />);
+  it('names Entry only for a room with one', () => {
+    render(<RoomMapLegend chaos={false} markers={roomMapMarkers(map, calibration)} />);
     expect(keyNames()).toEqual(['Entry']);
     cleanup();
-    render(<RoomMapLegend arranged chaos={false} markers={markers} />);
-    expect(keyNames()).toEqual(['Entry', 'Assumed']);
-    cleanup();
-    render(
-      <RoomMapLegend
-        arranged={false}
-        chaos
-        markers={roomMapMarkers({ ...map, entries: [] }, calibration)}
-      />,
-    );
+    render(<RoomMapLegend chaos markers={roomMapMarkers({ ...map, entries: [] }, calibration)} />);
     expect(keyNames()).toEqual(['Chaos']);
   });
 });

@@ -475,7 +475,10 @@ export interface WorkspaceLiveMapMoment {
   readonly foe?: WorkspaceLiveMapFoe;
 }
 
-/** The room's live things at each Timeline entry the walk reached, in Timeline order. */
+/**
+ * The room's live things at each Timeline entry the walk reached, in Timeline order. Each spot
+ * keeps the engine's precision, exact or arranged, though the map draws both alike.
+ */
 export interface WorkspaceLiveMap {
   /** Where the room is entered. */
   readonly entry?: import('@run-planner/engine/simulation').RoomMapSpot;
