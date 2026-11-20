@@ -85,7 +85,11 @@ import { UnlockedDoor } from './DecisionWorkbench';
 import { UnlockExitFightControl } from './UnlockExitFightControl';
 import { RewardWheelWorkbench, SelectWheelRow } from './locals/RewardWheelWorkbench';
 import { wheelOfferChips } from './doorSummary';
-import { NemesisEventPending, NemesisInteractionSentence } from './NemesisEventEditor';
+import {
+  NemesisEventOutcomeControl,
+  NemesisEventPending,
+  NemesisInteractionSentence,
+} from './NemesisEventEditor';
 import { StygianWellTwistChips } from './commerce/StygianWellTwist';
 import { TravelDealLine } from './commerce/PurchaseRowControls';
 import { SpawnCopyChips, SpawnedLootRow } from './SpawnedLootRow';
@@ -679,6 +683,23 @@ export function RoomActionsWorkbench({
         ? interactions.nemesisEvents.get(workspaceInteractionKey(supplement.owner))
         : undefined;
     const nemesisValue = eventAsked ? null : nemesisInteraction?.value;
+    // Her answer leads her sentence, as it is asked first: declining takes no boon.
+    const nemesisAnswered =
+      supplement?.kind === 'nemesisInteraction' &&
+      supplement.events?.choices.includes('nemesisEvent') === true &&
+      nemesisInteraction !== undefined &&
+      nemesisValue !== null &&
+      nemesisValue !== undefined;
+    const rowSupplement =
+      !nemesisAnswered || supplement?.events === undefined
+        ? supplement
+        : {
+            ...supplement,
+            events: {
+              ...supplement.events,
+              choices: supplement.events.choices.filter((choice) => choice !== 'nemesisEvent'),
+            },
+          };
     const proposals = row.proposalKeys.flatMap((key) => {
       const proposal = roomActions.proposals.find((candidate) => candidate.key === key);
       return proposal === undefined ? [] : [proposal];
@@ -870,10 +891,15 @@ export function RoomActionsWorkbench({
                 ) : nemesisInteraction !== undefined &&
                   nemesisValue !== null &&
                   nemesisValue !== undefined ? (
-                  <NemesisInteractionSentence
-                    findingMark={(control) => findingMark(row.address, control)}
-                    interaction={nemesisInteraction}
-                  />
+                  <>
+                    {nemesisAnswered ? (
+                      <NemesisEventOutcomeControl interaction={nemesisInteraction} />
+                    ) : null}
+                    <NemesisInteractionSentence
+                      findingMark={(control) => findingMark(row.address, control)}
+                      interaction={nemesisInteraction}
+                    />
+                  </>
                 ) : row.labelParts === undefined ? (
                   // A reroll's object icon and die already say what it does.
                   row.featureRoll === undefined ? (
@@ -1004,7 +1030,7 @@ export function RoomActionsWorkbench({
                       <NemesisEventPending />
                     </RowFlowField>
                   ) : null}
-                  {eventAsked ? null : renderSupplement(supplement, interactions)}
+                  {eventAsked ? null : renderSupplement(rowSupplement, interactions)}
                   {/* Sea Star's copy follows the pickup and its decisions. */}
                   <SpawnCopyChips
                     copies={

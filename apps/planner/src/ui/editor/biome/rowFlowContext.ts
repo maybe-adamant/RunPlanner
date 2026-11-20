@@ -16,8 +16,8 @@ export const RowFlowContext = createContext<RowFlowFields | undefined>(undefined
 
 /** A stage of a decision being filled that the picker holds and has not staged. */
 export type PendingField =
-  /** Not picked yet: the control's empty state, named by its stage or by the picks so far. */
-  | { readonly kind: 'empty'; readonly label: string }
+  /** Not picked yet: the control's own empty state. */
+  | { readonly kind: 'empty' }
   /** Picked: the control shows the pick as it would once settled. */
   | { readonly kind: 'picked'; readonly value: string; readonly label: string };
 

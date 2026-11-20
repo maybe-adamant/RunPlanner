@@ -21,20 +21,15 @@ import { usePendingField, type PendingField } from './rowFlowContext';
 const emptyPicker: ContextualPickerModel<string> = Object.freeze({ sections: Object.freeze([]) });
 const nemesisPortrait = npcPortrait('Nemesis') ?? '';
 
-/** A picker's face for an answer held while her event is filled: blank, or as it was picked. */
+/** A picker's face for an answer held while her event is filled: empty, or as it was picked. */
 function pendingFace(
   pending: PendingField | undefined,
   icon: (value: string) => string | undefined,
 ): {
-  readonly placeholder?: string;
   readonly triggerLabel?: string;
   readonly triggerIcon?: string;
-  readonly triggerSize?: 'content';
 } {
-  if (pending === undefined) return {};
-  // An icon chip shows no words: blank, it names its stage.
-  if (pending.kind === 'empty')
-    return { placeholder: `${pending.label} ▢`, triggerSize: 'content' };
+  if (pending === undefined || pending.kind === 'empty') return {};
   const shown = icon(pending.value);
   return { triggerLabel: pending.label, ...(shown === undefined ? {} : { triggerIcon: shown }) };
 }
@@ -220,14 +215,11 @@ export function NemesisInteractionSentence({
   }
 }
 
-/** The interaction row's detail while the Overview has not chosen the event yet. */
+/** Her event, empty: chosen in the Overview or as she is talked to. */
 export function NemesisEventPending() {
-  const pending = usePendingField('event');
   return (
     <div className="field-control field-control-inline control-placeholder">
-      <span className="fixed-room-state">
-        {pending?.kind === 'empty' ? `${pending.label} ▢` : 'Choose a Nemesis event.'}
-      </span>
+      <span className="fixed-room-state">Event</span>
     </div>
   );
 }
@@ -246,7 +238,7 @@ export function NemesisEventOutcomeControl({
     <RowFlowField field="response">
       <WordOutcomePicker
         choices={outcome.choices}
-        {...(pending?.kind === 'empty' ? { empty: pending.label } : {})}
+        {...(pending?.kind === 'empty' ? { empty: 'Response' } : {})}
         id={`nemesis-outcome-${interaction.key}`}
         name="Nemesis outcome"
         onSelect={(value) => executeIntent(outcome.intentFor(value))}
@@ -266,7 +258,7 @@ export function WordOutcomePicker({
   selected,
 }: {
   readonly choices: readonly { readonly value: string; readonly label: string }[];
-  /** Shown blank under this stage's name, its outcome not picked yet. */
+  /** Shown empty under this stage's name, its outcome not picked yet. */
   readonly empty?: string;
   readonly id: string;
   readonly name: string;
@@ -275,7 +267,7 @@ export function WordOutcomePicker({
 }) {
   const label =
     empty !== undefined
-      ? `${empty} ▢`
+      ? empty
       : (choices.find((choice) => choice.value === selected)?.label ?? selected);
   return (
     <ContextualPicker

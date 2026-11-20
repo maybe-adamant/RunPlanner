@@ -499,7 +499,7 @@ describe('OccurrenceRoomFeatures', () => {
     await chooseNemesisEvent(view.user, 'Free item');
     meetNemesis(view, occurrenceId);
     openRoomTab('Room Timeline');
-    expect(screen.queryByText('Choose a Nemesis event.')).toBeNull();
+    expect(document.querySelector('[data-row-field="event"]')).toBeNull();
     let freeAction = [...document.querySelectorAll<HTMLElement>('[data-room-action-key]')].find(
       (row) =>
         row.dataset.roomActionKey ===

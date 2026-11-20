@@ -56,8 +56,3 @@ export function RowFlowField({
     </span>
   );
 }
-
-/** A stage's control in its empty state: the stage's name, or the picks so far, then a blank. */
-export function PendingFace({ label }: { readonly label: string }) {
-  return <span className="row-flow-empty">{`${label} ▢`}</span>;
-}

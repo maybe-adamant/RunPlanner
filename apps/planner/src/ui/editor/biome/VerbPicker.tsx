@@ -250,8 +250,15 @@ function stagesOf(take: WorkspaceVerbMenuEntry['take']): readonly string[] {
     case 'staged':
       return [stageNames[take.picker]];
     case 'next': {
-      // A list's picks continue alike (a Mystery Box's gods, each with its god's offer).
-      const after = take.entries[0] === undefined ? [] : stagesOf(take.entries[0].take);
+      // A list's picks continue alike (a Mystery Box's gods, each with its god's offer); a list
+      // narrowing the same thing (a reward's gods) is no stage of its own.
+      const first = take.entries[0]?.take;
+      const after =
+        first === undefined
+          ? []
+          : first.kind === 'next'
+            ? stagesOf(first).slice(1)
+            : stagesOf(first);
       return [take.choiceLabel, ...after];
     }
     case 'rerollPress':
@@ -643,7 +650,10 @@ function RerollTargetStep({
   );
 }
 
-/** A press's drawn reward, read on the staged press: type, then a Boon's or Trial's gods. */
+/**
+ * A press's drawn reward, read on the staged press: type, then a Boon's or Trial's gods, which
+ * narrow the one reward inside its list.
+ */
 function RerollResultStep({
   flow,
   step,
@@ -670,8 +680,6 @@ function RerollResultStep({
           step.said,
         )
       }
-      onPicked={flow.fill}
-      onStage={(stage) => flow.within(stage, [])}
       resolver={resolver}
     />
   );
@@ -682,8 +690,6 @@ function RewardSteps({
   current,
   heading,
   onCommit,
-  onPicked,
-  onStage,
   resolver,
 }: {
   /** The reward as it stands, selected as each step's default; absent where the step asks. */
@@ -691,10 +697,6 @@ function RewardSteps({
   /** What the reward belongs to, before each step's label, where one edit asks several. */
   readonly heading?: string | undefined;
   readonly onCommit: (reward: ResolvedRewardOffer) => void;
-  /** Receives each pick that leads to a further step, by its label. */
-  readonly onPicked?: (label: string) => void;
-  /** Receives each step's label as the step opens. */
-  readonly onStage?: (label: string) => void;
   readonly resolver: WorkspaceRewardOfferResolver;
 }) {
   const domain = useWorkspaceInteraction(resolver);
@@ -708,11 +710,6 @@ function RewardSteps({
     readonly seed?: ResolvedRewardOffer;
   }>({ step: 'type' });
   const label = resolver.choiceLabel(at.step, at.seed);
-  useEffect(() => {
-    onStage?.(label);
-    // Names each step once as it opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [label]);
   // The standing reward marks each step it passes through.
   const selected =
     at.seed === undefined
@@ -734,11 +731,6 @@ function RewardSteps({
           onCommit(next.offer);
           return;
         }
-        const picked =
-          domain.result === undefined
-            ? undefined
-            : pickedLabel(resolver.model(domain.result, at.step, selected), offer);
-        if (picked !== undefined) onPicked?.(picked);
         setAt({ step: next.step, seed: offer });
       }}
     />
@@ -1284,9 +1276,7 @@ function NemesisDetailStep({
           const value = answered[asked];
           return [
             nemesisPartFields[asked],
-            value === undefined
-              ? { kind: 'empty', label: nemesisPartNames[asked] }
-              : { kind: 'picked', ...value },
+            value === undefined ? { kind: 'empty' } : { kind: 'picked', ...value },
           ];
         }),
       ),
@@ -1433,8 +1423,6 @@ export function VerbPicker({
     readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
     /** The decision so far: the verb, then each filled stage. */
     readonly filled?: readonly FilledPart[];
-    /** Where the picks filling this step's row field start among `filled`. */
-    readonly fieldFrom?: number;
     /** The stages after this step, as the picks so far name them. */
     readonly later?: readonly string[];
     /** The stage being filled, where the step names it more closely than its kind. */
@@ -1476,6 +1464,12 @@ export function VerbPicker({
   const flow: Flow = {
     go: (next: Step, later?: readonly string[], picked?: string) => {
       const current = at?.step;
+      // A list after a list narrows the same thing (a reward, then its god): the picker stays on
+      // its stage, which fills only once the thing is chosen.
+      if (at !== undefined && current?.kind === 'entries' && next.kind === 'entries') {
+        setAt({ ...at, step: next, depth: at.depth + 1, stage: at.stage ?? current.choiceLabel });
+        return;
+      }
       const stage = current === undefined ? undefined : (at?.stage ?? stageOf(current));
       // The verb opens the sentence; each later pick fills its stage.
       const filled: readonly FilledPart[] =
@@ -1506,19 +1500,11 @@ export function VerbPicker({
               said: next.said,
             }
           : next;
-      // A step filling the same field as the one before continues its picks (a reward, then
-      // its god); a new field starts empty.
-      const sameField =
-        current !== undefined &&
-        current.kind !== 'verbs' &&
-        fieldOf(current) !== undefined &&
-        fieldOf(current) === fieldOf(step);
       setAt({
         step,
         depth: (at?.depth ?? 0) + 1,
         menu,
         filled,
-        fieldFrom: sameField ? (at?.fieldFrom ?? filled.length) : filled.length,
         // A step that names none continues with what the earlier picks named, less itself.
         later: later ?? at?.later?.slice(1) ?? [],
       });
@@ -1621,36 +1607,19 @@ export function VerbPicker({
   };
   const stageName = step === undefined ? undefined : (at?.stage ?? stageOf(step));
   const field = step === undefined ? undefined : fieldOf(step);
-  // The row's stages the picker holds: a step's own, or the one field its picks fill so far.
+  // The row's stages the picker holds: a step's own, or the one field its list fills, empty until
+  // its thing is chosen (a reward's god is picked in the same list, never shown on the row).
   const held = at?.pending;
-  const filled = at?.filled;
-  const fieldFrom = at?.fieldFrom;
   const pending = useMemo((): RowPending | undefined => {
     if (step === undefined || step.kind === 'verbs' || field === undefined) return undefined;
     if (held !== undefined) return held;
-    const picks = (filled ?? []).slice(fieldFrom ?? 0).map((part) => part.value);
-    // Her event is asked before the staged talk's own draw shows.
-    if (step.kind === 'nemesisFamily')
-      return {
-        fields: new Map([[field, { kind: 'empty' as const, label: stageName ?? '' }]]),
-        current: field,
-      };
-    const asks = step.kind === 'entries' || step.kind === 'rerollResult';
+    const asks =
+      step.kind === 'entries' || step.kind === 'rerollResult' || step.kind === 'nemesisFamily';
     return {
-      fields: asks
-        ? new Map([
-            [
-              field,
-              {
-                kind: 'empty' as const,
-                label: picks.length === 0 ? (stageName ?? '') : picks.join(' · '),
-              },
-            ],
-          ])
-        : new Map(),
+      fields: asks ? new Map([[field, { kind: 'empty' as const }]]) : new Map(),
       current: field,
     };
-  }, [step, field, stageName, held, filled, fieldFrom]);
+  }, [step, field, held]);
   // Draws the decision as its row while it is filled; the row goes when the picker closes.
   const published = useRef(false);
   useEffect(() => {

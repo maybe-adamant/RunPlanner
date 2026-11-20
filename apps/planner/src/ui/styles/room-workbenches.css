@@ -4174,19 +4174,6 @@ span.hub-board-status-line {
   opacity: 0.8;
 }
 
-/* A stage's control not picked yet: its stage's name, or its picks so far, then a blank. */
-.row-flow-empty {
-  padding: 0 6px;
-  color: var(--muted);
-  font-size: 0.82rem;
-  white-space: nowrap;
-}
-
-.timeline-chip.row-flow-empty-chip {
-  width: auto;
-  border: 1.5px dashed var(--border);
-}
-
 /* The stage being asked, its picker open under it. */
 .timeline-row-pending .row-flow-field[data-current] {
   border-radius: 8px;
