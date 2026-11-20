@@ -161,23 +161,26 @@ export function StagedEditDialog({
         return staged.rowKey === undefined ? null : (
           <EditorDialog
             icon={<ArtworkIcon className="artwork-label-icon" source={traitIcon('RestockBoon')} />}
-            model={{ kind: 'draft', onCancel: close }}
+            // Each pick takes the edit; closing drops it, as a picker step's Escape does.
+            model={{ kind: 'view', onClose: close }}
             size="narrow"
             title="Restock"
           >
-            <TravelDealRestockList
-              onTake={(command) => {
-                dispatch(
-                  authoredProjectCommandsDispatched(
-                    command === undefined ? staged.commands : [...staged.commands, command],
-                  ),
-                );
-                close();
-              }}
-              owner={staged.owner}
-              rowKey={staged.rowKey}
-              staged={result}
-            />
+            <div className="contextual-picker-popover staged-step-list">
+              <TravelDealRestockList
+                onTake={(command) => {
+                  dispatch(
+                    authoredProjectCommandsDispatched(
+                      command === undefined ? staged.commands : [...staged.commands, command],
+                    ),
+                  );
+                  close();
+                }}
+                owner={staged.owner}
+                rowKey={staged.rowKey}
+                staged={result}
+              />
+            </div>
           </EditorDialog>
         );
       case 'keepsake': {
