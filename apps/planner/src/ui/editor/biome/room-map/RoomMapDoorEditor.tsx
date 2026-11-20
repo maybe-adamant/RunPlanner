@@ -1,6 +1,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import type { ReactElement, ReactNode } from 'react';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
+import { InlinePickersContext, useInlinePickerHost } from '../inlinePickers';
 import { RoomMapPointedValue } from './roomMapHighlight';
 
 /**
@@ -17,6 +18,7 @@ export function RoomMapDoorEditor({
   readonly label: string;
   readonly trigger: ReactElement;
 }) {
+  const inline = useInlinePickerHost();
   return (
     <Popover.Root>
       <Popover.Trigger asChild>{trigger}</Popover.Trigger>
@@ -24,6 +26,7 @@ export function RoomMapDoorEditor({
         <Popover.Content
           align="start"
           aria-label={label}
+          onEscapeKeyDown={inline.onEscapeKeyDown}
           className="doors-moment-popover"
           collisionPadding={12}
           // Focus lands on the popover itself, so no first control shows its hint unasked.
@@ -36,7 +39,11 @@ export function RoomMapDoorEditor({
         >
           {/* Opened from its own mark, its row needs no mark of the pointed point. */}
           <RoomMapPointedValue.Provider value={undefined}>
-            <CopiedControlsScope suffix="--map-door">{children}</CopiedControlsScope>
+            <CopiedControlsScope suffix="--map-door">
+              <InlinePickersContext.Provider value={inline.host}>
+                {children}
+              </InlinePickersContext.Provider>
+            </CopiedControlsScope>
           </RoomMapPointedValue.Provider>
         </Popover.Content>
       </Popover.Portal>

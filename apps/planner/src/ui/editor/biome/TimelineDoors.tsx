@@ -12,6 +12,7 @@ import { TimelineRow } from './TimelineRow';
 import { TimelineMapStageContext } from './timelineMapStage';
 import { doorChipMapLink, type DoorChip } from './doorSummary';
 import { TimelineEventIcon } from './TimelineEventIcon';
+import { InlinePickersContext, useInlinePickerHost } from './inlinePickers';
 
 /** One way out of a room, as its map mark names it: a door by number, the Chaos gate or the Contract door. */
 export type TimelineDoorPart =
@@ -85,6 +86,7 @@ export function DoorsMomentTitle({
   readonly phase?: string | undefined;
 }) {
   const chips = doors.summary?.chips ?? [];
+  const inline = useInlinePickerHost();
   if (doors.detail === undefined)
     return (
       <>
@@ -115,6 +117,7 @@ export function DoorsMomentTitle({
         <Popover.Content
           align="start"
           aria-label={doors.noun === 'door' ? 'Doors' : 'Offers'}
+          onEscapeKeyDown={inline.onEscapeKeyDown}
           className="doors-moment-popover"
           collisionPadding={12}
           // Focus lands on the popover itself, so no first control shows its hint unasked.
@@ -124,7 +127,9 @@ export function DoorsMomentTitle({
           }}
           sideOffset={6}
         >
-          {doors.detail}
+          <InlinePickersContext.Provider value={inline.host}>
+            {doors.detail}
+          </InlinePickersContext.Provider>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

@@ -1510,3 +1510,17 @@ select {
   color: var(--muted);
   text-decoration: line-through;
 }
+
+/* A picker opened inside a popover: its list under its field, in the same popover. */
+.live-action-menu-inline {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.contextual-picker-popover.contextual-picker-inline {
+  width: max-content;
+  min-width: 260px;
+  margin-top: 6px;
+  box-shadow: none;
+}

@@ -40,7 +40,7 @@ import {
   MakeAnomalyAction,
   RevertAnomalyAction,
 } from './room-features/AnomalyControls';
-import { DoorPicker, type DoorFlow } from './VerbPicker';
+import { DoorFlowScope, DoorPicker, type DoorFlow } from './VerbPicker';
 import { roomKindIcon } from './roomIcon';
 import { RoomNumberIcon, RoomOptionFace } from './RoomNumberIcon';
 import { DoorRewardEditor, DoorRewardHiddenTag, FixedRewardChip } from './DoorRewardEditor';
@@ -174,44 +174,46 @@ export function DoorRow({
 }) {
   const mapLinks = useRoomMapLinks();
   return (
-    <article
-      {...mapLinks(mapLink)}
-      aria-label={ariaLabel}
-      className="door-row"
-      data-available={state.available}
-      {...(state.missing === undefined ? {} : { 'data-missing': state.missing })}
-      {...(state.picked === undefined ? {} : { 'data-picked': state.picked })}
-      {...(state.retained === undefined ? {} : { 'data-retained': state.retained })}
-      {...anchor}
-      tabIndex={-1}
-    >
-      <span className="door-row-select">{selection}</span>
-      <span className="door-row-identity">{identity}</span>
-      <span className="door-row-room">{room}</span>
-      <span className="door-row-reward">{reward}</span>
-      <span className="door-row-secondary">{secondary}</span>
-      <span className="door-row-map">
-        {map === undefined ? null : (
-          <RoomMapLauncher
-            gameName={map.gameName}
-            hostId={map.hostId}
-            {...(map.points === undefined || roomMapCalibrations[map.gameName] === undefined
-              ? {}
-              : {
-                  legend: <RoomFeatureMapLegend gameName={map.gameName} map={map.points} />,
-                  overlay: (
-                    <RoomFeatureMapPoints
-                      gameName={map.gameName}
-                      map={map.points}
-                      title={map.title}
-                    />
-                  ),
-                })}
-            title={map.title}
-          />
-        )}
-      </span>
-    </article>
+    <DoorFlowScope>
+      <article
+        {...mapLinks(mapLink)}
+        aria-label={ariaLabel}
+        className="door-row"
+        data-available={state.available}
+        {...(state.missing === undefined ? {} : { 'data-missing': state.missing })}
+        {...(state.picked === undefined ? {} : { 'data-picked': state.picked })}
+        {...(state.retained === undefined ? {} : { 'data-retained': state.retained })}
+        {...anchor}
+        tabIndex={-1}
+      >
+        <span className="door-row-select">{selection}</span>
+        <span className="door-row-identity">{identity}</span>
+        <span className="door-row-room">{room}</span>
+        <span className="door-row-reward">{reward}</span>
+        <span className="door-row-secondary">{secondary}</span>
+        <span className="door-row-map">
+          {map === undefined ? null : (
+            <RoomMapLauncher
+              gameName={map.gameName}
+              hostId={map.hostId}
+              {...(map.points === undefined || roomMapCalibrations[map.gameName] === undefined
+                ? {}
+                : {
+                    legend: <RoomFeatureMapLegend gameName={map.gameName} map={map.points} />,
+                    overlay: (
+                      <RoomFeatureMapPoints
+                        gameName={map.gameName}
+                        map={map.points}
+                        title={map.title}
+                      />
+                    ),
+                  })}
+              title={map.title}
+            />
+          )}
+        </span>
+      </article>
+    </DoorFlowScope>
   );
 }
 

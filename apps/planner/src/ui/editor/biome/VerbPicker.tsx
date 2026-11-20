@@ -1,12 +1,17 @@
 import * as Popover from '@radix-ui/react-popover';
 import {
+  cloneElement,
+  createContext,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type Dispatch,
+  type MouseEvent,
   type ReactElement,
   type ReactNode,
+  type SetStateAction,
 } from 'react';
 
 import type {
@@ -64,6 +69,7 @@ import {
 import { pickerRowIcon, rewardPickerNext } from '../rewards/rewardPickerSteps';
 import { rollIcon } from './commerce/rollIcon';
 import { WorkspaceStageContext } from '../workspaceStage';
+import { InlinePickersContext } from './inlinePickers';
 import { faceIcon } from './liveThingIcon';
 import { roomKindIcon } from './roomIcon';
 
@@ -1267,7 +1273,10 @@ export function VerbPicker({
   );
 }
 
-/** The picker's popover on its trigger, its current step's list keyed by the step's depth. */
+/**
+ * The picker's popover on its trigger, its current step's list keyed by the step's depth; inside
+ * a popover, the list opens inline under the trigger instead.
+ */
 function StepPopover({
   body,
   children,
@@ -1283,6 +1292,40 @@ function StepPopover({
   readonly onOpenChange: (open: boolean) => void;
   readonly open: boolean;
 }) {
+  const inline = useContext(InlinePickersContext);
+  useEffect(() => {
+    if (inline === undefined || !open) return;
+    const close = () => onOpenChange(false);
+    inline.open.add(close);
+    return () => {
+      inline.open.delete(close);
+    };
+  }, [inline, onOpenChange, open]);
+  if (inline !== undefined) {
+    const trigger = children as ReactElement<{
+      readonly onClick?: (event: MouseEvent<HTMLElement>) => void;
+    }>;
+    return (
+      <span className="live-action-menu live-action-menu-inline">
+        {cloneElement(trigger, {
+          'aria-expanded': open,
+          onClick: (event: MouseEvent<HTMLElement>) => {
+            trigger.props.onClick?.(event);
+            if (!event.defaultPrevented) onOpenChange(!open);
+          },
+        } as never)}
+        {open ? (
+          <div
+            aria-label={label}
+            className="contextual-picker-popover contextual-picker-inline"
+            role="dialog"
+          >
+            <div key={depth}>{body}</div>
+          </div>
+        ) : null}
+      </span>
+    );
+  }
   return (
     <span className="live-action-menu">
       <Popover.Root onOpenChange={onOpenChange} open={open}>
@@ -1328,6 +1371,45 @@ type DoorStep =
       readonly focus?: WorkspaceCommandIntent['focus'];
     };
 
+/** A door's flow in progress, from the field it was opened at. */
+interface DoorSession {
+  readonly step: DoorStep;
+  readonly depth: number;
+  readonly interactions: WorkspaceInteractionCatalog;
+  /** The field the flow opened at, which hosts a step whose own field shows no picker. */
+  readonly origin: DoorField;
+}
+
+/** A field of a door's flow: its room, or a reward by its place among the door's rewards. */
+type DoorField = 'room' | number;
+
+/**
+ * One door's flow shared by its fields' pickers, so each step's list opens under the field it
+ * fills: the room, then each reward's chip.
+ */
+interface DoorFlowScopeValue {
+  readonly session: readonly [
+    DoorSession | undefined,
+    Dispatch<SetStateAction<DoorSession | undefined>>,
+  ];
+  readonly fields: Set<DoorField>;
+}
+
+const DoorFlowScopeContext = createContext<DoorFlowScopeValue | undefined>(undefined);
+
+/** Holds one door's fields, whose pickers then share one flow that moves from field to field. */
+export function DoorFlowScope({ children }: { readonly children: ReactNode }) {
+  const session = useState<DoorSession>();
+  const [fields] = useState(() => new Set<DoorField>());
+  const value = useMemo(() => ({ session, fields }), [session, fields]);
+  return <DoorFlowScopeContext.Provider value={value}>{children}</DoorFlowScopeContext.Provider>;
+}
+
+/** The field a step fills. */
+function doorFieldOf(step: DoorStep): DoorField {
+  return step.kind === 'room' ? 'room' : step.slot;
+}
+
 /** The room a door's room command leaves it leading to; undefined for a decision's own room. */
 function doorRoomOf(command: ProjectCommand): OccurrenceAddress | undefined {
   switch (command.kind) {
@@ -1366,13 +1448,26 @@ export function DoorPicker({
 }) {
   const dispatch = useAppDispatch();
   const executeCommands = useCommandsIntent();
+  const scope = useContext(DoorFlowScopeContext);
+  const local = useState<DoorSession>();
+  const [opened, setAt] = scope?.session ?? local;
+  useEffect(() => {
+    if (scope === undefined) return;
+    scope.fields.add(at);
+    return () => {
+      scope.fields.delete(at);
+    };
+  }, [scope, at]);
   // A change to the published plan drops the pick in progress.
-  const [opened, setAt] = useState<{
-    readonly step: DoorStep;
-    readonly depth: number;
-    readonly interactions: WorkspaceInteractionCatalog;
-  }>();
-  const current = opened?.interactions === interactions ? opened : undefined;
+  const session = opened?.interactions === interactions ? opened : undefined;
+  // Each step opens under the field it fills; a field showing no picker leaves it where it opened.
+  const host =
+    session === undefined
+      ? undefined
+      : scope?.fields.has(doorFieldOf(session.step)) === true
+        ? doorFieldOf(session.step)
+        : session.origin;
+  const current = host === at ? session : undefined;
   const close = () => setAt(undefined);
   const finish = (commands: readonly ProjectCommand[], focus?: WorkspaceCommandIntent['focus']) => {
     close();
@@ -1381,7 +1476,8 @@ export function DoorPicker({
     executeCommands({ commands });
     if (focus?.timing === 'after') dispatch(semanticOwnerFocused(focus.owner));
   };
-  const go = (step: DoorStep) => setAt({ step, depth: (current?.depth ?? 0) + 1, interactions });
+  const go = (step: DoorStep) =>
+    setAt({ step, depth: (current?.depth ?? 0) + 1, interactions, origin: current?.origin ?? at });
   const start = (): DoorStep | undefined =>
     at === 'room' && door.roomInteractionKey !== undefined
       ? { kind: 'room' }
@@ -1435,7 +1531,7 @@ export function DoorPicker({
           return;
         }
         const first = start();
-        if (first !== undefined) setAt({ step: first, depth: 0, interactions });
+        if (first !== undefined) setAt({ step: first, depth: 0, interactions, origin: at });
       }}
       open={step !== undefined}
     >

@@ -231,6 +231,45 @@ describe('a door as one flow', () => {
     expect(history(view)).toEqual(before);
   });
 
+  it('opens each step inline under the field it fills, inside the doors table', async () => {
+    const room = createOccurrenceAddress(goldenHBiome, createOccurrenceId('golden-h-combat02'));
+    const view = await roomTimeline(createGoldenFGHIProject(), room);
+    const doors = expandDoors();
+    const table = doors.closest<HTMLElement>('.doors-moment-popover')!;
+    await view.user.click(within(doors).getByRole('button', { name: 'Door 1 room' }));
+    /** The open step's list: inside the doors table, under the field whose control holds it. */
+    const openStep = () => {
+      const pickers = document.querySelectorAll<HTMLElement>('.contextual-picker-popover');
+      expect(pickers).toHaveLength(1);
+      expect(table.contains(pickers[0]!)).toBe(true);
+      // No second popover is stacked over the table.
+      expect(document.querySelectorAll('[data-radix-popper-content-wrapper]')).toHaveLength(1);
+      return pickers[0]!;
+    };
+    /** The field's control the open step sits under. */
+    const fieldOf = (picker: HTMLElement) =>
+      picker
+        .closest('.live-action-menu-inline')!
+        .querySelector('button')!
+        .getAttribute('aria-label');
+    expect(fieldOf(openStep())).toBe('Door 1 room');
+    await view.user.click(
+      await waitFor(() => {
+        const option = openStep().querySelector<HTMLElement>(
+          '[role="option"][data-selected-value="true"]',
+        );
+        expect(option).not.toBeNull();
+        return option!;
+      }),
+    );
+    // The room kept, the first cage's reward opens under the cage's own chip.
+    await waitFor(() => expect(fieldOf(openStep())).toMatch(/^Cage 1/));
+    // Escape drops the flow and leaves the table open.
+    await view.user.keyboard('{Escape}');
+    expect(document.querySelector('.contextual-picker-popover')).toBeNull();
+    expect(table.isConnected).toBe(true);
+  });
+
   it('takes a Ship door’s room alone', async () => {
     const room = createOccurrenceAddress(oBiome, oOccurrenceIds.intro);
     const view = await roomTimeline(loadSurfaceNOPQProject(), room);
