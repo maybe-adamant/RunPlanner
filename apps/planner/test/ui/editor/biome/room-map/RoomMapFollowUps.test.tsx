@@ -167,6 +167,40 @@ describe('a follow-up as a step of its verb', () => {
     expect(plain.every((sentence) => sentence === undefined)).toBe(true);
   });
 
+  it('draws a live Pool reroll as its row, its restocked slots pending under the picker', async () => {
+    const view = await openRoom(withScreenRerolls(), postboss);
+    const before = history(view);
+    const drawn = () => document.querySelector<HTMLElement>('.timeline-row-pending');
+    const asked = () =>
+      document.querySelector<HTMLElement>('.contextual-picker-popover')?.dataset.rowField;
+    await view.user.click(await waitFor(() => liveChip('Pool of Purging')));
+    await view.user.click(await screen.findByRole('option', { name: 'Reroll' }));
+    // The reroll's own row, read on the staged edit: each slot its drawn item, the first asked.
+    await waitFor(() => expect(asked()).toBe('slot:0'));
+    const slots = () =>
+      [...drawn()!.querySelectorAll<HTMLElement>('[data-row-field^="slot:"]')].map(
+        (slot) => slot.dataset.rowField,
+      );
+    expect(slots()).toEqual(['slot:0', 'slot:1', 'slot:2']);
+    expect(drawn()!.querySelector<HTMLElement>('[data-row-field="slot:0"]')!.dataset.current).toBe(
+      '',
+    );
+    const second = screen
+      .getAllByRole('option')
+      .find((option) => option.getAttribute('data-selected-value') !== 'true')!;
+    const picked = second.querySelector('.contextual-picker-item-label')!.textContent!;
+    await view.user.click(second);
+    // The pick is staged on the same row, and the picker moves to the next slot.
+    await waitFor(() => expect(asked()).toBe('slot:1'));
+    expect(
+      drawn()!.querySelector<HTMLElement>('[data-row-field="slot:0"] [data-hint]')?.dataset.hint,
+    ).toBe(picked);
+    expect(history(view)).toEqual(before);
+    await takeStepDefaults(view.user);
+    await waitFor(() => expect(history(view).edits).toBe(before.edits + 1));
+    expect(drawn()).toBeNull();
+  });
+
   it('takes a Pool reroll with its restocked list, on the map and on the Timeline', async () => {
     // One step per restocked slot.
     const steps = await takeOnMap(withScreenRerolls(), postboss, 'Pool of Purging', 'Reroll');

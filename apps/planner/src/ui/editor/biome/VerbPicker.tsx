@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   type Dispatch,
@@ -43,6 +44,7 @@ import {
   type WorkspaceCommandIntent,
   type WorkspaceInteractionCatalog,
   type WorkspaceLoadable,
+  type StructuredWorkspaceProjection,
   type WorkspaceRewardOfferResolver,
   type WorkspaceStagedEdit,
   type WorkspaceVerbMenuEntry,
@@ -62,6 +64,7 @@ import { wellArtwork } from '@planner/ui/artwork/well/wellArtwork';
 import { ContextualPickerList } from '@planner/ui/controls/ContextualPicker';
 import { useCommandsIntent } from '@planner/ui/controls/useCommandIntent';
 import {
+  sharedWorkspaceInteraction,
   useOptionalWorkspaceInteraction,
   useWorkspaceInteraction,
   useWorkspaceInteractionController,
@@ -70,7 +73,13 @@ import { pickerRowIcon, rewardPickerNext } from '../rewards/rewardPickerSteps';
 import { rollIcon } from './commerce/rollIcon';
 import { WorkspaceStageContext } from '../workspaceStage';
 import { InlinePickersContext } from './inlinePickers';
-import { RowFlowContext } from './rowFlowContext';
+import {
+  RowDraftContext,
+  RowFlowContext,
+  type PendingField,
+  type RowFlowFields,
+  type RowPending,
+} from './rowFlowContext';
 import { faceIcon } from './liveThingIcon';
 import { roomKindIcon } from './roomIcon';
 
@@ -94,6 +103,7 @@ type Step =
       readonly kind: 'fountain';
       readonly commands: readonly ProjectCommand[];
       readonly owner: SemanticAddress;
+      readonly rowKey?: string;
       readonly said: string;
     }
   | {
@@ -140,12 +150,14 @@ type Step =
       readonly kind: 'nemesisFamily';
       readonly commands: readonly ProjectCommand[];
       readonly owner: SemanticAddress;
+      readonly rowKey?: string;
       readonly said: string;
     }
   | {
       readonly kind: 'nemesisDetail';
       readonly commands: readonly ProjectCommand[];
       readonly owner: SemanticAddress;
+      readonly rowKey?: string;
       readonly said: string;
     };
 
@@ -165,6 +177,8 @@ interface Flow {
   readonly within: (stage: string, later: readonly string[]) => void;
   /** Fills the stage being filled with `picked`, within a step that asks several stages. */
   readonly fill: (picked: string) => void;
+  /** The row's stages a step asks itself, held unstaged until the edit is taken. */
+  readonly pend: (pending: RowPending) => void;
 }
 
 function sameNames(left: readonly string[] | undefined, right: readonly string[]): boolean {
@@ -336,52 +350,6 @@ function SentenceHeader({
 }
 
 /**
- * A new decision's fields on its Timeline row, after the trigger: the verb and each filled
- * stage, the stage being filled as a blank the picker opens under, then the stages after it.
- */
-function RowForm({
-  blank,
-  filled,
-  later,
-  stage,
-}: {
-  /** Receives the blank being filled, which the picker anchors on. */
-  readonly blank: (element: HTMLElement | null) => void;
-  readonly filled: readonly FilledPart[];
-  readonly later: readonly string[];
-  readonly stage: string;
-}) {
-  const arrow = (
-    <span aria-hidden="true" className="row-reward-arrow">
-      →
-    </span>
-  );
-  return (
-    <span className="row-flow-form">
-      {filled.map((part, index) => (
-        <span className="row-flow-form-part" key={`filled:${index}`}>
-          {index === 0 ? null : arrow}
-          <span className="row-flow-filled">{part.value}</span>
-        </span>
-      ))}
-      {/* Each stage's blank is its own element, so the picker moves to it. */}
-      <span className="row-flow-form-part" key={`current:${filled.length}:${stage}`}>
-        {filled.length === 0 ? null : arrow}
-        <span className="row-flow-blank" data-current="" ref={blank}>
-          {`${stage} ▢`}
-        </span>
-      </span>
-      {later.map((name, index) => (
-        <span className="row-flow-form-part" key={`later:${index}`}>
-          {arrow}
-          <span className="row-flow-blank">{`${name} ▢`}</span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/**
  * One step's list under one heading, its step label: the label names the list's open choices in
  * place of their "Available" heading, and stands above a list that has none.
  */
@@ -429,7 +397,10 @@ function StepList<T>({
 /** The edit `commands` leave, settled and unpublished, read through the application's binders. */
 function useStaged(commands: readonly ProjectCommand[]): WorkspaceStagedEdit | undefined {
   const stage = useContext(WorkspaceStageContext);
-  const loadable = useMemo(() => stage?.(commands), [commands, stage]);
+  const loadable = useMemo(
+    () => (stage === undefined ? undefined : sharedWorkspaceInteraction(stage(commands))),
+    [commands, stage],
+  );
   const { activate, result } = useOptionalWorkspaceInteraction(loadable);
   useEffect(() => {
     activate();
@@ -514,14 +485,26 @@ function EntriesStep({
             return;
           case 'fountainRarity':
             flow.go(
-              { kind: 'fountain', commands: take.commands, owner: take.owner, said },
+              {
+                kind: 'fountain',
+                commands: take.commands,
+                owner: take.owner,
+                ...(take.rowKey === undefined ? {} : { rowKey: take.rowKey }),
+                said,
+              },
               stagesOf(take).slice(1),
               entry.label,
             );
             return;
           case 'nemesisEvent':
             flow.go(
-              { kind: 'nemesisFamily', commands: take.commands, owner: take.owner, said },
+              {
+                kind: 'nemesisFamily',
+                commands: take.commands,
+                owner: take.owner,
+                ...(take.rowKey === undefined ? {} : { rowKey: take.rowKey }),
+                said,
+              },
               stagesOf(take).slice(1),
               entry.label,
             );
@@ -1164,6 +1147,7 @@ function NemesisFamilyStep({
             kind: 'nemesisDetail',
             commands: [...step.commands, event.familyIntentFor(family).command],
             owner: step.owner,
+            ...(step.rowKey === undefined ? {} : { rowKey: step.rowKey }),
             said: step.said,
           },
           [],
@@ -1181,6 +1165,13 @@ const nemesisPartNames: Record<NemesisPart, string> = {
   response: 'Response',
   trait: 'Boon',
   reward: 'Reward',
+};
+
+/** The row field showing each of her event's answers. */
+const nemesisPartFields: Record<NemesisPart, string> = {
+  response: 'response',
+  trait: 'boon',
+  reward: 'reward',
 };
 
 /** Her chosen event's answer, traded boon and reward, read where choosing the event leaves it. */
@@ -1269,6 +1260,41 @@ function NemesisDetailStep({
     // Names the answers once per asked part.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [part, laterParts.join('\n')]);
+  // Her row shows each answer as it is picked, and those still to ask empty.
+  const responseLabel = event?.outcome?.choices.find(
+    (choice) => choice.value === picked.response,
+  )?.label;
+  const traitLabel =
+    picked.traitKey === undefined
+      ? undefined
+      : pickedLabel(domain.result?.traitPicker, picked.traitKey);
+  useEffect(() => {
+    if (part === undefined) return;
+    const answered: Partial<Record<NemesisPart, { value: string; label: string }>> = {
+      ...(picked.response === undefined
+        ? {}
+        : { response: { value: picked.response, label: responseLabel ?? picked.response } }),
+      ...(picked.traitKey === undefined
+        ? {}
+        : { trait: { value: picked.traitKey, label: traitLabel ?? picked.traitKey } }),
+    };
+    flow.pend({
+      fields: new Map(
+        parts.map((asked): [string, PendingField] => {
+          const value = answered[asked];
+          return [
+            nemesisPartFields[asked],
+            value === undefined
+              ? { kind: 'empty', label: nemesisPartNames[asked] }
+              : { kind: 'picked', ...value },
+          ];
+        }),
+      ),
+      current: nemesisPartFields[part],
+    });
+    // Holds the answers once per asked part.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [part, parts.join('\n'), picked.response, picked.traitKey]);
   const ready = event !== undefined && (domain.result !== undefined || !event.contextReached);
   // Nothing left to ask: the event is the whole edit.
   useEffect(() => {
@@ -1394,7 +1420,8 @@ export function VerbPicker({
   const dispatch = useAppDispatch();
   const rowFlow = useContext(RowFlowContext);
   const inline = useContext(InlinePickersContext);
-  const [blank, setBlank] = useState<HTMLElement | null>(null);
+  const publish = useContext(RowDraftContext);
+  const stage = useContext(WorkspaceStageContext);
   const executeCommands = useCommandsIntent();
   const controller = useWorkspaceInteractionController<WorkspaceVerbMenus | undefined>();
   const observed = controller.observe(menu);
@@ -1406,16 +1433,24 @@ export function VerbPicker({
     readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
     /** The decision so far: the verb, then each filled stage. */
     readonly filled?: readonly FilledPart[];
+    /** Where the picks filling this step's row field start among `filled`. */
+    readonly fieldFrom?: number;
     /** The stages after this step, as the picks so far name them. */
     readonly later?: readonly string[];
     /** The stage being filled, where the step names it more closely than its kind. */
     readonly stage?: string;
-    /** The decision's fields are drawn on the row, its stage's own field not being shown. */
-    readonly formed?: true;
+    /** The row's stages the step asks itself, where it holds several. */
+    readonly pending?: RowPending;
   }>();
   const at = opened?.menu === menu ? opened : undefined;
   const step = at?.step;
   const open = step !== undefined;
+  // The fields of the row drawn while the decision is filled, which the picker opens under.
+  const [, fieldsChanged] = useReducer((count: number) => count + 1, 0);
+  const [drawn] = useState<RowFlowFields>(() => ({ fields: new Map(), changed: fieldsChanged }));
+  // Off the map and outside a popover, the decision is drawn as the row it settles into.
+  const draws = publish !== undefined && sentence !== true && inline === undefined;
+  const draft = useDraftStage(draws ? step : undefined, stage);
   const listed =
     loaded === undefined
       ? []
@@ -1471,22 +1506,21 @@ export function VerbPicker({
               said: next.said,
             }
           : next;
-      // Off the map and outside a popover, a stage the row does not show draws the form.
-      const field = fieldOf(step);
-      const formed =
-        at?.formed === true ||
-        (sentence !== true &&
-          inline === undefined &&
-          step.kind !== 'restock' &&
-          (field === undefined || rowFlow?.fields.get(field) === undefined));
+      // A step filling the same field as the one before continues its picks (a reward, then
+      // its god); a new field starts empty.
+      const sameField =
+        current !== undefined &&
+        current.kind !== 'verbs' &&
+        fieldOf(current) !== undefined &&
+        fieldOf(current) === fieldOf(step);
       setAt({
         step,
         depth: (at?.depth ?? 0) + 1,
         menu,
         filled,
+        fieldFrom: sameField ? (at?.fieldFrom ?? filled.length) : filled.length,
         // A step that names none continues with what the earlier picks named, less itself.
         later: later ?? at?.later?.slice(1) ?? [],
-        ...(formed ? { formed: true as const } : {}),
       });
     },
     finish,
@@ -1509,6 +1543,7 @@ export function VerbPicker({
           ? prior
           : { ...prior, filled: [...(prior.filled ?? []), { stage, value: picked }] };
       }),
+    pend: (pending) => setAt((prior) => (prior === undefined ? prior : { ...prior, pending })),
   };
   const body = () => {
     switch (step?.kind) {
@@ -1584,30 +1619,82 @@ export function VerbPicker({
         return <NemesisDetailStep flow={flow} step={step} />;
     }
   };
-  const stage = step === undefined ? undefined : (at?.stage ?? stageOf(step));
+  const stageName = step === undefined ? undefined : (at?.stage ?? stageOf(step));
+  const field = step === undefined ? undefined : fieldOf(step);
+  // The row's stages the picker holds: a step's own, or the one field its picks fill so far.
+  const held = at?.pending;
+  const filled = at?.filled;
+  const fieldFrom = at?.fieldFrom;
+  const pending = useMemo((): RowPending | undefined => {
+    if (step === undefined || step.kind === 'verbs' || field === undefined) return undefined;
+    if (held !== undefined) return held;
+    const picks = (filled ?? []).slice(fieldFrom ?? 0).map((part) => part.value);
+    // Her event is asked before the staged talk's own draw shows.
+    if (step.kind === 'nemesisFamily')
+      return {
+        fields: new Map([[field, { kind: 'empty' as const, label: stageName ?? '' }]]),
+        current: field,
+      };
+    const asks = step.kind === 'entries' || step.kind === 'rerollResult';
+    return {
+      fields: asks
+        ? new Map([
+            [
+              field,
+              {
+                kind: 'empty' as const,
+                label: picks.length === 0 ? (stageName ?? '') : picks.join(' · '),
+              },
+            ],
+          ])
+        : new Map(),
+      current: field,
+    };
+  }, [step, field, stageName, held, filled, fieldFrom]);
+  // Draws the decision as its row while it is filled; the row goes when the picker closes.
+  const published = useRef(false);
+  useEffect(() => {
+    if (publish === undefined) return;
+    if (draft === undefined || pending === undefined) {
+      if (step === undefined && published.current) {
+        published.current = false;
+        publish(undefined);
+      }
+      return;
+    }
+    published.current = true;
+    publish({
+      staged: draft.staged,
+      ...(draft.rowKey === undefined ? {} : { rowKey: draft.rowKey }),
+      scope: drawn,
+      pending,
+      ...(draft.labelOnly ? { labelOnly: true as const } : {}),
+    });
+  }, [draft, drawn, pending, publish, step]);
+  useEffect(
+    () => () => {
+      if (published.current) publish?.(undefined);
+    },
+    [publish],
+  );
   const headed =
-    sentence === true && stage !== undefined ? (
+    sentence === true && stageName !== undefined ? (
       <>
-        <SentenceHeader filled={at?.filled ?? []} later={at?.later ?? []} stage={stage} />
+        <SentenceHeader filled={at?.filled ?? []} later={at?.later ?? []} stage={stageName} />
         {body()}
       </>
     ) : undefined;
-  // On a Timeline row, each step opens under the field it fills, where the row shows it; a new
-  // decision's fields the row does not show yet are drawn after the trigger as blanks.
-  const field = step === undefined ? undefined : fieldOf(step);
-  const shownField = field === undefined ? undefined : rowFlow?.fields.get(field);
-  const form =
-    at?.formed === true && stage !== undefined && step?.kind !== 'verbs' ? (
-      <RowForm blank={setBlank} filled={at.filled ?? []} later={at.later ?? []} stage={stage} />
-    ) : undefined;
-  const anchor = shownField ?? (form === undefined ? undefined : (blank ?? undefined));
+  // On a Timeline row, each step opens under the field it fills: on the row drawn while it is
+  // filled, else on the row as it stands.
+  const asked = pending?.current ?? field;
+  const anchor =
+    asked === undefined
+      ? undefined
+      : ((draws && draft !== undefined ? drawn.fields.get(asked) : undefined) ??
+        rowFlow?.fields.get(asked));
   return (
     <StepPopover
-      after={form}
       anchor={anchor}
-      {...(shownField === undefined && form !== undefined && stage !== undefined
-        ? { formStage: stage }
-        : {})}
       body={
         headed !== undefined ? (
           headed
@@ -1637,35 +1724,132 @@ export function VerbPicker({
   );
 }
 
+/** The edit a step has staged so far, drawn as the row it settles into. */
+interface DraftStage {
+  readonly staged: WorkspaceStagedEdit;
+  /** The row the edit places; absent where the step's pick names none. */
+  readonly rowKey?: string;
+  /** Only the row's label: the picks so far reach none of its later decisions. */
+  readonly labelOnly: boolean;
+}
+
+/**
+ * A pick's commands that place its row, the first open one of a list: a list whose own picks
+ * are not staged yet draws its row from one of them, its own field shown empty.
+ */
+function placingPick(
+  entries: readonly WorkspaceVerbMenuEntry[],
+):
+  | { readonly commands: readonly ProjectCommand[]; readonly rowKey?: string | undefined }
+  | undefined {
+  for (const entry of [
+    ...entries.filter((candidate) => candidate.disabled === undefined),
+    ...entries.filter((candidate) => candidate.disabled !== undefined),
+  ]) {
+    const take = entry.take;
+    switch (take.kind) {
+      case 'commit':
+        return { commands: take.intent.commands };
+      case 'staged':
+        return { commands: take.commands, rowKey: take.rowKey };
+      case 'next': {
+        const inner = placingPick(take.entries);
+        if (inner !== undefined) return inner;
+        break;
+      }
+      case 'current':
+      case 'rerollPress':
+        break;
+    }
+  }
+  return undefined;
+}
+
+/** The edit `step` leaves staged, read once with the step's own list. */
+function useDraftStage(
+  step: Step | undefined,
+  stage: StructuredWorkspaceProjection['stage'] | undefined,
+): DraftStage | undefined {
+  const placing = useMemo(() => {
+    switch (step?.kind) {
+      case 'fountain':
+      case 'rerollResult':
+      case 'roll':
+      case 'rowResult':
+      case 'nemesisFamily':
+      case 'nemesisDetail':
+        return { commands: step.commands, rowKey: step.rowKey, labelOnly: false };
+      case 'entries': {
+        const pick = placingPick(step.entries);
+        return pick === undefined ? undefined : { ...pick, labelOnly: true };
+      }
+      default:
+        return undefined;
+    }
+  }, [step]);
+  const loadable = useMemo(
+    () =>
+      placing === undefined || stage === undefined
+        ? undefined
+        : sharedWorkspaceInteraction(stage(placing.commands)),
+    [placing, stage],
+  );
+  const { activate, result } = useOptionalWorkspaceInteraction(loadable);
+  useEffect(() => {
+    activate();
+    // Stages once per step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadable]);
+  const drawn = useMemo(
+    () =>
+      placing === undefined || result === undefined
+        ? undefined
+        : {
+            staged: result,
+            ...(placing.rowKey === undefined ? {} : { rowKey: placing.rowKey }),
+            labelOnly: placing.labelOnly,
+          },
+    [placing, result],
+  );
+  // The row stays as drawn while the next step's edit stages, so its picker keeps its field.
+  const [last, setLast] = useState<DraftStage>();
+  const kept = placing === undefined ? undefined : (drawn ?? last);
+  if (kept !== last) setLast(kept);
+  return kept;
+}
+
 /**
  * The picker's popover on its trigger, its current step's list keyed by the step's depth; inside
  * a popover, the list opens inline under the trigger instead.
  */
 function StepPopover({
-  after,
   anchor,
   body,
   children,
   depth,
-  formStage,
   label,
   onOpenChange,
   open,
 }: {
-  /** What follows the trigger while the picker is open: a new decision's fields on its row. */
-  readonly after?: ReactNode;
   /** The row field the current step fills, which the list opens under in place of the trigger. */
   readonly anchor?: HTMLElement | undefined;
   readonly body: ReactNode;
   readonly children: ReactElement;
   readonly depth: number | undefined;
-  /** The stage whose blank the list opens under, where the row draws the decision's form. */
-  readonly formStage?: string;
   readonly label: string;
   readonly onOpenChange: (open: boolean) => void;
   readonly open: boolean;
 }) {
-  const anchorRef = useMemo(() => ({ current: anchor ?? null }), [anchor]);
+  const trigger = useRef<HTMLSpanElement>(null);
+  // The list opens under the field, else under the trigger; read as the popover places itself.
+  const anchorRef = useMemo(
+    () => ({
+      get current() {
+        return anchor ?? trigger.current?.firstElementChild ?? null;
+      },
+    }),
+    [anchor],
+  );
   const inline = useContext(InlinePickersContext);
   useEffect(() => {
     if (inline === undefined || !open) return;
@@ -1701,18 +1885,16 @@ function StepPopover({
     );
   }
   return (
-    <span className="live-action-menu">
+    <span className="live-action-menu" ref={trigger}>
       <Popover.Root onOpenChange={onOpenChange} open={open}>
         <Popover.Trigger asChild>{children}</Popover.Trigger>
-        {after}
-        {anchor === undefined ? null : <Popover.Anchor virtualRef={anchorRef} />}
+        <Popover.Anchor virtualRef={anchorRef} />
         <Popover.Portal>
           <Popover.Content
             align="start"
             aria-label={label}
             className="contextual-picker-popover"
             collisionPadding={12}
-            data-form-stage={formStage}
             data-row-field={anchor?.dataset.rowField}
             side="bottom"
             sideOffset={6}

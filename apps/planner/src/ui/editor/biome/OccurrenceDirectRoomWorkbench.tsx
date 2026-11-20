@@ -214,9 +214,10 @@ export function DirectRoomWorkbench({
   ) => TimelineBoundaryContent | undefined;
 }) {
   const workbench = room.workbench;
-  const renderEncounterControls = (controls: WorkspaceEncounterEvents): ReactNode => (
-    <EncounterEventControls controls={controls} interactions={interactions} room={room} />
-  );
+  const renderEncounterControls = (
+    controls: WorkspaceEncounterEvents,
+    at: WorkspaceInteractionCatalog = interactions,
+  ): ReactNode => <EncounterEventControls controls={controls} interactions={at} room={room} />;
   // Every phase's identity and customization are fixed on entry: the room Overview.
   const renderOverviewEncounterPhases = (): ReactNode =>
     room.encounterPhases.length === 0

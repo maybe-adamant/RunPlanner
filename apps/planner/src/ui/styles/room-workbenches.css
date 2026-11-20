@@ -4163,43 +4163,33 @@ span.hub-board-status-line {
   gap: inherit;
 }
 
-/* A new decision's fields after its trigger: filled stages, then blanks in reading order. */
-.row-flow-form,
-.row-flow-form-part {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.row-flow-form {
-  flex-wrap: wrap;
-  min-width: 0;
-  margin-inline-start: 6px;
-}
-
-/* A live row being filled stays at full strength while its picker holds focus. */
-.timeline-live-row .live-row-groups:has(.row-flow-form) {
-  opacity: 1;
-}
-
-.row-flow-blank {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 1px 6px;
-  border: 1px dashed var(--border);
+/* A decision being filled, drawn as the row it settles into: its picks so far are not taken. */
+.timeline-row.timeline-row-pending {
   border-radius: 4px;
+  outline: 1.5px dashed color-mix(in srgb, var(--selection-accent) 55%, transparent);
+  outline-offset: -1.5px;
+}
+
+.timeline-row.timeline-row-pending > [data-timeline-cell] {
+  opacity: 0.8;
+}
+
+/* A stage's control not picked yet: its stage's name, or its picks so far, then a blank. */
+.row-flow-empty {
+  padding: 0 6px;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   white-space: nowrap;
 }
 
-.row-flow-blank[data-current] {
-  border-color: var(--selection-accent);
-  color: var(--text);
+.timeline-chip.row-flow-empty-chip {
+  width: auto;
+  border: 1.5px dashed var(--border);
 }
 
-.row-flow-filled {
-  font-weight: 600;
-  white-space: nowrap;
+/* The stage being asked, its picker open under it. */
+.timeline-row-pending .row-flow-field[data-current] {
+  border-radius: 8px;
+  outline: 1.5px solid var(--selection-accent);
+  outline-offset: 2px;
 }

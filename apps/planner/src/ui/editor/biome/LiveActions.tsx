@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover';
-import { useState, type ReactElement } from 'react';
+import { useCallback, useContext, useState, type ReactElement } from 'react';
 
 import {
   type WorkspaceInteractionCatalog,
@@ -22,6 +22,7 @@ import {
 } from '@planner/ui/feedback/useFindingTarget';
 import { liveThingIcon } from './liveThingIcon';
 import { useTimelineVerbApplied } from './timelineMapStage';
+import { RowDraftContext, type RowDraft } from './rowFlowContext';
 import { TimelineRow } from './TimelineRow';
 import { VerbPicker } from './VerbPicker';
 
@@ -145,6 +146,7 @@ function LiveItemChip({
 function LiveGroups({
   announce,
   biomeKey,
+  gap,
   interactions,
   items,
   label,
@@ -153,39 +155,48 @@ function LiveGroups({
 }: {
   readonly announce: (message: string) => void;
   readonly biomeKey: string;
+  /** The gap its picks insert at, where a decision being filled is drawn. */
+  readonly gap: number;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly items: readonly WorkspaceLiveItem[];
   readonly label: string;
   readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
   readonly onApplied?: (staged?: true) => void;
 }) {
+  const publish = useContext(RowDraftContext);
+  const atGap = useCallback(
+    (draft: RowDraft | undefined) => publish?.(draft === undefined ? undefined : { ...draft, gap }),
+    [gap, publish],
+  );
   const groups = (['required', 'optional', 'object'] as const)
     .map((group) => ({ group, items: items.filter((item) => item.group === group) }))
     .filter((entry) => entry.items.length > 0);
   return (
-    <span aria-label={label} className="live-row-groups" role="group">
-      {groups.map(({ group, items: grouped }) => (
-        <span
-          aria-label={groupNames[group]}
-          className="live-row-group"
-          data-live-group={group}
-          key={group}
-          role="group"
-        >
-          {grouped.map((item) => (
-            <LiveItemChip
-              announce={announce}
-              biomeKey={biomeKey}
-              interactions={interactions}
-              item={item}
-              key={item.key}
-              menu={menu}
-              {...(onApplied === undefined ? {} : { onApplied })}
-            />
-          ))}
-        </span>
-      ))}
-    </span>
+    <RowDraftContext.Provider value={publish === undefined ? undefined : atGap}>
+      <span aria-label={label} className="live-row-groups" role="group">
+        {groups.map(({ group, items: grouped }) => (
+          <span
+            aria-label={groupNames[group]}
+            className="live-row-group"
+            data-live-group={group}
+            key={group}
+            role="group"
+          >
+            {grouped.map((item) => (
+              <LiveItemChip
+                announce={announce}
+                biomeKey={biomeKey}
+                interactions={interactions}
+                item={item}
+                key={item.key}
+                menu={menu}
+                {...(onApplied === undefined ? {} : { onApplied })}
+              />
+            ))}
+          </span>
+        ))}
+      </span>
+    </RowDraftContext.Provider>
   );
 }
 
@@ -219,6 +230,7 @@ export function LiveRow({
           <LiveGroups
             announce={announce}
             biomeKey={biomeKey}
+            gap={live.frontier}
             interactions={interactions}
             items={live.items}
             label="Next"
@@ -278,6 +290,7 @@ export function TimelineGapControl({
             <LiveGroups
               announce={announce}
               biomeKey={biomeKey}
+              gap={gap.index}
               interactions={interactions}
               items={gap.items}
               label="Insert here"

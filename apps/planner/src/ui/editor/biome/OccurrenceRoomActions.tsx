@@ -1,7 +1,16 @@
 import { FeatureRollSlots } from './commerce/FeatureRollInteract';
 import { StopNotice } from './StopNotice';
 import { ArtworkChip } from '../rewards/TimelineChip';
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { EncounterOutcomeChoice } from '@run-planner/engine/simulation';
 import { semanticAddressKey } from '@run-planner/engine/authored-project';
 import { doorEditorChosen } from '@planner/state/editorSessionSlice';
@@ -13,6 +22,7 @@ import {
   type WorkspaceEncounterPhase,
   type WorkspaceInteractionCatalog,
   type WorkspaceRoomActions,
+  type WorkspaceRoomRerolls,
   type WorkspaceRoomLifecycleBoundary,
   type WorkspaceRoomLifecycleTimelineEntry,
   type WorkspaceNotReachedEntry,
@@ -24,6 +34,11 @@ import {
   useFindingMark,
 } from '@planner/ui/feedback/useFindingTarget';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
+import {
+  sharedWorkspaceInteraction,
+  useOptionalWorkspaceInteraction,
+} from '@planner/ui/controls/useWorkspaceInteraction';
+import { WorkspaceStageContext } from '../workspaceStage';
 export { SteadyGrowthEffectRow } from './SteadyGrowthEffectRow';
 import { SteadyGrowthEffectRow } from './SteadyGrowthEffectRow';
 export { TranscendentEmbryoEffectRow } from './TranscendentEmbryoEffectRow';
@@ -44,7 +59,13 @@ import {
 } from '@planner/projections/timelineSequence';
 import { RowRewardName } from './RowRewardName';
 import { RowNpcName } from './RowNpcName';
-import { RowFlowScope } from './rowFlow';
+import { RowFlowField, RowFlowScope } from './rowFlow';
+import {
+  RowDraftContext,
+  type RowDraft,
+  type RowFlowFields,
+  type RowPending,
+} from './rowFlowContext';
 import { foughtEncounterIcon } from '@planner/ui/artwork/encounterArtwork';
 import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
 import { RoomActionEntryAnchor } from './RoomActionEntryAnchor';
@@ -77,6 +98,17 @@ import { pickupSourceBadgeIcon } from '@planner/ui/artwork/sourceBadgeArtwork';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { DoorsOpenBanner, type TimelineDoors } from './TimelineDoors';
 import { TextGlyph } from '@planner/ui/controls/TextGlyph';
+/** How a row is drawn besides as it stands: hidden behind its draft, or as that draft. */
+type DrawnRow =
+  | { readonly kind: 'hidden' }
+  | {
+      readonly kind: 'draft';
+      readonly draft: RowDraft;
+      /** The staged room's actions and interactions, which the drafted row is read in. */
+      readonly actions: WorkspaceRoomActions;
+      readonly interactions: WorkspaceInteractionCatalog;
+    };
+
 /** Room-owned boundary additions: editors on the boundary row and rows that follow it. */
 export interface TimelineBoundaryContent {
   readonly editors?: ReactNode;
@@ -97,6 +129,43 @@ const unenteredOutcomeChoices = (
     anomalyCleared: false,
   } satisfies Record<EncounterOutcomeChoice, boolean>) as [EncounterOutcomeChoice, boolean][]
 ).flatMap(([choice, shown]) => (shown ? [choice] : []));
+
+const noPending: RowPending = Object.freeze({ fields: new Map() });
+
+/** A room's door rerolls as a decision being filled leaves them, its press among them. */
+function stagedRerolls(draft: RowDraft, interactionKey: string): WorkspaceRoomRerolls | undefined {
+  for (const biome of draft.staged.workspace.route.biomes)
+    for (const node of biome.nodes)
+      if ('rerolls' in node && node.rerolls?.interactionKey === interactionKey) return node.rerolls;
+  return undefined;
+}
+
+/** The decision whose staged dialog is open, drawn as the row it settles into behind it. */
+function useDialogDraft(): RowDraft | undefined {
+  const edit = useAppSelector((state) => state.editorSession.stagedEdit ?? null);
+  const stage = useContext(WorkspaceStageContext);
+  const loadable = useMemo(
+    () =>
+      edit?.rowKey === undefined || stage === undefined
+        ? undefined
+        : sharedWorkspaceInteraction(stage(edit.commands)),
+    [edit, stage],
+  );
+  const { activate, result } = useOptionalWorkspaceInteraction(loadable);
+  useEffect(() => {
+    activate();
+    // Stages once per dialog.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadable]);
+  const [scope] = useState<RowFlowFields>(() => ({ fields: new Map() }));
+  return useMemo(
+    () =>
+      edit?.rowKey === undefined || result === undefined
+        ? undefined
+        : { staged: result, rowKey: edit.rowKey, scope, pending: noPending },
+    [edit, result, scope],
+  );
+}
 
 /**
  * Authored rows past the room's stop, dimmed in Timeline order until the walk reaches them;
@@ -168,8 +237,14 @@ export function RoomActionsWorkbench({
   readonly encounterPhases?: readonly WorkspaceEncounterPhase[];
   readonly idPrefix?: string;
   readonly interactions: WorkspaceInteractionCatalog;
-  /** Encounter/reward owner supplies a banner's encounter controls without a reverse import. */
-  readonly renderEncounterControls?: (controls: WorkspaceEncounterEvents) => ReactNode;
+  /**
+   * Encounter/reward owner supplies a banner's encounter controls without a reverse import, read
+   * in `interactions` where a row is drawn from a staged edit.
+   */
+  readonly renderEncounterControls?: (
+    controls: WorkspaceEncounterEvents,
+    interactions?: WorkspaceInteractionCatalog,
+  ) => ReactNode;
   /** Consumer-owned leaf editor for one exact shared timeline row. */
   readonly renderRowContent?: (row: WorkspaceRoomActions['rows'][number]) => ReactNode;
   readonly renderBoundaryContent?: (
@@ -194,6 +269,10 @@ export function RoomActionsWorkbench({
   const reorder = useTimelineReorder();
   const { attachRoot } = reorder;
   const [announcement, setAnnouncement] = useState('');
+  // A decision being filled: from a picker on the Timeline, else behind its staged dialog.
+  const [pickerDraft, setPickerDraft] = useState<RowDraft>();
+  const dialogDraft = useDialogDraft();
+  const draft = pickerDraft ?? dialogDraft;
   // A Ship opens its doors in its last phase; every other room on its one Timeline.
   const roomDoors =
     mode.kind === 'roomTimeline' ||
@@ -374,8 +453,11 @@ export function RoomActionsWorkbench({
               ]
             : staged(item.anchor, [row]);
         }
-        case 'next':
-          return liveRow === null ? [] : [<Fragment key="live">{liveRow}</Fragment>];
+        case 'next': {
+          if (liveRow === null) return [];
+          const live = <Fragment key="live">{liveRow}</Fragment>;
+          return drafted !== undefined && drafted.at === 'live' ? [drafted.node, live] : [live];
+        }
         case 'doorsOpened':
           return roomDoors === undefined ? [] : [<DoorsOpenBanner doors={roomDoors} key="doors" />];
         case 'leave':
@@ -449,12 +531,14 @@ export function RoomActionsWorkbench({
       WorkspaceRoomLifecycleTimelineEntry,
       { readonly kind: 'boundary' | 'action' }
     >['supplement'],
+    at: WorkspaceInteractionCatalog = interactions,
   ): ReactNode => {
     if (supplement === undefined) return null;
     // A Nemesis interaction is its row's own sentence; her event's result follows it.
     const events = 'kind' in supplement ? supplement.events : supplement;
-    return events === undefined ? null : (renderEncounterControls?.(events) ?? null);
+    return events === undefined ? null : (renderEncounterControls?.(events, at) ?? null);
   };
+  const publishedInteractions = interactions;
   const shipPhases = mode.kind === 'shipPhase' ? mode.phases : undefined;
   const phaseOf =
     shipPhases === undefined
@@ -581,14 +665,22 @@ export function RoomActionsWorkbench({
     >['supplement'],
     // A row past the stop is not reordered until the walk reaches it.
     waiting = false,
+    drawn?: DrawnRow,
   ) => {
     if (actions === undefined) return null;
+    // A decision being filled is drawn from its staged edit, as the row it settles into.
+    const draft = drawn?.kind === 'draft' ? drawn : undefined;
+    const roomActions = draft?.actions ?? actions;
+    const interactions = draft?.interactions ?? publishedInteractions;
+    // Her event not picked yet while it is filled, the row stands as before she is answered.
+    const eventAsked = draft?.draft.pending.fields.get('event')?.kind === 'empty';
     const nemesisInteraction =
       supplement?.kind === 'nemesisInteraction'
         ? interactions.nemesisEvents.get(workspaceInteractionKey(supplement.owner))
         : undefined;
+    const nemesisValue = eventAsked ? null : nemesisInteraction?.value;
     const proposals = row.proposalKeys.flatMap((key) => {
-      const proposal = actions.proposals.find((candidate) => candidate.key === key);
+      const proposal = roomActions.proposals.find((candidate) => candidate.key === key);
       return proposal === undefined ? [] : [proposal];
     });
     const portrait =
@@ -710,28 +802,39 @@ export function RoomActionsWorkbench({
         </strong>
       );
     return (
-      <Fragment key={row.key}>
-        <RowFlowScope>
+      <Fragment key={draft === undefined ? row.key : `draft:${row.key}`}>
+        <RowFlowScope {...(draft === undefined ? {} : { draft: draft.draft })}>
           <TimelineRow
-            gap={waiting ? undefined : gapAbove(row.rank)}
+            gap={waiting || draft !== undefined ? undefined : gapAbove(row.rank)}
             data-action-accent={actionAccent}
             data-door-press={doorPress === undefined ? undefined : ''}
             data-blocking-product={row.blockingProduct}
-            data-reorder-anchor={row.rank === null ? undefined : row.key}
             data-in-order={row.rank === null ? 'false' : 'true'}
-            data-room-action-key={row.key}
-            {...findingAnchor(row.address)}
-            tabIndex={-1}
+            {...(draft === undefined
+              ? {
+                  'data-reorder-anchor': row.rank === null ? undefined : row.key,
+                  'data-room-action-key': row.key,
+                  ...findingAnchor(row.address),
+                  tabIndex: -1,
+                  hidden: drawn?.kind === 'hidden',
+                }
+              : {
+                  // Drawn while its decision is filled: the open picker is how it is used.
+                  'aria-hidden': true,
+                  className: 'timeline-row-pending',
+                  'data-draft-row-key': row.key,
+                  inert: true,
+                })}
             kind="action"
             handle={
-              row.rank !== null && !waiting ? (
+              row.rank !== null && !waiting && draft === undefined ? (
                 <TimelineReorderHandle
                   findingMark={findingMark(row.address, 'move')}
                   item={{
                     key: row.key,
                     label: row.label,
                     positions: roomActionReorderPositions(
-                      actions.rows,
+                      roomActions.rows,
                       row,
                       proposals,
                       phaseOf,
@@ -764,7 +867,9 @@ export function RoomActionsWorkbench({
                   <strong>Reroll</strong>
                 ) : row.unlockDoorLabel !== undefined ? (
                   <strong>Unlock</strong>
-                ) : nemesisInteraction !== undefined && nemesisInteraction.value !== null ? (
+                ) : nemesisInteraction !== undefined &&
+                  nemesisValue !== null &&
+                  nemesisValue !== undefined ? (
                   <NemesisInteractionSentence
                     findingMark={(control) => findingMark(row.address, control)}
                     interaction={nemesisInteraction}
@@ -859,42 +964,57 @@ export function RoomActionsWorkbench({
               </>
             }
             editors={
-              <>
-                {row.unlockDoorLabel !== undefined ? (
-                  <span className="room-reroll-row-inline">
-                    <UnlockedDoor
-                      {...(unlockedDoorChip === undefined ? {} : { chip: unlockedDoorChip })}
-                      label={row.unlockDoorLabel}
-                    />
-                    {row.unlockExitEncounter === undefined ? null : (
-                      <UnlockExitFightControl
-                        encounter={row.unlockExitEncounter}
-                        interactions={interactions}
+              draft?.draft.labelOnly === true ? null : (
+                <>
+                  {row.unlockDoorLabel !== undefined ? (
+                    <span className="room-reroll-row-inline">
+                      <UnlockedDoor
+                        {...(unlockedDoorChip === undefined ? {} : { chip: unlockedDoorChip })}
+                        label={row.unlockDoorLabel}
                       />
-                    )}
-                  </span>
-                ) : doorPress === undefined ? (
-                  renderRowContent?.(row)
-                ) : (
-                  <DoorRerollRowReward
-                    {...(pressChips === undefined ? {} : { chips: pressChips })}
-                    interactions={interactions}
-                    rerolls={doorPress}
-                    rowKey={row.key}
+                      {row.unlockExitEncounter === undefined ? null : (
+                        <RowFlowField field="fight">
+                          <UnlockExitFightControl
+                            encounter={row.unlockExitEncounter}
+                            interactions={interactions}
+                          />
+                        </RowFlowField>
+                      )}
+                    </span>
+                  ) : doorPress === undefined ? (
+                    draft === undefined ? (
+                      renderRowContent?.(row)
+                    ) : null
+                  ) : (
+                    <DoorRerollRowReward
+                      {...(pressChips === undefined ? {} : { chips: pressChips })}
+                      interactions={interactions}
+                      rerolls={
+                        draft === undefined
+                          ? doorPress
+                          : (stagedRerolls(draft.draft, doorPress.interactionKey) ?? doorPress)
+                      }
+                      rowKey={row.key}
+                    />
+                  )}
+                  <RoomActionInlineEditors interactions={interactions} row={row} />
+                  <RoomActionEntryAnchor row={row} />
+                  {nemesisInteraction !== undefined && nemesisValue === null ? (
+                    <RowFlowField field="event">
+                      <NemesisEventPending />
+                    </RowFlowField>
+                  ) : null}
+                  {eventAsked ? null : renderSupplement(supplement, interactions)}
+                  {/* Sea Star's copy follows the pickup and its decisions. */}
+                  <SpawnCopyChips
+                    copies={
+                      roomActions.spawnCopies?.filter((copy) => copy.sourceActionKey === row.key) ??
+                      []
+                    }
+                    rows={roomActions.rows}
                   />
-                )}
-                <RoomActionInlineEditors interactions={interactions} row={row} />
-                <RoomActionEntryAnchor row={row} />
-                {nemesisInteraction?.value === null ? <NemesisEventPending /> : null}
-                {renderSupplement(supplement)}
-                {/* Sea Star's copy follows the pickup and its decisions. */}
-                <SpawnCopyChips
-                  copies={
-                    actions.spawnCopies?.filter((copy) => copy.sourceActionKey === row.key) ?? []
-                  }
-                  rows={actions.rows}
-                />
-              </>
+                </>
+              )
             }
             money={
               row.fightGold !== undefined ? (
@@ -920,23 +1040,25 @@ export function RoomActionsWorkbench({
               )
             }
             removal={
-              <RoomActionRemovalControl
-                findingMark={findingMark(row.address, 'delete')}
-                onRemove={removeRow}
-                proposals={proposals}
-                row={row}
-                showRemoval={rowRemovalOwned(row, undefined)}
-              />
+              draft === undefined ? (
+                <RoomActionRemovalControl
+                  findingMark={findingMark(row.address, 'delete')}
+                  onRemove={removeRow}
+                  proposals={proposals}
+                  row={row}
+                  showRemoval={rowRemovalOwned(row, undefined)}
+                />
+              ) : null
             }
           />
         </RowFlowScope>
-        {row.travelDealLine === undefined ? null : (
+        {draft !== undefined || row.travelDealLine === undefined ? null : (
           <TravelDealLine interactions={interactions} line={row.travelDealLine} />
         )}
-        {row.purgingPoolRefresh === undefined ? null : (
+        {draft !== undefined || row.purgingPoolRefresh === undefined ? null : (
           <PurgingPoolRefreshRow interactions={interactions} refresh={row.purgingPoolRefresh} />
         )}
-        {actions.actionSpawns
+        {(draft === undefined ? actions.actionSpawns : undefined)
           ?.filter((spawn) => spawn.sourceActionKey === row.key)
           .map((spawn) => (
             <SpawnedLootRow
@@ -949,6 +1071,57 @@ export function RoomActionsWorkbench({
           ))}
       </Fragment>
     );
+  };
+  // The decision being filled, drawn as the row it settles into: in place of its own row, or as
+  // a new row where it is inserted.
+  const drafted = ((): { readonly at: string; readonly node: ReactNode } | undefined => {
+    if (draft === undefined || actions === undefined) return undefined;
+    const staged = draft.staged.workspace.roomOf(actions.owner)?.roomActions;
+    if (staged === undefined) return undefined;
+    const placed = new Set(
+      actions.timeline.entries.flatMap((entry) =>
+        entry.kind === 'action' ? [entry.actionKey] : [],
+      ),
+    );
+    const entry = staged.timeline.entries.find(
+      (candidate) =>
+        candidate.kind === 'action' &&
+        (draft.rowKey === undefined
+          ? !placed.has(candidate.actionKey)
+          : candidate.actionKey === draft.rowKey),
+    );
+    if (entry?.kind !== 'action') return undefined;
+    const row = staged.rows.find((candidate) => candidate.key === entry.actionKey);
+    if (row === undefined) return undefined;
+    const node = (
+      <Fragment key="draft">
+        {renderRow(row, entry.supplement, false, {
+          kind: 'draft',
+          draft,
+          actions: staged,
+          interactions: draft.staged.workspace.interactions,
+        })}
+      </Fragment>
+    );
+    if (placed.has(row.key)) return { at: `row:${row.key}`, node };
+    const before =
+      draft.gap === undefined
+        ? undefined
+        : actions.rows.find((candidate) => candidate.rank === draft.gap! + 1)?.key;
+    return { at: before === undefined ? 'live' : `before:${before}`, node };
+  })();
+  /** A placed row, with the decision being filled drawn in its place or before it. */
+  const renderPlacedRow = (
+    row: WorkspaceRoomActions['rows'][number],
+    supplement: Parameters<typeof renderRow>[1],
+  ): ReactNode[] => {
+    if (drafted?.at === `row:${row.key}`)
+      return [
+        <Fragment key={row.key}>{renderRow(row, supplement, false, { kind: 'hidden' })}</Fragment>,
+        drafted.node,
+      ];
+    const placed = <Fragment key={row.key}>{renderRow(row, supplement)}</Fragment>;
+    return drafted?.at === `before:${row.key}` ? [drafted.node, placed] : [placed];
   };
   const renderAutomaticEffect = (
     entry: Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'automaticEffect' }>,
@@ -1001,75 +1174,75 @@ export function RoomActionsWorkbench({
   };
   if (mode.kind !== 'roomTimeline') {
     return (
-      <section aria-label="Ship phase structure" className="ship-combat-editor">
-        <section
-          aria-label={actions === undefined ? undefined : 'Room Timeline'}
-          className="room-actions-workbench"
-          {...(actions === undefined ? {} : findingAnchor(actions.owner))}
-          tabIndex={-1}
-        >
-          <p aria-live="polite" className="visually-hidden">
-            {announcement}
-          </p>
-          <div className="ship-phase-list" ref={attachRoot}>
-            {(mode.kind === 'shipPhase' ? [mode.phase] : []).map((phase) => {
-              const renderPhaseTimelineEntry = (
-                entry: WorkspaceRoomLifecycleTimelineEntry,
-              ): ReactNode[] => {
-                if (entry.kind === 'boundary') return [renderBoundary(entry, phase.timeline)];
-                if (entry.kind === 'spawned') return [renderSpawned(entry)];
-                if (entry.kind === 'automaticEffect') return renderAutomaticEffect(entry);
-                if (entry.presentation !== 'row') return [];
-                const row = actions?.rows.find((candidate) => candidate.key === entry.actionKey);
-                return row === undefined
-                  ? []
-                  : [<Fragment key={entry.actionKey}>{renderRow(row, entry.supplement)}</Fragment>];
-              };
-              return (
-                <section
-                  aria-label={`${phase.label} ship phase`}
-                  className="ship-phase"
-                  key={phase.key}
-                >
-                  <div className="room-timeline-main">
-                    {phase.waitsOn !== undefined || sequence.length === 0 ? null : (
-                      <ol aria-label={`${phase.label} timeline`} className="room-action-list">
-                        {renderSequence(phase.timeline, renderPhaseTimelineEntry)}
-                      </ol>
-                    )}
-                    {phase.waitsOn === undefined ? null : (
-                      <>
-                        <StopNotice at={phase.waitsOn} />
-                        {sequence.length === 0 ? null : (
-                          <ol aria-label={`${phase.label} timeline`} className="room-action-list">
-                            {renderSequence([], renderPhaseTimelineEntry)}
-                          </ol>
-                        )}
-                      </>
-                    )}
-                    {phase.notReached === undefined || phase.notReached.length === 0 ? null : (
-                      <NotReachedGroup count={phase.notReached.length}>
-                        {phase.notReached.flatMap(renderNotReached)}
-                      </NotReachedGroup>
-                    )}
+      <RowDraftContext.Provider value={setPickerDraft}>
+        <section aria-label="Ship phase structure" className="ship-combat-editor">
+          <section
+            aria-label={actions === undefined ? undefined : 'Room Timeline'}
+            className="room-actions-workbench"
+            {...(actions === undefined ? {} : findingAnchor(actions.owner))}
+            tabIndex={-1}
+          >
+            <p aria-live="polite" className="visually-hidden">
+              {announcement}
+            </p>
+            <div className="ship-phase-list" ref={attachRoot}>
+              {(mode.kind === 'shipPhase' ? [mode.phase] : []).map((phase) => {
+                const renderPhaseTimelineEntry = (
+                  entry: WorkspaceRoomLifecycleTimelineEntry,
+                ): ReactNode[] => {
+                  if (entry.kind === 'boundary') return [renderBoundary(entry, phase.timeline)];
+                  if (entry.kind === 'spawned') return [renderSpawned(entry)];
+                  if (entry.kind === 'automaticEffect') return renderAutomaticEffect(entry);
+                  if (entry.presentation !== 'row') return [];
+                  const row = actions?.rows.find((candidate) => candidate.key === entry.actionKey);
+                  return row === undefined ? [] : renderPlacedRow(row, entry.supplement);
+                };
+                return (
+                  <section
+                    aria-label={`${phase.label} ship phase`}
+                    className="ship-phase"
+                    key={phase.key}
+                  >
+                    <div className="room-timeline-main">
+                      {phase.waitsOn !== undefined || sequence.length === 0 ? null : (
+                        <ol aria-label={`${phase.label} timeline`} className="room-action-list">
+                          {renderSequence(phase.timeline, renderPhaseTimelineEntry)}
+                        </ol>
+                      )}
+                      {phase.waitsOn === undefined ? null : (
+                        <>
+                          <StopNotice at={phase.waitsOn} />
+                          {sequence.length === 0 ? null : (
+                            <ol aria-label={`${phase.label} timeline`} className="room-action-list">
+                              {renderSequence([], renderPhaseTimelineEntry)}
+                            </ol>
+                          )}
+                        </>
+                      )}
+                      {phase.notReached === undefined || phase.notReached.length === 0 ? null : (
+                        <NotReachedGroup count={phase.notReached.length}>
+                          {phase.notReached.flatMap(renderNotReached)}
+                        </NotReachedGroup>
+                      )}
+                    </div>
+                  </section>
+                );
+              })}
+              {mode.kind !== 'shipRepairs' || mode.rows.length === 0 ? null : (
+                <section aria-label="Ship action repairs" className="ship-action-repairs">
+                  <div className="local-reward-heading">
+                    <h4>Inactive actions</h4>
                   </div>
+                  <ol aria-label="Inactive Ship actions" className="room-action-list">
+                    {mode.rows.map((row) => renderRow(row))}
+                  </ol>
                 </section>
-              );
-            })}
-            {mode.kind !== 'shipRepairs' || mode.rows.length === 0 ? null : (
-              <section aria-label="Ship action repairs" className="ship-action-repairs">
-                <div className="local-reward-heading">
-                  <h4>Inactive actions</h4>
-                </div>
-                <ol aria-label="Inactive Ship actions" className="room-action-list">
-                  {mode.rows.map((row) => renderRow(row))}
-                </ol>
-              </section>
-            )}
-          </div>
-          <TimelineReorderStatus session={reorder} />
+              )}
+            </div>
+            <TimelineReorderStatus session={reorder} />
+          </section>
         </section>
-      </section>
+      </RowDraftContext.Provider>
     );
   }
   if (actions === undefined) return null;
@@ -1082,54 +1255,54 @@ export function RoomActionsWorkbench({
     if (entry.kind === 'automaticEffect') return renderAutomaticEffect(entry);
     if (entry.presentation !== 'row') return [];
     const row = actionByKey.get(entry.actionKey);
-    return row === undefined
-      ? []
-      : [<Fragment key={entry.actionKey}>{renderRow(row, entry.supplement)}</Fragment>];
+    return row === undefined ? [] : renderPlacedRow(row, entry.supplement);
   };
   const timelineRows = renderSequence(actions.timeline.entries, renderTimelineEntry);
   return (
-    <section
-      aria-label="Room Timeline"
-      className="room-actions-workbench"
-      {...findingAnchor(actions.owner)}
-      tabIndex={-1}
-    >
-      <div className="room-timeline-main">
-        <p aria-live="polite" className="visually-hidden">
-          {announcement}
-        </p>
-        {actions.timeline.waitsOn === undefined ? (
-          <ol aria-label="Room timeline" className="room-action-list" ref={attachRoot}>
-            {timelineRows}
-          </ol>
-        ) : (
-          <>
-            <StopNotice at={actions.timeline.waitsOn} />
-            {timelineRows.length === 0 ? null : (
-              <ol aria-label="Room timeline" className="room-action-list" ref={attachRoot}>
-                {timelineRows}
-              </ol>
-            )}
-          </>
-        )}
-        {(actions.timeline.notReached?.length ?? 0) === 0 ? null : (
-          <NotReachedGroup count={actions.timeline.notReached?.length ?? 0}>
-            {(actions.timeline.notReached ?? []).flatMap(renderNotReached)}
-          </NotReachedGroup>
-        )}
-        {children}
-        {actions.repairRows.length === 0 ? null : (
-          <section aria-label="Timeline repairs" className="room-action-repairs">
-            <div className="local-reward-heading">
-              <h5>Timeline repairs</h5>
-            </div>
-            <ol aria-label="Timeline repairs" className="room-action-list">
-              {actions.repairRows.map((row) => renderRow(row))}
+    <RowDraftContext.Provider value={setPickerDraft}>
+      <section
+        aria-label="Room Timeline"
+        className="room-actions-workbench"
+        {...findingAnchor(actions.owner)}
+        tabIndex={-1}
+      >
+        <div className="room-timeline-main">
+          <p aria-live="polite" className="visually-hidden">
+            {announcement}
+          </p>
+          {actions.timeline.waitsOn === undefined ? (
+            <ol aria-label="Room timeline" className="room-action-list" ref={attachRoot}>
+              {timelineRows}
             </ol>
-          </section>
-        )}
-        <TimelineReorderStatus session={reorder} />
-      </div>
-    </section>
+          ) : (
+            <>
+              <StopNotice at={actions.timeline.waitsOn} />
+              {timelineRows.length === 0 ? null : (
+                <ol aria-label="Room timeline" className="room-action-list" ref={attachRoot}>
+                  {timelineRows}
+                </ol>
+              )}
+            </>
+          )}
+          {(actions.timeline.notReached?.length ?? 0) === 0 ? null : (
+            <NotReachedGroup count={actions.timeline.notReached?.length ?? 0}>
+              {(actions.timeline.notReached ?? []).flatMap(renderNotReached)}
+            </NotReachedGroup>
+          )}
+          {children}
+          {actions.repairRows.length === 0 ? null : (
+            <section aria-label="Timeline repairs" className="room-action-repairs">
+              <div className="local-reward-heading">
+                <h5>Timeline repairs</h5>
+              </div>
+              <ol aria-label="Timeline repairs" className="room-action-list">
+                {actions.repairRows.map((row) => renderRow(row))}
+              </ol>
+            </section>
+          )}
+          <TimelineReorderStatus session={reorder} />
+        </div>
+      </section>
+    </RowDraftContext.Provider>
   );
 }

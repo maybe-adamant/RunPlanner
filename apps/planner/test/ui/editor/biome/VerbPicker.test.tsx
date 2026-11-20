@@ -25,7 +25,7 @@ import { stagedEditOpened } from '@planner/state/editorSessionSlice';
 import { authoredProjectUndoRequested } from '@planner/state/projectWorkspaceSlice';
 import { renderOccurrenceWorkbench } from '@planner-test/support/biome-workbench';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
-import { liveChip, liveRow, takeLive } from '@planner-test/support/live-row';
+import { liveChip, takeLive } from '@planner-test/support/live-row';
 import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
 
 afterEach(cleanup);
@@ -117,19 +117,16 @@ function options(): string[] {
   });
 }
 
-/** The decision's fields drawn on its row while it is filled, in reading order. */
-function formText(): string[] | undefined {
-  const form = document.querySelector('.row-flow-form');
-  return form === null
-    ? undefined
-    : [...form.querySelectorAll('.row-flow-filled, .row-flow-blank')].map(
-        (part) => part.textContent ?? '',
-      );
-}
+/** The row a decision being filled is drawn as, from its staged edit. */
+const drawnRow = () => document.querySelector<HTMLElement>('.timeline-row-pending');
 
-/** The stage whose blank the open picker hangs under. */
-const pickerStage = () =>
-  document.querySelector<HTMLElement>('.contextual-picker-popover')?.dataset.formStage;
+/** The drawn row's field for one stage of its decision. */
+const drawnField = (field: string) =>
+  drawnRow()?.querySelector<HTMLElement>(`[data-row-field="${field}"]`) ?? null;
+
+/** The row field the open picker hangs under. */
+const pickerField = () =>
+  document.querySelector<HTMLElement>('.contextual-picker-popover')?.dataset.rowField;
 
 describe('Timeline verb picker', () => {
   it('reads a placed row’s ways at its own position and replaces its verb as one edit', async () => {
@@ -219,7 +216,7 @@ describe('Timeline verb picker', () => {
     ).toBe('result');
   });
 
-  it('draws a live Transform’s stages as blanks, moves from reward to god, and drops it on Escape', async () => {
+  it('draws a live Transform as its row, filling its own result chip, and drops it on Escape', async () => {
     const view = renderOccurrenceWorkbench(
       applyProjectCommand(
         underworldCheckpointArtifacts['underworld-f-trait-order-checks'].load(),
@@ -236,20 +233,23 @@ describe('Timeline verb picker', () => {
     );
     openRoomTab('Room Timeline');
     const before = present(view);
+    const count = edits(view);
     await takeLive(view.user, 'Ashes', 'Transform');
-    // The verb, then its reward as the blank the list opens under.
-    await waitFor(() => expect(formText()).toEqual(['Transform', 'Reward ▢']));
-    expect(within(liveRow()).getByText('Reward ▢').dataset.current).toBe('');
-    expect(pickerStage()).toBe('Reward');
+    // The row it settles into, its result chip empty and asked: the list opens under it.
+    await waitFor(() => expect(drawnField('result')?.textContent).toBe('Reward ▢'));
+    expect(drawnField('result')!.dataset.current).toBe('');
+    expect(drawnRow()!.textContent).toContain('Transform');
+    expect(pickerField()).toBe('result');
     await view.user.click(screen.getByRole('option', { name: 'Boon' }));
-    // The reward fills in and the list moves to the god's blank.
-    await waitFor(() => expect(formText()).toEqual(['Transform', 'Boon', 'God ▢']));
-    expect(pickerStage()).toBe('God');
+    // The same chip takes the reward and still asks its god.
+    await waitFor(() => expect(drawnField('result')?.textContent).toBe('Boon ▢'));
+    expect(pickerField()).toBe('result');
     expect(present(view)).toBe(before);
     await view.user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
-    expect(document.querySelector('.row-flow-form')).toBeNull();
+    expect(drawnRow()).toBeNull();
     expect(present(view)).toBe(before);
+    expect(edits(view)).toBe(count);
   });
 
   it('reopens the Artificer’s result chip at its result', async () => {
@@ -324,7 +324,7 @@ describe('Timeline verb picker', () => {
     await waitFor(() => expect(present(view)).toBe(before));
   });
 
-  it('walks a live Nemesis talk along its blanks: event, answer, then traded boon', async () => {
+  it('fills a live Nemesis talk’s own controls: event, answer, then traded boon', async () => {
     const view = renderOccurrenceWorkbench(
       withoutRoomActionOrder(loadNemesisTraitTradeCheckpoint(), 'F', 'golden-f-b5-e1'),
       'Underworld',
@@ -335,24 +335,28 @@ describe('Timeline verb picker', () => {
     const before = present(view);
     const count = edits(view);
     await takeLive(view.user, 'Nemesis', /^Talk/);
-    await waitFor(() => expect(formText()?.at(-1)).toBe('Event ▢'));
-    expect(pickerStage()).toBe('Event');
+    // Her row before she is answered: its event empty and asked.
+    await waitFor(() => expect(drawnField('event')?.textContent).toBe('Event ▢'));
+    expect(pickerField()).toBe('event');
     await view.user.click(await screen.findByRole('option', { name: 'Boon trade' }));
-    // Her event names its answers: the response, then the boon she trades.
-    await waitFor(() =>
-      expect(formText()?.slice(-3)).toEqual(['Boon trade', 'Response ▢', 'Boon ▢']),
-    );
-    expect(pickerStage()).toBe('Response');
+    // Her trade's sentence, its answer and traded boon empty, the answer asked first.
+    await waitFor(() => expect(drawnField('response')?.textContent).toBe('Response ▢'));
+    expect(drawnField('boon')!.textContent).toBe('Boon ▢');
+    expect(pickerField()).toBe('response');
     await view.user.click(await screen.findByRole('option', { name: 'Accepted' }));
-    await waitFor(() =>
-      expect(formText()?.slice(-3)).toEqual(['Boon trade', 'Accepted', 'Boon ▢']),
-    );
-    expect(pickerStage()).toBe('Boon');
+    await waitFor(() => expect(drawnField('response')?.textContent).toBe('Accepted'));
+    expect(drawnField('boon')!.textContent).toBe('Boon ▢');
+    expect(pickerField()).toBe('boon');
     expect(present(view)).toBe(before);
     const [boon] = await screen.findAllByRole('option');
     await view.user.click(boon!);
     await waitFor(() => expect(edits(view)).toBe(count + 1));
-    expect(document.querySelector('.row-flow-form')).toBeNull();
+    expect(drawnRow()).toBeNull();
+    // The settled row shows the same controls, picked.
+    const settled = document.querySelector<HTMLElement>(
+      '[data-room-action-key] [data-row-field="response"]',
+    );
+    expect(settled?.textContent).toBe('Accepted');
   });
 
   it('saves a staged boon offer with its collect as one edit', async () => {
@@ -381,6 +385,25 @@ describe('Timeline verb picker', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(present(view)).toBe(before);
     expect(liveChip(/Apollo/)).toBeTruthy();
+  });
+
+  it('draws a live Mystery Box as its row, its god asked, then staged behind its offer', async () => {
+    const view = renderUncollectedMysteryBox();
+    const before = present(view);
+    await takeLive(view.user, 'Pedestal', /^Collect/);
+    // The box's row, its god chip empty and asked.
+    await waitFor(() => expect(drawnField('result')?.textContent).toBe('God ▢'));
+    expect(pickerField()).toBe('result');
+    await view.user.click(screen.getByRole('option', { name: 'Hera' }));
+    const dialog = await screen.findByRole('dialog');
+    // Behind her offer, the row is read where collecting the box from Hera leaves it.
+    await waitFor(() =>
+      expect(drawnRow()?.querySelector('[aria-label="Mystery Boon god: Hera"]')).not.toBeNull(),
+    );
+    expect(present(view)).toBe(before);
+    await view.user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(drawnRow()).toBeNull());
+    expect(present(view)).toBe(before);
   });
 
   it('collects a Mystery Box at its god, then its boon offer, as one edit', async () => {

@@ -11,6 +11,25 @@ interface InteractionState<Result> {
   readonly result?: Result;
 }
 
+const shared = new WeakMap<object, WorkspaceLoadableInteraction<unknown>>();
+
+/**
+ * One loadable read once for every reader: a picker's step, the row drawn from the same staged
+ * edit and its dialog share one settled result instead of each loading it.
+ */
+export function sharedWorkspaceInteraction<Result>(
+  interaction: WorkspaceLoadableInteraction<Result>,
+): WorkspaceLoadableInteraction<Result> {
+  const existing = shared.get(interaction);
+  if (existing !== undefined) return existing as WorkspaceLoadableInteraction<Result>;
+  let loaded: { readonly result: Result | Promise<Result> } | undefined;
+  const reader: WorkspaceLoadableInteraction<Result> = Object.freeze({
+    load: () => (loaded ??= { result: interaction.load() }).result,
+  });
+  shared.set(interaction, reader);
+  return reader;
+}
+
 function isPromise<Result>(value: Result | Promise<Result>): value is Promise<Result> {
   return typeof (value as Promise<Result>)?.then === 'function';
 }

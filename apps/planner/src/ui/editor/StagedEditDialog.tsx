@@ -9,7 +9,10 @@ import { stagedEditClosed, type StagedEdit } from '@planner/state/editorSessionS
 import { authoredProjectCommandsDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
 import { StagedCommandsContext } from '@planner/ui/controls/useCommandIntent';
-import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
+import {
+  sharedWorkspaceInteraction,
+  useWorkspaceInteraction,
+} from '@planner/ui/controls/useWorkspaceInteraction';
 import { KeepsakeSelectionDialog } from './KeepsakePickers';
 import { EncounterCustomizationDialog } from './biome/locals/EncounterPhaseControl';
 import { unlockExitFightSubject } from './biome/unlockExitFightSubject';
@@ -34,7 +37,7 @@ export function StagedEditDialog({
   const dispatch = useAppDispatch();
   const [publishedAtOpen] = useState(workspace);
   const loadable = useMemo(
-    () => publishedAtOpen.stage(staged.commands),
+    () => sharedWorkspaceInteraction(publishedAtOpen.stage(staged.commands)),
     [publishedAtOpen, staged.commands],
   );
   const { activate, result } = useWorkspaceInteraction<WorkspaceStagedEdit | undefined>(loadable);

@@ -20,6 +20,8 @@ import { RoomNumberIcon } from './RoomNumberIcon';
 import { DoorChips } from './DecisionWorkbench';
 import { doorChipsAt, type DoorChip } from './doorSummary';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
+import { PendingFace, RowFlowField } from './rowFlow';
+import { usePendingField } from './rowFlowContext';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 
 const emptyTargets: ContextualPickerModel<string> = Object.freeze({
@@ -240,6 +242,7 @@ export function DoorRerollRowReward({
   const interaction = requireWorkspaceInteraction(interactions.roomRerolls, rerolls.interactionKey);
   const executeIntent = useCommandIntent();
   const findingTarget = useFindingTarget();
+  const pending = usePendingField('reward');
   const row = rerolls.rows.find((candidate) => candidate.key === rowKey);
   if (row === undefined) return null;
   const doors = row.doors;
@@ -249,25 +252,37 @@ export function DoorRerollRowReward({
   return (
     <>
       <span className="room-reroll-row-inline">
-        <span>{doors?.doorLabel ?? row.targetLabel}</span>
+        <RowFlowField field="target">
+          <span>{doors?.doorLabel ?? row.targetLabel}</span>
+        </RowFlowField>
         {doors?.before == null ? null : (
           <ArtworkIcon className="artwork-label-icon" source={offerIcon(doors.before)} />
         )}
         <span aria-hidden="true" className="row-reward-arrow">
           →
         </span>
-        <RowChoice choice="rerollResult" rowKey={rowKey}>
-          <RewardOfferPicker
-            ariaLabel={`${row.targetLabel} reroll reward`}
-            findingTarget={findingTarget(row.address)}
-            id={semanticOwnerControlElementId(row.address)}
-            label=""
-            offer={row.reward ?? null}
-            onReplace={(reward) => executeIntent(interaction.replaceRewardIntent(row.key, reward))}
-            resolver={interaction.rowReward(row.key)}
-            triggerSize="icon"
-          />
-        </RowChoice>
+        <RowFlowField field="reward">
+          {pending?.kind === 'empty' ? (
+            <span className="timeline-chip row-flow-empty-chip">
+              <PendingFace label={pending.label} />
+            </span>
+          ) : (
+            <RowChoice choice="rerollResult" rowKey={rowKey}>
+              <RewardOfferPicker
+                ariaLabel={`${row.targetLabel} reroll reward`}
+                findingTarget={findingTarget(row.address)}
+                id={semanticOwnerControlElementId(row.address)}
+                label=""
+                offer={row.reward ?? null}
+                onReplace={(reward) =>
+                  executeIntent(interaction.replaceRewardIntent(row.key, reward))
+                }
+                resolver={interaction.rowReward(row.key)}
+                triggerSize="icon"
+              />
+            </RowChoice>
+          )}
+        </RowFlowField>
       </span>
       {chipsAfter === undefined ? null : (
         <span className="room-reroll-row-doors">

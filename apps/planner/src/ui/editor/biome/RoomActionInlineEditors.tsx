@@ -13,7 +13,8 @@ import { hintProps } from '@planner/ui/controls/hint';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { VerbPicker } from './VerbPicker';
-import { RowFlowField } from './rowFlow';
+import { PendingFace, RowFlowField } from './rowFlow';
+import { usePendingField } from './rowFlowContext';
 import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
 import { roomActionInlineEditors } from './rowChoiceEditors';
 import { useTimelineVerbApplied } from './timelineMapStage';
@@ -112,6 +113,7 @@ export function RoomActionMysteryGod({
 }) {
   const findingTarget = useFindingTarget();
   const edited = useTimelineVerbApplied({ kind: 'row', rowKey: row.key });
+  const pending = usePendingField('result');
   const payload = row.rewardPayload;
   const god = payload?.mysteryGod;
   if (payload === undefined || god === undefined) return null;
@@ -120,10 +122,12 @@ export function RoomActionMysteryGod({
     <button
       {...findingTarget(payload.control.marker.address)}
       aria-label={name}
-      className="timeline-chip room-action-mystery-god"
+      className={`timeline-chip room-action-mystery-god${pending?.kind === 'empty' ? ' row-flow-empty-chip' : ''}`}
       type="button"
     >
-      {god.offer === undefined ? (
+      {pending?.kind === 'empty' ? (
+        <PendingFace label={pending.label} />
+      ) : god.offer === undefined ? (
         <span aria-hidden="true">?</span>
       ) : (
         <ArtworkIcon className="artwork-label-icon" source={offerIcon(god.offer)} />
@@ -177,12 +181,15 @@ export function RoomActionArtificerOutput({
 }) {
   const findingTarget = useFindingTarget();
   const edited = useTimelineVerbApplied({ kind: 'row', rowKey: row.key });
+  const pending = usePendingField('result');
   const output = row.artificerOutput;
   if (output === undefined) return null;
   const offer = output.control.offer;
   const name = `Artificer ${output.label.toLowerCase()}`;
   const face =
-    offer === null ? (
+    pending?.kind === 'empty' ? (
+      <PendingFace label={pending.label} />
+    ) : offer === null ? (
       <span aria-hidden="true">?</span>
     ) : (
       <ArtworkIcon className="artwork-label-icon" source={offerIcon(offer)} />
@@ -191,7 +198,7 @@ export function RoomActionArtificerOutput({
     <button
       {...findingTarget(output.control.marker.address)}
       aria-label={name}
-      className="timeline-chip room-action-artificer-output"
+      className={`timeline-chip room-action-artificer-output${pending?.kind === 'empty' ? ' row-flow-empty-chip' : ''}`}
       type="button"
     >
       {face}

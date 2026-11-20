@@ -15,9 +15,29 @@ import type { WorkspaceFindingControl } from '@planner/projections/structured-wo
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import { OfferConditionMark } from '@planner/ui/feedback/OfferConditionMark';
+import { RowFlowField } from './rowFlow';
+import { usePendingField, type PendingField } from './rowFlowContext';
 
 const emptyPicker: ContextualPickerModel<string> = Object.freeze({ sections: Object.freeze([]) });
 const nemesisPortrait = npcPortrait('Nemesis') ?? '';
+
+/** A picker's face for an answer held while her event is filled: blank, or as it was picked. */
+function pendingFace(
+  pending: PendingField | undefined,
+  icon: (value: string) => string | undefined,
+): {
+  readonly placeholder?: string;
+  readonly triggerLabel?: string;
+  readonly triggerIcon?: string;
+  readonly triggerSize?: 'content';
+} {
+  if (pending === undefined) return {};
+  // An icon chip shows no words: blank, it names its stage.
+  if (pending.kind === 'empty')
+    return { placeholder: `${pending.label} ▢`, triggerSize: 'content' };
+  const shown = icon(pending.value);
+  return { triggerLabel: pending.label, ...(shown === undefined ? {} : { triggerIcon: shown }) };
+}
 
 /** The closed trigger names the chosen type in one word; the list keeps full names. */
 const shortFamilyLabels: Record<AuthoredNemesisRandomEventOutcome['kind'], string> = {
@@ -74,6 +94,8 @@ export function NemesisInteractionSentence({
 }) {
   const executeIntent = useCommandIntent();
   const candidates = useWorkspaceInteraction(interaction);
+  const pendingBoon = usePendingField('boon');
+  const pendingReward = usePendingField('reward');
   const value = interaction.value;
   if (value === null) return null;
   const commit = (next: AuthoredNemesisRandomEventOutcome, reward = interaction.reward): void =>
@@ -91,28 +113,36 @@ export function NemesisInteractionSentence({
         label={interaction.fixedResultLabel}
       />
     );
+  const rewardPending = pendingFace(pendingReward, (rewardType) => rewardIcon(rewardType));
   const reward = fixedResult ?? (
-    <ContextualPicker
-      {...(findingMark === undefined ? {} : { findingMark: findingMark('nemesisReward') })}
-      ariaLabel="Reward"
-      id={`nemesis-reward-${interaction.key}`}
-      itemIcon={(item) => rewardIcon(item.value)}
-      label=""
-      layout="inline"
-      {...waiting}
-      loading={candidates.pending}
-      model={candidates.result?.rewardPicker ?? emptyPicker}
-      onOpenChange={(open) => {
-        if (open) candidates.activate();
-      }}
-      onSelect={(rewardType) => commit(value, { rewardType })}
-      placeholder="Choose a reward"
-      {...(interaction.selectedRewardLabel === undefined
-        ? {}
-        : { triggerLabel: interaction.selectedRewardLabel })}
-      triggerIcon={interaction.reward === null ? undefined : offerIcon(interaction.reward)}
-      triggerSize="icon"
-    />
+    <RowFlowField field="reward">
+      <ContextualPicker
+        {...(findingMark === undefined ? {} : { findingMark: findingMark('nemesisReward') })}
+        ariaLabel="Reward"
+        id={`nemesis-reward-${interaction.key}`}
+        itemIcon={(item) => rewardIcon(item.value)}
+        label=""
+        layout="inline"
+        {...waiting}
+        loading={candidates.pending}
+        model={candidates.result?.rewardPicker ?? emptyPicker}
+        onOpenChange={(open) => {
+          if (open) candidates.activate();
+        }}
+        onSelect={(rewardType) => commit(value, { rewardType })}
+        placeholder="Choose a reward"
+        {...(interaction.selectedRewardLabel === undefined || pendingReward !== undefined
+          ? {}
+          : { triggerLabel: interaction.selectedRewardLabel })}
+        triggerIcon={
+          interaction.reward === null || pendingReward !== undefined
+            ? undefined
+            : offerIcon(interaction.reward)
+        }
+        triggerSize="icon"
+        {...rewardPending}
+      />
+    </RowFlowField>
   );
   const words = (text: string) => <strong>{text}</strong>;
   switch (value.kind) {
@@ -121,27 +151,34 @@ export function NemesisInteractionSentence({
         <span className="nemesis-interaction-sentence">
           {nemesis}
           {words('takes')}
-          <ContextualPicker
-            {...(findingMark === undefined ? {} : { findingMark: findingMark('nemesisTrait') })}
-            ariaLabel="Boon offered"
-            id={`nemesis-trait-${interaction.key}`}
-            itemIcon={(item) => traitIcon(item.value)}
-            label=""
-            layout="inline"
-            {...waiting}
-            loading={candidates.pending}
-            model={candidates.result?.traitPicker ?? emptyPicker}
-            onOpenChange={(open) => {
-              if (open) candidates.activate();
-            }}
-            onSelect={(traitKey) => commit({ ...value, traitKey })}
-            placeholder="Choose a boon"
-            {...(interaction.selectedTraitLabel === undefined
-              ? {}
-              : { triggerLabel: interaction.selectedTraitLabel })}
-            triggerIcon={value.traitKey == null ? undefined : traitIcon(value.traitKey)}
-            triggerSize="icon"
-          />
+          <RowFlowField field="boon">
+            <ContextualPicker
+              {...(findingMark === undefined ? {} : { findingMark: findingMark('nemesisTrait') })}
+              ariaLabel="Boon offered"
+              id={`nemesis-trait-${interaction.key}`}
+              itemIcon={(item) => traitIcon(item.value)}
+              label=""
+              layout="inline"
+              {...waiting}
+              loading={candidates.pending}
+              model={candidates.result?.traitPicker ?? emptyPicker}
+              onOpenChange={(open) => {
+                if (open) candidates.activate();
+              }}
+              onSelect={(traitKey) => commit({ ...value, traitKey })}
+              placeholder="Choose a boon"
+              {...(interaction.selectedTraitLabel === undefined || pendingBoon !== undefined
+                ? {}
+                : { triggerLabel: interaction.selectedTraitLabel })}
+              triggerIcon={
+                value.traitKey == null || pendingBoon !== undefined
+                  ? undefined
+                  : traitIcon(value.traitKey)
+              }
+              triggerSize="icon"
+              {...pendingFace(pendingBoon, (traitKey) => traitIcon(traitKey))}
+            />
+          </RowFlowField>
           {words('to give')}
           {reward}
         </span>
@@ -185,9 +222,12 @@ export function NemesisInteractionSentence({
 
 /** The interaction row's detail while the Overview has not chosen the event yet. */
 export function NemesisEventPending() {
+  const pending = usePendingField('event');
   return (
     <div className="field-control field-control-inline control-placeholder">
-      <span className="fixed-room-state">Choose a Nemesis event.</span>
+      <span className="fixed-room-state">
+        {pending?.kind === 'empty' ? `${pending.label} ▢` : 'Choose a Nemesis event.'}
+      </span>
     </div>
   );
 }
@@ -199,34 +239,44 @@ export function NemesisEventOutcomeControl({
   readonly interaction: WorkspaceNemesisEventInteraction;
 }) {
   const executeIntent = useCommandIntent();
+  const pending = usePendingField('response');
   const outcome = interaction.outcome;
   if (outcome === undefined) return null;
   return (
-    <WordOutcomePicker
-      choices={outcome.choices}
-      id={`nemesis-outcome-${interaction.key}`}
-      name="Nemesis outcome"
-      onSelect={(value) => executeIntent(outcome.intentFor(value))}
-      selected={outcome.selected}
-    />
+    <RowFlowField field="response">
+      <WordOutcomePicker
+        choices={outcome.choices}
+        {...(pending?.kind === 'empty' ? { empty: pending.label } : {})}
+        id={`nemesis-outcome-${interaction.key}`}
+        name="Nemesis outcome"
+        onSelect={(value) => executeIntent(outcome.intentFor(value))}
+        selected={pending?.kind === 'picked' ? pending.value : outcome.selected}
+      />
+    </RowFlowField>
   );
 }
 
 /** A settled outcome named by its word, which opens the other words it could be. */
 export function WordOutcomePicker({
   choices,
+  empty,
   id,
   name,
   onSelect,
   selected,
 }: {
   readonly choices: readonly { readonly value: string; readonly label: string }[];
+  /** Shown blank under this stage's name, its outcome not picked yet. */
+  readonly empty?: string;
   readonly id: string;
   readonly name: string;
   readonly onSelect: (value: string) => void;
   readonly selected: string;
 }) {
-  const label = choices.find((choice) => choice.value === selected)?.label ?? selected;
+  const label =
+    empty !== undefined
+      ? `${empty} ▢`
+      : (choices.find((choice) => choice.value === selected)?.label ?? selected);
   return (
     <ContextualPicker
       ariaLabel={name}

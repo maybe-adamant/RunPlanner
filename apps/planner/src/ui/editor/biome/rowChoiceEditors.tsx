@@ -10,6 +10,7 @@ import { HexActivationLauncher } from '../rewards/HexActivationEditor';
 import { PomResolutionLauncher } from '../rewards/PomResolutionEditor';
 import { TraitOfferLauncher } from '../rewards/TraitOfferEditor';
 import { FountainRarityEffectRow } from './FountainRarityEffectRow';
+import { RowFlowField } from './rowFlow';
 
 /**
  * The row's decisions in slot order: trait, Pom, Anvil and Path of Stars chips, then the
@@ -87,7 +88,9 @@ export function roomActionInlineEditors(
     ),
     row.fountainRarity === undefined ? null : (
       <Fragment key="fountainRarity">
-        <FountainRarityEffectRow control={row.fountainRarity} interactions={interactions} />
+        <RowFlowField field="target">
+          <FountainRarityEffectRow control={row.fountainRarity} interactions={interactions} />
+        </RowFlowField>
       </Fragment>
     ),
   ].filter((node) => node !== null);
