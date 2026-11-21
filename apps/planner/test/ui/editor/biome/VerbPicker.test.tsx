@@ -277,6 +277,61 @@ describe('Timeline verb picker', () => {
     expect(rows()).toBe(before.count);
   });
 
+  it('draws a reopened Transform’s spawn line from its staged edit, the next Collect published', async () => {
+    const view = renderArtificerRoom();
+    const row = transformVerb().closest<HTMLElement>('[data-room-action-key]')!;
+    const spawnLine = row.nextElementSibling as HTMLElement;
+    const chips = () =>
+      [...spawnLine.querySelectorAll('.timeline-chip')].map((chip) =>
+        chip.getAttribute('aria-label'),
+      );
+    const collect = () => screen.getByRole('button', { name: /^How to take Hermes: Collect$/ });
+    expect(spawnLine.dataset.spawnedLoot).toBe('action');
+    expect(chips()).toEqual([expect.stringMatching(/^Hermes/)]);
+    const collectRow = collect().closest<HTMLElement>('.timeline-row')!;
+    await view.user.click(transformVerb());
+    await view.user.click(await screen.findByRole('option', { name: 'Transform' }));
+    await screen.findByText('Reward');
+    await waitFor(() => expect(drawnRow()).toBe(row));
+    // The same line, read where the staged edit leaves it: its result not picked yet.
+    expect(row.nextElementSibling).toBe(spawnLine);
+    expect(chips()).toEqual(['Not chosen yet']);
+    await view.user.click(screen.getByRole('option', { name: 'Boon' }));
+    await screen.findByText('God');
+    expect(chips()).toEqual(['Not chosen yet']);
+    // The Collect that follows is its own decision, still read as published.
+    expect(collect().closest('.timeline-row')).toBe(collectRow);
+    expect(collectRow.classList.contains('timeline-row-pending')).toBe(false);
+    await view.user.keyboard('{Escape}');
+    await waitFor(() => expect(drawnRow()).toBeNull());
+    expect(row.nextElementSibling).toBe(spawnLine);
+    expect(chips()).toEqual([expect.stringMatching(/^Hermes/)]);
+  });
+
+  it('holds a pending row’s other controls while its picker stays at its step', async () => {
+    const view = renderArtificerRoom();
+    const before = present(view);
+    const row = transformVerb().closest<HTMLElement>('[data-room-action-key]')!;
+    await view.user.click(transformVerb());
+    await view.user.click(await screen.findByRole('option', { name: 'Transform' }));
+    await screen.findByText('Reward');
+    await waitFor(() => expect(drawnRow()).toBe(row));
+    const output = within(row).getByRole('button', { name: 'Artificer item' });
+    // As on a pending door, another control of the row does nothing: the picker stays open at
+    // its step, under its field, and no other flow opens.
+    await view.user.click(output);
+    expect(output.getAttribute('aria-expanded')).toBe('false');
+    expect(pickerField()).toBe('result');
+    expect(screen.getByText('Reward')).toBeTruthy();
+    expect(drawnRow()).toBe(row);
+    // The open picker still takes its picks; Escape still drops the flow.
+    await view.user.click(screen.getByRole('option', { name: 'Boon' }));
+    await screen.findByText('God');
+    await view.user.keyboard('{Escape}');
+    await waitFor(() => expect(drawnRow()).toBeNull());
+    expect(present(view)).toBe(before);
+  });
+
   it('moves a Mystery Box row’s picker from its verb to its god', async () => {
     const view = renderOccurrenceWorkbench(
       underworldCheckpointArtifacts['underworld-f-trait-order-checks'].load(),
@@ -341,7 +396,9 @@ describe('Timeline verb picker', () => {
   it('draws a live Transform once, where it lands, and keeps that row once it is taken', async () => {
     const view = renderTransformRoom();
     const count = edits(view);
-    const rows = () => document.querySelectorAll('.room-action-list .timeline-row').length;
+    const rows = () =>
+      document.querySelectorAll('.room-action-list .timeline-row[data-timeline-row-kind="action"]')
+        .length;
     const before = rows();
     await takeLive(view.user, 'Ashes', 'Transform');
     await waitFor(() => expect(drawnField('result')?.dataset.current).toBe(''));
@@ -349,6 +406,14 @@ describe('Timeline verb picker', () => {
     // One row, the new one, with no published row behind it yet.
     expect(document.querySelectorAll('.timeline-row-pending')).toHaveLength(1);
     expect(rows()).toBe(before + 1);
+    // Its spawn line comes with it, its result not picked yet.
+    const spawnLine = pending.nextElementSibling as HTMLElement;
+    expect(spawnLine.dataset.spawnedLoot).toBe('action');
+    expect(
+      [...spawnLine.querySelectorAll('.timeline-chip')].map((chip) =>
+        chip.getAttribute('aria-label'),
+      ),
+    ).toEqual(['Not chosen yet']);
     expect(pending.hasAttribute('data-room-action-key')).toBe(false);
     expect(pending.hasAttribute('aria-hidden')).toBe(false);
     expect(pending.hasAttribute('inert')).toBe(false);
@@ -359,6 +424,7 @@ describe('Timeline verb picker', () => {
     expect(drawnRow()).toBeNull();
     expect(pending.isConnected).toBe(true);
     expect(pending.hasAttribute('data-room-action-key')).toBe(true);
+    expect(pending.nextElementSibling).toBe(spawnLine);
   });
 
   it('takes a live Transform’s god as the whole edit, its row then showing the result', async () => {

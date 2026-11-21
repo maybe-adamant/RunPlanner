@@ -1867,12 +1867,18 @@ function StepPopover({
       flows.delete(close);
     };
   }, [flows, onOpenChange, open]);
+  // Marked while open, so a row held for its pick still takes this picker's input.
   if (inline !== undefined) {
     const control = children as ReactElement<{
       readonly onClick?: (event: MouseEvent<HTMLElement>) => void;
     }>;
     return (
-      <span className="live-action-menu" {...(current ? { 'data-current': '' } : {})} ref={trigger}>
+      <span
+        className="live-action-menu"
+        {...(current ? { 'data-current': '' } : {})}
+        {...(open ? { 'data-picker-open': '' } : {})}
+        ref={trigger}
+      >
         {cloneElement(control, {
           'aria-controls': open ? inlineId : undefined,
           'aria-expanded': open,
@@ -1895,7 +1901,12 @@ function StepPopover({
     );
   }
   return (
-    <span className="live-action-menu" {...(current ? { 'data-current': '' } : {})} ref={trigger}>
+    <span
+      className="live-action-menu"
+      {...(current ? { 'data-current': '' } : {})}
+      {...(open ? { 'data-picker-open': '' } : {})}
+      ref={trigger}
+    >
       <Popover.Root onOpenChange={onOpenChange} open={open}>
         <Popover.Trigger asChild>{children}</Popover.Trigger>
         <Popover.Anchor virtualRef={anchorRef} />

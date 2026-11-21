@@ -20,6 +20,7 @@ function SpawnedItemChip({
   item,
   row,
   source,
+  unknown = false,
 }: {
   /** A copy's chip shows its source and the doubled count instead of the item. */
   readonly copy?: WorkspaceSpawnSource;
@@ -27,7 +28,17 @@ function SpawnedItemChip({
   readonly row: WorkspaceRoomActionRow | undefined;
   /** What created the item, as a badge on the chip's bottom corner. */
   readonly source?: WorkspaceSpawnSource | undefined;
+  /** The item waits on a pick not made yet: an empty chip. */
+  readonly unknown?: boolean;
 }) {
+  if (unknown)
+    return (
+      <span aria-label="Not chosen yet" className="timeline-chip" data-unknown role="img">
+        <span aria-hidden="true" className="timeline-chip-unknown">
+          ?
+        </span>
+      </span>
+    );
   const shown =
     copy !== undefined
       ? `${copy.name} copy of ${item.label}`
@@ -115,9 +126,11 @@ function SpawnedItemChip({
 function SpawnGroup({
   group,
   rows,
+  unknown,
 }: {
   readonly group: WorkspaceSpawnGroup;
   readonly rows: readonly WorkspaceRoomActionRow[];
+  readonly unknown: boolean;
 }) {
   const items = group.items.map((item) => (
     <SpawnedItemChip
@@ -125,6 +138,7 @@ function SpawnGroup({
       key={item.key}
       row={rows.find((candidate) => candidate.key === item.actionKey)}
       source={group.source}
+      unknown={unknown}
     />
   ));
   if (group.source === undefined) return <>{items}</>;
@@ -143,6 +157,7 @@ export function SpawnedLootRow({
   rows,
   source,
   underCause,
+  unknown = false,
   unlocks,
 }: {
   readonly groups: readonly WorkspaceSpawnGroup[];
@@ -150,6 +165,8 @@ export function SpawnedLootRow({
   readonly rows: readonly WorkspaceRoomActionRow[];
   /** Spawned by its source action's settlement, under that action's row. */
   readonly source?: true;
+  /** What is spawned waits on its source's pick, not made yet. */
+  readonly unknown?: boolean;
   /** Lists locked loot as it becomes takeable. */
   readonly unlocks?: true;
   /** Stands right under the marker that caused it. */
@@ -170,7 +187,7 @@ export function SpawnedLootRow({
                   ·
                 </span>
               )}
-              <SpawnGroup group={group} rows={rows} />
+              <SpawnGroup group={group} rows={rows} unknown={unknown} />
             </Fragment>
           ))}
         </span>

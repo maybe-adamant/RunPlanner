@@ -1,9 +1,43 @@
-import { useContext, type LiHTMLAttributes, type ReactNode } from 'react';
+import {
+  useContext,
+  type KeyboardEvent,
+  type LiHTMLAttributes,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
+import { RowHeldContext } from './rowFlowContext';
 import {
   TimelineMapStageContext,
   TimelineMomentContext,
   TimelineRowCompactContext,
 } from './timelineMapStage';
+
+/**
+ * Input to a held row: a control other than the open picker's own does nothing, so the pick in
+ * progress stays where it is. The picker's list, in its own layer, is outside the row.
+ */
+function holdInput(event: SyntheticEvent<HTMLLIElement>): void {
+  const row = event.currentTarget;
+  const target = event.target instanceof Node ? event.target : null;
+  if (target === null || !row.contains(target)) return;
+  const element = target instanceof Element ? target : target.parentElement;
+  const picker = element?.closest('[data-picker-open]');
+  if (picker !== null && picker !== undefined && row.contains(picker)) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+/** Keys that move focus or close the picker still do. */
+function holdKey(event: KeyboardEvent<HTMLLIElement>): void {
+  if (event.key !== 'Tab' && event.key !== 'Escape') holdInput(event);
+}
+
+const heldHandlers = {
+  onClickCapture: holdInput,
+  onPointerDownCapture: holdInput,
+  onMouseDownCapture: holdInput,
+  onKeyDownCapture: holdKey,
+};
 
 export type TimelineRowKind = 'action' | 'boundary' | 'continuation' | 'effect' | 'insertion';
 
@@ -48,6 +82,7 @@ export function TimelineRow({
   const classes = ['timeline-row', notice ? 'timeline-row-notice' : undefined, className];
   const mapStage = useContext(TimelineMapStageContext);
   const moment = useContext(TimelineMomentContext);
+  const held = useContext(RowHeldContext);
   if (useContext(TimelineRowCompactContext))
     return (
       <span aria-label={item['aria-label']} className="moment-controls-row" role="group">
@@ -64,27 +99,30 @@ export function TimelineRow({
       {...(moment === undefined ? {} : { 'data-timeline-moment': moment })}
       data-timeline-row-kind={kind}
       {...(hooked ? { 'data-timeline-hook': '' } : {})}
+      {...(held ? heldHandlers : {})}
     >
-      {gap}
-      {marker === undefined ? null : <span className="timeline-event-node">{marker}</span>}
-      <span className="timeline-cell-handle" data-timeline-cell="handle">
-        {handle}
-      </span>
-      <div className="timeline-cell-sentence" data-timeline-cell="sentence">
-        <div className="timeline-cell-label" data-timeline-cell="label">
-          {label}
+      <RowHeldContext.Provider value={false}>
+        {gap}
+        {marker === undefined ? null : <span className="timeline-event-node">{marker}</span>}
+        <span className="timeline-cell-handle" data-timeline-cell="handle">
+          {handle}
+        </span>
+        <div className="timeline-cell-sentence" data-timeline-cell="sentence">
+          <div className="timeline-cell-label" data-timeline-cell="label">
+            {label}
+          </div>
+          <div className="timeline-cell-editors" data-timeline-cell="editors">
+            {editors}
+          </div>
         </div>
-        <div className="timeline-cell-editors" data-timeline-cell="editors">
-          {editors}
+        <div className="timeline-cell-money" data-timeline-cell="money">
+          {money}
+          {placement}
         </div>
-      </div>
-      <div className="timeline-cell-money" data-timeline-cell="money">
-        {money}
-        {placement}
-      </div>
-      <div className="timeline-cell-actions" data-timeline-cell="actions">
-        {removal}
-      </div>
+        <div className="timeline-cell-actions" data-timeline-cell="actions">
+          {removal}
+        </div>
+      </RowHeldContext.Provider>
     </li>
   );
 }

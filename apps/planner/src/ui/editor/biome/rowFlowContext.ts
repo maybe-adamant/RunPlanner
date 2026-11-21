@@ -53,3 +53,9 @@ export interface RowDraft {
 export const RowDraftContext = createContext<((draft: RowDraft | undefined) => void) | undefined>(
   undefined,
 );
+
+/**
+ * Set over a row while its decision is filled, and over the lines it owns: their controls wait
+ * for the open picker, which alone takes input there.
+ */
+export const RowHeldContext = createContext(false);

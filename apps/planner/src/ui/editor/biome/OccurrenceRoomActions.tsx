@@ -65,6 +65,7 @@ import {
   RowDraftContext,
   type RowDraft,
   type RowFlowFields,
+  RowHeldContext,
   type RowPending,
 } from './rowFlowContext';
 import { foughtEncounterIcon } from '@planner/ui/artwork/encounterArtwork';
@@ -740,7 +741,7 @@ export function RoomActionsWorkbench({
   ) => {
     if (actions === undefined) return null;
     // A decision being filled is drawn on its row from its staged edit, with that edit's
-    // readiness and findings; the row's own anchor, key and following lines stay published.
+    // readiness and findings, and so are the lines the row owns; its anchor and key stay published.
     const row = pending?.row ?? standing;
     const supplement = pending === undefined ? standingSupplement : pending.supplement;
     const own = pending?.placed === false ? undefined : standing;
@@ -875,282 +876,288 @@ export function RoomActionsWorkbench({
           {row.travelDeal ? <span className="visually-hidden"> · Travel Deal offer</span> : null}
         </strong>
       );
+    const plan = pending?.draft.staged.workspace;
+    // Staged with a stand-in pick, the row's later decisions and what they spawn are not known.
+    const labelOnly = pending?.draft.labelOnly === true;
     return (
       <Fragment key={row.key}>
-        <RowFlowScope {...(pending === undefined ? {} : { draft: pending.draft })}>
-          <PlanFeedbackScope plan={pending?.draft.staged.workspace}>
-            <TimelineRow
-              gap={waiting || pending !== undefined ? undefined : gapAbove(row.rank)}
-              data-action-accent={actionAccent}
-              data-door-press={doorPress === undefined ? undefined : ''}
-              data-blocking-product={row.blockingProduct}
-              data-in-order={row.rank === null ? 'false' : 'true'}
-              {...(own === undefined
-                ? {}
-                : {
-                    'data-reorder-anchor': own.rank === null ? undefined : own.key,
-                    'data-room-action-key': own.key,
-                    ...findingAnchor(own.address),
-                    tabIndex: -1,
-                  })}
-              {...(pending === undefined ? {} : { className: 'timeline-row-pending' })}
-              kind="action"
-              handle={
-                row.rank !== null && !waiting && pending === undefined ? (
-                  <TimelineReorderHandle
-                    findingMark={findingMark(row.address, 'move')}
-                    item={{
-                      key: row.key,
-                      label: row.label,
-                      positions: roomActionReorderPositions(
-                        roomActions.rows,
-                        row,
-                        proposals,
-                        phaseOf,
-                        reorderBanners,
-                      ),
-                      onMove: apply,
-                    }}
-                    session={reorder}
-                  />
-                ) : null
-              }
-              label={
-                <>
-                  {icon === undefined ? null : (
-                    <span className="timeline-row-icon">
-                      <ArtworkIcon className="artwork-label-icon" source={icon} />
-                      {row.travelDeal ? (
-                        <ArtworkIcon
-                          className="corner-badge timeline-slot-badge timeline-travel-deal-badge"
-                          source={traitIcon('RestockBoon')}
-                        />
-                      ) : row.slot === undefined ? null : (
-                        <span aria-hidden="true" className="corner-badge timeline-slot-badge">
-                          {row.slot}
-                        </span>
-                      )}
-                    </span>
-                  )}
-                  {doorPress !== undefined ? (
-                    <strong>Reroll</strong>
-                  ) : row.unlockDoorLabel !== undefined ? (
-                    <strong>Unlock</strong>
-                  ) : nemesisInteraction !== undefined &&
-                    nemesisValue !== null &&
-                    nemesisValue !== undefined ? (
-                    <NemesisInteractionSentence
-                      answer={
-                        supplement?.kind === 'nemesisInteraction' && supplement.answer === true
-                      }
-                      interaction={nemesisInteraction}
-                      owner={row.address}
+        <RowHeldContext.Provider value={pending !== undefined}>
+          <RowFlowScope {...(pending === undefined ? {} : { draft: pending.draft })}>
+            <PlanFeedbackScope plan={plan}>
+              <TimelineRow
+                gap={waiting || pending !== undefined ? undefined : gapAbove(row.rank)}
+                data-action-accent={actionAccent}
+                data-door-press={doorPress === undefined ? undefined : ''}
+                data-blocking-product={row.blockingProduct}
+                data-in-order={row.rank === null ? 'false' : 'true'}
+                {...(own === undefined
+                  ? {}
+                  : {
+                      'data-reorder-anchor': own.rank === null ? undefined : own.key,
+                      'data-room-action-key': own.key,
+                      ...findingAnchor(own.address),
+                      tabIndex: -1,
+                    })}
+                {...(pending === undefined ? {} : { className: 'timeline-row-pending' })}
+                kind="action"
+                handle={
+                  row.rank !== null && !waiting && pending === undefined ? (
+                    <TimelineReorderHandle
+                      findingMark={findingMark(row.address, 'move')}
+                      item={{
+                        key: row.key,
+                        label: row.label,
+                        positions: roomActionReorderPositions(
+                          roomActions.rows,
+                          row,
+                          proposals,
+                          phaseOf,
+                          reorderBanners,
+                        ),
+                        onMove: apply,
+                      }}
+                      session={reorder}
                     />
-                  ) : row.labelParts === undefined ? (
-                    // A reroll's object icon and die already say what it does.
-                    row.featureRoll === undefined ? (
-                      <strong>{row.label}</strong>
-                    ) : (
-                      <span className="visually-hidden">{row.label}</span>
-                    )
-                  ) : (
-                    <>
-                      {row.labelParts.verb === undefined ? null : (
-                        <RoomActionVerb
-                          announce={setAnnouncement}
-                          biomeKey={actions.owner.biomeKey}
-                          interactions={interactions}
-                          {...(actions.live === undefined ? {} : { live: actions.live })}
-                          row={row}
-                          verb={row.labelParts.verb}
-                        />
-                      )}
-                      {mysteryGod === undefined ? (
-                        row.stygianWellTwist === undefined ? (
-                          rowName
-                        ) : (
-                          <StygianWellTwistChips
-                            bought={rowName}
-                            interactions={interactions}
-                            label={row.label}
-                            twist={row.stygianWellTwist}
+                  ) : null
+                }
+                label={
+                  <>
+                    {icon === undefined ? null : (
+                      <span className="timeline-row-icon">
+                        <ArtworkIcon className="artwork-label-icon" source={icon} />
+                        {row.travelDeal ? (
+                          <ArtworkIcon
+                            className="corner-badge timeline-slot-badge timeline-travel-deal-badge"
+                            source={traitIcon('RestockBoon')}
                           />
-                        )
+                        ) : row.slot === undefined ? null : (
+                          <span aria-hidden="true" className="corner-badge timeline-slot-badge">
+                            {row.slot}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    {doorPress !== undefined ? (
+                      <strong>Reroll</strong>
+                    ) : row.unlockDoorLabel !== undefined ? (
+                      <strong>Unlock</strong>
+                    ) : nemesisInteraction !== undefined &&
+                      nemesisValue !== null &&
+                      nemesisValue !== undefined ? (
+                      <NemesisInteractionSentence
+                        answer={
+                          supplement?.kind === 'nemesisInteraction' && supplement.answer === true
+                        }
+                        interaction={nemesisInteraction}
+                        owner={row.address}
+                      />
+                    ) : row.labelParts === undefined ? (
+                      // A reroll's object icon and die already say what it does.
+                      row.featureRoll === undefined ? (
+                        <strong>{row.label}</strong>
                       ) : (
-                        <>
-                          <RowRewardName
-                            name="Mystery Boon"
-                            offer={{ rewardType: 'BlindBoxLoot' }}
-                          />
-                          <RoomActionMysteryGod
+                        <span className="visually-hidden">{row.label}</span>
+                      )
+                    ) : (
+                      <>
+                        {row.labelParts.verb === undefined ? null : (
+                          <RoomActionVerb
                             announce={setAnnouncement}
                             biomeKey={actions.owner.biomeKey}
                             interactions={interactions}
                             {...(actions.live === undefined ? {} : { live: actions.live })}
                             row={row}
+                            verb={row.labelParts.verb}
                           />
-                        </>
-                      )}
-                      {row.labelParts.tag === undefined ||
-                      // A Ship phase tab already names the wheel's phase.
-                      (mode.kind === 'shipPhase' &&
-                        row.reference.kind === 'interactWheelReward') ? null : (
-                        <span className="timeline-row-tag">{row.labelParts.tag}</span>
-                      )}
-                    </>
-                  )}
-                  {row.roll === undefined ? null : (
-                    <span
-                      {...hintProps(`Roll ${row.roll}`, undefined, `Roll ${row.roll}`)}
-                      aria-label={`Roll ${row.roll}`}
-                      className="timeline-row-icon timeline-roll-die"
-                      role="img"
-                    >
-                      <img alt="" className="artwork-label-icon" src={rerollDieArtwork} />
-                      <span aria-hidden="true" className="corner-badge timeline-slot-badge">
-                        {row.roll}
-                      </span>
-                    </span>
-                  )}
-                  {row.featureRoll === undefined ? null : (
-                    // A reroll's restocked slots follow its die on the label's line.
-                    <FeatureRollSlots
-                      feature={row.featureRoll.feature}
-                      interactions={interactions}
-                      label={row.label}
-                      slots={row.featureRoll.slots}
-                    />
-                  )}
-                  <RoomActionArtificerOutput
-                    announce={setAnnouncement}
-                    biomeKey={actions.owner.biomeKey}
-                    interactions={interactions}
-                    {...(actions.live === undefined ? {} : { live: actions.live })}
-                    row={row}
-                  />
-                  {row.slot === undefined ? null : (
-                    <span className="visually-hidden">{` · slot ${row.slot}`}</span>
-                  )}
-                  {/* The row's accent and its section show these; only its name says them. */}
-                  {row.stale ? <span className="visually-hidden"> stale</span> : null}
-                  {row.rank === null && row.participation === 'required' ? (
-                    <span className="visually-hidden"> required</span>
-                  ) : null}
-                </>
-              }
-              editors={
-                pending?.draft.labelOnly === true ? null : (
-                  <>
-                    {row.unlockDoorLabel !== undefined ? (
-                      <span className="room-reroll-row-inline">
-                        <UnlockedDoor
-                          {...(unlockedDoorChip === undefined ? {} : { chip: unlockedDoorChip })}
-                          label={row.unlockDoorLabel}
-                        />
-                        {row.unlockExitEncounter === undefined ? null : (
-                          <RowFlowField field="fight">
-                            <UnlockExitFightControl
-                              encounter={row.unlockExitEncounter}
-                              interactions={interactions}
-                            />
-                          </RowFlowField>
                         )}
+                        {mysteryGod === undefined ? (
+                          row.stygianWellTwist === undefined ? (
+                            rowName
+                          ) : (
+                            <StygianWellTwistChips
+                              bought={rowName}
+                              interactions={interactions}
+                              label={row.label}
+                              twist={row.stygianWellTwist}
+                            />
+                          )
+                        ) : (
+                          <>
+                            <RowRewardName
+                              name="Mystery Boon"
+                              offer={{ rewardType: 'BlindBoxLoot' }}
+                            />
+                            <RoomActionMysteryGod
+                              announce={setAnnouncement}
+                              biomeKey={actions.owner.biomeKey}
+                              interactions={interactions}
+                              {...(actions.live === undefined ? {} : { live: actions.live })}
+                              row={row}
+                            />
+                          </>
+                        )}
+                        {row.labelParts.tag === undefined ||
+                        // A Ship phase tab already names the wheel's phase.
+                        (mode.kind === 'shipPhase' &&
+                          row.reference.kind === 'interactWheelReward') ? null : (
+                          <span className="timeline-row-tag">{row.labelParts.tag}</span>
+                        )}
+                      </>
+                    )}
+                    {row.roll === undefined ? null : (
+                      <span
+                        {...hintProps(`Roll ${row.roll}`, undefined, `Roll ${row.roll}`)}
+                        aria-label={`Roll ${row.roll}`}
+                        className="timeline-row-icon timeline-roll-die"
+                        role="img"
+                      >
+                        <img alt="" className="artwork-label-icon" src={rerollDieArtwork} />
+                        <span aria-hidden="true" className="corner-badge timeline-slot-badge">
+                          {row.roll}
+                        </span>
                       </span>
-                    ) : doorPress === undefined ? (
-                      pending === undefined ? (
-                        renderRowContent?.(row)
-                      ) : null
-                    ) : (
-                      <DoorRerollRowReward
-                        {...(pressChips === undefined ? {} : { chips: pressChips })}
+                    )}
+                    {row.featureRoll === undefined ? null : (
+                      // A reroll's restocked slots follow its die on the label's line.
+                      <FeatureRollSlots
+                        feature={row.featureRoll.feature}
                         interactions={interactions}
-                        rerolls={
-                          pending === undefined
-                            ? doorPress
-                            : (stagedRerolls(pending.draft, doorPress.interactionKey) ?? doorPress)
-                        }
-                        rowKey={row.key}
+                        label={row.label}
+                        slots={row.featureRoll.slots}
                       />
                     )}
-                    <RoomActionInlineEditors interactions={interactions} row={row} />
-                    <RoomActionEntryAnchor row={row} />
-                    {nemesisInteraction !== undefined && nemesisValue === null ? (
-                      <RowFlowField field="event">
-                        <NemesisEventPending />
-                      </RowFlowField>
-                    ) : null}
-                    {eventAsked ? null : renderSupplement(supplement, interactions)}
-                    {/* Sea Star's copy follows the pickup and its decisions. */}
-                    <SpawnCopyChips
-                      copies={
-                        roomActions.spawnCopies?.filter(
-                          (copy) => copy.sourceActionKey === row.key,
-                        ) ?? []
-                      }
-                      rows={roomActions.rows}
+                    <RoomActionArtificerOutput
+                      announce={setAnnouncement}
+                      biomeKey={actions.owner.biomeKey}
+                      interactions={interactions}
+                      {...(actions.live === undefined ? {} : { live: actions.live })}
+                      row={row}
                     />
-                  </>
-                )
-              }
-              money={
-                row.fightGold !== undefined ? (
-                  <span className="purchase-cost">
-                    {row.goldGained === undefined ? null : (
-                      <GoldAmount
-                        amount={row.goldGained}
-                        className={`timeline-gold-gained${row.goldGained.loss ? ' timeline-gold-lost' : ''}`}
-                      />
+                    {row.slot === undefined ? null : (
+                      <span className="visually-hidden">{` · slot ${row.slot}`}</span>
                     )}
-                    <FightGoldAmount gold={row.fightGold} />
-                  </span>
-                ) : row.goldGained === undefined || row.price !== undefined ? (
-                  <PurchaseCost
-                    {...(row.affordability === undefined
-                      ? {}
-                      : { affordability: row.affordability })}
-                    {...(row.price === undefined ? {} : { price: row.price })}
-                  />
-                ) : (
-                  <GoldAmount
-                    amount={row.goldGained}
-                    className={`timeline-gold-gained${row.goldGained.loss ? ' timeline-gold-lost' : ''}`}
-                  />
-                )
-              }
-              removal={
-                pending === undefined ? (
-                  <RoomActionRemovalControl
-                    findingMark={findingMark(row.address, 'delete')}
-                    onRemove={removeRow}
-                    proposals={proposals}
-                    row={row}
-                    showRemoval={rowRemovalOwned(row, undefined)}
-                  />
-                ) : null
-              }
-            />
+                    {/* The row's accent and its section show these; only its name says them. */}
+                    {row.stale ? <span className="visually-hidden"> stale</span> : null}
+                    {row.rank === null && row.participation === 'required' ? (
+                      <span className="visually-hidden"> required</span>
+                    ) : null}
+                  </>
+                }
+                editors={
+                  labelOnly ? null : (
+                    <>
+                      {row.unlockDoorLabel !== undefined ? (
+                        <span className="room-reroll-row-inline">
+                          <UnlockedDoor
+                            {...(unlockedDoorChip === undefined ? {} : { chip: unlockedDoorChip })}
+                            label={row.unlockDoorLabel}
+                          />
+                          {row.unlockExitEncounter === undefined ? null : (
+                            <RowFlowField field="fight">
+                              <UnlockExitFightControl
+                                encounter={row.unlockExitEncounter}
+                                interactions={interactions}
+                              />
+                            </RowFlowField>
+                          )}
+                        </span>
+                      ) : doorPress === undefined ? (
+                        pending === undefined ? (
+                          renderRowContent?.(row)
+                        ) : null
+                      ) : (
+                        <DoorRerollRowReward
+                          {...(pressChips === undefined ? {} : { chips: pressChips })}
+                          interactions={interactions}
+                          rerolls={
+                            pending === undefined
+                              ? doorPress
+                              : (stagedRerolls(pending.draft, doorPress.interactionKey) ??
+                                doorPress)
+                          }
+                          rowKey={row.key}
+                        />
+                      )}
+                      <RoomActionInlineEditors interactions={interactions} row={row} />
+                      <RoomActionEntryAnchor row={row} />
+                      {nemesisInteraction !== undefined && nemesisValue === null ? (
+                        <RowFlowField field="event">
+                          <NemesisEventPending />
+                        </RowFlowField>
+                      ) : null}
+                      {eventAsked ? null : renderSupplement(supplement, interactions)}
+                      {/* Sea Star's copy follows the pickup and its decisions. */}
+                      <SpawnCopyChips
+                        copies={
+                          roomActions.spawnCopies?.filter(
+                            (copy) => copy.sourceActionKey === row.key,
+                          ) ?? []
+                        }
+                        rows={roomActions.rows}
+                      />
+                    </>
+                  )
+                }
+                money={
+                  row.fightGold !== undefined ? (
+                    <span className="purchase-cost">
+                      {row.goldGained === undefined ? null : (
+                        <GoldAmount
+                          amount={row.goldGained}
+                          className={`timeline-gold-gained${row.goldGained.loss ? ' timeline-gold-lost' : ''}`}
+                        />
+                      )}
+                      <FightGoldAmount gold={row.fightGold} />
+                    </span>
+                  ) : row.goldGained === undefined || row.price !== undefined ? (
+                    <PurchaseCost
+                      {...(row.affordability === undefined
+                        ? {}
+                        : { affordability: row.affordability })}
+                      {...(row.price === undefined ? {} : { price: row.price })}
+                    />
+                  ) : (
+                    <GoldAmount
+                      amount={row.goldGained}
+                      className={`timeline-gold-gained${row.goldGained.loss ? ' timeline-gold-lost' : ''}`}
+                    />
+                  )
+                }
+                removal={
+                  pending === undefined ? (
+                    <RoomActionRemovalControl
+                      findingMark={findingMark(row.address, 'delete')}
+                      onRemove={removeRow}
+                      proposals={proposals}
+                      row={row}
+                      showRemoval={rowRemovalOwned(row, undefined)}
+                    />
+                  ) : null
+                }
+              />
+            </PlanFeedbackScope>
+          </RowFlowScope>
+          <PlanFeedbackScope plan={plan}>
+            {labelOnly || row.travelDealLine === undefined ? null : (
+              <TravelDealLine interactions={interactions} line={row.travelDealLine} />
+            )}
+            {labelOnly || row.purgingPoolRefresh === undefined ? null : (
+              <PurgingPoolRefreshRow interactions={interactions} refresh={row.purgingPoolRefresh} />
+            )}
+            {roomActions.actionSpawns
+              ?.filter((spawn) => spawn.sourceActionKey === row.key)
+              .map((spawn) => (
+                <SpawnedLootRow
+                  groups={spawn.groups}
+                  key={spawn.key}
+                  label={spawn.label}
+                  rows={roomActions.rows}
+                  source
+                  unknown={labelOnly}
+                />
+              ))}
           </PlanFeedbackScope>
-        </RowFlowScope>
-        {own?.travelDealLine === undefined ? null : (
-          <TravelDealLine interactions={publishedInteractions} line={own.travelDealLine} />
-        )}
-        {own?.purgingPoolRefresh === undefined ? null : (
-          <PurgingPoolRefreshRow
-            interactions={publishedInteractions}
-            refresh={own.purgingPoolRefresh}
-          />
-        )}
-        {(own === undefined ? undefined : actions.actionSpawns)
-          ?.filter((spawn) => spawn.sourceActionKey === own?.key)
-          .map((spawn) => (
-            <SpawnedLootRow
-              groups={spawn.groups}
-              key={spawn.key}
-              label={spawn.label}
-              rows={actions.rows}
-              source
-            />
-          ))}
+        </RowHeldContext.Provider>
       </Fragment>
     );
   };
