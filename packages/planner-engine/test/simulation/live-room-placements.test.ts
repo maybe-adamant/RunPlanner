@@ -47,6 +47,7 @@ import {
   surfaceShrineDeliveriesProject,
   surfaceShrineDeliverySources,
 } from '@run-planner/test-fixtures/surface';
+import { roomWalk } from '../../src/simulation/evaluation/evaluated-room';
 import {
   liveRoomForProjectEvaluationAssembly,
   type LiveRoom,
@@ -787,24 +788,66 @@ describe('a stop the live row answers', () => {
         evidence: { reason: 'dependency', prerequisite: roomActionKey(gorgon) },
       }),
     ]);
+    // The walk did not reach Unlock C1: it stops before the row, which the talk answers.
+    const walk = roomWalk(assembly, fields);
+    expect(walk.stop).toMatchObject({
+      kind: 'timeline',
+      anchor: { kind: 'row', actionKey: unlockCage1 },
+      at: 'before',
+      answeredBy: [roomActionKey(gorgon)],
+    });
+    expect(walk.entry(walk.stopIndex!)).toBe('unreached');
+    // Nor does the blocking product claim it.
+    const coverage = assembly.evaluation.route.biomes.find(
+      (biome) => biome.biomeKey === 'H',
+    )!.coverage;
+    expect(coverage.kind === 'prefix' ? coverage.roomTimeline?.blockingRowKeys : undefined).toEqual(
+      [],
+    );
+    expect(walk.entry(walk.stopIndex! - 1)).toBe('settled');
     const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, fields)!;
-    expect(live.blocked).toEqual({ kind: 'answered', by: [roomActionKey(gorgon)] });
+    expect(live.blocked).toEqual({
+      kind: 'answered',
+      by: [roomActionKey(gorgon)],
+      waiting: [
+        {
+          row: createRoomActionAddress(goldenHBiome, fieldsId, unlockCage1),
+          on: roomActionKey(gorgon),
+        },
+      ],
+    });
     expect(live.frontier).toBe(2);
+    // The frontier's entries end before the row the walk did not reach.
+    expect(live.gaps[live.frontier]!.entries.to).toBe(walk.stopIndex);
+    // The premature row offers nothing there: it waits on the talk.
+    const acted = (gap: number) =>
+      verbsAt(live, gap).flatMap((verb) =>
+        verb.reference === undefined ? [] : [roomActionKey(verb.reference)],
+      );
+    expect(acted(live.frontier)).not.toContain(unlockCage1);
+    // Nor is the caged reward behind it doable there.
+    const cage1Reward = live.gaps[live.frontier]!.items.find(
+      (item) => item.kind === 'pickup' && item.lockedUntil !== undefined,
+    );
+    expect(cage1Reward?.verbs ?? []).toEqual([]);
     const talk = verbsAt(live, live.frontier).find(
       (verb) =>
         verb.reference !== undefined && roomActionKey(verb.reference) === roomActionKey(gorgon),
     );
     expect(talk).toMatchObject({ verb: 'talkTo', participation: 'required' });
     expect(verbStep(talk!)).toBe('place');
-    // Taking it there lets the walk pass Unlock C1.
+    // Taking it there lets the walk pass Unlock C1, which stands again at its own gap.
     const repaired = applyProjectCommand(project, catalog, talk!.commands![0]!);
     const after = simulateProjectAssembly(catalog, repaired);
-    expect(liveRoomForProjectEvaluationAssembly(catalog, after, fields)!.blocked?.kind).not.toBe(
-      'answered',
-    );
+    const afterLive = liveRoomForProjectEvaluationAssembly(catalog, after, fields)!;
+    expect(afterLive.blocked?.kind).not.toBe('answered');
     expect(
       after.evaluation.findings.filter((finding) => finding.code === 'roomActionOrderUnavailable'),
     ).toEqual([]);
+    const standing = verbsAt(afterLive, 3).find(
+      (verb) => verb.reference !== undefined && roomActionKey(verb.reference) === unlockCage1,
+    );
+    expect(standing).toMatchObject({ verb: 'unlock', standing: true });
   });
 
   it('keeps a plain stop where the action that must come first is placed, a move', () => {
@@ -825,6 +868,10 @@ describe('a stop the live row answers', () => {
       fields,
     )!;
     expect(lateLive.blocked).toEqual({ kind: 'stop' });
+    // The walk reached the row and blocks on it, where a move repairs it.
+    expect(roomWalk(simulateProjectAssembly(catalog, late), fields).stop).toMatchObject({
+      at: 'entry',
+    });
 
     // A Postboss Well purchase ranked before the fountain that opens its doors.
     const postboss = createOccurrenceId('golden-f-preboss-shop:postboss');

@@ -21,6 +21,11 @@ const stoppedRow: RoomActionReference = {
 };
 const loose: RoomActionReference = { kind: 'chooseRewardWheel', wheelKey: 'wheel1' };
 const required: RoomActionReference = { kind: 'interactGorgon', phaseKey: 'Cage02' };
+const cagedReward: RoomActionReference = {
+  kind: 'interactLocalReward',
+  groupKey: 'cages',
+  slotKey: 'cage1',
+};
 const pickup = (reference: RoomActionReference) => ({
   kind: 'pickup' as const,
   owner: createRoomActionAddress(biome, owner.occurrenceId, roomActionKey(reference)),
@@ -72,6 +77,32 @@ const project = (blocked: LiveRoom['blocked']) =>
     labelParts: (reference) => ({ label: reference.kind, name: reference.kind }),
   })!;
 
+describe('the live row offers only what can be done there', () => {
+  it('leaves out a caged reward with nothing doable, whatever it waits on', () => {
+    const caged = {
+      ...pickup(cagedReward),
+      participation: 'required' as const,
+      lockedUntil: 'cage',
+      verbs: [],
+    };
+    const room = live(undefined);
+    const projected = projectRoomLive({
+      catalog,
+      owner,
+      declaration: catalog.rooms.byKey.F_Combat01!,
+      live: {
+        ...room,
+        gaps: room.gaps.map((gap) => ({ ...gap, items: [...gap.items, caged] })),
+      } as unknown as LiveRoom,
+      rows,
+      resets: [],
+      labelParts: (reference) => ({ label: reference.kind, name: reference.kind }),
+    })!;
+    expect(projected.items.map((item) => item.label)).not.toContain('interactLocalReward');
+    expect(projected.items.length).toBeGreaterThan(0);
+  });
+});
+
 describe('the live row against the walk', () => {
   it('shows the live row while the walk stands at an unplaced required item', () => {
     const projected = project({ kind: 'placement' });
@@ -88,7 +119,7 @@ describe('the live row against the walk', () => {
   });
 
   it('keeps the live row at a stop unplaced required actions answer, offering those alone', () => {
-    const projected = project({ kind: 'answered', by: [roomActionKey(required)] });
+    const projected = project({ kind: 'answered', by: [roomActionKey(required)], waiting: [] });
     expect(projected.items.map((item) => item.label)).toEqual(['interactGorgon']);
     expect(projected.gaps.map((gap) => gap.index)).toEqual([0]);
   });

@@ -27,7 +27,11 @@ import type { OrdinaryBatchGenerationAssessment } from '../generation/model';
 import { biomeHistoryThrough, type BiomeHistoryPrefix, type HistoryEvent } from '../history';
 import type { ReachedHistoryRoomAction } from '../history/model';
 import { ROOM_TIMELINE_STAGE, ROOM_WALK_STAGES } from '../lifecycle';
-import { roomLifecycleEntryActive } from '../room-actions';
+import {
+  roomLifecycleEntryActive,
+  scopeRoomActionRoster,
+  type RoomActionRoster,
+} from '../room-actions';
 import { scopeRoomEventGraph } from '../../authored-project/room-actions/event-graph';
 import { roomActionKey } from '../../authored-project/room-actions/key';
 import type { RoomStopCoverage } from '../evaluation/evaluation-products';
@@ -45,7 +49,7 @@ import {
   type MaterializedExitDecisionFrontier,
   type MaterializedHubVisitFrontier,
 } from '../materialization';
-import type { SemanticFinding } from '../model';
+import { roomActionOrderFirst, type SemanticFinding } from '../model';
 import type { BiomeRewardEvaluationAssembly } from '../rewards/biome/publication';
 import {
   compareOwnerLocations,
@@ -782,6 +786,45 @@ function unplacedRequired(room: CanonicalAuthoredRoom, located: LocatedFinding):
 }
 
 /**
+ * The actions a stop at a placed row waits on, when the live row answers it:
+ * every finding the walk stops on is the row's order finding naming an action
+ * that must come first (its dependency, or a required action whose deadline or
+ * gate it waits on), and each one named is a required action left unplaced
+ * whose insertion at the row's own gap the roster authorizes. A finding naming
+ * a placed action asks for a move, and one whose point never happens for a
+ * change elsewhere, so either leaves the stop at the row.
+ */
+function answeredBy(
+  reasons: readonly SemanticFinding[],
+  roster: RoomActionRoster,
+  stopped: { readonly key: string; readonly rank: number },
+): readonly string[] | undefined {
+  const by = new Set<string>();
+  for (const reason of reasons) {
+    const named = roomActionOrderFirst(reason);
+    const row = roster.rows.find((candidate) => candidate.key === named);
+    if (
+      reason.origin.kind !== 'roomAction' ||
+      reason.origin.actionKey !== stopped.key ||
+      row === undefined ||
+      row.stale ||
+      row.rank !== null ||
+      row.participation !== 'required' ||
+      !roster.proposals.some(
+        (proposal) =>
+          proposal.kind === 'insert' &&
+          proposal.toIndex === stopped.rank - 1 &&
+          proposal.structurallyAuthorable &&
+          roomActionKey(proposal.reference) === row.key,
+      )
+    )
+      return undefined;
+    by.add(row.key);
+  }
+  return by.size === 0 ? undefined : Object.freeze([...by]);
+}
+
+/**
  * Where the walk stopped inside the room a block lies in, never claiming an
  * entry it did not pass. An Overview block stops past entry; exit work, after
  * the room committed or when a restored room departs again, past every entry.
@@ -791,8 +834,9 @@ function unplacedRequired(room: CanonicalAuthoredRoom, located: LocatedFinding):
  * contact's own entry (a row only when reached by then), at the row whose own
  * settlement holds the contact, at Doors open for a contact inside the doors
  * opening, at a boundary whose own event is the contact, or just past the last
- * boundary the walk passed before the contact. Only those two stops are before
- * their entry; every other Timeline stop reached its entry and blocks on it.
+ * boundary the walk passed before the contact. Only those two stops, and a
+ * row the live row answers, are before their entry; every other Timeline stop
+ * reached its entry and blocks on it.
  */
 function roomStop(
   catalog: Catalog,
@@ -802,25 +846,37 @@ function roomStop(
   reachedActions: readonly ReachedHistoryRoomAction[],
   rowKeys: readonly string[] | undefined,
   encounters: EncounterCandidateArtifacts,
+  reasons: readonly SemanticFinding[],
 ): { readonly coverage: RoomStopCoverage; readonly entryIndex: number } | undefined {
   if (block.owner.kind === 'start' || block.owner.kind === 'hub') return undefined;
   const room = block.owner.room;
   const entries = room.roomLifecycleTimeline.entries;
   // A dormant phase's entries never play, so the walk is never stopped before one.
   const graph = room.roomLifecycleTimeline.graph;
-  const played = scopeRoomEventGraph(
-    graph,
-    playedEncounterPhaseKeys(encounters.statusAt, room.origin, graph.activeEncounterSlotKeys),
+  const playedKeys = playedEncounterPhaseKeys(
+    encounters.statusAt,
+    room.origin,
+    graph.activeEncounterSlotKeys,
   );
+  const played = scopeRoomEventGraph(graph, playedKeys);
   const dormant = (index: number): boolean =>
     played !== graph && !roomLifecycleEntryActive(played, entries[index]!);
   const stop = (
     kind: RoomStopCoverage['kind'],
     entryIndex: number,
-    at: RoomStopCoverage['at'],
+    stopAt: RoomStopCoverage['at'],
     placement = false,
   ): { readonly coverage: RoomStopCoverage; readonly entryIndex: number } => {
     const entry = entries[entryIndex];
+    // A row waiting on required actions not placed yet was not reached: the walk stops before it.
+    const answered =
+      stopAt === 'entry' && entry?.kind === 'action'
+        ? answeredBy(reasons, scopeRoomActionRoster(room.roomActionRoster, playedKeys), {
+            key: entry.action.key,
+            rank: entry.rank,
+          })
+        : undefined;
+    const at = answered === undefined ? stopAt : 'before';
     const coverage: RoomStopCoverage = Object.freeze({
       room: room.origin,
       kind,
@@ -841,6 +897,7 @@ function roomStop(
           }),
       at,
       ...(placement ? { placement: true as const } : {}),
+      ...(answered === undefined ? {} : { answeredBy: answered }),
     });
     return Object.freeze({ coverage, entryIndex });
   };
@@ -1044,6 +1101,21 @@ function roomStop(
     (entry, index) => entry.kind === 'boundary' && (unpassed < 0 || index < unpassed),
   );
   return stop('timeline', lastPassed + 1, 'before');
+}
+
+/** The blocking rows the walk reached: a stop before a row it answers claims none from there. */
+function reachedBlockingRows(
+  room: CanonicalAuthoredRoom,
+  rowKeys: readonly string[],
+  stop: { readonly coverage: RoomStopCoverage; readonly entryIndex: number } | undefined,
+): readonly string[] {
+  if (stop?.coverage.answeredBy === undefined) return rowKeys;
+  const unreached = new Set(
+    room.roomLifecycleTimeline.entries
+      .slice(stop.entryIndex)
+      .flatMap((entry) => (entry.kind === 'action' ? [entry.action.key] : [])),
+  );
+  return Object.freeze(rowKeys.filter((key) => !unreached.has(key)));
 }
 
 /**
@@ -1346,6 +1418,7 @@ export function publishSelectedCut(
     selected.reachedActions,
     rowKeys,
     selected.candidateArtifacts.encounters,
+    issue.reasons,
   );
   const evaluation = Object.freeze({
     history,
@@ -1369,7 +1442,7 @@ export function publishSelectedCut(
         : {
             roomTimeline: Object.freeze({
               room: block.owner.room.origin,
-              blockingRowKeys: rowKeys,
+              blockingRowKeys: reachedBlockingRows(block.owner.room, rowKeys, stopInRoom),
             }),
           }),
       ...(stopInRoom === undefined

@@ -109,6 +109,11 @@ export interface RoomActionRow {
   /** For a row on a replaced item: the reference placing the item it holds now. */
   readonly itemReference?: RoomActionReference;
   readonly executable: boolean;
+  /**
+   * A placed row the placement assessment refuses where it stands: its prefix,
+   * judged as the walk reaches it, holds a blocker, as a move there would.
+   */
+  readonly placementBlocked?: true;
 }
 
 export interface RoomActionProposal {

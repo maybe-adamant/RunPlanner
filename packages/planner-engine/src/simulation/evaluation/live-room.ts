@@ -103,7 +103,7 @@ import {
   type RoomActionRow,
 } from '../room-actions';
 import { timedPickupReference, type UnsettledPickupSource } from '../rewards/acquisition/artifacts';
-import { roomActionOrderEvidence, type SemanticFinding } from '../model';
+import { roomActionOrderFirst } from '../model';
 import { activeRoomActionRoster, authoredRoom, roomWalk } from './evaluated-room';
 import type { ProjectEvaluationAssembly } from './evaluation-products';
 import {
@@ -435,17 +435,27 @@ export interface LiveRoom {
   /**
    * The walk stopped in the room before passing its frontier. `placement`: at
    * a required item left unplaced at its deadline, which the frontier's items
-   * answer. `answered`: at a placed row that must wait on required actions not
-   * placed yet, each live at the frontier, whose placement answers it; `by`
-   * names their room action keys. `stop`: at any other block, which no
-   * frontier item answers. Absent once the walk passed it.
+   * answer. `answered`: before a placed row that must wait on required actions
+   * not placed yet, each placeable at the frontier, whose placement answers it;
+   * `by` names their room action keys, as the walk's stop does, and `waiting`
+   * the rows whose findings the walk stopped on, which those actions answer.
+   * `stop`: at any other block, which no frontier item answers. Absent once
+   * the walk passed it.
    */
   readonly blocked?: LiveRoomBlock;
 }
 
 export type LiveRoomBlock =
   | { readonly kind: 'placement' }
-  | { readonly kind: 'answered'; readonly by: readonly string[] }
+  | {
+      readonly kind: 'answered';
+      readonly by: readonly string[];
+      readonly waiting: readonly {
+        readonly row: RoomActionAddress;
+        /** The room action key of the action in `by` the row waits on. */
+        readonly on: string;
+      }[];
+    }
   | { readonly kind: 'stop' };
 
 /**
@@ -1865,7 +1875,10 @@ function buildLiveRoom(
     byGap.set(gap, step);
     rowGaps.set(key, byGap);
   };
-  for (const row of liveRows) if (row.rank !== null) addRowGap(row.key, row.rank - 1, STANDING);
+  // A placed row stands at its own gap only where its placement there is authorable.
+  for (const row of liveRows)
+    if (row.rank !== null && row.placementBlocked !== true)
+      addRowGap(row.key, row.rank - 1, STANDING);
   for (const proposal of roster.proposals) {
     if (!proposal.structurallyAuthorable || proposal.toIndex === undefined) continue;
     const row = rowByKey.get(roomActionKey(proposal.reference));
@@ -2407,10 +2420,21 @@ function buildLiveRoom(
       ? undefined
       : stop.placement === true
         ? frozen({ kind: 'placement' as const })
-        : answeredStop(walk.reasons ?? [], (key) => {
-            const row = rowByKey.get(key);
-            return requiredLive.has(key) && (row === undefined || row.rank === null);
-          });
+        : stop.answeredBy !== undefined
+          ? frozen({
+              kind: 'answered' as const,
+              by: stop.answeredBy,
+              // The rows whose findings the walk stopped on, each with the action it waits on.
+              waiting: frozen(
+                (walk.reasons ?? []).flatMap((reason) => {
+                  const on = roomActionOrderFirst(reason);
+                  return reason.origin.kind === 'roomAction' && on !== undefined
+                    ? [frozen({ row: reason.origin, on })]
+                    : [];
+                }),
+              ),
+            })
+          : frozen({ kind: 'stop' as const });
   return frozen({
     owner: room.origin,
     frontier,
@@ -2427,37 +2451,6 @@ function buildLiveRoom(
         }
       : {}),
   });
-}
-
-/**
- * A stop answered at the frontier: every finding the walk stops on is a
- * placed row's order finding naming an action that must come first (its
- * dependency, or a required action whose deadline or gate it waits on), and
- * each one named is a required action left unplaced and live at the
- * frontier. A finding naming a placed action asks for a move, and one whose
- * point never happens for a change elsewhere, so either keeps a plain stop.
- */
-function answeredStop(
-  reasons: readonly SemanticFinding[],
-  unplacedRequiredLive: (actionKey: string) => boolean,
-): LiveRoomBlock {
-  const by = new Set<string>();
-  for (const reason of reasons) {
-    const evidence = roomActionOrderEvidence(reason);
-    const named =
-      evidence === undefined
-        ? undefined
-        : evidence.reason === 'dependency'
-          ? evidence.prerequisite
-          : evidence.reason === 'pastDeadline' || evidence.unavailable === true
-            ? undefined
-            : evidence.requiredAction;
-    if (named === undefined || !unplacedRequiredLive(named)) return frozen({ kind: 'stop' });
-    by.add(named);
-  }
-  return by.size === 0
-    ? frozen({ kind: 'stop' })
-    : frozen({ kind: 'answered', by: frozen([...by]) });
 }
 
 /** The command placing a due delivery or a matured clocked drop. */

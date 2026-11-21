@@ -220,6 +220,20 @@ export function roomActionOrderEvidence(
     : undefined;
 }
 
+/**
+ * The action an order finding says must come first: its dependency, or a
+ * required action whose deadline or gate the row waits on. None for a row
+ * past its deadline or waiting on a point its room never reaches.
+ */
+export function roomActionOrderFirst(finding: SemanticFinding): string | undefined {
+  const evidence = roomActionOrderEvidence(finding);
+  if (evidence === undefined) return undefined;
+  if (evidence.reason === 'dependency') return evidence.prerequisite;
+  return evidence.reason === 'pastDeadline' || evidence.unavailable === true
+    ? undefined
+    : evidence.requiredAction;
+}
+
 export interface SemanticFinding {
   readonly code: FindingCode;
   readonly phase: SimulationPhase;

@@ -48,10 +48,10 @@ describe('run import of an Underworld victory with a Pickaxe beside an Exorcism 
 
   it('composes every room as the play its search judged', () => {
     expect(composed.filter((room) => !room.judged)).toEqual([]);
-    // H_Combat08's Athena follows Cage02 in the judged play, a fact a sweep's reading (which
-    // tried Cage01 and left it) does not author again; its three optional rewards are recorded uses.
+    // H_Combat08's Athena is read at its first cage the engine admits, Cage01: collecting the
+    // room then takes her talk before the second cage; its three optional rewards are recorded uses.
     const room = occurrence(imported.project, 'H-r26');
-    expect(room.encounters.gorgonResultByPhase['Cage02']).toMatchObject({
+    expect(room.encounters.gorgonResultByPhase['Cage01']).toMatchObject({
       athenaTriggerConditionMet: true,
     });
     expect(

@@ -162,6 +162,11 @@ export interface RoomStopCoverage {
   readonly at: 'entry' | 'before';
   /** The stop is a required item left unplaced at its deadline, which placing it answers. */
   readonly placement?: true;
+  /**
+   * The stop is before a placed row waiting on required actions not placed yet,
+   * each insertable at the row's gap, whose placement answers it: their room action keys.
+   */
+  readonly answeredBy?: readonly string[];
 }
 
 export interface PrefixBiomeEvaluationCoverage {

@@ -21,6 +21,7 @@ import {
   assessRoomActionInsertion,
   assessRoomActionMove,
   assessRoomActionOrder,
+  assessRoomActionPlacement,
   roomActionOrderContext,
   waitsOnUnplacedGate,
 } from '../../authored-project/room-actions/order-assessment';
@@ -100,6 +101,11 @@ export function assembleRoomActionRoster(options: {
       stale: entry === undefined,
       ...(itemReplaced ? { itemReplaced: true as const, itemReference: entry.reference } : {}),
       executable: entry !== undefined && !itemReplaced && !issueKeys.has(roomActionKey(reference)),
+      ...(entry !== undefined &&
+      !itemReplaced &&
+      assessRoomActionPlacement(options.order, index, context).blockers.length > 0
+        ? { placementBlocked: true as const }
+        : {}),
     });
   });
   for (const action of actions) {

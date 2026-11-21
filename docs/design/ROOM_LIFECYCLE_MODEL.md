@@ -942,17 +942,24 @@ is the gap the walk stands at, where the next action goes: the last gap before
 the room's published stop, or after the last row of a room the walk passes.
 Nothing past the frontier is live, since the walk has not reached it. The
 live row is this product at the frontier, and a Timeline gap's controls are
-the same product at that gap. The product says whether the walk stopped in
-the room before passing its frontier, and whether the live row answers the
-stop: at a required item left unplaced at its deadline, which the live row
-answers; at a placed row whose order finding names an action that must come
-first (its dependency, or a required action whose deadline or gate it waits
-on) which is a required action not placed yet, live at the frontier, so the
-live row answers it by offering that action alone; or at any other block,
-which no live item answers (an action named that is already placed, which a
-move answers, included), so the application shows no live row there and only
-the gap above the stopped row. The answer reads the finding the walk stopped
-on; it never judges the order again.
+the same product at that gap. The live row offers only what can be done at
+its point: a thing with no verb there is not on it, with no exception, a
+caged reward whose cage cannot be unlocked there included, though the
+spawned loot and the room map still show it. Waiting is said by the walk's
+stop and its finding, never by the live row. The product says whether the
+walk stopped in the room before passing its frontier, and whether the live
+row answers the stop: at a required item left unplaced at its deadline,
+which the live row answers; before a placed row whose order finding names an
+action that must come first (its dependency, or a required action whose
+deadline or gate it waits on), which is a required action not placed yet
+whose insertion at the row's gap the roster authorizes, so the live row
+answers it by offering that action alone and the row's finding is repaired
+there; or at any other block, which no live item answers (an action named
+that is already placed, which a move answers, included), so the application
+shows no live row there and only the gap above the stopped row. A placed row
+whose only problem is such a missing earlier action counts as not reached:
+the walk's stop sits before it, and the live room reads that stop, never
+judging the order again.
 
 A required item left unplaced never holds the walk where it spawns: the walk
 passes the event or action that spawns it, the item lies live on the ground,
@@ -1014,8 +1021,10 @@ Two kinds of item are live at a gap, and nothing else:
   where it has a legal action.
 
 An item's legal actions at a gap are what the engine already authorizes
-there; nothing is evaluated again. They are the row standing at the gap, the
-[roster's](#roster) authorable insertion of an unplaced row (a required
+there; nothing is evaluated again. They are the row standing at the gap,
+where the [roster's](#roster) placement assessment accepts it there (a placed
+row whose prefix holds a dependency, bound, required-first or gate blocker
+stands nowhere), the roster's authorable insertion of an unplaced row (a required
 action's canonical restore marked) and authorable move of a later row to the
 gap, and an object's new purchase or a derived pickup's placement (a due
 delivery, a matured drop, Gold Gold Gold's duplicate) at an index its command
