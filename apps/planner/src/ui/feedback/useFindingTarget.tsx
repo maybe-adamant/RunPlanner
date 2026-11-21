@@ -124,32 +124,6 @@ export function CopiedControlsScope({
   return <feedback.Provider value={value}>{children}</feedback.Provider>;
 }
 
-/**
- * Controls drawn where a staged edit leaves them, a copy of the controls they stand in for: read
- * ready as the staged plan reads them, and marking no finding while the edit is not taken.
- */
-export function StagedControlsScope({
-  children,
-  suffix,
-  workspace,
-}: {
-  readonly children: ReactNode;
-  readonly suffix: string;
-  readonly workspace: StructuredWorkspaceProjection;
-}) {
-  const outer = useContext(feedback);
-  const value = useMemo(
-    () => ({
-      ...outer,
-      authoringReadiness: workspace.authoringReadiness,
-      findings: emptyFindings,
-      copy: suffix,
-    }),
-    [outer, suffix, workspace],
-  );
-  return <feedback.Provider value={value}>{children}</feedback.Provider>;
-}
-
 /** A control's element id, suffixed inside a copy of controls shown elsewhere. */
 // eslint-disable-next-line react-refresh/only-export-components -- Reads the same feedback boundary.
 export function useControlElementId(): (id: string) => string {

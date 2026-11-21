@@ -1,4 +1,4 @@
-import { semanticAddressKey, type TargetAddress } from '@run-planner/engine/authored-project';
+import type { TargetAddress } from '@run-planner/engine/authored-project';
 import {
   requireWorkspaceInteraction,
   workspaceInteractionKey,
@@ -15,9 +15,7 @@ import {
   type WorkspaceRoomIcon,
   type WorkspaceRoomMap,
   type WorkspaceRoomPlanEnd,
-  type WorkspaceStagedEdit,
   type WorkspaceTopologyRemovalInteraction,
-  type StructuredWorkspaceProjection,
 } from '@planner/projections/structured-workspace';
 import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
@@ -42,7 +40,7 @@ import {
   MakeAnomalyAction,
   RevertAnomalyAction,
 } from './room-features/AnomalyControls';
-import { DoorFlowScope, DoorPicker, useDoorDraft, type DoorFlow } from './VerbPicker';
+import { DoorFlowScope, DoorPicker, type DoorFlow } from './VerbPicker';
 import { roomKindIcon } from './roomIcon';
 import { RoomNumberIcon, RoomOptionFace } from './RoomNumberIcon';
 import { DoorRewardEditor, DoorRewardHiddenTag, FixedRewardChip } from './DoorRewardEditor';
@@ -175,46 +173,47 @@ export function DoorRow({
   };
 }) {
   const mapLinks = useRoomMapLinks();
-  // Drawn while its door's flow is filled: the open picker is how it is used.
-  const pending = useDoorDraft();
   return (
-    <article
-      {...(pending
-        ? { 'aria-hidden': true, className: 'door-row door-row-pending', inert: true }
-        : { ...mapLinks(mapLink), ...anchor, className: 'door-row', tabIndex: -1 })}
-      aria-label={ariaLabel}
-      data-available={state.available}
-      {...(state.missing === undefined ? {} : { 'data-missing': state.missing })}
-      {...(state.picked === undefined ? {} : { 'data-picked': state.picked })}
-      {...(state.retained === undefined ? {} : { 'data-retained': state.retained })}
-    >
-      <span className="door-row-select">{selection}</span>
-      <span className="door-row-identity">{identity}</span>
-      <span className="door-row-room">{room}</span>
-      <span className="door-row-reward">{reward}</span>
-      <span className="door-row-secondary">{secondary}</span>
-      <span className="door-row-map">
-        {map === undefined ? null : (
-          <RoomMapLauncher
-            gameName={map.gameName}
-            hostId={map.hostId}
-            {...(map.points === undefined || roomMapCalibrations[map.gameName] === undefined
-              ? {}
-              : {
-                  legend: <RoomFeatureMapLegend gameName={map.gameName} map={map.points} />,
-                  overlay: (
-                    <RoomFeatureMapPoints
-                      gameName={map.gameName}
-                      map={map.points}
-                      title={map.title}
-                    />
-                  ),
-                })}
-            title={map.title}
-          />
-        )}
-      </span>
-    </article>
+    <DoorFlowScope>
+      <article
+        {...mapLinks(mapLink)}
+        aria-label={ariaLabel}
+        className="door-row"
+        data-available={state.available}
+        {...(state.missing === undefined ? {} : { 'data-missing': state.missing })}
+        {...(state.picked === undefined ? {} : { 'data-picked': state.picked })}
+        {...(state.retained === undefined ? {} : { 'data-retained': state.retained })}
+        {...anchor}
+        tabIndex={-1}
+      >
+        <span className="door-row-select">{selection}</span>
+        <span className="door-row-identity">{identity}</span>
+        <span className="door-row-room">{room}</span>
+        <span className="door-row-reward">{reward}</span>
+        <span className="door-row-secondary">{secondary}</span>
+        <span className="door-row-map">
+          {map === undefined ? null : (
+            <RoomMapLauncher
+              gameName={map.gameName}
+              hostId={map.hostId}
+              {...(map.points === undefined || roomMapCalibrations[map.gameName] === undefined
+                ? {}
+                : {
+                    legend: <RoomFeatureMapLegend gameName={map.gameName} map={map.points} />,
+                    overlay: (
+                      <RoomFeatureMapPoints
+                        gameName={map.gameName}
+                        map={map.points}
+                        title={map.title}
+                      />
+                    ),
+                  })}
+              title={map.title}
+            />
+          )}
+        </span>
+      </article>
+    </DoorFlowScope>
   );
 }
 
@@ -939,32 +938,6 @@ function DoorLockToggle({
   );
 }
 
-/** The batch of `owner`'s doors in a staged plan, placed or still its biome's frontier. */
-function stagedBatch(
-  workspace: StructuredWorkspaceProjection,
-  owner: BatchNode['owner'],
-): BatchNode | undefined {
-  const key = semanticAddressKey(owner);
-  for (const biome of workspace.route.biomes) {
-    for (const node of biome.nodes)
-      if (
-        (node.kind === 'ordinaryBatch' ||
-          node.kind === 'mixedBatch' ||
-          node.kind === 'takeoverBatch') &&
-        semanticAddressKey(node.owner) === key
-      )
-        return node;
-    const frontier = biome.frontier;
-    if (
-      frontier?.kind === 'exitDecision' &&
-      frontier.provisionalBatch !== undefined &&
-      semanticAddressKey(frontier.provisionalBatch.owner) === key
-    )
-      return frontier.provisionalBatch;
-  }
-  return undefined;
-}
-
 /**
  * A batch's doors as the Doors open row's detail: the batch rules, then one
  * row per door. The exit pick and the way on sit on the room's last row.
@@ -1013,19 +986,6 @@ export function BatchDoorsDetail({
       />
     );
   };
-  // A door's row as its flow's staged edit leaves it: the same door in the staged batch.
-  const drawStaged = (exitKey: string) => (staged: WorkspaceStagedEdit) => {
-    const batch = stagedBatch(staged.workspace, node.owner);
-    const target = batch?.targets.find((candidate) => candidate.exitKey === exitKey);
-    return batch === undefined || target === undefined ? undefined : (
-      <TargetRow
-        interactions={staged.workspace.interactions}
-        lock={lockFor(exitKey, target.index)}
-        node={batch}
-        target={target}
-      />
-    );
-  };
   return (
     <section
       aria-label="Door details"
@@ -1045,33 +1005,23 @@ export function BatchDoorsDetail({
             rewardNote={noteFor('rewardColumn')}
           />
           {shownTargets.map((target) => (
-            <DoorFlowScope
-              draw={drawStaged(target.exitKey)}
+            <TargetRow
               interactions={interactions}
               key={target.exitKey}
-            >
-              <TargetRow
-                interactions={interactions}
-                lock={lockFor(target.exitKey, target.index)}
-                node={node}
-                target={target}
-              />
-            </DoorFlowScope>
+              lock={lockFor(target.exitKey, target.index)}
+              node={node}
+              target={target}
+            />
           ))}
           {node.kind === 'takeoverBatch'
             ? null
             : shownMissing.map((target) => (
-                <DoorFlowScope
-                  draw={drawStaged(target.exitKey)}
+                <MissingTargetRow
                   interactions={interactions}
                   key={target.exitKey}
-                >
-                  <MissingTargetRow
-                    interactions={interactions}
-                    lock={lockFor(target.exitKey, target.index)}
-                    target={target}
-                  />
-                </DoorFlowScope>
+                  lock={lockFor(target.exitKey, target.index)}
+                  target={target}
+                />
               ))}
           {shownExits.map((control) =>
             control === undefined ? null : (

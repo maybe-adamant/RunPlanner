@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   applyProjectCommand,
   createBiomeAddress,
-  createExitDecisionAddress,
   createRouteAddress,
   createOccurrenceAddress,
   createOccurrenceId,
@@ -117,58 +116,6 @@ async function roomThenBoon(view: View): Promise<string[]> {
   steps.push(stepLabel());
   await pickOther(view);
   return steps;
-}
-
-/** A Fields room whose doors are not chosen yet, its door roll set: Door 1 waits for its room. */
-function freshFieldsDoors(): {
-  readonly project: ProjectDocument;
-  readonly room: OccurrenceAddress;
-} {
-  const id = createOccurrenceId('golden-h-combat02');
-  const decision = createExitDecisionAddress(goldenHBiome, {
-    kind: 'occurrence',
-    occurrenceId: id,
-  });
-  let project = applyProjectCommand(createGoldenFGHIProject(), catalog, {
-    kind: 'RemoveExitDecision',
-    decision,
-  });
-  project = applyProjectCommand(project, catalog, { kind: 'CreateBatch', decision });
-  project = applyProjectCommand(project, catalog, {
-    kind: 'ReplaceFieldsCageOutcome',
-    decision,
-    cageOutcome: 'max',
-  });
-  return { project, room: createOccurrenceAddress(goldenHBiome, id) };
-}
-
-/** The door's row drawn pending while its flow is filled. */
-const pendingRow = () => document.querySelector<HTMLElement>('.door-row-pending');
-
-/** The pending row's field the open step fills: the room, or a reward by its place. */
-const currentField = () =>
-  pendingRow()?.querySelector<HTMLElement>('[data-current]')?.dataset.rowField;
-
-/** The pending row's reward chips, by name, an empty one as its name alone. */
-const pendingRewards = () =>
-  [...(pendingRow()?.querySelectorAll<HTMLElement>('.door-row-reward button') ?? [])].map(
-    (chip) => `${chip.getAttribute('aria-label')}${chip.dataset.unknown === 'true' ? ' ?' : ''}`,
-  );
-
-/** Picks the open step's first open option whose name matches. */
-async function pickOpen(view: View, name: RegExp): Promise<string> {
-  const option = await waitFor(() => {
-    const found = [
-      ...document.querySelectorAll<HTMLElement>(
-        '.contextual-picker-popover [role="option"]:not([aria-disabled="true"])',
-      ),
-    ].find((candidate) => name.test(candidate.textContent ?? ''));
-    expect(found).toBeTruthy();
-    return found!;
-  });
-  const label = option.querySelector('.contextual-picker-item-label')?.textContent ?? '';
-  await view.user.click(option);
-  return label;
 }
 
 describe('a door as one flow', () => {
@@ -346,86 +293,6 @@ describe('a door as one flow', () => {
     await waitFor(() => expect(picker.contains(document.activeElement)).toBe(true));
     await view.user.keyboard('{Shift>}{Tab}{/Shift}');
     expect(document.activeElement).toBe(within(doors).getByRole('button', { name: 'Door 1 room' }));
-  });
-
-  it('draws a Fields door as its settled row while filled: the room, then each empty cage in turn', async () => {
-    const { project, room } = freshFieldsDoors();
-    const view = await roomTimeline(project, room);
-    const before = history(view);
-    const doors = expandDoors();
-    const published = within(doors).getByRole('article', { name: 'Door 1 unspecified room offer' });
-    await view.user.click(within(doors).getByRole('button', { name: 'Door 1 room' }));
-    const picked = await pickOpen(view, /^Combat/);
-    // The picked room on the row, pending, with one empty control per cage the room holds.
-    await waitFor(() => expect(pendingRow()).not.toBeNull());
-    expect(published.closest('[hidden]')).not.toBeNull();
-    const roomField = pendingRow()!.querySelector('[data-row-field="room"]')!;
-    expect(roomField.textContent).toContain(picked.replace(/ \(.*$/, ''));
-    const cages = pendingRewards();
-    expect(cages.length).toBeGreaterThanOrEqual(2);
-    expect(cages).toEqual(cages.map((_, index) => `Cage ${index + 1} ?`));
-    // The picker moves to Cage 1; its type, then its god, stay at that cage.
-    expect(currentField()).toBe('0');
-    expect(stepLabel()).toContain('Cage 1');
-    await pickOpen(view, /^Boon/);
-    await waitFor(() => expect(stepOptions().length).toBeGreaterThan(1));
-    expect(currentField()).toBe('0');
-    await pickOther(view);
-    // Cage 1 shows its pick as settled; the picker moves on to Cage 2.
-    await waitFor(() => expect(currentField()).toBe('1'));
-    expect(pendingRewards()[0]).toMatch(/^Cage 1: Boon/);
-    expect(pendingRewards()[1]).toBe('Cage 2 ?');
-    expect(history(view).edits).toBe(before.edits);
-    for (let cage = 1; cage < cages.length; cage += 1) {
-      await waitFor(() => expect(currentField()).toBe(String(cage)));
-      await pickOpen(view, /^(Max Health|Gold|Max Magick|Pom)/);
-    }
-    // One edit, the row as it was drawn, no longer pending.
-    await waitFor(() => expect(history(view).edits).toBe(before.edits + 1));
-    expect(pendingRow()).toBeNull();
-    const taken = within(expandDoors()).getAllByRole('article')[0]!;
-    expect(within(taken).getByRole('button', { name: 'Door 1 room' }).textContent).toContain(
-      picked.replace(/ \(.*$/, ''),
-    );
-    expect(within(taken).getAllByRole('button', { name: /^Cage \d: / })).toHaveLength(cages.length);
-    await expectOneEdit(view, before);
-  });
-
-  it('leaves a Fields door’s row as it was when its flow is dropped after the room', async () => {
-    const { project, room } = freshFieldsDoors();
-    const view = await roomTimeline(project, room);
-    const before = history(view);
-    const doors = expandDoors();
-    const row = () => within(doors).getByRole('article', { name: 'Door 1 unspecified room offer' });
-    const rowBefore = row().outerHTML;
-    await view.user.click(within(doors).getByRole('button', { name: 'Door 1 room' }));
-    await pickOpen(view, /^Combat/);
-    await waitFor(() => expect(currentField()).toBe('0'));
-    await view.user.keyboard('{Escape}');
-    expect(pendingRow()).toBeNull();
-    expect(document.querySelector('.contextual-picker-popover')).toBeNull();
-    expect(row().closest('[hidden]')).toBeNull();
-    expect(row().outerHTML).toBe(rowBefore);
-    expect(history(view)).toEqual(before);
-  });
-
-  it('draws a door’s new room with its reward, then moves the picker to that reward', async () => {
-    const view = await roomTimeline(loadUnderworldFGCheckpoint(), fRoom);
-    const before = history(view);
-    await view.user.click(within(expandDoors()).getByRole('button', { name: 'Door 1 room' }));
-    const picked = await pickOther(view);
-    await waitFor(() => expect(pendingRow()).not.toBeNull());
-    expect(pendingRow()!.querySelector('[data-row-field="room"]')!.textContent).toContain(
-      picked.replace(/ \(.*$/, ''),
-    );
-    expect(pendingRewards()).toHaveLength(1);
-    expect(pendingRewards()[0]).toMatch(/^Reward/);
-    expect(currentField()).toBe('0');
-    await pickOpen(view, /^Boon/);
-    await waitFor(() => expect(stepOptions().length).toBeGreaterThan(1));
-    expect(currentField()).toBe('0');
-    await pickOther(view);
-    await expectOneEdit(view, before);
   });
 
   it('takes a Ship door’s room alone', async () => {
