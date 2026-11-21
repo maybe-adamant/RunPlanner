@@ -1164,6 +1164,20 @@ select {
   background: rgb(78 70 70 / 18%);
 }
 
+/* A door being filled, read as the row it settles into: its picks so far are not taken. */
+.door-row.door-row-pending {
+  border-radius: 4px;
+  outline: 1.5px dashed color-mix(in srgb, var(--selection-accent) 55%, transparent);
+  outline-offset: -1.5px;
+}
+
+/* The field being asked, its picker open under it. */
+.door-row-pending .live-action-menu[data-current] > :first-child {
+  border-radius: 8px;
+  outline: 1.5px solid var(--selection-accent);
+  outline-offset: 2px;
+}
+
 .door-row[data-available='false'] .door-row-room,
 .door-row[data-available='false'] .door-row-identity {
   opacity: 0.6;

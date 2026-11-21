@@ -103,8 +103,22 @@ const alwaysLocked: NonNullable<TargetFeedback['authoringReadiness']> = () => 'l
 
 /** Content past the plan end: every bound control inside is read-only. */
 export function ReadOnlyFindingScope({ children }: { readonly children: ReactNode }) {
+  return <AuthoringReadinessScope readiness={alwaysLocked}>{children}</AuthoringReadinessScope>;
+}
+
+/**
+ * Controls whose owners are read in another plan than the published one, such as a decision's
+ * pending row read in its staged edit: they read ready or locked as that plan reads them.
+ */
+export function AuthoringReadinessScope({
+  children,
+  readiness,
+}: {
+  readonly children: ReactNode;
+  readonly readiness: NonNullable<TargetFeedback['authoringReadiness']>;
+}) {
   const outer = useContext(feedback);
-  const value = useMemo(() => ({ ...outer, authoringReadiness: alwaysLocked }), [outer]);
+  const value = useMemo(() => ({ ...outer, authoringReadiness: readiness }), [outer, readiness]);
   return <feedback.Provider value={value}>{children}</feedback.Provider>;
 }
 

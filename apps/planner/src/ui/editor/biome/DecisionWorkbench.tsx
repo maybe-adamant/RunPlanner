@@ -1,4 +1,4 @@
-import type { TargetAddress } from '@run-planner/engine/authored-project';
+import { semanticAddressKey, type TargetAddress } from '@run-planner/engine/authored-project';
 import {
   requireWorkspaceInteraction,
   workspaceInteractionKey,
@@ -16,11 +16,13 @@ import {
   type WorkspaceRoomMap,
   type WorkspaceRoomPlanEnd,
   type WorkspaceTopologyRemovalInteraction,
+  type StructuredWorkspaceProjection,
 } from '@planner/projections/structured-workspace';
 import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import {
+  AuthoringReadinessScope,
   useAuthoringLocked,
   useFindingAnchor,
   useFindingTarget,
@@ -79,6 +81,7 @@ function DoorRoomTrigger({
   interactionKey,
   interactions,
   placeholder = 'Select a room',
+  shown,
 }: {
   readonly door: DoorFlow;
   readonly idPrefix: string;
@@ -86,6 +89,8 @@ function DoorRoomTrigger({
   readonly interactionKey: string;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly placeholder?: string;
+  /** The room a pending flow leads the door to, shown in place of the published one. */
+  readonly shown?: WorkspacePhysicalTarget['door']['room'];
 }) {
   const interaction = requireWorkspaceInteraction(interactions.rooms, interactionKey);
   const findingTarget = useFindingTarget();
@@ -98,8 +103,18 @@ function DoorRoomTrigger({
     interaction.kind === 'decisionEntryRoom' ? interaction.readinessOwner : interaction.owner,
   );
   const selected = interaction.selected;
-  const icon = selected === undefined ? undefined : roomKindIcon(interaction.roomIcon(selected));
-  const badge = selected === undefined ? undefined : interaction.roomNumber(selected);
+  const icon =
+    shown !== undefined
+      ? roomKindIcon(shown.roomIcon)
+      : selected === undefined
+        ? undefined
+        : roomKindIcon(interaction.roomIcon(selected));
+  const badge =
+    shown !== undefined
+      ? shown.roomNumber
+      : selected === undefined
+        ? undefined
+        : interaction.roomNumber(selected);
   const label = `Door ${index} room`;
   return (
     <div className="field-control contextual-picker field-control-inline">
@@ -123,7 +138,7 @@ function DoorRoomTrigger({
                 </span>
               </span>
             )}
-            <span>{selected?.label ?? placeholder}</span>
+            <span>{shown?.label ?? selected?.label ?? placeholder}</span>
           </span>
         </button>
       </DoorPicker>
@@ -142,6 +157,7 @@ export function DoorRow({
   identity,
   map,
   mapLink,
+  pending = false,
   reward,
   room,
   secondary,
@@ -160,6 +176,8 @@ export function DoorRow({
   };
   /** The exit's point on its own room's map, previewed while the row is hovered or focused. */
   readonly mapLink?: RoomMapHighlight;
+  /** Read where its door's flow, still being filled, leaves it. */
+  readonly pending?: boolean;
   readonly reward?: ReactNode;
   readonly room: ReactNode;
   readonly secondary?: ReactNode;
@@ -174,46 +192,44 @@ export function DoorRow({
 }) {
   const mapLinks = useRoomMapLinks();
   return (
-    <DoorFlowScope>
-      <article
-        {...mapLinks(mapLink)}
-        aria-label={ariaLabel}
-        className="door-row"
-        data-available={state.available}
-        {...(state.missing === undefined ? {} : { 'data-missing': state.missing })}
-        {...(state.picked === undefined ? {} : { 'data-picked': state.picked })}
-        {...(state.retained === undefined ? {} : { 'data-retained': state.retained })}
-        {...anchor}
-        tabIndex={-1}
-      >
-        <span className="door-row-select">{selection}</span>
-        <span className="door-row-identity">{identity}</span>
-        <span className="door-row-room">{room}</span>
-        <span className="door-row-reward">{reward}</span>
-        <span className="door-row-secondary">{secondary}</span>
-        <span className="door-row-map">
-          {map === undefined ? null : (
-            <RoomMapLauncher
-              gameName={map.gameName}
-              hostId={map.hostId}
-              {...(map.points === undefined || roomMapCalibrations[map.gameName] === undefined
-                ? {}
-                : {
-                    legend: <RoomFeatureMapLegend gameName={map.gameName} map={map.points} />,
-                    overlay: (
-                      <RoomFeatureMapPoints
-                        gameName={map.gameName}
-                        map={map.points}
-                        title={map.title}
-                      />
-                    ),
-                  })}
-              title={map.title}
-            />
-          )}
-        </span>
-      </article>
-    </DoorFlowScope>
+    <article
+      {...mapLinks(mapLink)}
+      aria-label={ariaLabel}
+      className={pending ? 'door-row door-row-pending' : 'door-row'}
+      data-available={state.available}
+      {...(state.missing === undefined ? {} : { 'data-missing': state.missing })}
+      {...(state.picked === undefined ? {} : { 'data-picked': state.picked })}
+      {...(state.retained === undefined ? {} : { 'data-retained': state.retained })}
+      {...anchor}
+      tabIndex={-1}
+    >
+      <span className="door-row-select">{selection}</span>
+      <span className="door-row-identity">{identity}</span>
+      <span className="door-row-room">{room}</span>
+      <span className="door-row-reward">{reward}</span>
+      <span className="door-row-secondary">{secondary}</span>
+      <span className="door-row-map">
+        {map === undefined ? null : (
+          <RoomMapLauncher
+            gameName={map.gameName}
+            hostId={map.hostId}
+            {...(map.points === undefined || roomMapCalibrations[map.gameName] === undefined
+              ? {}
+              : {
+                  legend: <RoomFeatureMapLegend gameName={map.gameName} map={map.points} />,
+                  overlay: (
+                    <RoomFeatureMapPoints
+                      gameName={map.gameName}
+                      map={map.points}
+                      title={map.title}
+                    />
+                  ),
+                })}
+            title={map.title}
+          />
+        )}
+      </span>
+    </article>
   );
 }
 
@@ -396,77 +412,203 @@ function firstDrawDoor(door: WorkspacePhysicalTarget['door']): WorkspacePhysical
   };
 }
 
-function TargetRow({
+/** A door of a batch as published: placed, or still without a room. */
+type BatchExit =
+  | { readonly kind: 'target'; readonly target: WorkspacePhysicalTarget }
+  | { readonly kind: 'missing'; readonly target: WorkspaceMissingPhysicalTarget };
+
+/** A door as its flow's staged edit leaves it: the same door of the same batch, in that plan. */
+interface PendingDoor {
+  readonly target: WorkspacePhysicalTarget;
+  readonly workspace: StructuredWorkspaceProjection;
+}
+
+/** The door at `exitKey` among `owner`'s doors in a staged plan, placed or still its frontier. */
+function stagedDoor(
+  workspace: StructuredWorkspaceProjection,
+  owner: BatchNode['owner'],
+  exitKey: string,
+): PendingDoor | undefined {
+  const key = semanticAddressKey(owner);
+  for (const biome of workspace.route.biomes) {
+    const batches: (BatchNode | undefined)[] = [
+      ...biome.nodes.filter(
+        (node): node is BatchNode =>
+          node.kind === 'ordinaryBatch' ||
+          node.kind === 'mixedBatch' ||
+          node.kind === 'takeoverBatch',
+      ),
+      biome.frontier?.kind === 'exitDecision' ? biome.frontier.provisionalBatch : undefined,
+    ];
+    const batch = batches.find(
+      (candidate) => candidate !== undefined && semanticAddressKey(candidate.owner) === key,
+    );
+    const target = batch?.targets.find((candidate) => candidate.exitKey === exitKey);
+    if (target !== undefined) return { target, workspace };
+  }
+  return undefined;
+}
+
+/**
+ * One door of a batch as its row. Its room and the rewards it shows are one flow and one edit;
+ * while that edit is staged, this same row reads its room and rewards where the edit leaves
+ * them, pending, and the flow's picker moves to each reward control the staged door has.
+ */
+function BatchExitRow({
+  exit,
   interactions,
   lock,
   node,
-  target,
 }: {
+  readonly exit: BatchExit;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly lock: ReactNode;
   readonly node: BatchNode;
-  readonly target: WorkspacePhysicalTarget;
+}) {
+  return (
+    <DoorFlowScope interactions={interactions}>
+      {(pending) => (
+        <BatchExitCells
+          exit={exit}
+          interactions={interactions}
+          lock={lock}
+          node={node}
+          {...(pending === undefined
+            ? {}
+            : {
+                pending: stagedDoor(pending.staged.workspace, node.owner, exit.target.exitKey),
+              })}
+        />
+      )}
+    </DoorFlowScope>
+  );
+}
+
+/** What a door without a room waits on before its room can be chosen. */
+const missingTargetWaits = {
+  awaitingPriorExit: "Select the earlier door's room first",
+  awaitingBatchRewardStore: 'Select the reward pool first',
+  awaitingFieldsCageOutcome: 'Select the Fields door roll first',
+} as const;
+
+function BatchExitCells({
+  exit,
+  interactions,
+  lock,
+  node,
+  pending,
+}: {
+  readonly exit: BatchExit;
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly lock: ReactNode;
+  readonly node: BatchNode;
+  readonly pending?: PendingDoor | undefined;
 }) {
   const findingAnchor = useFindingAnchor();
   const dispatch = useAppDispatch();
-  const door = target.door;
-  const authorsRoom =
-    node.targetInteraction === 'replaceable' &&
-    door.room.roomPicker !== undefined &&
-    door.room.anomaly === undefined;
+  const { target } = exit;
+  const published = exit.kind === 'target' ? exit.target : undefined;
+  // The room's picker where it is chosen here, from the published plan.
+  const roomInteractionKey = ((): string | undefined => {
+    if (exit.kind === 'missing') {
+      const canEnterDecision =
+        interactions.rooms.get(target.marker.focusKey)?.kind === 'decisionEntryRoom';
+      return exit.target.authoring.kind === 'ready' || canEnterDecision
+        ? target.marker.focusKey
+        : undefined;
+    }
+    const room = exit.target.door.room;
+    return node.targetInteraction === 'replaceable' &&
+      room.roomPicker !== undefined &&
+      room.anomaly === undefined
+      ? workspaceInteractionKey(room.roomPicker.address)
+      : undefined;
+  })();
+  // The door the row shows: where the pending edit leaves it, else as published.
+  const shown = pending?.target ?? published;
+  const door = shown?.door;
   // The door as one unit: its room where chosen here, then the rewards it shows.
   const flow: DoorFlow = {
-    ...(authorsRoom && door.room.roomPicker !== undefined
-      ? { roomInteractionKey: workspaceInteractionKey(door.room.roomPicker.address) }
-      : {}),
-    room: door.room.address,
+    ...(roomInteractionKey === undefined ? {} : { roomInteractionKey }),
+    ...(door === undefined ? {} : { room: door.room.address }),
   };
   const replaceWithAnomaly =
-    !target.selected || target.anomalyTakeover === undefined ? null : (
+    published === undefined ||
+    pending !== undefined ||
+    !published.selected ||
+    published.anomalyTakeover === undefined ? null : (
       <MakeAnomalyAction
         onMake={() =>
           dispatch(
             authoredProjectCommandDispatched({
               kind: 'SwitchTargetToAnomaly',
-              target: targetAddress(target.marker),
+              target: targetAddress(published.marker),
             }),
           )
         }
       />
     );
+  const reward =
+    door === undefined ? undefined : (
+      <DoorRewardEditor
+        door={firstDrawDoor(door)}
+        flow={flow}
+        {...(published === undefined ? {} : { focusOwner: published.marker.address })}
+        idPrefix={`door-${target.marker.focusKey}`}
+        interactions={pending?.workspace.interactions ?? interactions}
+        layout="row"
+      />
+    );
   return (
     <DoorRow
-      {...(authorsRoom ? {} : { anchor: findingAnchor(target.marker.address) })}
-      ariaLabel={`${door.room.label} room offer`}
+      {...(roomInteractionKey === undefined
+        ? { anchor: findingAnchor(target.marker.address) }
+        : {})}
+      ariaLabel={
+        published === undefined
+          ? `Door ${target.index} unspecified room offer`
+          : `${published.door.room.label} room offer`
+      }
       identity={
         <DoorNumber exitTypeLabel={target.exitTypeLabel} index={target.index} lock={lock} />
       }
-      map={{
-        gameName: door.room.gameName,
-        hostId: target.marker.focusKey,
-        points: door.room.map,
-        title: door.room.label,
-      }}
+      {...(shown === undefined || door === undefined
+        ? {}
+        : {
+            map: {
+              gameName: door.room.gameName,
+              hostId: shown.marker.focusKey,
+              points: door.room.map,
+              title: door.room.label,
+            },
+          })}
       mapLink={{ kind: 'door', doorIndex: target.index }}
+      pending={pending !== undefined}
       reward={
-        <DoorRewardEditor
-          door={firstDrawDoor(door)}
-          flow={flow}
-          focusOwner={target.marker.address}
-          idPrefix={`door-${target.marker.focusKey}`}
-          interactions={interactions}
-          layout="row"
-        />
+        pending === undefined || reward === undefined ? (
+          reward
+        ) : (
+          // Read in the staged plan, where the pending door's rewards exist.
+          <AuthoringReadinessScope readiness={pending.workspace.authoringReadiness}>
+            {reward}
+          </AuthoringReadinessScope>
+        )
       }
       room={
-        authorsRoom && flow.roomInteractionKey !== undefined ? (
+        roomInteractionKey !== undefined ? (
           <DoorRoomTrigger
             door={flow}
             idPrefix={`target-${target.marker.focusKey}`}
             index={target.index}
-            interactionKey={flow.roomInteractionKey}
+            interactionKey={roomInteractionKey}
             interactions={interactions}
+            {...(exit.kind === 'missing' ? { placeholder: 'Choose room' } : {})}
+            {...(pending === undefined ? {} : { shown: pending.target.door.room })}
           />
+        ) : door === undefined ? (
+          exit.kind === 'missing' && exit.target.authoring.kind !== 'ready' ? (
+            <DoorRowWaiting>{missingTargetWaits[exit.target.authoring.kind]}</DoorRowWaiting>
+          ) : null
         ) : door.room.anomaly !== undefined ? (
           <AnomalyRoomControl ariaLabel={`Door ${target.index} room`} room={door.room} />
         ) : (
@@ -478,64 +620,25 @@ function TargetRow({
         )
       }
       secondary={
-        <>
-          <DoorRewardHiddenTag door={door} />
-          {replaceWithAnomaly}
-          {door.room.anomaly === undefined ? null : <RevertAnomalyAction room={door.room} />}
-        </>
-      }
-      state={{
-        available: target.physicalState === 'available',
-        picked: target.selected,
-        retained: target.retained,
-      }}
-    />
-  );
-}
-
-/** What a door without a room waits on before its room can be chosen. */
-const missingTargetWaits = {
-  awaitingPriorExit: "Select the earlier door's room first",
-  awaitingBatchRewardStore: 'Select the reward pool first',
-  awaitingFieldsCageOutcome: 'Select the Fields door roll first',
-} as const;
-
-function MissingTargetRow({
-  interactions,
-  lock,
-  target,
-}: {
-  readonly interactions: WorkspaceInteractionCatalog;
-  readonly lock: ReactNode;
-  readonly target: WorkspaceMissingPhysicalTarget;
-}) {
-  const findingAnchor = useFindingAnchor();
-  const interaction = interactions.rooms.get(target.marker.focusKey);
-  const canEnterDecision = interaction?.kind === 'decisionEntryRoom';
-  const canAuthorRoom = target.authoring.kind === 'ready' || canEnterDecision;
-  return (
-    <DoorRow
-      {...(canAuthorRoom ? {} : { anchor: findingAnchor(target.marker.address) })}
-      ariaLabel={`Door ${target.index} unspecified room offer`}
-      mapLink={{ kind: 'door', doorIndex: target.index }}
-      identity={
-        <DoorNumber exitTypeLabel={target.exitTypeLabel} index={target.index} lock={lock} />
-      }
-      room={
-        canAuthorRoom ? (
-          <DoorRoomTrigger
-            door={{ roomInteractionKey: target.marker.focusKey }}
-            idPrefix={`target-${target.marker.focusKey}`}
-            index={target.index}
-            interactionKey={target.marker.focusKey}
-            interactions={interactions}
-            placeholder="Choose room"
-          />
-        ) : (
-          <DoorRowWaiting>{missingTargetWaits[target.authoring.kind]}</DoorRowWaiting>
+        door === undefined ? undefined : (
+          <>
+            <DoorRewardHiddenTag door={door} />
+            {replaceWithAnomaly}
+            {pending !== undefined || door.room.anomaly === undefined ? null : (
+              <RevertAnomalyAction room={door.room} />
+            )}
+          </>
         )
       }
-      state={{ available: true, missing: true }}
+      state={
+        shown === undefined
+          ? { available: true, missing: true }
+          : {
+              available: shown.physicalState === 'available',
+              picked: shown.selected,
+              retained: shown.retained,
+            }
+      }
     />
   );
 }
@@ -963,12 +1066,13 @@ export function BatchDoorsDetail({
   const findingAnchor = useFindingAnchor();
   const showsDoor = (index: number) =>
     shows === undefined || (shows.kind === 'door' && shows.index === index);
-  const shownTargets = node.targets.filter((target) => showsDoor(target.index));
-  const shownMissing =
-    node.kind === 'takeoverBatch'
+  const shownExits: readonly BatchExit[] = [
+    ...node.targets.map((target) => ({ kind: 'target' as const, target })),
+    ...(node.kind === 'takeoverBatch'
       ? []
-      : node.missingTargets.filter((target) => showsDoor(target.index));
-  const shownExits = [
+      : node.missingTargets.map((target) => ({ kind: 'missing' as const, target }))),
+  ].filter((exit) => showsDoor(exit.target.index));
+  const shownAdditionalExits = [
     shows === undefined || shows.kind === 'contract' ? node.zagreusContract : undefined,
     shows === undefined || shows.kind === 'chaos' ? node.chaos : undefined,
   ];
@@ -1004,26 +1108,17 @@ export function BatchDoorsDetail({
             {...(repair === undefined ? {} : { action: repair })}
             rewardNote={noteFor('rewardColumn')}
           />
-          {shownTargets.map((target) => (
-            <TargetRow
+          {/* One list keyed by exit, so a door keeps its row as its room is placed. */}
+          {shownExits.map((exit) => (
+            <BatchExitRow
+              exit={exit}
               interactions={interactions}
-              key={target.exitKey}
-              lock={lockFor(target.exitKey, target.index)}
+              key={exit.target.exitKey}
+              lock={lockFor(exit.target.exitKey, exit.target.index)}
               node={node}
-              target={target}
             />
           ))}
-          {node.kind === 'takeoverBatch'
-            ? null
-            : shownMissing.map((target) => (
-                <MissingTargetRow
-                  interactions={interactions}
-                  key={target.exitKey}
-                  lock={lockFor(target.exitKey, target.index)}
-                  target={target}
-                />
-              ))}
-          {shownExits.map((control) =>
+          {shownAdditionalExits.map((control) =>
             control === undefined ? null : (
               <AdditionalExitRow
                 control={control}

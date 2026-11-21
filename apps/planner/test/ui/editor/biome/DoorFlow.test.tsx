@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   applyProjectCommand,
   createBiomeAddress,
+  createExitDecisionAddress,
   createRouteAddress,
   createOccurrenceAddress,
   createOccurrenceId,
@@ -117,6 +118,208 @@ async function roomThenBoon(view: View): Promise<string[]> {
   await pickOther(view);
   return steps;
 }
+
+/** A Fields room whose doors are not chosen yet, its door roll set: Door 1 waits for its room. */
+function freshFieldsDoors(): {
+  readonly project: ProjectDocument;
+  readonly room: OccurrenceAddress;
+} {
+  const id = createOccurrenceId('golden-h-combat02');
+  const decision = createExitDecisionAddress(goldenHBiome, {
+    kind: 'occurrence',
+    occurrenceId: id,
+  });
+  let project = applyProjectCommand(createGoldenFGHIProject(), catalog, {
+    kind: 'RemoveExitDecision',
+    decision,
+  });
+  project = applyProjectCommand(project, catalog, { kind: 'CreateBatch', decision });
+  project = applyProjectCommand(project, catalog, {
+    kind: 'ReplaceFieldsCageOutcome',
+    decision,
+    cageOutcome: 'max',
+  });
+  return { project, room: createOccurrenceAddress(goldenHBiome, id) };
+}
+
+/** The door rows read pending while their flow is filled. */
+const pendingRows = () => [...document.querySelectorAll<HTMLElement>('.door-row-pending')];
+
+/** The control of the pending row's field the open step fills, by name. */
+const currentField = () =>
+  pendingRows()[0]
+    ?.querySelector<HTMLElement>('[data-current] > :first-child')
+    ?.getAttribute('aria-label');
+
+/** A row's reward chips by name, an empty one marked `?`. */
+const rewardChips = (row: HTMLElement) =>
+  [...row.querySelectorAll<HTMLElement>('.door-row-reward button')].map(
+    (chip) => `${chip.getAttribute('aria-label')}${chip.dataset.unknown === 'true' ? ' ?' : ''}`,
+  );
+
+/** The door state a row reads, which a pending row reads where its edit leaves it. */
+const rowState = new Set([
+  'class',
+  'data-available',
+  'data-missing',
+  'data-picked',
+  'data-retained',
+]);
+
+/** A row's own attributes: its name, findings anchor and map pointer mark. */
+const ownAttributes = (row: HTMLElement) =>
+  [...row.attributes]
+    .filter((attribute) => !rowState.has(attribute.name))
+    .map((attribute) => `${attribute.name}=${attribute.value}`)
+    .sort();
+
+/** A row as read: its attributes in any order and its cells. */
+const rowRead = (row: HTMLElement) => ({
+  attributes: [...row.attributes].map((attribute) => `${attribute.name}=${attribute.value}`).sort(),
+  cells: row.innerHTML,
+});
+
+/** Picks the open step's first open option whose name matches; returns its name. */
+async function pickOpen(view: View, name: RegExp): Promise<string> {
+  const option = await waitFor(() => {
+    const found = [
+      ...document.querySelectorAll<HTMLElement>(
+        '.contextual-picker-popover [role="option"]:not([aria-disabled="true"])',
+      ),
+    ].find((candidate) => name.test(candidate.textContent ?? ''));
+    expect(found).toBeTruthy();
+    return found!;
+  });
+  const label = option.querySelector('.contextual-picker-item-label')?.textContent ?? '';
+  await view.user.click(option);
+  return label;
+}
+
+/** A room option's name as its trigger shows it. */
+const roomName = (option: string) => option.replace(/ \(.*$/, '');
+
+describe('a door filled on its own row', () => {
+  it('reads a Fields door where its room leaves it, then moves the picker to each cage in turn', async () => {
+    const { project, room } = freshFieldsDoors();
+    const view = await roomTimeline(project, room);
+    const before = history(view);
+    const doors = expandDoors();
+    const row = within(doors).getByRole('article', { name: 'Door 1 unspecified room offer' });
+    await view.user.click(within(row).getByRole('button', { name: 'Door 1 room' }));
+    const picked = roomName(await pickOpen(view, /^Combat/));
+    // The same row, pending: the picked room and one empty control per cage that room holds.
+    await waitFor(() => expect(pendingRows()).toEqual([row]));
+    expect(within(row).getByRole('button', { name: 'Door 1 room' }).textContent).toContain(picked);
+    const cages = rewardChips(row);
+    expect(cages.length).toBeGreaterThanOrEqual(2);
+    expect(cages.length).toBeLessThanOrEqual(3);
+    expect(cages).toEqual(cages.map((_, index) => `Cage ${index + 1} ?`));
+    // Read in the staged plan, the cages are open to edit as they will be once taken.
+    for (const chip of row.querySelectorAll<HTMLButtonElement>('.door-row-reward button'))
+      expect(chip.disabled).toBe(false);
+    // The picker moves to Cage 1; its type, then its god, stay at that cage.
+    await waitFor(() => expect(currentField()).toBe('Cage 1'));
+    expect(stepLabel()).toContain('Cage 1');
+    await pickOpen(view, /^Boon/);
+    await waitFor(() => expect(stepOptions().length).toBeGreaterThan(1));
+    expect(currentField()).toBe('Cage 1');
+    await pickOther(view);
+    // Cage 1 shows its pick as it will settle; the picker moves on to Cage 2.
+    await waitFor(() => expect(currentField()).toMatch(/^Cage 2/));
+    expect(rewardChips(row)[0]).toMatch(/^Cage 1: /);
+    expect(rewardChips(row)[1]).toBe('Cage 2 ?');
+    expect(history(view).edits).toBe(before.edits);
+    for (let cage = 2; cage <= cages.length; cage += 1) {
+      await waitFor(() => expect(currentField()).toMatch(new RegExp(`^Cage ${cage}`)));
+      await pickOpen(view, /^(Max Health|Gold|Max Magick|Pom)/);
+    }
+    // One edit; the row as it read, no longer pending, its cages open while Door 2 is unset.
+    await waitFor(() => expect(history(view).edits).toBe(before.edits + 1));
+    expect(pendingRows()).toEqual([]);
+    // Still the same row, now placed.
+    const taken = within(expandDoors()).getAllByRole('article')[0]!;
+    expect(taken).toBe(row);
+    expect(within(taken).getByRole('button', { name: 'Door 1 room' }).textContent).toContain(
+      picked,
+    );
+    expect(within(expandDoors()).getByRole('button', { name: 'Door 2 room' })).toBeTruthy();
+    const chips = within(taken).getAllByRole('button', { name: /^Cage \d: / });
+    expect(chips).toHaveLength(cages.length);
+    for (const chip of chips) expect((chip as HTMLButtonElement).disabled).toBe(false);
+    // Reopening a cage lands on that cage, its reward marked.
+    await view.user.click(chips[1]!);
+    await waitFor(() => expect(stepLabel()).toContain('Cage 2'));
+    await waitFor(() => expect(stepOptions().some((option) => option.startsWith('✓'))).toBe(true));
+    await view.user.keyboard('{Escape}');
+    expect(document.querySelector('.contextual-picker-popover')).toBeNull();
+    await expectOneEdit(view, before);
+  });
+
+  it('reads a door’s new room with its reward, then fills that reward', async () => {
+    const view = await roomTimeline(loadUnderworldFGCheckpoint(), fRoom);
+    const before = history(view);
+    const row = within(expandDoors()).getAllByRole('article')[0]!;
+    await view.user.click(within(row).getByRole('button', { name: 'Door 1 room' }));
+    const picked = roomName(await pickOther(view));
+    await waitFor(() => expect(pendingRows()).toEqual([row]));
+    expect(within(row).getByRole('button', { name: 'Door 1 room' }).textContent).toContain(picked);
+    expect(rewardChips(row)).toHaveLength(1);
+    expect(rewardChips(row)[0]).toMatch(/^Reward/);
+    await waitFor(() => expect(currentField()).toMatch(/^Reward/));
+    await pickOpen(view, /^Boon/);
+    await waitFor(() => expect(stepOptions().length).toBeGreaterThan(1));
+    expect(currentField()).toMatch(/^Reward/);
+    expect(history(view).edits).toBe(before.edits);
+    await pickOther(view);
+    await expectOneEdit(view, before);
+  });
+
+  it('leaves the row as it was, with no edit, when its flow is dropped after the room', async () => {
+    const { project, room } = freshFieldsDoors();
+    const view = await roomTimeline(project, room);
+    const before = history(view);
+    const row = within(expandDoors()).getByRole('article', {
+      name: 'Door 1 unspecified room offer',
+    });
+    const rowBefore = rowRead(row);
+    await view.user.click(within(row).getByRole('button', { name: 'Door 1 room' }));
+    await pickOpen(view, /^Combat/);
+    await waitFor(() => expect(currentField()).toBe('Cage 1'));
+    await view.user.keyboard('{Escape}');
+    expect(document.querySelector('.contextual-picker-popover')).toBeNull();
+    expect(pendingRows()).toEqual([]);
+    expect(row.isConnected).toBe(true);
+    expect(rowRead(row)).toEqual(rowBefore);
+    expect(history(view)).toEqual(before);
+  });
+
+  it('fills the one row in place: no hidden copy, its own anchor, name and map link kept', async () => {
+    const { project, room } = freshFieldsDoors();
+    const view = await roomTimeline(project, room);
+    const doors = expandDoors();
+    const rows = () => [...doors.querySelectorAll<HTMLElement>('.door-row')];
+    const row = within(doors).getByRole('article', { name: 'Door 1 unspecified room offer' });
+    const before = { count: rows().length, attributes: ownAttributes(row) };
+    await view.user.click(within(row).getByRole('button', { name: 'Door 1 room' }));
+    await pickOpen(view, /^Combat/);
+    await waitFor(() => expect(currentField()).toBe('Cage 1'));
+    // The row being filled is the published row itself, read pending.
+    expect(pendingRows()).toEqual([row]);
+    expect(rows()).toHaveLength(before.count);
+    expect(doors.querySelector('.door-row[aria-hidden], .door-row[inert]')).toBeNull();
+    expect(row.closest('[hidden]')).toBeNull();
+    expect(ownAttributes(row)).toEqual(before.attributes);
+    // Its map link still previews its door.
+    fireEvent.pointerEnter(row);
+    expect(
+      within(map())
+        .getAllByRole('img')
+        .filter((marker) => marker.hasAttribute('data-preview'))
+        .map((marker) => marker.getAttribute('aria-label')),
+    ).toEqual([expect.stringMatching(/^Door 1\b/)]);
+    fireEvent.pointerLeave(row);
+  });
+});
 
 describe('a door as one flow', () => {
   it('takes a door’s room, then its reward, then the Boon’s god, as one edit from the Timeline doors', async () => {

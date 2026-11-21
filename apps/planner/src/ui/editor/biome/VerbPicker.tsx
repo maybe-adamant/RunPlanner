@@ -2,6 +2,7 @@ import * as Popover from '@radix-ui/react-popover';
 import {
   cloneElement,
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -403,11 +404,19 @@ function StepList<T>({
   );
 }
 
-/** The edit `commands` leave, settled and unpublished, read through the application's binders. */
-function useStaged(commands: readonly ProjectCommand[]): WorkspaceStagedEdit | undefined {
+/**
+ * The edit `commands` leave, settled and unpublished, read through the application's binders;
+ * nothing while there is no edit.
+ */
+function useStaged(
+  commands: readonly ProjectCommand[] | undefined,
+): WorkspaceStagedEdit | undefined {
   const stage = useContext(WorkspaceStageContext);
   const loadable = useMemo(
-    () => (stage === undefined ? undefined : sharedWorkspaceInteraction(stage(commands))),
+    () =>
+      stage === undefined || commands === undefined
+        ? undefined
+        : sharedWorkspaceInteraction(stage(commands)),
     [commands, stage],
   );
   const { activate, result } = useOptionalWorkspaceInteraction(loadable);
@@ -1816,6 +1825,7 @@ function StepPopover({
   anchor,
   body,
   children,
+  current = false,
   depth,
   label,
   onOpenChange,
@@ -1825,6 +1835,8 @@ function StepPopover({
   readonly anchor?: HTMLElement | undefined;
   readonly body: ReactNode;
   readonly children: ReactElement;
+  /** Marks the trigger as the field a pending row's open step fills. */
+  readonly current?: boolean;
   readonly depth: number | undefined;
   readonly label: string;
   readonly onOpenChange: (open: boolean) => void;
@@ -1856,7 +1868,7 @@ function StepPopover({
       readonly onClick?: (event: MouseEvent<HTMLElement>) => void;
     }>;
     return (
-      <span className="live-action-menu" ref={trigger}>
+      <span className="live-action-menu" {...(current ? { 'data-current': '' } : {})} ref={trigger}>
         {cloneElement(control, {
           'aria-controls': open ? inlineId : undefined,
           'aria-expanded': open,
@@ -1879,7 +1891,7 @@ function StepPopover({
     );
   }
   return (
-    <span className="live-action-menu" ref={trigger}>
+    <span className="live-action-menu" {...(current ? { 'data-current': '' } : {})} ref={trigger}>
       <Popover.Root onOpenChange={onOpenChange} open={open}>
         <Popover.Trigger asChild>{children}</Popover.Trigger>
         <Popover.Anchor virtualRef={anchorRef} />
@@ -1935,7 +1947,7 @@ interface DoorSession {
 }
 
 /** A field of a door's flow: its room, or a reward by its place among the door's rewards. */
-type DoorField = 'room' | number;
+export type DoorField = 'room' | number;
 
 /**
  * One door's flow shared by its fields' pickers, so each step's list opens under the field it
@@ -1946,17 +1958,68 @@ interface DoorFlowScopeValue {
     DoorSession | undefined,
     Dispatch<SetStateAction<DoorSession | undefined>>,
   ];
-  readonly fields: Set<DoorField>;
+  /** The fields showing a picker now, each registered as it mounts. */
+  readonly fields: ReadonlySet<DoorField>;
+  readonly register: (field: DoorField) => () => void;
+  /** The published plan's interactions, which an open flow belongs to. */
+  readonly interactions: WorkspaceInteractionCatalog;
+  /** True while the open flow has an edit staged and its row is read where that edit leaves it. */
+  readonly pending: boolean;
 }
 
 const DoorFlowScopeContext = createContext<DoorFlowScopeValue | undefined>(undefined);
 
-/** Holds one door's fields, whose pickers then share one flow that moves from field to field. */
-export function DoorFlowScope({ children }: { readonly children: ReactNode }) {
+/** A door's flow with an edit staged: its row is read in `staged`, `current` its open field. */
+export interface DoorFlowPending {
+  readonly staged: WorkspaceStagedEdit;
+  readonly current: DoorField;
+}
+
+/**
+ * Holds one door's fields, whose pickers then share one flow that moves from field to field.
+ * While a step holds an edit, the door's row is read where that edit leaves it: `children`
+ * renders the one row from the staged plan, pending, until the flow is taken or dropped.
+ */
+export function DoorFlowScope({
+  children,
+  interactions,
+}: {
+  readonly children: (pending: DoorFlowPending | undefined) => ReactNode;
+  readonly interactions: WorkspaceInteractionCatalog;
+}) {
   const session = useState<DoorSession>();
-  const [fields] = useState(() => new Set<DoorField>());
-  const value = useMemo(() => ({ session, fields }), [session, fields]);
-  return <DoorFlowScopeContext.Provider value={value}>{children}</DoorFlowScopeContext.Provider>;
+  const [fields, setFields] = useState<ReadonlySet<DoorField>>(() => new Set());
+  const register = useCallback((field: DoorField) => {
+    setFields((shown) => (shown.has(field) ? shown : new Set(shown).add(field)));
+    return () =>
+      setFields((shown) => {
+        if (!shown.has(field)) return shown;
+        const next = new Set(shown);
+        next.delete(field);
+        return next;
+      });
+  }, []);
+  // A change to the published plan drops the pick in progress.
+  const open = session[0]?.interactions === interactions ? session[0] : undefined;
+  const commands =
+    open?.step.kind === 'reward' && open.step.commands.length > 0 ? open.step.commands : undefined;
+  const staged = useStaged(commands);
+  // The row stays where the last step left it while the next step's edit stages.
+  const [last, setLast] = useState<WorkspaceStagedEdit>();
+  const kept = commands === undefined ? undefined : (staged ?? last);
+  if (kept !== last) setLast(kept);
+  const current = open === undefined ? undefined : doorFieldOf(open.step);
+  const pending = useMemo(
+    () => (kept === undefined || current === undefined ? undefined : { staged: kept, current }),
+    [kept, current],
+  );
+  const value = useMemo(
+    () => ({ session, fields, register, interactions, pending: pending !== undefined }),
+    [session, fields, register, interactions, pending],
+  );
+  return (
+    <DoorFlowScopeContext.Provider value={value}>{children(pending)}</DoorFlowScopeContext.Provider>
+  );
 }
 
 /** The field a step fills. */
@@ -2005,15 +2068,12 @@ export function DoorPicker({
   const scope = useContext(DoorFlowScopeContext);
   const local = useState<DoorSession>();
   const [opened, setAt] = scope?.session ?? local;
-  useEffect(() => {
-    if (scope === undefined) return;
-    scope.fields.add(at);
-    return () => {
-      scope.fields.delete(at);
-    };
-  }, [scope, at]);
+  const register = scope?.register;
+  useEffect(() => register?.(at), [register, at]);
+  // The flow belongs to the published plan, even where its row is read in a staged one.
+  const published = scope?.interactions ?? interactions;
   // A change to the published plan drops the pick in progress.
-  const session = opened?.interactions === interactions ? opened : undefined;
+  const session = opened?.interactions === published ? opened : undefined;
   // Each step opens under the field it fills; a field showing no picker leaves it where it opened.
   const host =
     session === undefined
@@ -2031,7 +2091,12 @@ export function DoorPicker({
     if (focus?.timing === 'after') dispatch(semanticOwnerFocused(focus.owner));
   };
   const go = (step: DoorStep) =>
-    setAt({ step, depth: (current?.depth ?? 0) + 1, interactions, origin: current?.origin ?? at });
+    setAt({
+      step,
+      depth: (current?.depth ?? 0) + 1,
+      interactions: published,
+      origin: current?.origin ?? at,
+    });
   const start = (): DoorStep | undefined =>
     at === 'room' && door.roomInteractionKey !== undefined
       ? { kind: 'room' }
@@ -2047,7 +2112,7 @@ export function DoorPicker({
         return (
           <DoorRoomStep
             door={door}
-            interactions={interactions}
+            interactions={published}
             label={label}
             onPick={(intent) => {
               const room = intent === undefined ? door.room : doorRoomOf(intent.command);
@@ -2077,6 +2142,7 @@ export function DoorPicker({
   return (
     <StepPopover
       body={body()}
+      current={scope?.pending === true && current !== undefined}
       depth={current?.depth}
       label={label}
       onOpenChange={(next) => {
@@ -2084,8 +2150,11 @@ export function DoorPicker({
           close();
           return;
         }
+        // A pending door is filled by its open picker; its other fields wait for it.
+        if (scope?.pending === true) return;
         const first = start();
-        if (first !== undefined) setAt({ step: first, depth: 0, interactions, origin: at });
+        if (first !== undefined)
+          setAt({ step: first, depth: 0, interactions: published, origin: at });
       }}
       open={step !== undefined}
     >
