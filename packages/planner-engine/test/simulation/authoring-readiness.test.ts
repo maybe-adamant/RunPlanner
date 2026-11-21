@@ -621,6 +621,106 @@ describe('chronological authoring horizon', () => {
     expect(authoringReadinessAt(assembly, occurrence)).toBe('locked');
   });
 
+  describe('Fields cages drawn at their door', () => {
+    const source = createOccurrenceId('golden-h-combat02');
+    const decision = createExitDecisionAddress(goldenHBiome, {
+      kind: 'occurrence',
+      occurrenceId: source,
+    });
+    const cage = (occurrenceId: string, slotKey: string) =>
+      createLocalRewardAddress(goldenHBiome, createOccurrenceId(occurrenceId), 'cages', slotKey);
+    const cageRow = (occurrenceId: string, slotKey: string) =>
+      createRoomActionAddress(
+        goldenHBiome,
+        createOccurrenceId(occurrenceId),
+        roomActionKey({ kind: 'interactLocalReward', groupKey: 'cages', slotKey }),
+      );
+    const expectDoorOwnsCagesOnly = (
+      assembly: ReturnType<typeof simulateProjectAssembly>,
+      occurrenceId: string,
+    ) => {
+      expect(authoringReadinessAt(assembly, cage(occurrenceId, 'cage1'))).toBe('editable');
+      expect(authoringReadinessAt(assembly, cage(occurrenceId, 'cage2'))).toBe('editable');
+      expect(
+        authoringReadinessAt(
+          assembly,
+          createOccurrenceAddress(goldenHBiome, createOccurrenceId(occurrenceId)),
+        ),
+      ).toBe('locked');
+      expect(authoringReadinessAt(assembly, cageRow(occurrenceId, 'cage1'))).toBe('locked');
+      // Optional rewards spawn on entry, not with the doors.
+      expect(
+        authoringReadinessAt(
+          assembly,
+          createLocalRewardAddress(
+            goldenHBiome,
+            createOccurrenceId(occurrenceId),
+            'optionalRewards',
+            'optional1',
+          ),
+        ),
+      ).toBe('locked');
+    };
+
+    it('keeps the selected and sibling doors cages editable at an unresolved exit', () => {
+      const project = applyProjectCommand(createGoldenFGHProject(), catalog, {
+        kind: 'SetExitSelection',
+        selection: createExitSelectionAddress(goldenHBiome, {
+          kind: 'occurrence',
+          occurrenceId: source,
+        }),
+        value: { kind: 'unresolved' },
+      });
+      const assembly = simulateProjectAssembly(catalog, project);
+
+      expect(assembly.evaluation.authoringHorizon).toEqual({
+        kind: 'incomplete',
+        blockedAfter: decision,
+      });
+      expectDoorOwnsCagesOnly(assembly, 'golden-h-combat09');
+      expectDoorOwnsCagesOnly(assembly, 'golden-h-combat03');
+    });
+
+    it('keeps a partial batch door cages editable without opening its room', () => {
+      let project = applyProjectCommand(createGoldenFGHProject(), catalog, {
+        kind: 'RemoveExitDecision',
+        decision,
+      });
+      project = applyProjectCommand(project, catalog, { kind: 'CreateBatch', decision });
+      project = applyProjectCommand(project, catalog, {
+        kind: 'ReplaceFieldsCageOutcome',
+        decision,
+        cageOutcome: 'min',
+      });
+      project = applyProjectCommand(project, catalog, {
+        kind: 'CreateTarget',
+        target: createTargetAddress(goldenHBiome, decision.source, 'exit1'),
+        occurrenceId: createOccurrenceId('partial-h-door'),
+        gameName: 'H_Combat09',
+      });
+      const assembly = simulateProjectAssembly(catalog, project);
+
+      expect(assembly.evaluation.authoringHorizon).toEqual({
+        kind: 'incomplete',
+        blockedAfter: decision,
+      });
+      expectDoorOwnsCagesOnly(assembly, 'partial-h-door');
+    });
+
+    it('keeps the end room doors cages inside an ended plan', () => {
+      const project = applyProjectCommand(createGoldenFGHProject(), catalog, {
+        kind: 'ReplacePlanEnd',
+        route: createRouteAddress('Underworld'),
+        planEnd: { biomeKey: 'H', occurrenceId: source },
+      });
+      const assembly = simulateProjectAssembly(catalog, project);
+
+      expect(assembly.evaluation.authoringHorizon).toMatchObject({ kind: 'ended' });
+      expectDoorOwnsCagesOnly(assembly, 'golden-h-combat09');
+      expectDoorOwnsCagesOnly(assembly, 'golden-h-combat03');
+    });
+  });
+
   it('does not turn an invalid opening reward into an incomplete horizon', () => {
     const removedDecision = createExitDecisionAddress(goldenFBiome, {
       kind: 'occurrence',

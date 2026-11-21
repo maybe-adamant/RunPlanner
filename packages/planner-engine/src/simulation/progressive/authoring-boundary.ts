@@ -146,6 +146,13 @@ export function resolveAuthoringBoundary(
         hubRewardBoundary(prefix, address.occurrenceId) ??
         createOccurrenceAddress(ownerBiome, address.occurrenceId)
       );
+    case 'localReward':
+      // A Fields cage's reward is drawn with its door's own reward when the doors are created.
+      if (address.groupKey === 'cages') {
+        const door = normalTargetDecision(prefix, address.occurrenceId);
+        if (door !== undefined) return door;
+      }
+      break;
     case 'keepsakeEquipResult':
       if (
         address.selection.kind === 'keepsakeSelection' &&
