@@ -69,6 +69,8 @@ export interface WorkspaceRoomActionProposal {
   readonly toIndex?: number;
   /** For a move, the current-order index it lands in front of, as the engine publishes it. */
   readonly anchorIndex?: number;
+  /** A move the walk does not reach the row's opening for there, which waits on an earlier choice. */
+  readonly unreached?: true;
 }
 
 /** A gold amount as shown: one number, or the range of a rolled price. */
@@ -657,11 +659,21 @@ export type WorkspaceRoomLifecycleTimelineEntry =
     };
 
 /**
- * One authored entry past a room's stop: a row, an automatic effect's target, or the authored
- * encounter events (Fig Leaf, an outcome's choices) of a banner not reached yet.
+ * One entry past a room's stop, in Timeline order: a row, an automatic effect's target, a
+ * lifecycle milestone the walk has not reached, or such a banner with its authored encounter
+ * events (Fig Leaf, an outcome's choices).
  */
 export type WorkspaceNotReachedEntry =
   | Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'action' | 'automaticEffect' }>
+  | {
+      readonly kind: 'milestone';
+      readonly key: string;
+      readonly phaseKey?: string;
+      readonly boundary: Extract<
+        WorkspaceRoomLifecycleTimelineEntry,
+        { readonly kind: 'boundary' }
+      >;
+    }
   | {
       readonly kind: 'events';
       readonly key: string;

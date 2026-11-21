@@ -10,6 +10,7 @@ import {
 } from '@planner/projections/structured-workspace';
 import { useFindingMark, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { hintProps } from '@planner/ui/controls/hint';
+import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { VerbPicker } from './VerbPicker';
@@ -70,12 +71,18 @@ export function RoomActionVerb({
       : [findingMark(shown.address, 'pickupOutcome'), findingMark(shown.address, 'seaStar')].find(
           (candidate) => candidate['data-has-findings'] === true,
         );
+  // Where its position offers no way to take it, its own way is refused with its finding.
+  const refused =
+    [findingMark(row.address, 'move'), findingMark(row.address, 'delete'), findingMark(row.address)]
+      .filter((candidate) => candidate['data-has-findings'] === true)
+      .map((candidate) => candidate['aria-description'])[0] ?? candidateWaitingHint;
   return (
     <VerbPicker
       announce={announce}
       applied={(label) => `${name}: ${label}.`}
       biomeKey={biomeKey}
       current={shownLabel}
+      refused={refused}
       interactions={interactions}
       label={name}
       menu={live.menuAt({ kind: 'row', rowKey: row.key })}

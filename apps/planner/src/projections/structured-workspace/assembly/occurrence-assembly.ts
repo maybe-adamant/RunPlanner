@@ -39,6 +39,7 @@ import {
   type KeepsakeEquipResultAddress,
 } from '@run-planner/engine/authored-project';
 import type { WorkspaceRunStateLauncher } from '../contracts/run-state';
+import type { WorkspaceRoomActionProposal, WorkspaceRoomActions } from '../contracts/timeline';
 import type { WorkspaceOccurrenceWorkbenchNode, WorkspaceDoorReward } from '../contracts/structure';
 import type {
   WorkspaceFindingControl,
@@ -52,6 +53,7 @@ import type {
   FigLeafPhaseCandidateSupport,
   GorgonPhaseCandidateSupport,
   FieldsBatchFacts,
+  LiveRoom,
   RunStateAvailability,
   RunStateSnapshot,
   SelectedLevelResolutionAssessment,
@@ -432,6 +434,51 @@ export type WorkspaceOccurrenceAssembler = (
   input: WorkspaceOccurrenceAssemblyRequest,
 ) => WorkspaceOccurrenceAssembly;
 
+/**
+ * A row's moves as the walk reads them: a move earlier, to a gap the walk reached, stands only
+ * where the live room moves the row there, as the live row offers it; any other move keeps the
+ * roster's structural verdict.
+ */
+function walkedMoves(
+  roomActions: Pick<WorkspaceRoomActions, 'proposals' | 'rows'>,
+  live: LiveRoom,
+): readonly WorkspaceRoomActionProposal[] {
+  const ranks = new Map(roomActions.rows.map((row) => [row.key, row.rank]));
+  return Object.freeze(
+    roomActions.proposals.map((proposal) => {
+      const key = roomActionKey(proposal.reference);
+      const rank = ranks.get(key);
+      const gap = proposal.anchorIndex;
+      if (
+        proposal.kind !== 'move' ||
+        !proposal.structurallyAuthorable ||
+        gap === undefined ||
+        rank === null ||
+        rank === undefined ||
+        gap >= rank - 1 ||
+        gap > live.frontier
+      )
+        return proposal;
+      const moved = live.gaps[gap]?.items.some((item) =>
+        item.verbs.some(
+          (verb) =>
+            verb.reference !== undefined &&
+            roomActionKey(verb.reference) === key &&
+            verb.commands?.[0]?.kind === 'MoveRoomAction',
+        ),
+      );
+      return moved === true
+        ? proposal
+        : Object.freeze({
+            ...proposal,
+            structurallyAuthorable: false,
+            explanations: Object.freeze([]),
+            unreached: true as const,
+          });
+    }),
+  );
+}
+
 export function assembleWorkspaceOccurrence(
   input: WorkspaceOccurrenceAssemblyInput,
 ): WorkspaceOccurrenceAssembly {
@@ -679,9 +726,13 @@ export function assembleWorkspaceOccurrence(
             ),
         });
   const roomActions =
-    assembledRoomActions === undefined || live === undefined
+    assembledRoomActions === undefined || live === undefined || engineLive === undefined
       ? assembledRoomActions
-      : Object.freeze({ ...assembledRoomActions, live });
+      : Object.freeze({
+          ...assembledRoomActions,
+          proposals: walkedMoves(assembledRoomActions, engineLive),
+          live,
+        });
   const placementRepairs =
     roomActions === undefined
       ? input.structuralPlacementRepairs(

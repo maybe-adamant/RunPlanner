@@ -486,12 +486,18 @@ the failing contact show it read-only with the unreached hint.
 The Timeline ends at the room's stop as the engine publishes it
 ([selected cut](SIMULATION_AND_VALIDATION.md#selected-cut)), with the stop's
 own entry and its controls when the walk reached it. Authored rows past the
-stop never vanish: they wait, in order and without their events, in one dimmed
-group of rows not reached yet after the Timeline, with the authored values of
-events not reached yet (a Fig Leaf skip, an outcome's choices). The group is
-collapsed until opened, an open state of the session that never enters
-history; its rows cannot be reordered until the walk reaches them, and can
-still be deleted.
+stop never vanish: they wait in one dimmed group not reached yet after the
+Timeline, in Timeline order with the room's lifecycle milestones the walk has
+not reached (an encounter's start and end, Wheels open, Doors open), each
+milestone shown bare or with the authored values of its events (a Fig Leaf
+skip, an outcome's choices). A milestone is never drawn on the Timeline before
+the walk reaches it, so a room with no rows still shows its stop: the group
+heading after what the walk reached. The group is collapsed until opened, an
+open state of the session that never enters history; its rows cannot be
+reordered until the walk reaches them, and can still be deleted. A reached row
+is dragged only to a place the walk reached for it, as the live row would
+offer the move there; a move to a place it has not waits on an earlier
+choice.
 
 The walk's stop is the frontier at every level: before it, everything is
 shown and editable; at it, the stopping item is shown with its controls so it

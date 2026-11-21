@@ -3,12 +3,17 @@
 import {
   applyProjectCommand,
   createBiomeAddress,
+  createEncounterPhaseAddress,
+  createGorgonPhaseAddress,
   createIncomingRewardAddress,
   createOccurrenceAddress,
   createOccurrenceId,
   createRouteStartKeepsakeSelectionAddress,
   createTraitOfferAddress,
+  decodeProjectDocument,
   roomActionKey,
+  type ProjectCommand,
+  type ProjectDocument,
 } from '@run-planner/engine/authored-project';
 import { liveVerbsAtPositionForProjectEvaluationAssembly } from '@run-planner/engine/simulation';
 import { catalog } from '@run-planner/hades2-catalog';
@@ -19,6 +24,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   loadNemesisTraitTradeCheckpoint,
   loadUnderworldFGCheckpoint,
+  loadUnderworldFGHCheckpoint,
   underworldCheckpointArtifacts,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { stagedEditOpened } from '@planner/state/editorSessionSlice';
@@ -191,6 +197,76 @@ async function pickFirstOption(view: ReturnType<typeof renderOccurrenceWorkbench
 const settledField = (field: string) =>
   document.querySelector<HTMLElement>(`[data-room-action-key] [data-row-field="${field}"]`);
 
+/** The H Fields room whose Unlock C1 is placed after Athena's talk it must follow, a move. */
+function renderBlockedUnlock() {
+  const hBiome = createBiomeAddress('Underworld', 'H');
+  const fieldsId = createOccurrenceId('golden-h-combat02');
+  const cage2 = createEncounterPhaseAddress(
+    hBiome,
+    { kind: 'occurrence', occurrenceId: fieldsId },
+    'Cage02',
+  );
+  const gorgon = { kind: 'interactGorgon' as const, phaseKey: 'Cage02' };
+  const commands: readonly ProjectCommand[] = [
+    {
+      kind: 'ReplaceStartingKeepsake',
+      selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
+      keepsakeKey: 'AthenaEncounterKeepsake',
+    },
+    { kind: 'ReplaceGorgonDeathDefianceCondition', phase: cage2, value: true },
+    {
+      kind: 'ReplaceGorgonAthenaOffer',
+      trait: createTraitOfferAddress(createGorgonPhaseAddress(cage2), 'gorgonAthena'),
+      value: {
+        traitKeys: [
+          'InvulnerabilityDashBoon',
+          'RetaliateInvulnerabilityBoon',
+          'FocusLastStandBoon',
+        ],
+        selectedOptionKey: 'option1',
+      },
+    },
+  ];
+  const athena = commands.reduce<ProjectDocument>(
+    (current, command) => applyProjectCommand(current, catalog, command),
+    loadUnderworldFGHCheckpoint(),
+  );
+  // Unlock C2, its reward, Unlock C1, then the talk Unlock C1 must follow: a saved order no
+  // command would make.
+  const project = decodeProjectDocument(
+    {
+      ...athena,
+      route: {
+        ...athena.route,
+        biomes: athena.route.biomes.map((biome) =>
+          biome.biomeKey !== 'H' || biome.topology === null
+            ? biome
+            : {
+                ...biome,
+                topology: {
+                  ...biome.topology,
+                  occurrences: biome.topology.occurrences.map((occurrence) =>
+                    occurrence.occurrenceId !== fieldsId
+                      ? occurrence
+                      : {
+                          ...occurrence,
+                          roomActions: {
+                            order: occurrence.roomActions.order.toSpliced(3, 0, gorgon),
+                          },
+                        },
+                  ),
+                },
+              },
+        ),
+      },
+    },
+    catalog,
+  );
+  const view = renderOccurrenceWorkbench(project, 'Underworld', 'H', occurrenceById(fieldsId));
+  openRoomTab('Room Timeline');
+  return view;
+}
+
 describe('Timeline verb picker', () => {
   it('reads a placed row’s ways at its own position and replaces its verb as one edit', async () => {
     const view = renderArtificerRoom();
@@ -222,6 +298,21 @@ describe('Timeline verb picker', () => {
         (option) => option.querySelector('.contextual-picker-item-explanation') !== null,
       ),
     ).toBe(true);
+  });
+
+  it('shows a reached row the walk blocks on its own way refused, with its finding', async () => {
+    const view = renderBlockedUnlock();
+    const before = present(view);
+    await view.user.click(screen.getByRole('button', { name: 'How to take Max Health: Unlock' }));
+    // Its own way alone, current and refused with its finding: no pick that does nothing.
+    const listed = await screen.findAllByRole('option');
+    expect(listed).toHaveLength(1);
+    expect(listed[0]!.getAttribute('aria-disabled')).toBe('true');
+    expect(listed[0]!.querySelector('.contextual-picker-item-explanation')?.textContent).toMatch(
+      /Athena/,
+    );
+    await view.user.click(listed[0]!);
+    expect(present(view)).toBe(before);
   });
 
   it('escapes at any step without an edit', async () => {

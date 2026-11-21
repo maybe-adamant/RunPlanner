@@ -1311,6 +1311,15 @@ describe('OccurrenceRoomActions', () => {
       encounterKey: 'IcarusCombatO',
     });
     project = authorTestTraitsAndRequiredItems(project);
+    // Phase 2's wheel is chosen after Phase 1's required actions, which the live row offers
+    // only once they are taken.
+    project = insertRoomAction(
+      project,
+      oBiome,
+      occurrenceId,
+      { kind: 'chooseRewardWheel', wheelKey: 'wheel2' },
+      occurrenceRoomActionOrder(project, 'Surface', 'O', occurrenceId)!.length,
+    );
 
     const view = renderOccurrenceWorkbench(project, 'Surface', 'O', occurrenceById(occurrenceId));
     const projected = workspaceProjection(view.application)

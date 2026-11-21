@@ -1394,6 +1394,7 @@ export function VerbPicker({
   label,
   menu,
   onApplied,
+  refused,
   rerollTarget,
   restock,
   result,
@@ -1411,6 +1412,11 @@ export function VerbPicker({
   readonly children: ReactElement;
   /** A placed row's own way, listed alone where its position offers no other. */
   readonly current?: string;
+  /**
+   * Why that own way, listed alone, cannot be taken again there: it is shown refused with this
+   * reason, never as a pick that does nothing.
+   */
+  readonly refused?: string;
   /** What else its mark offers, under the verbs: given the picker's close. */
   readonly footer?: (close: () => void) => ReactNode;
   readonly interactions: WorkspaceInteractionCatalog;
@@ -1485,7 +1491,15 @@ export function VerbPicker({
   const shown: readonly WorkspaceVerbMenuEntry[] =
     entries.length > 0 || current === undefined
       ? entries
-      : [{ key: 'current', label: current, current: true, take: { kind: 'current' } }];
+      : [
+          {
+            key: 'current',
+            label: current,
+            current: true,
+            ...(refused === undefined ? {} : { disabled: { reason: refused } }),
+            take: { kind: 'current' },
+          },
+        ];
   const close = () => setAt(undefined);
   const finish = (commands: readonly ProjectCommand[], said: string) => {
     close();

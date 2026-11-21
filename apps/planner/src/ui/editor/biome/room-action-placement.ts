@@ -2,6 +2,7 @@ import type {
   WorkspaceRoomActionProposal,
   WorkspaceRoomActionRow,
 } from '@planner/projections/structured-workspace';
+import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import type { TimelineReorderPosition } from './useTimelineReorder';
 
 /**
@@ -77,7 +78,12 @@ export function roomActionReorderPositions(
             : `${destination.label} in ${phase}`,
         ...(proposal.structurallyAuthorable
           ? {}
-          : { unavailable: proposal.explanations.join(' ') || 'Not available here.' }),
+          : {
+              unavailable:
+                proposal.unreached === true
+                  ? candidateWaitingHint
+                  : proposal.explanations.join(' ') || 'Not available here.',
+            }),
         anchor: destination.row ?? row.key,
         edge: destination.edge,
       },

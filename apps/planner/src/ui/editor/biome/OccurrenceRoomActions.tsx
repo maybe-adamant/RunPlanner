@@ -1207,9 +1207,24 @@ export function RoomActionsWorkbench({
           />,
         ];
   };
-  // Past the stop: each authored row, and the authored encounter events of an unreached banner.
+  // Past the stop: each authored row and each milestone not reached, a banner with its events.
   const renderNotReached = (entry: WorkspaceNotReachedEntry): ReactNode[] => {
     if (entry.kind === 'automaticEffect') return renderAutomaticEffect(entry);
+    if (entry.kind === 'milestone') {
+      // With no Unlock row above it, a cage's marker names its cage as its phase.
+      const cage = entry.boundary.fieldsCage;
+      return [
+        <LifecycleBoundaryRow
+          boundary={entry.boundary.boundary}
+          key={entry.key}
+          label={entry.boundary.label}
+          phaseTitle={
+            entry.boundary.phaseTitle ??
+            (cage === undefined ? undefined : { marker: entry.boundary.label, phase: cage.cage })
+          }
+        />,
+      ];
+    }
     if (entry.kind === 'events')
       return [
         <TimelineRow

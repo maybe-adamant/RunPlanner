@@ -97,8 +97,8 @@ function lifecycleEntryKey(
 /**
  * Splits a room's Timeline at the stop the engine publishes for it: the entries before its
  * stop are reached, and the stop's own entry too when the walk reached it. The blocking rows
- * and a reached stop's own automatic effects stay at the stop for repair; the authored rows
- * after it wait, without their banners, until the walk reaches them.
+ * and a reached stop's own automatic effects stay at the stop for repair; the rows and the
+ * lifecycle milestones after it wait, in Timeline order, until the walk reaches them.
  * Undefined while the walk passes through the room or stops only in its exit work.
  */
 export function splitAtRoomStop(
@@ -171,8 +171,17 @@ export function splitAtRoomStop(
       after.flatMap((entry): NotReachedEntry[] => {
         if (entry.kind === 'action') return blocking.has(entry.actionKey) ? [] : [asRow(entry)];
         if (entry.kind === 'automaticEffect') return ownEffect(entry) ? [] : [entry];
-        const events = authoredBannerEvents(entry);
-        return events === undefined ? [] : [events];
+        if (entry.kind !== 'boundary') return [];
+        // A milestone the walk has not reached waits with the rows, its authored events kept.
+        return [
+          authoredBannerEvents(entry) ??
+            Object.freeze({
+              kind: 'milestone' as const,
+              key: `milestone:${entry.boundary.key}`,
+              ...('phaseKey' in entry.boundary ? { phaseKey: entry.boundary.phaseKey } : {}),
+              boundary: entry,
+            }),
+        ];
       }),
     ),
     // A room stopped in its Overview has entered, but its Timeline waits on that repair.

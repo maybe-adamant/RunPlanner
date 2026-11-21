@@ -102,6 +102,15 @@ The work comes in two independent parts:
       Collecting the copy is a separate action (owner, 2026-11-16).
 13. Every way to a moment draws one map: the live row, which stands under its
     moment, shows that moment's picture, as its own row and the strip do.
+14. Milestones come from the walk, never from which rows exist (owner,
+    2026-11-21). A milestone the walk stopped before has not happened, so
+    everything it opens is unreached: neither the live row nor the map
+    offers a thing before the walk reaches its opening (a Well before Doors
+    open, a cage's reward before its fight), and the Timeline lists the
+    unreached milestones with the rows under Not reached yet, so the stop
+    always shows. A placed row the walk blocks on whose own way cannot be
+    taken again lists that way refused with its finding, never a pick that
+    does nothing. No command-level rule enforces this.
 
 ## Open questions
 

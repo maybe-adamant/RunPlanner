@@ -464,6 +464,14 @@ describe('boss defeat', () => {
   });
 });
 
+/** The lifecycle milestones a stopped room lists as not reached yet, by kind. */
+const unreachedMilestones = (timeline: {
+  readonly notReached?: readonly WorkspaceNotReachedEntry[];
+}) =>
+  (timeline.notReached ?? []).flatMap((entry) =>
+    entry.kind === 'milestone' ? [entry.boundary.boundary.kind] : [],
+  );
+
 describe('a room whose walk stops in it', () => {
   function galleryTimeline(id: string, occurrenceId: string) {
     const entry = galleryCases.find((candidate) => candidate.id === id);
@@ -514,7 +522,8 @@ describe('a room whose walk stops in it', () => {
   it('ends before the doors open while a required pickup is not placed', () => {
     const timeline = galleryTimeline('live-row-required', 'golden-f-b1-e1');
     expect(shape(timeline.entries)).toEqual(['roomEntered', 'encounterStarted', 'encounterEnd']);
-    expect(timeline.notReached).toEqual([]);
+    // Doors open waits with the rows: the walk has not reached it.
+    expect(unreachedMilestones(timeline)).toEqual(['doorsOpened']);
     expect(timeline.doorsWait).toBe(true);
     expect(timeline.waitsOn).toBeUndefined();
   });
@@ -562,7 +571,7 @@ describe('a room whose walk stops in it', () => {
       'encounterEnd',
       'action',
     ]);
-    expect(timeline.notReached).toEqual([]);
+    expect(unreachedMilestones(timeline)).toEqual(['doorsOpened']);
   });
 
   it('keeps the doors opening as its stop when the door store is unavailable', () => {
