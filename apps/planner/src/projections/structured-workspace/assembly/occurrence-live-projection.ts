@@ -375,10 +375,37 @@ export function projectRoomLive(input: {
       if (verb.commands === undefined || verb.commands.length === 0) return [];
       return [entry({ key, label, take: commit(verb.commands) })];
     });
+  // A Fields cage and the reward it holds are one thing, keyed as the reward: the caged pickup's
+  // source names the phase whose cage frees it, which owns the cage object.
+  const cagePickups = new Map<string, string>();
+  for (const gap of live.gaps)
+    for (const item of gap.items)
+      if (
+        item.kind === 'pickup' &&
+        item.source.kind === 'fieldsReward' &&
+        item.source.cagePhaseKey !== undefined
+      )
+        cagePickups.set(item.source.cagePhaseKey, semanticAddressKey(item.owner));
+  const cagedRewardKey = (item: EngineItem): string | undefined =>
+    item.kind === 'object' && item.object === 'fieldsCage' && item.owner.kind === 'encounterPhase'
+      ? cagePickups.get(item.owner.phaseKey)
+      : undefined;
   const itemKey = (item: EngineItem) =>
     item.kind === 'pickup'
       ? semanticAddressKey(item.owner)
-      : `${item.object}:${semanticAddressKey(item.owner)}`;
+      : (cagedRewardKey(item) ?? `${item.object}:${semanticAddressKey(item.owner)}`);
+  /** Each cage object live beside its caged reward, by the reward's key. */
+  const cagesBesideRewards = (items: readonly EngineItem[]) => {
+    const rewards = new Set(
+      items.flatMap((item) => (item.kind === 'pickup' ? [semanticAddressKey(item.owner)] : [])),
+    );
+    const cages = new Map<string, Extract<EngineItem, { readonly kind: 'object' }>>();
+    for (const item of items) {
+      const key = cagedRewardKey(item);
+      if (key !== undefined && item.kind === 'object' && rewards.has(key)) cages.set(key, item);
+    }
+    return cages;
+  };
   const menus = new Map<string, WorkspaceLoadable<WorkspaceVerbMenus | undefined>>();
   const menuAt: WorkspaceRoomLive['menuAt'] = (position) => {
     if (position.kind !== 'moment') return positionMenu(position);
@@ -430,14 +457,16 @@ export function projectRoomLive(input: {
               },
         );
         if (gap === undefined) return undefined;
-        return Object.freeze({
-          items: new Map(
-            gap.items.map((item) => [
-              itemKey(item),
-              Object.freeze(menuEntries(item, item.kind === 'pickup')),
-            ]),
-          ),
-        });
+        const items = new Map<string, readonly WorkspaceVerbMenuEntry[]>();
+        for (const item of gap.items) {
+          const key = itemKey(item);
+          const caged = cagedRewardKey(item) !== undefined;
+          const entries = menuEntries(item, item.kind === 'pickup' || caged);
+          const joined = items.get(key) ?? [];
+          // A cage's verbs lead its reward's.
+          items.set(key, Object.freeze(caged ? [...entries, ...joined] : [...joined, ...entries]));
+        }
+        return Object.freeze({ items });
       },
     });
     menus.set(cacheKey, loadable);
@@ -555,27 +584,63 @@ export function projectRoomLive(input: {
           };
     return { shown, label, portrait };
   };
+  /** An object's verbs' rows: its findings, and the unplaced one its findings lead to. */
+  const objectMarks = (shown: readonly LiveVerb[], marked: boolean) => {
+    // A required row off the Timeline first, then any other, takes its findings' navigation.
+    const unplaced = shown.flatMap((verb) => {
+      const row =
+        verb.reference === undefined ? undefined : rowByKey.get(roomActionKey(verb.reference));
+      return row === undefined || row.rank !== null ? [] : [row];
+    });
+    return {
+      anchor: marked
+        ? (unplaced.find((row) => row.participation === 'required') ?? unplaced[0])?.address
+        : undefined,
+      required: shown.some((verb) => verb.participation === 'required'),
+      findingOwners: shown.flatMap((verb) =>
+        !marked || verb.reference === undefined
+          ? []
+          : [
+              rowByKey.get(roomActionKey(verb.reference))?.address ??
+                createRoomActionAddress(biome, owner.occurrenceId, roomActionKey(verb.reference)),
+            ],
+      ),
+    };
+  };
   // Findings mark and lead to the live row alone; an earlier gap only offers its verbs.
-  const itemsAt = (gap: EngineGap, marked: boolean) =>
-    gap.items.flatMap((item): WorkspaceLiveItem[] => {
+  const itemsAt = (gap: EngineGap, marked: boolean) => {
+    const cages = cagesBesideRewards(gap.items);
+    return gap.items.flatMap((item): WorkspaceLiveItem[] => {
       if (item.kind === 'pickup') {
+        const key = semanticAddressKey(item.owner);
         const { row, face, name } = named(item.reference);
-        const verbs = verbsOf(gap, item, true);
+        // A caged reward offers its cage's verbs first, and carries the cage's findings.
+        const cage = cages.get(key);
+        const cageMarks =
+          cage === undefined ? undefined : objectMarks(objectFace(cage).shown, marked);
+        const verbs = [
+          ...(cage === undefined ? [] : verbsOf(gap, cage, true)),
+          ...verbsOf(gap, item, true),
+        ];
         const locked = item.lockedUntil !== undefined;
         // A required pickup stays shown without a verb here: its findings mark it.
         if (verbs.length === 0 && (!marked || (!locked && item.participation !== 'required')))
           return [];
+        const anchor =
+          cageMarks?.anchor ??
+          (!marked || row === undefined || row.rank !== null ? undefined : row.address);
         return [
           Object.freeze({
             ...face,
-            key: semanticAddressKey(item.owner),
+            key,
             label: face.place === undefined ? name : `${name} · ${face.place.label}`,
-            group: item.participation,
+            group: cageMarks?.required === true ? ('required' as const) : item.participation,
             ...(locked ? { locked: true as const } : {}),
-            ...(!marked || row === undefined || row.rank !== null ? {} : { anchor: row.address }),
+            ...(anchor === undefined ? {} : { anchor }),
             findingOwners: Object.freeze(
               marked
                 ? [
+                    ...(cageMarks?.findingOwners ?? []),
                     row?.address ??
                       createRoomActionAddress(
                         biome,
@@ -589,46 +654,26 @@ export function projectRoomLive(input: {
           }),
         ];
       }
+      // A cage beside its reward is drawn as that reward.
+      if (cages.get(itemKey(item)) === item) return [];
       const verbs = verbsOf(gap, item, false);
       if (verbs.length === 0) return [];
       const { shown, label, portrait } = objectFace(item);
-      // A required row off the Timeline first, then any other, takes its findings' navigation.
-      const unplaced = shown.flatMap((verb) => {
-        const row =
-          verb.reference === undefined ? undefined : rowByKey.get(roomActionKey(verb.reference));
-        return row === undefined || row.rank !== null ? [] : [row];
-      });
-      const anchor = marked
-        ? (unplaced.find((row) => row.participation === 'required') ?? unplaced[0])
-        : undefined;
+      const { anchor, required, findingOwners } = objectMarks(shown, marked);
       return [
         Object.freeze({
           ...portrait,
-          key: `${item.object}:${semanticAddressKey(item.owner)}`,
+          key: itemKey(item),
           label,
-          group: shown.some((verb) => verb.participation === 'required')
-            ? ('required' as const)
-            : ('object' as const),
+          group: required ? ('required' as const) : ('object' as const),
           object: item.object,
-          ...(anchor === undefined ? {} : { anchor: anchor.address }),
-          findingOwners: Object.freeze(
-            shown.flatMap((verb) =>
-              !marked || verb.reference === undefined
-                ? []
-                : [
-                    rowByKey.get(roomActionKey(verb.reference))?.address ??
-                      createRoomActionAddress(
-                        biome,
-                        owner.occurrenceId,
-                        roomActionKey(verb.reference),
-                      ),
-                  ],
-            ),
-          ),
+          ...(anchor === undefined ? {} : { anchor }),
+          findingOwners: Object.freeze(findingOwners),
           verbs: Object.freeze(verbs),
         }),
       ];
     });
+  };
   // A walk stopped by anything but an unplaced required item has no live row: the frontier is
   // only the gap above the stopped row, offering what stands before it.
   const stopped = live.blocked?.kind === 'stop';
@@ -675,20 +720,38 @@ export function projectRoomLive(input: {
     const first = found[0];
     return first === undefined ? undefined : { ...first, verbs: found.flatMap((o) => o.verbs) };
   };
-  // Each placed thing pictured as its live chip or row is. The wheel and a Fields cage stay the
-  // map's own marks, a cage's ring holding its caged reward.
-  const mapThing = (thing: LiveMapThing): WorkspaceLiveMapThing | undefined => {
+  const rowsOf = (object: Extract<EngineItem, { readonly kind: 'object' }>) => [
+    ...new Set(
+      object.verbs.flatMap((verb) =>
+        verb.reference === undefined ? [] : [roomActionKey(verb.reference)],
+      ),
+    ),
+  ];
+  /** The live pickup a map pickup draws, from any gap. */
+  const livePickup = (rowKey: string) =>
+    live.gaps
+      .flatMap((gap) => gap.items)
+      .find(
+        (candidate): candidate is Extract<EngineItem, { readonly kind: 'pickup' }> =>
+          candidate.kind === 'pickup' && roomActionKey(candidate.reference) === rowKey,
+      );
+  // Each placed thing pictured as its live chip or row is. The wheel and a Fields cage left
+  // without its reward stay the map's own marks; a cage holding its reward is that reward's mark.
+  const mapThing = (
+    thing: LiveMapThing,
+    rewardsShown: ReadonlySet<string>,
+  ): WorkspaceLiveMapThing | undefined => {
     const item = thing.item;
     const locked = thing.locked === true ? { locked: true as const } : {};
     if (item.kind === 'pickup') {
       const { face, name } = named(item.reference);
       const rowKey = roomActionKey(item.reference);
-      const pickup = live.gaps
+      const pickup = livePickup(rowKey);
+      const key = pickup === undefined ? undefined : itemKey(pickup);
+      const cage = live.gaps
         .flatMap((gap) => gap.items)
-        .find(
-          (candidate) =>
-            candidate.kind === 'pickup' && roomActionKey(candidate.reference) === rowKey,
-        );
+        .find((candidate) => key !== undefined && cagedRewardKey(candidate) === key);
+      const cageRows = cage?.kind === 'object' ? rowsOf(liveObject(cage) ?? cage) : [];
       return Object.freeze({
         ...face,
         ...locked,
@@ -698,7 +761,10 @@ export function projectRoomLive(input: {
         ...(pickup === undefined
           ? {}
           : {
-              verbs: Object.freeze({ item: itemKey(pickup), rows: Object.freeze([rowKey]) }),
+              verbs: Object.freeze({
+                item: itemKey(pickup),
+                rows: Object.freeze([...cageRows, rowKey]),
+              }),
               about: pickup.owner,
             }),
       });
@@ -706,14 +772,9 @@ export function projectRoomLive(input: {
     const ownerKey = semanticAddressKey(item.owner);
     const object = liveObject(item);
     if (object === undefined) return undefined;
+    if (rewardsShown.has(itemKey(object)) && cagedRewardKey(object) !== undefined) return undefined;
     const part = thing.part;
-    const rows = Object.freeze([
-      ...new Set(
-        object.verbs.flatMap((verb) =>
-          verb.reference === undefined ? [] : [roomActionKey(verb.reference)],
-        ),
-      ),
-    ]);
+    const rows = Object.freeze(rowsOf(object));
     if (item.object === 'rewardWheel' || item.object === 'fieldsCage')
       return part !== undefined
         ? undefined
@@ -777,14 +838,25 @@ export function projectRoomLive(input: {
       }),
       spot: foe.spot,
     });
+  /** The live pickups a moment's things draw, by their item key. */
+  const rewardsShownIn = (things: readonly LiveMapThing[]): ReadonlySet<string> =>
+    new Set(
+      things.flatMap((thing) => {
+        if (thing.item.kind !== 'pickup') return [];
+        const pickup = livePickup(roomActionKey(thing.item.reference));
+        return pickup === undefined ? [] : [itemKey(pickup)];
+      }),
+    );
   const mapMoment = (
     moment: Pick<LiveMapMoment, 'things'> & Partial<Pick<LiveMapMoment, 'hero' | 'foe'>>,
-  ): WorkspaceLiveMapMoment =>
-    Object.freeze({
+  ): WorkspaceLiveMapMoment => {
+    const rewards = rewardsShownIn(moment.things);
+    return Object.freeze({
       ...(moment.hero === undefined ? {} : { hero: moment.hero }),
-      things: Object.freeze(moment.things.flatMap((thing) => mapThing(thing) ?? [])),
+      things: Object.freeze(moment.things.flatMap((thing) => mapThing(thing, rewards) ?? [])),
       ...(moment.foe === undefined ? {} : { foe: mapFoe(moment.foe) }),
     });
+  };
   let map: WorkspaceLiveMap | null | undefined;
   const loadMap = (): WorkspaceLiveMap | undefined => {
     if (map === undefined) {
