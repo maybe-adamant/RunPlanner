@@ -943,10 +943,16 @@ the room's published stop, or after the last row of a room the walk passes.
 Nothing past the frontier is live, since the walk has not reached it. The
 live row is this product at the frontier, and a Timeline gap's controls are
 the same product at that gap. The product says whether the walk stopped in
-the room before passing its frontier: at a required item left unplaced, which
-the live row answers, or at any other block, which no live item answers, so
-the application shows no live row there and only the gap above the stopped
-row.
+the room before passing its frontier, and whether the live row answers the
+stop: at a required item left unplaced at its deadline, which the live row
+answers; at a placed row whose order finding names an action that must come
+first (its dependency, or a required action whose deadline or gate it waits
+on) which is a required action not placed yet, live at the frontier, so the
+live row answers it by offering that action alone; or at any other block,
+which no live item answers (an action named that is already placed, which a
+move answers, included), so the application shows no live row there and only
+the gap above the stopped row. The answer reads the finding the walk stopped
+on; it never judges the order again.
 
 A required item left unplaced never holds the walk where it spawns: the walk
 passes the event or action that spawns it, the item lies live on the ground,

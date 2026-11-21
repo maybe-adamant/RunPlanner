@@ -6,6 +6,7 @@ import {
 import { candidateBiome, candidateBiomeRooms } from '../candidates/evaluated-biome';
 import { playedEncounterPhaseKeys } from '../encounters/candidates';
 import type { CanonicalAuthoredRoom } from '../materialization';
+import type { SemanticFinding } from '../model';
 import { scopeRoomActionRoster, type RoomActionRoster } from '../room-actions';
 import type { ProjectEvaluationAssembly, RoomStopCoverage } from './evaluation-products';
 import { candidateArtifactsForProjectEvaluationAssembly } from './project-evaluation-assembly';
@@ -61,6 +62,8 @@ export interface RoomWalk {
   readonly stop?: RoomStopCoverage;
   /** The index of the stop's entry in the room's Timeline entries. */
   readonly stopIndex?: number;
+  /** The findings the walk stops on: the reasons of its biome's assessment issue. */
+  readonly reasons?: readonly SemanticFinding[];
 }
 
 export function roomWalk(
@@ -85,6 +88,7 @@ export function roomWalk(
   return {
     stop,
     stopIndex,
+    reasons: biome.issue?.reasons ?? [],
     entry: (entryIndex) =>
       entryIndex < stopIndex
         ? 'settled'

@@ -103,6 +103,7 @@ import {
   type RoomActionRow,
 } from '../room-actions';
 import { timedPickupReference, type UnsettledPickupSource } from '../rewards/acquisition/artifacts';
+import { roomActionOrderEvidence, type SemanticFinding } from '../model';
 import { activeRoomActionRoster, authoredRoom, roomWalk } from './evaluated-room';
 import type { ProjectEvaluationAssembly } from './evaluation-products';
 import {
@@ -432,12 +433,20 @@ export interface LiveRoom {
   /** The optional pickups still loose when the room is left, once the walk passes the room. */
   readonly leftBehind?: readonly LivePickup[];
   /**
-   * The walk stopped in the room before passing its frontier: at a required
-   * item left unplaced, which the frontier's items answer, or at any other
-   * block, which no frontier item answers. Absent once the walk passed it.
+   * The walk stopped in the room before passing its frontier. `placement`: at
+   * a required item left unplaced at its deadline, which the frontier's items
+   * answer. `answered`: at a placed row that must wait on required actions not
+   * placed yet, each live at the frontier, whose placement answers it; `by`
+   * names their room action keys. `stop`: at any other block, which no
+   * frontier item answers. Absent once the walk passed it.
    */
-  readonly blocked?: { readonly kind: 'placement' } | { readonly kind: 'stop' };
+  readonly blocked?: LiveRoomBlock;
 }
+
+export type LiveRoomBlock =
+  | { readonly kind: 'placement' }
+  | { readonly kind: 'answered'; readonly by: readonly string[] }
+  | { readonly kind: 'stop' };
 
 /**
  * `interactions`: every verb, with a standing row's conversions and the
@@ -2393,10 +2402,15 @@ function buildLiveRoom(
           only.verb.standing !== true
         ? frozen({ kind: 'chooseWheel' as const, wheel: only.item.owner })
         : undefined;
-  const blocked =
+  const blocked: LiveRoomBlock | undefined =
     stop === undefined || stop.kind === 'exit'
       ? undefined
-      : frozen({ kind: stop.placement === true ? ('placement' as const) : ('stop' as const) });
+      : stop.placement === true
+        ? frozen({ kind: 'placement' as const })
+        : answeredStop(walk.reasons ?? [], (key) => {
+            const row = rowByKey.get(key);
+            return requiredLive.has(key) && (row === undefined || row.rank === null);
+          });
   return frozen({
     owner: room.origin,
     frontier,
@@ -2413,6 +2427,37 @@ function buildLiveRoom(
         }
       : {}),
   });
+}
+
+/**
+ * A stop answered at the frontier: every finding the walk stops on is a
+ * placed row's order finding naming an action that must come first (its
+ * dependency, or a required action whose deadline or gate it waits on), and
+ * each one named is a required action left unplaced and live at the
+ * frontier. A finding naming a placed action asks for a move, and one whose
+ * point never happens for a change elsewhere, so either keeps a plain stop.
+ */
+function answeredStop(
+  reasons: readonly SemanticFinding[],
+  unplacedRequiredLive: (actionKey: string) => boolean,
+): LiveRoomBlock {
+  const by = new Set<string>();
+  for (const reason of reasons) {
+    const evidence = roomActionOrderEvidence(reason);
+    const named =
+      evidence === undefined
+        ? undefined
+        : evidence.reason === 'dependency'
+          ? evidence.prerequisite
+          : evidence.reason === 'pastDeadline' || evidence.unavailable === true
+            ? undefined
+            : evidence.requiredAction;
+    if (named === undefined || !unplacedRequiredLive(named)) return frozen({ kind: 'stop' });
+    by.add(named);
+  }
+  return by.size === 0
+    ? frozen({ kind: 'stop' })
+    : frozen({ kind: 'answered', by: frozen([...by]) });
 }
 
 /** The command placing a due delivery or a matured clocked drop. */

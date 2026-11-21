@@ -4,9 +4,13 @@ import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
   createBiomeAddress,
+  createEncounterPhaseAddress,
+  createGorgonPhaseAddress,
   createOccurrenceAddress,
   createOccurrenceId,
   createRoomActionAddress,
+  createRouteStartKeepsakeSelectionAddress,
+  createTraitOfferAddress,
   roomActionKey,
   semanticAddressKey,
   type OccurrenceAddress,
@@ -29,7 +33,10 @@ import {
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import {
   createEchoGoldIAnvilDuplicateProject,
+  createGoldenFGHProject,
+  createUnderworldFWellCheckpoint,
   echoGoldIPrebossShopId,
+  goldenHBiome,
 } from '@run-planner/test-fixtures/underworld';
 import { purchaseTestHermesShrineOffer } from '@run-planner/test-fixtures/shared';
 import {
@@ -722,5 +729,152 @@ describe('live placements at a gap', () => {
     expect(roomOrder(repaired, ship).map(roomActionKey)).toEqual(
       [choose('wheel1'), choose('wheel2')].map(roomActionKey),
     );
+  });
+});
+
+describe('a stop the live row answers', () => {
+  const fieldsId = createOccurrenceId('golden-h-combat02');
+  const fields = createOccurrenceAddress(goldenHBiome, fieldsId);
+  const cage2 = createEncounterPhaseAddress(
+    goldenHBiome,
+    { kind: 'occurrence', occurrenceId: fieldsId },
+    'Cage02',
+  );
+  const unlockCage1 = roomActionKey({ kind: 'completeFieldsCage', phaseKey: 'Cage01' });
+  const gorgon: RoomActionReference = { kind: 'interactGorgon', phaseKey: 'Cage02' };
+  /** H_Combat02 with Athena appearing at its second cage, which it unlocks first; her talk is unplaced. */
+  const athenaUnplaced = () => {
+    let project = applyProjectCommand(createGoldenFGHProject(), catalog, {
+      kind: 'ReplaceStartingKeepsake',
+      selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
+      keepsakeKey: 'AthenaEncounterKeepsake',
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceGorgonDeathDefianceCondition',
+      phase: cage2,
+      value: true,
+    });
+    return applyProjectCommand(project, catalog, {
+      kind: 'ReplaceGorgonAthenaOffer',
+      trait: createTraitOfferAddress(createGorgonPhaseAddress(cage2), 'gorgonAthena'),
+      value: {
+        traitKeys: [
+          'InvulnerabilityDashBoon',
+          'RetaliateInvulnerabilityBoon',
+          'FocusLastStandBoon',
+        ],
+        selectedOptionKey: 'option1',
+      },
+    });
+  };
+  const stopReasons = (assembly: ProjectEvaluationAssembly, biomeKey: string) =>
+    assembly.evaluation.route.biomes.find((biome) => biome.biomeKey === biomeKey)?.issue?.reasons;
+
+  it('offers the unplaced required action a placed row waits on, in the gap before that row', () => {
+    const project = athenaUnplaced();
+    expect(roomOrder(project, fields).map(roomActionKey)).toEqual([
+      roomActionKey({ kind: 'completeFieldsCage', phaseKey: 'Cage02' }),
+      '["interactLocalReward","cages","cage2"]',
+      unlockCage1,
+      '["interactLocalReward","cages","cage1"]',
+    ]);
+    const assembly = simulateProjectAssembly(catalog, project);
+    // The walk stops at Unlock C1, which waits on Athena's talk at the cage before it.
+    expect(stopReasons(assembly, 'H')).toEqual([
+      expect.objectContaining({
+        code: 'roomActionOrderUnavailable',
+        origin: createRoomActionAddress(goldenHBiome, fieldsId, unlockCage1),
+        evidence: { reason: 'dependency', prerequisite: roomActionKey(gorgon) },
+      }),
+    ]);
+    const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, fields)!;
+    expect(live.blocked).toEqual({ kind: 'answered', by: [roomActionKey(gorgon)] });
+    expect(live.frontier).toBe(2);
+    const talk = verbsAt(live, live.frontier).find(
+      (verb) =>
+        verb.reference !== undefined && roomActionKey(verb.reference) === roomActionKey(gorgon),
+    );
+    expect(talk).toMatchObject({ verb: 'talkTo', participation: 'required' });
+    expect(verbStep(talk!)).toBe('place');
+    // Taking it there lets the walk pass Unlock C1.
+    const repaired = applyProjectCommand(project, catalog, talk!.commands![0]!);
+    const after = simulateProjectAssembly(catalog, repaired);
+    expect(liveRoomForProjectEvaluationAssembly(catalog, after, fields)!.blocked?.kind).not.toBe(
+      'answered',
+    );
+    expect(
+      after.evaluation.findings.filter((finding) => finding.code === 'roomActionOrderUnavailable'),
+    ).toEqual([]);
+  });
+
+  it('keeps a plain stop where the action that must come first is placed, a move', () => {
+    const [cage2Unlock, cage2Reward, cage1Unlock, cage1Reward] = roomOrder(
+      athenaUnplaced(),
+      fields,
+    );
+    const late = withRoomOrder(athenaUnplaced(), fields, [
+      cage2Unlock!,
+      cage2Reward!,
+      cage1Unlock!,
+      gorgon,
+      cage1Reward!,
+    ]);
+    const lateLive = liveRoomForProjectEvaluationAssembly(
+      catalog,
+      simulateProjectAssembly(catalog, late),
+      fields,
+    )!;
+    expect(lateLive.blocked).toEqual({ kind: 'stop' });
+
+    // A Postboss Well purchase ranked before the fountain that opens its doors.
+    const postboss = createOccurrenceId('golden-f-preboss-shop:postboss');
+    const beforeFountain = applyProjectCommand(createUnderworldFWellCheckpoint(), catalog, {
+      kind: 'MoveRoomAction',
+      action: createRoomActionAddress(
+        fBiome,
+        postboss,
+        roomActionKey({ kind: 'purchaseStygianWellOffer', generationKey: 'initial:secondLeft' }),
+      ),
+      toIndex: 0,
+    });
+    const assembly = simulateProjectAssembly(catalog, beforeFountain);
+    expect(stopReasons(assembly, 'F')).toEqual([
+      expect.objectContaining({
+        evidence: expect.objectContaining({
+          reason: 'beforeEnabler',
+          requiredAction: roomActionKey({ kind: 'useFountain' }),
+        }),
+      }),
+    ]);
+    expect(
+      liveRoomForProjectEvaluationAssembly(
+        catalog,
+        assembly,
+        createOccurrenceAddress(fBiome, postboss),
+      )!.blocked,
+    ).toEqual({ kind: 'stop' });
+  });
+
+  it.each([
+    // A row's own contact: a Shop Pom bought with no target.
+    'underworld-f-midshop-pom-frontier',
+    // An encounter end's due outcome: Steady Growth.
+    'surface-p-steady-growth-shrine-frontier',
+    // An Overview block at the doors opening: rewards left unset.
+    'surface-n-complete-hub-frontier',
+  ])('keeps a plain stop no live item answers in %s', (id) => {
+    const assembly = simulateProjectAssembly(
+      catalog,
+      goldenCheckpoints.find(({ entry }) => entry.id === id)!.load(),
+    );
+    const stopped = assembly.evaluation.route.biomes.flatMap((biome) =>
+      biome.coverage.kind === 'prefix' && biome.coverage.roomStop !== undefined
+        ? [biome.coverage.roomStop.room]
+        : [],
+    );
+    expect(stopped).toHaveLength(1);
+    expect(liveRoomForProjectEvaluationAssembly(catalog, assembly, stopped[0]!)!.blocked).toEqual({
+      kind: 'stop',
+    });
   });
 });
