@@ -163,9 +163,9 @@ function sameOption(stocked: SavedStoreOption, left: SavedStoreOption): boolean 
 }
 
 /**
- * Stock slots still holding their option when the room was left. A bought option
- * leaves its slot empty and the others keep their positions; any disagreement
- * leaves the purchases unknown.
+ * World Shop stock slots still holding their option when the room was left. A
+ * bought item leaves its slot empty and the others keep their positions; any
+ * disagreement leaves the purchases unknown.
  */
 function remainingSlots(
   stock: readonly SavedStoreOption[],
@@ -180,6 +180,44 @@ function remainingSlots(
     remaining.set(left.slot, left);
   }
   return remaining;
+}
+
+interface ShrineDeparture {
+  /** Each stock slot's option as left, by the stock slot it was stocked in. */
+  readonly kept: Map<number, SavedStoreOption>;
+  /** The Travel Deal refill as left, and the rushed stock slot it took. */
+  readonly refill?: { readonly slot: number; readonly left: SavedStoreOption };
+}
+
+/**
+ * Closing the Shrine collapses its options (`CloseStoreScreen`, StoreLogic.lua:1112):
+ * a rushed option is removed and the rest shift left in order, so departed options
+ * are matched to stock by identity, never by slot. Each takes the earliest stock
+ * option of its identity after the previous match, so identical options map in
+ * order. The one option no stock option matches is the Travel Deal refill, which
+ * takes the first rushed slot after the previous kept option.
+ */
+function shrineDeparture(
+  stock: readonly SavedStoreOption[],
+  departed: readonly SavedStoreOption[],
+): ShrineDeparture | undefined {
+  const stocked = [...stock].sort((left, right) => left.slot - right.slot);
+  const kept = new Map<number, SavedStoreOption>();
+  let refill: ShrineDeparture['refill'];
+  let next = 0;
+  for (const left of [...departed].sort((a, b) => a.slot - b.slot)) {
+    const match = stocked.findIndex((option, index) => index >= next && sameOption(option, left));
+    if (match >= 0) {
+      kept.set(stocked[match]!.slot, left);
+      next = match + 1;
+      continue;
+    }
+    const slot = stocked[next]?.slot;
+    if (refill !== undefined || slot === undefined) return undefined;
+    refill = { slot, left };
+    next += 1;
+  }
+  return { kept, ...optional('refill', refill) };
 }
 
 interface RoomSaves {
@@ -896,67 +934,57 @@ function store(room: RoomSaves, entered: SavedRoom): RunRecordStore | undefined 
     };
   }
   const departed = room.departure?.store;
-  // The first rush under Travel Deal restocks its slot (`HandleSurfaceShopAction`,
-  // SurfaceShopLogic.lua:450-474): a slot left holding another option was rushed.
-  const restocked =
-    kind === 'hermesShrine'
-      ? departed?.find((left) => {
-          const stocked = stock.find((option) => option.slot === left.slot);
-          return stocked !== undefined && !sameOption(stocked, left);
-        })
-      : undefined;
-  const remaining =
-    departed === undefined
-      ? undefined
-      : remainingSlots(
-          stock,
-          departed.filter((left) => left !== restocked),
-        );
-  if (remaining === undefined) return base;
-  if (kind === 'worldShop')
+  if (departed === undefined) return base;
+  if (kind === 'worldShop') {
+    const remaining = remainingSlots(stock, departed);
+    if (remaining === undefined) return base;
     return {
       ...base,
       purchases: stock
         .filter((option) => !remaining.has(option.slot))
         .map((option) => ({ slot: option.slot })),
     };
-  // A delayed Hermes Shrine purchase stays in stock marked purchased; a rushed one is delivered.
+  }
+  // The first rush under Travel Deal restocks its slot (`HandleSurfaceShopAction`,
+  // SurfaceShopLogic.lua:450-474) with an option the stock does not hold.
+  const left = shrineDeparture(stock, departed);
+  if (left === undefined) return base;
+  const delayed = (slot: number, option: SavedStoreOption): RunRecordPurchase =>
+    ({
+      slot,
+      delivery: 'delayed',
+      ...optional('delay', whole(option.roomDelay, 1)),
+    }) as RunRecordPurchase;
+  // A delayed Hermes Shrine purchase stays in stock marked purchased; a rushed one is removed.
   const purchases: RunRecordPurchase[] = stock.flatMap((option): RunRecordPurchase[] => {
-    const left = remaining.get(option.slot);
-    if (left === undefined) return [{ slot: option.slot, delivery: 'rushed' }];
-    if (!left.purchased) return [];
-    return [
-      {
-        slot: option.slot,
-        delivery: 'delayed',
-        ...optional('delay', whole(left.roomDelay, 1)),
-      } as RunRecordPurchase,
-    ];
+    const kept = left.kept.get(option.slot);
+    if (kept === undefined) return [{ slot: option.slot, delivery: 'rushed' }];
+    return kept.purchased ? [delayed(option.slot, kept)] : [];
   });
+  const refill = left.refill;
+  const purchaseCount =
+    closing === undefined
+      ? undefined
+      : whole(closing.run.surfaceShopPurchases - room.entry.run.surfaceShopPurchases);
+  // Each purchase counts once and its rush once more (SurfaceShopLogic.lua:357); a
+  // counter that disagrees with the matched options leaves the purchases unknown.
+  const counted =
+    purchases.reduce((total, entry) => total + (entry.delivery === 'rushed' ? 2 : 1), 0) +
+    (refill?.left.purchased === true ? 1 : 0);
+  if (purchaseCount !== undefined && purchaseCount !== counted) return base;
   return {
     ...base,
     purchases,
-    ...optional(
-      'purchaseCount',
-      closing === undefined
-        ? undefined
-        : whole(closing.run.surfaceShopPurchases - room.entry.run.surfaceShopPurchases),
-    ),
+    ...optional('purchaseCount', purchaseCount),
     ...optional(
       'refill',
-      restocked === undefined
+      refill === undefined
         ? undefined
         : {
-            option: stockOption(restocked),
+            option: stockOption({ ...refill.left, slot: refill.slot }),
             ...optional(
               'purchase',
-              restocked.purchased
-                ? ({
-                    slot: restocked.slot,
-                    delivery: 'delayed',
-                    ...optional('delay', whole(restocked.roomDelay, 1)),
-                  } as RunRecordPurchase)
-                : undefined,
+              refill.left.purchased ? delayed(refill.slot, refill.left) : undefined,
             ),
           },
     ),
