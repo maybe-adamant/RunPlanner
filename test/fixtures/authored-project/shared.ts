@@ -29,6 +29,7 @@ export {
   procTestSeaStar,
 } from './room-actions';
 export { hubVisitActions } from './hub-actions';
+export { answerTestNemesisBets } from './nemesis-bets';
 export { withItemContent, withItemContents } from './item-content';
 export {
   authorTestTraitsAndRequiredItems,

@@ -1791,7 +1791,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": null
+                  "Encounter": "win"
                 }
               },
               "roomActions": {
@@ -1829,7 +1829,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": null
+                  "Encounter": "win"
                 }
               },
               "roomActions": {
@@ -1881,7 +1881,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": null
+                  "Encounter": "win"
                 }
               },
               "roomActions": {
@@ -1919,7 +1919,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": null
+                  "Encounter": "win"
                 }
               },
               "roomActions": {
@@ -1970,7 +1970,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": null
+                  "Encounter": "win"
                 }
               },
               "roomActions": {
@@ -2008,7 +2008,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": null
+                  "Encounter": "win"
                 }
               },
               "roomActions": {
@@ -2046,7 +2046,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": null
+                  "Encounter": "win"
                 }
               },
               "roomActions": {
@@ -2104,7 +2104,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": null
+                  "Encounter": "win"
                 }
               },
               "roomActions": {
@@ -2222,7 +2222,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": null
+                  "Encounter": "win"
                 }
               },
               "roomActions": {
@@ -2365,7 +2365,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": null
+                  "Encounter": "win"
                 }
               },
               "roomActions": {
@@ -2416,7 +2416,7 @@
                   }
                 },
                 "nemesisBetOutcomeByPhase": {
-                  "Encounter": null
+                  "Encounter": "win"
                 }
               },
               "roomActions": {

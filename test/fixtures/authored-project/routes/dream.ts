@@ -29,6 +29,7 @@ import {
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
 import { loadSurfaceNCheckpoint } from '../checkpoints/surface';
 import {
+  answerTestNemesisBets,
   authorLegalTraitOffers,
   authorLegalPomResolutions,
   authorTestTraitsAndRequiredItems,
@@ -521,6 +522,7 @@ export function dreamMixedHandoffProject(fBatchOrder?: readonly number[]): Proje
       value: { optionKey, offer },
     });
   }
+  project = answerTestNemesisBets(project);
   for (let pass = 0; pass < 16; pass += 1) {
     const settled = collectTestRequiredItems(
       authorLegalPomResolutions(authorLegalTraitOffers(project)),

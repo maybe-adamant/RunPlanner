@@ -43,6 +43,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
 import {
+  answerTestNemesisBets,
   authorLegalTraitOffers,
   editTestRoomActionOrder,
   replaceTestRoomActionOrder,
@@ -699,7 +700,7 @@ export function createCompleteFGIxionChaosProject(): ProjectDocument {
       blessingValues: { damageBonus: 0.2 },
     },
   });
-  return authorTestTraitsAndRequiredItems(project);
+  return authorTestTraitsAndRequiredItems(answerTestNemesisBets(project));
 }
 
 export interface GContractAvailabilityFixture {
