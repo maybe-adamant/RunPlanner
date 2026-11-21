@@ -10,6 +10,7 @@ import type {
   SavedRoom,
   SavedRunState,
   SavedSpell,
+  SavedStoreOption,
   SavedTrait,
 } from '@planner/workspace/run-recording/saveCheckpoint';
 import { traitWorldTime } from '@planner/workspace/run-recording/traitWorldTime';
@@ -485,6 +486,7 @@ describe('run record builder', () => {
               },
             ],
           }),
+          run: { surfaceShopPurchases: 1 },
         }),
       ]).rooms[0]!.store?.purchases;
     expect(visit()).toEqual([{ slot: 1, delivery: 'delayed' }]);
@@ -527,6 +529,154 @@ describe('run record builder', () => {
         option: { slot: 2, name: 'MaxManaDrop' },
         purchase: { slot: 2, delivery: 'delayed', delay: 3 },
       },
+    });
+  });
+
+  describe('Hermes Shrine options collapsed on closing', () => {
+    const option = (slot: number, name: string, left: Partial<SavedStoreOption> = {}) => ({
+      slot,
+      name,
+      type: 'Consumable',
+      boosted: false,
+      purchased: false,
+      ...left,
+    });
+    const visit = (
+      stock: readonly SavedStoreOption[],
+      departed: readonly SavedStoreOption[],
+      surfaceShopPurchases: number,
+    ) =>
+      buildRunRecord([
+        save({ history: [], current: room('P_PostBoss01', { surfaceShop: true, store: stock }) }),
+        save({
+          history: ['P_PostBoss01'],
+          current: room('Q_Intro'),
+          departure: room('P_PostBoss01', { surfaceShop: true, store: departed }),
+          run: { surfaceShopPurchases },
+        }),
+      ]).rooms[0]!.store;
+    const stock = [
+      option(1, 'ArmorBoost'),
+      option(2, 'ShopHermesUpgrade'),
+      option(3, 'TalentDrop'),
+    ];
+
+    it('maps the options left after a first-slot rush back to their stock slots', () => {
+      // Run 1052: slot 1 rushed, slots 2 and 3 delayed and renumbered 1 and 2 on closing.
+      const departed = [
+        option(1, 'ShopHermesUpgrade', { purchased: true, roomDelay: 4 }),
+        option(2, 'TalentDrop', { purchased: true, roomDelay: 6 }),
+      ];
+      expect(visit(stock, departed, 4)).toMatchObject({
+        purchases: [
+          { slot: 1, delivery: 'rushed' },
+          { slot: 2, delivery: 'delayed', delay: 4 },
+          { slot: 3, delivery: 'delayed', delay: 6 },
+        ],
+        purchaseCount: 4,
+      });
+    });
+
+    it('maps the options left after a middle-slot rush back to their stock slots', () => {
+      const departed = [option(1, 'ArmorBoost'), option(2, 'TalentDrop', { purchased: true })];
+      expect(visit(stock, departed, 3)?.purchases).toEqual([
+        { slot: 2, delivery: 'rushed' },
+        { slot: 3, delivery: 'delayed' },
+      ]);
+    });
+
+    it('maps identical options in stock order', () => {
+      const doubled = [
+        option(1, 'MaxHealthDrop'),
+        option(2, 'MaxHealthDrop'),
+        option(3, 'TalentDrop'),
+      ];
+      const departed = [option(1, 'MaxHealthDrop', { purchased: true }), option(2, 'TalentDrop')];
+      expect(visit(doubled, departed, 3)?.purchases).toEqual([
+        { slot: 1, delivery: 'delayed' },
+        { slot: 2, delivery: 'rushed' },
+      ]);
+    });
+
+    it('leaves the purchases unknown when the purchase counter disagrees', () => {
+      const departed = [option(1, 'ArmorBoost'), option(2, 'TalentDrop', { purchased: true })];
+      const store = visit(stock, departed, 2);
+      expect(store).toMatchObject({ kind: 'hermesShrine' });
+      expect(store?.purchases).toBeUndefined();
+      expect(store?.purchaseCount).toBeUndefined();
+    });
+
+    it('places a Travel Deal refill in the rushed slot it took before an earlier rush shifted it', () => {
+      // Slot 1 rushed, slot 3 rushed and restocked, slot 2 delayed: the refill closes up to slot 2.
+      const departed = [
+        option(1, 'ShopHermesUpgrade', { purchased: true, roomDelay: 3 }),
+        option(2, 'MaxManaDrop', { purchased: true, roomDelay: 5 }),
+      ];
+      expect(visit(stock, departed, 6)).toMatchObject({
+        purchases: [
+          { slot: 1, delivery: 'rushed' },
+          { slot: 2, delivery: 'delayed', delay: 3 },
+          { slot: 3, delivery: 'rushed' },
+        ],
+        refill: {
+          option: { slot: 3, name: 'MaxManaDrop' },
+          purchase: { slot: 3, delivery: 'delayed', delay: 5 },
+        },
+      });
+    });
+  });
+
+  describe('Stygian Well purchases with the options collapsed on closing', () => {
+    const option = (slot: number, name: string) => ({
+      slot,
+      name,
+      boosted: false,
+      purchased: false,
+    });
+    const visit = (departed: readonly SavedStoreOption[], bought: Record<string, number>) =>
+      buildRunRecord([
+        save({
+          history: [],
+          current: room('F_Combat12', {
+            wellShop: true,
+            store: [
+              option(1, 'HealDropRange'),
+              option(2, 'TemporaryMoveSpeedTrait'),
+              option(3, 'TemporaryDiscountTrait'),
+            ],
+          }),
+        }),
+        save({
+          history: ['F_Combat12'],
+          current: room('F_Combat13'),
+          departure: room('F_Combat12', { wellShop: true, store: departed }),
+          run: { wellShopPurchases: bought },
+        }),
+      ]).rooms[0]!.store;
+
+    it('places a purchase by name although the options left were renumbered', () => {
+      const departed = [option(1, 'HealDropRange'), option(2, 'TemporaryDiscountTrait')];
+      expect(visit(departed, { TemporaryMoveSpeedTrait: 1 })).toMatchObject({
+        kind: 'well',
+        purchases: [{ slot: 2 }],
+      });
+    });
+
+    it('keeps a Travel Deal refill in the bought slot and counts it as a restock', () => {
+      const departed = [
+        option(1, 'HealDropRange'),
+        option(2, 'TemporaryArmorTrait'),
+        option(3, 'TemporaryDiscountTrait'),
+      ];
+      expect(visit(departed, { TemporaryMoveSpeedTrait: 1 })).toMatchObject({
+        purchases: [{ slot: 2 }],
+      });
+      expect(
+        visit([option(1, 'HealDropRange'), option(2, 'TemporaryDiscountTrait')], {
+          TemporaryMoveSpeedTrait: 1,
+          TemporaryArmorTrait: 1,
+        }),
+      ).toMatchObject({ purchases: [{ slot: 2 }], unstockedPurchases: ['TemporaryArmorTrait'] });
     });
   });
 
@@ -796,6 +946,7 @@ describe('run record builder', () => {
   });
 
   it('places sold Pool of Purging slots, including a trailing one', () => {
+    // Selling leaves its slot empty and nothing collapses `SellOptions` (SellTraitLogic.lua:331-335).
     const departed = room('F_PostBoss01', {
       sellShop: true,
       sellOptions: [
