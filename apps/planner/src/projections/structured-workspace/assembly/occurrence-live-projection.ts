@@ -1,7 +1,6 @@
 import {
   createRoomActionAddress,
   createBiomeAddress,
-  createShopOfferAddress,
   rerollActionKey,
   rerollSurfaceKey,
   roomActionKey,
@@ -765,7 +764,6 @@ export function projectRoomLive(input: {
                 item: itemKey(pickup),
                 rows: Object.freeze([...cageRows, rowKey]),
               }),
-              about: pickup.owner,
             }),
       });
     }
@@ -785,7 +783,6 @@ export function projectRoomLive(input: {
             spot: thing.spot,
             verbs: Object.freeze({ item: itemKey(object), rows }),
             ownMark: true as const,
-            about: item.owner,
           });
     if (part !== undefined) {
       // A Shop item or the Travel Deal refill is pictured as the item it sells.
@@ -807,9 +804,6 @@ export function projectRoomLive(input: {
           acts: roomActionKey(reference),
           rows: Object.freeze([roomActionKey(reference)]),
         }),
-        ...(part.kind === 'shopOffer'
-          ? { about: createShopOfferAddress(biome, owner.occurrenceId, part.offerKey) }
-          : {}),
       });
     }
     const { label, portrait } = objectFace(object);
@@ -820,7 +814,6 @@ export function projectRoomLive(input: {
       object: item.object,
       spot: thing.spot,
       verbs: Object.freeze({ item: itemKey(object), rows }),
-      about: item.owner,
     });
   };
   const mapFoe = (foe: LiveMapFoe): WorkspaceLiveMapFoe =>

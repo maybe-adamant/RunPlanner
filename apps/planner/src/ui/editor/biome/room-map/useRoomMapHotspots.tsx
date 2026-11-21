@@ -1,7 +1,4 @@
-import { Fragment, useContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
-import type { SemanticAddress } from '@run-planner/engine/authored-project';
-import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
-import { useAppDispatch } from '@planner/state/store';
+import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import {
   requireWorkspaceInteraction,
@@ -15,8 +12,6 @@ import { roomActionRemoval } from '../roomActionRemoval';
 import { VerbPicker, type TravelDealRestock } from '../VerbPicker';
 import type { LiveMapTrail } from './liveMapMoment';
 import type { TimelineEditPosition } from './momentAfterEdit';
-import { OverviewFactsContext } from './overviewFacts';
-import { RoomMapDoorEditor } from './RoomMapDoorEditor';
 
 /**
  * The map's live things as the Timeline's verb pickers, at the moment shown: a thing whose
@@ -53,8 +48,6 @@ export function useRoomMapHotspots({
   readonly announcement: string;
 } {
   const [announcement, setAnnouncement] = useState('');
-  const dispatch = useAppDispatch();
-  const overviewFacts = useContext(OverviewFactsContext);
   const executeIntent = useCommandIntent();
   // A placed thing's row is removed from its mark as its Timeline row's Remove does.
   const removeRow = (rowKey: string | undefined) => {
@@ -83,30 +76,6 @@ export function useRoomMapHotspots({
           </button>
         );
   };
-  const footerOf = (
-    ...parts: readonly (((close: () => void) => ReactNode) | undefined)[]
-  ): ((close: () => void) => ReactNode) | undefined => {
-    const shown = parts.filter((part) => part !== undefined);
-    return shown.length === 0
-      ? undefined
-      : (close) => shown.map((part, index) => <Fragment key={index}>{part(close)}</Fragment>);
-  };
-  // What a thing is or holds is the Overview's: its mark links there, next to its verbs.
-  const overviewLink = (about: SemanticAddress | undefined) =>
-    about === undefined || overviewFacts?.(about) !== true
-      ? undefined
-      : (close: () => void) => (
-          <button
-            className="room-map-overview-link"
-            onClick={() => {
-              close();
-              dispatch(semanticOwnerFocused(about));
-            }}
-            type="button"
-          >
-            Open in Overview
-          </button>
-        );
   // The Travel Deal restock is its own decision, set from the restocked slot's mark: a World
   // Shop's refill, or the Shrine or Well it restocks.
   const restockOf = (thing: WorkspaceLiveMapThing): TravelDealRestock | undefined => {
@@ -152,18 +121,8 @@ export function useRoomMapHotspots({
   }, [live, gap, row, momentKey]);
   const hotspot = (thing: WorkspaceLiveMapThing) => {
     const verbs = thing.verbs;
-    const overview = overviewLink(thing.about);
     const restock = restockOf(thing);
-    // A thing the moment offers nothing for still leads to what it is.
-    const factsOnly =
-      overview === undefined
-        ? undefined
-        : (trigger: ReactElement): ReactNode => (
-            <RoomMapDoorEditor label={thing.label} trigger={trigger}>
-              <div className="verb-picker-footer">{overview(() => undefined)}</div>
-            </RoomMapDoorEditor>
-          );
-    if (position === undefined || verbs === undefined) return factsOnly;
+    if (position === undefined || verbs === undefined) return undefined;
     const item = position.items.get(verbs.item);
     // The moment's own row reopens its decision on the thing it acts on; any other mark the
     // moment offers nothing for opens nothing.
@@ -174,8 +133,8 @@ export function useRoomMapHotspots({
         (verbs.acts === undefined
           ? item.verbs.length > 0
           : item.verbs.some((verb) => verb.acts === verbs.acts)));
-    if (!offered && restock === undefined) return factsOnly;
-    const footer = footerOf(overview, own ? removeRow(row) : undefined);
+    if (!offered && restock === undefined) return undefined;
+    const footer = own ? removeRow(row) : undefined;
     return (trigger: ReactElement): ReactNode => (
       <VerbPicker
         {...(verbs.acts === undefined ? {} : { acts: verbs.acts })}
@@ -199,7 +158,7 @@ export function useRoomMapHotspots({
     if (live === undefined || verbs === undefined) return undefined;
     const row = actions?.rows.find((candidate) => candidate.key === rowKey);
     if (row === undefined || row.rank === null) return undefined;
-    const footer = footerOf(overviewLink(thing.about), removeRow(rowKey));
+    const footer = removeRow(rowKey);
     const restock = restockOf(thing);
     return (trigger: ReactElement): ReactNode => (
       <VerbPicker

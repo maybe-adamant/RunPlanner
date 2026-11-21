@@ -467,8 +467,6 @@ export interface WorkspaceLiveMapThing extends WorkspaceLiveFace {
   };
   /** The map draws it as its own mark (the Ship wheel, a Fields cage); only its verbs open here. */
   readonly ownMark?: true;
-  /** The owner whose control says what it is or holds: its reward, stock or offers. */
-  readonly about?: import('@run-planner/engine/authored-project').SemanticAddress;
 }
 
 /** The room's own fight in progress, pictured by its foes at their spot. */

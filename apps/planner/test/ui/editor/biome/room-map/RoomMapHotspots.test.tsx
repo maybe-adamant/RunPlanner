@@ -168,24 +168,6 @@ describe('room map hotspots', () => {
     ).toEqual(['Buy Apollo']);
   });
 
-  it('leads from a shop item’s mark to its stock on the Overview, next to its verbs', async () => {
-    const user = await roomTimeline(
-      loadUnderworldWorldShopTravelDealCheckpoint(),
-      goldenFBiome,
-      'golden-f-preboss-shop',
-    );
-    await user.click(hotspot('Apollo'));
-    const picker = screen.getByRole('dialog', { name: 'Apollo' });
-    expect(within(picker).getByRole('option', { name: 'Buy Apollo' })).toBeTruthy();
-    await user.click(within(picker).getByRole('button', { name: 'Open in Overview' }));
-    await waitFor(() =>
-      expect(screen.getByRole('tab', { name: 'Room Overview' }).getAttribute('aria-selected')).toBe(
-        'true',
-      ),
-    );
-    expect(screen.queryByRole('dialog', { name: 'Apollo' })).toBeNull();
-  });
-
   it('opens a door, under the batch rules, only at Doors opened', async () => {
     const user = await roomTimeline(createGoldenFGHIProject(), goldenFBiome, 'golden-f-b5-e1');
     await selectMoment(user, 'At: Room entered');

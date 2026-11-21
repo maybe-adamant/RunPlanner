@@ -4132,7 +4132,7 @@ span.hub-board-status-line {
   cursor: help;
 }
 
-/* What a map mark offers beyond its verbs: its Overview facts, and its row's removal. */
+/* What a map mark offers beyond its verbs: its row's removal. */
 .verb-picker-footer {
   display: flex;
   flex-wrap: wrap;

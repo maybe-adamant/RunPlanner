@@ -28,7 +28,6 @@ import { useAppDispatch, useAppSelector } from '@planner/state/store';
 import { pinToggleGlyph } from '@planner/ui/controls/pinToggleGlyph';
 import { FindingCount } from '@planner/ui/feedback/EvaluationFeedback';
 import { AuthoringFrontier, TopologyRemovalAction } from './DecisionWorkbench';
-import { OverviewFactsContext } from './room-map/overviewFacts';
 import { BiomeFieldControls } from './BiomeFieldControls';
 import { RunStateSheet } from './RunStateSheet';
 import { EchoKeepsakeReplayControl } from './BiomeInspectorControls';
@@ -827,145 +826,140 @@ export function BiomeWorkspace({
 
   const workspaceRef = useRef<HTMLDivElement>(null);
   const rail = useRailFold(workspaceRef, railPinPreference);
-  const overviewFacts = (owner: SemanticAddress): boolean =>
-    focusByOwner.get(semanticAddressKey(owner))?.roomTab === 'overview';
   return (
-    <OverviewFactsContext.Provider value={overviewFacts}>
-      <div
-        className="biome-workspace"
-        data-rail={rail.folded ? 'folded' : 'pinned'}
-        data-rail-open={rail.folded && rail.open ? true : undefined}
-        ref={workspaceRef}
+    <div
+      className="biome-workspace"
+      data-rail={rail.folded ? 'folded' : 'pinned'}
+      data-rail-open={rail.folded && rail.open ? true : undefined}
+      ref={workspaceRef}
+    >
+      {runState === undefined ? null : <RunStateSheet launcher={runState} />}
+      <section
+        aria-label={`${biome.label} route structure`}
+        className="biome-structure-region"
+        data-source={biome.source}
+        data-status={biome.status}
       >
-        {runState === undefined ? null : <RunStateSheet launcher={runState} />}
-        <section
-          aria-label={`${biome.label} route structure`}
-          className="biome-structure-region"
-          data-source={biome.source}
-          data-status={biome.status}
+        <div className="biome-structure-head">
+          <button
+            aria-expanded={!rail.folded || rail.open}
+            aria-label={rail.toggleLabel}
+            className="biome-rail-pin"
+            onClick={rail.toggle}
+            type="button"
+          >
+            {rail.toggleGlyph}
+          </button>
+          <header className="biome-structure-heading">
+            <div className="biome-structure-title">
+              <div className="biome-structure-title-row">
+                <ArtworkIcon className="biome-boss-icon" source={biomeIcon(biome.biomeKey)} />
+                <h2>{biome.label}</h2>
+                {pastPlanEnd || clearTopology === undefined ? null : (
+                  <TopologyRemovalAction
+                    accessibleLabel={`Clear ${biome.label}`}
+                    icon
+                    interaction={clearTopology}
+                    label="Clear biome"
+                  />
+                )}
+              </div>
+            </div>
+          </header>
+        </div>
+        <div
+          className="biome-structure-scroll"
+          onClickCapture={(event) => {
+            // An opened rail closes once a room is chosen from it.
+            if ((event.target as Element).closest('.biome-rail-node') !== null) rail.setOpen(false);
+          }}
+          onMouseLeave={() => rail.setOpen(false)}
         >
-          <div className="biome-structure-head">
-            <button
-              aria-expanded={!rail.folded || rail.open}
-              aria-label={rail.toggleLabel}
-              className="biome-rail-pin"
-              onClick={rail.toggle}
-              type="button"
-            >
-              {rail.toggleGlyph}
-            </button>
-            <header className="biome-structure-heading">
-              <div className="biome-structure-title">
-                <div className="biome-structure-title-row">
-                  <ArtworkIcon className="biome-boss-icon" source={biomeIcon(biome.biomeKey)} />
-                  <h2>{biome.label}</h2>
-                  {pastPlanEnd || clearTopology === undefined ? null : (
-                    <TopologyRemovalAction
-                      accessibleLabel={`Clear ${biome.label}`}
-                      icon
-                      interaction={clearTopology}
-                      label="Clear biome"
-                    />
-                  )}
-                </div>
+          <div className="biome-rail">
+            {biome.rail.map((entry) => (
+              <RailEntry
+                biomeKey={biome.biomeKey}
+                entry={entry}
+                key={entry.key}
+                selectedRailKey={selectedRailKey}
+              />
+            ))}
+            {biome.completionOutline.map((node) => (
+              <RailCompletionNode
+                key={node.key}
+                node={node}
+                selected={selectedNodeKey === node.key}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+      <aside aria-label="Details" className="biome-inspector">
+        {rendersTitledWorkbench ? null : (
+          <header className="biome-inspector-heading">
+            <p className="eyebrow">Details</p>
+            <h2>{inspectorTitle}</h2>
+          </header>
+        )}
+        <div className="past-plan-end-content" inert={pastPlanEnd}>
+          <EchoKeepsakeReplayControl biome={biome} interactions={interactions} />
+        </div>
+        {notReachedTitle !== undefined ? (
+          <article
+            className="room-card biome-occurrence-workbench room-not-reached"
+            data-not-reached
+          >
+            <header className="room-head-card">
+              <div className="room-head-identity">
+                <h3 className="room-title-name">{notReachedTitle}</h3>
               </div>
             </header>
-          </div>
-          <div
-            className="biome-structure-scroll"
-            onClickCapture={(event) => {
-              // An opened rail closes once a room is chosen from it.
-              if ((event.target as Element).closest('.biome-rail-node') !== null)
-                rail.setOpen(false);
-            }}
-            onMouseLeave={() => rail.setOpen(false)}
-          >
-            <div className="biome-rail">
-              {biome.rail.map((entry) => (
-                <RailEntry
-                  biomeKey={biome.biomeKey}
-                  entry={entry}
-                  key={entry.key}
-                  selectedRailKey={selectedRailKey}
-                />
-              ))}
-              {biome.completionOutline.map((node) => (
-                <RailCompletionNode
-                  key={node.key}
-                  node={node}
-                  selected={selectedNodeKey === node.key}
-                />
-              ))}
-            </div>
-          </div>
-        </section>
-        <aside aria-label="Details" className="biome-inspector">
-          {rendersTitledWorkbench ? null : (
-            <header className="biome-inspector-heading">
-              <p className="eyebrow">Details</p>
-              <h2>{inspectorTitle}</h2>
-            </header>
-          )}
-          <div className="past-plan-end-content" inert={pastPlanEnd}>
-            <EchoKeepsakeReplayControl biome={biome} interactions={interactions} />
-          </div>
-          {notReachedTitle !== undefined ? (
-            <article
-              className="room-card biome-occurrence-workbench room-not-reached"
-              data-not-reached
-            >
-              <header className="room-head-card">
-                <div className="room-head-identity">
-                  <h3 className="room-title-name">{notReachedTitle}</h3>
-                </div>
-              </header>
-              {walkStop === undefined ? null : (
-                <StopNotice at={{ kind: 'past', place: walkStop.place }} />
-              )}
-            </article>
-          ) : subject === undefined ? (
-            <p className="fixed-room-state">Choose the first room to start this biome.</p>
-          ) : subject.kind === 'frontier' && sourceOccurrence === undefined ? (
-            biome.frontier?.kind === 'start' || biome.frontier?.kind === 'exitDecision' ? (
-              <AuthoringFrontier frontier={biome.frontier} interactions={interactions} />
-            ) : null
-          ) : (
-            <BiomeInspectorNode
-              {...(biome.entry !== undefined &&
-              (subject.kind === 'node' ? subject.node : sourceOccurrence)?.key === biome.entry.key
-                ? { biomeSettings: <BiomeFieldControls fields={biome.fields} /> }
-                : {})}
-              navigationRevision={semanticNavigationRevision}
-              pastPlanEnd={pastPlanEnd}
-              frontier={biome.frontier}
-              interactions={interactions}
-              label={inspectorTitle}
-              node={subject.kind === 'node' ? subject.node : sourceOccurrence!}
-              {...(selectedStage === undefined ? {} : { outgoing: selectedStage.outgoing })}
-              {...(outgoingDecision === undefined ? {} : { outgoingDecision })}
-              {...(sourceOccurrence === undefined ? {} : { sourceOccurrence })}
-              {...(focusPresentation?.kind === 'hubSegment'
-                ? { hubTab: 'timeline' as const, hubSegment: focusPresentation.segment }
-                : focusPresentation?.kind === 'roomTimeline'
-                  ? { hubTab: 'timeline' as const }
-                  : explicitDestination?.hubTab === undefined
-                    ? {}
-                    : { hubTab: explicitDestination.hubTab })}
-              {...(focusPresentation?.kind === 'roomTimeline'
-                ? { roomTab: 'actions' as const }
-                : explicitDestination?.roomTab !== undefined
-                  ? { roomTab: explicitDestination.roomTab }
-                  : continuesRoute && sourceOccurrence !== undefined
-                    ? { roomTab: sourceOccurrence.room.doorsTab }
-                    : {})}
-              doorsRequested={explicitDestination?.timelineDoors === 'doorsOpen' || continuesRoute}
-              {...(findingOrigin === undefined
-                ? {}
-                : { findingNavigationRevision: semanticNavigationRevision })}
-            />
-          )}
-        </aside>
-      </div>
-    </OverviewFactsContext.Provider>
+            {walkStop === undefined ? null : (
+              <StopNotice at={{ kind: 'past', place: walkStop.place }} />
+            )}
+          </article>
+        ) : subject === undefined ? (
+          <p className="fixed-room-state">Choose the first room to start this biome.</p>
+        ) : subject.kind === 'frontier' && sourceOccurrence === undefined ? (
+          biome.frontier?.kind === 'start' || biome.frontier?.kind === 'exitDecision' ? (
+            <AuthoringFrontier frontier={biome.frontier} interactions={interactions} />
+          ) : null
+        ) : (
+          <BiomeInspectorNode
+            {...(biome.entry !== undefined &&
+            (subject.kind === 'node' ? subject.node : sourceOccurrence)?.key === biome.entry.key
+              ? { biomeSettings: <BiomeFieldControls fields={biome.fields} /> }
+              : {})}
+            navigationRevision={semanticNavigationRevision}
+            pastPlanEnd={pastPlanEnd}
+            frontier={biome.frontier}
+            interactions={interactions}
+            label={inspectorTitle}
+            node={subject.kind === 'node' ? subject.node : sourceOccurrence!}
+            {...(selectedStage === undefined ? {} : { outgoing: selectedStage.outgoing })}
+            {...(outgoingDecision === undefined ? {} : { outgoingDecision })}
+            {...(sourceOccurrence === undefined ? {} : { sourceOccurrence })}
+            {...(focusPresentation?.kind === 'hubSegment'
+              ? { hubTab: 'timeline' as const, hubSegment: focusPresentation.segment }
+              : focusPresentation?.kind === 'roomTimeline'
+                ? { hubTab: 'timeline' as const }
+                : explicitDestination?.hubTab === undefined
+                  ? {}
+                  : { hubTab: explicitDestination.hubTab })}
+            {...(focusPresentation?.kind === 'roomTimeline'
+              ? { roomTab: 'actions' as const }
+              : explicitDestination?.roomTab !== undefined
+                ? { roomTab: explicitDestination.roomTab }
+                : continuesRoute && sourceOccurrence !== undefined
+                  ? { roomTab: sourceOccurrence.room.doorsTab }
+                  : {})}
+            doorsRequested={explicitDestination?.timelineDoors === 'doorsOpen' || continuesRoute}
+            {...(findingOrigin === undefined
+              ? {}
+              : { findingNavigationRevision: semanticNavigationRevision })}
+          />
+        )}
+      </aside>
+    </div>
   );
 }
