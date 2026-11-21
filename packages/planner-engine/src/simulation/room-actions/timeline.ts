@@ -9,6 +9,7 @@ import {
 import type { RoomActionReference } from '../../authored-project/model';
 import {
   cagePhase,
+  nextWheelsOpen,
   roomActionOpeningPoint,
   roomEventActive,
   roomEventPlaces,
@@ -17,6 +18,7 @@ import {
   type RoomEvent,
   type RoomEventGraph,
   type RoomEventGraphPhase,
+  type RoomEventPoint,
 } from '../../authored-project/room-actions/event-graph';
 import { roomActionKey } from '../../authored-project/room-actions/state';
 import { semanticAddressKey } from '../../authored-project/addresses';
@@ -570,4 +572,74 @@ export function scopeRoomLifecycleTimeline(
     doorsAfterRank: timeline.doorsAfterRank,
     repairRows: timeline.repairRows,
   });
+}
+
+/**
+ * The Timeline entry at which a room event point has happened: its own
+ * boundary, a gate at its encounter's begin (at the event before it for an
+ * encounter that begins on its own, such as a Ship phase's Wheels open), end effects at the Wheels open they open or else at the encounter's
+ * end, the exits being ready at Doors open, and leaving past every entry. A
+ * point the Timeline shows no marker for (a row-placed phase's) is no later
+ * than room entry.
+ */
+export function roomLifecycleEntryOfPoint(
+  timeline: Pick<RoomLifecycleTimeline, 'entries' | 'graph'>,
+  point: RoomEventPoint,
+): number {
+  const { entries, graph } = timeline;
+  const boundaryIndex = (matches: (boundary: RoomLifecycleBoundary) => boolean) =>
+    entries.findIndex((candidate) => candidate.kind === 'boundary' && matches(candidate.boundary));
+  const ofPhase = (kind: RoomLifecycleBoundary['kind'], phaseKey: string) =>
+    boundaryIndex(
+      (boundary) =>
+        boundary.kind === kind && 'phaseKey' in boundary && boundary.phaseKey === phaseKey,
+    );
+  const wheelOpens = (wheelKey: string) =>
+    boundaryIndex((boundary) => boundary.kind === 'wheelsOpen' && boundary.wheelKey === wheelKey);
+  const encounterEnd = (phaseKey: string) => {
+    const end = ofPhase('encounterEnd', phaseKey);
+    return end >= 0 ? end : ofPhase('bossDefeated', phaseKey);
+  };
+  let index: number;
+  switch (point.kind) {
+    case 'roomEntered':
+      index = boundaryIndex((boundary) => boundary.kind === 'roomEntered');
+      break;
+    case 'wheelsOpen':
+      index = wheelOpens(point.wheelKey);
+      break;
+    case 'gate': {
+      const begun = ofPhase('encounterBegun', point.phaseKey);
+      const entry = entries[begun];
+      // An encounter that begins on its own begins as the event before it happens.
+      index =
+        entry?.kind === 'boundary' &&
+        entry.boundary.kind === 'encounterBegun' &&
+        entry.boundary.trigger.kind === 'automatic'
+          ? entries.findLastIndex(
+              (candidate, candidateIndex) =>
+                candidateIndex < begun && candidate.kind === 'boundary',
+            )
+          : begun;
+      break;
+    }
+    case 'encounterStarted':
+      index = ofPhase('encounterStarted', point.phaseKey);
+      break;
+    case 'encounterEnd':
+      index = encounterEnd(point.phaseKey);
+      break;
+    case 'endEffects': {
+      const next = nextWheelsOpen(graph, point.phaseKey);
+      index = next === undefined ? encounterEnd(point.phaseKey) : wheelOpens(next.wheelKey);
+      break;
+    }
+    case 'doorsOpened':
+    case 'exitsReady':
+      index = boundaryIndex((boundary) => boundary.kind === 'doorsOpened');
+      break;
+    case 'leave':
+      return entries.length;
+  }
+  return Math.max(0, index);
 }

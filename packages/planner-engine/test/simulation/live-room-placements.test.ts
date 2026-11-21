@@ -30,6 +30,7 @@ import {
 import {
   loadUnderworldFStygianWellCheckpoint,
   loadUnderworldWorldShopTravelDealCheckpoint,
+  underworldCheckpointArtifacts,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
 import {
   createEchoGoldIAnvilDuplicateProject,
@@ -38,7 +39,7 @@ import {
   echoGoldIPrebossShopId,
   goldenHBiome,
 } from '@run-planner/test-fixtures/underworld';
-import { purchaseTestHermesShrineOffer } from '@run-planner/test-fixtures/shared';
+import { purchaseTestHermesShrineOffer, settleTestEdit } from '@run-planner/test-fixtures/shared';
 import {
   loadSurfaceNOProject,
   oBiome,
@@ -691,7 +692,7 @@ describe('live placements at a gap', () => {
   });
 
   it('offers a later Ship wheel only once the earlier wheel’s choice opens its phase', () => {
-    const ship = createOccurrenceAddress(oBiome, oOccurrenceIds.combat04);
+    const ship = createOccurrenceAddress(oBiome, oOccurrenceIds.combat07);
     const three = applyProjectCommand(loadSurfaceNOProject(), catalog, {
       kind: 'ReplaceShipEncounterCount',
       occurrence: ship,
@@ -924,4 +925,106 @@ describe('a stop the live row answers', () => {
       kind: 'stop',
     });
   });
+});
+
+describe('what the walk reached', () => {
+  const fields = createOccurrenceAddress(goldenHBiome, createOccurrenceId('golden-h-combat05'));
+  /** A three-cage Fields room holding a Well, with every row deleted. */
+  const fieldsWithoutRows = () =>
+    [
+      { kind: 'AddStygianWell' as const, occurrence: fields },
+      { kind: 'ResetRoomActionsAfter' as const, occurrence: fields, afterActionKey: null },
+    ].reduce<ProjectDocument>(
+      (project, command) => settleTestEdit(project, command),
+      underworldCheckpointArtifacts['underworld-generated-composition'].load(),
+    );
+  const objectsAt = (live: LiveRoom, gap: number) =>
+    live.gaps[gap]!.items.flatMap((item) => (item.kind === 'object' ? [item.object] : []));
+
+  it('places no milestone the walk did not reach, and offers nothing gated on one', () => {
+    const assembly = simulateProjectAssembly(catalog, fieldsWithoutRows());
+    const walk = roomWalk(assembly, fields);
+    // The walk stands at room entry: no cage has begun, so the doors have not opened.
+    expect(walk.reached({ kind: 'roomEntered' })).toBe(true);
+    expect(walk.reached({ kind: 'encounterEnd', phaseKey: 'Cage01' })).toBe(false);
+    expect(walk.reached({ kind: 'doorsOpened' })).toBe(false);
+    expect(walk.reached({ kind: 'leave' })).toBe(false);
+    const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, fields)!;
+    expect(live.frontier).toBe(0);
+    expect(objectsAt(live, 0)).not.toContain('stygianWell');
+    // Only the cages can be unlocked and the free rewards taken there.
+    expect(objectsAt(live, 0)).toEqual(['fieldsCage', 'fieldsCage', 'fieldsCage']);
+    const placements = placementsOf(assembly, fields)!;
+    expect(objectsAt(placements, 0)).not.toContain('stygianWell');
+
+    // Draft's walk still progresses: unlocking a cage there reaches its fight.
+    const unlock = verbsAt(placements, 0).find(
+      (verb) => verb.reference?.kind === 'completeFieldsCage',
+    )!;
+    const after = simulateProjectAssembly(
+      catalog,
+      applyProjectCommand(fieldsWithoutRows(), catalog, unlock.commands![0]!),
+    );
+    const phaseKey = (unlock.reference as { readonly phaseKey: string }).phaseKey;
+    expect(roomWalk(after, fields).reached({ kind: 'encounterEnd', phaseKey })).toBe(true);
+    expect(roomWalk(after, fields).reached({ kind: 'doorsOpened' })).toBe(false);
+  });
+
+  it('offers a Well only once the walk reaches Doors open', () => {
+    const before = settleTestEdit(createUnderworldFWellCheckpoint(), {
+      kind: 'ResetRoomActionsAfter',
+      occurrence: fWell,
+      afterActionKey: null,
+    });
+    const assembly = simulateProjectAssembly(catalog, before);
+    expect(roomWalk(assembly, fWell).reached({ kind: 'doorsOpened' })).toBe(false);
+    const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, fWell)!;
+    expect(objectsAt(live, live.frontier)).not.toContain('stygianWell');
+    expect(objectsAt(live, live.frontier)).not.toContain('purgingPool');
+    const fountain = verbsAt(live, live.frontier).find(
+      (verb) => verb.reference?.kind === 'useFountain',
+    )!;
+    const opened = simulateProjectAssembly(catalog, settleTestEdit(before, fountain.commands![0]!));
+    expect(roomWalk(opened, fWell).reached({ kind: 'doorsOpened' })).toBe(true);
+    const after = liveRoomForProjectEvaluationAssembly(catalog, opened, fWell)!;
+    expect(objectsAt(after, after.frontier)).toContain('stygianWell');
+  });
+
+  it('stops at a required pickup on the ground before the wheel choice a placed row waits on', () => {
+    // Wheel 2's reward is placed while wheel 1's reward lies uncollected and wheel 2 is unchosen:
+    // the choice the row waits on waits for that pickup, so the walk stops at the pickup first.
+    const ship = createOccurrenceAddress(oBiome, oOccurrenceIds.combat07);
+    const project = withRoomOrder(
+      applyProjectCommand(loadSurfaceNOProject(), catalog, {
+        kind: 'ReplaceShipEncounterCount',
+        occurrence: ship,
+        encounterCount: 3,
+      }),
+      ship,
+      [
+        { kind: 'chooseRewardWheel', wheelKey: 'wheel1' },
+        { kind: 'interactWheelReward', wheelKey: 'wheel2' },
+      ],
+    );
+    const assembly = simulateProjectAssembly(catalog, project);
+    expect(stopReasons(assembly)).toEqual([
+      expect.objectContaining({
+        code: 'roomActionPlacementRequired',
+        origin: expect.objectContaining({
+          actionKey: roomActionKey({ kind: 'interactWheelReward', wheelKey: 'wheel1' }),
+        }),
+      }),
+    ]);
+    const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, ship)!;
+    expect(live.blocked).toEqual({ kind: 'placement' });
+    // The live row offers the pickup the stop names: it is never empty there.
+    expect(
+      verbsAt(live, live.frontier).map((verb) =>
+        verb.reference === undefined ? undefined : roomActionKey(verb.reference),
+      ),
+    ).toContain(roomActionKey({ kind: 'interactWheelReward', wheelKey: 'wheel1' }));
+  });
+
+  const stopReasons = (assembly: ProjectEvaluationAssembly) =>
+    assembly.evaluation.route.biomes.find((biome) => biome.biomeKey === 'O')?.issue?.reasons;
 });

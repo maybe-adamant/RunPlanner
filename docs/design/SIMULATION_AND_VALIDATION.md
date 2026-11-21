@@ -447,7 +447,11 @@ entry. Entries before the stop are reached and every later entry is not. A
 stop **at** its entry reached it and is blocked on that entry's own contact,
 so the entry stands with its controls to repair it; a stop **before** its
 entry did not reach it. The stop is where the walk actually stopped, never
-past it: it claims no entry the walk did not pass.
+past it: it claims no entry the walk did not pass. Whether a lifecycle point
+of the room has happened is read from this split alone, at the entry the
+point belongs to
+([Room Lifecycle Model](ROOM_LIFECYCLE_MODEL.md#lifecycle-structure-and-authoring-timeline)),
+never from where row ranks draw its boundary.
 
 | Stop                                                                                                                                                                  | Entry                                                                                                      | Reached |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------- |

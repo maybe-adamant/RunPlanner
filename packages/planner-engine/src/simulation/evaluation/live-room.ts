@@ -67,6 +67,7 @@ import {
   type RerollSurface,
 } from '../../authored-project/rerolls';
 import { rerollActionKey, roomActionKey } from '../../authored-project/room-actions/key';
+import { objectActionBounds } from '../../authored-project/room-actions/domain';
 import {
   requiredObjectDeadline,
   waitsForRequiredObjects,
@@ -99,6 +100,7 @@ import { placedPickupProperties } from '../../authored-project/acquisition/picku
 import { canonicalPickupProperties } from '../rewards/biome/reward-sources';
 import {
   asUnplacedWhenReplaced,
+  type RoomActionBounds,
   type RoomActionParticipation,
   type RoomActionRow,
 } from '../room-actions';
@@ -1863,6 +1865,17 @@ function buildLiveRoom(
   // The walk passed every entry before its stop, as the spawned loot reads it.
   const frontier =
     stop === undefined || stop.kind === 'exit' ? orderLength : lastGapOfEntry(walk.stopIndex!);
+  /**
+   * Whether the walk of the plan as it stands reached the points a row may stand from: a thing
+   * whose spawn or enabler it has not reached has nothing to do yet, at any gap.
+   */
+  const opened = (bounds: RoomActionBounds | undefined) =>
+    bounds === undefined ||
+    (walk.reached(bounds.spawn) && (bounds.enabler === undefined || walk.reached(bounds.enabler)));
+  /** Where an object's action may stand: its row's bounds, or its purchase's before it is one. */
+  const actionBounds = (reference: RoomActionReference) =>
+    rowByKey.get(roomActionKey(reference))?.bounds ??
+    objectActionBounds(roster.eventGraph, reference);
 
   /**
    * Every gap of the whole order at which a row may stand, with the step
@@ -1909,9 +1922,17 @@ function buildLiveRoom(
         }),
       );
   }
-  /** A row's step at a gap; a row placed before the gap is done there and has none. */
-  const rowStep = (row: RoomActionRow, gap: number): GapStep | undefined =>
-    row.rank !== null && row.rank - 1 < gap ? undefined : rowGaps.get(row.key)?.get(gap);
+  /**
+   * A row's step at a gap; a row placed before the gap is done there and has none, and one
+   * whose opening the walk has not reached has none yet.
+   */
+  const rowOpened = new Map<string, boolean>();
+  const rowStep = (row: RoomActionRow, gap: number): GapStep | undefined => {
+    if (row.rank !== null && row.rank - 1 < gap) return undefined;
+    let open = rowOpened.get(row.key);
+    if (open === undefined) rowOpened.set(row.key, (open = opened(row.bounds)));
+    return open ? rowGaps.get(row.key)?.get(gap) : undefined;
+  };
   /** For a required row, the last gap of the whole order at which it may stand. */
   const rowDeadline = (
     row: RoomActionRow,
@@ -2168,9 +2189,13 @@ function buildLiveRoom(
     const object = objectOf(occurrence, row);
     return object === undefined ? [] : [{ row, ...object }];
   });
-  const purchases = objectPurchases(catalog, assembly, room, occurrence, orderLength);
+  const purchases = objectPurchases(catalog, assembly, room, occurrence, orderLength).filter(
+    (purchase) => opened(actionBounds(purchase.reference)),
+  );
   const choiceVerbs = interactions
-    ? objectChoiceVerbs(assembly, occurrence, room, orderLength, frontier)
+    ? objectChoiceVerbs(assembly, occurrence, room, orderLength, frontier).filter(
+        ({ verb }) => verb.reference === undefined || opened(actionBounds(verb.reference)),
+      )
     : [];
   const objectsAt = (gap: number): LiveObject[] => {
     const byObject = new Map<

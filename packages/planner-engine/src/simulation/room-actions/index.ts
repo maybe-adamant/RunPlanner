@@ -13,6 +13,7 @@ export {
   appendTranscendentEmbryoTimelineEffects,
   assembleRoomLifecycleTimeline,
   roomLifecycleEntryActive,
+  roomLifecycleEntryOfPoint,
   scopeRoomLifecycleTimeline,
 } from './timeline';
 export type {

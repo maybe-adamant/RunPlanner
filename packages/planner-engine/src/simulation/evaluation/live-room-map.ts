@@ -20,7 +20,7 @@ import {
   type RoomMapPoints,
 } from '../../catalog-schema';
 import { fieldsSpatialPositions } from '../fields/spatial';
-import type { RoomLifecycleBoundary } from '../room-actions';
+import { roomLifecycleEntryOfPoint, type RoomLifecycleBoundary } from '../room-actions';
 import { roomObjectAnchorPositions } from '../room-layout/object-anchor-positions';
 import { chaosGatePositionForProjectEvaluationAssembly } from './chaos-gate-authoring';
 import { activeRoomActionRoster, authoredRoom, roomWalk } from './evaluated-room';
@@ -655,44 +655,8 @@ export function liveRoomMapForProjectEvaluationAssembly(
   // Objects: those live in the gap an entry stands in, once the earliest of their rows spawns.
   const roster = activeRoomActionRoster(assembly, occurrence, room);
   const rowByKey = new Map(roster.rows.map((row) => [row.key, row]));
-  const pointIndex = (point: RoomEventPoint): number => {
-    const ofPhase = (kind: RoomLifecycleBoundary['kind'], phaseKey: string) =>
-      boundaryIndex(
-        (boundary) =>
-          boundary.kind === kind && 'phaseKey' in boundary && boundary.phaseKey === phaseKey,
-      );
-    let index: number;
-    switch (point.kind) {
-      case 'roomEntered':
-        index = boundaryIndex((boundary) => boundary.kind === 'roomEntered');
-        break;
-      case 'wheelsOpen':
-        index = boundaryIndex(
-          (boundary) => boundary.kind === 'wheelsOpen' && boundary.wheelKey === point.wheelKey,
-        );
-        break;
-      case 'gate':
-        index = ofPhase('encounterBegun', point.phaseKey);
-        break;
-      case 'encounterStarted':
-        index = ofPhase('encounterStarted', point.phaseKey);
-        break;
-      case 'encounterEnd':
-      case 'endEffects': {
-        const end = ofPhase('encounterEnd', point.phaseKey);
-        index = end >= 0 ? end : ofPhase('bossDefeated', point.phaseKey);
-        break;
-      }
-      case 'doorsOpened':
-      case 'exitsReady':
-        index = boundaryIndex((boundary) => boundary.kind === 'doorsOpened');
-        break;
-      case 'leave':
-        return END;
-    }
-    // A point the Timeline shows no marker for (a row-placed phase's) is no later than entry.
-    return Math.max(0, index);
-  };
+  const pointIndex = (point: RoomEventPoint): number =>
+    roomLifecycleEntryOfPoint(room.roomLifecycleTimeline, point);
   const objectAppears = (object: LiveObject): number =>
     Math.min(
       ...object.verbs.map((verb) => {

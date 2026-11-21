@@ -811,6 +811,19 @@ timeline keeps the authored action order for repair and moves the later
 semantic boundary forward to the earliest compatible slot. It never sorts
 Start and End by display priority or permits End to precede its matching Start.
 
+Whether a lifecycle milestone has happened (room entered, an encounter's
+start and end, wheels open, Boss defeated, Doors open, the exits ready,
+leaving) is the walk's, never the rows': a boundary's slot only says where it
+is drawn once reached. The room's published stop splits the Timeline: an
+entry before the stop happened, the stop's own entry happened when the walk
+reached it, and every later entry has not, whatever its slot, so a milestone
+the walk stopped before stands unreached even where no row precedes it. A
+point the Timeline draws no boundary for happens with the entry it belongs
+to: a gate as its encounter begins (with the event before it, for an
+encounter that begins on its own), end effects at the Wheels open they open
+or else at their encounter's end, the exits being ready at Doors open, and
+leaving only once the walk passes the room.
+
 The player-facing timeline renders one final **Doors open** at the
 `exitUsable` rank and renders neither outgoing generation nor `exitUsable` as a
 peer row. Encounterless and Shop profiles omit invented encounter seams. Fields
@@ -1004,6 +1017,16 @@ Doors open follows every placed required action, and a delivery ranked after
 a doors-open row stands past its deadline. A rushed
 same-room delivery spawns at its rush, once the doors are already open, so
 by the [participation rule](#room-action-order) it is optional and has no door deadline.
+
+Nothing is live at any gap before the walk reached the point it opens at:
+its spawn and, where it has one, its enabler, as the walk of the plan as it
+stands reached them ([milestones come from the walk](#lifecycle-structure-and-authoring-timeline)).
+A thing whose opening the walk stopped before offers no step, standing, move
+or placement, and no purchase or reroll, wherever its rank would put it: a
+Well, Pool or Shrine before Doors open, or a later wheel before its Wheels
+open. An object's purchase that is no row yet opens where its row would.
+The rule reads the current walk, never one with the candidate placed, and
+moves no frontier.
 
 Two kinds of item are live at a gap, and nothing else:
 

@@ -282,6 +282,43 @@ export function shopPurchaseBounds(graph: RoomEventGraph): RoomActionBounds {
 }
 
 /**
+ * Where an object's purchase, rush or reroll may stand, which holds before its
+ * row exists: a Well's, Shrine's or Pool's once the doors open, a Shop's and
+ * the Contract pedestal's as the Shop's items, and a press as its surface
+ * allows. Undefined for every other action.
+ */
+export function objectActionBounds(
+  graph: RoomEventGraph,
+  reference: RoomActionReference,
+): RoomActionBounds | undefined {
+  switch (reference.kind) {
+    case 'purchaseStygianWellOffer':
+    case 'purchaseHermesShrineOffer':
+    case 'rushHermesShrineOffer':
+    case 'rerollStygianWell':
+    case 'rerollPurgingPool':
+      return AFTER_DOORS;
+    case 'interactShopOffer':
+    case 'interactInfernalContractPedestal':
+      return shopPurchaseBounds(graph);
+    case 'reroll':
+      // Door and cage rerolls follow the doors unlocking; a wheel's precede its use.
+      // A wheel rerolls from its roll on; only its use waits on a loose pickup.
+      return reference.target.kind === 'wheelOffer'
+        ? bounds(
+            frozen({ kind: 'wheelsOpen' as const, wheelKey: reference.target.wheelKey }),
+            frozen({
+              kind: 'gate' as const,
+              phaseKey: wheelPhaseKey(graph, reference.target.wheelKey),
+            }),
+          )
+        : AFTER_DOORS;
+    default:
+      return undefined;
+  }
+}
+
+/**
  * A gate pickup is taken before the combat its use starts; the reward before
  * combat, before the room's first. Any other reward follows the room's fights.
  */
@@ -454,6 +491,7 @@ function baseContribution(
   reference: RoomActionReference,
   routeStartIncoming?: AuthoredRewardState,
 ): RoomActionContribution {
+  const objectBounds = () => objectActionBounds(graph, reference)!;
   switch (reference.kind) {
     case 'collectRequiredReward':
     case 'useFountain':
@@ -478,7 +516,7 @@ function baseContribution(
     case 'interactChallengeSwitch':
       return contribution(biome, occurrence, reference, 'optional', AFTER_DOORS);
     case 'purchaseStygianWellOffer':
-      return contribution(biome, occurrence, reference, 'optional', AFTER_DOORS, [
+      return contribution(biome, occurrence, reference, 'optional', objectBounds(), [
         ...purchaseSourceDependencies(catalog, occurrence, reference),
         ...rollDependencies(occurrence, reference),
       ]);
@@ -489,7 +527,7 @@ function baseContribution(
         occurrence,
         reference,
         'optional',
-        AFTER_DOORS,
+        objectBounds(),
         hermesShrinePurchaseDependencies(occurrence, reference, undefined),
       );
     case 'completeFieldsCage':
@@ -556,7 +594,6 @@ function baseContribution(
         createRewardWheelAddress(biome, occurrence.occurrenceId, reference.wheelKey),
       );
     case 'reroll': {
-      // Door and cage rerolls follow the doors unlocking; a wheel's precede its use.
       // A locked door cannot be rerolled until its fight opens it (`CheckExitPreUnlock`).
       const target = reference.target;
       const locked =
@@ -566,13 +603,7 @@ function baseContribution(
         occurrence,
         reference,
         'optional',
-        // A wheel rerolls from its roll on; only its use waits on a loose pickup.
-        target.kind === 'wheelOffer'
-          ? bounds(
-              frozen({ kind: 'wheelsOpen' as const, wheelKey: target.wheelKey }),
-              frozen({ kind: 'gate' as const, phaseKey: wheelPhaseKey(graph, target.wheelKey) }),
-            )
-          : AFTER_DOORS,
+        objectBounds(),
         locked
           ? [
               frozen({
@@ -641,15 +672,7 @@ function baseContribution(
               reference.offerKey,
             )
           : createShopOfferAddress(biome, occurrence.occurrenceId, reference.offerKey);
-      return contribution(
-        biome,
-        occurrence,
-        reference,
-        'optional',
-        shopPurchaseBounds(graph),
-        [],
-        owner,
-      );
+      return contribution(biome, occurrence, reference, 'optional', objectBounds(), [], owner);
     }
     case 'interactInfernalContractPedestal': {
       const reward = occurrence.infernalContractPedestal?.reward;
@@ -666,15 +689,7 @@ function baseContribution(
             )
           : createInfernalContractPedestalAddress(biome, occurrence.occurrenceId);
       // The pedestal stands from room start, like a Shop item.
-      return contribution(
-        biome,
-        occurrence,
-        reference,
-        'optional',
-        shopPurchaseBounds(graph),
-        [],
-        owner,
-      );
+      return contribution(biome, occurrence, reference, 'optional', objectBounds(), [], owner);
     }
     case 'sellPurgingPoolTrait':
       return contribution(
@@ -687,7 +702,7 @@ function baseContribution(
       );
     case 'rerollStygianWell':
     case 'rerollPurgingPool':
-      return contribution(biome, occurrence, reference, 'optional', AFTER_DOORS);
+      return contribution(biome, occurrence, reference, 'optional', objectBounds());
     case 'interactEncounter':
     case 'interactGorgon': {
       const attachment = phaseRewardAttachment(

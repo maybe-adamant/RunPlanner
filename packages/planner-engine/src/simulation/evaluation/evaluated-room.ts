@@ -7,7 +7,12 @@ import { candidateBiome, candidateBiomeRooms } from '../candidates/evaluated-bio
 import { playedEncounterPhaseKeys } from '../encounters/candidates';
 import type { CanonicalAuthoredRoom } from '../materialization';
 import type { SemanticFinding } from '../model';
-import { scopeRoomActionRoster, type RoomActionRoster } from '../room-actions';
+import type { RoomEventPoint } from '../../authored-project/room-actions/event-graph';
+import {
+  roomLifecycleEntryOfPoint,
+  scopeRoomActionRoster,
+  type RoomActionRoster,
+} from '../room-actions';
 import type { ProjectEvaluationAssembly, RoomStopCoverage } from './evaluation-products';
 import { candidateArtifactsForProjectEvaluationAssembly } from './project-evaluation-assembly';
 
@@ -56,6 +61,12 @@ export function activeRoomActionRoster(
  */
 export interface RoomWalk {
   readonly entry: (entryIndex: number) => 'settled' | 'blocking' | 'unreached';
+  /**
+   * Whether the walk reached a lifecycle point of the room: the entry it
+   * happens at is settled or blocking. Leaving is reached only once the walk
+   * passed the room.
+   */
+  readonly reached: (point: RoomEventPoint) => boolean;
   /** The walk never entered the room's Timeline: its assessed history does not reach the room. */
   readonly unreached?: true;
   /** Where the walk stopped, in the room it stopped in. */
@@ -70,7 +81,7 @@ export function roomWalk(
   assembly: ProjectEvaluationAssembly,
   occurrence: OccurrenceAddress,
 ): RoomWalk {
-  const all: RoomWalk = { entry: () => 'settled' };
+  const all: RoomWalk = { entry: () => 'settled', reached: () => true };
   const biome = assembly.evaluation.route.biomes.find(
     (candidate) => candidate.biomeKey === occurrence.biomeKey,
   );
@@ -80,20 +91,24 @@ export function roomWalk(
     'history' in biome &&
     !biome.history.rooms.some((room) => semanticAddressKey(room.origin) === key)
   )
-    return { entry: () => 'unreached', unreached: true };
+    return { entry: () => 'unreached', reached: () => false, unreached: true };
   const stop = biome.coverage.roomStop;
   if (stop === undefined || semanticAddressKey(stop.room) !== key) return all;
   const stopIndex = biome.roomStopEntryIndex;
   if (stopIndex === undefined) throw new Error(`${key} stopped with no resolved Timeline entry`);
+  const entry = (entryIndex: number): 'settled' | 'blocking' | 'unreached' =>
+    entryIndex < stopIndex
+      ? 'settled'
+      : entryIndex === stopIndex && stop.at === 'entry'
+        ? 'blocking'
+        : 'unreached';
+  const timeline = authoredRoom(assembly, occurrence)?.roomLifecycleTimeline;
+  if (timeline === undefined) throw new Error(`${key} stopped outside its evaluated biome`);
   return {
     stop,
     stopIndex,
     reasons: biome.issue?.reasons ?? [],
-    entry: (entryIndex) =>
-      entryIndex < stopIndex
-        ? 'settled'
-        : entryIndex === stopIndex && stop.at === 'entry'
-          ? 'blocking'
-          : 'unreached',
+    entry,
+    reached: (point) => entry(roomLifecycleEntryOfPoint(timeline, point)) !== 'unreached',
   };
 }
