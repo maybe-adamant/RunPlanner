@@ -12,7 +12,8 @@ import { TimelineRow } from './TimelineRow';
 import { TimelineMapStageContext } from './timelineMapStage';
 import { doorChipMapLink, type DoorChip } from './doorSummary';
 import { TimelineEventIcon } from './TimelineEventIcon';
-import { InlinePickersContext, useInlinePickerHost } from './inlinePickers';
+import { InlinePickerBody } from './InlinePickerLayer';
+import { useInlinePickerHost } from './inlinePickers';
 
 /** One way out of a room, as its map mark names it: a door by number, the Chaos gate or the Contract door. */
 export type TimelineDoorPart =
@@ -127,9 +128,7 @@ export function DoorsMomentTitle({
           }}
           sideOffset={6}
         >
-          <InlinePickersContext.Provider value={inline.host}>
-            {doors.detail}
-          </InlinePickersContext.Provider>
+          <InlinePickerBody open={inline.open}>{doors.detail}</InlinePickerBody>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

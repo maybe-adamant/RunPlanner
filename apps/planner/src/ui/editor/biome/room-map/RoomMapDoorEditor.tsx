@@ -1,7 +1,8 @@
 import * as Popover from '@radix-ui/react-popover';
 import type { ReactElement, ReactNode } from 'react';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
-import { InlinePickersContext, useInlinePickerHost } from '../inlinePickers';
+import { InlinePickerBody } from '../InlinePickerLayer';
+import { useInlinePickerHost } from '../inlinePickers';
 import { RoomMapPointedValue } from './roomMapHighlight';
 
 /**
@@ -40,9 +41,7 @@ export function RoomMapDoorEditor({
           {/* Opened from its own mark, its row needs no mark of the pointed point. */}
           <RoomMapPointedValue.Provider value={undefined}>
             <CopiedControlsScope suffix="--map-door">
-              <InlinePickersContext.Provider value={inline.host}>
-                {children}
-              </InlinePickersContext.Provider>
+              <InlinePickerBody open={inline.open}>{children}</InlinePickerBody>
             </CopiedControlsScope>
           </RoomMapPointedValue.Provider>
         </Popover.Content>

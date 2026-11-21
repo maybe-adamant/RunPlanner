@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useReducer,
   useRef,
@@ -72,6 +73,7 @@ import {
 import { pickerRowIcon, rewardPickerNext } from '../rewards/rewardPickerSteps';
 import { rollIcon } from './commerce/rollIcon';
 import { WorkspaceStageContext } from '../workspaceStage';
+import { InlinePickerList } from './InlinePickerLayer';
 import { InlinePickersContext } from './inlinePickers';
 import {
   RowDraftContext,
@@ -1808,7 +1810,7 @@ function useDraftStage(
 
 /**
  * The picker's popover on its trigger, its current step's list keyed by the step's depth; inside
- * a popover, the list opens inline under the trigger instead.
+ * a popover, the list hangs under its field in that popover's layer instead.
  */
 function StepPopover({
   anchor,
@@ -1839,35 +1841,39 @@ function StepPopover({
     [anchor],
   );
   const inline = useContext(InlinePickersContext);
+  const inlineId = useId();
+  const flows = inline?.open;
   useEffect(() => {
-    if (inline === undefined || !open) return;
+    if (flows === undefined || !open) return;
     const close = () => onOpenChange(false);
-    inline.open.add(close);
+    flows.add(close);
     return () => {
-      inline.open.delete(close);
+      flows.delete(close);
     };
-  }, [inline, onOpenChange, open]);
+  }, [flows, onOpenChange, open]);
   if (inline !== undefined) {
-    const trigger = children as ReactElement<{
+    const control = children as ReactElement<{
       readonly onClick?: (event: MouseEvent<HTMLElement>) => void;
     }>;
     return (
-      <span className="live-action-menu live-action-menu-inline">
-        {cloneElement(trigger, {
+      <span className="live-action-menu" ref={trigger}>
+        {cloneElement(control, {
+          'aria-controls': open ? inlineId : undefined,
           'aria-expanded': open,
           onClick: (event: MouseEvent<HTMLElement>) => {
-            trigger.props.onClick?.(event);
+            control.props.onClick?.(event);
             if (!event.defaultPrevented) onOpenChange(!open);
           },
         } as never)}
         {open ? (
-          <div
-            aria-label={label}
-            className="contextual-picker-popover contextual-picker-inline"
-            role="dialog"
+          <InlinePickerList
+            field={() => anchorRef.current}
+            id={inlineId}
+            label={label}
+            trigger={() => trigger.current?.firstElementChild ?? null}
           >
             <div key={depth}>{body}</div>
-          </div>
+          </InlinePickerList>
         ) : null}
       </span>
     );

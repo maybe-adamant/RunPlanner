@@ -1501,18 +1501,38 @@ select {
   text-decoration: line-through;
 }
 
-/* A picker opened inside a popover: its list under its field, in the same popover. */
-.live-action-menu.live-action-menu-inline {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
+/* A popover holding inline pickers: its rows scroll in its body, under the layer lists hang in. */
+.inline-picker-body {
+  min-height: 0;
+  overflow: auto;
 }
 
+.inline-picker-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* A picker opened inside a popover: its list hangs under its field, over the popover's rows. */
 .contextual-picker-popover.contextual-picker-inline {
+  position: absolute;
   width: max-content;
   min-width: 260px;
-  margin-top: 6px;
-  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+}
+
+.contextual-picker-inline > *,
+.contextual-picker-inline > * > [cmdk-root] {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex-shrink: 1;
+}
+
+.contextual-picker-inline [cmdk-list] {
+  max-height: none;
 }
 
 /* A map mark's multi-stage picker: the decision's sentence, its blanks filling in. */
@@ -1522,10 +1542,4 @@ select {
   border-bottom: 1px solid #484954;
   color: var(--muted);
   font-size: 0.85rem;
-}
-
-/* A door row whose flow is open inline keeps its fields on their line, the list hanging below. */
-.door-row:has(.contextual-picker-inline),
-.door-row-rewards:has(.contextual-picker-inline) {
-  align-items: start;
 }

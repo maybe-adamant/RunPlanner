@@ -248,10 +248,7 @@ describe('a door as one flow', () => {
     };
     /** The field's control the open step sits under. */
     const fieldOf = (picker: HTMLElement) =>
-      picker
-        .closest('.live-action-menu-inline')!
-        .querySelector('button')!
-        .getAttribute('aria-label');
+      table.querySelector(`[aria-controls="${picker.id}"]`)!.getAttribute('aria-label');
     expect(fieldOf(openStep())).toBe('Door 1 room');
     await view.user.click(
       await waitFor(() => {
@@ -268,6 +265,34 @@ describe('a door as one flow', () => {
     await view.user.keyboard('{Escape}');
     expect(document.querySelector('.contextual-picker-popover')).toBeNull();
     expect(table.isConnected).toBe(true);
+  });
+
+  it('hangs an open step over the doors table, leaving its rows where they stand', async () => {
+    const room = createOccurrenceAddress(goldenHBiome, createOccurrenceId('golden-h-combat02'));
+    const view = await roomTimeline(createGoldenFGHIProject(), room);
+    const doors = expandDoors();
+    const table = doors.closest<HTMLElement>('.doors-moment-popover')!;
+    const rows = table.querySelector<HTMLElement>('.inline-picker-body')!;
+    const doorTwo = within(doors)
+      .getByRole('button', { name: 'Door 2 room' })
+      .closest<HTMLElement>('.door-row')!;
+    const doorTwoBefore = doorTwo.outerHTML;
+    await view.user.click(within(doors).getByRole('button', { name: 'Door 1 room' }));
+    const picker = await waitFor(() => {
+      const open = table.querySelector<HTMLElement>('.contextual-picker-popover');
+      expect(open).not.toBeNull();
+      return open!;
+    });
+    // The list is in the popover's layer, out of the rows' flow: no row moves or grows.
+    expect(picker.parentElement!.classList.contains('inline-picker-layer')).toBe(true);
+    expect(rows.contains(picker)).toBe(false);
+    expect(rows.querySelector('[role="option"]')).toBeNull();
+    expect(doorTwo.isConnected).toBe(true);
+    expect(doorTwo.outerHTML).toBe(doorTwoBefore);
+    // Keyboard leaves the list as it leaves the field: Shift+Tab returns to the field's control.
+    await waitFor(() => expect(picker.contains(document.activeElement)).toBe(true));
+    await view.user.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(document.activeElement).toBe(within(doors).getByRole('button', { name: 'Door 1 room' }));
   });
 
   it('takes a Ship door’s room alone', async () => {

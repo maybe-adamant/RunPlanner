@@ -508,7 +508,9 @@ decision read as one is the way it is filled.
   taken at the last stage or the popup's Save, and Escape leaves the row as it
   was. Once taken, the row looks the same, no longer pending. Inside
   a popover, such as the doors table, the next field's picker opens inline
-  under that field, never as a second popover over the first.
+  under that field, never as a second popover over the first. It hangs over
+  the popover's rows, never among them, so neither they nor the popover
+  move; it opens above its field where the window has more room there.
 - **On the map, the picker stays at the mark it started from.** A mark has no
   row of fields, so the picker's header spells out the sentence being filled,
   with blanks completing as it goes, for example "Reroll → Offer 1: ▢ →
