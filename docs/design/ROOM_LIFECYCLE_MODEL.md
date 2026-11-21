@@ -1057,7 +1057,8 @@ screen, a Nemesis event, the Phial's target, a press's reward, and a row's own
 result below). No result is left for a later edit. A press takes its target
 first and is placed with its reward unset, which its next step asks, offering
 the rewards its target's store can redraw there; a press placed without it is
-a required missing input where the walk stops, like an unset door reward. A
+a required missing input where the walk stops, like an unset reward on a door
+whose room is set. A
 moved row keeps the outcome it has, so its move asks nothing. Travel
 Deal restocks as the purchase (the World Shop's first) or rush (the Shrine's
 first initial one) that triggers it settles, so the restocked item is that

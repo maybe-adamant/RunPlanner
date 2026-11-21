@@ -454,11 +454,16 @@ past it: it claims no entry the walk did not pass.
 | Overview                                                                                                                                                              | The entry after **Room entered**: entry and its entry effects are reached, nothing the Timeline settles is | Before  |
 | A Timeline row                                                                                                                                                        | The first row of the blocking product the walk reached by the contact                                      | At      |
 | A contact with its own entry (a Fig Leaf at its phase start; Aetos, the Gorgon condition, a Nemesis bet or an Anomaly's capture at its fight's **Encounter outcome**) | That entry                                                                                                 | At      |
-| A door's generation or offer, or the store the doors draw from                                                                                                        | **Doors open**                                                                                             | At      |
+| A door's generation or offer once its room is set, or the store such doors draw from                                                                                  | **Doors open**                                                                                             | At      |
 | A boundary's own contact: Boss defeated's Judgment, an encounter end's due outcome, a wheel's offers at **Wheels open**                                               | That boundary                                                                                              | At      |
 | A required item left unplaced, at its deadline                                                                                                                        | The first entry the walk did not reach; a deferred Ship phase's end is reached at its completion           | Before  |
 | Any other Timeline contact                                                                                                                                            | The entry after the last boundary the walk passed before the contact                                       | Before  |
 | Exit work, after the room committed or as a restored room departs again                                                                                               | Past every entry                                                                                           | Before  |
+
+An unset door room, batch rule, batch state or required biome field is not a
+walk contact but completeness input: the walk passes the room's whole Timeline,
+since nothing after the doors open reads the door offers, and the plan stops at
+the room's exit decision.
 
 The blocking product's rows are the row whose own contact the blocking region
 is (a Well or Pool reroll's list, a Pool sale, a wheel's choice) and every row
