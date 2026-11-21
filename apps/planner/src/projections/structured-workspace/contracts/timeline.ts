@@ -28,6 +28,13 @@ import type {
 } from './features';
 
 /** Atomic exact-set authoring at one reached Boss-defeated occurrence seam. */
+/** A Fields cage or optional reward slot: its short mark ("C1", "O2"), its full name and kind. */
+export interface WorkspaceFieldsPlace {
+  readonly badge: string;
+  readonly label: string;
+  readonly kind: 'cage' | 'optional';
+}
+
 export interface WorkspaceJudgmentArcanaInteraction {
   readonly choices: readonly WorkspaceInteractionChoice<string>[];
   readonly intentFor: (
@@ -112,7 +119,7 @@ export interface WorkspaceRoomActionRow {
     readonly name: string;
     readonly tag?: string;
     /** The Fields slot the reward sits in: a short mark on its chip, its full name on hover. */
-    readonly place?: { readonly badge: string; readonly label: string };
+    readonly place?: WorkspaceFieldsPlace;
     readonly origin?: string;
     /** The NPC a Talk row names, by NPC key; the row shows its portrait with the name as its title. */
     readonly npcKey?: string;
@@ -310,7 +317,7 @@ export interface WorkspaceLiveFace {
   readonly encounterKey?: string;
   readonly traitKey?: string;
   /** The Fields cage or optional slot it sits in. */
-  readonly place?: { readonly badge: string; readonly label: string };
+  readonly place?: WorkspaceFieldsPlace;
 }
 
 /** A value a verb's picker offers before the verb applies, each applying it with that value. */
@@ -517,7 +524,7 @@ export interface WorkspaceSpawnedItem {
   readonly reward?: WorkspaceLiveFace['reward'];
   readonly participation: 'required' | 'optional';
   /** The Fields cage or optional slot it sits in, marked on its chip. */
-  readonly place?: { readonly badge: string; readonly label: string };
+  readonly place?: WorkspaceFieldsPlace;
   /** Spawned before it can be taken; its unlock row lists it again. */
   readonly locked?: true;
   /** Collected in the order, its chip leading to its row; or still on the ground. */

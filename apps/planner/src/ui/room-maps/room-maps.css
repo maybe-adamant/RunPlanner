@@ -647,6 +647,15 @@
   background: var(--legend-cage);
 }
 
+/* A live reward's Fields slot mark, coloured by its slot's kind as the points are. */
+.room-map-point > .room-map-number.room-map-place-cage {
+  background: var(--legend-cage);
+}
+
+.room-map-point > .room-map-number.room-map-place-optional {
+  background: color-mix(in srgb, var(--legend-pickup) 70%, #101116);
+}
+
 /* An entry: Melinoë's head where she can arrive. */
 .room-map-entry {
   position: absolute;

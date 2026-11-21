@@ -21,7 +21,7 @@ import { featureRollCatalog, featureRollNumber } from './feature-roll-assembly';
 import { workspaceAcquisitionRoleLabel } from './occurrence-reward-assembly';
 import type { WorkspaceEncounterPhase, WorkspaceRoomLocal } from '../contracts/locals';
 import type { WorkspaceRewardControl } from '../contracts/rewards';
-import type { WorkspaceDevotionRole } from '../contracts/timeline';
+import type { WorkspaceDevotionRole, WorkspaceFieldsPlace } from '../contracts/timeline';
 
 /**
  * A room's door or cage press as its row names it: its target as the room's
@@ -143,7 +143,7 @@ export interface OccurrenceActionLabelParts {
   /** What the name stands apart from, shown as a tag. */
   readonly suffix?: string;
   /** The Fields slot the reward sits in, marked on its chip ("C1") and named in full on hover. */
-  readonly place?: { readonly badge: string; readonly label: string };
+  readonly place?: WorkspaceFieldsPlace;
   /** What produced the pickup, told on hover and focus rather than in the label. */
   readonly origin?: string;
   /** The reward the name stands for, which the row can show as an icon. */
@@ -349,7 +349,7 @@ export function occurrenceActionLabelParts(
         ...(parts.verb === undefined ? {} : { verb: parts.verb }),
         ...(parts.name === undefined ? {} : { name: parts.name }),
         ...(parts.reward === undefined ? {} : { reward: parts.reward }),
-        place: Object.freeze({ badge: cage.badge, label: cage.label }),
+        place: Object.freeze({ badge: cage.badge, label: cage.label, kind: 'cage' as const }),
       });
     }
     case 'interactIncomingReward': {
@@ -391,7 +391,14 @@ export function occurrenceActionLabelParts(
         ...(parts.verb === undefined ? {} : { verb: parts.verb }),
         ...(parts.name === undefined ? {} : { name: parts.name }),
         ...(parts.reward === undefined ? {} : { reward: parts.reward }),
-        place: Object.freeze({ badge: local.badge, label: local.label }),
+        place: Object.freeze({
+          badge: local.badge,
+          label: local.label,
+          kind:
+            roomLocal.kind === 'fields' && roomLocal.cages.some((cage) => cage === local)
+              ? ('cage' as const)
+              : ('optional' as const),
+        }),
       });
     }
     case 'chooseRewardWheel': {

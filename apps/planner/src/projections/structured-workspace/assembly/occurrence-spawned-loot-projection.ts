@@ -56,7 +56,11 @@ function fieldsPlace(
   );
   return local === undefined
     ? undefined
-    : Object.freeze({ badge: local.badge, label: local.label });
+    : Object.freeze({
+        badge: local.badge,
+        label: local.label,
+        kind: roomLocal.cages.some((cage) => cage === local) ? 'cage' : 'optional',
+      });
 }
 
 function projectItem(

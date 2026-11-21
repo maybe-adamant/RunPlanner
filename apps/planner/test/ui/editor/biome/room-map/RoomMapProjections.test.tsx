@@ -4,7 +4,11 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createOccurrenceAddress, createOccurrenceId } from '@run-planner/engine/authored-project';
-import { createGoldenFGHIProject, goldenFBiome } from '@run-planner/test-fixtures/underworld';
+import {
+  createGoldenFGHIProject,
+  goldenFBiome,
+  goldenHBiome,
+} from '@run-planner/test-fixtures/underworld';
 import { renderWorkspace } from '@planner-test/support/biome-workbench';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 
@@ -57,5 +61,28 @@ describe('room map projections', () => {
     expect(exitMarks().some((mark) => mark.startsWith('Door 1') && mark.endsWith('[face]'))).toBe(
       true,
     );
+  });
+
+  it('marks a Fields reward on the Timeline map by its slot kind: a cage’s or an optional one', async () => {
+    const view = renderWorkspace(createGoldenFGHIProject(), 'Underworld', 'H');
+    act(() => {
+      view.application.store.dispatch(
+        semanticOwnerFocused(
+          createOccurrenceAddress(goldenHBiome, createOccurrenceId('golden-h-combat02')),
+        ),
+      );
+    });
+    await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
+    const slotMarks = [
+      ...map().querySelectorAll<HTMLElement>(
+        '.room-map-point:is([data-point="live"], [data-point="trail"]) .room-map-number',
+      ),
+    ].map((badge) => `${badge.textContent} ${badge.className}`);
+    expect(slotMarks.some((mark) => mark.startsWith('C'))).toBe(true);
+    expect(slotMarks.some((mark) => mark.startsWith('O'))).toBe(true);
+    for (const mark of slotMarks)
+      expect(mark).toContain(
+        mark.startsWith('C') ? 'room-map-place-cage' : 'room-map-place-optional',
+      );
   });
 });

@@ -66,7 +66,7 @@ function liveFace(thing: WorkspaceLiveMapThing, biomeKey: string): ReactNode {
       )}
       {thing.locked === true ? <IconToggleLock /> : null}
       {thing.place === undefined ? null : (
-        <span aria-hidden="true" className="room-map-number">
+        <span aria-hidden="true" className={`room-map-number room-map-place-${thing.place.kind}`}>
           {thing.place.badge}
         </span>
       )}
