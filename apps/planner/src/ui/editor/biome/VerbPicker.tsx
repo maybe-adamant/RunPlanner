@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useCallback,
   useMemo,
   useReducer,
   useRef,
@@ -63,6 +64,7 @@ import { offerIcon, rewardIcon, shopItemIcon } from '@planner/ui/artwork/rewardI
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { wellArtwork } from '@planner/ui/artwork/well/wellArtwork';
 import { ContextualPickerList } from '@planner/ui/controls/ContextualPicker';
+import { StagedControlsScope } from '@planner/ui/feedback/useFindingTarget';
 import { useCommandsIntent } from '@planner/ui/controls/useCommandIntent';
 import {
   sharedWorkspaceInteraction,
@@ -403,11 +405,19 @@ function StepList<T>({
   );
 }
 
-/** The edit `commands` leave, settled and unpublished, read through the application's binders. */
-function useStaged(commands: readonly ProjectCommand[]): WorkspaceStagedEdit | undefined {
+/**
+ * The edit `commands` leave, settled and unpublished, read through the application's binders;
+ * nothing is staged while there is no edit.
+ */
+function useStaged(
+  commands: readonly ProjectCommand[] | undefined,
+): WorkspaceStagedEdit | undefined {
   const stage = useContext(WorkspaceStageContext);
   const loadable = useMemo(
-    () => (stage === undefined ? undefined : sharedWorkspaceInteraction(stage(commands))),
+    () =>
+      stage === undefined || commands === undefined
+        ? undefined
+        : sharedWorkspaceInteraction(stage(commands)),
     [commands, stage],
   );
   const { activate, result } = useOptionalWorkspaceInteraction(loadable);
@@ -1947,16 +1957,127 @@ interface DoorFlowScopeValue {
     Dispatch<SetStateAction<DoorSession | undefined>>,
   ];
   readonly fields: Set<DoorField>;
+  /** True while the flow has an edit staged, so its row is drawn where that edit leaves it. */
+  readonly drawing: boolean;
+  /** The drawn row's fields; absent until it is drawn. */
+  readonly draft?: DoorDraftFields;
+}
+
+/** The fields of a door's row drawn pending, under which each step's list hangs. */
+interface DoorDraftFields {
+  readonly fields: Map<DoorField, HTMLElement>;
+  /** The field the open step fills. */
+  readonly current: DoorField;
+  readonly changed: () => void;
 }
 
 const DoorFlowScopeContext = createContext<DoorFlowScopeValue | undefined>(undefined);
 
-/** Holds one door's fields, whose pickers then share one flow that moves from field to field. */
-export function DoorFlowScope({ children }: { readonly children: ReactNode }) {
+/** Inside a door's row drawn pending: its fields show their values and open nothing. */
+const DoorDraftContext = createContext(false);
+
+/** True inside a door's row drawn while its flow is filled. */
+// eslint-disable-next-line react-refresh/only-export-components -- Read by the row the flow draws.
+export function useDoorDraft(): boolean {
+  return useContext(DoorDraftContext);
+}
+
+/**
+ * Holds one door's fields, whose pickers then share one flow that moves from field to field.
+ * Once a step stages an edit, the door's row is drawn where that edit leaves it, pending, in
+ * place of its published row: a picked room shows with the rewards it holds, each empty until
+ * its step fills it.
+ */
+export function DoorFlowScope({
+  children,
+  draw,
+  interactions,
+}: {
+  readonly children: ReactNode;
+  /** The door's row as `staged` leaves it; undefined where the staged plan shows no such row. */
+  readonly draw?: (staged: WorkspaceStagedEdit) => ReactNode | undefined;
+  /** The published plan's interactions, which an open flow belongs to. */
+  readonly interactions?: WorkspaceInteractionCatalog;
+}) {
   const session = useState<DoorSession>();
   const [fields] = useState(() => new Set<DoorField>());
-  const value = useMemo(() => ({ session, fields }), [session, fields]);
-  return <DoorFlowScopeContext.Provider value={value}>{children}</DoorFlowScopeContext.Provider>;
+  const [drawnFields] = useState(() => new Map<DoorField, HTMLElement>());
+  const [version, changed] = useReducer((count: number) => count + 1, 0);
+  const open = session[0]?.interactions === interactions ? session[0] : undefined;
+  const commands =
+    draw === undefined || open?.step.kind !== 'reward' || open.step.commands.length === 0
+      ? undefined
+      : open.step.commands;
+  const staged = useStaged(commands);
+  // The row stays as drawn while the next step's edit stages.
+  const [last, setLast] = useState<WorkspaceStagedEdit>();
+  const kept = commands === undefined ? undefined : (staged ?? last);
+  if (kept !== last) setLast(kept);
+  const drawn = useMemo(() => (kept === undefined ? undefined : draw?.(kept)), [draw, kept]);
+  const current = open === undefined ? undefined : doorFieldOf(open.step);
+  const value = useMemo(
+    () => ({
+      session,
+      fields,
+      drawing: commands !== undefined,
+      ...(drawn === undefined || current === undefined
+        ? {}
+        : { draft: { fields: drawnFields, current, changed } }),
+    }),
+    // A new value as the drawn row's fields mount, so the open list finds its field.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [session, fields, commands, drawn, current, drawnFields, version],
+  );
+  return (
+    <DoorFlowScopeContext.Provider value={value}>
+      <div className="door-flow-row" hidden={drawn !== undefined}>
+        {children}
+      </div>
+      {drawn === undefined || kept === undefined ? null : (
+        <DoorDraftContext.Provider value>
+          <StagedControlsScope suffix="--door-draft" workspace={kept.workspace}>
+            {drawn}
+          </StagedControlsScope>
+        </DoorDraftContext.Provider>
+      )}
+    </DoorFlowScopeContext.Provider>
+  );
+}
+
+/** A field of a door's row drawn pending: its value, which the open step's list hangs under. */
+function DoorDraftField({
+  at,
+  children,
+}: {
+  readonly at: DoorField;
+  readonly children: ReactNode;
+}) {
+  const draft = useContext(DoorFlowScopeContext)?.draft;
+  const fields = draft?.fields;
+  const changed = draft?.changed;
+  const register = useCallback(
+    (element: HTMLSpanElement | null) => {
+      if (fields === undefined) return;
+      if (element === null) {
+        fields.delete(at);
+        return;
+      }
+      if (fields.get(at) === element) return;
+      fields.set(at, element);
+      changed?.();
+    },
+    [at, fields, changed],
+  );
+  return (
+    <span
+      className="row-flow-field"
+      {...(draft?.current === at ? { 'data-current': '' } : {})}
+      data-row-field={String(at)}
+      ref={register}
+    >
+      {children}
+    </span>
+  );
 }
 
 /** The field a step fills. */
@@ -1985,13 +2106,15 @@ function doorRoomOf(command: ProjectCommand): OccurrenceAddress | undefined {
  * step asks again. Opened on a reward, it starts at that reward. Every pick is the whole edit,
  * dispatched once; closing the picker at any step drops it.
  */
-export function DoorPicker({
-  at,
-  children,
-  door,
-  interactions,
-  label,
-}: {
+export function DoorPicker(props: DoorPickerProps) {
+  return useContext(DoorDraftContext) ? (
+    <DoorDraftField at={props.at}>{props.children}</DoorDraftField>
+  ) : (
+    <DoorFlowPicker {...props} />
+  );
+}
+
+interface DoorPickerProps {
   /** Where the flow opens: the room, or the reward at this place among the door's rewards. */
   readonly at: 'room' | number;
   /** The trigger, which keeps its own name and marks. */
@@ -1999,7 +2122,9 @@ export function DoorPicker({
   readonly door: DoorFlow;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly label: string;
-}) {
+}
+
+function DoorFlowPicker({ at, children, door, interactions, label }: DoorPickerProps) {
   const dispatch = useAppDispatch();
   const executeCommands = useCommandsIntent();
   const scope = useContext(DoorFlowScopeContext);
@@ -2015,13 +2140,21 @@ export function DoorPicker({
   // A change to the published plan drops the pick in progress.
   const session = opened?.interactions === interactions ? opened : undefined;
   // Each step opens under the field it fills; a field showing no picker leaves it where it opened.
+  // Over a row drawn pending, the picker it opened at holds it, hung under the drawn field.
+  const draft = scope?.draft;
   const host =
     session === undefined
       ? undefined
-      : scope?.fields.has(doorFieldOf(session.step)) === true
-        ? doorFieldOf(session.step)
-        : session.origin;
+      : scope?.drawing === true
+        ? session.origin
+        : scope?.fields.has(doorFieldOf(session.step)) === true
+          ? doorFieldOf(session.step)
+          : session.origin;
   const current = host === at ? session : undefined;
+  const anchor =
+    draft === undefined || current === undefined
+      ? undefined
+      : draft.fields.get(doorFieldOf(current.step));
   const close = () => setAt(undefined);
   const finish = (commands: readonly ProjectCommand[], focus?: WorkspaceCommandIntent['focus']) => {
     close();
@@ -2076,6 +2209,7 @@ export function DoorPicker({
   };
   return (
     <StepPopover
+      anchor={anchor}
       body={body()}
       depth={current?.depth}
       label={label}

@@ -1543,3 +1543,30 @@ select {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* A door's row in the table's grid; hidden while its flow draws it pending in its place. */
+.door-flow-row {
+  display: contents;
+}
+
+.door-flow-row[hidden] {
+  display: none;
+}
+
+/* A door being filled, drawn as the row it settles into: its picks so far are not taken. */
+.door-row.door-row-pending {
+  border-radius: 4px;
+  outline: 1.5px dashed color-mix(in srgb, var(--selection-accent) 55%, transparent);
+  outline-offset: -1.5px;
+}
+
+.door-row.door-row-pending > span {
+  opacity: 0.8;
+}
+
+/* The field being asked, its list open under it. */
+.door-row-pending .row-flow-field[data-current] {
+  border-radius: 8px;
+  outline: 1.5px solid var(--selection-accent);
+  outline-offset: 2px;
+}
