@@ -707,6 +707,51 @@ describe('chronological authoring horizon', () => {
       expectDoorOwnsCagesOnly(assembly, 'partial-h-door');
     });
 
+    it('stops the horizon at the exit decision while a door cage is blank', () => {
+      let project = applyProjectCommand(createGoldenFGHProject(), catalog, {
+        kind: 'RemoveExitDecision',
+        decision,
+      });
+      project = applyProjectCommand(project, catalog, { kind: 'CreateBatch', decision });
+      project = applyProjectCommand(project, catalog, {
+        kind: 'ReplaceFieldsCageOutcome',
+        decision,
+        cageOutcome: 'min',
+      });
+      project = applyProjectCommand(project, catalog, {
+        kind: 'CreateTarget',
+        target: createTargetAddress(goldenHBiome, decision.source, 'exit1'),
+        occurrenceId: createOccurrenceId('blank-cage-door'),
+        gameName: 'H_Combat09',
+      });
+      const blank = cage('blank-cage-door', 'cage1');
+      const assembly = simulateProjectAssembly(catalog, project);
+
+      expect(assembly.evaluation.authoringHorizon).toEqual({
+        kind: 'incomplete',
+        blockedAfter: decision,
+      });
+      expect(
+        assembly.evaluation.route.biomes.find((biome) => biome.biomeKey === 'H')?.requiredInput,
+      ).toEqual(blank);
+      expect(authoringReadinessAt(assembly, blank)).toBe('editable');
+      expect(authoringReadinessAt(assembly, decision)).toBe('editable');
+      expect(authoringReadinessAt(assembly, createOccurrenceAddress(goldenHBiome, source))).toBe(
+        'editable',
+      );
+      expect(authoringReadinessAt(assembly, cage('golden-h-combat02', 'cage1'))).toBe('editable');
+      expect(authoringReadinessAt(assembly, cageRow('golden-h-combat02', 'cage1'))).toBe(
+        'editable',
+      );
+      expect(
+        authoringReadinessAt(
+          assembly,
+          createOccurrenceAddress(goldenHBiome, createOccurrenceId('blank-cage-door')),
+        ),
+      ).toBe('locked');
+      expect(authoringReadinessAt(assembly, cageRow('blank-cage-door', 'cage1'))).toBe('locked');
+    });
+
     it('keeps the end room doors cages inside an ended plan', () => {
       const project = applyProjectCommand(createGoldenFGHProject(), catalog, {
         kind: 'ReplacePlanEnd',
@@ -718,6 +763,10 @@ describe('chronological authoring horizon', () => {
       expect(assembly.evaluation.authoringHorizon).toMatchObject({ kind: 'ended' });
       expectDoorOwnsCagesOnly(assembly, 'golden-h-combat09');
       expectDoorOwnsCagesOnly(assembly, 'golden-h-combat03');
+      // Rooms behind the end room's doors fall back to their own locked occurrence.
+      for (const occurrenceId of ['golden-h-combat05', 'golden-h-combat04']) {
+        expect(authoringReadinessAt(assembly, cage(occurrenceId, 'cage1'))).toBe('locked');
+      }
     });
   });
 

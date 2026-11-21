@@ -9,6 +9,7 @@ import {
   type HubVisitAddress,
   type SemanticAddress,
 } from '../../authored-project/addresses';
+import { FIELDS_CAGE_GROUP_KEY } from '../../authored-project/rerolls';
 import type {
   CanonicalBiome,
   CanonicalDecision,
@@ -146,13 +147,13 @@ export function resolveAuthoringBoundary(
         hubRewardBoundary(prefix, address.occurrenceId) ??
         createOccurrenceAddress(ownerBiome, address.occurrenceId)
       );
-    case 'localReward':
+    case 'localReward': {
+      if (address.groupKey !== FIELDS_CAGE_GROUP_KEY) break;
       // A Fields cage's reward is drawn with its door's own reward when the doors are created.
-      if (address.groupKey === 'cages') {
-        const door = normalTargetDecision(prefix, address.occurrenceId);
-        if (door !== undefined) return door;
-      }
-      break;
+      const door = normalTargetDecision(prefix, address.occurrenceId);
+      if (door === undefined) break;
+      return door;
+    }
     case 'keepsakeEquipResult':
       if (
         address.selection.kind === 'keepsakeSelection' &&
