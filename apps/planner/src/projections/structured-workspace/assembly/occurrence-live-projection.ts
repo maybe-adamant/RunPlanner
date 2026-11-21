@@ -621,10 +621,10 @@ export function projectRoomLive(input: {
           ...(cage === undefined ? [] : verbsOf(gap, cage, true)),
           ...verbsOf(gap, item, true),
         ];
+        // A thing with nothing doable here is not live here, a caged reward its cage holds shut
+        // included: the stop and its finding say what it waits on.
+        if (verbs.length === 0) return [];
         const locked = item.lockedUntil !== undefined;
-        // A required pickup stays shown without a verb here: its findings mark it.
-        if (verbs.length === 0 && (!marked || (!locked && item.participation !== 'required')))
-          return [];
         const anchor =
           cageMarks?.anchor ??
           (!marked || row === undefined || row.rank !== null ? undefined : row.address);

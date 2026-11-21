@@ -1215,6 +1215,22 @@ export function assembleWorkspaceOccurrence(
       );
     }
   }
+  // A row the walk stopped before, waiting on a required action not placed yet, is repaired by
+  // taking that action: its finding marks and leads to the live row's chip for it.
+  const blocked = engineLive?.blocked;
+  if (roomActions !== undefined && blocked?.kind === 'answered')
+    for (const { row, on } of blocked.waiting) {
+      const waiting = roomActions.rows.find((candidate) => candidate.key === row.actionKey);
+      const answer = roomActions.rows.find((candidate) => candidate.key === on);
+      if (waiting !== undefined && answer !== undefined)
+        input.markerDestinations.redirectTo(
+          waiting.marker,
+          answer.marker,
+          node.key,
+          answer.marker,
+          'place',
+        );
+    }
   if (roomActions !== undefined) {
     for (const effect of roomActions.steadyGrowth ?? []) {
       input.markerDestinations.setRoomTab(

@@ -72,7 +72,6 @@ function LiveItemChip({
     item.object === undefined
       ? pickupSourceBadgeIcon(item.sourceFamily, item.challengeSwitchKind)
       : undefined;
-  const inert = item.verbs.length === 0;
   const face = (
     <>
       {icon === undefined ? (
@@ -101,23 +100,6 @@ function LiveItemChip({
       <span {...findingAnchor(item.anchor)} className="live-chip-anchor">
         {node}
       </span>
-    );
-  if (inert)
-    return anchored(
-      <button
-        {...mark}
-        {...hintProps(
-          item.locked ? 'Unlocks when its fight ends.' : undefined,
-          mark?.['aria-description'],
-          name,
-        )}
-        aria-disabled
-        aria-label={name}
-        className={className}
-        type="button"
-      >
-        {face}
-      </button>,
     );
   return anchored(
     <VerbPicker

@@ -57,8 +57,12 @@ The work comes in two independent parts:
 9. Spacing between assumed spots scales with the room's size. An assumed spot
    is drawn in an assumed style, and a thing gone at a moment is simply not
    drawn.
-10. Locks are per moment: a caged reward is marked locked until the moment that
-    frees it.
+10. Locks are per moment: a caged reward is marked locked on the map and the
+    Spawned line until the moment that frees it. On the live row it shows only
+    where something can be done with it: joined with its cage while the cage's
+    Unlock is available there, then as the reward with Collect. The earlier
+    keep of a locked chip with nothing doable on the live row is retired
+    (owner, 2026-11-21).
 11. In Part 2, a map click and a live-row click are the same path. Every verb
     ends in a settled result: a follow-up choice, such as what an Artificer
     transform becomes, is offered with the verb and authored as one edit. It is
@@ -416,9 +420,12 @@ commands: verb.commands })`, never published; a standing row stages nothing
 - **Rules settled on the way.** A Sea Star copy stays authored while its
   source converts (only its row goes); an Artificer replacement goes with the
   conversion. A gap at the frontier of a room stopped on a block no live item
-  answers offers nothing. A stop at a placed row waiting on a required action
-  not placed yet is answered: the live row stays in the gap before that row,
-  offering that action.
+  answers offers nothing. The live row offers only what can be done at that
+  point, with no exception (owner, 2026-11-21): a placed row whose order
+  assessment fails at its own gap offers no standing verb there. A placed row
+  waiting only on a required action not placed yet is not reached: the walk
+  stops before it, the row waits under Not reached yet, and the live row in the
+  gap before it offers that action alone, carrying the row's finding.
 - **Cost.** The whole Collect path (position query, stage, trait offer read
   through the application's binder) is the snapshot metric
   `underworld.stagedTraitOfferMs`.

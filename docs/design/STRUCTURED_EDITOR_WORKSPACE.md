@@ -495,9 +495,11 @@ still be deleted.
 
 The walk's stop is the frontier at every level: before it, everything is
 shown and editable; at it, the stopping item is shown with its controls so it
-can be repaired, and when the stopping row waits on a required action not
-placed yet, the live row stands in the gap above it offering that action; past
-it, authored content stays saved but leaves its place:
+can be repaired. A placed row that waits only on a required action not placed
+yet is not reached: it waits under the not-reached group, and the live row
+stands in the gap above it offering that action alone, whose chip carries the
+row's finding and is where its repair link lands. Past the stop, authored
+content stays saved but leaves its place:
 a room's rows past the stop are hidden from their phases and cannot be
 reordered, though the not-reached group still lets them be deleted, and later
 places show only the stop notice. Opening a biome that holds the stop lands on it, where the blocking

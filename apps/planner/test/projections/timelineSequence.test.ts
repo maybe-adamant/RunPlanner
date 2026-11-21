@@ -111,6 +111,31 @@ describe('roomTimelineSequence', () => {
     ]);
   });
 
+  it('stands Next at a placement stop at the end of the frontier gap, before the first row past it', () => {
+    // The walk passed the fight's end, where a required pickup it left unplaced falls due.
+    const actions = roomActions(
+      [
+        boundary('roomEntered', 'roomEntered'),
+        action('a1', 1),
+        boundary('encounterEnd', 'encounterEnd'),
+        action('a2', 2),
+        action('a3', 3),
+      ],
+      [{ key: 'a1' }, { key: 'a2' }, { key: 'a3' }],
+      { live: true, frontier: 1 },
+    );
+    expect(shape(roomTimelineSequence({ actions, doors }))).toEqual([
+      'entry:event:roomEntered',
+      'entry:action:a1',
+      'entry:event:encounterEnd',
+      'next:event:encounterEnd',
+      'entry:action:a2',
+      'entry:action:a3',
+      'doorsOpened:doorsOpened',
+      'leave:leave',
+    ]);
+  });
+
   it('adds no Doors opened row when the entries hold one, or when the room shows none', () => {
     const withDoors = roomActions(
       [boundary('roomEntered', 'roomEntered'), boundary('doorsOpened', 'doorsOpened')],

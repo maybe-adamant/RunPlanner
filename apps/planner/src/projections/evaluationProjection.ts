@@ -943,6 +943,15 @@ function orderUnavailableCopy(
         description: `Move it ${preceding ? 'after' : 'before'} ${moment(evidence.deadline)}.`,
       });
     }
+    case 'dependency': {
+      const prerequisite = labels?.roomAction?.(finding.origin, evidence.prerequisite);
+      if (prerequisite !== undefined)
+        return Object.freeze({ title: requiredFirstTitle(prerequisite) });
+      return Object.freeze({
+        title: 'Action out of order',
+        description: 'Move it after its prerequisite.',
+      });
+    }
     default:
       return Object.freeze({
         title: 'Action out of order',

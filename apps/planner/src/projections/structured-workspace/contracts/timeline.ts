@@ -354,13 +354,16 @@ export interface WorkspaceLiveVerb extends WorkspaceLiveFace {
   readonly door?: string;
 }
 
-/** A thing live at the frontier: a pickup on the ground or a room object, with its verbs. */
+/**
+ * A thing live at the frontier: a pickup on the ground or a room object, with the verbs it
+ * offers there, at least one.
+ */
 export interface WorkspaceLiveItem extends WorkspaceLiveFace {
   readonly key: string;
   readonly label: string;
   readonly group: 'required' | 'optional' | 'object';
   readonly object?: WorkspaceLiveObjectKind;
-  /** Spawned before it can be taken. */
+  /** Still caged: offered with its cage's Unlock. */
   readonly locked?: true;
   /** The row off the Timeline this thing stands for, where finding navigation lands. */
   readonly anchor?: import('@run-planner/engine/authored-project').RoomActionSemanticAddress;
