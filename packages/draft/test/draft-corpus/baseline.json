@@ -18,8 +18,8 @@
     "godEarlyShare": 0.257,
     "shopsPerRun": 4.75,
     "fillerRoomsPerRun": { "gold": 0.375, "maxHealth": 0.75, "maxMagick": 1, "pom": 0.75 },
-    "msMedian": 5347,
-    "msMax": 6815
+    "msMedian": 5175,
+    "msMax": 6478
   },
   "U2 medium Hermes Hammer Selene": {
     "runs": 8,
@@ -40,8 +40,8 @@
     "godEarlyShare": 0.224,
     "shopsPerRun": 4.625,
     "fillerRoomsPerRun": { "gold": 0.25, "maxHealth": 0.125, "maxMagick": 0.375, "pom": 0.375 },
-    "msMedian": 6078,
-    "msMax": 8580
+    "msMedian": 5690,
+    "msMax": 8346
   },
   "U3 heavy Hermes Artemis trait": {
     "runs": 8,
@@ -62,8 +62,8 @@
     "godEarlyShare": 0.183,
     "shopsPerRun": 4.375,
     "fillerRoomsPerRun": { "gold": 0.25, "maxHealth": 0.625, "maxMagick": 0.5, "pom": 0.75 },
-    "msMedian": 6274,
-    "msMax": 9667
+    "msMedian": 5697,
+    "msMax": 8985
   },
   "U4 medium Forfeit": {
     "runs": 8,
@@ -84,8 +84,8 @@
     "godEarlyShare": 0.369,
     "shopsPerRun": 4.625,
     "fillerRoomsPerRun": { "gold": 0.25, "maxHealth": 0.375, "maxMagick": 0.25, "pom": 0.875 },
-    "msMedian": 5305,
-    "msMax": 5898
+    "msMedian": 4840,
+    "msMax": 5883
   },
   "U5 medium prefix 1": {
     "runs": 8,
@@ -106,8 +106,8 @@
     "godEarlyShare": 0.395,
     "shopsPerRun": 1.25,
     "fillerRoomsPerRun": { "maxHealth": 0.125, "pom": 0.125 },
-    "msMedian": 1719,
-    "msMax": 2205
+    "msMedian": 1747,
+    "msMax": 2211
   },
   "U6 medium Hammer prefix 2": {
     "runs": 8,
@@ -128,8 +128,8 @@
     "godEarlyShare": 0.356,
     "shopsPerRun": 2.5,
     "fillerRoomsPerRun": { "gold": 0.375, "maxHealth": 0.125, "maxMagick": 0.625, "pom": 0.375 },
-    "msMedian": 3140,
-    "msMax": 4335
+    "msMedian": 3125,
+    "msMax": 4023
   },
   "S1 light Icarus": {
     "runs": 8,
@@ -150,8 +150,8 @@
     "godEarlyShare": 0.281,
     "shopsPerRun": 5,
     "fillerRoomsPerRun": { "gold": 0.625, "maxHealth": 1.125, "maxMagick": 1.25, "pom": 0.875 },
-    "msMedian": 5231,
-    "msMax": 6628
+    "msMedian": 4949,
+    "msMax": 6248
   },
   "S2 medium Hermes Hammer Selene Heracles": {
     "runs": 8,
@@ -172,8 +172,8 @@
     "godEarlyShare": 0.266,
     "shopsPerRun": 4.125,
     "fillerRoomsPerRun": { "gold": 0.625, "maxHealth": 1.25, "maxMagick": 1.75, "pom": 0.5 },
-    "msMedian": 5881,
-    "msMax": 7973
+    "msMedian": 5747,
+    "msMax": 8105
   },
   "S3 heavy Hermes Icarus trait": {
     "runs": 8,
@@ -194,8 +194,8 @@
     "godEarlyShare": 0.28,
     "shopsPerRun": 5.125,
     "fillerRoomsPerRun": { "gold": 0.375, "maxHealth": 0.875, "maxMagick": 1.125, "pom": 0.75 },
-    "msMedian": 5678,
-    "msMax": 9867
+    "msMedian": 5704,
+    "msMax": 9740
   },
   "S4 medium Forfeit prefix 2": {
     "runs": 8,
@@ -216,8 +216,8 @@
     "godEarlyShare": 0.615,
     "shopsPerRun": 2.625,
     "fillerRoomsPerRun": { "maxHealth": 0.625, "maxMagick": 0.625 },
-    "msMedian": 2293,
-    "msMax": 2654
+    "msMedian": 2213,
+    "msMax": 2817
   },
   "S5 light prefix 1": {
     "runs": 8,
@@ -238,8 +238,8 @@
     "godEarlyShare": 0.5,
     "shopsPerRun": 1,
     "fillerRoomsPerRun": { "maxHealth": 0.5, "maxMagick": 0.75 },
-    "msMedian": 1278,
-    "msMax": 1888
+    "msMedian": 1174,
+    "msMax": 1545
   },
   "S6 medium Artemis N": {
     "runs": 8,
@@ -260,8 +260,8 @@
     "godEarlyShare": 0.203,
     "shopsPerRun": 5,
     "fillerRoomsPerRun": { "gold": 1, "maxHealth": 2.125, "maxMagick": 1.125, "pom": 0.625 },
-    "msMedian": 5171,
-    "msMax": 5596
+    "msMedian": 4730,
+    "msMax": 5521
   },
   "S7 heavy Hermes Artemis trait N": {
     "runs": 8,
@@ -282,8 +282,8 @@
     "godEarlyShare": 0.185,
     "shopsPerRun": 4.875,
     "fillerRoomsPerRun": { "gold": 0.5, "maxHealth": 1.875, "maxMagick": 1.625, "pom": 0.75 },
-    "msMedian": 5373,
-    "msMax": 7842
+    "msMedian": 4999,
+    "msMax": 7381
   },
   "D1 light": {
     "runs": 8,
@@ -304,8 +304,8 @@
     "godEarlyShare": 0.271,
     "shopsPerRun": 4.25,
     "fillerRoomsPerRun": { "gold": 0.125, "maxHealth": 0.75, "maxMagick": 1.25, "pom": 0.75 },
-    "msMedian": 5357,
-    "msMax": 6390
+    "msMedian": 4950,
+    "msMax": 6317
   },
   "D2 medium Hammer Artemis prefix 2": {
     "runs": 8,
@@ -326,35 +326,35 @@
     "godEarlyShare": 0.316,
     "shopsPerRun": 2.125,
     "fillerRoomsPerRun": { "gold": 0.125, "maxHealth": 0.125, "maxMagick": 0.375, "pom": 0.375 },
-    "msMedian": 3072,
-    "msMax": 5478
+    "msMedian": 3027,
+    "msMax": 5153
   },
   "D3 heavy Hermes Artemis trait": {
     "runs": 8,
     "drafted": 1,
-    "targets": { "god": 0.875, "hermes": 1, "npcTrait": 1, "story": 1, "field": 1 },
+    "targets": { "god": 0.852, "hermes": 1, "npcTrait": 1, "story": 1, "field": 1 },
     "orderInversionRuns": 0,
     "orderInversionsMedian": 0,
     "elementDeferredRuns": 0,
     "essencesPerRun": 0,
     "purchasesPerRun": {
-      "BlindBoxLoot": 1.75,
+      "BlindBoxLoot": 1.5,
       "FireBoost": 0.125,
       "WaterBoost": 0.25,
-      "boon": 2.25
+      "boon": 2.875
     },
-    "goldSpentPerRun": 854.75,
+    "goldSpentPerRun": 947,
     "attemptsMedian": 4,
-    "depthSpread": 1.679,
-    "depthDistinct": 3.556,
-    "godRoomsPerBiome": 2.281,
-    "godGapMean": 1.78,
+    "depthSpread": 1.678,
+    "depthDistinct": 3.722,
+    "godRoomsPerBiome": 2.156,
+    "godGapMean": 1.789,
     "godGapMax": 2.875,
-    "godEarlyShare": 0.274,
+    "godEarlyShare": 0.29,
     "shopsPerRun": 4.375,
-    "fillerRoomsPerRun": { "gold": 0.125, "maxHealth": 1.5, "maxMagick": 0.75, "pom": 0.75 },
-    "msMedian": 5934,
-    "msMax": 7015
+    "fillerRoomsPerRun": { "gold": 0.125, "maxHealth": 1.625, "maxMagick": 0.75, "pom": 0.625 },
+    "msMedian": 5957,
+    "msMax": 6735
   },
   "D4 medium Forfeit": {
     "runs": 8,
@@ -375,8 +375,8 @@
     "godEarlyShare": 0.275,
     "shopsPerRun": 4.125,
     "fillerRoomsPerRun": { "gold": 0.5, "maxHealth": 0.625, "maxMagick": 0.75, "pom": 1.125 },
-    "msMedian": 4891,
-    "msMax": 5635
+    "msMedian": 5013,
+    "msMax": 5646
   },
   "U7 medium 2 Hermes 2 Hammer": {
     "runs": 8,
@@ -397,8 +397,8 @@
     "godEarlyShare": 0.325,
     "shopsPerRun": 4,
     "fillerRoomsPerRun": { "gold": 0.375, "maxHealth": 0.125, "maxMagick": 0.25, "pom": 0.5 },
-    "msMedian": 5179,
-    "msMax": 6919
+    "msMedian": 4967,
+    "msMax": 7267
   },
   "S8 medium 2 Hermes 2 Hammer": {
     "runs": 8,
@@ -419,8 +419,8 @@
     "godEarlyShare": 0.29,
     "shopsPerRun": 5,
     "fillerRoomsPerRun": { "gold": 0.5, "maxHealth": 0.875, "maxMagick": 1.625, "pom": 0.75 },
-    "msMedian": 5149,
-    "msMax": 5990
+    "msMedian": 4719,
+    "msMax": 5790
   },
   "D5 medium 2 Hermes 2 Hammer": {
     "runs": 8,
@@ -441,8 +441,8 @@
     "godEarlyShare": 0.246,
     "shopsPerRun": 4,
     "fillerRoomsPerRun": { "gold": 0.25, "maxHealth": 0.75, "maxMagick": 0.75, "pom": 0.5 },
-    "msMedian": 5147,
-    "msMax": 8802
+    "msMedian": 4846,
+    "msMax": 8735
   },
   "U8 heavy 2 Duos": {
     "runs": 8,
@@ -463,8 +463,8 @@
     "godEarlyShare": 0.25,
     "shopsPerRun": 4.375,
     "fillerRoomsPerRun": { "gold": 0.25, "maxHealth": 0.125, "maxMagick": 0.375, "pom": 0.5 },
-    "msMedian": 4917,
-    "msMax": 5429
+    "msMedian": 4864,
+    "msMax": 5524
   },
   "S9 heavy 2 Duos": {
     "runs": 8,
@@ -485,8 +485,8 @@
     "godEarlyShare": 0.316,
     "shopsPerRun": 4.75,
     "fillerRoomsPerRun": { "gold": 0.5, "maxHealth": 1.125, "maxMagick": 1, "pom": 0.5 },
-    "msMedian": 4563,
-    "msMax": 4939
+    "msMedian": 4542,
+    "msMax": 4866
   },
   "D6 heavy 2 Duos": {
     "runs": 8,
@@ -507,8 +507,8 @@
     "godEarlyShare": 0.289,
     "shopsPerRun": 4.125,
     "fillerRoomsPerRun": { "gold": 0.25, "maxHealth": 1.125, "maxMagick": 0.625, "pom": 0.5 },
-    "msMedian": 4739,
-    "msMax": 5047
+    "msMedian": 4813,
+    "msMax": 5026
   },
   "U9 heavy prefix 3": {
     "runs": 8,
@@ -529,8 +529,8 @@
     "godEarlyShare": 0.284,
     "shopsPerRun": 3.25,
     "fillerRoomsPerRun": { "maxHealth": 0.25, "maxMagick": 0.625, "pom": 1 },
-    "msMedian": 4424,
-    "msMax": 6154
+    "msMedian": 4439,
+    "msMax": 6754
   },
   "S10 heavy prefix 2": {
     "runs": 8,
@@ -551,8 +551,8 @@
     "godEarlyShare": 0.483,
     "shopsPerRun": 2.75,
     "fillerRoomsPerRun": { "maxHealth": 0.5, "maxMagick": 0.75 },
-    "msMedian": 2097,
-    "msMax": 2226
+    "msMedian": 2248,
+    "msMax": 2491
   },
   "D7 heavy prefix 3": {
     "runs": 8,
@@ -573,8 +573,8 @@
     "godEarlyShare": 0.369,
     "shopsPerRun": 3.375,
     "fillerRoomsPerRun": { "maxHealth": 0.875, "maxMagick": 0.75, "pom": 0.75 },
-    "msMedian": 3941,
-    "msMax": 5266
+    "msMedian": 4065,
+    "msMax": 5078
   },
   "F1 light": {
     "runs": 8,
@@ -595,8 +595,8 @@
     "godEarlyShare": 0.366,
     "shopsPerRun": 5.125,
     "fillerRoomsPerRun": { "gold": 1.875, "maxHealth": 1.25, "maxMagick": 1.375, "pom": 1.5 },
-    "msMedian": 4369,
-    "msMax": 4981
+    "msMedian": 4160,
+    "msMax": 4689
   },
   "F2 medium": {
     "runs": 8,
@@ -617,8 +617,8 @@
     "godEarlyShare": 0.514,
     "shopsPerRun": 5.125,
     "fillerRoomsPerRun": { "gold": 1.75, "maxHealth": 1.125, "maxMagick": 1.25, "pom": 1.875 },
-    "msMedian": 4036,
-    "msMax": 4617
+    "msMedian": 4284,
+    "msMax": 4614
   },
   "F3 heavy": {
     "runs": 8,
@@ -639,8 +639,8 @@
     "godEarlyShare": 0.38,
     "shopsPerRun": 5,
     "fillerRoomsPerRun": { "gold": 1, "maxHealth": 0.625, "maxMagick": 0.875, "pom": 2.25 },
-    "msMedian": 4671,
-    "msMax": 4920
+    "msMedian": 4621,
+    "msMax": 4779
   },
   "F4 heavy prefix 2": {
     "runs": 8,
@@ -661,8 +661,8 @@
     "godEarlyShare": 0.452,
     "shopsPerRun": 2.375,
     "fillerRoomsPerRun": { "gold": 0.5, "maxHealth": 1.375, "maxMagick": 1.125, "pom": 1 },
-    "msMedian": 2506,
-    "msMax": 2806
+    "msMedian": 2450,
+    "msMax": 2684
   },
   "F5 medium prefix 1": {
     "runs": 8,
@@ -683,8 +683,8 @@
     "godEarlyShare": 0.486,
     "shopsPerRun": 1,
     "fillerRoomsPerRun": { "gold": 0.375, "maxHealth": 0.375, "maxMagick": 0.625, "pom": 0.75 },
-    "msMedian": 1286,
-    "msMax": 1464
+    "msMedian": 1285,
+    "msMax": 1432
   },
   "F6 heavy alt": {
     "runs": 8,
@@ -705,8 +705,8 @@
     "godEarlyShare": 0.397,
     "shopsPerRun": 4.75,
     "fillerRoomsPerRun": { "gold": 1.5, "maxHealth": 1.125, "maxMagick": 1.25, "pom": 1.625 },
-    "msMedian": 4451,
-    "msMax": 4830
+    "msMedian": 4762,
+    "msMax": 5449
   },
   "U10 light 1 god prefix 1": {
     "runs": 8,
@@ -727,8 +727,8 @@
     "godEarlyShare": 0.526,
     "shopsPerRun": 1.25,
     "fillerRoomsPerRun": { "gold": 0.625, "maxHealth": 0.5, "maxMagick": 0.5, "pom": 0.75 },
-    "msMedian": 1289,
-    "msMax": 1978
+    "msMedian": 1321,
+    "msMax": 2098
   },
   "U11 medium 2 gods prefix 2": {
     "runs": 8,
@@ -749,8 +749,8 @@
     "godEarlyShare": 0.241,
     "shopsPerRun": 2.375,
     "fillerRoomsPerRun": { "gold": 0.5, "maxHealth": 1, "maxMagick": 0.375, "pom": 0.625 },
-    "msMedian": 2312,
-    "msMax": 2753
+    "msMedian": 2356,
+    "msMax": 2920
   },
   "S11 light 2 gods prefix 1": {
     "runs": 8,
@@ -771,8 +771,8 @@
     "godEarlyShare": 0.316,
     "shopsPerRun": 1,
     "fillerRoomsPerRun": { "maxHealth": 0.625, "maxMagick": 0.625 },
-    "msMedian": 1204,
-    "msMax": 1292
+    "msMedian": 1181,
+    "msMax": 1260
   },
   "S12 light 1 god prefix 1": {
     "runs": 8,
@@ -793,8 +793,8 @@
     "godEarlyShare": 0.6,
     "shopsPerRun": 1,
     "fillerRoomsPerRun": { "maxHealth": 0.875, "maxMagick": 0.75, "pom": 0.125 },
-    "msMedian": 1239,
-    "msMax": 1343
+    "msMedian": 1282,
+    "msMax": 1550
   },
   "D8 light 2 gods prefix 3": {
     "runs": 8,
@@ -815,8 +815,8 @@
     "godEarlyShare": 0.302,
     "shopsPerRun": 3.25,
     "fillerRoomsPerRun": { "maxHealth": 0.5, "maxMagick": 1.375, "pom": 0.75 },
-    "msMedian": 3759,
-    "msMax": 4074
+    "msMedian": 3776,
+    "msMax": 4357
   },
   "F7 light 1 god prefix 1": {
     "runs": 8,
@@ -837,8 +837,8 @@
     "godEarlyShare": 0.531,
     "shopsPerRun": 1.375,
     "fillerRoomsPerRun": { "gold": 0.75, "maxHealth": 0.5, "maxMagick": 0.875, "pom": 0.375 },
-    "msMedian": 1258,
-    "msMax": 1516
+    "msMedian": 1269,
+    "msMax": 1627
   },
   "U3 heavy Hermes Artemis trait midshops": {
     "runs": 8,
@@ -859,8 +859,8 @@
     "godEarlyShare": 0.2,
     "shopsPerRun": 4.375,
     "fillerRoomsPerRun": { "gold": 0.5, "maxHealth": 0.75, "maxMagick": 0.375, "pom": 0.625 },
-    "msMedian": 5085,
-    "msMax": 7449
+    "msMedian": 5556,
+    "msMax": 7466
   },
   "U6 medium Hammer prefix 2 midshops": {
     "runs": 8,
@@ -881,8 +881,8 @@
     "godEarlyShare": 0.311,
     "shopsPerRun": 2.25,
     "fillerRoomsPerRun": { "gold": 0.25, "maxHealth": 0.625, "maxMagick": 0.25, "pom": 0.375 },
-    "msMedian": 2495,
-    "msMax": 3829
+    "msMedian": 2714,
+    "msMax": 4246
   },
   "S2 medium Hermes Hammer Selene Heracles midshops": {
     "runs": 8,
@@ -903,35 +903,35 @@
     "godEarlyShare": 0.27,
     "shopsPerRun": 5.375,
     "fillerRoomsPerRun": { "gold": 0.5, "maxHealth": 1, "maxMagick": 1.625, "pom": 0.5 },
-    "msMedian": 5342,
-    "msMax": 6651
+    "msMedian": 5576,
+    "msMax": 6847
   },
   "D3 heavy Hermes Artemis trait midshops": {
     "runs": 8,
     "drafted": 1,
-    "targets": { "god": 0.891, "hermes": 1, "npcTrait": 1, "story": 1, "field": 1 },
+    "targets": { "god": 0.867, "hermes": 1, "npcTrait": 1, "story": 1, "field": 1 },
     "orderInversionRuns": 0,
     "orderInversionsMedian": 0,
     "elementDeferredRuns": 0,
     "essencesPerRun": 0,
     "purchasesPerRun": {
-      "BlindBoxLoot": 1.875,
+      "BlindBoxLoot": 1.625,
       "FireBoost": 0.125,
       "WaterBoost": 0.25,
-      "boon": 2.25
+      "boon": 2.875
     },
-    "goldSpentPerRun": 943.25,
+    "goldSpentPerRun": 1035.5,
     "attemptsMedian": 4,
-    "depthSpread": 1.683,
-    "depthDistinct": 3.611,
-    "godRoomsPerBiome": 2.375,
+    "depthSpread": 1.63,
+    "depthDistinct": 3.824,
+    "godRoomsPerBiome": 2.25,
     "godGapMean": 1.667,
     "godGapMax": 2.875,
-    "godEarlyShare": 0.224,
+    "godEarlyShare": 0.236,
     "shopsPerRun": 4.375,
-    "fillerRoomsPerRun": { "gold": 0.125, "maxHealth": 1.375, "maxMagick": 0.625, "pom": 0.625 },
-    "msMedian": 5422,
-    "msMax": 5898
+    "fillerRoomsPerRun": { "gold": 0.125, "maxHealth": 1.5, "maxMagick": 0.625, "pom": 0.5 },
+    "msMedian": 5568,
+    "msMax": 5934
   },
   "F3 heavy midshops": {
     "runs": 8,
@@ -952,8 +952,8 @@
     "godEarlyShare": 0.4,
     "shopsPerRun": 5.25,
     "fillerRoomsPerRun": { "gold": 1, "maxHealth": 0.75, "maxMagick": 1.375, "pom": 1.875 },
-    "msMedian": 4439,
-    "msMax": 4821
+    "msMedian": 4369,
+    "msMax": 5114
   },
   "U1 light Artemis tartarus": {
     "runs": 8,
@@ -974,8 +974,8 @@
     "godEarlyShare": 0.317,
     "shopsPerRun": 4.75,
     "fillerRoomsPerRun": { "gold": 0.375, "maxHealth": 0.75, "maxMagick": 1, "pom": 0.5 },
-    "msMedian": 4285,
-    "msMax": 4554
+    "msMedian": 4363,
+    "msMax": 4700
   },
   "U3 heavy Hermes Artemis trait tartarus": {
     "runs": 8,
@@ -996,8 +996,8 @@
     "godEarlyShare": 0.192,
     "shopsPerRun": 4.375,
     "fillerRoomsPerRun": { "gold": 0.25, "maxHealth": 0.625, "maxMagick": 0.5, "pom": 0.625 },
-    "msMedian": 5708,
-    "msMax": 7319
+    "msMedian": 5264,
+    "msMax": 6817
   },
   "U4 medium Forfeit tartarus": {
     "runs": 8,
@@ -1018,8 +1018,8 @@
     "godEarlyShare": 0.403,
     "shopsPerRun": 4.625,
     "fillerRoomsPerRun": { "gold": 0.125, "maxHealth": 0.375, "maxMagick": 0.25, "pom": 0.75 },
-    "msMedian": 4343,
-    "msMax": 4793
+    "msMedian": 4449,
+    "msMax": 4830
   },
   "D1 light tartarus": {
     "runs": 8,
@@ -1040,35 +1040,30 @@
     "godEarlyShare": 0.311,
     "shopsPerRun": 4.25,
     "fillerRoomsPerRun": { "gold": 0.125, "maxHealth": 0.75, "maxMagick": 1.25, "pom": 0.625 },
-    "msMedian": 4327,
-    "msMax": 4886
+    "msMedian": 4412,
+    "msMax": 5352
   },
   "D3 heavy Hermes Artemis trait tartarus": {
     "runs": 8,
     "drafted": 1,
-    "targets": { "god": 0.828, "hermes": 1, "npcTrait": 1, "story": 1, "field": 1 },
+    "targets": { "god": 0.813, "hermes": 1, "npcTrait": 1, "story": 1, "field": 1 },
     "orderInversionRuns": 0,
     "orderInversionsMedian": 0,
     "elementDeferredRuns": 0,
     "essencesPerRun": 0,
-    "purchasesPerRun": {
-      "BlindBoxLoot": 1.625,
-      "FireBoost": 0.125,
-      "WaterBoost": 0.25,
-      "boon": 2.625
-    },
-    "goldSpentPerRun": 921.25,
+    "purchasesPerRun": { "BlindBoxLoot": 1.375, "FireBoost": 0.125, "WaterBoost": 0.25, "boon": 3 },
+    "goldSpentPerRun": 944.125,
     "attemptsMedian": 4,
-    "depthSpread": 1.544,
-    "depthDistinct": 3.389,
-    "godRoomsPerBiome": 2.063,
-    "godGapMean": 1.757,
+    "depthSpread": 1.546,
+    "depthDistinct": 3.444,
+    "godRoomsPerBiome": 2,
+    "godGapMean": 1.771,
     "godGapMax": 2.625,
-    "godEarlyShare": 0.288,
+    "godEarlyShare": 0.297,
     "shopsPerRun": 4.375,
-    "fillerRoomsPerRun": { "gold": 0.125, "maxHealth": 1.5, "maxMagick": 0.75, "pom": 0.5 },
-    "msMedian": 5471,
-    "msMax": 6129
+    "fillerRoomsPerRun": { "gold": 0.125, "maxHealth": 1.625, "maxMagick": 0.75, "pom": 0.375 },
+    "msMedian": 5226,
+    "msMax": 5766
   },
   "D4 medium Forfeit tartarus": {
     "runs": 8,
@@ -1089,8 +1084,8 @@
     "godEarlyShare": 0.306,
     "shopsPerRun": 4.125,
     "fillerRoomsPerRun": { "gold": 0.5, "maxHealth": 0.625, "maxMagick": 0.75, "pom": 1 },
-    "msMedian": 4320,
-    "msMax": 5188
+    "msMedian": 3905,
+    "msMax": 4721
   },
   "U8 heavy 2 Duos tartarus": {
     "runs": 8,
@@ -1111,8 +1106,8 @@
     "godEarlyShare": 0.271,
     "shopsPerRun": 4.375,
     "fillerRoomsPerRun": { "gold": 0.125, "maxHealth": 0.125, "maxMagick": 0.375, "pom": 0.375 },
-    "msMedian": 4706,
-    "msMax": 5044
+    "msMedian": 4209,
+    "msMax": 4700
   },
   "F3 heavy tartarus": {
     "runs": 8,
@@ -1133,8 +1128,8 @@
     "godEarlyShare": 0.382,
     "shopsPerRun": 5,
     "fillerRoomsPerRun": { "gold": 0.375, "maxHealth": 0.625, "maxMagick": 0.875, "pom": 1.875 },
-    "msMedian": 4479,
-    "msMax": 4928
+    "msMedian": 4294,
+    "msMax": 4860
   },
   "U1 light Artemis filler": {
     "runs": 8,
@@ -1163,8 +1158,8 @@
     "godEarlyShare": 0.212,
     "shopsPerRun": 4.625,
     "fillerRoomsPerRun": { "gold": 0.625, "maxHealth": 3, "maxMagick": 0.375, "pom": 1.25 },
-    "msMedian": 4664,
-    "msMax": 4934
+    "msMedian": 4264,
+    "msMax": 4957
   },
   "S2 medium Hermes Hammer Selene Heracles filler amounts": {
     "runs": 8,
@@ -1191,8 +1186,8 @@
     "godEarlyShare": 0.31,
     "shopsPerRun": 4.5,
     "fillerRoomsPerRun": { "gold": 1.625, "maxHealth": 2.625, "maxMagick": 1, "pom": 1.125 },
-    "msMedian": 5099,
-    "msMax": 6300
+    "msMedian": 4348,
+    "msMax": 5654
   },
   "D1 light filler shops": {
     "runs": 8,
@@ -1222,8 +1217,8 @@
     "godEarlyShare": 0.327,
     "shopsPerRun": 4.375,
     "fillerRoomsPerRun": { "gold": 0.375, "maxHealth": 1, "maxMagick": 1.375, "pom": 1.875 },
-    "msMedian": 4819,
-    "msMax": 5440
+    "msMedian": 4823,
+    "msMax": 5244
   },
   "U12 medium Narcissus Mixed Blessings": {
     "runs": 8,
@@ -1244,8 +1239,8 @@
     "godEarlyShare": 0.291,
     "shopsPerRun": 4.5,
     "fillerRoomsPerRun": { "gold": 0.25, "maxHealth": 0.5, "maxMagick": 0.5, "pom": 0.75 },
-    "msMedian": 4770,
-    "msMax": 5368
+    "msMedian": 4399,
+    "msMax": 5730
   },
   "S13 medium Heracles P": {
     "runs": 8,
@@ -1266,7 +1261,7 @@
     "godEarlyShare": 0.268,
     "shopsPerRun": 5.125,
     "fillerRoomsPerRun": { "gold": 0.75, "maxHealth": 1, "maxMagick": 1.375, "pom": 0.375 },
-    "msMedian": 3819,
-    "msMax": 4591
+    "msMedian": 3130,
+    "msMax": 3717
   }
 }
