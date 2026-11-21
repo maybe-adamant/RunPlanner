@@ -70,6 +70,7 @@ export function MadeByChip({
       interactions={interactions}
       label={madeBy.label}
       menu={live.menuAt({ kind: 'row', rowKey })}
+      rowKey={rowKey}
       {...(edited === undefined ? {} : { onApplied: edited })}
       {...(madeBy.stage === 'result' ? { result: true as const } : {})}
     >

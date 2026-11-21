@@ -1397,6 +1397,7 @@ export function VerbPicker({
   rerollTarget,
   restock,
   result,
+  rowKey,
   sentence,
   takeOnly,
 }: {
@@ -1427,6 +1428,8 @@ export function VerbPicker({
   readonly rerollTarget?: string;
   /** Opens at the row's current way's result, where that way lists one. */
   readonly result?: true;
+  /** The placed row the picker reopens, which its decision is drawn on where a pick names none. */
+  readonly rowKey?: string;
   /** The item Travel Deal restocked on this mark's slot, set from it as its own decision. */
   readonly restock?: TravelDealRestock;
   /**
@@ -1662,14 +1665,15 @@ export function VerbPicker({
       return;
     }
     published.current = true;
+    const drawnRowKey = draft.rowKey ?? rowKey;
     publish({
       staged: draft.staged,
-      ...(draft.rowKey === undefined ? {} : { rowKey: draft.rowKey }),
+      ...(drawnRowKey === undefined ? {} : { rowKey: drawnRowKey }),
       scope: drawn,
       pending,
       ...(draft.labelOnly ? { labelOnly: true as const } : {}),
     });
-  }, [draft, drawn, pending, publish, step]);
+  }, [draft, drawn, pending, publish, rowKey, step]);
   useEffect(
     () => () => {
       if (published.current) publish?.(undefined);

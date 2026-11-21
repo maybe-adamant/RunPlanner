@@ -254,6 +254,29 @@ describe('Timeline verb picker', () => {
     expect(present(view)).toBe(before);
   });
 
+  it('fills a reopened row on its own published row, with no hidden row or copy', async () => {
+    const view = renderArtificerRoom();
+    const list = () => transformVerb().closest<HTMLElement>('ol')!;
+    const rows = () => list().querySelectorAll('.timeline-row').length;
+    const row = transformVerb().closest<HTMLElement>('[data-room-action-key]')!;
+    const before = { count: rows(), key: row.dataset.roomActionKey, id: row.id };
+    await view.user.click(transformVerb());
+    await view.user.click(await screen.findByRole('option', { name: 'Transform' }));
+    await screen.findByText('Reward');
+    // The row being filled is the published row itself, read pending, its own anchor kept.
+    await waitFor(() => expect(drawnRow()).toBe(row));
+    expect(document.querySelectorAll('.timeline-row-pending')).toHaveLength(1);
+    expect(rows()).toBe(before.count);
+    expect(list().querySelector('.timeline-row[hidden], .timeline-row[aria-hidden]')).toBeNull();
+    expect(list().querySelector('.timeline-row[inert]')).toBeNull();
+    expect(row.dataset.roomActionKey).toBe(before.key);
+    expect(row.id).toBe(before.id);
+    await view.user.keyboard('{Escape}');
+    await waitFor(() => expect(drawnRow()).toBeNull());
+    expect(row.isConnected).toBe(true);
+    expect(rows()).toBe(before.count);
+  });
+
   it('moves a Mystery Box row’s picker from its verb to its god', async () => {
     const view = renderOccurrenceWorkbench(
       underworldCheckpointArtifacts['underworld-f-trait-order-checks'].load(),
@@ -313,6 +336,29 @@ describe('Timeline verb picker', () => {
     await view.user.click(screen.getByRole('option', { name: 'Boon' }));
     await screen.findByRole('option', { name: 'Apollo' });
     expect(stepSentence()).toBe('Transform → Reward: ▢');
+  });
+
+  it('draws a live Transform once, where it lands, and keeps that row once it is taken', async () => {
+    const view = renderTransformRoom();
+    const count = edits(view);
+    const rows = () => document.querySelectorAll('.room-action-list .timeline-row').length;
+    const before = rows();
+    await takeLive(view.user, 'Ashes', 'Transform');
+    await waitFor(() => expect(drawnField('result')?.dataset.current).toBe(''));
+    const pending = drawnRow()!;
+    // One row, the new one, with no published row behind it yet.
+    expect(document.querySelectorAll('.timeline-row-pending')).toHaveLength(1);
+    expect(rows()).toBe(before + 1);
+    expect(pending.hasAttribute('data-room-action-key')).toBe(false);
+    expect(pending.hasAttribute('aria-hidden')).toBe(false);
+    expect(pending.hasAttribute('inert')).toBe(false);
+    await view.user.click(screen.getByRole('option', { name: 'Boon' }));
+    await view.user.click(await screen.findByRole('option', { name: 'Apollo' }));
+    await waitFor(() => expect(edits(view)).toBe(count + 1));
+    // Taken, the same row stands placed.
+    expect(drawnRow()).toBeNull();
+    expect(pending.isConnected).toBe(true);
+    expect(pending.hasAttribute('data-room-action-key')).toBe(true);
   });
 
   it('takes a live Transform’s god as the whole edit, its row then showing the result', async () => {

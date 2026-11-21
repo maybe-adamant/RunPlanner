@@ -1,4 +1,7 @@
-import type { AuthoredNemesisRandomEventOutcome } from '@run-planner/engine/authored-project';
+import type {
+  AuthoredNemesisRandomEventOutcome,
+  SemanticAddress,
+} from '@run-planner/engine/authored-project';
 import type { WorkspaceNemesisEventInteraction } from '@planner/projections/structured-workspace';
 import type { ContextualPickerModel } from '@planner/projections/contextual/contextualPicker';
 import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
@@ -11,8 +14,8 @@ import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
 import { ArtworkChip } from '@planner/ui/editor/rewards/TimelineChip';
 import { RowNpcName } from './RowNpcName';
 import {
+  useFindingMark,
   useFindingTarget,
-  type FindingMarkProps,
   type FindingTargetProps,
 } from '@planner/ui/feedback/useFindingTarget';
 import type { WorkspaceFindingControl } from '@planner/projections/structured-workspace';
@@ -85,15 +88,18 @@ export function NemesisEventSelector({
  */
 export function NemesisInteractionSentence({
   answer = false,
-  findingMark,
   interaction,
+  owner,
 }: {
   /** The row hosts her answer, which ends the sentence. */
   readonly answer?: boolean;
-  /** Marks the interaction-time choice that repairs the action row outcome. */
-  readonly findingMark?: (control: WorkspaceFindingControl) => FindingMarkProps;
   readonly interaction: WorkspaceNemesisEventInteraction;
+  /** The action row whose outcome her interaction-time choices repair, marked on them. */
+  readonly owner?: SemanticAddress;
 }) {
+  const mark = useFindingMark();
+  const findingMark =
+    owner === undefined ? undefined : (control: WorkspaceFindingControl) => mark(owner, control);
   const executeIntent = useCommandIntent();
   const candidates = useWorkspaceInteraction(interaction);
   const pendingBoon = usePendingField('boon');

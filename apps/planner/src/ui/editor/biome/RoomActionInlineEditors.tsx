@@ -79,6 +79,7 @@ export function RoomActionVerb({
       interactions={interactions}
       label={name}
       menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+      rowKey={row.key}
       {...(edited === undefined ? {} : { onApplied: edited })}
     >
       <button
@@ -151,6 +152,7 @@ export function RoomActionMysteryGod({
             interactions={interactions}
             label={row.labelParts?.name ?? row.label}
             menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+            rowKey={row.key}
             {...(edited === undefined ? {} : { onApplied: edited })}
             result
           >
@@ -219,6 +221,7 @@ export function RoomActionArtificerOutput({
             interactions={interactions}
             label={row.labelParts?.name ?? row.label}
             menu={live.menuAt({ kind: 'row', rowKey: row.key })}
+            rowKey={row.key}
             {...(edited === undefined ? {} : { onApplied: edited })}
             result
           >
