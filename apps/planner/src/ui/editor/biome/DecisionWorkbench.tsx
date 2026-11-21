@@ -22,7 +22,7 @@ import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspac
 import { useAppDispatch } from '@planner/state/store';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import {
-  AuthoringReadinessScope,
+  PlanFeedbackScope,
   useAuthoringLocked,
   useFindingAnchor,
   useFindingTarget,
@@ -524,8 +524,10 @@ function BatchExitCells({
       ? workspaceInteractionKey(room.roomPicker.address)
       : undefined;
   })();
-  // The door the row shows: where the pending edit leaves it, else as published.
+  // The door the row shows: where the pending edit leaves it, else as published. What it draws
+  // from the staged plan reads that plan's readiness and findings.
   const shown = pending?.target ?? published;
+  const plan = pending?.workspace;
   const door = shown?.door;
   // The door as one unit: its room where chosen here, then the rewards it shows.
   const flow: DoorFlow = {
@@ -585,49 +587,46 @@ function BatchExitCells({
       mapLink={{ kind: 'door', doorIndex: target.index }}
       pending={pending !== undefined}
       reward={
-        pending === undefined || reward === undefined ? (
-          reward
-        ) : (
-          // Read in the staged plan, where the pending door's rewards exist.
-          <AuthoringReadinessScope readiness={pending.workspace.authoringReadiness}>
-            {reward}
-          </AuthoringReadinessScope>
+        reward === undefined ? undefined : (
+          <PlanFeedbackScope plan={plan}>{reward}</PlanFeedbackScope>
         )
       }
       room={
-        roomInteractionKey !== undefined ? (
-          <DoorRoomTrigger
-            door={flow}
-            idPrefix={`target-${target.marker.focusKey}`}
-            index={target.index}
-            interactionKey={roomInteractionKey}
-            interactions={interactions}
-            {...(exit.kind === 'missing' ? { placeholder: 'Choose room' } : {})}
-            {...(pending === undefined ? {} : { shown: pending.target.door.room })}
-          />
-        ) : door === undefined ? (
-          exit.kind === 'missing' && exit.target.authoring.kind !== 'ready' ? (
-            <DoorRowWaiting>{missingTargetWaits[exit.target.authoring.kind]}</DoorRowWaiting>
-          ) : null
-        ) : door.room.anomaly !== undefined ? (
-          <AnomalyRoomControl ariaLabel={`Door ${target.index} room`} room={door.room} />
-        ) : (
-          <FixedValueChip
-            badge={door.room.roomNumber}
-            icon={roomKindIcon(door.room.roomIcon)}
-            label={door.room.label}
-          />
-        )
+        <PlanFeedbackScope plan={plan}>
+          {roomInteractionKey !== undefined ? (
+            <DoorRoomTrigger
+              door={flow}
+              idPrefix={`target-${target.marker.focusKey}`}
+              index={target.index}
+              interactionKey={roomInteractionKey}
+              interactions={interactions}
+              {...(exit.kind === 'missing' ? { placeholder: 'Choose room' } : {})}
+              {...(pending === undefined ? {} : { shown: pending.target.door.room })}
+            />
+          ) : door === undefined ? (
+            exit.kind === 'missing' && exit.target.authoring.kind !== 'ready' ? (
+              <DoorRowWaiting>{missingTargetWaits[exit.target.authoring.kind]}</DoorRowWaiting>
+            ) : null
+          ) : door.room.anomaly !== undefined ? (
+            <AnomalyRoomControl ariaLabel={`Door ${target.index} room`} room={door.room} />
+          ) : (
+            <FixedValueChip
+              badge={door.room.roomNumber}
+              icon={roomKindIcon(door.room.roomIcon)}
+              label={door.room.label}
+            />
+          )}
+        </PlanFeedbackScope>
       }
       secondary={
         door === undefined ? undefined : (
-          <>
+          <PlanFeedbackScope plan={plan}>
             <DoorRewardHiddenTag door={door} />
             {replaceWithAnomaly}
             {pending !== undefined || door.room.anomaly === undefined ? null : (
               <RevertAnomalyAction room={door.room} />
             )}
-          </>
+          </PlanFeedbackScope>
         )
       }
       state={

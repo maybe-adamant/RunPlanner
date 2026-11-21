@@ -173,10 +173,20 @@ const ownAttributes = (row: HTMLElement) =>
     .map((attribute) => `${attribute.name}=${attribute.value}`)
     .sort();
 
-/** A row as read: its attributes in any order and its cells. */
+/** An element's attributes in any order. */
+const attributesOf = (element: Element) =>
+  [...element.attributes].map((attribute) => `${attribute.name}=${attribute.value}`).sort();
+
+/** A row as read: its attributes, and each element and text of its cells, attributes in any order. */
 const rowRead = (row: HTMLElement) => ({
-  attributes: [...row.attributes].map((attribute) => `${attribute.name}=${attribute.value}`).sort(),
-  cells: row.innerHTML,
+  attributes: attributesOf(row),
+  cells: [...row.querySelectorAll('*')].map((element) => ({
+    tag: element.tagName,
+    attributes: attributesOf(element),
+    text: [...element.childNodes].flatMap((node) =>
+      node.nodeType === Node.TEXT_NODE ? [node.textContent] : [],
+    ),
+  })),
 });
 
 /** Picks the open step's first open option whose name matches; returns its name. */
@@ -291,6 +301,30 @@ describe('a door filled on its own row', () => {
     expect(row.isConnected).toBe(true);
     expect(rowRead(row)).toEqual(rowBefore);
     expect(history(view)).toEqual(before);
+  });
+
+  it('marks what a pending row draws from its staged edit with that edit’s findings', async () => {
+    const { project, room } = freshFieldsDoors();
+    const view = await roomTimeline(project, room);
+    const row = within(expandDoors()).getByRole('article', {
+      name: 'Door 1 unspecified room offer',
+    });
+    const trigger = within(row).getByRole('button', { name: 'Door 1 room' });
+    // Published, the door asks for its room.
+    expect(trigger.dataset.hasFindings).toBe('true');
+    expect(row.querySelector('.door-row-reward button')).toBeNull();
+    await view.user.click(trigger);
+    await pickOpen(view, /^Combat/);
+    await waitFor(() => expect(currentField()).toBe('Cage 1'));
+    // The room just picked carries no stale mark; the first cage it opens, unset in the staged
+    // plan alone, carries that plan's finding.
+    expect(trigger.dataset.hasFindings).toBe('false');
+    expect(trigger.getAttribute('aria-description')).toBeNull();
+    const cage = within(row).getByRole('button', { name: 'Cage 1' });
+    expect(cage.dataset.hasFindings).toBe('true');
+    expect(cage.getAttribute('aria-description')).toBe('Choose a reward.');
+    // The row's own anchor stays the published door's.
+    expect(row.id).toBe(within(expandDoors()).getAllByRole('article')[0]!.id);
   });
 
   it('fills the one row in place: no hidden copy, its own anchor, name and map link kept', async () => {

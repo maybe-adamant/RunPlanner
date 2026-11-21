@@ -103,22 +103,41 @@ const alwaysLocked: NonNullable<TargetFeedback['authoringReadiness']> = () => 'l
 
 /** Content past the plan end: every bound control inside is read-only. */
 export function ReadOnlyFindingScope({ children }: { readonly children: ReactNode }) {
-  return <AuthoringReadinessScope readiness={alwaysLocked}>{children}</AuthoringReadinessScope>;
+  const outer = useContext(feedback);
+  const value = useMemo(() => ({ ...outer, authoringReadiness: alwaysLocked }), [outer]);
+  return <feedback.Provider value={value}>{children}</feedback.Provider>;
 }
 
+/** The feedback a plan gives the controls drawn from it. */
+export type PlanFeedback = Pick<
+  StructuredWorkspaceProjection,
+  'authoringReadiness' | 'findingsByRepairTarget'
+>;
+
 /**
- * Controls whose owners are read in another plan than the published one, such as a decision's
- * pending row read in its staged edit: they read ready or locked as that plan reads them.
+ * Controls drawn from another plan than the published one, such as a decision's pending row read
+ * in its staged edit: they read ready or locked, and carry findings, as that plan has them.
+ * Without a plan they read the enclosing feedback, so a row keeps one tree pending or not.
  */
-export function AuthoringReadinessScope({
+export function PlanFeedbackScope({
   children,
-  readiness,
+  plan,
 }: {
   readonly children: ReactNode;
-  readonly readiness: NonNullable<TargetFeedback['authoringReadiness']>;
+  readonly plan: PlanFeedback | undefined;
 }) {
   const outer = useContext(feedback);
-  const value = useMemo(() => ({ ...outer, authoringReadiness: readiness }), [outer, readiness]);
+  const value = useMemo(
+    () =>
+      plan === undefined
+        ? outer
+        : {
+            ...outer,
+            authoringReadiness: plan.authoringReadiness,
+            findings: plan.findingsByRepairTarget,
+          },
+    [outer, plan],
+  );
   return <feedback.Provider value={value}>{children}</feedback.Provider>;
 }
 
