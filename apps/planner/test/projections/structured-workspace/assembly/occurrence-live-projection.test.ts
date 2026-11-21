@@ -20,6 +20,7 @@ const stoppedRow: RoomActionReference = {
   acquisitionRole: 'source',
 };
 const loose: RoomActionReference = { kind: 'chooseRewardWheel', wheelKey: 'wheel1' };
+const required: RoomActionReference = { kind: 'interactGorgon', phaseKey: 'Cage02' };
 const pickup = (reference: RoomActionReference) => ({
   kind: 'pickup' as const,
   owner: createRoomActionAddress(biome, owner.occurrenceId, roomActionKey(reference)),
@@ -45,7 +46,11 @@ function live(blocked: LiveRoom['blocked']): LiveRoom {
     gaps: [0, 1].map((index) => ({
       index,
       entries: { from: index, to: index + 1 },
-      items: [pickup(stoppedRow), pickup(loose)],
+      items: [
+        pickup(stoppedRow),
+        pickup(loose),
+        ...(blocked?.kind === 'answered' ? [pickup(required)] : []),
+      ],
     })),
     ...(blocked === undefined ? {} : { blocked }),
   } as unknown as LiveRoom;
@@ -80,5 +85,11 @@ describe('the live row against the walk', () => {
     expect(projected.gaps.map((gap) => gap.index)).toEqual([0, 1]);
     const above = projected.gaps.find((gap) => gap.index === 1)!;
     expect(above.items.map((item) => item.label)).toEqual(['chooseRewardWheel']);
+  });
+
+  it('keeps the live row at a stop unplaced required actions answer, offering those alone', () => {
+    const projected = project({ kind: 'answered', by: [roomActionKey(required)] });
+    expect(projected.items.map((item) => item.label)).toEqual(['interactGorgon']);
+    expect(projected.gaps.map((gap) => gap.index)).toEqual([0]);
   });
 });

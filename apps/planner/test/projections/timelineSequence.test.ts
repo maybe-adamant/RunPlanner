@@ -47,7 +47,7 @@ const growth = (rank: number): Entry =>
 function roomActions(
   entries: readonly Entry[],
   rows: readonly { readonly key: string; readonly reference?: object }[],
-  options: { readonly live?: boolean; readonly doorsWait?: true } = {},
+  options: { readonly live?: boolean; readonly frontier?: number; readonly doorsWait?: true } = {},
 ): WorkspaceRoomActions {
   return {
     timeline: {
@@ -61,7 +61,15 @@ function roomActions(
       label: `Row ${row.key}`,
       reference: row.reference ?? { kind: 'collect' },
     })),
-    ...(options.live === true ? { live: { items: [{}], gaps: [] } } : {}),
+    ...(options.live === true
+      ? {
+          live: {
+            items: [{}],
+            gaps: [],
+            ...(options.frontier === undefined ? {} : { frontier: options.frontier }),
+          },
+        }
+      : {}),
   } as unknown as WorkspaceRoomActions;
 }
 
@@ -82,6 +90,22 @@ describe('roomTimelineSequence', () => {
       'entry:action:a1',
       'entry:action:a2',
       'next:action:a2',
+      'doorsOpened:doorsOpened',
+      'leave:leave',
+    ]);
+  });
+
+  it('stands Next in the frontier gap, above a row the walk stopped at', () => {
+    const actions = roomActions(
+      [boundary('roomEntered', 'roomEntered'), action('a1', 1), action('a2', 2)],
+      [{ key: 'a1' }, { key: 'a2' }],
+      { live: true, frontier: 1 },
+    );
+    expect(shape(roomTimelineSequence({ actions, doors }))).toEqual([
+      'entry:event:roomEntered',
+      'entry:action:a1',
+      'next:action:a1',
+      'entry:action:a2',
       'doorsOpened:doorsOpened',
       'leave:leave',
     ]);

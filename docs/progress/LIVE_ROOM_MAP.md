@@ -416,7 +416,9 @@ commands: verb.commands })`, never published; a standing row stages nothing
 - **Rules settled on the way.** A Sea Star copy stays authored while its
   source converts (only its row goes); an Artificer replacement goes with the
   conversion. A gap at the frontier of a room stopped on a block no live item
-  answers offers nothing.
+  answers offers nothing. A stop at a placed row waiting on a required action
+  not placed yet is answered: the live row stays in the gap before that row,
+  offering that action.
 - **Cost.** The whole Collect path (position query, stage, trait offer read
   through the application's binder) is the snapshot metric
   `underworld.stagedTraitOfferMs`.

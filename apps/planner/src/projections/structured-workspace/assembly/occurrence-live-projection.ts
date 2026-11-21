@@ -673,12 +673,41 @@ export function projectRoomLive(input: {
       ];
     });
   };
-  // A walk stopped by anything but an unplaced required item has no live row: the frontier is
-  // only the gap above the stopped row, offering what stands before it.
+  // A walk stopped by a block no live item answers has no live row: the frontier is only the gap
+  // above the stopped row, offering what stands before it. A placed row waiting on unplaced
+  // required actions keeps the live row there, offering those actions alone.
   const stopped = live.blocked?.kind === 'stop';
-  const nextRowKey = stopped
-    ? input.rows.find((row) => row.rank === live.frontier + 1)?.key
-    : undefined;
+  const answering = live.blocked?.kind === 'answered' ? new Set(live.blocked.by) : undefined;
+  const nextRowKey =
+    stopped || answering !== undefined
+      ? input.rows.find((row) => row.rank === live.frontier + 1)?.key
+      : undefined;
+  // The frontier gap is the next row's own place, whether the stop is that row or a boundary
+  // above it (Doors open): its pickup stands with its row below the stop, not in the gap.
+  const withoutNextRow = (gap: EngineGap): EngineGap =>
+    nextRowKey === undefined
+      ? gap
+      : {
+          ...gap,
+          items: gap.items.filter(
+            (item) => item.kind !== 'pickup' || roomActionKey(item.reference) !== nextRowKey,
+          ),
+        };
+  /** The live row's gap: the frontier, or only the actions answering the stop. */
+  const liveGap = (): EngineGap => {
+    const gap = withoutNextRow(frontier);
+    if (answering === undefined) return gap;
+    const answers = (reference: RoomActionReference | undefined) =>
+      reference !== undefined && answering.has(roomActionKey(reference));
+    return {
+      ...gap,
+      items: gap.items.flatMap((item): EngineItem[] => {
+        if (item.kind === 'pickup') return answers(item.reference) ? [item] : [];
+        const verbs = item.verbs.filter((verb) => answers(verb.reference));
+        return verbs.length === 0 ? [] : [{ ...item, verbs }];
+      }),
+    };
+  };
   const gaps = live.gaps
     .filter((gap) => gap.index < live.frontier || (stopped && gap.index === live.frontier))
     .map((gap): WorkspaceLiveGap => {
@@ -686,17 +715,7 @@ export function projectRoomLive(input: {
       const reset = input.resets
         .slice(Math.max(gap.entries.from - 1, 0), gap.entries.to)
         .find((command) => command !== undefined);
-      // The frontier gap is the next row's own place, whether the stop is that row or a boundary
-      // above it (Doors open): its pickup stands with its row below the stop, not in the gap.
-      const shown =
-        gap.index === live.frontier && nextRowKey !== undefined
-          ? {
-              ...gap,
-              items: gap.items.filter(
-                (item) => item.kind !== 'pickup' || roomActionKey(item.reference) !== nextRowKey,
-              ),
-            }
-          : gap;
+      const shown = gap.index === live.frontier ? withoutNextRow(gap) : gap;
       return Object.freeze({
         index: gap.index,
         items: Object.freeze(itemsAt(shown, false)),
@@ -872,7 +891,7 @@ export function projectRoomLive(input: {
   return Object.freeze({
     menuAt,
     frontier: live.frontier,
-    items: Object.freeze(stopped ? [] : itemsAt(frontier, true)),
+    items: Object.freeze(stopped ? [] : itemsAt(liveGap(), true)),
     gaps: Object.freeze(gaps),
     map: Object.freeze({ load: loadMap }),
   });

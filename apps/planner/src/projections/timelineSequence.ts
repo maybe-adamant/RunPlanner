@@ -57,8 +57,8 @@ export interface TimelineSequenceDoors {
 
 /**
  * A room's Timeline rows in order: its entries, a Ship wheel's offers and choice, the live
- * Next row, then the doors and the way out. A Ship tab reads its phase; only the last phase
- * ends with the room's doors.
+ * Next row (at the walk's frontier, so above a stopped row it answers), then the doors and the
+ * way out. A Ship tab reads its phase; only the last phase ends with the room's doors.
  */
 export function roomTimelineSequence({
   actions,
@@ -96,7 +96,23 @@ export function roomTimelineSequence({
   const choiceAnchored = entries.some(isWheelChoice);
   const items: TimelineSequenceItem[] = [];
   const previous = (): string | undefined => items.at(-1)?.moment;
+  const next =
+    (actions?.live?.items.length ?? 0) > 0 &&
+    (phase === undefined || (phase.holdsLive === true && phase.waitsOn === undefined));
+  const frontier = actions?.live?.frontier;
+  let nextPlaced = false;
   for (const entry of entries) {
+    // Next stands in the frontier gap: above a row the walk stopped at, waiting on what it offers.
+    if (
+      next &&
+      !nextPlaced &&
+      frontier !== undefined &&
+      entry.kind === 'action' &&
+      entry.rank > frontier
+    ) {
+      items.push({ kind: 'next', moment: previous() });
+      nextPlaced = true;
+    }
     if (
       wheelKey !== undefined &&
       entry.kind === 'boundary' &&
@@ -139,10 +155,7 @@ export function roomTimelineSequence({
         break;
     }
   }
-  const next =
-    (actions?.live?.items.length ?? 0) > 0 &&
-    (phase === undefined || (phase.holdsLive === true && phase.waitsOn === undefined));
-  if (next) items.push({ kind: 'next', moment: previous() });
+  if (next && !nextPlaced) items.push({ kind: 'next', moment: previous() });
   const roomDoors = phase === undefined || phase.key === phases.at(-1)?.key ? doors : undefined;
   if (roomDoors === undefined) return items;
   const leave = roomDoors.leave !== undefined && roomDoors.leave !== null;
