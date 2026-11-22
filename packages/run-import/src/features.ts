@@ -469,7 +469,8 @@ function answerEmbryoEquip(
             candidate.value.blessingKey === blessing,
         )
       : undefined;
-  const rarity = option?.transcendentEmbryoSummary?.rarity;
+  const rarity =
+    evaluation.kind === 'keepsakeEquipResult' ? evaluation.result.blessing?.rarity : undefined;
   if (
     option === undefined ||
     rarity === undefined ||

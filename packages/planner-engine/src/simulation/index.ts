@@ -55,6 +55,8 @@ export {
   type CandidateEvaluationEvent,
   type EvaluatedKeepsakeEquipResultCandidate,
   type EvaluatedTranscendentEmbryoOutcomeCandidate,
+  type TranscendentEmbryoBlessingDomain,
+  type TranscendentEmbryoBlessingOption,
   type EvaluatedAcquisitionConversionCandidate,
   type ProjectCandidateEvaluation,
   type ProjectCandidateQuery,

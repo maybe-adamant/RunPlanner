@@ -219,8 +219,17 @@ export function createTraitCandidateAdapters(
         throw new Error(
           `Keepsake equip result ${semanticAddressKey(owner)} returned ${evaluation.kind}`,
         );
-      const projected = evaluation.result.options.map((option) =>
-        Object.freeze({
+      const { blessing } = evaluation.result;
+      const projected = evaluation.result.options.map((option) => {
+        const embryoOption =
+          blessing === undefined || !('blessingKey' in option.value)
+            ? undefined
+            : blessing.options.find(
+                (candidate) =>
+                  candidate.blessingKey ===
+                  (option.value as { readonly blessingKey: string }).blessingKey,
+              );
+        return Object.freeze({
           value:
             'kind' in option.value
               ? option.value.kind === 'selected'
@@ -238,11 +247,16 @@ export function createTraitCandidateAdapters(
               selectedPossible: option.selectedPossible,
             }),
           }),
-          ...(option.transcendentEmbryoSummary === undefined
+          ...(blessing === undefined || embryoOption === undefined
             ? {}
-            : { transcendentEmbryoSummary: option.transcendentEmbryoSummary }),
-        }),
-      ) as readonly KeepsakeEquipResultOptionProjection[];
+            : {
+                transcendentEmbryoSummary: Object.freeze({
+                  rarity: blessing.rarity,
+                  operands: embryoOption.operands,
+                }),
+              }),
+        });
+      }) as readonly KeepsakeEquipResultOptionProjection[];
       const selectedKey = keepsakeEquipResultKey(value);
       if (selectedKey === undefined || projected.some((option) => option.value === selectedKey))
         return Object.freeze(projected);

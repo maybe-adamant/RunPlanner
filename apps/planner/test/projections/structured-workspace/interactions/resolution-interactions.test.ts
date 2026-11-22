@@ -191,6 +191,14 @@ describe('resolution-interactions', () => {
         Object.freeze({
           kind: 'transcendentEmbryoOutcome' as const,
           result: Object.freeze({
+            options: Object.freeze([
+              Object.freeze({
+                blessingKey: 'ChaosElementalBlessing',
+                possible: true,
+                operands: Object.freeze([]),
+                defaultValues: Object.freeze({}),
+              }),
+            ]),
             eligibleBlessingKeys: Object.freeze(['ChaosElementalBlessing']),
             emptyNoOp: false,
             selectedPossible: true,

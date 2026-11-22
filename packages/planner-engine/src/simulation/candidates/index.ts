@@ -172,6 +172,8 @@ export type {
 export type {
   TranscendentEmbryoOutcomeCandidateQuery,
   EvaluatedTranscendentEmbryoOutcomeCandidate,
+  TranscendentEmbryoBlessingDomain,
+  TranscendentEmbryoBlessingOption,
 } from './transcendent-embryo';
 export type {
   FountainRarityOutcomeCandidateQuery,

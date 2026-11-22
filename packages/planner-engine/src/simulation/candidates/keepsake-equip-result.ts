@@ -15,10 +15,14 @@ import {
   assessExperimentalHammerEquipResult,
   assessJeweledPomEquipResult,
   assessTranscendentEmbryoBlessing,
-  transcendentEmbryoBlessingValues,
+  transcendentEmbryoBlessingKeys,
 } from '../keepsakes/trait-effects';
 import { keepsakeEffectByKind, keepsakeEquipResultKind } from '../keepsakes/state';
 import { unavailable, unavailableForBiome, type CandidateContextUnavailable } from './availability';
+import {
+  transcendentEmbryoBlessingDomain,
+  type TranscendentEmbryoBlessingDomain,
+} from './transcendent-embryo';
 
 export interface KeepsakeEquipResultCandidateQuery {
   readonly kind: 'keepsakeEquipResult';
@@ -45,13 +49,10 @@ export interface EvaluatedKeepsakeEquipResultCandidate {
           };
       readonly selectedPossible: boolean;
       readonly findings: readonly string[];
-      /** Declaration-derived presentation facts for Embryo's immediate grant. */
-      readonly transcendentEmbryoSummary?: {
-        readonly rarity: import('../../catalog-schema').InRunTraitRarity;
-        readonly operands: readonly import('../../catalog-schema').ChaosNumericOperand[];
-      };
     }[];
     readonly selectedPossible: boolean;
+    /** An Embryo result's blessing choice; each option above holds its blessing's defaults. */
+    readonly blessing?: TranscendentEmbryoBlessingDomain;
   };
 }
 
@@ -141,53 +142,43 @@ export function evaluateKeepsakeEquipResultCandidate(
   const { state } = capability;
   if (effect.kind === 'transcendentEmbryo') {
     const rarity = capability.transcendentEmbryoRarity ?? 'Epic';
-    const assessEmbryo = (
-      candidate: NonNullable<AuthoredKeepsakeEquipResults['transcendentEmbryo']>,
-    ) =>
-      assessTranscendentEmbryoBlessing(catalog, candidate, state.traitHistory, rarity, {
-        aspectKey: state.equipment.aspectKey,
-        routeKey: state.reached.routePosition.routeKey,
-      });
-    const options = Object.freeze(
-      catalog.chaos.blessings.values
-        .filter((blessing) => blessing.fixedRarity === undefined)
-        .map((blessing) => {
-          const values = transcendentEmbryoBlessingValues(catalog, blessing.key, rarity);
-          const candidateValue = Object.freeze({
-            blessingKey: blessing.key,
-            blessingValues: values,
-          });
-          const assessment = assessEmbryo(candidateValue);
-          return Object.freeze({
-            resultKind: 'transcendentEmbryo' as const,
-            value: candidateValue,
-            selectedPossible: assessment.legal,
-            findings: Object.freeze([...new Set(assessment.findings)]),
-            transcendentEmbryoSummary: Object.freeze({
-              rarity,
-              operands: blessing.operands,
-            }),
-          });
-        }),
-    );
-    const selected =
-      value === undefined
-        ? undefined
-        : options.find((option) => JSON.stringify(option.value) === JSON.stringify(value));
-    // The option list intentionally exposes declaration defaults as a compact
-    // authoring surface. A persisted Embryo result may contain a different,
-    // still legal roll, so selectedPossible must assess the authored value
-    // itself rather than require byte equality with the default option.
-    const authoredSelectedPossible =
+    const context = {
+      aspectKey: state.equipment.aspectKey,
+      routeKey: state.reached.routePosition.routeKey,
+    };
+    const embryoValue =
       value !== undefined && 'blessingKey' in value
-        ? assessEmbryo(value as NonNullable<AuthoredKeepsakeEquipResults['transcendentEmbryo']>)
-            .legal
+        ? (value as NonNullable<AuthoredKeepsakeEquipResults['transcendentEmbryo']>)
         : undefined;
+    // A persisted Embryo result may hold any legal roll, not only the declaration defaults.
+    const blessing = transcendentEmbryoBlessingDomain(
+      catalog,
+      rarity,
+      transcendentEmbryoBlessingKeys(catalog, state.traitHistory, rarity, context),
+      embryoValue,
+      embryoValue !== undefined &&
+        assessTranscendentEmbryoBlessing(catalog, embryoValue, state.traitHistory, rarity, context)
+          .legal,
+    );
+    const options = Object.freeze(
+      blessing.options.map((option) =>
+        Object.freeze({
+          resultKind: 'transcendentEmbryo' as const,
+          value: Object.freeze({
+            blessingKey: option.blessingKey,
+            blessingValues: option.defaultValues,
+          }),
+          selectedPossible: option.possible,
+          findings: Object.freeze(option.possible ? [] : ['keepsakeEquipResultUnavailable']),
+        }),
+      ),
+    );
     return Object.freeze({
       kind: 'keepsakeEquipResult',
       result: Object.freeze({
         options,
-        selectedPossible: authoredSelectedPossible ?? selected?.selectedPossible ?? false,
+        selectedPossible: blessing.selectedPossible,
+        blessing,
       }),
     });
   }
