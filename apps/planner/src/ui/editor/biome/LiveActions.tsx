@@ -256,7 +256,9 @@ export function TimelineGapControl({
           data-live-gap={gap.index}
           type="button"
         >
-          <span aria-hidden="true">+</span>
+          <svg aria-hidden="true" className="action-icon" viewBox="0 0 10 10">
+            <path d="M5 1.5v7M1.5 5h7" />
+          </svg>
         </button>
       </Popover.Trigger>
       <Popover.Portal>

@@ -1433,10 +1433,11 @@
   pointer-events: none;
 }
 
-.timeline-event-node > .timeline-event-icon {
-  width: 14px;
-  height: 14px;
-  stroke-width: 1.4;
+/* Room events share one size and stroke on the Timeline and the moment rail. */
+.action-icon.timeline-event-icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.5;
 }
 
 /* A marker of one phase of several names its phase in a small chip. */
@@ -3618,15 +3619,8 @@ span.hub-board-status-line {
 
 /* A room event that decides nothing stays a narrow milestone. */
 .moment-rail-tick[data-kind='event']:not([data-decided]) {
-  min-width: 20px;
+  min-width: 26px;
   padding-inline: 0;
-}
-
-.moment-rail-tick[data-kind='event']:not([data-decided])
-  .moment-rail-milestone
-  > .timeline-event-icon {
-  width: 10px;
-  height: 10px;
 }
 
 .moment-rail-tick[data-selected] {
@@ -3691,17 +3685,11 @@ span.hub-board-status-line {
   place-items: center;
 }
 
-.moment-rail-milestone > .timeline-event-icon {
-  width: 14px;
-  height: 14px;
-  stroke-width: 1.5;
-}
-
 /* Leaving ends the rail as it ends the Timeline's spine: a square node. */
 .moment-rail-end {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 2.5px;
   background: #cfcad6;
 }
 
@@ -4105,10 +4093,14 @@ span.hub-board-status-line {
   border-radius: 50%;
   background: #1b1c22;
   color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1;
   opacity: 0;
   cursor: pointer;
+}
+
+.timeline-gap-control > .action-icon {
+  width: 10px;
+  height: 10px;
+  stroke-width: 1.5;
 }
 
 .timeline-row:hover > .timeline-gap-control,
