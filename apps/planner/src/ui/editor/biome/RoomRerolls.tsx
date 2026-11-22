@@ -226,6 +226,40 @@ export function RoomRerolls({
   );
 }
 
+/**
+ * A door, cage or wheel offer press's drawn reward, picked in place: on its Timeline row or as
+ * its moment's chip.
+ */
+export function RerollResultPicker({
+  interactions,
+  rerolls,
+  rowKey,
+}: {
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly rerolls: WorkspaceRoomRerolls;
+  readonly rowKey: string;
+}) {
+  const interaction = requireWorkspaceInteraction(interactions.roomRerolls, rerolls.interactionKey);
+  const executeIntent = useCommandIntent();
+  const findingTarget = useFindingTarget();
+  // While its decision is filled, the reward stays empty until it is chosen.
+  const asked = usePendingField('reward')?.kind === 'empty';
+  const row = rerolls.rows.find((candidate) => candidate.key === rowKey);
+  if (row === undefined) return null;
+  return (
+    <RewardOfferPicker
+      ariaLabel={`${row.targetLabel} reroll reward`}
+      findingTarget={findingTarget(row.address)}
+      id={semanticOwnerControlElementId(row.address)}
+      label=""
+      offer={asked ? null : (row.reward ?? null)}
+      onReplace={(reward) => executeIntent(interaction.replaceRewardIntent(row.key, reward))}
+      resolver={interaction.rowReward(row.key)}
+      triggerSize="icon"
+    />
+  );
+}
+
 /** One door press on its Timeline row: its new reward, picked in place. */
 export function DoorRerollRowReward({
   chips,
@@ -239,11 +273,6 @@ export function DoorRerollRowReward({
   readonly rerolls: WorkspaceRoomRerolls;
   readonly rowKey: string;
 }) {
-  const interaction = requireWorkspaceInteraction(interactions.roomRerolls, rerolls.interactionKey);
-  const executeIntent = useCommandIntent();
-  const findingTarget = useFindingTarget();
-  // While its decision is filled, the reward stays empty until it is chosen.
-  const asked = usePendingField('reward')?.kind === 'empty';
   const row = rerolls.rows.find((candidate) => candidate.key === rowKey);
   if (row === undefined) return null;
   const doors = row.doors;
@@ -264,18 +293,7 @@ export function DoorRerollRowReward({
         </span>
         <RowFlowField field="reward">
           <RowChoice choice="rerollResult" rowKey={rowKey}>
-            <RewardOfferPicker
-              ariaLabel={`${row.targetLabel} reroll reward`}
-              findingTarget={findingTarget(row.address)}
-              id={semanticOwnerControlElementId(row.address)}
-              label=""
-              offer={asked ? null : (row.reward ?? null)}
-              onReplace={(reward) =>
-                executeIntent(interaction.replaceRewardIntent(row.key, reward))
-              }
-              resolver={interaction.rowReward(row.key)}
-              triggerSize="icon"
-            />
+            <RerollResultPicker interactions={interactions} rerolls={rerolls} rowKey={rowKey} />
           </RowChoice>
         </RowFlowField>
       </span>

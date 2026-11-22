@@ -22,6 +22,8 @@ import { RowFlowField } from './rowFlow';
 import { SteadyGrowthEffectRow } from './SteadyGrowthEffectRow';
 import { TranscendentEmbryoEffectRow } from './TranscendentEmbryoEffectRow';
 import { KeepsakeEquipResultLauncher } from '../KeepsakePickers';
+import { FeatureRollSlots } from './commerce/FeatureRollInteract';
+import { RerollResultPicker } from './RoomRerolls';
 
 /** The encounter choices one Timeline moment settles: its Fig Leaf skip and its outcome's. */
 function EncounterEventControls({
@@ -99,6 +101,23 @@ export function MomentControlView({
   readonly room: WorkspaceRoomSummary;
 }): ReactNode {
   switch (control.kind) {
+    case 'rerollResult':
+      return (
+        <RerollResultPicker
+          interactions={interactions}
+          rerolls={control.rerolls}
+          rowKey={control.rowKey}
+        />
+      );
+    case 'featureRollSlots':
+      return (
+        <FeatureRollSlots
+          feature={control.featureRoll.feature}
+          interactions={interactions}
+          label={control.label}
+          slots={control.featureRoll.slots}
+        />
+      );
     case 'traitOffer':
       return (
         <TraitOfferLauncher

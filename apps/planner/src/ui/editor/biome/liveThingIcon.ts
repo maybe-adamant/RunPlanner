@@ -35,6 +35,8 @@ export function faceIcon(
   if (face.traitKey !== undefined) return traitIcon(face.traitKey);
   const encounter = foughtEncounterIcon(face.encounterKey);
   if (encounter !== undefined) return encounter;
+  // A door, cage or wheel offer reroll uses the reroll die.
+  if (face.reference?.kind === 'reroll') return rerollDieArtwork;
   return face.reference === undefined
     ? undefined
     : (roomActionIcon(face.reference, biomeKey, face.sourceFamily, face.challengeSwitchKind) ??

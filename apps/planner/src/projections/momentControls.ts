@@ -11,6 +11,7 @@ import {
   type WorkspaceRewardWheelDescriptor,
   type WorkspaceRoomActionRow,
   type WorkspaceRoomActions,
+  type WorkspaceRoomRerolls,
   type WorkspaceRoomLifecycleBoundary,
   type WorkspaceRoomLifecycleTimelineEntry,
   type WorkspaceRoomSummary,
@@ -27,32 +28,51 @@ type NemesisInteraction = NonNullable<ActionEntry['supplement']>;
  * One choice a Timeline moment holds, as the Timeline line that hosts it edits it: the same
  * control wherever it is shown.
  */
-export type MomentControl = { readonly key: string } & (
-  | { readonly kind: 'traitOffer'; readonly control: WorkspaceTraitOfferControl }
-  | { readonly kind: 'levelResolution'; readonly control: WorkspaceLevelResolutionControl }
-  | {
-      readonly kind: 'anvilResult';
-      readonly anvil: NonNullable<WorkspaceAcquisitionConversionInteraction['anvil']>;
-      readonly owner: Owner;
-    }
-  | {
-      readonly kind: 'hexActivation';
-      readonly hexActivation: WorkspaceHexActivationInteraction;
-      readonly owner: Owner;
-    }
-  | { readonly kind: 'fountainRarity'; readonly control: WorkspaceFountainRarityControl }
-  | { readonly kind: 'switchOutcome'; readonly outcome: WorkspaceChallengeSwitchOutcome }
-  /** Nemesis's answer to her trade, or her contest's result. */
-  | { readonly kind: 'nemesisAnswer'; readonly owner: NemesisInteraction['owner'] }
-  | { readonly kind: 'wheelPick'; readonly wheel: WorkspaceRewardWheelDescriptor }
-  | { readonly kind: 'encounter'; readonly events: WorkspaceEncounterEvents }
-  | { readonly kind: 'steadyGrowth'; readonly control: WorkspaceSteadyGrowthControl }
-  | { readonly kind: 'transcendentEmbryo'; readonly control: WorkspaceTranscendentEmbryoControl }
-  /** The equip result of the keepsake a Postboss rack use takes. */
-  | { readonly kind: 'keepsakeEquipResult'; readonly selection: KeepsakeRack }
-  | { readonly kind: 'judgment'; readonly judgment: NonNullable<WorkspaceRoomSummary['judgment']> }
-  | { readonly kind: 'figurine'; readonly figurine: NonNullable<WorkspaceRoomSummary['figurine']> }
-);
+export type MomentControl = { readonly key: string } &
+  /** The reward a door, Fields cage or Ship wheel offer reroll drew, on its surface's list. */
+  (
+    | {
+        readonly kind: 'rerollResult';
+        readonly rerolls: WorkspaceRoomRerolls;
+        readonly rowKey: string;
+      }
+    /** The slots a Well or Pool reroll restocked. */
+    | {
+        readonly kind: 'featureRollSlots';
+        readonly featureRoll: NonNullable<WorkspaceRoomActionRow['featureRoll']>;
+        readonly label: string;
+      }
+    | { readonly kind: 'traitOffer'; readonly control: WorkspaceTraitOfferControl }
+    | { readonly kind: 'levelResolution'; readonly control: WorkspaceLevelResolutionControl }
+    | {
+        readonly kind: 'anvilResult';
+        readonly anvil: NonNullable<WorkspaceAcquisitionConversionInteraction['anvil']>;
+        readonly owner: Owner;
+      }
+    | {
+        readonly kind: 'hexActivation';
+        readonly hexActivation: WorkspaceHexActivationInteraction;
+        readonly owner: Owner;
+      }
+    | { readonly kind: 'fountainRarity'; readonly control: WorkspaceFountainRarityControl }
+    | { readonly kind: 'switchOutcome'; readonly outcome: WorkspaceChallengeSwitchOutcome }
+    /** Nemesis's answer to her trade, or her contest's result. */
+    | { readonly kind: 'nemesisAnswer'; readonly owner: NemesisInteraction['owner'] }
+    | { readonly kind: 'wheelPick'; readonly wheel: WorkspaceRewardWheelDescriptor }
+    | { readonly kind: 'encounter'; readonly events: WorkspaceEncounterEvents }
+    | { readonly kind: 'steadyGrowth'; readonly control: WorkspaceSteadyGrowthControl }
+    | { readonly kind: 'transcendentEmbryo'; readonly control: WorkspaceTranscendentEmbryoControl }
+    /** The equip result of the keepsake a Postboss rack use takes. */
+    | { readonly kind: 'keepsakeEquipResult'; readonly selection: KeepsakeRack }
+    | {
+        readonly kind: 'judgment';
+        readonly judgment: NonNullable<WorkspaceRoomSummary['judgment']>;
+      }
+    | {
+        readonly kind: 'figurine';
+        readonly figurine: NonNullable<WorkspaceRoomSummary['figurine']>;
+      }
+  );
 
 type KeepsakeRack = NonNullable<WorkspaceRoomSummary['keepsakeSelection']>;
 
@@ -62,10 +82,13 @@ export interface MomentControlRoom {
   readonly judgment?: WorkspaceRoomSummary['judgment'];
   readonly figurine?: WorkspaceRoomSummary['figurine'];
   readonly keepsakeSelection?: WorkspaceRoomSummary['keepsakeSelection'];
+  /** The room's reroll lists: its doors' and cages', and its Ship wheels'. */
+  readonly rerolls?: readonly WorkspaceRoomRerolls[];
 }
 
 /**
- * An action row's own results in reading order: its trait offers, Pom levels, Anvil results,
+ * An action row's own results in reading order: a reroll's drawn reward or restocked slots,
+ * its trait offers, Pom levels, Anvil results,
  * Path of Stars screens, the fountain's target, the outcome of a switch it presses, then the
  * equip result of the keepsake a rack use takes.
  */
@@ -75,6 +98,10 @@ export function rowMomentControls(
 ): readonly MomentControl[] {
   const { interactions, keepsakeSelection } = room;
   const payload = row.rewardPayload;
+  const rerolls =
+    row.reference.kind === 'reroll'
+      ? room.rerolls?.find((list) => list.rows.some((press) => press.key === row.key))
+      : undefined;
   const conversions = (payload?.control.conversions ?? []).map((control) =>
     requireWorkspaceInteraction(
       interactions.acquisitionConversions,
@@ -82,6 +109,26 @@ export function rowMomentControls(
     ),
   );
   return [
+    ...(rerolls === undefined
+      ? []
+      : [
+          {
+            kind: 'rerollResult',
+            key: `rerollResult:${row.key}`,
+            rerolls,
+            rowKey: row.key,
+          } as const,
+        ]),
+    ...(row.featureRoll === undefined
+      ? []
+      : [
+          {
+            kind: 'featureRollSlots',
+            key: `featureRollSlots:${row.key}`,
+            featureRoll: row.featureRoll,
+            label: row.label,
+          } as const,
+        ]),
     ...[
       ...(row.traitOffer === undefined ? [] : [row.traitOffer]),
       ...(payload?.inlineTraitOffers ?? []),

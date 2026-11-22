@@ -31,8 +31,11 @@ const map = () =>
   screen
     .getAllByRole('region')
     .find((region) => region.getAttribute('aria-label')?.endsWith(' map'))!;
+// A door's mark, not a reroll's reward chip on the moment rail under the map.
 const doorMark = (index: number) =>
-  within(map()).getByRole('button', { name: new RegExp(`^Door ${index}\\b`) });
+  within(map()).getByRole('button', {
+    name: new RegExp(`^Door ${index}\\b(?!.*reroll reward)`),
+  });
 const strip = () => screen.getByRole('slider', { name: 'Moment' });
 
 async function selectMoment(view: View, caption: string): Promise<void> {
@@ -186,6 +189,62 @@ describe('room map door marks', () => {
         expect.objectContaining({ target: expect.objectContaining({ exitKey: 'exit2' }) }),
       ]),
     );
+  });
+
+  it("changes an earlier reroll's drawn reward from its moment's chip, pressing no new reroll", async () => {
+    const room = createOccurrenceAddress(goldenFBiome, createOccurrenceId('golden-f-b2-e1'));
+    const project = applyProjectCommand(loadUnderworldFGCheckpoint(), catalog, {
+      kind: 'ReplaceManualArcanaSelection',
+      route: createRouteAddress('Underworld'),
+      arcanaKeys: ['DoorReroll'],
+    });
+    const view = await roomTimeline(project, room);
+    const firstEnabled = async () =>
+      (await screen.findAllByRole('option')).find(
+        (option) => option.getAttribute('aria-disabled') !== 'true',
+      )!;
+    const pressReroll = async () => {
+      await view.user.click(doorMark(2));
+      const popover = screen.getByRole('dialog', { name: 'Door 2' });
+      await view.user.click(within(popover).getByRole('button', { name: 'Reroll' }));
+      await view.user.click(await firstEnabled());
+    };
+    const rerolls = () =>
+      roomOf(view, room).roomActions.order.filter((reference) => reference.kind === 'reroll');
+    await selectMoment(view, 'At: Doors opened');
+    await pressReroll();
+    await waitFor(() => expect(rerolls()).toHaveLength(1));
+    await view.user.keyboard('{Escape}');
+    await pressReroll();
+    await waitFor(() => expect(rerolls()).toHaveLength(2));
+    await view.user.keyboard('{Escape}');
+    const pressed = rerolls();
+    // Each press's moment holds its drawn reward as a chip.
+    const rerollChips = () =>
+      within(strip())
+        .getAllByRole('group')
+        .filter((group) => /Reroll/.test(group.getAttribute('aria-label') ?? ''))
+        .map((group) => within(group).getByRole('button', { name: /reroll reward/ }));
+    expect(rerollChips()).toHaveLength(2);
+    const reward = (chip: HTMLElement) => chip.getAttribute('aria-description');
+    const [first, second] = rerollChips().map(reward);
+    await view.user.click(rerollChips()[0]!);
+    // The chip's moment is selected, and its picker lists rewards until one is chosen.
+    expect(strip().getAttribute('aria-valuetext')).toMatch(/Reroll/);
+    await screen.findAllByRole('option');
+    for (let step = 0; step < 3 && screen.queryAllByRole('option').length > 0; step += 1) {
+      const option = screen.getAllByRole('option').find(
+        (candidate) =>
+          candidate.getAttribute('aria-disabled') !== 'true' &&
+          // A reward neither press drew, so the later press stays valid.
+          ![first, second].some((drawn) => candidate.textContent?.includes(drawn ?? '')),
+      )!;
+      await view.user.click(option);
+    }
+    await waitFor(() => expect(reward(rerollChips()[0]!)).not.toBe(first));
+    expect(reward(rerollChips()[1]!)).toBe(second);
+    // The same two presses, in their order: no new press.
+    expect(rerolls()).toEqual(pressed);
   });
 
   it('leaves by the clicked door at Leave room', async () => {

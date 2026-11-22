@@ -403,6 +403,12 @@ export function OccurrenceWorkbench({
     judgment: room.judgment,
     figurine: room.figurine,
     keepsakeSelection: room.keepsakeSelection,
+    rerolls: [
+      ...(doors?.rerolls === undefined ? [] : [doors.rerolls]),
+      ...shipPhases.flatMap((phase) =>
+        phase.wheelRerolls === undefined ? [] : [phase.wheelRerolls],
+      ),
+    ],
   });
   // The Timeline's map shows what stands in the room at the moment; loaded only for a shown map.
   const liveMapLoader =

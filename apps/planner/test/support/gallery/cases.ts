@@ -1767,6 +1767,34 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('F', 'golden-f-b2-e1'),
   },
   {
+    id: 'door-rerolls-rail',
+    label: 'Two rerolls of one door, each its own moment on the rail with its result chip',
+    shows: ['door reroll', 'moment rail'],
+    project: loadUnderworldFGCheckpoint,
+    commands: [
+      {
+        kind: 'ReplaceManualArcanaSelection',
+        route: createRouteAddress('Underworld'),
+        arcanaKeys: ['DoorReroll'],
+      },
+      ...(['StackUpgrade', 'MaxHealthDrop'] as const).map(
+        (rewardType): GalleryStep =>
+          (project) => ({
+            kind: 'InsertReroll',
+            occurrence: occurrenceAddress(project, 'F', 'golden-f-b2-e1'),
+            target: {
+              kind: 'door',
+              exitKey: 'exit1',
+              occurrenceId: createOccurrenceId('golden-f-b3-e1'),
+            },
+            reward: { rewardType },
+            index: authoredOccurrence(project, 'F', 'golden-f-b2-e1').roomActions.order.length,
+          }),
+      ),
+    ],
+    target: room('F', 'golden-f-b2-e1'),
+  },
+  {
     id: 'plan-end',
     label: 'Plan ends in this room',
     shows: ['leave row', 'End plan'],

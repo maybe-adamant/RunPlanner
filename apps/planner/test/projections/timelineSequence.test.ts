@@ -50,7 +50,11 @@ const growth = (rank: number): Entry =>
 /** Room actions holding the given entries, rows by key, and live verbs when asked. */
 function roomActions(
   entries: readonly Entry[],
-  rows: readonly { readonly key: string; readonly reference?: object }[],
+  rows: readonly {
+    readonly key: string;
+    readonly reference?: object;
+    readonly featureRoll?: object;
+  }[],
   options: { readonly live?: boolean; readonly frontier?: number; readonly doorsWait?: true } = {},
 ): WorkspaceRoomActions {
   return {
@@ -64,6 +68,7 @@ function roomActions(
       key: row.key,
       label: `Row ${row.key}`,
       reference: row.reference ?? { kind: 'collect' },
+      ...(row.featureRoll === undefined ? {} : { featureRoll: row.featureRoll }),
     })),
     ...(options.live === true
       ? {
@@ -328,6 +333,46 @@ describe('roomMoments', () => {
     expect(kinds.slice(0, 2)).toEqual([
       ['event:defeat1', ['figurine']],
       ['event:defeat2', ['judgment']],
+    ]);
+  });
+
+  it("holds each reroll's drawn reward or restocked slots on its own moment, pictured as the press", () => {
+    const press = (key: string) => ({
+      key,
+      reference: { kind: 'reroll', rerollId: key, target: { kind: 'door', exitKey: 'exit1' } },
+    });
+    const actions = roomActions(
+      [action('r1', 1), action('r2', 2), action('roll', 3)],
+      [
+        press('r1'),
+        press('r2'),
+        {
+          key: 'roll',
+          reference: { kind: 'rerollStygianWell' },
+          featureRoll: { feature: 'stygianWell', slots: [] },
+        },
+      ],
+    );
+    const doorRerolls = { interactionKey: 'doors', rows: [{ key: 'r1' }, { key: 'r2' }] };
+    const room = {
+      ...noControls,
+      rerolls: [{ interactionKey: 'wheel', rows: [] }, doorRerolls],
+    } as unknown as Parameters<typeof roomMoments>[2];
+    const moments = roomMoments(roomTimelineSequence({ actions, doors }), actions, room);
+    expect(
+      moments.slice(0, 3).map((moment) => ({
+        key: moment.key,
+        face: moment.face?.reference?.kind,
+        controls: moment.controls.map((control) =>
+          control.kind === 'rerollResult'
+            ? `${control.kind}:${control.rerolls.interactionKey}:${control.rowKey}`
+            : control.kind,
+        ),
+      })),
+    ).toEqual([
+      { key: 'action:r1', face: 'reroll', controls: ['rerollResult:doors:r1'] },
+      { key: 'action:r2', face: 'reroll', controls: ['rerollResult:doors:r2'] },
+      { key: 'action:roll', face: 'rerollStygianWell', controls: ['featureRollSlots'] },
     ]);
   });
 });
