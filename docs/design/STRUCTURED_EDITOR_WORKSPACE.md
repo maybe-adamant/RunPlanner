@@ -564,14 +564,16 @@ Gorgon condition, the Aetos wave, the Nemesis bet, Anomaly cleared), a Boss
 defeat's draws and the timed growths it settles. Every choice shows; choosing one
 also selects its moment. Each
 choice's dialog is the Timeline's own. Other follow-ups (a roll, a Twist, a
-keepsake, a locked door's fight) reopen from their mark or trail mark, and a Travel
-Deal restock from the restocked slot's; an encounter's identity and customization
-stay in Overview.
+keepsake, a locked door's fight) reopen from their Timeline row, or from their mark
+where it still stands at the row's own moment, and a Travel Deal restock from the
+restocked slot's; an encounter's identity and customization stay in Overview.
 
 At the selected moment the map draws what the engine publishes as standing in the
 room right after that Timeline entry, each thing at its spot and pictured as the
 Timeline pictures it: pickups (a caged one marked locked until its unlock), room
-objects, NPCs and the World Shop's items, a bought item's point left empty. Doors
+objects, NPCs and the World Shop's items, a bought item's point left empty. A taken
+thing is not drawn at later moments; it stays reachable at earlier moments of the
+rail and from its Timeline row. Doors
 opened and leaving the room show the room as it is left. The live things replace
 the planned stock and occupants; the doors, the Ship wheel and the Fields cage
 points stay the map's own marks, a cage's point holding its caged reward. The

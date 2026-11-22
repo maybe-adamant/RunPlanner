@@ -10,7 +10,6 @@ import {
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { roomActionRemoval } from '../roomActionRemoval';
 import { VerbPicker, type TravelDealRestock } from '../VerbPicker';
-import type { LiveMapTrail } from './liveMapMoment';
 import type { TimelineEditPosition } from './momentAfterEdit';
 
 /**
@@ -29,7 +28,7 @@ export function useRoomMapHotspots({
   moment,
   onApplied,
 }: {
-  /** The room's rows, which a taken thing's mark reopens. */
+  /** The room's rows, which a placed thing's mark removes and a restock reads. */
   readonly actions: WorkspaceRoomActions | undefined;
   readonly biomeKey: string;
   readonly interactions: WorkspaceInteractionCatalog;
@@ -41,8 +40,6 @@ export function useRoomMapHotspots({
   readonly hotspot: (
     thing: WorkspaceLiveMapThing,
   ) => ((trigger: ReactElement) => ReactNode) | undefined;
-  /** A taken thing's faint mark: the flow of the row that took it, reopened. */
-  readonly trail: (trail: LiveMapTrail) => ((trigger: ReactElement) => ReactNode) | undefined;
   /** What the moment lets one door do from its mark: unlock it, or press a reroll of it. */
   readonly doorActions: (door: { readonly exitKey: string; readonly label: string }) => ReactNode[];
   readonly announcement: string;
@@ -153,33 +150,6 @@ export function useRoomMapHotspots({
       </VerbPicker>
     );
   };
-  const trail = ({ thing, row: rowKey }: LiveMapTrail) => {
-    const verbs = thing.verbs;
-    if (live === undefined || verbs === undefined) return undefined;
-    const row = actions?.rows.find((candidate) => candidate.key === rowKey);
-    if (row === undefined || row.rank === null) return undefined;
-    const footer = removeRow(rowKey);
-    const restock = restockOf(thing);
-    return (trigger: ReactElement): ReactNode => (
-      <VerbPicker
-        {...(verbs.acts === undefined ? {} : { acts: verbs.acts })}
-        {...(footer === undefined ? {} : { footer })}
-        announce={setAnnouncement}
-        applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
-        biomeKey={biomeKey}
-        current={row.shownLabel ?? row.label}
-        interactions={interactions}
-        sentence
-        itemKey={verbs.item}
-        label={thing.label}
-        menu={live.menuAt({ kind: 'row', rowKey })}
-        onApplied={(staged) => onApplied({ kind: 'row', rowKey }, staged)}
-        {...(restock === undefined ? {} : { restock })}
-      >
-        {trigger}
-      </VerbPicker>
-    );
-  };
   const doorActions = (door: { readonly exitKey: string; readonly label: string }) => {
     if (position === undefined || live === undefined) return [];
     // At its own unlock's moment, the door reopens that unlock, its fight a step of it.
@@ -258,5 +228,5 @@ export function useRoomMapHotspots({
       }),
     ];
   };
-  return { hotspot, trail, doorActions, announcement };
+  return { hotspot, doorActions, announcement };
 }

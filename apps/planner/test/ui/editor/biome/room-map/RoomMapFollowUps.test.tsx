@@ -31,6 +31,7 @@ import {
   takeFirstStepItem,
   takeStepDefaults,
 } from '@planner-test/support/live-row';
+import { queryTimelineRow } from '@planner-test/support/timeline-rows';
 
 afterEach(() => cleanup());
 
@@ -405,8 +406,8 @@ describe('reopening a follow-up from its mark', () => {
   });
 });
 
-describe('a pressed switch reopened from its mark', () => {
-  it('reopens the press at its outcome from the switch once pressed', async () => {
+describe('a pressed switch on the map', () => {
+  it('draws the switch no more once pressed; its Timeline row keeps the press', async () => {
     const view = await openRoom(
       applyProjectCommand(createGoldenFGHIProject(), catalog, {
         kind: 'ReplaceChallengeSwitch',
@@ -418,13 +419,10 @@ describe('a pressed switch reopened from its mark', () => {
     await view.user.click(within(map()).getByRole('button', { name: 'Unseen Sigil' }));
     await view.user.click(screen.getByRole('option', { name: 'Press Unseen Sigil' }));
     await takeFirstStepItem(view.user);
-    // At the moment the press moves on to, the pressed switch's mark reopens its press.
-    await view.user.click(within(map()).getByRole('button', { name: /^Unseen Sigil/ }));
-    const press = screen
-      .getAllByRole('option', { name: 'Press Unseen Sigil' })
-      .find((option) => option.getAttribute('data-selected-value') === 'true')!;
-    await view.user.click(press);
-    expect(document.querySelector('.contextual-picker-popover')?.textContent).toContain('Outcome');
+    await waitFor(() => expect(caption()).toBe('After: Use Unseen Sigil'));
+    expect(within(map()).queryByRole('button', { name: /^Unseen Sigil/ })).toBeNull();
+    expect(within(map()).queryByRole('img', { name: /^Unseen Sigil/ })).toBeNull();
+    expect(queryTimelineRow('Use Unseen Sigil')).not.toBeNull();
   });
 });
 

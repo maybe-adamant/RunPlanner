@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createOccurrenceAddress, createOccurrenceId } from '@run-planner/engine/authored-project';
@@ -73,14 +73,18 @@ describe('room map projections', () => {
       );
     });
     await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
-    const slotMarks = [
-      ...map().querySelectorAll<HTMLElement>(
-        '.room-map-point:is([data-point="live"], [data-point="trail"]) .room-map-number',
-      ),
-    ].map((badge) => `${badge.textContent} ${badge.className}`);
-    expect(slotMarks.some((mark) => mark.startsWith('C'))).toBe(true);
-    expect(slotMarks.some((mark) => mark.startsWith('O'))).toBe(true);
-    for (const mark of slotMarks)
+    // As the room is entered, every cage and optional slot holds its reward.
+    screen.getByRole('slider', { name: 'Moment' }).focus();
+    await view.user.keyboard('{ArrowRight}');
+    const slotMarks = () =>
+      [
+        ...map().querySelectorAll<HTMLElement>(
+          '.room-map-point[data-point="live"] .room-map-number',
+        ),
+      ].map((badge) => `${badge.textContent} ${badge.className}`);
+    await waitFor(() => expect(slotMarks().some((mark) => mark.startsWith('C'))).toBe(true));
+    expect(slotMarks().some((mark) => mark.startsWith('O'))).toBe(true);
+    for (const mark of slotMarks())
       expect(mark).toContain(
         mark.startsWith('C') ? 'room-map-place-cage' : 'room-map-place-optional',
       );

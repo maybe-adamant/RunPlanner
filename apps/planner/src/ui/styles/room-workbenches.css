@@ -4211,17 +4211,6 @@ span.hub-board-status-line {
   background: var(--surface-hover, rgb(255 255 255 / 6%));
 }
 
-/* A taken thing stays faint where it was taken, to reopen it. */
-.room-map-point[data-point='trail'] {
-  opacity: 0.45;
-  filter: grayscale(0.6);
-}
-
-.room-map-point[data-point='trail']:hover,
-.room-map-point[data-point='trail']:focus-visible {
-  opacity: 0.85;
-}
-
 /* A row's field for one stage of its decision, where that stage's picker opens. */
 .row-flow-field {
   display: inline-flex;
