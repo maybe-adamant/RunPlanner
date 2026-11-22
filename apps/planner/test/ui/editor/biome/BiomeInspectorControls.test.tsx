@@ -575,7 +575,9 @@ describe('Biome inspector controls', () => {
     act(() => view.application.store.dispatch(semanticOwnerFocused(owner)));
     expect(view.application.store.getState().editorSession.focusedSemanticOwner).toEqual(owner);
     const inspector = screen.getByRole('complementary', { name: 'Details' });
-    const judgmentLauncher = within(inspector).getByRole('button', {
+    const judgmentLauncher = within(
+      within(inspector).getByRole('region', { name: 'Room Timeline' }),
+    ).getByRole('button', {
       name: 'Edit Judgment',
     });
     const finding = view.application.store
@@ -642,7 +644,7 @@ describe('Biome inspector controls', () => {
     expect(within(inspector).queryByRole('button', { name: 'Edit Judgment' })).toBeNull();
     act(() => screen.getByRole('button', { name: /^Boss/ }).click());
     expect(
-      within(inspector).getByRole('button', {
+      within(within(inspector).getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
         name: 'Edit Judgment',
       }),
     ).toBeTruthy();

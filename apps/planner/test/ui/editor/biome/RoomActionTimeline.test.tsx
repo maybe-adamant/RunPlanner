@@ -1005,7 +1005,10 @@ describe('OccurrenceRoomActions', () => {
     // The pickup outcome is the row's verb, so it precedes every decision it enables.
     const disposition = screen.getByRole('button', { name: /^How to take .+: Collect$/ });
     expect(disposition.textContent).toBe('Collect');
-    const pomLauncher = screen.getByRole('button', { name: 'Edit Pom · No eligible traits' });
+    const pomLauncher = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole(
+      'button',
+      { name: 'Edit Pom · No eligible traits' },
+    );
     const pickupRow = pomLauncher.closest<HTMLElement>('[data-room-action-key]');
     if (pickupRow === null) throw new Error('Nectar pickup row is missing');
     expect(

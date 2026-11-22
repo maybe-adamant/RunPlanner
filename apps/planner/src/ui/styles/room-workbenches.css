@@ -3522,152 +3522,281 @@ span.hub-board-status-line {
   min-width: 0;
 }
 
-/* The room's Timeline moments above its map: events tall, actions as ticks, groups as bands. */
-.moment-strip {
-  display: grid;
-  gap: 4px;
-  margin-top: 8px;
-}
-
 /* The map's key stands above it, so the map keeps its place across tabs. */
 .room-map-column > .room-map-legend {
   margin: 0 0 6px;
 }
 
-.moment-strip-row {
-  display: flex;
-  align-items: stretch;
-  gap: 4px;
-  min-width: 0;
-}
-
-.moment-strip-marks {
-  position: relative;
+/* The room's Timeline moments under its map: a scrollable rail of faced ticks. */
+.moment-rail {
   display: grid;
-  flex: 1 1 auto;
-  grid-template-rows: 2.9rem auto;
-  align-items: end;
-  column-gap: 2px;
-  min-width: 0;
-  overflow: hidden;
-  padding: 2px 4px 0;
-  border-bottom: 1px solid #4b4c58;
-  border-radius: 4px;
+  gap: 6px;
+  margin-top: 8px;
+  --rail-axis: #3d3e4a;
+  --rail-tick: #8c8a80;
+  --timeline-chip-size: 24px;
 }
 
-.moment-strip-marks:focus-visible {
+.moment-rail-frame {
+  position: relative;
+  min-width: 0;
+}
+
+/* Edge fades say more moments stand beyond the shown span. */
+.moment-rail-frame::before,
+.moment-rail-frame::after {
+  position: absolute;
+  z-index: 2;
+  top: 1px;
+  bottom: 9px;
+  width: 22px;
+  pointer-events: none;
+  content: '';
+  transition: opacity 120ms;
+}
+
+.moment-rail-frame::before {
+  left: 1px;
+  border-radius: 6px 0 0 6px;
+  background: linear-gradient(90deg, #121318, transparent);
+}
+
+.moment-rail-frame::after {
+  right: 1px;
+  border-radius: 0 6px 6px 0;
+  background: linear-gradient(270deg, #121318, transparent);
+}
+
+.moment-rail-frame[data-scroll-start]::before,
+.moment-rail-frame[data-scroll-end]::after {
+  opacity: 0;
+}
+
+.moment-rail-track {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 8px 4px;
+  border: 1px solid #2c2d37;
+  border-radius: 6px;
+  background: #121318;
+  cursor: grab;
+  overscroll-behavior-x: contain;
+  scrollbar-color: #4b4c58 transparent;
+  scrollbar-width: thin;
+  touch-action: pan-x;
+  user-select: none;
+}
+
+.moment-rail-track:active {
+  cursor: grabbing;
+}
+
+.moment-rail-track:focus-visible {
   outline: 2px solid var(--legend-selection);
   outline-offset: 2px;
 }
 
-/* The spine the marks stand on, as on the Timeline. */
-.moment-strip-marks::before {
+.moment-rail-ticks {
+  position: relative;
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+  grid-template-rows: auto auto;
+  justify-content: start;
+  column-gap: 2px;
+}
+
+/* The axis every tick's node sits on, as the Timeline's spine. */
+.moment-rail-ticks::before {
   position: absolute;
-  top: 2.9rem;
-  right: 4px;
-  left: 4px;
+  top: 37px;
+  right: 0;
+  left: 0;
   height: 2px;
-  background: var(--timeline-spine, #4b4c58);
+  border-radius: 1px;
+  background: var(--rail-axis);
   content: '';
 }
 
-.moment-strip-mark {
+.moment-rail-tick {
   position: relative;
   display: grid;
+  min-width: 34px;
   grid-row: 1;
+  grid-template-rows: 32px 12px auto;
   justify-items: center;
-  align-self: stretch;
-  align-content: end;
-  min-width: 0;
+  padding: 0 3px 3px;
+  border-radius: 6px;
+}
+
+/* A room event that decides nothing stays a narrow milestone. */
+.moment-rail-tick[data-kind='event']:not([data-decided]) {
+  min-width: 20px;
+  padding-inline: 0;
+}
+
+.moment-rail-tick[data-kind='event']:not([data-decided])
+  .moment-rail-milestone
+  > .timeline-event-icon {
+  width: 10px;
+  height: 10px;
+}
+
+.moment-rail-tick[data-selected] {
+  background: rgb(245 211 134 / 11%);
+  box-shadow: inset 0 0 0 1px rgb(245 211 134 / 35%);
+}
+
+.moment-rail-face {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  align-self: end;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--timeline-marker-text, #b9b4a6);
   cursor: pointer;
 }
 
-.moment-strip-line {
-  width: 2px;
-  height: 0.7rem;
-  border-radius: 1px;
-  background: #8c8a80;
+.moment-rail-face:hover {
+  background: rgb(255 255 255 / 6%);
 }
 
-.moment-strip-mark[data-kind='event'] .moment-strip-line {
-  width: 3px;
-  height: 1.5rem;
-  background: #d9d4c4;
-}
-
-.moment-strip-icon {
-  position: absolute;
-  bottom: calc(1.5rem + 7px);
+.moment-rail-face-art {
+  position: relative;
   display: grid;
   place-items: center;
-  color: var(--timeline-marker-text, #b9b4a6);
 }
 
-.moment-strip-icon > .timeline-event-icon {
-  width: 12px;
-  height: 12px;
+.moment-rail-face-art > .artwork-label-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.moment-rail-face-art > .corner-badge {
+  right: -6px;
+  bottom: -4px;
+  transform: scale(0.85);
+}
+
+.moment-rail-face-art > .corner-badge-top {
+  top: -4px;
+  bottom: auto;
+}
+
+/* Use marks its thing's face with a filled ring: the thing is pressed, not taken. */
+.moment-rail-use {
+  width: 9px;
+  height: 9px;
+  border: 2px solid #d9d4c4;
+  border-radius: 50%;
+  background: #121318;
+  box-shadow:
+    inset 0 0 0 1.5px #121318,
+    inset 0 0 0 4px #d9d4c4;
+}
+
+.moment-rail-milestone {
+  display: grid;
+  place-items: center;
+}
+
+.moment-rail-milestone > .timeline-event-icon {
+  width: 14px;
+  height: 14px;
   stroke-width: 1.5;
 }
 
-.moment-strip-mark[data-selected] .moment-strip-icon {
-  color: var(--legend-selection);
-}
-
-.moment-strip-mark[data-selected] .moment-strip-icon > .timeline-event-icon {
-  stroke-width: 1.9;
-}
-
-/* Leaving ends the strip as it ends the Timeline's spine: a square node. */
-.moment-strip-end {
-  position: absolute;
-  bottom: calc(1.5rem + 8px);
+/* Leaving ends the rail as it ends the Timeline's spine: a square node. */
+.moment-rail-end {
   width: 9px;
   height: 9px;
   border-radius: 2px;
   background: #cfcad6;
 }
 
-.moment-strip-mark[data-selected] .moment-strip-end {
+.moment-rail-plain {
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--rail-tick);
+}
+
+.moment-rail-tick[data-selected] .moment-rail-face {
+  color: var(--legend-selection);
+}
+
+.moment-rail-tick[data-selected] .moment-rail-end,
+.moment-rail-tick[data-selected] .moment-rail-plain {
   background: var(--legend-selection);
 }
 
-.moment-strip-mark:hover .moment-strip-line {
-  background: #fff4c7;
+/* The tick's node on the axis: a small dot, a filled pin when selected. */
+.moment-rail-node {
+  width: 6px;
+  height: 6px;
+  align-self: center;
+  border-radius: 50%;
+  background: var(--rail-tick);
+  box-shadow: 0 0 0 2px #121318;
 }
 
-.moment-strip-line {
-  position: relative;
+.moment-rail-tick[data-kind='event'] .moment-rail-node {
+  width: 8px;
+  height: 8px;
+  background: #d9d4c4;
 }
 
-/* The selected moment: an accent column, a full-height accent line and a filled pin on top. */
-.moment-strip-mark[data-selected] {
-  border-radius: 4px;
-  background: rgb(245 211 134 / 14%);
-}
-
-.moment-strip-mark[data-selected] .moment-strip-line,
-.moment-strip-mark[data-kind='event'][data-selected] .moment-strip-line {
-  width: 3px;
-  height: 1.5rem;
-  background: var(--legend-selection);
-}
-
-.moment-strip-mark[data-selected] .moment-strip-line::before {
-  position: absolute;
-  top: -5px;
-  left: 50%;
+.moment-rail-tick[data-selected] .moment-rail-node {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
   background: var(--legend-selection);
-  box-shadow: 0 0 0 2px #101116;
-  content: '';
-  transform: translateX(-50%);
 }
 
-.moment-strip-band {
+.moment-rail-chips {
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  gap: 3px;
+  padding-top: 2px;
+}
+
+.moment-rail-chips .artwork-label-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* More choices than the one chip: a dashed count, unlike any level badge. */
+.moment-rail-more {
+  min-width: 22px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px dashed #6b6c78;
+  border-radius: 4px;
+  background: none;
+  color: var(--timeline-marker-text, #b9b4a6);
+  font-size: 0.64rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.moment-rail-more:hover,
+.moment-rail-more[data-state='open'] {
+  border-color: var(--legend-selection);
+  color: var(--legend-selection);
+}
+
+.moment-rail-popover {
+  padding: 8px 10px;
+}
+
+.moment-rail-band {
   grid-row: 2;
-  margin: 3px 1px 3px;
+  margin: 2px 1px 0;
   overflow: hidden;
   padding: 0 6px;
   border: 1px solid #4b4c58;
@@ -3679,37 +3808,23 @@ span.hub-board-status-line {
   white-space: nowrap;
 }
 
-.moment-strip-page {
-  flex: none;
-  width: 1.4rem;
-  padding: 0;
-  border: 1px solid #4b4c58;
-  border-radius: 4px;
-  color: var(--timeline-marker-text, #b9b4a6);
-  background: transparent;
-  font-size: 1rem;
-}
-
-.moment-strip-page:disabled {
-  opacity: 0.35;
-}
-
-.moment-strip-caption {
+.moment-rail-caption-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 12px;
+}
+
+.moment-rail-caption {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   color: var(--timeline-marker-text, #b9b4a6);
   font-size: 0.78rem;
 }
 
-.moment-strip-caption-text {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-/* The caption of a selected moment carries the strip's pin, in the same accent. */
-.moment-strip-caption[data-selected] .moment-strip-caption-text {
+/* The caption of a selected moment carries the rail's pin, in the same accent. */
+.moment-rail-caption[data-selected] {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -3717,18 +3832,13 @@ span.hub-board-status-line {
   font-weight: 600;
 }
 
-.moment-strip-caption[data-selected] .moment-strip-caption-text::before {
+.moment-rail-caption[data-selected]::before {
   flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--legend-selection);
   content: '';
-}
-
-.moment-strip-count {
-  color: var(--timeline-marker-text, #b9b4a6);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Its points answer the pointer, which marks the control that owns the point. */
@@ -4082,19 +4192,6 @@ span.hub-board-status-line {
 
 .timeline-gap-reset:is(:hover, :focus-visible) {
   background: rgb(255 255 255 / 6%);
-}
-
-/* The selected moment's caption and, beside it, the choices it settles. */
-.moment-strip-caption-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-
-.moment-strip-caption-row > .moment-strip-caption {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .moment-controls {

@@ -26,7 +26,7 @@ type ActionEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind:
 
 /**
  * One row of a room's Timeline (or a Ship phase's), in the order the Timeline shows them.
- * `moment` names the moment the row is, shared with the moment strip; a spawn, a timed
+ * `moment` names the moment the row is, shared with the moment rail; a spawn, a timed
  * growth or the live Next row stands under the moment before it.
  */
 export type TimelineSequenceItem = (
@@ -189,7 +189,7 @@ export function roomTimelineSequence({
 }
 
 /**
- * One moment of a room's Timeline, as the moment strip marks it: a room event
+ * One moment of a room's Timeline, as the moment rail marks it: a room event
  * or an action between events. The last moment is the room as it stands now.
  */
 export interface RoomMoment {
@@ -202,7 +202,7 @@ export interface RoomMoment {
   readonly event?: WorkspaceRoomLifecycleBoundary['kind'];
   /** The room's way out, which ends its Timeline's spine. */
   readonly end?: true;
-  /** The moment in Timeline wording, for the strip's caption. */
+  /** The moment in Timeline wording, for the rail's caption. */
   readonly caption: string;
   /** The phase or Fields cage group the moment falls in, where the room has several. */
   readonly group?: { readonly key: string; readonly label: string };
@@ -330,7 +330,7 @@ export function roomMoments(
             shows: key,
             gap: entry.rank,
             row: entry.actionKey,
-            verb: row?.labelParts?.verb,
+            verb: row?.unlockDoorLabel === undefined ? row?.labelParts?.verb : 'Unlock',
             face: row === undefined ? undefined : rowFace(row),
             controls:
               row === undefined

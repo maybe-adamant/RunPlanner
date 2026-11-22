@@ -46,8 +46,7 @@ import { RoomMapColumn, type RoomMapMarkPart, type RoomMapStage } from './room-m
 import { RewardWheelWorkbench } from './locals/RewardWheelWorkbench';
 import { RoomMapHighlightScope } from './room-map/RoomMapHighlightScope';
 import { roomMapPlacements } from './room-map/roomMapPlacements';
-import { RoomMomentStrip } from './room-map/RoomMomentStrip';
-import { RoomMomentControls } from './room-map/RoomMomentControls';
+import { RoomMomentRail } from './room-map/RoomMomentRail';
 import { useRoomMapHotspots } from './room-map/useRoomMapHotspots';
 import { RoomMapDoorEditor } from './room-map/RoomMapDoorEditor';
 import { fightChoicesHotspot } from './room-map/fightChoices';
@@ -76,7 +75,7 @@ function timelineMapRow(target: Element): HTMLElement | undefined {
   );
 }
 
-/** The moment a Timeline row belongs to, keyed as the moment strip keys it. */
+/** The moment a Timeline row belongs to, keyed as the moment rail keys it. */
 function timelineRowMoment(row: HTMLElement): string | undefined {
   return row.dataset.timelineMoment;
 }
@@ -303,7 +302,7 @@ export function OccurrenceWorkbench({
     readonly heroDoor?: string;
     /** The room's action rows made by the row, for the stock standing there. */
     readonly made: readonly string[];
-    /** The moment the row is, marked on the moment strip. */
+    /** The moment the row is, marked on the moment rail. */
     readonly moment?: string;
   }>();
   const controlsColumn = useRef<HTMLDivElement>(null);
@@ -380,7 +379,7 @@ export function OccurrenceWorkbench({
     const row = timelineMapRow(event.target as Element);
     if (row !== undefined) showMapRow(row);
   };
-  // The strip selects the Timeline row of its moment and brings it into view.
+  // The rail selects the Timeline row of its moment and brings it into view.
   const selectMoment = (key: string): void => {
     const rows = controlsColumn.current?.querySelectorAll<HTMLElement>(
       '.room-action-list[aria-label$=" timeline"] > li',
@@ -391,7 +390,7 @@ export function OccurrenceWorkbench({
     row.scrollIntoView({ block: 'nearest' });
   };
   const roomActions = room.workbench.roomActions;
-  // The strip marks the moments of the Timeline the tab shows, read from its own sequence.
+  // The rail marks the moments of the Timeline the tab shows, read from its own sequence.
   const sequence = !timelineTab
     ? []
     : roomTimelineSequence({
@@ -620,21 +619,16 @@ export function OccurrenceWorkbench({
                 ? {}
                 : {
                     strip: (
-                      <RoomMomentStrip
-                        controls={
-                          <>
-                            <RoomMomentControls
-                              interactions={interactions}
-                              moment={selectedMoment}
-                              room={room}
-                            />
-                            <span aria-live="polite" className="visually-hidden">
-                              {mapHotspots.announcement}
-                            </span>
-                          </>
+                      <RoomMomentRail
+                        announcement={
+                          <span aria-live="polite" className="visually-hidden">
+                            {mapHotspots.announcement}
+                          </span>
                         }
+                        interactions={interactions}
                         moments={moments}
                         onSelect={selectMoment}
+                        room={room}
                         selected={mapStageShown ? mapStage.moment : undefined}
                       />
                     ),

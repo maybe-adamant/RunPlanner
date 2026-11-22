@@ -192,7 +192,10 @@ describe('OccurrenceRoomFeatures', () => {
     expect(screen.queryByRole('button', { name: /^Anomaly outcome/ })).toBeNull();
     openRoomTab('Room Timeline');
     const timeline = screen.getByRole('tabpanel');
-    const cleared = within(timeline).getByRole('button', { name: /^Anomaly outcome/ });
+    const cleared = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole(
+      'button',
+      { name: /^Anomaly outcome/ },
+    );
     expect(cleared.textContent).toBe('Cleared');
     const encounterEnd = within(timeline).getByText('Encounter ended');
     const pickup = within(timeline)
@@ -622,7 +625,11 @@ describe('OccurrenceRoomFeatures', () => {
     expect(reward() ?? null).toBeNull();
     expect(within(sentence()).queryByRole('img', { name: 'Red Onion' })).toBeNull();
     expect(within(sentence()).queryByRole('button', { name: 'Reward' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: /^Nemesis outcome/ })).toHaveLength(1);
+    expect(
+      within(screen.getByRole('region', { name: 'Room Timeline' })).getAllByRole('button', {
+        name: /^Nemesis outcome/,
+      }),
+    ).toHaveLength(1);
 
     // A failure drops her Consolation, shown after the result.
     await choose('Failed');

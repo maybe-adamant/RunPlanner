@@ -51,7 +51,7 @@ const momentKeys = (): string[] =>
     (mark) => mark.dataset.moment!,
   );
 
-/** Steps the moment strip until its caption names the wanted moment. */
+/** Steps the moment rail until its caption names the wanted moment. */
 async function selectMoment(user: User, wanted: string): Promise<void> {
   strip().focus();
   for (let step = 0; step < 40; step += 1) {

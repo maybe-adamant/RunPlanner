@@ -64,7 +64,9 @@ describe('Encounter Timeline banner', () => {
     });
     renderOccurrenceWorkbench(project, 'Surface', 'N', occurrenceById(nOccurrenceIds.preHub));
     openRoomTab('Room Timeline');
-    const skip = screen.getByRole('button', { name: 'Fig Leaf skip' });
+    const skip = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+      name: 'Fig Leaf skip',
+    });
     expect(skip.closest('li')?.getAttribute('data-boundary-kind')).toBe('encounterStarted');
     expect(skip.hasAttribute('data-semantic-owner')).toBe(true);
   });

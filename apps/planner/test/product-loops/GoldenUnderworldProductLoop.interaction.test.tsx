@@ -909,7 +909,11 @@ describe('underworld product loop', () => {
     );
 
     await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
-    await view.user.click(screen.getByRole('button', { name: /^Anomaly outcome/ }));
+    await view.user.click(
+      within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+        name: /^Anomaly outcome/,
+      }),
+    );
     await view.user.click(await screen.findByRole('option', { name: 'Not cleared' }));
     const failed = currentProject(application);
     expect(

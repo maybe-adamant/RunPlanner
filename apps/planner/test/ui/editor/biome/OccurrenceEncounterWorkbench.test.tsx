@@ -180,7 +180,11 @@ function openWheelOffers(): void {
 }
 /** Opens the Select wheel list of Phase 1's wheel. */
 async function openWheelPicks(user: EncounterUser): Promise<HTMLElement> {
-  await user.click(screen.getByRole('button', { name: 'Phase 1 reward offer' }));
+  await user.click(
+    within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+      name: 'Phase 1 reward offer',
+    }),
+  );
   return screen.findByRole('listbox');
 }
 async function pickWheelOffer(user: EncounterUser, offer: string) {
@@ -1215,13 +1219,20 @@ describe('OccurrenceEncounterWorkbench', () => {
     });
     const view = renderOccurrenceWorkbench(project, 'Surface', 'P', occurrenceById(occurrenceId));
     openRoomTab('Room Timeline');
-    const condition = screen.getByRole('button', {
-      name: 'No Death Defiance',
-    }) as HTMLButtonElement;
+    const condition = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole(
+      'button',
+      {
+        name: 'No Death Defiance',
+      },
+    ) as HTMLButtonElement;
     expect(condition.disabled).toBe(false);
     expect(condition.getAttribute('aria-pressed')).toBe('false');
     expect(
-      within(screen.getByRole('group', { name: / outcome choices$/ })).getByRole('button', {
+      within(
+        within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('group', {
+          name: / outcome choices$/,
+        }),
+      ).getByRole('button', {
         name: 'No Death Defiance',
       }),
     ).toBe(condition);
@@ -1280,9 +1291,12 @@ describe('OccurrenceEncounterWorkbench', () => {
     );
     const view = renderOccurrenceWorkbench(project, 'Surface', 'P', occurrenceById(occurrenceId));
     openRoomTab('Room Timeline');
-    const condition = screen.getByRole('button', {
-      name: 'No Death Defiance',
-    }) as HTMLButtonElement;
+    const condition = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole(
+      'button',
+      {
+        name: 'No Death Defiance',
+      },
+    ) as HTMLButtonElement;
     expect(condition.getAttribute('aria-pressed')).toBe('true');
     expect(condition.disabled).toBe(false);
     // Talked to before the blocked Athena offer, the Gorgon row is reached with its unsupported support.
@@ -1322,9 +1336,12 @@ describe('OccurrenceEncounterWorkbench', () => {
     });
     const view = renderOccurrenceWorkbench(project, 'Surface', 'P', occurrenceById(occurrenceId));
     openRoomTab('Room Timeline');
-    const condition = screen.getByRole('button', {
-      name: 'No Death Defiance',
-    });
+    const condition = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole(
+      'button',
+      {
+        name: 'No Death Defiance',
+      },
+    );
     expect(condition.getAttribute('data-has-findings')).toBe('true');
     expect(condition.getAttribute('aria-description')).toContain('Gorgon Amulet cannot trigger');
     await view.user.click(condition);
@@ -1355,10 +1372,16 @@ describe('OccurrenceEncounterWorkbench', () => {
       occurrenceById(nOccurrenceIds.preHub),
     );
     openRoomTab('Room Timeline');
-    const skip = screen.getByRole('button', { name: 'Fig Leaf skip' });
+    const skip = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+      name: 'Fig Leaf skip',
+    });
     expect((skip as HTMLButtonElement).disabled).toBe(false);
     expect(
-      within(screen.getByRole('group', { name: / start$/ })).getByRole('button', {
+      within(
+        within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('group', {
+          name: / start$/,
+        }),
+      ).getByRole('button', {
         name: 'Fig Leaf skip',
       }),
     ).toBe(skip);
@@ -2756,7 +2779,11 @@ describe('OccurrenceEncounterWorkbench', () => {
     );
     expect(offerRows()).toHaveLength(2);
     expect(offerRows()[1]?.getAttribute('data-picked')).not.toBe('true');
-    expect(screen.getByRole('button', { name: 'Phase 1 reward offer' })).toBeTruthy();
+    expect(
+      within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
+        name: 'Phase 1 reward offer',
+      }),
+    ).toBeTruthy();
 
     act(() =>
       view.application.store.dispatch(

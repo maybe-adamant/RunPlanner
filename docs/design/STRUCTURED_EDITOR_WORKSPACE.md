@@ -439,7 +439,7 @@ pedestal's item on the pedestal. Where the exits stand is layout, so its doors, 
 and the Ship wheel show there as shut marks with no face. What lies behind an exit, the wheel's
 offers and side-visit order are Timeline facts and never show there, so a side door shows its
 side room and reward there but no visit number. On the Timeline the map shows the room at its
-selected moment, its exits' faces from Doors opened (see the moment strip below). Overview contains read-only
+selected moment, its exits' faces from Doors opened (see the moment rail below). Overview contains read-only
 incoming context and meaningful room-local setup: Fields identities, World
 Shop inventory, and Room features, whose Shrine and Well inventories likewise
 hold only their fixed slots (a Shrine slot shows its item and the delay rolled
@@ -534,12 +534,13 @@ under it, one line each and never merged: an action's spawn under the action, a
 room event's spawns, unlocks and settled outcomes (Steady Growth, Transcendent
 Embryo, Judgment, Crystal Figurine) under its marker, and a notice whose cause the
 Timeline does not show at its end. Select wheel is an action row; leaving the room
-is the last row. A moment strip under the room map marks the same moments in the
-same order (each room event by its marker, each action as a tick between them,
-phases and cages as bands), so the map always names the moment it shows; the map's
-key stands above it, so the map keeps its place across the room's tabs. The strip
-and the Timeline share one selected moment: choosing it in either selects, shows
-and scrolls to it in the other. It is session state, never history or the saved
+is the last row. A moment rail under the room map marks the same moments in the
+same order, scrolling sideways when they outgrow it: each room event by its marker,
+narrow where it decides nothing, each action by the face of the thing it takes or
+uses (Unlock and Use marked on it), phases and cages as bands, and a caption naming
+the moment the map shows; the map's key stands above it, so the map keeps its place
+across the room's tabs. The moment rail and the Timeline share one selected moment:
+choosing it in either selects, shows and scrolls to it in the other. It is session state, never history or the saved
 plan. The live row belongs to the last moment, which is also what the map shows
 with nothing selected: the room as it stands now. Every way to a moment draws one
 map: the live row, which stands under its moment, shows that moment.
@@ -550,16 +551,18 @@ moment (its own row's in place when that row is the moment, else the gap after
 the moment), and a thing with no verb there opens nothing; a door, the Chaos gate
 and the Contract door open their row at Doors opened, and a Ship wheel offer its
 row at Wheels opened. A shared contract heads each of its members' popovers: a
-door batch's rules above each door, a wheel's settings above each offer. Beside
-the strip's caption, the selected moment offers the choices its Timeline line
-holds, as the same controls editing the same values: its encounter choices (Fig
-Leaf, the Gorgon condition, the Aetos wave, the Nemesis bet,
-Anomaly cleared, a locked door's fight) and the automatic events and results that
-carry a choice (timed growths, a Boss defeat's draws, a Travel Deal restock, the
-Phial target, a Pool's refreshed list, a Fateful Twist's result, a challenge
-switch's outcome, a reroll's results). Only Timeline choices mirror there; an
-encounter's identity and customization stay in Overview, and nothing shows with
-no moment selected.
+door batch's rules above each door, a wheel's settings above each offer. Under
+each tick of the moment rail, the moment's choices are the same controls its
+Timeline lines hold, editing the same values, each as one chip: a pickup's results
+(its trait offer, Pom, Anvil and Path of Stars, the Phial target), a switch's
+outcome, Nemesis's answer, a wheel's pick, its encounter choices (Fig Leaf, the
+Gorgon condition, the Aetos wave, the Nemesis bet, Anomaly cleared), a Boss
+defeat's draws and the timed growths it settles. The first stands as a chip and the
+rest behind a count that opens them all; choosing one also selects its moment. Each
+choice's dialog is the Timeline's own. Other follow-ups (a roll, a Twist, a
+keepsake, a locked door's fight) reopen from their mark or trail mark, and a Travel
+Deal restock from the restocked slot's; an encounter's identity and customization
+stay in Overview.
 
 At the selected moment the map draws what the engine publishes as standing in the
 room right after that Timeline entry, each thing at its spot and pictured as the

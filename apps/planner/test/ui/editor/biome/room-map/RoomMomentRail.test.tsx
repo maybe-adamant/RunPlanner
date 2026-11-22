@@ -28,24 +28,12 @@ import { takeLive, takeStepDefaults } from '@planner-test/support/live-row';
 afterEach(() => cleanup());
 
 const timeline = () => within(screen.getByRole('region', { name: 'Room Timeline' }));
-const momentChoices = () => screen.queryByRole('group', { name: 'Moment choices' });
 const strip = () => screen.getByRole('slider', { name: 'Moment' });
+/** The chips under one moment's tick, named by its caption. */
+const chipsOf = (moment: string) => within(strip()).queryByRole('group', { name: moment });
 
-/** Steps the moment strip until its caption names the wanted moment. */
-async function selectMoment(
-  user: ReturnType<typeof renderWorkspace>['user'],
-  caption: string,
-): Promise<void> {
-  strip().focus();
-  for (let step = 0; step < 40; step += 1) {
-    if (strip().getAttribute('aria-valuetext') === caption) return;
-    await user.keyboard('{ArrowRight}');
-  }
-  throw new Error(`no moment ${caption}`);
-}
-
-describe('room moment controls', () => {
-  it("mirrors the Timeline's Fig Leaf at its moment, and nothing at Now", async () => {
+describe('room moment rail', () => {
+  it("holds the Timeline's Fig Leaf under its moment, and a chip selects its moment", async () => {
     const project = applyProjectCommand(loadSurfaceNProject(), catalog, {
       kind: 'ReplaceStartingKeepsake',
       selection: createRouteStartKeepsakeSelectionAddress('Surface'),
@@ -59,20 +47,19 @@ describe('room moment controls', () => {
     );
     openRoomTab('Room Timeline');
     expect(strip().getAttribute('aria-valuetext')).toBe('Now');
-    expect(momentChoices()).toBeNull();
-
     // Room entered holds no Timeline choice here: the encounter's customization stays in Overview.
-    await selectMoment(view.user, 'At: Room entered');
-    expect(momentChoices()).toBeNull();
+    expect(chipsOf('At: Room entered')).toBeNull();
 
-    await selectMoment(view.user, 'At: Encounter started');
-    const mirrored = within(momentChoices()!).getByRole('button', { name: 'Fig Leaf skip' });
+    const mirrored = within(chipsOf('At: Encounter started')!).getByRole('button', {
+      name: 'Fig Leaf skip',
+    });
     const original = timeline().getByRole('button', { name: 'Fig Leaf skip' });
     expect(mirrored).not.toBe(original);
     expect(mirrored.id).not.toBe(original.id);
     expect(mirrored.getAttribute('aria-pressed')).toBe('false');
 
     await view.user.click(mirrored);
+    expect(strip().getAttribute('aria-valuetext')).toBe('At: Encounter started');
     expect(
       view.application.store
         .getState()
@@ -81,7 +68,7 @@ describe('room moment controls', () => {
         ?.encounters.figLeafSkipByPhase,
     ).toMatchObject({ Encounter: true });
     expect(
-      within(momentChoices()!)
+      within(chipsOf('At: Encounter started')!)
         .getByRole('button', { name: 'Fig Leaf skip' })
         .getAttribute('aria-pressed'),
     ).toBe('true');
@@ -90,7 +77,7 @@ describe('room moment controls', () => {
     ).toBe('true');
   });
 
-  it("mirrors a collected boon's offer at its moment", async () => {
+  it("shows a collected boon's offer as its moment's chip, opening the offer", async () => {
     const view = renderOccurrenceWorkbench(
       loadUnderworldFGCheckpoint(),
       'Underworld',
@@ -98,14 +85,17 @@ describe('room moment controls', () => {
       occurrenceById(createOccurrenceId('golden-f-start')),
     );
     openRoomTab('Room Timeline');
-    strip().focus();
-    for (let step = 0; step < 40; step += 1) {
-      if (strip().getAttribute('aria-valuetext')?.startsWith('After: Collect') === true) break;
-      await view.user.keyboard('{ArrowRight}');
-    }
+    const collect = [...strip().querySelectorAll<HTMLElement>('[data-moment^="action:"]')].find(
+      (tick) => within(tick).queryByRole('group') !== null,
+    )!;
+    const chip = within(within(collect).getByRole('group')).getByRole('button', {
+      name: /^Edit Trait/,
+    });
+    await view.user.click(chip);
+    expect(strip().getAttribute('aria-valuetext')).toMatch(/^After: Collect/);
     expect(
-      within(momentChoices()!).getAllByRole('button', { name: /^Edit Trait/ }).length,
-    ).toBeGreaterThan(0);
+      view.application.store.getState().editorSession.traitDialogTarget ?? null,
+    ).not.toBeNull();
   });
 
   it("leaves a locked door's fight to the door's mark, which reopens its unlock", async () => {
@@ -127,7 +117,8 @@ describe('room moment controls', () => {
       (row) => row.getAttribute('data-room-action-key')?.includes('exit2'),
     ) as HTMLElement;
     await user.click(unlockRow);
-    expect(momentChoices()).toBeNull();
+    const unlockTick = strip().querySelector<HTMLElement>('[data-selected]')!;
+    expect(within(unlockTick).queryByRole('group')).toBeNull();
 
     const map = screen
       .getAllByRole('region')
@@ -141,7 +132,7 @@ describe('room moment controls', () => {
     expect(document.querySelector('.contextual-picker-popover')?.textContent).toContain('As drawn');
   });
 
-  it("mirrors a Boss defeat's draws once, at its own defeat", async () => {
+  it("holds a Boss defeat's draws once, at its own defeat, behind one more", async () => {
     const { application, user } = renderWorkspace(
       loadUnderworldAutomaticBossCheckpoint(),
       'Underworld',
@@ -156,14 +147,16 @@ describe('room moment controls', () => {
     });
     await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
     expect(timeline().getAllByRole('button', { name: 'Edit Judgment' })).toHaveLength(1);
-    await selectMoment(user, 'At: Boss defeated');
-    const choices = momentChoices()!;
+    const choices = chipsOf('At: Boss defeated')!;
     expect(within(choices).getAllByRole('button', { name: 'Edit Judgment' })).toHaveLength(1);
-    expect(within(choices).getAllByRole('button', { name: 'Edit Crystal Figurine' })).toHaveLength(
-      1,
+    await user.click(within(choices).getByRole('button', { name: '1 more' }));
+    const more = await screen.findByRole('dialog', { name: 'At: Boss defeated' });
+    expect(within(more).getAllByRole('button', { name: 'Edit Crystal Figurine' })).toHaveLength(1);
+    await user.keyboard('{Escape}');
+    // The draws' dialog is the Timeline's: the chip opens it there, never a second one.
+    await user.click(
+      within(chipsOf('At: Boss defeated')!).getByRole('button', { name: 'Edit Judgment' }),
     );
-    // The draws' dialog is the Timeline's: the copy opens it there, never a second one.
-    await user.click(within(choices).getByRole('button', { name: 'Edit Judgment' }));
     expect(screen.getAllByRole('dialog', { name: 'Judgment editor' })).toHaveLength(1);
   });
 });
