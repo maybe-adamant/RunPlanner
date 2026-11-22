@@ -488,7 +488,8 @@ Travel Deal restock judged at its purchase or an Artificer item judged as its
 source's pickup converts, stops at that row. A contact entry lies past the
 contact when a boundary before it was not passed; an encounter end is passed
 once its end effects apply, or, for a phase without them, once the walk goes
-on; a Combat ended once its encounter completes. A stop that claims neither takes the boundary rule instead.
+on; a Combat ended once its encounter completes. A stop that claims neither
+takes the boundary rule instead.
 
 A Hub board or its Handoff and a block at the biome start have no room stop.
 

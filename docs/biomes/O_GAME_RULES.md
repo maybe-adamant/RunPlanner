@@ -126,11 +126,11 @@ after it never feed them. The pickups and the wheel's rerolls then follow in
 any authored order, each reroll drawing against the state at its own rank.
 `chooseRewardWheel` comes last: it waits on every required pickup since the
 previous phase's end, its deliveries included, records the player's
-selection, and the selected pickup spawns at the matching Combat ended. After the final
-phase no wheel opens, and its end-effect pickups are due before the doors. There is no
-room-level Cleanup between Ship phases: room features and physical exits stay
-unavailable until the final active encounter and its required post-combat
-objects have resolved.
+selection, and the selected pickup spawns at the matching Combat ended. After
+the final phase no wheel opens, and its end-effect pickups are due before the
+doors. There is no room-level Cleanup between Ship phases: room features and
+physical exits stay unavailable until the final active encounter and its
+required post-combat objects have resolved.
 
 ### Ship intro counter and end-effect policy
 

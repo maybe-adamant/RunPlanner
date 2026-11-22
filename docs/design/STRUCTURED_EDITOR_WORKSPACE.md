@@ -355,7 +355,8 @@ authored value; a stop at the outcome keeps it with its controls to repair
 them. In a Boss room **Boss defeated** is the outcome, its own event between
 the start and end, with the fixed effects Judgment and Crystal Figurine hanging under
 it. The end markers host no choice: the one where the fight is over carries the
-fight gold, and each announces what spawns. The fight gold is the engine's summary for the phase, a Nemesis bet's
+fight gold, and each announces what spawns. The fight gold is the engine's
+summary for the phase, a Nemesis bet's
 win or loss included, shown as its estimate and spread, or plainly when
 exact, with its breakdown by source on hover; a challenge switch's or locked
 door's fight shows its summary on its press row the same way. A marker is one

@@ -273,9 +273,9 @@ only where a gate stands between them; elsewhere the fight is over at
 Encounter ended. The event is absent for noncombat and
 `skipEndEncounterEffects` phases; Fig Leaf's skipped execution does not by
 itself remove it. The completion itself records which case holds: end effects
-applied at once, deferred past those interactions, or none. The walk also publishes each ranked action it reached,
-settled or stopped at, with where it reached it, so coverage never infers
-reach from the Timeline's boundaries. N entered side-room
+applied at once, deferred past those interactions, or none. The walk also
+publishes each ranked action it reached, settled or stopped at, with where it
+reached it, so coverage never infers reach from the Timeline's boundaries. N entered side-room
 occurrences execute their own preparation and lifecycle in authored
 `enteredOrdinal` order before the corresponding parent restore. The same
 ordered history therefore supports ordinary rooms, O/P/H multi-phase rooms,
@@ -849,8 +849,9 @@ share a place only where the game makes them simultaneous: a phase's combat
 end and its end when its script does not wait for the room to be ready, its
 end and its end effects, a Ship phase's end effects and the next phase's
 Wheels open, and the doors opening with the exits ready. A waiting
-encounter's end stands after its combat end and before the next phase. A Fields cage's points stand where its row opens, so
-cages are ordered by their rows, not by place.
+encounter's end stands after its combat end and before the next phase. A
+Fields cage's points stand where its row opens, so cages are ordered by their
+rows, not by place.
 
 ### Reroll presses
 
@@ -882,15 +883,16 @@ defeated only where the Timeline shows no end; what a waiting encounter's
 fight spawns at its Combat ended; an earlier Ship phase's end effects at the
 Wheels open they share; the Preboss flush at Room entered); or, where the
 Timeline shows no boundary for it, the end of the Timeline. The room
-reward spawns at the encounter's end; on entry for a role taken before combat
+reward spawns as its fight is over (at Combat ended where one stands apart,
+else at the encounter's end); on entry for a role taken before combat
 (an Opening reward, Devotion's choice) or a room without combat; and at the
 start of an encounter that spawns it first (the H minibosses). Arachne's
 cocoons stand from entry with the reward hidden, neither spawned nor locked:
 breaking the reward cocoon spawns it and ends her encounter
 (`EncounterEventsArachneCombat` waits for `ArachneRewardFound`), so it is an
 ordinary encounter-end spawn, and collecting it opens the doors. A Boss's forced
-drop spawns at its phase's end and a Ship wheel's reward at its phase's
-Combat ended. Heracles's bounty spawns as his own fight is over
+drop and a Ship wheel's reward spawn as their phase's fight is over, the same
+way. Heracles's bounty spawns as his own fight is over
 (`HeraclesPostCombat`), before that encounter can end, in whichever phase he
 fights. After the reward, an encounter's end effects spawn its due Hermes
 deliveries in purchase order, then matured clock drops such as Supply Chain's;
