@@ -660,7 +660,8 @@
   background: var(--legend-anchor);
 }
 
-.room-map-point[data-point='cage'] > .room-map-number {
+/* A marked point's number stands bare inside its ring, not on the cage badge. */
+.room-map-point[data-point='cage']:not([data-marked]) > .room-map-number {
   background: var(--legend-cage);
 }
 
