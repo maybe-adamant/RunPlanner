@@ -7,6 +7,7 @@ import { declaredChoicesPicker } from '@planner/projections/contextual/contextua
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
+import { useControlElementId } from '@planner/ui/feedback/useFindingTarget';
 
 const nectarIcon = rewardIcon('GiftDrop');
 
@@ -19,6 +20,7 @@ export function ChallengeSwitchOutcomeControls({
   readonly outcome: WorkspaceChallengeSwitchOutcome;
 }) {
   const executeIntent = useCommandIntent();
+  const controlId = useControlElementId();
   const interaction = requireWorkspaceInteraction(
     interactions.challengeSwitches,
     outcome.interactionKey,
@@ -33,7 +35,7 @@ export function ChallengeSwitchOutcomeControls({
       <strong>and</strong>
       <ContextualPicker<string>
         ariaLabel={`Switch outcome: ${current === undefined ? currentLabel : spoken(current)}`}
-        id={`switch-outcome-${outcome.interactionKey}`}
+        id={controlId(`switch-outcome-${outcome.interactionKey}`)}
         itemTrailIcon={(item) =>
           outcome.choices.find((choice) => choice.key === item.value)?.nectar === true
             ? nectarIcon

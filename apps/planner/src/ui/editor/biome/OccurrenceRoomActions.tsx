@@ -43,6 +43,8 @@ import {
   boundaryMomentControls,
   effectMomentControl,
   encounterMomentControl,
+  nemesisAnswerControl,
+  wheelPickControl,
 } from '@planner/projections/momentControls';
 import { MomentControlList, MomentControlView } from './MomentControlView';
 import { LifecycleBoundaryRow } from './RoomLifecycleBoundaryRow';
@@ -86,7 +88,7 @@ import { useTimelineReorder } from './useTimelineReorder';
 import { DoorRerollRowReward } from './RoomRerolls';
 import { UnlockedDoor } from './DecisionWorkbench';
 import { UnlockExitFightControl } from './UnlockExitFightControl';
-import { RewardWheelWorkbench, SelectWheelRow } from './locals/RewardWheelWorkbench';
+import { RewardWheelWorkbench } from './locals/RewardWheelWorkbench';
 import { wheelOfferChips } from './doorSummary';
 import { NemesisEventPending, NemesisInteractionSentence } from './NemesisEventEditor';
 import { StygianWellTwistChips } from './commerce/StygianWellTwist';
@@ -99,7 +101,7 @@ import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { roomActionIcon } from '@planner/ui/artwork/roomArtwork';
 import { pickupSourceBadgeIcon } from '@planner/ui/artwork/sourceBadgeArtwork';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
-import { DoorsOpenBanner, type TimelineDoors } from './TimelineDoors';
+import { DoorsOpenBanner, LeaveRow, type TimelineDoors } from './TimelineDoors';
 import { TextGlyph } from '@planner/ui/controls/TextGlyph';
 type ActionSupplement = Extract<
   WorkspaceRoomLifecycleTimelineEntry,
@@ -470,14 +472,19 @@ export function RoomActionsWorkbench({
                 />,
               ]);
         case 'selectWheel': {
-          if (phaseWheel === undefined) return [];
           const row = (
-            <SelectWheelRow
+            <LeaveRow
+              choice
               {...(item.anchor === undefined ? {} : { gap: gapAbove(item.anchor.rank) })}
-              interactions={interactions}
-              key={`select:${phaseWheel.key}`}
-              wheel={phaseWheel}
-            />
+              key={`select:${item.wheel.key}`}
+              label="Select wheel"
+            >
+              <MomentControlView
+                control={wheelPickControl(item.wheel)}
+                interactions={interactions}
+                room={room}
+              />
+            </LeaveRow>
           );
           // Beside its offers the choice stands on the open wheel; at its own row, where that is.
           return item.anchor === undefined
@@ -510,7 +517,7 @@ export function RoomActionsWorkbench({
         : item.kind === 'wheelsOpen'
           ? 'wheel-open'
           : item.kind === 'selectWheel'
-            ? `select:${item.wheelKey}`
+            ? `select:${item.wheel.key}`
             : item.kind;
     // A new row being filled lands where it will be placed, keyed as it will be once placed so
     // that it stays the same row when its edit is taken.
@@ -746,6 +753,7 @@ export function RoomActionsWorkbench({
         ? interactions.nemesisEvents.get(workspaceInteractionKey(supplement.owner))
         : undefined;
     const nemesisValue = eventAsked ? null : nemesisInteraction?.value;
+    const nemesisAnswer = nemesisAnswerControl(supplement);
     const proposals = row.proposalKeys.flatMap((key) => {
       const proposal = roomActions.proposals.find((candidate) => candidate.key === key);
       return proposal === undefined ? [] : [proposal];
@@ -937,9 +945,17 @@ export function RoomActionsWorkbench({
                       nemesisValue !== null &&
                       nemesisValue !== undefined ? (
                       <NemesisInteractionSentence
-                        answer={
-                          supplement?.kind === 'nemesisInteraction' && supplement.answer === true
-                        }
+                        {...(nemesisAnswer === undefined
+                          ? {}
+                          : {
+                              answer: (
+                                <MomentControlView
+                                  control={nemesisAnswer}
+                                  interactions={interactions}
+                                  room={room}
+                                />
+                              ),
+                            })}
                         interaction={nemesisInteraction}
                         owner={row.address}
                       />

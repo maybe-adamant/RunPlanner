@@ -1,17 +1,25 @@
 import {
+  actionMomentControls,
   boundaryMomentControls,
   effectMomentControl,
   encounterMomentControl,
   rowMomentControls,
+  wheelPickControl,
   type MomentControl,
   type MomentControlRoom,
 } from './momentControls';
 import type {
+  WorkspaceLiveVerb,
+  WorkspaceRoomActionRow,
   WorkspaceRoomActions,
   WorkspaceRoomLifecycleBoundary,
   WorkspaceRoomLifecycleTimelineEntry,
+  WorkspaceRewardWheelDescriptor,
   WorkspaceShipPhasePresentation,
 } from '@planner/projections/structured-workspace';
+
+/** What a live thing pictures. */
+type Face = Omit<WorkspaceLiveVerb, 'key' | 'label' | 'action' | 'acts' | 'door'>;
 
 type BoundaryEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'boundary' }>;
 type ActionEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'action' }>;
@@ -30,7 +38,11 @@ export type TimelineSequenceItem = (
   /** A Ship phase's wheel opening, showing its offers. */
   | { readonly kind: 'wheelsOpen'; readonly entry: BoundaryEntry }
   /** The wheel's choice: at its own action, or beside its offers while it has none. */
-  | { readonly kind: 'selectWheel'; readonly wheelKey: string; readonly anchor?: ActionEntry }
+  | {
+      readonly kind: 'selectWheel';
+      readonly wheel: WorkspaceRewardWheelDescriptor;
+      readonly anchor?: ActionEntry;
+    }
   /** The live Next row. */
   | { readonly kind: 'next' }
   /** A Doors opened row the room's entries lack. */
@@ -89,12 +101,12 @@ export function roomTimelineSequence({
         ? (actions?.timeline.entries ?? [])
         : phase.timeline;
   const rows = new Map((actions?.rows ?? []).map((row) => [row.key, row]));
-  const wheelKey = actions === undefined ? undefined : phase?.wheel?.key;
+  const wheel = actions === undefined ? undefined : phase?.wheel;
   const isWheelChoice = (entry: WorkspaceRoomLifecycleTimelineEntry): entry is ActionEntry => {
-    if (wheelKey === undefined || entry.kind !== 'action') return false;
+    if (wheel === undefined || entry.kind !== 'action') return false;
     if (entry.presentation !== 'rewardWheelAnchor') return false;
     const reference = rows.get(entry.actionKey)?.reference;
-    return reference?.kind === 'chooseRewardWheel' && reference.wheelKey === wheelKey;
+    return reference?.kind === 'chooseRewardWheel' && reference.wheelKey === wheel.key;
   };
   const choiceAnchored = entries.some(isWheelChoice);
   const items: TimelineSequenceItem[] = [];
@@ -117,10 +129,10 @@ export function roomTimelineSequence({
       nextPlaced = true;
     }
     if (
-      wheelKey !== undefined &&
+      wheel !== undefined &&
       entry.kind === 'boundary' &&
       entry.boundary.kind === 'wheelsOpen' &&
-      entry.boundary.wheelKey === wheelKey
+      entry.boundary.wheelKey === wheel.key
     ) {
       items.push({
         kind: 'wheelsOpen',
@@ -130,17 +142,17 @@ export function roomTimelineSequence({
       if (!choiceAnchored)
         items.push({
           kind: 'selectWheel',
-          wheelKey,
-          moment: timelineMomentKey.selectWheel(wheelKey),
+          wheel,
+          moment: timelineMomentKey.selectWheel(wheel.key),
         });
       continue;
     }
-    if (wheelKey !== undefined && isWheelChoice(entry)) {
+    if (wheel !== undefined && isWheelChoice(entry)) {
       items.push({
         kind: 'selectWheel',
-        wheelKey,
+        wheel,
         anchor: entry,
-        moment: timelineMomentKey.selectWheel(wheelKey),
+        moment: timelineMomentKey.selectWheel(wheel.key),
       });
       continue;
     }
@@ -207,11 +219,34 @@ export interface RoomMoment {
   readonly gap?: number;
   /** The action row the moment is, whose verb can be replaced in place. */
   readonly row?: string;
+  /** An action's verb, as its Timeline row says it. */
+  readonly verb?: string | undefined;
+  /** What an action row pictures: the reward, NPC, trait, encounter or object it acts on. */
+  readonly face?: Face | undefined;
+  /** The Ship wheel a wheel's choice picks from, by its key. */
+  readonly wheel?: string;
   /**
    * The choices the moment holds, in Timeline order: its own line's (a row's results, an
    * event's encounter choices and a Boss defeat's draws), then the timed growths under it.
    */
   readonly controls: readonly MomentControl[];
+}
+
+/** What a row pictures, as a live thing of its kind would. */
+function rowFace(row: WorkspaceRoomActionRow): Face {
+  const parts = row.labelParts;
+  return {
+    reference: row.reference,
+    ...(row.sourceFamily === undefined ? {} : { sourceFamily: row.sourceFamily }),
+    ...(row.challengeSwitchKind === undefined
+      ? {}
+      : { challengeSwitchKind: row.challengeSwitchKind }),
+    ...(parts?.reward === undefined ? {} : { reward: parts.reward }),
+    ...(parts?.npcKey === undefined ? {} : { npcKey: parts.npcKey }),
+    ...(parts?.encounterKey === undefined ? {} : { encounterKey: parts.encounterKey }),
+    ...(parts?.traitKey === undefined ? {} : { traitKey: parts.traitKey }),
+    ...(parts?.place === undefined ? {} : { place: parts.place }),
+  };
 }
 
 /** The moments of a Timeline sequence: every row that is its own moment, in order. */
@@ -283,8 +318,8 @@ export function roomMoments(
         const entry = item.entry;
         if (entry.kind === 'boundary') return [event(entry, key)];
         if (entry.kind !== 'action') return [];
-        const label = rowByKey.get(entry.actionKey)?.label ?? '';
-        const encounter = entry.supplement?.events;
+        const row = rowByKey.get(entry.actionKey);
+        const label = row?.label ?? '';
         return [
           {
             key,
@@ -295,10 +330,12 @@ export function roomMoments(
             shows: key,
             gap: entry.rank,
             row: entry.actionKey,
-            controls: [
-              ...rowControls(entry.actionKey),
-              ...(encounter === undefined ? [] : [encounterMomentControl(encounter)]),
-            ],
+            verb: row?.labelParts?.verb,
+            face: row === undefined ? undefined : rowFace(row),
+            controls:
+              row === undefined
+                ? []
+                : actionMomentControls(row, entry.supplement, room.interactions),
           },
         ];
       }
@@ -319,7 +356,11 @@ export function roomMoments(
               : wheelsOpened === undefined
                 ? {}
                 : { shows: wheelsOpened }),
-            controls: item.anchor === undefined ? [] : rowControls(item.anchor.actionKey),
+            wheel: item.wheel.key,
+            controls: [
+              ...(item.anchor === undefined ? [] : rowControls(item.anchor.actionKey)),
+              wheelPickControl(item.wheel),
+            ],
           },
         ];
       case 'next':

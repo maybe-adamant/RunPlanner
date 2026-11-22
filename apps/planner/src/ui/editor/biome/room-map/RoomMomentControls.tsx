@@ -10,10 +10,10 @@ import { TimelineRowCompactContext } from '../timelineMapStage';
 
 /**
  * The selected moment's choices under the map, each the control its Timeline line holds: the
- * moment's own results, its encounter choices, a Boss defeat's draws and the timed effects that
- * settle with it. A thing's own follow-ups (a roll, a Twist, a switch's outcome, a keepsake, a
- * locked door's fight) reopen from its mark or its trail mark instead, and Travel Deal's restock
- * from the restocked slot's.
+ * moment's own results (a switch's outcome, Nemesis's answer and a wheel's pick among them), its
+ * encounter choices, a Boss defeat's draws and the timed effects that settle with it. Other
+ * follow-ups (a roll, a Twist, a keepsake, a locked door's fight) reopen from their mark or
+ * trail mark, and Travel Deal's restock from the restocked slot's.
  */
 export function RoomMomentControls({
   interactions,

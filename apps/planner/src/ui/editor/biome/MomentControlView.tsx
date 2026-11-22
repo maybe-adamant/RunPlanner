@@ -1,7 +1,9 @@
-import type {
-  WorkspaceEncounterEvents,
-  WorkspaceInteractionCatalog,
-  WorkspaceRoomSummary,
+import type { ReactNode } from 'react';
+import {
+  workspaceInteractionKey,
+  type WorkspaceEncounterEvents,
+  type WorkspaceInteractionCatalog,
+  type WorkspaceRoomSummary,
 } from '@planner/projections/structured-workspace';
 import type { MomentControl } from '@planner/projections/momentControls';
 import { AnvilResultLauncher } from '../rewards/AnvilResultEditor';
@@ -9,6 +11,9 @@ import { HexActivationLauncher } from '../rewards/HexActivationEditor';
 import { PomResolutionLauncher } from '../rewards/PomResolutionEditor';
 import { TraitOfferLauncher } from '../rewards/TraitOfferEditor';
 import { FigurineArcanaControl, JudgmentArcanaControl } from './ArcanaDrawControls';
+import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
+import { WheelPickControl } from './locals/RewardWheelWorkbench';
+import { NemesisEventOutcomeControl } from './NemesisEventEditor';
 import { FountainRarityEffectRow } from './FountainRarityEffectRow';
 import { EncounterOutcomeControls, EncounterStartControls } from './locals/EncounterPhaseControl';
 import { AnomalyClearedControl } from './room-features/AnomalyControls';
@@ -54,7 +59,7 @@ export function MomentControlView({
   readonly control: MomentControl;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly room: WorkspaceRoomSummary;
-}) {
+}): ReactNode {
   switch (control.kind) {
     case 'traitOffer':
       return <TraitOfferLauncher control={control.control} interactions={interactions} />;
@@ -82,6 +87,20 @@ export function MomentControlView({
       return <JudgmentArcanaControl interactions={interactions} judgment={control.judgment} />;
     case 'figurine':
       return <FigurineArcanaControl figurine={control.figurine} interactions={interactions} />;
+    case 'switchOutcome':
+      return (
+        <RowFlowField field="outcome">
+          <ChallengeSwitchOutcomeControls interactions={interactions} outcome={control.outcome} />
+        </RowFlowField>
+      );
+    case 'nemesisAnswer': {
+      const interaction = interactions.nemesisEvents.get(workspaceInteractionKey(control.owner));
+      return interaction === undefined ? null : (
+        <NemesisEventOutcomeControl interaction={interaction} />
+      );
+    }
+    case 'wheelPick':
+      return <WheelPickControl interactions={interactions} wheel={control.wheel} />;
   }
 }
 

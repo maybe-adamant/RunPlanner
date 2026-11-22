@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { type OccurrenceAddress } from '@run-planner/engine/authored-project';
 import {
   requireWorkspaceInteraction,
@@ -10,7 +8,11 @@ import {
 } from '@planner/projections/structured-workspace';
 import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
-import { useFindingAnchor, useFindingMark } from '@planner/ui/feedback/useFindingTarget';
+import {
+  useControlElementId,
+  useFindingAnchor,
+  useFindingMark,
+} from '@planner/ui/feedback/useFindingTarget';
 import {
   candidateMayBeAuthored,
   candidateWaitingHint,
@@ -29,7 +31,6 @@ import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { LeavePicker } from '../LeavePicker';
 import type { LeaveOption } from '../leaveOptions';
-import { LeaveRow } from '../TimelineDoors';
 
 /**
  * One wheel in the doors' language: its pool line and offer count, then its
@@ -206,18 +207,16 @@ export function RewardWheelWorkbench({
   );
 }
 
-/** The phase's last row: which wheel offer is taken, then that offer's reward as it stands. */
-export function SelectWheelRow({
-  gap,
+/** Which wheel offer is taken, then that offer's reward as it stands. */
+export function WheelPickControl({
   interactions,
   wheel,
 }: {
-  /** The control of the gap above the choice, drawn on the spine. */
-  readonly gap?: ReactNode;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly wheel: WorkspaceRewardWheelDescriptor;
 }) {
   const findingMark = useFindingMark();
+  const controlId = useControlElementId();
   const pick = requireWorkspaceInteraction(
     interactions.rewardWheelPicks,
     workspaceInteractionKey(wheel.address),
@@ -247,31 +246,27 @@ export function SelectWheelRow({
         : {}),
     };
   });
-  return (
-    <LeaveRow choice gap={gap} label="Select wheel">
-      {offers.length > 1 ? (
-        <LeavePicker
-          choiceLabel="Select wheel"
-          chosenKey={chosen?.key}
-          findingMark={findingMark(wheel.marker.address, 'wheelChoice')}
-          id={`wheel-pick-${wheel.key}`}
-          label={`${wheel.label} offer`}
-          onOpen={pickCandidates.activate}
-          options={options}
-          planEnd={undefined}
-          unreached={!pick.contextReached}
-        />
-      ) : (
-        <span className="timeline-leave-door">
-          <span>{chosen?.label ?? 'Offer'}</span>
-          {chosenReward === null ? null : (
-            <>
-              <span aria-hidden="true">·</span>
-              <ArtworkIcon className="artwork-label-icon" source={offerIcon(chosenReward)} />
-            </>
-          )}
-        </span>
+  return offers.length > 1 ? (
+    <LeavePicker
+      choiceLabel="Select wheel"
+      chosenKey={chosen?.key}
+      findingMark={findingMark(wheel.marker.address, 'wheelChoice')}
+      id={controlId(`wheel-pick-${wheel.key}`)}
+      label={`${wheel.label} offer`}
+      onOpen={pickCandidates.activate}
+      options={options}
+      planEnd={undefined}
+      unreached={!pick.contextReached}
+    />
+  ) : (
+    <span className="timeline-leave-door">
+      <span>{chosen?.label ?? 'Offer'}</span>
+      {chosenReward === null ? null : (
+        <>
+          <span aria-hidden="true">·</span>
+          <ArtworkIcon className="artwork-label-icon" source={offerIcon(chosenReward)} />
+        </>
       )}
-    </LeaveRow>
+    </span>
   );
 }

@@ -233,6 +233,13 @@ describe('roomTimelineSequence', () => {
         ).find((moment) => moment.key === 'selectWheel:wheel1')?.shows;
       expect(shows(unanchored)).toBe('event:wheels');
       expect(shows(anchored)).toBe('action:pick');
+      const choice = roomMoments(
+        roomTimelineSequence({ actions, doors, phase: anchored, phases: [anchored] }),
+        actions,
+        noControls,
+      ).find((moment) => moment.key === 'selectWheel:wheel1');
+      expect(choice?.wheel).toBe('wheel1');
+      expect(choice?.controls.map((control) => control.kind)).toEqual(['wheelPick']);
     });
 
     it('takes its wheel at its choice row, and leaves the doors to the last phase', () => {

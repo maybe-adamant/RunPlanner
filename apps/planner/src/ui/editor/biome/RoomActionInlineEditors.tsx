@@ -18,7 +18,6 @@ import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { VerbPicker } from './VerbPicker';
 import { RowFlowField } from './rowFlow';
 import { usePendingField } from './rowFlowContext';
-import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
 import { MomentControlList } from './MomentControlView';
 import { useTimelineVerbApplied } from './timelineMapStage';
 
@@ -242,7 +241,7 @@ export function RoomActionArtificerOutput({
   );
 }
 
-/** The row's decisions on its Timeline line, then the outcome of a switch it presses. */
+/** The row's own results on its Timeline line. */
 export function RoomActionInlineEditors({
   row,
   interactions,
@@ -259,14 +258,6 @@ export function RoomActionInlineEditors({
         interactions={interactions}
         room={room}
       />
-      {row.challengeSwitchOutcome === undefined ? null : (
-        <RowFlowField field="outcome">
-          <ChallengeSwitchOutcomeControls
-            interactions={interactions}
-            outcome={row.challengeSwitchOutcome}
-          />
-        </RowFlowField>
-      )}
     </>
   );
 }

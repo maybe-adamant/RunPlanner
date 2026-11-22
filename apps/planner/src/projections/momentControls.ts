@@ -2,11 +2,13 @@ import {
   requireWorkspaceInteraction,
   workspaceInteractionKey,
   type WorkspaceAcquisitionConversionInteraction,
+  type WorkspaceChallengeSwitchOutcome,
   type WorkspaceEncounterEvents,
   type WorkspaceFountainRarityControl,
   type WorkspaceHexActivationInteraction,
   type WorkspaceInteractionCatalog,
   type WorkspaceLevelResolutionControl,
+  type WorkspaceRewardWheelDescriptor,
   type WorkspaceRoomActionRow,
   type WorkspaceRoomActions,
   type WorkspaceRoomLifecycleBoundary,
@@ -18,6 +20,8 @@ import {
 } from '@planner/projections/structured-workspace';
 
 type Owner = WorkspaceAcquisitionConversionInteraction['owner'];
+type ActionEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'action' }>;
+type NemesisInteraction = NonNullable<ActionEntry['supplement']>;
 
 /**
  * One choice a Timeline moment holds, as the Timeline line that hosts it edits it: the same
@@ -37,6 +41,10 @@ export type MomentControl = { readonly key: string } & (
       readonly owner: Owner;
     }
   | { readonly kind: 'fountainRarity'; readonly control: WorkspaceFountainRarityControl }
+  | { readonly kind: 'switchOutcome'; readonly outcome: WorkspaceChallengeSwitchOutcome }
+  /** Nemesis's answer to her trade, or her contest's result. */
+  | { readonly kind: 'nemesisAnswer'; readonly owner: NemesisInteraction['owner'] }
+  | { readonly kind: 'wheelPick'; readonly wheel: WorkspaceRewardWheelDescriptor }
   | { readonly kind: 'encounter'; readonly events: WorkspaceEncounterEvents }
   | { readonly kind: 'steadyGrowth'; readonly control: WorkspaceSteadyGrowthControl }
   | { readonly kind: 'transcendentEmbryo'; readonly control: WorkspaceTranscendentEmbryoControl }
@@ -53,7 +61,7 @@ export interface MomentControlRoom {
 
 /**
  * An action row's own results in reading order: its trait offers, Pom levels, Anvil results,
- * Path of Stars screens, then the fountain's target.
+ * Path of Stars screens, the fountain's target, then the outcome of a switch it presses.
  */
 export function rowMomentControls(
   row: WorkspaceRoomActionRow,
@@ -100,7 +108,51 @@ export function rowMomentControls(
     ...(row.fountainRarity === undefined
       ? []
       : [{ kind: 'fountainRarity', key: 'fountainRarity', control: row.fountainRarity } as const]),
+    ...(row.challengeSwitchOutcome === undefined
+      ? []
+      : [
+          {
+            kind: 'switchOutcome',
+            key: `switchOutcome:${row.challengeSwitchOutcome.interactionKey}`,
+            outcome: row.challengeSwitchOutcome,
+          } as const,
+        ]),
   ];
+}
+
+/** Nemesis's answer, where her row's sentence asks for it. */
+export function nemesisAnswerControl(
+  supplement: ActionEntry['supplement'],
+): MomentControl | undefined {
+  return supplement?.answer === true
+    ? {
+        kind: 'nemesisAnswer',
+        key: `nemesisAnswer:${workspaceInteractionKey(supplement.owner)}`,
+        owner: supplement.owner,
+      }
+    : undefined;
+}
+
+/**
+ * What an action row's moment holds: the row's own results, Nemesis's answer, then the
+ * encounter choices observed as it is taken.
+ */
+export function actionMomentControls(
+  row: WorkspaceRoomActionRow,
+  supplement: ActionEntry['supplement'],
+  interactions: WorkspaceInteractionCatalog,
+): readonly MomentControl[] {
+  const answer = nemesisAnswerControl(supplement);
+  return [
+    ...rowMomentControls(row, interactions),
+    ...(answer === undefined ? [] : [answer]),
+    ...(supplement?.events === undefined ? [] : [encounterMomentControl(supplement.events)]),
+  ];
+}
+
+/** A Ship wheel's pick among its offers. */
+export function wheelPickControl(wheel: WorkspaceRewardWheelDescriptor): MomentControl {
+  return { kind: 'wheelPick', key: `wheelPick:${wheel.key}`, wheel };
 }
 
 /** The encounter choices a Timeline line settles. */

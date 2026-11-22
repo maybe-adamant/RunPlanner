@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type {
   AuthoredNemesisRandomEventOutcome,
   SemanticAddress,
@@ -14,6 +15,7 @@ import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
 import { ArtworkChip } from '@planner/ui/editor/rewards/TimelineChip';
 import { RowNpcName } from './RowNpcName';
 import {
+  useControlElementId,
   useFindingMark,
   useFindingTarget,
   type FindingTargetProps,
@@ -87,12 +89,12 @@ export function NemesisEventSelector({
  * chips it trades, then her answer; a contest's result comes before the item it drops.
  */
 export function NemesisInteractionSentence({
-  answer = false,
+  answer,
   interaction,
   owner,
 }: {
-  /** The row hosts her answer, which ends the sentence. */
-  readonly answer?: boolean;
+  /** Her answer, where the row asks for it; it ends the sentence. */
+  readonly answer?: ReactNode;
   readonly interaction: WorkspaceNemesisEventInteraction;
   /** The action row whose outcome her interaction-time choices repair, marked on them. */
   readonly owner?: SemanticAddress;
@@ -155,12 +157,12 @@ export function NemesisInteractionSentence({
   );
   const words = (text: string) => <strong>{text}</strong>;
   const answered =
-    !answer || interaction.outcome === undefined ? null : (
+    answer === undefined || interaction.outcome === undefined ? null : (
       <>
         <span aria-hidden="true" className="row-reward-arrow">
           →
         </span>
-        <NemesisEventOutcomeControl interaction={interaction} />
+        {answer}
       </>
     );
   switch (value.kind) {
@@ -287,6 +289,7 @@ export function NemesisEventOutcomeControl({
   readonly interaction: WorkspaceNemesisEventInteraction;
 }) {
   const executeIntent = useCommandIntent();
+  const controlId = useControlElementId();
   const pending = usePendingField('response');
   const outcome = interaction.outcome;
   if (outcome === undefined) return null;
@@ -295,7 +298,7 @@ export function NemesisEventOutcomeControl({
       <WordOutcomePicker
         choices={outcome.choices}
         empty={interaction.value?.kind === 'damageContest' ? 'Result' : 'Response'}
-        id={`nemesis-outcome-${interaction.key}`}
+        id={controlId(`nemesis-outcome-${interaction.key}`)}
         name="Nemesis outcome"
         onSelect={(value) => executeIntent(outcome.intentFor(value))}
         selected={
