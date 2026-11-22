@@ -123,7 +123,11 @@ export function MomentControlView({
       return presentation === 'row' ? (
         <TravelDealLine interactions={interactions} line={control.line} />
       ) : (
-        <TravelDealRestock interactions={interactions} line={control.line} />
+        <TravelDealRestock
+          interactions={interactions}
+          line={control.line}
+          presentation={presentation}
+        />
       );
     case 'traitOffer':
       return (

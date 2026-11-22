@@ -10,6 +10,7 @@ import { RewardControlEditor } from '@planner/ui/editor/rewards/RewardControlEdi
 import { TimelineRow } from '../TimelineRow';
 import { HermesShrineSlotEditor, StygianWellSlotEditor } from './RoomInventoryPanel';
 import { OfferConditionMark } from '@planner/ui/feedback/OfferConditionMark';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 
 /**
  * The Travel Deal item authored as the continuation of the purchase that
@@ -41,17 +42,34 @@ export function TravelDealLine({
   );
 }
 
-/** The restocked item with its offer condition: the Restock line's control and its moment's chip. */
+/**
+ * The restocked item with its offer condition: the Restock line's control and its moment's chip.
+ * Away from its line, the item carries the Travel Deal boon on its corner, as a Travel Deal
+ * purchase does.
+ */
 export function TravelDealRestock({
   interactions,
   line,
+  presentation = 'row',
 }: {
   readonly interactions: WorkspaceInteractionCatalog;
   readonly line: NonNullable<WorkspaceRoomActionRow['travelDealLine']>;
+  readonly presentation?: ControlPresentation;
 }) {
+  const editor = travelDealLineEditor(interactions, line);
   return (
     <span className="offer-condition-line">
-      {travelDealLineEditor(interactions, line)}
+      {presentation === 'row' ? (
+        editor
+      ) : (
+        <span className="travel-deal-restock-badged">
+          {editor}
+          <ArtworkIcon
+            className="corner-badge timeline-slot-badge timeline-travel-deal-badge"
+            source={traitIcon('RestockBoon')}
+          />
+        </span>
+      )}
       <OfferConditionMark conditions={[travelDealLineCondition(interactions, line)]} />
     </span>
   );

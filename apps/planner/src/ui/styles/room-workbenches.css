@@ -1170,6 +1170,13 @@
   object-fit: contain;
 }
 
+/* A restocked item away from its Restock line carries the same mark on its control's corner. */
+.travel-deal-restock-badged {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 /* Pickers inside a row's label read as its text: each trigger sizes to its choice. */
 .timeline-cell-label > .contextual-picker[data-trigger-size='content'] {
   display: inline-flex;
