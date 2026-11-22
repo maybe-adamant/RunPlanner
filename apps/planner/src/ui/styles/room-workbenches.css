@@ -1160,8 +1160,12 @@
   object-fit: contain;
 }
 
-/* A Travel Deal purchase carries the Travel Deal boon on its icon in place of a slot. */
-.timeline-travel-deal-badge {
+/*
+ * A Travel Deal purchase carries the Travel Deal boon on its icon in place of a slot; an
+ * automatic outcome's chip, the effect that produced it.
+ */
+.timeline-travel-deal-badge,
+.chip-source-badge {
   width: calc(var(--badge-size) + 1px);
   min-width: calc(var(--badge-size) + 1px);
   height: calc(var(--badge-size) + 1px);
@@ -1170,8 +1174,8 @@
   object-fit: contain;
 }
 
-/* A restocked item away from its Restock line carries the same mark on its control's corner. */
-.travel-deal-restock-badged {
+/* An outcome's control away from its row holds its source's badge on its corner. */
+.source-badged-chip {
   position: relative;
   display: inline-flex;
   align-items: center;

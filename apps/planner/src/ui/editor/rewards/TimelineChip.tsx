@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { WorkspaceTimelineChip } from '@planner/projections/structured-workspace';
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { hintProps } from '@planner/ui/controls/hint';
@@ -45,6 +46,27 @@ export function ArtworkChip({
       role="img"
     >
       <ArtworkIcon className="artwork-label-icon" source={icon} />
+    </span>
+  );
+}
+
+/**
+ * An automatic outcome's chip away from its row, carrying the effect that produced it on its
+ * corner; the outcome's control keeps its own name.
+ */
+export function SourceBadgedChip({
+  children,
+  source,
+}: {
+  readonly children: ReactNode;
+  readonly source: ArtworkSource | undefined;
+}) {
+  return source === undefined ? (
+    children
+  ) : (
+    <span className="source-badged-chip">
+      {children}
+      <ArtworkIcon className="corner-badge timeline-slot-badge chip-source-badge" source={source} />
     </span>
   );
 }

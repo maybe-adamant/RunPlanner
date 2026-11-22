@@ -29,6 +29,8 @@ import { draftValueIdentity } from '@planner/ui/controls/draftValueIdentity';
 import { useControlElementId, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { ChipLauncher } from './rewards/LauncherButton';
+import { SourceBadgedChip } from './rewards/TimelineChip';
+import { keepsakeArtwork } from '@planner/ui/controls/keepsakes/keepsakeArtwork';
 import { TranscendentEmbryoBlessingPanel } from './rewards/TranscendentEmbryoBlessing';
 import {
   KeepsakeLauncher,
@@ -190,16 +192,26 @@ export function KeepsakeEquipResultLauncher({
   const findingTarget = useFindingTarget();
   const [open, setOpen] = useState(false);
   const resultId = `${id}-${equipResult.owner.resultKind}-launcher`;
+  // The result is the equipped keepsake's; its chip carries that keepsake on its corner.
+  const keepsakeKey = interaction.selectedKeepsakeKey ?? held?.key;
   return (
     <>
-      <ChipLauncher
-        chipOpens
-        contextReached
-        launcher={equipResult.launcher}
-        onClick={() => setOpen(true)}
-        presentation={presentation}
-        target={findingTarget(equipResult.owner, resultId)}
-      />
+      <SourceBadgedChip
+        source={
+          presentation === 'chip' && keepsakeKey !== undefined
+            ? keepsakeArtwork[keepsakeKey]
+            : undefined
+        }
+      >
+        <ChipLauncher
+          chipOpens
+          contextReached
+          launcher={equipResult.launcher}
+          onClick={() => setOpen(true)}
+          presentation={presentation}
+          target={findingTarget(equipResult.owner, resultId)}
+        />
+      </SourceBadgedChip>
       {open ? (
         <KeepsakeSelectionDialog
           equipResults={[equipResult]}

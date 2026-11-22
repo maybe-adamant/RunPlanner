@@ -15,6 +15,7 @@ import type { ControlPresentation } from '@planner/ui/editor/controlPresentation
 import type { FindingMarkProps } from '@planner/ui/feedback/useFindingTarget';
 import { ChaosBlessingValueFields } from './ChaosBlessingValueFields';
 import { ChipLauncher, LauncherButton } from './LauncherButton';
+import { SourceBadgedChip } from './TimelineChip';
 
 const emptyPicker = Object.freeze({ sections: Object.freeze([]) });
 
@@ -170,14 +171,18 @@ export function TranscendentEmbryoBlessingLauncher({
           target={target}
         />
       ) : (
-        <ChipLauncher
-          chipOpens
-          contextReached
-          launcher={launcher}
-          onClick={() => setOpen(true)}
-          presentation={presentation}
-          target={target}
-        />
+        <SourceBadgedChip
+          source={presentation === 'chip' ? keepsakeArtwork.RandomBlessingKeepsake : undefined}
+        >
+          <ChipLauncher
+            chipOpens
+            contextReached
+            launcher={launcher}
+            onClick={() => setOpen(true)}
+            presentation={presentation}
+            target={target}
+          />
+        </SourceBadgedChip>
       )}
       {open ? (
         <TranscendentEmbryoBlessingDialog

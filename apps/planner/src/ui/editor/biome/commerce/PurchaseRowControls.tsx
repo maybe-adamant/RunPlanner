@@ -9,6 +9,7 @@ import {
 import { RewardControlEditor } from '@planner/ui/editor/rewards/RewardControlEditor';
 import { TimelineRow } from '../TimelineRow';
 import { HermesShrineSlotEditor, StygianWellSlotEditor } from './RoomInventoryPanel';
+import { SourceBadgedChip } from '@planner/ui/editor/rewards/TimelineChip';
 import { OfferConditionMark } from '@planner/ui/feedback/OfferConditionMark';
 import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 
@@ -62,13 +63,7 @@ export function TravelDealRestock({
       {presentation === 'row' ? (
         editor
       ) : (
-        <span className="travel-deal-restock-badged">
-          {editor}
-          <ArtworkIcon
-            className="corner-badge timeline-slot-badge timeline-travel-deal-badge"
-            source={traitIcon('RestockBoon')}
-          />
-        </span>
+        <SourceBadgedChip source={traitIcon('RestockBoon')}>{editor}</SourceBadgedChip>
       )}
       <OfferConditionMark conditions={[travelDealLineCondition(interactions, line)]} />
     </span>
