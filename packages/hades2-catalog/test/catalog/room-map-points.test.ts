@@ -244,6 +244,19 @@ describe('room map points', () => {
     });
   });
 
+  it('places the keepsake rack in every room that has one', () => {
+    for (const room of catalog.rooms.values)
+      expect([room.gameName, mapPoints(room).keepsakeRackPoint !== undefined]).toEqual([
+        room.gameName,
+        room.hasKeepsakeRack,
+      ]);
+    expect(catalog.rooms.byKey.N_PostBoss01?.mapPoints?.keepsakeRackPoint).toEqual({
+      id: 616857,
+      x: 8619.76,
+      y: 10844.47,
+    });
+  });
+
   it('places the Contract door in the rooms that declare a Zagreus Contract exit', () => {
     for (const room of catalog.rooms.values)
       expect([room.gameName, mapPoints(room).contractExitPoint !== undefined]).toEqual([
