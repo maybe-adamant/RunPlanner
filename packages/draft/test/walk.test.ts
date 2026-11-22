@@ -149,6 +149,51 @@ describe('draft rack keepsakes', () => {
   });
 });
 
+describe('draft Transcendent Embryo', () => {
+  const embryoSpec = (extra: Partial<DraftSpec>): DraftSpec => ({
+    loadout,
+    world: { godKeys: ['Zeus', 'Apollo', 'Hestia'], storyNpcByBiome: {}, fieldNpcsByBiome: {} },
+    basketByGiver: {},
+    rackKeepsakeKeys: [null, null, null],
+    ...extra,
+  });
+  /** The walk's Embryo transformations and Embryo findings after its first biomes. */
+  const drafted = (spec: DraftSpec, biomes: readonly number[]) => {
+    const walk = startDraftWalk(base, spec, 1);
+    for (const biome of biomes)
+      expect(walk.runBiome(biome, DEFAULT_DRAFT_BUDGET.maxStepsPerBiome), walk.failure).toBe(true);
+    return {
+      outcomes: walk.project.route.biomes.flatMap((plan) =>
+        (plan.topology?.occurrences ?? []).flatMap((occurrence) =>
+          Object.values(occurrence.transcendentEmbryoOutcomes ?? {}),
+        ),
+      ),
+      findings: walk.assembly.evaluation.findings.filter((finding) =>
+        finding.code.startsWith('transcendentEmbryo'),
+      ),
+    };
+  };
+
+  it("authors the starting Embryo's transformations", () => {
+    const result = drafted(
+      embryoSpec({ loadout: { ...loadout, startingKeepsakeKey: 'RandomBlessingKeepsake' } }),
+      [0, 1],
+    );
+    expect(result.outcomes.length).toBeGreaterThan(0);
+    expect(result.findings).toEqual([]);
+  });
+
+  // Equipped at Erebus's Postboss, the Embryo's eighth encounter falls in the Fields.
+  it("authors a rack Embryo's transformations", () => {
+    const result = drafted(
+      embryoSpec({ rackKeepsakeKeys: ['RandomBlessingKeepsake', null, null] }),
+      [0, 1, 2],
+    );
+    expect(result.outcomes.length).toBeGreaterThan(0);
+    expect(result.findings).toEqual([]);
+  });
+});
+
 /** Basket traits the walk holds, in the order they were first equipped. */
 function acquired(walk: DraftWalk, basket: readonly string[]): string[] {
   const order: string[] = [];

@@ -9,7 +9,9 @@ import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
   levelResolutionCandidateForProjectEvaluationAssembly,
   type SemanticFinding,
+  transcendentEmbryoBlessingValues,
 } from '@run-planner/engine/simulation';
+import type { Catalog } from '@run-planner/engine/catalog-schema';
 
 /** What a sampled repair borrows from the walk. */
 export interface DraftSampleContext {
@@ -39,6 +41,33 @@ export function sampleSteadyGrowth(
     const evaluation = context.evaluate({ kind: 'steadyGrowthOutcome', outcome, targetTraitKey });
     if (evaluation.kind === 'steadyGrowthOutcome' && !evaluation.result.selectedPossible) continue;
     if (context.apply({ kind: 'ReplaceSteadyGrowthTarget', outcome, targetTraitKey })) return true;
+  }
+  return false;
+}
+
+/**
+ * A Transcendent Embryo transformation: a random eligible blessing at the
+ * Embryo's rarity, or the empty no-op. A Chaos blessing is no trait the basket names.
+ */
+export function sampleTranscendentEmbryoOutcome(
+  context: DraftSampleContext,
+  catalog: Catalog,
+  outcome: Extract<SemanticAddress, { readonly kind: 'transcendentEmbryoOutcome' }>,
+): boolean {
+  const probe = context.evaluate({ kind: 'transcendentEmbryoOutcome', outcome, value: undefined });
+  if (probe.kind !== 'transcendentEmbryoOutcome') return false;
+  const values = probe.result.emptyNoOp
+    ? [null]
+    : context.shuffle(probe.result.eligibleBlessingKeys).map((blessingKey) => ({
+        blessingKey,
+        blessingValues: transcendentEmbryoBlessingValues(catalog, blessingKey, probe.result.rarity),
+      }));
+  for (const value of values) {
+    const evaluation = context.evaluate({ kind: 'transcendentEmbryoOutcome', outcome, value });
+    if (evaluation.kind === 'transcendentEmbryoOutcome' && !evaluation.result.selectedPossible)
+      continue;
+    if (context.apply({ kind: 'ReplaceTranscendentEmbryoTransformation', outcome, value }))
+      return true;
   }
   return false;
 }
