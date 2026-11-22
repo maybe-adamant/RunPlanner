@@ -5,9 +5,13 @@ import type {
   WorkspaceRoomActions,
   WorkspaceRoomLifecycleTimelineEntry,
   WorkspaceShipPhasePresentation,
+  WorkspaceInteractionCatalog,
 } from '@planner/projections/structured-workspace';
 import { roomMoments, roomTimelineSequence } from '@planner/projections/timelineSequence';
 import { liveMapMomentAt } from '@planner/ui/editor/biome/room-map/liveMapMoment';
+
+/** Rows with no results, in a room with no Boss draws. */
+const noControls = { interactions: {} as WorkspaceInteractionCatalog };
 
 type Entry = WorkspaceRoomLifecycleTimelineEntry;
 
@@ -68,7 +72,7 @@ describe('liveMapMomentAt', () => {
     [{ key: 'a1' }, { key: 'a2' }],
   );
   const sequence = roomTimelineSequence({ actions, doors: { leave: 'Leave row' } });
-  const moments = roomMoments(sequence, actions);
+  const moments = roomMoments(sequence, actions, noControls);
   const map = liveMap([
     { kind: 'event', key: 'entered' },
     { kind: 'action', actionKey: 'a1' },
@@ -124,6 +128,7 @@ describe('liveMapMomentAt', () => {
           phases: [ship],
         }),
         shipActions,
+        noControls,
       );
       return shown(liveMapMomentAt(wheelMap, shipMoments, 'selectWheel:wheel1'));
     };

@@ -3,7 +3,9 @@ import type {
   WorkspaceRewardControl,
   WorkspaceRoomLive,
   WorkspaceRoomActionRow,
+  WorkspaceRoomSummary,
 } from '@planner/projections/structured-workspace';
+import { rowMomentControls } from '@planner/projections/momentControls';
 import {
   requireWorkspaceInteraction,
   workspaceInteractionKey,
@@ -17,7 +19,7 @@ import { VerbPicker } from './VerbPicker';
 import { RowFlowField } from './rowFlow';
 import { usePendingField } from './rowFlowContext';
 import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
-import { roomActionInlineEditors } from './rowChoiceEditors';
+import { MomentControlList } from './MomentControlView';
 import { useTimelineVerbApplied } from './timelineMapStage';
 
 type Conversion = NonNullable<WorkspaceRewardControl['conversions']>[number];
@@ -244,13 +246,19 @@ export function RoomActionArtificerOutput({
 export function RoomActionInlineEditors({
   row,
   interactions,
+  room,
 }: {
   readonly row: WorkspaceRoomActionRow;
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly room: WorkspaceRoomSummary;
 }) {
   return (
     <>
-      {roomActionInlineEditors(row, interactions)}
+      <MomentControlList
+        controls={rowMomentControls(row, interactions)}
+        interactions={interactions}
+        room={room}
+      />
       {row.challengeSwitchOutcome === undefined ? null : (
         <RowFlowField field="outcome">
           <ChallengeSwitchOutcomeControls

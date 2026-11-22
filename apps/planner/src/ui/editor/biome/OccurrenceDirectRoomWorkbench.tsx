@@ -6,25 +6,18 @@ import type { OccurrenceAddress } from '@run-planner/engine/authored-project';
 import type { ReactNode } from 'react';
 import type {
   WorkspaceDoorContract,
-  WorkspaceEncounterEvents,
   WorkspaceInteractionCatalog,
   WorkspaceRoomActions,
-  WorkspaceRoomLifecycleBoundary,
   WorkspaceRoomSummary,
   WorkspaceShipPhasePresentation,
   WorkspaceBossDoorRewardStoreControl,
 } from '@planner/projections/structured-workspace';
-import { RoomActionsWorkbench, type TimelineBoundaryContent } from './OccurrenceRoomActions';
+import { RoomActionsWorkbench } from './OccurrenceRoomActions';
 import type { TimelineDoors } from './TimelineDoors';
 import { roomFeatureSections } from './room-features/roomFeatureSections';
 import { RoomOverviewSections } from './RoomOverviewSections';
 import { RoomEncounterStructureWorkbench } from './locals/RoomEncounterStructureWorkbench';
-import {
-  EncounterOutcomeControls,
-  EncounterPhaseControl,
-  EncounterStartControls,
-} from './locals/EncounterPhaseControl';
-import { AnomalyClearedControl } from './room-features/AnomalyControls';
+import { EncounterPhaseControl } from './locals/EncounterPhaseControl';
 import { FieldsWorkbench } from './locals/FieldsWorkbench';
 import { ShopWorkbench } from './commerce/ShopWorkbench';
 import { CandidatePicker } from './CandidatePicker';
@@ -155,35 +148,6 @@ export function BossDoorRewardPoolRow({
   }
 }
 
-/** The encounter choices one Timeline moment settles: its Fig Leaf skip and its outcome's. */
-export function EncounterEventControls({
-  controls,
-  interactions,
-  room,
-}: {
-  readonly controls: WorkspaceEncounterEvents;
-  readonly interactions: WorkspaceInteractionCatalog;
-  readonly room: WorkspaceRoomSummary;
-}) {
-  return (
-    <>
-      {controls.start === true ? (
-        <EncounterStartControls interactions={interactions} phase={controls.phase} />
-      ) : null}
-      {controls.choices.length === 0 ? null : (
-        <EncounterOutcomeControls
-          choices={new Set(controls.choices)}
-          interactions={interactions}
-          phase={controls.phase}
-        />
-      )}
-      {controls.choices.includes('anomalyCleared') ? (
-        <AnomalyClearedControl phase={controls.phase} room={room} />
-      ) : null}
-    </>
-  );
-}
-
 export function DirectRoomWorkbench({
   doors,
   idPrefix,
@@ -192,7 +156,6 @@ export function DirectRoomWorkbench({
   spawns,
   view,
   renderRoomActionRowContent,
-  renderLifecycleBoundaryContent,
 }: {
   /** The room's doors, on the Timeline that opens them. */
   readonly doors?: TimelineDoors | undefined;
@@ -211,15 +174,8 @@ export function DirectRoomWorkbench({
         readonly phases: readonly WorkspaceShipPhasePresentation[];
       };
   readonly renderRoomActionRowContent?: (row: WorkspaceRoomActions['rows'][number]) => ReactNode;
-  readonly renderLifecycleBoundaryContent?: (
-    boundary: WorkspaceRoomLifecycleBoundary,
-  ) => TimelineBoundaryContent | undefined;
 }) {
   const workbench = room.workbench;
-  const renderEncounterControls = (
-    controls: WorkspaceEncounterEvents,
-    at: WorkspaceInteractionCatalog = interactions,
-  ): ReactNode => <EncounterEventControls controls={controls} interactions={at} room={room} />;
   // Every phase's identity and customization are fixed on entry: the room Overview.
   const renderOverviewEncounterPhases = (): ReactNode =>
     room.encounterPhases.length === 0
@@ -268,13 +224,10 @@ export function DirectRoomWorkbench({
           encounterPhases={workbench.encounterPhases}
           idPrefix={idPrefix}
           interactions={interactions}
-          renderEncounterControls={renderEncounterControls}
+          room={room}
           {...(renderRoomActionRowContent === undefined
             ? {}
             : { renderRowContent: renderRoomActionRowContent })}
-          {...(renderLifecycleBoundaryContent === undefined
-            ? {}
-            : { renderBoundaryContent: renderLifecycleBoundaryContent })}
         />
       );
     case 'fields':
@@ -292,13 +245,10 @@ export function DirectRoomWorkbench({
           encounterPhases={workbench.encounterPhases}
           idPrefix={idPrefix}
           interactions={interactions}
-          renderEncounterControls={renderEncounterControls}
+          room={room}
           {...(renderRoomActionRowContent === undefined
             ? {}
             : { renderRowContent: renderRoomActionRowContent })}
-          {...(renderLifecycleBoundaryContent === undefined
-            ? {}
-            : { renderBoundaryContent: renderLifecycleBoundaryContent })}
         />
       );
     case 'shop':
@@ -315,13 +265,10 @@ export function DirectRoomWorkbench({
           {...(workbench.roomActions === undefined ? {} : { actions: workbench.roomActions })}
           idPrefix={idPrefix}
           interactions={interactions}
-          renderEncounterControls={renderEncounterControls}
+          room={room}
           {...(renderRoomActionRowContent === undefined
             ? {}
             : { renderRowContent: renderRoomActionRowContent })}
-          {...(renderLifecycleBoundaryContent === undefined
-            ? {}
-            : { renderBoundaryContent: renderLifecycleBoundaryContent })}
         />
       );
     case 'ship':
@@ -348,13 +295,10 @@ export function DirectRoomWorkbench({
           encounterPhases={room.encounterPhases}
           idPrefix={idPrefix}
           interactions={interactions}
-          renderEncounterControls={renderEncounterControls}
+          room={room}
           {...(renderRoomActionRowContent === undefined
             ? {}
             : { renderRowContent: renderRoomActionRowContent })}
-          {...(renderLifecycleBoundaryContent === undefined
-            ? {}
-            : { renderBoundaryContent: renderLifecycleBoundaryContent })}
         />
       );
   }

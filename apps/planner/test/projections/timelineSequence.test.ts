@@ -3,12 +3,16 @@ import type {
   WorkspaceRoomActions,
   WorkspaceRoomLifecycleTimelineEntry,
   WorkspaceShipPhasePresentation,
+  WorkspaceInteractionCatalog,
 } from '@planner/projections/structured-workspace';
 import {
   roomMoments,
   roomTimelineSequence,
   type TimelineSequenceItem,
 } from '@planner/projections/timelineSequence';
+
+/** Rows with no results, in a room with no Boss draws. */
+const noControls = { interactions: {} as WorkspaceInteractionCatalog };
 
 type Entry = WorkspaceRoomLifecycleTimelineEntry;
 
@@ -225,6 +229,7 @@ describe('roomTimelineSequence', () => {
         roomMoments(
           roomTimelineSequence({ actions, doors, phase: shipPhase, phases: [shipPhase] }),
           actions,
+          noControls,
         ).find((moment) => moment.key === 'selectWheel:wheel1')?.shows;
       expect(shows(unanchored)).toBe('event:wheels');
       expect(shows(anchored)).toBe('action:pick');
@@ -268,14 +273,16 @@ describe('roomMoments', () => {
     );
     const sequence = roomTimelineSequence({ actions, doors });
     expect(
-      roomMoments(sequence, actions).map(({ key, kind, caption, event, end, shows }) => ({
-        key,
-        kind,
-        caption,
-        ...(event === undefined ? {} : { event }),
-        ...(end === undefined ? {} : { end }),
-        ...(shows === undefined ? {} : { shows }),
-      })),
+      roomMoments(sequence, actions, noControls).map(
+        ({ key, kind, caption, event, end, shows }) => ({
+          key,
+          kind,
+          caption,
+          ...(event === undefined ? {} : { event }),
+          ...(end === undefined ? {} : { end }),
+          ...(shows === undefined ? {} : { shows }),
+        }),
+      ),
     ).toEqual([
       {
         key: 'event:start',
@@ -292,6 +299,28 @@ describe('roomMoments', () => {
         event: 'doorsOpened',
       },
       { key: 'leave', kind: 'event', caption: 'At: Leave room', end: true },
+    ]);
+  });
+
+  it("holds a Boss defeat's draws on the defeat of their own phase", () => {
+    const actions = roomActions(
+      [
+        boundary('defeat1', 'bossDefeated', { phaseKey: 'P1' }),
+        boundary('defeat2', 'bossDefeated', { phaseKey: 'P2' }),
+      ],
+      [],
+    );
+    const draws = {
+      ...noControls,
+      judgment: { address: { phaseKey: 'P2' } },
+      figurine: { address: { phaseKey: 'P1' } },
+    } as unknown as Parameters<typeof roomMoments>[2];
+    const kinds = roomMoments(roomTimelineSequence({ actions, doors }), actions, draws).map(
+      (moment) => [moment.key, moment.controls.map((control) => control.kind)],
+    );
+    expect(kinds.slice(0, 2)).toEqual([
+      ['event:defeat1', ['figurine']],
+      ['event:defeat2', ['judgment']],
     ]);
   });
 });

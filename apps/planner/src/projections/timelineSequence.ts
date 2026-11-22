@@ -1,5 +1,12 @@
+import {
+  boundaryMomentControls,
+  effectMomentControl,
+  encounterMomentControl,
+  rowMomentControls,
+  type MomentControl,
+  type MomentControlRoom,
+} from './momentControls';
 import type {
-  WorkspaceEncounterEvents,
   WorkspaceRoomActions,
   WorkspaceRoomLifecycleBoundary,
   WorkspaceRoomLifecycleTimelineEntry,
@@ -8,10 +15,6 @@ import type {
 
 type BoundaryEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'boundary' }>;
 type ActionEntry = Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'action' }>;
-type AutomaticEffectEntry = Extract<
-  WorkspaceRoomLifecycleTimelineEntry,
-  { readonly kind: 'automaticEffect' }
->;
 
 /**
  * One row of a room's Timeline (or a Ship phase's), in the order the Timeline shows them.
@@ -197,8 +200,6 @@ export interface RoomMoment {
    * the way out, which show the room as it is left.
    */
   readonly shows?: string;
-  /** The encounter choices the Timeline settles at this moment, as its row hosts them. */
-  readonly encounter?: WorkspaceEncounterEvents;
   /**
    * The gap right after the moment, where an action added at it goes; absent for the doors
    * and the way out, which stand at the walk's frontier.
@@ -206,18 +207,24 @@ export interface RoomMoment {
   readonly gap?: number;
   /** The action row the moment is, whose verb can be replaced in place. */
   readonly row?: string;
-  /** The room event the moment is, whose own content its Timeline line hosts. */
-  readonly boundary?: WorkspaceRoomLifecycleBoundary;
-  /** The automatic effects that settle at the moment, as the Timeline lists them under it. */
-  readonly effects?: readonly AutomaticEffectEntry[];
+  /**
+   * The choices the moment holds, in Timeline order: its own line's (a row's results, an
+   * event's encounter choices and a Boss defeat's draws), then the timed growths under it.
+   */
+  readonly controls: readonly MomentControl[];
 }
 
 /** The moments of a Timeline sequence: every row that is its own moment, in order. */
 export function roomMoments(
   sequence: readonly TimelineSequenceItem[],
   actions: WorkspaceRoomActions | undefined,
+  room: MomentControlRoom,
 ): readonly RoomMoment[] {
   const rowByKey = new Map((actions?.rows ?? []).map((row) => [row.key, row]));
+  const rowControls = (actionKey: string): readonly MomentControl[] => {
+    const row = rowByKey.get(actionKey);
+    return row === undefined ? [] : rowMomentControls(row, room.interactions);
+  };
   // A group is named by its phase chip or its Fields cage, which only rooms of several carry.
   const groupLabel = new Map<string, string>();
   for (const item of sequence) {
@@ -242,21 +249,27 @@ export function roomMoments(
       shows: key,
       caption: `At: ${entry.phaseTitle === undefined ? name : `${name} · ${entry.phaseTitle.phase}`}`,
       ...group('phaseKey' in entry.boundary ? entry.boundary.phaseKey : undefined),
-      ...(entry.supplement === undefined ? {} : { encounter: entry.supplement }),
       gap: entry.dropIndex,
-      boundary: entry.boundary,
+      controls: [
+        ...(entry.supplement === undefined ? [] : [encounterMomentControl(entry.supplement)]),
+        ...boundaryMomentControls(entry.boundary, room),
+      ],
     };
   };
   // A timed growth stands under the moment before it, which settles it.
-  const effects = new Map<string, AutomaticEffectEntry[]>();
+  const effects = new Map<string, MomentControl[]>();
   for (const item of sequence) {
     if (item.kind !== 'entry' || item.entry.kind !== 'automaticEffect' || item.moment === undefined)
       continue;
-    effects.set(item.moment, [...(effects.get(item.moment) ?? []), item.entry]);
+    const control = effectMomentControl(item.entry, actions);
+    if (control !== undefined)
+      effects.set(item.moment, [...(effects.get(item.moment) ?? []), control]);
   }
   const withEffects = (moment: RoomMoment): RoomMoment => {
     const settled = effects.get(moment.key);
-    return settled === undefined ? moment : { ...moment, effects: settled };
+    return settled === undefined
+      ? moment
+      : { ...moment, controls: [...moment.controls, ...settled] };
   };
   let wheelsOpened: string | undefined;
   const moments = sequence.flatMap((item): RoomMoment[] => {
@@ -270,8 +283,7 @@ export function roomMoments(
         const entry = item.entry;
         if (entry.kind === 'boundary') return [event(entry, key)];
         if (entry.kind !== 'action') return [];
-        const row = rowByKey.get(entry.actionKey);
-        const label = row?.label ?? '';
+        const label = rowByKey.get(entry.actionKey)?.label ?? '';
         const encounter = entry.supplement?.events;
         return [
           {
@@ -281,9 +293,12 @@ export function roomMoments(
             caption: `After: ${label}`,
             ...group(entry.phaseKey),
             shows: key,
-            ...(encounter === undefined ? {} : { encounter }),
             gap: entry.rank,
             row: entry.actionKey,
+            controls: [
+              ...rowControls(entry.actionKey),
+              ...(encounter === undefined ? [] : [encounterMomentControl(encounter)]),
+            ],
           },
         ];
       }
@@ -304,6 +319,7 @@ export function roomMoments(
               : wheelsOpened === undefined
                 ? {}
                 : { shows: wheelsOpened }),
+            controls: item.anchor === undefined ? [] : rowControls(item.anchor.actionKey),
           },
         ];
       case 'next':
@@ -316,10 +332,20 @@ export function roomMoments(
             label: 'Doors opened',
             event: 'doorsOpened',
             caption: 'At: Doors opened',
+            controls: [],
           },
         ];
       case 'leave':
-        return [{ key, kind: 'event', label: 'Leave room', end: true, caption: 'At: Leave room' }];
+        return [
+          {
+            key,
+            kind: 'event',
+            label: 'Leave room',
+            end: true,
+            caption: 'At: Leave room',
+            controls: [],
+          },
+        ];
     }
   });
   return moments.map(withEffects);

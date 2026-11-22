@@ -1,81 +1,35 @@
 import type { ReactNode } from 'react';
-import {
-  workspaceInteractionKey,
-  type WorkspaceInteractionCatalog,
-  type WorkspaceRoomSummary,
+import type {
+  WorkspaceInteractionCatalog,
+  WorkspaceRoomSummary,
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
-import { EncounterEventControls } from '../OccurrenceDirectRoomWorkbench';
-import { roomActionInlineEditors } from '../rowChoiceEditors';
-import { SteadyGrowthEffectRow } from '../SteadyGrowthEffectRow';
+import { MomentControlList } from '../MomentControlView';
 import { TimelineRowCompactContext } from '../timelineMapStage';
-import { TranscendentEmbryoEffectRow } from '../TranscendentEmbryoEffectRow';
 
 /**
- * The selected moment's choices under the map, each the control its Timeline line holds: what
- * the moment's event settles (its encounter choices, a Boss defeat's draws), the timed effects
- * that settle with it, and the outcomes of the moment's own pickup or fountain. A thing's own
- * follow-ups (a roll, a Twist, a switch's outcome, a keepsake, a locked door's fight) reopen
- * from its mark or its trail mark instead, and Travel Deal's restock from the restocked slot's.
+ * The selected moment's choices under the map, each the control its Timeline line holds: the
+ * moment's own results, its encounter choices, a Boss defeat's draws and the timed effects that
+ * settle with it. A thing's own follow-ups (a roll, a Twist, a switch's outcome, a keepsake, a
+ * locked door's fight) reopen from its mark or its trail mark instead, and Travel Deal's restock
+ * from the restocked slot's.
  */
 export function RoomMomentControls({
-  boundaryContent,
   interactions,
   moment,
   room,
 }: {
-  /** The rows the moment's event hosts on the Timeline, such as Judgment. */
-  readonly boundaryContent?: ReactNode;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly moment: RoomMoment | undefined;
   readonly room: WorkspaceRoomSummary;
 }): ReactNode {
-  if (moment === undefined) return null;
-  const actions = room.workbench.roomActions;
-  const row =
-    moment.row === undefined
-      ? undefined
-      : actions?.rows.find((candidate) => candidate.key === moment.row);
-  const effects = (moment.effects ?? []).flatMap((effect) => {
-    const key = workspaceInteractionKey(effect.address);
-    if (effect.effect === 'steadyGrowth') {
-      const control = actions?.steadyGrowth?.find(
-        (candidate) => workspaceInteractionKey(candidate.address) === key,
-      );
-      return control === undefined
-        ? []
-        : [<SteadyGrowthEffectRow control={control} interactions={interactions} key={key} />];
-    }
-    const control = actions?.transcendentEmbryo?.find(
-      (candidate) => workspaceInteractionKey(candidate.address) === key,
-    );
-    return control === undefined
-      ? []
-      : [<TranscendentEmbryoEffectRow control={control} interactions={interactions} key={key} />];
-  });
-  const results = row === undefined ? [] : roomActionInlineEditors(row, interactions);
-  if (
-    moment.encounter === undefined &&
-    boundaryContent == null &&
-    effects.length === 0 &&
-    results.length === 0
-  )
-    return null;
+  if (moment === undefined || moment.controls.length === 0) return null;
   return (
     <CopiedControlsScope suffix="--moment">
       <TimelineRowCompactContext.Provider value>
         <div aria-label="Moment choices" className="moment-controls" role="group">
-          {moment.encounter === undefined ? null : (
-            <EncounterEventControls
-              controls={moment.encounter}
-              interactions={interactions}
-              room={room}
-            />
-          )}
-          {boundaryContent}
-          {effects}
-          {results}
+          <MomentControlList controls={moment.controls} interactions={interactions} room={room} />
         </div>
       </TimelineRowCompactContext.Provider>
     </CopiedControlsScope>

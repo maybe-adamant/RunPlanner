@@ -20,7 +20,6 @@ import {
   type WorkspaceRoomSummary,
   type WorkspaceShipPhasePresentation,
   type WorkspaceRoomActions,
-  type WorkspaceRoomLifecycleBoundary,
   type WorkspaceRoomTab,
   type WorkspaceRunStateLauncher,
 } from '@planner/projections/structured-workspace';
@@ -32,7 +31,7 @@ import {
 import { doorEditorChosen } from '@planner/state/editorSessionSlice';
 import { useAppDispatch, useAppSelector } from '@planner/state/store';
 import { RunStateLauncher } from './RunStateSheet';
-import { RoomActionsWorkbench, type TimelineBoundaryContent } from './OccurrenceRoomActions';
+import { RoomActionsWorkbench } from './OccurrenceRoomActions';
 import { DirectRoomWorkbench, IncomingRewardSummary } from './OccurrenceDirectRoomWorkbench';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { roomKindIcon } from './roomIcon';
@@ -143,10 +142,6 @@ interface OccurrenceWorkbenchProps {
   readonly planEndRelation?: WorkspacePlanEndRelation;
   /** Exact room-owned additions to ordinary lifecycle rows. */
   readonly renderRoomActionRowContent?: (row: WorkspaceRoomActions['rows'][number]) => ReactNode;
-  /** Exact room-owned additions to ordinary lifecycle boundaries. */
-  readonly renderLifecycleBoundaryContent?: (
-    boundary: WorkspaceRoomLifecycleBoundary,
-  ) => TimelineBoundaryContent | undefined;
 }
 
 /** A room-local editor that consumes the structured workspace only. */
@@ -162,7 +157,6 @@ export function OccurrenceWorkbench({
   localVisit,
   room,
   renderRoomActionRowContent,
-  renderLifecycleBoundaryContent,
   runState,
   planEndRelation,
 }: OccurrenceWorkbenchProps) {
@@ -405,7 +399,11 @@ export function OccurrenceWorkbench({
         doors,
         ...(shipPhase === undefined ? {} : { phase: shipPhase, phases: shipPhases }),
       });
-  const moments = roomMoments(sequence, roomActions);
+  const moments = roomMoments(sequence, roomActions, {
+    interactions,
+    judgment: room.judgment,
+    figurine: room.figurine,
+  });
   // The Timeline's map shows what stands in the room at the moment; loaded only for a shown map.
   const liveMapLoader =
     moments.length === 0 ||
@@ -626,13 +624,6 @@ export function OccurrenceWorkbench({
                         controls={
                           <>
                             <RoomMomentControls
-                              {...(selectedMoment?.boundary === undefined
-                                ? {}
-                                : {
-                                    boundaryContent: renderLifecycleBoundaryContent?.(
-                                      selectedMoment.boundary,
-                                    )?.rows,
-                                  })}
                               interactions={interactions}
                               moment={selectedMoment}
                               room={room}
@@ -723,7 +714,6 @@ export function OccurrenceWorkbench({
       interactions={interactions}
       room={room}
       {...(renderRoomActionRowContent === undefined ? {} : { renderRoomActionRowContent })}
-      {...(renderLifecycleBoundaryContent === undefined ? {} : { renderLifecycleBoundaryContent })}
       view={view}
     />
   );
@@ -806,6 +796,7 @@ export function OccurrenceWorkbench({
                   : { actions: room.workbench.roomActions })}
                 interactions={interactions}
                 mode={{ kind: 'shipRepairs', rows: room.workbench.repairRows }}
+                room={room}
               />
             ) : room.workbench.kind === 'ship' ? (
               withRoomMap(renderDirectRoomWorkbench(shipPhaseView()))

@@ -28,11 +28,7 @@ import { doorNotesByTarget, type DoorNoteFor } from './doorNotes';
 
 /** The hidden door's chip on the Doors open row. */
 const hiddenDoorChip = 'hidden';
-import {
-  inspectorLifecycleBoundaryContent,
-  inspectorRoomActionContent,
-  StartRoomIdentityEditor,
-} from './BiomeInspectorControls';
+import { inspectorRoomActionContent, StartRoomIdentityEditor } from './BiomeInspectorControls';
 import { ReadOnlyFindingScope } from '@planner/ui/feedback/useFindingTarget';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { BatchExitPicker, LeaveByChoice, LeavePicker } from './LeavePicker';
@@ -467,9 +463,6 @@ function OccurrenceInspector({
       {...(node.localVisit === undefined ? {} : { localVisit: node.localVisit })}
       room={node.room}
       renderRoomActionRowContent={(row) => inspectorRoomActionContent(node.room, interactions, row)}
-      renderLifecycleBoundaryContent={(boundary) =>
-        inspectorLifecycleBoundaryContent(node.room, interactions, boundary)
-      }
       {...(node.runState === undefined ? {} : { runState: node.runState })}
       {...(navigationRevision === undefined ? {} : { navigationRevision })}
       {...(findingNavigationRevision === undefined ? {} : { findingNavigationRevision })}

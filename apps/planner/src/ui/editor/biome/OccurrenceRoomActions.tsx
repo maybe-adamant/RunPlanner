@@ -18,12 +18,11 @@ import { useAppDispatch, useAppSelector } from '@planner/state/store';
 import {
   requireWorkspaceInteraction,
   workspaceInteractionKey,
-  type WorkspaceEncounterEvents,
+  type WorkspaceRoomSummary,
   type WorkspaceEncounterPhase,
   type WorkspaceInteractionCatalog,
   type WorkspaceRoomActions,
   type WorkspaceRoomRerolls,
-  type WorkspaceRoomLifecycleBoundary,
   type WorkspaceRoomLifecycleTimelineEntry,
   type WorkspaceNotReachedEntry,
   type WorkspaceShipPhasePresentation,
@@ -40,10 +39,12 @@ import {
   useOptionalWorkspaceInteraction,
 } from '@planner/ui/controls/useWorkspaceInteraction';
 import { WorkspaceStageContext } from '../workspaceStage';
-export { SteadyGrowthEffectRow } from './SteadyGrowthEffectRow';
-import { SteadyGrowthEffectRow } from './SteadyGrowthEffectRow';
-export { TranscendentEmbryoEffectRow } from './TranscendentEmbryoEffectRow';
-import { TranscendentEmbryoEffectRow } from './TranscendentEmbryoEffectRow';
+import {
+  boundaryMomentControls,
+  effectMomentControl,
+  encounterMomentControl,
+} from '@planner/projections/momentControls';
+import { MomentControlList, MomentControlView } from './MomentControlView';
 import { LifecycleBoundaryRow } from './RoomLifecycleBoundaryRow';
 import { boundarySpokenLabel } from './lifecycleBoundaryLabel';
 import { TimelineRow } from './TimelineRow';
@@ -122,12 +123,6 @@ interface PendingRow {
   readonly before?: string;
   /** The map stage the row stands on once placed. */
   readonly mapStage: TimelineMapStage;
-}
-
-/** Room-owned boundary additions: editors on the boundary row and rows that follow it. */
-export interface TimelineBoundaryContent {
-  readonly editors?: ReactNode;
-  readonly rows?: ReactNode;
 }
 
 /**
@@ -240,10 +235,9 @@ export function RoomActionsWorkbench({
   encounterPhases,
   idPrefix,
   interactions,
-  renderEncounterControls,
   renderRowContent,
-  renderBoundaryContent,
   mode,
+  room,
 }: {
   readonly actions?: WorkspaceRoomActions;
   readonly children?: ReactNode;
@@ -252,19 +246,10 @@ export function RoomActionsWorkbench({
   readonly encounterPhases?: readonly WorkspaceEncounterPhase[];
   readonly idPrefix?: string;
   readonly interactions: WorkspaceInteractionCatalog;
-  /**
-   * Encounter/reward owner supplies a banner's encounter controls without a reverse import, read
-   * in `interactions` where a row is drawn from a staged edit.
-   */
-  readonly renderEncounterControls?: (
-    controls: WorkspaceEncounterEvents,
-    interactions?: WorkspaceInteractionCatalog,
-  ) => ReactNode;
   /** Consumer-owned leaf editor for one exact shared timeline row. */
   readonly renderRowContent?: (row: WorkspaceRoomActions['rows'][number]) => ReactNode;
-  readonly renderBoundaryContent?: (
-    boundary: WorkspaceRoomLifecycleBoundary,
-  ) => TimelineBoundaryContent | undefined;
+  /** The room whose Timeline this is, which owns its encounter choices and Boss draws. */
+  readonly room: WorkspaceRoomSummary;
   readonly mode:
     | { readonly kind: 'roomTimeline' }
     | {
@@ -572,13 +557,16 @@ export function RoomActionsWorkbench({
         {(encounterPhases ?? [])
           .filter((phase) => phase.timelineAnchor !== undefined)
           .map((phase) => (
-            <Fragment key={workspaceInteractionKey(phase.address)}>
-              {renderEncounterControls?.({
+            <MomentControlView
+              control={encounterMomentControl({
                 phase,
                 start: true,
                 choices: unenteredOutcomeChoices,
               })}
-            </Fragment>
+              interactions={interactions}
+              key={workspaceInteractionKey(phase.address)}
+              room={room}
+            />
           ))}
         {roomDoors === undefined ? null : (
           <>
@@ -611,7 +599,9 @@ export function RoomActionsWorkbench({
     if (supplement === undefined) return null;
     // A Nemesis interaction is its row's own sentence, her answer included.
     const events = 'kind' in supplement ? supplement.events : supplement;
-    return events === undefined ? null : (renderEncounterControls?.(events, at) ?? null);
+    return events === undefined ? null : (
+      <MomentControlView control={encounterMomentControl(events)} interactions={at} room={room} />
+    );
   };
   const publishedInteractions = interactions;
   const shipPhases = mode.kind === 'shipPhase' ? mode.phases : undefined;
@@ -658,12 +648,10 @@ export function RoomActionsWorkbench({
         (candidate) =>
           candidate.kind === 'action' && candidate.actionKey === entry.triggerActionKey,
       );
-    const content = renderBoundaryContent?.(entry.boundary);
     const boundary = entry.boundary;
     const doorsOpen = boundary.kind === 'doorsOpened' && !doorsWait ? roomDoors : undefined;
-    const modifiers = [renderSupplement(entry.supplement), content?.editors].filter(
-      (node) => node !== null && node !== undefined && node !== false,
-    );
+    const supplement = renderSupplement(entry.supplement);
+    const modifiers = supplement === null ? [] : [supplement];
     // A fight's gold sits on its end banner, or where a boss phase has none, on its defeat;
     // a Nemesis bet the phase settles is summed into it. A room's urn gold shows as it is entered.
     const fightGold =
@@ -705,7 +693,11 @@ export function RoomActionsWorkbench({
               }
             : {})}
         />
-        {content?.rows}
+        <MomentControlList
+          controls={boundaryMomentControls(boundary, room)}
+          interactions={interactions}
+          room={room}
+        />
       </Fragment>
     );
   };
@@ -1078,7 +1070,7 @@ export function RoomActionsWorkbench({
                           rowKey={row.key}
                         />
                       )}
-                      <RoomActionInlineEditors interactions={interactions} row={row} />
+                      <RoomActionInlineEditors interactions={interactions} room={room} row={row} />
                       <RoomActionEntryAnchor row={row} />
                       {nemesisInteraction !== undefined && nemesisValue === null ? (
                         <RowFlowField field="event">
@@ -1178,32 +1170,15 @@ export function RoomActionsWorkbench({
   const renderAutomaticEffect = (
     entry: Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'automaticEffect' }>,
   ): ReactNode[] => {
-    if (entry.effect === 'steadyGrowth') {
-      const control = actions?.steadyGrowth?.find(
-        (candidate) =>
-          workspaceInteractionKey(candidate.address) === workspaceInteractionKey(entry.address),
-      );
-      return control === undefined
-        ? []
-        : [
-            <SteadyGrowthEffectRow
-              control={control}
-              interactions={interactions}
-              key={workspaceInteractionKey(control.address)}
-            />,
-          ];
-    }
-    const control = actions?.transcendentEmbryo?.find(
-      (candidate) =>
-        workspaceInteractionKey(candidate.address) === workspaceInteractionKey(entry.address),
-    );
+    const control = effectMomentControl(entry, actions);
     return control === undefined
       ? []
       : [
-          <TranscendentEmbryoEffectRow
+          <MomentControlView
             control={control}
             interactions={interactions}
-            key={workspaceInteractionKey(control.address)}
+            key={control.key}
+            room={room}
           />,
         ];
   };

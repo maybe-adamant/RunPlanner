@@ -12,6 +12,7 @@ const event = (name: string, gap: number): RoomMoment => ({
   label: name,
   caption: `At: ${name}`,
   gap,
+  controls: [],
 });
 const row = (name: string, gap: number): RoomMoment => ({
   key: `action:${name}`,
@@ -20,12 +21,14 @@ const row = (name: string, gap: number): RoomMoment => ({
   caption: `After: ${name}`,
   gap,
   row: name,
+  controls: [],
 });
 const doors: RoomMoment = {
   key: 'doorsOpened',
   kind: 'event',
   label: 'Doors opened',
   caption: 'At: Doors opened',
+  controls: [],
 };
 const leave: RoomMoment = {
   key: 'leave',
@@ -33,6 +36,7 @@ const leave: RoomMoment = {
   label: 'Leave',
   caption: 'At: Leave',
   end: true,
+  controls: [],
 };
 
 // Entered, cleared, two rows taken; the walk's frontier is after the second row (gap 2).
