@@ -91,6 +91,7 @@ import {
   sampleKeepsakeEquipResult,
   sampleLevelResolution,
   sampleSteadyGrowth,
+  sampleTranscendentEmbryoOutcome,
   type DraftSampleContext,
 } from './samples';
 import { draftProvider, type DraftGodSchedule, type DraftSupply } from './schedule';
@@ -1162,6 +1163,12 @@ export class DraftWalk {
       case 'steadyGrowthOutcomeMissing':
       case 'steadyGrowthOutcomeUnavailable':
         return origin.kind === 'steadyGrowthOutcome' && sampleSteadyGrowth(this.samples, origin);
+      case 'transcendentEmbryoOutcomeMissing':
+      case 'transcendentEmbryoOutcomeUnavailable':
+        return (
+          origin.kind === 'transcendentEmbryoOutcome' &&
+          sampleTranscendentEmbryoOutcome(this.samples, this.catalog, origin)
+        );
       // A Nemesis combat's kill race: the draft wins it, as plans did before it was asked.
       case 'nemesisBetOutcomeMissing':
         return (
