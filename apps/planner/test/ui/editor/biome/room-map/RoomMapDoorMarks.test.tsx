@@ -153,6 +153,41 @@ describe('room map door marks', () => {
     );
   });
 
+  it("presses a second reroll of the door at the first reroll's moment", async () => {
+    const room = createOccurrenceAddress(goldenFBiome, createOccurrenceId('golden-f-b2-e1'));
+    const project = applyProjectCommand(loadUnderworldFGCheckpoint(), catalog, {
+      kind: 'ReplaceManualArcanaSelection',
+      route: createRouteAddress('Underworld'),
+      arcanaKeys: ['DoorReroll'],
+    });
+    const view = await roomTimeline(project, room);
+    const pressReroll = async () => {
+      await view.user.click(doorMark(2));
+      const popover = screen.getByRole('dialog', { name: 'Door 2' });
+      await view.user.click(within(popover).getByRole('button', { name: 'Reroll' }));
+      const reward = (await screen.findAllByRole('option')).find(
+        (option) => option.getAttribute('aria-disabled') !== 'true',
+      )!;
+      await view.user.click(reward);
+    };
+    const rerolls = () =>
+      roomOf(view, room).roomActions.order.filter((reference) => reference.kind === 'reroll');
+    await selectMoment(view, 'At: Doors opened');
+    await pressReroll();
+    await waitFor(() => expect(rerolls()).toHaveLength(1));
+    // The map stays at the first reroll's own moment.
+    await waitFor(() => expect(strip().getAttribute('aria-valuetext')).toMatch(/Reroll/));
+    await view.user.keyboard('{Escape}');
+    await pressReroll();
+    // A second press, not a change to the first.
+    await waitFor(() =>
+      expect(rerolls()).toEqual([
+        expect.objectContaining({ target: expect.objectContaining({ exitKey: 'exit2' }) }),
+        expect.objectContaining({ target: expect.objectContaining({ exitKey: 'exit2' }) }),
+      ]),
+    );
+  });
+
   it('leaves by the clicked door at Leave room', async () => {
     const room = createOccurrenceAddress(goldenFBiome, createOccurrenceId('golden-f-b5-e1'));
     const view = await roomTimeline(createGoldenFGHIProject(), room);

@@ -1484,10 +1484,13 @@ export function VerbPicker({
       : itemKey === undefined
         ? ([...loaded.items.values()][0] ?? [])
         : (loaded.items.get(itemKey) ?? []);
+  // A press naming its target lists only the presses, never a placed press's own way.
   const entries =
-    acts === undefined
-      ? listed
-      : listed.filter((entry) => entry.acts === undefined || entry.acts === acts);
+    rerollTarget !== undefined
+      ? listed.filter((entry) => entry.take.kind === 'rerollPress')
+      : acts === undefined
+        ? listed
+        : listed.filter((entry) => entry.acts === undefined || entry.acts === acts);
   const shown: readonly WorkspaceVerbMenuEntry[] =
     entries.length > 0 || current === undefined
       ? entries

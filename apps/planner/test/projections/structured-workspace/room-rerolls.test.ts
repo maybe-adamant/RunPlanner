@@ -152,6 +152,31 @@ describe('Room door rerolls', () => {
     ).toBeUndefined();
   });
 
+  it("offers another press beside the press's own way at its map moment", async () => {
+    const once = await append(base, doorKey(door2To));
+    const room = requireWorkspaceBiome(
+      projectStructuredWorkspaceFixture(once).workspace,
+      'F',
+    ).nodes.find(
+      (node) => node.kind === 'occurrenceWorkbench' && node.room.occurrenceId === source,
+    );
+    if (room?.kind !== 'occurrenceWorkbench') throw new Error('missing the room');
+    const actions = room.room.roomActions!;
+    const live = actions.live!;
+    const press = actions.rows.find((row) => row.reference.kind === 'reroll')!;
+    const menuTakes = (position: Parameters<typeof live.menuAt>[0]) =>
+      [...(live.menuAt(position).load()?.items.values() ?? [])].flatMap((entries) =>
+        entries.map((entry) => [entry.acts, entry.take.kind]),
+      );
+    const fresh = [undefined, 'rerollPress'];
+    expect(menuTakes({ kind: 'gap', index: live.frontier })).toEqual([fresh]);
+    // The press's own way first, then the gap's new press.
+    expect(menuTakes({ kind: 'moment', index: live.frontier, rowKey: press.key })).toEqual([
+      [press.key, 'staged'],
+      fresh,
+    ]);
+  });
+
   it('lists presses in order, labels each door first to final and edits a row', async () => {
     const twice = await append(await append(base, doorKey(door2To)), doorKey(doorTo), 1);
     const projected = projectStructuredWorkspaceFixture(twice);

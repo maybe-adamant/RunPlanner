@@ -417,8 +417,9 @@ export function projectRoomLive(input: {
         ? undefined
         : positionMenu({ kind: 'row', rowKey: position.rowKey });
     const loadable = Object.freeze({
-      // The moment's own row lists its thing's verbs in place; every other thing, and every
-      // other part of the same object, the gap's.
+      // The moment's own row lists its thing's verbs in place; every other thing, every other
+      // part of the same object and each new row the object makes there (another reroll press),
+      // the gap's.
       load: (): WorkspaceVerbMenus | undefined => {
         const atGap = gapMenu.load();
         const atRow = rowMenu?.load();
@@ -426,8 +427,9 @@ export function projectRoomLive(input: {
         const items = new Map(atGap?.items ?? []);
         for (const [key, own] of atRow.items) {
           const acted = new Set(own.map((entry) => entry.acts));
-          const others = (items.get(key) ?? []).filter(
-            (entry) => entry.acts !== undefined && !acted.has(entry.acts),
+          const listed = new Set(own.map((entry) => entry.key));
+          const others = (items.get(key) ?? []).filter((entry) =>
+            entry.acts === undefined ? !listed.has(entry.key) : !acted.has(entry.acts),
           );
           items.set(key, Object.freeze([...own, ...others]));
         }
