@@ -254,11 +254,14 @@ export function RoomActionInlineEditors({
   return (
     <>
       <MomentControlList
-        // A reroll's sentence holds its drawn reward and restocked slots in place.
+        // A reroll's sentence holds its drawn reward and restocked slots in place, and a
+        // purchase's Restock line follows its row.
         controls={rowMomentControls(row, {
           interactions,
           keepsakeSelection: room.keepsakeSelection,
-        }).filter((control) => control.kind !== 'featureRollSlots')}
+        }).filter(
+          (control) => control.kind !== 'featureRollSlots' && control.kind !== 'travelDeal',
+        )}
         interactions={interactions}
         room={room}
       />

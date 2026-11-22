@@ -24,6 +24,7 @@ import { TranscendentEmbryoEffectRow } from './TranscendentEmbryoEffectRow';
 import { KeepsakeEquipResultLauncher } from '../KeepsakePickers';
 import { FeatureRollSlots } from './commerce/FeatureRollInteract';
 import { RerollResultPicker } from './RoomRerolls';
+import { TravelDealLine, TravelDealRestock } from './commerce/PurchaseRowControls';
 
 /** The encounter choices one Timeline moment settles: its Fig Leaf skip and its outcome's. */
 function EncounterEventControls({
@@ -117,6 +118,12 @@ export function MomentControlView({
           label={control.label}
           slots={control.featureRoll.slots}
         />
+      );
+    case 'travelDeal':
+      return presentation === 'row' ? (
+        <TravelDealLine interactions={interactions} line={control.line} />
+      ) : (
+        <TravelDealRestock interactions={interactions} line={control.line} />
       );
     case 'traitOffer':
       return (

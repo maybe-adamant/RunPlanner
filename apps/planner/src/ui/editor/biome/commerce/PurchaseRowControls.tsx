@@ -28,12 +28,7 @@ export function TravelDealLine({
       aria-label="Restock"
       hooked
       notice
-      editors={
-        <span className="offer-condition-line">
-          {travelDealLineEditor(interactions, line)}
-          <OfferConditionMark conditions={[travelDealLineCondition(interactions, line)]} />
-        </span>
-      }
+      editors={<TravelDealRestock interactions={interactions} line={line} />}
       data-travel-deal-line=""
       kind="continuation"
       label={
@@ -43,6 +38,22 @@ export function TravelDealLine({
         </>
       }
     />
+  );
+}
+
+/** The restocked item with its offer condition: the Restock line's control and its moment's chip. */
+export function TravelDealRestock({
+  interactions,
+  line,
+}: {
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly line: NonNullable<WorkspaceRoomActionRow['travelDealLine']>;
+}) {
+  return (
+    <span className="offer-condition-line">
+      {travelDealLineEditor(interactions, line)}
+      <OfferConditionMark conditions={[travelDealLineCondition(interactions, line)]} />
+    </span>
   );
 }
 

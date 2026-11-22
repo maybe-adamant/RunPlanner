@@ -326,6 +326,37 @@ describe('the item Travel Deal restocks, its own decision after the purchase', (
     );
     await expectOneEdit(view, before);
   });
+
+  it('sets the restocked item from its chip under the purchase’s moment on the rail', async () => {
+    const view = await openRoom(unbought(), shop);
+    await view.user.click(await waitFor(() => liveChip('World Shop')));
+    await view.user.click(await screen.findByRole('option', { name: 'Buy Max Health' }));
+    await waitFor(() => expect(restockLine()).toBeTruthy());
+    const rail = () => screen.getByRole('slider', { name: 'Moment' });
+    const chip = () =>
+      within(within(rail()).getByRole('group', { name: /Max Health/ })).getByRole('button', {
+        name: 'Travel Deal Item',
+      });
+    const lineItem = () => within(restockLine()).getByRole('button', { name: 'Travel Deal Item' });
+    const was = lineItem().getAttribute('data-hint');
+    expect(chip().getAttribute('data-hint')).toBe(was);
+    const before = history(view);
+    await view.user.click(chip());
+    const picker = await waitFor(() => {
+      const open = document.querySelector<HTMLElement>('.contextual-picker-popover');
+      expect(open?.querySelector('[role="option"][data-selected-value="true"]')).not.toBeNull();
+      return open!;
+    });
+    await view.user.click(
+      picker.querySelector<HTMLElement>(
+        '[role="option"]:not([aria-disabled="true"]):not([data-selected-value="true"])',
+      )!,
+    );
+    // The chip and the Timeline's Restock line edit the same restock.
+    await waitFor(() => expect(lineItem().getAttribute('data-hint')).not.toBe(was));
+    expect(chip().getAttribute('data-hint')).toBe(lineItem().getAttribute('data-hint'));
+    await expectOneEdit(view, before);
+  });
 });
 
 describe('a locked door’s fight as a step of its unlock', () => {

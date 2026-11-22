@@ -54,6 +54,8 @@ function roomActions(
     readonly key: string;
     readonly reference?: object;
     readonly featureRoll?: object;
+    readonly traitOffer?: object;
+    readonly travelDealLine?: object;
   }[],
   options: { readonly live?: boolean; readonly frontier?: number; readonly doorsWait?: true } = {},
 ): WorkspaceRoomActions {
@@ -69,6 +71,8 @@ function roomActions(
       label: `Row ${row.key}`,
       reference: row.reference ?? { kind: 'collect' },
       ...(row.featureRoll === undefined ? {} : { featureRoll: row.featureRoll }),
+      ...(row.traitOffer === undefined ? {} : { traitOffer: row.traitOffer }),
+      ...(row.travelDealLine === undefined ? {} : { travelDealLine: row.travelDealLine }),
     })),
     ...(options.live === true
       ? {
@@ -374,5 +378,26 @@ describe('roomMoments', () => {
       { key: 'action:r2', face: 'reroll', controls: ['rerollResult:doors:r2'] },
       { key: 'action:roll', face: 'rerollStygianWell', controls: ['featureRollSlots'] },
     ]);
+  });
+
+  it("holds a purchase's Travel Deal restock on its moment, after the purchase's own result", () => {
+    const travelDealLine = { kind: 'worldShop', offer: {} };
+    const actions = roomActions(
+      [action('buy', 1), action('other', 2)],
+      [
+        {
+          key: 'buy',
+          reference: { kind: 'interactShopOffer' },
+          traitOffer: { address: { kind: 'route', routeKey: 'Underworld' } },
+          travelDealLine,
+        },
+        { key: 'other', reference: { kind: 'interactShopOffer' } },
+      ],
+    );
+    const moments = roomMoments(roomTimelineSequence({ actions, doors }), actions, noControls);
+    const purchase = moments.find((moment) => moment.key === 'action:buy')!;
+    expect(purchase.controls.map((control) => control.kind)).toEqual(['traitOffer', 'travelDeal']);
+    expect(purchase.controls[1]).toMatchObject({ line: travelDealLine });
+    expect(moments.find((moment) => moment.key === 'action:other')!.controls).toEqual([]);
   });
 });

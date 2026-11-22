@@ -42,6 +42,11 @@ export type MomentControl = { readonly key: string } &
         readonly featureRoll: NonNullable<WorkspaceRoomActionRow['featureRoll']>;
         readonly label: string;
       }
+    /** The item a purchase's Travel Deal restocks, its own decision after the purchase. */
+    | {
+        readonly kind: 'travelDeal';
+        readonly line: NonNullable<WorkspaceRoomActionRow['travelDealLine']>;
+      }
     | { readonly kind: 'traitOffer'; readonly control: WorkspaceTraitOfferControl }
     | { readonly kind: 'levelResolution'; readonly control: WorkspaceLevelResolutionControl }
     | {
@@ -89,8 +94,8 @@ export interface MomentControlRoom {
 /**
  * An action row's own results in reading order: a reroll's drawn reward or restocked slots,
  * its trait offers, Pom levels, Anvil results,
- * Path of Stars screens, the fountain's target, the outcome of a switch it presses, then the
- * equip result of the keepsake a rack use takes.
+ * Path of Stars screens, the fountain's target, the outcome of a switch it presses, the
+ * equip result of the keepsake a rack use takes, then the item its Travel Deal restocks.
  */
 export function rowMomentControls(
   row: WorkspaceRoomActionRow,
@@ -181,6 +186,9 @@ export function rowMomentControls(
             selection: keepsakeSelection,
           } as const,
         ]),
+    ...(row.travelDealLine === undefined
+      ? []
+      : [{ kind: 'travelDeal', key: `travelDeal:${row.key}`, line: row.travelDealLine } as const]),
   ];
 }
 
