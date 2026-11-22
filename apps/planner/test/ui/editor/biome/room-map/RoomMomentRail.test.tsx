@@ -132,7 +132,7 @@ describe('room moment rail', () => {
     expect(document.querySelector('.contextual-picker-popover')?.textContent).toContain('As drawn');
   });
 
-  it("holds a Boss defeat's draws once, at its own defeat, behind one more", async () => {
+  it("holds a Boss defeat's draws once each, as chips at its own defeat", async () => {
     const { application, user } = renderWorkspace(
       loadUnderworldAutomaticBossCheckpoint(),
       'Underworld',
@@ -149,10 +149,9 @@ describe('room moment rail', () => {
     expect(timeline().getAllByRole('button', { name: 'Edit Judgment' })).toHaveLength(1);
     const choices = chipsOf('At: Boss defeated')!;
     expect(within(choices).getAllByRole('button', { name: 'Edit Judgment' })).toHaveLength(1);
-    await user.click(within(choices).getByRole('button', { name: '1 more' }));
-    const more = await screen.findByRole('dialog', { name: 'At: Boss defeated' });
-    expect(within(more).getAllByRole('button', { name: 'Edit Crystal Figurine' })).toHaveLength(1);
-    await user.keyboard('{Escape}');
+    expect(within(choices).getAllByRole('button', { name: 'Edit Crystal Figurine' })).toHaveLength(
+      1,
+    );
     // The draws' dialog is the Timeline's: the chip opens it there, never a second one.
     await user.click(
       within(chipsOf('At: Boss defeated')!).getByRole('button', { name: 'Edit Judgment' }),

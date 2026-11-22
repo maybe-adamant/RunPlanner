@@ -1,4 +1,3 @@
-import * as Popover from '@radix-ui/react-popover';
 import {
   useEffect,
   useLayoutEffect,
@@ -17,7 +16,7 @@ import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { IconToggleLock } from '@planner/ui/controls/IconToggle';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
 import { liveThingIcon } from '../liveThingIcon';
-import { MomentControlList, MomentControlView } from '../MomentControlView';
+import { MomentControlList } from '../MomentControlView';
 import { TimelineEventIcon } from '../TimelineEventIcon';
 
 /** A moment's face: the room event it marks, or the thing its action takes or uses. */
@@ -66,8 +65,8 @@ function MomentTickFace({
 
 /**
  * The room's Timeline moments under its map as a scrollable rail: each tick is the moment's
- * face, lifecycle moments with nothing to decide stand narrow, and under each tick its
- * choices are the same controls its Timeline line holds, shown as chips. Phase and cage
+ * face, lifecycle moments with nothing to decide stand narrow, and under each tick all its
+ * choices are the same controls its Timeline lines hold, each shown as a chip. Phase and cage
  * groups band under the ticks; the caption names the moment the map shows.
  */
 export function RoomMomentRail({
@@ -224,12 +223,11 @@ export function RoomMomentRail({
             style={{ gridTemplateColumns: `repeat(${moments.length}, max-content)` }}
           >
             {moments.map((moment, index) => {
-              const [first, ...rest] = moment.controls;
               const isSelected = moment.key === selected;
               return (
                 <div
                   className="moment-rail-tick"
-                  data-decided={first === undefined ? undefined : ''}
+                  data-decided={moment.controls.length === 0 ? undefined : ''}
                   data-kind={moment.kind}
                   data-moment={moment.key}
                   data-selected={isSelected ? '' : undefined}
@@ -247,7 +245,7 @@ export function RoomMomentRail({
                     <MomentTickFace biomeKey={room.address.biomeKey} moment={moment} />
                   </button>
                   <span aria-hidden="true" className="moment-rail-node" />
-                  {first === undefined ? null : (
+                  {moment.controls.length === 0 ? null : (
                     <div
                       aria-label={moment.caption}
                       className="moment-rail-chips"
@@ -258,46 +256,13 @@ export function RoomMomentRail({
                       role="group"
                     >
                       <CopiedControlsScope suffix="--rail">
-                        <MomentControlView
-                          control={first}
+                        <MomentControlList
+                          controls={moment.controls}
                           interactions={interactions}
                           presentation="chip"
                           room={room}
                         />
                       </CopiedControlsScope>
-                      {rest.length === 0 ? null : (
-                        <Popover.Root>
-                          <Popover.Trigger asChild>
-                            <button
-                              aria-label={`${rest.length} more`}
-                              className="moment-rail-more"
-                              type="button"
-                            >
-                              +{rest.length}
-                            </button>
-                          </Popover.Trigger>
-                          <Popover.Portal>
-                            <Popover.Content
-                              align="center"
-                              aria-label={moment.caption}
-                              className="contextual-picker-popover moment-rail-popover"
-                              collisionPadding={12}
-                              sideOffset={6}
-                            >
-                              <CopiedControlsScope suffix="--rail-more">
-                                <div className="moment-controls">
-                                  <MomentControlList
-                                    controls={moment.controls}
-                                    interactions={interactions}
-                                    presentation="mark"
-                                    room={room}
-                                  />
-                                </div>
-                              </CopiedControlsScope>
-                            </Popover.Content>
-                          </Popover.Portal>
-                        </Popover.Root>
-                      )}
                     </div>
                   )}
                 </div>

@@ -3770,31 +3770,6 @@ span.hub-board-status-line {
   height: 18px;
 }
 
-/* More choices than the one chip: a dashed count, unlike any level badge. */
-.moment-rail-more {
-  min-width: 22px;
-  height: 18px;
-  padding: 0 4px;
-  border: 1px dashed #6b6c78;
-  border-radius: 4px;
-  background: none;
-  color: var(--timeline-marker-text, #b9b4a6);
-  font-size: 0.64rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.moment-rail-more:hover,
-.moment-rail-more[data-state='open'] {
-  border-color: var(--legend-selection);
-  color: var(--legend-selection);
-}
-
-.moment-rail-popover {
-  padding: 8px 10px;
-}
-
 .moment-rail-band {
   grid-row: 2;
   margin: 2px 1px 0;

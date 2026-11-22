@@ -557,8 +557,8 @@ Timeline lines hold, editing the same values, each as one chip: a pickup's resul
 (its trait offer, Pom, Anvil and Path of Stars, the Phial target), a switch's
 outcome, Nemesis's answer, a wheel's pick, its encounter choices (Fig Leaf, the
 Gorgon condition, the Aetos wave, the Nemesis bet, Anomaly cleared), a Boss
-defeat's draws and the timed growths it settles. The first stands as a chip and the
-rest behind a count that opens them all; choosing one also selects its moment. Each
+defeat's draws and the timed growths it settles. Every choice shows; choosing one
+also selects its moment. Each
 choice's dialog is the Timeline's own. Other follow-ups (a roll, a Twist, a
 keepsake, a locked door's fight) reopen from their mark or trail mark, and a Travel
 Deal restock from the restocked slot's; an encounter's identity and customization
