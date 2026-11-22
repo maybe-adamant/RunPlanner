@@ -1009,7 +1009,7 @@ function requiredDeadlineCopy(
       return 'before leaving';
     case 'encounterStarted':
       return 'before the fight';
-    case 'endEffects':
+    case 'encounterEnd':
       return 'before this phase ends';
     case 'action': {
       const actionKey = evidenceString(finding.evidence.deadlineAction);

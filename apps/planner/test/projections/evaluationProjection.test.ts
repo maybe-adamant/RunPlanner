@@ -762,7 +762,7 @@ describe('a required item left unplaced', () => {
     [{ deadline: 'doorsOpened' }, 'Use Fountain before the doors open'],
     [{ deadline: 'leave' }, 'Use Fountain before leaving'],
     [{ deadline: 'encounterStarted', deadlinePhase: 'Combat1' }, 'Use Fountain before the fight'],
-    [{ deadline: 'endEffects', deadlinePhase: 'Combat1' }, 'Use Fountain before this phase ends'],
+    [{ deadline: 'encounterEnd', deadlinePhase: 'Combat1' }, 'Use Fountain before this phase ends'],
     [
       { deadline: 'action', deadlineAction: roomActionKey({ kind: 'interactEris' }) },
       'Use Fountain before meeting Eris',

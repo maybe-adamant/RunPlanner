@@ -233,6 +233,21 @@ describe('Ship timeline tab recovery', () => {
     expect(screen.queryByRole('region', { name: 'Phase 1 ship phase' })).toBeNull();
   });
 
+  it('carries the fight gold on Combat ended, not on the later Encounter ended', async () => {
+    const { user } = renderOccurrenceWorkbench(
+      loadSurfaceNOPQProject(),
+      'Surface',
+      'O',
+      occurrenceById(oOccurrenceIds.combat04),
+    );
+    await user.click(screen.getByRole('tab', { name: 'Phase 1 Timeline' }));
+    const phase = screen.getByRole('region', { name: 'Phase 1 ship phase' });
+    const marker = (kind: string) =>
+      phase.querySelector<HTMLElement>(`[data-boundary-kind="${kind}"]`)!;
+    expect(marker('combatEnded').querySelector('.timeline-banner-gold')).not.toBeNull();
+    expect(marker('encounterEnd').querySelector('.timeline-banner-gold')).toBeNull();
+  });
+
   it.each(['actions', 'shipCombat2Actions', 'shipInactiveRepair'] as const)(
     'recovers unavailable %s without showing a combined timeline',
     async (initialTab) => {
