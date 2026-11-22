@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RoomMapViewport } from '@planner/ui/room-maps/RoomMapViewport';
+import { useAppScale } from '@planner/ui/shell/useAppScale';
 
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500);
@@ -196,5 +197,121 @@ describe('RoomMapViewport', () => {
     expect(frame.style.width).toBe('505px');
     expect(frame.style.height).toBe('674px');
     expect([scroll.scrollLeft, scroll.scrollTop]).toEqual([2.5, 144.5]);
+  });
+});
+
+describe('RoomMapViewport zoom shortcuts', () => {
+  function AppScale() {
+    useAppScale();
+    return null;
+  }
+  const appScale = () => document.documentElement.style.getPropertyValue('--app-scale');
+
+  function renderMaps() {
+    const asset = {
+      gameName: 'H_Combat04',
+      imageName: 'H_Combat04',
+      src: '/map.webp',
+      isPlaceholder: false,
+    };
+    render(
+      <>
+        <AppScale />
+        <RoomMapViewport asset={asset} title="Timeline" />
+        <RoomMapViewport asset={asset} title="Overview" />
+        <input aria-label="Elsewhere" />
+      </>,
+    );
+    return (['Timeline', 'Overview'] as const).map((title) => {
+      const image = screen.getByRole('img', { name: `Map of ${title}` });
+      Object.defineProperties(image, {
+        naturalWidth: { value: 1000 },
+        naturalHeight: { value: 800 },
+      });
+      fireEvent.load(image);
+      const viewport = screen.getByRole('region', { name: `${title} map viewport` });
+      return {
+        viewport,
+        scroll: within(viewport).getByRole('region', { name: `Pan map of ${title}` }),
+        zoom: () => within(viewport).getByRole('status').textContent,
+      };
+    });
+  }
+
+  it('zooms the hovered map with Ctrl-wheel about the pointer, and the app elsewhere', () => {
+    const [timeline, overview] = renderMaps();
+    fireEvent.pointerEnter(timeline!.viewport);
+    expect(fireEvent.wheel(timeline!.scroll, { deltaY: 100 })).toBe(true);
+    expect(
+      fireEvent.wheel(timeline!.scroll, {
+        ctrlKey: true,
+        deltaY: -80,
+        clientX: 400,
+        clientY: 300,
+      }),
+    ).toBe(false);
+    expect(timeline!.zoom()).toBe('125%');
+    expect([timeline!.scroll.scrollLeft, timeline!.scroll.scrollTop]).toEqual([100, 75]);
+    expect(overview!.zoom()).toBe('100%');
+    expect(appScale()).toBe('1');
+
+    // A trackpad pinch's small deltas add up to one step.
+    for (let count = 0; count < 3; count++) {
+      expect(fireEvent.wheel(timeline!.scroll, { metaKey: true, deltaY: -20 })).toBe(false);
+    }
+    expect(timeline!.zoom()).toBe('125%');
+    fireEvent.wheel(timeline!.scroll, { metaKey: true, deltaY: -20 });
+    expect(timeline!.zoom()).toBe('150%');
+
+    fireEvent.pointerLeave(timeline!.viewport);
+    expect(fireEvent.wheel(document.body, { ctrlKey: true, deltaY: -100 })).toBe(false);
+    expect(appScale()).toBe('1.1');
+    expect(timeline!.zoom()).toBe('150%');
+  });
+
+  it('gives the zoom keys to the hovered map, else the focused one, else the app', () => {
+    const [timeline, overview] = renderMaps();
+    const input = screen.getByRole('textbox', { name: 'Elsewhere' });
+    fireEvent.pointerEnter(overview!.viewport);
+    for (const key of ['=', '+']) {
+      expect(fireEvent.keyDown(document.body, { key, ctrlKey: true })).toBe(false);
+    }
+    expect(overview!.zoom()).toBe('150%');
+    expect(fireEvent.keyDown(document.body, { key: '-', metaKey: true })).toBe(false);
+    expect(overview!.zoom()).toBe('125%');
+    expect(timeline!.zoom()).toBe('100%');
+    expect(appScale()).toBe('1');
+
+    // A hovered map takes the keys before one holding focus.
+    timeline!.scroll.focus();
+    fireEvent.keyDown(timeline!.scroll, { key: '0', ctrlKey: true });
+    expect(overview!.zoom()).toBe('100%');
+    fireEvent.pointerLeave(overview!.viewport);
+    fireEvent.keyDown(timeline!.scroll, { key: '=', ctrlKey: true });
+    expect(timeline!.zoom()).toBe('125%');
+    expect(overview!.zoom()).toBe('100%');
+
+    // Typing in a field zooms the app, as anywhere outside a map.
+    input.focus();
+    expect(fireEvent.keyDown(input, { key: '=', ctrlKey: true })).toBe(false);
+    expect(appScale()).toBe('1.1');
+    expect(timeline!.zoom()).toBe('125%');
+  });
+
+  it('keeps a shortcut at the zoom limit on the map without zooming the app', () => {
+    const [timeline] = renderMaps();
+    fireEvent.pointerEnter(timeline!.viewport);
+    for (let count = 0; count < 6; count++) {
+      fireEvent.keyDown(document.body, { key: '=', ctrlKey: true });
+    }
+    expect(timeline!.zoom()).toBe('200%');
+    expect(within(timeline!.viewport).getByRole('button', { name: 'Zoom in' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(fireEvent.keyDown(document.body, { key: '=', ctrlKey: true })).toBe(false);
+    expect(fireEvent.wheel(timeline!.scroll, { ctrlKey: true, deltaY: -100 })).toBe(false);
+    expect(timeline!.zoom()).toBe('200%');
+    expect(appScale()).toBe('1');
   });
 });

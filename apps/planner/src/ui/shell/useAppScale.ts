@@ -1,5 +1,11 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import type { AppScalePreference } from '@planner/persistence/appScalePreference';
+import {
+  createZoomWheelAccumulator,
+  isZoomWheel,
+  zoomShortcutKey,
+  zoomSurfaceFor,
+} from './zoomShortcuts';
 
 /** The supported scales; every layout is checked at each of them. */
 const scaleLevels = [80, 90, 100, 110, 125, 150] as const;
@@ -49,31 +55,20 @@ export function useAppScale(preference?: AppScalePreference): AppScale {
   useEffect(() => {
     const step = (direction: number) => setPercent((current) => clampedStep(current, direction));
     const keyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.altKey) return;
-      if (!event.ctrlKey && !event.metaKey) return;
-      if (!['+', '=', '-', '0'].includes(event.key)) return;
+      if (event.defaultPrevented) return;
+      const shortcut = zoomShortcutKey(event);
+      if (shortcut === undefined || zoomSurfaceFor(event) !== undefined) return;
       event.preventDefault();
-      if (event.key === '0') setPercent(100);
-      else step(event.key === '-' ? -1 : 1);
+      if (shortcut === 'reset') setPercent(100);
+      else step(shortcut === 'out' ? -1 : 1);
     };
-    let wheelDelta = 0;
-    let lastWheelTime = 0;
+    const wheelStep = createZoomWheelAccumulator();
     const wheel = (event: WheelEvent) => {
-      if (!event.ctrlKey || event.altKey || event.defaultPrevented || !event.cancelable) return;
-      if (event.deltaY === 0) return;
+      if (!event.cancelable || event.defaultPrevented || !isZoomWheel(event)) return;
+      if (zoomSurfaceFor(event) !== undefined) return;
       event.preventDefault();
-      const delta =
-        event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
-      if (event.timeStamp - lastWheelTime > 250 || Math.sign(delta) !== Math.sign(wheelDelta)) {
-        wheelDelta = 0;
-      }
-      lastWheelTime = event.timeStamp;
-      wheelDelta += delta;
-      // Accumulate trackpad deltas instead of jumping a step for every tiny event.
-      if (Math.abs(wheelDelta) >= 80) {
-        step(-Math.sign(wheelDelta));
-        wheelDelta %= 80;
-      }
+      const direction = wheelStep(event);
+      if (direction !== 0) step(direction);
     };
     globalThis.addEventListener('keydown', keyDown, { capture: true });
     globalThis.addEventListener('wheel', wheel, { capture: true, passive: false });

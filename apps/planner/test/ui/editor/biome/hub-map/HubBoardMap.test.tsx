@@ -30,6 +30,17 @@ describe('HubBoardMap', () => {
     }
   });
 
+  it('takes the zoom shortcuts while the pointer is over the map', () => {
+    renderHubDecisionWorkbench(loadSurfaceNProject());
+    const viewport = screen.getByRole('region', { name: 'Ephyra Hub map viewport' });
+    fireEvent.pointerEnter(viewport);
+    expect(fireEvent.keyDown(document.body, { key: '=', ctrlKey: true })).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Map controls' }));
+    expect(within(viewport).getByRole('status').textContent).toBe('125%');
+    fireEvent.keyDown(document.body, { key: '0', ctrlKey: true });
+    expect(within(viewport).getByRole('status').textContent).toBe('100%');
+  });
+
   it('links an Overview row and its door both ways while either is hovered or focused', () => {
     renderHubDecisionWorkbench(loadSurfaceNProject());
     const row = within(screen.getByRole('list', { name: 'Doors in draw order' })).getByRole(

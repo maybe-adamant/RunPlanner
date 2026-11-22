@@ -9,6 +9,7 @@ import {
 
 import type { RoomMapAsset } from './roomMapAssets';
 import { hintProps } from '@planner/ui/controls/hint';
+import { useMapZoomShortcuts } from './useMapZoomShortcuts';
 
 const minimumZoom = 50;
 const maximumZoom = 200;
@@ -52,7 +53,15 @@ export function RoomMapViewport({
       }
     | undefined
   >(undefined);
-  const zoomCenterRef = useRef<{ readonly x: number; readonly y: number } | undefined>(undefined);
+  /** The image point, as fractions of its size, to keep at a viewport offset (else its centre). */
+  const zoomCenterRef = useRef<
+    | {
+        readonly x: number;
+        readonly y: number;
+        readonly view?: { readonly x: number; readonly y: number };
+      }
+    | undefined
+  >(undefined);
   const [panning, setPanning] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [imageSize, setImageSize] = useState<{ readonly height: number; readonly width: number }>();
@@ -115,6 +124,32 @@ export function RoomMapViewport({
     setZoom(next);
   };
 
+  const zoomAt = (next: number, client: { readonly x: number; readonly y: number }) => {
+    const scroll = scrollRef.current;
+    const frame = scroll?.querySelector('.room-map-image-frame');
+    if (scroll === null || frame === null || frame === undefined) {
+      changeZoom(next);
+      return;
+    }
+    const image = frame.getBoundingClientRect();
+    const port = scroll.getBoundingClientRect();
+    if (image.width === 0 || image.height === 0 || scroll.offsetWidth === 0) {
+      changeZoom(next);
+      return;
+    }
+    // Pointer coordinates include app scale; scroll offsets are local CSS pixels.
+    const scale = port.width / scroll.offsetWidth;
+    const clamp = (value: number) => Math.min(1, Math.max(0, value));
+    zoomCenterRef.current = {
+      x: clamp((client.x - image.left) / image.width),
+      y: clamp((client.y - image.top) / image.height),
+      view: { x: (client.x - port.left) / scale, y: (client.y - port.top) / scale },
+    };
+    setZoom(next);
+  };
+  const steppedZoom = (direction: 1 | -1) =>
+    Math.min(maximumZoom, Math.max(minimumZoom, zoom + direction * zoomStep));
+
   const displayedWidth = displayedImageSize?.width;
   const displayedHeight = displayedImageSize?.height;
   useLayoutEffect(() => {
@@ -132,8 +167,9 @@ export function RoomMapViewport({
       setViewportSize({ width: scroll.clientWidth, height: scroll.clientHeight });
       return;
     }
-    scroll.scrollLeft = Math.max(0, center.x * displayedWidth - scroll.clientWidth / 2);
-    scroll.scrollTop = Math.max(0, center.y * displayedHeight - scroll.clientHeight / 2);
+    const view = center.view ?? { x: scroll.clientWidth / 2, y: scroll.clientHeight / 2 };
+    scroll.scrollLeft = Math.max(0, center.x * displayedWidth - view.x);
+    scroll.scrollTop = Math.max(0, center.y * displayedHeight - view.y);
     zoomCenterRef.current = undefined;
   }, [displayedWidth, displayedHeight, viewportSize]);
 
@@ -190,6 +226,17 @@ export function RoomMapViewport({
     scroll.scrollTop = 0;
   };
 
+  const zoomSurfaceRef = useMapZoomShortcuts({
+    // At a limit the shortcut is still the map's, and does nothing.
+    step: (direction) => {
+      if (steppedZoom(direction) !== zoom) changeZoom(steppedZoom(direction));
+    },
+    stepAt: (direction, client) => {
+      if (steppedZoom(direction) !== zoom) zoomAt(steppedZoom(direction), client);
+    },
+    reset: fit,
+  });
+
   if (asset === undefined) {
     return (
       <p className="room-map-load-error" role="status">
@@ -232,7 +279,7 @@ export function RoomMapViewport({
             aria-label="Zoom out"
             className="quiet-action action-compact"
             disabled={zoom <= minimumZoom}
-            onClick={() => changeZoom(Math.max(minimumZoom, zoom - zoomStep))}
+            onClick={() => changeZoom(steppedZoom(-1))}
             type="button"
           >
             −
@@ -244,7 +291,7 @@ export function RoomMapViewport({
             aria-label="Zoom in"
             className="quiet-action action-compact"
             disabled={zoom >= maximumZoom}
-            onClick={() => changeZoom(Math.min(maximumZoom, zoom + zoomStep))}
+            onClick={() => changeZoom(steppedZoom(1))}
             type="button"
           >
             +
@@ -298,7 +345,11 @@ export function RoomMapViewport({
   );
 
   return (
-    <section aria-label={`${title} map viewport`} className="room-map-viewport">
+    <section
+      aria-label={`${title} map viewport`}
+      className="room-map-viewport"
+      ref={zoomSurfaceRef}
+    >
       {controlsPlacement === 'toolbar' || toolbarTitle !== undefined || toolbarEnd !== undefined ? (
         <header className="room-map-toolbar">
           {toolbarTitle === undefined ? null : <h4>{toolbarTitle}</h4>}
