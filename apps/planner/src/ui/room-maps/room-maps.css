@@ -497,19 +497,11 @@
   object-fit: contain;
 }
 
-/* Fields cage points ring with a centre dot; pickup points stand as diamonds. */
+/* Fields cage points ring; pickup points stand as diamonds. */
 .room-map-point[data-point='cage'] {
   border-width: 2.5px;
   border-color: var(--legend-cage);
   opacity: 1;
-}
-
-.room-map-point[data-point='cage']:not([data-occupied], [data-marked])::after {
-  position: absolute;
-  inset: 30%;
-  border-radius: 50%;
-  background: var(--legend-cage);
-  content: '';
 }
 
 .room-map-point[data-point='pickup'] {
@@ -985,7 +977,6 @@
 
 .room-map-legend > li[data-kind='cage'] > .room-map-legend-swatch {
   border-color: var(--legend-cage);
-  background: radial-gradient(circle, var(--legend-cage) 0 28%, rgb(17 25 35 / 88%) 32%);
 }
 
 .room-map-legend > li[data-kind='pickup'] > .room-map-legend-swatch {
