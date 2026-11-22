@@ -362,6 +362,12 @@ describe('room lifecycle timeline', () => {
       delivery.key,
       'doorsOpened',
     ]);
+    // With no Combat ended, a Boss's fight is summed at its encounter's end, not its defeat.
+    expect(
+      timeline.entries.flatMap((entry) =>
+        entry.kind === 'boundary' && entry.fightOver === true ? [entry.boundary.kind] : [],
+      ),
+    ).toEqual(['encounterEnd']);
   });
 
   it('orders Start before End when the only ranked action is an opening pickup before combat', () => {
@@ -785,6 +791,12 @@ describe('room lifecycle timeline', () => {
         .filter((boundary) => boundary.kind === 'wheelsOpen')
         .map((boundary) => boundary.wheelKey),
     ).toEqual(['wheel1', 'wheel2']);
+    // Each phase's fight is over at its Combat ended, not at its later encounter end.
+    expect(
+      timeline.entries.flatMap((entry) =>
+        entry.kind === 'boundary' && entry.fightOver === true ? [entry.boundary.key] : [],
+      ),
+    ).toEqual(['combatEnded:Intro', 'combatEnded:Combat1', 'combatEnded:Combat2']);
     expect(timeline.boundaries.filter((boundary) => boundary.kind === 'doorsOpened')).toHaveLength(
       1,
     );

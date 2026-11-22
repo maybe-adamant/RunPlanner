@@ -448,6 +448,7 @@ function projectRoomLifecycleTimeline(
           ...(cage === undefined ? {} : { fieldsCage: cage }),
           ...(supplement === undefined ? {} : { supplement }),
           ...(entry.trigger === undefined ? {} : { triggerActionKey: entry.trigger.actionKey }),
+          ...(entry.fightOver === true ? { fightOver: true as const } : {}),
         }),
       );
       continue;

@@ -637,17 +637,6 @@ export function RoomActionsWorkbench({
         ]
       : [],
   );
-  // The marker where each phase's fight is over: Combat ended where it stands apart, else
-  // its encounter's end, else its boss's defeat.
-  const fightOverKeys = new Map<string, string>();
-  for (const kind of ['combatEnded', 'encounterEnd', 'bossDefeated'] as const)
-    for (const entry of visibleTimeline)
-      if (
-        entry.kind === 'boundary' &&
-        entry.boundary.kind === kind &&
-        !fightOverKeys.has(entry.boundary.phaseKey)
-      )
-        fightOverKeys.set(entry.boundary.phaseKey, entry.boundary.key);
   // A marker hangs under the row that triggered it only where that row shows in the same list.
   const renderBoundary = (
     entry: Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'boundary' }>,
@@ -666,7 +655,7 @@ export function RoomActionsWorkbench({
     // A fight's gold sits on the banner where it is over; a Nemesis bet the phase settles is
     // summed into it. A room's urn gold shows as it is entered.
     const fightGold =
-      'phaseKey' in boundary && fightOverKeys.get(boundary.phaseKey) === boundary.key
+      entry.fightOver === true && 'phaseKey' in boundary
         ? actions?.phaseFightGold?.find((fight) => fight.phaseKey === boundary.phaseKey)?.gold
         : boundary.kind === 'roomEntered'
           ? actions?.entryGold

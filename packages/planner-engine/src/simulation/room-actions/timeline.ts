@@ -42,6 +42,12 @@ export type RoomLifecycleTimelineEntry =
        * where the marker cannot follow it.
        */
       readonly trigger?: RoomActionAddress;
+      /**
+       * Its phase's fight is over here as the Timeline shows it, where the fight's gold
+       * settles: Combat ended where it stands apart, else the encounter's end, else
+       * Boss defeated.
+       */
+      readonly fightOver?: true;
     }
   | {
       readonly kind: 'action';
@@ -485,6 +491,18 @@ export function assembleRoomLifecycleTimeline(
     }
   };
 
+  // Where each phase's fight is over on the Timeline: the first of these its graph shows.
+  const fightOverKeys = new Map<string, string>();
+  for (const kind of ['combatEnded', 'encounterEnd', 'bossDefeated'] as const)
+    for (const event of timelineEvents(structure))
+      if (event.kind === kind && !fightOverKeys.has(event.phaseKey))
+        fightOverKeys.set(event.phaseKey, event.key);
+  const withFightOver = (entry: RoomLifecycleBoundaryEntry): RoomLifecycleBoundaryEntry =>
+    'phaseKey' in entry.boundary &&
+    fightOverKeys.get(entry.boundary.phaseKey) === entry.boundary.key
+      ? Object.freeze({ ...entry, fightOver: true as const })
+      : entry;
+
   // A Nemesis random event's events carry no marker, so they hold no Timeline position.
   const boundaryEntries = timelineEvents(structure).map((point) => {
     const desired = desiredBoundary(point);
@@ -492,11 +510,12 @@ export function assembleRoomLifecycleTimeline(
     const slot = Math.max(precedingSlot, desiredSlot);
     precedingSlot = slot;
     return Object.freeze({
-      entry:
+      entry: withFightOver(
         slot === desiredSlot
           ? desired
           : // Moved forward past contradictory ranks, it no longer follows its trigger row.
             boundaryEntry(desired.boundary, slot, 'after'),
+      ),
       slot,
     });
   });

@@ -618,6 +618,8 @@ export type WorkspaceRoomLifecycleTimelineEntry =
        * wheel's choice, a press), which the engine stands it right after.
        */
       readonly triggerActionKey?: string;
+      /** The engine's marker where its phase's fight is over, which carries the fight gold. */
+      readonly fightOver?: true;
     }
   | {
       readonly kind: 'action';
