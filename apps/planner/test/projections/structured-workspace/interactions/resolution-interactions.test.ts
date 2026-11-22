@@ -181,6 +181,7 @@ describe('resolution-interactions', () => {
         focusKey: 'test-transcendent-embryo',
       }),
       phaseKey: 'Encounter',
+      rarity: 'Epic',
     });
     const baseCandidateSession = createCandidateSessionFactory(catalog).bind(
       simulateProjectAssembly(catalog, project),
@@ -220,11 +221,13 @@ describe('resolution-interactions', () => {
     if (interaction === undefined) throw new Error('Embryo interaction is missing');
     expect(
       interaction
-        .forBlessing()
         .load()
         ?.picker.sections.flatMap((section) => section.items)
         .map((item) => item.value),
     ).toEqual(['ChaosElementalBlessing']);
+    expect(interaction.launcher.chips).toEqual([
+      expect.objectContaining({ key: 'ChaosElementalBlessing', rarity: 'Epic' }),
+    ]);
     expect(
       interaction.intentFor({ blessingKey: 'ChaosElementalBlessing', blessingValues: {} }).command,
     ).toEqual({

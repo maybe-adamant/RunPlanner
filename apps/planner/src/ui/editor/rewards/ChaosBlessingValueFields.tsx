@@ -15,7 +15,8 @@ export function ChaosBlessingValueFields({
   /** Label beside the slider, as a selected-outcome row. */
   readonly inline?: boolean;
   readonly operands: readonly ChaosNumericOperand[];
-  readonly rarity: ChaosBlessingRarity;
+  /** Resolves declared operands at a rarity; absent for operands already resolved. */
+  readonly rarity?: ChaosBlessingRarity;
   readonly values: Readonly<Record<string, number>>;
   readonly onChange: (values: Readonly<Record<string, number>>) => void;
 }) {

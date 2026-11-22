@@ -254,7 +254,10 @@ export function RoomActionInlineEditors({
   return (
     <>
       <MomentControlList
-        controls={rowMomentControls(row, interactions)}
+        controls={rowMomentControls(row, {
+          interactions,
+          keepsakeSelection: room.keepsakeSelection,
+        })}
         interactions={interactions}
         room={room}
       />

@@ -811,8 +811,7 @@ describe('structured workspace overlay contract', () => {
           typeof startInteraction,
           { readonly owner: { readonly resultKind: 'transcendentEmbryo' } }
         >
-      ).load({ blessingKey: 'ChaosWeaponBlessing', blessingValues: { damageBonus: 0.7 } })
-        .transcendentEmbryoSummary,
+      ).load({ blessingKey: 'ChaosWeaponBlessing', blessingValues: { damageBonus: 0.7 } }).blessing,
     ).toMatchObject({ rarity: 'Epic' });
     expect(routeStart.focusByOwner.get(semanticAddressKey(startResult))).toMatchObject({
       ownerAddress: startResult,
@@ -850,8 +849,7 @@ describe('structured workspace overlay contract', () => {
           typeof postbossInteraction,
           { readonly owner: { readonly resultKind: 'transcendentEmbryo' } }
         >
-      ).load({ blessingKey: 'ChaosWeaponBlessing', blessingValues: { damageBonus: 0.7 } })
-        .transcendentEmbryoSummary,
+      ).load({ blessingKey: 'ChaosWeaponBlessing', blessingValues: { damageBonus: 0.7 } }).blessing,
     ).toMatchObject({ rarity: 'Epic' });
 
     const echoAssembly = simulateProjectAssembly(
@@ -877,8 +875,7 @@ describe('structured workspace overlay contract', () => {
           typeof echoInteraction,
           { readonly owner: { readonly resultKind: 'transcendentEmbryo' } }
         >
-      ).load({ blessingKey: 'ChaosWeaponBlessing', blessingValues: { damageBonus: 0.5 } })
-        .transcendentEmbryoSummary,
+      ).load({ blessingKey: 'ChaosWeaponBlessing', blessingValues: { damageBonus: 0.5 } }).blessing,
     ).toMatchObject({ rarity: 'Common' });
     expect(echo.focusByOwner.get(semanticAddressKey(echoGiftEmbryoReplayAddress))).toMatchObject({
       ownerAddress: echoGiftEmbryoReplayAddress,

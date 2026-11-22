@@ -983,8 +983,9 @@ realized pickup.
 The Loadout panel projects the mandatory starting selection. Each fixed Postboss
 occurrence with a declared rack projects a permanent `Keepsake Rack` action
 at every supported nonterminal route position; when active, that action owns
-the replacement selection. Immediate Jeweled Pom and Experimental Hammer
-results appear beneath that exact selection.
+the replacement selection. Its immediate Jeweled Pom, Experimental Hammer or
+Transcendent Embryo result is the rack row's moment control, chosen on the
+keepsake screen.
 Calling Card actions remain on trait-offer rows, Time Piece conversions remain
 on acquisition roles, and Fig Leaf plus Gorgon controls remain on exact
 encounter phases. Each reached product has one bound interaction, finding

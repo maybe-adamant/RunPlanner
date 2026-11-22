@@ -539,7 +539,7 @@ export function createStructuredWorkspaceProjection(
         const projected = projectBiome(
           catalog,
           biomeSource,
-          (address) => candidates.keepsakeEquipResult(address).length > 0,
+          (address) => candidates.keepsakeEquipResult(address).options.length > 0,
           (address) => {
             const occurrence = biomeSource.occurrence(address.occurrenceId);
             if (occurrence === undefined) return undefined;

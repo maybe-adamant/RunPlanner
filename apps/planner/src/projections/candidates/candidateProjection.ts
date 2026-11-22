@@ -7,6 +7,7 @@ import {
   type RansomAssessmentCandidateEvaluation,
   type EvaluatedSteadyGrowthOutcomeCandidate,
   type EvaluatedTranscendentEmbryoOutcomeCandidate,
+  type TranscendentEmbryoBlessingDomain,
   type EvaluatedFountainRarityOutcomeCandidate,
   type EvaluatedFigurineArcanaCandidate,
   type ProjectCandidateEvaluation,
@@ -158,7 +159,6 @@ export interface CandidateOptionProjection<
   readonly evaluation: Evaluation;
 }
 
-/** Engine-derived immediate Embryo grant facts, retained beside its candidate option. */
 /** A rack keepsake option, with the equip result choosing it opens. */
 export type KeepsakeSelectionOptionProjection = CandidateOptionProjection<string> & {
   readonly equipResult?: KeepsakeEquipResultAddress;
@@ -168,10 +168,12 @@ export interface KeepsakeEquipResultOptionProjection extends CandidateOptionProj
   readonly resultValue: AuthoredKeepsakeEquipResultValue;
   /** The engine's finding codes for this one result value. */
   readonly findings: readonly string[];
-  readonly transcendentEmbryoSummary?: {
-    readonly rarity: import('@run-planner/engine/catalog-schema').InRunTraitRarity;
-    readonly operands: readonly import('@run-planner/engine/catalog-schema').ChaosNumericOperand[];
-  };
+}
+
+/** A keepsake equip result's options and, for an Embryo, its blessing choice. */
+export interface KeepsakeEquipResultProjection {
+  readonly options: readonly KeepsakeEquipResultOptionProjection[];
+  readonly blessing?: TranscendentEmbryoBlessingDomain;
 }
 
 export interface CandidateProjectionSession {
@@ -356,7 +358,7 @@ export interface CandidateProjectionSession {
     owner: KeepsakeEquipResultAddress,
     value?: import('@run-planner/engine/authored-project').AuthoredKeepsakeEquipResultValue,
     keepsakeKey?: string,
-  ) => readonly KeepsakeEquipResultOptionProjection[];
+  ) => KeepsakeEquipResultProjection;
   readonly acquisitionConversion: (owner: AcquisitionRoleAddress) => CandidateProjectionEvaluation;
   /** Exact Anvil domain carried by the existing acquisition frontier. */
   readonly anvilResult: (

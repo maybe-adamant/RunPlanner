@@ -93,6 +93,7 @@ export function KeepsakeRackDialog({
   detail,
   draftKey,
   entries,
+  initialFocusId,
   issues,
   loading,
   onCancel,
@@ -106,6 +107,8 @@ export function KeepsakeRackDialog({
   /** The drafted keepsake; the card it names shows as chosen. */
   readonly draftKey: string | undefined;
   readonly entries: readonly KeepsakeRackEntry[];
+  /** The control in `detail` that takes focus on open, such as an equip result. */
+  readonly initialFocusId?: string;
   readonly issues?: readonly EditorDialogIssue[];
   readonly loading?: boolean;
   readonly onCancel: () => void;
@@ -135,6 +138,7 @@ export function KeepsakeRackDialog({
               />
             ),
           })}
+      {...(initialFocusId === undefined ? {} : { initialFocusId })}
       model={{ kind: 'draft', onCancel }}
       returnFocusId={returnFocusId}
       size="cards"

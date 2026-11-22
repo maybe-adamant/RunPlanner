@@ -1020,6 +1020,7 @@ function roomActionsForOccurrence(
           address: outcome.address,
           marker: input.markerDestinations.marker(outcome.address),
           phaseKey: outcome.phaseKey,
+          rarity: outcome.transformationRarity,
           ...(outcome.value === undefined ? {} : { value: outcome.value }),
         }),
       ];

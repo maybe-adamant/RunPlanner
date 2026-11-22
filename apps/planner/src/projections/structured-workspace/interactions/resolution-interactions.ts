@@ -11,9 +11,9 @@ import type {
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import { semanticAddressKey } from '@run-planner/engine/authored-project';
-import {
-  transcendentEmbryoBlessingValues,
-  type KeepsakeSelectionUnavailableReason,
+import type {
+  KeepsakeSelectionUnavailableReason,
+  TranscendentEmbryoBlessingDomain,
 } from '@run-planner/engine/simulation';
 import {
   formatFindingSentence,
@@ -22,10 +22,15 @@ import {
 } from '@planner/projections/evaluationProjection';
 import type { CandidateProjectionSession } from '@planner/projections/candidates/candidateProjection';
 import { projectDirectTraitOutcomePicker } from '@planner/projections/contextual/directTraitOutcomeProjection';
-import { levelResolutionLauncherPresentation } from './launcher-presentation';
+import {
+  keepsakeTraitResultLauncherPresentation,
+  levelResolutionLauncherPresentation,
+  transcendentEmbryoLauncherPresentation,
+} from './launcher-presentation';
 import type {
   CandidateOptionProjection,
   KeepsakeEquipResultOptionProjection,
+  KeepsakeEquipResultProjection,
 } from '@planner/projections/candidates/candidateProjection';
 import type {
   ContextualPickerModel,
@@ -37,6 +42,7 @@ import type {
   WorkspaceKeepsakeEquipResultInteraction,
   WorkspaceKeepsakeEquipResultDomain,
   WorkspaceKeepsakeSelectionInteraction,
+  WorkspaceTranscendentEmbryoBlessingPick,
 } from '../contract';
 import type {
   WorkspaceJudgmentArcanaInteraction,
@@ -125,30 +131,60 @@ function equipResultLabel(
   return catalog.traits.byKey[value]?.label ?? value;
 }
 
+/** One Embryo grant's blessing choice as the blessing popup lists it. */
+function projectTranscendentEmbryoBlessingPick(
+  catalog: Catalog,
+  domain: TranscendentEmbryoBlessingDomain,
+): WorkspaceTranscendentEmbryoBlessingPick {
+  const selectedKey = domain.selected?.blessingKey;
+  return Object.freeze({
+    rarity: domain.rarity,
+    picker: projectDirectTraitOutcomePicker(
+      domain.options.map((option) =>
+        Object.freeze({
+          value: option.blessingKey,
+          support: option.possible ? ('possible' as const) : ('impossible' as const),
+          selected: option.blessingKey === selectedKey,
+          ...(option.possible ? {} : { reason: 'unavailable' as const }),
+        }),
+      ),
+      (blessingKey) => catalog.chaos.blessings.byKey[blessingKey]?.label ?? blessingKey,
+      (blessingKey) => blessingKey,
+    ),
+    options: domain.options,
+    selectedPossible: domain.selectedPossible,
+    emptyNoOp: domain.eligibleBlessingKeys.length === 0,
+  });
+}
+
 function projectKeepsakeEquipResultDomain(
   contextualPicker: ContextualPickerProjectionService,
   catalog: Catalog,
   resultKind: 'jeweledPom' | 'experimentalHammer' | 'transcendentEmbryo',
-  options: readonly KeepsakeEquipResultOptionProjection[],
+  { options, blessing }: KeepsakeEquipResultProjection,
   selectedValue: string | undefined,
 ): WorkspaceKeepsakeEquipResultDomain {
   const findingsByValue = new Map(options.map((option) => [option.value, option]));
-  const picker = contextualPicker.project(
-    options,
-    (option) =>
-      Object.freeze({
-        label: equipResultLabel(catalog, resultKind, option.value),
-        selected: option.value === selectedValue,
-        ...(findingsByValue.get(option.value)?.findings.length
-          ? {
-              explanations: Object.freeze(
-                equipResultReasons(resultKind, findingsByValue.get(option.value)!),
-              ),
-            }
-          : {}),
-      }),
-    (value) => value,
-  );
+  const pick =
+    blessing === undefined ? undefined : projectTranscendentEmbryoBlessingPick(catalog, blessing);
+  const picker =
+    pick?.picker ??
+    contextualPicker.project(
+      options,
+      (option) =>
+        Object.freeze({
+          label: equipResultLabel(catalog, resultKind, option.value),
+          selected: option.value === selectedValue,
+          ...(findingsByValue.get(option.value)?.findings.length
+            ? {
+                explanations: Object.freeze(
+                  equipResultReasons(resultKind, findingsByValue.get(option.value)!),
+                ),
+              }
+            : {}),
+        }),
+      (value) => value,
+    );
   const selected = options.find((option) => option.value === selectedValue);
   const selectedReasons = selected === undefined ? [] : equipResultReasons(resultKind, selected);
   return Object.freeze({
@@ -158,9 +194,7 @@ function projectKeepsakeEquipResultDomain(
         Object.freeze({ code, message: selectedReasons[at]!.message }),
       ),
     ),
-    ...(selected?.transcendentEmbryoSummary === undefined
-      ? {}
-      : { transcendentEmbryoSummary: selected.transcendentEmbryoSummary }),
+    ...(pick === undefined ? {} : { blessing: pick }),
   });
 }
 
@@ -216,6 +250,12 @@ function bindKeepsakeEquipResultInteraction(
           : value?.kind === 'exhausted'
             ? 'No compatible Hammer'
             : 'Choose compatible Hammer',
+      launcher: keepsakeTraitResultLauncherPresentation(
+        catalog,
+        'Experimental Hammer',
+        value?.kind === 'selected' ? value.traitKey : undefined,
+        value?.kind === 'exhausted' ? 'No compatible Hammer' : undefined,
+      ),
       intentFor: (
         value: NonNullable<
           import('@run-planner/engine/authored-project').AuthoredKeepsakeEquipResults['experimentalHammer']
@@ -258,16 +298,15 @@ function bindKeepsakeEquipResultInteraction(
         value?.blessingKey === undefined
           ? 'Choose Chaos blessing'
           : equipResultLabel(catalog, 'transcendentEmbryo', value.blessingKey),
-      outcomeFor: (blessingKey: string) => {
-        const option = candidates
-          .keepsakeEquipResult(control.address, undefined, keepsakeKey)
-          .find((candidate) => candidate.value === blessingKey);
-        if (option?.resultValue !== undefined && 'blessingKey' in option.resultValue)
-          return option.resultValue as NonNullable<
-            import('@run-planner/engine/authored-project').AuthoredKeepsakeEquipResults['transcendentEmbryo']
-          >;
-        throw new Error(`No Embryo outcome candidate for ${blessingKey}`);
-      },
+      launcher: transcendentEmbryoLauncherPresentation(catalog, value?.blessingKey),
+      blessing: (nextValue = value) =>
+        projectKeepsakeEquipResultDomain(
+          contextualPicker,
+          catalog,
+          'transcendentEmbryo',
+          candidates.keepsakeEquipResult(control.address, nextValue, keepsakeKey),
+          nextValue?.blessingKey,
+        ).blessing,
       intentFor: (
         value: NonNullable<
           import('@run-planner/engine/authored-project').AuthoredKeepsakeEquipResults['transcendentEmbryo']
@@ -310,6 +349,7 @@ function bindKeepsakeEquipResultInteraction(
       value?.traitKey === undefined
         ? 'Choose Hades trait'
         : equipResultLabel(catalog, 'jeweledPom', value.traitKey),
+    launcher: keepsakeTraitResultLauncherPresentation(catalog, 'Jeweled Pom', value?.traitKey),
     intentFor: (
       value: NonNullable<
         import('@run-planner/engine/authored-project').AuthoredKeepsakeEquipResults['jeweledPom']
@@ -477,64 +517,22 @@ export function bindResolutionInteractions(input: {
               value,
             }),
           }),
-        forBlessing: (
+        ...(control.value === undefined ? {} : { value: control.value }),
+        load: (
           value:
             | import('@run-planner/engine/authored-project').AuthoredTranscendentEmbryoOutcome
-            | null
             | undefined = control.value,
-        ) =>
-          Object.freeze({
-            load: () => {
-              const evaluated = candidates.transcendentEmbryoOutcome(control.address, value);
-              if (evaluated.kind !== 'transcendentEmbryoOutcome') return undefined;
-              const blessingKey = value?.blessingKey;
-              const rarity = evaluated.result.rarity;
-              const blessing =
-                blessingKey === undefined ? undefined : catalog.chaos.blessings.byKey[blessingKey];
-              return Object.freeze({
-                emptyNoOp: evaluated.result.emptyNoOp,
-                picker: projectDirectTraitOutcomePicker(
-                  [
-                    ...new Set([
-                      ...evaluated.result.eligibleBlessingKeys,
-                      ...(blessingKey === null || blessingKey === undefined ? [] : [blessingKey]),
-                    ]),
-                  ].map((candidate) =>
-                    Object.freeze({
-                      value: candidate,
-                      support: evaluated.result.eligibleBlessingKeys.includes(candidate)
-                        ? ('possible' as const)
-                        : ('impossible' as const),
-                      selected: candidate === (blessingKey ?? undefined),
-                      ...(evaluated.result.eligibleBlessingKeys.includes(candidate)
-                        ? {}
-                        : { reason: 'unavailable' as const }),
-                    }),
-                  ),
-                  (candidate) => catalog.chaos.blessings.byKey[candidate]?.label ?? candidate,
-                  (candidate) => candidate,
-                ),
-                selectedPossible: evaluated.result.selectedPossible,
-                rarity,
-                ...(blessing === undefined ? {} : { operands: blessing.operands }),
-              });
-            },
-          }),
-        outcomeFor: (blessingKey: string) => {
-          const evaluated = candidates.transcendentEmbryoOutcome(control.address, control.value);
-          if (evaluated.kind !== 'transcendentEmbryoOutcome')
-            throw new Error(`No Embryo outcome candidate for ${blessingKey}`);
-          return Object.freeze({
-            blessingKey,
-            blessingValues: transcendentEmbryoBlessingValues(
-              catalog,
-              blessingKey,
-              evaluated.result.rarity,
-            ),
-          });
+        ) => {
+          const evaluated = candidates.transcendentEmbryoOutcome(control.address, value);
+          return evaluated.kind === 'transcendentEmbryoOutcome'
+            ? projectTranscendentEmbryoBlessingPick(catalog, evaluated.result)
+            : undefined;
         },
-        blessingLabel: (blessingKey: string) =>
-          catalog.chaos.blessings.byKey[blessingKey]?.label ?? blessingKey,
+        launcher: transcendentEmbryoLauncherPresentation(
+          catalog,
+          control.value?.blessingKey,
+          control.rarity,
+        ),
       }),
     );
   }

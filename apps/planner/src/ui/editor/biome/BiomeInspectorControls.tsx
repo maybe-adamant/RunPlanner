@@ -6,6 +6,8 @@ import {
   requireWorkspaceInteraction,
   workspaceInteractionKey,
   type WorkspaceInteractionCatalog,
+  type WorkspaceKeepsakeEquipResultInteraction,
+  type WorkspaceTranscendentEmbryoEquipResultInteraction,
   type WorkspaceNode,
   type WorkspaceRoomSummary,
 } from '@planner/projections/structured-workspace';
@@ -13,13 +15,18 @@ import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
 import { useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
+import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import { RoomSelector } from './RoomSelector';
 import { BiomeWorkspaceContractError } from './workspaceContract';
 import { KeepsakeEquipResultPicker, KeepsakeSelectionLauncher } from '../KeepsakePickers';
 import { ArtworkChip } from '../rewards/TimelineChip';
+import { TranscendentEmbryoBlessingLauncher } from '../rewards/TranscendentEmbryoBlessing';
 import { keepsakeArtwork } from '@planner/ui/controls/keepsakes/keepsakeArtwork';
 
-/** A Postboss rack row: "and swap" the keepsake held going in for the picked one, or "and equip" it. */
+/**
+ * A Postboss rack row: "and swap" the keepsake held going in for the picked one, or "and equip"
+ * it; the keepsake's equip result follows as the row's moment control.
+ */
 function KeepsakeRackTimelineContent({
   interactions,
   selection,
@@ -61,13 +68,6 @@ function KeepsakeRackTimelineContent({
           label="Choose Keepsake"
         />
       </div>
-      {equipResult === undefined ? null : (
-        <KeepsakeEquipResultPicker
-          chip
-          id={`postboss-keepsake-${interaction.key}-${equipResult.owner.resultKind}`}
-          interaction={equipResult}
-        />
-      )}
     </div>
   );
 }
@@ -101,11 +101,47 @@ export function EchoKeepsakeReplayControl({
     interactions.keepsakeEquipResults,
     workspaceInteractionKey(biome.echoKeepsakeReplay.address),
   );
-  return (
-    <KeepsakeEquipResultPicker
-      id={`${interaction.owner.resultKind}-${interaction.key}`}
-      interaction={interaction}
+  const id = `${interaction.owner.resultKind}-${interaction.key}`;
+  return interaction.owner.resultKind === 'transcendentEmbryo' ? (
+    <EchoEmbryoReplay
+      id={id}
+      interaction={interaction as WorkspaceTranscendentEmbryoEquipResultInteraction}
     />
+  ) : (
+    <KeepsakeEquipResultPicker
+      id={id}
+      interaction={
+        interaction as Exclude<
+          WorkspaceKeepsakeEquipResultInteraction,
+          WorkspaceTranscendentEmbryoEquipResultInteraction
+        >
+      }
+    />
+  );
+}
+
+/** The Embryo blessing an Echo replay grants, edited in the blessing popup. */
+function EchoEmbryoReplay({
+  id,
+  interaction,
+}: {
+  readonly id: string;
+  readonly interaction: WorkspaceTranscendentEmbryoEquipResultInteraction;
+}) {
+  const executeIntent = useCommandIntent();
+  const findingTarget = useFindingTarget();
+  return (
+    <div className="field-control field-control-inline">
+      <span>Embryo blessing</span>
+      <TranscendentEmbryoBlessingLauncher
+        launcher={interaction.launcher}
+        load={interaction.blessing}
+        onSave={(value) => executeIntent(interaction.intentFor(value))}
+        presentation="label"
+        target={findingTarget(interaction.owner, id)}
+        value={interaction.value}
+      />
+    </div>
   );
 }
 export function StartRoomIdentityEditor({

@@ -1867,7 +1867,7 @@
 }
 
 /* Editor groups in a sentence keep their own width and flow with its words. */
-.timeline-cell-editors > :is(.transcendent-embryo-outcome-row, .shop-family-offer-row) {
+.timeline-cell-editors > .shop-family-offer-row {
   display: inline-flex;
   min-width: 0;
   max-width: 100%;
@@ -2728,20 +2728,6 @@ button.timeline-chip {
 
 .contextual-picker.field-control-inline[data-trigger-size='icon']:has(> label) {
   grid-template-columns: max-content max-content;
-}
-
-.transcendent-embryo-values-popover {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-}
-
-.transcendent-embryo-values-popover > .field-control {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 6px;
 }
 
 /* The Artificer's result and a Mystery Box's god sit in the label after its arrow. */

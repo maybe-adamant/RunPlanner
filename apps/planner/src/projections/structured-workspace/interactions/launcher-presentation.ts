@@ -4,7 +4,11 @@ import {
   type AuthoredLevelResolution,
   type AuthoredTraitOffer,
 } from '@run-planner/engine/authored-project';
-import type { Catalog, TraitGiverDeclaration } from '@run-planner/engine/catalog-schema';
+import type {
+  Catalog,
+  InRunTraitRarity,
+  TraitGiverDeclaration,
+} from '@run-planner/engine/catalog-schema';
 
 import type { WorkspaceLauncherPresentation, WorkspaceTimelineChip } from '../contracts/traits';
 
@@ -125,5 +129,48 @@ export function anvilResultLauncherPresentation(
         : [traitChip(catalog, value.removedTraitKey, 'removed')]),
       ...value.addedTraitKeys.map((traitKey) => traitChip(catalog, traitKey, 'shown')),
     ],
+  );
+}
+
+/**
+ * `Edit Transcendent Embryo`, valued by the Chaos blessing an Embryo grants: its chip, at the
+ * grant's rarity where known, or an empty slot until chosen.
+ */
+export function transcendentEmbryoLauncherPresentation(
+  catalog: Catalog,
+  blessingKey: string | undefined,
+  rarity?: InRunTraitRarity,
+): WorkspaceLauncherPresentation {
+  if (blessingKey === undefined)
+    return presentation('Edit Transcendent Embryo · Pick blessing', undefined, undefined, []);
+  const label = catalog.chaos.blessings.byKey[blessingKey]?.label ?? blessingKey;
+  return presentation(`Edit Transcendent Embryo · ${label}`, undefined, blessingKey, [
+    Object.freeze({
+      key: blessingKey,
+      label,
+      icon: blessingKey,
+      state: 'picked' as const,
+      ...(rarity === undefined ? {} : { rarity }),
+    }),
+  ]);
+}
+
+/** `Edit Jeweled Pom` or `Edit Experimental Hammer`, valued by the trait it grants. */
+export function keepsakeTraitResultLauncherPresentation(
+  catalog: Catalog,
+  keepsakeLabel: string,
+  traitKey: string | undefined,
+  /** The result's value when it names no trait, such as no compatible Hammer. */
+  emptyLabel?: string,
+): WorkspaceLauncherPresentation {
+  if (traitKey === undefined)
+    return emptyLabel === undefined
+      ? presentation(`Edit ${keepsakeLabel} · Pick trait`, undefined, undefined, [])
+      : presentation(`Edit ${keepsakeLabel} · ${emptyLabel}`);
+  return presentation(
+    `Edit ${keepsakeLabel} · ${traitLabel(catalog, traitKey)}`,
+    undefined,
+    traitKey,
+    [traitChip(catalog, traitKey, 'picked')],
   );
 }

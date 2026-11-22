@@ -853,16 +853,11 @@
   flex-wrap: wrap;
 }
 
-.room-keepsake-action > .room-keepsake-control,
-.room-keepsake-action > .keepsake-equip-result-control {
+.room-keepsake-action > .room-keepsake-control {
   flex: 0 1 16rem;
   min-width: min(100%, 13rem);
   max-width: 100%;
   flex-wrap: wrap;
-}
-
-.room-keepsake-action > .transcendent-embryo-outcome-row {
-  flex: 1 1 20rem;
 }
 
 /* A rack row reads as chips: the keepsake held, an arrow, the one chosen and its result. */
@@ -871,8 +866,7 @@
   flex-wrap: nowrap;
 }
 
-.room-keepsake-chips > .room-keepsake-control,
-.room-keepsake-chips > .keepsake-equip-result-control {
+.room-keepsake-chips > .room-keepsake-control {
   flex: 0 0 auto;
   min-width: 0;
 }
@@ -902,35 +896,10 @@
   column-gap: 6px;
 }
 
-.transcendent-embryo-outcome-row {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.transcendent-embryo-rarity {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-.transcendent-embryo-outcome-row > .field-control:not(.contextual-picker) {
-  display: flex;
-  flex: 1 1 max-content;
-  min-width: 0;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.transcendent-embryo-outcome-row > .field-control:not(.contextual-picker) > :first-child {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-.transcendent-embryo-outcome-row > .field-control:not(.contextual-picker) > .value-slider {
-  flex: 1 1 10rem;
+/* An Embryo blessing: its picker, rarity and values, one labelled row each. */
+.transcendent-embryo-blessing {
+  display: grid;
+  gap: 0.55rem;
   min-width: 0;
 }
 

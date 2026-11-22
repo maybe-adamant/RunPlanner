@@ -1,12 +1,34 @@
 import type {
   AuthoredKeepsakeEquipResults,
+  AuthoredTranscendentEmbryoOutcome,
   KeepsakeEquipResultAddress,
   KeepsakeSelectionAddress,
   ProjectCommand,
 } from '@run-planner/engine/authored-project';
-import type { ChaosNumericOperand, InRunTraitRarity } from '@run-planner/engine/catalog-schema';
+import type { InRunTraitRarity } from '@run-planner/engine/catalog-schema';
+import type { TranscendentEmbryoBlessingOption } from '@run-planner/engine/simulation';
 import type { ContextualPickerModel } from '@planner/projections/contextual/contextualPicker';
 import type { WorkspaceCommandIntent } from '@planner/projections/structured-workspace/contract';
+import type { WorkspaceLauncherPresentation } from './traits';
+
+/**
+ * One Embryo grant's blessing choice, for its equip result and each matured transformation alike:
+ * every in-run blessing at the grant's rarity, with each blessing's values there.
+ */
+export interface WorkspaceTranscendentEmbryoBlessingPick {
+  readonly rarity: InRunTraitRarity;
+  readonly picker: ContextualPickerModel<string>;
+  /** Each blessing's value domains and defaults at the rarity, in catalog order. */
+  readonly options: readonly TranscendentEmbryoBlessingOption[];
+  readonly selectedPossible: boolean;
+  /** No blessing is possible, so the grant gives nothing. */
+  readonly emptyNoOp: boolean;
+}
+
+/** What an Embryo blessing popup loads: the pick as the given blessing would leave it. */
+export type WorkspaceTranscendentEmbryoBlessingLoader = (
+  value?: AuthoredTranscendentEmbryoOutcome,
+) => WorkspaceTranscendentEmbryoBlessingPick | undefined;
 
 export interface WorkspaceKeepsakeSelectionInteraction {
   readonly key: string;
@@ -47,10 +69,8 @@ export interface WorkspaceKeepsakeEquipResultDomain {
   readonly picker: ContextualPickerModel<string>;
   /** The selected result's findings by stable code, in the keepsake's words. */
   readonly selectedFindings: readonly { readonly code: string; readonly message: string }[];
-  readonly transcendentEmbryoSummary?: {
-    readonly rarity: InRunTraitRarity;
-    readonly operands: readonly ChaosNumericOperand[];
-  };
+  /** An Embryo result's blessing choice, which its popup edits with the values. */
+  readonly blessing?: WorkspaceTranscendentEmbryoBlessingPick;
 }
 
 export interface WorkspaceJeweledPomEquipResultInteraction {
@@ -61,6 +81,8 @@ export interface WorkspaceJeweledPomEquipResultInteraction {
     value?: AuthoredKeepsakeEquipResults['jeweledPom'],
   ) => WorkspaceKeepsakeEquipResultDomain;
   readonly selectedLabel: string;
+  /** The result as its chip: the trait or blessing it gives, an empty slot until chosen. */
+  readonly launcher: WorkspaceLauncherPresentation;
   readonly intentFor: (
     value: NonNullable<AuthoredKeepsakeEquipResults['jeweledPom']>,
   ) => WorkspaceCommandIntent<
@@ -76,6 +98,8 @@ export interface WorkspaceExperimentalHammerEquipResultInteraction {
     value?: AuthoredKeepsakeEquipResults['experimentalHammer'],
   ) => WorkspaceKeepsakeEquipResultDomain;
   readonly selectedLabel: string;
+  /** The result as its chip: the trait or blessing it gives, an empty slot until chosen. */
+  readonly launcher: WorkspaceLauncherPresentation;
   readonly intentFor: (
     value: NonNullable<AuthoredKeepsakeEquipResults['experimentalHammer']>,
   ) => WorkspaceCommandIntent<
@@ -91,9 +115,10 @@ export interface WorkspaceTranscendentEmbryoEquipResultInteraction {
     value?: AuthoredKeepsakeEquipResults['transcendentEmbryo'],
   ) => WorkspaceKeepsakeEquipResultDomain;
   readonly selectedLabel: string;
-  readonly outcomeFor: (
-    blessingKey: string,
-  ) => NonNullable<AuthoredKeepsakeEquipResults['transcendentEmbryo']>;
+  /** The result as its chip: the blessing it gives, an empty slot until chosen. */
+  readonly launcher: WorkspaceLauncherPresentation;
+  /** The blessing choice its popup edits, the same one the matured transformations have. */
+  readonly blessing: WorkspaceTranscendentEmbryoBlessingLoader;
   readonly intentFor: (
     value: NonNullable<AuthoredKeepsakeEquipResults['transcendentEmbryo']>,
   ) => WorkspaceCommandIntent<

@@ -122,7 +122,6 @@ export type {
   WorkspaceSteadyGrowthDomain,
   WorkspaceSteadyGrowthInteraction,
   WorkspaceTranscendentEmbryoControl,
-  WorkspaceTranscendentEmbryoDomain,
   WorkspaceTranscendentEmbryoInteraction,
 } from './contracts/timeline';
 import {
@@ -252,6 +251,8 @@ export type {
   WorkspaceKeepsakeEquipResultDomain,
   WorkspaceKeepsakeEquipResultInteraction,
   WorkspaceKeepsakeSelectionInteraction,
+  WorkspaceTranscendentEmbryoBlessingLoader,
+  WorkspaceTranscendentEmbryoBlessingPick,
   WorkspaceTranscendentEmbryoEquipResultInteraction,
 } from './contracts/keepsake';
 export type { WorkspaceRewardInteraction } from './contracts/rewards';

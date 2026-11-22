@@ -99,12 +99,11 @@
   max-width: 100%;
 }
 
-.keepsake-rack-detail > .transcendent-embryo-outcome-row {
+.keepsake-rack-detail > .transcendent-embryo-blessing {
   flex-basis: 100%;
 }
 
-.keepsake-rack-detail .keepsake-equip-result-control > .field-control-inline,
-.keepsake-rack-detail .transcendent-embryo-outcome-row > .field-control-inline {
+.keepsake-rack-detail .keepsake-equip-result-control > .field-control-inline {
   grid-template-columns: minmax(0, 1fr);
 }
 

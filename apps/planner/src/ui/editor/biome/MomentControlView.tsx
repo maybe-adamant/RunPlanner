@@ -21,6 +21,7 @@ import { AnomalyClearedControl } from './room-features/AnomalyControls';
 import { RowFlowField } from './rowFlow';
 import { SteadyGrowthEffectRow } from './SteadyGrowthEffectRow';
 import { TranscendentEmbryoEffectRow } from './TranscendentEmbryoEffectRow';
+import { KeepsakeEquipResultLauncher } from '../KeepsakePickers';
 
 /** The encounter choices one Timeline moment settles: its Fig Leaf skip and its outcome's. */
 function EncounterEventControls({
@@ -51,6 +52,37 @@ function EncounterEventControls({
         <AnomalyClearedControl phase={controls.phase} room={room} />
       ) : null}
     </>
+  );
+}
+
+/** A rack use's equip result, which reopens the rack's keepsake screen on that result. */
+function KeepsakeRackResult({
+  interactions,
+  presentation,
+  selection,
+}: {
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly presentation: ControlPresentation;
+  readonly selection: NonNullable<WorkspaceRoomSummary['keepsakeSelection']>;
+}) {
+  const interaction = interactions.keepsakeSelections.get(
+    workspaceInteractionKey(selection.address),
+  );
+  const equipResult =
+    selection.equipResult === undefined
+      ? undefined
+      : interactions.keepsakeEquipResults.get(
+          workspaceInteractionKey(selection.equipResult.address),
+        );
+  return interaction === undefined || equipResult === undefined ? null : (
+    <KeepsakeEquipResultLauncher
+      equipResult={equipResult}
+      {...(selection.heldKeepsake === undefined ? {} : { held: selection.heldKeepsake })}
+      id={`postboss-keepsake-${interaction.key}`}
+      interaction={interaction}
+      label="Choose Keepsake"
+      presentation={presentation}
+    />
   );
 }
 
@@ -132,6 +164,14 @@ export function MomentControlView({
           control={control.control}
           interactions={interactions}
           presentation={presentation}
+        />
+      );
+    case 'keepsakeEquipResult':
+      return (
+        <KeepsakeRackResult
+          interactions={interactions}
+          presentation={presentation}
+          selection={control.selection}
         />
       );
     case 'judgment':

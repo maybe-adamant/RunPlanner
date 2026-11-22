@@ -10,13 +10,18 @@ import type {
   SteadyGrowthOutcomeAddress,
   TranscendentEmbryoOutcomeAddress,
 } from '@run-planner/engine/authored-project';
-import type { ChaosNumericOperand } from '@run-planner/engine/catalog-schema';
+import type { InRunTraitRarity } from '@run-planner/engine/catalog-schema';
 import type { RoomActionRowLabel } from '@run-planner/engine/simulation';
 import type { CandidateProjectionEvaluation } from '@planner/projections/candidates/candidateProjection';
 import type { ContextualPickerModel } from '@planner/projections/contextual/contextualPicker';
 import type { WorkspaceMarker } from './navigation';
 import type { WorkspaceRunStateLauncher } from './run-state';
-import type { WorkspaceLevelResolutionControl, WorkspaceTraitOfferControl } from './traits';
+import type {
+  WorkspaceLauncherPresentation,
+  WorkspaceLevelResolutionControl,
+  WorkspaceTraitOfferControl,
+} from './traits';
+import type { WorkspaceTranscendentEmbryoBlessingLoader } from './keepsake';
 import type { WorkspaceRewardControl } from './rewards';
 import type { WorkspaceEncounterPhase } from './locals';
 import type { NemesisRandomEventAddress } from '@run-planner/engine/authored-project';
@@ -725,30 +730,24 @@ export interface WorkspaceTranscendentEmbryoControl {
   readonly address: TranscendentEmbryoOutcomeAddress;
   readonly marker: WorkspaceMarker;
   readonly phaseKey: string;
+  /** The rarity the transformation grants its blessing at. */
+  readonly rarity: InRunTraitRarity;
   readonly value?: AuthoredTranscendentEmbryoOutcome | undefined;
-}
-
-export interface WorkspaceTranscendentEmbryoDomain {
-  readonly emptyNoOp: boolean;
-  readonly picker: ContextualPickerModel<string>;
-  readonly selectedPossible: boolean;
-  readonly rarity?: import('@run-planner/engine/catalog-schema').InRunTraitRarity;
-  readonly operands?: readonly ChaosNumericOperand[];
 }
 
 export interface WorkspaceTranscendentEmbryoInteraction {
   readonly key: string;
   readonly owner: TranscendentEmbryoOutcomeAddress;
+  readonly value?: AuthoredTranscendentEmbryoOutcome;
   readonly intentFor: (
     value: AuthoredTranscendentEmbryoOutcome | null,
   ) => WorkspaceCommandIntent<
     Extract<ProjectCommand, { readonly kind: 'ReplaceTranscendentEmbryoTransformation' }>
   >;
-  readonly forBlessing: (value?: AuthoredTranscendentEmbryoOutcome | null) => {
-    readonly load: () => WorkspaceTranscendentEmbryoDomain | undefined;
-  };
-  readonly outcomeFor: (blessingKey: string) => AuthoredTranscendentEmbryoOutcome;
-  readonly blessingLabel: (blessingKey: string) => string;
+  /** The blessing choice, judged with the given blessing; absent where it is not reached. */
+  readonly load: WorkspaceTranscendentEmbryoBlessingLoader;
+  /** The blessing as its chip, an empty slot until chosen. */
+  readonly launcher: WorkspaceLauncherPresentation;
 }
 
 export interface WorkspaceFountainRarityControl {

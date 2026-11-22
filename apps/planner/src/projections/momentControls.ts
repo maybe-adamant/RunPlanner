@@ -48,25 +48,32 @@ export type MomentControl = { readonly key: string } & (
   | { readonly kind: 'encounter'; readonly events: WorkspaceEncounterEvents }
   | { readonly kind: 'steadyGrowth'; readonly control: WorkspaceSteadyGrowthControl }
   | { readonly kind: 'transcendentEmbryo'; readonly control: WorkspaceTranscendentEmbryoControl }
+  /** The equip result of the keepsake a Postboss rack use takes. */
+  | { readonly kind: 'keepsakeEquipResult'; readonly selection: KeepsakeRack }
   | { readonly kind: 'judgment'; readonly judgment: NonNullable<WorkspaceRoomSummary['judgment']> }
   | { readonly kind: 'figurine'; readonly figurine: NonNullable<WorkspaceRoomSummary['figurine']> }
 );
+
+type KeepsakeRack = NonNullable<WorkspaceRoomSummary['keepsakeSelection']>;
 
 /** What a room's moments read their controls from. */
 export interface MomentControlRoom {
   readonly interactions: WorkspaceInteractionCatalog;
   readonly judgment?: WorkspaceRoomSummary['judgment'];
   readonly figurine?: WorkspaceRoomSummary['figurine'];
+  readonly keepsakeSelection?: WorkspaceRoomSummary['keepsakeSelection'];
 }
 
 /**
  * An action row's own results in reading order: its trait offers, Pom levels, Anvil results,
- * Path of Stars screens, the fountain's target, then the outcome of a switch it presses.
+ * Path of Stars screens, the fountain's target, the outcome of a switch it presses, then the
+ * equip result of the keepsake a rack use takes.
  */
 export function rowMomentControls(
   row: WorkspaceRoomActionRow,
-  interactions: WorkspaceInteractionCatalog,
+  room: MomentControlRoom,
 ): readonly MomentControl[] {
+  const { interactions, keepsakeSelection } = room;
   const payload = row.rewardPayload;
   const conversions = (payload?.control.conversions ?? []).map((control) =>
     requireWorkspaceInteraction(
@@ -117,6 +124,16 @@ export function rowMomentControls(
             outcome: row.challengeSwitchOutcome,
           } as const,
         ]),
+    ...(row.reference.kind !== 'interactKeepsakeRack' ||
+    keepsakeSelection?.equipResult === undefined
+      ? []
+      : [
+          {
+            kind: 'keepsakeEquipResult',
+            key: `keepsakeEquipResult:${workspaceInteractionKey(keepsakeSelection.equipResult.address)}`,
+            selection: keepsakeSelection,
+          } as const,
+        ]),
   ];
 }
 
@@ -140,11 +157,11 @@ export function nemesisAnswerControl(
 export function actionMomentControls(
   row: WorkspaceRoomActionRow,
   supplement: ActionEntry['supplement'],
-  interactions: WorkspaceInteractionCatalog,
+  room: MomentControlRoom,
 ): readonly MomentControl[] {
   const answer = nemesisAnswerControl(supplement);
   return [
-    ...rowMomentControls(row, interactions),
+    ...rowMomentControls(row, room),
     ...(answer === undefined ? [] : [answer]),
     ...(supplement?.events === undefined ? [] : [encounterMomentControl(supplement.events)]),
   ];

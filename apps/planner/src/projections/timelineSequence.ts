@@ -258,7 +258,7 @@ export function roomMoments(
   const rowByKey = new Map((actions?.rows ?? []).map((row) => [row.key, row]));
   const rowControls = (actionKey: string): readonly MomentControl[] => {
     const row = rowByKey.get(actionKey);
-    return row === undefined ? [] : rowMomentControls(row, room.interactions);
+    return row === undefined ? [] : rowMomentControls(row, room);
   };
   // A group is named by its phase chip or its Fields cage, which only rooms of several carry.
   const groupLabel = new Map<string, string>();
@@ -332,10 +332,7 @@ export function roomMoments(
             row: entry.actionKey,
             verb: row?.unlockDoorLabel === undefined ? row?.labelParts?.verb : 'Unlock',
             face: row === undefined ? undefined : rowFace(row),
-            controls:
-              row === undefined
-                ? []
-                : actionMomentControls(row, entry.supplement, room.interactions),
+            controls: row === undefined ? [] : actionMomentControls(row, entry.supplement, room),
           },
         ];
       }

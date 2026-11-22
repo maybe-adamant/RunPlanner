@@ -1,4 +1,7 @@
-import type { AuthoredKeepsakeEquipResultValue } from '@run-planner/engine/authored-project';
+import type {
+  AuthoredKeepsakeEquipResultValue,
+  AuthoredTranscendentEmbryoOutcome,
+} from '@run-planner/engine/authored-project';
 import type {
   WorkspaceCommandIntent,
   WorkspaceKeepsakeEquipResultInteraction,
@@ -16,16 +19,17 @@ import {
   useWorkspaceInteractionController,
 } from '@planner/ui/controls/useWorkspaceInteraction';
 import type { ContextualPickerModel } from '@planner/projections/contextual/contextualPicker';
-import { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { authoredProjectCommandsDispatched } from '@planner/state/projectWorkspaceSlice';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { useAppDispatch } from '@planner/state/store';
 import type { EditorDialogIssue } from '@planner/ui/controls/EditorDialog';
 import { introducesIssue } from '@planner/ui/controls/introducesIssue';
 import { draftValueIdentity } from '@planner/ui/controls/draftValueIdentity';
-import { useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
-import { TranscendentEmbryoOutcomeFields } from './rewards/TranscendentEmbryoOutcomeFields';
-import { traitIcon } from '@planner/ui/artwork/traitArtwork';
+import { useControlElementId, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
+import { ChipLauncher } from './rewards/LauncherButton';
+import { TranscendentEmbryoBlessingPanel } from './rewards/TranscendentEmbryoBlessing';
 import {
   KeepsakeLauncher,
   KeepsakeRackDialog,
@@ -56,9 +60,12 @@ const emptyModel: ContextualPickerModel<string> = Object.freeze({
 
 type EquipResultValue = NonNullable<AuthoredKeepsakeEquipResultValue>;
 
-/** The authored value a picker selection names, from the result's current value. */
+/** A Hammer or Pom result's trait picker. */
+type TraitResultInteraction = ExperimentalHammerInteraction | JeweledPomInteraction;
+
+/** The authored value a trait picker selection names, from the result's current value. */
 function equipResultValue(
-  interaction: WorkspaceKeepsakeEquipResultInteraction,
+  interaction: TraitResultInteraction,
   current: AuthoredKeepsakeEquipResultValue,
   selection: string,
 ): EquipResultValue {
@@ -66,15 +73,13 @@ function equipResultValue(
     return selection === '__exhausted'
       ? { kind: 'exhausted' }
       : { kind: 'selected', traitKey: selection };
-  if (interaction.owner.resultKind === 'jeweledPom')
-    return {
-      ...((current as JeweledPomInteraction['value']) ?? {}),
-      traitKey: selection,
-    };
-  return (interaction as TranscendentEmbryoInteraction).outcomeFor(selection);
+  return {
+    ...((current as JeweledPomInteraction['value']) ?? {}),
+    traitKey: selection,
+  };
 }
 
-/** The picker item a value selects. */
+/** The picker item a trait result's value selects. */
 function equipResultSelection(value: EquipResultValue): string {
   if ('blessingKey' in value) return value.blessingKey;
   if ('kind' in value) return value.kind === 'exhausted' ? '__exhausted' : value.traitKey;
@@ -163,28 +168,89 @@ export function KeepsakeSelectionLauncher({
 }
 
 /**
+ * A rack keepsake's equip result as its chip; it reopens the keepsake screen with the result in
+ * focus, so the result is chosen there with its values.
+ */
+export function KeepsakeEquipResultLauncher({
+  equipResult,
+  held,
+  id,
+  interaction,
+  label,
+  presentation,
+}: {
+  readonly equipResult: WorkspaceKeepsakeEquipResultInteraction;
+  readonly held?: { readonly key: string; readonly label: string };
+  /** The keepsake screen's launcher id; the result's own id follows from it. */
+  readonly id: string;
+  readonly interaction: WorkspaceKeepsakeSelectionInteraction;
+  readonly label: string;
+  readonly presentation: ControlPresentation;
+}) {
+  const findingTarget = useFindingTarget();
+  const [open, setOpen] = useState(false);
+  const resultId = `${id}-${equipResult.owner.resultKind}-launcher`;
+  return (
+    <>
+      <ChipLauncher
+        chipOpens
+        contextReached
+        launcher={equipResult.launcher}
+        onClick={() => setOpen(true)}
+        presentation={presentation}
+        target={findingTarget(equipResult.owner, resultId)}
+      />
+      {open ? (
+        <KeepsakeSelectionDialog
+          equipResults={[equipResult]}
+          focusResult
+          {...(held === undefined ? {} : { held })}
+          id={id}
+          interaction={interaction}
+          label={label}
+          onClose={() => setOpen(false)}
+          returnFocusId={resultId}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The control id of a keepsake screen's equip result. */
+function equipResultControlId(id: string, result: WorkspaceKeepsakeEquipResultInteraction): string {
+  return `${id}-${result.owner.resultKind}`;
+}
+
+/**
  * The rack as one draft: the chosen keepsake and, while it stays the saved one, its equip
  * results. Save commits every change as one edit; on a staged use of the rack, with the use,
  * which keeping the held keepsake still takes.
  */
 export function KeepsakeSelectionDialog({
   equipResults,
+  focusResult = false,
   held,
   id,
   interaction,
   label,
   onClose,
+  returnFocusId = id,
   unavailableHint,
 }: {
   readonly equipResults: readonly WorkspaceKeepsakeEquipResultInteraction[];
+  /** Opens with the saved keepsake's equip result in focus. */
+  readonly focusResult?: boolean;
   readonly held?: { readonly key: string; readonly label: string };
   readonly id: string;
   readonly interaction: WorkspaceKeepsakeSelectionInteraction;
   readonly label: string;
   readonly onClose: () => void;
+  /** The launcher that regains focus once the screen closes; the keepsake's own by default. */
+  readonly returnFocusId?: string;
   readonly unavailableHint?: (keepsakeKey: string) => string | undefined;
 }) {
   const dispatch = useAppDispatch();
+  const controlElementId = useControlElementId();
   const staged = useContext(StagedCommandsContext);
   const projection = useWorkspaceInteraction(interaction);
   const { activate } = projection;
@@ -293,19 +359,36 @@ export function KeepsakeSelectionDialog({
   };
   return (
     <KeepsakeRackDialog
-      detail={outcomes.map((result) => (
-        <KeepsakeEquipResultPicker
-          draft={{
-            value: draftResults[result.owner.resultKind],
-            onChange: (value) =>
-              setDraftResults({ ...draftResults, [result.owner.resultKind]: value }),
-            incomplete: incomplete && result === outcome,
-          }}
-          id={`${id}-${result.owner.resultKind}`}
-          interaction={result}
-          key={`${draftChoice ?? ''}:${result.owner.resultKind}`}
-        />
-      ))}
+      detail={outcomes.map((result) => {
+        const onChange = (value: EquipResultValue): void =>
+          setDraftResults({ ...draftResults, [result.owner.resultKind]: value });
+        const key = `${draftChoice ?? ''}:${result.owner.resultKind}`;
+        const resultIncomplete = incomplete && result === outcome;
+        return result.owner.resultKind === 'transcendentEmbryo' ? (
+          <TranscendentEmbryoBlessingPanel
+            id={equipResultControlId(id, result)}
+            invalid={resultIncomplete}
+            key={key}
+            load={(result as TranscendentEmbryoInteraction).blessing}
+            onChange={onChange}
+            value={
+              (draftResults.transcendentEmbryo as AuthoredTranscendentEmbryoOutcome | undefined) ??
+              (keepsSaved ? (result as TranscendentEmbryoInteraction).value : undefined)
+            }
+          />
+        ) : (
+          <KeepsakeEquipResultPicker
+            draft={{
+              value: draftResults[result.owner.resultKind],
+              onChange,
+              incomplete: resultIncomplete,
+            }}
+            id={equipResultControlId(id, result)}
+            interaction={result as TraitResultInteraction}
+            key={key}
+          />
+        );
+      })}
       draftKey={draftChoice}
       entries={[...entries.values()]}
       issues={issues}
@@ -328,7 +411,10 @@ export function KeepsakeSelectionDialog({
         }
         onClose();
       }}
-      returnFocusId={id}
+      {...(focusResult && outcome !== undefined
+        ? { initialFocusId: controlElementId(equipResultControlId(id, outcome)) }
+        : {})}
+      returnFocusId={returnFocusId}
       // An incomplete outcome or a finding this draft introduced blocks Save; inherited ones do not.
       saveDisabled={
         (intents.length === 0 && staged.length === 0) ||
@@ -354,15 +440,12 @@ const equipResultPlaceholder = {
   transcendentEmbryo: 'Choose Chaos blessing',
 } as const;
 
+/** A Hammer or Pom result's trait: in a keepsake screen's draft, or committed at once. */
 export function KeepsakeEquipResultPicker({
-  chip = false,
   draft,
   id,
-  interaction: requestedInteraction,
-  label: labelOverride,
+  interaction,
 }: {
-  /** Shows the result as its icon chip alone, its name on hover; a dialog edits the rest. */
-  readonly chip?: boolean;
   /** Inside a draft dialog: the drafted value, undefined while unchanged, and its setter. */
   readonly draft?: {
     readonly value: EquipResultValue | undefined;
@@ -371,12 +454,10 @@ export function KeepsakeEquipResultPicker({
     readonly incomplete?: boolean;
   };
   readonly id: string;
-  readonly interaction: WorkspaceKeepsakeEquipResultInteraction;
-  readonly label?: string;
+  readonly interaction: TraitResultInteraction;
 }) {
   const findingTarget = useFindingTarget();
   const executeIntent = useCommandIntent();
-  const [interaction, setInteraction] = useState(requestedInteraction);
   const controller =
     useWorkspaceInteractionController<
       ReturnType<WorkspaceKeepsakeEquipResultInteraction['load']>
@@ -395,33 +476,11 @@ export function KeepsakeEquipResultPicker({
   const { pending, result: domain } = controller.observe(loadable);
   const draftChanged = draft?.value !== undefined;
   useEffect(() => {
-    if (draftLoadable === undefined) return;
-    if (
-      draftChanged ||
-      (interaction.owner.resultKind === 'transcendentEmbryo' && current !== undefined)
-    )
-      controller.activate(draftLoadable);
+    if (draftLoadable !== undefined && draftChanged) controller.activate(draftLoadable);
     // Activation follows the drafted value, not each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftLoadable]);
-  useLayoutEffect(() => {
-    // Publish the binding and its numeric domain together, without unmounting
-    // the slider between consecutive updates during a native drag.
-    if (
-      requestedInteraction.owner.resultKind === 'transcendentEmbryo' &&
-      requestedInteraction.value !== undefined
-    ) {
-      controller.activate(requestedInteraction);
-    }
-    // The activated capability and its controlled inputs must commit atomically.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setInteraction(requestedInteraction);
-  }, [controller, requestedInteraction]);
   const resultKind = interaction.owner.resultKind;
-  const embryoValue =
-    resultKind === 'transcendentEmbryo'
-      ? (current as TranscendentEmbryoInteraction['value'])
-      : undefined;
   const select = (value: EquipResultValue): void => {
     if (draft !== undefined) draft.onChange(value);
     else executeIntent(equipResultIntent(interaction, value));
@@ -433,36 +492,15 @@ export function KeepsakeEquipResultPicker({
       : (domain?.picker.sections
           .flatMap((section) => section.items)
           .find((item) => item.value === draftSelection)?.label ?? interaction.selectedLabel);
-  const label =
-    resultKind === 'transcendentEmbryo'
-      ? 'Target'
-      : (labelOverride ??
-        (resultKind === 'experimentalHammer'
-          ? 'Experimental Hammer result'
-          : 'Jeweled Pom result'));
-  const placeholder = equipResultPlaceholder[resultKind];
-  const shownSelection =
-    current === undefined || current === null ? undefined : equipResultSelection(current);
-
   return (
-    <div
-      className={`keepsake-equip-result-control${
-        resultKind === 'transcendentEmbryo' ? ' transcendent-embryo-outcome-row' : ''
-      }`}
-    >
+    <div className="keepsake-equip-result-control">
       <ContextualPicker
         findingTarget={findingTarget(interaction.owner, id)}
         id={id}
         {...(draft?.incomplete === true ? { invalid: true } : {})}
-        {...(chip
-          ? {
-              ariaLabel: label,
-              itemIcon: (item: { readonly value: string }) => traitIcon(item.value),
-              triggerIcon: shownSelection === undefined ? undefined : traitIcon(shownSelection),
-              triggerSize: 'icon' as const,
-            }
-          : {})}
-        label={chip ? '' : label}
+        label={
+          resultKind === 'experimentalHammer' ? 'Experimental Hammer result' : 'Jeweled Pom result'
+        }
         layout="inline"
         loading={pending}
         model={domain?.picker ?? emptyModel}
@@ -470,19 +508,9 @@ export function KeepsakeEquipResultPicker({
           if (open) controller.activate(loadable);
         }}
         onSelect={(value) => select(equipResultValue(interaction, current, value))}
-        placeholder={placeholder}
+        placeholder={equipResultPlaceholder[resultKind]}
         {...(triggerLabel === undefined ? {} : { triggerLabel })}
       />
-      {chip ||
-      domain?.transcendentEmbryoSummary === undefined ||
-      embryoValue === undefined ? null : (
-        <TranscendentEmbryoOutcomeFields
-          onChange={(blessingValues) => select({ ...embryoValue, blessingValues })}
-          operands={domain.transcendentEmbryoSummary.operands}
-          rarity={domain.transcendentEmbryoSummary.rarity}
-          values={embryoValue.blessingValues}
-        />
-      )}
     </div>
   );
 }

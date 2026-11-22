@@ -214,22 +214,14 @@ export function createTraitCandidateAdapters(
         ...(value === undefined ? {} : { value }),
         ...(keepsakeKey === undefined ? {} : { keepsakeKey }),
       });
-      if (evaluation.kind === 'unavailable') return Object.freeze([]);
+      if (evaluation.kind === 'unavailable') return Object.freeze({ options: Object.freeze([]) });
       if (evaluation.kind !== 'keepsakeEquipResult')
         throw new Error(
           `Keepsake equip result ${semanticAddressKey(owner)} returned ${evaluation.kind}`,
         );
       const { blessing } = evaluation.result;
-      const projected = evaluation.result.options.map((option) => {
-        const embryoOption =
-          blessing === undefined || !('blessingKey' in option.value)
-            ? undefined
-            : blessing.options.find(
-                (candidate) =>
-                  candidate.blessingKey ===
-                  (option.value as { readonly blessingKey: string }).blessingKey,
-              );
-        return Object.freeze({
+      const projected = evaluation.result.options.map((option) =>
+        Object.freeze({
           value:
             'kind' in option.value
               ? option.value.kind === 'selected'
@@ -247,31 +239,28 @@ export function createTraitCandidateAdapters(
               selectedPossible: option.selectedPossible,
             }),
           }),
-          ...(blessing === undefined || embryoOption === undefined
-            ? {}
-            : {
-                transcendentEmbryoSummary: Object.freeze({
-                  rarity: blessing.rarity,
-                  operands: embryoOption.operands,
+        }),
+      ) as readonly KeepsakeEquipResultOptionProjection[];
+      const selectedKey = keepsakeEquipResultKey(value);
+      const options =
+        selectedKey === undefined || projected.some((option) => option.value === selectedKey)
+          ? projected
+          : [
+              ...projected,
+              Object.freeze({
+                value: selectedKey,
+                resultValue: value,
+                findings: Object.freeze([]),
+                evaluation: Object.freeze({
+                  ...evaluation,
+                  result: Object.freeze({ ...evaluation.result, selectedPossible: false }),
                 }),
               }),
-        });
-      }) as readonly KeepsakeEquipResultOptionProjection[];
-      const selectedKey = keepsakeEquipResultKey(value);
-      if (selectedKey === undefined || projected.some((option) => option.value === selectedKey))
-        return Object.freeze(projected);
-      return Object.freeze([
-        ...projected,
-        Object.freeze({
-          value: selectedKey,
-          resultValue: value,
-          findings: Object.freeze([]),
-          evaluation: Object.freeze({
-            ...evaluation,
-            result: Object.freeze({ ...evaluation.result, selectedPossible: false }),
-          }),
-        }),
-      ]);
+            ];
+      return Object.freeze({
+        options: Object.freeze(options),
+        ...(blessing === undefined ? {} : { blessing }),
+      });
     },
   };
 }

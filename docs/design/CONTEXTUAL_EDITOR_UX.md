@@ -436,7 +436,7 @@ lazy query boundary wherever a real candidate query exists.
 Every popup editor is either a draft or a read-only view. A draft (trait
 offers and their nested outcomes, Pom, Anvil, Judgment, Crystal Figurine, Hex
 trees, Path of Stars, encounter customization, the Loadout Arcana and Fear
-boards, keepsake selections with their equip results, the
+boards, keepsake selections with their equip results, Embryo blessings, the
 Draft basket, loadout presets) keeps a local copy of its value: Cancel
 discards it and Save commits it as one Undo step. A view (the room map, a
 fixed encounter roster) edits nothing and only closes. A nested editor saves
@@ -751,7 +751,10 @@ is [removed](TRAIT_OFFERS.md#timed-outcomes) and announced like any reset
 item. Immediate keepsake targets
 stay at their exact equip owner. Progress, rarity and
 magnitude come from engine products; React does not advance clocks or infer
-those values. Embryo magnitude edits keep the active slider and its focus
-across candidate refreshes; updated values and their numeric domain appear
-together, without briefly removing the control or retaining another binding's
-domain.
+those values. An Embryo blessing is never picked apart from its values: a
+matured outcome's blessing chip opens one popup holding the blessing list and
+the chosen blessing's values, and a keepsake's equip result is edited on the
+keepsake screen, which its chip reopens with the result in focus. Every
+presentation of the chip (row, map, rail) opens the same editor. Value edits
+keep the active slider and its focus; the chosen blessing's values and their
+numeric domain appear together.
