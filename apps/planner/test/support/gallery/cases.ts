@@ -16,6 +16,7 @@ import {
   createOccurrenceAddress,
   createOccurrenceId,
   createPostbossKeepsakeSelectionAddress,
+  createKeepsakeEquipResultAddress,
   createRouteAddress,
   createRouteStartKeepsakeSelectionAddress,
   createRoomActionAddress,
@@ -77,6 +78,7 @@ import {
 } from '@run-planner/engine/simulation';
 import { createFreshFileRouteProject } from '@run-planner/test-fixtures/fresh-file';
 import { swapEchoAway } from '../removed-actions';
+import { createGoldenEchoGiftEmbryoPendingProject } from '@planner-test/fixtures/echoGiftHammer';
 import {
   createEchoGoldIAnvilDuplicateProject,
   createCompleteFGProject,
@@ -830,6 +832,13 @@ export const galleryCases: readonly GalleryCase[] = [
     shows: ['Transcendent Embryo'],
     project: loadSurfaceScheduledLifecycleCheckpoint,
     target: room('N', 'surface-n-combat03'),
+  },
+  {
+    id: 'echo-embryo-replay',
+    label: 'Echo replaying the Transcendent Embryo: its blessing in the biome Details',
+    shows: ['Echo keepsake replay'],
+    project: createGoldenEchoGiftEmbryoPendingProject,
+    target: room('I', 'golden-i-combat01'),
   },
   {
     id: 'wheel-next-phase',
@@ -2188,6 +2197,35 @@ export const galleryCases: readonly GalleryCase[] = [
           occurrenceAddress(project, 'F', 'golden-f-preboss-shop:postboss'),
         ),
         keepsakeKey: 'HadesAndPersephoneKeepsake',
+      }),
+    ],
+    target: room('F', 'golden-f-preboss-shop:postboss'),
+  },
+  {
+    id: 'postboss-rack-embryo',
+    label: 'Keepsake Rack takes the Transcendent Embryo, its blessing chosen',
+    shows: ['equip result chip'],
+    project: loadUnderworldFGCheckpoint,
+    commands: [
+      (project) => ({
+        kind: 'ReplacePostbossKeepsake',
+        selection: createPostbossKeepsakeSelectionAddress(
+          occurrenceAddress(project, 'F', 'golden-f-preboss-shop:postboss'),
+        ),
+        keepsakeKey: 'RandomBlessingKeepsake',
+      }),
+      (project) => ({
+        kind: 'ReplaceTranscendentEmbryoEquipResult',
+        result: createKeepsakeEquipResultAddress(
+          createPostbossKeepsakeSelectionAddress(
+            occurrenceAddress(project, 'F', 'golden-f-preboss-shop:postboss'),
+          ),
+          'transcendentEmbryo',
+        ),
+        value: {
+          blessingKey: 'ChaosExSpeedBlessing',
+          blessingValues: { propertySpeed: 0.76, weaponSpeed: 0.79 },
+        },
       }),
     ],
     target: room('F', 'golden-f-preboss-shop:postboss'),
