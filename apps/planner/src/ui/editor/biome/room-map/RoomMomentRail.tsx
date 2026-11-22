@@ -221,7 +221,7 @@ export function RoomMomentRail({
         >
           <div
             className="moment-rail-ticks"
-            style={{ gridTemplateColumns: `repeat(${moments.length}, minmax(max-content, 1fr))` }}
+            style={{ gridTemplateColumns: `repeat(${moments.length}, max-content)` }}
           >
             {moments.map((moment, index) => {
               const [first, ...rest] = moment.controls;

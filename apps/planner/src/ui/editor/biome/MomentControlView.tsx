@@ -26,10 +26,12 @@ import { TranscendentEmbryoEffectRow } from './TranscendentEmbryoEffectRow';
 function EncounterEventControls({
   controls,
   interactions,
+  presentation,
   room,
 }: {
   readonly controls: WorkspaceEncounterEvents;
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly presentation: ControlPresentation;
   readonly room: WorkspaceRoomSummary;
 }) {
   return (
@@ -42,6 +44,7 @@ function EncounterEventControls({
           choices={new Set(controls.choices)}
           interactions={interactions}
           phase={controls.phase}
+          presentation={presentation}
         />
       )}
       {controls.choices.includes('anomalyCleared') ? (
@@ -108,7 +111,12 @@ export function MomentControlView({
       );
     case 'encounter':
       return (
-        <EncounterEventControls controls={control.events} interactions={interactions} room={room} />
+        <EncounterEventControls
+          controls={control.events}
+          interactions={interactions}
+          presentation={presentation}
+          room={room}
+        />
       );
     case 'steadyGrowth':
       return (

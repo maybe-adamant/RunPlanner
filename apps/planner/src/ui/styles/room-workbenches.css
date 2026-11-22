@@ -3602,7 +3602,8 @@ span.hub-board-status-line {
   width: max-content;
   min-width: 100%;
   grid-template-rows: auto auto;
-  justify-content: start;
+  /* A short room spreads its ticks over the track; a long one scrolls. */
+  justify-content: space-between;
   column-gap: 2px;
 }
 

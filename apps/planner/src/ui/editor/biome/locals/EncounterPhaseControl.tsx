@@ -1,4 +1,5 @@
 import { useContext, useMemo, useState, type ReactNode } from 'react';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import type { EncounterOutcomeChoice } from '@run-planner/engine/simulation';
 import type {
   AuthoredEncounterCustomization,
@@ -705,10 +706,13 @@ export function EncounterOutcomeControls({
   choices,
   interactions,
   phase,
+  presentation = 'row',
 }: {
   readonly choices: ReadonlySet<EncounterOutcomeChoice>;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly phase: WorkspaceEncounterPhase;
+  /** As a chip, the Aetos wave is its icon, the wave a badge on it. */
+  readonly presentation?: ControlPresentation;
 }) {
   const findingTarget = useFindingTarget();
   const executeIntent = useCommandIntent();
@@ -807,7 +811,12 @@ export function EncounterOutcomeControls({
                 triggerHint="Aetos appearance"
                 triggerIcon={aetosIcon}
                 triggerLabel={selected === undefined ? 'No' : waveLabel(selected)}
-                triggerSize="content"
+                {...(presentation === 'chip'
+                  ? {
+                      triggerSize: 'icon' as const,
+                      ...(selected === undefined ? {} : { triggerBadge: String(selected) }),
+                    }
+                  : { triggerSize: 'content' as const })}
               />
             </span>
           );

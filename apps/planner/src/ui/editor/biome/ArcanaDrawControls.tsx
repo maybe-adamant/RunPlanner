@@ -18,7 +18,8 @@ import { useControlCopy, useFindingTarget } from '@planner/ui/feedback/useFindin
 import { arcanaArtwork } from '@planner/ui/controls/arcana-fear/arcanaArtwork';
 import { ActionIcon } from '@planner/ui/controls/ActionIcon';
 import { hintProps } from '@planner/ui/controls/hint';
-import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
+import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
+import { keepsakeArtwork } from '@planner/ui/controls/keepsakes/keepsakeArtwork';
 import { ArcanaActivationEditor } from './ArcanaActivationEditor';
 import { TimelineRow } from './TimelineRow';
 
@@ -34,6 +35,7 @@ function ArcanaActivationChips({
   presentation,
   rarity,
   requiredCount,
+  source,
 }: {
   readonly control: WorkspaceJudgmentArcanaInteraction | WorkspaceFigurineArcanaInteraction;
   readonly launcher: ReturnType<ReturnType<typeof useFindingTarget>>;
@@ -43,31 +45,29 @@ function ArcanaActivationChips({
   /** The rarity the activated cards take, ringed on their chips. */
   readonly rarity?: string;
   readonly requiredCount: number;
+  /** What draws the cards, which names it as one chip. */
+  readonly source: { readonly icon: ArtworkSource | undefined; readonly card?: true };
 }) {
   const open = Math.max(0, requiredCount - control.value.length);
   const label = (key: string) =>
     control.choices.find((choice) => choice.value === key)?.label ?? key;
-  // As one chip: the first card drawn, or its empty slot, opening the editor.
-  if (presentation === 'chip') {
-    const first = control.value[0];
+  // As one chip: what draws the cards, opening the editor; its cards are named on hover.
+  if (presentation === 'chip')
     return (
       <button
         {...launcher}
         {...hintProps(control.value.map(label).join(', ') || undefined)}
         aria-label={`Edit ${name}`}
         className="timeline-chip"
-        data-chip-shape="card"
-        data-chip-state={first === undefined ? 'unset' : 'shown'}
+        {...(source.card === true ? { 'data-chip-shape': 'card' } : {})}
+        data-chip-state={control.value.length === 0 ? 'unset' : 'shown'}
         data-rarity={rarity}
         onClick={onEdit}
         type="button"
       >
-        {first === undefined ? null : (
-          <ArtworkIcon className="artwork-label-icon" source={arcanaArtwork[first]} />
-        )}
+        <ArtworkIcon className="artwork-label-icon" source={source.icon} />
       </button>
     );
-  }
   return (
     <span className="timeline-chip-group">
       {control.value.map((key, index) => {
@@ -151,6 +151,7 @@ export function JudgmentArcanaControl({
         onEdit={show}
         presentation={presentation}
         requiredCount={judgment.requiredCount}
+        source={{ icon: arcanaArtwork.CardDraw, card: true }}
       />
       {open && !copy ? (
         <ArcanaActivationEditor
@@ -206,6 +207,7 @@ export function FigurineArcanaControl({
         presentation={presentation}
         rarity={figurine.rarity}
         requiredCount={figurine.requiredCount}
+        source={{ icon: keepsakeArtwork.BossMetaUpgradeKeepsake }}
       />
       {open && !copy ? (
         <ArcanaActivationEditor
