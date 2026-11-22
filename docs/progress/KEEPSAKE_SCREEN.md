@@ -58,14 +58,70 @@ Owner decisions (2026-11-21) bind them by structure.
 7. **Screenshots** for owner review: rack swap to each of the three
    keepsakes, matured Embryo from row, mark and rail chip.
 
+## Step 1 findings
+
+Paths are under `apps/planner/src/` unless noted.
+
+- **Loadout and rack already share one screen.** Both open
+  `KeepsakeSelectionDialog` (`ui/editor/KeepsakePickers.tsx`) through
+  `KeepsakeSelectionLauncher`; a staged rack use opens the same dialog from
+  `ui/editor/StagedEditDialog.tsx`. Products: one
+  `WorkspaceKeepsakeSelectionInteraction` plus the equip-result interactions.
+  The loadout passes all three route-start results
+  (`ui/shell/RouteLoadoutControls.tsx`); the rack passes its one result, the
+  held keepsake and the Unchanged card. Moments: the loadout is judged at the
+  route start, the rack at its Postboss rack use; a drafted keepsake is judged
+  at that selection's frontier (`keepsakeKey` query, `draftOutcomeFor`). The
+  real difference is the rack Timeline row (`ui/editor/biome/BiomeInspectorControls.tsx`
+  `KeepsakeRackTimelineContent`): it adds a separate chip
+  `KeepsakeEquipResultPicker`, and the chip form never shows values (the
+  `chip ||` cut-off before `TranscendentEmbryoOutcomeFields`). Step 5 is
+  therefore mostly deleting that picker and making the result chip reopen the
+  dialog.
+- **Echo replay does not fit the keepsake screen.** `EchoKeepsakeReplayControl`
+  sits in the biome inspector's Details (`ui/editor/biome/BiomeWorkspace.tsx`)
+  and has nothing to choose: Gift Gift Gift captured the keepsake, and the
+  biome start replays it at Common (engine
+  `echo-keepsake-replay.ts`). Only its Hammer and Embryo results are authored.
+  Its Embryo result should take the blessing popup (step 4); its Hammer keeps
+  its picker.
+- **Embryo products before step 2.** Matured
+  (`EvaluatedTranscendentEmbryoOutcomeCandidate`): `{ eligibleBlessingKeys,
+selectedPossible, emptyNoOp, rarity }`, with no operands or defaults. The
+  planner reads operands from the catalog and defaults through
+  `transcendentEmbryoBlessingValues`, and lists only eligible keys plus the
+  saved one (`projections/structured-workspace/interactions/resolution-interactions.ts`).
+  Equip result (`EvaluatedKeepsakeEquipResultCandidate`): every in-run blessing as
+  an option `{ value: { blessingKey, blessingValues: defaults },
+selectedPossible, findings, transcendentEmbryoSummary: { rarity, operands } }`,
+  where operands are the raw declaration's operands. Workspace products:
+  `WorkspaceTranscendentEmbryoInteraction` / `WorkspaceTranscendentEmbryoDomain`
+  (`contracts/timeline.ts`) and `WorkspaceTranscendentEmbryoEquipResultInteraction` /
+  `WorkspaceKeepsakeEquipResultDomain` (`contracts/keepsake.ts`).
+- **Rarity reconciliation is editor policy, not a game rule.**
+  `reconcileChaosOperandValues` keeps a value that is still legal at the new
+  rarity, else it takes the declaration default. The game never carries a value
+  across: each grant rolls fresh at its rarity
+  (`GetProcessedTraitData`, TraitLogic.lua:152-161). Supporting game facts:
+  - Chaos blessing rarity multipliers: TraitData_Chaos.lua:23-49.
+  - The Embryo grants through `AddRandomChaosBlessing` at its `BlessingRarity`
+    (PowersLogic.lua:4869-4892; TraitData_Keepsake.lua:1916-1947).
+  - The transformation reuses that rarity (TraitLogic.lua:2921-2924,
+    2933-2943).
+
+  The game-rule part, each rarity's value domain, is already in the engine
+  (`chaosOperandsAtRarity`). Reconciliation stays in the planner; the Chaos
+  trial dialog still needs it. Step 2 gives operands already resolved at the
+  rarity, so the Embryo flows no longer resolve the rarity themselves.
+
 ## Tracker
 
-| Step | State | Notes |
-| ---- | ----- | ----- |
-| 1 Inventory | todo | |
-| 2 Engine | todo | |
-| 3 Projection | todo | |
-| 4 Blessing panel and popup | todo | |
-| 5 Keepsake screen | todo | |
-| 6 Witness | todo | |
-| 7 Screenshots | todo | |
+| Step                       | State                 | Notes                                                                                                                                                                                                                                                                                 |
+| -------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Inventory                | done                  | Step 1 findings above; Echo replay stays out of the keepsake screen; reconciliation stays in the planner                                                                                                                                                                              |
+| 2 Engine                   | done, awaiting review | `TranscendentEmbryoBlessingDomain` (every in-run blessing with `possible`, operands at the rarity, defaults; the judged blessing) is the matured result and the equip result's `blessing`; options' `transcendentEmbryoSummary` removed; one equivalence candidate digest rebaselined |
+| 3 Projection               | todo                  |                                                                                                                                                                                                                                                                                       |
+| 4 Blessing panel and popup | todo                  |                                                                                                                                                                                                                                                                                       |
+| 5 Keepsake screen          | todo                  |                                                                                                                                                                                                                                                                                       |
+| 6 Witness                  | todo                  |                                                                                                                                                                                                                                                                                       |
+| 7 Screenshots              | todo                  |                                                                                                                                                                                                                                                                                       |
