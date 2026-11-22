@@ -186,7 +186,7 @@ const AFTER_DOORS = bounds(ROOM_ENTERED, LEAVE, DOORS_OPENED);
  * due as the doors open, or before its encounter ends when the encounter
  * waits for the room to be ready (`WaitForNextEncounterReady`).
  */
-function spawnedAtEnd(graph: RoomEventGraph, spawn: RoomEventPoint): RoomActionBounds {
+function spawnedAtEnd(spawn: RoomEventPoint): RoomActionBounds {
   return bounds(
     spawn,
     spawn.kind === 'combatEnded'
@@ -197,15 +197,12 @@ function spawnedAtEnd(graph: RoomEventGraph, spawn: RoomEventPoint): RoomActionB
 
 /** From the room's last encounter end (room entry without one). */
 function afterCombat(graph: RoomEventGraph): RoomActionBounds {
-  return spawnedAtEnd(graph, roomFightsEnd(graph));
+  return spawnedAtEnd(roomFightsEnd(graph));
 }
 
 /** Taken in a Fields room, where the player starts each cage's encounter. */
 function fieldsBounds(graph: RoomEventGraph, phaseKey: string | undefined): RoomActionBounds {
-  return spawnedAtEnd(
-    graph,
-    phaseKey === undefined ? ROOM_ENTERED : phaseCombatEnd(graph, phaseKey),
-  );
+  return spawnedAtEnd(phaseKey === undefined ? ROOM_ENTERED : phaseCombatEnd(graph, phaseKey));
 }
 
 /** Spawned by a phase's end effects; a Ship phase's wait for the next wheel's choice. */
@@ -261,7 +258,7 @@ function beforeWheelPhase(graph: RoomEventGraph, wheelKey: string): RoomActionBo
 
 /** A Ship phase's spoils: from its combat's end, before its encounter ends. */
 function afterWheelPhase(graph: RoomEventGraph, wheelKey: string): RoomActionBounds {
-  return spawnedAtEnd(graph, phaseCombatEnd(graph, wheelPhaseKey(graph, wheelKey)));
+  return spawnedAtEnd(phaseCombatEnd(graph, wheelPhaseKey(graph, wheelKey)));
 }
 
 /**
@@ -827,7 +824,7 @@ function baseContribution(
                 : AFTER_DOORS
               : bountyPhase !== undefined
                 ? // Heracles drops it as his own fight is over (`HeraclesPostCombat`).
-                  spawnedAtEnd(graph, phaseCombatEnd(graph, bountyPhase))
+                  spawnedAtEnd(phaseCombatEnd(graph, bountyPhase))
                 : afterCombat(graph),
         [
           ...purchaseSourceDependencies(catalog, occurrence, reference),
