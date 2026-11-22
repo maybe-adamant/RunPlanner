@@ -126,7 +126,7 @@ after it never feed them. The pickups and the wheel's rerolls then follow in
 any authored order, each reroll drawing against the state at its own rank.
 `chooseRewardWheel` comes last: it waits on every required pickup since the
 previous phase's end, its deliveries included, records the player's
-selection, and the selected pickup remains after the matching encounter end. After the final
+selection, and the selected pickup spawns at the matching Combat ended. After the final
 phase no wheel opens, and its end-effect pickups are due before the doors. There is no
 room-level Cleanup between Ship phases: room features and physical exits stay
 unavailable until the final active encounter and its required post-combat
@@ -274,14 +274,17 @@ the next ShipCombat phase. Latest Model's ordered Rank-I Hammer targets use the
 shared acquisition-ordinal profile (one at O's ordinary position) and Rank-II
 targeted-acquisition lifecycle.
 
-The visible End Encounter boundary marks combat completion and makes the
-Icarus/wheel interactions available. Unlike ordinary combat, the native
-`WaitForNextEncounterReady` barrier clears those required interactions before
-`StartEncounter` calls `EndEncounterEffects`. The planner therefore applies
-end effects after the required phase actions: the current wheel reward sees
-the old Embryo blessing, while Steady Growth can target the newly acquired
-boon. Automatic outcomes remain last inside End Encounter, before pickups
-created by that checkpoint and before the next phase or Cleanup.
+Every Ship phase's Timeline shows two ends. **Combat ended** marks combat
+completion: the fight is over, the wheel reward spawns, Heracles drops his
+bounty and Icarus becomes available, and the fight's gold shows there. Unlike
+ordinary combat, the native `WaitForNextEncounterReady` barrier clears those
+required interactions before `StartEncounter` calls `EndEncounterEffects`
+(RoomLogic.lua:1369-1372, 1919-1931, 3002), so **Encounter ended** follows the
+last of them and applies the end effects: the current wheel reward sees the
+old Embryo blessing, while Steady Growth can target the newly acquired boon.
+Steady Growth and Embryo outcomes stand right after Encounter ended, as in any
+room, before pickups created by that checkpoint and before the next phase or
+Cleanup.
 No room feature or
 physical exit is usable between phases; O has one room-level Cleanup after its
 final active phase. The source evidence and relationship to wheel selection

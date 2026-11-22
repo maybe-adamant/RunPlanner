@@ -461,7 +461,7 @@ never from where row ranks draw its boundary.
 | A contact with its own entry (a Fig Leaf at its phase start; Aetos, the Gorgon condition, a Nemesis bet or an Anomaly's capture at its fight's **Encounter outcome**) | That entry                                                                                                 | At      |
 | A door's generation or offer once its room is set, or the store such doors draw from                                                                                  | **Doors open**                                                                                             | At      |
 | A boundary's own contact: Boss defeated's Judgment, an encounter end's due outcome, a wheel's offers at **Wheels open**                                               | That boundary                                                                                              | At      |
-| A required item left unplaced, at its deadline                                                                                                                        | The first entry the walk did not reach; a deferred Ship phase's end is reached at its completion           | Before  |
+| A required item left unplaced, at its deadline                                                                                                                        | The first entry the walk did not reach                                                                     | Before  |
 | Any other Timeline contact                                                                                                                                            | The entry after the last boundary the walk passed before the contact                                       | Before  |
 | Exit work, after the room committed or as a restored room departs again                                                                                               | Past every entry                                                                                           | Before  |
 
@@ -481,14 +481,14 @@ initial item. A Travel Deal restock is judged at the earlier purchase that
 restocks it, so it has no row. A row is claimed only when the walk reached it at or before
 the blocking contact: never a later row of the same stretch of the Timeline,
 nor a wheel's choice row while its offers block at **Wheels open**, which
-settles with them. A deferred Ship wheel's post-combat rows run before its
-encounter's end effects, so the walk reaches them while that encounter end is
-not yet passed. A contact inside a reached row's own settlement, such as a
+settles with them. A Ship phase's post-combat rows run between its **Combat
+ended** and **Encounter ended**, so the walk reaches them while that encounter
+end is not yet passed. A contact inside a reached row's own settlement, such as a
 Travel Deal restock judged at its purchase or an Artificer item judged as its
 source's pickup converts, stops at that row. A contact entry lies past the
 contact when a boundary before it was not passed; an encounter end is passed
 once its end effects apply, or, for a phase without them, once the walk goes
-on. A stop that claims neither takes the boundary rule instead.
+on; a Combat ended once its encounter completes. A stop that claims neither takes the boundary rule instead.
 
 A Hub board or its Handoff and a block at the biome start have no room stop.
 

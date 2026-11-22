@@ -23,9 +23,13 @@ it. Talking to Icarus triggers the encounter's end; the end fires its effects.
 - The simulation already runs in the game's order: `encounterCompleted` with
   deferred end effects is combat-over, `readyWait` runs the required rows,
   `encounterEndEffectsApplied` is completion. No settlement change.
-- Combat ended is a room event graph point and a visible Timeline boundary
-  for wait phases, mapped to `encounterCompleted`. Required post-combat rows
-  spawn at it; "Encounter ended" is their deadline.
+- Combat ended is a room event graph point, mapped to `encounterCompleted`.
+  Like Combat started, which shows apart from Encounter started only where a
+  gate stands between them, it is a visible Timeline boundary only where it
+  is a moment of its own: where the encounter waits for the room to be ready
+  (`waitReadyBeforeEnd`) between combat and its end. In practice that is every
+  Ship phase; elsewhere the fight is over at Encounter ended. Required
+  post-combat rows spawn at it; "Encounter ended" is their deadline.
 - The live map's combat lasts until Combat ended.
 - Fight gold shows on Combat ended.
 - No authored-state change expected; no schema revision unless the wire or a
@@ -61,13 +65,13 @@ it. Talking to Icarus triggers the encounter's end; the end fires its effects.
 
 ## Tracker
 
-| Step | State | Notes |
-| ---- | ----- | ----- |
-| 1 Graph point | todo | |
-| 2 Bounds and contacts | todo | |
-| 3 Timeline | todo | |
-| 4 Stops and live map | todo | |
-| 5 Spawned loot | todo | |
-| 6 Planner | todo | |
-| 7 Docs | todo | |
-| 8 Batch end | todo | |
+| Step                  | State  | Notes                                                                                       |
+| --------------------- | ------ | ------------------------------------------------------------------------------------------- |
+| 1 Graph point         | done   | 8c872c8d1 (steps 1-5 land as one engine slice; none is consistent alone)                    |
+| 2 Bounds and contacts | done   | 8c872c8d1; Heracles Intro has no talk row in O, only his bounty, already on his own phase   |
+| 3 Timeline            | done   | 8c872c8d1; growth repositioning deleted                                                     |
+| 4 Stops and live map  | done   | 8c872c8d1; deferred special case in the cut deleted                                         |
+| 5 Spawned loot        | done   | 8c872c8d1; `afterEncounterReward` moment and the action spawn cause deleted                 |
+| 6 Planner             | done   | names, icon and supplements in 8c872c8d1; fight gold and deadline copy in c4ba0d85e         |
+| 7 Docs                | done   | docs commit                                                                                 |
+| 8 Batch end           | review | engine, planner, equivalence lanes green; equivalence rebaselined (simulation only); review |

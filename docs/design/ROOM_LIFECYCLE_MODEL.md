@@ -152,8 +152,8 @@ observe it.
 | `enterRoom` (editor **Room entered**)                     | Exact                              | Prepared room state                                      | The target is already current and its entry-time preparation exists; emits appearance/current-room facts. Excludes predecessor commit and target generation                                                                                                                   |
 | `spawnRequiredObjects`                                    |                                    | Entered-room state                                       | Emits declaration-owned required-object spawns and activates their exit blockers                                                                                                                                                                                              |
 | `startEncounter(phase)` (editor **Encounter**)            | Grouped around an exact transition | State before the declared phase                          | Begins the closed mandatory start sequence and ends with the encounter active; emits occurrence/start and increments declared encounter-depth axes. A required pre-combat choice may share the sequence only when no unrelated player action can interleave                   |
-| `completeEncounter(phase)`                                | Exact internal checkpoint          | State after the phase's combat or noncombat work         | Completion identity, encounter-local offers and phase blockers settle, even for noncombat, Fig Leaf-skipped and end-effect-suppressed phases; releases phase-local blockers. Not a player-facing row                                                                          |
-| `encounterEndEffectsApplied` (editor **Encounter ended**) | Distinct effect checkpoint         | State after completion and any intervening required work | The visible boundary starts the post-combat interval; end effects follow completion, but a reward-wheel O ship phase defers only them past its required post-combat actions. Suppressed phases keep the boundary without the effect event                                     |
+| `completeEncounter(phase)` (editor **Combat ended**)      | Exact checkpoint                   | State after the phase's combat or noncombat work         | Completion identity, encounter-local offers and phase blockers settle, even for noncombat, Fig Leaf-skipped and end-effect-suppressed phases; releases phase-local blockers. A Timeline boundary only where a ready wait separates it from **Encounter ended**                |
+| `encounterEndEffectsApplied` (editor **Encounter ended**) | Distinct effect checkpoint         | State after completion and any intervening required work | The visible boundary; end effects follow completion at once, or, where the encounter waits for the room to be ready, after the required rows its fight spawned. Suppressed phases keep the boundary without the effect event                                                  |
 | `completeRequiredObjects`                                 |                                    | State after the declared required-object work            | Emits paired completion facts and releases the corresponding blockers                                                                                                                                                                                                         |
 | Required-object barrier cleared                           | Derived                            | Room Action dependencies and fixed roster checkpoints    | No authored clear-barrier action: required object and encounter completion change the inputs until the fixed next transition becomes available                                                                                                                                |
 | `advanceProducer(point)`                                  |                                    | State at the producer's named point                      | Advances an already-resolved producer, emitting its acquisition roles; projects loot/use history and updates acquisition-driven counters. Never regenerates an offer                                                                                                          |
@@ -263,15 +263,17 @@ retroactively add another phase.
 `encounterStarted` applies only the resolved definition's encounter-depth
 effect. `encounterCompleted` stays at its declared later lifecycle point.
 `encounterEndEffectsApplied` follows that completion only for a resolved phase
-whose declaration permits the game's end effects. In reward-bearing O ship
-phases, required post-combat interactions intervene: native encounter events
-wait for them before applying end effects. Completion still makes those
-interactions available; it does not imply that end effects have already run,
-and the visible End Encounter boundary stays before this interval. The event
-is absent for noncombat and `skipEndEncounterEffects` phases; Fig Leaf's
-skipped execution does not by itself remove it. The completion itself records
-which case holds: end effects applied at once, deferred past those
-interactions, or none. The walk also publishes each ranked action it reached,
+whose declaration permits the game's end effects. An encounter whose script
+waits for the room to be ready (`WaitForNextEncounterReady`: every O Ship
+phase) lets required post-combat interactions intervene: its completion is
+**Combat ended**, which makes them available, and its end effects apply at
+**Encounter ended**, once they are taken. Combat ended is a Timeline boundary
+only where it is a moment of its own, as Combat stands apart from Encounter
+only where a gate stands between them; elsewhere the fight is over at
+Encounter ended. The event is absent for noncombat and
+`skipEndEncounterEffects` phases; Fig Leaf's skipped execution does not by
+itself remove it. The completion itself records which case holds: end effects
+applied at once, deferred past those interactions, or none. The walk also publishes each ranked action it reached,
 settled or stopped at, with where it reached it, so coverage never infers
 reach from the Timeline's boundaries. N entered side-room
 occurrences execute their own preparation and lifecycle in authored
@@ -820,9 +822,10 @@ reached it, and every later entry has not, whatever its slot, so a milestone
 the walk stopped before stands unreached even where no row precedes it. A
 point the Timeline draws no boundary for happens with the entry it belongs
 to: a gate as its encounter begins (with the event before it, for an
-encounter that begins on its own), end effects at the Wheels open they open
-or else at their encounter's end, the exits being ready at Doors open, and
-leaving only once the walk passes the room.
+encounter that begins on its own), a fight's end at its encounter's end where
+no Combat ended stands apart, end effects at the Wheels open they open or else
+at their encounter's end, the exits being ready at Doors open, and leaving
+only once the walk passes the room.
 
 The player-facing timeline renders one final **Doors open** at the
 `exitUsable` rank and renders neither outgoing generation nor `exitUsable` as a
@@ -836,17 +839,17 @@ does not place wheel or action rows by rank arithmetic.
 A row's published execution contact is a projection of its bounds. One
 deliberate asymmetry: an encounter's spoils take the wheel's post-combat
 contact only when the phase is a Ship wheel phase (its spawn is that phase's
-encounter end), while a delivery or drop spawned by end effects takes the
+Combat ended), while a delivery or drop spawned by end effects takes the
 encounter-end contact of the phase whose end effects spawn it, even when those
 effects wait on a later wheel. A Ship wheel's row whose phase the room no
 longer plays keeps that wheel's pre-combat contact, with no phase.
 
 Bounds compare by the order of their points in the structure. Distinct points
-share a place only where the game makes them simultaneous: a phase's end and
-its end effects when its script does not wait for the room to be ready, a Ship
-phase's end effects and the next phase's Wheels open, and the doors opening
-with the exits ready. Waiting end effects stand after their encounter end and
-before the next phase. A Fields cage's points stand where its row opens, so
+share a place only where the game makes them simultaneous: a phase's combat
+end and its end when its script does not wait for the room to be ready, its
+end and its end effects, a Ship phase's end effects and the next phase's
+Wheels open, and the doors opening with the exits ready. A waiting
+encounter's end stands after its combat end and before the next phase. A Fields cage's points stand where its row opens, so
 cages are ordered by their rows, not by place.
 
 ### Reroll presses
@@ -875,11 +878,10 @@ the game spawns on its own, grouped by the moment it appears, each moment
 keyed by its kind and phase and listing its items in spawn order. Each moment
 and unlock names its cause, the Timeline entry it follows: the boundary it
 happens at (an unlock at its phase's encounter end; an encounter's end at Boss
-defeated only where the Timeline shows no end; an earlier Ship phase's end
-effects at the Wheels open they share; the Preboss flush at Room entered); for
-a Ship phase's end effects after the wheel reward, that reward's collect row,
-which they wait on; or, where the Timeline shows no boundary for it, the end
-of the Timeline. The room
+defeated only where the Timeline shows no end; what a waiting encounter's
+fight spawns at its Combat ended; an earlier Ship phase's end effects at the
+Wheels open they share; the Preboss flush at Room entered); or, where the
+Timeline shows no boundary for it, the end of the Timeline. The room
 reward spawns at the encounter's end; on entry for a role taken before combat
 (an Opening reward, Devotion's choice) or a room without combat; and at the
 start of an encounter that spawns it first (the H minibosses). Arachne's
@@ -887,14 +889,14 @@ cocoons stand from entry with the reward hidden, neither spawned nor locked:
 breaking the reward cocoon spawns it and ends her encounter
 (`EncounterEventsArachneCombat` waits for `ArachneRewardFound`), so it is an
 ordinary encounter-end spawn, and collecting it opens the doors. A Boss's forced
-drop and a Ship wheel's reward spawn at their phase's end. Heracles's bounty
-spawns at his own encounter's end (`HeraclesPostCombat`), before that
-encounter can end, in whichever phase he fights. After the reward, an
-encounter's end effects spawn its due Hermes deliveries in purchase order,
-then matured clock drops such as Supply Chain's; in a Ship phase a wheel
-follows they appear at that wheel's Wheels open, after the phase's reward and
-NPC are resolved, and after the final phase they follow the wheel reward as a
-separate moment. A Fields cage's
+drop spawns at its phase's end and a Ship wheel's reward at its phase's
+Combat ended. Heracles's bounty spawns as his own fight is over
+(`HeraclesPostCombat`), before that encounter can end, in whichever phase he
+fights. After the reward, an encounter's end effects spawn its due Hermes
+deliveries in purchase order, then matured clock drops such as Supply Chain's;
+in a Ship phase a wheel follows they appear at that wheel's Wheels open, after
+the phase's reward and NPC are resolved, and after the final phase at its
+Encounter ended. A Fields cage's
 end effects spawn their pickups beside its still-caged reward, both taken any
 time after that cage. Fields cage and
 optional rewards spawn on entry, each cage marked by the phase that frees it.
@@ -935,8 +937,9 @@ resolving. Everything a moment spawns spawns together once the walk reaches
 its Timeline boundary, even when the walk blocks there: an encounter end a due
 delivery or a Steady Growth outcome holds still lists its room reward,
 deliveries, bounty and matured clock drops. How each item resolves (a Pom
-target, a boon) is that item's own row and finding. A Ship phase's deferred
-end effects spawn only once its wheel reward is collected. An action's loot
+target, a boon) is that item's own row and finding. A Ship phase's end
+effects spawn only once its Encounter ended is reached, after its wheel
+reward. An action's loot
 appears once the walk settles that ranked action, because there the
 unresolved choice is what spawns: an Artificer transform with no replacement
 chosen has spawned nothing known. A room's stop therefore hides every moment
@@ -979,14 +982,14 @@ passes the event or action that spawns it, the item lies live on the ground,
 and the walk stops at its deadline with its placement finding, never at its
 spawn. The deadline is the point its bounds name, which the walk passes by
 reaching a later point or that point itself: Doors open, a fight's start, the
-next wheel's choice, a phase's end effects, or the room's commit. Items due at
-the same deadline are independent and may be taken in either order. What a
-fight's end spawns is due before its end effects when the encounter's script
-waits for the room to be ready (`WaitForNextEncounterReady`), otherwise as the
-doors open. An optional item is due when the room is left, except a wheel's
-reroll, which its wheel's choice ends. A Ship phase's end
-effects wait until its wheel reward and required contacts are taken, so an
-unplaced one is due there, after the phase's other post-combat rows.
+next wheel's choice, a waiting encounter's end, or the room's commit. Items due
+at the same deadline are independent and may be taken in either order. What a
+fight spawns as it is over is due before its encounter ends when the
+encounter's script waits for the room to be ready (`WaitForNextEncounterReady`),
+otherwise as the doors open. An optional item is due when the room is left,
+except a wheel's reroll, which its wheel's choice ends. A Ship phase's
+Encounter ended waits until its wheel reward and required contacts are taken,
+so an unplaced one is due there, after the phase's other post-combat rows.
 
 The game refuses a Ship wheel's choice and keeps the doors shut while any
 object of the room's required set lies on the ground
@@ -1645,7 +1648,8 @@ exitRoom
 ```
 
 Encounter completion emits end effects unless the phase suppresses them; a
-phase carrying a reward wheel applies them after its wheel acquisition. The
+Ship phase applies them at its Encounter ended, after its Combat ended and the
+required rows between (its wheel acquisition, Icarus, Heracles's bounty). The
 [O rules](../biomes/O_GAME_RULES.md#shipcombat-phase-and-wheel-contract) own its
 active phases and offer points; O has one room-level Cleanup after its final
 active phase.

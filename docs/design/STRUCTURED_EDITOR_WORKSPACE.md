@@ -327,7 +327,10 @@ On the Room Timeline each encounter phase opens with its **Encounter started**
 marker and closes with its **Encounter ended** marker, with its Encounter outcome between
 them where the fight's ending hosts a choice. **Combat started** shows only where the fight
 is its own marker after the encounter's start (an opening pickup between them, a Fields
-miniboss); otherwise the one marker reads Encounter started. In a room of several
+miniboss); otherwise the one marker reads Encounter started. Likewise **Combat ended**
+shows only where the fight is over before its encounter ends, the encounter waiting
+for the rows its fight spawned (every Ship phase: its wheel reward, Icarus, Heracles's
+bounty); otherwise Encounter ended is where the fight is over. In a room of several
 encounters the start names its phase as a chip (Pre-combat and Follow-up in P rooms,
 Intro and Phase n in a Ship); Encounter ended and single-encounter rooms carry none.
 Out of the Timeline, where no chip can show, a reference names the phase in brackets,
@@ -351,8 +354,8 @@ appears only where the engine lists a choice for it, an eligible one or an
 authored value; a stop at the outcome keeps it with its controls to repair
 them. In a Boss room **Boss defeated** is the outcome, its own event between
 the start and end, with the fixed effects Judgment and Crystal Figurine hanging under
-it. The end marker hosts no choice: it carries the fight gold and announces what
-spawns. The fight gold is the engine's summary for the phase, a Nemesis bet's
+it. The end markers host no choice: the one where the fight is over carries the
+fight gold, and each announces what spawns. The fight gold is the engine's summary for the phase, a Nemesis bet's
 win or loss included, shown as its estimate and spread, or plainly when
 exact, with its breakdown by source on hover; a challenge switch's or locked
 door's fight shows its summary on its press row the same way. A marker is one
