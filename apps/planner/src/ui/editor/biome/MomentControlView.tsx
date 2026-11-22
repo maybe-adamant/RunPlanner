@@ -6,6 +6,7 @@ import {
   type WorkspaceRoomSummary,
 } from '@planner/projections/structured-workspace';
 import type { MomentControl } from '@planner/projections/momentControls';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { AnvilResultLauncher } from '../rewards/AnvilResultEditor';
 import { HexActivationLauncher } from '../rewards/HexActivationEditor';
 import { PomResolutionLauncher } from '../rewards/PomResolutionEditor';
@@ -50,29 +51,59 @@ function EncounterEventControls({
   );
 }
 
-/** One choice a moment holds, drawn by the control that edits it. */
+/** One choice a moment holds, drawn by the control that edits it, in its presentation. */
 export function MomentControlView({
   control,
   interactions,
+  presentation = 'row',
   room,
 }: {
   readonly control: MomentControl;
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly presentation?: ControlPresentation;
   readonly room: WorkspaceRoomSummary;
 }): ReactNode {
   switch (control.kind) {
     case 'traitOffer':
-      return <TraitOfferLauncher control={control.control} interactions={interactions} />;
+      return (
+        <TraitOfferLauncher
+          control={control.control}
+          interactions={interactions}
+          presentation={presentation}
+        />
+      );
     case 'levelResolution':
-      return <PomResolutionLauncher control={control.control} interactions={interactions} />;
+      return (
+        <PomResolutionLauncher
+          control={control.control}
+          interactions={interactions}
+          presentation={presentation}
+        />
+      );
     case 'anvilResult':
-      return <AnvilResultLauncher interaction={control.anvil} owner={control.owner} />;
+      return (
+        <AnvilResultLauncher
+          interaction={control.anvil}
+          owner={control.owner}
+          presentation={presentation}
+        />
+      );
     case 'hexActivation':
-      return <HexActivationLauncher interaction={control.hexActivation} owner={control.owner} />;
+      return (
+        <HexActivationLauncher
+          interaction={control.hexActivation}
+          owner={control.owner}
+          presentation={presentation}
+        />
+      );
     case 'fountainRarity':
       return (
         <RowFlowField field="target">
-          <FountainRarityEffectRow control={control.control} interactions={interactions} />
+          <FountainRarityEffectRow
+            control={control.control}
+            interactions={interactions}
+            presentation={presentation}
+          />
         </RowFlowField>
       );
     case 'encounter':
@@ -80,17 +111,45 @@ export function MomentControlView({
         <EncounterEventControls controls={control.events} interactions={interactions} room={room} />
       );
     case 'steadyGrowth':
-      return <SteadyGrowthEffectRow control={control.control} interactions={interactions} />;
+      return (
+        <SteadyGrowthEffectRow
+          control={control.control}
+          interactions={interactions}
+          presentation={presentation}
+        />
+      );
     case 'transcendentEmbryo':
-      return <TranscendentEmbryoEffectRow control={control.control} interactions={interactions} />;
+      return (
+        <TranscendentEmbryoEffectRow
+          control={control.control}
+          interactions={interactions}
+          presentation={presentation}
+        />
+      );
     case 'judgment':
-      return <JudgmentArcanaControl interactions={interactions} judgment={control.judgment} />;
+      return (
+        <JudgmentArcanaControl
+          interactions={interactions}
+          judgment={control.judgment}
+          presentation={presentation}
+        />
+      );
     case 'figurine':
-      return <FigurineArcanaControl figurine={control.figurine} interactions={interactions} />;
+      return (
+        <FigurineArcanaControl
+          figurine={control.figurine}
+          interactions={interactions}
+          presentation={presentation}
+        />
+      );
     case 'switchOutcome':
       return (
         <RowFlowField field="outcome">
-          <ChallengeSwitchOutcomeControls interactions={interactions} outcome={control.outcome} />
+          <ChallengeSwitchOutcomeControls
+            interactions={interactions}
+            outcome={control.outcome}
+            presentation={presentation}
+          />
         </RowFlowField>
       );
     case 'nemesisAnswer': {
@@ -108,10 +167,12 @@ export function MomentControlView({
 export function MomentControlList({
   controls,
   interactions,
+  presentation = 'row',
   room,
 }: {
   readonly controls: readonly MomentControl[];
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly presentation?: ControlPresentation;
   readonly room: WorkspaceRoomSummary;
 }) {
   return controls.map((control) => (
@@ -119,6 +180,7 @@ export function MomentControlList({
       control={control}
       interactions={interactions}
       key={control.key}
+      presentation={presentation}
       room={room}
     />
   ));

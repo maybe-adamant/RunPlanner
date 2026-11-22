@@ -5,6 +5,7 @@ import {
   type LevelResolutionAddress,
   rerolledLevelScreenSnapshot,
 } from '@run-planner/engine/authored-project';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import type { LevelResolutionCandidateProjection } from '@planner/projections/candidates/candidateProjection';
@@ -156,9 +157,11 @@ export function RandomTraitTargetPicker({
 export function PomResolutionLauncher({
   control,
   interactions,
+  presentation = 'row',
 }: {
   readonly control: WorkspaceLevelResolutionControl;
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly presentation?: ControlPresentation;
 }) {
   const findingTarget = useFindingTarget();
   const dispatch = useAppDispatch();
@@ -172,6 +175,7 @@ export function PomResolutionLauncher({
       contextReached={interaction.contextReached}
       launcher={interaction.launcher}
       onClick={() => dispatch(levelResolutionDialogOpened(control.address))}
+      presentation={presentation}
       target={findingTarget(control.address, launcherId(control.address))}
     />
   );

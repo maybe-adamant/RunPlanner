@@ -6,7 +6,6 @@ import type {
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
 import { MomentControlList } from '../MomentControlView';
-import { TimelineRowCompactContext } from '../timelineMapStage';
 
 /**
  * The selected moment's choices under the map, each the control its Timeline line holds: the
@@ -27,11 +26,14 @@ export function RoomMomentControls({
   if (moment === undefined || moment.controls.length === 0) return null;
   return (
     <CopiedControlsScope suffix="--moment">
-      <TimelineRowCompactContext.Provider value>
-        <div aria-label="Moment choices" className="moment-controls" role="group">
-          <MomentControlList controls={moment.controls} interactions={interactions} room={room} />
-        </div>
-      </TimelineRowCompactContext.Provider>
+      <div aria-label="Moment choices" className="moment-controls" role="group">
+        <MomentControlList
+          controls={moment.controls}
+          interactions={interactions}
+          presentation="mark"
+          room={room}
+        />
+      </div>
     </CopiedControlsScope>
   );
 }

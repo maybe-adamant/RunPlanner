@@ -3,6 +3,7 @@ import {
   type AuthoredTraitOffer,
   type TraitOfferAddress,
 } from '@run-planner/engine/authored-project';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import type { SemanticFinding } from '@run-planner/engine/simulation';
 import { useCallback, useEffect, type ReactNode } from 'react';
 
@@ -43,9 +44,11 @@ function traitOfferRevision(interaction: WorkspaceTraitOfferInteraction): string
 export function TraitOfferLauncher({
   control,
   interactions,
+  presentation = 'row',
 }: {
   readonly control: WorkspaceTraitOfferControl;
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly presentation?: ControlPresentation;
 }) {
   const findingTarget = useFindingTarget();
   const findingMark = useFindingMark();
@@ -56,16 +59,40 @@ export function TraitOfferLauncher({
     workspaceInteractionKey(control.address),
   );
   const open = () => dispatch(traitOfferDialogOpened(control.address));
-  const launcher = (presentation: 'label' | 'slot' | 'edit') => (
+  const launcher = (shown: 'label' | 'slot' | 'edit' | 'chip') => (
     <LauncherButton
       contextReached={interaction.contextReached}
       launcher={interaction.launcher}
       onClick={open}
-      presentation={presentation}
+      presentation={shown}
       target={findingTarget(control.address, launcherId(control.address))}
     />
   );
   const options = interaction.contextReached ? interaction.inlineOptions : undefined;
+  if (presentation === 'chip') {
+    // One chip: what was taken (its outcome once it has one), opening the offer.
+    const taken = interaction.inlineOutcome ?? options?.find((option) => option.state === 'picked');
+    if (taken === undefined)
+      return launcher(
+        !interaction.contextReached || interaction.value === null
+          ? 'slot'
+          : interaction.launcher.chips === undefined && interaction.launcher.traitKey === undefined
+            ? 'slot'
+            : 'chip',
+      );
+    return (
+      <button
+        {...findingTarget(control.address, launcherId(control.address))}
+        {...timelineChipProps(taken)}
+        aria-label={interaction.launcher.label}
+        className="timeline-chip"
+        onClick={open}
+        type="button"
+      >
+        <TimelineChipFace chip={taken} />
+      </button>
+    );
+  }
   if (options === undefined)
     return launcher(!interaction.contextReached || interaction.value === null ? 'slot' : 'label');
   // The offered rows as chips: a pickable one is picked in one click; any other opens the offer.

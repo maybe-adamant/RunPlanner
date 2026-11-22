@@ -2,6 +2,7 @@ import type { WorkspaceLauncherPresentation } from '@planner/projections/structu
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { Fragment } from 'react';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 
 import { ActionIcon } from '@planner/ui/controls/ActionIcon';
 import { hintProps } from '@planner/ui/controls/hint';
@@ -32,7 +33,11 @@ export function LauncherButton({
 }) {
   const findings = target['aria-description'];
   const compact = presentation !== 'label';
-  const chip = presentation === 'chip' ? launcher.chips?.[0] : undefined;
+  // A lone chip shows what the value is now, past any struck removal.
+  const chip =
+    presentation === 'chip'
+      ? (launcher.chips?.find((each) => each.state !== 'removed') ?? launcher.chips?.[0])
+      : undefined;
   const chipProps = chip === undefined ? undefined : timelineChipProps(chip);
   return (
     <button
@@ -75,6 +80,10 @@ export function LauncherButton({
         <TimelineChipFace chip={chip} />
       ) : presentation === 'edit' ? (
         <ActionIcon name="edit" />
+      ) : presentation === 'chip' ? (
+        launcher.traitKey === undefined ? null : (
+          <ArtworkIcon className="artwork-label-icon" source={traitIcon(launcher.traitKey)} />
+        )
       ) : (
         <>
           {launcher.traitKey === undefined ? null : (
@@ -97,17 +106,20 @@ export function SourceOptionsRule() {
 /**
  * A dialog launcher whose value is shown as chips: an empty slot until chosen,
  * or while it waits on an earlier choice. A lone chip opens the dialog itself
- * where `chipOpens`; otherwise the chips sit before a pencil, a struck removal
- * leading by an arrow to what follows it.
+ * where `chipOpens`, and as a `chip` presentation the value is always one chip;
+ * otherwise the chips sit before a pencil, a struck removal leading by an arrow
+ * to what follows it.
  */
 export function ChipLauncher({
   chipOpens = false,
   contextReached,
   launcher,
   onClick,
+  presentation = 'row',
   target,
 }: {
   readonly chipOpens?: boolean;
+  readonly presentation?: ControlPresentation;
   readonly contextReached: boolean;
   readonly launcher: WorkspaceLauncherPresentation;
   readonly onClick: () => void;
@@ -124,6 +136,8 @@ export function ChipLauncher({
     />
   );
   if (!contextReached || chips?.length === 0) return button('slot');
+  if (presentation === 'chip')
+    return button(chips === undefined && launcher.traitKey === undefined ? 'slot' : 'chip');
   if (chips === undefined) return button('label');
   if (chipOpens && chips.length === 1)
     return (

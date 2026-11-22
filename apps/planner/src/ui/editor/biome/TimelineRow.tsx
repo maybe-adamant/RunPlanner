@@ -6,11 +6,7 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { RowHeldContext } from './rowFlowContext';
-import {
-  TimelineMapStageContext,
-  TimelineMomentContext,
-  TimelineRowCompactContext,
-} from './timelineMapStage';
+import { TimelineMapStageContext, TimelineMomentContext } from './timelineMapStage';
 
 /**
  * Input to a held row: a control other than the open picker's own does nothing, so the pick in
@@ -61,6 +57,7 @@ export function TimelineRow({
   gap,
   hooked = false,
   marker,
+  compact = false,
   ...item
 }: Omit<LiHTMLAttributes<HTMLLIElement>, 'children'> & {
   readonly kind: TimelineRowKind;
@@ -78,12 +75,14 @@ export function TimelineRow({
   readonly marker?: ReactNode;
   /** The row follows from the row above it, so it hangs under that row. */
   readonly hooked?: boolean;
+  /** Shown beside the map instead: one compact line, its label then its decisions. */
+  readonly compact?: boolean;
 }) {
   const classes = ['timeline-row', notice ? 'timeline-row-notice' : undefined, className];
   const mapStage = useContext(TimelineMapStageContext);
   const moment = useContext(TimelineMomentContext);
   const held = useContext(RowHeldContext);
-  if (useContext(TimelineRowCompactContext))
+  if (compact)
     return (
       <span aria-label={item['aria-label']} className="moment-controls-row" role="group">
         {label}

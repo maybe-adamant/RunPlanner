@@ -1,4 +1,5 @@
 import { semanticAddressKey } from '@run-planner/engine/authored-project';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { useCallback, useEffect } from 'react';
 import {
   workspaceInteractionKey,
@@ -30,6 +31,7 @@ function ArcanaActivationChips({
   launcher,
   name,
   onEdit,
+  presentation,
   rarity,
   requiredCount,
 }: {
@@ -37,19 +39,43 @@ function ArcanaActivationChips({
   readonly launcher: ReturnType<ReturnType<typeof useFindingTarget>>;
   readonly name: string;
   readonly onEdit: () => void;
+  readonly presentation: ControlPresentation;
   /** The rarity the activated cards take, ringed on their chips. */
   readonly rarity?: string;
   readonly requiredCount: number;
 }) {
   const open = Math.max(0, requiredCount - control.value.length);
+  const label = (key: string) =>
+    control.choices.find((choice) => choice.value === key)?.label ?? key;
+  // As one chip: the first card drawn, or its empty slot, opening the editor.
+  if (presentation === 'chip') {
+    const first = control.value[0];
+    return (
+      <button
+        {...launcher}
+        {...hintProps(control.value.map(label).join(', ') || undefined)}
+        aria-label={`Edit ${name}`}
+        className="timeline-chip"
+        data-chip-shape="card"
+        data-chip-state={first === undefined ? 'unset' : 'shown'}
+        data-rarity={rarity}
+        onClick={onEdit}
+        type="button"
+      >
+        {first === undefined ? null : (
+          <ArtworkIcon className="artwork-label-icon" source={arcanaArtwork[first]} />
+        )}
+      </button>
+    );
+  }
   return (
     <span className="timeline-chip-group">
       {control.value.map((key, index) => {
-        const label = control.choices.find((choice) => choice.value === key)?.label ?? key;
+        const card = label(key);
         return (
           <span
-            {...hintProps(label, undefined, label)}
-            aria-label={label}
+            {...hintProps(card, undefined, card)}
+            aria-label={card}
             className="timeline-chip"
             data-chip-shape="card"
             data-chip-state="shown"
@@ -99,8 +125,10 @@ function useArcanaActivationDialog(owner: ArcanaActivationAddress) {
 export function JudgmentArcanaControl({
   interactions,
   judgment,
+  presentation = 'row',
 }: {
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly presentation?: ControlPresentation;
   readonly judgment: NonNullable<WorkspaceRoomSummary['judgment']>;
 }) {
   const findingTarget = useFindingTarget();
@@ -114,29 +142,33 @@ export function JudgmentArcanaControl({
   }, [close, control, open]);
   if (control === undefined) return null;
   const launcher = findingTarget(control.owner);
+  const editor = (
+    <>
+      <ArcanaActivationChips
+        control={control}
+        launcher={launcher}
+        name="Judgment"
+        onEdit={show}
+        presentation={presentation}
+        requiredCount={judgment.requiredCount}
+      />
+      {open && !copy ? (
+        <ArcanaActivationEditor
+          control={control}
+          title="Judgment editor"
+          requiredCount={judgment.requiredCount}
+          onClose={close}
+          returnFocusId={launcher.id}
+        />
+      ) : null}
+    </>
+  );
+  if (presentation === 'chip') return editor;
   return (
     <TimelineRow
       aria-label={`Judgment — choose ${judgment.requiredCount} inactive Arcana cards`}
-      editors={
-        <>
-          <ArcanaActivationChips
-            control={control}
-            launcher={launcher}
-            name="Judgment"
-            onEdit={show}
-            requiredCount={judgment.requiredCount}
-          />
-          {open && !copy ? (
-            <ArcanaActivationEditor
-              control={control}
-              title="Judgment editor"
-              requiredCount={judgment.requiredCount}
-              onClose={close}
-              returnFocusId={launcher.id}
-            />
-          ) : null}
-        </>
-      }
+      compact={presentation === 'mark'}
+      editors={editor}
       hooked
       kind="effect"
       label={<strong>Judgment</strong>}
@@ -147,8 +179,10 @@ export function JudgmentArcanaControl({
 export function FigurineArcanaControl({
   interactions,
   figurine,
+  presentation = 'row',
 }: {
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly presentation?: ControlPresentation;
   readonly figurine: NonNullable<WorkspaceRoomSummary['figurine']>;
 }) {
   const findingTarget = useFindingTarget();
@@ -162,30 +196,34 @@ export function FigurineArcanaControl({
   }, [close, control, open]);
   if (control === undefined) return null;
   const launcher = findingTarget(control.owner);
+  const editor = (
+    <>
+      <ArcanaActivationChips
+        control={control}
+        launcher={launcher}
+        name="Crystal Figurine"
+        onEdit={show}
+        presentation={presentation}
+        rarity={figurine.rarity}
+        requiredCount={figurine.requiredCount}
+      />
+      {open && !copy ? (
+        <ArcanaActivationEditor
+          control={control}
+          title="Crystal Figurine editor"
+          requiredCount={figurine.requiredCount}
+          onClose={close}
+          returnFocusId={launcher.id}
+        />
+      ) : null}
+    </>
+  );
+  if (presentation === 'chip') return editor;
   return (
     <TimelineRow
       aria-label={`Crystal Figurine — choose ${figurine.requiredCount} inactive Arcana cards`}
-      editors={
-        <>
-          <ArcanaActivationChips
-            control={control}
-            launcher={launcher}
-            name="Crystal Figurine"
-            onEdit={show}
-            rarity={figurine.rarity}
-            requiredCount={figurine.requiredCount}
-          />
-          {open && !copy ? (
-            <ArcanaActivationEditor
-              title="Crystal Figurine editor"
-              control={control}
-              requiredCount={figurine.requiredCount}
-              onClose={close}
-              returnFocusId={launcher.id}
-            />
-          ) : null}
-        </>
-      }
+      compact={presentation === 'mark'}
+      editors={editor}
       hooked
       kind="effect"
       label={<strong>Crystal Figurine</strong>}

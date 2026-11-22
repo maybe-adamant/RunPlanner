@@ -2,6 +2,7 @@ import {
   semanticAddressKey,
   type AcquisitionRoleAddress,
 } from '@run-planner/engine/authored-project';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type {
@@ -26,7 +27,11 @@ import { hintProps } from '@planner/ui/controls/hint';
 import { showTruncatedTitle } from '@planner/ui/controls/truncatedTitle';
 import { useCommandIntent, useStaged } from '@planner/ui/controls/useCommandIntent';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
-import { useFindingMark, useControlCopy } from '@planner/ui/feedback/useFindingTarget';
+import {
+  useControlCopy,
+  useControlElementId,
+  useFindingMark,
+} from '@planner/ui/feedback/useFindingTarget';
 import { HexBoard } from './HexBoard';
 import { ChipLauncher } from './LauncherButton';
 
@@ -169,11 +174,14 @@ export function HexActivationDialog({
 export function HexActivationLauncher({
   interaction,
   owner,
+  presentation = 'row',
 }: {
   readonly interaction: WorkspaceHexActivationInteraction;
   readonly owner: AcquisitionRoleAddress;
+  readonly presentation?: ControlPresentation;
 }) {
   const findingMark = useFindingMark();
+  const controlId = useControlElementId();
   const dispatch = useAppDispatch();
   const open = useAppSelector((state) => {
     const target = state.editorSession.hexActivationDialogTarget ?? null;
@@ -186,13 +194,14 @@ export function HexActivationLauncher({
   useEffect(() => {
     if (open && !interaction.contextReached) close();
   }, [close, interaction.contextReached, open]);
-  const id = `${semanticOwnerControlElementId(owner)}-hex-activation`;
+  const id = controlId(`${semanticOwnerControlElementId(owner)}-hex-activation`);
   return (
     <>
       <ChipLauncher
         contextReached={interaction.contextReached}
         launcher={interaction.launcher}
         onClick={() => dispatch(hexActivationDialogOpened(owner))}
+        presentation={presentation}
         target={{ ...findingMark(owner, 'hexActivation'), id }}
       />
       {open && interaction.contextReached && !copy ? (

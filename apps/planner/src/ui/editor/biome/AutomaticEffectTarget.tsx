@@ -6,6 +6,7 @@ import { ContextualPickerPopover } from '@planner/ui/controls/ContextualPicker';
 import { hintProps } from '@planner/ui/controls/hint';
 import type { SemanticAddress } from '@run-planner/engine/authored-project';
 import { useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { TimelineChip } from '../rewards/TimelineChip';
 
 /** The target an automatic effect settled, as its rarity before and after or one chip. */
@@ -19,7 +20,8 @@ export interface AutomaticEffectTargetValue {
 /**
  * An automatic effect's source icon, which opens its target picker, then the
  * target it reaches: before and after chips when it grew, one chip otherwise,
- * or an empty slot that opens the same picker.
+ * or an empty slot that opens the same picker. As a `chip` it is the target
+ * alone, or its empty slot, opening the picker.
  */
 export function AutomaticEffectTarget({
   disabledHint,
@@ -29,6 +31,7 @@ export function AutomaticEffectTarget({
   onSelect,
   open,
   owner,
+  presentation = 'row',
   sourceIcon,
   target,
 }: {
@@ -42,6 +45,7 @@ export function AutomaticEffectTarget({
   readonly open: boolean;
   /** The outcome the target belongs to; its findings mark the source icon. */
   readonly owner: SemanticAddress;
+  readonly presentation?: ControlPresentation;
   readonly sourceIcon: ArtworkSource | undefined;
   readonly target: AutomaticEffectTargetValue | undefined;
 }) {
@@ -50,6 +54,41 @@ export function AutomaticEffectTarget({
   const after = target?.rarity?.after;
   const interactionDisabled =
     disabledHint !== undefined || findingTarget['data-authoring-locked'] === true;
+  if (presentation === 'chip')
+    return (
+      <ContextualPickerPopover
+        choiceLabel={name}
+        heading={name}
+        itemIcon={(item) => traitIcon(item.value)}
+        model={model}
+        onOpenChange={(next) => onOpenChange(next && !interactionDisabled)}
+        onSelect={onSelect}
+        open={open && !interactionDisabled}
+        searchable
+      >
+        <button
+          aria-expanded={open && !interactionDisabled}
+          aria-haspopup="listbox"
+          aria-invalid={model.selected?.state === 'impossible' || undefined}
+          aria-label={target === undefined ? `Choose ${name}` : `${name}: ${target.label}`}
+          className="contextual-picker-trigger timeline-chip"
+          data-chip-state={target === undefined ? 'unset' : 'shown'}
+          {...(after === undefined ? {} : { 'data-rarity': after })}
+          disabled={interactionDisabled}
+          {...findingTarget}
+          {...hintProps(
+            disabledHint ?? (target === undefined ? name : `${name}: ${target.label}`),
+            findings ?? model.selected?.explanations?.join(' '),
+          )}
+          type="button"
+        >
+          <ArtworkIcon
+            className="artwork-label-icon"
+            source={target === undefined ? sourceIcon : traitIcon(target.key)}
+          />
+        </button>
+      </ContextualPickerPopover>
+    );
   return (
     <span className="automatic-effect-target">
       <ContextualPickerPopover

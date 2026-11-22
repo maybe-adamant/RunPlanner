@@ -3,6 +3,7 @@ import {
   type AcquisitionRoleAddress,
   type AuthoredAnvilResult,
 } from '@run-planner/engine/authored-project';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -240,9 +241,11 @@ export function AnvilResultEditor({
 export function AnvilResultLauncher({
   interaction,
   owner,
+  presentation = 'row',
 }: {
   readonly interaction: AnvilInteraction;
   readonly owner: AcquisitionRoleAddress;
+  readonly presentation?: ControlPresentation;
 }) {
   const findingTarget = useFindingTarget();
   const dispatch = useAppDispatch();
@@ -264,6 +267,7 @@ export function AnvilResultLauncher({
         contextReached={interaction.contextReached}
         launcher={interaction.launcher}
         onClick={() => dispatch(anvilResultDialogOpened(owner))}
+        presentation={presentation}
         target={launcher}
       />
       {open && interaction.contextReached && !copy ? (

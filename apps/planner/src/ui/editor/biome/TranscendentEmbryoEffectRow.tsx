@@ -1,4 +1,5 @@
 import { useControlCopy } from '@planner/ui/feedback/useFindingTarget';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { semanticAddressKey } from '@run-planner/engine/authored-project';
 import * as Popover from '@radix-ui/react-popover';
 import { useLayoutEffect, useMemo, useState } from 'react';
@@ -23,9 +24,11 @@ import { hintProps } from '@planner/ui/controls/hint';
 export function TranscendentEmbryoEffectRow({
   control,
   interactions,
+  presentation = 'row',
 }: {
   readonly control: WorkspaceTranscendentEmbryoControl;
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly presentation?: ControlPresentation;
 }) {
   const executeIntent = useCommandIntent();
   const copy = useControlCopy();
@@ -73,38 +76,42 @@ export function TranscendentEmbryoEffectRow({
     setManualOpen(nextOpen);
     if (!nextOpen && focused) setClosedAtNavigationRevision(semanticNavigationRevision);
   };
+  const target = (
+    <AutomaticEffectTarget
+      disabledHint={
+        domain?.emptyNoOp === true && outcome === undefined ? 'No eligible blessing' : undefined
+      }
+      owner={control.address}
+      model={domain?.picker ?? { sections: Object.freeze([]) }}
+      name="Embryo blessing"
+      onOpenChange={onOpenChange}
+      onSelect={(blessingKey) =>
+        executeIntent(interaction.intentFor(interaction.outcomeFor(blessingKey)))
+      }
+      open={open}
+      presentation={presentation}
+      sourceIcon={keepsakeArtwork.RandomBlessingKeepsake}
+      target={
+        selected === ''
+          ? undefined
+          : {
+              key: selected,
+              label: interaction.blessingLabel(selected),
+              ...(domain?.rarity === undefined ? {} : { rarity: { after: domain.rarity } }),
+            }
+      }
+    />
+  );
+  if (presentation === 'chip') return target;
   return (
     <TimelineRow
       aria-label="Transcendent Embryo"
       aria-description="Automatic effect"
+      compact={presentation === 'mark'}
       data-action-accent="automatic"
       editors={
         <div className="transcendent-embryo-outcome-row">
-          <AutomaticEffectTarget
-            disabledHint={
-              domain?.emptyNoOp === true && outcome === undefined
-                ? 'No eligible blessing'
-                : undefined
-            }
-            owner={control.address}
-            model={domain?.picker ?? { sections: Object.freeze([]) }}
-            name="Embryo blessing"
-            onOpenChange={onOpenChange}
-            onSelect={(blessingKey) =>
-              executeIntent(interaction.intentFor(interaction.outcomeFor(blessingKey)))
-            }
-            open={open}
-            sourceIcon={keepsakeArtwork.RandomBlessingKeepsake}
-            target={
-              selected === ''
-                ? undefined
-                : {
-                    key: selected,
-                    label: interaction.blessingLabel(selected),
-                    ...(domain?.rarity === undefined ? {} : { rarity: { after: domain.rarity } }),
-                  }
-            }
-          />
+          {target}
           {domain?.operands === undefined ||
           domain.operands.length === 0 ||
           domain.rarity === undefined ||

@@ -8,7 +8,6 @@ import type {
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { MomentControlView } from '../MomentControlView';
-import { TimelineRowCompactContext } from '../timelineMapStage';
 import { RoomMapDoorEditor } from './RoomMapDoorEditor';
 
 /**
@@ -41,18 +40,17 @@ export function fightChoicesHotspot({
   if (controls.length === 0) return undefined;
   return (trigger) => (
     <RoomMapDoorEditor label={foe.label} trigger={trigger}>
-      <TimelineRowCompactContext.Provider value>
-        <div aria-label="Fight choices" className="moment-controls" role="group">
-          {controls.map((control) => (
-            <MomentControlView
-              control={control}
-              interactions={interactions}
-              key={control.key}
-              room={room}
-            />
-          ))}
-        </div>
-      </TimelineRowCompactContext.Provider>
+      <div aria-label="Fight choices" className="moment-controls" role="group">
+        {controls.map((control) => (
+          <MomentControlView
+            control={control}
+            interactions={interactions}
+            key={control.key}
+            presentation="mark"
+            room={room}
+          />
+        ))}
+      </div>
     </RoomMapDoorEditor>
   );
 }

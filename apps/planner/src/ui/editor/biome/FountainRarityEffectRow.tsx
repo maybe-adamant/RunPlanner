@@ -1,4 +1,5 @@
 import { useControlCopy } from '@planner/ui/feedback/useFindingTarget';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { semanticAddressKey } from '@run-planner/engine/authored-project';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -28,9 +29,11 @@ const phialTargetName = 'Phial target';
 export function FountainRarityEffectRow({
   control,
   interactions,
+  presentation = 'row',
 }: {
   readonly control: WorkspaceFountainRarityControl;
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly presentation?: ControlPresentation;
 }) {
   const executeIntent = useCommandIntent();
   const copy = useControlCopy();
@@ -67,6 +70,29 @@ export function FountainRarityEffectRow({
   };
   // The target shows only where a Phial reaches the fountain or a retained target needs repair.
   if (control.pending === 'noPhial' && control.targetTraitKey === undefined) return null;
+  const target = (
+    <AutomaticEffectTarget
+      disabledHint={control.pending === undefined ? undefined : pendingPhialTitles[control.pending]}
+      owner={control.address}
+      model={domain?.picker ?? { sections: Object.freeze([]) }}
+      name={phialTargetName}
+      onOpenChange={onOpenChange}
+      onSelect={(key) => executeIntent(interaction.intentFor(key))}
+      open={open}
+      presentation={presentation}
+      sourceIcon={keepsakeArtwork.FountainRarityKeepsake}
+      target={
+        selected === ''
+          ? undefined
+          : {
+              key: selected,
+              label: interaction.traitLabel(selected),
+              ...(control.settledRarity === undefined ? {} : { rarity: control.settledRarity }),
+            }
+      }
+    />
+  );
+  if (presentation === 'chip') return target;
   return (
     <div
       className="fountain-rarity-inline"
@@ -77,27 +103,7 @@ export function FountainRarityEffectRow({
           : semanticAddressKey(control.address.action)
       }
     >
-      <AutomaticEffectTarget
-        disabledHint={
-          control.pending === undefined ? undefined : pendingPhialTitles[control.pending]
-        }
-        owner={control.address}
-        model={domain?.picker ?? { sections: Object.freeze([]) }}
-        name={phialTargetName}
-        onOpenChange={onOpenChange}
-        onSelect={(target) => executeIntent(interaction.intentFor(target))}
-        open={open}
-        sourceIcon={keepsakeArtwork.FountainRarityKeepsake}
-        target={
-          selected === ''
-            ? undefined
-            : {
-                key: selected,
-                label: interaction.traitLabel(selected),
-                ...(control.settledRarity === undefined ? {} : { rarity: control.settledRarity }),
-              }
-        }
-      />
+      {target}
       {selected !== '' ? (
         <button
           className="quiet-action effect-repair-action"

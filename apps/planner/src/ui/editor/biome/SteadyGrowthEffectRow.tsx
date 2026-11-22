@@ -1,4 +1,5 @@
 import { useControlCopy } from '@planner/ui/feedback/useFindingTarget';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { semanticAddressKey } from '@run-planner/engine/authored-project';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -20,9 +21,11 @@ import { hintProps } from '@planner/ui/controls/hint';
 export function SteadyGrowthEffectRow({
   control,
   interactions,
+  presentation = 'row',
 }: {
   readonly control: WorkspaceSteadyGrowthControl;
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly presentation?: ControlPresentation;
 }) {
   const executeIntent = useCommandIntent();
   const copy = useControlCopy();
@@ -57,34 +60,36 @@ export function SteadyGrowthEffectRow({
     setManualOpen(nextOpen);
     if (!nextOpen && focused) setClosedAtNavigationRevision(semanticNavigationRevision);
   };
+  const target = (
+    <AutomaticEffectTarget
+      disabledHint={domain?.emptyNoOp === true && selected === '' ? 'No eligible trait' : undefined}
+      owner={control.address}
+      model={domain?.picker ?? { sections: Object.freeze([]) }}
+      name="Steady Growth target"
+      onOpenChange={onOpenChange}
+      onSelect={(key) => executeIntent(interaction.intentFor(key))}
+      open={open}
+      presentation={presentation}
+      sourceIcon={traitIcon(control.sourceTraitKey)}
+      target={
+        selected === ''
+          ? undefined
+          : {
+              key: selected,
+              label: interaction.traitLabel(selected),
+              ...(control.settledRarity === undefined ? {} : { rarity: control.settledRarity }),
+            }
+      }
+    />
+  );
+  if (presentation === 'chip') return target;
   return (
     <TimelineRow
       aria-label="Steady Growth"
       aria-description="Automatic effect"
+      compact={presentation === 'mark'}
       data-action-accent="automatic"
-      editors={
-        <AutomaticEffectTarget
-          disabledHint={
-            domain?.emptyNoOp === true && selected === '' ? 'No eligible trait' : undefined
-          }
-          owner={control.address}
-          model={domain?.picker ?? { sections: Object.freeze([]) }}
-          name="Steady Growth target"
-          onOpenChange={onOpenChange}
-          onSelect={(target) => executeIntent(interaction.intentFor(target))}
-          open={open}
-          sourceIcon={traitIcon(control.sourceTraitKey)}
-          target={
-            selected === ''
-              ? undefined
-              : {
-                  key: selected,
-                  label: interaction.traitLabel(selected),
-                  ...(control.settledRarity === undefined ? {} : { rarity: control.settledRarity }),
-                }
-          }
-        />
-      }
+      editors={target}
       hooked
       kind="effect"
       placement={

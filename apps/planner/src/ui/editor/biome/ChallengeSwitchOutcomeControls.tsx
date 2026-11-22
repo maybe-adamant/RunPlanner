@@ -3,6 +3,7 @@ import {
   type WorkspaceChallengeSwitchOutcome,
   type WorkspaceInteractionCatalog,
 } from '@planner/projections/structured-workspace';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { declaredChoicesPicker } from '@planner/projections/contextual/contextualPicker';
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
@@ -15,7 +16,10 @@ const nectarIcon = rewardIcon('GiftDrop');
 export function ChallengeSwitchOutcomeControls({
   interactions,
   outcome,
+  presentation = 'row',
 }: {
+  /** As a chip it is the picker alone, without the sentence's "and". */
+  readonly presentation?: ControlPresentation;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly outcome: WorkspaceChallengeSwitchOutcome;
 }) {
@@ -32,7 +36,7 @@ export function ChallengeSwitchOutcomeControls({
   const currentLabel = current?.label ?? outcome.current ?? 'Outcome';
   return (
     <div className="room-action-switch-outcome">
-      <strong>and</strong>
+      {presentation === 'chip' ? null : <strong>and</strong>}
       <ContextualPicker<string>
         ariaLabel={`Switch outcome: ${current === undefined ? currentLabel : spoken(current)}`}
         id={controlId(`switch-outcome-${outcome.interactionKey}`)}
