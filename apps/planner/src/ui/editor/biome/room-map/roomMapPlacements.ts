@@ -20,7 +20,7 @@ function shopItemFace(control: ShopItemControl, fallback: string): RoomMapOccupa
   const option = control.shopOption?.options.find((candidate) => candidate.key === optionKey);
   return {
     label: option?.label ?? fallback,
-    icon: optionKey === null ? offerIcon(offer) : shopItemIcon(optionKey, offer),
+    icon: optionKey === null ? offerIcon(offer, 'world') : shopItemIcon(optionKey, offer, 'world'),
   };
 }
 
@@ -125,7 +125,7 @@ export function roomMapPlacements(
                 pointId,
                 {
                   label: control.label,
-                  icon: fieldsSlotIcon(fields, control.target),
+                  icon: fieldsSlotIcon(fields, control.target, 'world'),
                   badge: fieldsSlotBadge(fields, control.target),
                 },
               ] as const,

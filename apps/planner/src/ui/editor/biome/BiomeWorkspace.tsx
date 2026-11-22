@@ -331,7 +331,7 @@ function railRewardIcons(
     const arrow = noRewardArtwork[biomeKey];
     return arrow == null ? [] : [arrow];
   }
-  return target.roomRewards.map(offerIcon);
+  return target.roomRewards.map((offer) => offerIcon(offer));
 }
 
 /** `[room] Room · [reward] Reward`: each icon sits before the thing it describes. */

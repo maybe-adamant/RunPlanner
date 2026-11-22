@@ -10,7 +10,7 @@ import {
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { doorArtwork } from '@planner/ui/artwork/doors/doorArtwork';
 import { melinoeIcon } from '@planner/ui/artwork/player/playerArtwork';
-import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
+import { isWorldArtwork, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
 import { useRoomMapHighlight, useRoomMapPointers, type RoomMapPointMark } from './roomMapHighlight';
@@ -131,6 +131,7 @@ export function RoomMapSpots({
             className="room-map-point"
             data-occupied={occupant !== undefined || undefined}
             data-point="anchor"
+            data-world={isWorldArtwork(occupant?.icon) || undefined}
             data-preview={previewed('anchor', anchor.id)}
             key={`anchor:${anchor.id}`}
             {...pointers({ kind: 'anchor', anchorId: anchor.id })}
@@ -161,6 +162,7 @@ export function RoomMapSpots({
             data-marked={mark !== undefined || undefined}
             data-occupied={occupant !== undefined || undefined}
             data-point={kind}
+            data-world={isWorldArtwork(occupant?.icon) || undefined}
             data-preview={previewed('fieldsPoint', point.id)}
             key={`fields:${point.id}`}
             {...pointers({ kind: 'fieldsPoint', pointId: point.id })}
@@ -184,6 +186,7 @@ export function RoomMapSpots({
             className="room-map-point"
             data-occupied
             data-point="stock"
+            data-world={isWorldArtwork(stock.icon) || undefined}
             key={`shop:${item.id}`}
             role="img"
             style={position(item)}
@@ -204,6 +207,7 @@ export function RoomMapSpots({
           className="room-map-point"
           data-occupied
           data-point="stock"
+          data-world={isWorldArtwork(placements.contractPedestal.icon) || undefined}
           role="img"
           style={position(markers.contractPedestal)}
         >

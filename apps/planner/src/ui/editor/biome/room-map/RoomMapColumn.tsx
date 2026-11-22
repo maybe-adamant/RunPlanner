@@ -12,7 +12,8 @@ import {
   roomMapPlace,
   type RoomMapMarkers,
 } from '@planner/projections/roomMapMarkers';
-import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
+import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
+import { isWorldArtwork } from '@planner/ui/artwork/rewardIcon';
 import { IconToggleLock } from '@planner/ui/controls/IconToggle';
 import { melinoeIcon } from '@planner/ui/artwork/player/playerArtwork';
 import { RoomMapViewport } from '@planner/ui/room-maps/RoomMapViewport';
@@ -53,8 +54,7 @@ export type RoomMapMarkPart =
   TimelineDoorPart | { readonly kind: 'wheelOffer'; readonly offerKey: string };
 
 /** A live thing's face on its mark: its icon (or initial), its lock and its place badge. */
-function liveFace(thing: WorkspaceLiveMapThing, biomeKey: string): ReactNode {
-  const icon = liveThingIcon(thing, biomeKey);
+function liveFace(thing: WorkspaceLiveMapThing, icon: ArtworkSource | undefined): ReactNode {
   return (
     <>
       {icon === undefined ? (
@@ -309,8 +309,10 @@ export function RoomMapColumn({
             {live?.trail?.map((trail) => {
               const { thing } = trail;
               const label = `${thing.label}, taken`;
+              const icon = liveThingIcon(thing, live.biomeKey, 'world');
               const point = {
                 'data-point': 'trail',
+                'data-world': isWorldArtwork(icon) || undefined,
                 style: position(roomMapPlace(thing.spot, calibration, shownFlip)),
               };
               const opens = trailHotspot?.(trail);
@@ -322,7 +324,7 @@ export function RoomMapColumn({
                   key={`trail:${thing.key}`}
                   role="img"
                 >
-                  {liveFace(thing, live.biomeKey)}
+                  {liveFace(thing, icon)}
                 </span>
               ) : (
                 <Fragment key={`trail:${thing.key}`}>
@@ -334,7 +336,7 @@ export function RoomMapColumn({
                       data-hotspot
                       type="button"
                     >
-                      {liveFace(thing, live.biomeKey)}
+                      {liveFace(thing, icon)}
                     </button>,
                   )}
                 </Fragment>
@@ -342,10 +344,12 @@ export function RoomMapColumn({
             })}
             {live?.things.map((thing) => {
               const label = thing.locked === true ? `${thing.label}, locked` : thing.label;
-              const face = liveFace(thing, live.biomeKey);
+              const icon = liveThingIcon(thing, live.biomeKey, 'world');
+              const face = liveFace(thing, icon);
               const point = {
                 'data-occupied': true,
                 'data-point': 'live',
+                'data-world': isWorldArtwork(icon) || undefined,
                 style: position(roomMapPlace(thing.spot, calibration, shownFlip)),
               };
               const opens = hotspot?.(thing);

@@ -6,7 +6,7 @@ import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { foughtEncounterIcon } from '@planner/ui/artwork/encounterArtwork';
 import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
-import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
+import { offerIcon, rewardIcon, type RewardLook } from '@planner/ui/artwork/rewardIcon';
 import {
   challengeSwitchIcon,
   erisIcon,
@@ -21,10 +21,14 @@ import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 type Face = Omit<WorkspaceLiveVerb, 'key' | 'label' | 'action'>;
 
 /** What a pickup or verb shows: its reward, the NPC's portrait, its trait, or its object. */
-export function faceIcon(face: Face, biomeKey: string): ArtworkSource | undefined {
+export function faceIcon(
+  face: Face,
+  biomeKey: string,
+  look: RewardLook = 'symbol',
+): ArtworkSource | undefined {
   if (face.reward !== undefined)
     return face.reward.itemKey === undefined
-      ? offerIcon(face.reward.offer)
+      ? offerIcon(face.reward.offer, look)
       : wellItemIcon(face.reward.itemKey);
   const portrait = npcPortrait(face.npcKey);
   if (portrait !== undefined) return portrait;
@@ -41,10 +45,11 @@ export function faceIcon(face: Face, biomeKey: string): ArtworkSource | undefine
 export function liveThingIcon(
   item: Face & { readonly object?: WorkspaceLiveObjectKind | undefined },
   biomeKey: string,
+  look: RewardLook = 'symbol',
 ): ArtworkSource | undefined {
   switch (item.object) {
     case undefined:
-      return faceIcon(item, biomeKey);
+      return faceIcon(item, biomeKey, look);
     case 'worldShop':
       return rewardIcon('Shop');
     case 'contractPedestal':
@@ -71,6 +76,6 @@ export function liveThingIcon(
       return roomObjectIcon('rewardWheel');
     case 'encounterContact':
     case 'gorgon':
-      return faceIcon(item, biomeKey);
+      return faceIcon(item, biomeKey, look);
   }
 }

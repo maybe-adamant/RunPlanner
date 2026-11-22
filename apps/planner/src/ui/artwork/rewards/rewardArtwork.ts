@@ -2,8 +2,11 @@ import iconAir from './assets/Air.webp';
 import iconAllElements from './assets/AllElements.webp';
 import iconAnvil from './assets/Anvil.webp';
 import iconAphrodite from './assets/Aphrodite.webp';
+import orbAphrodite from './assets/AphroditeOrb.webp';
 import iconApollo from './assets/Apollo.webp';
+import orbApollo from './assets/ApolloOrb.webp';
 import iconAres from './assets/Ares.webp';
+import orbAres from './assets/AresOrb.webp';
 import iconArmor from './assets/Armor.webp';
 import iconArmorBigBoostShop from './assets/ArmorBigBoostShop.webp';
 import iconAshes from './assets/Ashes.webp';
@@ -12,6 +15,7 @@ import iconBoon2 from './assets/Boon2.webp';
 import iconChampionOfElysium from './assets/ChampionOfElysium.webp';
 import iconChaos from './assets/Chaos.webp';
 import iconDemeter from './assets/Demeter.webp';
+import orbDemeter from './assets/DemeterOrb.webp';
 // Drawn for the planner rather than taken from the game's artwork.
 import iconDevotion from './assets/Devotion.svg';
 import iconDreamPoints from './assets/DreamPoints.webp';
@@ -24,9 +28,13 @@ import iconHammer from './assets/Hammer.webp';
 import iconHeal from './assets/Heal.webp';
 import iconHealBigDrop from './assets/HealBigDrop.webp';
 import iconHephaestus from './assets/Hephaestus.webp';
+import orbHephaestus from './assets/HephaestusOrb.webp';
 import iconHera from './assets/Hera.webp';
+import orbHera from './assets/HeraOrb.webp';
 import iconHermes from './assets/Hermes.webp';
+import orbHermes from './assets/HermesOrb.webp';
 import iconHestia from './assets/Hestia.webp';
+import orbHestia from './assets/HestiaOrb.webp';
 import iconKissOfStyx from './assets/KissOfStyx.webp';
 import iconMaxHealth from './assets/MaxHealth.webp';
 import iconMaxHealthDropBigPreview from './assets/MaxHealthDropBigPreview.webp';
@@ -52,6 +60,7 @@ import iconPathOfStars from './assets/PathOfStars.webp';
 import iconPomOfPower from './assets/PomOfPower.webp';
 import iconPomSlice from './assets/PomSlice.webp';
 import iconPoseidon from './assets/Poseidon.webp';
+import orbPoseidon from './assets/PoseidonOrb.webp';
 import iconPsyche from './assets/Psyche.webp';
 import iconRoomMoneyTripleDropPreview from './assets/RoomMoneyTripleDropPreview.webp';
 import iconSelenesGift from './assets/SelenesGift.webp';
@@ -61,6 +70,7 @@ import iconStackUpgradeTriplePreview from './assets/StackUpgradeTriplePreview.we
 import iconStory from './assets/Story.webp';
 import iconWater from './assets/Water.webp';
 import iconZeus from './assets/Zeus.webp';
+import orbZeus from './assets/ZeusOrb.webp';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 
 /** Reward icons by catalog reward type; `null` marks a key with no icon yet. */
@@ -143,4 +153,21 @@ export const rewardArtwork: Readonly<Record<string, string | null>> = {
   Story: iconStory,
   Shop: iconShop,
   ClockworkGoal: null,
+};
+
+/**
+ * A god boon as it stands in the room: its orb, by the same reward type. The
+ * orb is a still of the game's pickup with its glow dimmed to keep the symbol legible.
+ */
+export const rewardWorldArtwork: Readonly<Record<string, string>> = {
+  AphroditeUpgrade: orbAphrodite,
+  ApolloUpgrade: orbApollo,
+  AresUpgrade: orbAres,
+  DemeterUpgrade: orbDemeter,
+  HephaestusUpgrade: orbHephaestus,
+  HeraUpgrade: orbHera,
+  HestiaUpgrade: orbHestia,
+  PoseidonUpgrade: orbPoseidon,
+  ZeusUpgrade: orbZeus,
+  HermesUpgrade: orbHermes,
 };

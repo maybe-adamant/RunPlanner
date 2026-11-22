@@ -4,7 +4,7 @@ import type {
 } from '@planner/projections/structured-workspace';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { npcArtwork } from '@planner/ui/artwork/npcs/npcArtwork';
-import { offerIcon } from '@planner/ui/artwork/rewardIcon';
+import { offerIcon, type RewardLook } from '@planner/ui/artwork/rewardIcon';
 
 type FieldsRoom = Extract<WorkspaceRoomSummary['roomLocal'], { readonly kind: 'fields' }>;
 
@@ -12,12 +12,13 @@ type FieldsRoom = Extract<WorkspaceRoomSummary['roomLocal'], { readonly kind: 'f
 export function fieldsSlotIcon(
   fields: FieldsRoom,
   target: WorkspaceFieldsSpatialControl['target'],
+  look: RewardLook = 'symbol',
 ): ArtworkSource | undefined {
   if (target.kind === 'nemesis') return npcArtwork.Nemesis ?? undefined;
   const slot = (target.kind === 'cage' ? fields.cages : fields.optionalRewards).find(
     (candidate) => candidate.key === target.slotKey,
   );
-  return slot?.control.offer == null ? undefined : offerIcon(slot.control.offer);
+  return slot?.control.offer == null ? undefined : offerIcon(slot.control.offer, look);
 }
 
 /**

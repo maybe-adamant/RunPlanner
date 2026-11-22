@@ -604,6 +604,29 @@
   object-fit: contain;
 }
 
+/* A god boon stands as its orb, which is its own backing: no ring or fill, at an occupied size. */
+.room-map-point[data-world] {
+  display: grid;
+  width: max(3.6%, 28px);
+  place-items: center;
+  border-color: transparent;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  rotate: none;
+}
+
+.room-map-point[data-world] > * {
+  rotate: none;
+}
+
+.room-map-point[data-world] > .artwork-label-icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 70%));
+}
+
 /* A free point numbered while a Fields slot is placed; one the slot cannot take dims. */
 .room-map-point[data-marked] {
   display: grid;
