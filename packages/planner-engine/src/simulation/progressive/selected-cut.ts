@@ -971,6 +971,8 @@ function roomStop(
         return phaseEvent('encounterStarted', boundary.phaseKey, event);
       case 'bossDefeated':
         return phaseEvent('bossDefeated', boundary.phaseKey, event);
+      case 'combatEnded':
+        return phaseEvent('encounterCompleted', boundary.phaseKey, event);
       case 'encounterEnd':
         return phaseEvent('encounterEndEffectsApplied', boundary.phaseKey, event);
       case 'wheelsOpen':
@@ -995,6 +997,7 @@ function roomStop(
         );
       case 'encounterStarted':
       case 'bossDefeated':
+      case 'combatEnded':
       case 'wheelsOpen':
         return passed.some((event) => boundaryEvent(index, event));
       case 'encounterEnd': {
@@ -1041,20 +1044,8 @@ function roomStop(
           return rowReached(entry.action.key);
         case 'automaticEffect':
           return endEffectsApplied(entry.phaseKey);
-        case 'boundary': {
-          // A deferred Ship phase's visible end is its completion; its effects follow its rows.
-          const boundary = entry.boundary;
-          return (
-            boundaryPassed(index) ||
-            (boundary.kind === 'encounterEnd' &&
-              passed.some(
-                (event) =>
-                  event.kind === 'encounterCompleted' &&
-                  event.phaseKey === boundary.phaseKey &&
-                  event.endEffects === 'deferred',
-              ))
-          );
-        }
+        case 'boundary':
+          return boundaryPassed(index);
       }
     };
     const unreached = entries.findIndex((_, index) => !entryReached(index));

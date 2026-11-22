@@ -24,6 +24,8 @@ export interface ExpectedGraphPhase {
   /** The compact key of the row that starts Combat. */
   readonly startedBy?: string;
   readonly bossDefeated?: true;
+  /** Its encounter waits for the room to be ready after its combat ends. */
+  readonly combatEnded?: true;
 }
 
 /** The expected event texts: entry, each phase in order, then Doors open. */
@@ -37,6 +39,7 @@ export function expectedRoomEventGraph(
       `encounterBegun(${phase.phaseKey}) <- automatic`,
       `encounterStarted(${phase.phaseKey}) <- ${phase.startedBy ?? 'automatic'}`,
       ...(phase.bossDefeated === true ? [`bossDefeated(${phase.phaseKey}) <- automatic`] : []),
+      ...(phase.combatEnded === true ? [`combatEnded(${phase.phaseKey}) <- automatic`] : []),
       `encounterEnd(${phase.phaseKey}) <- automatic`,
     ]),
     'doorsOpened <- doorsPredicate',

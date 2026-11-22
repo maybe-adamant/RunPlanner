@@ -1,5 +1,6 @@
 import {
   nextWheelsOpen,
+  phaseCombatEnd,
   roomFightsEnd,
   type RoomActionBounds,
   type RoomEventGraph,
@@ -23,13 +24,10 @@ export function boundsForPlacement(
   const wheelPhase = (wheelKey: string) =>
     graph.phases.find((phase) => phase.rewardWheelKey === wheelKey)?.phaseKey ?? wheelKey;
   const doors = point({ kind: 'doorsOpened' });
-  // A fight's spoils are due before its end effects when its script waits for them.
+  // A fight's spoils are due before its encounter ends when it waits for them.
   const spawnedDeadline = (spawn: RoomEventPoint): RoomEventPoint =>
-    spawn.kind === 'encounterEnd' &&
-    graph.phases.some(
-      (phase) => phase.phaseKey === spawn.phaseKey && phase.script?.waitReadyBeforeEnd === true,
-    )
-      ? point({ kind: 'endEffects', phaseKey: spawn.phaseKey })
+    spawn.kind === 'combatEnded'
+      ? point({ kind: 'encounterEnd', phaseKey: spawn.phaseKey })
       : doors;
   switch (placement.kind) {
     case 'afterDoorsOpen':
@@ -72,10 +70,9 @@ export function boundsForPlacement(
         spawn: point({ kind: 'wheelsOpen', wheelKey: placement.wheelKey }),
         deadline: point({ kind: 'gate', phaseKey: wheelPhase(placement.wheelKey) }),
       };
-    case 'afterWheelPhase':
-      return {
-        spawn: point({ kind: 'encounterEnd', phaseKey: wheelPhase(placement.wheelKey) }),
-        deadline: point({ kind: 'endEffects', phaseKey: wheelPhase(placement.wheelKey) }),
-      };
+    case 'afterWheelPhase': {
+      const spawn = phaseCombatEnd(graph, wheelPhase(placement.wheelKey));
+      return { spawn, deadline: spawnedDeadline(spawn) };
+    }
   }
 }

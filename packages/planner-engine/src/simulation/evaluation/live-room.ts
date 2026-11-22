@@ -1985,7 +1985,7 @@ function buildLiveRoom(
     readonly moment?: string;
     readonly sourceAction?: RoomActionAddress;
   }
-  /** The gap a spawn's cause releases it at: its boundary's stretch, or right after its row. */
+  /** The gap a spawn's cause releases it at: its boundary's stretch, or the Timeline's end. */
   const gapOfCause = (cause: SpawnCause): number | undefined => {
     switch (cause.kind) {
       case 'event':
@@ -1994,8 +1994,6 @@ function buildLiveRoom(
             (entry) => entry.kind === 'boundary' && entry.boundary.key === cause.event.key,
           ),
         );
-      case 'action':
-        return rowByKey.get(cause.action.actionKey)?.rank ?? undefined;
       case 'timelineEnd':
         return gapOfEntry(entries.length - 1);
     }

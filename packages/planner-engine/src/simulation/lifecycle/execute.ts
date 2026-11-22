@@ -921,8 +921,8 @@ function createRoomActionSchedule(context: ExecutionContext) {
   };
 
   /**
-   * The ready wait: the phase's end effects wait for the rows its fight
-   * spawned; an unplaced required one holds them there.
+   * The ready wait: from Combat ended, the phase's encounter end waits for
+   * the rows its fight spawned; an unplaced required one holds it there.
    */
   const readyWait = (
     phase: ResolvedEncounterPhase,
@@ -930,15 +930,15 @@ function createRoomActionSchedule(context: ExecutionContext) {
     state: ExecutionState,
   ): ExecutionState => {
     if (!waitsForReady(context, phase)) return state;
-    const dueAtEndEffects = roster.rows.filter(
+    const dueAtEnd = roster.rows.filter(
       (row) =>
         !row.stale &&
-        row.bounds.spawn.kind === 'encounterEnd' &&
+        row.bounds.spawn.kind === 'combatEnded' &&
         row.bounds.spawn.phaseKey === phase.slotKey,
     );
-    const required = dueAtEndEffects.filter((row) => row.participation === 'required');
+    const required = dueAtEnd.filter((row) => row.participation === 'required');
     const unranked = required.find((row) => row.rank === null);
-    const lastRank = (unranked === undefined ? required : dueAtEndEffects).reduce(
+    const lastRank = (unranked === undefined ? required : dueAtEnd).reduce(
       (rank, row) => Math.max(rank, row.rank ?? 0),
       0,
     );
@@ -946,7 +946,7 @@ function createRoomActionSchedule(context: ExecutionContext) {
     if (next.blockedAt !== undefined) return next;
     return unranked === undefined
       ? next
-      : blockAt(next, unranked, { kind: 'endEffects', phaseKey: phase.slotKey });
+      : blockAt(next, unranked, { kind: 'encounterEnd', phaseKey: phase.slotKey });
   };
 
   return Object.freeze({

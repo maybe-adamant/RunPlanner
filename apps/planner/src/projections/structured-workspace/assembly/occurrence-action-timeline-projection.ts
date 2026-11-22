@@ -391,6 +391,7 @@ function projectRoomLifecycleTimeline(
       }
       // A wheel opens and is taken on its phase's Timeline, beside these boundaries; an
       // encounter's end announces what it spawns; a Boss defeat hosts its own content.
+      case 'combatEnded':
       case 'encounterEnd':
       case 'bossDefeated':
       case 'wheelsOpen':

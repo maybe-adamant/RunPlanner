@@ -91,6 +91,7 @@ import {
   fieldsRoom,
   nextWheelsOpen,
   phaseOfWheel,
+  phaseCombatEnd,
   roomFightsEnd,
   type RoomActionBounds,
   type RoomEventGraph,
@@ -181,19 +182,16 @@ function bounds(
 const AFTER_DOORS = bounds(ROOM_ENTERED, LEAVE, DOORS_OPENED);
 
 /**
- * What a fight's end spawns is due as the doors open, or before the fight's
- * end effects when its script waits for the room to be ready
- * (`WaitForNextEncounterReady`).
+ * What a fight spawns as it is over (or a room without fights on entry) is
+ * due as the doors open, or before its encounter ends when the encounter
+ * waits for the room to be ready (`WaitForNextEncounterReady`).
  */
 function spawnedAtEnd(graph: RoomEventGraph, spawn: RoomEventPoint): RoomActionBounds {
-  const waits =
-    spawn.kind === 'encounterEnd' &&
-    graph.phases.some(
-      (phase) => phase.phaseKey === spawn.phaseKey && phase.script?.waitReadyBeforeEnd === true,
-    );
   return bounds(
     spawn,
-    waits ? frozen({ kind: 'endEffects' as const, phaseKey: spawn.phaseKey }) : DOORS_OPENED,
+    spawn.kind === 'combatEnded'
+      ? frozen({ kind: 'encounterEnd' as const, phaseKey: spawn.phaseKey })
+      : DOORS_OPENED,
   );
 }
 
@@ -206,7 +204,7 @@ function afterCombat(graph: RoomEventGraph): RoomActionBounds {
 function fieldsBounds(graph: RoomEventGraph, phaseKey: string | undefined): RoomActionBounds {
   return spawnedAtEnd(
     graph,
-    phaseKey === undefined ? ROOM_ENTERED : frozen({ kind: 'encounterEnd' as const, phaseKey }),
+    phaseKey === undefined ? ROOM_ENTERED : phaseCombatEnd(graph, phaseKey),
   );
 }
 
@@ -261,13 +259,9 @@ function beforeWheelPhase(graph: RoomEventGraph, wheelKey: string): RoomActionBo
   );
 }
 
-/** A Ship phase's spoils: from its encounter's end, before its end effects. */
+/** A Ship phase's spoils: from its combat's end, before its encounter ends. */
 function afterWheelPhase(graph: RoomEventGraph, wheelKey: string): RoomActionBounds {
-  const phaseKey = wheelPhaseKey(graph, wheelKey);
-  return bounds(
-    frozen({ kind: 'encounterEnd' as const, phaseKey }),
-    frozen({ kind: 'endEffects' as const, phaseKey }),
-  );
+  return spawnedAtEnd(graph, phaseCombatEnd(graph, wheelPhaseKey(graph, wheelKey)));
 }
 
 /**
@@ -832,11 +826,8 @@ function baseContribution(
                 ? shopPurchaseBounds(graph)
                 : AFTER_DOORS
               : bountyPhase !== undefined
-                ? // Heracles drops it as his own encounter ends (`HeraclesPostCombat`).
-                  spawnedAtEnd(
-                    graph,
-                    frozen({ kind: 'encounterEnd' as const, phaseKey: bountyPhase }),
-                  )
+                ? // Heracles drops it as his own fight is over (`HeraclesPostCombat`).
+                  spawnedAtEnd(graph, phaseCombatEnd(graph, bountyPhase))
                 : afterCombat(graph),
         [
           ...purchaseSourceDependencies(catalog, occurrence, reference),

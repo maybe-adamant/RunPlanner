@@ -862,8 +862,9 @@ describe('structured workspace actions assembly', () => {
             wheelKey: 'wheel1',
           }),
     );
-    expect(pickupIndex).toBeGreaterThan(endIndex);
-    expect(steadyIndex).toBe(pickupIndex + 1);
+    // The wheel reward is taken between Combat ended and Encounter ended, which the effect follows.
+    expect(pickupIndex).toBeLessThan(endIndex);
+    expect(steadyIndex).toBe(endIndex + 1);
     expect(encounterEnd).toMatchObject({
       label: 'Encounter ended',
     });

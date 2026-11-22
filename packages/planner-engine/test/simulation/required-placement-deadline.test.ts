@@ -97,7 +97,7 @@ describe('a required row left unplaced', () => {
     expect(finding?.evidence).not.toHaveProperty('deadlineAction');
   });
 
-  it("falls due at a Ship phase's end effects", () => {
+  it("falls due at a Ship phase's Encounter ended", () => {
     const ship = room('Surface', 'O', 'surface-o-combat02');
     const wheelReward = { kind: 'interactWheelReward', wheelKey: 'wheel1' } as const;
     const finding = stop(
@@ -106,7 +106,7 @@ describe('a required row left unplaced', () => {
 
     expect(finding).toMatchObject({
       code: 'roomActionPlacementRequired',
-      evidence: { deadline: 'endEffects', deadlinePhase: 'Combat1' },
+      evidence: { deadline: 'encounterEnd', deadlinePhase: 'Combat1' },
     });
   });
 });

@@ -47,6 +47,7 @@ function points(room: RoomEventGraph): readonly RoomEventPoint[] {
         : [{ kind: 'wheelsOpen' as const, wheelKey: phase.rewardWheelKey }]),
       { kind: 'gate', phaseKey: phase.phaseKey },
       { kind: 'encounterStarted', phaseKey: phase.phaseKey },
+      { kind: 'combatEnded', phaseKey: phase.phaseKey },
       { kind: 'encounterEnd', phaseKey: phase.phaseKey },
       { kind: 'endEffects', phaseKey: phase.phaseKey },
     ]),
@@ -64,10 +65,10 @@ const name = (point: RoomEventPoint) =>
       : point.kind;
 
 /**
- * The points the game makes simultaneous: a phase's end and its end effects
- * when its script does not wait for the room to be ready, a Ship phase's end
- * effects and the next phase's wheels, and the doors opening with the exits
- * ready. Row-placed phases (Fields cages) are ordered by their rows, not by
+ * The points the game makes simultaneous: a phase's combat end and its end
+ * when its script does not wait for the room to be ready, its end and its end
+ * effects unless they open the next phase's wheels, a Ship phase's end effects
+ * and those wheels, and the doors opening with the exits ready. Row-placed phases (Fields cages) are ordered by their rows, not by
  * place: each of their points stands where its row opens.
  */
 function simultaneous(room: RoomEventGraph, left: RoomEventPoint, right: RoomEventPoint): boolean {
@@ -86,8 +87,11 @@ function simultaneous(room: RoomEventGraph, left: RoomEventPoint, right: RoomEve
     const key = phase.phaseKey;
     const next = nextWheelsOpen(room, key);
     if (next !== undefined && has(`endEffects:${key}`, `wheelsOpen:${next.wheelKey}`)) return true;
+    if (next === undefined && has(`encounterEnd:${key}`, `endEffects:${key}`)) return true;
+    if (phase.script?.waitReadyBeforeEnd === true) return false;
     return (
-      phase.script?.waitReadyBeforeEnd !== true && has(`encounterEnd:${key}`, `endEffects:${key}`)
+      has(`combatEnded:${key}`, `encounterEnd:${key}`) ||
+      (next === undefined && has(`combatEnded:${key}`, `endEffects:${key}`))
     );
   });
 }
@@ -130,11 +134,12 @@ describe('room event places', () => {
     },
   );
 
-  it('places waiting end effects after the encounter end, before the next phase', () => {
+  it('places a waiting encounter’s end after its combat end, before the next phase', () => {
     const place = roomEventPlaces(rooms.sequential!);
+    const over = place({ kind: 'combatEnded', phaseKey: 'Intro' });
     const end = place({ kind: 'encounterEnd', phaseKey: 'Intro' });
-    const effects = place({ kind: 'endEffects', phaseKey: 'Intro' });
-    expect(end).toBeLessThan(effects);
-    expect(effects).toBeLessThan(place({ kind: 'gate', phaseKey: 'Combat' }));
+    expect(over).toBeLessThan(end);
+    expect(place({ kind: 'endEffects', phaseKey: 'Intro' })).toBe(end);
+    expect(end).toBeLessThan(place({ kind: 'gate', phaseKey: 'Combat' }));
   });
 });

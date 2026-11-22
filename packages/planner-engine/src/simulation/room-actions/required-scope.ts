@@ -9,6 +9,7 @@ import {
   roomActionOpeningPoint,
   wheelOfPhase,
   roomEventPlaces,
+  roomFightsEnd,
   type RoomActionBounds,
   type RoomEventGraph,
 } from '../../authored-project/room-actions/event-graph';
@@ -59,6 +60,7 @@ function roomActionContact(bounds: RoomActionBounds, graph: RoomEventGraph): Roo
         ...phase(phaseKey),
       });
     }
+    case 'combatEnded':
     case 'encounterEnd': {
       const wheelKey = wheelOfPhase(graph, spawn.phaseKey);
       const phaseKey = playsPhase(graph, spawn.phaseKey) ? spawn.phaseKey : last;
@@ -148,9 +150,7 @@ export function withRequiredScopes(
     (row) => !row.stale && (row.participation === 'required' || row.rank !== null),
   );
   const place = roomEventPlaces(structure);
-  const last = structure.phases.at(-1)?.phaseKey;
-  const roomEnd =
-    last === undefined ? 1 : place(Object.freeze({ kind: 'encounterEnd', phaseKey: last }));
+  const roomEnd = place(roomFightsEnd(structure));
   const fields = fieldsRoom(structure);
   const contacts = new Map(rows.map((row) => [row, roomActionContact(row.bounds, structure)]));
   for (const row of active) {

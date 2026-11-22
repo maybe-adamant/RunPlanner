@@ -5,6 +5,7 @@ export const roomEventMarker = Object.freeze({
   roomEntered: 'Room entered',
   encounterBegun: 'Encounter started',
   encounterStarted: 'Combat started',
+  combatEnded: 'Combat ended',
   encounterEnd: 'Encounter ended',
   bossDefeated: 'Boss defeated',
   wheelsOpen: 'Wheels opened',
@@ -62,6 +63,8 @@ export function roomEventPointName(point: RoomEventPoint, phases?: RoomEventPhas
         phase(point.phaseKey),
       );
     }
+    case 'combatEnded':
+      return phaseReference(roomEventMarker.combatEnded, phase(point.phaseKey));
     case 'encounterEnd':
       return phaseReference(roomEventMarker.encounterEnd, phase(point.phaseKey));
     case 'endEffects': {

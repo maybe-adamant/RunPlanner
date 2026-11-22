@@ -180,8 +180,6 @@ function entryKey(entry: TimelineEntry): string | undefined {
  */
 function causeKey(cause: SpawnCause, entries: readonly TimelineEntry[]): string | undefined {
   switch (cause.kind) {
-    case 'action':
-      return `action:${cause.action.actionKey}`;
     case 'timelineEnd':
       return undefined;
     case 'event': {

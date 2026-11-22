@@ -7,19 +7,19 @@
         "execution/surface-start-q-opening"
       ],
       "items": {
-        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-combat11-sideDoor1,initial:secondLeft]": "spawn 2 afterEncounterReward:Combat1 | placed 2 | deadline 2"
+        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-combat11-sideDoor1,initial:secondLeft]": "spawn 2 encounterEnd:Combat1 | placed 2 | deadline 2"
       }
     },
     {
       "entries": ["checkpoint/surface-shrine-travel-deal"],
       "items": {
-        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-preboss:postboss,travelDealRefill]": "spawn 2 afterEncounterReward:Combat1 | placed 2 | deadline 2"
+        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-preboss:postboss,travelDealRefill]": "spawn 2 encounterEnd:Combat1 | placed 2 | deadline 2"
       }
     },
     {
       "entries": ["checkpoint/surface-scheduled-lifecycle"],
       "items": {
-        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-preboss:postboss,initial:secondLeft]": "spawn 2 afterEncounterReward:Combat1 | placed 2 | deadline 2"
+        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-preboss:postboss,initial:secondLeft]": "spawn 2 encounterEnd:Combat1 | placed 2 | deadline 2"
       }
     }
   ],
@@ -62,7 +62,7 @@
       ],
       "items": {
         "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-combat11-sideDoor1,initial:secondRight]": "spawn 0 wheelsOpen:Intro | placed 0 | deadline 0",
-        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,travelDealRefill]": "spawn 3 afterEncounterReward:Combat1 | placed 3 | deadline 3"
+        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,travelDealRefill]": "spawn 3 encounterEnd:Combat1 | placed 3 | deadline 3"
       }
     }
   ],

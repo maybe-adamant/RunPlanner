@@ -55,18 +55,18 @@ import { isAspectSpellDropDormant } from '../traits/offers';
 /**
  * When the game spawns loot on its own: on entry (an Opening or Devotion
  * reward, Fields cages and optionals), the fourth-biome Preboss delivery
- * flush, an encounter's begin (H minibosses cage their reward first), its end
- * (Arachne's cocoon fight ends as the reward cocoon breaks), and in an O phase
- * the deliveries and drops after its wheel reward, or, before a later wheel,
- * as that wheel opens. Nothing spawns at Combat: a Nemesis trade's or
- * contest's result spawns as her talk row settles.
+ * flush, an encounter's begin (H minibosses cage their reward first), its
+ * fight's end (Arachne's cocoon fight ends as the reward cocoon breaks; an O
+ * phase's wheel reward at its Combat ended), its end effects at its end, or,
+ * before a later wheel, as that wheel opens. Nothing spawns at Combat: a
+ * Nemesis trade's or contest's result spawns as her talk row settles.
  */
 export type SpawnMomentKind =
   | 'roomEntered'
   | 'deliveryFlush'
   | 'encounterBegun'
+  | 'combatEnded'
   | 'encounterEnd'
-  | 'afterEncounterReward'
   | 'wheelsOpen';
 
 /** What spawned one item. */
@@ -133,12 +133,10 @@ export type PickupOutcomeChoice =
 
 /**
  * The Timeline entry a moment or unlock follows: the boundary it happens at,
- * the ranked action whose settlement releases it, or, where the Timeline
- * shows no boundary for it, the end of the Timeline.
+ * or, where the Timeline shows no boundary for it, the end of the Timeline.
  */
 export type SpawnCause =
   | { readonly kind: 'event'; readonly event: RoomLifecycleBoundary }
-  | { readonly kind: 'action'; readonly action: RoomActionAddress }
   | { readonly kind: 'timelineEnd' };
 
 export interface SpawnMoment {
@@ -480,8 +478,11 @@ function spawnMomentBoundaryIndex(
       return phaseKey === undefined
         ? boundary((point) => point.kind === 'roomEntered')
         : ofPhase('encounterBegun');
+    case 'combatEnded':
+      return phaseKey === undefined
+        ? undefined
+        : (ofPhase('combatEnded') ?? ofPhase('encounterEnd') ?? ofPhase('bossDefeated'));
     case 'encounterEnd':
-    case 'afterEncounterReward':
       return phaseKey === undefined
         ? undefined
         : (ofPhase('encounterEnd') ?? ofPhase('bossDefeated'));
@@ -700,18 +701,12 @@ export function spawnedLootForProjectEvaluationAssembly(
   /** The wheel that opens right after this phase's end, when one does. */
   const nextWheelKey = (phaseKey: string): string | undefined =>
     nextWheelsOpen(structure, phaseKey)?.wheelKey;
-  /** The collect row of a Ship phase's wheel reward. */
-  const wheelReward = (phaseKey: string | undefined): RoomActionReference | undefined => {
-    const wheelKey = structure.phases.find((phase) => phase.phaseKey === phaseKey)?.rewardWheelKey;
-    return wheelKey === undefined
-      ? undefined
-      : frozen({ kind: 'interactWheelReward' as const, wheelKey });
-  };
   const momentState = (kind: SpawnMomentKind, phaseKey: string | undefined): EntryState => {
     switch (kind) {
       case 'roomEntered':
       case 'deliveryFlush':
       case 'encounterBegun':
+      case 'combatEnded':
       case 'encounterEnd':
         return walk.entry(spawnMomentEntryIndex(entries, kind, phaseKey));
       // What a phase's end effects spawn appears with the next wheel's roll.
@@ -721,25 +716,13 @@ export function spawnedLootForProjectEvaluationAssembly(
           ? 'unreached'
           : walk.entry(spawnMomentEntryIndex(entries, kind, phaseKey, wheelKey));
       }
-      case 'afterEncounterReward': {
-        const end = walk.entry(spawnMomentEntryIndex(entries, kind, phaseKey));
-        // A Ship wheel's end effects spawn only once its reward is collected.
-        const reward = wheelReward(phaseKey);
-        return reward !== undefined && actionSettled(reward) ? end : 'unreached';
-      }
     }
   };
   const momentCause = (
     kind: SpawnMomentKind,
     phaseKey: string | undefined,
     wheelKey: string | undefined,
-  ): SpawnCause => {
-    // Its end effects wait on the wheel reward, so they follow that row's collection.
-    const reward = kind === 'afterEncounterReward' ? wheelReward(phaseKey) : undefined;
-    return reward !== undefined
-      ? frozen({ kind: 'action', action: actionAddress(reward) })
-      : spawnMomentBoundaryCause(entries, kind, phaseKey, wheelKey);
-  };
+  ): SpawnCause => spawnMomentBoundaryCause(entries, kind, phaseKey, wheelKey);
   /** Everything a moment spawns spawns together once the walk reaches it. */
   const reached = (state: EntryState): boolean => state !== 'unreached';
 
@@ -769,15 +752,16 @@ export function spawnedLootForProjectEvaluationAssembly(
     momentItems.set(key, items);
   };
   /**
-   * A phase's end: its reward first, then what its end effects spawn, which a
-   * later wheel's roll shows; the native setup opens it right after them.
+   * What a phase's end effects spawn appears at its end, or with a later
+   * wheel's roll, which the native setup opens right after them.
    */
   const endEffectsMoment = (phaseKey: string): SpawnMomentKind =>
-    nextWheelKey(phaseKey) !== undefined
-      ? 'wheelsOpen'
-      : structure.phases.find((phase) => phase.phaseKey === phaseKey)?.rewardWheelKey !== undefined
-        ? 'afterEncounterReward'
-        : 'encounterEnd';
+    nextWheelKey(phaseKey) !== undefined ? 'wheelsOpen' : 'encounterEnd';
+  /** What a fight spawns as it is over appears at its Combat ended, or its end. */
+  const combatMoment = (phaseKey: string): SpawnMomentKind =>
+    structure.events.some((event) => event.kind === 'combatEnded' && event.phaseKey === phaseKey)
+      ? 'combatEnded'
+      : 'encounterEnd';
 
   const unlockKey = (phaseKey: string) => momentKey('encounterEnd', phaseKey);
 
@@ -814,13 +798,13 @@ export function spawnedLootForProjectEvaluationAssembly(
             fromRow(row, roomReward, unlockKey(startSpawnPhase)),
           );
         else if (lastPhaseKey !== undefined)
-          add('encounterEnd', lastPhaseKey, fromRow(row, roomReward));
+          add(combatMoment(lastPhaseKey), lastPhaseKey, fromRow(row, roomReward));
         else add('roomEntered', undefined, fromRow(row, roomReward));
         break;
       }
       case 'collectRequiredReward':
         add(
-          lastPhaseKey === undefined ? 'roomEntered' : 'encounterEnd',
+          lastPhaseKey === undefined ? 'roomEntered' : combatMoment(lastPhaseKey),
           lastPhaseKey,
           fromRow(row, { kind: 'requiredDrop' }),
         );
@@ -831,7 +815,7 @@ export function spawnedLootForProjectEvaluationAssembly(
         )?.phaseKey;
         if (phaseKey !== undefined)
           add(
-            'encounterEnd',
+            combatMoment(phaseKey),
             phaseKey,
             fromRow(row, { kind: 'rewardWheel', wheelKey: reference.wheelKey }),
           );
@@ -930,10 +914,10 @@ export function spawnedLootForProjectEvaluationAssembly(
     if (parseClockedTraitGeneratedPickupEntryKey(reference.entryKey) !== undefined) continue;
     switch (family.kind) {
       case 'heraclesBounty': {
-        // His post-combat walk drops it after the encounter's own end spawns.
+        // His post-combat walk drops it after what his fight's end spawns.
         const phaseKey = parseHeraclesBountySiteKey(reference.siteKey);
         if (phaseKey !== undefined)
-          add('encounterEnd', phaseKey, fromRow(row, { kind: 'generated', family }));
+          add(combatMoment(phaseKey), phaseKey, fromRow(row, { kind: 'generated', family }));
         break;
       }
       // The Artificer's replacement spawns as its source converts; Sea Star's copy as its source is collected.
@@ -1014,8 +998,8 @@ export function spawnedLootForProjectEvaluationAssembly(
   for (const phaseKey of phaseKeys)
     chronology.push(
       momentKey('encounterBegun', phaseKey),
+      momentKey('combatEnded', phaseKey),
       momentKey('encounterEnd', phaseKey),
-      momentKey('afterEncounterReward', phaseKey),
       momentKey('wheelsOpen', phaseKey),
     );
   const unknown = [...moments.keys()].filter((key) => !chronology.includes(key));

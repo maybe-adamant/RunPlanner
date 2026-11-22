@@ -130,23 +130,24 @@ describe('spawn notices', () => {
     });
   });
 
-  it('notifies an O combat phase at its end and again after its wheel reward', () => {
+  it('notifies an O combat phase at its Combat ended and again at its Encounter ended', () => {
     const room = roomOf(surfaceShrineDeliveriesProject(), 'O', oOccurrenceIds.combat04);
     const entries = room.roomActions!.timeline.entries;
-    const end = sequence(entries).indexOf('encounterEnd:Combat1');
-    expect(sequence(entries).slice(end, end + 5)).toEqual([
+    const over = sequence(entries).indexOf('combatEnded:Combat1');
+    expect(sequence(entries).slice(over, over + 6)).toEqual([
+      'combatEnded:Combat1',
+      'spawned combatEnded:Combat1',
+      'action interactWheelReward',
       'encounterEnd:Combat1',
       'spawned encounterEnd:Combat1',
-      'action interactWheelReward',
-      'spawned afterEncounterReward:Combat1',
       'action interactAcquisitionEntry',
     ]);
     // Both notices sit on the phase's own Timeline.
     if (room.workbench?.kind !== 'ship') throw new Error('expected a Ship workbench');
     const phase = room.workbench.phases.find((candidate) => candidate.key === 'Combat1')!;
     expect(sequence(phase.timeline).filter((entry) => entry.startsWith('spawned'))).toEqual([
+      'spawned combatEnded:Combat1',
       'spawned encounterEnd:Combat1',
-      'spawned afterEncounterReward:Combat1',
     ]);
   });
 
@@ -182,13 +183,12 @@ describe('spawn notices', () => {
     const room = roomOf(surfaceShrineDeliveriesProject(), 'O', oOccurrenceIds.combat04);
     const entries = room.roomActions!.timeline.entries.filter((entry) => entry.kind !== 'spawned');
     const rows = room.roomActions!.rows;
-    const reward = rows.find((row) => row.reference.kind === 'interactWheelReward')!;
     const automatic = { kind: 'automatic' } as const;
-    const event = (kind: 'encounterEnd' | 'encounterBegun'): SpawnCause => ({
+    const event = (kind: 'combatEnded' | 'encounterEnd' | 'encounterBegun'): SpawnCause => ({
       kind: 'event',
       event:
-        kind === 'encounterEnd'
-          ? { kind, key: 'encounterEnd:Combat1', phaseKey: 'Combat1', trigger: automatic }
+        kind !== 'encounterBegun'
+          ? { kind, key: `${kind}:Combat1`, phaseKey: 'Combat1', trigger: automatic }
           : {
               kind,
               key: 'encounterBegun:Combat1',
@@ -218,8 +218,8 @@ describe('spawn notices', () => {
       moments: [
         // An H-style begin: in a Ship its Encounter hides behind Wheels open and shows at Combat.
         moment('encounterBegun', event('encounterBegun')),
+        moment('combatEnded', event('combatEnded')),
         moment('encounterEnd', event('encounterEnd')),
-        moment('afterEncounterReward', { kind: 'action', action: reward.address }),
         moment('wheelsOpen', { kind: 'timelineEnd' }),
       ],
       actionSpawns: [],
@@ -234,15 +234,15 @@ describe('spawn notices', () => {
       'encounterStarted:Combat1',
       'spawned encounterBegun:Combat1',
     ]);
-    expect(after('encounterEnd:Combat1', 4)).toEqual([
+    expect(after('combatEnded:Combat1', 3)).toEqual([
+      'combatEnded:Combat1',
+      'spawned combatEnded:Combat1',
+      'action interactWheelReward',
+    ]);
+    expect(after('encounterEnd:Combat1', 3)).toEqual([
       'encounterEnd:Combat1',
       'spawned unlock:encounterEnd:Combat1',
       'spawned encounterEnd:Combat1',
-      'action interactWheelReward',
-    ]);
-    expect(after('action interactWheelReward', 2)).toEqual([
-      'action interactWheelReward',
-      'spawned afterEncounterReward:Combat1',
     ]);
     // The Timeline's end follows everything, its last entry included.
     expect(placed.at(-1)).toBe('spawned wheelsOpen:Combat1');

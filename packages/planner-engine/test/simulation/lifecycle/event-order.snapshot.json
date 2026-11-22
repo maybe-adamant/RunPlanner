@@ -3478,8 +3478,8 @@
         "surface/oShipWheelPickupBeforeDeferredEndEffects"
       ],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened",
-      "loot": ["encounterEnd:Combat1: interactWheelReward:wheel1 required #2"]
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened",
+      "loot": ["combatEnded:Combat1: interactWheelReward:wheel1 required #2"]
     },
     {
       "entries": [
@@ -3488,35 +3488,35 @@
         "execution/surface-start-q-opening"
       ],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > #3 > acquisitionPointReached(acquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-combat11-sideDoor1,initial:secondLeft]) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | #3 | doorsOpened",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | #3 | doorsOpened",
       "loot": [
-        "encounterEnd:Combat1: interactWheelReward:wheel1 required #2",
-        "afterEncounterReward:Combat1: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-combat11-sideDoor1,initial:secondLeft] required #3"
+        "combatEnded:Combat1: interactWheelReward:wheel1 required #2",
+        "encounterEnd:Combat1: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-combat11-sideDoor1,initial:secondLeft] required #3"
       ]
     },
     {
       "entries": ["checkpoint/surface-shrine-travel-deal"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > #3 > acquisitionPointReached(acquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-preboss:postboss,travelDealRefill]) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | #3 | doorsOpened",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | #3 | doorsOpened",
       "loot": [
-        "encounterEnd:Combat1: interactWheelReward:wheel1 required #2",
-        "afterEncounterReward:Combat1: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-preboss:postboss,travelDealRefill] required #3"
+        "combatEnded:Combat1: interactWheelReward:wheel1 required #2",
+        "encounterEnd:Combat1: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-preboss:postboss,travelDealRefill] required #3"
       ]
     },
     {
       "entries": ["checkpoint/surface-scheduled-lifecycle"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > #3 > acquisitionPointReached(acquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-preboss:postboss,initial:secondLeft]) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | #3 | doorsOpened",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | #3 | doorsOpened",
       "loot": [
-        "encounterEnd:Combat1: interactWheelReward:wheel1 required #2",
-        "afterEncounterReward:Combat1: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-preboss:postboss,initial:secondLeft] required #3"
+        "combatEnded:Combat1: interactWheelReward:wheel1 required #2",
+        "encounterEnd:Combat1: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-preboss:postboss,initial:secondLeft] required #3"
       ]
     },
     {
       "entries": ["surface/surfaceNORerollsProject"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > rewardRerolled({kind:wheelOffer,wheelKey:wheel1,offerKey:offer1}) > #2 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #3 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | #2 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #3 Combat1 | doorsOpened",
-      "loot": ["encounterEnd:Combat1: interactWheelReward:wheel1 required #3"]
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | #2 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #3 Combat1 | encounterEnd Combat1 | doorsOpened",
+      "loot": ["combatEnded:Combat1: interactWheelReward:wheel1 required #3"]
     }
   ],
   "O/surface-o-combat07 O_Combat07": [
@@ -3541,33 +3541,33 @@
         "surface/surfaceNORerollsProject"
       ],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened",
-      "loot": ["encounterEnd:Combat1: interactWheelReward:wheel1 required #2"]
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened",
+      "loot": ["combatEnded:Combat1: interactWheelReward:wheel1 required #2"]
     },
     {
       "entries": ["execution/surface-shrine-deliveries", "execution/surface-start-q-opening"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > hermesShrineDeliveriesScheduled > #3 > hermesShrinePurchaseReached(initial:first) > #4 > hermesShrineRushReached(initial:first) > #5 > hermesShrinePurchaseReached(travelDealRefill) > #6 > acquisitionPointReached(acquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]) > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened | #3 | #4 | #5 | #6",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened | #3 | #4 | #5 | #6",
       "loot": [
-        "encounterEnd:Combat1: interactWheelReward:wheel1 required #2",
+        "combatEnded:Combat1: interactWheelReward:wheel1 required #2",
         "after rushHermesShrineOffer:initial:first: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first] optional #6"
       ]
     },
     {
       "entries": ["execution/surface-shrine-rushed-unranked"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > hermesShrineDeliveriesScheduled > #3 > hermesShrinePurchaseReached(initial:first) > #4 > hermesShrineRushReached(initial:first) > #5 > hermesShrinePurchaseReached(travelDealRefill) > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened | #3 | #4 | #5",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened | #3 | #4 | #5",
       "loot": [
-        "encounterEnd:Combat1: interactWheelReward:wheel1 required #2",
+        "combatEnded:Combat1: interactWheelReward:wheel1 required #2",
         "after rushHermesShrineOffer:initial:first: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first] optional unplaced placeable"
       ]
     },
     {
       "entries": ["execution/surface-o-sea-star-copy-artificer"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > #3 > acquisitionPointReached(acquisitionEntry:seaStarDuplicate:[rewardWheelOffer,Surface,O,surface-o-combat07,wheel1,offer1]:self:seaStarDuplicate) > #4 > acquisitionPointReached(acquisitionEntry:[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],artificerSource:[acquisitionEntry,Surface,O,[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],seaStarDuplicate:[rewardWheelOffer,Surface,O,surface-o-combat07,wheel1,offer1]:self],seaStarDuplicate]]:artificer:[acquisitionEntry,Surface,O,[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],seaStarDuplicate:[rewardWheelOffer,Surface,O,surface-o-combat07,wheel1,offer1]:self],seaStarDuplicate]:self) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > hermesShrineDeliveriesScheduled > #5 > hermesShrinePurchaseReached(initial:first) > #6 > hermesShrineRushReached(initial:first) > #7 > hermesShrinePurchaseReached(initial:secondLeft) > #8 > acquisitionPointReached(acquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]) > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | #3 Combat1 | #4 Combat1 | doorsOpened | #5 | #6 | #7 | #8",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | #3 Combat1 | #4 Combat1 | encounterEnd Combat1 | doorsOpened | #5 | #6 | #7 | #8",
       "loot": [
-        "encounterEnd:Combat1: interactWheelReward:wheel1 required #2",
+        "combatEnded:Combat1: interactWheelReward:wheel1 required #2",
         "after interactWheelReward:wheel1: interactAcquisitionEntry:seaStarDuplicate:[rewardWheelOffer,Surface,O,surface-o-combat07,wheel1,offer1]:self:seaStarDuplicate required #3",
         "after interactAcquisitionEntry:seaStarDuplicate:[rewardWheelOffer,Surface,O,surface-o-combat07,wheel1,offer1]:self:seaStarDuplicate: interactAcquisitionEntry:[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],artificerSource:[acquisitionEntry,Surface,O,[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],seaStarDuplicate:[rewardWheelOffer,Surface,O,surface-o-combat07,wheel1,offer1]:self],seaStarDuplicate]]:artificer:[acquisitionEntry,Surface,O,[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],seaStarDuplicate:[rewardWheelOffer,Surface,O,surface-o-combat07,wheel1,offer1]:self],seaStarDuplicate]:self required #4",
         "after rushHermesShrineOffer:initial:first: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first] optional #8"
@@ -3576,9 +3576,9 @@
     {
       "entries": ["execution/surface-o-shrine-delivery-artificer"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > #3 > acquisitionPointReached(acquisitionEntry:seaStarDuplicate:[rewardWheelOffer,Surface,O,surface-o-combat07,wheel1,offer1]:self:seaStarDuplicate) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > hermesShrineDeliveriesScheduled > #4 > hermesShrinePurchaseReached(initial:first) > #5 > hermesShrineRushReached(initial:first) > #6 > hermesShrinePurchaseReached(initial:secondLeft) > #7 > acquisitionPointReached(acquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]) > #8 > acquisitionPointReached(acquisitionEntry:[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],artificerSource:[acquisitionEntry,Surface,O,[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],hermesShrineDelivery],hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]]]:artificer:[acquisitionEntry,Surface,O,[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],hermesShrineDelivery],hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]]:self) > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | #3 Combat1 | doorsOpened | #4 | #5 | #6 | #7 | #8",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | #3 Combat1 | encounterEnd Combat1 | doorsOpened | #4 | #5 | #6 | #7 | #8",
       "loot": [
-        "encounterEnd:Combat1: interactWheelReward:wheel1 required #2",
+        "combatEnded:Combat1: interactWheelReward:wheel1 required #2",
         "after interactWheelReward:wheel1: interactAcquisitionEntry:seaStarDuplicate:[rewardWheelOffer,Surface,O,surface-o-combat07,wheel1,offer1]:self:seaStarDuplicate required #3",
         "after rushHermesShrineOffer:initial:first: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first] optional #7",
         "after interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]: interactAcquisitionEntry:[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],artificerSource:[acquisitionEntry,Surface,O,[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],hermesShrineDelivery],hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]]]:artificer:[acquisitionEntry,Surface,O,[acquisitionSite,Surface,O,[occurrence,Surface,O,surface-o-combat07],hermesShrineDelivery],hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]]:self optional #8"
@@ -3587,19 +3587,19 @@
     {
       "entries": ["checkpoint/surface-no-hermes-shrine-delivery"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > hermesShrineDeliveriesScheduled > #3 > hermesShrinePurchaseReached(initial:first) > #4 > hermesShrineRushReached(initial:first) > #5 > hermesShrinePurchaseReached(initial:secondLeft) > #6 > acquisitionPointReached(acquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first]) > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened | #3 | #4 | #5 | #6",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened | #3 | #4 | #5 | #6",
       "loot": [
-        "encounterEnd:Combat1: interactWheelReward:wheel1 required #2",
+        "combatEnded:Combat1: interactWheelReward:wheel1 required #2",
         "after rushHermesShrineOffer:initial:first: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:first] optional #6"
       ]
     },
     {
       "entries": ["surface/oShipWheelPickupBeforeDeferredEndEffects"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > encounterRecorded(Combat2) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > offerPointMaterialized(wheel2) > #3 > encounterStarted(Combat2) > encounterDepthAdvanced(Combat2) > encounterCompleted(Combat2 deferred) > #4 > offerPointAcquired(wheel2) > encounterEndEffectsApplied(Combat2) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | wheelsOpen wheel2 | encounterBegun Combat2 | #3 Combat2 | encounterStarted Combat2 | encounterEnd Combat2 | #4 Combat2 | doorsOpened",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | wheelsOpen wheel2 | encounterBegun Combat2 | #3 Combat2 | encounterStarted Combat2 | combatEnded Combat2 | #4 Combat2 | encounterEnd Combat2 | doorsOpened",
       "loot": [
-        "encounterEnd:Combat1: interactWheelReward:wheel1 required #2",
-        "encounterEnd:Combat2: interactWheelReward:wheel2 required #4"
+        "combatEnded:Combat1: interactWheelReward:wheel1 required #2",
+        "combatEnded:Combat2: interactWheelReward:wheel2 required #4"
       ]
     }
   ],
@@ -3627,8 +3627,8 @@
         "surface/surfaceNORerollsProject"
       ],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened",
-      "loot": ["encounterEnd:Combat1: interactWheelReward:wheel1 required #2"]
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened",
+      "loot": ["combatEnded:Combat1: interactWheelReward:wheel1 required #2"]
     },
     {
       "entries": [
@@ -3637,23 +3637,23 @@
         "execution/surface-start-q-opening"
       ],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > acquisitionPointReached(acquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-combat11-sideDoor1,initial:secondRight]) > #2 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #3 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > #4 > acquisitionPointReached(acquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,travelDealRefill]) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 | #2 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #3 Combat1 | #4 | doorsOpened",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 | #2 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #3 Combat1 | encounterEnd Combat1 | #4 | doorsOpened",
       "loot": [
         "wheelsOpen:Intro: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,N,surface-n-combat11-sideDoor1,initial:secondRight] required #1",
-        "encounterEnd:Combat1: interactWheelReward:wheel1 required #3",
-        "afterEncounterReward:Combat1: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,travelDealRefill] required #4"
+        "combatEnded:Combat1: interactWheelReward:wheel1 required #3",
+        "encounterEnd:Combat1: interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,travelDealRefill] required #4"
       ]
     },
     {
       "entries": ["checkpoint/surface-scheduled-lifecycle"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > #3 > encounterInteractionReached(Combat1 encounter) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | #3 Combat1 | doorsOpened",
-      "loot": ["encounterEnd:Combat1: interactWheelReward:wheel1 required #2"]
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | #3 Combat1 | encounterEnd Combat1 | doorsOpened",
+      "loot": ["combatEnded:Combat1: interactWheelReward:wheel1 required #2"]
     },
     {
       "entries": ["surface/oShipWheelPickupBeforeDeferredEndEffects"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened",
       "loot": []
     }
   ],
@@ -3768,13 +3768,13 @@
         "surface/surfaceNORerollsProject"
       ],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened",
-      "loot": ["encounterEnd:Combat1: interactWheelReward:wheel1 required #2"]
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened",
+      "loot": ["combatEnded:Combat1: interactWheelReward:wheel1 required #2"]
     },
     {
       "entries": ["surface/oShipWheelPickupBeforeDeferredEndEffects"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened",
       "loot": []
     }
   ],
@@ -4583,16 +4583,16 @@
     {
       "entries": ["execution/dream-o-skipped-ship"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened",
-      "loot": ["encounterEnd:Combat1: interactWheelReward:wheel1 required #2"]
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened",
+      "loot": ["combatEnded:Combat1: interactWheelReward:wheel1 required #2"]
     }
   ],
   "O/dream-o-second-ship O_Combat07": [
     {
       "entries": ["execution/dream-o-skipped-ship"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened",
-      "loot": ["encounterEnd:Combat1: interactWheelReward:wheel1 required #2"]
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened",
+      "loot": ["combatEnded:Combat1: interactWheelReward:wheel1 required #2"]
     }
   ],
   "O/dream-o-miniboss O_MiniBoss02": [
@@ -4623,8 +4623,8 @@
     {
       "entries": ["execution/dream-o-skipped-ship"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened",
-      "loot": ["encounterEnd:Combat1: interactWheelReward:wheel1 required #2"]
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened",
+      "loot": ["combatEnded:Combat1: interactWheelReward:wheel1 required #2"]
     }
   ],
   "O/dream-o-preboss O_PreBoss01": [
@@ -5336,8 +5336,8 @@
     {
       "entries": ["checkpoint/surface-p-steady-growth-shrine-frontier"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | doorsOpened",
-      "loot": ["encounterEnd:Combat1: interactWheelReward:wheel1 required #2"]
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | doorsOpened",
+      "loot": ["combatEnded:Combat1: interactWheelReward:wheel1 required #2"]
     }
   ],
   "O/b46a067c-07c0-4c4e-bb83-940a87b0c9b6 O_Devotion01": [
@@ -5382,10 +5382,10 @@
     {
       "entries": ["checkpoint/surface-p-steady-growth-shrine-frontier"],
       "walk": "roomPrepared > encounterRecorded(Intro) > encounterRecorded(Combat1) > encounterRecorded(Combat2) > roomEntered > encounterStarted(Intro) > encounterCompleted(Intro deferred) > encounterEndEffectsApplied(Intro) > offerPointMaterialized(wheel1) > #1 > encounterStarted(Combat1) > encounterDepthAdvanced(Combat1) > encounterCompleted(Combat1 deferred) > #2 > offerPointAcquired(wheel1) > encounterEndEffectsApplied(Combat1) > offerPointMaterialized(wheel2) > #3 > encounterStarted(Combat2) > encounterDepthAdvanced(Combat2) > encounterCompleted(Combat2 deferred) > #4 > offerPointAcquired(wheel2) > encounterEndEffectsApplied(Combat2) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
-      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | encounterEnd Combat1 | #2 Combat1 | wheelsOpen wheel2 | encounterBegun Combat2 | #3 Combat2 | encounterStarted Combat2 | encounterEnd Combat2 | #4 Combat2 | doorsOpened",
+      "timeline": "roomEntered | encounterBegun Intro merged | encounterStarted Intro | combatEnded Intro | encounterEnd Intro | wheelsOpen wheel1 | encounterBegun Combat1 | #1 Combat1 | encounterStarted Combat1 | combatEnded Combat1 | #2 Combat1 | encounterEnd Combat1 | wheelsOpen wheel2 | encounterBegun Combat2 | #3 Combat2 | encounterStarted Combat2 | combatEnded Combat2 | #4 Combat2 | encounterEnd Combat2 | doorsOpened",
       "loot": [
-        "encounterEnd:Combat1: interactWheelReward:wheel1 required #2",
-        "encounterEnd:Combat2: interactWheelReward:wheel2 required #4"
+        "combatEnded:Combat1: interactWheelReward:wheel1 required #2",
+        "combatEnded:Combat2: interactWheelReward:wheel2 required #4"
       ]
     }
   ],

@@ -132,11 +132,16 @@ function structure(
           return [...ranked, ...declared.filter((phase) => !rankedKeys.has(phase.phaseKey))];
         })()
       : declared;
-  const events = testGraphEvents(phases, {
-    cages: profileKey === 'FieldsCombatRoom',
-    generatesOutgoing: true,
-    boss: profileKey === 'BossRoom',
-  });
+  // Every Ship phase waits for the room to be ready before its encounter ends.
+  const ship = profileKey === 'ShipCombatRoom';
+  const events = testGraphEvents(
+    phases.map((phase) => ({ ...phase, script: { waitReadyBeforeEnd: ship } })),
+    {
+      cages: profileKey === 'FieldsCombatRoom',
+      generatesOutgoing: true,
+      boss: profileKey === 'BossRoom',
+    },
+  );
   return Object.freeze({
     profileKey,
     activeEncounterSlotKeys: Object.freeze(encounterPhases.map((phase) => phase.slotKey)),
@@ -761,14 +766,17 @@ describe('room lifecycle timeline', () => {
       'roomEntered',
       'encounterBegun',
       'encounterStarted',
+      'combatEnded',
       'encounterEnd',
       'wheelsOpen',
       'encounterBegun',
       'encounterStarted',
+      'combatEnded',
       'encounterEnd',
       'wheelsOpen',
       'encounterBegun',
       'encounterStarted',
+      'combatEnded',
       'encounterEnd',
       'doorsOpened',
     ]);
@@ -812,7 +820,7 @@ describe('room lifecycle timeline', () => {
     ).toMatchObject({ rank: 2, placement: 'after' });
   });
 
-  it('places Ship automatic effects after each wheel interval and before the next boundary', () => {
+  it('places Ship automatic effects at each Encounter ended, after its wheel reward and before the next boundary', () => {
     const choose1 = { kind: 'chooseRewardWheel' as const, wheelKey: 'wheel1' };
     const reward1 = { kind: 'interactWheelReward' as const, wheelKey: 'wheel1' };
     const choose2 = { kind: 'chooseRewardWheel' as const, wheelKey: 'wheel2' };
@@ -885,9 +893,17 @@ describe('room lifecycle timeline', () => {
       (entry) => entry.kind === 'boundary' && entry.boundary.kind === 'doorsOpened',
     );
 
-    expect(effect1).toBe(wheel1 + 1);
+    // The reward, then its phase's Encounter ended, which the effects hang off.
+    const endsAfter = (index: number) =>
+      expect(entries[index + 1]).toMatchObject({
+        kind: 'boundary',
+        boundary: { kind: 'encounterEnd' },
+      });
+    endsAfter(wheel1);
+    expect(effect1).toBe(wheel1 + 2);
     expect(effect1).toBeLessThan(nextPhase);
-    expect(effect2).toBe(wheel2 + 1);
+    endsAfter(wheel2);
+    expect(effect2).toBe(wheel2 + 2);
     expect(effect2).toBeLessThan(cleanup);
   });
 
@@ -949,7 +965,12 @@ describe('room lifecycle timeline', () => {
       (entry) => entry.kind === 'action' && entry.action.key === roomActionKey(generated),
     );
 
-    expect(effectIndex).toBe(requiredIndex + 1);
+    // Its Encounter ended follows the required reward, and the effect hangs off it.
+    expect(entries[requiredIndex + 1]).toMatchObject({
+      kind: 'boundary',
+      boundary: { kind: 'encounterEnd' },
+    });
+    expect(effectIndex).toBe(requiredIndex + 2);
     // The doors open right after the last required item; the optional pickup follows them.
     expect(entries[effectIndex + 1]).toMatchObject({
       kind: 'boundary',

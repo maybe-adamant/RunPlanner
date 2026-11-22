@@ -345,8 +345,9 @@ describe('Shrine purchases after the doors open', () => {
 
   it('renders an O Ship rushed purchase after Doors open without moving exit usability', () => {
     const room = evaluatedRoom(loadSurfaceNOHermesShrineDeliveryCheckpoint(), 'O', oShrineId);
-    expect(timeline(room).slice(-6)).toEqual([
+    expect(timeline(room).slice(-7)).toEqual([
       'interactWheelReward',
+      '[encounterEnd]',
       '[doorsOpened]',
       'purchaseHermesShrineOffer',
       'rushHermesShrineOffer',

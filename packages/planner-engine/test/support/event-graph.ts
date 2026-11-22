@@ -37,9 +37,14 @@ export function gateFreeGraphEvents(
 /**
  * A hand-built graph's events for phases in run order: a wheel phase opens its
  * wheels and starts at its wheel's choice; any other begins and starts at once.
+ * A phase whose script waits for the room to be ready shows its Combat ended.
  */
 export function testGraphEvents(
-  phases: readonly { readonly phaseKey: string; readonly rewardWheelKey?: string }[],
+  phases: readonly {
+    readonly phaseKey: string;
+    readonly rewardWheelKey?: string;
+    readonly script?: { readonly waitReadyBeforeEnd: boolean };
+  }[],
   options: {
     readonly boss?: boolean;
     readonly generatesOutgoing: boolean;
@@ -84,6 +89,13 @@ export function testGraphEvents(
       events.push({
         kind: 'bossDefeated',
         key: `bossDefeated:${phase.phaseKey}`,
+        phaseKey: phase.phaseKey,
+        trigger: automatic,
+      });
+    if (phase.script?.waitReadyBeforeEnd === true)
+      events.push({
+        kind: 'combatEnded',
+        key: `combatEnded:${phase.phaseKey}`,
         phaseKey: phase.phaseKey,
         trigger: automatic,
       });

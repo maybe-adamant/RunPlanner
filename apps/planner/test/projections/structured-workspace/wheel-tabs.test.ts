@@ -266,7 +266,8 @@ describe('ship wheels on the Timeline of the phase before their combat', () => {
             .find((phase) => phase.key === key)!
             .timeline.flatMap((entry) => {
               if (entry.kind === 'boundary')
-                return entry.boundary.kind === 'encounterEnd' ||
+                return entry.boundary.kind === 'combatEnded' ||
+                  entry.boundary.kind === 'encounterEnd' ||
                   entry.boundary.kind === 'wheelsOpen'
                   ? [entry.boundary.kind]
                   : [];
@@ -286,13 +287,14 @@ describe('ship wheels on the Timeline of the phase before their combat', () => {
                   return [];
               }
             });
-    // Encounter ended spawns the wheel reward; the delivery arrives as the next wheel opens,
-    // before its choice on the same tab.
+    // Combat ended spawns the wheel reward; once it and Icarus are taken the encounter ends,
+    // and the delivery arrives as the next wheel opens, before its choice on the same tab.
     const combatOne = sequenceOf('Combat1');
-    const tail = combatOne.slice(combatOne.indexOf('encounterEnd'));
-    expect(tail.slice(0, 2)).toEqual(['encounterEnd', 'spawned encounterEnd']);
-    expect([...tail.slice(2, -4)].sort()).toEqual(['collect reward', 'talk']);
-    expect(tail.slice(-4)).toEqual([
+    const tail = combatOne.slice(combatOne.indexOf('combatEnded'));
+    expect(tail.slice(0, 2)).toEqual(['combatEnded', 'spawned combatEnded']);
+    expect([...tail.slice(2, -5)].sort()).toEqual(['collect reward', 'talk']);
+    expect(tail.slice(-5)).toEqual([
+      'encounterEnd',
       'wheelsOpen',
       'spawned wheelsOpen',
       'collect delivery',

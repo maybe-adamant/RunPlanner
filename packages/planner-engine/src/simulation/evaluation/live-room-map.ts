@@ -563,14 +563,6 @@ export function liveRoomMapForProjectEvaluationAssembly(
           throw new Error(`${ownerKey}: spawn cause ${cause.event.key} names no Timeline entry`);
         return index;
       }
-      case 'action': {
-        const index = actionIndex.get(cause.action.actionKey);
-        if (index === undefined)
-          throw new Error(
-            `${ownerKey}: spawn cause ${cause.action.actionKey} names no Timeline entry`,
-          );
-        return index;
-      }
       case 'timelineEnd':
         return END;
     }
@@ -612,9 +604,9 @@ export function liveRoomMapForProjectEvaluationAssembly(
     for (const item of spawn.items) addLife(item, from, { sourceActionKey });
   }
 
-  // The room's own fights, each from its start until its end or its boss's defeat; a press's
-  // fight (a locked door, a challenge switch) is the press's row, not a fight of the room, and
-  // a Fig Leaf skip short-circuits its fight, so no foes stand. The game never runs two of a
+  // The room's own fights, each from its start until it is over: Combat ended, its end or its
+  // boss's defeat, whichever comes first. A press's fight (a locked door, a challenge switch)
+  // is the press's row, not a fight of the room, and a Fig Leaf skip short-circuits its fight, so no foes stand. The game never runs two of a
   // room's fights at once: a Fields cage waits for the running one (`StartFieldsEncounter`).
   const graph = room.roomLifecycleTimeline.graph;
   const pressPhaseKeys = new Set(graph.pressFights.map((fight) => fight.phaseKey));
@@ -638,7 +630,9 @@ export function liveRoomMapForProjectEvaluationAssembly(
       (later, laterIndex) =>
         laterIndex > index &&
         later.kind === 'boundary' &&
-        (later.boundary.kind === 'bossDefeated' || later.boundary.kind === 'encounterEnd') &&
+        (later.boundary.kind === 'bossDefeated' ||
+          later.boundary.kind === 'combatEnded' ||
+          later.boundary.kind === 'encounterEnd') &&
         later.boundary.phaseKey === phaseKey,
     );
     return [
@@ -921,8 +915,9 @@ export function liveRoomMapForProjectEvaluationAssembly(
 
   /**
    * Where she is known to stand after an entry: at the HeroEnd on entry,
-   * beside what an action uses, unknown while she fights, at what an encounter's end spawns
-   * first (the game drops it beside her), and where she was otherwise.
+   * beside what an action uses, unknown while she fights, at what a fight's end spawns
+   * first (the game drops it beside her), and where she was otherwise, as at an
+   * encounter's end after its ready wait.
    */
   const heroAfter = (index: number, spawned: readonly Thing[]): RoomMapSpot | undefined => {
     const at = entries[index];
@@ -935,7 +930,15 @@ export function liveRoomMapForProjectEvaluationAssembly(
       case 'encounterStarted':
       case 'bossDefeated':
         return undefined;
+      case 'combatEnded':
       case 'encounterEnd': {
+        // After a ready wait she ends the encounter where its last row left her.
+        const phaseKey = at.boundary.phaseKey;
+        if (
+          at.boundary.kind === 'encounterEnd' &&
+          graph.events.some((event) => event.kind === 'combatEnded' && event.phaseKey === phaseKey)
+        )
+          return asArranged(hero);
         const first = spawned.find((thing) => spots.has(thing.key));
         return asArranged(
           first !== undefined

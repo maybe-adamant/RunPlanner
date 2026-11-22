@@ -391,9 +391,19 @@ describe('Ship phase', () => {
 
     expect(room.graph).toEqual(
       expectedRoomEventGraph([
-        { phaseKey: 'Intro' },
-        { phaseKey: 'Combat1', wheelKey: 'wheel1', startedBy: 'chooseRewardWheel:wheel1' },
-        { phaseKey: 'Combat2', wheelKey: 'wheel2', startedBy: 'chooseRewardWheel:wheel2' },
+        { phaseKey: 'Intro', combatEnded: true },
+        {
+          phaseKey: 'Combat1',
+          wheelKey: 'wheel1',
+          startedBy: 'chooseRewardWheel:wheel1',
+          combatEnded: true,
+        },
+        {
+          phaseKey: 'Combat2',
+          wheelKey: 'wheel2',
+          startedBy: 'chooseRewardWheel:wheel2',
+          combatEnded: true,
+        },
       ]),
     );
     expect(
@@ -408,19 +418,22 @@ describe('Ship phase', () => {
       'roomEntered',
       'encounterBegun(Intro)',
       'encounterStarted(Intro)',
+      'combatEnded(Intro)',
       'encounterEnd(Intro)',
       'wheelsOpen(wheel1)',
       'encounterBegun(Combat1)',
       choose1,
       'encounterStarted(Combat1)',
-      'encounterEnd(Combat1)',
+      'combatEnded(Combat1)',
       reward1,
+      'encounterEnd(Combat1)',
       'wheelsOpen(wheel2)',
       'encounterBegun(Combat2)',
       choose2,
       'encounterStarted(Combat2)',
-      'encounterEnd(Combat2)',
+      'combatEnded(Combat2)',
       reward2,
+      'encounterEnd(Combat2)',
       'doorsOpened',
     ]);
     expectInOrder(room.walk, [
@@ -431,10 +444,10 @@ describe('Ship phase', () => {
       'encounterStarted(Combat2)',
       reward2,
     ]);
-    // Each wheel reward spawns at its phase's reward spawn, after combat.
+    // Each wheel reward spawns as its phase's combat ends.
     expect(room.loot).toEqual([
-      `encounterEnd:Combat1: interactWheelReward:wheel1 ${reward1}`,
-      `encounterEnd:Combat2: interactWheelReward:wheel2 ${reward2}`,
+      `combatEnded:Combat1: interactWheelReward:wheel1 ${reward1}`,
+      `combatEnded:Combat2: interactWheelReward:wheel2 ${reward2}`,
     ]);
   });
 
@@ -468,7 +481,7 @@ describe('Ship phase', () => {
     const reference = observe(run, oShip).reference('interactWheelReward:wheel1');
     const room = observe(simulate(removed(run.project, oShip, reference)), oShip);
 
-    expect(room.fragment.blockedDeadline).toEqual({ kind: 'endEffects', phaseKey: 'Combat1' });
+    expect(room.fragment.blockedDeadline).toEqual({ kind: 'encounterEnd', phaseKey: 'Combat1' });
     expect(room.walk).not.toContain('encounterEndEffectsApplied(Combat1)');
     expect(room.walk).not.toContain('encounterStarted(Combat2)');
   });

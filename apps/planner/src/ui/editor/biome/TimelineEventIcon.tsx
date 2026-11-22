@@ -3,6 +3,7 @@ export type TimelineEventName =
   | 'roomEntered'
   | 'encounterBegun'
   | 'encounterStarted'
+  | 'combatEnded'
   | 'encounterEnd'
   | 'bossDefeated'
   | 'wheelsOpen'
@@ -31,6 +32,14 @@ export function TimelineEventIcon({ name }: { readonly name: TimelineEventName }
           <>
             <path d="M3 3l7.5 7.5M13 3l-7.5 7.5" />
             <path d="M8.8 12.2l3.4-3.4M3.8 8.8l3.4 3.4M11.5 11.5l2 2M4.5 11.5l-2 2" />
+          </>
+        );
+      // Crossed blades lowered: the fight is over while the encounter still waits.
+      case 'combatEnded':
+        return (
+          <>
+            <path d="M3 3l7.5 7.5M13 3l-7.5 7.5" />
+            <path d="M2.5 13.5h11" />
           </>
         );
       case 'encounterEnd':

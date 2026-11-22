@@ -28,9 +28,9 @@ import {
 
 /**
  * A point of the room's event graph that a row's bounds name. Points that
- * happen together share one place: a phase's end effects apply at its end
- * unless its script waits for the room to be ready first, and the next
- * phase's wheels open with them.
+ * happen together share one place: a phase's combat ends with its encounter
+ * unless its script waits for the room to be ready in between, its end
+ * effects apply at its end, and the next phase's wheels open with them.
  */
 export type RoomEventPoint =
   | { readonly kind: 'roomEntered' }
@@ -38,6 +38,8 @@ export type RoomEventPoint =
   /** The phase's encounter has begun and waits on its gate row before Combat. */
   | { readonly kind: 'gate'; readonly phaseKey: string }
   | { readonly kind: 'encounterStarted'; readonly phaseKey: string }
+  /** The phase's foes are defeated; its encounter ends here unless it waits first. */
+  | { readonly kind: 'combatEnded'; readonly phaseKey: string }
   | { readonly kind: 'encounterEnd'; readonly phaseKey: string }
   | { readonly kind: 'endEffects'; readonly phaseKey: string }
   | { readonly kind: 'doorsOpened' }
@@ -128,6 +130,18 @@ export type RoomEvent =
     }
   | {
       readonly kind: 'bossDefeated';
+      readonly key: string;
+      readonly phaseKey: string;
+      readonly trigger: Extract<RoomEventTrigger, { readonly kind: 'automatic' }>;
+    }
+  /**
+   * The phase's combat is over while its encounter still waits for every
+   * required object (`WaitForNextEncounterReady`): a moment of its own only
+   * where that wait stands between it and the encounter's end, as Combat is
+   * apart from the encounter's begin only where a gate stands between them.
+   */
+  | {
+      readonly kind: 'combatEnded';
       readonly key: string;
       readonly phaseKey: string;
       readonly trigger: Extract<RoomEventTrigger, { readonly kind: 'automatic' }>;
@@ -536,6 +550,15 @@ export function assembleRoomEventGraph(options: {
           trigger: AUTOMATIC,
         }),
       );
+    if (phase.script?.waitReadyBeforeEnd === true)
+      events.push(
+        frozen({
+          kind: 'combatEnded',
+          key: `combatEnded:${phase.phaseKey}`,
+          phaseKey: phase.phaseKey,
+          trigger: AUTOMATIC,
+        }),
+      );
     events.push(
       frozen({
         kind: 'encounterEnd',
@@ -626,6 +649,7 @@ function eventActive(
     case 'encounterBegun':
     case 'encounterStarted':
     case 'bossDefeated':
+    case 'combatEnded':
     case 'encounterEnd':
       return active.has(event.phaseKey);
     case 'wheelsOpen':
@@ -737,10 +761,10 @@ const placesByGraph = new WeakMap<RoomEventGraph, (point: RoomEventPoint) => num
 /**
  * Where each bound point stands in the room's graph, as a comparable place;
  * only the order of places within one graph is meaningful. Distinct points
- * share a place only where the game makes them simultaneous: a phase's end
- * effects apply at its end unless its script waits for the room to be ready
- * first, a Ship phase's end effects open the next phase's wheels, and the
- * exits are ready as the doors open. A phase a row places stands where that
+ * share a place only where the game makes them simultaneous: a phase's combat
+ * ends with its encounter unless its script waits for the room to be ready in
+ * between, its end effects apply at its end, a Ship phase's end effects open
+ * the next phase's wheels, and the exits are ready as the doors open. A phase a row places stands where that
  * row opens. A point the room does not play stands at room entry, a gate or
  * wheel at the very start.
  */
@@ -762,12 +786,9 @@ function buildRoomEventPlaces(graph: RoomEventGraph): (point: RoomEventPoint) =>
     order.push(`encounterStarted:${phase.phaseKey}`);
     if (graph.events.some((event) => event.key === `bossDefeated:${phase.phaseKey}`))
       order.push(`bossDefeated:${phase.phaseKey}`);
+    if (graph.events.some((event) => event.key === `combatEnded:${phase.phaseKey}`))
+      order.push(`combatEnded:${phase.phaseKey}`);
     order.push(`encounterEnd:${phase.phaseKey}`);
-    if (
-      phase.script?.waitReadyBeforeEnd === true &&
-      nextWheelsOpen(graph, phase.phaseKey) === undefined
-    )
-      order.push(`endEffects:${phase.phaseKey}`);
   });
   if (graph.events.some((event) => event.kind === 'doorsOpened' && event.generatesOutgoing))
     order.push('doorsOpened');
@@ -804,15 +825,19 @@ function buildRoomEventPlaces(graph: RoomEventGraph): (point: RoomEventPoint) =>
           : before(`encounterStarted:${point.phaseKey}`);
       case 'encounterStarted':
         return phase === undefined ? 1 : after(`encounterStarted:${point.phaseKey}`);
+      case 'combatEnded':
+        if (phase === undefined) return 1;
+        return index.has(`combatEnded:${point.phaseKey}`)
+          ? after(`combatEnded:${point.phaseKey}`)
+          : after(`encounterEnd:${point.phaseKey}`);
       case 'encounterEnd':
         return phase === undefined ? 1 : after(`encounterEnd:${point.phaseKey}`);
       case 'endEffects': {
         if (phase === undefined) return 1;
         const next = nextWheelsOpen(graph, point.phaseKey);
-        if (next !== undefined) return after(`wheelsOpen:${next.wheelKey}`);
-        return index.has(`endEffects:${point.phaseKey}`)
-          ? after(`endEffects:${point.phaseKey}`)
-          : after(`encounterEnd:${point.phaseKey}`);
+        return next === undefined
+          ? after(`encounterEnd:${point.phaseKey}`)
+          : after(`wheelsOpen:${next.wheelKey}`);
       }
     }
   };
@@ -831,7 +856,8 @@ export function roomEventPointKey(point: RoomEventPoint): string {
 /**
  * Whether reaching a point passes a deadline: it stands later, or it is that
  * deadline; another point sharing the deadline's place does not pass it. The
- * exits being ready is the doors' own moment.
+ * exits being ready is the doors' own moment, and a phase's end effects its
+ * end's where they share its place.
  */
 export function roomEventPointPasses(
   place: (point: RoomEventPoint) => number,
@@ -839,7 +865,11 @@ export function roomEventPointPasses(
   deadline: RoomEventPoint,
 ): boolean {
   const name = (point: RoomEventPoint) =>
-    point.kind === 'exitsReady' ? 'doorsOpened' : roomEventPointKey(point);
+    point.kind === 'exitsReady'
+      ? 'doorsOpened'
+      : point.kind === 'endEffects'
+        ? `encounterEnd:${point.phaseKey}`
+        : roomEventPointKey(point);
   const at = place(reached);
   const due = place(deadline);
   return at > due || (at === due && name(reached) === name(deadline));
@@ -852,6 +882,7 @@ export function roomEventPointResolves(graph: RoomEventGraph, point: RoomEventPo
       return phaseOfWheel(graph, point.wheelKey) !== undefined;
     case 'gate':
     case 'encounterStarted':
+    case 'combatEnded':
     case 'encounterEnd':
     case 'endEffects':
       return graphPhase(graph, point.phaseKey) !== undefined;
@@ -863,12 +894,22 @@ export function roomEventPointResolves(graph: RoomEventGraph, point: RoomEventPo
   }
 }
 
-/** The end of the room's last fight, or its entry when it has none. */
+/**
+ * Where a phase's fight is over: its Combat ended where the phase waits for
+ * the room to be ready before its end, otherwise its encounter's end.
+ */
+export function phaseCombatEnd(graph: RoomEventGraph, phaseKey: string): RoomEventPoint {
+  return graph.events.some((event) => event.kind === 'combatEnded' && event.phaseKey === phaseKey)
+    ? frozen({ kind: 'combatEnded' as const, phaseKey })
+    : frozen({ kind: 'encounterEnd' as const, phaseKey });
+}
+
+/** Where the room's last fight is over, or its entry when it has none. */
 export function roomFightsEnd(graph: RoomEventGraph): RoomEventPoint {
   const last = graph.phases.at(-1)?.phaseKey;
   return last === undefined
     ? frozen({ kind: 'roomEntered' as const })
-    : frozen({ kind: 'encounterEnd' as const, phaseKey: last });
+    : phaseCombatEnd(graph, last);
 }
 
 /** The bound a row opens at: its enabler when it has one, otherwise its spawn. */

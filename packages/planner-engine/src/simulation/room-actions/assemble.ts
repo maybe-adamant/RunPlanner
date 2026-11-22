@@ -346,7 +346,10 @@ export function scopeRoomActionRoster(
   // What follows a fight the room does not play follows its last played fight.
   const fightsEnd = roomFightsEnd(eventGraph);
   const played = (point: RoomEventPoint) =>
-    (point.kind === 'encounterEnd' || point.kind === 'endEffects') && !active.has(point.phaseKey)
+    (point.kind === 'combatEnded' ||
+      point.kind === 'encounterEnd' ||
+      point.kind === 'endEffects') &&
+    !active.has(point.phaseKey)
       ? fightsEnd
       : point;
   return frozen({

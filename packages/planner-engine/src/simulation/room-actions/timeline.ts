@@ -98,36 +98,12 @@ function appendAutomaticTimelineEffects(
   const order = (effect: AutomaticEffect) => (effect.effect === 'steadyGrowth' ? 0 : 1);
   const phaseEffects = (phaseKey: string) =>
     (byPhase.get(phaseKey) ?? []).sort((left, right) => order(left) - order(right));
-  const shipPostCombatActionIndexByPhase = new Map<string, number>();
-  let latestEncounterEndPhaseKey: string | undefined;
-  timeline.entries.forEach((entry, index) => {
-    if (entry.kind === 'boundary' && entry.boundary.kind === 'encounterEnd') {
-      latestEncounterEndPhaseKey = entry.boundary.phaseKey;
-      return;
-    }
-    if (
-      entry.kind === 'action' &&
-      entry.action.participation === 'required' &&
-      entry.action.contact.kind === 'afterWheelPhase' &&
-      latestEncounterEndPhaseKey !== undefined
-    )
-      shipPostCombatActionIndexByPhase.set(latestEncounterEndPhaseKey, index);
-  });
   const entries: RoomLifecycleTimelineEntry[] = [];
-  for (const [index, entry] of timeline.entries.entries()) {
-    const boundary = entry.kind === 'boundary' ? entry.boundary : undefined;
-    if (boundary?.kind === 'encounterEnd') {
-      entries.push(entry);
-      if (!shipPostCombatActionIndexByPhase.has(boundary.phaseKey))
-        entries.push(...phaseEffects(boundary.phaseKey));
-      continue;
-    }
+  for (const entry of timeline.entries) {
     if (entry.kind === 'automaticEffect') continue;
     entries.push(entry);
-    const phaseKey = [...shipPostCombatActionIndexByPhase.entries()].find(
-      ([, actionIndex]) => actionIndex === index,
-    )?.[0];
-    if (phaseKey !== undefined) entries.push(...phaseEffects(phaseKey));
+    if (entry.kind === 'boundary' && entry.boundary.kind === 'encounterEnd')
+      entries.push(...phaseEffects(entry.boundary.phaseKey));
   }
   return Object.freeze({ ...timeline, entries: Object.freeze(entries) });
 }
@@ -140,9 +116,8 @@ export interface LandedTimelineOutcome<Address> {
 }
 
 /**
- * Add reached Steady Growth checkpoints to the engine-owned room timeline.
- * The effect is fixed at its phase's end-effects checkpoint, after required
- * ship post-combat work where present. Consumers render that engine order.
+ * Add reached Steady Growth checkpoints to the engine-owned room timeline,
+ * right after their phase's Encounter ended. Consumers render that engine order.
  */
 export function appendSteadyGrowthTimelineEffects(
   timeline: RoomLifecycleTimeline,
@@ -290,6 +265,9 @@ export function assembleRoomLifecycleTimeline(
     );
   };
   const finalPhaseKey = structure.phases.at(-1)?.phaseKey;
+  const combatEndedPhaseKeys = new Set(
+    structure.events.flatMap((event) => (event.kind === 'combatEnded' ? [event.phaseKey] : [])),
+  );
 
   /** The row whose press or cage begins a phase's encounter, when a row does. */
   const beginningRow = (phaseKey: string): RoomActionReference | undefined => {
@@ -393,6 +371,34 @@ export function assembleRoomLifecycleTimeline(
       : boundaryEntry(point, lastPreCombatRank, 'after');
   };
 
+  /** Where a phase's fight is over: before its first post-combat row, or after its last row. */
+  const combatOver = (
+    point: Extract<RoomLifecycleBoundary, { readonly kind: 'combatEnded' | 'encounterEnd' }>,
+  ): RoomLifecycleBoundaryEntry => {
+    // A fight its row begins ends with that row.
+    const begunBy = beginningRow(point.phaseKey);
+    if (begunBy !== undefined)
+      return boundaryEntry(point, actionRank(roster, begunBy) ?? 0, 'after');
+    const phase = phaseByKey.get(point.phaseKey);
+    if (phase === undefined) throw new Error(`unknown lifecycle phase ${point.phaseKey}`);
+    const phaseRows = rowsForPhase(phase);
+    const firstPostCombatRank = firstPostCombatRankForPhase(phase);
+    const rank =
+      firstPostCombatRank ??
+      actionRank(
+        roster,
+        phase.rewardWheelKey === undefined
+          ? Object.freeze({ kind: 'interactEncounter', phaseKey: phase.phaseKey })
+          : Object.freeze({
+              kind: 'chooseRewardWheel',
+              wheelKey: phase.rewardWheelKey,
+            }),
+      ) ??
+      lastRank(phaseRows, () => true) ??
+      0;
+    return boundaryEntry(point, rank, firstPostCombatRank === undefined ? 'after' : 'before');
+  };
+
   const desiredBoundary = (point: RoomLifecycleBoundary): RoomLifecycleBoundaryEntry => {
     switch (point.kind) {
       case 'roomEntered':
@@ -435,30 +441,24 @@ export function assembleRoomLifecycleTimeline(
           firstPostCombatRank === undefined ? 'after' : 'before',
         );
       }
-      case 'encounterEnd': {
-        // A fight its row begins ends with that row.
-        const begunBy = beginningRow(point.phaseKey);
-        if (begunBy !== undefined)
-          return boundaryEntry(point, actionRank(roster, begunBy) ?? 0, 'after');
-        const phase = phaseByKey.get(point.phaseKey);
-        if (phase === undefined) throw new Error(`unknown lifecycle phase ${point.phaseKey}`);
-        const phaseRows = rowsForPhase(phase);
-        const firstPostCombatRank = firstPostCombatRankForPhase(phase);
-        const rank =
-          firstPostCombatRank ??
-          actionRank(
-            roster,
-            phase.rewardWheelKey === undefined
-              ? Object.freeze({ kind: 'interactEncounter', phaseKey: phase.phaseKey })
-              : Object.freeze({
-                  kind: 'chooseRewardWheel',
-                  wheelKey: phase.rewardWheelKey,
-                }),
-          ) ??
-          lastRank(phaseRows, () => true) ??
-          0;
-        return boundaryEntry(point, rank, firstPostCombatRank === undefined ? 'after' : 'before');
-      }
+      // An encounter that waits for the room to be ready ends after the required rows its
+      // fight spawned; until then its Combat ended stands where its end would.
+      case 'encounterEnd':
+        if (combatEndedPhaseKeys.has(point.phaseKey))
+          return boundaryEntry(
+            point,
+            lastRank(
+              rankedRows,
+              (row) =>
+                row.participation === 'required' &&
+                row.bounds.spawn.kind === 'combatEnded' &&
+                row.bounds.spawn.phaseKey === point.phaseKey,
+            ) ?? 0,
+            'after',
+          );
+        return combatOver(point);
+      case 'combatEnded':
+        return combatOver(point);
       // The next wheels roll right after the previous phase's end effects; a first
       // phase's wheels open with the room.
       case 'wheelsOpen': {
@@ -576,7 +576,7 @@ export function scopeRoomLifecycleTimeline(
 
 /**
  * The Timeline entry at which a room event point has happened: its own
- * boundary, a gate at its encounter's begin (at the event before it for an
+ * boundary (a fight is over at its encounter's end where no Combat ended stands apart), a gate at its encounter's begin (at the event before it for an
  * encounter that begins on its own, such as a Ship phase's Wheels open), end effects at the Wheels open they open or else at the encounter's
  * end, the exits being ready at Doors open, and leaving past every entry. A
  * point the Timeline shows no marker for (a row-placed phase's) is no later
@@ -626,6 +626,11 @@ export function roomLifecycleEntryOfPoint(
     case 'encounterStarted':
       index = ofPhase('encounterStarted', point.phaseKey);
       break;
+    case 'combatEnded': {
+      const over = ofPhase('combatEnded', point.phaseKey);
+      index = over >= 0 ? over : encounterEnd(point.phaseKey);
+      break;
+    }
     case 'encounterEnd':
       index = encounterEnd(point.phaseKey);
       break;

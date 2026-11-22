@@ -592,13 +592,15 @@ describe('live room map', () => {
     ).toBeLessThanOrEqual(3 * map.spacing);
   });
 
-  it('spawns a Ship phase’s delivery after its wheel reward, beside the hero who took it', () => {
+  it('spawns a Ship phase’s delivery at its Encounter ended, beside the hero who took its wheel reward', () => {
     const loaded = golden('surface-scheduled-lifecycle');
     const map = mapOf(loaded, roomNamed(loaded, 'O_Combat04'));
     const wheelReward = roomActionKey({ kind: 'interactWheelReward', wheelKey: 'wheel1' });
     expect(has(momentNamed(map, 'encounterStarted:Combat1'), wheelReward)).toBeUndefined();
-    const ended = momentNamed(map, 'encounterEnd:Combat1');
-    const taken = has(ended, wheelReward)!;
+    // The fight is over at Combat ended, where the wheel reward lands.
+    const over = momentNamed(map, 'combatEnded:Combat1');
+    expect(over.foe).toBeUndefined();
+    const taken = has(over, wheelReward)!;
     expect(taken).toBeDefined();
     // The wheel stands from its opening until it is chosen.
     expect(hasObject(momentNamed(map, 'encounterEnd:Intro'), 'rewardWheel')).toBe(false);
@@ -610,9 +612,9 @@ describe('live room map', () => {
       ),
     ).toBe(false);
     const delivery = deliveryKey(map);
-    expect(has(ended, delivery)).toBeUndefined();
-    expect(firstShown(map, delivery)).toBe(wheelReward);
-    const after = momentNamed(map, wheelReward);
+    expect(has(over, delivery)).toBeUndefined();
+    expect(firstShown(map, delivery)).toBe('encounterEnd:Combat1');
+    const after = momentNamed(map, 'encounterEnd:Combat1');
     expect(after.hero).toEqual({ ...at(taken.spot), precision: 'arranged' });
     expect(at(has(after, delivery)!.spot)).toEqual(
       at(nearestClearPoolPoint('O_Combat04', after.hero!, [taken.spot], map.spacing)!),
@@ -706,11 +708,7 @@ describe('live room map', () => {
       for (const moment of loot.moments)
         for (const item of moment.items)
           expect(firstShown(map, roomActionKey(item.reference)), `${gameName} ${moment.key}`).toBe(
-            moment.cause.kind === 'event'
-              ? moment.cause.event.key
-              : moment.cause.kind === 'action'
-                ? moment.cause.action.actionKey
-                : undefined,
+            moment.cause.kind === 'event' ? moment.cause.event.key : undefined,
           );
       for (const spawn of loot.actionSpawns)
         for (const item of spawn.items)
@@ -751,14 +749,19 @@ describe('live room map', () => {
               expect(moment.hero.precision, `${label} ${moment.entry.key}`).toBe('arranged');
               kept += 1;
             }
-          // A fight is marked from its start until its end or its boss's defeat, apart from her.
+          // A fight is marked from its start until it is over (Combat ended, its end or its
+          // boss's defeat), apart from her.
           const keys = map.moments.map(momentKey);
           for (const [index, moment] of map.moments.entries()) {
             const foe = moment.foe;
             if (foe === undefined) continue;
             const start = keys.indexOf(`encounterStarted:${foe.phaseKey}`);
             const over = keys.findIndex((key) =>
-              [`bossDefeated:${foe.phaseKey}`, `encounterEnd:${foe.phaseKey}`].includes(key),
+              [
+                `bossDefeated:${foe.phaseKey}`,
+                `combatEnded:${foe.phaseKey}`,
+                `encounterEnd:${foe.phaseKey}`,
+              ].includes(key),
             );
             expect(start, `${label} ${keys[index]}`).toBeGreaterThanOrEqual(0);
             expect(start <= index && (over < 0 || index < over), `${label} ${keys[index]}`).toBe(

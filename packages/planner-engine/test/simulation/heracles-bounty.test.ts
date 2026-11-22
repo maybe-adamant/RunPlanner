@@ -256,8 +256,8 @@ describe('Heracles’s bounty', () => {
     const rows = canonicalRoom(assembly, ship)!.roomActionRoster.rows;
     // Heracles waits for the room to be ready before his encounter ends.
     expect(rows.find((row) => row.key === roomActionKey(bounty))?.bounds).toEqual({
-      spawn: { kind: 'encounterEnd', phaseKey: 'Intro' },
-      deadline: { kind: 'endEffects', phaseKey: 'Intro' },
+      spawn: { kind: 'combatEnded', phaseKey: 'Intro' },
+      deadline: { kind: 'encounterEnd', phaseKey: 'Intro' },
     });
     expect(rows.map((row) => row.key).slice(0, 2)).toEqual([
       roomActionKey(bounty),

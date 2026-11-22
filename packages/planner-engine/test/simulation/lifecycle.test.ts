@@ -145,6 +145,11 @@ function rowlessRoster(
   return assembleRoomActionRoster({ owner: origin, order: [], eventGraph, contributions: [] });
 }
 
+/** A Ship phase's catalog script: it waits for the room to be ready before it ends. */
+function shipScript(encounterKey: string) {
+  return catalog.encounterDefinitions.byKey[encounterKey]!.script;
+}
+
 function input(overrides: Partial<RoomLifecycleExecutionInput> = {}): RoomLifecycleExecutionInput {
   const executionInput: Omit<RoomLifecycleExecutionInput, 'roomDeclaration' | 'roomActionRoster'> &
     Partial<Pick<RoomLifecycleExecutionInput, 'roomActionRoster'>> = {
@@ -260,10 +265,11 @@ function actionRoster(
   const phasesForStructure: readonly RoomEventGraphPhase[] =
     profileKey === 'ShipCombatRoom'
       ? [
-          { phaseKey: 'Intro' },
+          { phaseKey: 'Intro', script: shipScript('GeneratedO_Intro01') },
           ...shipWheelKeys.map((wheelKey, index) => ({
             phaseKey: index === 0 ? 'Combat1' : 'Combat2',
             rewardWheelKey: wheelKey,
+            script: shipScript('GeneratedO'),
           })),
         ]
       : phaseKeys.map((phaseKey) => ({
@@ -988,10 +994,10 @@ describe('single-room lifecycle execution', () => {
         ['Encounter'],
         { Encounter: catalog.encounterDefinitions.byKey.HeraclesCombatO!.script },
       );
-      // Heracles' script waits for the room to be ready before its end effects
+      // Heracles' script waits for the room to be ready before its encounter ends
       // (`WaitForNextEncounterReady`): the reward is due there, before the delivery spawns.
       const rewardRow = roster.rows.find((row) => row.key === roomActionKey(reward));
-      expect(rewardRow?.bounds.deadline).toEqual({ kind: 'endEffects', phaseKey: 'Encounter' });
+      expect(rewardRow?.bounds.deadline).toEqual({ kind: 'encounterEnd', phaseKey: 'Encounter' });
       const fragment = executeRoomLifecycle(
         catalog,
         input({
@@ -1011,7 +1017,7 @@ describe('single-room lifecycle execution', () => {
       );
       if (placed.length === 0) {
         expect(fragment.blockedAt?.actionKey).toBe(roomActionKey(reward));
-        expect(fragment.blockedDeadline).toEqual({ kind: 'endEffects', phaseKey: 'Encounter' });
+        expect(fragment.blockedDeadline).toEqual({ kind: 'encounterEnd', phaseKey: 'Encounter' });
       } else {
         // The delivery spawns at the end effects, which pass the reward's deadline.
         expect(roster.issues).toContainEqual(

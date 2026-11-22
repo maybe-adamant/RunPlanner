@@ -137,14 +137,9 @@ function momentRewards(spawned: RoomSpawnedLoot) {
   return spawned.moments.map((moment) => [moment.key, moment.items.map((item) => item.reward)]);
 }
 
-/** What each unlock and moment follows on the Timeline: an event's key or an action's. */
+/** What each unlock and moment follows on the Timeline: an event's key, or the Timeline's end. */
 function causes(spawned: RoomSpawnedLoot) {
-  const follows = (cause: SpawnCause) =>
-    cause.kind === 'event'
-      ? cause.event.key
-      : cause.kind === 'action'
-        ? `action:${cause.action.actionKey}`
-        : cause.kind;
+  const follows = (cause: SpawnCause) => (cause.kind === 'event' ? cause.event.key : cause.kind);
   return [
     ...spawned.unlocks.map((unlock) => [`unlock:${unlock.key}`, follows(unlock.cause)]),
     ...spawned.moments.map((moment) => [moment.key, follows(moment.cause)]),
@@ -278,17 +273,17 @@ describe('spawned loot', () => {
     expect(after.moments[0]!.items.at(-1)?.needsChoice).toBeUndefined();
   });
 
-  it('spawns an O final phase’s deliveries after its wheel reward, and an earlier phase’s as the next wheel opens', () => {
+  it('spawns an O final phase’s deliveries at its encounter end, and an earlier phase’s as the next wheel opens', () => {
     const project = surfaceShrineDeliveriesProject();
     expect(moments(loot(project, 'O', oOccurrenceIds.combat04).spawned)).toEqual([
-      ['encounterEnd:Combat1', ['rewardWheel required #2']],
-      ['afterEncounterReward:Combat1', ['hermesShrineDelivery required #3']],
+      ['combatEnded:Combat1', ['rewardWheel required #2']],
+      ['encounterEnd:Combat1', ['hermesShrineDelivery required #3']],
     ]);
     const combat01 = loot(project, 'O', oOccurrenceIds.combat01).spawned;
     expect(moments(combat01)).toEqual([
       ['wheelsOpen:Intro', ['hermesShrineDelivery required #1']],
-      ['encounterEnd:Combat1', ['rewardWheel required #3']],
-      ['afterEncounterReward:Combat1', ['hermesShrineDelivery required #4']],
+      ['combatEnded:Combat1', ['rewardWheel required #3']],
+      ['encounterEnd:Combat1', ['hermesShrineDelivery required #4']],
     ]);
     expect(combat01.moments[0]).toMatchObject({ kind: 'wheelsOpen', wheelKey: 'wheel1' });
   });
@@ -759,7 +754,7 @@ describe('spawned loot', () => {
       value: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'ZeusUpgrade' } },
     });
     expect(moments(loot(project, 'O', oOccurrenceIds.combat04).spawned)).toEqual([
-      ['encounterEnd:Combat1', ['rewardWheel required unplaced:InsertRoomAction']],
+      ['combatEnded:Combat1', ['rewardWheel required unplaced:InsertRoomAction']],
     ]);
   });
 
@@ -930,23 +925,19 @@ describe('spawned loot', () => {
       ).toBe('timelineEnd');
     });
 
-    it('follows the wheel reward’s collection for an O phase’s end effects, and the next Wheels open for an earlier phase’s', () => {
+    it('follows Combat ended for an O wheel reward, its Encounter ended for its end effects, and the next Wheels open for an earlier phase’s', () => {
       const project = surfaceShrineDeliveriesProject();
       const combat04 = loot(project, 'O', oOccurrenceIds.combat04).spawned;
-      const reward = (spawned: RoomSpawnedLoot) =>
-        spawned.moments
-          .flatMap((moment) => moment.items)
-          .find((item) => item.source.kind === 'rewardWheel')!.reference;
       expect(causes(combat04)).toEqual([
+        ['combatEnded:Combat1', 'combatEnded:Combat1'],
         ['encounterEnd:Combat1', 'encounterEnd:Combat1'],
-        ['afterEncounterReward:Combat1', `action:${roomActionKey(reward(combat04))}`],
       ]);
       const combat01 = loot(project, 'O', oOccurrenceIds.combat01).spawned;
       // The Intro phase's end effects spawn as wheel1 opens, which the moment names.
       expect(causes(combat01)).toEqual([
         ['wheelsOpen:Intro', 'wheelsOpen:wheel1'],
+        ['combatEnded:Combat1', 'combatEnded:Combat1'],
         ['encounterEnd:Combat1', 'encounterEnd:Combat1'],
-        ['afterEncounterReward:Combat1', `action:${roomActionKey(reward(combat01))}`],
       ]);
     });
   });
