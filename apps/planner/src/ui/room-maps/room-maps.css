@@ -443,15 +443,17 @@
   pointer-events: none;
 }
 
+/* Centred by the translate property, which applies after a point's own rotate and scale, so
+   a rotated pickup or a scaled preview stays centred on its point. */
 .room-map-point,
 .room-map-door {
   position: absolute;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
 }
 
 /* A chip near an edge extends away from it, its own edge on its point. */
 .room-map-door {
-  transform: translate(var(--chip-x, -50%), var(--chip-y, -50%));
+  translate: var(--chip-x, -50%) var(--chip-y, -50%);
 }
 
 .room-map-door[data-chip-x='right'] {
