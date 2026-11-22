@@ -220,5 +220,14 @@ export function normalizeRoomMapPoints(raw: RoomMapPoints, path: string): RoomMa
             `${path}.healthFountainPoint`,
           ),
         }),
+    ...(raw.keepsakeRackPoint === undefined
+      ? {}
+      : {
+          keepsakeRackPoint: normalizeOwnPoint(
+            raw.keepsakeRackPoint,
+            seen,
+            `${path}.keepsakeRackPoint`,
+          ),
+        }),
   });
 }

@@ -162,6 +162,7 @@ export function roomMapSpacing(points: RoomMapPoints): number {
       points.contractPedestalPoint,
       points.contractExitPoint,
       points.healthFountainPoint,
+      points.keepsakeRackPoint,
     ].flatMap((point) => (point === undefined ? [] : [point])),
   ];
   if (all.length === 0) return MIN_SPACING;
@@ -531,7 +532,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
           },
         ];
       case 'keepsakeRack':
-        return [{ key: objectKey, placement: arranged() }];
+        return [{ key: objectKey, placement: fixedAt(points.keepsakeRackPoint) }];
     }
   };
 

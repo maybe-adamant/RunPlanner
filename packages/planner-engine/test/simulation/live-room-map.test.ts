@@ -351,7 +351,7 @@ describe('live room map', () => {
       expect([exactly(wheel.leftOffer), exactly(wheel.rightOffer)]).toContainEqual(thing.spot);
   });
 
-  it('stands a Well, a Pool and a Shrine on the anchors they occupy, and the fountain on its point', () => {
+  it('stands a Well, a Pool and a Shrine on the anchors they occupy, and the fountain and rack on their points', () => {
     for (const [checkpoint, gameName] of [
       ['underworld-fg', 'F_PostBoss01'],
       ['surface-n', 'N_PostBoss01'],
@@ -376,6 +376,9 @@ describe('live room map', () => {
         }
       expect(anchored).toBeGreaterThan(0);
       expect(objectsOf(things, 'fountain')[0]?.spot).toEqual(exactly(points.healthFountainPoint!));
+      expect(objectsOf(things, 'keepsakeRack')[0]?.spot).toEqual(
+        exactly(points.keepsakeRackPoint!),
+      );
     }
   });
 

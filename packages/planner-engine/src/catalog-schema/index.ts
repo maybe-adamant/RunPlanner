@@ -1509,6 +1509,8 @@ export interface RoomMapPoints {
   readonly contractExitPoint?: RoomMapPoint;
   /** The room's one obstacle inheriting `HealthFountain`, where the map places one. */
   readonly healthFountainPoint?: RoomMapPoint;
+  /** The room's one obstacle inheriting `GiftRack`, where the map places one. */
+  readonly keepsakeRackPoint?: RoomMapPoint;
 }
 
 /** RoomData facts, resolved through `InheritFrom`, that decide a room's flip and entry. */
