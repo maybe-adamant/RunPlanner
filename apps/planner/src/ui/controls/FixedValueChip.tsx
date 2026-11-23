@@ -1,4 +1,5 @@
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
+import { hintProps } from './hint';
 import { showTruncatedTitle } from './truncatedTitle';
 
 /** A read-only value in a row: its icon, then its name, cut off with its full text on hover. */
@@ -36,6 +37,35 @@ export function FixedValueChip({
       >
         {label}
       </span>
+    </span>
+  );
+}
+
+/** A read-only value as its icon alone, its name on hover. */
+export function FixedIconChip({
+  badge,
+  icon,
+  name,
+}: {
+  /** A mark on the icon's corner, such as a room's number. */
+  readonly badge?: string | undefined;
+  readonly icon: ArtworkSource | undefined;
+  readonly name: string;
+}) {
+  return (
+    <span
+      {...hintProps(name, undefined, name)}
+      aria-label={name}
+      className="timeline-chip"
+      data-chip-state="shown"
+      role="img"
+    >
+      <ArtworkIcon className="artwork-label-icon" source={icon} />
+      {badge === undefined ? null : (
+        <span aria-hidden="true" className="corner-badge timeline-chip-badge">
+          {badge}
+        </span>
+      )}
     </span>
   );
 }

@@ -315,7 +315,7 @@ describe('BiomeWorkspace', () => {
     expect(screen.getByRole('tab', { name: 'Room Timeline' }).getAttribute('aria-selected')).toBe(
       'true',
     );
-    const room = screen.getByRole('button', { name: 'Door 1 room' });
+    const room = screen.getByRole('button', { name: /^Door 1 room\b/ });
     expect(room.hasAttribute('inert')).toBe(false);
     expect(room.getAttribute('aria-disabled')).not.toBe('true');
     await view.user.click(room);
@@ -1355,7 +1355,7 @@ describe('BiomeWorkspace', () => {
     const view = renderWorkspace(project, 'Underworld', 'F');
     act(() => view.application.store.dispatch(semanticOwnerFocused(owner)));
 
-    await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     const possible = within(screen.getByRole('listbox'))
       .getAllByRole('option')
       .find((option) => option.getAttribute('data-candidate-state') !== 'impossible');
@@ -1411,7 +1411,7 @@ describe('BiomeWorkspace', () => {
 
     await waitFor(() => {
       expect(view.application.store.getState().editorSession.focusedSemanticOwner).toEqual(owner);
-      expect(screen.getByRole('button', { name: 'Door 1 room' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /^Door 1 room\b/ })).toBeTruthy();
     });
     const authoredDecision = view.application.store
       .getState()
@@ -1534,7 +1534,7 @@ describe('BiomeWorkspace', () => {
     const view = renderWorkspace(terminalProject, 'Surface', 'N');
     act(() => view.application.store.dispatch(semanticOwnerFocused(terminalOwner)));
 
-    const picker = await screen.findByRole('button', { name: 'Door 1 room' });
+    const picker = await screen.findByRole('button', { name: /^Door 1 room\b/ });
     await view.user.click(picker);
     const action = await screen.findByText('Ephyra Hub');
     expect(
@@ -1564,7 +1564,7 @@ describe('BiomeWorkspace', () => {
       expect(restored?.kind === 'ordinaryBatch' ? restored.targets : []).toHaveLength(0);
     });
     act(() => view.application.store.dispatch(semanticOwnerFocused(terminalOwner)));
-    expect(await screen.findByRole('button', { name: 'Door 1 room' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Door 1 room\b/ })).toBeTruthy();
 
     act(() => view.application.store.dispatch(authoredProjectRedoRequested()));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Ephyra Hub' })).toBeTruthy());
@@ -1600,7 +1600,7 @@ describe('BiomeWorkspace', () => {
 
     // The Pre-Hub is past the stop: its doors, Hub candidate included, wait unshown.
     act(() => view.application.store.dispatch(semanticOwnerFocused(terminalOwner)));
-    expect(screen.queryByRole('button', { name: 'Door 1 room' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Door 1 room\b/ })).toBeNull();
     expect(document.querySelector('article[data-not-reached]')).not.toBeNull();
     expect(
       workspaceBiome(view.application, 'Surface', 'N').nodes.some(
@@ -1910,7 +1910,7 @@ describe('BiomeWorkspace', () => {
     const view = renderWorkspace(project, 'Underworld', 'F');
 
     act(() => view.application.store.dispatch(semanticOwnerFocused(first)));
-    await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     expect(
       within(screen.getByRole('listbox'))
         .getAllByRole('option')

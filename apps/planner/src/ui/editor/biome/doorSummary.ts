@@ -14,7 +14,7 @@ import {
   type WorkspaceTakeoverBatchNode,
 } from '@planner/projections/structured-workspace';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
-import { offerIcon } from '@planner/ui/artwork/rewardIcon';
+import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import type { RoomMapHighlight } from './room-map/roomMapHighlight';
 
 type BatchNode = WorkspaceOrdinaryBatchNode | WorkspaceMixedBatchNode | WorkspaceTakeoverBatchNode;
@@ -79,7 +79,8 @@ export function doorRewardIcons(
   if (surface.visibility === 'hidden') return [];
   return surface.rewards.flatMap((reward) => {
     const offer = draw === 'final' ? (reward.rerolledOffer ?? reward.offer) : reward.offer;
-    return offer === null ? [] : [offerIcon(offer)];
+    if (offer !== null) return [offerIcon(offer)];
+    return reward.rewardType === undefined ? [] : [rewardIcon(reward.rewardType)];
   });
 }
 

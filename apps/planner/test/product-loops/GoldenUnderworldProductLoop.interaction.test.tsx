@@ -551,7 +551,7 @@ describe('underworld product loop', () => {
 
     await view.user.click(screen.getByLabelText(/Reward Pool/));
     await view.user.click(within(await screen.findByRole('listbox')).getByText('Minor Reward'));
-    await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     const normalRoom = within(screen.getByRole('listbox'))
       .getAllByRole('option')
       .find((option) => option.getAttribute('aria-disabled') !== 'true');
@@ -585,17 +585,21 @@ describe('underworld product loop', () => {
     );
 
     const gate = await screen.findByRole('article', { name: 'Chaos gate exit' });
-    await view.user.click(within(gate).getByRole('button', { name: 'Chaos gate room' }));
+    await view.user.click(within(gate).getByRole('button', { name: /^Chaos gate room\b/ }));
     await view.user.click(screen.getByRole('option', { name: 'Chaos 06' }));
-    expect(within(gate).getByRole('button', { name: 'Chaos gate room' }).textContent).toContain(
-      'Chaos 06',
-    );
+    expect(
+      within(gate)
+        .getByRole('button', { name: /^Chaos gate room\b/ })
+        .getAttribute('aria-label'),
+    ).toContain('Chaos 06');
     await view.user.click(screen.getByRole('button', { name: 'Undo' }));
     const restoredGate = within(expandDoors()).getByRole('article', { name: 'Chaos gate exit' });
     expect(
-      within(restoredGate).getByRole('button', { name: 'Chaos gate room' }).textContent,
+      within(restoredGate)
+        .getByRole('button', { name: /^Chaos gate room\b/ })
+        .getAttribute('aria-label'),
     ).toContain('Chaos 01');
-    await view.user.click(within(restoredGate).getByRole('button', { name: 'Chaos gate room' }));
+    await view.user.click(within(restoredGate).getByRole('button', { name: /^Chaos gate room\b/ }));
     await view.user.click(screen.getByRole('option', { name: 'Chaos 06' }));
     await pickExit(view.user, 'Chaos gate');
     // The rail opens the room the exit leads to.
@@ -719,7 +723,7 @@ describe('underworld product loop', () => {
     ).toBe('Blocked');
     // Past the walk's stop its opening shows only the way back to where the walk stopped.
     expect(screen.queryByRole('tab', { name: 'Room Timeline' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Door 1 room' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Door 1 room\b/ })).toBeNull();
     const before = currentProject(application);
     await view.user.click(stopLink(document.body));
     expect(application.store.getState().editorSession.activePanel).toEqual({

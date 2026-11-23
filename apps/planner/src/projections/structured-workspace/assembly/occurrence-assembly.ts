@@ -152,6 +152,7 @@ function offerRewardRewards(
             createIncomingRewardAddress(input.biome, input.occurrence.occurrenceId),
           ),
           offer: null,
+          rewardType: room.incomingReward.rewardType,
           summary: shop.label,
         }),
       ]);

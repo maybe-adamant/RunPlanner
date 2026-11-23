@@ -2989,7 +2989,7 @@ span.hub-board-status-line {
   row-gap: 0;
 }
 
-/* Rows share one grid, so the room column fits the longest room name; alternate rows are shaded. */
+/* Rows share one grid, so the room column lines up; alternate rows are shaded. */
 .hub-door-row {
   display: grid;
   grid-column: 1 / -1;
@@ -3036,11 +3036,10 @@ span.hub-board-status-line {
 }
 
 .hub-door-row-room {
-  overflow: hidden;
+  display: flex;
+  min-width: 0;
   color: #e3dde8;
   font-size: 0.86rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /*
@@ -3295,6 +3294,14 @@ span.hub-board-status-line {
   font-size: 0.9rem;
   font-weight: 700;
   line-height: 1;
+}
+
+/* No reward by the game's rules: a solid chip with a short dash, never the dashed unset slot. */
+.timeline-chip-none {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--muted);
 }
 
 /* A Shrine slot's delivery delay follows its chip as a compact number on the chip's center line. */

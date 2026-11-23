@@ -7,14 +7,14 @@ import {
   type WorkspaceRewardControl,
 } from '@planner/projections/structured-workspace';
 import { useAppSelector } from '@planner/state/store';
-import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
+import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { clockworkCountdownArtwork } from '@planner/ui/artwork/clockwork/clockworkCountdownArtwork';
 import { useFindingAnchor, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { DoorPicker, type DoorFlow } from './VerbPicker';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
-import { FixedValueChip } from '@planner/ui/controls/FixedValueChip';
+import { FixedIconChip } from '@planner/ui/controls/FixedValueChip';
 import { RewardControlEditor } from '../rewards/RewardControlEditor';
-import { offerIcon } from '@planner/ui/artwork/rewardIcon';
+import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { hintProps } from '@planner/ui/controls/hint';
 import { useEffect, type ReactNode } from 'react';
@@ -69,6 +69,7 @@ export function RewardSurfaceEditor({
         idPrefix={idPrefix}
         interactions={interactions}
         rewards={rewards}
+        visibility={visibility}
       />
     );
   }
@@ -82,8 +83,11 @@ export function RewardSurfaceEditor({
           tabIndex={-1}
         >
           <span>Reward</span>
-          <span className="fixed-room-state">No reward</span>
+          {visibility === 'hidden' ? null : <NoRewardChip />}
         </div>
+        {visibility === 'hidden' ? (
+          <p className="door-information-note">Reward hidden on this door.</p>
+        ) : null}
       </div>
     );
   }
@@ -186,12 +190,14 @@ function RowRewardSurface({
   idPrefix,
   interactions,
   rewards,
+  visibility,
 }: {
   readonly ariaLabel: string;
   readonly flow: DoorFlow | undefined;
   readonly idPrefix: string;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly rewards: readonly WorkspaceDoorReward[];
+  readonly visibility: 'hidden' | 'visible';
 }) {
   const findingAnchor = useFindingAnchor();
   const findingTarget = useFindingTarget();
@@ -203,8 +209,14 @@ function RowRewardSurface({
   if (rewards.length === 0) {
     return (
       <div aria-label={ariaLabel} className="door-row-rewards">
-        <span aria-live="polite" className="row-reward-value">
-          <FixedValueChip id={`${idPrefix}-status`} label="No reward" />
+        {/* A door that hides its reward shows nothing here; its row says the reward is hidden. */}
+        <span
+          aria-live="polite"
+          className="row-reward-value"
+          id={`${idPrefix}-status`}
+          tabIndex={-1}
+        >
+          {visibility === 'hidden' ? null : <NoRewardChip />}
         </span>
       </div>
     );
@@ -226,15 +238,17 @@ function RowRewardSurface({
               className="row-reward-fixed"
               {...(status ? { id: `${idPrefix}-status`, tabIndex: -1 } : {})}
             >
-              <FixedRewardChip
+              <FixedIconChip
                 badge={badge}
                 icon={
                   reward.clockworkGoalsRemaining !== undefined
                     ? (clockworkCountdownArtwork[String(reward.clockworkGoalsRemaining)] ??
                       undefined)
-                    : reward.offer === null
-                      ? undefined
-                      : offerIcon(reward.offer)
+                    : reward.offer !== null
+                      ? offerIcon(reward.offer)
+                      : reward.rewardType === undefined
+                        ? undefined
+                        : rewardIcon(reward.rewardType)
                 }
                 name={rewardChipName(reward, labelled)}
               />
@@ -309,35 +323,27 @@ function rewardChipName(
   control?: WorkspaceRewardControl,
 ): string {
   const owner = labelled ? reward.label : 'Reward';
-  if (reward.offer === null) return owner;
+  // A fixed reward without a drawn offer, such as a Shop, still names what the door shows.
+  if (reward.offer === null)
+    return reward.control === undefined ? `${owner}: ${reward.summary}` : owner;
   const realized = control?.realizedAcquisition?.label;
   return `${owner}: ${reward.summary}${realized === undefined ? '' : ` (${realized})`}`;
 }
 
-/** A fixed door reward: the editable chip's face, read-only, its name on hover. */
-export function FixedRewardChip({
-  badge,
-  icon,
-  name,
-}: {
-  readonly badge: string | undefined;
-  readonly icon: ArtworkSource | undefined;
-  readonly name: string;
-}) {
+/**
+ * A door or room that has no reward by the game's rules: a solid chip with a
+ * dash, unlike the dashed empty slot of a reward still to be chosen.
+ */
+export function NoRewardChip() {
   return (
     <span
-      {...hintProps(name, undefined, name)}
-      aria-label={name}
+      {...hintProps('No reward', undefined, 'No reward')}
+      aria-label="No reward"
       className="timeline-chip"
-      data-chip-state="shown"
+      data-chip-state="none"
       role="img"
     >
-      <ArtworkIcon className="artwork-label-icon" source={icon} />
-      {badge === undefined ? null : (
-        <span aria-hidden="true" className="corner-badge timeline-chip-badge">
-          {badge}
-        </span>
-      )}
+      <span aria-hidden="true" className="timeline-chip-none" />
     </span>
   );
 }

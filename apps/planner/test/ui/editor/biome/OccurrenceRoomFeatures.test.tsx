@@ -147,9 +147,9 @@ describe('OccurrenceRoomFeatures', () => {
       application,
     );
     expect(screen.getByLabelText('Reward')).toBeTruthy();
-    const map = screen.getByRole('button', { name: /^Door \d+ room$/ });
+    const map = screen.getByRole('button', { name: /^Door \d+ room\b/ });
     const restore = screen.getByRole('button', { name: 'Restore door' });
-    expect(map.textContent).toContain('Anomaly 01');
+    expect(map.getAttribute('aria-label')).toContain('Anomaly 01');
     expect(screen.queryByRole('button', { name: /^Anomaly outcome/ })).toBeNull();
     await door.user.click(map);
     await door.user.click(screen.getByRole('option', { name: 'Anomaly 05' }));
@@ -243,7 +243,7 @@ describe('OccurrenceRoomFeatures', () => {
     expect(screen.queryByRole('button', { name: 'Restore door' })).toBeNull();
     cleanup();
     renderDecisionWorkbench(invalid, 'Underworld', 'G', decisionContainingOccurrence(occurrenceId));
-    expect(screen.getByRole('button', { name: /^Door \d+ room$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Door \d+ room\b/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Restore door' })).toBeTruthy();
   });
   it('authors a Gold trade immediately from Event through its action-row interaction and Undo', async () => {

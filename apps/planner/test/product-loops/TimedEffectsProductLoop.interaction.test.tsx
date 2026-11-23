@@ -66,7 +66,7 @@ it('preserves scheduled timed choices through an equivalent room picker edit and
       ),
     ),
   );
-  await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+  await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
   await view.user.click(await screen.findByRole('option', { name: /Combat 05/ }));
   // The door's reward follows its room in the same edit.
   await takeRemainingSteps(view.user);

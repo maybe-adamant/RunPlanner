@@ -9,7 +9,8 @@ import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { hintProps } from '@planner/ui/controls/hint';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import { useFindingTarget, type FindingTargetProps } from '@planner/ui/feedback/useFindingTarget';
-import { DoorRewardEditor } from './DoorRewardEditor';
+import { DoorRewardEditor, NoRewardChip } from './DoorRewardEditor';
+import { FixedRoomChip } from './RoomNumberIcon';
 import { HubBoardMap, HubDoorFace, type HubMapDoor } from './hub-map/HubBoardMap';
 import { useHubSlotMembership } from './hub-map/useHubSlotMembership';
 import { useMapMarkerActivation } from './hub-map/useMapMarkerActivation';
@@ -112,6 +113,7 @@ function DoorRow({
   readonly slot: WorkspaceHubSlot;
 }) {
   const findingTarget = useFindingTarget();
+  const room = (slot.boardDoor ?? slot.door)?.room ?? slot.room;
   const leave = (event: FocusEvent<HTMLLIElement>): void => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onLink(undefined);
   };
@@ -130,9 +132,11 @@ function DoorRow({
       tabIndex={-1}
     >
       <span className="hub-door-row-draw">{slot.drawPosition ?? ''}</span>
-      <span className="hub-door-row-room">{slot.label}</span>
+      <span className="hub-door-row-room">
+        <FixedRoomChip label={slot.label} number={room?.roomNumber} room={room?.roomIcon} />
+      </span>
       {slot.boardDoor === undefined ? (
-        <span className="fixed-room-state">No reward</span>
+        <NoRewardChip />
       ) : (
         <DoorRewardEditor
           door={slot.boardDoor}

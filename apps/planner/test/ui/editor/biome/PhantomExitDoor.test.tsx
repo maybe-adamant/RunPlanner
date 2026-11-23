@@ -55,15 +55,16 @@ describe('PhantomExitDoor', () => {
   it('collapses an automatic door to its settled room and reward', async () => {
     const view = renderWorkspace(loadSurfaceNOPQProject(), 'Surface', 'N');
     let door = await openDoors(view, combat05);
-    expect(within(door).getByText('Preboss')).toBeTruthy();
-    expect(within(door).getByText('No reward')).toBeTruthy();
+    expect(within(door).getByRole('img', { name: 'Preboss' })).toBeTruthy();
+    expect(within(door).getByRole('img', { name: 'No reward' })).toBeTruthy();
     expect(door.textContent).toContain('Automatic');
     expect(within(door).queryByRole('button', { name: 'Room' })).toBeNull();
 
     door = await openDoors(view, nLocalOccurrenceId('combat05', 'sideDoor1'));
-    expect(within(door).getByText('Side Room 01')).toBeTruthy();
+    expect(within(door).getByRole('img', { name: 'Side Room 01' })).toBeTruthy();
+    expect(within(door).queryByRole('img', { name: 'No reward' })).toBeNull();
     expect(
-      within(door).queryByText(/^(Automatic|No reward)$/, { selector: '.fixed-value-chip-text' }),
+      within(door).queryByText(/^Automatic$/, { selector: '.fixed-value-chip-text' }),
     ).toBeNull();
     // A side room's note explains the hidden door, a hint on its name.
     expect(

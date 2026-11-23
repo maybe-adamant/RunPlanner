@@ -215,11 +215,15 @@ describe('a door filled on its own row', () => {
     const before = history(view);
     const doors = expandDoors();
     const row = within(doors).getByRole('article', { name: 'Door 1 unspecified room offer' });
-    await view.user.click(within(row).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(row).getByRole('button', { name: /^Door 1 room\b/ }));
     const picked = roomName(await pickOpen(view, /^Combat/));
     // The same row, pending: the picked room and one empty control per cage that room holds.
     await waitFor(() => expect(pendingRows()).toEqual([row]));
-    expect(within(row).getByRole('button', { name: 'Door 1 room' }).textContent).toContain(picked);
+    expect(
+      within(row)
+        .getByRole('button', { name: /^Door 1 room\b/ })
+        .getAttribute('aria-label'),
+    ).toContain(picked);
     const cages = rewardChips(row);
     expect(cages.length).toBeGreaterThanOrEqual(2);
     expect(cages.length).toBeLessThanOrEqual(3);
@@ -249,10 +253,12 @@ describe('a door filled on its own row', () => {
     // Still the same row, now placed.
     const taken = within(expandDoors()).getAllByRole('article')[0]!;
     expect(taken).toBe(row);
-    expect(within(taken).getByRole('button', { name: 'Door 1 room' }).textContent).toContain(
-      picked,
-    );
-    expect(within(expandDoors()).getByRole('button', { name: 'Door 2 room' })).toBeTruthy();
+    expect(
+      within(taken)
+        .getByRole('button', { name: /^Door 1 room\b/ })
+        .getAttribute('aria-label'),
+    ).toContain(picked);
+    expect(within(expandDoors()).getByRole('button', { name: /^Door 2 room\b/ })).toBeTruthy();
     const chips = within(taken).getAllByRole('button', { name: /^Cage \d: / });
     expect(chips).toHaveLength(cages.length);
     for (const chip of chips) expect((chip as HTMLButtonElement).disabled).toBe(false);
@@ -269,10 +275,14 @@ describe('a door filled on its own row', () => {
     const view = await roomTimeline(loadUnderworldFGCheckpoint(), fRoom);
     const before = history(view);
     const row = within(expandDoors()).getAllByRole('article')[0]!;
-    await view.user.click(within(row).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(row).getByRole('button', { name: /^Door 1 room\b/ }));
     const picked = roomName(await pickOther(view));
     await waitFor(() => expect(pendingRows()).toEqual([row]));
-    expect(within(row).getByRole('button', { name: 'Door 1 room' }).textContent).toContain(picked);
+    expect(
+      within(row)
+        .getByRole('button', { name: /^Door 1 room\b/ })
+        .getAttribute('aria-label'),
+    ).toContain(picked);
     expect(rewardChips(row)).toHaveLength(1);
     expect(rewardChips(row)[0]).toMatch(/^Reward/);
     await waitFor(() => expect(currentField()).toMatch(/^Reward/));
@@ -292,7 +302,7 @@ describe('a door filled on its own row', () => {
       name: 'Door 1 unspecified room offer',
     });
     const rowBefore = rowRead(row);
-    await view.user.click(within(row).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(row).getByRole('button', { name: /^Door 1 room\b/ }));
     await pickOpen(view, /^Combat/);
     await waitFor(() => expect(currentField()).toBe('Cage 1'));
     await view.user.keyboard('{Escape}');
@@ -309,7 +319,7 @@ describe('a door filled on its own row', () => {
     const row = within(expandDoors()).getByRole('article', {
       name: 'Door 1 unspecified room offer',
     });
-    const trigger = within(row).getByRole('button', { name: 'Door 1 room' });
+    const trigger = within(row).getByRole('button', { name: /^Door 1 room\b/ });
     // Published, the door asks for its room.
     expect(trigger.dataset.hasFindings).toBe('true');
     expect(row.querySelector('.door-row-reward button')).toBeNull();
@@ -334,7 +344,7 @@ describe('a door filled on its own row', () => {
     const rows = () => [...doors.querySelectorAll<HTMLElement>('.door-row')];
     const row = within(doors).getByRole('article', { name: 'Door 1 unspecified room offer' });
     const before = { count: rows().length, attributes: ownAttributes(row) };
-    await view.user.click(within(row).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(row).getByRole('button', { name: /^Door 1 room\b/ }));
     await pickOpen(view, /^Combat/);
     await waitFor(() => expect(currentField()).toBe('Cage 1'));
     // The row being filled is the published row itself, read pending.
@@ -360,7 +370,7 @@ describe('a door as one flow', () => {
     const view = await roomTimeline(loadUnderworldFGCheckpoint(), fRoom);
     const before = history(view);
     const doors = expandDoors();
-    await view.user.click(within(doors).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(doors).getByRole('button', { name: /^Door 1 room\b/ }));
     expect(stepOptions().some((option) => option.startsWith('✓'))).toBe(true);
     await roomThenBoon(view);
     await expectOneEdit(view, before);
@@ -384,7 +394,7 @@ describe('a door as one flow', () => {
     // The batch rules head the door, and the reroll stays a verb of its own, outside the flow.
     expect(within(popover).getByText('Reward Pool')).toBeTruthy();
     expect(within(popover).getByRole('button', { name: 'Reroll' })).toBeTruthy();
-    await view.user.click(within(popover).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(popover).getByRole('button', { name: /^Door 1 room\b/ }));
     const steps = await roomThenBoon(view);
     expect(steps.some((step) => /Reroll/.test(step))).toBe(false);
     await expectOneEdit(view, before);
@@ -393,7 +403,7 @@ describe('a door as one flow', () => {
   it('drops the whole flow when closed before its last step', async () => {
     const view = await roomTimeline(loadUnderworldFGCheckpoint(), fRoom);
     const before = history(view);
-    await view.user.click(within(expandDoors()).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(expandDoors()).getByRole('button', { name: /^Door 1 room\b/ }));
     await pickOther(view);
     await waitFor(() => expect(stepOptions()).toContain('Boon'));
     await view.user.keyboard('{Escape}');
@@ -422,7 +432,7 @@ describe('a door as one flow', () => {
     const before = history(view);
     const door = () => within(expandDoors()).getAllByRole('article')[0]!;
     expect(within(door()).getByRole('button', { name: /^Reward/ })).toBeTruthy();
-    await view.user.click(within(door()).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(door()).getByRole('button', { name: /^Door 1 room\b/ }));
     // A Story room holds no reward: the flow ends with its room, the old reward gone with it.
     await pick(view, 'Arachne');
     await waitFor(() => expect(history(view).edits).toBe(before.edits + 1));
@@ -441,7 +451,7 @@ describe('a door as one flow', () => {
     const room = createOccurrenceAddress(goldenHBiome, createOccurrenceId('golden-h-combat02'));
     const view = await roomTimeline(createGoldenFGHIProject(), room);
     const before = history(view);
-    await view.user.click(within(expandDoors()).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(expandDoors()).getByRole('button', { name: /^Door 1 room\b/ }));
     const labels: string[] = [];
     // The room kept, then each cage's reward kept at its default.
     for (let step = 0; step < 12; step += 1) {
@@ -473,7 +483,7 @@ describe('a door as one flow', () => {
     const view = await roomTimeline(createGoldenFGHIProject(), room);
     const doors = expandDoors();
     const table = doors.closest<HTMLElement>('.doors-moment-popover')!;
-    await view.user.click(within(doors).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(doors).getByRole('button', { name: /^Door 1 room\b/ }));
     /** The open step's list: inside the doors table, under the field whose control holds it. */
     const openStep = () => {
       const pickers = document.querySelectorAll<HTMLElement>('.contextual-picker-popover');
@@ -486,7 +496,7 @@ describe('a door as one flow', () => {
     /** The field's control the open step sits under. */
     const fieldOf = (picker: HTMLElement) =>
       table.querySelector(`[aria-controls="${picker.id}"]`)!.getAttribute('aria-label');
-    expect(fieldOf(openStep())).toBe('Door 1 room');
+    expect(fieldOf(openStep())).toMatch(/^Door 1 room\b/);
     await view.user.click(
       await waitFor(() => {
         const option = openStep().querySelector<HTMLElement>(
@@ -511,10 +521,10 @@ describe('a door as one flow', () => {
     const table = doors.closest<HTMLElement>('.doors-moment-popover')!;
     const rows = table.querySelector<HTMLElement>('.inline-picker-body')!;
     const doorTwo = within(doors)
-      .getByRole('button', { name: 'Door 2 room' })
+      .getByRole('button', { name: /^Door 2 room\b/ })
       .closest<HTMLElement>('.door-row')!;
     const doorTwoBefore = doorTwo.outerHTML;
-    await view.user.click(within(doors).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(doors).getByRole('button', { name: /^Door 1 room\b/ }));
     const picker = await waitFor(() => {
       const open = table.querySelector<HTMLElement>('.contextual-picker-popover');
       expect(open).not.toBeNull();
@@ -529,14 +539,16 @@ describe('a door as one flow', () => {
     // Keyboard leaves the list as it leaves the field: Shift+Tab returns to the field's control.
     await waitFor(() => expect(picker.contains(document.activeElement)).toBe(true));
     await view.user.keyboard('{Shift>}{Tab}{/Shift}');
-    expect(document.activeElement).toBe(within(doors).getByRole('button', { name: 'Door 1 room' }));
+    expect(document.activeElement).toBe(
+      within(doors).getByRole('button', { name: /^Door 1 room\b/ }),
+    );
   });
 
   it('takes a Ship door’s room alone', async () => {
     const room = createOccurrenceAddress(oBiome, oOccurrenceIds.intro);
     const view = await roomTimeline(loadSurfaceNOPQProject(), room);
     const before = history(view);
-    await view.user.click(within(expandDoors()).getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(within(expandDoors()).getByRole('button', { name: /^Door 1 room\b/ }));
     await pickOther(view);
     await expectOneEdit(view, before);
     expect(doorsEditor()).toBeTruthy();

@@ -7,7 +7,7 @@ import {
 } from '@planner/projections/structured-workspace';
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
-import { FixedValueChip } from '@planner/ui/controls/FixedValueChip';
+import { FixedIconChip, FixedValueChip } from '@planner/ui/controls/FixedValueChip';
 import { hintProps } from '@planner/ui/controls/hint';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
@@ -16,7 +16,8 @@ import { useFindingMark, useFindingTarget } from '@planner/ui/feedback/useFindin
 import { DoorRow } from './DecisionWorkbench';
 import { NotedText } from '@planner/ui/controls/NotedText';
 import { roomKindIcon } from './roomIcon';
-import { RoomOptionFace } from './RoomNumberIcon';
+import { FixedRoomChip, RoomOptionFace } from './RoomNumberIcon';
+import { NoRewardChip } from './DoorRewardEditor';
 
 const emptyModel: ContextualPickerModel<string> = Object.freeze({
   sections: Object.freeze([]),
@@ -109,10 +110,10 @@ export function PhantomExitDoor({
             triggerLabel={control.room.summary}
           />
         ) : (
-          <FixedValueChip
-            badge={control.room.number}
-            icon={control.room.icon === undefined ? undefined : roomKindIcon(control.room.icon)}
+          <FixedRoomChip
             label={control.room.summary}
+            number={control.room.number}
+            room={control.room.icon}
           />
         )
       }
@@ -141,8 +142,12 @@ export function PhantomExitDoor({
             triggerIcon={rewardTypeIcon}
             triggerLabel={control.reward.summary}
           />
+        ) : rewardLocked === 'noDraw' ? (
+          <NoRewardChip />
+        ) : rewardTypeIcon === undefined ? (
+          <FixedValueChip label={control.reward.summary} />
         ) : (
-          <FixedValueChip icon={rewardTypeIcon} label={control.reward.summary} />
+          <FixedIconChip icon={rewardTypeIcon} name={`Reward: ${control.reward.summary}`} />
         )
       }
       secondary={

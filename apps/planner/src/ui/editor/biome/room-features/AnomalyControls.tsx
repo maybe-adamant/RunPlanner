@@ -40,7 +40,8 @@ export function AnomalyRoomControl({
   const picked = anomaly.mapChoices.find((choice) => choice.value === room.gameName);
   return (
     <ContextualPicker
-      ariaLabel={ariaLabel}
+      ariaLabel={picked === undefined ? ariaLabel : `${ariaLabel}: ${picked.label}`}
+      choiceLabel={ariaLabel}
       label=""
       layout="inline"
       placeholder="Choose a room"
@@ -57,6 +58,7 @@ export function AnomalyRoomControl({
       }}
       {...(picked?.roomNumber === undefined ? {} : { triggerBadge: picked.roomNumber })}
       triggerIcon={picked === undefined ? undefined : roomKindIcon(picked.roomIcon)}
+      triggerSize="icon"
       onSelect={(gameName) =>
         dispatch(
           authoredProjectCommandDispatched({

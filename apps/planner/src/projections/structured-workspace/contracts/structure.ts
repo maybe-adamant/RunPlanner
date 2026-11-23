@@ -73,6 +73,8 @@ export interface WorkspaceDoorReward {
   readonly label: string;
   readonly marker: WorkspaceMarker;
   readonly offer: ResolvedRewardOffer | null;
+  /** The reward type a fixed door shows without a drawn offer, such as its Shop. */
+  readonly rewardType?: string;
   readonly summary: string;
 }
 

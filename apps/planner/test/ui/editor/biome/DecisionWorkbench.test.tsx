@@ -382,14 +382,14 @@ describe('DecisionWorkbench', () => {
     project = applyProjectCommand(project, catalog, { kind: 'CreateBatch', decision });
 
     renderStaticDecisionWorkbench(project, 'Underworld', 'F', subjectForOwner(decision));
-    const room = screen.getByRole('button', { name: 'Door 1 room' });
+    const room = screen.getByRole('button', { name: /^Door 1 room\b/ });
     expect(room.hasAttribute('inert')).toBe(true);
     expect(room.getAttribute('aria-disabled')).toBe('true');
     expect(room.dataset.authoringLocked).toBe('true');
 
     cleanup();
     renderStaticDecisionWorkbench(project, 'Underworld', 'G', currentFrontier);
-    const start = screen.getByRole('button', { name: 'Door 1 room' });
+    const start = screen.getByRole('button', { name: /^Door 1 room\b/ });
     expect(start.hasAttribute('inert')).toBe(true);
     expect(start.getAttribute('aria-disabled')).toBe('true');
     expect(start.dataset.authoringLocked).toBe('true');
@@ -406,13 +406,15 @@ describe('DecisionWorkbench', () => {
 
     const gate = screen.getByRole('article', { name: 'Chaos gate exit' });
     const normalDoor = screen.getByRole('article', { name: 'Combat 02 room offer' });
-    expect(within(normalDoor).getByRole('button', { name: /^Door \d+ room$/ })).toBeTruthy();
+    expect(within(normalDoor).getByRole('button', { name: /^Door \d+ room\b/ })).toBeTruthy();
     expect(within(normalDoor).queryByText('Door 1 room', { selector: 'label' })).toBeNull();
     expect(gate.dataset.picked).toBe('false');
     expect(within(gate).getByText('Chaos Gate')).toBeTruthy();
-    expect(within(gate).getByRole('button', { name: 'Chaos gate room' }).textContent).toContain(
-      'Chaos 01',
-    );
+    expect(
+      within(gate)
+        .getByRole('button', { name: /^Chaos gate room\b/ })
+        .getAttribute('aria-label'),
+    ).toContain('Chaos 01');
     expect(within(gate).getByRole('img', { name: 'Reward: Chaos Blessing' })).toBeTruthy();
     expect(within(gate).queryByRole('button', { name: /^Open .* room$/ })).toBeNull();
     expect(within(gate).queryByRole('button', { name: 'Remove Chaos gate' })).toBeNull();
@@ -685,7 +687,7 @@ describe('DecisionWorkbench', () => {
       ),
     );
     const gate = screen.getByRole('article', { name: 'Chaos gate exit' });
-    expect(within(gate).getByRole('button', { name: 'Chaos gate room' })).toBeTruthy();
+    expect(within(gate).getByRole('button', { name: /^Chaos gate room\b/ })).toBeTruthy();
     expect(within(leaveRow()).getByRole('button', { name: 'Exit door' })).toBeTruthy();
   });
 
@@ -718,7 +720,7 @@ describe('DecisionWorkbench', () => {
     const contract = screen.getByRole('article', { name: 'Infernal Contract exit' });
     expect(contract.dataset.picked).toBe('false');
     expect(within(contract).getByText('Contract')).toBeTruthy();
-    expect(within(contract).getByText('Zagreus')).toBeTruthy();
+    expect(within(contract).getByRole('img', { name: 'Zagreus' })).toBeTruthy();
     expect(within(contract).getByRole('img', { name: 'Reward: Champion of Elysium' })).toBeTruthy();
     expect(within(contract).queryByRole('button', { name: /Remove/ })).toBeNull();
     expect(within(contract).queryByRole('button', { name: /^Reward(: |$)/ })).toBeNull();
@@ -793,7 +795,9 @@ describe('DecisionWorkbench', () => {
       .projectWorkspace.history!.present.route?.biomes.find((biome) => biome.biomeKey === 'N');
     const openingId = plan?.topology?.startOccurrenceId;
     if (openingId === undefined) throw new Error('N Opening was not authored');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Door 1 room' })).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Door 1 room\b/ })).toBeTruthy(),
+    );
     expect(screen.queryByRole('button', { name: 'Add next decision' })).toBeNull();
     // Uncommitted doors have nothing to reset.
     expect(screen.queryByRole('button', { name: 'Reset Doors' })).toBeNull();
@@ -801,9 +805,9 @@ describe('DecisionWorkbench', () => {
     expect(screen.queryByRole('button', { name: 'Check Preboss rooms' })).toBeNull();
 
     expect(screen.queryByRole('button', { name: 'Add fixed next room' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Door 1 room' }).getAttribute('aria-disabled')).toBe(
-      'true',
-    );
+    expect(
+      screen.getByRole('button', { name: /^Door 1 room\b/ }).getAttribute('aria-disabled'),
+    ).toBe('true');
 
     act(() =>
       view.application.store.dispatch(
@@ -826,12 +830,12 @@ describe('DecisionWorkbench', () => {
     });
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Door 1 room' }).getAttribute('aria-disabled'),
+        screen.getByRole('button', { name: /^Door 1 room\b/ }).getAttribute('aria-disabled'),
       ).not.toBe('true'),
     );
 
     const before = view.application.store.getState().projectWorkspace.history!.past.length;
-    await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     await view.user.click(within(screen.getByRole('listbox')).getByRole('option'));
     await waitFor(() =>
       expect(
@@ -874,7 +878,7 @@ describe('DecisionWorkbench', () => {
       subjectForOwner(owner),
     );
 
-    await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     const options = within(screen.getByRole('listbox')).getAllByRole('option');
     expect(options).toHaveLength(1);
     expect(within(options[0]!).getByText('Pre-Hub')).toBeTruthy();
@@ -929,18 +933,18 @@ describe('DecisionWorkbench', () => {
     expect(screen.queryByText('partial')).toBeNull();
     const targetOwner = createTargetAddress(goldenFBiome, owner.source, 'exit1');
     const historyBefore = view.application.store.getState().projectWorkspace.history!.past.length;
-    expect(screen.getByRole('button', { name: 'Door 1 room' })).not.toHaveProperty(
+    expect(screen.getByRole('button', { name: /^Door 1 room\b/ })).not.toHaveProperty(
       'disabled',
       true,
     );
-    expect(screen.queryByLabelText('Door 2 room')).toBeNull();
+    expect(screen.queryByLabelText(/^Door 2 room\b/)).toBeNull();
     const blockedDoor = screen.getByRole('article', {
       name: 'Door 2 unspecified room offer',
     });
     expect(within(blockedDoor).getByText("Select the earlier door's room first")).toBeTruthy();
     expect(within(blockedDoor).queryByText('Reward')).toBeNull();
 
-    await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     const possible = within(screen.getByRole('listbox'))
       .getAllByRole('option')
       .find((option) => option.getAttribute('aria-disabled') !== 'true');
@@ -948,7 +952,10 @@ describe('DecisionWorkbench', () => {
     await view.user.click(possible);
     await takeRemainingSteps(view.user);
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Door 2 room' })).toHaveProperty('disabled', false),
+      expect(screen.getByRole('button', { name: /^Door 2 room\b/ })).toHaveProperty(
+        'disabled',
+        false,
+      ),
     );
     const readyDoor = screen.getByRole('article', { name: 'Door 2 unspecified room offer' });
     expect(within(readyDoor).queryByRole('button', { name: /^Reward(: |$)/ })).toBeNull();
@@ -980,7 +987,7 @@ describe('DecisionWorkbench', () => {
         within(expandDoors()).getByRole('article', { name: 'Door 1 unspecified room offer' }),
       ).toBeTruthy(),
     );
-    expect(screen.queryByLabelText('Door 2 room')).toBeNull();
+    expect(screen.queryByLabelText(/^Door 2 room\b/)).toBeNull();
   });
 
   it('shows P physical door types before and after choosing a room with its exit summary', async () => {
@@ -1004,7 +1011,7 @@ describe('DecisionWorkbench', () => {
     expect(doorLabelled('Door 1', 'Indoor')).toBe(true);
     expect(doorLabelled('Door 2', 'Outdoor')).toBe(true);
 
-    await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     const indoorRooms = within(await screen.findByRole('group', { name: 'Indoor' }));
     await view.user.type(screen.getByRole('combobox', { name: 'Door 1 room choices' }), 'Indoor');
     await view.user.click(indoorRooms.getByRole('option', { name: /Combat 04 \(2I\)/ }));
@@ -1013,14 +1020,16 @@ describe('DecisionWorkbench', () => {
     expect(screen.getByRole('article', { name: 'Combat 04 room offer' })).toBeTruthy();
     expect(doorLabelled('Door 1', 'Indoor')).toBe(true);
     expect(doorLabelled('Door 2', 'Outdoor')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Door 1 room' }).textContent).toContain('Combat 04');
+    expect(
+      screen.getByRole('button', { name: /^Door 1 room\b/ }).getAttribute('aria-label'),
+    ).toContain('Combat 04');
 
-    await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     expect(
       within(await screen.findByRole('group', { name: 'Indoor' })).getByText('Combat 04 (2I)'),
     ).toBeTruthy();
     await view.user.keyboard('{Escape}');
-    await view.user.click(screen.getByRole('button', { name: 'Door 2 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 2 room\b/ }));
     expect(
       within(await screen.findByRole('group', { name: 'Outdoor' })).getByText('Combat 15 (2I)'),
     ).toBeTruthy();
@@ -1181,9 +1190,9 @@ describe('DecisionWorkbench', () => {
     });
     const view = renderDecisionWorkbench(project, 'Underworld', 'F', subjectForOwner(owner));
     const before = view.application.store.getState().projectWorkspace.history!.past.length;
-    expect(screen.getByRole('button', { name: 'Door 1 room' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Door 1 room\b/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Check Preboss rooms' })).toBeNull();
-    await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     const preboss = within(screen.getByRole('listbox'))
       .getAllByRole('option')
       .find((option) => option.getAttribute('data-candidate-state') === 'forced');
@@ -1202,7 +1211,9 @@ describe('DecisionWorkbench', () => {
     ).toEqual(['F_PreBoss01', 'F_PreBoss01']);
     expect(view.application.store.getState().editorSession.focusedSemanticOwner).toEqual(owner);
     act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Door 1 room' })).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Door 1 room\b/ })).toBeTruthy(),
+    );
     cleanup();
 
     const ordinaryOwner = createExitDecisionAddress(goldenFBiome, {
@@ -1252,7 +1263,7 @@ describe('DecisionWorkbench', () => {
 
     expect(screen.getByText('Fields door roll')).toBeTruthy();
     expect(screen.queryByText('Choose the Fields door roll first.')).toBeNull();
-    await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     const options = within(screen.getByRole('listbox')).getAllByRole('option');
     const preboss = options.find(
       (option) => option.getAttribute('data-candidate-state') === 'forced',
@@ -1468,7 +1479,7 @@ describe('DecisionWorkbench', () => {
         subjectForOwner(takeover.owner),
       );
 
-      await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+      await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
       const preboss = within(screen.getByRole('listbox'))
         .getAllByRole('option')
         .find((option) => option.getAttribute('data-candidate-state') === 'forced');
@@ -1714,7 +1725,9 @@ describe('DecisionWorkbench', () => {
     const ship = rebuild(oOccurrenceIds.combat01);
     renderStaticDecisionWorkbench(ship.project, 'Surface', 'O', subjectForOwner(ship.decision));
     // The door is still waiting for its room; the pool already reads.
-    expect(screen.getByRole('button', { name: 'Door 1 room' }).textContent).toMatch(/Choose room/);
+    expect(
+      screen.getByRole('button', { name: /^Door 1 room\b/ }).getAttribute('aria-description'),
+    ).toMatch(/Choose room/);
     const inherited = screen.getByRole('group', { name: 'Reward Pool' });
     expect(within(inherited).getByText(/Major Reward/)).toBeTruthy();
     // The wheel chose it, so it is a fixed value with no link, carrying its note.
@@ -1734,7 +1747,9 @@ describe('DecisionWorkbench', () => {
       'O',
       subjectForOwner(ordinary.decision),
     );
-    expect(screen.getByRole('button', { name: 'Door 1 room' }).textContent).toMatch(/Choose room/);
+    expect(
+      screen.getByRole('button', { name: /^Door 1 room\b/ }).getAttribute('aria-description'),
+    ).toMatch(/Choose room/);
     expect(screen.getByLabelText('Reward Pool')).toBeTruthy();
   });
 
@@ -1874,7 +1889,7 @@ describe('DecisionWorkbench', () => {
         createApplication({ observeEvaluationWork: (event) => work.push(event) }),
       );
       work.length = 0;
-      await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+      await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
       const preboss = within(screen.getByRole('listbox'))
         .getAllByRole('option')
         .find((option) => option.getAttribute('data-candidate-state') === 'forced');
@@ -1920,7 +1935,7 @@ describe('DecisionWorkbench', () => {
     );
     work.length = 0;
     const before = view.application.store.getState().projectWorkspace.history!.past.length;
-    await view.user.click(screen.getByRole('button', { name: 'Door 1 room' }));
+    await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     const unavailable = within(screen.getByRole('listbox'))
       .getAllByRole('option')
       .find(
@@ -2076,10 +2091,14 @@ describe('DecisionWorkbench', () => {
       application,
     );
     const card = screen.getByRole('article', { name: `${target.room.label} room offer` });
-    expect(within(card).getByRole('button', { name: `Door ${target.index} room` })).toBeTruthy();
+    expect(
+      within(card).getByRole('button', { name: new RegExp(`^Door ${target.index} room\\b`) }),
+    ).toBeTruthy();
     const historyBefore = application.store.getState().projectWorkspace.history!.past.length;
 
-    await view.user.click(within(card).getByRole('button', { name: `Door ${target.index} room` }));
+    await view.user.click(
+      within(card).getByRole('button', { name: new RegExp(`^Door ${target.index} room\\b`) }),
+    );
     const replacement = within(await screen.findByRole('listbox'))
       .getAllByRole('option')
       .find(
@@ -2163,7 +2182,7 @@ describe('DecisionWorkbench', () => {
       .getAllByLabelText(/ room offer$/)
       .find((card) => within(card).queryByRole('button', { name: 'Restore door' }));
     if (anomalyCard === undefined) throw new Error('Authored Anomaly target card is missing');
-    expect(within(anomalyCard).getByRole('button', { name: /^Door \d+ room$/ })).toBeTruthy();
+    expect(within(anomalyCard).getByRole('button', { name: /^Door \d+ room\b/ })).toBeTruthy();
     const commands = dispatch.mock.calls
       .map(([action]) => action)
       .filter(authoredProjectCommandDispatched.match)

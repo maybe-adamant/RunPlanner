@@ -44,9 +44,9 @@ import {
 } from './room-features/AnomalyControls';
 import { DoorFlowScope, DoorPicker, type DoorFlow } from './VerbPicker';
 import { roomKindIcon } from './roomIcon';
-import { RoomNumberIcon, RoomOptionFace } from './RoomNumberIcon';
-import { DoorRewardEditor, DoorRewardHiddenTag, FixedRewardChip } from './DoorRewardEditor';
-import { FixedValueChip } from '@planner/ui/controls/FixedValueChip';
+import { FixedRoomChip, RoomNumberIcon, RoomOptionFace } from './RoomNumberIcon';
+import { DoorRewardEditor, DoorRewardHiddenTag } from './DoorRewardEditor';
+import { FixedIconChip, FixedValueChip } from '@planner/ui/controls/FixedValueChip';
 import { NotedText } from '@planner/ui/controls/NotedText';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
@@ -116,30 +116,28 @@ function DoorRoomTrigger({
         ? undefined
         : interaction.roomNumber(selected);
   const label = `Door ${index} room`;
+  const roomName = shown?.label ?? selected?.label;
+  // The room shows as its icon; its name is the chip's hint, the picker's list keeps full names.
+  const name = roomName === undefined ? label : `${label}: ${roomName}`;
   return (
-    <div className="field-control contextual-picker field-control-inline">
+    <div className="field-control contextual-picker field-control-inline" data-trigger-size="icon">
       <DoorPicker at="room" door={door} interactions={interactions} label={label}>
         <button
           {...target}
           aria-haspopup="listbox"
-          aria-label={label}
-          className="contextual-picker-trigger"
+          aria-label={name}
+          className="contextual-picker-trigger timeline-chip"
+          data-empty={icon === undefined || undefined}
           disabled={target['data-authoring-locked'] === true}
           type="button"
+          {...hintProps(roomName ?? placeholder, target['aria-description'], name)}
         >
-          <span className="contextual-picker-trigger-value">
-            {icon === undefined ? null : badge === undefined ? (
-              <ArtworkIcon className="contextual-picker-trigger-image" source={icon} />
-            ) : (
-              <span className="contextual-picker-trigger-badged">
-                <ArtworkIcon className="contextual-picker-trigger-image" source={icon} />
-                <span aria-hidden="true" className="corner-badge timeline-chip-badge">
-                  {badge}
-                </span>
-              </span>
-            )}
-            <span>{shown?.label ?? selected?.label ?? placeholder}</span>
-          </span>
+          {icon === undefined ? null : <ArtworkIcon className="artwork-label-icon" source={icon} />}
+          {icon === undefined || badge === undefined ? null : (
+            <span aria-hidden="true" className="corner-badge timeline-chip-badge">
+              {badge}
+            </span>
+          )}
         </button>
       </DoorPicker>
     </div>
@@ -253,12 +251,7 @@ export function FixedExitRow({
       ariaLabel={`${label} room offer`}
       identity={<DoorNumber index={1} />}
       {...(gameName === undefined ? {} : { map: { gameName, hostId, title: label } })}
-      room={
-        <FixedValueChip
-          icon={roomIcon === undefined ? undefined : roomKindIcon(roomIcon)}
-          label={label}
-        />
-      }
+      room={<FixedRoomChip label={label} room={roomIcon} />}
       state={{ available }}
     />
   );
@@ -610,10 +603,10 @@ function BatchExitCells({
           ) : door.room.anomaly !== undefined ? (
             <AnomalyRoomControl ariaLabel={`Door ${target.index} room`} room={door.room} />
           ) : (
-            <FixedValueChip
-              badge={door.room.roomNumber}
-              icon={roomKindIcon(door.room.roomIcon)}
+            <FixedRoomChip
               label={door.room.label}
+              number={door.room.roomNumber}
+              room={door.room.roomIcon}
             />
           )}
         </PlanFeedbackScope>
@@ -671,8 +664,7 @@ function AdditionalExitRow({
       reward={
         <span className="door-row-rewards">
           <span className="row-reward-fixed">
-            <FixedRewardChip
-              badge={undefined}
+            <FixedIconChip
               icon={rewardIcon(control.fixedRewardType)}
               name={`Reward: ${control.fixedRewardLabel}`}
             />
@@ -682,7 +674,8 @@ function AdditionalExitRow({
       room={
         'kind' in control && chaos !== undefined ? (
           <ContextualPicker
-            ariaLabel={`${control.exitTypeLabel} room`}
+            ariaLabel={`${control.exitTypeLabel} room: ${room.label}`}
+            choiceLabel={`${control.exitTypeLabel} room`}
             // Locked with the other doors where the room's exit is dormant.
             findingTarget={findingTarget(control.owner, `chaos-room-${room.occurrenceId}`)}
             id={`chaos-room-${room.occurrenceId}`}
@@ -706,10 +699,10 @@ function AdditionalExitRow({
             placeholder="Choose a room"
             {...(room.roomNumber === undefined ? {} : { triggerBadge: room.roomNumber })}
             triggerIcon={art}
-            triggerSize="content"
+            triggerSize="icon"
           />
         ) : (
-          <FixedValueChip badge={room.roomNumber} icon={art} label={room.label} />
+          <FixedRoomChip label={room.label} number={room.roomNumber} room={room.roomIcon} />
         )
       }
       state={{ available: true, picked: control.selected }}

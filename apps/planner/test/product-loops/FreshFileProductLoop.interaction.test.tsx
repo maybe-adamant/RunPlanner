@@ -53,7 +53,7 @@ describe('Fresh File product loop', () => {
     expect(decisions()).toHaveLength(1);
     expect(application.store.getState().projectWorkspace.history!.past).toHaveLength(1);
 
-    await user.click(screen.getByText('Choose room'));
+    await user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     await user.click(within(screen.getByRole('listbox')).getAllByRole('option')[0]!);
     // The door's reward follows its room in the same picker: the forced Apollo boon only.
     const rewards = within(await screen.findByRole('listbox')).getAllByRole('option');

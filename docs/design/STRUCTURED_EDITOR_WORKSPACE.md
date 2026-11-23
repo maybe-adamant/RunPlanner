@@ -1050,10 +1050,13 @@ The zone holds the row's actions and notices (an Anomaly replacement or
 restoration, each an icon of what the door becomes with an action badge, a
 reroll repair, a hidden reward's tag) without moving the reward or the map. Normal doors, takeover doors and additional exits (Chaos Gate,
 Infernal Contract) share these columns, and the table keeps a working width
-rather than stretching across the panel. Each row names its room once; a value
-the declaration fixes (a takeover room, an additional exit's room or reward,
-`No reward`, a fixed reward) is shown plain, and only authorable values are
-pickers. Every room, picked or fixed (a door's room, a Chaos Gate or Anomaly
+rather than stretching across the panel. A row shows its room and reward as
+icons, each named on hover, while the room picker's list keeps full names; a
+value the declaration fixes (a takeover room, an additional exit's room or
+reward, a fixed reward) is shown plain, and only authorable values are
+pickers. A door whose room has no reward by the game's rules shows a solid
+no-reward chip, never the empty slot of a reward still to be chosen, and a door
+that hides its only reward shows just the hidden reward's tag. Every room, picked or fixed (a door's room, a Chaos Gate or Anomaly
 room, a hidden door's placeholder, a boss or other fixed destination, a side
 room), shows its kind icon, the one the rail shows; the projection supplies
 that kind. An additional exit's room shows its exit's door art instead. A door
