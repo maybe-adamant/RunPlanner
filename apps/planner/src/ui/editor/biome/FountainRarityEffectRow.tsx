@@ -81,6 +81,7 @@ export function FountainRarityEffectRow({
       open={open}
       presentation={presentation}
       sourceIcon={keepsakeArtwork.FountainRarityKeepsake}
+      sourceName="Aromatic Phial"
       target={
         selected === ''
           ? undefined

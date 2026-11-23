@@ -98,12 +98,13 @@ export function SteadyGrowthEffectRow({
       }
       owner={control.address}
       model={domain?.picker ?? { sections: Object.freeze([]) }}
-      name="Steady Growth"
+      name="Steady Growth target"
       onOpenChange={onOpenChange}
       onSelect={(key) => executeIntent(interaction.intentFor(key))}
       open={open}
       presentation={presentation}
       sourceIcon={traitIcon(control.sourceTraitKey)}
+      sourceName="Steady Growth"
       target={
         selected === ''
           ? undefined

@@ -909,7 +909,7 @@ describe('Biome inspector controls', () => {
     keyboardReorder(timeline, 'Use Keepsake Rack', /After Room entered/);
 
     const phialTarget = await within(timeline).findByRole('button', {
-      name: 'Phial target',
+      name: 'Choose Phial target',
     });
     fireEvent.click(phialTarget);
     const target = within(await screen.findByRole('listbox'))

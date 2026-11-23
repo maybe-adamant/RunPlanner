@@ -107,7 +107,7 @@ describe('FountainRarityEffectRow', () => {
         <FountainRarityEffectRow control={control} interactions={interactions} />
       </Provider>,
     );
-    expect(await screen.findByRole('button', { name: 'Phial target' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Phial target: / })).toBeTruthy();
     expect(screen.queryByText('Needs repair')).toBeNull();
     await act(async () => {
       screen.getByRole('button', { name: 'Clear Phial target' }).click();
@@ -116,7 +116,8 @@ describe('FountainRarityEffectRow', () => {
     application.dispose();
   });
 
-  it('opens the target from the Phial and shows a settled growth as the target before and after', async () => {
+  it('opens the target from its outcome and shows a settled growth as the target before and after', async () => {
+    const user = userEvent.setup();
     const application = createApplication();
     const action = createRoomActionAddress(
       goldenFBiome,
@@ -152,12 +153,12 @@ describe('FountainRarityEffectRow', () => {
     );
     const before = await screen.findByRole('img', { name: `${label}, Common` });
     expect(before.getAttribute('data-rarity')).toBe('Common');
-    expect(screen.getByRole('img', { name: `${label}, Heroic` }).getAttribute('data-rarity')).toBe(
-      'Heroic',
-    );
-    const picker = screen.getByRole('button', { name: 'Phial target' });
-    expect(picker.getAttribute('data-rarity')).toBeNull();
-    expect(hintOf(picker)).toBe(label);
+    // The outcome is the control; the Phial and the before chip only show.
+    const picker = screen.getByRole('button', { name: `Phial target: ${label}` });
+    expect(picker.getAttribute('data-rarity')).toBe('Heroic');
+    expect(screen.getByRole('img', { name: 'Aromatic Phial' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Aromatic Phial' })).toBeNull();
+    expect(screen.queryByRole('button', { name: `${label}, Common` })).toBeNull();
 
     // Nothing promoted: one chip at its rarity.
     view.rerender(
@@ -165,8 +166,24 @@ describe('FountainRarityEffectRow', () => {
         <FountainRarityEffectRow control={control('Common')} interactions={interactions} />
       </Provider>,
     );
-    expect(screen.getAllByRole('img', { name: `${label}, Common` })).toHaveLength(1);
-    expect(screen.queryByRole('img', { name: `${label}, Heroic` })).toBeNull();
+    expect(screen.queryByRole('img', { name: `${label}, Common` })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: `Phial target: ${label}` }).getAttribute('data-rarity'),
+    ).toBe('Common');
+
+    // On the rail the outcome chip, badged with the Phial, opens the same picker.
+    view.rerender(
+      <Provider store={application.store}>
+        <FountainRarityEffectRow
+          control={control('Common')}
+          interactions={interactions}
+          presentation="chip"
+        />
+      </Provider>,
+    );
+    const chip = screen.getByRole('button', { name: `Phial target: ${label}` });
+    await user.click(chip);
+    expect(chip.getAttribute('aria-expanded')).toBe('true');
     application.dispose();
   });
 
@@ -207,7 +224,7 @@ describe('FountainRarityEffectRow', () => {
         />
       </Provider>,
     );
-    const picker = await screen.findByRole('button', { name: 'Phial target' });
+    const picker = await screen.findByRole('button', { name: 'Choose Phial target' });
     expect(picker).toHaveProperty('disabled', true);
     expect(hintOf(picker)).toBe('Waits on an earlier choice.');
     expect(screen.queryByRole('button', { name: 'Clear Phial target' })).toBeNull();
@@ -253,7 +270,7 @@ describe('FountainRarityEffectRow', () => {
         />
       </Provider>,
     );
-    const picker = await screen.findByRole('button', { name: 'Phial target' });
+    const picker = await screen.findByRole('button', { name: 'Choose Phial target' });
     expect(picker).toHaveProperty('disabled', true);
     expect(hintOf(picker)).toBe('No Phial-eligible boon to target here.');
     application.dispose();
@@ -327,11 +344,11 @@ describe('FountainRarityEffectRow', () => {
         />
       </Provider>,
     );
-    // The empty slot opens the same picker as the Phial.
+    // The empty slot is the outcome and opens the picker.
     await user.click(screen.getByRole('button', { name: 'Choose Phial target' }));
-    expect(screen.getByRole('button', { name: 'Phial target' }).getAttribute('aria-expanded')).toBe(
-      'true',
-    );
+    expect(
+      screen.getByRole('button', { name: 'Choose Phial target' }).getAttribute('aria-expanded'),
+    ).toBe('true');
     await user.click(screen.getByText('Apollo Attack'));
     expect(authorIntent).toHaveBeenCalledWith('ApolloWeaponBoon');
     application.dispose();
@@ -402,7 +419,7 @@ describe('FountainRarityEffectRow', () => {
       </Provider>,
     );
     const historyBefore = application.store.getState().projectWorkspace.history!.past.length;
-    await user.click(screen.getByRole('button', { name: 'Phial target' }));
+    await user.click(screen.getByRole('button', { name: 'Choose Phial target' }));
     await user.click(screen.getByText('Apollo Attack'));
     const selected = application.store.getState().projectWorkspace.history!.present;
     const selectedPostboss = selected.route?.biomes[0]?.topology?.occurrences.find(

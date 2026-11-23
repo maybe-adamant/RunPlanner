@@ -145,7 +145,7 @@ it.each([
       kind === 'delivery' || kind === 'ship'
         ? within(target!).getByRole('button')
         : within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole('button', {
-            name: kind === 'artificer' ? 'Artificer item' : 'Phial target',
+            name: kind === 'artificer' ? 'Artificer item' : /Phial target/,
           });
     expect(target?.contains(repair)).toBe(true);
     if (kind === 'delivery' || kind === 'ship') {

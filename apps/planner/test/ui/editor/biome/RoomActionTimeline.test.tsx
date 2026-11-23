@@ -386,9 +386,12 @@ describe('OccurrenceRoomActions', () => {
         <SteadyGrowthEffectRow control={control} interactions={interactions} />
       </Provider>,
     );
-    const picker = await screen.findByRole('button', { name: 'Steady Growth' });
+    // The empty outcome is the control navigation opens; the source icon only shows.
+    const picker = await screen.findByRole('button', { name: 'Choose Steady Growth target' });
     await waitFor(() => expect(picker.getAttribute('aria-expanded')).toBe('true'));
     expect(picker.id).toBe(semanticOwnerControlElementId(outcome));
+    expect(screen.getByRole('img', { name: 'Steady Growth' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Steady Growth' })).toBeNull();
     const emptyInteraction = {
       ...interaction,
       forTarget: () => ({
@@ -411,7 +414,7 @@ describe('OccurrenceRoomActions', () => {
       </Provider>,
     );
     await waitFor(() => expect(picker).toHaveProperty('disabled', true));
-    expect(screen.getByRole('button', { name: 'Steady Growth' })).toBe(picker);
+    expect(screen.getByRole('button', { name: 'Choose Steady Growth target' })).toBe(picker);
     expect(hintOf(picker)).toBe('No eligible trait');
     expect(picker.getAttribute('aria-expanded')).toBe('false');
     application.dispose();
@@ -496,7 +499,11 @@ describe('OccurrenceRoomActions', () => {
         <SteadyGrowthEffectRow control={control} interactions={interactions} />
       </Provider>,
     );
-    expect(await screen.findByRole('button', { name: 'Steady Growth' })).toBeTruthy();
+    // The stale target stays shown as the outcome, which keeps the picker.
+    expect(
+      await screen.findByRole('button', { name: 'Steady Growth target: HestiaWeaponBoon' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Steady Growth' })).toBeNull();
     expect(
       screen.getByRole('listitem', { name: 'Steady Growth' }).getAttribute('data-action-accent'),
     ).toBe('automatic');

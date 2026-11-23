@@ -8,7 +8,7 @@ import { hintProps } from '@planner/ui/controls/hint';
 import type { SemanticAddress } from '@run-planner/engine/authored-project';
 import { useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
-import { SourceBadgedChip, TimelineChip } from '../rewards/TimelineChip';
+import { ArtworkChip, SourceBadgedChip, TimelineChip } from '../rewards/TimelineChip';
 
 /** The target an automatic effect settled, as its rarity before and after or one chip. */
 export interface AutomaticEffectTargetValue {
@@ -19,11 +19,11 @@ export interface AutomaticEffectTargetValue {
 }
 
 /**
- * An automatic effect's source icon, which opens its target picker, then the
- * target it reaches: before and after chips when it grew, one chip otherwise,
- * or an empty slot that opens the same picker. A `line` lays the two out as the
- * effect's own Timeline line. As a `chip` it is the target alone, badged with
- * its source, or the source icon, opening the picker.
+ * An automatic effect's source icon, then the target it reaches: before and after chips when
+ * it grew, one chip otherwise, or an empty slot. The outcome is the control: its reached chip,
+ * or the empty slot before one is chosen, opens the target picker; the icon and the before chip
+ * only show. A `line` lays the two out as the effect's own Timeline line. As a `chip` it is the
+ * target alone, badged with its source, or the source icon, opening the picker.
  */
 export function AutomaticEffectTarget({
   disabledHint,
@@ -36,23 +36,26 @@ export function AutomaticEffectTarget({
   owner,
   presentation = 'row',
   sourceIcon,
+  sourceName,
   target,
 }: {
-  /** Why the picker cannot open; its presence disables both the icon and the empty slot. */
+  /** Why the picker cannot open; its presence disables the outcome. */
   readonly disabledHint: string | undefined;
   /** Lays out the source icon and the outcome; inline by default. */
   readonly line?:
     ((parts: { readonly source: ReactNode; readonly outcome: ReactNode }) => ReactNode) | undefined;
   readonly model: ContextualPickerModel<string>;
-  /** What the source icon edits; it names the trigger and heads the picker. */
+  /** What the outcome sets; it names the trigger and heads the picker. */
   readonly name: string;
   readonly onOpenChange: (open: boolean) => void;
   readonly onSelect: (key: string) => void;
   readonly open: boolean;
-  /** The outcome the target belongs to; its findings mark the source icon. */
+  /** The outcome the target belongs to; its findings mark the outcome. */
   readonly owner: SemanticAddress;
   readonly presentation?: ControlPresentation;
   readonly sourceIcon: ArtworkSource | undefined;
+  /** The effect the source icon shows. */
+  readonly sourceName: string;
   readonly target: AutomaticEffectTargetValue | undefined;
 }) {
   const { 'aria-description': findings, ...findingTarget } = useFindingTarget()(owner);
@@ -60,45 +63,8 @@ export function AutomaticEffectTarget({
   const after = target?.rarity?.after;
   const interactionDisabled =
     disabledHint !== undefined || findingTarget['data-authoring-locked'] === true;
-  // A reached target is the outcome, badged with the effect that produced it.
-  if (presentation === 'chip')
-    return (
-      <SourceBadgedChip source={target === undefined ? undefined : sourceIcon}>
-        <ContextualPickerPopover
-          choiceLabel={name}
-          heading={name}
-          itemIcon={(item) => traitIcon(item.value)}
-          model={model}
-          onOpenChange={(next) => onOpenChange(next && !interactionDisabled)}
-          onSelect={onSelect}
-          open={open && !interactionDisabled}
-          searchable
-        >
-          <button
-            aria-expanded={open && !interactionDisabled}
-            aria-haspopup="listbox"
-            aria-invalid={model.selected?.state === 'impossible' || undefined}
-            aria-label={target === undefined ? `Choose ${name}` : `${name}: ${target.label}`}
-            className="contextual-picker-trigger timeline-chip"
-            data-chip-state={target === undefined ? 'unset' : 'shown'}
-            {...(after === undefined ? {} : { 'data-rarity': after })}
-            disabled={interactionDisabled}
-            {...findingTarget}
-            {...hintProps(
-              disabledHint ?? (target === undefined ? name : `${name}: ${target.label}`),
-              findings ?? model.selected?.explanations?.join(' '),
-            )}
-            type="button"
-          >
-            <ArtworkIcon
-              className="artwork-label-icon"
-              source={target === undefined ? sourceIcon : traitIcon(target.key)}
-            />
-          </button>
-        </ContextualPickerPopover>
-      </SourceBadgedChip>
-    );
-  const source = (
+  const targetLabel = target === undefined ? undefined : `${name}: ${target.label}`;
+  const trigger = (
     <ContextualPickerPopover
       choiceLabel={name}
       heading={name}
@@ -113,47 +79,48 @@ export function AutomaticEffectTarget({
         aria-expanded={open && !interactionDisabled}
         aria-haspopup="listbox"
         aria-invalid={model.selected?.state === 'impossible' || undefined}
-        aria-label={name}
+        aria-label={targetLabel ?? `Choose ${name}`}
         className="contextual-picker-trigger timeline-chip"
         data-candidate-state={model.selected?.state ?? 'unspecified'}
+        data-chip-state={target === undefined ? 'unset' : 'shown'}
+        {...(after === undefined ? {} : { 'data-rarity': after })}
         disabled={interactionDisabled}
         {...findingTarget}
-        // On its own line the icon is the effect's only name; inline, the target's is shown.
         {...hintProps(
-          disabledHint ?? (line === undefined ? target?.label : name),
+          disabledHint ?? targetLabel ?? name,
           findings ?? model.selected?.explanations?.join(' '),
-          name,
         )}
         type="button"
       >
-        <ArtworkIcon className="artwork-label-icon" source={sourceIcon} />
+        {target !== undefined ? (
+          <ArtworkIcon className="artwork-label-icon" source={traitIcon(target.key)} />
+        ) : presentation === 'chip' ? (
+          <ArtworkIcon className="artwork-label-icon" source={sourceIcon} />
+        ) : null}
       </button>
     </ContextualPickerPopover>
   );
-  const outcome =
-    target === undefined ? (
-      <button
-        aria-label={`Choose ${name}`}
-        className="timeline-chip"
-        data-chip-state="unset"
-        disabled={interactionDisabled}
-        onClick={() => onOpenChange(true)}
-        tabIndex={-1}
-        type="button"
-      />
-    ) : (
-      <span className="automatic-effect-outcome">
-        {before !== undefined && after !== undefined && before !== after ? (
-          <>
-            <TargetChip rarity={before} target={target} />
-            <span aria-hidden="true" className="row-reward-arrow">
-              →
-            </span>
-          </>
-        ) : null}
-        <TargetChip rarity={after} target={target} />
-      </span>
+  // A reached target is the outcome, badged with the effect that produced it.
+  if (presentation === 'chip')
+    return (
+      <SourceBadgedChip source={target === undefined ? undefined : sourceIcon}>
+        {trigger}
+      </SourceBadgedChip>
     );
+  const source = <ArtworkChip icon={sourceIcon} label={sourceName} />;
+  const outcome = (
+    <span className="automatic-effect-outcome">
+      {target !== undefined && before !== undefined && after !== undefined && before !== after ? (
+        <>
+          <TargetChip rarity={before} target={target} />
+          <span aria-hidden="true" className="row-reward-arrow">
+            →
+          </span>
+        </>
+      ) : null}
+      {trigger}
+    </span>
+  );
   if (line !== undefined) return line({ source, outcome });
   return (
     <span className="automatic-effect-target">

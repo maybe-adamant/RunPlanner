@@ -194,10 +194,10 @@ it('opens an N Steady Growth cycle that lands in O at its O room timeline row', 
   expect(label).toMatch(/^Location \d+ · /);
   expect(feedback.biomes.get('O')?.findingCount).toBe(1);
   expect(feedback.biomes.get('N')?.findingCount).toBe(0);
-  const row = document
-    .getElementById(semanticOwnerControlElementId(outcome))
-    ?.closest('[aria-label="Steady Growth"]');
-  expect(row).toBeTruthy();
+  // The cleared outcome is the control, not the effect's icon.
+  const control = document.getElementById(semanticOwnerControlElementId(outcome));
+  expect(control?.getAttribute('aria-label')).toBe('Choose Steady Growth target');
+  expect(control?.closest('[aria-label="Steady Growth"]')).toBeTruthy();
   application.dispose();
 });
 
