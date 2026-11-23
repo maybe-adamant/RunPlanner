@@ -252,7 +252,7 @@ describe('plan end in the biome workspace', () => {
     expect(screen.queryByRole('button', { name: 'End plan here' })).toBeNull();
     expect(leaveTrigger().textContent).toBe('End plan');
     expandDoors(roomCard());
-    expect(screen.getByRole('button', { name: 'Reset Doors' })).toHaveProperty('disabled', false);
+    expect(screen.getByRole('button', { name: 'Reset doors' })).toHaveProperty('disabled', false);
     const options = await openLeavePicker(user, roomCard());
     const way = within(options)
       .getAllByRole('option')

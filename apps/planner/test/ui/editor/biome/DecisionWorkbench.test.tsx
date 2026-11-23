@@ -800,7 +800,7 @@ describe('DecisionWorkbench', () => {
     );
     expect(screen.queryByRole('button', { name: 'Add next decision' })).toBeNull();
     // Uncommitted doors have nothing to reset.
-    expect(screen.queryByRole('button', { name: 'Reset Doors' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reset doors' })).toBeNull();
     expect(screen.queryByText('Add Preboss doors')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Check Preboss rooms' })).toBeNull();
 
@@ -1961,7 +1961,7 @@ describe('DecisionWorkbench', () => {
       subjectForOwner(owner),
     );
     const confirmation = vi.spyOn(globalThis, 'confirm');
-    const removal = screen.getByRole('button', { name: 'Reset Doors' });
+    const removal = screen.getByRole('button', { name: 'Reset doors' });
     expect(removal.dataset.tone).toBe('danger');
     expect(removal.closest('.door-rows-header')).not.toBeNull();
     await decision.user.click(removal);
@@ -1989,7 +1989,7 @@ describe('DecisionWorkbench', () => {
       'N',
       subjectForOwner(openingOwner),
     );
-    await opening.user.click(screen.getByRole('button', { name: 'Reset Doors' }));
+    await opening.user.click(screen.getByRole('button', { name: 'Reset doors' }));
     await waitFor(() =>
       expect(
         opening.application.store

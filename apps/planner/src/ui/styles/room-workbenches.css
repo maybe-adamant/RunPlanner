@@ -2843,11 +2843,9 @@ button.timeline-chip {
   display: contents;
 }
 
-/* The header's action spans the actions zone and the map, ending where the rows do. */
+/* The header's action sits in the map column, over the rows' map buttons. */
 .door-rows-header-action {
-  grid-column: 5 / -1;
-  justify-self: end;
-  padding-left: 12px;
+  grid-column: -2 / -1;
 }
 
 /* A press row: the door, its reward before, the new reward, then every door as it leaves them. */
@@ -2876,12 +2874,13 @@ button.timeline-chip {
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--finding) 70%, transparent);
 }
 
-.door-rows-header-action .text-action[data-attention] {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--finding) 14%, transparent);
-  color: var(--finding);
-  text-decoration-color: color-mix(in srgb, var(--finding) 60%, transparent);
+/* The doors' reset, an icon sized like the rows' map buttons. */
+.door-rows-reset {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
 }
 
 .hub-leave-segment[data-ready='false'] {

@@ -1400,7 +1400,7 @@ describe('BiomeWorkspace', () => {
     const doors = expandDoors(inspector);
     expect(within(doors).getByRole('group', { name: 'Door rows' })).toBeTruthy();
     expect(within(inspector).queryByText('Continue from this room')).toBeNull();
-    expect(within(doors).queryByRole('button', { name: 'Reset Doors' })).toBeNull();
+    expect(within(doors).queryByRole('button', { name: 'Reset doors' })).toBeNull();
     const before = view.application.store.getState().projectWorkspace.history!.past.length;
 
     const pool = within(doors).getByRole('button', { name: 'Reward Pool' });
@@ -1433,7 +1433,7 @@ describe('BiomeWorkspace', () => {
     expect(view.application.store.getState().projectWorkspace.history!.past).toHaveLength(
       before + 1,
     );
-    expect(screen.getByRole('button', { name: 'Reset Doors' })).toHaveProperty('disabled', false);
+    expect(screen.getByRole('button', { name: 'Reset doors' })).toHaveProperty('disabled', false);
 
     act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
     await waitFor(() =>
@@ -1447,7 +1447,7 @@ describe('BiomeWorkspace', () => {
     expect(
       within(expandDoors(restoredInspector)).getByRole('group', { name: 'Door rows' }),
     ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Reset Doors' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reset doors' })).toBeNull();
   });
 
   it('renders topology-owned and fixed outgoing states on their exact N occurrences', async () => {

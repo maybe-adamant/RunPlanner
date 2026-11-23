@@ -57,6 +57,7 @@ import { doorChipMapLink, type DoorChip } from './doorSummary';
 import { DoorRows } from './DoorRows';
 import type { TimelineDoorPart } from './TimelineDoors';
 import type { DoorNoteFor } from './doorNotes';
+import { ActionIcon } from '@planner/ui/controls/ActionIcon';
 import { hintProps } from '@planner/ui/controls/hint';
 import { IconToggle } from '@planner/ui/controls/IconToggle';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
@@ -853,14 +854,16 @@ export function BatchDoorsRepair({
   const executeIntent = useCommandIntent();
   return (
     <button
-      className="text-action"
+      aria-label="Reset doors"
+      className={`${removal === undefined ? 'quiet-action' : 'danger-action'} door-rows-reset`}
       data-tone="danger"
       {...(removal === undefined ? {} : { 'data-command': removal.intent.command.kind })}
       disabled={removal === undefined}
       onClick={() => removal === undefined || executeIntent(removal.intent)}
       type="button"
+      {...hintProps('Reset doors', undefined, 'Reset doors')}
     >
-      Reset Doors
+      <ActionIcon name="reset" />
     </button>
   );
 }
