@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { WorkspaceRoomMap } from '@planner/projections/structured-workspace';
 import { roomMapMarkers } from '@planner/projections/roomMapMarkers';
+import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
+import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { RoomMapColumn } from '@planner/ui/editor/biome/room-map/RoomMapColumn';
 import { RoomMapHighlightScope } from '@planner/ui/editor/biome/room-map/RoomMapHighlightScope';
 import { RoomMapLegend } from '@planner/ui/editor/biome/room-map/RoomMapPoints';
@@ -156,6 +158,49 @@ describe('room map live marks', () => {
       'Entry E1',
     ]);
     expect(keyNames()).toEqual(['Entry', 'Object', 'Cage', 'Pickup']);
+  });
+
+  it('pictures the Contract pedestal as the item standing on it, the pedestal while unknown', () => {
+    const apollo = {
+      offer: {
+        rewardType: 'Boon',
+        payload: { kind: 'BoonSource' as const, source: 'ApolloUpgrade' },
+      },
+      boosted: false,
+    };
+    render(
+      <LiveMap
+        live={{
+          biomeKey: 'F',
+          things: [
+            {
+              key: 'pedestal',
+              label: 'Apollo',
+              object: 'contractPedestal',
+              reward: apollo,
+              spot: exact,
+            },
+          ],
+        }}
+      />,
+    );
+    const item = screen.getByRole('img', { name: 'Apollo' });
+    expect(item.querySelector('img')?.getAttribute('src')).toBe(
+      rewardIcon('ApolloUpgrade', 'world'),
+    );
+    expect(item.dataset.world).toBeDefined();
+    cleanup();
+    render(
+      <LiveMap
+        live={{
+          biomeKey: 'F',
+          things: [{ key: 'pedestal', label: 'Pedestal', object: 'contractPedestal', spot: exact }],
+        }}
+      />,
+    );
+    expect(
+      screen.getByRole('img', { name: 'Pedestal' }).querySelector('img')?.getAttribute('src'),
+    ).toBe(traitIcon('InfernalContractBoon'));
   });
 
   it('marks the planned entry where no moment is shown', () => {

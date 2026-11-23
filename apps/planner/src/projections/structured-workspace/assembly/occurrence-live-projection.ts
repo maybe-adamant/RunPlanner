@@ -583,7 +583,7 @@ export function projectRoomLive(input: {
               ? { place: face.face.place }
               : {}),
           };
-    return { shown, label, portrait };
+    return { shown, label, portrait, named: face };
   };
   /** An object's verbs' rows: its findings, and the unplaced one its findings lead to. */
   const objectMarks = (shown: readonly LiveVerb[], marked: boolean) => {
@@ -827,11 +827,14 @@ export function projectRoomLive(input: {
         }),
       });
     }
-    const { label, portrait } = objectFace(object);
+    const { label, portrait, named: standing } = objectFace(object);
+    // The pedestal is pictured and named as the item standing on it, as a Shop item is.
+    const reward = item.object === 'contractPedestal' ? standing?.face.reward : undefined;
     return Object.freeze({
       ...portrait,
+      ...(reward === undefined ? {} : { reward }),
       key: `${item.object}:${ownerKey}`,
-      label,
+      label: reward === undefined ? label : standing!.name,
       object: item.object,
       spot: thing.spot,
       verbs: Object.freeze({ item: itemKey(object), rows }),

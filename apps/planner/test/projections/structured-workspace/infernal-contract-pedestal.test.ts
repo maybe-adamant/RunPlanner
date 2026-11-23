@@ -107,6 +107,14 @@ describe('Contract pedestal editor', () => {
     project = applyProjectCommand(project, catalog, choose.command);
 
     const chosen = projectStructuredWorkspaceFixture(project);
+    // Its map mark is the item standing on it; its live chip stays the Pedestal.
+    const map = room(chosen, peerId).roomActions?.live?.map.load();
+    const mark = (map?.end ?? map?.moments.at(-1))?.things.find(
+      (thing) => thing.object === 'contractPedestal',
+    );
+    expect(mark?.label).toBe('Double Pom');
+    expect(mark?.reward?.offer.rewardType).toBe('StackUpgradeBig');
+    expect(livePedestal(room(chosen, peerId))?.reward).toBeUndefined();
     const verb = livePedestal(room(chosen, peerId))?.verbs[0];
     if (verb?.action.kind !== 'apply') throw new Error('pedestal pick up missing');
     expect(verb.action.intent.commands).toEqual([

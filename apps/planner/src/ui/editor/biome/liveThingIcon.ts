@@ -55,7 +55,10 @@ export function liveThingIcon(
     case 'worldShop':
       return rewardIcon('Shop');
     case 'contractPedestal':
-      return traitIcon('InfernalContractBoon');
+      // Its map mark carries the item standing on it; its live chip is the pedestal itself.
+      return item.reward === undefined
+        ? traitIcon('InfernalContractBoon')
+        : faceIcon(item, biomeKey, look);
     case 'hermesShrine':
     case 'stygianWell':
     case 'purgingPool':
