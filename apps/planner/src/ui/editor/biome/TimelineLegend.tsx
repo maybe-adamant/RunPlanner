@@ -23,7 +23,6 @@ export function TimelineLegend() {
           <ul aria-label="Row colours" className="room-timeline-legend">
             <li data-action-accent="required">Required</li>
             <li data-action-accent="optional">Optional</li>
-            <li data-action-accent="automatic">Automatic</li>
           </ul>
           <div className="timeline-legend-affordability">
             <p>Chance to afford this purchase</p>

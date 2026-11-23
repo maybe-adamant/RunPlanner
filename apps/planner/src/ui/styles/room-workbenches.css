@@ -1565,18 +1565,10 @@
   --timeline-row-stripe: var(--timeline-accent);
 }
 
-/* Optional rows paint their stripe dashed, automatic ones dotted; required stays solid. */
-.timeline-row:is([data-action-accent='optional'], [data-action-accent='automatic']) {
+/* Optional rows paint their stripe dashed; required stays solid. */
+.timeline-row[data-action-accent='optional'] {
   box-shadow: none;
   background-image: var(--timeline-dashed-stripe);
-}
-
-.timeline-row[data-action-accent='automatic'] {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    var(--timeline-row-stripe) 0 3px,
-    transparent 3px 6px
-  );
 }
 
 .room-action-placement-picker .contextual-picker > label {
@@ -1784,7 +1776,6 @@
 :root {
   --legend-required: #a98bf0;
   --legend-optional: #6fa8ec;
-  --legend-automatic: #3fb8a4;
   --timeline-card: #191a20;
   --timeline-card-border: #34353e;
   --timeline-stripe: #4b4c58;
@@ -1803,11 +1794,6 @@
 [data-action-accent='optional'] {
   --timeline-accent: var(--legend-optional);
   --timeline-accent-style: dashed;
-}
-
-[data-action-accent='automatic'] {
-  --timeline-accent: var(--legend-automatic);
-  --timeline-accent-style: dotted;
 }
 
 .room-timeline-legend > li {
@@ -1922,7 +1908,7 @@
   min-width: 0;
 }
 
-/* An automatic effect's source icon opens its target picker; the target it reached follows. */
+/* An automatic effect's target chip opens its picker; the result it grows to follows. */
 .automatic-effect-target {
   display: inline-flex;
   flex: 0 0 auto;

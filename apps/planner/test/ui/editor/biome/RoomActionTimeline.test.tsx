@@ -505,8 +505,8 @@ describe('OccurrenceRoomActions', () => {
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Steady Growth' })).toBeNull();
     expect(
-      screen.getByRole('listitem', { name: 'Steady Growth' }).getAttribute('data-action-accent'),
-    ).toBe('automatic');
+      screen.getByRole('listitem', { name: 'Steady Growth' }).hasAttribute('data-action-accent'),
+    ).toBe(false);
     expect(screen.queryByText('No eligible trait')).toBeNull();
     expect(screen.queryByText('Needs repair')).toBeNull();
     await screen.findByRole('button', { name: 'Clear recorded target' }).then((button) =>
@@ -547,7 +547,7 @@ describe('OccurrenceRoomActions', () => {
       within(colours)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Required', 'Optional', 'Automatic']);
+    ).toEqual(['Required', 'Optional']);
     const chances = screen.getByRole('list', { name: 'Chance to afford' });
     expect(
       [...chances.querySelectorAll('[data-tone]')].map((tone) => tone.getAttribute('data-tone')),

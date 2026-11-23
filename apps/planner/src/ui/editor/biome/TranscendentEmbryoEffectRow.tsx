@@ -52,7 +52,6 @@ export function TranscendentEmbryoEffectRow({
       aria-label="Transcendent Embryo"
       aria-description="Automatic effect"
       compact={presentation === 'mark'}
-      data-action-accent="automatic"
       outcome={blessing}
       placement={
         control.value === undefined ? null : (

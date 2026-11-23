@@ -89,7 +89,6 @@ export function SteadyGrowthEffectRow({
                 aria-label="Steady Growth"
                 aria-description="Automatic effect"
                 compact={presentation === 'mark'}
-                data-action-accent="automatic"
                 outcome={outcome}
                 placement={clear}
                 source={source}
