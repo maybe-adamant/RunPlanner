@@ -582,4 +582,87 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
       false,
     );
   });
+  it("authors a rerolled screen's final rows no first screen shows after a guessed earlier screen", () => {
+    // The Surface victory through N_Combat03 with The Champions held in
+    // Strength's place, N_Combat03's Hub board door showing Apollo, and its
+    // Apollo screen rerolled once to Back Burner and two other non-core boons:
+    // a first screen would show one of Apollo's unheld core boons.
+    const record = throughRoom(fixture('surface-victory'), 3);
+    const apolloDoor = (doors: RunRecord['rooms'][number]['doors']) =>
+      doors.map((door) =>
+        door.room === 'N_Combat03'
+          ? { ...door, reward: { type: 'Boon', lootName: 'ApolloUpgrade' } }
+          : door,
+      );
+    const row = (name: string, chosen = false) => ({ name, rarity: 'Common', chosen });
+    const imported = projectFromRunRecord(catalog, {
+      ...record,
+      loadout: {
+        ...record.loadout,
+        arcana: record.loadout.arcana.map((card) =>
+          card.name === 'LowHealthBonus' ? { name: 'ScreenReroll', level: 3 } : card,
+        ),
+      },
+      rooms: record.rooms.map((room, index) => {
+        const entry = { ...room.entry, numRerolls: index > 3 ? 2 : 3 };
+        if (index === 2) return { ...room, doors: apolloDoor(room.doors), entry };
+        if (index === 4)
+          return {
+            ...room,
+            doors: apolloDoor(room.doors),
+            entry: {
+              ...entry,
+              traits: { ApolloBlindBoon: { rarity: 'Common' } },
+              elements: { Fire: 2 },
+            },
+          };
+        if (index !== 3) return { ...room, entry };
+        return {
+          ...room,
+          spentRerolls: { '2000001': 1 },
+          reward: { ...room.reward, lootName: 'ApolloUpgrade' },
+          uses: { EphyraExitDoorReturn: 1, ApolloUpgrade: 1 },
+          npcInteractions: { ApolloUpgrade: 1 },
+          traitScreens: [
+            {
+              giver: 'ApolloUpgrade',
+              options: [
+                row('ApolloBlindBoon', true),
+                row('PerfectDamageBonusBoon'),
+                row('ApolloCastAreaBoon'),
+              ],
+            },
+          ],
+          traits: {
+            ...room.traits,
+            acquired: room.traits.acquired.map((trait) => ({
+              ...trait,
+              name: 'ApolloBlindBoon',
+              rarity: 'Common',
+            })),
+          },
+          entry,
+        };
+      }),
+    });
+    expect(imported.kind).toBe('complete');
+    expect(imported.report.rooms?.[3]).toMatchObject({ verdict: 'accepted' });
+    const state = occurrence(imported.project, 'N-r3').state;
+    expect(
+      'reward' in state ? state.reward?.traitOffersByAcquisitionRole['source'] : undefined,
+    ).toMatchObject({
+      options: [
+        { traitKey: 'ApolloBlindBoon', rarity: 'Common' },
+        { traitKey: 'PerfectDamageBonusBoon', rarity: 'Common' },
+        { traitKey: 'ApolloCastAreaBoon', rarity: 'Common' },
+      ],
+      selectedOptionKey: 'option1',
+      rerolledScreens: [expect.anything()],
+    });
+    // The guessed screen is reported once; the reroll is not authored again.
+    expect(rerollLines(imported, 3)).toEqual([
+      'notInRecord reroll r3 traitOffer@N-r3:source -> ReplaceTraitOffer(N-r3 ApolloBlindBoon|PerfectDamageBonusBoon|ApolloCastAreaBoon#option1)',
+    ]);
+    expect(mismatchLines(imported.report)).toEqual([]);
+  });
 });

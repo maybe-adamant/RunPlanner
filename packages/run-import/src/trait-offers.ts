@@ -24,7 +24,7 @@ import {
 } from './occurrences';
 import { recordedEntryStates } from './conformance';
 import { chaosOffer, chaosPick, chaosUnpickedCurses, type ChaosPick } from './features';
-import { applyScreenRerolls } from './rerolls';
+import { applyScreenRerolls, reportAuthoredScreenRerolls, traitScreenRerollCount } from './rerolls';
 import { rarifyRerolledScreens, takeRarifyCharges, withRarifyAndHover } from './rarify';
 import { fountainRarityRise } from './vocabulary';
 import {
@@ -451,7 +451,9 @@ const stoneProc = (value: AuthoredTraitOffer) =>
  * Rarify charges become clicks on its rows, a logged row no click explains is
  * corrected for hover, and the selected outcome's children are answered from
  * the record on the final rows. An offer carrying a Concave Stone extra pick is
- * kept only when the pick settles without a finding.
+ * kept only when the pick settles without a finding. Final rows the engine
+ * refuses as a first screen are tried after the screen's recorded rerolls,
+ * whose earlier screens are guessed.
  */
 function applyScreenOffer(
   context: RunImportContext,
@@ -459,6 +461,7 @@ function applyScreenOffer(
   recorded: AuthoredTraitOffer,
   record: { readonly roomIndex: number; readonly visit: number },
   ambiguous: boolean,
+  rerollCount: number | undefined,
   stoneFromRecord = true,
 ): ScreenOfferResult {
   const apply = (command: ProjectCommand & { readonly kind: 'ReplaceTraitOffer' }) => {
@@ -501,19 +504,32 @@ function applyScreenOffer(
     stoneFromRecord,
   );
   const leveled = withPersephoneLevel(context, trait, children.value, record.roomIndex);
-  const value = withRejectedRow(context, trait, leveled.value, record.roomIndex);
-  const failed = { stone: stoneProc(value) };
-  const evaluation = context.candidates().evaluate({ kind: 'traitOffer', trait, value });
+  const final = withRejectedRow(context, trait, leveled.value, record.roomIndex);
+  const failed = { stone: stoneProc(final) };
+  const evaluate = (value: AuthoredTraitOffer) =>
+    context.candidates().evaluate({ kind: 'traitOffer', trait, value });
+  // A child left open is the evaluation's only finding, and its only reason for no support.
+  const admitted = (evaluated: ReturnType<typeof evaluate>) =>
+    evaluated.kind === 'traitOffer' &&
+    (evaluated.result.supported || children.open.length > 0) &&
+    onlyOpenChildQuestions(evaluated.result.findings, children.open);
+  const evaluation = evaluate(final);
   if (evaluation.kind !== 'traitOffer') return failed;
+  // A recorded reroll explains final rows no first screen shows.
+  const guessed =
+    admitted(evaluation) || rerollCount === undefined
+      ? undefined
+      : context.candidates().rerolledTraitScreensGuess(trait, final, rerollCount);
+  const rerolled =
+    guessed === undefined
+      ? undefined
+      : ({ ...final, rerolledScreens: guessed } as AuthoredTraitOffer);
+  const value = rerolled !== undefined && admitted(evaluate(rerolled)) ? rerolled : final;
   // An unpicked row's rarity lowered from the logged one is an assumption, as
   // is a correction another fits as well.
   const assumed = ambiguous || corrected.ambiguous || corrected.lowered.length > 0;
   const command = { kind: 'ReplaceTraitOffer', trait, value } as const;
-  // A child left open is the evaluation's only finding, and its only reason for no support.
-  if (
-    (evaluation.result.supported || children.open.length > 0) &&
-    onlyOpenChildQuestions(evaluation.result.findings, children.open)
-  ) {
+  if (value === rerolled || admitted(evaluation)) {
     if (!apply(command)) return failed;
     if (assumed)
       context.note({
@@ -591,8 +607,9 @@ function applyScreenOffer(
 }
 
 /**
- * Authors a screen's recorded rerolls on the final rows just applied, then the
- * room's Rarify charges the final screen could not take on its earlier screens.
+ * Authors a screen's recorded rerolls on the final rows just applied, unless
+ * they were authored with those rows, then the room's Rarify charges the final
+ * screen could not take on its earlier screens.
  */
 function applyTraitScreenRerolls(
   context: RunImportContext,
@@ -601,6 +618,12 @@ function applyTraitScreenRerolls(
   roomIndex: number,
   position: number,
 ): void {
+  if (value.kind === 'traits' && (value.rerolledScreens?.length ?? 0) > 0) {
+    const applied = { kind: 'ReplaceTraitOffer', trait, value } as const;
+    reportAuthoredScreenRerolls(context, roomIndex, position, trait, applied);
+    rarifyRerolledScreens(context, trait, value, roomIndex);
+    return;
+  }
   let rerolled: AuthoredTraitOffer | undefined;
   const applied = applyScreenRerolls(context, roomIndex, position, trait, (count) => {
     const screens = context.candidates().rerolledTraitScreensGuess(trait, value, count);
@@ -683,7 +706,8 @@ function answerTraitOfferScreens(context: RunImportContext, trait: TraitOfferAdd
     }
     const value = traitsOffer(context, screen);
     if (value === undefined) continue;
-    const result = applyScreenOffer(context, trait, value, record, ambiguous);
+    const rerollCount = traitScreenRerollCount(context, roomIndex, position);
+    const result = applyScreenOffer(context, trait, value, record, ambiguous, rerollCount);
     if (result.applied !== undefined) {
       context.used.add(key);
       applyTraitScreenRerolls(context, trait, result.applied, roomIndex, position);
@@ -691,7 +715,7 @@ function answerTraitOfferScreens(context: RunImportContext, trait: TraitOfferAdd
     }
     // The engine refused the Stone's extra pick; the screen's own pick may still stand.
     const plain = result.stone
-      ? applyScreenOffer(context, trait, value, record, ambiguous, false).applied
+      ? applyScreenOffer(context, trait, value, record, ambiguous, rerollCount, false).applied
       : undefined;
     if (plain !== undefined) {
       context.used.add(key);

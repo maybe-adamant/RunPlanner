@@ -120,11 +120,46 @@ export function applyScreenRerolls(
     });
     return false;
   }
-  if (typeof screen === 'number')
-    context.note({ area: 'reroll', reason: 'notInRecord', address, applied, record });
-  if (rerolls.ambiguous && typeof screen === 'number')
-    context.note({ area: 'reroll', reason: 'assumption', address, applied, record });
+  if (typeof screen === 'number') noteGuessedScreens(context, rerolls, roomIndex, address, applied);
   return true;
+}
+
+/** A trait screen's recorded reroll count in one record room. */
+export function traitScreenRerollCount(
+  context: RunImportContext,
+  roomIndex: number,
+  position: number,
+): number | undefined {
+  return roomScreenRerolls(context, roomIndex).counts.get(position);
+}
+
+/**
+ * Reports a trait screen's recorded rerolls already authored with its final
+ * rows, which only a guessed earlier screen made legal.
+ */
+export function reportAuthoredScreenRerolls(
+  context: RunImportContext,
+  roomIndex: number,
+  position: number,
+  address: SemanticAddress,
+  applied: ProjectCommand,
+): void {
+  context.used.add(`screenRerolls:${roomIndex}:${position}`);
+  noteGuessedScreens(context, roomScreenRerolls(context, roomIndex), roomIndex, address, applied);
+}
+
+/** The rerolled-away screens are guessed; a count placed by id order is an assumption too. */
+function noteGuessedScreens(
+  context: RunImportContext,
+  rerolls: RoomScreenRerolls,
+  roomIndex: number,
+  address: SemanticAddress,
+  applied: ProjectCommand,
+): void {
+  const record = { roomIndex, visit: 0 };
+  context.note({ area: 'reroll', reason: 'notInRecord', address, applied, record });
+  if (rerolls.ambiguous)
+    context.note({ area: 'reroll', reason: 'assumption', address, applied, record });
 }
 
 /**
