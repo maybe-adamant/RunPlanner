@@ -386,7 +386,7 @@ describe('OccurrenceRoomActions', () => {
         <SteadyGrowthEffectRow control={control} interactions={interactions} />
       </Provider>,
     );
-    const picker = await screen.findByRole('button', { name: 'Steady Growth target' });
+    const picker = await screen.findByRole('button', { name: 'Steady Growth' });
     await waitFor(() => expect(picker.getAttribute('aria-expanded')).toBe('true'));
     expect(picker.id).toBe(semanticOwnerControlElementId(outcome));
     const emptyInteraction = {
@@ -411,7 +411,7 @@ describe('OccurrenceRoomActions', () => {
       </Provider>,
     );
     await waitFor(() => expect(picker).toHaveProperty('disabled', true));
-    expect(screen.getByRole('button', { name: 'Steady Growth target' })).toBe(picker);
+    expect(screen.getByRole('button', { name: 'Steady Growth' })).toBe(picker);
     expect(hintOf(picker)).toBe('No eligible trait');
     expect(picker.getAttribute('aria-expanded')).toBe('false');
     application.dispose();
@@ -496,10 +496,10 @@ describe('OccurrenceRoomActions', () => {
         <SteadyGrowthEffectRow control={control} interactions={interactions} />
       </Provider>,
     );
-    expect(await screen.findByRole('button', { name: 'Steady Growth target' })).toBeTruthy();
-    expect(screen.getByLabelText('Steady Growth').getAttribute('data-action-accent')).toBe(
-      'automatic',
-    );
+    expect(await screen.findByRole('button', { name: 'Steady Growth' })).toBeTruthy();
+    expect(
+      screen.getByRole('listitem', { name: 'Steady Growth' }).getAttribute('data-action-accent'),
+    ).toBe('automatic');
     expect(screen.queryByText('No eligible trait')).toBeNull();
     expect(screen.queryByText('Needs repair')).toBeNull();
     await screen.findByRole('button', { name: 'Clear recorded target' }).then((button) =>

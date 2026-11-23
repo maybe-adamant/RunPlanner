@@ -98,7 +98,7 @@ export function SteadyGrowthEffectRow({
       }
       owner={control.address}
       model={domain?.picker ?? { sections: Object.freeze([]) }}
-      name="Steady Growth target"
+      name="Steady Growth"
       onOpenChange={onOpenChange}
       onSelect={(key) => executeIntent(interaction.intentFor(key))}
       open={open}
