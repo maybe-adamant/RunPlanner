@@ -511,6 +511,41 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
       rewardType: 'MaxManaDropBig',
     });
   });
+  it('keeps the first board offer of a Hub board door pressed in a later stay and entered', () => {
+    // N_Combat15 shows WeaponUpgrade until the sixth Hub visit presses it to Hera and enters
+    // it, so the first board drew WeaponUpgrade where the entry names a Boon, and N_Combat03's
+    // own door the Boon it gave N_Combat05.
+    const base = withReroll(surfaceWithEnchantress(14), 12, 'HubRewards', { Boon: -1 });
+    const record: RunRecord = {
+      ...base,
+      rooms: base.rooms.map((room, index) => {
+        const changed = (door: number, reward: { readonly type: string; lootName?: string }) => ({
+          ...room,
+          doors: room.doors.map((entry) => (entry.door === door ? { ...entry, reward } : entry)),
+        });
+        if (index < 12 && room.name === 'N_Hub') return changed(560705, { type: 'WeaponUpgrade' });
+        if (index !== 3) return room;
+        const side = changed(560755, { type: 'Boon', lootName: 'HeraUpgrade' });
+        return {
+          ...side,
+          entry: {
+            ...side.entry!,
+            rewardStores: { ...side.entry!.rewardStores, HubRewards: { SpellDrop: 1, Boon: 1 } },
+          },
+        };
+      }),
+    };
+    const imported = projectFromRunRecord(catalog, record);
+    // The walk reaches the last room; only the press's door is assumed.
+    expect(imported.report.entries.map(describeEntry)).toEqual([
+      'notInRecord previousRuns r- route@-',
+      'assumption reroll r12 hubDecision@N:hub',
+    ]);
+    expect(hubActions(imported.project)).toContainEqual(
+      expect.objectContaining({ kind: 'reroll', hubSlotKey: 'combat15' }),
+    );
+    expect(reward(imported.project, 'N-r13').offer).toEqual({ rewardType: 'WeaponUpgrade' });
+  });
   it('reports a door pressed twice in one restored Hub stay', () => {
     // The visit saves one door change, but the stores lose two draws: the first press's is lost.
     const base = withReroll(

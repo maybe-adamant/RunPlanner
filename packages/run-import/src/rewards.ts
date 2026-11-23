@@ -28,7 +28,10 @@ const supported = (evaluation: { readonly kind: string }): boolean => {
   return result.supported === true && (result.findings?.length ?? 0) === 0;
 };
 
-/** The reward a room's record names: the entered visit's own, else the door that offered it. */
+/**
+ * The reward a room's record names: the entered visit's own, else the door
+ * that offered it; a Hub board room's is its first board's door offer.
+ */
 export function recordedRoomOffer(
   context: RunImportContext,
   occurrenceId: string,
@@ -38,6 +41,9 @@ export function recordedRoomOffer(
   const visits = context.occurrences.visitsOf(occurrenceId);
   if (visits.length > 0) {
     const index = visits[0]!;
+    const firstBoard = firstBoardOffer(context, index);
+    if (firstBoard !== undefined)
+      return devotionByPick(context, firstBoard.offer, undefined, firstBoard.roomIndex);
     // A room entered without collecting keeps the offer its door showed.
     const source = context.record.rooms[index - 1];
     const offer =
@@ -57,6 +63,37 @@ export function recordedRoomOffer(
   return offer === undefined
     ? undefined
     : devotionByPick(context, offer, undefined, offered.roomIndex);
+}
+
+/**
+ * A Hub board room's door as the Hub's first board saved it, when the later
+ * board it was entered from saved another offer: the plan's reward is that
+ * first draw, and the later stay's press redraws it to the entered offer.
+ */
+function firstBoardOffer(
+  context: RunImportContext,
+  enteredIndex: number,
+): { readonly offer: ResolvedRewardOffer; readonly roomIndex: number } | undefined {
+  const biomeKey = context.occurrences.biomeOfRoom[enteredIndex];
+  const hub = context.catalog.biomeLayouts.byKey[biomeKey ?? '']?.progression;
+  const rooms = context.record.rooms;
+  if (hub?.kind !== 'hub' || rooms[enteredIndex - 1]?.name !== hub.restoreRoomGameName)
+    return undefined;
+  const slot = hub.slots.find((candidate) => candidate.roomGameName === rooms[enteredIndex]!.name);
+  const boardIndex = context.occurrences.biomeOfRoom.findIndex(
+    (key, index) => key === biomeKey && rooms[index]!.name === hub.restoreRoomGameName,
+  );
+  if (slot === undefined || boardIndex < 0 || boardIndex === enteredIndex - 1) return undefined;
+  const doorOffer = (roomIndex: number) =>
+    recordedOffer(
+      context.catalog,
+      rooms[roomIndex]!.doors.find((door) => door.door === slot.physicalDoorId)?.reward,
+    );
+  const first = doorOffer(boardIndex);
+  return first === undefined ||
+    JSON.stringify(first) === JSON.stringify(doorOffer(enteredIndex - 1))
+    ? undefined
+    : { offer: first, roomIndex: boardIndex };
 }
 
 /** The main room's visit that offered a side room's physical door, never entered. */
