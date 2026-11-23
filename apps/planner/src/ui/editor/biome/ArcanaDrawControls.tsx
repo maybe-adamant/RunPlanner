@@ -21,7 +21,8 @@ import { hintProps } from '@planner/ui/controls/hint';
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { keepsakeArtwork } from '@planner/ui/controls/keepsakes/keepsakeArtwork';
 import { ArcanaActivationEditor } from './ArcanaActivationEditor';
-import { TimelineRow } from './TimelineRow';
+import { ArtworkChip } from '../rewards/TimelineChip';
+import { TriggeredEffectLine } from './TriggeredEffectLine';
 
 /**
  * The Arcana cards a Judgment or Crystal Figurine activates, as chips in draw
@@ -165,13 +166,11 @@ export function JudgmentArcanaControl({
   );
   if (presentation === 'chip') return editor;
   return (
-    <TimelineRow
+    <TriggeredEffectLine
       aria-label={`Judgment — choose ${judgment.requiredCount} inactive Arcana cards`}
       compact={presentation === 'mark'}
-      editors={editor}
-      hooked
-      kind="effect"
-      label={<strong>Judgment</strong>}
+      outcome={editor}
+      source={<ArtworkChip icon={arcanaIconArtwork.CardDraw} label="Judgment" />}
     />
   );
 }
@@ -221,31 +220,16 @@ export function FigurineArcanaControl({
   );
   if (presentation === 'chip') return editor;
   return (
-    <TimelineRow
+    <TriggeredEffectLine
       aria-label={`Crystal Figurine — choose ${figurine.requiredCount} inactive Arcana cards`}
       compact={presentation === 'mark'}
-      editors={editor}
-      hooked
-      kind="effect"
-      label={
-        <strong>
-          <span className="row-reward-name">
-            <span
-              {...hintProps(figurine.rarity, undefined, figurine.rarity)}
-              aria-label={figurine.rarity}
-              className="timeline-chip"
-              data-chip-state="shown"
-              data-rarity={figurine.rarity}
-              role="img"
-            >
-              <ArtworkIcon
-                className="artwork-label-icon"
-                source={keepsakeArtwork.BossMetaUpgradeKeepsake}
-              />
-            </span>
-            Crystal Figurine
-          </span>
-        </strong>
+      outcome={editor}
+      source={
+        <ArtworkChip
+          icon={keepsakeArtwork.BossMetaUpgradeKeepsake}
+          label="Crystal Figurine"
+          rarity={figurine.rarity}
+        />
       }
     />
   );

@@ -3041,8 +3041,8 @@ describe('OccurrenceEncounterWorkbench', () => {
     expect(line().classList).toContain('timeline-row-notice');
     expect(line().hasAttribute('data-timeline-hook')).toBe(true);
     expect(line().previousElementSibling?.classList).not.toContain('timeline-row-notice');
-    // The line reads Restock beside the Travel Deal icon; its picker shows no label of its own.
-    expect(within(line()).getByText('Restock').tagName).toBe('STRONG');
+    // The line names Travel Deal on its icon; its picker shows no label of its own.
+    expect(within(line()).getByRole('img', { name: 'Travel Deal' })).toBeTruthy();
     expect(within(line()).queryByText('Item', { selector: 'label' })).toBeNull();
     await view.user.click(within(line()).getByRole('button', { name: 'Travel Deal Item' }));
     await view.user.click(

@@ -193,7 +193,7 @@ export function SpawnedLootRow({
         </span>
       }
       kind="continuation"
-      label={<strong>{label}</strong>}
+      label={<strong className="timeline-line-verb">{label}</strong>}
     />
   );
 }

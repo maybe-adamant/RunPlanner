@@ -180,6 +180,7 @@ export function TranscendentEmbryoBlessingLauncher({
             launcher={launcher}
             onClick={() => setOpen(true)}
             presentation={presentation}
+            ruled={false}
             target={target}
           />
         </SourceBadgedChip>

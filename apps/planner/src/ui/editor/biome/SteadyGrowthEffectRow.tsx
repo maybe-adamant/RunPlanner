@@ -14,7 +14,7 @@ import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteractionController } from '@planner/ui/controls/useWorkspaceInteraction';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { AutomaticEffectTarget } from './AutomaticEffectTarget';
-import { TimelineRow } from './TimelineRow';
+import { TriggeredEffectLine } from './TriggeredEffectLine';
 import { hintProps } from '@planner/ui/controls/hint';
 
 /** React owner for the automatic Steady Growth timeline effect. */
@@ -60,9 +60,42 @@ export function SteadyGrowthEffectRow({
     setManualOpen(nextOpen);
     if (!nextOpen && focused) setClosedAtNavigationRevision(semanticNavigationRevision);
   };
-  const target = (
+  const clear =
+    selected !== '' ? (
+      <button
+        aria-label="Clear recorded target"
+        className="quiet-action action-compact effect-repair-action"
+        disabled={domain?.selectedPossible !== false}
+        data-inactive={domain?.selectedPossible !== false || undefined}
+        {...hintProps(
+          domain?.selectedPossible === false
+            ? undefined
+            : 'Nothing to clear; the recorded choice is still possible.',
+        )}
+        onClick={() => executeIntent(interaction.intentFor(null))}
+        type="button"
+      >
+        Clear
+      </button>
+    ) : null;
+  return (
     <AutomaticEffectTarget
       disabledHint={domain?.emptyNoOp === true && selected === '' ? 'No eligible trait' : undefined}
+      line={
+        presentation === 'chip'
+          ? undefined
+          : ({ outcome, source }) => (
+              <TriggeredEffectLine
+                aria-label="Steady Growth"
+                aria-description="Automatic effect"
+                compact={presentation === 'mark'}
+                data-action-accent="automatic"
+                outcome={outcome}
+                placement={clear}
+                source={source}
+              />
+            )
+      }
       owner={control.address}
       model={domain?.picker ?? { sections: Object.freeze([]) }}
       name="Steady Growth target"
@@ -80,38 +113,6 @@ export function SteadyGrowthEffectRow({
               ...(control.settledRarity === undefined ? {} : { rarity: control.settledRarity }),
             }
       }
-    />
-  );
-  if (presentation === 'chip') return target;
-  return (
-    <TimelineRow
-      aria-label="Steady Growth"
-      aria-description="Automatic effect"
-      compact={presentation === 'mark'}
-      data-action-accent="automatic"
-      editors={target}
-      hooked
-      kind="effect"
-      placement={
-        selected !== '' ? (
-          <button
-            aria-label="Clear recorded target"
-            className="quiet-action action-compact effect-repair-action"
-            disabled={domain?.selectedPossible !== false}
-            data-inactive={domain?.selectedPossible !== false || undefined}
-            {...hintProps(
-              domain?.selectedPossible === false
-                ? undefined
-                : 'Nothing to clear; the recorded choice is still possible.',
-            )}
-            onClick={() => executeIntent(interaction.intentFor(null))}
-            type="button"
-          >
-            Clear
-          </button>
-        ) : null
-      }
-      label={<strong>Steady Growth</strong>}
     />
   );
 }

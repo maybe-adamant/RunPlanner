@@ -910,7 +910,7 @@ describe('Hermes Shrine workbench', () => {
     const travelDealLine = () => screen.getByRole('listitem', { name: 'Restock' });
     const line = travelDealLine();
     expect(line.previousElementSibling).toBe(sourceRow());
-    expect(within(line).getByText('Restock')).toBeTruthy();
+    expect(within(line).getByRole('img', { name: 'Travel Deal' })).toBeTruthy();
     expect(
       within(line).getByRole('button', { name: 'Hermes Shrine Travel Deal Item' }),
     ).toBeTruthy();

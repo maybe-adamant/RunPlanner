@@ -537,8 +537,10 @@ what the game did, such as what spawned or unlocked. Anything with a cause hangs
 under it, one line each and never merged: an action's spawn under the action, a
 room event's spawns, unlocks and settled outcomes (Steady Growth, Transcendent
 Embryo, Judgment, Crystal Figurine) under its marker, and a notice whose cause the
-Timeline does not show at its end. Select wheel is an action row; leaving the room
-is the last row. A moment rail under the room map marks the same moments in the
+Timeline does not show at its end. A spawn line reads as what spawned; an
+automatic effect's line (those settled outcomes and the Travel Deal restock)
+reads as triggered: the effect, named only by its icon, then what it settled.
+Select wheel is an action row; leaving the room is the last row. A moment rail under the room map marks the same moments in the
 same order, scrolling sideways when they outgrow it: each room event by its marker,
 narrow where it decides nothing, each action by the face of the thing it takes or
 uses (Unlock and Use marked on it), phases and cages as bands, and a caption naming
@@ -639,8 +641,8 @@ balance. Narrow timelines move a row's decisions to a second line.
 Purchase and collect rows carry no inner checkbox; their delete control
 removes the action, and a Rush row's delete control undoes only the rush. The
 row that triggers Travel Deal renders the refill's inventory controls as its
-second line, a Restock line: for a Shrine, the rush of the engine's refill
-source (the first initial rush made with Travel Deal); for a Well,
+second line, the Travel Deal's triggered Restock line: for a Shrine, the rush
+of the engine's refill source (the first initial rush made with Travel Deal); for a Well,
 its first purchase; for a World Shop, the
 purchase the refill entry names as its source. The line's control sets the
 restocked item as its own decision, which the restocked slot's map mark also

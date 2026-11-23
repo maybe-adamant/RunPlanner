@@ -14,11 +14,11 @@ import { keepsakeArtwork } from '@planner/ui/controls/keepsakes/keepsakeArtwork'
 import { hintProps } from '@planner/ui/controls/hint';
 import { ArtworkChip } from '../rewards/TimelineChip';
 import { TranscendentEmbryoBlessingLauncher } from '../rewards/TranscendentEmbryoBlessing';
-import { TimelineRow } from './TimelineRow';
+import { TriggeredEffectLine } from './TriggeredEffectLine';
 
 /**
- * React owner for the automatic Transcendent Embryo transformation: the Embryo it comes from,
- * then its blessing, which opens the blessing popup.
+ * React owner for the automatic Transcendent Embryo transformation: its triggered line, whose
+ * blessing opens the blessing popup.
  */
 export function TranscendentEmbryoEffectRow({
   control,
@@ -48,19 +48,12 @@ export function TranscendentEmbryoEffectRow({
   return presentation === 'chip' ? (
     blessing
   ) : (
-    <TimelineRow
+    <TriggeredEffectLine
       aria-label="Transcendent Embryo"
       aria-description="Automatic effect"
       compact={presentation === 'mark'}
       data-action-accent="automatic"
-      editors={
-        <span className="automatic-effect-target">
-          <ArtworkChip icon={keepsakeArtwork.RandomBlessingKeepsake} label="Transcendent Embryo" />
-          {blessing}
-        </span>
-      }
-      hooked
-      kind="effect"
+      outcome={blessing}
       placement={
         control.value === undefined ? null : (
           <ClearBlessing
@@ -69,7 +62,9 @@ export function TranscendentEmbryoEffectRow({
           />
         )
       }
-      label={<strong>Transcendent Embryo</strong>}
+      source={
+        <ArtworkChip icon={keepsakeArtwork.RandomBlessingKeepsake} label="Transcendent Embryo" />
+      }
     />
   );
 }

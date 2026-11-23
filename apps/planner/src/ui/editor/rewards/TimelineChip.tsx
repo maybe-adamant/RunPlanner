@@ -33,16 +33,20 @@ export function TimelineChip({ chip }: { readonly chip: WorkspaceTimelineChip })
 export function ArtworkChip({
   icon,
   label,
+  rarity,
 }: {
   readonly icon: ArtworkSource | undefined;
   readonly label: string;
+  /** The object's rarity, ringed on the chip and told on hover. */
+  readonly rarity?: string;
 }) {
   return (
     <span
-      {...hintProps(label, undefined, label)}
+      {...hintProps(label, rarity === undefined ? undefined : `${rarity} rarity`, label)}
       aria-label={label}
       className="timeline-chip"
       data-chip-state="shown"
+      {...(rarity === undefined ? {} : { 'data-rarity': rarity })}
       role="img"
     >
       <ArtworkIcon className="artwork-label-icon" source={icon} />

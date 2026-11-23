@@ -1,5 +1,4 @@
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
-import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import type { ReactNode } from 'react';
 import {
   requireWorkspaceInteraction,
@@ -7,9 +6,9 @@ import {
   type WorkspaceRoomActionRow,
 } from '@planner/projections/structured-workspace';
 import { RewardControlEditor } from '@planner/ui/editor/rewards/RewardControlEditor';
-import { TimelineRow } from '../TimelineRow';
+import { TriggeredEffectLine } from '../TriggeredEffectLine';
 import { HermesShrineSlotEditor, StygianWellSlotEditor } from './RoomInventoryPanel';
-import { SourceBadgedChip } from '@planner/ui/editor/rewards/TimelineChip';
+import { ArtworkChip, SourceBadgedChip } from '@planner/ui/editor/rewards/TimelineChip';
 import { OfferConditionMark } from '@planner/ui/feedback/OfferConditionMark';
 import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 
@@ -26,19 +25,13 @@ export function TravelDealLine({
   readonly line: NonNullable<WorkspaceRoomActionRow['travelDealLine']>;
 }) {
   return (
-    <TimelineRow
+    <TriggeredEffectLine
       aria-label="Restock"
-      hooked
-      notice
-      editors={<TravelDealRestock interactions={interactions} line={line} />}
       data-travel-deal-line=""
       kind="continuation"
-      label={
-        <>
-          <ArtworkIcon className="artwork-label-icon" source={traitIcon('RestockBoon')} />
-          <strong>Restock</strong>
-        </>
-      }
+      notice
+      outcome={<TravelDealRestock interactions={interactions} line={line} />}
+      source={<ArtworkChip icon={traitIcon('RestockBoon')} label="Travel Deal" />}
     />
   );
 }

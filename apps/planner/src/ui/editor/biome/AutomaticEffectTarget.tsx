@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { TraitRarity } from '@run-planner/engine/catalog-schema';
 import type { ContextualPickerModel } from '@planner/projections/contextual/contextualPicker';
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
@@ -20,11 +21,13 @@ export interface AutomaticEffectTargetValue {
 /**
  * An automatic effect's source icon, which opens its target picker, then the
  * target it reaches: before and after chips when it grew, one chip otherwise,
- * or an empty slot that opens the same picker. As a `chip` it is the target
- * alone, badged with its source, or the source icon, opening the picker.
+ * or an empty slot that opens the same picker. A `line` lays the two out as the
+ * effect's own Timeline line. As a `chip` it is the target alone, badged with
+ * its source, or the source icon, opening the picker.
  */
 export function AutomaticEffectTarget({
   disabledHint,
+  line,
   model,
   name,
   onOpenChange,
@@ -37,6 +40,9 @@ export function AutomaticEffectTarget({
 }: {
   /** Why the picker cannot open; its presence disables both the icon and the empty slot. */
   readonly disabledHint: string | undefined;
+  /** Lays out the source icon and the outcome; inline by default. */
+  readonly line?:
+    ((parts: { readonly source: ReactNode; readonly outcome: ReactNode }) => ReactNode) | undefined;
   readonly model: ContextualPickerModel<string>;
   /** What the source icon edits; it names the trigger and heads the picker. */
   readonly name: string;
@@ -92,60 +98,67 @@ export function AutomaticEffectTarget({
         </ContextualPickerPopover>
       </SourceBadgedChip>
     );
+  const source = (
+    <ContextualPickerPopover
+      choiceLabel={name}
+      heading={name}
+      itemIcon={(item) => traitIcon(item.value)}
+      model={model}
+      onOpenChange={(next) => onOpenChange(next && !interactionDisabled)}
+      onSelect={onSelect}
+      open={open && !interactionDisabled}
+      searchable
+    >
+      <button
+        aria-expanded={open && !interactionDisabled}
+        aria-haspopup="listbox"
+        aria-invalid={model.selected?.state === 'impossible' || undefined}
+        aria-label={name}
+        className="contextual-picker-trigger timeline-chip"
+        data-candidate-state={model.selected?.state ?? 'unspecified'}
+        disabled={interactionDisabled}
+        {...findingTarget}
+        // On its own line the icon is the effect's only name; inline, the target's is shown.
+        {...hintProps(
+          disabledHint ?? (line === undefined ? target?.label : name),
+          findings ?? model.selected?.explanations?.join(' '),
+          name,
+        )}
+        type="button"
+      >
+        <ArtworkIcon className="artwork-label-icon" source={sourceIcon} />
+      </button>
+    </ContextualPickerPopover>
+  );
+  const outcome =
+    target === undefined ? (
+      <button
+        aria-label={`Choose ${name}`}
+        className="timeline-chip"
+        data-chip-state="unset"
+        disabled={interactionDisabled}
+        onClick={() => onOpenChange(true)}
+        tabIndex={-1}
+        type="button"
+      />
+    ) : (
+      <span className="automatic-effect-outcome">
+        {before !== undefined && after !== undefined && before !== after ? (
+          <>
+            <TargetChip rarity={before} target={target} />
+            <span aria-hidden="true" className="row-reward-arrow">
+              →
+            </span>
+          </>
+        ) : null}
+        <TargetChip rarity={after} target={target} />
+      </span>
+    );
+  if (line !== undefined) return line({ source, outcome });
   return (
     <span className="automatic-effect-target">
-      <ContextualPickerPopover
-        choiceLabel={name}
-        heading={name}
-        itemIcon={(item) => traitIcon(item.value)}
-        model={model}
-        onOpenChange={(next) => onOpenChange(next && !interactionDisabled)}
-        onSelect={onSelect}
-        open={open && !interactionDisabled}
-        searchable
-      >
-        <button
-          aria-expanded={open && !interactionDisabled}
-          aria-haspopup="listbox"
-          aria-invalid={model.selected?.state === 'impossible' || undefined}
-          aria-label={name}
-          className="contextual-picker-trigger timeline-chip"
-          data-candidate-state={model.selected?.state ?? 'unspecified'}
-          disabled={interactionDisabled}
-          {...findingTarget}
-          {...hintProps(
-            disabledHint ?? target?.label,
-            findings ?? model.selected?.explanations?.join(' '),
-            name,
-          )}
-          type="button"
-        >
-          <ArtworkIcon className="artwork-label-icon" source={sourceIcon} />
-        </button>
-      </ContextualPickerPopover>
-      {target === undefined ? (
-        <button
-          aria-label={`Choose ${name}`}
-          className="timeline-chip"
-          data-chip-state="unset"
-          disabled={interactionDisabled}
-          onClick={() => onOpenChange(true)}
-          tabIndex={-1}
-          type="button"
-        />
-      ) : (
-        <span className="automatic-effect-outcome">
-          {before !== undefined && after !== undefined && before !== after ? (
-            <>
-              <TargetChip rarity={before} target={target} />
-              <span aria-hidden="true" className="row-reward-arrow">
-                →
-              </span>
-            </>
-          ) : null}
-          <TargetChip rarity={after} target={target} />
-        </span>
-      )}
+      {source}
+      {outcome}
     </span>
   );
 }

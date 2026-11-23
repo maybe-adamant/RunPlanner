@@ -116,6 +116,7 @@ export function ChipLauncher({
   launcher,
   onClick,
   presentation = 'row',
+  ruled = true,
   target,
 }: {
   readonly chipOpens?: boolean;
@@ -123,6 +124,8 @@ export function ChipLauncher({
   readonly contextReached: boolean;
   readonly launcher: WorkspaceLauncherPresentation;
   readonly onClick: () => void;
+  /** The rule parting the chips from their source; off where the line draws its own. */
+  readonly ruled?: boolean;
   readonly target: FindingMarkProps & { readonly id: string };
 }) {
   const chips = launcher.chips;
@@ -142,14 +145,14 @@ export function ChipLauncher({
   if (chipOpens && chips.length === 1)
     return (
       <span className="timeline-chip-group">
-        <SourceOptionsRule />
+        {ruled ? <SourceOptionsRule /> : null}
         {button('chip')}
       </span>
     );
   const removed = chips.filter((chip) => chip.state === 'removed').length;
   return (
     <span className="timeline-chip-group">
-      <SourceOptionsRule />
+      {ruled ? <SourceOptionsRule /> : null}
       {chips.map((chip, index) => (
         <Fragment key={`${chip.state}-${chip.key}-${index}`}>
           {removed > 0 && index === removed ? (

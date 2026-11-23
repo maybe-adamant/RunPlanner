@@ -1238,12 +1238,6 @@
   color: var(--muted);
 }
 
-.timeline-row-notice [data-timeline-cell='label'] strong {
-  color: var(--timeline-marker-text);
-  font-size: 0.8rem;
-  font-weight: 500;
-}
-
 /* An optional item is dashed; one not collected yet stays dim until hovered. */
 .timeline-chip[data-spawn-participation='optional'] {
   border: 1px dashed var(--border);
@@ -1545,6 +1539,16 @@
   > strong {
   color: #b4afbd;
   font-size: 0.82rem;
+  font-weight: 500;
+}
+
+/* A line's verb for what the game did, "Spawned" or "Triggered", reads the same on any row. */
+.timeline-row
+  > [data-timeline-cell='sentence']
+  > [data-timeline-cell='label']
+  > .timeline-line-verb {
+  color: var(--timeline-marker-text);
+  font-size: 0.8rem;
   font-weight: 500;
 }
 
@@ -1907,6 +1911,15 @@
 /* The Phial's Clear takes room only while it has something to clear. */
 .fountain-rarity-inline > .effect-repair-action[data-inactive] {
   display: none;
+}
+
+/* An automatic effect's icon, parted by a rule from what it settled. */
+.triggered-effect {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 
 /* An automatic effect's source icon opens its target picker; the target it reached follows. */

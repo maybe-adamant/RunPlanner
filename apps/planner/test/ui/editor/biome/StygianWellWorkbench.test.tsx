@@ -193,7 +193,7 @@ describe('Stygian Well workbench', () => {
     const line = screen.getByRole('listitem', { name: 'Restock' });
     // The line sits under the purchase of slot 2, named on its icon badge.
     expect(line.previousElementSibling).toBe(slotRow(2));
-    expect(within(line).getByText('Restock')).toBeTruthy();
+    expect(within(line).getByRole('img', { name: 'Travel Deal' })).toBeTruthy();
     const refillLabel = within(line).getByRole('button', {
       name: 'Stygian Well Travel Deal Item',
     }).textContent;
