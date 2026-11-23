@@ -1080,7 +1080,7 @@ function missingStepMessage(catalog: Catalog, finding: SemanticFinding): string 
     case 'batchRewardStoreMissing':
       return `Choose the reward pool for the doors${fromParent} first.`;
     case 'batchStateMissing':
-      return `Choose the Fields door roll${fromParent} first.`;
+      return `Choose the door roll${fromParent} first.`;
     case 'biomeFieldMissing':
       return typeof finding.evidence.fieldKey === 'string'
         ? `Choose the ${biomeFieldLabel(finding.evidence.fieldKey).toLowerCase()}${inBiome} first.`
@@ -1229,7 +1229,7 @@ function unavailableExplanation(
         evaluation.evidence.prerequisite.kind === 'batchRewardStore'
           ? 'reward pool'
           : evaluation.evidence.prerequisite.kind === 'fieldsCageOutcome'
-            ? 'Fields door roll'
+            ? 'door roll'
             : 'biome setting';
       return {
         kind: evaluation.evidence.kind,

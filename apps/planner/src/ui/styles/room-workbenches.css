@@ -2874,13 +2874,29 @@ button.timeline-chip {
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--finding) 70%, transparent);
 }
 
-/* The doors' reset, an icon sized like the rows' map buttons. */
+/* The doors' reset, a borderless icon sized like the rows' map buttons. */
 .door-rows-reset {
   width: 28px;
   min-width: 28px;
   height: 28px;
   min-height: 28px;
   padding: 0;
+  background: none;
+}
+
+.door-rows-reset,
+.door-rows-reset:hover:not(:disabled) {
+  border-color: transparent;
+}
+
+/* Slim rules part the doors table's columns: Door | Room | Reward | map. */
+.timeline-doors-detail
+  .door-rows:not([data-layout='two-line'])
+  :is(.door-row, .door-rows-header)
+  > :is(:nth-child(3), :nth-child(4), :last-child):not(:empty) {
+  align-self: stretch;
+  padding-left: 12px;
+  background: linear-gradient(var(--border), var(--border)) left center / 1px 55% no-repeat;
 }
 
 .hub-leave-segment[data-ready='false'] {

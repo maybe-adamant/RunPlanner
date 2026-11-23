@@ -543,7 +543,7 @@ describe('contextual option projection', () => {
       structural('targetMissing', { exitKey: 'exit2', parentGameName: 'F_Opening01' }),
     ]).toEqual([
       'Choose the reward pool for the doors from Opening 01 first.',
-      'Choose the Fields door roll in Erebus first.',
+      'Choose the door roll in Erebus first.',
       'Choose the rolled non-goal limit in Erebus first.',
       'Create the opening room in Erebus first.',
       'Open 2–3 Hub rooms in Erebus first; 1 open.',

@@ -482,7 +482,7 @@ function BatchExitRow({
 const missingTargetWaits = {
   awaitingPriorExit: "Select the earlier door's room first",
   awaitingBatchRewardStore: 'Select the reward pool first',
-  awaitingFieldsCageOutcome: 'Select the Fields door roll first',
+  awaitingFieldsCageOutcome: 'Select the door roll first',
 } as const;
 
 function BatchExitCells({
@@ -818,7 +818,7 @@ function BatchSettings({
             <CandidatePicker
               id={`${node.key}-fields-roll`}
               interaction={fields}
-              label="Fields door roll"
+              label="Door roll"
               labelNote={noteFor('doorRoll')}
               onReplace={(cageOutcome) => executeIntent(fields.intentFor(cageOutcome))}
               placeholder="Select roll"

@@ -1261,8 +1261,8 @@ describe('DecisionWorkbench', () => {
     });
     const view = renderDecisionWorkbench(project, 'Underworld', 'H', subjectForOwner(owner));
 
-    expect(screen.getByText('Fields door roll')).toBeTruthy();
-    expect(screen.queryByText('Choose the Fields door roll first.')).toBeNull();
+    expect(screen.getByText('Door roll')).toBeTruthy();
+    expect(screen.queryByText('Choose the door roll first.')).toBeNull();
     await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
     const options = within(screen.getByRole('listbox')).getAllByRole('option');
     const preboss = options.find(
@@ -1289,7 +1289,7 @@ describe('DecisionWorkbench', () => {
       firstNodeOfKind('ordinaryBatch'),
     );
 
-    const selector = screen.getByRole('button', { name: 'Fields door roll' });
+    const selector = screen.getByRole('button', { name: 'Door roll' });
     const fieldsEditor = selector.closest('.fields-batch-editor');
     expect(fieldsEditor).not.toBeNull();
     expect(selector.closest('.batch-reward-pool')).toBeNull();
@@ -1429,7 +1429,7 @@ describe('DecisionWorkbench', () => {
     const noteOn = (words: string) =>
       screen.getByRole('group', { name: words }).getAttribute('aria-description');
     // One hint, on the roll, tells the roll still happens without cages.
-    expect(noteOn('Fields door roll')).toContain('Rolled even when no room has cages.');
+    expect(noteOn('Door roll')).toContain('Rolled even when no room has cages.');
     expect(screen.queryByRole('group', { name: 'Cages per combat room' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Reward' })).toBeNull();
   });
@@ -1575,7 +1575,7 @@ describe('DecisionWorkbench', () => {
       subjectForOwner(owner),
     );
 
-    await view.user.click(screen.getByRole('button', { name: 'Fields door roll' }));
+    await view.user.click(screen.getByRole('button', { name: 'Door roll' }));
     const required = within(screen.getByRole('listbox')).getByText('Maximum');
     const requiredItem = required.closest('[cmdk-item]');
     expect(requiredItem?.getAttribute('data-candidate-state')).toBe('forced');
@@ -1611,7 +1611,7 @@ describe('DecisionWorkbench', () => {
     });
     const view = renderDecisionWorkbench(project, 'Underworld', 'H', subjectForOwner(owner));
 
-    const trigger = screen.getByRole('button', { name: 'Fields door roll' });
+    const trigger = screen.getByRole('button', { name: 'Door roll' });
     await view.user.click(trigger);
     const maximum = within(screen.getByRole('listbox')).getByText('Maximum');
     const item = maximum.closest('[cmdk-item]');
