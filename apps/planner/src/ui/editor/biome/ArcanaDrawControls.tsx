@@ -42,7 +42,7 @@ function ArcanaActivationChips({
   readonly name: string;
   readonly onEdit: () => void;
   readonly presentation: ControlPresentation;
-  /** The rarity the activated cards take, ringed on their chips. */
+  /** What draws the cards' own rarity, ringed on its chip; the cards stay plain. */
   readonly rarity?: string;
   readonly requiredCount: number;
   /** What draws the cards, which names it as one chip. */
@@ -56,7 +56,10 @@ function ArcanaActivationChips({
     return (
       <button
         {...launcher}
-        {...hintProps(control.value.map(label).join(', ') || undefined)}
+        {...hintProps(
+          control.value.map(label).join(', ') || undefined,
+          rarity === undefined ? undefined : `${rarity} rarity`,
+        )}
         aria-label={`Edit ${name}`}
         className="timeline-chip"
         data-chip-state={control.value.length === 0 ? 'unset' : 'shown'}
@@ -77,7 +80,6 @@ function ArcanaActivationChips({
             aria-label={card}
             className="timeline-chip"
             data-chip-state="shown"
-            data-rarity={rarity}
             key={`${key}-${index}`}
             role="img"
           >
@@ -225,7 +227,26 @@ export function FigurineArcanaControl({
       editors={editor}
       hooked
       kind="effect"
-      label={<strong>Crystal Figurine</strong>}
+      label={
+        <strong>
+          <span className="row-reward-name">
+            <span
+              {...hintProps(figurine.rarity, undefined, figurine.rarity)}
+              aria-label={figurine.rarity}
+              className="timeline-chip"
+              data-chip-state="shown"
+              data-rarity={figurine.rarity}
+              role="img"
+            >
+              <ArtworkIcon
+                className="artwork-label-icon"
+                source={keepsakeArtwork.BossMetaUpgradeKeepsake}
+              />
+            </span>
+            Crystal Figurine
+          </span>
+        </strong>
+      }
     />
   );
 }
