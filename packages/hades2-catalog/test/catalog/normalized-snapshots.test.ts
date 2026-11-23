@@ -4,11 +4,11 @@ import { catalog } from '@run-planner/hades2-catalog';
 
 const normalizedBiomeSnapshotHashes = [
   ['F', '6bb16e757411caba'],
-  ['G', 'cffbe36752e4f520'],
+  ['G', '61936860e0d7abe1'],
   ['H', '41c12154299dbf38'],
   ['I', '8f3d084a037d8264'],
   ['N', 'e02c193580415a08'],
-  ['O', 'e3f1bf1e73f13975'],
+  ['O', 'd2d5eb2391b9f2af'],
   ['P', 'd55e15370937953d'],
   ['Q', 'f26965b08fc7f55f'],
 ] as const;

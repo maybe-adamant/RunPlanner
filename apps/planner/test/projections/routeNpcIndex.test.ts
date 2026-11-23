@@ -126,6 +126,12 @@ function withoutArtemisPresentationMetadata(): Catalog {
   });
 }
 
+// The complete F/G route visits Narcissus's story room in G.
+const narcissusStoryGroup = {
+  presentationKey: 'Narcissus',
+  entries: [expect.objectContaining({ encounterKey: 'Story_Narcissus_01' })],
+};
+
 describe('route NPC index projection', () => {
   it('uses only the latest cumulative history ledger, preserving exact Artemis phase navigation', () => {
     const project = selectEncounter(createCompleteFGProject(), fArtemisPhase, 'ArtemisCombatF');
@@ -180,6 +186,7 @@ describe('route NPC index projection', () => {
             }),
           ],
         },
+        narcissusStoryGroup,
       ]);
     } finally {
       fixture.application.dispose();
@@ -208,6 +215,7 @@ describe('route NPC index projection', () => {
             }),
           ],
         },
+        narcissusStoryGroup,
       ]);
     } finally {
       fixture.application.dispose();
@@ -229,7 +237,7 @@ describe('route NPC index projection', () => {
         fixture.workspace.route,
       );
 
-      expect(index.groups).toHaveLength(1);
+      expect(index.groups.map((group) => group.presentationKey)).toEqual(['Artemis', 'Narcissus']);
       expect(index.groups[0]?.entries.map((entry) => entry.encounterKey)).toEqual([
         'ArtemisCombatF',
         'ArtemisCombatG',

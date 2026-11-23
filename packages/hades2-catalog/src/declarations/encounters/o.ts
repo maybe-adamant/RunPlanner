@@ -136,6 +136,7 @@ export const oEncounterDefinitions = [
     label: 'Circe story',
     kind: 'story',
     countsEncounterDepth: false,
+    npcPresentationKey: 'Circe',
     traitOfferProducer: { kind: 'traitOffer', giverKey: 'Circe' },
   },
   {

@@ -199,6 +199,7 @@ export const gEncounterDefinitions = [
     label: 'Narcissus story',
     kind: 'story',
     countsEncounterDepth: false,
+    npcPresentationKey: 'Narcissus',
     traitOfferProducer: { kind: 'traitOffer', giverKey: 'Narcissus' },
   },
   {
