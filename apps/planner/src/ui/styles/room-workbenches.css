@@ -3750,6 +3750,11 @@ span.hub-board-status-line {
   padding-top: 2px;
 }
 
+/* The last chip's badge overhangs into the rail, so the group stays centred under its tick. */
+.moment-rail-chips > :last-child {
+  margin-inline-end: 0;
+}
+
 .moment-rail-chips .artwork-label-icon {
   width: 18px;
   height: 18px;
