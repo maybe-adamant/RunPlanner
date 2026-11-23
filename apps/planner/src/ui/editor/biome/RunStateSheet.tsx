@@ -4,7 +4,7 @@ import { hexNodeArtwork } from '@planner/ui/artwork/hex-nodes/hexNodeArtwork';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { wellArtwork } from '@planner/ui/artwork/well/wellArtwork';
-import { arcanaArtwork } from '@planner/ui/controls/arcana-fear/arcanaArtwork';
+import { arcanaIconArtwork } from '@planner/ui/controls/arcana-fear/arcanaArtwork';
 import { fearArtwork } from '@planner/ui/controls/arcana-fear/fearArtwork';
 import { aspectArtwork } from '@planner/ui/controls/aspects/aspectArtwork';
 import { familiarArtwork } from '@planner/ui/controls/familiars/familiarArtwork';
@@ -69,7 +69,7 @@ function subjectIcon(subject: WorkspaceRunStateRowSubject): string | undefined {
     case 'wellItem':
       return wellArtwork[subject.key] ?? undefined;
     case 'arcanaCard':
-      return arcanaArtwork[subject.key];
+      return arcanaIconArtwork[subject.key];
     case 'fearVow':
       return fearArtwork[subject.key];
   }

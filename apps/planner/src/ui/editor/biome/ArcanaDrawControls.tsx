@@ -15,7 +15,7 @@ import {
 } from '@planner/state/editorSessionSlice';
 import { useAppDispatch, useAppSelector } from '@planner/state/store';
 import { useControlCopy, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
-import { arcanaArtwork } from '@planner/ui/controls/arcana-fear/arcanaArtwork';
+import { arcanaIconArtwork } from '@planner/ui/controls/arcana-fear/arcanaArtwork';
 import { ActionIcon } from '@planner/ui/controls/ActionIcon';
 import { hintProps } from '@planner/ui/controls/hint';
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
@@ -46,7 +46,7 @@ function ArcanaActivationChips({
   readonly rarity?: string;
   readonly requiredCount: number;
   /** What draws the cards, which names it as one chip. */
-  readonly source: { readonly icon: ArtworkSource | undefined; readonly card?: true };
+  readonly source: ArtworkSource | undefined;
 }) {
   const open = Math.max(0, requiredCount - control.value.length);
   const label = (key: string) =>
@@ -59,13 +59,12 @@ function ArcanaActivationChips({
         {...hintProps(control.value.map(label).join(', ') || undefined)}
         aria-label={`Edit ${name}`}
         className="timeline-chip"
-        {...(source.card === true ? { 'data-chip-shape': 'card' } : {})}
         data-chip-state={control.value.length === 0 ? 'unset' : 'shown'}
         data-rarity={rarity}
         onClick={onEdit}
         type="button"
       >
-        <ArtworkIcon className="artwork-label-icon" source={source.icon} />
+        <ArtworkIcon className="artwork-label-icon" source={source} />
       </button>
     );
   return (
@@ -77,13 +76,12 @@ function ArcanaActivationChips({
             {...hintProps(card, undefined, card)}
             aria-label={card}
             className="timeline-chip"
-            data-chip-shape="card"
             data-chip-state="shown"
             data-rarity={rarity}
             key={`${key}-${index}`}
             role="img"
           >
-            <ArtworkIcon className="artwork-label-icon" source={arcanaArtwork[key]} />
+            <ArtworkIcon className="artwork-label-icon" source={arcanaIconArtwork[key]} />
           </span>
         );
       })}
@@ -91,7 +89,6 @@ function ArcanaActivationChips({
         <span
           aria-hidden="true"
           className="timeline-chip"
-          data-chip-shape="card"
           data-chip-state="unset"
           key={`open-${index}`}
         />
@@ -151,7 +148,7 @@ export function JudgmentArcanaControl({
         onEdit={show}
         presentation={presentation}
         requiredCount={judgment.requiredCount}
-        source={{ icon: arcanaArtwork.CardDraw, card: true }}
+        source={arcanaIconArtwork.CardDraw}
       />
       {open && !copy ? (
         <ArcanaActivationEditor
@@ -207,7 +204,7 @@ export function FigurineArcanaControl({
         presentation={presentation}
         rarity={figurine.rarity}
         requiredCount={figurine.requiredCount}
-        source={{ icon: keepsakeArtwork.BossMetaUpgradeKeepsake }}
+        source={keepsakeArtwork.BossMetaUpgradeKeepsake}
       />
       {open && !copy ? (
         <ArcanaActivationEditor
