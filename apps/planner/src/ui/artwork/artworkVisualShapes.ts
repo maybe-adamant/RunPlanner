@@ -672,6 +672,7 @@ export const artworkVisualShapes: Readonly<
   'artwork/npcs/assets/Artemis.webp': [0.5, 0.5, 1],
   'artwork/npcs/assets/Athena.webp': [0.498, 0.5, 1],
   'artwork/npcs/assets/Chaos.webp': [0.498, 0.498, 0.996],
+  'artwork/npcs/assets/Charon.webp': [0.5, 0.5, 1],
   'artwork/npcs/assets/Circe.webp': [0.5, 0.5, 1],
   'artwork/npcs/assets/Dionysus.webp': [0.5, 0.5, 1],
   'artwork/npcs/assets/Echo.webp': [0.5, 0.5, 1],

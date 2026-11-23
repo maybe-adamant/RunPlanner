@@ -797,7 +797,7 @@ export type WorkspaceRoomIcon =
       readonly kind: 'combat' | 'empty' | 'fountain' | 'boss' | 'hub';
       readonly biomeKey: string;
     }
-  /** `keepsakeRack`: a Postboss room, shown by its Keepsake Rack. */
+  /** `shop`: a room hosting the World Shop, shown by Charon; `keepsakeRack`: a Postboss room, shown by its Keepsake Rack. */
   | { readonly kind: 'shop' | 'chaos' | 'contract' | 'keepsakeRack' }
   /** The next biome, entered from a Postboss, shown by the biome's own icon. */
   | { readonly kind: 'nextBiome'; readonly biomeKey: string }

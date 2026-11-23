@@ -5,7 +5,6 @@ import { emptyRoomArtwork } from '@planner/ui/artwork/empty-rooms/emptyRoomArtwo
 import { hubRoomArtwork } from '@planner/ui/artwork/hub-rooms/hubRoomArtwork';
 import { minibossIcon } from '@planner/ui/artwork/encounterArtwork';
 import { npcArtwork } from '@planner/ui/artwork/npcs/npcArtwork';
-import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { biomeIcon, fountainIcon } from '@planner/ui/artwork/roomArtwork';
 import { roomObjectArtwork } from '@planner/ui/artwork/room-objects/roomObjectArtwork';
 
@@ -25,8 +24,9 @@ export function roomKindIcon(room: WorkspaceRoomIcon): string | undefined {
       return fountainIcon(room.biomeKey);
     case 'boss':
       return bossIcon(room.biomeKey);
+    // The World Shop is Charon's; its Shop reward chip names what the room offers.
     case 'shop':
-      return rewardIcon('Shop');
+      return npcArtwork.Charon ?? undefined;
     case 'chaos':
       return npcArtwork.Chaos ?? undefined;
     case 'contract':

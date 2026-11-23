@@ -3,6 +3,7 @@ import iconArachne from './assets/Arachne.webp';
 import iconArtemis from './assets/Artemis.webp';
 import iconAthena from './assets/Athena.webp';
 import iconChaos from './assets/Chaos.webp';
+import iconCharon from './assets/Charon.webp';
 import iconCirce from './assets/Circe.webp';
 import iconDionysus from './assets/Dionysus.webp';
 import iconEcho from './assets/Echo.webp';
@@ -15,12 +16,13 @@ import iconNarcissus from './assets/Narcissus.webp';
 import iconNemesis from './assets/Nemesis.webp';
 import iconZagreus from './assets/Zagreus.webp';
 
-/** NPC portraits by NPC key (catalog story and field NPCs, Chaos, Eris and Zagreus); `null` marks a key with no icon yet. */
+/** NPC portraits by NPC key (catalog story and field NPCs, Chaos, Charon, Eris and Zagreus); `null` marks a key with no icon yet. */
 export const npcArtwork: Readonly<Record<string, string | null>> = {
   Arachne: iconArachne,
   Artemis: iconArtemis,
   Athena: iconAthena,
   Chaos: iconChaos,
+  Charon: iconCharon,
   Circe: iconCirce,
   Dionysus: iconDionysus,
   Echo: iconEcho,

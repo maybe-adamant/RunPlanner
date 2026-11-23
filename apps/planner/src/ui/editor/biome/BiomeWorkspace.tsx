@@ -323,8 +323,7 @@ function railRewardIcons(
   biomeKey: string,
   target: WorkspaceRailSelectedTarget,
 ): readonly (ArtworkSource | undefined)[] {
-  // A shop room already shows Shop as its room icon.
-  if (target.shop === true) return target.roomIcon.kind === 'shop' ? [] : [rewardIcon('Shop')];
+  if (target.shop === true) return [rewardIcon('Shop')];
   if (target.clockworkGoalsRemaining !== undefined)
     return [clockworkCountdownArtwork[String(target.clockworkGoalsRemaining)] ?? undefined];
   if (target.roomRewards.length === 0) {
