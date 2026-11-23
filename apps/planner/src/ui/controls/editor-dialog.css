@@ -199,12 +199,12 @@
 }
 
 .assessment-issue-button.editor-dialog-finding[data-tone='incomplete'] {
-  background: color-mix(in srgb, var(--attention) 8%, transparent);
-  border-color: color-mix(in srgb, var(--attention) 40%, transparent);
+  background: color-mix(in srgb, var(--selection-accent) 8%, transparent);
+  border-color: color-mix(in srgb, var(--selection-accent) 40%, transparent);
 }
 
 .assessment-issue-button.editor-dialog-finding[data-tone='incomplete']:hover {
-  border-color: color-mix(in srgb, var(--attention) 70%, transparent);
+  border-color: color-mix(in srgb, var(--selection-accent) 70%, transparent);
 }
 
 @container (max-width: 34rem) {

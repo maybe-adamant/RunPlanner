@@ -106,7 +106,7 @@
 }
 
 .home-nav-note {
-  color: var(--attention);
+  color: var(--selection-accent);
   font-size: 0.74rem;
   font-weight: 650;
 }
@@ -425,7 +425,7 @@ button.home-slot-name {
 }
 
 .home-status-text[data-tone='warning'] {
-  color: var(--attention);
+  color: var(--selection-accent);
 }
 
 .home-status-text[data-tone='error'] {
@@ -831,9 +831,9 @@ button.home-slot-name {
   justify-content: space-between;
   gap: 10px;
   padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--attention) 42%, transparent);
+  border: 1px solid color-mix(in srgb, var(--selection-accent) 42%, transparent);
   border-radius: 8px;
-  color: var(--attention);
+  color: var(--selection-accent);
 }
 
 .send-unavailable p {
@@ -1556,7 +1556,7 @@ button.home-slot-name {
 }
 
 .recent-run-outcome[data-tone='attention'] {
-  color: var(--attention);
+  color: var(--selection-accent);
 }
 
 /* One width for every status, so a row's chip never moves its neighbours. */

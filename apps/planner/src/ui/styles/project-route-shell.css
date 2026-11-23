@@ -1866,7 +1866,7 @@ label.draft-row-label {
   grid-column: 1 / -1;
   min-height: 1.4em;
   margin: 0;
-  color: var(--attention);
+  color: var(--selection-accent);
   font-size: 0.9em;
 }
 

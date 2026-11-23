@@ -7,12 +7,12 @@
   --legend-exit: #f0a35e;
   --legend-side-door: #e8e4da;
   --legend-chaos: #e879c6;
-  --legend-anchor: #a6d84f;
+  /* Anchors only help place things, so they stay a quiet grey. */
+  --legend-anchor: #8e8b97;
   --legend-cage: #00e5ff;
   /* Cocoons (G) never share a map with Fields cages, so they share its cyan. */
   --legend-cocoon: #00e5ff;
   --legend-pickup: #e8e4da;
-  --legend-selection: #f5d386;
   --hub-perfect: #49c8dc;
   --hub-good: #4bb36f;
   --hub-bad: #c9485a;
@@ -66,7 +66,7 @@
 .cocoon-map-marker:hover,
 .cocoon-map-marker[aria-pressed='true'] {
   background: rgb(17 25 35 / 88%);
-  outline: 3px solid var(--legend-selection);
+  outline: 3px solid var(--selection-accent);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px #101116;
 }
@@ -175,7 +175,7 @@
 }
 
 .room-map-scroll:focus-visible {
-  outline: 2px solid #e2b971;
+  outline: 2px solid var(--selection-accent);
   outline-offset: 2px;
 }
 
@@ -268,7 +268,7 @@
 }
 
 .hub-map-marker[data-open='true'] {
-  border-color: var(--legend-selection);
+  border-color: var(--selection-accent);
   box-shadow:
     0 0 0 2px #355d4c,
     0 2px 8px rgb(0 0 0 / 48%);
@@ -284,7 +284,7 @@
 
 .hub-map-marker:focus-visible {
   z-index: 2;
-  outline: 3px solid var(--legend-selection);
+  outline: 3px solid var(--selection-accent);
   outline-offset: 2px;
 }
 
@@ -393,7 +393,7 @@
 /* The door a picked visit will enter from the board shown. */
 .hub-timeline-map-marker[data-pending='true'] {
   z-index: 2;
-  outline: 3px dashed var(--legend-selection);
+  outline: 3px dashed var(--selection-accent);
   outline-offset: 2px;
 }
 
@@ -472,7 +472,7 @@
   --chip-y: -100%;
 }
 
-/* Anchors: a ring like a closed door's, in their own lime. */
+/* Anchors: a ring like a closed door's, in quiet grey. */
 .room-map-point {
   width: max(2.6%, 16px);
   aspect-ratio: 1;
@@ -648,7 +648,7 @@
 .room-map-point[data-preview] {
   z-index: 3;
   opacity: 1;
-  outline: 3px dashed var(--legend-selection);
+  outline: 3px dashed var(--selection-accent);
   outline-offset: 3px;
   scale: 1.2;
 }
@@ -740,7 +740,7 @@
 }
 
 .room-map-entry[data-chosen] > svg {
-  filter: drop-shadow(0 0 5px var(--legend-selection)) drop-shadow(0 1px 2px rgb(0 0 0 / 80%));
+  filter: drop-shadow(0 0 5px var(--selection-accent)) drop-shadow(0 1px 2px rgb(0 0 0 / 80%));
 }
 
 .room-map-entry[data-dim] {
@@ -751,7 +751,7 @@
   z-index: 3;
   opacity: 1;
   border-radius: 50%;
-  outline: 3px dashed var(--legend-selection);
+  outline: 3px dashed var(--selection-accent);
   outline-offset: 3px;
 }
 
@@ -873,14 +873,14 @@
   bottom: -14px;
   width: 26px;
   height: auto;
-  filter: drop-shadow(0 0 5px var(--legend-selection)) drop-shadow(0 1px 2px rgb(0 0 0 / 80%));
+  filter: drop-shadow(0 0 5px var(--selection-accent)) drop-shadow(0 1px 2px rgb(0 0 0 / 80%));
   user-select: none;
 }
 
 /* The taken door: a solid ring; dashed rings are previews. */
 .room-map-door[data-taken] {
   z-index: 2;
-  outline: 2px solid var(--legend-selection);
+  outline: 2px solid var(--selection-accent);
   outline-offset: 2px;
 }
 
@@ -899,7 +899,7 @@
 .room-map-door[data-preview] {
   z-index: 3;
   opacity: 1;
-  outline: 3px dashed var(--legend-selection);
+  outline: 3px dashed var(--selection-accent);
   outline-offset: 3px;
   scale: 1.2;
 }

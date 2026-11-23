@@ -184,27 +184,27 @@ button.route-index-row:hover {
 }
 
 :is(.route-index-chip, .route-index-rarity)[data-rarity='Common'] {
-  --rarity: #bdb9c4;
+  --rarity: var(--rarity-common);
 }
 
 :is(.route-index-chip, .route-index-rarity)[data-rarity='Rare'] {
-  --rarity: #4f8fe8;
+  --rarity: var(--rarity-rare);
 }
 
 :is(.route-index-chip, .route-index-rarity)[data-rarity='Epic'] {
-  --rarity: #a65be0;
+  --rarity: var(--rarity-epic);
 }
 
 :is(.route-index-chip, .route-index-rarity)[data-rarity='Heroic'] {
-  --rarity: #e0554f;
+  --rarity: var(--rarity-heroic);
 }
 
 :is(.route-index-chip, .route-index-rarity)[data-rarity='Legendary'] {
-  --rarity: #f0a33a;
+  --rarity: var(--rarity-legendary);
 }
 
 :is(.route-index-chip, .route-index-rarity)[data-rarity='Duo'] {
-  --rarity: #9bd94c;
+  --rarity: var(--rarity-duo);
 }
 
 .route-index-chip[data-rarity] {

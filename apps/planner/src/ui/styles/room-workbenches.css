@@ -883,7 +883,7 @@
 .timeline-row {
   /* Space above the row, past the list's row gap. */
   --timeline-row-lead: 0px;
-  --timeline-row-stripe: var(--timeline-stripe);
+  --timeline-row-stripe: var(--timeline-spine);
   /* A dashed stripe, for the rows that paint it as their background image. */
   --timeline-dashed-stripe: repeating-linear-gradient(
     to bottom,
@@ -916,11 +916,11 @@
 
 /* The row the room map shows, like a Hub segment's pressed label. */
 .room-action-list > .timeline-row[data-map-shown] {
-  background-color: rgb(245 211 134 / 7%);
+  background-color: color-mix(in srgb, var(--selection-accent) 7%, transparent);
 }
 
 .room-action-list > .timeline-row[data-map-shown] [data-timeline-cell='label'] {
-  color: #f5d386;
+  color: var(--selection-accent);
 }
 
 /* A card's connector tick runs from the spine to its left edge. */
@@ -1771,14 +1771,13 @@
 
 /*
  * Timeline palette: neutral rows and markers; a row's kind shows only on its stripe,
- * its live-row bracket and the legend, by hue and by line style.
+ * its live-row bracket and the legend, by lightness and by line style.
  */
 :root {
-  --legend-required: #a98bf0;
-  --legend-optional: #6fa8ec;
+  /* Required is the Timeline's strongest line, near-white and solid; optional is grey and dashed. */
+  --legend-required: #e8e4da;
+  --legend-optional: #8e8b97;
   --timeline-card: #191a20;
-  --timeline-card-border: #34353e;
-  --timeline-stripe: #4b4c58;
   --timeline-spine: #4b4c58;
   --timeline-node: #8e8b97;
   --timeline-marker-text: #b8b3c1;
@@ -2429,12 +2428,12 @@ button.doors-moment-trigger[data-has-findings] {
 }
 
 .doors-moment-trigger .timeline-door-chip[data-missing] {
-  border-color: color-mix(in srgb, var(--attention) 60%, transparent);
-  background: color-mix(in srgb, var(--attention) 9%, transparent);
+  border-color: color-mix(in srgb, var(--selection-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--selection-accent) 9%, transparent);
 }
 
 .doors-moment-trigger .timeline-door-chip[data-missing] .timeline-door-chip-blank {
-  color: var(--attention);
+  color: var(--selection-accent);
   font-weight: 700;
 }
 
@@ -2664,27 +2663,27 @@ button.timeline-chip {
 }
 
 .timeline-chip[data-rarity='Common'] {
-  border-color: #bdb9c4;
+  border-color: var(--rarity-common);
 }
 
 .timeline-chip[data-rarity='Rare'] {
-  border-color: #4f8fe8;
+  border-color: var(--rarity-rare);
 }
 
 .timeline-chip[data-rarity='Epic'] {
-  border-color: #a65be0;
+  border-color: var(--rarity-epic);
 }
 
 .timeline-chip[data-rarity='Heroic'] {
-  border-color: #e0554f;
+  border-color: var(--rarity-heroic);
 }
 
 .timeline-chip[data-rarity='Legendary'] {
-  border-color: #f0a33a;
+  border-color: var(--rarity-legendary);
 }
 
 .timeline-chip[data-rarity='Duo'] {
-  border-color: #9bd94c;
+  border-color: var(--rarity-duo);
 }
 
 /* An unset chip is an empty slot. */
@@ -3009,7 +3008,7 @@ span.hub-board-status-line {
 }
 
 .hub-door-row[data-linked='true'] {
-  background: rgb(245 211 134 / 8%);
+  background: color-mix(in srgb, var(--selection-accent) 8%, transparent);
 }
 
 .hub-door-row[data-recent='true'] {
@@ -3018,14 +3017,14 @@ span.hub-board-status-line {
 
 @keyframes hub-door-row-recent {
   from {
-    background: rgb(245 211 134 / 28%);
+    background: color-mix(in srgb, var(--selection-accent) 28%, transparent);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hub-door-row[data-recent='true'] {
     animation: none;
-    background: rgb(245 211 134 / 8%);
+    background: color-mix(in srgb, var(--selection-accent) 8%, transparent);
   }
 }
 
@@ -3100,8 +3099,8 @@ span.hub-board-status-line {
 }
 
 .hub-spine .hub-segment[data-selected='true'] {
-  --hub-stripe: #f5d386;
-  background: rgb(245 211 134 / 5%);
+  --hub-stripe: var(--selection-accent);
+  background: color-mix(in srgb, var(--selection-accent) 5%, transparent);
 }
 
 /* A stay's rerolls hang under its header, along a dashed guide. */
@@ -3252,7 +3251,7 @@ span.hub-board-status-line {
 }
 
 .hub-segment-select[aria-pressed='true'] {
-  color: #f5d386;
+  color: var(--selection-accent);
 }
 
 .hub-spine > .hub-timeline-row {
@@ -3576,7 +3575,7 @@ span.hub-board-status-line {
 }
 
 .moment-rail-track:focus-visible {
-  outline: 2px solid var(--legend-selection);
+  outline: 2px solid var(--selection-accent);
   outline-offset: 2px;
 }
 
@@ -3621,8 +3620,8 @@ span.hub-board-status-line {
 }
 
 .moment-rail-tick[data-selected] {
-  background: rgb(245 211 134 / 11%);
-  box-shadow: inset 0 0 0 1px rgb(245 211 134 / 35%);
+  background: color-mix(in srgb, var(--selection-accent) 11%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--selection-accent) 35%, transparent);
 }
 
 .moment-rail-face {
@@ -3698,12 +3697,12 @@ span.hub-board-status-line {
 }
 
 .moment-rail-tick[data-selected] .moment-rail-face {
-  color: var(--legend-selection);
+  color: var(--selection-accent);
 }
 
 .moment-rail-tick[data-selected] .moment-rail-end,
 .moment-rail-tick[data-selected] .moment-rail-plain {
-  background: var(--legend-selection);
+  background: var(--selection-accent);
 }
 
 /* The tick's node on the axis: a small dot, a filled pin when selected. */
@@ -3725,7 +3724,7 @@ span.hub-board-status-line {
 .moment-rail-tick[data-selected] .moment-rail-node {
   width: 10px;
   height: 10px;
-  background: var(--legend-selection);
+  background: var(--selection-accent);
 }
 
 .moment-rail-chips {
@@ -3780,7 +3779,7 @@ span.hub-board-status-line {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--legend-selection);
+  color: var(--selection-accent);
   font-weight: 600;
 }
 
@@ -3789,7 +3788,7 @@ span.hub-board-status-line {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--legend-selection);
+  background: var(--selection-accent);
   content: '';
 }
 
@@ -3800,7 +3799,7 @@ span.hub-board-status-line {
 
 /* A Timeline row holding the control whose map point is under the pointer takes the map row's tint. */
 .room-action-list > .timeline-row:has([data-map-pointed]) {
-  background-color: rgb(245 211 134 / 7%);
+  background-color: color-mix(in srgb, var(--selection-accent) 7%, transparent);
 }
 
 /* A point under the pointer rings like a previewed one. */
@@ -3950,14 +3949,15 @@ span.hub-board-status-line {
 }
 
 /*
- * The live row: what can be done next, in its groups. A dashed ivory card with a faint hatch,
- * not yet authored; its chips stay dim until the row is hovered or focused.
+ * The live row: what can be done next, in its groups. A dotted card with a faint hatch, not
+ * yet authored, quieter than its groups' brackets; its chips stay dim until the row is
+ * hovered or focused.
  */
 .timeline-row.timeline-live-row {
   --timeline-row-lead: 10px;
   --timeline-row-stripe: transparent;
   border-radius: 4px;
-  outline: 1.5px dashed #a59f8f;
+  outline: 1.5px dotted #6a6873;
   outline-offset: -1.5px;
   box-shadow: none;
   background-image: repeating-linear-gradient(
@@ -3970,7 +3970,7 @@ span.hub-board-status-line {
 }
 
 .timeline-row.timeline-live-row:is(:hover, :focus-within) {
-  outline-color: #cfc8b6;
+  outline-color: #9a97a3;
 }
 
 /* The live row has no gold or trash: its groups run to the row's end. */

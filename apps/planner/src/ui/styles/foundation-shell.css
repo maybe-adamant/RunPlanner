@@ -51,10 +51,18 @@
   /* Amber kept clear of the currency and selection gold. */
   --warning: #ec9a62;
   --text: #ede8df;
-  /* Gold of chosen values: selected radios and checkboxes, focus and selected offer cards. */
-  --selection-accent: #e2b971;
-  /* The same gold marking incomplete or unassessed state that asks for attention. */
-  --attention: #e2b971;
+  /*
+   * The one gold: chosen values, selection, focus and previews on the Timeline and the map,
+   * and incomplete or unassessed state that asks for attention.
+   */
+  --selection-accent: #edc778;
+  /* The game's rarity rings, used wherever a rarity is drawn. */
+  --rarity-common: #bdb9c4;
+  --rarity-rare: #4f8fe8;
+  --rarity-epic: #a65be0;
+  --rarity-heroic: #e0554f;
+  --rarity-legendary: #f0a33a;
+  --rarity-duo: #9bd94c;
   /* Red of finding marks and invalid states. */
   --finding: #da7373;
   /* Lavender of the plan's end: the end room and the rooms past it. */
@@ -423,9 +431,9 @@ input[type='checkbox']:checked:disabled {
 }
 
 .status-badge[data-tone='incomplete'] {
-  border-color: color-mix(in srgb, var(--attention) 42%, transparent);
-  color: var(--attention);
-  background: color-mix(in srgb, var(--attention) 9%, transparent);
+  border-color: color-mix(in srgb, var(--selection-accent) 42%, transparent);
+  color: var(--selection-accent);
+  background: color-mix(in srgb, var(--selection-accent) 9%, transparent);
 }
 
 .status-badge[data-tone='invalid'] {
