@@ -665,4 +665,71 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
     ]);
     expect(mismatchLines(imported.report)).toEqual([]);
   });
+
+  it("authors a bought boon's rerolled final rows no first screen shows after a guessed earlier screen", () => {
+    // The live Underworld recording through F_PreBoss01 with The Champions held
+    // in Strength's place, and the World Shop's bought Apollo boon rerolled once
+    // to rows without Apollo's unheld core boons, Vow of Denial banning the rest.
+    const record = throughRoom(fixture('underworld-live'), 11);
+    const row = (name: string, rarity: string, chosen = false) => ({ name, rarity, chosen });
+    const imported = projectFromRunRecord(catalog, {
+      ...record,
+      loadout: {
+        ...record.loadout,
+        arcana: record.loadout.arcana.map((card) =>
+          card.name === 'LowHealthBonus' ? { name: 'ScreenReroll', level: 3 } : card,
+        ),
+      },
+      rooms: record.rooms.map((room, index) =>
+        index !== 11
+          ? room
+          : {
+              ...room,
+              spentRerolls: { '1': 1 },
+              bannedTraits: ['PerfectDamageBonusBoon', 'ElementalRallyBoon'],
+              traitScreens: [
+                {
+                  giver: 'ApolloUpgrade',
+                  options: [
+                    row('ApolloExCastBoon', 'Common', true),
+                    row('PerfectDamageBonusBoon', 'Common'),
+                    row('ElementalRallyBoon', 'Epic'),
+                  ],
+                },
+              ],
+              traits: {
+                ...room.traits,
+                acquired: room.traits.acquired.map((trait) =>
+                  trait.name === 'ApolloSprintBoon'
+                    ? { ...trait, name: 'ApolloExCastBoon', rarity: 'Common' }
+                    : trait,
+                ),
+              },
+            },
+      ),
+    });
+    expect(imported.kind).toBe('complete');
+    const state = occurrence(imported.project, 'F-r11').state;
+    expect(
+      'shop' in state
+        ? state.shop?.offers['Boon']?.reward?.traitOffersByAcquisitionRole['source']
+        : undefined,
+    ).toMatchObject({
+      options: [
+        { traitKey: 'ApolloExCastBoon', rarity: 'Common' },
+        { traitKey: 'PerfectDamageBonusBoon', rarity: 'Common' },
+        { traitKey: 'ElementalRallyBoon', rarity: 'Epic' },
+      ],
+      selectedOptionKey: 'option1',
+      rerolledScreens: [expect.anything()],
+    });
+    expect(
+      imported.report.entries
+        .filter((entry) => entry.record?.roomIndex === 11)
+        .filter((entry) => entry.area === 'traitOffer' || entry.area === 'reroll')
+        .map(describeEntry),
+    ).toEqual([
+      'notInRecord reroll r11 traitOffer@F-r11:source -> ReplaceTraitOffer(F-r11 ApolloExCastBoon|PerfectDamageBonusBoon|ElementalRallyBoon#option1)',
+    ]);
+  });
 });
