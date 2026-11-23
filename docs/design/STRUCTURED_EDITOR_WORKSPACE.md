@@ -540,7 +540,7 @@ Embryo, Judgment, Crystal Figurine) under its marker, and a notice whose cause t
 Timeline does not show at its end. A spawn line reads as what spawned; an
 automatic effect's line (those settled outcomes and the Travel Deal restock)
 reads as triggered: the effect, named only by its icon, then what it settled,
-which is the control that edits it.
+whose chosen part (a target, a blessing) is the control that edits it.
 Select wheel is an action row; leaving the room is the last row. A moment rail under the room map marks the same moments in the
 same order, scrolling sideways when they outgrow it: each room event by its marker,
 narrow where it decides nothing, each action by the face of the thing it takes or

@@ -20,10 +20,10 @@ export interface AutomaticEffectTargetValue {
 
 /**
  * An automatic effect's source icon, then the target it reaches: before and after chips when
- * it grew, one chip otherwise, or an empty slot. The outcome is the control: its reached chip,
- * or the empty slot before one is chosen, opens the target picker; the icon and the before chip
- * only show. A `line` lays the two out as the effect's own Timeline line. As a `chip` it is the
- * target alone, badged with its source, or the source icon, opening the picker.
+ * it grew, one chip otherwise, or an empty slot. The target is the choice: its chip at its
+ * rarity before, or the empty slot before one is chosen, opens the target picker; the icon and
+ * the grown result only show. A `line` lays the two out as the effect's own Timeline line. As a
+ * `chip` it is the result alone, badged with its source, or the source icon, opening the picker.
  */
 export function AutomaticEffectTarget({
   disabledHint,
@@ -39,18 +39,18 @@ export function AutomaticEffectTarget({
   sourceName,
   target,
 }: {
-  /** Why the picker cannot open; its presence disables the outcome. */
+  /** Why the picker cannot open; its presence disables the target chip. */
   readonly disabledHint: string | undefined;
   /** Lays out the source icon and the outcome; inline by default. */
   readonly line?:
     ((parts: { readonly source: ReactNode; readonly outcome: ReactNode }) => ReactNode) | undefined;
   readonly model: ContextualPickerModel<string>;
-  /** What the outcome sets; it names the trigger and heads the picker. */
+  /** What the target chip chooses; it names the trigger and heads the picker. */
   readonly name: string;
   readonly onOpenChange: (open: boolean) => void;
   readonly onSelect: (key: string) => void;
   readonly open: boolean;
-  /** The outcome the target belongs to; its findings mark the outcome. */
+  /** The outcome the target belongs to; its findings mark the target chip. */
   readonly owner: SemanticAddress;
   readonly presentation?: ControlPresentation;
   readonly sourceIcon: ArtworkSource | undefined;
@@ -63,6 +63,9 @@ export function AutomaticEffectTarget({
   const after = target?.rarity?.after;
   const interactionDisabled =
     disabledHint !== undefined || findingTarget['data-authoring-locked'] === true;
+  const grew = before !== undefined && after !== undefined && before !== after;
+  // In a row the chosen target shows at its rarity before; on the rail it stands as the result.
+  const triggerRarity = presentation === 'chip' || !grew ? (after ?? before) : before;
   const targetLabel = target === undefined ? undefined : `${name}: ${target.label}`;
   const trigger = (
     <ContextualPickerPopover
@@ -83,7 +86,7 @@ export function AutomaticEffectTarget({
         className="contextual-picker-trigger timeline-chip"
         data-candidate-state={model.selected?.state ?? 'unspecified'}
         data-chip-state={target === undefined ? 'unset' : 'shown'}
-        {...(after === undefined ? {} : { 'data-rarity': after })}
+        {...(triggerRarity === undefined ? {} : { 'data-rarity': triggerRarity })}
         disabled={interactionDisabled}
         {...findingTarget}
         {...hintProps(
@@ -110,15 +113,15 @@ export function AutomaticEffectTarget({
   const source = <ArtworkChip icon={sourceIcon} label={sourceName} />;
   const outcome = (
     <span className="automatic-effect-outcome">
-      {target !== undefined && before !== undefined && after !== undefined && before !== after ? (
+      {trigger}
+      {target !== undefined && grew ? (
         <>
-          <TargetChip rarity={before} target={target} />
           <span aria-hidden="true" className="row-reward-arrow">
             →
           </span>
+          <TargetChip rarity={after} target={target} />
         </>
       ) : null}
-      {trigger}
     </span>
   );
   if (line !== undefined) return line({ source, outcome });

@@ -386,7 +386,7 @@ describe('OccurrenceRoomActions', () => {
         <SteadyGrowthEffectRow control={control} interactions={interactions} />
       </Provider>,
     );
-    // The empty outcome is the control navigation opens; the source icon only shows.
+    // The empty target slot is the control navigation opens; the source icon only shows.
     const picker = await screen.findByRole('button', { name: 'Choose Steady Growth target' });
     await waitFor(() => expect(picker.getAttribute('aria-expanded')).toBe('true'));
     expect(picker.id).toBe(semanticOwnerControlElementId(outcome));
@@ -499,7 +499,7 @@ describe('OccurrenceRoomActions', () => {
         <SteadyGrowthEffectRow control={control} interactions={interactions} />
       </Provider>,
     );
-    // The stale target stays shown as the outcome, which keeps the picker.
+    // The stale target stays shown and keeps the picker.
     expect(
       await screen.findByRole('button', { name: 'Steady Growth target: HestiaWeaponBoon' }),
     ).toBeTruthy();

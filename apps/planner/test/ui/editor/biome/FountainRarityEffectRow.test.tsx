@@ -116,7 +116,7 @@ describe('FountainRarityEffectRow', () => {
     application.dispose();
   });
 
-  it('opens the target from its outcome and shows a settled growth as the target before and after', async () => {
+  it('opens the target from its target chip and shows a settled growth as the target before and after', async () => {
     const user = userEvent.setup();
     const application = createApplication();
     const action = createRoomActionAddress(
@@ -151,37 +151,39 @@ describe('FountainRarityEffectRow', () => {
         <FountainRarityEffectRow control={control('Heroic')} interactions={interactions} />
       </Provider>,
     );
-    const before = await screen.findByRole('img', { name: `${label}, Common` });
-    expect(before.getAttribute('data-rarity')).toBe('Common');
-    // The outcome is the control; the Phial and the before chip only show.
-    const picker = screen.getByRole('button', { name: `Phial target: ${label}` });
-    expect(picker.getAttribute('data-rarity')).toBe('Heroic');
+    // The target is the choice: its chip at its rarity before opens the picker; the Phial and
+    // the grown result only show.
+    const picker = await screen.findByRole('button', { name: `Phial target: ${label}` });
+    expect(picker.getAttribute('data-rarity')).toBe('Common');
+    const result = screen.getByRole('img', { name: `${label}, Heroic` });
+    expect(result.getAttribute('data-rarity')).toBe('Heroic');
+    expect(result.closest('button')).toBeNull();
     expect(screen.getByRole('img', { name: 'Aromatic Phial' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Aromatic Phial' })).toBeNull();
-    expect(screen.queryByRole('button', { name: `${label}, Common` })).toBeNull();
 
-    // Nothing promoted: one chip at its rarity.
+    // Nothing promoted: the target chip alone, still the picker.
     view.rerender(
       <Provider store={application.store}>
         <FountainRarityEffectRow control={control('Common')} interactions={interactions} />
       </Provider>,
     );
-    expect(screen.queryByRole('img', { name: `${label}, Common` })).toBeNull();
+    expect(screen.queryByRole('img', { name: new RegExp(`^${label}, `) })).toBeNull();
     expect(
       screen.getByRole('button', { name: `Phial target: ${label}` }).getAttribute('data-rarity'),
     ).toBe('Common');
 
-    // On the rail the outcome chip, badged with the Phial, opens the same picker.
+    // On the rail the result chip, badged with the Phial, opens the same target picker.
     view.rerender(
       <Provider store={application.store}>
         <FountainRarityEffectRow
-          control={control('Common')}
+          control={control('Heroic')}
           interactions={interactions}
           presentation="chip"
         />
       </Provider>,
     );
     const chip = screen.getByRole('button', { name: `Phial target: ${label}` });
+    expect(chip.getAttribute('data-rarity')).toBe('Heroic');
     await user.click(chip);
     expect(chip.getAttribute('aria-expanded')).toBe('true');
     application.dispose();
