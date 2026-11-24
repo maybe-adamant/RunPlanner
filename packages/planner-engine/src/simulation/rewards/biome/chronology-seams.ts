@@ -792,13 +792,10 @@ const roomRestored: ChronologySeamHandler<'roomRestored'> = (context, state, eve
   const openSpawns = (hub?.board.targets ?? []).flatMap((target) =>
     entered.has(target.hubSlotKey)
       ? []
-      : [
-          ...doorRewardSpawns(target.room).map((spawn) => ({
-            ...spawn,
-            offer: advanced.rerolledOffers.get(semanticAddressKey(spawn.origin)) ?? spawn.offer,
-          })),
-          ...unsetDoorRewardOwners(target.room),
-        ],
+      : doorRewardSpawns(target.room).map((spawn) => ({
+          ...spawn,
+          offer: advanced.rerolledOffers.get(semanticAddressKey(spawn.origin)) ?? spawn.offer,
+        })),
   );
   return {
     state:
@@ -1724,17 +1721,30 @@ function flushPendingHubBoard(
       {
         kind: 'forfeitPreviews',
         previews:
-          branch === undefined || hub === undefined
+          hub === undefined
             ? []
-            : forfeitPreviews(
-                context.catalog,
-                branch.state,
-                hub.board.targets.flatMap((target) => [
-                  ...doorRewardSpawns(target.room),
-                  ...unsetDoorRewardOwners(target.room),
-                ]),
-                sequence,
-              ),
+            : branch !== undefined
+              ? forfeitPreviews(
+                  context.catalog,
+                  branch.state,
+                  hub.board.targets.flatMap((target) => doorRewardSpawns(target.room)),
+                  sequence,
+                )
+              : state.branch === undefined
+                ? []
+                : // A blank door stops the board as it draws; each door's Onion still reads Forfeit there.
+                  forfeitPreviews(
+                    context.catalog,
+                    state.branch.state,
+                    hub.board.targets.flatMap((target) => [
+                      ...doorRewardSpawns(target.room).map(({ origin, forfeitEligible }) => ({
+                        origin,
+                        forfeitEligible,
+                      })),
+                      ...unsetDoorRewardOwners(target.room),
+                    ]),
+                    sequence,
+                  ),
       },
     ],
   };

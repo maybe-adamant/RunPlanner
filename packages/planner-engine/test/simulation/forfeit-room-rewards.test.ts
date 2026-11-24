@@ -894,6 +894,21 @@ describe('Vow of Forfeit on the Hub board', () => {
     return ['Boon', 'HermesUpgrade', 'MaxHealthDrop'].filter((type) => capability.takes(type));
   };
 
+  it("marks a blank board door's Boon and Hermes options as the board stops on it", () => {
+    const blank = JSON.parse(JSON.stringify(firstDraw)) as {
+      route: { biomes: { topology: { occurrences: Record<string, unknown>[] } }[] };
+    };
+    const occurrence = blank.route.biomes[0]!.topology.occurrences.find(
+      (candidate) => candidate.occurrenceId === nOccurrenceId('combat09'),
+    ) as { state: { reward: unknown } };
+    occurrence.state.reward = null;
+    const project = blank as unknown as ProjectDocument;
+    expect(simulateProject(catalog, project).issue?.owner).toEqual(door('combat09'));
+    expect(forfeitTakes(project, door('combat09'))).toEqual(['Boon', 'HermesUpgrade']);
+    // The stopped board shows no Onion of its own.
+    expect(onionDoors(project)).toEqual([]);
+  });
+
   it("marks a board press's Boon and Hermes results while Forfeit is unspent at the press", () => {
     const reroll = createHubRerollAddress(n, 'hub', 'r1');
     /** A press whose result is not set yet, its picker still open. */
