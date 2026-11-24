@@ -14,7 +14,11 @@ import {
 } from '@run-planner/engine/authored-project';
 import { catalog } from '@run-planner/hades2-catalog';
 import { loadUnderworldFGCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
-import { createGoldenFGHIProject, goldenGBiome } from '@run-planner/test-fixtures/underworld';
+import {
+  createGoldenFGHIProject,
+  goldenGBiome,
+  goldenIBiome,
+} from '@run-planner/test-fixtures/underworld';
 import type { PlannerApplication } from '@planner/composition/createApplication';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import {
@@ -61,6 +65,34 @@ const mapFace = (doorIndex: number) =>
   sources(mapDoor(doorIndex).querySelector('.room-map-door-face'));
 
 describe('room map door steps', () => {
+  it('previews a Clockwork Goal door by its countdown in its ring, with its room badge', async () => {
+    const sourceId = createOccurrenceId('golden-i-combat01');
+    const project = createGoldenFGHIProject();
+    const batch = requireWorkspaceBiome(
+      projectStructuredWorkspaceFixture(project).workspace,
+      'I',
+    ).nodes.find(
+      (node) =>
+        node.kind === 'ordinaryBatch' &&
+        node.source.kind === 'occurrence' &&
+        node.source.occurrenceId === sourceId,
+    );
+    if (batch?.kind !== 'ordinaryBatch') throw new Error('the source room has no doors');
+    const goal = batch.targets.find(
+      (target) => target.door.offerRewardSurface.rewards[0]?.clockworkGoalsRemaining !== undefined,
+    )!;
+
+    const { application, user } = renderWorkspace(project, 'Underworld', 'I');
+    focusRoom(application, createOccurrenceAddress(goldenIBiome, sourceId));
+    await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
+    await user.click(doorsOpenRow());
+    // The game's door shows the countdown of goals remaining as its reward preview.
+    const face = mapFace(goal.index);
+    expect(face).toHaveLength(1);
+    expect(face[0]).toMatch(/ClockworkCountdown\d/);
+    expect(mapDoor(goal.index).querySelector('.room-map-door-room')).not.toBeNull();
+  });
+
   it('shows a locked door unlocked from its unlock row on', async () => {
     // G_Combat01: its second door can lock.
     const host = createOccurrenceAddress(goldenGBiome, createOccurrenceId('golden-g-b1-e1'));

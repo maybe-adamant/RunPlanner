@@ -11,10 +11,11 @@ import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { clockworkCountdownArtwork } from '@planner/ui/artwork/clockwork/clockworkCountdownArtwork';
 import { useFindingAnchor, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { DoorPicker, type DoorFlow } from './VerbPicker';
+import { doorRewardIcon } from './doorSummary';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
 import { FixedIconChip } from '@planner/ui/controls/FixedValueChip';
 import { RewardControlEditor } from '../rewards/RewardControlEditor';
-import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
+import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { hintProps } from '@planner/ui/controls/hint';
 import { useEffect, type ReactNode } from 'react';
@@ -240,16 +241,7 @@ function RowRewardSurface({
             >
               <FixedIconChip
                 badge={badge}
-                icon={
-                  reward.clockworkGoalsRemaining !== undefined
-                    ? (clockworkCountdownArtwork[String(reward.clockworkGoalsRemaining)] ??
-                      undefined)
-                    : reward.offer !== null
-                      ? offerIcon(reward.offer)
-                      : reward.rewardType === undefined
-                        ? undefined
-                        : rewardIcon(reward.rewardType)
-                }
+                icon={doorRewardIcon(reward, 'first')}
                 name={rewardChipName(reward, labelled)}
               />
             </span>

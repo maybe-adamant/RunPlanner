@@ -8,12 +8,14 @@ import {
   type WorkspaceRewardWheelDescriptor,
   type WorkspaceMixedBatchNode,
   type WorkspaceOrdinaryBatchNode,
+  type WorkspaceDoorReward,
   type WorkspaceDoorStep,
   type WorkspaceRoomIcon,
   type WorkspaceRoomRerolls,
   type WorkspaceTakeoverBatchNode,
 } from '@planner/projections/structured-workspace';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
+import { clockworkCountdownArtwork } from '@planner/ui/artwork/clockwork/clockworkCountdownArtwork';
 import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import type { RoomMapHighlight } from './room-map/roomMapHighlight';
 
@@ -27,6 +29,11 @@ export interface DoorChip {
   /** The room's number where many rooms share its icon. */
   readonly roomNumber?: string;
   readonly rewards: readonly (ArtworkSource | undefined)[];
+  /**
+   * Each of the door's rewards by its place, where it shows without a drawn offer (a Shop, a
+   * Clockwork Goal's countdown): no press changes it.
+   */
+  readonly fixedRewards?: readonly (ArtworkSource | undefined)[];
   /** The door still waits on an input: its room, or a reward it shows. */
   readonly missing?: true;
   readonly picked?: boolean;
@@ -72,6 +79,21 @@ export function doorChipMapLink(chip: DoorChip): RoomMapHighlight | undefined {
   return { kind: 'door', doorIndex: chip.doorIndex };
 }
 
+/**
+ * A door reward's icon as first drawn or after its rerolls: a Clockwork Goal door previews
+ * its countdown of goals remaining, as the game's door does.
+ */
+export function doorRewardIcon(
+  reward: WorkspaceDoorReward,
+  draw: 'first' | 'final',
+): ArtworkSource | undefined {
+  if (reward.clockworkGoalsRemaining !== undefined)
+    return clockworkCountdownArtwork[String(reward.clockworkGoalsRemaining)] ?? undefined;
+  const offer = draw === 'final' ? (reward.rerolledOffer ?? reward.offer) : reward.offer;
+  if (offer !== null) return offerIcon(offer);
+  return reward.rewardType === undefined ? undefined : rewardIcon(reward.rewardType);
+}
+
 /** A door's rewards as first drawn, or after its rerolls; none while hidden. */
 export function doorRewardIcons(
   target: { readonly door: WorkspacePhysicalTarget['door'] },
@@ -79,11 +101,23 @@ export function doorRewardIcons(
 ): readonly (ArtworkSource | undefined)[] {
   const surface = target.door.offerRewardSurface;
   if (surface.visibility === 'hidden') return [];
-  return surface.rewards.flatMap((reward) => {
-    const offer = draw === 'final' ? (reward.rerolledOffer ?? reward.offer) : reward.offer;
-    if (offer !== null) return [offerIcon(offer)];
-    return reward.rewardType === undefined ? [] : [rewardIcon(reward.rewardType)];
-  });
+  return surface.rewards.flatMap((reward) =>
+    reward.offer === null &&
+    reward.rewardType === undefined &&
+    reward.clockworkGoalsRemaining === undefined
+      ? []
+      : [doorRewardIcon(reward, draw)],
+  );
+}
+
+/** The door's rewards shown without a drawn offer, by their place on the door. */
+function doorFixedRewards(target: WorkspacePhysicalTarget): Pick<DoorChip, 'fixedRewards'> {
+  const surface = target.door.offerRewardSurface;
+  if (surface.visibility === 'hidden') return {};
+  const fixed = surface.rewards.map((reward) =>
+    reward.offer === null ? doorRewardIcon(reward, 'first') : undefined,
+  );
+  return fixed.some((icon) => icon !== undefined) ? { fixedRewards: fixed } : {};
 }
 
 /** A door into a Fields room shows one reward per cage, each marked by its cage. */
@@ -116,6 +150,7 @@ export function batchDoorChips(
       roomIcon: target.door.room.roomIcon,
       ...roomNumberOf(target.door.room),
       rewards: doorRewardIcons(target, 'first'),
+      ...doorFixedRewards(target),
       ...(doorLeadsToCages(target) ? { cages: true as const } : {}),
       ...(doorRewardUnset(target) ? { missing: true as const } : {}),
       picked: target.selected,
@@ -161,7 +196,11 @@ export function doorChipsAt(
       : {
           ...chip,
           locked: door.locked === true,
-          rewards: door.rewards.flatMap((offer) => (offer === null ? [] : [offerIcon(offer)])),
+          rewards: door.rewards.flatMap((offer, index) => {
+            if (offer !== null) return [offerIcon(offer)];
+            const fixed = chip.fixedRewards?.[index];
+            return fixed === undefined ? [] : [fixed];
+          }),
         };
   });
 }
