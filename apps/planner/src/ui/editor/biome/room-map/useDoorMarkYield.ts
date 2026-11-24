@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 interface Box {
   readonly left: number;
@@ -120,6 +120,15 @@ function lightTethers(layer: HTMLElement): void {
  */
 export function yieldDoorMarks(layer: HTMLElement): void {
   const frame: Box = { left: 0, top: 0, right: layer.clientWidth, bottom: layer.clientHeight };
+  // A layer not yet laid out (its image unsized, or hidden) moves nothing.
+  if (frame.right === 0 || frame.bottom === 0) {
+    for (const door of layer.querySelectorAll<HTMLElement>('.room-map-door')) {
+      door.style.removeProperty('--yield-x');
+      door.style.removeProperty('--yield-y');
+    }
+    layer.querySelector(':scope > svg.room-map-door-tethers')?.replaceChildren();
+    return;
+  }
   const zone = controlsZone(layer);
   const others: Box[] = zone === undefined ? [] : [zone];
   for (const mark of layer.querySelectorAll<HTMLElement>(
@@ -194,25 +203,46 @@ export function yieldDoorMarks(layer: HTMLElement): void {
   lightTethers(layer);
 }
 
-/** Keeps a map layer's door marks clear of its other marks as it renders and resizes. */
+/** Re-yields a layer's marks as its image loads and as it or its frame resizes; returns the release. */
+function followLayer(element: HTMLElement): () => void {
+  const light = () => requestAnimationFrame(() => lightTethers(element));
+  const events = ['pointerover', 'pointerout', 'focusin', 'focusout'] as const;
+  for (const event of events) element.addEventListener(event, light);
+  // The map's image loads beside the layer; a load does not bubble, so it is caught on the way down.
+  const frame = element.parentElement;
+  const settle = () => yieldDoorMarks(element);
+  frame?.addEventListener('load', settle, true);
+  const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(settle);
+  observer?.observe(element);
+  if (frame !== null) observer?.observe(frame);
+  return () => {
+    for (const event of events) element.removeEventListener(event, light);
+    frame?.removeEventListener('load', settle, true);
+    observer?.disconnect();
+  };
+}
+
+/**
+ * Keeps a map layer's door marks clear of its other marks as it renders, as its image loads
+ * and as it resizes. The layer's element is followed, since a new map stands in a new one.
+ */
 export function useDoorMarkYield(layer: RefObject<HTMLElement | null>): void {
+  const followed = useRef<{ readonly element: HTMLElement; readonly release: () => void }>(
+    undefined,
+  );
   useLayoutEffect(() => {
-    if (layer.current !== null) yieldDoorMarks(layer.current);
-  });
-  useEffect(() => {
     const element = layer.current;
-    if (element === null) return undefined;
-    const light = () => requestAnimationFrame(() => lightTethers(element));
-    const events = ['pointerover', 'pointerout', 'focusin', 'focusout'] as const;
-    for (const event of events) element.addEventListener(event, light);
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? undefined
-        : new ResizeObserver(() => yieldDoorMarks(element));
-    observer?.observe(element);
-    return () => {
-      for (const event of events) element.removeEventListener(event, light);
-      observer?.disconnect();
-    };
-  }, [layer]);
+    if (followed.current?.element !== element) {
+      followed.current?.release();
+      followed.current = element === null ? undefined : { element, release: followLayer(element) };
+    }
+    if (element !== null) yieldDoorMarks(element);
+  });
+  useLayoutEffect(
+    () => () => {
+      followed.current?.release();
+      followed.current = undefined;
+    },
+    [],
+  );
 }

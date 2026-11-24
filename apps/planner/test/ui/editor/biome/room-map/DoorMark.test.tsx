@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import { useRef } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DoorMarkFace } from '@planner/ui/editor/biome/room-map/DoorMark';
-import { yieldDoorMarks } from '@planner/ui/editor/biome/room-map/useDoorMarkYield';
+import {
+  useDoorMarkYield,
+  yieldDoorMarks,
+} from '@planner/ui/editor/biome/room-map/useDoorMarkYield';
 import type { DoorChip } from '@planner/ui/editor/biome/doorSummary';
 
 afterEach(() => cleanup());
@@ -17,6 +21,11 @@ const chip = (overrides: Partial<DoorChip> = {}): DoorChip => ({
   rewards: ['boon.png'],
   ...overrides,
 });
+
+function noNumber(): DoorChip {
+  const { key, label, roomIcon, rewards } = chip();
+  return { key, label, rewards, ...(roomIcon === undefined ? {} : { roomIcon }) };
+}
 
 function face(door: DoorChip | undefined, open: boolean) {
   const { container } = render(<DoorMarkFace chip={door} open={open} />);
@@ -37,7 +46,7 @@ describe('door mark face', () => {
   });
 
   it('shows a named room by its icon on the corner', () => {
-    const { badge } = face(chip({ roomIcon: { kind: 'shop' }, roomNumber: undefined }), true);
+    const { badge } = face({ ...noNumber(), roomIcon: { kind: 'shop' } }, true);
     expect(badge?.hasAttribute('data-icon')).toBe(true);
     expect(badge?.querySelector('img')).not.toBeNull();
   });
@@ -52,10 +61,11 @@ describe('door mark face', () => {
 /** A layer of the given size whose marks report the given laid-out sizes. */
 function layerWith(
   marks: readonly { className: string; left: number; top: number; size: number }[],
+  size = { width: 400, height: 300 },
 ) {
   const layer = document.createElement('div');
-  Object.defineProperty(layer, 'clientWidth', { value: 400 });
-  Object.defineProperty(layer, 'clientHeight', { value: 300 });
+  Object.defineProperty(layer, 'clientWidth', { value: size.width });
+  Object.defineProperty(layer, 'clientHeight', { value: size.height });
   for (const mark of marks) {
     const element = document.createElement('span');
     element.className = mark.className;
@@ -104,6 +114,93 @@ describe('door marks giving way', () => {
     yieldDoorMarks(layer);
     const door = layer.querySelector<HTMLElement>('.room-map-door')!;
     // Its ring and the badge reaching past its left side stay in the frame.
+    expect(yielded(door).x).toBeGreaterThanOrEqual(14 + 9);
+  });
+
+  it('moves nothing while its layer has no size yet', () => {
+    // Unsized, every mark stands on one point: a door would give way to them all.
+    const layer = layerWith(
+      [
+        { className: 'room-map-point', left: 50, top: 50, size: 24 },
+        { className: 'room-map-door', left: 50, top: 50, size: 28 },
+      ],
+      { width: 0, height: 0 },
+    );
+    const door = layer.querySelector<HTMLElement>('.room-map-door')!;
+    door.style.setProperty('--yield-x', '30px');
+    yieldDoorMarks(layer);
+    expect(yielded(door)).toEqual({ x: 0, y: 0 });
+    expect(layer.querySelectorAll('.room-map-door-tethers line')).toHaveLength(0);
+  });
+});
+
+describe('door marks settling with their map', () => {
+  /** A map whose layer is a new element for each room, as a new map's viewport mounts. */
+  function Map({ room }: { readonly room: string }) {
+    const layer = useRef<HTMLDivElement>(null);
+    useDoorMarkYield(layer);
+    return (
+      <div key={room}>
+        <div className="room-map-marker-layer" data-room={room} ref={layer}>
+          <span className="room-map-door" style={{ left: '0%', top: '50%' }} />
+        </div>
+      </div>
+    );
+  }
+
+  /** Sizes the room's layer and its door as laid out, as a fitted map's become. */
+  function lay(container: HTMLElement, room: string, width: number) {
+    const layer = container.querySelector<HTMLElement>(`[data-room="${room}"]`)!;
+    Object.defineProperty(layer, 'clientWidth', { configurable: true, value: width });
+    Object.defineProperty(layer, 'clientHeight', { configurable: true, value: width / 2 });
+    const door = layer.querySelector<HTMLElement>('.room-map-door')!;
+    Object.defineProperty(door, 'offsetWidth', { configurable: true, value: 28 });
+    Object.defineProperty(door, 'offsetHeight', { configurable: true, value: 28 });
+    return door;
+  }
+
+  it('gives way again on a new room’s layer once it is laid out', () => {
+    const observers: { callback: () => void; observed: Element[] }[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        readonly entry: { callback: () => void; observed: Element[] };
+        constructor(callback: () => void) {
+          this.entry = { callback, observed: [] };
+          observers.push(this.entry);
+        }
+        observe(target: Element) {
+          this.entry.observed.push(target);
+        }
+        disconnect() {
+          this.entry.observed = [];
+        }
+      },
+    );
+    try {
+      const { container, rerender } = render(<Map room="first" />);
+      rerender(<Map room="second" />);
+      const door = lay(container, 'second', 400);
+      const layer = container.querySelector('[data-room="second"]')!;
+      act(() => {
+        for (const observer of observers)
+          if (observer.observed.includes(layer)) observer.callback();
+      });
+      // The door at the image's left edge moved in, with its badge, by the new layer's sizes.
+      expect(yielded(door).x).toBeGreaterThanOrEqual(14 + 9);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('gives way again when the map’s image loads', () => {
+    const { container } = render(<Map room="first" />);
+    const door = lay(container, 'first', 400);
+    const image = document.createElement('img');
+    container.querySelector('[data-room="first"]')!.parentElement!.append(image);
+    act(() => {
+      image.dispatchEvent(new Event('load'));
+    });
     expect(yielded(door).x).toBeGreaterThanOrEqual(14 + 9);
   });
 });

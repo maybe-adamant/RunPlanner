@@ -753,9 +753,9 @@
   width: 18px;
   height: 18px;
   place-items: center;
-  border: 1px solid #0b0e14;
+  border: 1px solid rgb(232 228 218 / 35%);
   border-radius: 50%;
-  background: rgb(232 228 218 / 92%);
+  background: rgb(17 25 35 / 92%);
 }
 
 .room-map-door-room-icon {
