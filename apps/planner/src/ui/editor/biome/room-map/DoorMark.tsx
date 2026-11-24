@@ -3,8 +3,7 @@ import type { ReactNode } from 'react';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { combatRoomTone } from '@planner/ui/artwork/combat-rooms/combatRoomArtwork';
 import { DoorLockIndicator } from '../DecisionWorkbench';
-import type { DoorChip } from '../doorSummary';
-import { doorPreviewArt } from '../doorPreview';
+import { doorChipArt, type DoorChip } from '../doorSummary';
 import { DoorPreviewHiddenMark } from '../DoorPreviewHiddenMark';
 import { roomKindIcon } from '../roomIcon';
 
@@ -47,7 +46,7 @@ export function DoorMarkFace({
   readonly open: boolean;
   readonly shutBadge?: ReactNode;
 }) {
-  const art = open && chip !== undefined ? doorPreviewArt(chip.preview, chip.rewards) : undefined;
+  const art = open && chip !== undefined ? doorChipArt(chip) : undefined;
   const roomInRing = art?.kind === 'room';
   const icons = art?.kind === 'art' ? art.icons : [];
   return (

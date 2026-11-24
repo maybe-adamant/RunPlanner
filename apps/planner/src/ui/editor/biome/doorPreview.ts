@@ -10,20 +10,22 @@ export type DoorPreviewArt =
   | { readonly kind: 'art'; readonly icons: readonly (ArtworkSource | undefined)[] }
   | { readonly kind: 'room' };
 
-const room: DoorPreviewArt = { kind: 'room' };
+export const roomStandIn: DoorPreviewArt = { kind: 'room' };
 
 /**
  * A door's preview as art. `rewards` are the door's reward icons, drawn for a
- * rewards preview and for a door with no preview; a door with neither shows its room.
+ * rewards preview; a reward its room forces stands in for them, and a door
+ * whose rewards are not set yet shows its room.
  */
 export function doorPreviewArt(
-  preview: DoorPreview | undefined,
+  preview: DoorPreview,
   rewards: readonly (ArtworkSource | undefined)[],
 ): DoorPreviewArt {
-  switch (preview?.kind) {
-    case undefined:
+  switch (preview.kind) {
     case 'rewards':
-      return rewards.length === 0 ? room : { kind: 'art', icons: rewards };
+      if (preview.forcedRewardType !== undefined)
+        return { kind: 'art', icons: [rewardIcon(preview.forcedRewardType)] };
+      return rewards.length === 0 ? roomStandIn : { kind: 'art', icons: rewards };
     case 'story':
       return { kind: 'art', icons: [rewardIcon('Story')] };
     case 'countdown':
@@ -34,7 +36,7 @@ export function doorPreviewArt(
     case 'arrow':
       return { kind: 'art', icons: [doorArrowArtwork[preview.direction]] };
     case 'standIn':
-      return room;
+      return roomStandIn;
   }
 }
 

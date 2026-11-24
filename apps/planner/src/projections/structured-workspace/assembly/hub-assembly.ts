@@ -67,7 +67,7 @@ import {
 } from './occurrence-action-row-projection';
 import type { WorkspaceBiomeSource } from '../source-index';
 import { roomEnteredRunStateLauncher } from './occurrence-action-run-state';
-import { projectWorkspaceDoorContract } from './door-contract';
+import { projectWorkspaceDoorContract, singleExitDoorPreview } from './door-contract';
 import { assembleHubStayRerolls, workspaceRerolledDoor } from './reroll-assembly';
 import type {
   WorkspaceDoorContract,
@@ -567,11 +567,21 @@ function projectHubNode(
         railVisibility: 'inspectorOnly' as const,
         ...(visitOrder.includes(slot.slotKey)
           ? {
-              hubReturn: Object.freeze({
-                kind: 'hub' as const,
-                hub: owner,
-                visitIndex: visitOrder.indexOf(slot.slotKey) + 1,
-              }),
+              hubReturn: (() => {
+                // The way back is the room's hidden Door 1, whose preview never reads the curse.
+                const preview = singleExitDoorPreview(catalog, {
+                  routeKey: biome.routeKey,
+                  sourceGameName: occurrenceNode.room.gameName,
+                  destinationGameName: descriptor.terminal.roomGameName,
+                  rewardsHidden: false,
+                });
+                return Object.freeze({
+                  kind: 'hub' as const,
+                  hub: owner,
+                  visitIndex: visitOrder.indexOf(slot.slotKey) + 1,
+                  ...(preview === undefined ? {} : { preview }),
+                });
+              })(),
             }
           : {}),
       });

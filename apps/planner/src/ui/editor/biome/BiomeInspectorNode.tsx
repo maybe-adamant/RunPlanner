@@ -18,9 +18,8 @@ import {
   batchDoorChips,
   batchDoorFindingOwners,
   batchDoorsStatus,
-  doorPreviewOf,
-  hubReturnChip,
-  roomNumberOf,
+  hubDoorChip,
+  singleExitDoorChip,
 } from './doorSummary';
 import { HubDecisionWorkbench } from './HubDecisionWorkbench';
 import { OccurrenceWorkbench } from './OccurrenceWorkbench';
@@ -108,7 +107,7 @@ function hubRoomLeaves(
     );
   return node.localVisit === undefined ? (
     <HubRoomLeave
-      hub={hubReturn.hub}
+      hub={hubReturn}
       id={`${idPrefix}-leave`}
       key="leave"
       planEnd={planEnd}
@@ -116,7 +115,7 @@ function hubRoomLeaves(
     />
   ) : (
     <SideVisitLeaves
-      hub={hubReturn.hub}
+      hub={hubReturn}
       idPrefix={idPrefix}
       interactions={interactions}
       key="leave"
@@ -314,31 +313,29 @@ function roomTimelineDoors({
         node.hubReturn === undefined
           ? outgoing.hubEntry
           : node.hubReturn.kind === 'hub'
-            ? node.hubReturn.hub
+            ? node.hubReturn
             : undefined;
       return {
         ...(phantom === undefined
           ? hub === undefined
             ? {}
-            : { summary: { chips: [hubReturnChip(hub)] } }
+            : { summary: { chips: [hubDoorChip(hub)] } }
           : {
               summary: {
                 chips: [
-                  {
+                  // The door the room is left back through, its entry's.
+                  singleExitDoorChip({
                     key: hiddenDoorChip,
-                    // The door the room is left back through, its entry's.
-                    doorIndex: 1,
                     hidden: true,
                     label: 'Hidden door',
-                    ...(phantom.room.icon === undefined ? {} : { roomIcon: phantom.room.icon }),
-                    ...(phantom.room.number === undefined
-                      ? {}
-                      : { roomNumber: phantom.room.number }),
+                    roomIcon: phantom.room.icon,
+                    roomNumber: phantom.room.number,
+                    preview: phantom.preview,
                     rewards:
                       phantom.reward.rewardType === undefined
                         ? []
                         : [rewardIcon(phantom.reward.rewardType)],
-                  },
+                  }),
                 ],
               },
               findingOwners: [phantom.address],
@@ -388,16 +385,13 @@ function roomTimelineDoors({
             : undefined;
       const chip =
         destination.kind !== 'complete' && roomIcon !== undefined
-          ? {
+          ? singleExitDoorChip({
               key: 'fixed',
-              doorIndex: 1,
               label: destination.label,
               roomIcon,
-              ...(destination.kind === 'room'
-                ? { ...roomNumberOf(destination), ...doorPreviewOf(destination) }
-                : {}),
-              rewards: [],
-            }
+              roomNumber: destination.kind === 'room' ? destination.roomNumber : undefined,
+              preview: destination.preview,
+            })
           : undefined;
       // The one way out, with nothing else to pick but the plan's end.
       const way = {

@@ -988,4 +988,65 @@ describe('fixed continuation door previews', () => {
       hiddenInGame: false,
     });
   });
+
+  function prebossExitPreview(project: ProjectDocument, routeKey: string, biomeKey: string) {
+    const source = biomeSource(project, routeKey, biomeKey);
+    const preboss = source.plan.topology?.occurrences.find((occurrence) =>
+      occurrence.gameName.startsWith(`${biomeKey}_PreBoss`),
+    );
+    if (preboss === undefined) throw new Error(`${biomeKey} has no Preboss room`);
+    const outgoing = assembleWorkspaceBiomeSemantics(catalog, source).occurrenceOutgoing.get(
+      preboss.occurrenceId,
+    );
+    if (outgoing?.kind !== 'fixedRoom' || outgoing.destination.kind !== 'room')
+      throw new Error(`${biomeKey} Preboss does not continue into its Boss`);
+    return outgoing.destination.preview;
+  }
+
+  it("previews a Preboss's door by its Boss's drop", () => {
+    expect(prebossExitPreview(createCompleteFGProject(), 'Underworld', 'F')).toEqual({
+      kind: 'rewards',
+      hiddenInGame: false,
+      forcedRewardType: 'MixerFBossDrop',
+    });
+    expect(prebossExitPreview(loadSurfaceNOPQProject(), 'Surface', 'N')).toEqual({
+      kind: 'rewards',
+      hiddenInGame: false,
+      forcedRewardType: 'MixerNBossDrop',
+    });
+  });
+
+  it("stands the next biome's room in on a Postboss's exit", () => {
+    const source = biomeSource(createCompleteFGProject(), 'Underworld', 'F');
+    const postboss = source.plan.topology?.occurrences.find(
+      (occurrence) => occurrence.gameName === 'F_PostBoss01',
+    );
+    if (postboss === undefined) throw new Error('F has no Postboss');
+    expect(
+      assembleWorkspaceBiomeSemantics(catalog, source).occurrenceOutgoing.get(
+        postboss.occurrenceId,
+      ),
+    ).toMatchObject({
+      kind: 'fixedRoom',
+      destination: {
+        kind: 'biome',
+        biomeKey: 'G',
+        preview: { kind: 'standIn', hiddenInGame: true },
+      },
+    });
+  });
+
+  it('stands the Hub in on the Pre-Hub door into it', () => {
+    const source = biomeSource(loadSurfaceNOPQProject(), 'Surface', 'N');
+    const preHub = source.plan.topology?.occurrences.find(
+      (occurrence) => occurrence.gameName === 'N_PreHub01',
+    );
+    if (preHub === undefined) throw new Error('N has no Pre-Hub');
+    expect(
+      assembleWorkspaceBiomeSemantics(catalog, source).occurrenceOutgoing.get(preHub.occurrenceId),
+    ).toMatchObject({
+      kind: 'topologyOwned',
+      hubEntry: { preview: { kind: 'standIn', hiddenInGame: true } },
+    });
+  });
 });

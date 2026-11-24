@@ -1,7 +1,4 @@
-import {
-  type HubDecisionAddress,
-  type SemanticAddress,
-} from '@run-planner/engine/authored-project';
+import { type SemanticAddress } from '@run-planner/engine/authored-project';
 import {
   workspaceInteractionKey,
   type WorkspacePhysicalTarget,
@@ -10,6 +7,7 @@ import {
   type WorkspaceOrdinaryBatchNode,
   type WorkspaceDoorReward,
   type WorkspaceDoorStep,
+  type WorkspaceHubDoor,
   type WorkspaceRoomIcon,
   type WorkspaceRoomRerolls,
   type WorkspaceTakeoverBatchNode,
@@ -18,7 +16,7 @@ import type { DoorPreview } from '@run-planner/engine/simulation';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import type { RoomMapHighlight } from './room-map/roomMapHighlight';
-import { doorPreviewHidden } from './doorPreview';
+import { doorPreviewArt, doorPreviewHidden, roomStandIn, type DoorPreviewArt } from './doorPreview';
 
 type BatchNode = WorkspaceOrdinaryBatchNode | WorkspaceMixedBatchNode | WorkspaceTakeoverBatchNode;
 
@@ -30,7 +28,7 @@ export interface DoorChip {
   /** The room's number where many rooms share its icon. */
   readonly roomNumber?: string;
   readonly rewards: readonly (ArtworkSource | undefined)[];
-  /** The engine's preview of the door; absent, the door shows its rewards, else its room. */
+  /** The engine's preview of the door; `doorChipArt` says what a chip without one shows. */
   readonly preview?: DoorPreview;
   /**
    * Each of the door's rewards by its place, where it shows without a drawn offer (a Shop): no
@@ -69,15 +67,50 @@ export function doorPreviewOf(door: {
   return door.preview === undefined ? {} : { preview: door.preview };
 }
 
-/** The way back to the Hub through the main room's Door 1, by the Hub's room icon. */
-export function hubReturnChip(hub: HubDecisionAddress): DoorChip {
+/**
+ * The chip's art: its door's preview. A wheel offer is no door and shows its
+ * reward. A door without a preview is one whose room is not set yet, or one
+ * the catalog does not model (an undeclared exit, a Dream Postboss's way on):
+ * its room stands in.
+ */
+export function doorChipArt(chip: DoorChip): DoorPreviewArt {
+  if (chip.preview !== undefined) return doorPreviewArt(chip.preview, chip.rewards);
+  if (chip.wheelOffer === true && chip.rewards.length > 0)
+    return { kind: 'art', icons: chip.rewards };
+  return roomStandIn;
+}
+
+/** The chip of a room's one door where no batch decides it, by its room's icon. */
+export function singleExitDoorChip(door: {
+  readonly key: string;
+  readonly label: string;
+  readonly roomIcon?: WorkspaceRoomIcon | undefined;
+  readonly roomNumber?: string | undefined;
+  readonly preview?: DoorPreview | undefined;
+  readonly rewards?: readonly (ArtworkSource | undefined)[];
+  readonly hidden?: true;
+}): DoorChip {
   return {
-    key: 'hub',
+    key: door.key,
+    // The one door a room is left through is its Door 1.
     doorIndex: 1,
-    label: 'Hub',
-    roomIcon: { kind: 'hub', biomeKey: hub.biomeKey },
-    rewards: [],
+    label: door.label,
+    ...(door.roomIcon === undefined ? {} : { roomIcon: door.roomIcon }),
+    ...roomNumberOf(door),
+    rewards: door.rewards ?? [],
+    ...doorPreviewOf(door),
+    ...(door.hidden === undefined ? {} : { hidden: door.hidden }),
   };
+}
+
+/** The way into or back to a Hub through a room's Door 1, by the Hub's room icon. */
+export function hubDoorChip(door: WorkspaceHubDoor): DoorChip {
+  return singleExitDoorChip({
+    key: 'hub',
+    label: 'Hub',
+    roomIcon: { kind: 'hub', biomeKey: door.hub.biomeKey },
+    preview: door.preview,
+  });
 }
 
 /** A door chip's name: its label, then whether the game hides its preview and its lock. */

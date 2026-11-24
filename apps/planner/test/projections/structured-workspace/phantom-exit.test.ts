@@ -73,6 +73,8 @@ describe('hidden return door', () => {
       summary: 'Preboss',
     });
     expect(control.reward).toEqual({ summary: 'No reward', locked: 'noDraw' });
+    // The game hides the door, and its Shop draws no reward to reveal.
+    expect(control.preview).toEqual({ kind: 'standIn', hiddenInGame: true });
     expect(
       projected.workspace.focusByOwner.get(semanticAddressKey(exitOf(combat05))),
     ).toMatchObject({ roomTab: 'actions', timelineDoors: 'doorsOpen' });
@@ -107,6 +109,20 @@ describe('hidden return door', () => {
     expect(control.room.summary).toBe('Side Room 01');
     expect(control.reward).toMatchObject({ locked: 'autoRoom' });
     expect(control.reward.summary).not.toMatch(/Auto|No reward/);
+    // The reward the door drew stays shown, marked hidden in game.
+    expect(control.preview).toEqual({ kind: 'rewards', hiddenInGame: true });
+  });
+
+  it("returns a Hub visit's main room to the Hub through its hidden Door 1", () => {
+    const projected = projectStructuredWorkspaceFixture(loadSurfaceNOPQProject());
+    const biome = projected.workspace.route.biomes.find((candidate) => candidate.biomeKey === 'N');
+    const visit = (biome?.rail ?? [])
+      .flatMap((entry) => (entry.kind === 'hubGroup' ? entry.visits : []))
+      .find((candidate) => candidate.node.room.occurrenceId === combat05);
+    expect(visit?.node.hubReturn).toMatchObject({
+      kind: 'hub',
+      preview: { kind: 'standIn', hiddenInGame: true },
+    });
   });
 
   it('pins the room, then a reward from its own store, and resets both', async () => {

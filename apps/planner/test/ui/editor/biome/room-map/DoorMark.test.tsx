@@ -24,12 +24,20 @@ const chip = (overrides: Partial<DoorChip> = {}): DoorChip => ({
   roomIcon: { kind: 'combat', biomeKey: 'F' },
   roomNumber: '07',
   rewards: ['boon.png'],
+  preview: { kind: 'rewards', hiddenInGame: false },
   ...overrides,
 });
 
 function noNumber(): DoorChip {
-  const { key, label, roomIcon, rewards } = chip();
-  return { key, label, rewards, ...(roomIcon === undefined ? {} : { roomIcon }) };
+  const { roomNumber: _number, ...rest } = chip();
+  void _number;
+  return rest;
+}
+
+function noPreview(overrides: Partial<DoorChip> = {}): DoorChip {
+  const { preview: _preview, ...rest } = chip(overrides);
+  void _preview;
+  return rest;
 }
 
 function face(door: DoorChip | undefined, open: boolean) {
@@ -115,10 +123,31 @@ describe('door previews', () => {
     });
   });
 
-  it('shows a door without a preview by its rewards, else its room', () => {
-    expect(shown(chip()).ring).toEqual(['boon.png']);
-    expect(shown(chip({ rewards: [] })).ring).toEqual([
+  it("draws the reward a door's room forces in place of its offers", () => {
+    expect(
+      shown(
+        chip({
+          rewards: [],
+          preview: { kind: 'rewards', hiddenInGame: false, forcedRewardType: 'MixerFBossDrop' },
+        }),
+      ).ring,
+    ).toEqual([rewardIcon('MixerFBossDrop')]);
+  });
+
+  it('stands the room in on a door the engine gives no preview: unset or not in the catalog', () => {
+    expect(shown(noPreview()).ring).toEqual([roomKindIcon({ kind: 'combat', biomeKey: 'F' })]);
+    expect(shown(noPreview({ rewards: [] })).ring).toEqual([
       roomKindIcon({ kind: 'combat', biomeKey: 'F' }),
+    ]);
+  });
+
+  it('shows a wheel offer, which is no door, by its reward', () => {
+    const { roomIcon: _room, roomNumber: _number, ...offer } = noPreview({ wheelOffer: true });
+    void _room;
+    void _number;
+    const { container } = render(<DoorChipFace chip={offer} />);
+    expect([...container.querySelectorAll('img')].map((icon) => icon.getAttribute('src'))).toEqual([
+      'boon.png',
     ]);
   });
 

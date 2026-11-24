@@ -53,8 +53,7 @@ import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { roomObjectIcon } from '@planner/ui/artwork/roomArtwork';
 import { BiomeWorkspaceContractError } from './workspaceContract';
 import { BiomeEntryPicker } from './BiomeEntryPicker';
-import { doorChipMapLink, doorChipName, type DoorChip } from './doorSummary';
-import { doorPreviewArt } from './doorPreview';
+import { doorChipArt, doorChipMapLink, doorChipName, type DoorChip } from './doorSummary';
 import { DoorPreviewHiddenMark } from './DoorPreviewHiddenMark';
 import { DoorRows } from './DoorRows';
 import type { TimelineDoorPart } from './TimelineDoors';
@@ -903,7 +902,7 @@ export function DoorChips({
 
 /** A door chip's room icon, its preview, its hidden-in-game mark and its lock. */
 export function DoorChipFace({ chip }: { readonly chip: DoorChip }) {
-  const art = doorPreviewArt(chip.preview, chip.rewards);
+  const art = doorChipArt(chip);
   return (
     <>
       {chip.roomIcon === undefined ? (

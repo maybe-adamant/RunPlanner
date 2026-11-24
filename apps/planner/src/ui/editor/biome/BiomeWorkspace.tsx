@@ -311,16 +311,16 @@ function RailRoom({
   );
 }
 
-/** The selected room's door preview: its Shop or offered rewards, or the door's own art. */
+/** The selected room's door preview; a room seen without a door shows its Shop or offered rewards. */
 function railRewardIcons(
   target: WorkspaceRailSelectedTarget,
 ): readonly (ArtworkSource | undefined)[] {
-  const art = doorPreviewArt(
-    target.preview,
+  const rewards =
     target.shop === true
       ? [rewardIcon('Shop')]
-      : target.roomRewards.map((offer) => offerIcon(offer)),
-  );
+      : target.roomRewards.map((offer) => offerIcon(offer));
+  if (target.preview === undefined) return rewards;
+  const art = doorPreviewArt(target.preview, rewards);
   return art.kind === 'art' ? art.icons : [];
 }
 

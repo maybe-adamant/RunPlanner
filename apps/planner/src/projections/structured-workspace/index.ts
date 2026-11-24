@@ -52,6 +52,7 @@ export type {
   WorkspaceHubRowMove,
   WorkspaceHubStay,
   WorkspaceHubStayRow,
+  WorkspaceHubDoor,
   WorkspaceHubStayRowReference,
   WorkspaceHubVisit,
   WorkspaceInheritedRewardStore,

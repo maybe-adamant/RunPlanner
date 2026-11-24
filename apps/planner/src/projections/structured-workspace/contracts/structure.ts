@@ -581,8 +581,15 @@ export interface WorkspaceOccurrenceWorkbenchNode {
    * that visit; a side room to the main room it opened from.
    */
   readonly hubReturn?:
-    | { readonly kind: 'hub'; readonly hub: HubDecisionAddress; readonly visitIndex: number }
+    | ({ readonly kind: 'hub'; readonly visitIndex: number } & WorkspaceHubDoor)
     | { readonly kind: 'room'; readonly room: OccurrenceAddress; readonly label: string };
+}
+
+/** A room's Door 1 into its Hub: a Pre-Hub's way in, or a Hub visit's main room's way back. */
+export interface WorkspaceHubDoor {
+  readonly hub: HubDecisionAddress;
+  /** The engine's preview of the door; absent only where the catalog does not model it. */
+  readonly preview?: DoorPreview;
 }
 
 export type WorkspaceBiomeField =
@@ -642,6 +649,8 @@ export interface WorkspacePhantomExitControl {
     /** `pastEnd`: the hidden door belongs to doors past the plan's end. */
     readonly locked?: 'unreached' | 'pastEnd';
   };
+  /** The engine's preview of the hidden door; absent while its room is automatic and unsettled. */
+  readonly preview?: DoorPreview;
   readonly reward: {
     readonly summary: string;
     /** The effective reward's type; absent while no reward is settled or chosen. */
@@ -694,7 +703,7 @@ export type WorkspaceOccurrenceStageOutgoing =
       /** The Hub or a side-room visit decides where the room leads; its notes say so. */
       readonly kind: 'topologyOwned';
       /** The Hub a Pre-Hub is left into. */
-      readonly hubEntry?: HubDecisionAddress;
+      readonly hubEntry?: WorkspaceHubDoor;
       readonly marker: WorkspaceMarker;
       readonly notes: readonly WorkspaceDoorNote[];
     }
@@ -724,7 +733,13 @@ export type WorkspaceOccurrenceStageOutgoing =
             /** The engine's preview of the source room's door into it. */
             readonly preview?: DoorPreview;
           }
-        | { readonly kind: 'biome'; readonly biomeKey: string; readonly label: string }
+        | {
+            readonly kind: 'biome';
+            readonly biomeKey: string;
+            readonly label: string;
+            /** The engine's preview of the door into the biome's start room; absent where the catalog models no such door. */
+            readonly preview?: DoorPreview;
+          }
         | { readonly kind: 'complete'; readonly message: string };
       readonly marker: WorkspaceMarker;
     };

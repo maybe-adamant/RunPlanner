@@ -16,6 +16,7 @@ import type { WorkspacePhantomExitControl } from '../contracts/structure';
 import type { WorkspaceOccurrenceInteractionRequirement } from '../interactions/interaction-requirements';
 import type { WorkspaceMarkerDestinationEmitter } from '../navigation/marker-builder';
 import { requireWorkspaceRoom } from './catalog-room';
+import { singleExitDoorPreview } from './door-contract';
 import { candidateRoomIcon, candidateRoomNumber } from '../presentation/room-icon';
 
 export interface WorkspacePhantomExitAssembly {
@@ -98,6 +99,16 @@ export function assemblePhantomExit(input: {
       : draws === false
         ? 'No reward'
         : 'Automatic';
+  // The hidden door is the room's Door 1, whose preview never reads the curse.
+  const preview =
+    effectiveRoom === undefined
+      ? undefined
+      : singleExitDoorPreview(catalog, {
+          routeKey: input.biome.routeKey,
+          sourceGameName: input.occurrence.gameName,
+          destinationGameName: effectiveRoom,
+          rewardsHidden: false,
+        });
   const control: WorkspacePhantomExitControl = Object.freeze({
     address,
     interactionKey,
@@ -113,6 +124,7 @@ export function assemblePhantomExit(input: {
           ? { locked: 'unreached' as const }
           : {}),
     }),
+    ...(preview === undefined ? {} : { preview }),
     reward: Object.freeze({
       summary: rewardSummary,
       ...(effectiveReward === undefined ? {} : { rewardType: effectiveReward }),

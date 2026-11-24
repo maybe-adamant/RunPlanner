@@ -541,6 +541,27 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('N', 'surface-n-preboss:boss'),
   },
   {
+    id: 'door-preview-f-preboss',
+    label: 'Door preview: an Underworld Preboss’s door into its Boss, the Boss’s drop',
+    shows: ['fixed exit mark', 'boss drop'],
+    project: createGoldenFGHIProject,
+    target: room('F', 'golden-f-preboss-shop'),
+  },
+  {
+    id: 'door-preview-n-preboss',
+    label: 'Door preview: a Surface Preboss’s door into its Boss, the Boss’s drop',
+    shows: ['fixed exit mark', 'boss drop'],
+    project: loadSurfaceNOPQCheckpoint,
+    target: room('N', 'surface-n-preboss'),
+  },
+  {
+    id: 'door-preview-f-postboss',
+    label: 'Door preview: a Postboss’s exit into the next biome, its room standing in',
+    shows: ['fixed exit mark', 'stand-in'],
+    project: createGoldenFGHIProject,
+    target: room('F', 'golden-f-preboss-shop:postboss'),
+  },
+  {
     id: 'door-preview-clockwork',
     label: 'Door preview: Clockwork goal doors, their countdowns, and the rail’s',
     shows: ['door marks', 'countdown'],

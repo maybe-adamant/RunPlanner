@@ -6,6 +6,7 @@ import type {
 import {
   requireWorkspaceInteraction,
   sideVisitControl,
+  type WorkspaceHubDoor,
   type WorkspaceInteractionCatalog,
   type WorkspaceLocalVisitDecision,
   type WorkspaceLocalVisitLeave,
@@ -22,7 +23,7 @@ import {
   candidateWaits,
 } from '@planner/ui/feedback/candidatePresentation';
 import { useFindingMark } from '@planner/ui/feedback/useFindingTarget';
-import { doorPreviewOf, doorRewardIcons, hubReturnChip, roomNumberOf } from './doorSummary';
+import { doorPreviewOf, doorRewardIcons, hubDoorChip, roomNumberOf } from './doorSummary';
 import { DoorChipFace } from './DecisionWorkbench';
 import { LeavePicker } from './LeavePicker';
 import type { LeaveOption } from './leaveOptions';
@@ -79,8 +80,8 @@ export function OpenRoomTimeline({
   );
 }
 
-function hubOption(hub: HubDecisionAddress): LeaveOption {
-  return { key: 'hub', label: 'Hub', name: 'Hub', chip: hubReturnChip(hub) };
+function hubOption(hub: WorkspaceHubDoor): LeaveOption {
+  return { key: 'hub', label: 'Hub', name: 'Hub', chip: hubDoorChip(hub) };
 }
 
 /** One exit of the main room: the Hub or an open side room, picked at this place in its visits. */
@@ -101,7 +102,7 @@ function SideVisitLeaveRow({
   readonly anchored: boolean;
   /** Ending the plan here returns to the Hub at this exit and ends it in the main room. */
   readonly endsInMainRoom: boolean;
-  readonly hub: HubDecisionAddress;
+  readonly hub: WorkspaceHubDoor;
   readonly id: string;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly leave: WorkspaceLocalVisitLeave;
@@ -171,7 +172,7 @@ function SideVisitLeaveRow({
     <LeaveRow
       actions={
         picked === undefined ? (
-          <OpenHubTimeline hub={hub} visitIndex={visitIndex} />
+          <OpenHubTimeline hub={hub.hub} visitIndex={visitIndex} />
         ) : picked.generation === 'generated' ? (
           <OpenRoomTimeline label={picked.label} room={picked.room.address} />
         ) : undefined
@@ -217,7 +218,7 @@ export function SideVisitLeaves({
   planEnd,
   visitIndex,
 }: {
-  readonly hub: HubDecisionAddress;
+  readonly hub: WorkspaceHubDoor;
   readonly idPrefix: string;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly localVisit: WorkspaceLocalVisitDecision;
@@ -333,14 +334,17 @@ export function HubRoomLeave({
   planEnd,
   visitIndex,
 }: {
-  readonly hub: HubDecisionAddress;
+  readonly hub: WorkspaceHubDoor;
   readonly id: string;
   readonly planEnd: WorkspaceRoomPlanEnd | undefined;
   /** The Hub visit the room ends; 0 for the Pre-Hub, which enters the Hub. */
   readonly visitIndex: number;
 }) {
   return (
-    <LeaveRow actions={<OpenHubTimeline hub={hub} visitIndex={visitIndex} />} label="Leave room">
+    <LeaveRow
+      actions={<OpenHubTimeline hub={hub.hub} visitIndex={visitIndex} />}
+      label="Leave room"
+    >
       <LeavePicker chosenKey="hub" id={id} options={[hubOption(hub)]} planEnd={planEnd} />
     </LeaveRow>
   );

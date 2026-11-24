@@ -120,8 +120,13 @@ function expectHiddenDoorOnMap(
   expect(phantom?.room.icon).toBeDefined();
   // A main room's placeholder is the no-draw Preboss; a side room's draws a reward.
   expect(phantom?.reward.rewardType !== undefined).toBe(draws);
-  const door = mapPoints().find((point) => point.getAttribute('aria-label') === 'Hidden door');
+  // A reward the door drew stays shown, marked hidden in game; a stand-in needs no mark.
+  const door = mapPoints().find(
+    (point) =>
+      point.getAttribute('aria-label') === (draws ? 'Hidden door · Hidden in game' : 'Hidden door'),
+  );
   expect(door?.hasAttribute('data-hidden')).toBe(true);
+  expect(door?.querySelector('[data-hidden-in-game]') !== null).toBe(draws);
   // Its ring holds its reward, or its room where it draws none.
   const icons = [...door!.querySelectorAll('.room-map-door-face img')].map((icon) =>
     icon.getAttribute('src'),
