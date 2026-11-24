@@ -134,6 +134,35 @@ describe("the game's Onion in the workspace", () => {
     expect(combat05?.door?.offerRewardSurface.rewards).toMatchObject([{ onion: true }]);
   });
 
+  it("marks each result Forfeit would take in a Hub board press's picker", async () => {
+    // A press before the first visit, whose result is not set yet.
+    const project = applyProjectCommand(
+      applyProjectCommand(surfaceNForfeitHubBoardProject(), catalog, {
+        kind: 'ReplaceHubActionOrder',
+        hub: { kind: 'hubDecision', routeKey: 'Surface', biomeKey: 'N', hubKey: 'hub' },
+        actions: [],
+      }),
+      catalog,
+      {
+        kind: 'InsertHubReroll',
+        hub: { kind: 'hubDecision', routeKey: 'Surface', biomeKey: 'N', hubKey: 'hub' },
+        hubSlotKey: 'combat01',
+        index: 0,
+      },
+    );
+    const rerolls = [
+      ...projectStructuredWorkspaceFixture(project).workspace.interactions.roomRerolls.values(),
+    ].find((candidate) => candidate.owner.kind === 'hubDecision');
+    if (rerolls === undefined) throw new Error('the Hub press has no reroll list');
+    const domain = await rerolls.rowReward('r1').load();
+    expect(
+      domain.types
+        .filter((option) => option.onion === true)
+        .map((option) => option.key)
+        .sort(),
+    ).toEqual(['Boon', 'HermesUpgrade']);
+  });
+
   it('carries the Onion on the Ship wheel offer Forfeit takes', () => {
     const project = loadSurfacePSteadyGrowthShrineFrontierCheckpoint();
     const o = simulateProject(catalog, project).route?.biomes[1];
