@@ -232,6 +232,7 @@ export const artworkVisualShapes: Readonly<
   'artwork/door-arrows/assets/PostBossAhead.webp': [0.487, 0.585, 0.968],
   'artwork/door-arrows/assets/PostBossDown.webp': [0.467, 0.537, 0.926],
   'artwork/door-arrows/assets/PostBossUp.webp': [0.465, 0.546, 0.903],
+  'artwork/door-sub-icons/assets/Onion.webp': [0.495, 0.5, 0.961],
   'artwork/doors/assets/AnomalyAsphodel.webp': [0.5, 0.5, 0.986],
   'artwork/doors/assets/AnomalyMystery.webp': [0.5, 0.5, 1],
   'artwork/doors/assets/ChaosGate.webp': [0.502, 0.5, 0.996],

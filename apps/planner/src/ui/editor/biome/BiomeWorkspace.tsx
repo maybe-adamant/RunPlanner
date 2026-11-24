@@ -37,6 +37,7 @@ import { planEndHereLabel } from './planEndCopy';
 import { notReachedLabel } from '@planner/projections/walkStopCopy';
 import { useWalkStop } from '@planner/ui/feedback/useFindingTarget';
 import { StopNotice } from './StopNotice';
+import { OnionArtworkIcon } from '@planner/ui/controls/OnionMark';
 
 interface BiomeWorkspaceProps {
   readonly biome: WorkspaceBiome;
@@ -250,15 +251,23 @@ function RailMainReward({
 function RailRewardSlot({
   iconClassName,
   icons,
+  onion = false,
 }: {
   readonly iconClassName: string;
   readonly icons: readonly (ArtworkSource | undefined)[];
+  /** The Vow of Forfeit would take a reward shown: the game's Onion marks the last. */
+  readonly onion?: boolean;
 }) {
   const shown = icons.slice(0, 4);
   return (
     <span className="biome-rail-reward-slot" data-count={shown.length}>
       {shown.map((icon, index) => (
-        <ArtworkIcon className={iconClassName} key={index} source={icon} />
+        <OnionArtworkIcon
+          className={iconClassName}
+          key={index}
+          onion={onion && index === shown.length - 1}
+          source={icon}
+        />
       ))}
     </span>
   );
@@ -267,11 +276,13 @@ function RailRewardSlot({
 /** A folded rail card's room icon and reward icons; the card's text names it. */
 function RailIcons({
   number,
+  onion = false,
   rewards = [],
   room,
 }: {
   /** The room's number where many rooms share its icon. */
   readonly number?: string | undefined;
+  readonly onion?: boolean;
   readonly rewards?: readonly (ArtworkSource | undefined)[];
   readonly room: WorkspaceRoomIcon;
 }) {
@@ -279,7 +290,7 @@ function RailIcons({
     <span aria-hidden="true" className="biome-rail-icons">
       <RoomNumberIcon number={number} room={room} />
       {rewards.length === 0 ? null : (
-        <RailRewardSlot iconClassName="biome-rail-icons-reward" icons={rewards} />
+        <RailRewardSlot iconClassName="biome-rail-icons-reward" icons={rewards} onion={onion} />
       )}
     </span>
   );
@@ -289,6 +300,7 @@ function RailTargetIcons({ target }: { readonly target: WorkspaceRailSelectedTar
   return (
     <RailIcons
       number={target.roomNumber}
+      onion={railOnion(target)}
       rewards={railRewardIcons(target)}
       room={target.roomIcon}
     />
@@ -324,6 +336,11 @@ function railRewardIcons(
   return art.kind === 'art' ? art.icons : [];
 }
 
+/** The selected door's preview says the Vow of Forfeit would take a reward it shows. */
+function railOnion(target: WorkspaceRailSelectedTarget): boolean {
+  return target.preview?.kind === 'rewards' && target.preview.onion === true;
+}
+
 /** `[room] Room · [reward] Reward`: each icon sits before the thing it describes. */
 function RailSelectedTarget({
   selectedTarget,
@@ -334,7 +351,14 @@ function RailSelectedTarget({
   const rewardIcons =
     rewards.length === 0
       ? []
-      : [<RailRewardSlot icons={rewards} iconClassName="biome-rail-reward-icon" key="rewards" />];
+      : [
+          <RailRewardSlot
+            icons={rewards}
+            iconClassName="biome-rail-reward-icon"
+            key="rewards"
+            onion={railOnion(selectedTarget)}
+          />,
+        ];
   return (
     <span className="biome-rail-selection">
       <ArtworkIcon

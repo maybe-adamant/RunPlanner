@@ -15,7 +15,7 @@ import {
 } from '@planner/projections/structured-workspace';
 import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
-import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
+import { ContextualPicker, type TriggerBecomes } from '@planner/ui/controls/ContextualPicker';
 import { pickerRowIcon, rewardPickerNext } from './rewardPickerSteps';
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
 import { useFindingTarget, type FindingTargetProps } from '@planner/ui/feedback/useFindingTarget';
@@ -31,8 +31,8 @@ interface RewardValueEditorProps {
   readonly offer: ResolvedRewardOffer | null;
   readonly onReplace: (offer: ResolvedRewardOffer) => void;
   readonly initialStep?: RewardPickerStep;
-  /** Vow of Forfeit realization named after the authored offer in the trigger text. */
-  readonly realizedLabel?: string;
+  /** What the Vow of Forfeit turns the authored offer into, drawn after it. */
+  readonly realized?: TriggerBecomes;
   /** A fixed-type inline editor may present only its selected Boon source. */
   readonly summaryMode?: 'offer' | 'source';
   /** A short corner mark on an icon trigger, such as a cage's C1. */
@@ -80,7 +80,7 @@ export function RewardValueEditor({
   offer,
   onReplace,
   initialStep = 'type',
-  realizedLabel,
+  realized,
   summaryMode = 'offer',
   triggerBadge,
   triggerSize,
@@ -101,7 +101,7 @@ export function RewardValueEditor({
       {...(labelIcon === undefined ? {} : { labelIcon })}
       offer={offer}
       onReplace={onReplace}
-      {...(realizedLabel === undefined ? {} : { realizedLabel })}
+      {...(realized === undefined ? {} : { realized })}
       resolver={resolver}
       resolvesShopItem={candidateOwner.address.kind === 'shopOffer'}
       summaryMode={summaryMode}
@@ -123,7 +123,7 @@ export function RewardOfferPicker({
   onReplace,
   initialStep = 'type',
   placeholder = 'Choose reward',
-  realizedLabel,
+  realized,
   resolver,
   resolvesShopItem = false,
   summaryMode = 'offer',
@@ -140,7 +140,7 @@ export function RewardOfferPicker({
   readonly onReplace: (offer: ResolvedRewardOffer) => void;
   readonly initialStep?: RewardPickerStep;
   readonly placeholder?: string;
-  readonly realizedLabel?: string;
+  readonly realized?: TriggerBecomes;
   readonly resolver: WorkspaceRewardOfferResolver;
   /** A Shop slot's type step commits an item resolved at acquisition. */
   readonly resolvesShopItem?: boolean;
@@ -209,7 +209,6 @@ export function RewardOfferPicker({
       : activeOffer === undefined
         ? placeholder
         : resolver.summary(activeOffer);
-  const triggerLabel = realizedLabel === undefined ? summary : `${summary} (${realizedLabel})`;
 
   return (
     <div className="reward-value-editor">
@@ -235,14 +234,12 @@ export function RewardOfferPicker({
         onSelect={select}
         open={active !== undefined}
         placeholder={summary}
-        triggerLabel={triggerLabel}
+        triggerLabel={summary}
         {...(triggerBadge === undefined ? {} : { triggerBadge })}
         triggerSize={triggerSize}
         triggerIcon={activeOffer === undefined ? undefined : triggerIcon(activeOffer, active?.step)}
         itemIcon={(item) => pickerRowIcon(item.value, active?.step)}
-        {...(realizedLabel === undefined
-          ? {}
-          : { triggerHint: 'Converted by the Vow of Forfeit.' })}
+        triggerBecomes={realized}
       />
     </div>
   );
@@ -258,7 +255,7 @@ export function CountedRewardEditor({
   labelIcon,
   onReplace,
   initialStep,
-  realizedLabel,
+  realized,
   summaryMode,
   triggerBadge,
   triggerSize,
@@ -275,7 +272,7 @@ export function CountedRewardEditor({
       offer={offer}
       onReplace={onReplace}
       {...(initialStep === undefined ? {} : { initialStep })}
-      {...(realizedLabel === undefined ? {} : { realizedLabel })}
+      {...(realized === undefined ? {} : { realized })}
       {...(summaryMode === undefined ? {} : { summaryMode })}
       {...(triggerBadge === undefined ? {} : { triggerBadge })}
       {...(triggerSize === undefined ? {} : { triggerSize })}

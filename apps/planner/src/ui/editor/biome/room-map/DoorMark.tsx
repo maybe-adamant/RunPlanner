@@ -5,6 +5,7 @@ import { combatRoomTone } from '@planner/ui/artwork/combat-rooms/combatRoomArtwo
 import { DoorLockIndicator } from '../DecisionWorkbench';
 import { doorChipArt, type DoorChip } from '../doorSummary';
 import { DoorPreviewHiddenMark } from '../DoorPreviewHiddenMark';
+import { DoorPreviewIcons } from '../DoorPreviewIcons';
 import { roomKindIcon } from '../roomIcon';
 
 /** The door's room on its mark's corner: its number, toned like its combat icon, or its icon where its room is named. */
@@ -66,9 +67,7 @@ export function DoorMarkFace({
               <ArtworkIcon className="artwork-label-icon" source={roomKindIcon(chip.roomIcon)} />
             )
           ) : (
-            icons.map((icon, index) => (
-              <ArtworkIcon className="artwork-label-icon" key={index} source={icon} />
-            ))
+            <DoorPreviewIcons chip={chip} className="artwork-label-icon" icons={icons} />
           )}
         </span>
       )}

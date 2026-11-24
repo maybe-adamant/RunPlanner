@@ -19,6 +19,7 @@ import {
   createKeepsakeEquipResultAddress,
   createRouteAddress,
   createRouteStartKeepsakeSelectionAddress,
+  createStartingRewardAddress,
   createRoomActionAddress,
   createRewardWheelAddress,
   createRewardWheelOfferAddress,
@@ -26,6 +27,7 @@ import {
   rerollAppendIndex,
   roomActionKey,
   type AuthoredNemesisRandomEventOutcome,
+  type ProjectDocument,
   type RoomActionReference,
 } from '@run-planner/engine/authored-project';
 import {
@@ -40,6 +42,7 @@ import {
   loadSurfaceNOPQCheckpoint,
   loadSurfaceNOHermesShrineDeliveryCheckpoint,
   loadSurfaceNPhialIntermediateFountainCheckpoint,
+  loadSurfacePSteadyGrowthShrineFrontierCheckpoint,
   loadSurfaceNResourcesCheckpoint,
   loadSurfaceScheduledLifecycleCheckpoint,
   loadSurfaceSeleneHexPathCheckpoint,
@@ -82,12 +85,14 @@ import { createGoldenEchoGiftEmbryoPendingProject } from '@planner-test/fixtures
 import {
   createEchoGoldIAnvilDuplicateProject,
   createCompleteFGProject,
+  createGoldenFGHProject,
   createGoldenFGHIProject,
   createUnderworldFWellCheckpoint,
 } from '@run-planner/test-fixtures/underworld';
 import {
   loadSurfaceNOPProject,
   placeDueHermesShrineDeliveries,
+  surfaceNForfeitHubBoardProject,
   surfaceShrineDeliveriesProject,
   surfaceShrineDeliverySources,
 } from '@run-planner/test-fixtures/surface';
@@ -95,8 +100,10 @@ import {
   authorLegalPomResolutions,
   authorLegalTraitOffers,
   authorTestTraitsAndRequiredItems,
+  collectTestRequiredItems,
   purchaseTestHermesShrineOffer,
   replaceTestPlacedItem,
+  stockTestProject,
   supportedTraitOffer,
 } from '@run-planner/test-fixtures/shared';
 import { createReachableNaturalChaosProject } from '../structured-workspace/interaction-binding.test-support';
@@ -502,7 +509,78 @@ function enshroudedChaosProject() {
   return project;
 }
 
+/** The project under the Vow of Forfeit, its offers and required pickups settled again. */
+function underForfeit(project: ProjectDocument, routeKey: string): ProjectDocument {
+  const settled = (next: ProjectDocument) =>
+    collectTestRequiredItems(authorLegalTraitOffers(collectTestRequiredItems(next)));
+  return settled(
+    applyProjectCommand(project, catalog, {
+      kind: 'ReplaceFearVowRank',
+      route: createRouteAddress(routeKey),
+      vowKey: 'BoonSkipShrineUpgrade',
+      rank: 1,
+    }),
+  );
+}
+
+/** Under Forfeit, a Selene Opening leaves F's first Boon to the second room's doors. */
+function forfeitSeleneOpeningProject() {
+  return underForfeit(
+    applyProjectCommand(createCompleteFGProject(), catalog, {
+      kind: 'ReplaceStartingReward',
+      reward: createStartingRewardAddress('Underworld'),
+      value: { rewardType: 'SpellDrop' },
+    }),
+    'Underworld',
+  );
+}
+
 export const galleryCases: readonly GalleryCase[] = [
+  // The Vow of Forfeit's Onion on the doors, cages and wheel offers it would take.
+  {
+    id: 'onion-door',
+    label: 'Onion: the Boon door Forfeit would take, on its ring, chip and rail',
+    shows: ['door marks', 'Onion'],
+    project: forfeitSeleneOpeningProject,
+    target: room('F', 'golden-f-b1-e1'),
+  },
+  {
+    id: 'onion-doors-open',
+    label: 'Onion: the doors table, the taken Boon turned into the Red Onion',
+    shows: ['doors table', 'Onion'],
+    project: forfeitSeleneOpeningProject,
+    target: room('F', 'golden-f-b1-e1'),
+    doorsExpanded: true,
+  },
+  {
+    id: 'onion-fields-cage',
+    label: 'Onion: a door into a Fields room, its Hermes cage marked',
+    shows: ['Fields cages', 'Onion'],
+    project: () => stockTestProject(underForfeit(createGoldenFGHProject(), 'Underworld')),
+    target: room('H', 'golden-h-combat02'),
+  },
+  {
+    id: 'onion-enshrouded',
+    label: 'Onion: Boon doors the Enshrouded curse hides, each with its Onion',
+    shows: ['Enshrouded mark', 'Onion'],
+    project: () => stockTestProject(underForfeit(enshroudedChaosProject(), 'Underworld')),
+    target: room('G', 'golden-g-b5-e1'),
+  },
+  {
+    id: 'onion-board',
+    label: 'Onion: the Hub board door whose Hermes Forfeit would take',
+    shows: ['Hub board', 'Onion'],
+    project: surfaceNForfeitHubBoardProject,
+    target: hub('N'),
+  },
+  {
+    id: 'onion-wheel',
+    roomTab: 'shipIntroActions',
+    label: 'Onion: the Ship wheel offer Forfeit takes, in the offer table',
+    shows: ['wheel offers table', 'Onion'],
+    project: loadSurfacePSteadyGrowthShrineFrontierCheckpoint,
+    target: room('O', 'e2f90be5-7502-486c-9070-33274cc472d7'),
+  },
   // Door previews: each door's art in its ring, with its room badge.
   {
     id: 'door-preview-ship',

@@ -1,13 +1,30 @@
+import { catalog } from '@run-planner/hades2-catalog';
+import { applyProjectCommand, createRouteAddress } from '@run-planner/engine/authored-project';
 import { describe, expect, it } from 'vitest';
 
-import type { WorkspaceDoorContract } from '@planner/projections/structured-workspace';
+import type {
+  WorkspaceDoorContract,
+  WorkspaceNode,
+} from '@planner/projections/structured-workspace';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import {
+  batchDoorChips,
   doorChipArt,
+  doorChipName,
   doorChipsAt,
   fixedDestinationChip,
   type DoorChip,
 } from '@planner/ui/editor/biome/doorSummary';
+import {
+  authorLegalTraitOffers,
+  collectTestRequiredItems,
+  stockTestProject,
+} from '@run-planner/test-fixtures/shared';
+import { createGoldenFGHProject } from '@run-planner/test-fixtures/underworld';
+import {
+  projectStructuredWorkspaceFixture,
+  requireWorkspaceBiome,
+} from '@planner-test/fixtures/structuredWorkspace';
 
 describe('door chips at a press', () => {
   it('keeps a door reward shown without a drawn offer, such as a Clockwork countdown', () => {
@@ -41,5 +58,40 @@ describe('fixed continuation chips', () => {
       door,
     });
     expect(doorChipArt(chip!)).toEqual({ kind: 'art', icons: [rewardIcon('MixerFBossDrop')] });
+  });
+});
+
+describe('the Onion on door chips', () => {
+  it('names the door into the Fields room Forfeit takes from and marks its cage', () => {
+    const project = stockTestProject(
+      collectTestRequiredItems(
+        authorLegalTraitOffers(
+          collectTestRequiredItems(
+            applyProjectCommand(createGoldenFGHProject(), catalog, {
+              kind: 'ReplaceFearVowRank',
+              route: createRouteAddress('Underworld'),
+              vowKey: 'BoonSkipShrineUpgrade',
+              rank: 1,
+            }),
+          ),
+        ),
+      ),
+    );
+    const batch = requireWorkspaceBiome(
+      projectStructuredWorkspaceFixture(project).workspace,
+      'H',
+    ).nodes.find(
+      (node: WorkspaceNode) =>
+        (node.kind === 'ordinaryBatch' || node.kind === 'mixedBatch') &&
+        node.targets.some((target) => target.door.room.occurrenceId === 'golden-h-combat09'),
+    );
+    if (batch?.kind !== 'ordinaryBatch' && batch?.kind !== 'mixedBatch')
+      throw new Error('no doors into the Fields room');
+    const chips = batchDoorChips(batch);
+    const fields = chips.find((chip) => chip.cages === true);
+    expect(fields?.onionCage).toBe(0);
+    expect(doorChipName(fields!)).toContain('Taken by the Vow of Forfeit');
+    for (const other of chips.filter((chip) => chip !== fields))
+      expect(doorChipName(other)).not.toContain('Forfeit');
   });
 });

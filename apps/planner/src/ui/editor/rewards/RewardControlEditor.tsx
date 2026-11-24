@@ -10,6 +10,7 @@ import { ShopOfferEditor } from './ShopOfferEditor';
 import type { RewardPickerStep } from '@planner/projections/rewards/rewardPicker';
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
+import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 
 /** Complete intent-bound editor for every authored reward leaf. */
 export function RewardControlEditor({
@@ -59,7 +60,12 @@ export function RewardControlEditor({
   const realized =
     control.realizedAcquisition === undefined
       ? {}
-      : { realizedLabel: control.realizedAcquisition.label };
+      : {
+          realized: {
+            icon: rewardIcon(control.realizedAcquisition.rewardType),
+            label: control.realizedAcquisition.label,
+          },
+        };
   return (
     <>
       {control.shopOption !== undefined ? (

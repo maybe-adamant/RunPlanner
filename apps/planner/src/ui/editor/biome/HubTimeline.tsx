@@ -18,6 +18,7 @@ import {
 import { declaredChoicesPicker } from '@planner/projections/contextual/contextualPicker';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
+import { OnionArtworkIcon, onionMarkName } from '@planner/ui/controls/OnionMark';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { hubFountainIcon } from '@planner/ui/artwork/roomArtwork';
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
@@ -82,10 +83,12 @@ function VisitReward({ door }: { readonly door: WorkspaceDoorContract | undefine
   const rewards = door.offerRewardSurface.rewards;
   if (rewards.length === 0) return null;
   const name = rewards
-    .map((reward) =>
-      reward.rerolledSummary === undefined
-        ? reward.summary
-        : `${reward.summary} → ${reward.rerolledSummary}`,
+    .map(
+      (reward) =>
+        (reward.rerolledSummary === undefined
+          ? reward.summary
+          : `${reward.summary} → ${reward.rerolledSummary}`) +
+        (reward.onion === true ? ` · ${onionMarkName}` : ''),
     )
     .join(', ');
   return (
@@ -93,8 +96,9 @@ function VisitReward({ door }: { readonly door: WorkspaceDoorContract | undefine
       <span aria-label={name} className="hub-segment-reward" role="img">
         {rewards.map((reward) => (
           <span className="hub-segment-reward-draw" key={reward.key}>
-            <ArtworkIcon
+            <OnionArtworkIcon
               className="artwork-label-icon"
+              onion={reward.onion === true && reward.rerolledOffer === undefined}
               source={reward.offer === null ? undefined : offerIcon(reward.offer)}
             />
             {reward.rerolledOffer === undefined ? null : (
@@ -102,8 +106,9 @@ function VisitReward({ door }: { readonly door: WorkspaceDoorContract | undefine
                 <span aria-hidden="true" className="row-reward-arrow">
                   →
                 </span>
-                <ArtworkIcon
+                <OnionArtworkIcon
                   className="artwork-label-icon"
+                  onion={reward.onion === true}
                   source={offerIcon(reward.rerolledOffer)}
                 />
               </>

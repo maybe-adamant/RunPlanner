@@ -95,7 +95,7 @@ import {
   workspaceBiome,
 } from '@planner-test/support/biome-workbench';
 
-import { getAllByHint, getByHint, hintOf } from '@planner-test/support/hints';
+import { hintOf } from '@planner-test/support/hints';
 import { takeRemainingSteps } from '@planner-test/support/live-row';
 
 afterEach(() => {
@@ -1319,13 +1319,15 @@ describe('DecisionWorkbench', () => {
       decisionContainingOccurrence(goldenFOccurrenceId(2, 1)),
     );
 
-    const trigger = getByHint(document.body, 'Converted by the Vow of Forfeit.');
-    const rewards = trigger.closest<HTMLElement>('[aria-label$=" door rewards"]');
-    if (rewards === null) throw new Error('Forfeited door reward surface is missing');
+    // The reward's chip draws the Red Onion Forfeit turns it into, once.
+    const [onion, ...others] = screen.getAllByRole('img', { name: 'Red Onion' });
+    expect(others).toHaveLength(0);
+    const trigger = onion!.closest<HTMLElement>('button');
+    const rewards = trigger?.closest<HTMLElement>('[aria-label$=" door rewards"]');
+    if (trigger == null || rewards == null)
+      throw new Error('Forfeited door reward surface is missing');
     expect(within(rewards).getByRole('button', { name: /^Reward(: |$)/ })).toBe(trigger);
     expect(trigger.getAttribute('aria-label')).toMatch(/Zeus.*\(Red Onion\)/);
-    expect(screen.queryByText(/^Forfeit →/)).toBeNull();
-    expect(getAllByHint(document.body, 'Converted by the Vow of Forfeit.')).toHaveLength(1);
   });
 
   it('marks the entry-fixed Vow of Forfeit on the forfeited Fields cage reward', () => {
@@ -1346,12 +1348,11 @@ describe('DecisionWorkbench', () => {
 
     const combat09 = screen.getByRole('article', { name: 'Combat 09 room offer' });
     const offers = within(combat09).getByLabelText('Combat 09 door rewards');
-    const trigger = getByHint(offers, 'Converted by the Vow of Forfeit.');
+    const [onion, ...others] = within(offers).getAllByRole('img', { name: 'Red Onion' });
+    expect(others).toHaveLength(0);
     expect(within(offers).getByRole('button', { name: /^Cage 1: Hermes.*\(Red Onion\)$/ })).toBe(
-      trigger,
+      onion!.closest('button'),
     );
-    expect(within(offers).queryByText(/^Forfeit →/)).toBeNull();
-    expect(getAllByHint(offers, 'Converted by the Vow of Forfeit.')).toHaveLength(1);
   });
 
   it('authors prepared Fields cage identities on their exact outgoing door cards', () => {

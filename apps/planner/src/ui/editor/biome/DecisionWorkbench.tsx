@@ -55,6 +55,7 @@ import { BiomeWorkspaceContractError } from './workspaceContract';
 import { BiomeEntryPicker } from './BiomeEntryPicker';
 import { doorChipArt, doorChipMapLink, doorChipName, type DoorChip } from './doorSummary';
 import { DoorPreviewHiddenMark } from './DoorPreviewHiddenMark';
+import { DoorPreviewIcons } from './DoorPreviewIcons';
 import { DoorRows } from './DoorRows';
 import type { TimelineDoorPart } from './TimelineDoors';
 import type { DoorNoteFor } from './doorNotes';
@@ -900,7 +901,7 @@ export function DoorChips({
   );
 }
 
-/** A door chip's room icon, its preview, its hidden-in-game mark and its lock. */
+/** A door chip's room icon, its preview with any Onion, its hidden-in-game mark and its lock. */
 export function DoorChipFace({ chip }: { readonly chip: DoorChip }) {
   const art = doorChipArt(chip);
   return (
@@ -918,11 +919,9 @@ export function DoorChipFace({ chip }: { readonly chip: DoorChip }) {
           room={chip.roomIcon}
         />
       )}
-      {art.kind === 'art'
-        ? art.icons.map((icon, index) => (
-            <ArtworkIcon className="artwork-label-icon" key={index} source={icon} />
-          ))
-        : null}
+      {art.kind === 'art' ? (
+        <DoorPreviewIcons chip={chip} className="artwork-label-icon" icons={art.icons} />
+      ) : null}
       <DoorPreviewHiddenMark preview={chip.preview} />
       {chip.locked === true ? <DoorLockIndicator /> : null}
     </>

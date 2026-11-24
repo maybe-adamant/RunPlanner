@@ -27,7 +27,7 @@ import { wheelOfferChips } from '../doorSummary';
 import { RowReward } from '../DoorRewardEditor';
 import { RoomRerolls } from '../RoomRerolls';
 import { hintProps } from '@planner/ui/controls/hint';
-import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
+import { OnionArtworkIcon } from '@planner/ui/controls/OnionMark';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { LeavePicker } from '../LeavePicker';
 import type { LeaveOption } from '../leaveOptions';
@@ -169,6 +169,7 @@ export function RewardWheelWorkbench({
                             idPrefix={`${idPrefix}-${offer.key}`}
                             interactions={interactions}
                             label=""
+                            triggerSize="icon"
                           />
                         }
                         reward={inTimeline ? {} : offer}
@@ -264,7 +265,11 @@ export function WheelPickControl({
       {chosenReward === null ? null : (
         <>
           <span aria-hidden="true">·</span>
-          <ArtworkIcon className="artwork-label-icon" source={offerIcon(chosenReward)} />
+          <OnionArtworkIcon
+            className="artwork-label-icon"
+            onion={chosen?.onion === true}
+            source={offerIcon(chosenReward)}
+          />
         </>
       )}
     </span>

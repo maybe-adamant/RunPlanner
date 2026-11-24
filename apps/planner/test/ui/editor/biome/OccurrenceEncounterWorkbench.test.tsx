@@ -105,7 +105,7 @@ import {
   shipWheel2,
 } from '@planner-test/support/occurrence-workbench';
 
-import { getAllByHint, getByHint, hintOf, queryByHint } from '@planner-test/support/hints';
+import { hintOf } from '@planner-test/support/hints';
 import { dialogFinding } from '@planner-test/support/editor-dialog';
 
 afterEach(() => {
@@ -2354,15 +2354,14 @@ describe('OccurrenceEncounterWorkbench', () => {
     openRoomTab('Intro Timeline');
     openWheelOffers();
     const ship = screen.getByLabelText('Phase 1 reward');
-    const trigger = getByHint(ship, 'Converted by the Vow of Forfeit.');
-    expect(trigger.classList.contains('contextual-picker-trigger')).toBe(true);
-    expect(trigger.textContent).toMatch(/Apollo.*\(Red Onion\)/);
-    expect(within(ship).queryByText(/^Forfeit →/)).toBeNull();
-    expect(getAllByHint(ship, 'Converted by the Vow of Forfeit.')).toHaveLength(1);
+    // The offer's chip draws the Red Onion Forfeit turns it into, and speaks it after its reward.
+    const trigger = within(ship).getByRole('button', { name: 'Reward' });
+    expect(within(trigger).getByRole('img', { name: 'Red Onion' })).toBeTruthy();
+    expect(trigger.getAttribute('aria-description')).toMatch(/Apollo.*\(Red Onion\)/);
+    expect(within(ship).getAllByRole('img', { name: 'Red Onion' })).toHaveLength(1);
 
     openRoomTab('Phase 1 Timeline');
     const actions = screen.getByRole('region', { name: 'Room Timeline' });
-    expect(queryByHint(actions, 'Converted by the Vow of Forfeit.')).toBeNull();
     expect(within(actions).queryByRole('button', { name: /Edit Trait/ })).toBeNull();
     // The row names its converted reward by icon, with the reward as its accessible name.
     expect(within(actions).getAllByRole('img', { name: 'Red Onion' }).length).toBeGreaterThan(0);
@@ -2838,9 +2837,12 @@ describe('OccurrenceEncounterWorkbench', () => {
       ),
     );
     const restoredOffer = await within(rewardWheel).findByRole('article', { name: 'R Offer' });
-    expect(within(restoredOffer).getByRole('button', { name: 'Reward' }).textContent).toContain(
-      'Hermes',
-    );
+    // The offer's icon chip speaks its reward after its name.
+    expect(
+      within(restoredOffer)
+        .getByRole('button', { name: 'Reward' })
+        .getAttribute('aria-description'),
+    ).toContain('Hermes');
     expect(screen.queryByRole('combobox', { name: 'Picked offer' })).toBeNull();
     expect(
       within(await openWheelPicks(view.user))
@@ -2897,8 +2899,10 @@ describe('OccurrenceEncounterWorkbench', () => {
       await view.user.click(within(listbox).getByText(rewardLabel));
       await waitFor(() =>
         expect(
-          within(screen.getByRole('article', { name: offerLabel })).getByText(rewardLabel),
-        ).toBeTruthy(),
+          within(screen.getByRole('article', { name: offerLabel }))
+            .getByRole('button', { name: 'Reward' })
+            .getAttribute('aria-description'),
+        ).toContain(rewardLabel),
       );
     };
 

@@ -405,6 +405,14 @@
   vertical-align: top;
 }
 
+/* The slot clips, so the Onion sits inside its reward's corner. */
+.biome-rail-reward-slot .onion-host > .onion-mark {
+  right: 0;
+  bottom: 0;
+  width: 60%;
+  height: 60%;
+}
+
 .biome-rail-node
   .biome-rail-reward-slot:not([data-count='1'])
   > :is(.biome-rail-reward-icon, .biome-rail-icons-reward) {

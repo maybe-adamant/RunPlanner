@@ -19,6 +19,7 @@ import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon
 import { showTruncatedTitle } from './truncatedTitle';
 import { hintProps } from './hint';
 import { NotedText } from './NotedText';
+import { OnionMark } from './OnionMark';
 
 import type {
   ContextualPickerItem,
@@ -80,6 +81,8 @@ interface ContextualPickerProps<T> {
   readonly triggerIcon?: ArtworkSource | undefined;
   /** An image shown after the trigger's text, such as a pickup the value adds. */
   readonly triggerTrailIcon?: ArtworkSource | undefined;
+  /** What the value turns into, such as a Boon the Vow of Forfeit takes: an arrow, then its icon. */
+  readonly triggerBecomes?: TriggerBecomes | undefined;
   /**
    * An empty icon chip shows `?`: the value may stay unknown. Without it an empty chip is a
    * dashed slot still to choose.
@@ -104,6 +107,25 @@ interface ContextualPickerProps<T> {
   readonly invalid?: boolean;
   /** Marks a local customization issue this picker repairs. */
   readonly hasIssues?: boolean;
+}
+
+export interface TriggerBecomes {
+  readonly icon: ArtworkSource | undefined;
+  readonly label: string;
+}
+
+/** A trigger's value turned into another: an arrow, then what it becomes, named by it. */
+export function TriggerBecomesMark({ becomes }: { readonly becomes: TriggerBecomes }) {
+  return (
+    <>
+      <span aria-hidden="true" className="contextual-picker-trigger-becomes-arrow">
+        →
+      </span>
+      <span aria-label={becomes.label} className="contextual-picker-trigger-becomes" role="img">
+        <ArtworkIcon className="artwork-label-icon" source={becomes.icon} />
+      </span>
+    </>
+  );
 }
 
 function itemValue<T>(item: ContextualPickerItem<T>): string {
@@ -192,8 +214,10 @@ function PickerSection<T>({
             </span>
             {(item.count !== undefined ||
               item.status !== undefined ||
+              item.onion === true ||
               itemTrailIcon?.(item) !== undefined) && (
               <span className="contextual-picker-item-trail">
+                {item.onion === true ? <OnionMark named /> : null}
                 {itemTrailIcon?.(item) === undefined ? null : (
                   <ArtworkIcon
                     className="contextual-picker-item-trail-icon"
@@ -422,6 +446,7 @@ export function ContextualPicker<T>({
   triggerHint,
   triggerIcon,
   triggerTrailIcon,
+  triggerBecomes,
   triggerUnknown = false,
   triggerBadge,
   triggerParts,
@@ -450,7 +475,16 @@ export function ContextualPicker<T>({
   const shownLabel = disabled ? placeholder : (triggerLabel ?? selected?.label ?? placeholder);
   const iconOnly = triggerSize === 'icon';
   // An icon chip keeps its field's label as its name and speaks its value after it.
-  const iconName = ariaLabel ?? (label === '' ? shownLabel : undefined);
+  // An icon chip's value, spoken and on hover, names what it turns into.
+  const shownName =
+    triggerBecomes === undefined || disabled
+      ? shownLabel
+      : `${shownLabel} (${triggerBecomes.label})`;
+  const iconName = ariaLabel ?? (label === '' ? shownName : undefined);
+  const becomes =
+    triggerBecomes === undefined || disabled ? null : (
+      <TriggerBecomesMark becomes={triggerBecomes} />
+    );
 
   const triggerText =
     triggerSizingLabels === undefined ? (
@@ -526,13 +560,14 @@ export function ContextualPicker<T>({
             data-empty={(iconOnly && triggerIcon === undefined && !triggerUnknown) || undefined}
             data-unknown={(iconOnly && triggerIcon === undefined && triggerUnknown) || undefined}
             data-rarity={(iconOnly && triggerIcon !== undefined && triggerRarity) || undefined}
+            data-becomes={becomes === null ? undefined : true}
             data-candidate-state={selected?.state ?? 'unspecified'}
             data-has-issues={hasIssues || undefined}
             disabled={interactionDisabled}
             {...findingTarget}
             {...(findingMark === undefined || !findingMark['data-has-findings'] ? {} : findingMark)}
             {...hintProps(
-              disabledHint ?? triggerHint ?? (iconOnly ? shownLabel : undefined),
+              disabledHint ?? triggerHint ?? (iconOnly ? shownName : undefined),
               findingMark?.['aria-description'] ??
                 findingTarget?.['aria-description'] ??
                 selected?.explanations?.join(' '),
@@ -567,6 +602,7 @@ export function ContextualPicker<T>({
                       {triggerBadge}
                     </span>
                   )}
+                  {becomes}
                 </>
               )
             ) : triggerParts !== undefined && triggerParts.length > 0 && !disabled ? (
@@ -587,7 +623,14 @@ export function ContextualPicker<T>({
                 ))}
               </span>
             ) : (triggerIcon === undefined && triggerTrailIcon === undefined) || disabled ? (
-              triggerText
+              becomes === null ? (
+                triggerText
+              ) : (
+                <span className="contextual-picker-trigger-value">
+                  {triggerText}
+                  {becomes}
+                </span>
+              )
             ) : (
               <span className="contextual-picker-trigger-value">
                 {triggerIcon === undefined ? null : triggerBadge === undefined ? (
@@ -607,6 +650,7 @@ export function ContextualPicker<T>({
                     source={triggerTrailIcon}
                   />
                 )}
+                {becomes}
               </span>
             )}
           </button>

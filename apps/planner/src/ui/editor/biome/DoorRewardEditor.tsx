@@ -15,7 +15,8 @@ import { doorRewardIcon } from './doorSummary';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
 import { FixedIconChip } from '@planner/ui/controls/FixedValueChip';
 import { RewardControlEditor } from '../rewards/RewardControlEditor';
-import { offerIcon } from '@planner/ui/artwork/rewardIcon';
+import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
+import { TriggerBecomesMark } from '@planner/ui/controls/ContextualPicker';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { hintProps } from '@planner/ui/controls/hint';
 import { useEffect, type ReactNode } from 'react';
@@ -264,14 +265,8 @@ function RowRewardSurface({
                   data-unknown={reward.offer === null || undefined}
                   disabled={target?.['data-authoring-locked'] === true}
                   type="button"
-                  {...hintProps(
-                    // The chip's name says the reward; a Vow of Forfeit conversion is told apart.
-                    reward.control.realizedAcquisition === undefined
-                      ? name
-                      : 'Converted by the Vow of Forfeit.',
-                    target?.['aria-description'],
-                    name,
-                  )}
+                  data-becomes={reward.control.realizedAcquisition === undefined ? undefined : true}
+                  {...hintProps(name, target?.['aria-description'], name)}
                 >
                   {reward.offer === null ? (
                     <span aria-hidden="true" className="timeline-chip-unknown">
@@ -284,6 +279,14 @@ function RowRewardSurface({
                     <span aria-hidden="true" className="corner-badge timeline-chip-badge">
                       {badge}
                     </span>
+                  )}
+                  {reward.control.realizedAcquisition === undefined ? null : (
+                    <TriggerBecomesMark
+                      becomes={{
+                        icon: rewardIcon(reward.control.realizedAcquisition.rewardType),
+                        label: reward.control.realizedAcquisition.label,
+                      }}
+                    />
                   )}
                 </button>
               </DoorPicker>

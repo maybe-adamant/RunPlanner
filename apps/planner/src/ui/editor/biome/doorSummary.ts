@@ -16,6 +16,7 @@ import {
 import type { DoorPreview } from '@run-planner/engine/simulation';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
+import { onionMarkName } from '@planner/ui/controls/OnionMark';
 import type { RoomMapHighlight } from './room-map/roomMapHighlight';
 import { doorPreviewArt, doorPreviewHidden, roomStandIn, type DoorPreviewArt } from './doorPreview';
 
@@ -52,6 +53,15 @@ export interface DoorChip {
   readonly hidden?: true;
   /** The door leads into a Fields room: its rewards are its cages, in their draw order. */
   readonly cages?: true;
+  /** A wheel offer the Vow of Forfeit would take; a door says so by its preview. */
+  readonly onion?: true;
+  /** Of a door into a Fields room, the cage by its place among `rewards` that the Onion marks. */
+  readonly onionCage?: number;
+}
+
+/** Whether the chip shows the game's Onion: Forfeit would take a reward it shows. */
+export function doorChipOnion(chip: DoorChip): boolean {
+  return chip.onion === true || (chip.preview?.kind === 'rewards' && chip.preview.onion === true);
 }
 
 /** A chip's room number, where its room has one. */
@@ -160,6 +170,7 @@ export function doorChipName(chip: DoorChip): string {
     ...(hidden === undefined
       ? []
       : [hidden === 'enshrouded' ? 'Hidden by Enshrouded' : 'Hidden in game']),
+    ...(doorChipOnion(chip) ? [onionMarkName] : []),
     ...(chip.locked === true ? ['Locked'] : []),
   ].join(' · ');
 }
@@ -205,6 +216,17 @@ function doorFixedRewards(target: WorkspacePhysicalTarget): Pick<DoorChip, 'fixe
   return fixed.some((icon) => icon !== undefined) ? { fixedRewards: fixed } : {};
 }
 
+/** The shown cage whose reward the Vow of Forfeit would take, by its place on the door's chip. */
+function doorOnionCage(target: WorkspacePhysicalTarget): Pick<DoorChip, 'onionCage'> {
+  const surface = target.door.offerRewardSurface;
+  if (surface.visibility === 'hidden') return {};
+  const shown = surface.rewards.filter(
+    (reward) => reward.offer !== null || reward.rewardType !== undefined,
+  );
+  const at = shown.findIndex((reward) => reward.onion === true);
+  return at < 0 ? {} : { onionCage: at };
+}
+
 /** A door into a Fields room shows one reward per cage, each marked by its cage. */
 function doorLeadsToCages(target: WorkspacePhysicalTarget): boolean {
   const surface = target.door.offerRewardSurface;
@@ -237,7 +259,7 @@ export function batchDoorChips(
       rewards: doorRewardIcons(target, 'first'),
       ...doorPreviewOf(target.door),
       ...doorFixedRewards(target),
-      ...(doorLeadsToCages(target) ? { cages: true as const } : {}),
+      ...(doorLeadsToCages(target) ? { cages: true as const, ...doorOnionCage(target) } : {}),
       ...(doorRewardUnset(target) ? { missing: true as const } : {}),
       picked: target.selected,
       unavailable: target.physicalState === 'unavailable',
@@ -343,6 +365,7 @@ export function wheelOfferChips(
         rewards: reward === null ? [] : [offerIcon(reward)],
         picked: index + 1 === wheel.pickedOfferIndex,
         wheelOffer: true as const,
+        ...(offer.onion === true ? { onion: true as const } : {}),
       };
     });
 }
