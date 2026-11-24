@@ -4,6 +4,7 @@ export type ActionIconName =
   | 'close'
   | 'duplicate'
   | 'edit'
+  | 'hidden'
   | 'load'
   | 'map'
   | 'move'
@@ -109,6 +110,13 @@ export function ActionIcon({ name }: { readonly name: ActionIconName }) {
           <>
             <path d="M2.5 4 6 2.5l4 1.5 3.5-1.5V12L10 13.5 6 12l-3.5 1.5z" />
             <path d="M6 2.5V12M10 4v9.5" />
+          </>
+        );
+      case 'hidden':
+        return (
+          <>
+            <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
+            <path d="M8 6.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM2.5 2.5l11 11" />
           </>
         );
       case 'trash':

@@ -753,6 +753,7 @@ describe('structured workspace biome presentation', () => {
     );
     if (fixedRail === undefined) throw new Error('O fixed decision rail entry is missing');
     expect(fixedRail.selectedTarget).toEqual({
+      preview: { kind: 'rewards', hiddenInGame: false },
       roomIcon: { kind: 'combat', biomeKey: 'O' },
       roomLabel: fixedTarget.room.label,
       roomRewards: [fixedTarget.room.roomLocal.offer],
@@ -855,17 +856,24 @@ describe('structured workspace biome presentation', () => {
     ).toEqual([{ clockworkGoalsRemaining: 5, control: undefined, summary: 'Clockwork Goal' }]);
     expect(goalDecision.missingTargets).toEqual([]);
     expect(rail.selectedTarget).toMatchObject({
-      clockworkGoalsRemaining: 5,
+      preview: { kind: 'countdown', remaining: 5 },
       roomIcon: { kind: 'combat', biomeKey: 'I' },
       roomLabel: goalTarget.room.label,
       roomRewards: [],
     });
     expect(rail.selectedTarget).not.toHaveProperty('reward');
-    // Each Goal door on the rail carries the countdown its batch shows.
+    // Each Goal door on the rail previews the countdown its batch shows.
     expect(
       biome.rail.flatMap((entry) =>
         entry.kind === 'node' && entry.selectedTarget !== undefined
-          ? [[entry.selectedTarget.roomLabel, entry.selectedTarget.clockworkGoalsRemaining]]
+          ? [
+              [
+                entry.selectedTarget.roomLabel,
+                entry.selectedTarget.preview?.kind === 'countdown'
+                  ? entry.selectedTarget.preview.remaining
+                  : undefined,
+              ],
+            ]
           : [],
       ),
     ).toEqual([
@@ -874,7 +882,7 @@ describe('structured workspace biome presentation', () => {
       ['Combat 05', 3],
       ['Combat 06', 2],
       ['Combat 09', 1],
-      ['Preboss', undefined],
+      ['Preboss', 0],
     ]);
     // Every Goal door in the biome, selected or not, carries its batch's countdown.
     expect(

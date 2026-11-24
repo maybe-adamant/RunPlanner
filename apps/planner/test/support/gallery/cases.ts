@@ -475,7 +475,103 @@ function seaStarPomProject() {
   return withoutRoomActionOrder(project, 'N', 'surface-n-combat11-sideDoor1');
 }
 
+/** The G Chaos room's picked curse made Enshrouded, so the next doors open under it. */
+function enshroudedChaosProject() {
+  const project = structuredClone(loadUnderworldIxionChaosCheckpoint());
+  const chaos = project.route.biomes
+    .find((biome) => biome.biomeKey === 'G')
+    ?.topology?.occurrences.find(
+      (occurrence) => occurrence.occurrenceId === 'golden-g-intro:chaos',
+    );
+  const offers = (
+    chaos?.state as
+      | {
+          reward?: {
+            traitOffersByAcquisitionRole?: Record<
+              string,
+              { curseOptions?: { curseKey: string; requirementCount: number }[] }
+            >;
+          };
+        }
+      | undefined
+  )?.reward?.traitOffersByAcquisitionRole;
+  const option = offers?.self?.curseOptions?.[0];
+  if (option === undefined) throw new Error('the Chaos room lost its picked curse');
+  option.curseKey = 'ChaosHiddenRoomRewardCurse';
+  option.requirementCount = 5;
+  return project;
+}
+
 export const galleryCases: readonly GalleryCase[] = [
+  // Door previews: each door's art in its ring, with its room badge.
+  {
+    id: 'door-preview-ship',
+    label: 'Door preview: a Ship room’s doors, ahead arrows and rewards, by their numbers',
+    shows: ['door marks', 'ahead arrow', 'room numbers'],
+    roomTab: 'shipCombat1Actions',
+    project: loadSurfaceNOPQCheckpoint,
+    target: room('O', 'surface-o-combat04'),
+  },
+  {
+    id: 'door-preview-summit',
+    label: 'Door preview: a summit room’s doors, up arrows by their numbers',
+    shows: ['door marks', 'up arrow'],
+    project: loadSurfaceNOPQCheckpoint,
+    target: room('Q', 'surface-q-ordinary'),
+  },
+  {
+    id: 'door-preview-q-intro',
+    label: 'Door preview: a door the game draws nothing on, its room standing in',
+    shows: ['stand-in'],
+    project: loadSurfaceNOPQCheckpoint,
+    target: room('Q', 'surface-q-intro'),
+  },
+  {
+    id: 'door-preview-f-boss',
+    label: 'Door preview: an Underworld boss’s exit into its Postboss, the down arrow',
+    shows: ['fixed exit mark', 'down arrow'],
+    project: createGoldenFGHIProject,
+    target: room('F', 'golden-f-preboss-shop:boss'),
+  },
+  {
+    id: 'door-preview-n-boss',
+    label: 'Door preview: a Surface boss’s exit into its Postboss, the ahead arrow',
+    shows: ['fixed exit mark', 'ahead arrow'],
+    project: loadSurfaceNOPQCheckpoint,
+    target: room('N', 'surface-n-preboss:boss'),
+  },
+  {
+    id: 'door-preview-clockwork',
+    label: 'Door preview: Clockwork goal doors, their countdowns, and the rail’s',
+    shows: ['door marks', 'countdown'],
+    project: createGoldenFGHIProject,
+    target: room('I', 'golden-i-combat01'),
+  },
+  {
+    id: 'door-preview-chaos-gate',
+    label: 'Door preview: a Chaos Gate standing in by its room',
+    shows: ['Chaos Gate mark', 'stand-in'],
+    project: createGoldenFGHIProject,
+    commands: [
+      {
+        kind: 'AddChaos',
+        additional: createAdditionalExitAddress(
+          createBiomeAddress('Underworld', 'F'),
+          createOccurrenceId('golden-f-b4-e1'),
+          'chaos',
+        ),
+        occurrenceId: createOccurrenceId('gallery-f-chaos'),
+      },
+    ],
+    target: room('F', 'golden-f-b4-e1'),
+  },
+  {
+    id: 'door-preview-enshrouded',
+    label: 'Door preview: doors opened under the Enshrouded curse',
+    shows: ['door marks', 'Enshrouded mark'],
+    project: enshroudedChaosProject,
+    target: room('G', 'golden-g-intro:chaos'),
+  },
   // Rewards and their offers.
   {
     id: 'boon-offer-picked',

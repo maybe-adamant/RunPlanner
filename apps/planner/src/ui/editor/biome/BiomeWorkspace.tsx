@@ -3,9 +3,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 import type { BiomeRailPinPreference } from '@planner/persistence/biomeRailPinPreference';
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
-import { clockworkCountdownArtwork } from '@planner/ui/artwork/clockwork/clockworkCountdownArtwork';
 import { biomeIcon } from '@planner/ui/artwork/roomArtwork';
-import { noRewardArtwork } from '@planner/ui/artwork/no-reward/noRewardArtwork';
 
 import {
   requireWorkspaceInteraction,
@@ -32,6 +30,7 @@ import { BiomeFieldControls } from './BiomeFieldControls';
 import { RunStateSheet } from './RunStateSheet';
 import { EchoKeepsakeReplayControl } from './BiomeInspectorControls';
 import { BiomeInspectorNode } from './BiomeInspectorNode';
+import { doorPreviewArt } from './doorPreview';
 import { roomKindIcon } from './roomIcon';
 import { RoomNumberIcon } from './RoomNumberIcon';
 import { planEndHereLabel } from './planEndCopy';
@@ -286,17 +285,11 @@ function RailIcons({
   );
 }
 
-function RailTargetIcons({
-  biomeKey,
-  target,
-}: {
-  readonly biomeKey: string;
-  readonly target: WorkspaceRailSelectedTarget;
-}) {
+function RailTargetIcons({ target }: { readonly target: WorkspaceRailSelectedTarget }) {
   return (
     <RailIcons
       number={target.roomNumber}
-      rewards={railRewardIcons(biomeKey, target)}
+      rewards={railRewardIcons(target)}
       room={target.roomIcon}
     />
   );
@@ -318,30 +311,26 @@ function RailRoom({
   );
 }
 
-/** Shop, Clockwork countdown, each offered reward, or the biome's no-reward arrow. */
+/** The selected room's door preview: its Shop or offered rewards, or the door's own art. */
 function railRewardIcons(
-  biomeKey: string,
   target: WorkspaceRailSelectedTarget,
 ): readonly (ArtworkSource | undefined)[] {
-  if (target.shop === true) return [rewardIcon('Shop')];
-  if (target.clockworkGoalsRemaining !== undefined)
-    return [clockworkCountdownArtwork[String(target.clockworkGoalsRemaining)] ?? undefined];
-  if (target.roomRewards.length === 0) {
-    const arrow = noRewardArtwork[biomeKey];
-    return arrow == null ? [] : [arrow];
-  }
-  return target.roomRewards.map((offer) => offerIcon(offer));
+  const art = doorPreviewArt(
+    target.preview,
+    target.shop === true
+      ? [rewardIcon('Shop')]
+      : target.roomRewards.map((offer) => offerIcon(offer)),
+  );
+  return art.kind === 'art' ? art.icons : [];
 }
 
 /** `[room] Room · [reward] Reward`: each icon sits before the thing it describes. */
 function RailSelectedTarget({
-  biomeKey,
   selectedTarget,
 }: {
-  readonly biomeKey: string;
   readonly selectedTarget: WorkspaceRailSelectedTarget;
 }) {
-  const rewards = railRewardIcons(biomeKey, selectedTarget);
+  const rewards = railRewardIcons(selectedTarget);
   const rewardIcons =
     rewards.length === 0
       ? []
@@ -411,11 +400,9 @@ function RailPlanEnd({ planEnd }: { readonly planEnd: WorkspacePlanEndRelation |
 }
 
 function RailNode({
-  biomeKey,
   entry,
   selectedRailKey,
 }: {
-  readonly biomeKey: string;
   readonly entry: Extract<WorkspaceRailEntry, { readonly kind: 'node' }>;
   readonly selectedRailKey: string | undefined;
 }) {
@@ -445,10 +432,10 @@ function RailNode({
         />
         {undecided ? <RailPending glyph="?" label="Choose a room" /> : null}
         {entry.selectedTarget === undefined ? null : (
-          <RailSelectedTarget biomeKey={biomeKey} selectedTarget={entry.selectedTarget} />
+          <RailSelectedTarget selectedTarget={entry.selectedTarget} />
         )}
         {entry.selectedTarget !== undefined ? (
-          <RailTargetIcons biomeKey={biomeKey} target={entry.selectedTarget} />
+          <RailTargetIcons target={entry.selectedTarget} />
         ) : entry.roomIcon === undefined ? null : (
           <RailIcons
             number={entry.roomNumber}
@@ -498,11 +485,9 @@ function RailFrontier({
 }
 
 function HubRailVisit({
-  biomeKey,
   selectedRailKey,
   visit,
 }: {
-  readonly biomeKey: string;
   readonly selectedRailKey: string | undefined;
   readonly visit: Extract<WorkspaceRailEntry, { readonly kind: 'hubGroup' }>['visits'][number];
 }) {
@@ -521,8 +506,8 @@ function HubRailVisit({
           notReached={visit.notReached}
           planEnd={visit.planEnd}
         />
-        <RailSelectedTarget biomeKey={biomeKey} selectedTarget={visit.room} />
-        <RailTargetIcons biomeKey={biomeKey} target={visit.room} />
+        <RailSelectedTarget selectedTarget={visit.room} />
+        <RailTargetIcons target={visit.room} />
       </FocusButton>
       <RailPlanEnd planEnd={visit.planEnd} />
       {visit.sideVisits.length === 0 ? null : (
@@ -548,8 +533,8 @@ function HubRailVisit({
                     notReached={sideVisit.notReached}
                     planEnd={sideVisit.planEnd}
                   />
-                  <RailSelectedTarget biomeKey={biomeKey} selectedTarget={sideVisit.room} />
-                  <RailTargetIcons biomeKey={biomeKey} target={sideVisit.room} />
+                  <RailSelectedTarget selectedTarget={sideVisit.room} />
+                  <RailTargetIcons target={sideVisit.room} />
                 </FocusButton>
                 <RailPlanEnd planEnd={sideVisit.planEnd} />
               </li>
@@ -562,11 +547,9 @@ function HubRailVisit({
 }
 
 function HubRailGroup({
-  biomeKey,
   entry,
   selectedRailKey,
 }: {
-  readonly biomeKey: string;
   readonly entry: Extract<WorkspaceRailEntry, { readonly kind: 'hubGroup' }>;
   readonly selectedRailKey: string | undefined;
 }) {
@@ -603,12 +586,7 @@ function HubRailGroup({
         {entry.visits.length === 0 ? null : (
           <ol aria-label="Hub visits" className="biome-hub-rail-visits">
             {entry.visits.map((visit) => (
-              <HubRailVisit
-                biomeKey={biomeKey}
-                key={visit.key}
-                selectedRailKey={selectedRailKey}
-                visit={visit}
-              />
+              <HubRailVisit key={visit.key} selectedRailKey={selectedRailKey} visit={visit} />
             ))}
           </ol>
         )}
@@ -618,19 +596,17 @@ function HubRailGroup({
 }
 
 function RailEntry({
-  biomeKey,
   entry,
   selectedRailKey,
 }: {
-  readonly biomeKey: string;
   readonly entry: WorkspaceRailEntry;
   readonly selectedRailKey: string | undefined;
 }) {
   switch (entry.kind) {
     case 'node':
-      return <RailNode biomeKey={biomeKey} entry={entry} selectedRailKey={selectedRailKey} />;
+      return <RailNode entry={entry} selectedRailKey={selectedRailKey} />;
     case 'hubGroup':
-      return <HubRailGroup biomeKey={biomeKey} entry={entry} selectedRailKey={selectedRailKey} />;
+      return <HubRailGroup entry={entry} selectedRailKey={selectedRailKey} />;
     case 'frontier':
       return <RailFrontier entry={entry} selectedRailKey={selectedRailKey} />;
   }
@@ -876,12 +852,7 @@ export function BiomeWorkspace({
         >
           <div className="biome-rail">
             {biome.rail.map((entry) => (
-              <RailEntry
-                biomeKey={biome.biomeKey}
-                entry={entry}
-                key={entry.key}
-                selectedRailKey={selectedRailKey}
-              />
+              <RailEntry entry={entry} key={entry.key} selectedRailKey={selectedRailKey} />
             ))}
             {biome.completionOutline.map((node) => (
               <RailCompletionNode

@@ -721,6 +721,8 @@ export type WorkspaceOccurrenceStageOutgoing =
             readonly roomNumber?: string;
             /** The fixed room's occurrence, opened as the way on. */
             readonly continuation?: { readonly marker: WorkspaceMarker };
+            /** The engine's preview of the source room's door into it. */
+            readonly preview?: DoorPreview;
           }
         | { readonly kind: 'biome'; readonly biomeKey: string; readonly label: string }
         | { readonly kind: 'complete'; readonly message: string };
@@ -814,8 +816,8 @@ export interface WorkspaceRailSelectedTarget {
   readonly roomIcon: WorkspaceRoomIcon;
   /** The room's number where many rooms share its icon. */
   readonly roomNumber?: string;
-  /** Goals remaining shown on the selected Clockwork Goal door. */
-  readonly clockworkGoalsRemaining?: number;
+  /** The engine's preview of the door into the selected room. */
+  readonly preview?: DoorPreview;
   readonly reward?: WorkspaceRailReward;
   /** Every resolved reward the selected room offers, in offer order, shown on its door or not. */
   readonly roomRewards: readonly ResolvedRewardOffer[];

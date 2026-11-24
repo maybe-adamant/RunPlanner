@@ -14,10 +14,11 @@ import {
   type WorkspaceRoomRerolls,
   type WorkspaceTakeoverBatchNode,
 } from '@planner/projections/structured-workspace';
+import type { DoorPreview } from '@run-planner/engine/simulation';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
-import { clockworkCountdownArtwork } from '@planner/ui/artwork/clockwork/clockworkCountdownArtwork';
 import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import type { RoomMapHighlight } from './room-map/roomMapHighlight';
+import { doorPreviewHidden } from './doorPreview';
 
 type BatchNode = WorkspaceOrdinaryBatchNode | WorkspaceMixedBatchNode | WorkspaceTakeoverBatchNode;
 
@@ -29,9 +30,11 @@ export interface DoorChip {
   /** The room's number where many rooms share its icon. */
   readonly roomNumber?: string;
   readonly rewards: readonly (ArtworkSource | undefined)[];
+  /** The engine's preview of the door; absent, the door shows its rewards, else its room. */
+  readonly preview?: DoorPreview;
   /**
-   * Each of the door's rewards by its place, where it shows without a drawn offer (a Shop, a
-   * Clockwork Goal's countdown): no press changes it.
+   * Each of the door's rewards by its place, where it shows without a drawn offer (a Shop): no
+   * press changes it.
    */
   readonly fixedRewards?: readonly (ArtworkSource | undefined)[];
   /** The door still waits on an input: its room, or a reward it shows. */
@@ -59,6 +62,13 @@ export function roomNumberOf(room: { readonly roomNumber?: string | undefined })
   return room.roomNumber === undefined ? {} : { roomNumber: room.roomNumber };
 }
 
+/** A chip's preview, where the engine resolved one for its door. */
+export function doorPreviewOf(door: {
+  readonly preview?: DoorPreview | undefined;
+}): Pick<DoorChip, 'preview'> {
+  return door.preview === undefined ? {} : { preview: door.preview };
+}
+
 /** The way back to the Hub through the main room's Door 1, by the Hub's room icon. */
 export function hubReturnChip(hub: HubDecisionAddress): DoorChip {
   return {
@@ -70,6 +80,18 @@ export function hubReturnChip(hub: HubDecisionAddress): DoorChip {
   };
 }
 
+/** A door chip's name: its label, then whether the game hides its preview and its lock. */
+export function doorChipName(chip: DoorChip): string {
+  const hidden = doorPreviewHidden(chip.preview);
+  return [
+    chip.label,
+    ...(hidden === undefined
+      ? []
+      : [hidden === 'enshrouded' ? 'Hidden by Enshrouded' : 'Hidden in game']),
+    ...(chip.locked === true ? ['Locked'] : []),
+  ].join(' · ');
+}
+
 /** The chip's point on its room's map: its door by number, its wheel offer, the Chaos gate or the Contract door. */
 export function doorChipMapLink(chip: DoorChip): RoomMapHighlight | undefined {
   if (chip.wheelOffer === true) return { kind: 'wheelOffer', offerKey: chip.key };
@@ -79,16 +101,11 @@ export function doorChipMapLink(chip: DoorChip): RoomMapHighlight | undefined {
   return { kind: 'door', doorIndex: chip.doorIndex };
 }
 
-/**
- * A door reward's icon as first drawn or after its rerolls: a Clockwork Goal door previews
- * its countdown of goals remaining, as the game's door does.
- */
+/** A door reward's icon as first drawn or after its rerolls. */
 export function doorRewardIcon(
   reward: WorkspaceDoorReward,
   draw: 'first' | 'final',
 ): ArtworkSource | undefined {
-  if (reward.clockworkGoalsRemaining !== undefined)
-    return clockworkCountdownArtwork[String(reward.clockworkGoalsRemaining)] ?? undefined;
   const offer = draw === 'final' ? (reward.rerolledOffer ?? reward.offer) : reward.offer;
   if (offer !== null) return offerIcon(offer);
   return reward.rewardType === undefined ? undefined : rewardIcon(reward.rewardType);
@@ -102,11 +119,7 @@ export function doorRewardIcons(
   const surface = target.door.offerRewardSurface;
   if (surface.visibility === 'hidden') return [];
   return surface.rewards.flatMap((reward) =>
-    reward.offer === null &&
-    reward.rewardType === undefined &&
-    reward.clockworkGoalsRemaining === undefined
-      ? []
-      : [doorRewardIcon(reward, draw)],
+    reward.offer === null && reward.rewardType === undefined ? [] : [doorRewardIcon(reward, draw)],
   );
 }
 
@@ -150,6 +163,7 @@ export function batchDoorChips(
       roomIcon: target.door.room.roomIcon,
       ...roomNumberOf(target.door.room),
       rewards: doorRewardIcons(target, 'first'),
+      ...doorPreviewOf(target.door),
       ...doorFixedRewards(target),
       ...(doorLeadsToCages(target) ? { cages: true as const } : {}),
       ...(doorRewardUnset(target) ? { missing: true as const } : {}),
@@ -176,6 +190,7 @@ export function batchDoorChips(
               label: control.exitTypeLabel,
               roomIcon: control.door.room.roomIcon,
               ...roomNumberOf(control.door.room),
+              ...doorPreviewOf(control.door),
               rewards: [],
               picked: control.selected,
             } satisfies DoorChip,

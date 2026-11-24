@@ -18,6 +18,7 @@ import {
   batchDoorChips,
   batchDoorFindingOwners,
   batchDoorsStatus,
+  doorPreviewOf,
   hubReturnChip,
   roomNumberOf,
 } from './doorSummary';
@@ -392,7 +393,9 @@ function roomTimelineDoors({
               doorIndex: 1,
               label: destination.label,
               roomIcon,
-              ...(destination.kind === 'room' ? roomNumberOf(destination) : {}),
+              ...(destination.kind === 'room'
+                ? { ...roomNumberOf(destination), ...doorPreviewOf(destination) }
+                : {}),
               rewards: [],
             }
           : undefined;

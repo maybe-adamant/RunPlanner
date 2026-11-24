@@ -53,7 +53,9 @@ import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { roomObjectIcon } from '@planner/ui/artwork/roomArtwork';
 import { BiomeWorkspaceContractError } from './workspaceContract';
 import { BiomeEntryPicker } from './BiomeEntryPicker';
-import { doorChipMapLink, type DoorChip } from './doorSummary';
+import { doorChipMapLink, doorChipName, type DoorChip } from './doorSummary';
+import { doorPreviewArt } from './doorPreview';
+import { DoorPreviewHiddenMark } from './DoorPreviewHiddenMark';
 import { DoorRows } from './DoorRows';
 import type { TimelineDoorPart } from './TimelineDoors';
 import type { DoorNoteFor } from './doorNotes';
@@ -899,16 +901,13 @@ export function DoorChips({
   );
 }
 
-function doorChipName(chip: DoorChip): string {
-  return chip.locked === true ? `${chip.label} · Locked` : chip.label;
-}
-
-/** A door chip's room icon, its rewards' icons and its lock. */
+/** A door chip's room icon, its preview, its hidden-in-game mark and its lock. */
 export function DoorChipFace({ chip }: { readonly chip: DoorChip }) {
+  const art = doorPreviewArt(chip.preview, chip.rewards);
   return (
     <>
       {chip.roomIcon === undefined ? (
-        chip.rewards.length > 0 ? null : (
+        art.kind === 'art' ? null : (
           <span aria-hidden="true" className="timeline-door-chip-blank">
             ?
           </span>
@@ -920,9 +919,12 @@ export function DoorChipFace({ chip }: { readonly chip: DoorChip }) {
           room={chip.roomIcon}
         />
       )}
-      {chip.rewards.map((icon, index) => (
-        <ArtworkIcon className="artwork-label-icon" key={index} source={icon} />
-      ))}
+      {art.kind === 'art'
+        ? art.icons.map((icon, index) => (
+            <ArtworkIcon className="artwork-label-icon" key={index} source={icon} />
+          ))
+        : null}
+      <DoorPreviewHiddenMark preview={chip.preview} />
       {chip.locked === true ? <DoorLockIndicator /> : null}
     </>
   );

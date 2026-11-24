@@ -11,7 +11,7 @@ import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation
 import { useFindingTarget, type FindingTargetProps } from '@planner/ui/feedback/useFindingTarget';
 import { DoorRewardEditor, NoRewardChip } from './DoorRewardEditor';
 import { FixedRoomChip } from './RoomNumberIcon';
-import { roomNumberOf, type DoorChip } from './doorSummary';
+import { doorPreviewOf, roomNumberOf, type DoorChip } from './doorSummary';
 import { HubBoardMap, HubDoorMark, type HubMapDoor } from './hub-map/HubBoardMap';
 import { useHubSlotMembership } from './hub-map/useHubSlotMembership';
 import { useMapMarkerActivation } from './hub-map/useMapMarkerActivation';
@@ -44,6 +44,7 @@ function firstDrawChip(slot: WorkspaceHubSlot): DoorChip | undefined {
     label: slot.label,
     ...(room === undefined ? {} : { roomIcon: room.roomIcon, ...roomNumberOf(room) }),
     rewards: offer === null || offer === undefined ? [] : [offerIcon(offer)],
+    ...(slot.boardDoor === undefined ? {} : doorPreviewOf(slot.boardDoor)),
   };
 }
 

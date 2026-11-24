@@ -9,6 +9,7 @@ import {
   createKeepsakeEquipResultAddress,
   createEchoKeepsakeReplayAddress,
   createOccurrenceAddress,
+  createRoomRunStateCheckpointAddress,
   normalDecisionProgressionForLayout,
   routeRoomDeclaration,
   semanticAddressKey,
@@ -32,7 +33,12 @@ import type {
   WorkspacePlanEndRelation,
 } from '../contracts/structure';
 import type { BiomeLayout, Catalog } from '@run-planner/engine/catalog-schema';
-import type { ProjectBiomeEvaluation } from '@run-planner/engine/simulation';
+import {
+  resolveDoorPreview,
+  runStateHidesDoorRewards,
+  type DoorPreview,
+  type ProjectBiomeEvaluation,
+} from '@run-planner/engine/simulation';
 
 import {
   appendUniqueRewardControls,
@@ -887,6 +893,31 @@ export function assembleWorkspaceBiomeSemantics(
   } else {
     resolvedFrontier = frontierSeed;
   }
+  /** The preview of a fixed continuation's door, through the source room's one exit. */
+  const fixedRoomDoorPreview = (
+    sourceOccurrence: RoomOccurrence,
+    owner: OccurrenceAddress,
+    destinationGameName: string,
+  ): DoorPreview | undefined => {
+    const door = routeRoomDeclaration(
+      requireWorkspaceRoom(catalog, sourceOccurrence.gameName),
+      biome.routeKey,
+    ).exits.find((exit) => exit.index === 1);
+    if (door === undefined || catalog.rooms.byKey[destinationGameName] === undefined)
+      return undefined;
+    const doorsOpen = source.runState(
+      createRoomRunStateCheckpointAddress(owner, { kind: 'beforeRoomExit' }),
+    );
+    return resolveDoorPreview(catalog, {
+      routeKey: biome.routeKey,
+      sourceGameName: sourceOccurrence.gameName,
+      door,
+      destinationGameName,
+      rewardsHidden:
+        doorsOpen?.availability === 'available' &&
+        runStateHidesDoorRewards(catalog, doorsOpen.snapshot),
+    });
+  };
   const occurrenceOutgoing = new Map<OccurrenceId, WorkspaceOccurrenceStageOutgoing>();
   for (const occurrence of plan.topology?.occurrences ?? []) {
     const status = source.outgoingStatus(occurrence.occurrenceId);
@@ -1000,6 +1031,10 @@ export function assembleWorkspaceBiomeSemantics(
                 declaration === undefined
                   ? undefined
                   : candidateRoomNumber(catalog, biome.biomeKey, declaration);
+              const preview =
+                target === undefined
+                  ? undefined
+                  : fixedRoomDoorPreview(occurrence, status.owner, target.gameName);
               return Object.freeze({
                 kind: 'room' as const,
                 label: declaration?.label ?? 'Fixed room',
@@ -1009,6 +1044,7 @@ export function assembleWorkspaceBiomeSemantics(
                       gameName: target.gameName,
                       roomIcon: candidateRoomIcon(catalog, biome.biomeKey, declaration),
                       ...(roomNumber === undefined ? {} : { roomNumber }),
+                      ...(preview === undefined ? {} : { preview }),
                       continuation: Object.freeze({
                         marker: markerDestinations.marker(
                           createOccurrenceAddress(biome, target.occurrenceId),

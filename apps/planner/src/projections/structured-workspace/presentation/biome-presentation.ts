@@ -326,11 +326,8 @@ function roomRailPresentation(
       ? rewards[0]
       : undefined;
   const reward = onlyReward === undefined ? undefined : railRewardForDoorReward(onlyReward);
-  const clockworkGoalsRemaining = rewards.find(
-    (candidate) => candidate.clockworkGoalsRemaining !== undefined,
-  )?.clockworkGoalsRemaining;
   return Object.freeze({
-    ...(clockworkGoalsRemaining === undefined ? {} : { clockworkGoalsRemaining }),
+    ...(door?.preview === undefined ? {} : { preview: door.preview }),
     ...(reward === undefined ? {} : { reward }),
     roomRewards: Object.freeze(
       rewards.flatMap((candidate) => {

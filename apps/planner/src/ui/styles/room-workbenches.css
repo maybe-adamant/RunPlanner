@@ -2727,6 +2727,28 @@ button.timeline-chip {
   width: auto;
 }
 
+/* A preview the game hides, after the door's icons: a struck-out eye, or the Enshrouded curse. */
+.door-preview-hidden {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.door-preview-hidden > .action-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.door-preview-hidden-icon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
 /* A door locked at this point: the game's lock after the door's icons. */
 .door-lock-indicator {
   flex: 0 0 auto;

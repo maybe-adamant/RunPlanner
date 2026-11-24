@@ -764,6 +764,38 @@
   object-fit: contain;
 }
 
+/* A preview the game hides, marked on its mark's top right corner. */
+.room-map-door > .door-preview-hidden {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 15px;
+  height: 15px;
+  border: 1px solid rgb(232 228 218 / 35%);
+  border-radius: 50%;
+  color: #e8e4da;
+  background: rgb(17 25 35 / 92%);
+  opacity: 1;
+}
+
+/* A side door's top right corner holds its visit number; its lower left is free. */
+.room-map-door[data-side] > .door-preview-hidden {
+  top: auto;
+  right: auto;
+  bottom: -7px;
+  left: -7px;
+}
+
+.room-map-door > .door-preview-hidden > .action-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.room-map-door > .door-preview-hidden > .door-preview-hidden-icon {
+  width: 13px;
+  height: 13px;
+}
+
 /* The door's lock on its mark's lower corner. */
 .room-map-door-lock {
   position: absolute;

@@ -957,3 +957,35 @@ describe('structured workspace biome semantic assembly', () => {
     ).toBe(true);
   });
 });
+
+describe('fixed continuation door previews', () => {
+  function bossExitPreview(project: ProjectDocument, routeKey: string, biomeKey: string) {
+    const source = biomeSource(project, routeKey, biomeKey);
+    const boss = source.plan.topology?.occurrences.find((occurrence) =>
+      occurrence.gameName.startsWith(`${biomeKey}_Boss`),
+    );
+    if (boss === undefined) throw new Error(`${biomeKey} has no boss room`);
+    const outgoing = assembleWorkspaceBiomeSemantics(catalog, source).occurrenceOutgoing.get(
+      boss.occurrenceId,
+    );
+    if (outgoing?.kind !== 'fixedRoom' || outgoing.destination.kind !== 'room')
+      throw new Error(`${biomeKey} boss does not continue into a fixed room`);
+    return outgoing.destination.preview;
+  }
+
+  it('previews an Underworld boss exit into its Postboss by the down arrow', () => {
+    expect(bossExitPreview(createCompleteFGProject(), 'Underworld', 'F')).toEqual({
+      kind: 'arrow',
+      direction: 'down',
+      hiddenInGame: false,
+    });
+  });
+
+  it('previews a Surface boss exit into its Postboss by the ahead arrow', () => {
+    expect(bossExitPreview(loadSurfaceNOPQProject(), 'Surface', 'N')).toEqual({
+      kind: 'arrow',
+      direction: 'ahead',
+      hiddenInGame: false,
+    });
+  });
+});

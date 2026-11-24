@@ -4,6 +4,8 @@ import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { combatRoomTone } from '@planner/ui/artwork/combat-rooms/combatRoomArtwork';
 import { DoorLockIndicator } from '../DecisionWorkbench';
 import type { DoorChip } from '../doorSummary';
+import { doorPreviewArt } from '../doorPreview';
+import { DoorPreviewHiddenMark } from '../DoorPreviewHiddenMark';
 import { roomKindIcon } from '../roomIcon';
 
 /** The door's room on its mark's corner: its number, toned like its combat icon, or its icon where its room is named. */
@@ -30,10 +32,11 @@ function DoorRoomBadge({ chip }: { readonly chip: DoorChip }) {
 }
 
 /**
- * A door's mark on a map, as the game previews a door's reward: the reward in
- * the ring and the room on its corner. A door into a Fields room lines its
- * cages up in a chip, the first drawn first. A door with no reward holds its room in the
- * ring. Shut, the ring stays empty; `shutBadge` names it where no room is shown.
+ * A door's mark on a map, as the game previews a door: its preview in the
+ * ring and the room on its corner. A door into a Fields room lines its cages
+ * up in a chip, the first drawn first. Where the preview is its room standing
+ * in, the ring holds the room. Shut, the ring stays empty; `shutBadge` names it
+ * where no room is shown.
  */
 export function DoorMarkFace({
   chip,
@@ -44,15 +47,18 @@ export function DoorMarkFace({
   readonly open: boolean;
   readonly shutBadge?: ReactNode;
 }) {
-  const rewards = open && chip !== undefined ? chip.rewards : [];
-  const roomInRing = open && chip !== undefined && rewards.length === 0;
+  const art = open && chip !== undefined ? doorPreviewArt(chip.preview, chip.rewards) : undefined;
+  const roomInRing = art?.kind === 'room';
+  const icons = art?.kind === 'art' ? art.icons : [];
   return (
     <>
-      {!open || chip === undefined ? null : (
+      {art === undefined || chip === undefined ? null : (
         <span
           aria-hidden="true"
-          className={chip.cages === true ? 'room-map-door-cages' : 'room-map-door-face'}
-          data-count={rewards.length > 1 ? rewards.length : undefined}
+          className={
+            chip.cages === true && art.kind === 'art' ? 'room-map-door-cages' : 'room-map-door-face'
+          }
+          data-count={icons.length > 1 ? icons.length : undefined}
         >
           {roomInRing ? (
             chip.roomIcon === undefined ? (
@@ -61,13 +67,18 @@ export function DoorMarkFace({
               <ArtworkIcon className="artwork-label-icon" source={roomKindIcon(chip.roomIcon)} />
             )
           ) : (
-            rewards.map((icon, index) => (
+            icons.map((icon, index) => (
               <ArtworkIcon className="artwork-label-icon" key={index} source={icon} />
             ))
           )}
         </span>
       )}
-      {chip === undefined || roomInRing ? shutBadge : <DoorRoomBadge chip={chip} />}
+      {chip === undefined || (roomInRing && chip.roomNumber === undefined) ? (
+        shutBadge
+      ) : (
+        <DoorRoomBadge chip={chip} />
+      )}
+      {open ? <DoorPreviewHiddenMark preview={chip?.preview} /> : null}
       {open && chip?.locked === true ? (
         <span aria-hidden="true" className="room-map-door-lock">
           <DoorLockIndicator />

@@ -10,6 +10,11 @@ import {
   yieldDoorMarks,
 } from '@planner/ui/editor/biome/room-map/useDoorMarkYield';
 import type { DoorChip } from '@planner/ui/editor/biome/doorSummary';
+import { DoorChipFace } from '@planner/ui/editor/biome/DecisionWorkbench';
+import { doorArrowArtwork } from '@planner/ui/artwork/door-arrows/doorArrowArtwork';
+import { clockworkCountdownArtwork } from '@planner/ui/artwork/clockwork/clockworkCountdownArtwork';
+import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
+import { roomKindIcon } from '@planner/ui/editor/biome/roomIcon';
 
 afterEach(() => cleanup());
 
@@ -55,6 +60,80 @@ describe('door mark face', () => {
     const { rewards, badge } = face(chip(), false);
     expect(rewards).toEqual([]);
     expect(badge?.textContent).toBe('07');
+  });
+});
+
+describe('door previews', () => {
+  function shown(door: DoorChip) {
+    const { container } = render(<DoorMarkFace chip={door} open />);
+    const mark = container.querySelector('.door-preview-hidden');
+    return {
+      ring: [...container.querySelectorAll('.room-map-door-face img')].map((icon) =>
+        icon.getAttribute('src'),
+      ),
+      badge: container.querySelector('.room-map-door-room')?.textContent,
+      hidden: mark?.hasAttribute('data-hidden-in-game') === true ? 'game' : undefined,
+      enshrouded: mark?.hasAttribute('data-enshrouded') === true,
+      hint: mark?.getAttribute('data-hint'),
+    };
+  }
+
+  it('draws each preview in the ring and keeps the room number on the corner', () => {
+    expect(shown(chip({ preview: { kind: 'rewards', hiddenInGame: false } }))).toMatchObject({
+      ring: ['boon.png'],
+      badge: '07',
+    });
+    expect(
+      shown(chip({ preview: { kind: 'arrow', direction: 'down', hiddenInGame: false } })),
+    ).toMatchObject({ ring: [doorArrowArtwork.down], badge: '07' });
+    expect(
+      shown(chip({ preview: { kind: 'countdown', remaining: 3, hiddenInGame: false } })),
+    ).toMatchObject({ ring: [clockworkCountdownArtwork['3']], badge: '07' });
+    expect(shown(chip({ preview: { kind: 'story', hiddenInGame: false } }))).toMatchObject({
+      ring: [rewardIcon('Story')],
+      badge: '07',
+    });
+  });
+
+  it('stands the room in the ring where the game draws nothing, unmarked', () => {
+    const standIn = shown(chip({ rewards: [], preview: { kind: 'standIn', hiddenInGame: true } }));
+    expect(standIn.ring).toEqual([roomKindIcon({ kind: 'combat', biomeKey: 'F' })]);
+    expect(standIn.badge).toBe('07');
+    expect(standIn.hidden).toBeUndefined();
+  });
+
+  it('marks a preview the game hides, and one the Enshrouded curse hides', () => {
+    const hidden = shown(chip({ preview: { kind: 'rewards', hiddenInGame: true } }));
+    expect(hidden).toMatchObject({ ring: ['boon.png'], hidden: 'game', hint: 'Hidden in game' });
+    const enshrouded = shown(
+      chip({ preview: { kind: 'rewards', hiddenInGame: true, enshrouded: true } }),
+    );
+    expect(enshrouded).toMatchObject({
+      ring: ['boon.png'],
+      enshrouded: true,
+      hint: 'Hidden by Enshrouded',
+    });
+  });
+
+  it('shows a door without a preview by its rewards, else its room', () => {
+    expect(shown(chip()).ring).toEqual(['boon.png']);
+    expect(shown(chip({ rewards: [] })).ring).toEqual([
+      roomKindIcon({ kind: 'combat', biomeKey: 'F' }),
+    ]);
+  });
+
+  it('draws a door chip from the same preview, named hidden where the game hides it', () => {
+    const { container } = render(
+      <DoorChipFace
+        chip={chip({ preview: { kind: 'arrow', direction: 'ahead', hiddenInGame: true } })}
+      />,
+    );
+    const icons = [...container.querySelectorAll('img')].map((icon) => icon.getAttribute('src'));
+    expect(icons).toContain(doorArrowArtwork.ahead);
+    expect(icons).not.toContain('boon.png');
+    expect(container.querySelector('[data-hidden-in-game]')?.getAttribute('data-hint')).toBe(
+      'Hidden in game',
+    );
   });
 });
 

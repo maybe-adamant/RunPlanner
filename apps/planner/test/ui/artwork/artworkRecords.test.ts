@@ -23,7 +23,6 @@ import { hexNodeArtwork } from '@planner/ui/artwork/hex-nodes/hexNodeArtwork';
 import { hexSpellArtwork } from '@planner/ui/artwork/hex-spells/hexSpellArtwork';
 import { minibossArtwork } from '@planner/ui/artwork/minibosses/minibossArtwork';
 import { npcBoonArtwork } from '@planner/ui/artwork/npc-boons/npcBoonArtwork';
-import { noRewardArtwork } from '@planner/ui/artwork/no-reward/noRewardArtwork';
 import { npcArtwork } from '@planner/ui/artwork/npcs/npcArtwork';
 import { rewardArtwork } from '@planner/ui/artwork/rewards/rewardArtwork';
 import { routeArtwork } from '@planner/ui/artwork/route-icons/routeArtwork';
@@ -137,7 +136,6 @@ const records: [string, Readonly<Record<string, string | null>>, readonly string
   ['elements', elementArtwork, [...catalog.traitElements]],
   // Chaos, Charon, Eris and Zagreus are NPCs no encounter keys; their rows and rooms name them.
   ['npcs', npcArtwork, [...npcKeys, 'Chaos', 'Charon', 'Eris', 'Zagreus']],
-  ['no-reward', noRewardArtwork, catalog.biomes.values.map((b) => b.key)],
   ['bosses', bossArtwork, catalog.biomes.values.map((b) => b.key)],
   ['biomes', biomeArtwork, catalog.biomes.values.map((b) => b.key)],
   ['combat-rooms', combatRoomArtwork, catalog.biomes.values.map((b) => b.key)],

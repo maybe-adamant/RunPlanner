@@ -20,7 +20,7 @@ import { RoomMapViewport } from '@planner/ui/room-maps/RoomMapViewport';
 import { roomMapImageFor } from '@planner/ui/room-maps/roomMapAssets';
 import { liveThingIcon } from '../liveThingIcon';
 import { roomKindIcon } from '../roomIcon';
-import type { DoorChip } from '../doorSummary';
+import { doorChipName, type DoorChip } from '../doorSummary';
 import type { TimelineDoorPart } from '../TimelineDoors';
 import {
   ContractDoorMark,
@@ -45,9 +45,6 @@ import { useDoorMarkYield } from './useDoorMarkYield';
  * face, since what lies behind them opens on the Timeline.
  */
 export type RoomMapStage = 'closed' | 'open' | 'left' | 'summary' | 'overview';
-
-const chipName = (chip: DoorChip): string =>
-  chip.locked === true ? `${chip.label} · Locked` : chip.label;
 
 /** A mark on the map whose editor can open from it: a way out of the room, or a wheel offer. */
 export type RoomMapMarkPart =
@@ -387,7 +384,7 @@ export function RoomMapColumn({
               : markElement(
                   { kind: 'chaos' },
                   'chaos',
-                  chaosChip === undefined ? 'Chaos gate' : chipName(chaosChip),
+                  chaosChip === undefined ? 'Chaos gate' : doorChipName(chaosChip),
                   {
                     'data-chaos': true,
                     'data-closed': !open || undefined,
@@ -412,7 +409,7 @@ export function RoomMapColumn({
               : markElement(
                   { kind: 'contract' },
                   'contract',
-                  contractChip === undefined ? 'Contract door' : chipName(contractChip),
+                  contractChip === undefined ? 'Contract door' : doorChipName(contractChip),
                   {
                     'data-closed': !open || undefined,
                     'data-contract': true,
@@ -454,7 +451,7 @@ export function RoomMapColumn({
                   ? door.doorIndex === undefined
                     ? 'Door'
                     : `Door ${door.doorIndex}`
-                  : chipName(chip);
+                  : doorChipName(chip);
               return markElement(
                 door.doorIndex === undefined ? undefined : { kind: 'door', index: door.doorIndex },
                 `door:${door.id}`,
