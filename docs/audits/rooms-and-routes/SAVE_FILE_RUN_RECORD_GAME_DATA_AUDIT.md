@@ -4,8 +4,8 @@
 
 Source audit completed on 2026-10-26 against installed Hades II build
 `25481925` (`Content/Scripts`, `Content/Maps`) and two complete save captures
-of runs played with no gameplay mod active (a mod loader was installed, so the
-header flag reads `0x0001`), each holding every save write of one run:
+of runs played with no gameplay mod active, each holding every save write of
+one run:
 
 - **Capture S**: a Surface run ending on the biome timer at `O_Boss02`, under
   heavy Fear (all sixteen Vows active, including Forfeit, Menace, Fangs,
@@ -29,7 +29,7 @@ Every `.sav` file is little-endian:
 | ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0      | magic `SGB1`                      |                                                                                                                                                                     |
 | 4      | `u32` checksum                    | Adler-32 of bytes 8 to end of file; holds for all 112 full saves in both captures.                                                                                  |
-| 8      | `u16` format version, `u16` flags | Format version `0x12` in every save. Flags `0x0001` on some profiles of the capture machine (every capture save) and `0x0000` on others; see Uncertainties.         |
+| 8      | `u16` format version, `u16` flags | Format version `0x12` in every save. Flag bit 0 is the engine's used-cheats mark (see Header flag); the other bits are unused.                                      |
 | 12     | `u64` timestamp                   | Unix seconds of the write.                                                                                                                                          |
 | 20     | string location                   | `GameState.LocationName` text key, e.g. `Location_BiomeF`, `Location_Home`.                                                                                         |
 | then   | `u32` run count                   | Equals `#GameState.RunHistory` in every save.                                                                                                                       |
@@ -599,15 +599,36 @@ save kept, exercised Sea Star, Aetos, the Phial, a Hermes Shrine Travel Deal
 refill, a Nacelle tree, a blind box beside a World Shop refill, and two doors
 to one room (`Q_Combat14` to `Q_MiniBoss03`).
 
+## Header flag
+
+Bit 0 of the flag word at offset 10 is the engine's used-cheats mark, read
+from `Hades2.exe` with its shipped `Hades2.pdb` (build `25481925`):
+
+- `ProgressManager::GatherSaveData` writes the word as `0x10012` when the save
+  info's used-cheats field is set, else `0x12`.
+- `ProgressManager::CreateSaveInfo` sets that field from the static
+  `ProgressManager::USED_CHEATS`, or when `CheckGameStateForCheats` finds
+  out-of-range values in `GameState` (meta upgrade levels, currencies and
+  record counts far beyond normal play).
+- `ProgressManager::Restore` ORs the loaded save's bit into `USED_CHEATS`, and
+  `App::Reset` clears it before each load. The mark therefore follows a
+  profile's save chain: once one write carries it, every later write of that
+  profile does, whatever later sessions run.
+- During a session `USED_CHEATS` is set by a debug-key action that invalidates
+  saves (the default for a registered debug key) and by cheat-class config
+  options. Hell2Modding registers mod key binds as engine debug keys, so a mod
+  hotkey press marks the profile (inferred from the binary and the loader's
+  source, not observed). The engine never checks for a mod loader itself.
+
+The mark says nothing about whether mods ran in a given session: unmodded runs
+on a marked profile keep it, and a profile written with ModpackLib running
+stayed `0x0000`. No save field reliably records mod activity. The payload
+format is the same under either value.
+
 ## Uncertainties
 
 - Header fields after the Fear total, and the leading zero field, are
   unidentified.
-- The flag word at offset 10 is `0x0001` on profiles written with a mod loader
-  installed and `0x0000` on profiles that date from before it, so it is likely
-  set by a mod-loader install (correlation reported by the owner), unconfirmed
-  in source. Unmodded installs are therefore expected to write `0x00000012`.
-  The payload format is the same under either value.
 - `UseRecord.FieldsRewardCage` read 4 in capture U `H_Combat07`, which had 3
   cages; `CageRewards` is the reliable count.
 - The spawn-group-to-id membership for cage points comes from the map binaries

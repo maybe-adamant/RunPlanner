@@ -5,7 +5,7 @@ import { decodeLuabins, type LuaTable, type LuaValue } from './luabins';
 export interface SaveHeader {
   /** The format version: the low 16 bits of the header word at offset 8. */
   readonly version: number;
-  /** The high 16 bits of that word; their meaning is unconfirmed and the format ignores them. */
+  /** The high 16 bits of that word; bit 0 is the engine's sticky used-cheats mark, not mod activity. */
   readonly flags: number;
   /** Unix seconds of the write. */
   readonly timestamp: number;
