@@ -86,6 +86,29 @@ describe('door preview precedence', () => {
     expect(preview('B_Combat01', 'F_Combat02')).toEqual(standIn);
   });
 
+  it('stands the room in on a hidden Hub return, or reveals the reward its placeholder drew (RP:7)', () => {
+    // A Hub visit's main room returns to the Hub through its hidden Door 1.
+    expect(preview('N_Combat01', 'N_Hub', { routeKey: 'Surface' })).toEqual(standIn);
+    // The same door holds the hidden return door's placeholder room.
+    expect(preview('N_Combat01', 'N_Combat05', { routeKey: 'Surface' })).toEqual({
+      kind: 'rewards',
+      hiddenInGame: true,
+    });
+    expect(preview('N_Sub01', 'N_Sub02', { routeKey: 'Surface' })).toEqual({
+      kind: 'rewards',
+      hiddenInGame: true,
+    });
+    // A placeholder whose reward is fixed draws nothing the door could reveal.
+    expect(preview('N_Combat01', 'N_Shop01', { routeKey: 'Surface' })).toEqual(standIn);
+    expect(preview('N_Combat01', 'N_Story01', { routeKey: 'Surface' })).toEqual(standIn);
+  });
+
+  it("stands the next biome's start room in on a PostBoss's exit (RP:7)", () => {
+    expect(preview('H_PostBoss01', 'I_Intro')).toEqual(standIn);
+    expect(preview('N_PostBoss01', 'O_Intro', { routeKey: 'Surface' })).toEqual(standIn);
+    expect(preview('P_PostBoss01', 'Q_Intro', { routeKey: 'Surface' })).toEqual(standIn);
+  });
+
   it('reveals Fields cages as rewards (RP:11)', () => {
     expect(preview('H_Combat01', 'H_Combat02')).toEqual(rewards);
   });
@@ -142,6 +165,39 @@ describe('door preview precedence', () => {
     expect(preview('G_Combat01', 'G_Story01')).toEqual(rewards);
     expect(preview('F_Combat01', 'F_Shop01')).toEqual(rewards);
     expect(preview('F_Combat01', 'F_Combat02')).toEqual(rewards);
+  });
+
+  it("shows a Boss's forced drop on its Preboss door (RP:83-142, RewardLogic.lua:86)", () => {
+    const boss = (rewardType: string) => ({
+      kind: 'rewards',
+      hiddenInGame: false,
+      forcedRewardType: rewardType,
+    });
+    expect(preview('F_PreBoss01', 'F_Boss01')).toEqual(boss('MixerFBossDrop'));
+    expect(preview('G_PreBoss01', 'G_Boss02')).toEqual(boss('MixerGBossDrop'));
+    expect(preview('H_PreBoss01', 'H_Boss01')).toEqual(boss('MixerHBossDrop'));
+    expect(preview('N_PreBoss01', 'N_Boss01', { routeKey: 'Surface' })).toEqual(
+      boss('MixerNBossDrop'),
+    );
+    expect(preview('O_PreBoss01', 'O_Boss01', { routeKey: 'Surface' })).toEqual(
+      boss('MixerOBossDrop'),
+    );
+    expect(preview('P_PreBoss01', 'P_Boss01', { routeKey: 'Surface' })).toEqual(
+      boss('MixerPBossDrop'),
+    );
+    // A Dream run's Boss forces the Dream drop instead (CanSpawnDreamReward).
+    expect(preview('F_PreBoss01', 'F_Boss01', { routeKey: 'Dream' })).toEqual(
+      boss('DreamPointsDrop'),
+    );
+    // The Enshrouded curse draws the Chaos mark over it.
+    expect(preview('F_PreBoss01', 'F_Boss01', { rewardsHidden: true })).toEqual({
+      ...boss('MixerFBossDrop'),
+      hiddenInGame: true,
+      enshrouded: true,
+    });
+    // Chronos's and Typhon's doors hide their preview, and the drop is no news.
+    expect(preview('I_PreBoss01', 'I_Boss01')).toEqual(standIn);
+    expect(preview('Q_PreBoss01', 'Q_Boss01', { routeKey: 'Surface' })).toEqual(standIn);
   });
 
   it("draws the Q foyer's default arrow over any preview (RP:144)", () => {

@@ -22,6 +22,7 @@ import type {
   OccurrenceId,
 } from '../authored-project/model';
 import type { ResolvedRoutePosition } from '../authored-project/route-context';
+import { resolveBiomeStart } from '../authored-project/route-profile';
 import {
   additionalExitsForDecision,
   exitDecisionForSource,
@@ -63,7 +64,12 @@ export type OccurrenceOutgoingStatus =
       readonly owner: OccurrenceAddress;
       readonly target:
         | { readonly kind: 'fixedOccurrence'; readonly occurrenceId: OccurrenceId }
-        | { readonly kind: 'nextBiomeIntro'; readonly biomeKey: string }
+        | {
+            readonly kind: 'nextBiomeIntro';
+            readonly biomeKey: string;
+            /** The room the biome starts in, where the route fixes one rather than authoring it. */
+            readonly startRoomGameName?: string;
+          }
         | { readonly kind: 'routeBoundary' };
     };
 
@@ -234,13 +240,25 @@ export function evaluateOccurrenceOutgoingStatus(
   const entered = selectedSpineOccurrenceIds(topology).has(occurrenceId);
   if (entered && isRouteCompletionRoom(catalog, input.routePosition, occurrence.gameName)) {
     const nextBiomeKey = input.routePosition.nextBiomeKey;
+    const nextLayout =
+      nextBiomeKey === undefined ? undefined : catalog.biomeLayouts.byKey[nextBiomeKey];
+    const nextStart =
+      nextLayout === undefined
+        ? undefined
+        : resolveBiomeStart(catalog, input.routePosition.routeKey, nextLayout);
     return Object.freeze({
       kind: 'fixedRoom' as const,
       owner: occurrenceOwner,
       target:
         nextBiomeKey === undefined
           ? Object.freeze({ kind: 'routeBoundary' as const })
-          : Object.freeze({ kind: 'nextBiomeIntro' as const, biomeKey: nextBiomeKey }),
+          : Object.freeze({
+              kind: 'nextBiomeIntro' as const,
+              biomeKey: nextBiomeKey,
+              ...(nextStart?.kind === 'fixedAuthored'
+                ? { startRoomGameName: nextStart.roomGameName }
+                : {}),
+            }),
     });
   }
 

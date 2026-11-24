@@ -6,6 +6,7 @@ import type {
   RoomDeclaration,
 } from '../../catalog-schema';
 import { routeRoomDeclaration } from '../../authored-project/route-profile';
+import { requiredRewardDropKey } from '../materialization/rooms/required-reward';
 import type { RunStateSnapshot } from '../rewards/run-state';
 
 /**
@@ -20,6 +21,11 @@ export type DoorPreview =
       /** The destination's rewards: its door reward, Fields cages or Devotion pair. */
       readonly kind: 'rewards';
       readonly hiddenInGame: boolean;
+      /**
+       * The reward the destination forces on every door into it, a Boss's drop
+       * (native `ForcedReward`), which no offer carries.
+       */
+      readonly forcedRewardType?: string;
       /** A held curse draws the Chaos mark over it. */
       readonly enshrouded?: true;
     }
@@ -71,6 +77,8 @@ type DoorReward = 'none' | 'fixed' | 'drawn';
 
 /** Whether the door's creation draws the destination's reward, or the room fixes or lacks one. */
 function doorReward(destination: RoomDeclaration): DoorReward {
+  // ChooseRoomReward returns a room's ForcedReward before any store draw.
+  if (destination.requiredReward !== undefined) return 'fixed';
   const binding = destination.offerRewardBinding;
   if (binding.kind === 'localRewardGroup') return 'drawn';
   const reward = destination.incomingReward;
@@ -98,6 +106,7 @@ function hiddenInGame(preview: DoorPreview): DoorPreview {
 
 /** The override, arrow, Chaos-mark and reward steps, with the door drawing its preview. */
 function drawnPreview(
+  catalog: Catalog,
   input: DoorPreviewInput,
   destination: RoomDeclaration,
   reward: DoorReward,
@@ -111,9 +120,14 @@ function drawnPreview(
     });
   if (destination.doorPreview?.arrow !== undefined) return arrow(destination.doorPreview.arrow);
   const defaultArrow = input.door.preview.defaultArrow;
+  const forcedRewardType = requiredRewardDropKey(catalog, destination, input.routeKey);
   const preview: DoorPreview =
     reward !== 'none'
-      ? Object.freeze({ kind: 'rewards', hiddenInGame: false })
+      ? Object.freeze({
+          kind: 'rewards',
+          hiddenInGame: false,
+          ...(forcedRewardType === undefined ? {} : { forcedRewardType }),
+        })
       : defaultArrow === undefined
         ? Object.freeze({ kind: 'story', hiddenInGame: false })
         : arrow(defaultArrow);
@@ -133,10 +147,10 @@ export function resolveDoorPreview(catalog: Catalog, input: DoorPreviewInput): D
   if (input.door.preview.hiddenInGame || destination.doorPreview?.hiddenInGame === true) {
     // The game draws nothing; only a reward this door's creation drew is news.
     return input.door.behavior?.kind !== 'automaticHostContinuation' && reward === 'drawn'
-      ? hiddenInGame(drawnPreview(input, destination, reward, false))
+      ? hiddenInGame(drawnPreview(catalog, input, destination, reward, false))
       : Object.freeze({ kind: 'standIn', hiddenInGame: true });
   }
-  const preview = drawnPreview(input, destination, reward, input.rewardsHidden);
+  const preview = drawnPreview(catalog, input, destination, reward, input.rewardsHidden);
   const defaultArrow = input.door.preview.defaultArrow;
   if (source.doorPreview?.exitsDrawDefaultArrow !== true || defaultArrow === undefined)
     return preview;

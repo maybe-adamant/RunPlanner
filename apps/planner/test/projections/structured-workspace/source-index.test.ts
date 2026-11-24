@@ -744,7 +744,7 @@ describe('structured workspace source index', () => {
     expect(source.outgoingStatus(postboss.occurrenceId)).toEqual({
       kind: 'fixedRoom',
       owner: createOccurrenceAddress(goldenFBiome, postboss.occurrenceId),
-      target: { kind: 'nextBiomeIntro', biomeKey: 'G' },
+      target: { kind: 'nextBiomeIntro', biomeKey: 'G', startRoomGameName: 'G_Intro' },
     });
   });
 
