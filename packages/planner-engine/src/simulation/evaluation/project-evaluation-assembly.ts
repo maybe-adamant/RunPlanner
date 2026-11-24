@@ -1,10 +1,11 @@
-import type { OccurrenceId } from '../../authored-project/model';
+import type { OccurrenceId, RouteLoadout } from '../../authored-project/model';
 import type { Catalog } from '../../catalog-schema';
 import {
   createBiomeAddress,
   createEncounterPhaseAddress,
   createOccurrenceAddress,
   semanticAddressKey,
+  type AcquisitionEntryAddress,
   type AcquisitionSiteAddress,
   type AcquisitionRoleAddress,
   type EncounterPhaseAddress,
@@ -15,8 +16,19 @@ import {
   type ShopOfferAddress,
   type InfernalContractPedestalAddress,
   type OccurrenceAddress,
+  type HubRerollAddress,
+  type PhantomExitAddress,
+  type RoomActionAddress,
+  type RoomActionSemanticAddress,
 } from '../../authored-project/addresses';
-import type { UnsettledPickupSource } from '../rewards/acquisition/artifacts';
+import type {
+  ForfeitOnionCapability,
+  UnsettledPickupSource,
+} from '../rewards/acquisition/artifacts';
+import type { ForfeitOnionOwner } from '../generation/door-preview';
+import type { GeneratedEncounterCandidateCapability } from '../encounters/generation-preparation';
+import type { InfiniteRosterCandidateCapability } from '../encounters/infinite-roster';
+import type { BiomeRoomStarts } from './room-starts';
 import type { ProjectCommand } from '../../authored-project/commands/types';
 import type { CountedRewardBinding, ShopSlotAssessment } from '../../reward-kernel';
 import type { ProjectDocument } from '../../authored-project/model';
@@ -36,6 +48,8 @@ import type {
   FigLeafPhaseCandidateSupport,
   GorgonPhaseCandidateSupport,
   NemesisRandomEventCandidateSupport,
+  PhantomExitSettlement,
+  RerollSettlement,
 } from '../rewards/model';
 import {
   resolveCountedRewardTypeDomain,
@@ -70,10 +84,10 @@ let exactProjectEvaluationAssemblyRoomStarts:
 export interface BiomeResumeRecord {
   /** The predecessor biome evaluation, or the catalog for the route's first biome. */
   readonly owner: object;
-  readonly loadout: import('../../authored-project/model').RouteLoadout;
+  readonly loadout: RouteLoadout;
   /** The route-wide inputs the biome read, as the biome cache keys them. */
   readonly key: string;
-  readonly starts: import('./room-starts').BiomeRoomStarts;
+  readonly starts: BiomeRoomStarts;
 }
 
 class ExactProjectEvaluationAssembly implements ProjectEvaluationAssembly {
@@ -227,13 +241,14 @@ export function acquisitionConversionCandidateForProjectEvaluationAssembly(
 
 /**
  * Whether Forfeit would take a reward this door room reward, Fields cage or
- * Ship wheel offer could show, at its latest Onion preview; undefined while
- * no preview reached it.
+ * Ship wheel offer could show, at its latest Onion preview, or a reroll press
+ * could draw for its target, at the press's own preview; undefined while no
+ * preview reached it.
  */
 export function forfeitOnionCandidateForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  owner: import('../generation/door-preview').ForfeitOnionOwner,
-): import('../rewards/acquisition/artifacts').ForfeitOnionCapability | undefined {
+  owner: ForfeitOnionOwner | RoomActionAddress | HubRerollAddress,
+): ForfeitOnionCapability | undefined {
   return candidateArtifactsForProjectEvaluationAssembly(assembly)
     .biomeAt(createBiomeAddress(owner.routeKey, owner.biomeKey))
     ?.acquisitionConversions.forfeitAt(owner);
@@ -310,7 +325,7 @@ export function shopOfferAssessmentForProjectEvaluationAssembly(
 /** Exact Pool generation capability published through the progressive assessment cut. */
 export function purgingPoolCandidateForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  occurrence: import('../../authored-project/addresses').OccurrenceAddress,
+  occurrence: OccurrenceAddress,
 ) {
   return candidateArtifactsForProjectEvaluationAssembly(assembly)
     .biomeAt(createBiomeAddress(occurrence.routeKey, occurrence.biomeKey))
@@ -320,7 +335,7 @@ export function purgingPoolCandidateForProjectEvaluationAssembly(
 /** Exact Shrine entry-frontier capability retained by project evaluation. */
 export function hermesShrineCandidateForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  occurrence: import('../../authored-project/addresses').OccurrenceAddress,
+  occurrence: OccurrenceAddress,
 ) {
   return candidateArtifactsForProjectEvaluationAssembly(assembly)
     .biomeAt(createBiomeAddress(occurrence.routeKey, occurrence.biomeKey))
@@ -330,7 +345,7 @@ export function hermesShrineCandidateForProjectEvaluationAssembly(
 /** Exact Well entry-frontier capability retained by project evaluation. */
 export function stygianWellCandidateForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  occurrence: import('../../authored-project/addresses').OccurrenceAddress,
+  occurrence: OccurrenceAddress,
 ) {
   return candidateArtifactsForProjectEvaluationAssembly(assembly)
     .biomeAt(createBiomeAddress(occurrence.routeKey, occurrence.biomeKey))
@@ -343,7 +358,7 @@ export function stygianWellCandidateForProjectEvaluationAssembly(
  */
 export function roomObjectInteractionsForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  occurrence: import('../../authored-project/addresses').OccurrenceAddress,
+  occurrence: OccurrenceAddress,
 ) {
   return candidateArtifactsForProjectEvaluationAssembly(assembly)
     .biomeAt(createBiomeAddress(occurrence.routeKey, occurrence.biomeKey))
@@ -357,9 +372,8 @@ export function roomObjectInteractionsForProjectEvaluationAssembly(
  */
 export function challengeSwitchEncounterSupportForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  occurrence: import('../../authored-project/addresses').OccurrenceAddress,
-):
-  import('../encounters/generation-preparation').GeneratedEncounterCandidateCapability | undefined {
+  occurrence: OccurrenceAddress,
+): GeneratedEncounterCandidateCapability | undefined {
   return candidateArtifactsForProjectEvaluationAssembly(assembly)
     .biomeAt(createBiomeAddress(occurrence.routeKey, occurrence.biomeKey))
     ?.objectInteractions.challengeSwitchEncounterAt(occurrence);
@@ -372,9 +386,8 @@ export function challengeSwitchEncounterSupportForProjectEvaluationAssembly(
  */
 export function unlockExitEncounterSupportForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  action: import('../../authored-project/addresses').RoomActionSemanticAddress,
-):
-  import('../encounters/generation-preparation').GeneratedEncounterCandidateCapability | undefined {
+  action: RoomActionSemanticAddress,
+): GeneratedEncounterCandidateCapability | undefined {
   return candidateArtifactsForProjectEvaluationAssembly(assembly)
     .biomeAt(createBiomeAddress(action.routeKey, action.biomeKey))
     ?.objectInteractions.unlockExitEncounterAt(action);
@@ -383,7 +396,7 @@ export function unlockExitEncounterSupportForProjectEvaluationAssembly(
 /** Exact reached-source Chaos placement capability for ordinary authoring. */
 export function chaosCandidateForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  occurrence: import('../../authored-project/addresses').OccurrenceAddress,
+  occurrence: OccurrenceAddress,
 ) {
   return candidateArtifactsForProjectEvaluationAssembly(assembly)
     .biomeAt(createBiomeAddress(occurrence.routeKey, occurrence.biomeKey))
@@ -393,7 +406,7 @@ export function chaosCandidateForProjectEvaluationAssembly(
 /** Exact reached-source Contract entry-cap capability. */
 export function zagreusContractCandidateForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  occurrence: import('../../authored-project/addresses').OccurrenceAddress,
+  occurrence: OccurrenceAddress,
 ) {
   return candidateArtifactsForProjectEvaluationAssembly(assembly)
     .biomeAt(createBiomeAddress(occurrence.routeKey, occurrence.biomeKey))
@@ -408,8 +421,7 @@ export function zagreusContractCandidateForProjectEvaluationAssembly(
 export function generatedEncounterSupportForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
   phase: EncounterPhaseAddress,
-):
-  import('../encounters/generation-preparation').GeneratedEncounterCandidateCapability | undefined {
+): GeneratedEncounterCandidateCapability | undefined {
   return candidateArtifactsForProjectEvaluationAssembly(assembly)
     .biomeAt(createBiomeAddress(phase.routeKey, phase.biomeKey))
     ?.encounters.generationAt(phase);
@@ -419,7 +431,7 @@ export function generatedEncounterSupportForProjectEvaluationAssembly(
 export function infiniteRosterSupportForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
   phase: EncounterPhaseAddress,
-): import('../encounters/infinite-roster').InfiniteRosterCandidateCapability | undefined {
+): InfiniteRosterCandidateCapability | undefined {
   return candidateArtifactsForProjectEvaluationAssembly(assembly)
     .biomeAt(createBiomeAddress(phase.routeKey, phase.biomeKey))
     ?.encounters.rosterAt(phase);
@@ -521,8 +533,8 @@ export function reachedEncounterPhasesForProjectEvaluationAssembly(
  */
 export function phantomExitSettlementForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  exit: import('../../authored-project/addresses').PhantomExitAddress,
-): import('../rewards/model').PhantomExitSettlement | undefined {
+  exit: PhantomExitAddress,
+): PhantomExitSettlement | undefined {
   const biome = assembly.evaluation.route.biomes.find(
     (candidate) => candidate.biomeKey === exit.biomeKey,
   );
@@ -539,10 +551,8 @@ export function phantomExitSettlementForProjectEvaluationAssembly(
  */
 export function rerollSettlementForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  reroll:
-    | import('../../authored-project/addresses').RoomActionAddress
-    | import('../../authored-project/addresses').HubRerollAddress,
-): import('../rewards/model').RerollSettlement | undefined {
+  reroll: RoomActionAddress | HubRerollAddress,
+): RerollSettlement | undefined {
   const biome = assembly.evaluation.route.biomes.find(
     (candidate) => candidate.biomeKey === reroll.biomeKey,
   );
@@ -584,7 +594,7 @@ export function derivedAcquisitionEntriesForProjectEvaluationAssembly(
 /** Exact placement intent for one optional clocked pickup exposed at this assembly. */
 export function clockedTraitPickupPlacementForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  entry: import('../../authored-project/addresses').AcquisitionEntryAddress,
+  entry: AcquisitionEntryAddress,
 ): Extract<ProjectCommand, { readonly kind: 'PlaceClockedTraitPickup' }> | undefined {
   requireExactProjectEvaluationAssembly(assembly);
   const capability = candidateArtifactsForProjectEvaluationAssembly(assembly)
@@ -625,7 +635,7 @@ export function attestClockedTraitPickupPlacementForProjectEvaluationAssembly(
  */
 export function blockedOccurrenceRoomForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  occurrence: import('../../authored-project/addresses').OccurrenceAddress,
+  occurrence: OccurrenceAddress,
 ): CanonicalAuthoredRoom | undefined {
   const exact = requireExactProjectEvaluationAssembly(assembly);
   const biome =

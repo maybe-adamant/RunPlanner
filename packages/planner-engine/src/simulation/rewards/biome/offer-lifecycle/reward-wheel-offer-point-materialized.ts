@@ -400,10 +400,10 @@ export function applyRewardWheelOfferPointMaterialization(
         : forfeitPreviews(
             catalog,
             next.state,
-            (ownedWheel ?? wheel).offers.map((offer) => ({
+            wheel.offers.map((offer) => ({
               origin: offer.origin,
-              offer: forGeneration(offer).offer,
-              producerLifecycleKey: (ownedWheel ?? wheel).producerLifecycleKey,
+              offer: offer.offer,
+              producerLifecycleKey: wheel.producerLifecycleKey,
               forfeitEligible: true,
             })),
             event.sequence,

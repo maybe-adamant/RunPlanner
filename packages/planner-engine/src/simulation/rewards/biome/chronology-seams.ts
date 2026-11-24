@@ -9,8 +9,12 @@ import {
   createRoomRunStateCheckpointAddress,
   createTravelDealRefillRealizationAddress,
   semanticAddressKey,
+  type HubRerollAddress,
+  type RoomActionAddress,
   type SemanticAddress,
 } from '../../../authored-project/addresses';
+import type { ResolvedRerollTarget } from '../../../authored-project/model';
+import type { ResolvedRerollPress } from '../../../authored-project/rerolls';
 import { resolveCompletionBoss } from '../../../authored-project/completion-boss';
 import { routeRoomDeclaration } from '../../../authored-project/route-profile';
 import { encounterEntryVowRanks } from '../../arcana-fear';
@@ -589,43 +593,83 @@ const rewardRerolled: ChronologySeamHandler<'rewardRerolled'> = (context, state,
                 event.sequence,
               ),
       },
+      ...rerollForfeitPreview(
+        context,
+        event.owner,
+        transition.producerFrontiers.length === 0 || press === undefined
+          ? undefined
+          : rerolledRewardOwner(context, source, press.target),
+        state.branch,
+        event.sequence,
+      ),
     ],
   };
 };
+
+/**
+ * The press's own Onion preview, read where it redraws, which judges any
+ * result it could show (CreateDoorRewardPreview in AttemptRerollDoor,
+ * AttemptRerollFieldsDoor and AttemptRerollShipWheel).
+ */
+function rerollForfeitPreview(
+  context: ChronologyWalkContext,
+  press: RoomActionAddress | HubRerollAddress,
+  target: RewardSpawn | undefined,
+  branch: RewardBranchState | undefined,
+  sequence: number,
+): readonly ChronologyEmission[] {
+  const [preview] =
+    target === undefined || branch === undefined
+      ? []
+      : forfeitPreviews(
+          context.catalog,
+          branch.state,
+          [{ origin: target.origin, forfeitEligible: target.forfeitEligible }],
+          sequence,
+        );
+  return preview === undefined ? [] : [{ kind: 'rerollForfeitPreview', press, preview }];
+}
+
+/** The door's room reward, cage or wheel offer a press redraws, as first drawn. */
+function rerolledRewardOwner(
+  context: ChronologyWalkContext,
+  source: CanonicalAuthoredRoom,
+  target: ResolvedRerollTarget,
+): RewardSpawn | undefined {
+  if (target.kind === 'wheelOffer') {
+    const wheel = source.rewardWheels?.find((candidate) => candidate.wheelKey === target.wheelKey);
+    const offer = wheel?.offers.find((candidate) => candidate.offerKey === target.offerKey);
+    return wheel === undefined || offer === undefined
+      ? undefined
+      : {
+          origin: offer.origin,
+          offer: offer.offer,
+          producerLifecycleKey: wheel.producerLifecycleKey,
+          forfeitEligible: true,
+        };
+  }
+  const room = context.prepared.batchesByParent
+    .get(semanticAddressKey(source.origin))
+    ?.targets.find((candidate) => candidate.room.occurrenceId === target.occurrenceId)?.room;
+  const spawns = room === undefined ? [] : doorRewardSpawns(room);
+  return target.kind === 'door'
+    ? spawns.find((spawn) => spawn.origin.kind === 'incomingReward')
+    : spawns.find(
+        (spawn) => spawn.origin.kind === 'localReward' && spawn.origin.slotKey === target.slotKey,
+      );
+}
 
 /** The reward a reroll press put in its target's place, as its preview shows it. */
 function rerolledRewardSpawns(
   context: ChronologyWalkContext,
   source: CanonicalAuthoredRoom,
-  press: import('../../../authored-project/rerolls').ResolvedRerollPress,
+  press: ResolvedRerollPress,
 ): readonly RewardSpawn[] {
-  const { target, result } = press;
-  if (result === undefined) return [];
-  if (target.kind === 'wheelOffer') {
-    const wheel = source.rewardWheels?.find((candidate) => candidate.wheelKey === target.wheelKey);
-    const offer = wheel?.offers.find((candidate) => candidate.offerKey === target.offerKey);
-    return wheel === undefined || offer === undefined
-      ? []
-      : [
-          {
-            origin: offer.origin,
-            offer: result,
-            producerLifecycleKey: wheel.producerLifecycleKey,
-            forfeitEligible: true,
-          },
-        ];
-  }
-  const rewards = context.prepared.batchesByParent
-    .get(semanticAddressKey(source.origin))
-    ?.targets.find((candidate) => candidate.room.occurrenceId === target.occurrenceId)?.room;
-  const spawns = rewards === undefined ? [] : doorRewardSpawns(rewards);
   const owner =
-    target.kind === 'door'
-      ? spawns.find((spawn) => spawn.origin.kind === 'incomingReward')
-      : spawns.find(
-          (spawn) => spawn.origin.kind === 'localReward' && spawn.origin.slotKey === target.slotKey,
-        );
-  return owner === undefined ? [] : [{ ...owner, offer: result }];
+    press.result === undefined ? undefined : rerolledRewardOwner(context, source, press.target);
+  return owner === undefined || press.result === undefined
+    ? []
+    : [{ ...owner, offer: press.result }];
 }
 
 /**
@@ -717,6 +761,15 @@ const hubRewardRerolled: ChronologySeamHandler<'hubRewardRerolled'> = (context, 
             ? []
             : forfeitPreviews(context.catalog, settled.state, rerolledSpawns, event.sequence),
       },
+      ...rerollForfeitPreview(
+        context,
+        event.owner,
+        transition.producerFrontiers.length === 0 || slotRoom === undefined
+          ? undefined
+          : doorRewardSpawns(slotRoom).find((owner) => owner.origin.kind === 'incomingReward'),
+        state.branch,
+        event.sequence,
+      ),
     ],
   };
 };
@@ -739,10 +792,13 @@ const roomRestored: ChronologySeamHandler<'roomRestored'> = (context, state, eve
   const openSpawns = (hub?.board.targets ?? []).flatMap((target) =>
     entered.has(target.hubSlotKey)
       ? []
-      : doorRewardSpawns(target.room).map((spawn) => ({
-          ...spawn,
-          offer: advanced.rerolledOffers.get(semanticAddressKey(spawn.origin)) ?? spawn.offer,
-        })),
+      : [
+          ...doorRewardSpawns(target.room).map((spawn) => ({
+            ...spawn,
+            offer: advanced.rerolledOffers.get(semanticAddressKey(spawn.origin)) ?? spawn.offer,
+          })),
+          ...unsetDoorRewardOwners(target.room),
+        ],
   );
   return {
     state:

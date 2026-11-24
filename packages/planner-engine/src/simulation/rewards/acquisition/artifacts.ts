@@ -3,6 +3,8 @@ import {
   type AcquisitionEntryAddress,
   type AcquisitionRoleAddress,
   type AcquisitionSiteAddress,
+  type HubRerollAddress,
+  type RoomActionAddress,
   type SemanticAddress,
 } from '../../../authored-project/addresses';
 import type { AuthoredRewardState, RoomActionReference } from '../../../authored-project/model';
@@ -200,15 +202,18 @@ export type PlacementConversionCapability = Required<
 /**
  * Whether Forfeit would take a reward the owner (a door's room reward, a
  * Fields cage or a Ship wheel offer) could show, read at its latest Onion
- * preview: the doors or wheels opening, a reroll press or a Hub return.
+ * preview: the doors or wheels opening, a reroll press or a Hub return. A
+ * reroll press reads its own preview of the target it redraws.
  */
 export interface ForfeitOnionCapability {
   readonly takes: (rewardType: string) => boolean;
 }
 
 export interface AcquisitionConversionCandidateArtifacts {
-  /** The owner's Onion capability; undefined where no preview reached it. */
-  readonly forfeitAt: (owner: ForfeitOnionOwner) => ForfeitOnionCapability | undefined;
+  /** The owner's or press's Onion capability; undefined where no preview reached it. */
+  readonly forfeitAt: (
+    owner: ForfeitOnionOwner | RoomActionAddress | HubRerollAddress,
+  ) => ForfeitOnionCapability | undefined;
   readonly at: (
     address: AcquisitionRoleAddress,
   ) => AcquisitionConversionCandidateCapability | undefined;
@@ -256,6 +261,8 @@ export function createAcquisitionConversionCandidateArtifacts(
     readonly frontier: SimulationState | undefined;
     /** Each owner's latest Onion preview. */
     readonly previews: ReadonlyMap<string, ForfeitPreview>;
+    /** Each reroll press's preview of its target, by press. */
+    readonly pressPreviews?: ReadonlyMap<string, ForfeitPreview>;
     /** The state where each entered room's reached actions end, by room. */
     readonly roomFrontiers?: ReadonlyMap<string, RewardBranchState>;
     /** The state each reached row of an entered room meets before it settles, by room and row. */
@@ -266,6 +273,7 @@ export function createAcquisitionConversionCandidateArtifacts(
   const roomFrontiers = new Map(spawned.roomFrontiers ?? []);
   const roomActionContacts = new Map(spawned.roomActionContacts ?? []);
   const privatePreviews = new Map(spawned.previews);
+  const privatePressPreviews = new Map(spawned.pressPreviews ?? []);
   // Before its pickup, a role reads what Forfeit made of its spawned object
   // or, while it has not spawned, the game's Onion preview of it.
   const forfeited = (address: AcquisitionRoleAddress): ConcreteAcquisitionEvent | undefined => {
@@ -384,8 +392,11 @@ export function createAcquisitionConversionCandidateArtifacts(
     });
   };
   return Object.freeze({
-    forfeitAt: (owner: ForfeitOnionOwner) => {
-      const preview = privatePreviews.get(semanticAddressKey(owner));
+    forfeitAt: (owner: ForfeitOnionOwner | RoomActionAddress | HubRerollAddress) => {
+      const preview =
+        owner.kind === 'roomAction' || owner.kind === 'hubReroll'
+          ? privatePressPreviews.get(semanticAddressKey(owner))
+          : privatePreviews.get(semanticAddressKey(owner));
       if (preview === undefined) return undefined;
       return Object.freeze({
         takes: (rewardType: string) =>

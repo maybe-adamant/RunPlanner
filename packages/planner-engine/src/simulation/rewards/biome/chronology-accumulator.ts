@@ -6,6 +6,8 @@ import {
   semanticAddressKey,
   type FountainRarityOutcomeAddress,
   type HubDecisionAddress,
+  type HubRerollAddress,
+  type RoomActionAddress,
   type SemanticAddress,
   type SteadyGrowthOutcomeAddress,
   type TraitOfferOwnerAddress,
@@ -133,6 +135,11 @@ export type ChronologyEmission =
       readonly frontiers: readonly AcquisitionRoleFrontier[] | undefined;
     }
   | { readonly kind: 'forfeitPreviews'; readonly previews: readonly ForfeitPreview[] }
+  | {
+      readonly kind: 'rerollForfeitPreview';
+      readonly press: RoomActionAddress | HubRerollAddress;
+      readonly preview: ForfeitPreview;
+    }
   | {
       readonly kind: 'traitOfferCandidateContacts';
       readonly contacts: readonly ReachedTraitOfferCandidateContact[] | undefined;
@@ -276,9 +283,10 @@ export interface ChronologyAccumulation {
     readonly TraitOfferCandidateContext[]
   >;
   readonly acquisitionConversionContexts: ReadonlyMap<string, AcquisitionRoleFrontier>;
-  /** Each reward's latest Onion preview, by owner. */
   /** Each owner's latest Onion preview. */
   readonly forfeitPreviews: ReadonlyMap<string, ForfeitPreview>;
+  /** Each reroll press's Onion preview of its target, by press. */
+  readonly rerollForfeitPreviews: ReadonlyMap<string, ForfeitPreview>;
   readonly derivedAcquisitionEntryContexts: ReadonlyMap<string, DerivedAcquisitionEntryFrontier>;
   readonly timelineFacts: PlannerTimelineFacts;
   readonly runStateSnapshots: readonly RunStateSnapshot[];
@@ -422,6 +430,7 @@ export function createChronologyAccumulator(
   const reachedTraitOfferCandidateFingerprints = new Map<string, Set<string>>();
   const acquisitionConversionContexts = new Map<string, AcquisitionRoleFrontier>();
   const forfeitPreviews = new Map<string, ForfeitPreview>();
+  const rerollForfeitPreviews = new Map<string, ForfeitPreview>();
   const generatedPickupPlacements = new Map<string, GeneratedPickupPlacement>();
   const derivedAcquisitionEntryContexts = new Map<string, DerivedAcquisitionEntryFrontier>();
   const timelineFactNodes = new Map<string, PlannerTimelineNode>();
@@ -754,8 +763,16 @@ export function createChronologyAccumulator(
         recordAcquisitionRoleFrontiers(emission.frontiers);
         return;
       case 'forfeitPreviews':
-        for (const preview of emission.previews)
-          forfeitPreviews.set(semanticAddressKey(preview.owner.origin), preview);
+        for (const preview of emission.previews) {
+          const key = semanticAddressKey(preview.owner.origin);
+          // An owner takes its place among the shown rewards at its first preview that shows one.
+          if (preview.peek !== undefined && forfeitPreviews.get(key)?.peek === undefined)
+            forfeitPreviews.delete(key);
+          forfeitPreviews.set(key, preview);
+        }
+        return;
+      case 'rerollForfeitPreview':
+        rerollForfeitPreviews.set(semanticAddressKey(emission.press), emission.preview);
         return;
       case 'traitOfferCandidateContacts':
         recordTraitOfferCandidateContacts(emission.contacts);
@@ -939,6 +956,7 @@ export function createChronologyAccumulator(
         reachedTraitOfferCandidateContexts,
         acquisitionConversionContexts,
         forfeitPreviews,
+        rerollForfeitPreviews,
         derivedAcquisitionEntryContexts,
         timelineFacts:
           timelineFactNodes.size === 0 && timelineFactDependencies.size === 0

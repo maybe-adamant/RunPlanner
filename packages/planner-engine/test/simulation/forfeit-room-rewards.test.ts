@@ -57,7 +57,6 @@ import { EMPTY_RESOURCE_PLACEMENTS } from '../../src/authored-project/defaults';
 import { createArcanaFearState } from '../../src/simulation/arcana-fear';
 import { createDefaultRouteLoadout } from '../../src/authored-project/loadout';
 import { initializeTestRewardBranchForRoute } from '../support/arcana-fear';
-
 import { supportedRerollRewards } from '../support/rerolls';
 import { settleRewardSpawn } from '../../src/simulation/rewards/biome/offer-lifecycle/spawned-trait-offers';
 import { evaluateProgressiveBiomeAssembly } from '../../src/simulation/progressive/biome';
@@ -881,6 +880,35 @@ describe('Vow of Forfeit on the Hub board', () => {
     const pressed = pressBoon(base, 'combat03', 2);
     expect(evaluated(pressed).status).toBe('valid');
     expect(onionDoors(pressed)).toEqual(doorKeys('combat05'));
+  });
+
+  const forfeitTakes = (
+    project: ProjectDocument,
+    owner: Parameters<typeof forfeitOnionCandidateForProjectEvaluationAssembly>[1],
+  ) => {
+    const capability = forfeitOnionCandidateForProjectEvaluationAssembly(
+      simulateProjectAssembly(catalog, project),
+      owner,
+    );
+    if (capability === undefined) throw new Error(`no Onion preview reached ${owner.kind}`);
+    return ['Boon', 'HermesUpgrade', 'MaxHealthDrop'].filter((type) => capability.takes(type));
+  };
+
+  it("marks a board press's Boon and Hermes results while Forfeit is unspent at the press", () => {
+    const reroll = createHubRerollAddress(n, 'hub', 'r1');
+    /** A press whose result is not set yet, its picker still open. */
+    const blankPress = (project: ProjectDocument, hubSlotKey: string, index: number) =>
+      applyProjectCommand(project, catalog, { kind: 'InsertHubReroll', hub, hubSlotKey, index });
+    expect(forfeitTakes(blankPress(firstDraw, 'combat01', 0), reroll)).toEqual([
+      'Boon',
+      'HermesUpgrade',
+    ]);
+    expect(forfeitTakes(pressBoon(firstDraw, 'combat01', 0), reroll)).toEqual([
+      'Boon',
+      'HermesUpgrade',
+    ]);
+    // After the first visit's Hermes spent Forfeit, a later stay's press shows none.
+    expect(forfeitTakes(blankPress(base, 'combat03', 2), reroll)).toEqual([]);
   });
 });
 

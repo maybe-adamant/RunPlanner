@@ -373,6 +373,7 @@ export function publishChronology(
       {
         frontier: walk.branch?.state,
         previews: accumulation.forfeitPreviews,
+        pressPreviews: accumulation.rerollForfeitPreviews,
         roomFrontiers: new Map(
           [...placementWalk.roomActionEnds].map(([roomKey, end]) => [roomKey, end.branch]),
         ),
