@@ -129,7 +129,7 @@ export function rerollMovedOnTimeline(
 /** What one surface's list reads from the biome: the engine's surface, pool and findings. */
 export type WorkspaceRerollSource = Pick<
   WorkspaceBiomeSource,
-  'biome' | 'findingsFor' | 'plan' | 'rerollSpendAllowance' | 'rerollSurface'
+  'biome' | 'findingsFor' | 'forfeitOnions' | 'plan' | 'rerollSpendAllowance' | 'rerollSurface'
 >;
 
 /** A rerolled owner's final draw beside its first. */
@@ -752,11 +752,12 @@ export function assembleWheelRerolls(input: {
   const settled = source.rerollSurface(surface);
   const offers = wheel.offers.map((offer) => {
     const owner = offer.control.owner.address;
-    const facts =
-      owner.kind === 'rewardWheelOffer'
-        ? rerolledRewardFacts(catalog, surfaceRerolledView(settled, owner))
-        : undefined;
-    return facts === undefined ? offer : Object.freeze({ ...offer, ...facts });
+    if (owner.kind !== 'rewardWheelOffer') return offer;
+    const facts = rerolledRewardFacts(catalog, surfaceRerolledView(settled, owner));
+    const onion = source.forfeitOnions.reward(owner);
+    return facts === undefined && !onion
+      ? offer
+      : Object.freeze({ ...offer, ...facts, ...(onion ? { onion: true as const } : {}) });
   });
   const offerByOwner = new Map(
     wheel.offers.map((offer) => [semanticAddressKey(offer.control.owner.address), offer] as const),

@@ -1,6 +1,10 @@
 import { routeRoomDeclaration } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
-import { resolveDoorPreview, type DoorPreview } from '@run-planner/engine/simulation';
+import {
+  resolveDoorPreview,
+  type DoorPreview,
+  type ForfeitOnions,
+} from '@run-planner/engine/simulation';
 import type { WorkspaceRoomSummary } from '../contract';
 import type { WorkspaceDoorContract } from '../contracts/structure';
 import { requireWorkspaceRoom } from './catalog-room';
@@ -10,7 +14,25 @@ export function projectWorkspaceDoorContract(
   room: WorkspaceRoomSummary,
   declaredPreview: 'hidden' | 'visible',
   preview: DoorPreview | undefined,
+  /** Marks each reward the door shows that Forfeit would take; absent where none reaches it. */
+  onions?: ForfeitOnions,
 ): WorkspaceDoorContract {
+  const onion = (reward: WorkspaceRoomSummary['offerRewardRewards'][number]) => {
+    const owner = reward.control?.owner.address;
+    return (
+      onions !== undefined &&
+      owner !== undefined &&
+      (owner.kind === 'incomingReward' || owner.kind === 'localReward') &&
+      onions.reward(owner)
+    );
+  };
+  const rewards = room.offerRewardRewards.some(onion)
+    ? Object.freeze(
+        room.offerRewardRewards.map((reward) =>
+          onion(reward) ? Object.freeze({ ...reward, onion: true as const }) : reward,
+        ),
+      )
+    : room.offerRewardRewards;
   return Object.freeze({
     offerRewardSurface: Object.freeze({
       visibility: declaredPreview,
@@ -19,8 +41,8 @@ export function projectWorkspaceDoorContract(
       // authoring targets when the game does not reveal that door.
       rewards:
         declaredPreview === 'hidden'
-          ? room.offerRewardRewards.filter((reward) => reward.control !== undefined)
-          : room.offerRewardRewards,
+          ? rewards.filter((reward) => reward.control !== undefined)
+          : rewards,
     }),
     ...(preview === undefined ? {} : { preview }),
     room,

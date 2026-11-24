@@ -548,7 +548,11 @@ function projectAuthoredTargetWithOverlay(
           destinationGameName: occurrence.gameName,
           ...(clockworkGoalsRemaining === undefined ? {} : { clockworkGoalsRemaining }),
           rewardsHidden: doorsOpen.rewardsHidden,
+          onion: source.forfeitOnions.door(
+            createOccurrenceAddress(source.biome, occurrence.occurrenceId),
+          ),
         }),
+    source.forfeitOnions,
   );
   const node = Object.freeze({
     ...occurrenceAssembly.node,

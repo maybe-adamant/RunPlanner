@@ -30,7 +30,11 @@ import {
 } from '@run-planner/engine/simulation';
 import { describe, expect, it } from 'vitest';
 
-import { collectTestRequiredItems, requireTraits } from '@run-planner/test-fixtures/shared';
+import {
+  authorLegalTraitOffers,
+  collectTestRequiredItems,
+  requireTraits,
+} from '@run-planner/test-fixtures/shared';
 import {
   createCompleteFGProject,
   createGoldenFGHIProject,
@@ -955,6 +959,42 @@ describe('structured workspace biome semantic assembly', () => {
         ),
       ),
     ).toBe(true);
+  });
+});
+
+describe("the door's Onion", () => {
+  it('carries the Onion on the door whose Boon Forfeit would take, its preview and its reward', () => {
+    let project = applyProjectCommand(createCompleteFGProject(), catalog, {
+      kind: 'ReplaceFearVowRank',
+      route: createRouteAddress('Underworld'),
+      vowKey: 'BoonSkipShrineUpgrade',
+      rank: 1,
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceStartingReward',
+      reward: createStartingRewardAddress('Underworld'),
+      value: { rewardType: 'SpellDrop' },
+    });
+    project = collectTestRequiredItems(authorLegalTraitOffers(collectTestRequiredItems(project)));
+    const assembly = assembleWorkspaceBiomeSemantics(
+      catalog,
+      biomeSource(project, 'Underworld', 'F'),
+    );
+    const doors = assembly.nodes.flatMap((node) =>
+      node.kind === 'ordinaryBatch' || node.kind === 'mixedBatch'
+        ? node.targets.map((target) => target.door)
+        : [],
+    );
+    const door = (occurrenceId: string) => {
+      const found = doors.find((candidate) => candidate.room.occurrenceId === occurrenceId);
+      if (found === undefined) throw new Error(`no door into ${occurrenceId}`);
+      return found;
+    };
+    expect(door('golden-f-b2-e1').preview).toMatchObject({ kind: 'rewards', onion: true });
+    expect(door('golden-f-b2-e1').offerRewardSurface.rewards).toMatchObject([{ onion: true }]);
+    // Its sibling draws health, which Forfeit never takes.
+    expect(door('golden-f-b2-e2').preview).not.toHaveProperty('onion');
+    expect(door('golden-f-b2-e2').offerRewardSurface.rewards[0]).not.toHaveProperty('onion');
   });
 });
 

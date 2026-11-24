@@ -2,6 +2,7 @@ import { generatedPickupPlacementRepairLabel } from './assembly/occurrence-actio
 import {
   assessRoomActionPlacements,
   derivedAcquisitionEntriesForProjectEvaluationAssembly,
+  forfeitOnions,
   timedPickupPlacementForProjectEvaluationAssembly,
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
@@ -288,6 +289,8 @@ export interface WorkspaceBiomeSource {
     owner: OccurrenceAddress,
   ) => import('@run-planner/engine/simulation').ZagreusContractCandidateCapability | undefined;
   readonly steadyGrowthOutcomes: readonly import('@run-planner/engine/simulation').BiomeRewardSimulation['steadyGrowthOutcomes'][number][];
+  /** The game's Onion on doors, Fields cages and wheel offers, from the walk's Forfeit previews. */
+  readonly forfeitOnions: import('@run-planner/engine/simulation').ForfeitOnions;
   readonly transcendentEmbryoOutcomes: readonly import('@run-planner/engine/simulation').BiomeRewardSimulation['transcendentEmbryoOutcomes'][number][];
   /** The settled Phial target of one reached fountain use, with its rarity before and after. */
   readonly fountainRarityOutcome: (
@@ -1217,6 +1220,9 @@ function createWorkspaceBiomeSource(
     chaosGateForced,
     zagreusContractAssessment,
     steadyGrowthOutcomes,
+    forfeitOnions: forfeitOnions(
+      evaluation !== undefined && 'rewards' in evaluation ? evaluation.rewards : undefined,
+    ),
     transcendentEmbryoOutcomes,
     fountainRarityOutcome: (address: FountainRarityOutcomeAddress) =>
       fountainRarityOutcomes.get(semanticAddressKey(address)),

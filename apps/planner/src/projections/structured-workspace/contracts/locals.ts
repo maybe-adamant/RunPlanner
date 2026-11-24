@@ -461,6 +461,8 @@ export interface WorkspaceRewardWheelOfferDescriptor {
   /** The offer after its rerolls, where it differs from the first draw. */
   readonly rerolledOffer?: import('@run-planner/engine/reward-kernel').ResolvedRewardOffer;
   readonly rerolledSummary?: string;
+  /** Forfeit would take its current offer at its latest preview: the game's Onion. */
+  readonly onion?: true;
 }
 
 export interface WorkspaceRewardWheelDescriptor {

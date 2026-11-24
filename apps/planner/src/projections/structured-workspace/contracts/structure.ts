@@ -69,6 +69,8 @@ export interface WorkspaceDoorReward {
   readonly rerolledSummary?: string;
   /** The reward's short mark among several on one door, such as C1. */
   readonly badge?: string;
+  /** Forfeit would take its current reward at its latest preview: the game's Onion. */
+  readonly onion?: true;
   readonly control?: WorkspaceRewardControl;
   readonly key: string;
   readonly label: string;

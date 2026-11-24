@@ -529,7 +529,15 @@ function projectHubNode(
               door: { preview: slot.doorPreview },
               destinationGameName: occurrenceNode.room.gameName,
               rewardsHidden: false,
+              ...(source === undefined || occurrence === undefined
+                ? {}
+                : {
+                    onion: source.forfeitOnions.door(
+                      createOccurrenceAddress(biome, occurrence.occurrenceId),
+                    ),
+                  }),
             }),
+            source?.forfeitOnions,
           );
     const door =
       boardDoor === undefined
