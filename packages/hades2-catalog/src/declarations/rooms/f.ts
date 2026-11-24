@@ -35,6 +35,8 @@ const fRoomDeclarations: readonly RawRoomDeclaration[] = [
     // ForcedRewardStore = "RunProgress" and no reward gate, so they do count;
     // the resolved key already records that.
     gameName: 'F_Opening01',
+    // RoomDataF.lua:375 NextRoomSet with no ExitPreviewAnim: ExitPreview, the Up art.
+    doorPreview: { arrow: 'up' },
     nextRoomSet: true,
     secretPointAnchorCount: 1,
     resourcePointSupport: underworldResourcePointSupport([
@@ -72,6 +74,8 @@ const fRoomDeclarations: readonly RawRoomDeclaration[] = [
   },
   {
     gameName: 'F_Opening02',
+    // Inherited from F_Opening01 (RoomDataF.lua:891).
+    doorPreview: { arrow: 'up' },
     // Inherits NextRoomSet from F_Opening01.
     nextRoomSet: true,
     secretPointAnchorCount: 1,
@@ -108,6 +112,8 @@ const fRoomDeclarations: readonly RawRoomDeclaration[] = [
   },
   {
     gameName: 'F_Opening03',
+    // Inherited from F_Opening01 (RoomDataF.lua:962).
+    doorPreview: { arrow: 'up' },
     // Inherits NextRoomSet from F_Opening01.
     nextRoomSet: true,
     secretPointAnchorCount: 1,
@@ -1501,6 +1507,8 @@ const fRoomDeclarations: readonly RawRoomDeclaration[] = [
   },
   {
     gameName: 'F_PostBoss01',
+    // RoomDataF.lua:2542-2543 NextRoomSet, ExitPreviewAnim.
+    doorPreview: { arrow: 'down' },
     noReroll: true,
     nextRoomSet: true,
     resourcePointSupport: underworldResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),

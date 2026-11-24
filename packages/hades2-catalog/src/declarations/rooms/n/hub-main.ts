@@ -5,6 +5,8 @@ import { soulPylon } from './shared';
 export const nHubMainRooms = [
   {
     gameName: 'N_Hub',
+    // RoomDataN.lua:978 HideRewardPreview.
+    doorPreview: { hiddenInGame: true },
     noReroll: true,
     resourcePointSupport: nResourcePointSupport([]),
     label: 'Ephyra Hub',

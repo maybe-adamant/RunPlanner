@@ -25,6 +25,8 @@ const chaosExit = {
 export const gRooms = [
   {
     gameName: 'G_Intro',
+    // RoomDataG.lua:1301 HideRewardPreview.
+    doorPreview: { hiddenInGame: true },
     noReroll: true,
     secretPointAnchorCount: 1,
     resourcePointSupport: underworldResourcePointSupport([
@@ -1343,6 +1345,8 @@ export const gRooms = [
   },
   {
     gameName: 'G_PostBoss01',
+    // RoomDataG.lua:1038-1039 NextRoomSet, ExitPreviewAnim.
+    doorPreview: { arrow: 'down' },
     noReroll: true,
     nextRoomSet: true,
     resourcePointSupport: underworldResourcePointSupport([

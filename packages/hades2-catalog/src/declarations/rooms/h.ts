@@ -74,6 +74,8 @@ function fieldsSpatial(gameName: keyof typeof hFieldsSpatial) {
 export const hRooms = [
   {
     gameName: 'H_Intro',
+    // RoomDataH.lua:517 HideRewardPreview.
+    doorPreview: { hiddenInGame: true },
     noReroll: true,
     ...chaosHost(2),
     resourcePointSupport: hResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
@@ -1125,6 +1127,8 @@ export const hRooms = [
   },
   {
     gameName: 'H_PostBoss01',
+    // RoomDataH.lua:1881-1883 NextRoomSet, ExitPreviewAnim.
+    doorPreview: { arrow: 'down' },
     noReroll: true,
     nextRoomSet: true,
     resourcePointSupport: hResourcePointSupport([]),
@@ -1151,7 +1155,8 @@ export const hRooms = [
     mode: { kind: 'authored', templateKey: 'PostBoss' },
     structuralTags: [],
     // H_PostBossDoor (AllowReroll = false) leaves the Fields.
-    exits: [{ index: 1, type: 'FieldsExitDoor', allowReroll: false }],
+    // The map's door is H_PostBossDoor (ObstacleDataH.lua:348).
+    exits: [{ index: 1, type: 'FieldsExitDoor', allowReroll: false, previewHiddenInGame: true }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'none' },
     encounterEnvelopeKey: 'SingleEncounter',

@@ -1,4 +1,4 @@
-import type { RoomDeclaration } from '@run-planner/engine/catalog-schema';
+import type { ExitDoorPreview, RoomDeclaration } from '@run-planner/engine/catalog-schema';
 import type { RewardKernelCatalog } from '@run-planner/engine/reward-kernel';
 
 import type { RawRoomDeclaration } from '../../declarations/index';
@@ -18,6 +18,7 @@ export type RoomFieldsFacts = Pick<
 export function normalizeRoomLocalChildren(
   room: RawRoomDeclaration,
   rewards: RewardKernelCatalog,
+  slotDoorPreview: (physicalDoorId: number, path: string) => ExitDoorPreview,
   path: string,
 ): RoomDeclaration['localChildren'] {
   return normalizeLocalChildren(
@@ -29,6 +30,7 @@ export function normalizeRoomLocalChildren(
         fail(`${bindingPath}.kind`, 'bounded reward slots require countedChoice');
       return normalized;
     },
+    slotDoorPreview,
   );
 }
 

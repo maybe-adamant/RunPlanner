@@ -1,6 +1,8 @@
 import type {
   CatalogCollection,
+  DoorPreviewArrow,
   ExitBehavior,
+  ExitDoorPreview,
   ExitCompatibilityPolicy,
   ExitTypeDeclaration,
   RoomStructuralTag,
@@ -38,11 +40,16 @@ export function normalizeExitTypes(
     }
     const behavior = normalizeExitBehavior(exitType.behavior, `${path}.behavior`);
     const allowReroll = requireBoolean(exitType.allowReroll, `${path}.allowReroll`);
+    const preview = normalizeExitDoorPreview(exitType.preview, `${path}.preview`);
+    // A door the editor treats as hidden is one the game draws no preview on.
+    if (behavior.rewardPreview === 'hidden' && !preview.hiddenInGame)
+      fail(`${path}.preview.hiddenInGame`, 'a hidden reward preview must be hidden in game');
     return Object.freeze({
       key,
       compatibilityPolicyKey,
       behavior,
       allowReroll,
+      preview,
       ...(exitType.spawnedObstacleName === undefined
         ? {}
         : {
@@ -54,6 +61,27 @@ export function normalizeExitTypes(
     });
   });
   return createCollection(exitTypes, 'exitTypes', (exitType) => exitType.key, 'key');
+}
+
+const doorPreviewArrows = new Set<DoorPreviewArrow>(['ahead', 'up', 'down']);
+
+export function requireDoorPreviewArrow(value: DoorPreviewArrow, path: string): DoorPreviewArrow {
+  if (!doorPreviewArrows.has(value)) fail(path, `unknown door preview arrow ${String(value)}`);
+  return value;
+}
+
+function normalizeExitDoorPreview(
+  raw: { readonly hiddenInGame?: true; readonly defaultArrow?: DoorPreviewArrow } | undefined,
+  path: string,
+): ExitDoorPreview {
+  if (raw?.hiddenInGame !== undefined && (raw.hiddenInGame as unknown) !== true)
+    fail(`${path}.hiddenInGame`, 'may only declare a hidden preview');
+  return Object.freeze({
+    hiddenInGame: raw?.hiddenInGame === true,
+    ...(raw?.defaultArrow === undefined
+      ? {}
+      : { defaultArrow: requireDoorPreviewArrow(raw.defaultArrow, `${path}.defaultArrow`) }),
+  });
 }
 
 function normalizeExitBehavior(raw: ExitBehavior | undefined, path: string): ExitBehavior {

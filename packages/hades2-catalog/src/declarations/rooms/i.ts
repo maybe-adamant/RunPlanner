@@ -31,6 +31,8 @@ const wellHost = (challengeSwitchAnchorCount: number) => ({
 export const iRooms = [
   {
     gameName: 'I_Intro',
+    // RoomDataI.lua:449 HideRewardPreview.
+    doorPreview: { hiddenInGame: true },
     noReroll: true,
     resourcePointSupport: underworldResourcePointSupport([
       'Pickaxe',
@@ -1023,7 +1025,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'Preboss' },
     structuralTags: [],
     // ChronosBossDoor (AllowReroll = false) leads to the boss.
-    exits: [{ index: 1, type: 'TartarusExitDoor', allowReroll: false }],
+    // It also hides its reward preview (ObstacleDataI.lua:22).
+    exits: [{ index: 1, type: 'TartarusExitDoor', allowReroll: false, previewHiddenInGame: true }],
     incomingReward: {
       kind: 'shop',
       rewardType: 'Shop',
@@ -1065,7 +1068,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'Preboss' },
     structuralTags: [],
     // ChronosBossDoor (AllowReroll = false) leads to the boss.
-    exits: [{ index: 1, type: 'TartarusExitDoor', allowReroll: false }],
+    // It also hides its reward preview (ObstacleDataI.lua:22).
+    exits: [{ index: 1, type: 'TartarusExitDoor', allowReroll: false, previewHiddenInGame: true }],
     incomingReward: {
       kind: 'shop',
       rewardType: 'Shop',
@@ -1113,7 +1117,8 @@ export const iRooms = [
     requiredReward: { dropKey: 'MixerIBossDrop', canSpawnDreamReward: true },
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    // The map's door is ChronosBossExitDoor (ObstacleDataI.lua:66).
+    exits: [{ index: 1, type: 'TartarusExitDoor', previewHiddenInGame: true }],
     incomingReward: { kind: 'none' },
     // Native TartarusRewards store: ForcedRewardStore on BaseI
     // (RoomDataI.lua:305). Pinned, so this door never rolls — the forced store

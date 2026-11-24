@@ -68,6 +68,8 @@ export interface ChaosCurseDeclaration {
   readonly maxStatOperand?: ChaosMaxStatOperand;
   /** Native `BlockMoney`: while held, the gold sources it blocks pay nothing. */
   readonly blocksGold?: true;
+  /** Native `HiddenRoomReward`: while held, doors draw a Chaos mark over their reward. */
+  readonly hidesDoorRewards?: true;
 }
 
 /** The named operand's authored value is a flat addition to one maximum while held. */

@@ -1,5 +1,6 @@
 import type {
   CatalogCollection,
+  ExitDoorPreview,
   PrebossBatchPolicy,
   RoomDeclaration,
 } from '@run-planner/engine/catalog-schema';
@@ -65,6 +66,7 @@ function normalizePrebossBatchPolicy(
 export function normalizeRoomRewardFacts(
   room: RawRoomDeclaration,
   rewards: RewardKernelCatalog,
+  slotDoorPreview: (physicalDoorId: number, path: string) => ExitDoorPreview,
   path: string,
 ): RoomRewardFacts {
   const incomingReward = normalizeRewardBinding(
@@ -72,7 +74,7 @@ export function normalizeRoomRewardFacts(
     rewards,
     `${path}.incomingReward`,
   );
-  const localChildren = normalizeRoomLocalChildren(room, rewards, path);
+  const localChildren = normalizeRoomLocalChildren(room, rewards, slotDoorPreview, path);
   const offerRewardBinding = (() => {
     const raw = room.offerRewardBinding;
     if (raw === undefined) {

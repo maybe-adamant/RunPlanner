@@ -127,6 +127,7 @@ function normalizeAdditionalExits(
             compatibilityPolicyKey: exitType.compatibilityPolicyKey,
             behavior: exitType.behavior,
             allowReroll: exitType.allowReroll,
+            preview: exitType.preview,
           }),
           ...(requirement === undefined ? {} : { requirement }),
         });
@@ -157,6 +158,7 @@ function normalizeAdditionalExits(
           compatibilityPolicyKey: exitType.compatibilityPolicyKey,
           behavior: exitType.behavior,
           allowReroll: exitType.allowReroll,
+          preview: exitType.preview,
         }),
         targetRoomGameName: requireNonEmpty(
           raw.targetRoomGameName,
@@ -198,12 +200,37 @@ export function normalizeRoomExitFacts(
       fail(`${exitPath}.allowReroll`, 'may only deny a reroll its exit type allows');
     if (exit.allowReroll === false && !exitType.allowReroll)
       fail(`${exitPath}.allowReroll`, `repeats ${type}'s denial`);
+    if (
+      exit.previewHiddenInGame !== undefined &&
+      exit.previewHiddenInGame === exitType.preview.hiddenInGame
+    )
+      fail(`${exitPath}.previewHiddenInGame`, `repeats ${type}'s preview`);
+    if (exit.previewHiddenInGame === false && exitType.behavior.rewardPreview === 'hidden')
+      fail(`${exitPath}.previewHiddenInGame`, `${type}'s reward preview is hidden`);
+    if (
+      exit.previewDefaultArrow !== undefined &&
+      ((exit.previewDefaultArrow as unknown) !== null ||
+        exitType.preview.defaultArrow === undefined)
+    )
+      fail(`${exitPath}.previewDefaultArrow`, `may only clear ${type}'s default arrow`);
+    const { defaultArrow: _typeArrow, ...typePreview } = exitType.preview;
+    void _typeArrow;
+    const preview =
+      exit.previewHiddenInGame === undefined && exit.previewDefaultArrow === undefined
+        ? exitType.preview
+        : Object.freeze({
+            ...(exit.previewDefaultArrow === null ? typePreview : exitType.preview),
+            ...(exit.previewHiddenInGame === undefined
+              ? {}
+              : { hiddenInGame: exit.previewHiddenInGame }),
+          });
     return Object.freeze({
       index: exit.index,
       type,
       compatibilityPolicyKey: exitType.compatibilityPolicyKey,
       behavior: exitType.behavior,
       allowReroll: exit.allowReroll ?? exitType.allowReroll,
+      preview,
     });
   });
   const automaticExits = exits.filter((exit) => exit.behavior.kind === 'automaticHostContinuation');

@@ -1,5 +1,6 @@
 import type {
   PhantomExitDeclaration,
+  RoomDoorPreview,
   RoomCaps,
   RoomDeclaration,
   RoomForce,
@@ -17,6 +18,7 @@ import {
   requirePositiveInteger,
 } from '../common';
 import { fail } from '../errors';
+import { requireDoorPreviewArrow } from '../exits';
 import {
   normalizeRequirement,
   rejectEncounterHistoryRequirements,
@@ -44,7 +46,7 @@ export type RoomIdentityFacts = Pick<
   | 'skipTimedDropResourcesInDream'
 >;
 
-export interface RoomCoreFacts extends Pick<RoomDeclaration, 'structuralTags'> {
+export interface RoomCoreFacts extends Pick<RoomDeclaration, 'structuralTags' | 'doorPreview'> {
   /** The room's own lifecycle specialization, read by lifecycle normalization only. */
   readonly lifecycleProfileKey?: string;
 }
@@ -359,7 +361,32 @@ export function normalizeRoomCoreFacts(room: RawRoomDeclaration, path: string): 
           ),
         }),
     structuralTags: normalizeRoomStructuralTags(room.structuralTags, `${path}.structuralTags`),
+    ...normalizeRoomDoorPreview(room, `${path}.doorPreview`),
   });
+}
+
+function normalizeRoomDoorPreview(
+  room: RawRoomDeclaration,
+  path: string,
+): { readonly doorPreview?: RoomDoorPreview } {
+  const raw = room.doorPreview;
+  // Native CreateDoorRewardPreview draws a NextRoomSet room's arrow unless the room is hidden.
+  if (room.nextRoomSet === true && raw?.hiddenInGame !== true && raw?.arrow === undefined)
+    fail(`${path}.arrow`, 'a NextRoomSet room must declare the arrow its doors draw');
+  if (raw === undefined) return {};
+  if (raw.hiddenInGame !== undefined && (raw.hiddenInGame as unknown) !== true)
+    fail(`${path}.hiddenInGame`, 'may only declare a hidden preview');
+  if (raw.exitsDrawDefaultArrow !== undefined && (raw.exitsDrawDefaultArrow as unknown) !== true)
+    fail(`${path}.exitsDrawDefaultArrow`, 'may only declare default arrows');
+  const doorPreview = Object.freeze({
+    ...(raw.hiddenInGame === true ? { hiddenInGame: true as const } : {}),
+    ...(raw.arrow === undefined
+      ? {}
+      : { arrow: requireDoorPreviewArrow(raw.arrow, `${path}.arrow`) }),
+    ...(raw.exitsDrawDefaultArrow === true ? { exitsDrawDefaultArrow: true as const } : {}),
+  });
+  if (Object.keys(doorPreview).length === 0) fail(path, 'must declare a preview fact');
+  return { doorPreview };
 }
 
 /** Completes room counters and caps at their original final assembly boundary. */

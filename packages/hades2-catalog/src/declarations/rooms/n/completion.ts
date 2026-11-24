@@ -37,7 +37,8 @@ export const nCompletionRooms = [
     kind: 'Preboss',
     mode: { kind: 'authored', templateKey: 'Preboss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    // The map's door is N_OpeningDoor, which draws its preview (ObstacleDataN.lua:3).
+    exits: [{ index: 1, type: 'EphyraExitDoorReturn', previewHiddenInGame: false }],
     incomingReward: {
       kind: 'shop',
       rewardType: 'Shop',
@@ -81,7 +82,8 @@ export const nCompletionRooms = [
     requiredReward: { dropKey: 'MixerNBossDrop', canSpawnDreamReward: true },
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    // The map's door is N_OpeningDoor, which draws its preview (ObstacleDataN.lua:3).
+    exits: [{ index: 1, type: 'EphyraExitDoorReturn', previewHiddenInGame: false }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'none' },
     encounterEnvelopeKey: 'SingleEncounter',
@@ -108,7 +110,8 @@ export const nCompletionRooms = [
     requiredReward: { dropKey: 'MixerNBossDrop', canSpawnDreamReward: true },
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    // The map's door is N_OpeningDoor, which draws its preview (ObstacleDataN.lua:3).
+    exits: [{ index: 1, type: 'EphyraExitDoorReturn', previewHiddenInGame: false }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'none' },
     encounterEnvelopeKey: 'SingleEncounter',
@@ -119,6 +122,8 @@ export const nCompletionRooms = [
   },
   {
     gameName: 'N_PostBoss01',
+    // RoomDataN.lua:2548-2549 NextRoomSet, ExitPreviewAnim.
+    doorPreview: { arrow: 'ahead' },
     noReroll: true,
     nextRoomSet: true,
     resourcePointSupport: nResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
@@ -131,7 +136,8 @@ export const nCompletionRooms = [
     kind: 'PostBoss',
     mode: { kind: 'authored', templateKey: 'PostBoss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'ShipsExitDoor' }],
+    // The map's door is N_OpeningDoor, which draws no default arrow (ObstacleDataN.lua:3).
+    exits: [{ index: 1, type: 'ShipsExitDoor', previewDefaultArrow: null }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'none' },
     encounterEnvelopeKey: 'SingleEncounter',

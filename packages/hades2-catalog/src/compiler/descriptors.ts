@@ -1,6 +1,7 @@
 import type {
   AuthoredFieldDescriptor,
   AuthoredFieldInitialization,
+  ExitDoorPreview,
   LocalChildDescriptor,
 } from '@run-planner/engine/catalog-schema';
 import type { CountedRewardBinding } from '@run-planner/engine/reward-kernel';
@@ -105,6 +106,7 @@ export function normalizeLocalChildren(
   rawChildren: readonly RawLocalChildDescriptor[],
   path: string,
   normalizeCountedReward: (raw: RawCountedRewardBinding, path: string) => CountedRewardBinding,
+  slotDoorPreview: (physicalDoorId: number, path: string) => ExitDoorPreview,
 ): readonly LocalChildDescriptor[] {
   const keys = freezeUniqueStrings(
     rawChildren.map((child) => child.key),
@@ -198,10 +200,18 @@ export function normalizeLocalChildren(
             `unknown fixed-room reward generation ${String(child.rewardGeneration)}`,
           );
         }
+        // Every slot door is one obstacle type, so the group carries one preview.
+        const doorPreviews = slots.map((slot, slotIndex) =>
+          slotDoorPreview(slot.physicalDoorId, `${childPath}.slots[${slotIndex}].physicalDoorId`),
+        );
+        const doorPreview = doorPreviews[0]!;
+        if (doorPreviews.some((preview) => preview !== doorPreview))
+          fail(`${childPath}.slots`, 'slot doors must share one door obstacle type');
         return Object.freeze({
           key: keys[index] as string,
           kind: 'fixedRoomSlots',
           slots: Object.freeze(slots),
+          doorPreview,
           rewardGeneration: 'nativeDoorOrder',
           fields: normalizeAuthoredFields(child.fields, `${childPath}.fields`),
         });

@@ -359,6 +359,7 @@ describe('route detour catalog declarations', () => {
           compatibilityPolicyKey: 'Unconstrained',
           behavior: { kind: 'playerSelected', rewardPreview: 'hidden' },
           allowReroll: false,
+          preview: { hiddenInGame: true },
         },
         targetRoomGameName: 'C_Boss01',
         maxEnteredThisRoute: 0,
@@ -477,6 +478,7 @@ describe('route detour catalog declarations', () => {
           compatibilityPolicyKey: 'Unconstrained',
           behavior: { kind: 'playerSelected', rewardPreview: 'hidden' },
           allowReroll: false,
+          preview: { hiddenInGame: true },
         },
       });
     }
@@ -543,6 +545,7 @@ describe('route detour catalog declarations', () => {
           compatibilityPolicyKey: 'Unconstrained',
           behavior: { kind: 'playerSelected', rewardPreview: 'hidden' },
           allowReroll: false,
+          preview: { hiddenInGame: true },
         },
       });
     }

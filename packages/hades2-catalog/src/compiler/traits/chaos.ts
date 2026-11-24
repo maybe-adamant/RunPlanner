@@ -386,12 +386,15 @@ export function normalizeChaos(input: RawTraitCatalogInput['chaos']): ChaosTrait
             'offerRequirements',
             'maxStatOperand',
             'blocksGold',
+            'hidesDoorRewards',
           ].includes(key),
       )
     )
       fail(`chaos.curses[${index}]`, 'has an unknown declaration key');
     if (value.blocksGold !== undefined && value.blocksGold !== true)
       fail(`chaos.curses[${index}].blocksGold`, 'must be true when present');
+    if (value.hidesDoorRewards !== undefined && value.hidesDoorRewards !== true)
+      fail(`chaos.curses[${index}].hidesDoorRewards`, 'must be true when present');
     const key = requireNonEmpty(value.key as string, `chaos.curses[${index}].key`);
     const label = requireNonEmpty(value.label as string, `chaos.curses[${index}].label`);
     const clock = closedValue(value.clock, CHAOS_CLOCKS, `chaos.curses[${index}].clock`);
@@ -447,6 +450,7 @@ export function normalizeChaos(input: RawTraitCatalogInput['chaos']): ChaosTrait
             ),
           }),
       ...(value.blocksGold === true ? { blocksGold: true as const } : {}),
+      ...(value.hidesDoorRewards === true ? { hidesDoorRewards: true as const } : {}),
     });
   });
   const normalizedBlessings = blessings.map((raw, index) => {

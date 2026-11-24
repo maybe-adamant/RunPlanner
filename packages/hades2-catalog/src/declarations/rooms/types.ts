@@ -68,6 +68,10 @@ export interface RawRoomExitDeclaration {
   readonly type: string;
   /** This room's physical door denies the reroll its exit type allows. */
   readonly allowReroll?: false;
+  /** This room's door obstacle hides or shows its preview unlike its exit type's. */
+  readonly previewHiddenInGame?: boolean;
+  /** This room's door obstacle draws no default arrow although its exit type's does. */
+  readonly previewDefaultArrow?: null;
 }
 
 export interface RawExitTypeDeclaration {
@@ -134,6 +138,8 @@ export interface RawRoomDeclaration {
   readonly blocksGorgon?: boolean;
   /** Native RoomData `NextRoomSet`, declared or inherited; native biome depth counts from it. */
   readonly nextRoomSet?: boolean;
+  /** RoomData `HideRewardPreview`, a door arrow into the room and `UseDefaultRewardPreview`. */
+  readonly doorPreview?: import('@run-planner/engine/catalog-schema').RoomDoorPreview;
   /** Native RoomData `NoReroll`, declared or inherited. */
   readonly noReroll?: boolean;
   /** Native RoomData `ForceDoorAllowReroll`, declared or inherited. */

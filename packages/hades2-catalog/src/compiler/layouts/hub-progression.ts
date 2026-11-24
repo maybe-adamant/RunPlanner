@@ -58,6 +58,7 @@ function normalizeCompletedHubExit(
       compatibilityPolicyKey: exitType.compatibilityPolicyKey,
       behavior: exitType.behavior,
       allowReroll: exitType.allowReroll,
+      preview: exitType.preview,
     }),
   });
 }
@@ -302,11 +303,17 @@ export function normalizeHubDecision(
         `${physicalDoorId} is not in ${hubRoom.gameName}'s door-setup order`,
       );
     }
+    const obstacleName = boardDoors[offeredExitInsertionRank]!.obstacleName;
+    const doorType = exitTypes.byKey[obstacleName];
+    if (doorType === undefined) {
+      fail(`${slotPath}.physicalDoorId`, `${obstacleName} is not a declared exit type`);
+    }
     return Object.freeze({
       slotKey: slotKeys[index] as string,
       roomGameName: room.gameName,
       physicalDoorId,
       offeredExitInsertionRank,
+      doorPreview: doorType.preview,
     });
   });
   if (slots.length === 0) {

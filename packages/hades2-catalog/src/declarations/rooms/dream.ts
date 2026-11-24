@@ -7,6 +7,8 @@ const dreamPostboss = (gameName: string) => ({
   label: 'Postboss',
   // NextRoomSet = {} resets the biome depth cache.
   nextRoomSet: true,
+  // No ExitPreviewAnim: ExitPreview, the Up art (Items_General_VFX.sjson:1102-1104).
+  doorPreview: { arrow: 'up' as const },
   noReroll: true,
   hasKeepsakeRack: true,
   hasRequiredFountain: true,

@@ -17,6 +17,8 @@ const surfaceShopHost = (
 export const oRooms = [
   {
     gameName: 'O_Intro',
+    // RoomDataO.lua:439 HideRewardPreview.
+    doorPreview: { hiddenInGame: true },
     noReroll: true,
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
     label: 'Entrance',
@@ -758,7 +760,8 @@ export const oRooms = [
     requiredReward: { dropKey: 'MixerOBossDrop', canSpawnDreamReward: true },
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'ShipsExitDoor' }],
+    // The map's door is ShipsPostBossDoor, which draws no default arrow (ObstacleDataO.lua:3).
+    exits: [{ index: 1, type: 'ShipsExitDoor', previewDefaultArrow: null }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'resolvedOffer' },
     encounterEnvelopeKey: 'SingleEncounter',
@@ -785,7 +788,8 @@ export const oRooms = [
     requiredReward: { dropKey: 'MixerOBossDrop', canSpawnDreamReward: true },
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'ShipsExitDoor' }],
+    // The map's door is ShipsPostBossDoor, which draws no default arrow (ObstacleDataO.lua:3).
+    exits: [{ index: 1, type: 'ShipsExitDoor', previewDefaultArrow: null }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'resolvedOffer' },
     encounterEnvelopeKey: 'SingleEncounter',
@@ -796,6 +800,8 @@ export const oRooms = [
   },
   {
     gameName: 'O_PostBoss01',
+    // RoomDataO.lua:1432-1433 NextRoomSet, ExitPreviewAnim.
+    doorPreview: { arrow: 'ahead' },
     noReroll: true,
     nextRoomSet: true,
     resourcePointSupport: normalResourcePointSupport([]),
@@ -808,7 +814,8 @@ export const oRooms = [
     kind: 'PostBoss',
     mode: { kind: 'authored', templateKey: 'PostBoss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'ShipsExitDoor' }],
+    // The map's door is N_OpeningDoor, which draws no default arrow (ObstacleDataN.lua:3).
+    exits: [{ index: 1, type: 'ShipsExitDoor', previewDefaultArrow: null }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'none' },
     encounterEnvelopeKey: 'SingleEncounter',

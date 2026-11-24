@@ -74,7 +74,20 @@ export function normalizeRoom(
     path,
   );
   const eligibility = normalizeRoomEligibility(room, rewards, path);
-  const reward = normalizeRoomRewardFacts(room, rewards, path);
+  const reward = normalizeRoomRewardFacts(
+    room,
+    rewards,
+    (physicalDoorId, doorPath) => {
+      const obstacleName = mapPoints?.exitDoors.find(
+        (door) => door.id === physicalDoorId,
+      )?.obstacleName;
+      if (obstacleName === undefined) fail(doorPath, `${physicalDoorId} is not a map exit door`);
+      const doorType = exitTypes.byKey[obstacleName];
+      if (doorType === undefined) fail(doorPath, `${obstacleName} is not a declared exit type`);
+      return doorType.preview;
+    },
+    path,
+  );
   const requiredObjects = normalizeRoomRequiredObjectFacts(room, path);
   const rewardStores = normalizeRoomRewardStoreFacts(room, reward, rewards, path);
   const infernalContract = normalizeRoomInfernalContractFacts(room, identity, rewards, path);
@@ -156,6 +169,7 @@ export function normalizeRoom(
       : { secretPointAnchorCount: features.secretPointAnchorCount }),
     blocksGorgon: identity.blocksGorgon,
     nextRoomSet: identity.nextRoomSet,
+    ...(core.doorPreview === undefined ? {} : { doorPreview: core.doorPreview }),
     noReroll: identity.noReroll,
     forceDoorAllowReroll: identity.forceDoorAllowReroll,
     ...(identity.phantomExit === undefined ? {} : { phantomExit: identity.phantomExit }),

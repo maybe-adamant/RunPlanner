@@ -34,10 +34,10 @@ export interface RawHubDecisionDeclaration extends Omit<
   HubDecisionDescriptor,
   'slots' | 'fields' | 'completedExit' | 'phantomExits'
 > {
-  /** Insertion ranks come from the Hub room's door-setup order. */
+  /** Insertion ranks and door previews come from the Hub room's door-setup order. */
   readonly slots: readonly Omit<
     HubDecisionDescriptor['slots'][number],
-    'offeredExitInsertionRank'
+    'offeredExitInsertionRank' | 'doorPreview'
   >[];
   readonly fields?: readonly AuthoredFieldDescriptor[];
   readonly completedExit: RawCompletedHubExitDeclaration;

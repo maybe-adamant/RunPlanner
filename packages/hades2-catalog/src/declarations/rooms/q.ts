@@ -21,6 +21,8 @@ const surfaceShopHost = (
 export const qRooms = [
   {
     gameName: 'Q_Intro',
+    // RoomDataQ.lua:415 HideRewardPreview.
+    doorPreview: { hiddenInGame: true },
     noReroll: true,
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
     label: 'Entrance',
@@ -267,6 +269,8 @@ export const qRooms = [
   },
   {
     gameName: 'Q_Combat10',
+    // Q_BaseFoyer UseDefaultRewardPreview (RoomDataQ.lua:1028).
+    doorPreview: { exitsDrawDefaultArrow: true },
     ...surfaceShopHost(0.1, false, 2),
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
     label: 'Combat 10',
@@ -291,6 +295,8 @@ export const qRooms = [
   },
   {
     gameName: 'Q_Combat11',
+    // Q_BaseFoyer UseDefaultRewardPreview (RoomDataQ.lua:1028).
+    doorPreview: { exitsDrawDefaultArrow: true },
     ...surfaceShopHost(0.1, false, 2),
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
     label: 'Combat 11',

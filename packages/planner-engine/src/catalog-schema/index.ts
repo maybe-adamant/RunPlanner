@@ -979,6 +979,34 @@ export interface ExitTypeDeclaration {
   readonly allowReroll: boolean;
   /** The obstacle name of a door of this type spawned at runtime rather than placed on the map. */
   readonly spawnedObstacleName?: string;
+  readonly preview: ExitDoorPreview;
+}
+
+/** The arrow art a door draws in place of a reward (`ExitPreview` draws the Up art). */
+export type DoorPreviewArrow = 'ahead' | 'up' | 'down';
+
+/**
+ * What the game's door reward preview reads from a door obstacle. Presentation
+ * only: it never decides which rewards are asked or which findings fire.
+ */
+export interface ExitDoorPreview {
+  /** Obstacle `HideRewardPreview`: the game draws no preview on this door. */
+  readonly hiddenInGame: boolean;
+  /** Obstacle `DefaultRewardPreviewOverride`: the arrow it draws into a room with no reward. */
+  readonly defaultArrow?: DoorPreviewArrow;
+}
+
+/** What the game's door reward preview reads from a room, as a door's destination or source. */
+export interface RoomDoorPreview {
+  /** RoomData `HideRewardPreview`: no door into this room draws a preview. */
+  readonly hiddenInGame?: true;
+  /**
+   * The arrow every door into this room draws: a `NextRoomSet` room's
+   * `ExitPreviewAnim`, or an arrow `RewardPreviewOverride`.
+   */
+  readonly arrow?: DoorPreviewArrow;
+  /** RoomData `UseDefaultRewardPreview`: this room's doors draw their default arrow over any reward. */
+  readonly exitsDrawDefaultArrow?: true;
 }
 
 export type ExitBehavior =
@@ -998,6 +1026,8 @@ export interface RoomExit {
   readonly behavior: ExitBehavior;
   /** The physical door's native `AllowReroll`: its type's, unless the room's door differs. */
   readonly allowReroll: boolean;
+  /** The physical door's preview facts: its type's, unless the room's door differs. */
+  readonly preview: ExitDoorPreview;
 }
 
 interface ZagreusContractAdditionalExitDeclaration {
@@ -1298,6 +1328,8 @@ export interface RoomDeclaration {
   readonly blocksGorgon: boolean;
   /** Native RoomData `NextRoomSet`, declared or inherited; native biome depth counts from it. */
   readonly nextRoomSet: boolean;
+  /** What doors into or out of this room draw as their preview; absent when nothing differs. */
+  readonly doorPreview?: RoomDoorPreview;
   /** Native RoomData `NoReroll`, declared or inherited: no door into this room is rerollable. */
   readonly noReroll: boolean;
   /** Native RoomData `ForceDoorAllowReroll`: every door into this room allows a reroll. */
@@ -1582,6 +1614,8 @@ export type LocalChildDescriptor =
         readonly physicalDoorId: number;
         readonly availabilityRank: number;
       }[];
+      /** The slots' doors' preview facts. */
+      readonly doorPreview: ExitDoorPreview;
       readonly rewardGeneration: 'nativeDoorOrder';
       readonly fields: readonly AuthoredFieldDescriptor[];
     };
@@ -1759,6 +1793,8 @@ interface HubSlotDescriptor {
    * room's door-setup order.
    */
   readonly offeredExitInsertionRank: number;
+  /** The door's preview facts, from its obstacle in the Hub room's door-setup order. */
+  readonly doorPreview: ExitDoorPreview;
 }
 
 interface HubOpenSlotConstraint {

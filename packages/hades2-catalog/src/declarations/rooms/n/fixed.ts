@@ -5,6 +5,8 @@ import { chaosExit } from './shared';
 export const nFixedRouteRooms = [
   {
     gameName: 'N_Opening01',
+    // RoomDataN.lua:437 HideRewardPreview.
+    doorPreview: { hiddenInGame: true },
     nextRoomSet: true,
     secretPointAnchorCount: 2,
     resourcePointSupport: nResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),

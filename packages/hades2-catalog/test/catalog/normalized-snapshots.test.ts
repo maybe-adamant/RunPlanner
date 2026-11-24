@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 
 const normalizedBiomeSnapshotHashes = [
-  ['F', '6bb16e757411caba'],
-  ['G', '61936860e0d7abe1'],
-  ['H', '41c12154299dbf38'],
-  ['I', '8f3d084a037d8264'],
-  ['N', 'e02c193580415a08'],
-  ['O', 'd2d5eb2391b9f2af'],
-  ['P', 'd55e15370937953d'],
-  ['Q', 'f26965b08fc7f55f'],
+  ['F', '54cc867b6877e7cf'],
+  ['G', 'cf5af9d821d63167'],
+  ['H', '36aaa9e86117042e'],
+  ['I', '8cffcdbbda0bfd37'],
+  ['N', 'b35ff48451ea500a'],
+  ['O', '5d14a263ae1164ed'],
+  ['P', '0202f02c156e339b'],
+  ['Q', 'fac2a99efa0781bc'],
 ] as const;
 
 function normalizedBiomeSnapshot(biomeKey: string) {

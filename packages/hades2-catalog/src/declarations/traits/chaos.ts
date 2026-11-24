@@ -228,9 +228,13 @@ export const chaosCurses = [
   curse('ChaosMetaUpgradeCurse', 'Barren', 'encounters', 3, 6, [], 'Barren', [
     { kind: 'matureChaosBlessing' },
   ]),
-  curse('ChaosHiddenRoomRewardCurse', 'Enshrouded', 'locations', 4, 6, [], undefined, [
-    { kind: 'routeKey', routeKey: 'Underworld' },
-  ]),
+  {
+    ...curse('ChaosHiddenRoomRewardCurse', 'Enshrouded', 'locations', 4, 6, [], undefined, [
+      { kind: 'routeKey', routeKey: 'Underworld' },
+    ]),
+    // TraitData_Chaos.lua:810 HiddenRoomReward, read by RewardPresentation.lua:79.
+    hidesDoorRewards: true as const,
+  },
   curse(
     'ChaosCommonCurse',
     'Ordinary',

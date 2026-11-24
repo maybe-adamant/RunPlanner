@@ -34,6 +34,8 @@ const chaosExit = {
 export const pRooms = [
   {
     gameName: 'P_Intro',
+    // RoomDataP.lua:448 HideRewardPreview.
+    doorPreview: { hiddenInGame: true },
     noReroll: true,
     secretPointAnchorCount: 1,
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
@@ -1035,6 +1037,8 @@ export const pRooms = [
   },
   {
     gameName: 'P_PostBoss01',
+    // RoomDataP.lua:1461-1462 NextRoomSet, ExitPreviewAnim.
+    doorPreview: { arrow: 'ahead' },
     noReroll: true,
     nextRoomSet: true,
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
