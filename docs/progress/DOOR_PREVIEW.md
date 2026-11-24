@@ -61,10 +61,10 @@ Later passes: sub-icons (Onion, Contract), the Meta store backing.
 
 ## Tracker
 
-| Step      | State | Notes |
-| --------- | ----- | ----- |
-| 1 Catalog | todo  |       |
-| 2 Engine  | todo  |       |
-| 3 Planner | todo  |       |
-| 4 Docs    | todo  |       |
-| 5 Review  | todo  |       |
+| Step      | State | Notes                                                                            |
+| --------- | ----- | -------------------------------------------------------------------------------- |
+| 1 Catalog | done  | Exit, room, Hub slot and side-door preview facts; map-checked                    |
+| 2 Engine  | done  | `resolveDoorPreview` + `runStateHidesDoorRewards`; planner passes `door.preview` |
+| 3 Planner | todo  |                                                                                  |
+| 4 Docs    | todo  |                                                                                  |
+| 5 Review  | todo  |                                                                                  |

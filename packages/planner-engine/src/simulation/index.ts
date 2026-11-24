@@ -540,6 +540,13 @@ export type { RequirementEvaluationEvidence } from '../requirements/evidence';
 export type { RewardOfferExclusionReason } from './rewards/offer-exclusions';
 export type { PhantomPlaceholderExclusion } from './generation/phantom-exit';
 export { chaosGateHosted } from './generation/additional-exits';
+export {
+  DoorPreviewContractError,
+  resolveDoorPreview,
+  runStateHidesDoorRewards,
+  type DoorPreview,
+  type DoorPreviewInput,
+} from './generation/door-preview';
 export type {
   ChaosGateHostRefusal,
   ChaosGateRefusal,

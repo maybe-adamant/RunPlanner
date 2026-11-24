@@ -1,3 +1,4 @@
+import type { DoorPreview } from '@run-planner/engine/simulation';
 import type { WorkspaceRoomSummary } from '../contract';
 import type { WorkspaceDoorContract } from '../contracts/structure';
 
@@ -5,6 +6,7 @@ import type { WorkspaceDoorContract } from '../contracts/structure';
 export function projectWorkspaceDoorContract(
   room: WorkspaceRoomSummary,
   declaredPreview: 'hidden' | 'visible',
+  preview: DoorPreview | undefined,
 ): WorkspaceDoorContract {
   return Object.freeze({
     offerRewardSurface: Object.freeze({
@@ -17,6 +19,7 @@ export function projectWorkspaceDoorContract(
           ? room.offerRewardRewards.filter((reward) => reward.control !== undefined)
           : room.offerRewardRewards,
     }),
+    ...(preview === undefined ? {} : { preview }),
     room,
   });
 }

@@ -30,6 +30,8 @@ import {
   clockworkDoorGoalsRemaining,
   fieldsBatchFacts,
   fieldsBatchOwnsCageOutcome,
+  resolveDoorPreview,
+  runStateHidesDoorRewards,
   targetContinuation,
 } from '@run-planner/engine/simulation';
 
@@ -420,9 +422,42 @@ function rawBatchTopologyState(
     : 'retained';
 }
 
+/** What the engine's door preview reads from a batch's source and the state its doors opened in. */
+interface BatchDoorsOpen {
+  readonly sourceGameName: string;
+  readonly rewardsHidden: boolean;
+}
+
+function batchDoorsOpen(
+  input: WorkspaceDecisionAssemblyBaseInput,
+  decision: AuthoredBatchDecision,
+  owner: ExitDecisionAddress,
+): BatchDoorsOpen {
+  const { source } = input;
+  const sourceGameName =
+    decision.source.kind === 'occurrence'
+      ? source.occurrence(decision.source.occurrenceId)?.gameName
+      : source.layout.progression.kind === 'hub'
+        ? source.layout.progression.terminal.roomGameName
+        : undefined;
+  if (sourceGameName === undefined) {
+    throw new StructuredWorkspaceProjectionContractError(
+      `${semanticAddressKey(owner)} has no source room`,
+    );
+  }
+  const doorsOpen = input.persistence === 'authored' ? source.runState(owner) : undefined;
+  return Object.freeze({
+    sourceGameName,
+    rewardsHidden:
+      doorsOpen?.availability === 'available' &&
+      runStateHidesDoorRewards(input.catalog, doorsOpen.snapshot),
+  });
+}
+
 function projectAuthoredTargetWithOverlay(
   input: WorkspaceDecisionAssemblyBaseInput,
   decision: AuthoredBatchDecision,
+  doorsOpen: BatchDoorsOpen,
   target: AuthoredBatchTarget,
   fieldsFacts: FieldsBatchFacts | undefined,
   physical: readonly DeclaredPhysicalExit[],
@@ -504,6 +539,16 @@ function projectAuthoredTargetWithOverlay(
   const door = projectWorkspaceDoorContract(
     occurrenceAssembly.node.room,
     declaredExit?.behavior.rewardPreview ?? 'visible',
+    declaredExit === undefined
+      ? undefined
+      : resolveDoorPreview(input.catalog, {
+          routeKey: source.biome.routeKey,
+          sourceGameName: doorsOpen.sourceGameName,
+          door: declaredExit,
+          destinationGameName: occurrence.gameName,
+          ...(clockworkGoalsRemaining === undefined ? {} : { clockworkGoalsRemaining }),
+          rewardsHidden: doorsOpen.rewardsHidden,
+        }),
   );
   const node = Object.freeze({
     ...occurrenceAssembly.node,
@@ -843,6 +888,7 @@ function assembleBatchDecision(
     decision.source,
   );
   const rank = new Map(physical.map((exit) => [exit.exitKey, exit.index] as const));
+  const doorsOpen = batchDoorsOpen(input, decision, owner);
   const projectedTargets = [...decision.normal.targets]
     .sort((left, right) => compareAuthoredTargetsInPhysicalOrder(rank, left, right))
     .map((target) => {
@@ -851,6 +897,7 @@ function assembleBatchDecision(
       return projectAuthoredTargetWithOverlay(
         input,
         decision,
+        doorsOpen,
         target,
         authoredFieldsFacts,
         physical,
@@ -1055,6 +1102,13 @@ function assembleBatchDecision(
             door: projectWorkspaceDoorContract(
               zagreusContract.contractRoom,
               zagreusContract.physicalExit.behavior.rewardPreview,
+              resolveDoorPreview(input.catalog, {
+                routeKey: source.biome.routeKey,
+                sourceGameName: doorsOpen.sourceGameName,
+                door: zagreusContract.physicalExit,
+                destinationGameName: zagreusContract.contractRoom.gameName,
+                rewardsHidden: doorsOpen.rewardsHidden,
+              }),
             ),
             exitTypeLabel: additionalExitTypeLabels.zagreusContract,
             ...additionalExitFixedReward(input.catalog, zagreusContract.contractRoom.gameName),
@@ -1070,6 +1124,13 @@ function assembleBatchDecision(
             door: projectWorkspaceDoorContract(
               chaos.chaosRoom,
               chaos.physicalExit.behavior.rewardPreview,
+              resolveDoorPreview(input.catalog, {
+                routeKey: source.biome.routeKey,
+                sourceGameName: doorsOpen.sourceGameName,
+                door: chaos.physicalExit,
+                destinationGameName: chaos.chaosRoom.gameName,
+                rewardsHidden: doorsOpen.rewardsHidden,
+              }),
             ),
             exitTypeLabel: additionalExitTypeLabels[chaos.kind],
             ...additionalExitFixedReward(input.catalog, chaos.chaosRoom.gameName),

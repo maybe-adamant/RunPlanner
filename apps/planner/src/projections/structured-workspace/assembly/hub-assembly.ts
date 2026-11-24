@@ -38,6 +38,7 @@ import type {
   CanonicalHubDecision,
   CanonicalLocalVisitRoom,
 } from '@run-planner/engine/simulation';
+import { resolveDoorPreview } from '@run-planner/engine/simulation';
 import { summarizeRewardOffer } from '@planner/projections/rewards/rewardOfferSummary';
 
 import { requireWorkspaceRoom } from './catalog-room';
@@ -399,7 +400,18 @@ function projectHubNode(
         );
         roomControls.push(...occurrenceAssembly.roomControls);
         rewardControls.push(...occurrenceAssembly.rewardControls);
-        const door = projectWorkspaceDoorContract(occurrenceAssembly.node.room, 'visible');
+        const door = projectWorkspaceDoorContract(
+          occurrenceAssembly.node.room,
+          'visible',
+          // No Run State is captured where side doors open.
+          resolveDoorPreview(catalog, {
+            routeKey: address.routeKey,
+            sourceGameName: sourceOccurrence.gameName,
+            door: { preview: group.doorPreview },
+            destinationGameName: localOccurrence.gameName,
+            rewardsHidden: false,
+          }),
+        );
         const workbench = Object.freeze({
           ...occurrenceAssembly.node,
           incomingDoor: door,
@@ -507,7 +519,18 @@ function projectHubNode(
     const boardDoor =
       occurrenceNode === undefined
         ? undefined
-        : projectWorkspaceDoorContract(occurrenceNode.room, 'visible');
+        : projectWorkspaceDoorContract(
+            occurrenceNode.room,
+            'visible',
+            // No Run State is captured where the board draws its doors.
+            resolveDoorPreview(catalog, {
+              routeKey: biome.routeKey,
+              sourceGameName: descriptor.terminal.roomGameName,
+              door: { preview: slot.doorPreview },
+              destinationGameName: occurrenceNode.room.gameName,
+              rewardsHidden: false,
+            }),
+          );
     const door =
       boardDoor === undefined
         ? undefined

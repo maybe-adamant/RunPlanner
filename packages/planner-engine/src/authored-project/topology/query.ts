@@ -80,6 +80,7 @@ export interface DeclaredPhysicalExit {
   readonly type: string;
   /** Native door `AllowReroll`. */
   readonly allowReroll: boolean;
+  readonly preview: RoomExit['preview'];
 }
 
 /**
@@ -194,6 +195,7 @@ function physicalExit(
     kind,
     type: exit.type,
     allowReroll: exit.allowReroll,
+    preview: exit.preview,
   });
 }
 

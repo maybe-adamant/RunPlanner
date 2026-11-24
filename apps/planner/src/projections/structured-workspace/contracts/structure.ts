@@ -1,3 +1,4 @@
+import type { DoorPreview } from '@run-planner/engine/simulation';
 import type { WorkspaceAspectHexTreeControl } from './traits';
 import type {
   WorkspaceChaosExitControl,
@@ -85,6 +86,8 @@ export interface WorkspaceDoorContract {
     readonly visibility: 'hidden' | 'visible';
     readonly rewards: readonly WorkspaceDoorReward[];
   };
+  /** The engine's door preview; absent for a door its source room does not declare. */
+  readonly preview?: DoorPreview;
   readonly room: WorkspaceRoomSummary;
 }
 

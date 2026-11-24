@@ -244,6 +244,7 @@ describe('authored topology queries', () => {
         type: 'ShipsExitDoor',
         compatibilityPolicyKey: 'Unconstrained',
         allowReroll: false,
+        preview: { hiddenInGame: false, defaultArrow: 'ahead' },
       },
     ]);
     expect(
@@ -263,6 +264,7 @@ describe('authored topology queries', () => {
         type: 'N_OpeningDoor',
         compatibilityPolicyKey: 'Unconstrained',
         allowReroll: true,
+        preview: { hiddenInGame: false },
       },
     ]);
     expect(
@@ -282,6 +284,7 @@ describe('authored topology queries', () => {
         type: 'EphyraExitBossDoor',
         compatibilityPolicyKey: 'Unconstrained',
         allowReroll: true,
+        preview: { hiddenInGame: false },
       },
     ]);
     expect(
