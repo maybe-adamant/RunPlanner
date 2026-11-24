@@ -41,6 +41,8 @@ export interface DoorChip {
   readonly wheelOffer?: true;
   /** The room's hidden door: its placeholder room and reward, never entered. */
   readonly hidden?: true;
+  /** The door leads into a Fields room: its rewards are its cages, in their draw order. */
+  readonly cages?: true;
 }
 
 /** A chip's room number, where its room has one. */
@@ -84,6 +86,14 @@ export function doorRewardIcons(
   });
 }
 
+/** A door into a Fields room shows one reward per cage, each marked by its cage. */
+function doorLeadsToCages(target: WorkspacePhysicalTarget): boolean {
+  const surface = target.door.offerRewardSurface;
+  return (
+    surface.visibility === 'visible' && surface.rewards.some((reward) => reward.badge !== undefined)
+  );
+}
+
 /** A door whose room is set but one of its shown rewards still waits to be chosen. */
 function doorRewardUnset(target: WorkspacePhysicalTarget): boolean {
   const surface = target.door.offerRewardSurface;
@@ -106,6 +116,7 @@ export function batchDoorChips(
       roomIcon: target.door.room.roomIcon,
       ...roomNumberOf(target.door.room),
       rewards: doorRewardIcons(target, 'first'),
+      ...(doorLeadsToCages(target) ? { cages: true as const } : {}),
       ...(doorRewardUnset(target) ? { missing: true as const } : {}),
       picked: target.selected,
       unavailable: target.physicalState === 'unavailable',

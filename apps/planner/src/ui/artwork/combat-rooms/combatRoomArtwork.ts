@@ -12,3 +12,15 @@ export const combatRoomArtwork: Readonly<Record<string, string | null>> = {
   P: iconCodexFoesSurface,
   Q: iconCodexFoesSurface,
 };
+
+/** The look of a combat room's icon a badge standing for it takes: Underworld's warm foes, the Surface's teal ones. */
+export const combatRoomTone: Readonly<Record<string, 'underworld' | 'surface'>> = {
+  F: 'underworld',
+  G: 'underworld',
+  H: 'underworld',
+  I: 'underworld',
+  N: 'surface',
+  O: 'surface',
+  P: 'surface',
+  Q: 'surface',
+};

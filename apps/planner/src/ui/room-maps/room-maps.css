@@ -224,25 +224,39 @@
   translate: -50% -50%;
 }
 
-/* A chip near an edge extends away from it, its own edge on its point. */
+/* A door mark giving way to a mark it would cover, or to the frame's edge, moves by its yield. */
 .room-map-door {
-  translate: var(--chip-x, -50%) var(--chip-y, -50%);
+  translate: calc(-50% + var(--yield-x, 0px)) calc(-50% + var(--yield-y, 0px));
 }
 
-.room-map-door[data-chip-x='right'] {
-  --chip-x: 0%;
+/* Lines from moved door marks back to their doors, under every mark. */
+.room-map-marker-layer {
+  isolation: isolate;
 }
 
-.room-map-door[data-chip-x='left'] {
-  --chip-x: -100%;
+.room-map-door-tethers {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-.room-map-door[data-chip-y='below'] {
-  --chip-y: 0%;
+.room-map-door-tethers line {
+  stroke: rgb(232 228 218 / 45%);
+  stroke-width: 1;
 }
 
-.room-map-door[data-chip-y='above'] {
-  --chip-y: -100%;
+.room-map-door-tethers circle {
+  fill: rgb(232 228 218 / 60%);
+}
+
+.room-map-door-tethers [data-lit] {
+  stroke: var(--selection-accent);
+  fill: var(--selection-accent);
+  stroke-width: 1.5;
 }
 
 /* Anchors: a ring like a closed door's, in quiet grey. */
@@ -589,18 +603,25 @@
   transform: translateY(-50%);
 }
 
-/* A door: its chip once open, a dashed ring while closed. */
+/* A door: a ring, as the game previews a door's reward; filled with its reward once open. */
 .room-map-door {
-  display: inline-flex;
-  min-width: 2.2%;
-  min-height: 2.2%;
-  align-items: center;
-  justify-content: center;
-  padding: 3px 6px;
+  display: grid;
+  width: max(2.8%, 28px);
+  aspect-ratio: 1;
+  place-items: center;
+  padding: 0;
   border: 2px solid var(--legend-exit);
-  border-radius: 999px;
+  border-radius: 50%;
   background: rgb(17 25 35 / 88%);
   box-shadow: 0 2px 8px rgb(0 0 0 / 48%);
+}
+
+/* A Fields door: its cages in a row, the first drawn first, in one chip. */
+.room-map-door:has(> .room-map-door-cages) {
+  width: auto;
+  aspect-ratio: auto;
+  padding: 3px 6px;
+  border-radius: 999px;
 }
 
 .room-map-door[data-chaos] {
@@ -618,19 +639,10 @@
   border-color: var(--legend-side-door);
 }
 
-/* A closed door, or one with no chip: a plain ring at the door. */
-.room-map-door[data-closed],
-.room-map-door[data-ring] {
-  width: max(2.6%, 16px);
-  min-width: 0;
-  min-height: 0;
-  aspect-ratio: 1;
-  padding: 0;
-}
-
+/* A closed door: an empty ring at the door. */
 .room-map-door[data-closed] {
-  background: rgb(17 25 35 / 70%);
-  opacity: 0.8;
+  background: rgb(17 25 35 / 22%);
+  opacity: 0.85;
 }
 
 /* A hidden door: dimmed and dashed, never entered. */
@@ -658,14 +670,118 @@
 }
 
 .room-map-door-face {
-  display: inline-flex;
+  display: grid;
+  width: 76%;
+  height: 76%;
+  place-items: center;
+}
+
+.room-map-door-face > .artwork-label-icon {
+  width: 100%;
+  height: 100%;
+}
+
+/* Two gods of one Trial share the ring, as the game draws them a size down. */
+.room-map-door-face > .artwork-pair > .artwork-pair-part {
+  width: 80%;
+  height: 80%;
+}
+
+/* Several rewards share the ring, each at a reduced size. */
+.room-map-door-face[data-count] {
+  grid-auto-flow: column;
+  gap: 1px;
+}
+
+.room-map-door-face[data-count] > .artwork-label-icon {
+  width: 60%;
+  height: 60%;
+}
+
+.room-map-door-cages {
+  display: flex;
   align-items: center;
   gap: 2px;
 }
 
-.room-map-door-face .artwork-label-icon {
+.room-map-door-cages > .artwork-label-icon {
   width: 20px;
   height: 20px;
+}
+
+.room-map-door-blank {
+  color: var(--selection-accent);
+  font-weight: 700;
+}
+
+/* The door's room on its mark's top corner: its number, or its icon where its room is named. */
+.room-map-door-room {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  pointer-events: none;
+}
+
+.room-map-door-room[data-number] {
+  display: grid;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  place-items: center;
+  border: 1px solid #0b0e14;
+  border-radius: 999px;
+  color: #0b0e14;
+  background: #e8e4da;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* A combat room's number in its icon's colours: Underworld's warm tan, the Surface's teal. */
+.room-map-door-room[data-tone='underworld'] {
+  color: #1a0d05;
+  background: #f0b870;
+}
+
+.room-map-door-room[data-tone='surface'] {
+  color: #061a1a;
+  background: #58c4c0;
+}
+
+.room-map-door-room[data-icon] {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1px solid #0b0e14;
+  border-radius: 50%;
+  background: rgb(232 228 218 / 92%);
+}
+
+.room-map-door-room-icon {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+/* The door's lock on its mark's lower corner. */
+.room-map-door-lock {
+  position: absolute;
+  bottom: -7px;
+  left: -7px;
+  display: grid;
+  width: 17px;
+  height: 17px;
+  padding: 1px;
+  border: 1px solid #0b0e14;
+  border-radius: 50%;
+  background: rgb(232 228 218 / 92%);
+  pointer-events: none;
+}
+
+.room-map-door-lock > .door-lock-indicator {
+  width: 100%;
+  height: 100%;
 }
 
 /* The point a hovered or focused control, or a highlighted picker option, previews. */
@@ -701,6 +817,8 @@
 }
 
 .room-map-door[data-side] > .room-map-number {
+  right: -7px;
+  left: auto;
   background: var(--legend-side-door);
 }
 
@@ -729,11 +847,6 @@
   background: #e8e4da;
 }
 
-/* A shut Hub door is a ring to open: a size up from a room's shut door. */
-.room-map-door[data-hub-slot-key][data-closed] {
-  width: max(2.6%, 20px);
-}
-
 button.room-map-door {
   color: inherit;
   font: inherit;
@@ -751,7 +864,7 @@ button.room-map-door[aria-disabled='true'] {
 }
 
 /* A door the stay's visits have cleared. */
-.room-map-door[data-cleared] > .room-map-door-face {
+.room-map-door[data-cleared] > :is(.room-map-door-face, .room-map-door-room) {
   opacity: 0.4;
 }
 

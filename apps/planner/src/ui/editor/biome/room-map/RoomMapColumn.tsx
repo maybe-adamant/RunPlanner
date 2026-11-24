@@ -1,4 +1,4 @@
-import { Fragment, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { Fragment, useRef, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import type { RoomMapSpot } from '@run-planner/engine/simulation';
 import type {
   WorkspaceLiveMapFoe,
@@ -18,7 +18,6 @@ import { IconToggleLock } from '@planner/ui/controls/IconToggle';
 import { melinoeIcon } from '@planner/ui/artwork/player/playerArtwork';
 import { RoomMapViewport } from '@planner/ui/room-maps/RoomMapViewport';
 import { roomMapImageFor } from '@planner/ui/room-maps/roomMapAssets';
-import { DoorChipFace } from '../DecisionWorkbench';
 import { liveThingIcon } from '../liveThingIcon';
 import { roomKindIcon } from '../roomIcon';
 import type { DoorChip } from '../doorSummary';
@@ -33,8 +32,10 @@ import {
   type RoomMapPlacements,
   type RoomMapSideDoor,
 } from './RoomMapPoints';
+import { DoorMarkFace } from './DoorMark';
 import { useRoomMapHighlight, useRoomMapPointers } from './roomMapHighlight';
-import { markerPlacement, position } from './roomMapPosition';
+import { position } from './roomMapPosition';
+import { useDoorMarkYield } from './useDoorMarkYield';
 
 /**
  * The room at one point of its Timeline: `closed` before its doors open,
@@ -154,6 +155,8 @@ export function RoomMapColumn({
 }) {
   const highlight = useRoomMapHighlight();
   const pointers = useRoomMapPointers();
+  const layer = useRef<HTMLDivElement>(null);
+  useDoorMarkYield(layer);
   const image = roomMapImageFor(gameName, shop);
   if (image === undefined) return null;
   const { asset, calibration } = image;
@@ -258,7 +261,12 @@ export function RoomMapColumn({
         key={roomIdentity}
         mirrored={shownFlip}
         overlay={
-          <div aria-label={`${title} map points`} className="room-map-marker-layer" role="group">
+          <div
+            aria-label={`${title} map points`}
+            className="room-map-marker-layer"
+            ref={layer}
+            role="group"
+          >
             <RoomMapSpots
               {...(heroAtSideDoor || live !== undefined ? { away: true } : {})}
               markers={markers}
@@ -390,17 +398,14 @@ export function RoomMapColumn({
                       undefined,
                     'data-ring': (open && chaosChip === undefined) || undefined,
                     'data-taken': (taken && chaosChip?.picked) || undefined,
-                    ...markerPlacement(markers.chaosGate, open && chaosChip !== undefined),
+                    style: position(markers.chaosGate),
                     ...pointers({ kind: 'chaosGate' }),
                   },
-                  <>
-                    {!open || chaosChip === undefined ? null : (
-                      <span aria-hidden="true" className="room-map-door-face">
-                        <DoorChipFace chip={chaosChip} />
-                      </span>
-                    )}
-                    <RoomMapNumber value={gatePosition} />
-                  </>,
+                  <DoorMarkFace
+                    chip={chaosChip}
+                    open={open}
+                    shutBadge={<RoomMapNumber value={gatePosition} />}
+                  />,
                 )}
             {exits?.contractExit === undefined
               ? null
@@ -414,15 +419,13 @@ export function RoomMapColumn({
                     'data-preview': highlight?.kind === 'contractExit' || undefined,
                     'data-ring': (open && contractChip === undefined) || undefined,
                     'data-taken': (taken && contractChip?.picked) || undefined,
-                    ...markerPlacement(exits.contractExit, open && contractChip !== undefined),
+                    style: position(exits.contractExit),
                     ...pointers({ kind: 'contractExit' }),
                   },
                   !open || contractChip === undefined ? (
                     <ContractDoorMark />
                   ) : (
-                    <span aria-hidden="true" className="room-map-door-face">
-                      <DoorChipFace chip={contractChip} />
-                    </span>
+                    <DoorMarkFace chip={contractChip} open />
                   ),
                 )}
             {(wheelSpots ?? []).map(({ at, chip }) =>
@@ -437,14 +440,10 @@ export function RoomMapColumn({
                     undefined,
                   'data-taken': (taken && chip.picked) || undefined,
                   'data-wheel': true,
-                  ...markerPlacement(at, open),
+                  style: position(at),
                   ...pointers({ kind: 'wheelOffer', offerKey: chip.key }),
                 },
-                open ? (
-                  <span aria-hidden="true" className="room-map-door-face">
-                    <DoorChipFace chip={chip} />
-                  </span>
-                ) : null,
+                <DoorMarkFace chip={chip} open={open} />,
               ),
             )}
             {exits !== undefined ? null : <RoomMapShutExits markers={markers} />}
@@ -469,21 +468,14 @@ export function RoomMapColumn({
                     undefined,
                   'data-ring': (open && chip === undefined) || undefined,
                   'data-taken': (taken && chip?.picked) || undefined,
-                  ...markerPlacement(door, open && chip !== undefined),
+                  style: position(door),
                   ...pointers(
                     door.doorIndex === undefined
                       ? undefined
                       : { kind: 'door', doorIndex: door.doorIndex },
                   ),
                 },
-                <>
-                  {open && chip !== undefined ? (
-                    <span aria-hidden="true" className="room-map-door-face">
-                      <DoorChipFace chip={chip} />
-                    </span>
-                  ) : null}
-                  <RoomMapNumber value={door.doorIndex} />
-                </>,
+                <DoorMarkFace chip={chip} open={open} />,
               );
             })}
           </div>

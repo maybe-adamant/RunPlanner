@@ -677,6 +677,43 @@ export const galleryCases: readonly GalleryCase[] = [
     ],
     target: room('H', 'golden-h-combat02'),
   },
+  // Fields rooms whose object spots stand by an exit, with three-cage doors open beside them.
+  ...(['H_Combat01', 'H_Combat04', 'H_Combat05', 'H_Combat06'] as const).map(
+    (gameName): GalleryCase => ({
+      id: `fields-doors-by-spots-${gameName.slice(-2)}`,
+      doorsExpanded: true,
+      label: `Fields doors by object spots: ${gameName} with three-cage doors`,
+      shows: ['cage door marks', 'object spots by exits'],
+      project: createGoldenFGHIProject,
+      commands: [
+        {
+          kind: 'ReplaceOccurrenceRoom',
+          occurrence: createOccurrenceAddress(
+            createBiomeAddress('Underworld', 'H'),
+            createOccurrenceId('golden-h-combat02'),
+          ),
+          gameName,
+        },
+        {
+          kind: 'ReplaceOccurrenceRoom',
+          occurrence: createOccurrenceAddress(
+            createBiomeAddress('Underworld', 'H'),
+            createOccurrenceId('golden-h-combat09'),
+          ),
+          gameName: 'H_Combat10',
+        },
+        {
+          kind: 'ReplaceFieldsCageOutcome',
+          decision: createExitDecisionAddress(createBiomeAddress('Underworld', 'H'), {
+            kind: 'occurrence',
+            occurrenceId: createOccurrenceId('golden-h-combat02'),
+          }),
+          cageOutcome: 'max',
+        },
+      ],
+      target: room('H', 'golden-h-combat02'),
+    }),
+  ),
   {
     id: 'fields-doors-no-cage',
     doorsExpanded: true,
@@ -1163,6 +1200,13 @@ export const galleryCases: readonly GalleryCase[] = [
       },
     ],
     target: room('F', 'golden-f-b4-e1'),
+  },
+  {
+    id: 'room-map-g-shop-door',
+    label: 'G combat room whose doors lead to Charon’s shop and a combat room',
+    shows: ['room map', 'shop door', 'combat door'],
+    project: createGoldenFGHIProject,
+    target: room('G', 'golden-g-b4-e1'),
   },
   {
     id: 'room-map-f-artemis',

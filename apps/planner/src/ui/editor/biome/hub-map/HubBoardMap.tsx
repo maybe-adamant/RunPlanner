@@ -5,11 +5,11 @@ import { roomMapPosition, type RoomMapMarkerPosition } from '@planner/projection
 import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
 import { RoomMapViewport } from '@planner/ui/room-maps/RoomMapViewport';
 import { roomMapAssetFor } from '@planner/ui/room-maps/roomMapAssets';
-import { DoorChipFace } from '../DecisionWorkbench';
 import type { DoorChip } from '../doorSummary';
+import { DoorMarkFace } from '../room-map/DoorMark';
 import { RoomMapKey } from '../room-map/RoomMapPoints';
 import { RoomMapPointedChannel, useRoomMapHighlight } from '../room-map/roomMapHighlight';
-import { markerPlacement } from '../room-map/roomMapPosition';
+import { position } from '../room-map/roomMapPosition';
 import { communityCombatRating, type CommunityCombatRating } from './communityCombatRating';
 
 /** A door's ring on the board: its room's community rating, or Special for the Story and miniboss rooms. */
@@ -27,47 +27,28 @@ function hubDoorRing(slot: WorkspaceHubSlot): HubDoorRing | undefined {
   return communityCombatRating(slot.hubSlotKey);
 }
 
-/** A Hub door's short name on its shut ring: its room number, MB01, or Story. */
-function hubDoorMapLabel(hubSlotKey: string): string {
-  if (hubSlotKey === 'story') return 'Story';
-  if (hubSlotKey.startsWith('miniBoss')) return `MB${hubSlotKey.slice(-2)}`;
-  return hubSlotKey.slice(-2);
-}
-
-/** One Hub slot's door on the board map: where it stands, its ring and short name. */
+/** One Hub slot's door on the board map: where it stands, its ring and its shut face. */
 export interface HubMapDoor {
   readonly hubSlotKey: string;
   readonly ring: HubDoorRing | undefined;
-  readonly mapLabel: string;
+  /** The door shut: its fixed room on the ring's corner, no reward. */
+  readonly shut: DoorChip;
   readonly marker: RoomMapMarkerPosition;
-  /** The side its chip grows to, where its neighbours leave no room around it. */
-  readonly grow?: 'left' | 'right';
 }
 
 /**
- * Display-only placement of doors whose chips would cover a neighbour's: a
- * vertical nudge in map image pixels, and the side the chip grows to from its door.
+ * Display-only vertical nudges, in map image pixels, for doors whose true
+ * map positions overlap their neighbour's mark.
  */
-const markerPlacements: Readonly<
-  Record<string, { readonly dy?: number; readonly grow?: 'left' | 'right' }>
-> = Object.freeze({
-  combat01: { dy: 28, grow: 'left' },
-  combat04: { dy: -77, grow: 'right' },
-  combat07: { dy: -14 },
-  combat08: { dy: 14 },
-  combat10: { grow: 'right' },
-  combat11: { dy: 32 },
-  combat12: { grow: 'left' },
-  combat13: { dy: -38 },
-  combat16: { dy: -61 },
-  combat17: { grow: 'left' },
-  combat18: { grow: 'left' },
-  combat19: { grow: 'right' },
-  combat20: { grow: 'right' },
-  combat22: { dy: -32 },
-  combat23: { dy: -120, grow: 'left' },
-  miniBoss01: { grow: 'left' },
-  miniBoss02: { dy: 100, grow: 'left' },
+const markerNudges: Readonly<Record<string, number>> = Object.freeze({
+  combat22: -32,
+  combat11: 32,
+  combat13: -38,
+  combat10: 6,
+  combat23: -12,
+  combat01: 12,
+  combat07: -14,
+  combat08: 14,
 });
 
 function nudged(
@@ -113,17 +94,21 @@ export function HubBoardMap({
               ? null
               : slots.map((slot) => {
                   if (slot.mapDoor === undefined) return null;
-                  const placement = markerPlacements[slot.hubSlotKey];
                   return door({
                     hubSlotKey: slot.hubSlotKey,
                     ring: hubDoorRing(slot),
-                    mapLabel: hubDoorMapLabel(slot.hubSlotKey),
+                    shut: {
+                      key: slot.hubSlotKey,
+                      label: slot.label,
+                      roomIcon: slot.roomIcon,
+                      ...(slot.roomNumber === undefined ? {} : { roomNumber: slot.roomNumber }),
+                      rewards: [],
+                    },
                     marker: nudged(
                       roomMapPosition(slot.mapDoor, calibration),
                       calibration,
-                      placement?.dy,
+                      markerNudges[slot.hubSlotKey],
                     ),
-                    ...(placement?.grow === undefined ? {} : { grow: placement.grow }),
                   });
                 })}
           </div>
@@ -135,9 +120,10 @@ export function HubBoardMap({
 }
 
 /**
- * A Hub door's mark: its room and reward chip while open, a ring with its
- * short name while shut, ringed in its rating. Pointing at it or focusing it
- * marks the controls linked to its slot; a hovered linked control previews it.
+ * A Hub door's mark: its reward in its ring and its room on the corner while
+ * open, an empty ring with its room on the corner while shut, ringed in its rating.
+ * Pointing at it or focusing it marks the controls linked to its slot; a
+ * hovered linked control previews it.
  */
 export function HubDoorMark({
   as: Element,
@@ -178,8 +164,7 @@ export function HubDoorMark({
       data-preview={preview || linked || undefined}
       data-rating={door.ring?.toLowerCase()}
       data-taken={taken || undefined}
-      {...markerPlacement(door.marker, chip !== undefined)}
-      {...(chip === undefined || door.grow === undefined ? {} : { 'data-chip-x': door.grow })}
+      style={position(door.marker)}
       onBlur={(event) => {
         pointed?.release(link);
         onBlur?.(event);
@@ -191,15 +176,7 @@ export function HubDoorMark({
       onPointerEnter={() => pointed?.show(link)}
       onPointerLeave={() => pointed?.release(link)}
     >
-      {chip === undefined ? (
-        <span aria-hidden="true" className="room-map-number">
-          {door.mapLabel}
-        </span>
-      ) : (
-        <span aria-hidden="true" className="room-map-door-face">
-          <DoorChipFace chip={chip} />
-        </span>
-      )}
+      <DoorMarkFace chip={chip ?? door.shut} open={chip !== undefined} />
       {badge}
     </Element>
   );

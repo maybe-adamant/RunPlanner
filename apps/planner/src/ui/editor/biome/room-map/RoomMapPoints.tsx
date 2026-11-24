@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 import type { WorkspaceRoomMap } from '@planner/projections/structured-workspace';
 import {
@@ -14,7 +14,10 @@ import { isWorldArtwork, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
 import { useRoomMapHighlight, useRoomMapPointers, type RoomMapPointMark } from './roomMapHighlight';
-import { markerPlacement, position } from './roomMapPosition';
+import type { DoorChip } from '../doorSummary';
+import { DoorMarkFace } from './DoorMark';
+import { useDoorMarkYield } from './useDoorMarkYield';
+import { position } from './roomMapPosition';
 
 /** What stands on a map point: its name, icon and corner mark. */
 export interface RoomMapOccupant {
@@ -291,8 +294,8 @@ export function RoomMapNumber({ value }: { readonly value: number | undefined })
 export interface RoomMapSideDoor {
   readonly slotKey: string;
   readonly label: string;
-  /** The open door's face: its side room and reward; absent while the door stays shut. */
-  readonly face?: ReactNode;
+  /** The open door's side room and reward; absent while the door stays shut. */
+  readonly chip?: DoorChip;
   /**
    * Which of the main room's side visits enters it, null while none does; absent where the map
    * shows no visit order (the Overview's).
@@ -325,11 +328,11 @@ export function RoomMapSideDoors({
   return markers.sideDoors.map((marker) => {
     const door = doors.find((candidate) => candidate.slotKey === marker.slotKey);
     if (door === undefined) return null;
-    const shown = open && door.face !== undefined;
+    const shown = open && door.chip !== undefined;
     const visit = door.visit ?? undefined;
     const visited = taken && visit !== undefined;
     const state =
-      door.face === undefined
+      door.chip === undefined
         ? 'Closed'
         : door.visit === undefined
           ? 'Open'
@@ -349,14 +352,10 @@ export function RoomMapSideDoors({
         data-taken={visited || undefined}
         key={`side:${marker.id}`}
         role="img"
-        {...markerPlacement(marker, shown)}
+        style={position(marker)}
         {...pointers({ kind: 'sideDoor', slotKey: door.slotKey })}
       >
-        {shown ? (
-          <span aria-hidden="true" className="room-map-door-face">
-            {door.face}
-          </span>
-        ) : null}
+        <DoorMarkFace chip={door.chip} open={shown} />
         <RoomMapNumber value={visited ? visit : undefined} />
         {here ? (
           <img alt="" className="room-map-door-hero" draggable={false} src={melinoeIcon} />
@@ -490,12 +489,19 @@ export function RoomFeatureMapPoints({
   readonly sideDoors?: readonly RoomMapSideDoor[];
   readonly title: string;
 }) {
+  const layer = useRef<HTMLDivElement>(null);
+  useDoorMarkYield(layer);
   const calibration = roomMapCalibrations[gameName];
   if (calibration === undefined) return null;
   const markers = roomMapMarkers(map, calibration, flipped);
   const exits = roomMapExitMarkers(map, calibration, flipped);
   return (
-    <div aria-label={`${title} map points`} className="room-map-marker-layer" role="group">
+    <div
+      aria-label={`${title} map points`}
+      className="room-map-marker-layer"
+      ref={layer}
+      role="group"
+    >
       <RoomMapSpots markers={markers} />
       {markers.chaosPoints.map((point) => (
         <span

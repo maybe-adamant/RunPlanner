@@ -53,8 +53,12 @@ function mapDoor(doorIndex: number): HTMLElement {
   )!;
 }
 
+const sources = (element: Element | null | undefined) =>
+  [...(element?.querySelectorAll('img') ?? [])].map((icon) => icon.getAttribute('src'));
+
+/** The rewards the door's mark holds in its ring. */
 const mapFace = (doorIndex: number) =>
-  mapDoor(doorIndex).querySelector('.room-map-door-face')?.innerHTML;
+  sources(mapDoor(doorIndex).querySelector('.room-map-door-face'));
 
 describe('room map door steps', () => {
   it('shows a locked door unlocked from its unlock row on', async () => {
@@ -127,16 +131,19 @@ describe('room map door steps', () => {
     await user.click(doorsOpenRow());
     const firstDraw = mapFace(1);
     const pressRow = timelineRows().find((row) => row.hasAttribute('data-door-press'))!;
-    const pressedFace = within(pressRow)
-      .getAllByRole('listitem')
-      .find((chip) => chip.getAttribute('aria-label')?.startsWith('Door 1'))!.innerHTML;
-    expect(pressedFace).not.toBe(firstDraw);
+    // The pressed chip shows its room, then its rewards.
+    const pressedRewards = sources(
+      within(pressRow)
+        .getAllByRole('listitem')
+        .find((chip) => chip.getAttribute('aria-label')?.startsWith('Door 1')),
+    ).slice(1);
+    expect(pressedRewards).not.toEqual(firstDraw);
 
     await user.click(pressRow);
-    expect(mapFace(1)).toBe(pressedFace);
+    expect(mapFace(1)).toEqual(pressedRewards);
 
     const leaveRow = timelineRows().find((row) => row.classList.contains('timeline-leave-row'))!;
     await user.click(leaveRow);
-    expect(mapFace(1)).toBe(pressedFace);
+    expect(mapFace(1)).toEqual(pressedRewards);
   });
 });

@@ -265,7 +265,19 @@ individual main/side-room dialogs remain independent of the Hub editor. A
 map's controls, status chips and legend are overlays pinned to its frame at
 one inset from its edges in every corner: zoom and status at the top left,
 actions at the top right, the legend at the bottom right. The Hub map fills
-its frame, so the overlays sit on the image. An Ephyra main room's side-door
+its frame, so the overlays sit on the image.
+
+Every map (room maps on Overview and Timeline, the room map dialog and the Hub
+board) draws a door as one mark, as the game previews a door's reward: a ring
+holding its reward (a Trial's two gods share it), filled once its doors open and
+dimmed while shut, with the room on its corner as its number, toned by realm,
+or its icon where the room is named. A door into a Fields room is a chip of its
+cages' rewards in draw order instead of a ring. The ring keeps its exit kind's
+or Hub rating's colour and carries the lock, reroll, hidden and selection
+states; door order stays in the doors table. A room-map door mark that would
+cover another mark, the map's controls or the image edge gives way the least
+distance that clears it, and a thin line leads back to its door, emphasised
+while that door is pointed at, previewed or taken. An Ephyra main room's side-door
 map is an illustrative parent map with each declared side slot's status
 (closed, not visited, or its visit number); opening and visiting are edited
 in the controls. On a Timeline, Melinoë stands at a side room's door from its

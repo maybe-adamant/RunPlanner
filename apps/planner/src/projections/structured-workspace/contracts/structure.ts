@@ -357,6 +357,9 @@ export interface WorkspaceHubSlot {
   /** The same door as the board generates it: its first draw, without later rerolls. */
   readonly boardDoor?: WorkspaceDoorContract;
   readonly room?: WorkspaceRoomSummary;
+  /** The slot's fixed room as its icon and number show it, also while the slot is closed. */
+  readonly roomIcon: WorkspaceRoomIcon;
+  readonly roomNumber?: string;
   readonly roomKind: RoomDeclaration['kind'];
   readonly visited: boolean;
 }

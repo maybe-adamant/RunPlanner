@@ -122,13 +122,17 @@ function expectHiddenDoorOnMap(
   expect(phantom?.reward.rewardType !== undefined).toBe(draws);
   const door = mapPoints().find((point) => point.getAttribute('aria-label') === 'Hidden door');
   expect(door?.hasAttribute('data-hidden')).toBe(true);
-  const icons = [...door!.querySelectorAll('img')].map((icon) => icon.getAttribute('src'));
-  expect(icons).toEqual([
-    ...(typeof roomKindIcon(phantom!.room.icon!) === 'string'
-      ? [roomKindIcon(phantom!.room.icon!)]
-      : []),
-    ...(draws ? [rewardIcon(phantom!.reward.rewardType!)] : []),
-  ]);
+  // Its ring holds its reward, or its room where it draws none.
+  const icons = [...door!.querySelectorAll('.room-map-door-face img')].map((icon) =>
+    icon.getAttribute('src'),
+  );
+  expect(icons).toEqual(
+    draws
+      ? [rewardIcon(phantom!.reward.rewardType!)]
+      : typeof roomKindIcon(phantom!.room.icon!) === 'string'
+        ? [roomKindIcon(phantom!.room.icon!)]
+        : [],
+  );
 }
 
 function exitDoor(index: number): HTMLElement {
@@ -311,16 +315,13 @@ describe('main room side visits on its Timeline', () => {
     expect(ringed()).toEqual(['Hidden door']);
   });
 
-  it('hangs a side door chip at the map top edge below its point', async () => {
+  it('keeps a side door mark centred on its point, even at the map top edge', async () => {
     const view = renderWorkspace(loadSurfaceNOPQProject(), 'Surface', 'N');
     await openTimeline(view, combat05);
     const points = [...roomCard().querySelectorAll<HTMLElement>('.room-map-column [data-side]')];
     const top = points.find((point) => parseFloat(point.style.top) < 5);
     expect(top?.getAttribute('aria-label')).toMatch(/^Side Room 07/);
-    expect(top?.getAttribute('data-chip-y')).toBe('below');
-    const inner = points.filter((point) => parseFloat(point.style.top) > 10);
-    expect(inner.length).toBeGreaterThan(0);
-    expect(inner.every((point) => !point.hasAttribute('data-chip-y'))).toBe(true);
+    expect(points.every((point) => !point.hasAttribute('data-chip-y'))).toBe(true);
   });
 
   it('keeps a later visit that an earlier change repeats, marked on its own exit', async () => {

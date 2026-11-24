@@ -470,6 +470,7 @@ function projectHubNode(
     ?.exitDoors;
   const slots = descriptor.slots.map((slot) => {
     const slotRoom = requireWorkspaceRoom(catalog, slot.roomGameName);
+    const slotRoomNumber = candidateRoomNumber(catalog, biome.biomeKey, slotRoom);
     const mapDoor = hubMapDoors?.find((door) => door.id === slot.physicalDoorId);
     const localSlotKeys = Object.freeze(
       slotRoom.localChildren
@@ -619,6 +620,8 @@ function projectHubNode(
       ...(door === undefined ? {} : { door }),
       ...(boardDoor === undefined ? {} : { boardDoor }),
       ...(occurrenceNode === undefined ? {} : { room: occurrenceNode.room }),
+      roomIcon: candidateRoomIcon(catalog, biome.biomeKey, slotRoom),
+      ...(slotRoomNumber === undefined ? {} : { roomNumber: slotRoomNumber }),
       roomKind: slotRoom.kind,
       visited: detailsActive,
     });

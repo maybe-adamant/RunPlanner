@@ -1,5 +1,4 @@
 import type { WorkspaceLocalVisitDecision } from '@planner/projections/structured-workspace';
-import { DoorChipFace } from '../DecisionWorkbench';
 import { doorRewardIcons, roomNumberOf } from '../doorSummary';
 import type { RoomMapSideDoor } from '../room-map/RoomMapPoints';
 
@@ -15,17 +14,13 @@ export function sideDoorMapDoors(
     label: slot.label,
     ...(slot.generation === 'generated'
       ? {
-          face: (
-            <DoorChipFace
-              chip={{
-                key: slot.key,
-                label: slot.label,
-                roomIcon: slot.roomIcon,
-                ...roomNumberOf(slot),
-                rewards: doorRewardIcons(slot, 'final'),
-              }}
-            />
-          ),
+          chip: {
+            key: slot.key,
+            label: slot.label,
+            roomIcon: slot.roomIcon,
+            ...roomNumberOf(slot),
+            rewards: doorRewardIcons(slot, 'final'),
+          },
         }
       : {}),
   }));
