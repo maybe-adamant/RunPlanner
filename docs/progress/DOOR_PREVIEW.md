@@ -65,6 +65,6 @@ Later passes: sub-icons (Onion, Contract), the Meta store backing.
 | --------- | ----- | -------------------------------------------------------------------------------- |
 | 1 Catalog | done  | Exit, room, Hub slot and side-door preview facts; map-checked                    |
 | 2 Engine  | done  | `resolveDoorPreview` + `runStateHidesDoorRewards`; planner passes `door.preview` |
-| 3 Planner | todo  |                                                                                  |
-| 4 Docs    | todo  |                                                                                  |
+| 3 Planner | done  | One preview drawing for marks, chips and rail; fixed links; hidden marks         |
+| 4 Docs    | done  | Audit exit-preview rows; workspace map door paragraph and rail line              |
 | 5 Review  | todo  |                                                                                  |
