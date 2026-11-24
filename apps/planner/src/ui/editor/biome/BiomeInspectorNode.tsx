@@ -8,7 +8,6 @@ import {
   type WorkspaceInteractionCatalog,
   type WorkspaceNode,
   type WorkspaceOccurrenceStageOutgoing,
-  type WorkspaceRoomIcon,
   type WorkspaceRoomPlanEnd,
   type WorkspaceRoomTab,
 } from '@planner/projections/structured-workspace';
@@ -18,6 +17,7 @@ import {
   batchDoorChips,
   batchDoorFindingOwners,
   batchDoorsStatus,
+  fixedDestinationChip,
   hubDoorChip,
   singleExitDoorChip,
 } from './doorSummary';
@@ -376,23 +376,7 @@ function roomTimelineDoors({
     }
     case 'fixedRoom': {
       const destination = outgoing.destination;
-      // A Postboss leads into the next biome, shown by that biome's icon.
-      const roomIcon: WorkspaceRoomIcon | undefined =
-        destination.kind === 'room'
-          ? destination.roomIcon
-          : destination.kind === 'biome'
-            ? { kind: 'nextBiome', biomeKey: destination.biomeKey }
-            : undefined;
-      const chip =
-        destination.kind !== 'complete' && roomIcon !== undefined
-          ? singleExitDoorChip({
-              key: 'fixed',
-              label: destination.label,
-              roomIcon,
-              roomNumber: destination.kind === 'room' ? destination.roomNumber : undefined,
-              preview: destination.preview,
-            })
-          : undefined;
+      const chip = fixedDestinationChip(destination);
       // The one way out, with nothing else to pick but the plan's end.
       const way = {
         key: 'fixed',

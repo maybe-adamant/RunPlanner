@@ -970,7 +970,7 @@ describe('fixed continuation door previews', () => {
     );
     if (outgoing?.kind !== 'fixedRoom' || outgoing.destination.kind !== 'room')
       throw new Error(`${biomeKey} boss does not continue into a fixed room`);
-    return outgoing.destination.preview;
+    return outgoing.destination.door?.preview;
   }
 
   it('previews an Underworld boss exit into its Postboss by the down arrow', () => {
@@ -1000,7 +1000,7 @@ describe('fixed continuation door previews', () => {
     );
     if (outgoing?.kind !== 'fixedRoom' || outgoing.destination.kind !== 'room')
       throw new Error(`${biomeKey} Preboss does not continue into its Boss`);
-    return outgoing.destination.preview;
+    return outgoing.destination.door?.preview;
   }
 
   it("previews a Preboss's door by its Boss's drop", () => {

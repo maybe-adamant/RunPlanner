@@ -730,8 +730,8 @@ export type WorkspaceOccurrenceStageOutgoing =
             readonly roomNumber?: string;
             /** The fixed room's occurrence, opened as the way on. */
             readonly continuation?: { readonly marker: WorkspaceMarker };
-            /** The engine's preview of the source room's door into it. */
-            readonly preview?: DoorPreview;
+            /** The source room's door into it: its rewards and the engine's preview. */
+            readonly door?: WorkspaceDoorContract;
           }
         | {
             readonly kind: 'biome';

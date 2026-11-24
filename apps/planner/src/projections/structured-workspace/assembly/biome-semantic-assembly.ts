@@ -45,7 +45,7 @@ import {
   appendUniqueWorkspaceNodes,
 } from './assembly-products';
 import { requireWorkspaceRoom } from './catalog-room';
-import { singleExitDoorPreview } from './door-contract';
+import { projectWorkspaceDoorContract, singleExitDoorPreview } from './door-contract';
 import { candidateRoomIcon, candidateRoomNumber } from '../presentation/room-icon';
 import {
   StructuredWorkspaceProjectionContractError,
@@ -893,6 +893,30 @@ export function assembleWorkspaceBiomeSemantics(
   } else {
     resolvedFrontier = frontierSeed;
   }
+  const fixedCompletionOccurrenceIds = [
+    ...new Set((plan.topology?.fixedRoomLinks ?? []).map((link) => link.targetOccurrenceId)),
+  ];
+  const completionOutline = Object.freeze(
+    fixedCompletionOccurrenceIds.flatMap((occurrenceId) => {
+      const occurrence = plan.topology?.occurrences.find(
+        (candidate) => candidate.occurrenceId === occurrenceId,
+      );
+      if (occurrence === undefined) return [];
+      const projected = assembleOccurrence(Object.freeze({ occurrence }));
+      appendUniqueOccurrenceInteractionRequirements(
+        occurrenceInteractionRequirements,
+        projected.occurrenceInteractionRequirements,
+      );
+      appendUniqueRoomControls(roomControls, projected.roomControls);
+      appendUniqueRewardControls(rewardControls, projected.rewardControls);
+      const node = Object.freeze({
+        ...projected.node,
+        railVisibility: 'inspectorOnly' as const,
+      });
+      appendUniqueWorkspaceNodes(nodes, [node]);
+      return [node];
+    }),
+  );
   /** The preview of the door a room is left through without a batch: its one exit. */
   const singleExitPreview = (
     sourceOccurrence: RoomOccurrence,
@@ -1038,8 +1062,16 @@ export function assembleWorkspaceBiomeSemantics(
                 declaration === undefined
                   ? undefined
                   : candidateRoomNumber(catalog, biome.biomeKey, declaration);
+              const targetRoom = completionOutline.find(
+                (node) => node.room.occurrenceId === target?.occurrenceId,
+              )?.room;
               const preview =
                 target === undefined ? undefined : singleExitPreview(occurrence, target.gameName);
+              // The fixed room's door, as a batch door carries its room's rewards and preview.
+              const door =
+                targetRoom === undefined
+                  ? undefined
+                  : projectWorkspaceDoorContract(targetRoom, 'visible', preview);
               return Object.freeze({
                 kind: 'room' as const,
                 label: declaration?.label ?? 'Fixed room',
@@ -1049,7 +1081,7 @@ export function assembleWorkspaceBiomeSemantics(
                       gameName: target.gameName,
                       roomIcon: candidateRoomIcon(catalog, biome.biomeKey, declaration),
                       ...(roomNumber === undefined ? {} : { roomNumber }),
-                      ...(preview === undefined ? {} : { preview }),
+                      ...(door === undefined ? {} : { door }),
                       continuation: Object.freeze({
                         marker: markerDestinations.marker(
                           createOccurrenceAddress(biome, target.occurrenceId),
@@ -1089,30 +1121,6 @@ export function assembleWorkspaceBiomeSemantics(
       }
     }
   }
-  const fixedCompletionOccurrenceIds = [
-    ...new Set((plan.topology?.fixedRoomLinks ?? []).map((link) => link.targetOccurrenceId)),
-  ];
-  const completionOutline = Object.freeze(
-    fixedCompletionOccurrenceIds.flatMap((occurrenceId) => {
-      const occurrence = plan.topology?.occurrences.find(
-        (candidate) => candidate.occurrenceId === occurrenceId,
-      );
-      if (occurrence === undefined) return [];
-      const projected = assembleOccurrence(Object.freeze({ occurrence }));
-      appendUniqueOccurrenceInteractionRequirements(
-        occurrenceInteractionRequirements,
-        projected.occurrenceInteractionRequirements,
-      );
-      appendUniqueRoomControls(roomControls, projected.roomControls);
-      appendUniqueRewardControls(rewardControls, projected.rewardControls);
-      const node = Object.freeze({
-        ...projected.node,
-        railVisibility: 'inspectorOnly' as const,
-      });
-      appendUniqueWorkspaceNodes(nodes, [node]);
-      return [node];
-    }),
-  );
   const completedNodes = Object.freeze([...nodes]);
   const structuralNodes = completedNodes;
   const echoKeepsakeReplaySelection = createEchoKeepsakeReplayAddress(biome);

@@ -8,6 +8,7 @@ import {
   type WorkspaceDoorReward,
   type WorkspaceDoorStep,
   type WorkspaceHubDoor,
+  type WorkspaceOccurrenceStageOutgoing,
   type WorkspaceRoomIcon,
   type WorkspaceRoomRerolls,
   type WorkspaceTakeoverBatchNode,
@@ -101,6 +102,44 @@ export function singleExitDoorChip(door: {
     ...doorPreviewOf(door),
     ...(door.hidden === undefined ? {} : { hidden: door.hidden }),
   };
+}
+
+/**
+ * The chip of a fixed continuation's door: a fixed room by its icon, with its
+ * door's rewards and preview, or the next biome by that biome's icon. None for
+ * the run's end.
+ */
+export function fixedDestinationChip(
+  destination: Extract<
+    WorkspaceOccurrenceStageOutgoing,
+    { readonly kind: 'fixedRoom' }
+  >['destination'],
+): DoorChip | undefined {
+  switch (destination.kind) {
+    case 'complete':
+      return undefined;
+    case 'biome':
+      return singleExitDoorChip({
+        key: 'fixed',
+        label: destination.label,
+        roomIcon: { kind: 'nextBiome', biomeKey: destination.biomeKey },
+        preview: destination.preview,
+      });
+    case 'room':
+      if (destination.roomIcon === undefined) return undefined;
+      return singleExitDoorChip({
+        key: 'fixed',
+        label: destination.label,
+        roomIcon: destination.roomIcon,
+        roomNumber: destination.roomNumber,
+        ...(destination.door === undefined
+          ? {}
+          : {
+              preview: destination.door.preview,
+              rewards: doorRewardIcons({ door: destination.door }, 'first'),
+            }),
+      });
+  }
 }
 
 /** The way into or back to a Hub through a room's Door 1, by the Hub's room icon. */
