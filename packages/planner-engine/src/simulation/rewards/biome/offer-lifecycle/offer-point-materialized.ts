@@ -14,7 +14,7 @@ import type { RewardProducerFrontier } from '../../producer-frontiers';
 import { materializeFieldsOptionalOfferPoint } from './fields-optional-materialization';
 import { applyRewardWheelOfferPointMaterialization } from './reward-wheel-offer-point-materialized';
 import { applyShopOfferPointMaterialization } from './shop-offer-point-materialized';
-import type { ForfeitPeek } from './spawned-trait-offers';
+import type { ForfeitPreview } from './spawned-trait-offers';
 
 export interface OfferPointMaterializedTransitionInputs {
   readonly catalog: Catalog;
@@ -33,7 +33,7 @@ export interface OfferPointMaterializedTransition {
   readonly branch: RewardBranchState | undefined;
   readonly findings: readonly FindingRegionEntry[];
   readonly producerFrontiers: readonly RewardProducerFrontier[];
-  readonly forfeitPeeks: readonly ForfeitPeek[];
+  readonly forfeitPreviews: readonly ForfeitPreview[];
   readonly shipLifecycleCandidate?: ShipLifecycleCandidateContext;
 }
 
@@ -66,7 +66,7 @@ export function applyOfferPointMaterializedTransition(
         roomView,
         branch: inputs.branch,
       }),
-      forfeitPeeks: Object.freeze([]),
+      forfeitPreviews: Object.freeze([]),
     });
 
   if (inputs.event.offerPoint === 'fieldsOptionalRewards')
@@ -82,7 +82,7 @@ export function applyOfferPointMaterializedTransition(
         lifecycle: inputs.lifecycle,
         authoredSeaStarDuplicateSiteKeys: inputs.authoredSeaStarDuplicateSiteKeys,
       }),
-      forfeitPeeks: Object.freeze([]),
+      forfeitPreviews: Object.freeze([]),
     });
 
   const wheel = applyRewardWheelOfferPointMaterialization({
@@ -100,7 +100,7 @@ export function applyOfferPointMaterializedTransition(
     branch: wheel.branch,
     findings: wheel.findings,
     producerFrontiers: wheel.producerFrontiers,
-    forfeitPeeks: wheel.forfeitPeeks,
+    forfeitPreviews: wheel.forfeitPreviews,
     ...(inputs.shipLifecycleCandidateAlreadyPublished || wheel.shipLifecycleCandidate === undefined
       ? {}
       : { shipLifecycleCandidate: wheel.shipLifecycleCandidate }),

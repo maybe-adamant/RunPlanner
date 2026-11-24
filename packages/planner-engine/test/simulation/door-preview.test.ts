@@ -215,7 +215,7 @@ describe('door preview precedence', () => {
 });
 
 describe("the door's Onion", () => {
-  it('marks a reward preview, also where the game hides it (RP:278-296)', () => {
+  it('marks a reward preview, which the planner still reports where the game hides the reward (RP:179, 278-296)', () => {
     expect(preview('F_Combat01', 'F_Combat02', { onion: true })).toEqual({
       ...rewards,
       onion: true,

@@ -66,7 +66,7 @@ import type {
   GeneratedPickupPlacement,
   DerivedAcquisitionEntryFrontier,
 } from '../acquisition/contracts';
-import type { ForfeitPeek } from './offer-lifecycle/spawned-trait-offers';
+import type { ForfeitPreview } from './offer-lifecycle/spawned-trait-offers';
 import type { RewardBranchState } from '../branch-primitives';
 import type { RerollSurfaceCapture } from './reroll-surfaces';
 import { addRewardFinding, mergeRewardFindingEmissions } from '../findings';
@@ -132,7 +132,7 @@ export type ChronologyEmission =
       readonly kind: 'acquisitionRoleFrontiers';
       readonly frontiers: readonly AcquisitionRoleFrontier[] | undefined;
     }
-  | { readonly kind: 'forfeitPeeks'; readonly peeks: readonly ForfeitPeek[] }
+  | { readonly kind: 'forfeitPreviews'; readonly previews: readonly ForfeitPreview[] }
   | {
       readonly kind: 'traitOfferCandidateContacts';
       readonly contacts: readonly ReachedTraitOfferCandidateContact[] | undefined;
@@ -277,7 +277,8 @@ export interface ChronologyAccumulation {
   >;
   readonly acquisitionConversionContexts: ReadonlyMap<string, AcquisitionRoleFrontier>;
   /** Each reward's latest Onion preview, by owner. */
-  readonly forfeitPeeks: ReadonlyMap<string, ForfeitPeek>;
+  /** Each owner's latest Onion preview. */
+  readonly forfeitPreviews: ReadonlyMap<string, ForfeitPreview>;
   readonly derivedAcquisitionEntryContexts: ReadonlyMap<string, DerivedAcquisitionEntryFrontier>;
   readonly timelineFacts: PlannerTimelineFacts;
   readonly runStateSnapshots: readonly RunStateSnapshot[];
@@ -420,7 +421,7 @@ export function createChronologyAccumulator(
   const reachedTraitOfferCandidateContexts = new Map<string, TraitOfferCandidateContext[]>();
   const reachedTraitOfferCandidateFingerprints = new Map<string, Set<string>>();
   const acquisitionConversionContexts = new Map<string, AcquisitionRoleFrontier>();
-  const forfeitPeeks = new Map<string, ForfeitPeek>();
+  const forfeitPreviews = new Map<string, ForfeitPreview>();
   const generatedPickupPlacements = new Map<string, GeneratedPickupPlacement>();
   const derivedAcquisitionEntryContexts = new Map<string, DerivedAcquisitionEntryFrontier>();
   const timelineFactNodes = new Map<string, PlannerTimelineNode>();
@@ -752,8 +753,9 @@ export function createChronologyAccumulator(
       case 'acquisitionRoleFrontiers':
         recordAcquisitionRoleFrontiers(emission.frontiers);
         return;
-      case 'forfeitPeeks':
-        for (const peek of emission.peeks) forfeitPeeks.set(semanticAddressKey(peek.origin), peek);
+      case 'forfeitPreviews':
+        for (const preview of emission.previews)
+          forfeitPreviews.set(semanticAddressKey(preview.owner.origin), preview);
         return;
       case 'traitOfferCandidateContacts':
         recordTraitOfferCandidateContacts(emission.contacts);
@@ -936,7 +938,7 @@ export function createChronologyAccumulator(
         producerFrontiers,
         reachedTraitOfferCandidateContexts,
         acquisitionConversionContexts,
-        forfeitPeeks,
+        forfeitPreviews,
         derivedAcquisitionEntryContexts,
         timelineFacts:
           timelineFactNodes.size === 0 && timelineFactDependencies.size === 0

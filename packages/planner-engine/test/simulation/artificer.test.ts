@@ -87,7 +87,7 @@ import type { RewardBranchState } from '../../src/simulation/rewards/branch-prim
 import { createAcquisitionConversionCandidateArtifacts } from '../../src/simulation/rewards/acquisition/artifacts';
 import { mergeRewardFindingEmissions } from '../../src/simulation/rewards/findings';
 import {
-  forfeitPeeks,
+  forfeitPreviews,
   settleRewardSpawn,
 } from '../../src/simulation/rewards/biome/offer-lifecycle/spawned-trait-offers';
 import { createTraitHistoryState } from '../../src/simulation/traits';
@@ -1087,7 +1087,7 @@ describe('The Artificer', () => {
     // A door into the Devotion room shows no Onion.
     const devotionDoor = createIncomingRewardAddress(biome, occurrenceId);
     expect(
-      forfeitPeeks(
+      forfeitPreviews(
         catalog,
         seeded.state,
         [
@@ -1100,7 +1100,7 @@ describe('The Artificer', () => {
         ],
         1,
       ),
-    ).toMatchObject([{ origin: devotionDoor, takes: false }]);
+    ).toMatchObject([{ peek: { origin: devotionDoor, takes: false } }]);
 
     // Forfeit stays for the biome's next eligible Boon spawn.
     const nextBoon = createIncomingRewardAddress(biome, createOccurrenceId('after-devotion'));

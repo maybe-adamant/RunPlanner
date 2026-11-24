@@ -21,6 +21,7 @@ import {
   createPostbossKeepsakeSelectionAddress,
   createAcquisitionRoleAddress,
   createShopOfferAddress,
+  createStartingRewardAddress,
   createTraitOfferAddress,
   roomActionKey,
   hermesShrineDeliveryEntryKey,
@@ -1190,4 +1191,73 @@ export function surfaceTraitFencesProject(): ProjectDocument {
     'initial:secondLeft',
   );
   return authorTestTraitsAndRequiredItems(project);
+}
+
+/**
+ * Surface N under Forfeit with no Boon or Hermes before the Hub, so the board
+ * draws while Forfeit is unspent: the opening gives a Hammer and PreHub a Hex.
+ * Neither can then return, so the board's combat09 and combat03 carry Boons;
+ * its first visit, combat05's Hermes, is the one Forfeit takes. DoorReroll is
+ * held for board presses, which makes the Boss Judgment due.
+ */
+export function surfaceNForfeitHubBoardProject(): ProjectDocument {
+  const settled = (project: ProjectDocument) =>
+    collectTestRequiredItems(authorLegalTraitOffers(collectTestRequiredItems(project)));
+  const withIncomingReward = (
+    project: ProjectDocument,
+    occurrenceId: string,
+    value: ResolvedRewardOffer,
+  ) =>
+    applyProjectCommand(project, catalog, {
+      kind: 'ReplaceIncomingReward',
+      reward: createIncomingRewardAddress(nBiome, occurrenceId as OccurrenceId),
+      value,
+    });
+  let project = applyProjectCommand(loadSurfaceNProject(), catalog, {
+    kind: 'ReplaceManualArcanaSelection',
+    route: createRouteAddress('Surface'),
+    arcanaKeys: ['DoorReroll'],
+  });
+  project = applyProjectCommand(project, catalog, {
+    kind: 'ReplaceFearVowRank',
+    route: createRouteAddress('Surface'),
+    vowKey: 'BoonSkipShrineUpgrade',
+    rank: 1,
+  });
+  project = settled(
+    applyProjectCommand(project, catalog, {
+      kind: 'ReplaceStartingReward',
+      reward: createStartingRewardAddress('Surface'),
+      value: { rewardType: 'WeaponUpgrade' },
+    }),
+  );
+  project = settled(
+    withIncomingReward(project, nOccurrenceIds.preHub, { rewardType: 'SpellDrop' }),
+  );
+  project = withIncomingReward(project, 'surface-n-combat09', {
+    rewardType: 'Boon',
+    payload: { kind: 'BoonSource', source: 'AphroditeUpgrade' },
+  });
+  project = withIncomingReward(project, 'surface-n-combat03', {
+    rewardType: 'Boon',
+    payload: { kind: 'BoonSource', source: 'ZeusUpgrade' },
+  });
+  // A picked-up Boon can reach a later visit's offer, so authoring settles twice.
+  return applyProjectCommand(settled(settled(project)), catalog, {
+    kind: 'ReplaceJudgmentArcana',
+    judgment: {
+      kind: 'judgmentArcana',
+      routeKey: 'Surface',
+      biomeKey: 'N',
+      occurrenceId: createOccurrenceId('surface-n-preboss:boss'),
+      phaseKey: 'Encounter',
+    },
+    arcanaKeys: [
+      'ChanneledCast',
+      'HealthRegen',
+      'LowManaDamageBonus',
+      'CastCount',
+      'SorceryRegenUpgrade',
+    ],
+  });
 }

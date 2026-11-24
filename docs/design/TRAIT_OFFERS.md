@@ -381,9 +381,11 @@ Before a reward spawns, the game previews its Onion without spending the use;
 the engine publishes the same read-only preview on doors (and, into a Fields
 room, each cage), on Ship-wheel offers, on door, cage and wheel rerolls, and
 on Hub board doors at their first draw and their rerolls, refreshed when the
-Hub is restored. A door's preview carries one Onion when any reward it shows
-would be taken, as the game draws one per door, also where the game hides
-the reward.
+Hub is restored. The game draws one Onion per door, carried when any reward
+the door shows would be taken; the planner still reports it on a door whose
+reward the game hides. The same preview answers, for each such owner, whether
+Forfeit would take any other reward it could show, also while its reward is
+not chosen yet.
 
 The Red Onion keeps its normal pickup, Time Piece, and Sea Star contacts, but
 cannot start a trait offer, Artificer conversion, or Echo last-reward

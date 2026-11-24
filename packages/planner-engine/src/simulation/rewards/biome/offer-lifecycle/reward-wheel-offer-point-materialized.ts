@@ -19,7 +19,7 @@ import {
   processOfferGenerationCohort,
 } from '../../offer-generation';
 import { settleOwnedAcquisitionSite } from '../../acquisition/site-settlement';
-import { forfeitPeeks, type ForfeitPeek } from './spawned-trait-offers';
+import { forfeitPreviews, type ForfeitPreview } from './spawned-trait-offers';
 import { addRewardFinding, mergeRewardFindingEmissions, rewardFinding } from '../../findings';
 import { historyFindingChronology } from '../finding-chronology';
 import type { RewardProducerFrontier } from '../../producer-frontiers';
@@ -52,7 +52,7 @@ export interface RewardWheelOfferPointMaterialization {
   readonly findings: readonly FindingRegionEntry[];
   readonly producerFrontiers: readonly RewardProducerFrontier[];
   /** Each offer's Onion preview as the wheel opens. */
-  readonly forfeitPeeks: readonly ForfeitPeek[];
+  readonly forfeitPreviews: readonly ForfeitPreview[];
   readonly shipLifecycleCandidate?: ShipLifecycleCandidateContext;
 }
 
@@ -383,10 +383,21 @@ export function applyRewardWheelOfferPointMaterialization(
     branch: next,
     findings: Object.freeze([...findings.values()]),
     producerFrontiers: Object.freeze([producerFrontier]),
-    forfeitPeeks:
+    forfeitPreviews:
       next === undefined
-        ? Object.freeze([])
-        : forfeitPeeks(
+        ? branch === undefined || wheel.unresolvedOffers.length === 0
+          ? Object.freeze([])
+          : // A blank offer stops the wheel as it opens; each offer's Onion still reads Forfeit there.
+            forfeitPreviews(
+              catalog,
+              branch.state,
+              [...wheel.offers, ...wheel.unresolvedOffers].map((offer) => ({
+                origin: offer.origin,
+                forfeitEligible: true,
+              })),
+              event.sequence,
+            )
+        : forfeitPreviews(
             catalog,
             next.state,
             (ownedWheel ?? wheel).offers.map((offer) => ({

@@ -146,7 +146,9 @@ export function publishChronology(
   const immutableFindingRegions = accumulation.findingRegions;
   const immutableFindings = Object.freeze(immutableFindingRegions.map((entry) => entry.finding));
   const takenPeeks = Object.freeze(
-    [...accumulation.forfeitPeeks.values()].filter((peek) => peek.takes),
+    [...accumulation.forfeitPreviews.values()].flatMap((preview) =>
+      preview.peek?.takes === true ? [preview.peek] : [],
+    ),
   );
   const traitProducts = selectedTraitOfferProducts(
     walk.branch,
@@ -370,7 +372,7 @@ export function publishChronology(
       accumulation.acquisitionConversionContexts,
       {
         frontier: walk.branch?.state,
-        peeks: accumulation.forfeitPeeks,
+        previews: accumulation.forfeitPreviews,
         roomFrontiers: new Map(
           [...placementWalk.roomActionEnds].map(([roomKey, end]) => [roomKey, end.branch]),
         ),

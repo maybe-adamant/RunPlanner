@@ -24,8 +24,9 @@ import { forfeitedPickupOf } from '../../state/pending-resource-pickups';
 import {
   forfeitRealization,
   forfeitWouldTake,
-  type ForfeitPeek,
+  type ForfeitPreview,
 } from '../biome/offer-lifecycle/spawned-trait-offers';
+import type { ForfeitOnionOwner } from '../../generation/door-preview';
 import { createAnvilCandidateCapability, type AnvilCandidateCapability } from '../anvil-settlement';
 import {
   createHexActivationCandidateCapability,
@@ -196,7 +197,18 @@ export type PlacementConversionCapability = Required<
   >
 >;
 
+/**
+ * Whether Forfeit would take a reward the owner (a door's room reward, a
+ * Fields cage or a Ship wheel offer) could show, read at its latest Onion
+ * preview: the doors or wheels opening, a reroll press or a Hub return.
+ */
+export interface ForfeitOnionCapability {
+  readonly takes: (rewardType: string) => boolean;
+}
+
 export interface AcquisitionConversionCandidateArtifacts {
+  /** The owner's Onion capability; undefined where no preview reached it. */
+  readonly forfeitAt: (owner: ForfeitOnionOwner) => ForfeitOnionCapability | undefined;
   readonly at: (
     address: AcquisitionRoleAddress,
   ) => AcquisitionConversionCandidateCapability | undefined;
@@ -242,17 +254,18 @@ export function createAcquisitionConversionCandidateArtifacts(
   spawned: {
     /** The reached state the walk published, holding each uncollected spawned object. */
     readonly frontier: SimulationState | undefined;
-    readonly peeks: ReadonlyMap<string, ForfeitPeek>;
+    /** Each owner's latest Onion preview. */
+    readonly previews: ReadonlyMap<string, ForfeitPreview>;
     /** The state where each entered room's reached actions end, by room. */
     readonly roomFrontiers?: ReadonlyMap<string, RewardBranchState>;
     /** The state each reached row of an entered room meets before it settles, by room and row. */
     readonly roomActionContacts?: ReadonlyMap<string, ReadonlyMap<string, RewardBranchState>>;
-  } = { frontier: undefined, peeks: new Map() },
+  } = { frontier: undefined, previews: new Map() },
 ): AcquisitionConversionCandidateArtifacts {
   const privateContexts = new Map(contexts);
   const roomFrontiers = new Map(spawned.roomFrontiers ?? []);
   const roomActionContacts = new Map(spawned.roomActionContacts ?? []);
-  const privatePeeks = new Map(spawned.peeks);
+  const privatePreviews = new Map(spawned.previews);
   // Before its pickup, a role reads what Forfeit made of its spawned object
   // or, while it has not spawned, the game's Onion preview of it.
   const forfeited = (address: AcquisitionRoleAddress): ConcreteAcquisitionEvent | undefined => {
@@ -260,7 +273,7 @@ export function createAcquisitionConversionCandidateArtifacts(
     if (frontier === undefined) return undefined;
     const recorded = forfeitedPickupOf(frontier, address.owner, address.acquisitionRole);
     if (recorded !== undefined) return recorded;
-    const peek = privatePeeks.get(semanticAddressKey(address.owner));
+    const peek = privatePreviews.get(semanticAddressKey(address.owner))?.peek;
     if (peek?.takes !== true) return undefined;
     const binding = catalog.rewards.producerLifecycles.byKey[
       peek.producerLifecycleKey
@@ -268,7 +281,7 @@ export function createAcquisitionConversionCandidateArtifacts(
       (candidate) => candidate.role === address.acquisitionRole,
     );
     return binding === undefined ||
-      !forfeitWouldTake(catalog, frontier, peek, Number.MAX_SAFE_INTEGER)
+      !forfeitWouldTake(catalog, frontier, peek, peek.offer.rewardType, Number.MAX_SAFE_INTEGER)
       ? undefined
       : forfeitRealization(catalog, peek.offer, binding, 'RoomRewardConsolationPrize');
   };
@@ -371,6 +384,20 @@ export function createAcquisitionConversionCandidateArtifacts(
     });
   };
   return Object.freeze({
+    forfeitAt: (owner: ForfeitOnionOwner) => {
+      const preview = privatePreviews.get(semanticAddressKey(owner));
+      if (preview === undefined) return undefined;
+      return Object.freeze({
+        takes: (rewardType: string) =>
+          forfeitWouldTake(
+            catalog,
+            preview.state,
+            preview.owner,
+            rewardType,
+            preview.historySequence,
+          ),
+      });
+    },
     at,
     atPlacement,
     atReplacement: (replacement: AcquisitionEntryAddress) => {
@@ -386,6 +413,7 @@ export function createAcquisitionConversionCandidateArtifacts(
 }
 export function createEmptyAcquisitionConversionCandidateArtifacts(): AcquisitionConversionCandidateArtifacts {
   return Object.freeze({
+    forfeitAt: () => undefined,
     at: () => undefined,
     atPlacement: () => undefined,
     atReplacement: () => undefined,

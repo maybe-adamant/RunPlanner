@@ -102,9 +102,14 @@ export interface ForfeitPeek extends RewardSpawn {
   readonly takes: boolean;
 }
 
-function forfeitRewardType(spawn: RewardSpawn): 'Boon' | 'HermesUpgrade' | undefined {
-  const { rewardType } = spawn.offer;
-  return spawn.forfeitEligible && (rewardType === 'Boon' || rewardType === 'HermesUpgrade')
+/** A reward owner the game previews before it spawns, its reward set or not. */
+export type PreviewedRewardOwner = Pick<RewardSpawn, 'origin' | 'forfeitEligible'>;
+
+function forfeitRewardType(
+  owner: PreviewedRewardOwner,
+  rewardType: string,
+): 'Boon' | 'HermesUpgrade' | undefined {
+  return owner.forfeitEligible && (rewardType === 'Boon' || rewardType === 'HermesUpgrade')
     ? rewardType
     : undefined;
 }
@@ -130,18 +135,22 @@ export function forfeitRealization(
   });
 }
 
-/** Whether Forfeit would take this spawn now: the game's Onion preview reads the same check. */
+/**
+ * Whether Forfeit would take the owner's reward of this type now: the game's
+ * Onion preview reads the same check.
+ */
 export function forfeitWouldTake(
   catalog: Catalog,
   state: SimulationState,
-  spawn: RewardSpawn,
+  owner: PreviewedRewardOwner,
+  shownRewardType: string,
   historySequence: number,
 ): boolean {
-  const rewardType = forfeitRewardType(spawn);
+  const rewardType = forfeitRewardType(owner, shownRewardType);
   return (
     rewardType !== undefined &&
     consumeRoomRewardForfeit(catalog, state.arcanaFear, rewardType, {
-      owner: spawn.origin,
+      owner: owner.origin,
       sequence: historySequence,
     }).consumed
   );
@@ -175,16 +184,61 @@ export function doorRewardSpawns(room: CanonicalAuthoredRoom): readonly RewardSp
   ]);
 }
 
+/** The door's rewards not set yet, which its Onion preview still reads Forfeit for. */
+export function unsetDoorRewardOwners(
+  room: CanonicalAuthoredRoom,
+): readonly PreviewedRewardOwner[] {
+  const unset = room.unresolvedIncomingReward;
+  return Object.freeze([
+    ...(unset === undefined
+      ? []
+      : [{ origin: unset.origin, forfeitEligible: unset.producerLifecycleKey === 'RoomReward' }]),
+    ...(roomRunsCages(room)
+      ? (room.unresolvedLocalRewards ?? []).map((reward) => ({
+          origin: reward.origin,
+          forfeitEligible: true,
+        }))
+      : []),
+  ]);
+}
+
+/** One owner's Onion preview and the state it read, which also judges any reward it could show. */
+export interface ForfeitPreview {
+  readonly owner: PreviewedRewardOwner;
+  /** The preview of the reward it shows; absent while its reward is not set. */
+  readonly peek?: ForfeitPeek;
+  readonly state: SimulationState;
+  readonly historySequence: number;
+}
+
 /** The Onion previews of rewards shown before they spawn: doors, wheels and Fields cages. */
-export function forfeitPeeks(
+export function forfeitPreviews(
   catalog: Catalog,
   state: SimulationState,
-  spawns: readonly RewardSpawn[],
+  spawns: readonly (RewardSpawn | PreviewedRewardOwner)[],
   historySequence: number,
-): readonly ForfeitPeek[] {
+): readonly ForfeitPreview[] {
   return Object.freeze(
     spawns.map((spawn) =>
-      Object.freeze({ ...spawn, takes: forfeitWouldTake(catalog, state, spawn, historySequence) }),
+      Object.freeze({
+        owner: Object.freeze({ origin: spawn.origin, forfeitEligible: spawn.forfeitEligible }),
+        ...('offer' in spawn
+          ? {
+              peek: Object.freeze({
+                ...spawn,
+                takes: forfeitWouldTake(
+                  catalog,
+                  state,
+                  spawn,
+                  spawn.offer.rewardType,
+                  historySequence,
+                ),
+              }),
+            }
+          : {}),
+        state,
+        historySequence,
+      }),
     ),
   );
 }
@@ -206,7 +260,7 @@ export function settleRewardSpawn(
   const bindings = spawnRoles(catalog, spawn, roles);
   if (bindings.some((binding) => forfeitedPickupOf(branch.state, spawn.origin, binding.role)))
     return branch;
-  const rewardType = forfeitRewardType(spawn);
+  const rewardType = forfeitRewardType(spawn, spawn.offer.rewardType);
   const forfeit =
     rewardType === undefined
       ? undefined

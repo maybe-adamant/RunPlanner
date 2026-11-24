@@ -35,6 +35,7 @@ import {
 import {
   loadSurfaceNOProject,
   nOccurrenceId,
+  surfaceNForfeitHubBoardProject,
   oBiome,
   oOccurrenceIds,
 } from '@run-planner/test-fixtures/surface';
@@ -47,6 +48,7 @@ import {
 } from '@run-planner/test-fixtures/shared';
 import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
+  forfeitOnionCandidateForProjectEvaluationAssembly,
   forfeitOnions,
   rerollSettlementForProjectEvaluationAssembly,
   simulateProject,
@@ -55,7 +57,7 @@ import { EMPTY_RESOURCE_PLACEMENTS } from '../../src/authored-project/defaults';
 import { createArcanaFearState } from '../../src/simulation/arcana-fear';
 import { createDefaultRouteLoadout } from '../../src/authored-project/loadout';
 import { initializeTestRewardBranchForRoute } from '../support/arcana-fear';
-import { surfaceNForfeitHubBoardProject } from '../support/forfeit-hub-board';
+
 import { supportedRerollRewards } from '../support/rerolls';
 import { settleRewardSpawn } from '../../src/simulation/rewards/biome/offer-lifecycle/spawned-trait-offers';
 import { evaluateProgressiveBiomeAssembly } from '../../src/simulation/progressive/biome';
@@ -859,9 +861,12 @@ describe('Vow of Forfeit on the Hub board', () => {
 
   it("previews the Onion on a door's Boon pressed while Forfeit is unspent", () => {
     expect(onionDoors(firstDraw)).not.toContain(semanticAddressKey(door('combat01')));
-    expect(onionDoors(pressBoon(firstDraw, 'combat01', 0))).toContain(
-      semanticAddressKey(door('combat01')),
-    );
+    const pressed = pressBoon(firstDraw, 'combat01', 0);
+    expect(onionDoors(pressed)).toContain(semanticAddressKey(door('combat01')));
+    // The door's own Onion turns on with the press.
+    const room = createOccurrenceAddress(n, nOccurrenceId('combat01'));
+    expect(forfeitOnions(evaluated(firstDraw).rewards).door(room)).toBe(false);
+    expect(forfeitOnions(evaluated(pressed).rewards).door(room)).toBe(true);
   });
 
   it('drops the Onion from every open door once the Hub is restored after Forfeit was used', () => {
@@ -976,5 +981,111 @@ describe("the game's Onion on doors, Fields cages and Ship wheel offers", () => 
       'miniBoss01',
     ])
       expect(onions.door(room(slotKey))).toBe(false);
+  });
+});
+
+describe("Forfeit's Onion on the rewards a door, cage or wheel offer could show", () => {
+  const takes = (
+    capability: ReturnType<typeof forfeitOnionCandidateForProjectEvaluationAssembly>,
+    rewardTypes: readonly string[],
+  ) => rewardTypes.filter((rewardType) => capability?.takes(rewardType) === true);
+  const optionTypes = ['Boon', 'HermesUpgrade', 'MaxHealthDrop', 'Devotion'] as const;
+  const fDoor = (occurrenceId: string) =>
+    createIncomingRewardAddress(biome, createOccurrenceId(occurrenceId));
+  /** A Selene Opening leaves F's first Boon or Hermes reward to an ordinary room. */
+  const seleneOpening = () => {
+    let project = applyProjectCommand(createCompleteFGProject(), catalog, {
+      kind: 'ReplaceFearVowRank',
+      route: createRouteAddress('Underworld'),
+      vowKey: 'BoonSkipShrineUpgrade',
+      rank: 1,
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceStartingReward',
+      reward: createStartingRewardAddress('Underworld'),
+      value: { rewardType: 'SpellDrop' },
+    });
+    return collectTestRequiredItems(authorLegalTraitOffers(collectTestRequiredItems(project)));
+  };
+
+  it("marks a door's Boon and Hermes options while Forfeit is unspent, its reward set or blank", () => {
+    const project = seleneOpening();
+    const assembly = simulateProjectAssembly(catalog, project);
+    // The health door: Forfeit would take a Boon or Hermes drawn in its place.
+    expect(
+      takes(
+        forfeitOnionCandidateForProjectEvaluationAssembly(assembly, fDoor('golden-f-b2-e2')),
+        optionTypes,
+      ),
+    ).toEqual(['Boon', 'HermesUpgrade']);
+    // Its sibling Boon spends Forfeit, so the walk stops before b6's doors open.
+    expect(
+      forfeitOnionCandidateForProjectEvaluationAssembly(assembly, fDoor('golden-f-b6-e1')),
+    ).toBeUndefined();
+
+    // A door whose reward is not chosen yet still previews Forfeit as the doors open.
+    const blank = JSON.parse(JSON.stringify(project)) as {
+      route: { biomes: { topology: { occurrences: Record<string, unknown>[] } }[] };
+    };
+    const occurrence = blank.route.biomes[0]!.topology.occurrences.find(
+      (candidate) => candidate.occurrenceId === 'golden-f-b2-e2',
+    ) as { state: { reward: unknown }; roomActions: { order: unknown[] } };
+    occurrence.state.reward = null;
+    occurrence.roomActions.order = [];
+    expect(
+      takes(
+        forfeitOnionCandidateForProjectEvaluationAssembly(
+          simulateProjectAssembly(catalog, blank as unknown as ProjectDocument),
+          fDoor('golden-f-b2-e2'),
+        ),
+        optionTypes,
+      ),
+    ).toEqual(['Boon', 'HermesUpgrade']);
+  });
+
+  it('marks no door option once the opening Boon spent Forfeit', () => {
+    const assembly = simulateProjectAssembly(
+      catalog,
+      applyProjectCommand(createGoldenFGHProject(), catalog, {
+        kind: 'ReplaceFearVowRank',
+        route: createRouteAddress('Underworld'),
+        vowKey: 'BoonSkipShrineUpgrade',
+        rank: 1,
+      }),
+    );
+    const capability = forfeitOnionCandidateForProjectEvaluationAssembly(
+      assembly,
+      fDoor('golden-f-b2-e1'),
+    );
+    expect(capability).toBeDefined();
+    expect(takes(capability, optionTypes)).toEqual([]);
+  });
+
+  it("marks a Fields cage's Boon and Hermes options while Forfeit is unspent", () => {
+    const cage = (rank: 0 | 1) =>
+      replayEnteredFieldsForfeit(rank).candidateArtifacts.acquisitionConversions.forfeitAt(
+        fieldsCage2,
+      );
+    expect(takes(cage(1), optionTypes)).toEqual(['Boon', 'HermesUpgrade']);
+    expect(cage(0)).toBeDefined();
+    expect(takes(cage(0), optionTypes)).toEqual([]);
+  });
+
+  it("marks a Ship wheel offer's Boon and Hermes options at its wheel's opening", () => {
+    const project = loadSurfacePSteadyGrowthShrineFrontierCheckpoint();
+    const o = simulateProject(catalog, project).route?.biomes[1];
+    if (o === undefined || !('rewards' in o)) throw new Error('expected an evaluated O');
+    const forfeited = o.rewards.frontier!.events.find((event) => event.kind === 'rewardForfeited');
+    if (forfeited?.origin.kind !== 'rewardWheelOffer')
+      throw new Error('expected an O wheel Forfeit');
+    expect(
+      takes(
+        forfeitOnionCandidateForProjectEvaluationAssembly(
+          simulateProjectAssembly(catalog, project),
+          forfeited.origin,
+        ),
+        optionTypes,
+      ),
+    ).toEqual(['Boon', 'HermesUpgrade']);
   });
 });

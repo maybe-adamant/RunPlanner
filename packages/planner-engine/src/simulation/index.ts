@@ -242,7 +242,10 @@ export {
   isRequiredMissingInputFinding,
   roomActionOrderEvidence,
 } from './model';
-export { type AcquisitionConversionCandidateCapability } from './rewards/acquisition/artifacts';
+export {
+  type AcquisitionConversionCandidateCapability,
+  type ForfeitOnionCapability,
+} from './rewards/acquisition/artifacts';
 export { type HexActivationCandidateCapability } from './hex-activation';
 export {
   type HermesShrineCandidateCapability,
@@ -275,6 +278,7 @@ export {
   assertProjectEvaluationAssembly,
   countedRewardTypeDomain,
   acquisitionConversionCandidateForProjectEvaluationAssembly,
+  forfeitOnionCandidateForProjectEvaluationAssembly,
   derivedAcquisitionEntriesForProjectEvaluationAssembly,
   phantomExitSettlementForProjectEvaluationAssembly,
   rerollSettlementForProjectEvaluationAssembly,

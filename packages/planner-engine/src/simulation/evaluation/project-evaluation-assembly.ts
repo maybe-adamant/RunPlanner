@@ -226,6 +226,20 @@ export function acquisitionConversionCandidateForProjectEvaluationAssembly(
 }
 
 /**
+ * Whether Forfeit would take a reward this door room reward, Fields cage or
+ * Ship wheel offer could show, at its latest Onion preview; undefined while
+ * no preview reached it.
+ */
+export function forfeitOnionCandidateForProjectEvaluationAssembly(
+  assembly: ProjectEvaluationAssembly,
+  owner: import('../generation/door-preview').ForfeitOnionOwner,
+): import('../rewards/acquisition/artifacts').ForfeitOnionCapability | undefined {
+  return candidateArtifactsForProjectEvaluationAssembly(assembly)
+    .biomeAt(createBiomeAddress(owner.routeKey, owner.biomeKey))
+    ?.acquisitionConversions.forfeitAt(owner);
+}
+
+/**
  * The conversions a role whose pickup the walk spawned and did not take could
  * make where its row would be placed: just before the reached row `before`,
  * or, without one, where its room's reached actions end; undefined once it settled.

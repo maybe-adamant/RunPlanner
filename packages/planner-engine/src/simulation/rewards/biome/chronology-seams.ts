@@ -120,7 +120,8 @@ import { captureRoomActionPoints } from './object-interaction-seams';
 import { featureRerolled, purgingPoolSale, wellPurchaseRoll } from './feature-roll-seams';
 import {
   doorRewardSpawns,
-  forfeitPeeks,
+  unsetDoorRewardOwners,
+  forfeitPreviews,
   type RewardSpawn,
 } from './offer-lifecycle/spawned-trait-offers';
 import { parsePurgingPoolSalePoint } from '../../commerce/feature-rolls';
@@ -577,11 +578,11 @@ const rewardRerolled: ChronologySeamHandler<'rewardRerolled'> = (context, state,
         ? []
         : [{ kind: 'rerollSettlement' as const, settlement: transition.settlement }]),
       {
-        kind: 'forfeitPeeks',
-        peeks:
+        kind: 'forfeitPreviews',
+        previews:
           press?.result === undefined || transition.branch === undefined
             ? []
-            : forfeitPeeks(
+            : forfeitPreviews(
                 context.catalog,
                 transition.branch.state,
                 rerolledRewardSpawns(context, source, press),
@@ -710,11 +711,11 @@ const hubRewardRerolled: ChronologySeamHandler<'hubRewardRerolled'> = (context, 
         ? []
         : [{ kind: 'rerollSettlement' as const, settlement: transition.settlement }]),
       {
-        kind: 'forfeitPeeks',
-        peeks:
+        kind: 'forfeitPreviews',
+        previews:
           settled === undefined
             ? []
-            : forfeitPeeks(context.catalog, settled.state, rerolledSpawns, event.sequence),
+            : forfeitPreviews(context.catalog, settled.state, rerolledSpawns, event.sequence),
       },
     ],
   };
@@ -762,11 +763,11 @@ const roomRestored: ChronologySeamHandler<'roomRestored'> = (context, state, eve
           }),
     emissions: [
       {
-        kind: 'forfeitPeeks',
-        peeks:
+        kind: 'forfeitPreviews',
+        previews:
           advanced.branch === undefined
             ? []
-            : forfeitPeeks(context.catalog, advanced.branch.state, openSpawns, event.sequence),
+            : forfeitPreviews(context.catalog, advanced.branch.state, openSpawns, event.sequence),
       },
     ],
   };
@@ -1665,14 +1666,17 @@ function flushPendingHubBoard(
       { kind: 'producerFrontiers', frontiers: flushed.producerFrontiers },
       // The board's doors show their rewards' Onion previews, as any door does.
       {
-        kind: 'forfeitPeeks',
-        peeks:
+        kind: 'forfeitPreviews',
+        previews:
           branch === undefined || hub === undefined
             ? []
-            : forfeitPeeks(
+            : forfeitPreviews(
                 context.catalog,
                 branch.state,
-                hub.board.targets.flatMap((target) => doorRewardSpawns(target.room)),
+                hub.board.targets.flatMap((target) => [
+                  ...doorRewardSpawns(target.room),
+                  ...unsetDoorRewardOwners(target.room),
+                ]),
                 sequence,
               ),
       },
@@ -1810,16 +1814,17 @@ const outgoingGenerationCheckpoint: ChronologySeamHandler<'outgoingGenerationChe
       { kind: 'storeSupport', entries: transition.storeSupportEntries },
       generationFindings(transition.findings),
       {
-        kind: 'forfeitPeeks',
-        peeks:
+        kind: 'forfeitPreviews',
+        previews:
           transition.branch === undefined
             ? []
-            : forfeitPeeks(
+            : forfeitPreviews(
                 context.catalog,
                 transition.branch.state,
-                (prepared.batchesByParent.get(ownerKey)?.targets ?? []).flatMap((target) =>
-                  doorRewardSpawns(target.room),
-                ),
+                (prepared.batchesByParent.get(ownerKey)?.targets ?? []).flatMap((target) => [
+                  ...doorRewardSpawns(target.room),
+                  ...unsetDoorRewardOwners(target.room),
+                ]),
                 event.sequence,
               ),
       },
@@ -2164,7 +2169,7 @@ const offerPointMaterialized: ChronologySeamHandler<'offerPointMaterialized'> = 
     emissions: [
       generationFindings(transition.findings),
       { kind: 'producerFrontiers', frontiers: transition.producerFrontiers },
-      { kind: 'forfeitPeeks', peeks: transition.forfeitPeeks },
+      { kind: 'forfeitPreviews', previews: transition.forfeitPreviews },
     ],
   };
 };
