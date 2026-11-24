@@ -405,19 +405,47 @@ export function RoomMapLegend({
     pickup: 'Pickup',
   } as const;
   return (
+    <RoomMapKey
+      entries={kinds.map((kind) => ({
+        kind,
+        name: names[kind],
+        ...(kind === 'entry'
+          ? {
+              swatch: (
+                <span aria-hidden="true" className="room-map-legend-entry">
+                  <RoomMapArrival />
+                </span>
+              ),
+            }
+          : kind === 'contract'
+            ? {
+                swatch: (
+                  <span aria-hidden="true" className="room-map-legend-swatch">
+                    <ContractDoorMark />
+                  </span>
+                ),
+              }
+            : {}),
+      }))}
+    />
+  );
+}
+
+/** One kind of mark in a map's key: its name after its swatch, a plain ring unless given. */
+export interface RoomMapKeyEntry {
+  readonly kind: string;
+  readonly name: string;
+  readonly swatch?: ReactNode;
+}
+
+/** A map's key in one line above it. */
+export function RoomMapKey({ entries }: { readonly entries: readonly RoomMapKeyEntry[] }) {
+  return (
     <ul aria-label="Map key" className="room-map-legend">
-      {kinds.map((kind) => (
-        <li data-kind={kind} key={kind}>
-          {kind === 'entry' ? (
-            <span aria-hidden="true" className="room-map-legend-entry">
-              <RoomMapArrival />
-            </span>
-          ) : (
-            <span aria-hidden="true" className="room-map-legend-swatch">
-              {kind === 'contract' ? <ContractDoorMark /> : null}
-            </span>
-          )}
-          {names[kind]}
+      {entries.map((entry) => (
+        <li data-kind={entry.kind} key={entry.kind}>
+          {entry.swatch ?? <span aria-hidden="true" className="room-map-legend-swatch" />}
+          {entry.name}
         </li>
       ))}
     </ul>

@@ -11,6 +11,7 @@ import type { WorkspaceRoomMap } from '@planner/projections/structured-workspace
 import { DoorChips } from '@planner/ui/editor/biome/DecisionWorkbench';
 import { RoomMapColumn } from '@planner/ui/editor/biome/room-map/RoomMapColumn';
 import { RoomMapHighlightScope } from '@planner/ui/editor/biome/room-map/RoomMapHighlightScope';
+import { sameHighlight } from '@planner/ui/editor/biome/room-map/roomMapHighlight';
 import type { DoorChip } from '@planner/ui/editor/biome/doorSummary';
 
 afterEach(cleanup);
@@ -160,5 +161,12 @@ describe('room map highlight', () => {
     expect(ringed()).toEqual(['Door 1 · Combat 02 · Closed']);
     await user.hover(within(list).getByRole('option', { name: 'Door 1 · Combat 02' }));
     expect(ringed()).toEqual(['Door 1 · Combat 02 · Closed']);
+  });
+
+  it('keeps each Hub slot’s door its own preview owner', () => {
+    const door = { kind: 'hubSlot', hubSlotKey: 'combat05' } as const;
+    expect(sameHighlight(door, { kind: 'hubSlot', hubSlotKey: 'combat05' })).toBe(true);
+    expect(sameHighlight(door, { kind: 'hubSlot', hubSlotKey: 'combat04' })).toBe(false);
+    expect(sameHighlight({ kind: 'sideDoor', slotKey: 'combat05' }, door)).toBe(false);
   });
 });

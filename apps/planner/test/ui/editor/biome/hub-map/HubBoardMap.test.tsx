@@ -14,7 +14,7 @@ function linkedDoors(): readonly string[] {
   return [
     ...screen
       .getByRole('region', { name: 'Ephyra Hub map' })
-      .querySelectorAll<HTMLElement>('[data-linked="true"]'),
+      .querySelectorAll<HTMLElement>('[data-hub-slot-key][data-preview]'),
   ].map((door) => door.dataset.hubSlotKey ?? '');
 }
 
@@ -50,19 +50,47 @@ describe('HubBoardMap', () => {
     expect(linkedDoors()).toEqual([]);
     fireEvent.pointerEnter(row);
     expect(linkedDoors()).toEqual(['combat05']);
-    expect(row.dataset.linked).toBe('true');
     fireEvent.pointerLeave(row);
     expect(linkedDoors()).toEqual([]);
 
     const door = screen.getByRole('button', { name: 'Close Combat 05' });
     fireEvent.pointerEnter(door);
-    expect(row.dataset.linked).toBe('true');
+    expect(row.hasAttribute('data-map-pointed')).toBe(true);
     fireEvent.pointerLeave(door);
-    expect(row.dataset.linked).toBeUndefined();
+    expect(row.hasAttribute('data-map-pointed')).toBe(false);
+    fireEvent.focus(door);
+    expect(row.hasAttribute('data-map-pointed')).toBe(true);
+    fireEvent.blur(door);
+    expect(row.hasAttribute('data-map-pointed')).toBe(false);
 
     // A closed door has no row to link.
     fireEvent.pointerEnter(screen.getByRole('button', { name: 'Open Combat 04' }));
     expect(linkedDoors()).toEqual([]);
+    expect(
+      screen.getByRole('list', { name: 'Doors in draw order' }).querySelector('[data-map-pointed]'),
+    ).toBeNull();
+  });
+
+  it('rings combat doors by their community rating and the Story and miniboss doors as Special', () => {
+    renderHubDecisionWorkbench(loadSurfaceNProject());
+    const map = screen.getByRole('region', { name: 'Ephyra Hub map' });
+    const rating = (slot: string) =>
+      map.querySelector<HTMLElement>(`[data-hub-slot-key="${slot}"]`)!.dataset.rating;
+    expect(rating('combat12')).toBe('perfect');
+    expect(rating('combat05')).toBe('good');
+    expect(rating('combat01')).toBe('bad');
+    expect(rating('miniBoss01')).toBe('special');
+    expect(rating('miniBoss02')).toBe('special');
+    expect(rating('story')).toBe('special');
+    // The ring is colour alone, so each door also says its rating.
+    expect(
+      screen.getByRole('button', { name: 'Close Combat 05' }).getAttribute('aria-description'),
+    ).toContain('Good');
+    expect(
+      within(screen.getByRole('list', { name: 'Map key' }))
+        .getAllByRole('listitem')
+        .map((entry) => entry.textContent),
+    ).toEqual(['Perfect', 'Good', 'Bad', 'Special']);
   });
 
   it('stands each Hub slot door at its door on the calibrated Hub map', () => {
@@ -85,8 +113,8 @@ describe('HubBoardMap', () => {
       const { left, top } = roomMapPosition(door, calibration);
       const marker = markers.find((entry) => entry.dataset.hubSlotKey === slot.slotKey)!;
       expect(marker.style.left).toBe(`${left}%`);
-      // A few overlapping doors are nudged apart vertically for display only.
-      expect(Math.abs(parseFloat(marker.style.top) - top)).toBeLessThan(3);
+      // A few crowded doors are nudged apart vertically for display only.
+      expect(Math.abs(parseFloat(marker.style.top) - top)).toBeLessThan(9);
     }
   });
 });

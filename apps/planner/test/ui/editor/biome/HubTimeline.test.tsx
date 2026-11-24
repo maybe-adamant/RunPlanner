@@ -87,7 +87,7 @@ describe('HubTimeline', () => {
       'true',
     );
     expect(shownDoor('combat05').ariaLabel).toMatch(/Cleared$/);
-    expect(shownDoor('combat05').dataset.selectedVisit).toBe('true');
+    expect(shownDoor('combat05').hasAttribute('data-taken')).toBe(true);
 
     // A visit's room picker shows the stay it picks from.
     fireEvent.focus(screen.getByRole('button', { name: 'Visit 2 room' }));
@@ -106,7 +106,7 @@ describe('HubTimeline', () => {
     expect(shownStay()).toBe('Visit 4');
     expect(shownDoors()).toEqual([]);
 
-    // The option under the picker's highlight links its door.
+    // The option under the picker's highlight previews its door.
     await view.user.click(screen.getByRole('button', { name: 'Visit 3 room' }));
     expect(shownStay()).toBe('Visit 2');
     const listbox = await screen.findByRole('listbox');
@@ -114,7 +114,7 @@ describe('HubTimeline', () => {
     const active = within(listbox)
       .getAllByRole('option')
       .find((option) => option.getAttribute('aria-selected') === 'true')!;
-    const linked = shownMap().querySelectorAll<HTMLElement>('[data-linked="true"]');
+    const linked = shownMap().querySelectorAll<HTMLElement>('[data-hub-slot-key][data-preview]');
     expect(linked).toHaveLength(1);
     const activeRoom = active.querySelector('.contextual-picker-item-label')!.textContent;
     expect(linked[0]!.ariaLabel?.startsWith(`${activeRoom}:`)).toBe(true);

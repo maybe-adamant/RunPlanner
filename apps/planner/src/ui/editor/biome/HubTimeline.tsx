@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 
 import type { HubAction } from '@run-planner/engine/authored-project';
 import {
@@ -40,7 +40,9 @@ import {
   type FindingMarkProps,
 } from '@planner/ui/feedback/useFindingTarget';
 import { FountainRarityEffectRow } from './FountainRarityEffectRow';
-import { HubBoardMap, HubDoorFace, type HubMapDoor } from './hub-map/HubBoardMap';
+import { roomNumberOf } from './doorSummary';
+import { HubBoardMap, HubDoorMark, type HubMapDoor } from './hub-map/HubBoardMap';
+import { useRoomMapHighlightActions, type RoomMapHighlight } from './room-map/roomMapHighlight';
 import { RoomActionPlacementPicker } from './RoomActionPlacementPicker';
 import { RoomRerolls } from './RoomRerolls';
 import { roomKindIcon } from './roomIcon';
@@ -119,18 +121,25 @@ function VisitRoomPicker({
   interaction,
   node,
   onApply,
-  onHover,
   visit,
 }: {
   readonly disabledHint: string | undefined;
   readonly interaction: WorkspaceHubActionOrderInteraction;
   readonly node: WorkspaceHubDecisionNode;
   readonly onApply: (actions: readonly HubAction[]) => void;
-  /** The room under the list's highlight, or none once the list closes. */
-  readonly onHover: (hubSlotKey: string | undefined) => void;
   readonly visit: WorkspaceHubVisit;
 }) {
   const findingTarget = useFindingTarget();
+  const mapPreview = useRoomMapHighlightActions();
+  const previewed = useRef<RoomMapHighlight | undefined>(undefined);
+  // The map previews the door under the list's highlight until the list closes.
+  const preview = (hubSlotKey: string | undefined): void => {
+    const last = previewed.current;
+    if (last !== undefined) mapPreview?.release(last);
+    const next = hubSlotKey === undefined ? undefined : ({ kind: 'hubSlot', hubSlotKey } as const);
+    previewed.current = next;
+    if (next !== undefined) mapPreview?.show(next);
+  };
   const visitOrdinal = visit.visitIndex - 1;
   const actionsWith = (hubSlotKey: string): readonly HubAction[] => {
     const room = Object.freeze({ kind: 'roomVisit' as const, hubSlotKey });
@@ -180,9 +189,9 @@ function VisitRoomPicker({
       id={`hub-visit-${visit.visitIndex}`}
       label=""
       model={declaredChoicesPicker(choices, visit.hubSlotKey)}
-      onActiveChange={(item) => onHover(item?.value)}
+      onActiveChange={(item) => preview(item?.value)}
       onOpenChange={(open) => {
-        if (!open) onHover(undefined);
+        if (!open) preview(undefined);
       }}
       onSelect={(hubSlotKey) => {
         if (hubSlotKey !== visit.hubSlotKey) onApply(actionsWith(hubSlotKey));
@@ -427,49 +436,50 @@ function FountainRow({
 /** One board door as the selected stay leaves it: cleared, or its draw and rerolls. */
 function TimelineDoor({
   door,
-  emphasis,
+  pending,
+  slot,
   spot,
+  visited,
 }: {
   readonly spot: HubMapDoor;
   readonly door: WorkspaceHubStayDoor;
-  /**
-   * `visited`: the shown visit's door; `pending`: the door a visit will enter
-   * from this board; `linked`: the picker option under its highlight.
-   */
-  readonly emphasis: readonly ('linked' | 'pending' | 'visited')[];
+  /** The door a visit will enter from this board. */
+  readonly pending: boolean;
+  readonly slot: WorkspaceHubDecisionNode['slots'][number];
+  /** The shown visit's door. */
+  readonly visited: boolean;
 }) {
   const chain = [door.firstSummary, ...door.presses.map((press) => press.summary)].join(' → ');
   const name = door.cleared
     ? `${door.label}: Cleared`
     : `${door.label}: ${door.currentSummary}${door.presses.length === 0 ? '' : ', rerolled'}`;
+  const room = slotRoom(slot);
   return (
-    <span
+    <HubDoorMark
       aria-label={name}
-      className="hub-map-marker hub-timeline-map-marker"
-      data-category={spot.category}
-      data-cleared={door.cleared || undefined}
-      data-hub-slot-key={door.hubSlotKey}
-      data-open="true"
+      as="span"
+      badge={
+        door.presses.length === 0 ? null : (
+          <span aria-hidden="true" className="room-map-point-badge">
+            <img alt="" draggable={false} src={rerollDieArtwork} />
+          </span>
+        )
+      }
+      chip={{
+        key: door.hubSlotKey,
+        label: door.label,
+        ...(room === undefined ? {} : { roomIcon: room.roomIcon, ...roomNumberOf(room) }),
+        rewards: [offerIcon(door.current)],
+      }}
+      cleared={door.cleared}
       data-room-map-overlay-control
-      data-linked={emphasis.includes('linked') || undefined}
-      data-pending={emphasis.includes('pending') || undefined}
-      data-selected-visit={emphasis.includes('visited') || undefined}
+      door={spot}
+      preview={pending}
       role="img"
-      style={spot.style}
       tabIndex={0}
-      {...hintProps(door.presses.length === 0 ? undefined : chain, undefined, name)}
-    >
-      <HubDoorFace
-        icon={offerIcon(door.current)}
-        label={spot.mapLabel}
-        {...(door.cleared ? { status: 'Cleared' } : {})}
-      />
-      {door.presses.length === 0 ? null : (
-        <span aria-hidden="true" className="hub-map-reroll-badge">
-          <img alt="" draggable={false} src={rerollDieArtwork} />
-        </span>
-      )}
-    </span>
+      taken={visited}
+      {...hintProps(door.presses.length === 0 ? undefined : chain, spot.ring, name)}
+    />
   );
 }
 
@@ -493,13 +503,12 @@ function mapView(
   part: SegmentPart,
 ): {
   readonly stay: number;
-  readonly picking?: true;
   readonly visited?: string;
   readonly pending?: string;
 } {
   if (segment === 0) return { stay: 0 };
   const visit = node.visits[segment - 1]?.hubSlotKey;
-  if (part === 'picker') return { stay: segment - 1, picking: true };
+  if (part === 'picker') return { stay: segment - 1 };
   if (part === 'rerolls')
     return { stay: segment, ...(visit === undefined ? {} : { visited: visit }) };
   if (visit !== undefined && node.stays[segment]?.doors !== undefined)
@@ -581,7 +590,6 @@ export function HubTimeline({
     if (segment !== selected || nextPart !== part)
       setSelection({ hubIdentity, segment, part: nextPart });
   };
-  const [hovered, setHovered] = useState<string>();
   // An open picker's list is portaled: its events reach the segment, its DOM does not.
   const workOn = (segment: number, event: SyntheticEvent<HTMLElement>): void => {
     const target = event.target as Element;
@@ -646,7 +654,6 @@ export function HubTimeline({
               interaction={interaction}
               node={node}
               onApply={replaceActions}
-              onHover={setHovered}
               visit={visit}
             />
             <VisitReward door={visit.door} />
@@ -709,15 +716,10 @@ export function HubTimeline({
     );
   };
   const view = mapView(node, selected, part);
+  const slotsByKey = new Map(node.slots.map((slot) => [slot.hubSlotKey, slot] as const));
   const shownDoors = new Map(
     (node.stays[view.stay]?.doors ?? []).map((door) => [door.hubSlotKey, door] as const),
   );
-  const emphasisOf = (door: WorkspaceHubStayDoor) =>
-    [
-      ...(door.hubSlotKey === view.visited ? (['visited'] as const) : []),
-      ...(door.hubSlotKey === view.pending ? (['pending'] as const) : []),
-      ...(view.picking && door.hubSlotKey === hovered ? (['linked'] as const) : []),
-    ] as const;
   return (
     <div className="room-map-workbench">
       <div className="room-map-columns hub-map-columns">
@@ -771,9 +773,11 @@ export function HubTimeline({
             return door === undefined ? null : (
               <TimelineDoor
                 door={door}
-                emphasis={emphasisOf(door)}
                 key={spot.hubSlotKey}
+                pending={door.hubSlotKey === view.pending}
+                slot={slotsByKey.get(spot.hubSlotKey)!}
                 spot={spot}
+                visited={door.hubSlotKey === view.visited}
               />
             );
           }}

@@ -257,7 +257,7 @@ describe('RouteWorkspace', () => {
     const markup = routeWorkspaceMarkup(application, 'Surface');
     expect(markup).toContain('Hub Overview');
     expect(markup).toContain('Ephyra Hub map');
-    expect(markup).toContain('data-open="true"');
+    expect(markup).toMatch(/<button[^>]*aria-pressed="true"[^>]*data-hub-slot-key=/);
     expect(markup).toContain(
       semanticOwnerControlElementId(
         createHubDecisionAddress(createBiomeAddress('Surface', 'N'), 'hub'),

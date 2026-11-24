@@ -2347,16 +2347,6 @@
   max-width: 60rem;
 }
 
-.hub-timeline-map-marker[data-plan-end='pastEnd'] {
-  opacity: 0.45;
-  filter: grayscale(0.7);
-}
-
-.hub-timeline-map-marker[data-plan-end='end'] {
-  outline: 3px solid var(--plan-end);
-  outline-offset: 2px;
-}
-
 /* Doors on the Timeline: the Doors open row's door chips, its editor and the room's last row. */
 
 .timeline-door-chips {
@@ -3022,7 +3012,9 @@ span.hub-board-status-line {
   background: rgb(255 255 255 / 2.5%);
 }
 
-.hub-door-row[data-linked='true'] {
+/* A row whose door is under the pointer takes the map row's tint, not the dashed ring. */
+.hub-door-row[data-map-pointed] {
+  outline: 0;
   background: color-mix(in srgb, var(--selection-accent) 8%, transparent);
 }
 

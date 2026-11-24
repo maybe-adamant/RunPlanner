@@ -1,4 +1,4 @@
-import { useEffect, useState, type FocusEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import type {
   WorkspaceHubDecisionNode,
@@ -11,9 +11,11 @@ import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation
 import { useFindingTarget, type FindingTargetProps } from '@planner/ui/feedback/useFindingTarget';
 import { DoorRewardEditor, NoRewardChip } from './DoorRewardEditor';
 import { FixedRoomChip } from './RoomNumberIcon';
-import { HubBoardMap, HubDoorFace, type HubMapDoor } from './hub-map/HubBoardMap';
+import { roomNumberOf, type DoorChip } from './doorSummary';
+import { HubBoardMap, HubDoorMark, type HubMapDoor } from './hub-map/HubBoardMap';
 import { useHubSlotMembership } from './hub-map/useHubSlotMembership';
 import { useMapMarkerActivation } from './hub-map/useMapMarkerActivation';
+import { useRoomMapLinks } from './room-map/roomMapHighlight';
 
 /** How long a newly opened door's row stays highlighted after the rows re-sort. */
 const recentRowMilliseconds = 1600;
@@ -30,25 +32,28 @@ function findingMarks(target: FindingTargetProps) {
   };
 }
 
-/** The first draw's icon: Overview shows the board as it is generated. */
-function firstDrawIcon(slot: WorkspaceHubSlot) {
-  if (slot.boardDoor?.offerRewardSurface.visibility !== 'visible') return undefined;
-  const rewards = slot.boardDoor.offerRewardSurface.rewards;
+/** An open door's chip: its room, then its first draw, as Overview shows the board generated. */
+function firstDrawChip(slot: WorkspaceHubSlot): DoorChip | undefined {
+  if (!slot.open) return undefined;
+  const room = (slot.boardDoor ?? slot.door)?.room ?? slot.room;
+  const surface = slot.boardDoor?.offerRewardSurface;
+  const rewards = surface?.visibility === 'visible' ? surface.rewards : [];
   const offer = rewards.length === 1 ? rewards[0]?.offer : undefined;
-  return offer === null || offer === undefined ? undefined : offerIcon(offer);
+  return {
+    key: slot.hubSlotKey,
+    label: slot.label,
+    ...(room === undefined ? {} : { roomIcon: room.roomIcon, ...roomNumberOf(room) }),
+    rewards: offer === null || offer === undefined ? [] : [offerIcon(offer)],
+  };
 }
 
 function OverviewDoor({
   door,
   interactions,
-  linked,
-  onLink,
   slot,
 }: {
   readonly door: HubMapDoor;
   readonly interactions: WorkspaceInteractionCatalog;
-  readonly linked: boolean;
-  readonly onLink: (slotKey: string | undefined) => void;
   readonly slot: WorkspaceHubSlot;
 }) {
   const membership = useHubSlotMembership({ interactions, slot });
@@ -69,66 +74,46 @@ function OverviewDoor({
         : slot.canOpen
           ? undefined
           : 'The board is full.';
-  const icon = slot.open ? firstDrawIcon(slot) : undefined;
   return (
-    <button
+    <HubDoorMark
       aria-busy={membership.pending || undefined}
       aria-disabled={membership.disabled || undefined}
       aria-label={name}
       aria-pressed={slot.open}
-      className="hub-map-marker"
-      data-category={door.category}
-      data-hub-slot-key={slot.hubSlotKey}
-      data-linked={linked || undefined}
-      data-open={slot.open}
+      as="button"
+      chip={firstDrawChip(slot)}
       data-room-map-overlay-control
-      onBlur={() => onLink(undefined)}
+      door={door}
       onFocus={() => {
-        onLink(slot.open ? slot.hubSlotKey : undefined);
         if (slot.open) membership.prepare();
       }}
-      onPointerEnter={() => onLink(slot.open ? slot.hubSlotKey : undefined)}
-      onPointerLeave={() => onLink(undefined)}
       {...pointer}
-      style={door.style}
-      {...hintProps(reason, undefined, name)}
+      {...hintProps(reason, door.ring, name)}
       type="button"
-    >
-      <HubDoorFace icon={icon} label={door.mapLabel} {...(slot.open ? {} : { status: 'Closed' })} />
-    </button>
+    />
   );
 }
 
 function DoorRow({
   interactions,
-  linked,
-  onLink,
   recent,
   slot,
 }: {
   readonly interactions: WorkspaceInteractionCatalog;
-  readonly linked: boolean;
-  readonly onLink: (slotKey: string | undefined) => void;
   readonly recent: boolean;
   readonly slot: WorkspaceHubSlot;
 }) {
   const findingTarget = useFindingTarget();
+  const mapLinks = useRoomMapLinks();
   const room = (slot.boardDoor ?? slot.door)?.room ?? slot.room;
-  const leave = (event: FocusEvent<HTMLLIElement>): void => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onLink(undefined);
-  };
   return (
     <li
       {...findingMarks(findingTarget(slot.marker.address))}
       aria-label={slot.label}
       className="hub-door-row"
       data-hub-slot-key={slot.hubSlotKey}
-      data-linked={linked || undefined}
       data-recent={recent || undefined}
-      onBlur={leave}
-      onFocus={() => onLink(slot.hubSlotKey)}
-      onPointerEnter={() => onLink(slot.hubSlotKey)}
-      onPointerLeave={() => onLink(undefined)}
+      {...mapLinks({ kind: 'hubSlot', hubSlotKey: slot.hubSlotKey })}
       tabIndex={-1}
     >
       <span className="hub-door-row-draw">{slot.drawPosition ?? ''}</span>
@@ -163,7 +148,6 @@ export function HubOverview({
   readonly node: WorkspaceHubDecisionNode;
 }) {
   const findingTarget = useFindingTarget();
-  const [linked, setLinked] = useState<string>();
   const openSlots = node.slots
     .filter((slot) => slot.open)
     .sort(
@@ -252,8 +236,6 @@ export function HubOverview({
                     <DoorRow
                       interactions={interactions}
                       key={slot.hubSlotKey}
-                      linked={linked === slot.hubSlotKey}
-                      onLink={setLinked}
                       recent={recent.key === slot.hubSlotKey}
                       slot={slot}
                     />
@@ -264,19 +246,14 @@ export function HubOverview({
           </section>
         </div>
         <HubBoardMap
-          door={(door) => {
-            const slot = slotsByKey.get(door.hubSlotKey)!;
-            return (
-              <OverviewDoor
-                door={door}
-                interactions={interactions}
-                key={door.hubSlotKey}
-                linked={linked === slot.hubSlotKey}
-                onLink={setLinked}
-                slot={slot}
-              />
-            );
-          }}
+          door={(door) => (
+            <OverviewDoor
+              door={door}
+              interactions={interactions}
+              key={door.hubSlotKey}
+              slot={slotsByKey.get(door.hubSlotKey)!}
+            />
+          )}
           gameName={node.gameName}
           hubIdentity={hubIdentity}
           label="Ephyra Hub map"

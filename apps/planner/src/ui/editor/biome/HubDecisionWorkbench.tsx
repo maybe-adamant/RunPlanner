@@ -13,6 +13,7 @@ import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import { HubOverview } from './HubOverview';
 import { HubTimeline } from './HubTimeline';
+import { RoomMapHighlightScope } from './room-map/RoomMapHighlightScope';
 import { RunStateLauncher } from './RunStateSheet';
 import { hintProps } from '@planner/ui/controls/hint';
 
@@ -205,27 +206,31 @@ export function HubDecisionWorkbench({
         id={`${titleId}-tabpanel`}
         role="tabpanel"
       >
-        <div className="hub-workbench-view">
-          {activeTab === 'overview' ? (
-            <HubOverview
-              hubIdentity={hubIdentity}
-              interactions={interactions}
-              node={node}
-              resetControl={resetBoardControl}
-            />
-          ) : (
-            <HubTimeline
-              hubIdentity={hubIdentity}
-              {...(initialSegment === undefined || navigationRevision === undefined
-                ? {}
-                : { requestedSegment: { segment: initialSegment, revision: navigationRevision } })}
-              resetControl={resetVisitsControl}
-              interactions={interactions}
-              locked={hubTarget.inert}
-              node={node}
-            />
-          )}
-        </div>
+        <RoomMapHighlightScope scope={`${hubIdentity}:${activeTab}`}>
+          <div className="hub-workbench-view">
+            {activeTab === 'overview' ? (
+              <HubOverview
+                hubIdentity={hubIdentity}
+                interactions={interactions}
+                node={node}
+                resetControl={resetBoardControl}
+              />
+            ) : (
+              <HubTimeline
+                hubIdentity={hubIdentity}
+                {...(initialSegment === undefined || navigationRevision === undefined
+                  ? {}
+                  : {
+                      requestedSegment: { segment: initialSegment, revision: navigationRevision },
+                    })}
+                resetControl={resetVisitsControl}
+                interactions={interactions}
+                locked={hubTarget.inert}
+                node={node}
+              />
+            )}
+          </div>
+        </RoomMapHighlightScope>
       </section>
     </section>
   );
