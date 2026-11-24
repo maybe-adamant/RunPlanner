@@ -55,8 +55,8 @@ export interface DoorChip {
   readonly cages?: true;
   /** A wheel offer the Vow of Forfeit would take; a door says so by its preview. */
   readonly onion?: true;
-  /** Of a door into a Fields room, the cage by its place among `rewards` that the Onion marks. */
-  readonly onionCage?: number;
+  /** The reward, by its place among `rewards`, that the Vow of Forfeit would take. */
+  readonly onionReward?: number;
 }
 
 /** Whether the chip shows the game's Onion: Forfeit would take a reward it shows. */
@@ -99,6 +99,7 @@ export function singleExitDoorChip(door: {
   readonly roomNumber?: string | undefined;
   readonly preview?: DoorPreview | undefined;
   readonly rewards?: readonly (ArtworkSource | undefined)[];
+  readonly onionReward?: number;
   readonly hidden?: true;
 }): DoorChip {
   return {
@@ -109,6 +110,7 @@ export function singleExitDoorChip(door: {
     ...(door.roomIcon === undefined ? {} : { roomIcon: door.roomIcon }),
     ...roomNumberOf(door),
     rewards: door.rewards ?? [],
+    ...(door.onionReward === undefined ? {} : { onionReward: door.onionReward }),
     ...doorPreviewOf(door),
     ...(door.hidden === undefined ? {} : { hidden: door.hidden }),
   };
@@ -146,7 +148,7 @@ export function fixedDestinationChip(
           ? {}
           : {
               preview: destination.door.preview,
-              rewards: doorRewardIcons({ door: destination.door }, 'first'),
+              ...doorChipRewards({ door: destination.door }, 'first'),
             }),
       });
   }
@@ -194,16 +196,36 @@ export function doorRewardIcon(
   return reward.rewardType === undefined ? undefined : rewardIcon(reward.rewardType);
 }
 
-/** A door's rewards as first drawn, or after its rerolls; none while hidden. */
-export function doorRewardIcons(
+/**
+ * A door's rewards as first drawn, or after its rerolls, none while hidden, with
+ * the one the Vow of Forfeit would take by its place among them.
+ */
+export function doorChipRewards(
   target: { readonly door: WorkspacePhysicalTarget['door'] },
   draw: 'first' | 'final',
-): readonly (ArtworkSource | undefined)[] {
+): Pick<DoorChip, 'rewards' | 'onionReward'> {
   const surface = target.door.offerRewardSurface;
-  if (surface.visibility === 'hidden') return [];
-  return surface.rewards.flatMap((reward) =>
-    reward.offer === null && reward.rewardType === undefined ? [] : [doorRewardIcon(reward, draw)],
+  if (surface.visibility === 'hidden') return { rewards: [] };
+  const shown = surface.rewards.filter(
+    (reward) => reward.offer !== null || reward.rewardType !== undefined,
   );
+  const onionReward = shown.findIndex((reward) => reward.onion === true);
+  return {
+    rewards: shown.map((reward) => doorRewardIcon(reward, draw)),
+    ...(onionReward < 0 ? {} : { onionReward }),
+  };
+}
+
+/** A Hub board door's Onion, on the one reward it shows where Forfeit would take it. */
+export function boardDoorOnion(
+  door:
+    | {
+        readonly offerRewardSurface: WorkspacePhysicalTarget['door']['offerRewardSurface'];
+      }
+    | undefined,
+): Pick<DoorChip, 'onionReward'> {
+  const rewards = door?.offerRewardSurface.rewards ?? [];
+  return rewards.length === 1 && rewards[0]?.onion === true ? { onionReward: 0 } : {};
 }
 
 /** The door's rewards shown without a drawn offer, by their place on the door. */
@@ -214,17 +236,6 @@ function doorFixedRewards(target: WorkspacePhysicalTarget): Pick<DoorChip, 'fixe
     reward.offer === null ? doorRewardIcon(reward, 'first') : undefined,
   );
   return fixed.some((icon) => icon !== undefined) ? { fixedRewards: fixed } : {};
-}
-
-/** The shown cage whose reward the Vow of Forfeit would take, by its place on the door's chip. */
-function doorOnionCage(target: WorkspacePhysicalTarget): Pick<DoorChip, 'onionCage'> {
-  const surface = target.door.offerRewardSurface;
-  if (surface.visibility === 'hidden') return {};
-  const shown = surface.rewards.filter(
-    (reward) => reward.offer !== null || reward.rewardType !== undefined,
-  );
-  const at = shown.findIndex((reward) => reward.onion === true);
-  return at < 0 ? {} : { onionCage: at };
 }
 
 /** A door into a Fields room shows one reward per cage, each marked by its cage. */
@@ -256,10 +267,10 @@ export function batchDoorChips(
       doorIndex: target.index,
       roomIcon: target.door.room.roomIcon,
       ...roomNumberOf(target.door.room),
-      rewards: doorRewardIcons(target, 'first'),
+      ...doorChipRewards(target, 'first'),
       ...doorPreviewOf(target.door),
       ...doorFixedRewards(target),
-      ...(doorLeadsToCages(target) ? { cages: true as const, ...doorOnionCage(target) } : {}),
+      ...(doorLeadsToCages(target) ? { cages: true as const } : {}),
       ...(doorRewardUnset(target) ? { missing: true as const } : {}),
       picked: target.selected,
       unavailable: target.physicalState === 'unavailable',
@@ -293,6 +304,27 @@ export function batchDoorChips(
   ];
 }
 
+/**
+ * A door's rewards as a press leaves them, its Onion kept on the same reward; a
+ * reward the press leaves unset drops out.
+ */
+function doorStepRewards(
+  chip: DoorChip,
+  rewards: WorkspaceDoorStep['doors'][number]['rewards'],
+): Pick<DoorChip, 'rewards' | 'onionReward'> {
+  // The chip shows every reward of the door by its place unless some waited unset.
+  const onionPlace = chip.rewards.length === rewards.length ? chip.onionReward : undefined;
+  const shown = rewards.flatMap((offer, index) => {
+    const icon = offer === null ? chip.fixedRewards?.[index] : offerIcon(offer);
+    return icon === undefined ? [] : [{ icon, onion: index === onionPlace }];
+  });
+  const onionReward = shown.findIndex((reward) => reward.onion);
+  return {
+    rewards: shown.map((reward) => reward.icon),
+    ...(onionReward < 0 ? {} : { onionReward }),
+  };
+}
+
 /** The chips as the doors stand at one step: each door's rewards and lock there. */
 export function doorChipsAt(
   chips: readonly DoorChip[],
@@ -305,11 +337,7 @@ export function doorChipsAt(
       : {
           ...chip,
           locked: door.locked === true,
-          rewards: door.rewards.flatMap((offer, index) => {
-            if (offer !== null) return [offerIcon(offer)];
-            const fixed = chip.fixedRewards?.[index];
-            return fixed === undefined ? [] : [fixed];
-          }),
+          ...doorStepRewards(chip, door.rewards),
         };
   });
 }
@@ -365,7 +393,9 @@ export function wheelOfferChips(
         rewards: reward === null ? [] : [offerIcon(reward)],
         picked: index + 1 === wheel.pickedOfferIndex,
         wheelOffer: true as const,
-        ...(offer.onion === true ? { onion: true as const } : {}),
+        ...(offer.onion === true && reward !== null
+          ? { onion: true as const, onionReward: 0 }
+          : {}),
       };
     });
 }

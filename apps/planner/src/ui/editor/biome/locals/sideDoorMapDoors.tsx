@@ -1,5 +1,5 @@
 import type { WorkspaceLocalVisitDecision } from '@planner/projections/structured-workspace';
-import { doorPreviewOf, doorRewardIcons, roomNumberOf } from '../doorSummary';
+import { doorChipRewards, doorPreviewOf, roomNumberOf } from '../doorSummary';
 import type { RoomMapSideDoor } from '../room-map/RoomMapPoints';
 
 /**
@@ -19,7 +19,7 @@ export function sideDoorMapDoors(
             label: slot.label,
             roomIcon: slot.roomIcon,
             ...roomNumberOf(slot),
-            rewards: doorRewardIcons(slot, 'final'),
+            ...doorChipRewards(slot, 'final'),
             ...doorPreviewOf(slot.door),
           },
         }

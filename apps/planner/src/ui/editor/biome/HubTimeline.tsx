@@ -41,7 +41,7 @@ import {
   type FindingMarkProps,
 } from '@planner/ui/feedback/useFindingTarget';
 import { FountainRarityEffectRow } from './FountainRarityEffectRow';
-import { doorPreviewOf, roomNumberOf } from './doorSummary';
+import { boardDoorOnion, doorPreviewOf, roomNumberOf } from './doorSummary';
 import { HubBoardMap, HubDoorMark, type HubMapDoor } from './hub-map/HubBoardMap';
 import { useRoomMapHighlightActions, type RoomMapHighlight } from './room-map/roomMapHighlight';
 import { RoomActionPlacementPicker } from './RoomActionPlacementPicker';
@@ -475,6 +475,7 @@ function TimelineDoor({
         label: door.label,
         ...(room === undefined ? {} : { roomIcon: room.roomIcon, ...roomNumberOf(room) }),
         rewards: [offerIcon(door.current)],
+        ...boardDoorOnion(slot.boardDoor),
         ...(slot.boardDoor === undefined ? {} : doorPreviewOf(slot.boardDoor)),
       }}
       cleared={door.cleared}

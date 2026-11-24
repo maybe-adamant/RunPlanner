@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type {
   WorkspaceDoorContract,
+  WorkspaceInteractionCatalog,
   WorkspaceNode,
 } from '@planner/projections/structured-workspace';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
@@ -15,6 +16,7 @@ import {
   fixedDestinationChip,
   type DoorChip,
 } from '@planner/ui/editor/biome/doorSummary';
+import { batchLeaveOptions } from '@planner/ui/editor/biome/leaveOptions';
 import {
   authorLegalTraitOffers,
   collectTestRequiredItems,
@@ -36,6 +38,25 @@ describe('door chips at a press', () => {
     };
     const [after] = doorChipsAt([chip], [{ exitKey: 'exit1', rewards: [null] }]);
     expect(after?.rewards).toEqual(['countdown.png']);
+  });
+
+  it("keeps the Onion on the reward Forfeit takes, by that reward's place", () => {
+    const chip: DoorChip = {
+      key: 'exit1',
+      label: 'Door 1',
+      rewards: ['hermes.png', 'heart.png'],
+      onionReward: 0,
+    };
+    const [after] = doorChipsAt(
+      [chip],
+      [
+        {
+          exitKey: 'exit1',
+          rewards: [{ rewardType: 'HermesUpgrade' }, { rewardType: 'MaxHealthDrop' }],
+        },
+      ],
+    );
+    expect(after?.onionReward).toBe(0);
   });
 
   it('drops a drawn reward the press leaves unset', () => {
@@ -89,7 +110,14 @@ describe('the Onion on door chips', () => {
       throw new Error('no doors into the Fields room');
     const chips = batchDoorChips(batch);
     const fields = chips.find((chip) => chip.cages === true);
-    expect(fields?.onionCage).toBe(0);
+    // Forfeit takes the first cage's Hermes, not the door's last reward.
+    expect(fields?.rewards).toHaveLength(2);
+    expect(fields?.onionReward).toBe(0);
+    const leave = batchLeaveOptions({
+      interactions: { exitSelections: new Map() } as unknown as WorkspaceInteractionCatalog,
+      node: batch,
+    }).options.find((option) => option.key === fields?.key);
+    expect(leave?.chip?.onionReward).toBe(0);
     expect(doorChipName(fields!)).toContain('Taken by the Vow of Forfeit');
     for (const other of chips.filter((chip) => chip !== fields))
       expect(doorChipName(other)).not.toContain('Forfeit');

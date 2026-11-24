@@ -838,6 +838,8 @@ export interface WorkspaceRailSelectedTarget {
   readonly reward?: WorkspaceRailReward;
   /** Every resolved reward the selected room offers, in offer order, shown on its door or not. */
   readonly roomRewards: readonly ResolvedRewardOffer[];
+  /** The reward, by its place among `roomRewards`, that the Vow of Forfeit would take. */
+  readonly onionReward?: number;
   readonly roomLabel: string;
   /** The selected room is a shop, such as a Preboss shop entered instead of its reward door. */
   readonly shop?: true;

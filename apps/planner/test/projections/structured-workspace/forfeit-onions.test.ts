@@ -115,6 +115,12 @@ describe("the game's Onion in the workspace", () => {
       return reward.onion === true && owner?.kind === 'localReward' ? [owner.slotKey] : [];
     });
     expect(onions).toEqual(['cage1']);
+    const rail = requireWorkspaceBiome(projected.workspace, 'H').rail.flatMap((entry) =>
+      entry.kind === 'node' && entry.selectedTarget?.roomNumber === '09'
+        ? [entry.selectedTarget]
+        : [],
+    );
+    expect(rail.map((target) => target.onionReward)).toEqual([0]);
   });
 
   it('carries the Onion on the Hub board door Forfeit takes once the Hub is restored', () => {

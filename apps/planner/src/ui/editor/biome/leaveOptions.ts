@@ -11,7 +11,7 @@ import {
 } from '@planner/projections/structured-workspace';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { useCommandIntent, useCommandsIntent } from '@planner/ui/controls/useCommandIntent';
-import { doorPreviewOf, doorRewardIcons, roomNumberOf, type DoorChip } from './doorSummary';
+import { doorChipRewards, doorPreviewOf, roomNumberOf, type DoorChip } from './doorSummary';
 import type { RoomMapHighlight } from './room-map/roomMapHighlight';
 import { BiomeWorkspaceContractError } from './workspaceContract';
 
@@ -137,7 +137,7 @@ export function batchLeaveOptions({
             label,
             roomIcon: target.door.room.roomIcon,
             ...roomNumberOf(target.door.room),
-            rewards: doorRewardIcons(target, 'final'),
+            ...doorChipRewards(target, 'final'),
             ...doorPreviewOf(target.door),
             ...(unavailable ? { unavailable: true } : {}),
           },

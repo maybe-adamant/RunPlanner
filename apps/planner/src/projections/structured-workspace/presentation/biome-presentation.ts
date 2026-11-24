@@ -326,15 +326,16 @@ function roomRailPresentation(
       ? rewards[0]
       : undefined;
   const reward = onlyReward === undefined ? undefined : railRewardForDoorReward(onlyReward);
+  const shown = rewards.flatMap((candidate) => {
+    const offer = candidate.rerolledOffer ?? candidate.offer;
+    return offer === null ? [] : [{ offer, onion: candidate.onion === true }];
+  });
+  const onionReward = shown.findIndex((candidate) => candidate.onion);
   return Object.freeze({
     ...(door?.preview === undefined ? {} : { preview: door.preview }),
     ...(reward === undefined ? {} : { reward }),
-    roomRewards: Object.freeze(
-      rewards.flatMap((candidate) => {
-        const offer = candidate.rerolledOffer ?? candidate.offer;
-        return offer === null ? [] : [offer];
-      }),
-    ),
+    roomRewards: Object.freeze(shown.map((candidate) => candidate.offer)),
+    ...(onionReward < 0 ? {} : { onionReward }),
     roomIcon: room.roomIcon,
     roomLabel: room.label,
     ...withRoomNumber(room),

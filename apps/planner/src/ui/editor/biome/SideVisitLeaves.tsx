@@ -23,7 +23,7 @@ import {
   candidateWaits,
 } from '@planner/ui/feedback/candidatePresentation';
 import { useFindingMark } from '@planner/ui/feedback/useFindingTarget';
-import { doorPreviewOf, doorRewardIcons, hubDoorChip, roomNumberOf } from './doorSummary';
+import { doorChipRewards, doorPreviewOf, hubDoorChip, roomNumberOf } from './doorSummary';
 import { DoorChipFace } from './DecisionWorkbench';
 import { LeavePicker } from './LeavePicker';
 import type { LeaveOption } from './leaveOptions';
@@ -150,7 +150,7 @@ function SideVisitLeaveRow({
           label: slot.label,
           roomIcon: slot.roomIcon,
           ...roomNumberOf(slot),
-          rewards: doorRewardIcons(slot, 'final'),
+          ...doorChipRewards(slot, 'final'),
           ...doorPreviewOf(slot.door),
         },
         ...base,

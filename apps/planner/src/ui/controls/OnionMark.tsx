@@ -32,7 +32,10 @@ export function OnionMark({
   );
 }
 
-/** A reward's icon, wearing the game's Onion on its corner where the Vow of Forfeit would take it. */
+/**
+ * A reward's icon, wearing the game's Onion on its corner where the Vow of Forfeit would take it.
+ * The host takes the icon's class and box; the icon fills it and the Onion overlays it.
+ */
 export function OnionArtworkIcon({
   className,
   onion,
@@ -44,7 +47,7 @@ export function OnionArtworkIcon({
 }) {
   return onion ? (
     <span className={`${className} onion-host`}>
-      <ArtworkIcon className={className} source={source} />
+      <ArtworkIcon className="onion-host-icon" source={source} />
       <OnionMark />
     </span>
   ) : (

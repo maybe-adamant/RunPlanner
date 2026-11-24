@@ -4,8 +4,8 @@ import { doorChipOnion, type DoorChip } from './doorSummary';
 
 /**
  * A door preview's icons, the game's Onion on the reward the Vow of Forfeit
- * would take: a door into a Fields room marks its cage, any other door its
- * preview's last icon, once per door as the game draws it.
+ * would take, once per door as the game draws it. A preview drawing one icon
+ * in place of the door's rewards, such as a wheel offer, carries it there.
  */
 export function DoorPreviewIcons({
   chip,
@@ -18,9 +18,12 @@ export function DoorPreviewIcons({
 }) {
   const onionAt = !doorChipOnion(chip)
     ? -1
-    : chip.cages === true && chip.onionCage !== undefined && chip.onionCage < icons.length
-      ? chip.onionCage
-      : icons.length - 1;
+    : // The preview draws the door's own rewards, or one icon standing in for them.
+      icons === chip.rewards
+      ? (chip.onionReward ?? -1)
+      : icons.length === 1
+        ? 0
+        : -1;
   return (
     <>
       {icons.map((icon, index) => (
