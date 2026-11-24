@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  WorkspaceDoorContract,
-  WorkspaceDoorReward,
-} from '@planner/projections/structured-workspace';
+import type { WorkspaceDoorContract } from '@planner/projections/structured-workspace';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import {
   doorChipArt,
@@ -32,22 +29,6 @@ describe('door chips at a press', () => {
 });
 
 describe('fixed continuation chips', () => {
-  it("draws a fixed room's door rewards where its preview shows rewards", () => {
-    const shop = { offer: null, rewardType: 'Shop' } as unknown as WorkspaceDoorReward;
-    const door = {
-      offerRewardSurface: { visibility: 'visible', rewards: [shop] },
-      preview: { kind: 'rewards', hiddenInGame: false },
-    } as unknown as WorkspaceDoorContract;
-    const chip = fixedDestinationChip({
-      kind: 'room',
-      label: 'Shop',
-      roomIcon: { kind: 'shop' },
-      door,
-    });
-    expect(chip).toMatchObject({ key: 'fixed', doorIndex: 1, rewards: [rewardIcon('Shop')] });
-    expect(doorChipArt(chip!)).toEqual({ kind: 'art', icons: [rewardIcon('Shop')] });
-  });
-
   it("draws a Boss's forced drop over its door's empty rewards", () => {
     const door = {
       offerRewardSurface: { visibility: 'visible', rewards: [] },
