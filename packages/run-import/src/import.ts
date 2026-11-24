@@ -862,10 +862,16 @@ export class RunImportWalk {
 
   /** Settles one command; false when it is refused or changes nothing. A settlement fault is reported and the command kept. */
   apply(command: ProjectCommand): boolean {
+    return this.settle(command) === 'applied';
+  }
+
+  /** Settles one command, telling a command that changes nothing from one the engine refuses. */
+  private settle(command: ProjectCommand): 'applied' | 'unchanged' | 'refused' {
     const outcome = this.authoring.apply(command);
-    if (outcome.kind !== 'applied') return false;
+    if (outcome.kind === 'refused')
+      return outcome.refusal.kind === 'unchanged' ? 'unchanged' : 'refused';
     if (outcome.fault !== undefined) this.reportFault(outcome.fault);
-    return true;
+    return 'applied';
   }
 
   private collectRequired(occurrence: OccurrenceAddress): boolean {
@@ -937,8 +943,9 @@ export class RunImportWalk {
     const { loadout } = this.record;
     const route = createRouteAddress(this.assembly.project.route.routeKey);
     if (this.catalog.routes.byKey[route.routeKey]!.initialProfile.kind === 'freshFile') return;
+    // A command the plan already satisfies, such as the route's default kit, changes nothing.
     const tryApply = (command: ProjectCommand) => {
-      if (this.apply(command)) return true;
+      if (this.settle(command) !== 'refused') return true;
       this.report('loadout', 'refused', route, command);
       return false;
     };

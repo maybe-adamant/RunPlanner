@@ -3,7 +3,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import type { RunRecord } from '../src/run-record';
 import { projectFromRunRecord, type RunImport } from '../src/import';
-import { fixture, occurrence, reward, expectReachesLastRoom } from './support/run-import';
+import {
+  fixture,
+  occurrence,
+  reward,
+  expectReachesLastRoom,
+  throughRoom,
+} from './support/run-import';
 
 describe('run import route support', () => {
   it('stops a Dream run whose visited biomes are no legal Dream itinerary', () => {
@@ -51,6 +57,34 @@ describe('run import route support', () => {
     expect(new Set(result.report.rooms?.map((room) => room.verdict))).toEqual(
       new Set(['unchecked']),
     );
+  });
+
+  it("imports a recorded loadout equal to the route's default as satisfied", () => {
+    // Each loadout command changes nothing: the plan already holds the recorded kit.
+    const record = fixture('underworld');
+    const result = projectFromRunRecord(catalog, {
+      ...throughRoom(record, 1),
+      loadout: {
+        ...record.loadout,
+        weapon: 'WeaponStaffSwing',
+        aspect: { ...record.loadout.aspect!, name: 'BaseStaffAspect' },
+        familiar: { ...record.loadout.familiar!, name: 'FrogFamiliar' },
+        keepsake: { ...record.loadout.keepsake!, name: 'ManaOverTimeRefundKeepsake' },
+      },
+    });
+    expect(result.project.route.loadout).toMatchObject({
+      weaponKey: 'WeaponStaffSwing',
+      aspectKey: 'BaseStaffAspect',
+      familiarKey: 'FrogFamiliar',
+      startingKeepsakeKey: 'ManaOverTimeRefundKeepsake',
+    });
+    expect(result.kind === 'stopped' && result.stop.area).not.toBe('loadout');
+    expect(
+      result.report.entries.filter(
+        (entry) => entry.area === 'loadout' && entry.reason === 'refused',
+      ),
+    ).toEqual([]);
+    expect(result.report.rooms?.[0]?.verdict).not.toBe('unchecked');
   });
 
   it("routes a profile's first attempt, whose run count is zero, to the Fresh File route", () => {
