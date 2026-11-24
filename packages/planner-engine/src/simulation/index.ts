@@ -542,10 +542,13 @@ export type { PhantomPlaceholderExclusion } from './generation/phantom-exit';
 export { chaosGateHosted } from './generation/additional-exits';
 export {
   DoorPreviewContractError,
+  forfeitOnions,
   resolveDoorPreview,
   runStateHidesDoorRewards,
   type DoorPreview,
   type DoorPreviewInput,
+  type ForfeitOnionOwner,
+  type ForfeitOnions,
 } from './generation/door-preview';
 export type {
   ChaosGateHostRefusal,

@@ -5,8 +5,16 @@ import type {
   ExitDoorPreview,
   RoomDeclaration,
 } from '../../catalog-schema';
+import {
+  semanticAddressKey,
+  type IncomingRewardAddress,
+  type LocalRewardAddress,
+  type OccurrenceAddress,
+  type RewardWheelOfferAddress,
+} from '../../authored-project/addresses';
 import { routeRoomDeclaration } from '../../authored-project/route-profile';
 import { requiredRewardDropKey } from '../materialization/rooms/required-reward';
+import type { BiomeRewardSimulation } from '../rewards/model';
 import type { RunStateSnapshot } from '../rewards/run-state';
 
 /**
@@ -28,6 +36,8 @@ export type DoorPreview =
       readonly forcedRewardType?: string;
       /** A held curse draws the Chaos mark over it. */
       readonly enshrouded?: true;
+      /** Forfeit would take a reward it shows: the game's Onion sub-icon. */
+      readonly onion?: true;
     }
   | {
       /** No reward and no door arrow: the game's Story mark. */
@@ -67,6 +77,8 @@ export interface DoorPreviewInput {
   readonly clockworkGoalsRemaining?: number;
   /** A held curse hides door rewards as the doors open. */
   readonly rewardsHidden: boolean;
+  /** `ForfeitOnions.door` of the destination; absent where no Forfeit preview reaches the door. */
+  readonly onion?: boolean;
 }
 
 export class DoorPreviewContractError extends Error {
@@ -127,6 +139,7 @@ function drawnPreview(
           kind: 'rewards',
           hiddenInGame: false,
           ...(forcedRewardType === undefined ? {} : { forcedRewardType }),
+          ...(input.onion === true ? { onion: true as const } : {}),
         })
       : defaultArrow === undefined
         ? Object.freeze({ kind: 'story', hiddenInGame: false })
@@ -165,4 +178,44 @@ export function runStateHidesDoorRewards(catalog: Catalog, state: RunStateSnapsh
   return state.traits.chaos.active.some(
     (curse) => catalog.chaos.curses.byKey[curse.curseKey]?.hidesDoorRewards === true,
   );
+}
+
+/** A reward a door, a Fields cage or a Ship wheel shows before it spawns. */
+export type ForfeitOnionOwner =
+  IncomingRewardAddress | LocalRewardAddress | RewardWheelOfferAddress;
+
+/**
+ * The game's Onion sub-icon (RewardPresentation.lua:278-296): a shown Boon or
+ * Hermes reward carries it while Forfeit is unspent, read at its latest
+ * preview (the doors or wheels opening, a reroll press, a Hub return).
+ */
+export interface ForfeitOnions {
+  /** One shown reward: a door's room reward, a Fields cage or a Ship wheel offer. */
+  readonly reward: (owner: ForfeitOnionOwner) => boolean;
+  /** A door into this room shows one Onion for its room reward or any of its cages. */
+  readonly door: (room: OccurrenceAddress) => boolean;
+}
+
+function roomKey(owner: Omit<OccurrenceAddress, 'kind'>): string {
+  const { routeKey, biomeKey, occurrenceId } = owner;
+  return semanticAddressKey({ kind: 'occurrence', routeKey, biomeKey, occurrenceId });
+}
+
+/** The Onions of one biome's walk, from its published Forfeit previews. */
+export function forfeitOnions(
+  rewards: Pick<BiomeRewardSimulation, 'forfeitPeeks'> | undefined,
+): ForfeitOnions {
+  const rewardKeys = new Set<string>();
+  const doorKeys = new Set<string>();
+  for (const peek of rewards?.forfeitPeeks ?? []) {
+    if (!peek.takes) continue;
+    const { origin } = peek;
+    rewardKeys.add(semanticAddressKey(origin));
+    if (origin.kind === 'incomingReward' || origin.kind === 'localReward')
+      doorKeys.add(roomKey(origin));
+  }
+  return Object.freeze({
+    reward: (owner: ForfeitOnionOwner) => rewardKeys.has(semanticAddressKey(owner)),
+    door: (room: OccurrenceAddress) => doorKeys.has(roomKey(room)),
+  });
 }

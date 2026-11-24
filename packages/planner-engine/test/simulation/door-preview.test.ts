@@ -40,6 +40,7 @@ function preview(
     readonly routeKey?: string;
     readonly clockworkGoalsRemaining?: number;
     readonly rewardsHidden?: boolean;
+    readonly onion?: boolean;
   } = {},
 ): DoorPreview {
   return resolveDoorPreview(catalog, {
@@ -51,6 +52,7 @@ function preview(
       ? {}
       : { clockworkGoalsRemaining: options.clockworkGoalsRemaining }),
     rewardsHidden: options.rewardsHidden ?? false,
+    ...(options.onion === undefined ? {} : { onion: options.onion }),
   });
 }
 
@@ -209,6 +211,26 @@ describe('door preview precedence', () => {
       kind: 'rewards',
       hiddenInGame: true,
     });
+  });
+});
+
+describe("the door's Onion", () => {
+  it('marks a reward preview, also where the game hides it (RP:278-296)', () => {
+    expect(preview('F_Combat01', 'F_Combat02', { onion: true })).toEqual({
+      ...rewards,
+      onion: true,
+    });
+    expect(preview('F_Combat01', 'F_Combat02', { onion: true, rewardsHidden: true })).toEqual({
+      kind: 'rewards',
+      hiddenInGame: true,
+      enshrouded: true,
+      onion: true,
+    });
+    expect(preview('H_Combat01', 'H_Combat02', { onion: true })).toEqual({
+      ...rewards,
+      onion: true,
+    });
+    expect(preview('F_Combat01', 'F_Combat02', { onion: false })).toEqual(rewards);
   });
 });
 
