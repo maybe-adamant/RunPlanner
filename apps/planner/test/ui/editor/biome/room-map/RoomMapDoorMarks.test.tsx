@@ -15,12 +15,14 @@ import {
 } from '@run-planner/engine/authored-project';
 import { catalog } from '@run-planner/hades2-catalog';
 import { loadUnderworldFGCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
+import { loadSurfaceNOPQProject, nBiome } from '@run-planner/test-fixtures/surface';
 import {
   createGoldenFGHIProject,
   goldenFBiome,
   goldenGBiome,
 } from '@run-planner/test-fixtures/underworld';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
+import { roomKindIcon } from '@planner/ui/editor/biome/roomIcon';
 import { renderWorkspace } from '@planner-test/support/biome-workbench';
 
 afterEach(() => cleanup());
@@ -47,8 +49,12 @@ async function selectMoment(view: View, caption: string): Promise<void> {
   throw new Error(`no moment ${caption}`);
 }
 
-async function roomTimeline(project: ProjectDocument, room: OccurrenceAddress): Promise<View> {
-  const view = renderWorkspace(project, 'Underworld', room.biomeKey);
+async function roomTimeline(
+  project: ProjectDocument,
+  room: OccurrenceAddress,
+  routeKey: 'Underworld' | 'Surface' = 'Underworld',
+): Promise<View> {
+  const view = renderWorkspace(project, routeKey, room.biomeKey);
   act(() => {
     view.application.store.dispatch(semanticOwnerFocused(room));
   });
@@ -65,6 +71,16 @@ const roomOf = (view: View, room: OccurrenceAddress) =>
     .topology!.occurrences.find((occurrence) => occurrence.occurrenceId === room.occurrenceId)!;
 
 describe('room map door marks', () => {
+  it("shows the Pre-Hub's exit into the Hub by the Hub's icon in its ring", async () => {
+    const room = createOccurrenceAddress(nBiome, createOccurrenceId('surface-n-prehub'));
+    await roomTimeline(loadSurfaceNOPQProject(), room, 'Surface');
+    const exit = within(map()).getByRole('img', { name: 'Hub' });
+    expect(exit.hasAttribute('data-ring')).toBe(false);
+    expect(exit.querySelector('.room-map-door-face img')?.getAttribute('src')).toBe(
+      roomKindIcon({ kind: 'hub', biomeKey: 'N' }),
+    );
+  });
+
   it('unlocks a locked door from its mark', async () => {
     const room = createOccurrenceAddress(goldenGBiome, createOccurrenceId('golden-g-b1-e1'));
     const project = applyProjectCommand(createGoldenFGHIProject(), catalog, {

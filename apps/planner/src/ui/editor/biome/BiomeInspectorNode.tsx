@@ -18,6 +18,7 @@ import {
   batchDoorChips,
   batchDoorFindingOwners,
   batchDoorsStatus,
+  hubReturnChip,
   roomNumberOf,
 } from './doorSummary';
 import { HubDecisionWorkbench } from './HubDecisionWorkbench';
@@ -307,9 +308,18 @@ function roomTimelineDoors({
     }
     case 'topologyOwned': {
       const phantom = node.room.phantomExit;
+      // The Hub a Hub visit's main room returns to, or the Pre-Hub enters, through its Door 1.
+      const hub =
+        node.hubReturn === undefined
+          ? outgoing.hubEntry
+          : node.hubReturn.kind === 'hub'
+            ? node.hubReturn.hub
+            : undefined;
       return {
         ...(phantom === undefined
-          ? {}
+          ? hub === undefined
+            ? {}
+            : { summary: { chips: [hubReturnChip(hub)] } }
           : {
               summary: {
                 chips: [

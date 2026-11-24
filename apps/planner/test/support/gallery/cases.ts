@@ -815,6 +815,13 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('N', 'surface-n-prehub'),
   },
   {
+    id: 'leave-into-hub',
+    label: 'Ephyra PreHub left into its Hub: its exit shows the Hub',
+    shows: ['leave row', 'Hub exit mark'],
+    project: loadSurfaceNOPQCheckpoint,
+    target: room('N', 'surface-n-prehub'),
+  },
+  {
     id: 'side-visit-repeat',
     label: 'Ephyra main room whose later side visit repeats an earlier one',
     shows: ['side-visit Leave rows', 'already visited finding'],
