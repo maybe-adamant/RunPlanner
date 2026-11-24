@@ -61,7 +61,23 @@ arrows).
    doors resolve like any other. Only a door with no room yet or one the catalog
    does not model shows its room without a preview.
 
-Later passes: sub-icons (Onion, Contract), the Meta store backing.
+7. **Onion (Vow of Forfeit), owner-settled 2026-11-24.**
+   - The engine adds an `onion` fact to each door's preview, and to each
+     Fields cage and Ship wheel offer. It comes from the existing Forfeit
+     peek, which mirrors RewardPresentation.lua:278-296.
+   - Everywhere a door shows (map ring, door chip, rail, Hub doors, and doors
+     the game hides), the reward stays and gets a small onion sub-icon in the
+     game's `SubIcon_Onion` art.
+   - The door-reward and wheel-offer pickers mark each option that would be
+     taken. A collapsed picker reads as the reward icon, then an arrow, then
+     the Onion icon, instead of the "(Red Onion)" text.
+   - The wheel offer table drops its full-text rewards for icon cells, like
+     the doors table.
+
+Dropped on purpose: the Contract sub-icon (the player sets the Contract while
+editing that room), the Boss/Miniboss/Preboss sub-icons (the room badge
+already shows the room), the Meta store glow, and the Fated List and pin
+icons (outside progress).
 
 ## Tracker
 
@@ -73,3 +89,4 @@ Later passes: sub-icons (Onion, Contract), the Meta store backing.
 | 4 Docs         | done  | Audit exit-preview rows; workspace map door paragraph and rail line                    |
 | 5 Review       | done  | Independent reviews of the catalog-engine slice and the planner and no-fallback slices |
 | 6 No fallbacks | done  | Boss drop on Preboss doors; next-biome, Hub and hidden return doors via the engine     |
+| 7 Onion        | todo  |                                                                                        |
