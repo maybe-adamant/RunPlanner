@@ -81,12 +81,12 @@ icons (outside progress).
 
 ## Tracker
 
-| Step           | State | Notes                                                                                  |
-| -------------- | ----- | -------------------------------------------------------------------------------------- |
-| 1 Catalog      | done  | Exit, room, Hub slot and side-door preview facts; map-checked                          |
-| 2 Engine       | done  | `resolveDoorPreview` + `runStateHidesDoorRewards`; planner passes `door.preview`       |
-| 3 Planner      | done  | One preview drawing for marks, chips and rail; fixed links; hidden marks               |
-| 4 Docs         | done  | Audit exit-preview rows; workspace map door paragraph and rail line                    |
-| 5 Review       | done  | Independent reviews of the catalog-engine slice and the planner and no-fallback slices |
-| 6 No fallbacks | done  | Boss drop on Preboss doors; next-biome, Hub and hidden return doors via the engine     |
-| 7 Onion        | todo  |                                                                                        |
+| Step           | State | Notes                                                                                                         |
+| -------------- | ----- | ------------------------------------------------------------------------------------------------------------- |
+| 1 Catalog      | done  | Exit, room, Hub slot and side-door preview facts; map-checked                                                 |
+| 2 Engine       | done  | `resolveDoorPreview` + `runStateHidesDoorRewards`; planner passes `door.preview`                              |
+| 3 Planner      | done  | One preview drawing for marks, chips and rail; fixed links; hidden marks                                      |
+| 4 Docs         | done  | Audit exit-preview rows; workspace map door paragraph and rail line                                           |
+| 5 Review       | done  | Independent reviews of the catalog-engine slice and the planner and no-fallback slices                        |
+| 6 No fallbacks | done  | Boss drop on Preboss doors; next-biome, Hub and hidden return doors via the engine                            |
+| 7 Onion        | doing | Engine: `forfeitOnions` + `DoorPreview.onion`; planner carries `onion` on doors, cages, wheel offers; UI next |
