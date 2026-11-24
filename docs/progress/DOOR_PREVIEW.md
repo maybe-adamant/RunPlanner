@@ -56,15 +56,20 @@ arrows).
 4. **Docs.** Correct REWARD_GAME_DATA_AUDIT's exit-preview row. Update the
    map door paragraph in STRUCTURED_EDITOR_WORKSPACE.
 5. **Review.** An independent review of the catalog and engine slice.
+6. **No fallbacks.** Every door goes through the engine's preview: a Preboss's
+   door shows its Boss's forced drop, and the next-biome, Hub and hidden return
+   doors resolve like any other. Only a door with no room yet or one the catalog
+   does not model shows its room without a preview.
 
 Later passes: sub-icons (Onion, Contract), the Meta store backing.
 
 ## Tracker
 
-| Step      | State | Notes                                                                            |
-| --------- | ----- | -------------------------------------------------------------------------------- |
-| 1 Catalog | done  | Exit, room, Hub slot and side-door preview facts; map-checked                    |
-| 2 Engine  | done  | `resolveDoorPreview` + `runStateHidesDoorRewards`; planner passes `door.preview` |
-| 3 Planner | done  | One preview drawing for marks, chips and rail; fixed links; hidden marks         |
-| 4 Docs    | done  | Audit exit-preview rows; workspace map door paragraph and rail line              |
-| 5 Review  | todo  |                                                                                  |
+| Step           | State | Notes                                                                              |
+| -------------- | ----- | ---------------------------------------------------------------------------------- |
+| 1 Catalog      | done  | Exit, room, Hub slot and side-door preview facts; map-checked                      |
+| 2 Engine       | done  | `resolveDoorPreview` + `runStateHidesDoorRewards`; planner passes `door.preview`   |
+| 3 Planner      | done  | One preview drawing for marks, chips and rail; fixed links; hidden marks           |
+| 4 Docs         | done  | Audit exit-preview rows; workspace map door paragraph and rail line                |
+| 5 Review       | todo  |                                                                                    |
+| 6 No fallbacks | done  | Boss drop on Preboss doors; next-biome, Hub and hidden return doors via the engine |

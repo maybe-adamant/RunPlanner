@@ -273,17 +273,20 @@ its doors open and dimmed while shut, with the room on its corner as its
 number, toned by realm, or its icon where the room is named. The engine
 resolves each door's preview from game facts in the game's own order, and the
 mark, the door's Timeline chips and the rail draw that one value: the room's
-rewards (a Trial's two gods share the ring; a door into a Fields room is a chip
-of its cages' rewards in draw order instead of a ring), a Clockwork goal door's
+rewards (a Trial's two gods share the ring; a Preboss's door shows its Boss's
+drop; a door into a Fields room is a chip of its cages' rewards in draw order
+instead of a ring), a Clockwork goal door's
 countdown, the Story mark, or the arrow a door draws in place of a reward
 (ahead, up or down). Clarity beats fidelity: where the game draws nothing the
 plan could show (a Pre-Hub's way into the Hub, a Postboss's way into the next
 biome, the Chaos Gate, the Contract and Anomaly exits), the destination room
 stands in the ring. Where the game hides what the plan knows (a hidden door
-type, an Ephyra side door, a reward under its source room's arrow, a door
-opened under the Enshrouded curse), the mark still shows it, with a small
-hidden-in-game mark or the curse's mark; the marking is presentation only and
-never changes what is asked or which findings fire. Every preview keeps its room badge, which alone tells Ship and
+type, an Ephyra side door or hidden return door, a reward under its source
+room's arrow, a door opened under the Enshrouded curse), the mark still shows
+it, with a small hidden-in-game mark or the curse's mark; the marking is
+presentation only and never changes what is asked or which findings fire. Every
+door goes through that one preview; only a door whose room is not set yet, or
+one the catalog does not model, shows its room without one. Every preview keeps its room badge, which alone tells Ship and
 summit rooms apart behind their arrows. The ring keeps its exit kind's or Hub
 rating's colour and carries the lock, reroll, hidden and selection states;
 door order stays in the doors table. A room-map door mark that would
