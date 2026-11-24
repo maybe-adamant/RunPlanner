@@ -23,6 +23,8 @@ export interface ContextualPickerItem<T> {
   readonly status?: string;
   /** Entries left in the counted store the choice draws from. */
   readonly count?: number;
+  /** A reward Forfeit would take here: the game's Onion. */
+  readonly onion?: true;
   /** Up to two reason lines, most direct first. */
   readonly explanations?: readonly string[];
 }
@@ -124,6 +126,7 @@ function pickerItem<T>(option: ContextualOption<T>, keyFor: (value: T) => string
     ...(status === undefined ? {} : { status }),
     // An unavailable option's reason explains it; a bag count there would only mislead.
     ...(option.count === undefined || option.state === 'impossible' ? {} : { count: option.count }),
+    ...(option.onion === undefined ? {} : { onion: option.onion }),
     ...(option.explanations === undefined
       ? {}
       : { explanations: Object.freeze(option.explanations.map((reason) => reason.message)) }),

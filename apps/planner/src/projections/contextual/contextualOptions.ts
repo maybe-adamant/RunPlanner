@@ -47,12 +47,15 @@ export interface ContextualOption<T> {
   readonly explanations?: readonly CandidateExplanation[];
   /** Entries of this choice its counted store still holds. */
   readonly count?: number;
+  /** A reward Forfeit would take here: the game's Onion. */
+  readonly onion?: true;
 }
 
 export interface ContextualOptionPresentation {
   readonly label: string;
   readonly category?: string;
   readonly count?: number;
+  readonly onion?: true;
   /** Domain-specific, typed reasons supplied by its application projector. */
   readonly explanations?: readonly CandidateExplanation[];
   readonly selected: boolean;
@@ -1415,6 +1418,7 @@ export function createContextualOptionResolver(catalog: Catalog): ContextualOpti
             selected: display.selected,
             ...(explanations.length === 0 ? {} : { explanations }),
             ...(display.count === undefined ? {} : { count: display.count }),
+            ...(display.onion === undefined ? {} : { onion: display.onion }),
           });
         }),
       );

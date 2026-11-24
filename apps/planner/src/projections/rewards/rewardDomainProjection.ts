@@ -12,6 +12,8 @@ export interface PreparedRewardDomainOption {
 }
 
 export interface ProjectedRewardDomainOption extends PreparedRewardDomainOption {
+  /** A reward type Forfeit would take here: the game's Onion. */
+  readonly onion?: true;
   readonly evaluation: ProjectCandidateEvaluation;
   readonly offerEvaluation: ProjectCandidateEvaluation;
   readonly supportingOffer: ResolvedRewardOffer;

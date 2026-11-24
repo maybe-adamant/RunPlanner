@@ -2,6 +2,7 @@ import {
   countedRewardTypeDomain,
   type CountedRewardDraw,
   encounterPhaseCandidateSupportForProjectEvaluationAssembly,
+  forfeitOnionCandidateForProjectEvaluationAssembly,
   type ProjectCandidateQuery,
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
@@ -128,6 +129,31 @@ function countedRewardTypesFor(
   return domain;
 }
 
+/** Marks each reward type the engine says Forfeit would take at a door, cage or wheel offer. */
+function withForfeitOnions(
+  assembly: ProjectEvaluationAssembly,
+  owner: RewardDomainCandidateOwner,
+  domain: ProjectedRewardDomain,
+): ProjectedRewardDomain {
+  if (
+    owner.kind !== 'incomingReward' &&
+    owner.kind !== 'localReward' &&
+    owner.kind !== 'rewardWheelOffer'
+  )
+    return domain;
+  const forfeit = forfeitOnionCandidateForProjectEvaluationAssembly(assembly, owner.address);
+  if (forfeit === undefined || !domain.types.some((option) => forfeit.takes(option.key)))
+    return domain;
+  return Object.freeze({
+    ...domain,
+    types: Object.freeze(
+      domain.types.map((option) =>
+        forfeit.takes(option.key) ? Object.freeze({ ...option, onion: true as const }) : option,
+      ),
+    ),
+  });
+}
+
 function rewardDomainFor(
   core: CandidateProjectionCore,
   cache: RewardDomainCache,
@@ -148,7 +174,9 @@ function rewardDomainFor(
   if (existing !== undefined) return existing;
   const pending = core
     .projectOptionsCooperatively(candidateKey, offers, rewardQueries(owner, offers))
-    .then((candidates) => projectRewardDomain(prepared, candidates))
+    .then((candidates) =>
+      withForfeitOnions(core.assembly, owner, projectRewardDomain(prepared, candidates)),
+    )
     .finally(() => {
       projectPending?.delete(pendingKey);
     });

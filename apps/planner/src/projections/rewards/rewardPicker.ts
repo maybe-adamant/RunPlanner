@@ -330,6 +330,7 @@ export function createRewardPickerProjection(
             selected: source.key === selectedValue,
             ...(explanations === undefined ? {} : { explanations }),
             ...(count === undefined ? {} : { count }),
+            ...(step === 'type' && source.onion === true ? { onion: true as const } : {}),
           };
         },
         offerKey,
