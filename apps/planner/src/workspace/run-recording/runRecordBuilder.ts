@@ -897,17 +897,18 @@ function untakenDoorCageRewards(
 function store(room: RoomSaves, entered: SavedRoom): RunRecordStore | undefined {
   const stock = entered.store;
   if (stock === undefined || stock.length === 0) return undefined;
-  // Every room rolls the Well and Shrine chances (RunLogic.lua:630-636); a Shop room keeps its own stock.
+  // The settled copy of the room shows whether the store's object spawned.
+  const settled = (room.departure ?? room.postReward?.currentRoom)?.spawnedStore;
+  // Every room rolls the Well and Shrine chances (RunLogic.lua:630-636), and a forced
+  // store spawns without its roll (RoomLogic.lua:4893-4926); a Shop room keeps its own stock.
   const kind =
     entered.chosenRewardType === 'Shop'
       ? 'worldShop'
-      : entered.surfaceShop
+      : entered.surfaceShop || settled?.shrine === true
         ? 'hermesShrine'
-        : entered.wellShop
+        : entered.wellShop || settled?.well === true
           ? 'well'
           : 'worldShop';
-  // The settled copy of the room shows whether the store's object spawned.
-  const settled = (room.departure ?? room.postReward?.currentRoom)?.spawnedStore;
   const base = {
     kind,
     stock: stock.map(stockOption),
@@ -1020,7 +1021,8 @@ function wellPurchases(
 
 function pool(room: RoomSaves, soldBefore: number, soldAfter: number): RunRecordPool | undefined {
   const offered = room.departure?.sellOptions;
-  if (offered === undefined || !room.entry.currentRoom.sellShop) return undefined;
+  const spawned = room.entry.currentRoom.sellShop || room.departure?.spawnedStore?.pool === true;
+  if (offered === undefined || !spawned) return undefined;
   const sales = whole(soldAfter - soldBefore) ?? 0;
   const present = new Set(offered.map((slot) => slot.slot));
   const highest = Math.max(0, ...present);

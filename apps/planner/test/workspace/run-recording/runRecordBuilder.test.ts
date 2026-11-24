@@ -249,12 +249,92 @@ describe('run record builder', () => {
             store: stock,
             ...(spawned === undefined
               ? {}
-              : { spawnedStore: { well: false, shrine: spawned, items: false } }),
+              : { spawnedStore: { well: false, shrine: spawned, items: false, pool: false } }),
           }),
         }),
       ]).rooms[0]?.store?.spawned;
     // Stock is rolled with no anchor check: a room with no Shrine anchor holds stock it never offers.
     expect([visit(false), visit(true), visit(undefined)]).toEqual([false, true, undefined]);
+  });
+
+  describe('a store forced into a room with no chance roll', () => {
+    const spawned = (store: 'well' | 'shrine' | 'pool') => ({
+      spawnedStore: {
+        well: store === 'well',
+        shrine: store === 'shrine',
+        items: false,
+        pool: store === 'pool',
+      },
+    });
+
+    it('records a spawned Hermes Shrine and its delayed purchase', () => {
+      const stock = [
+        { slot: 1, name: 'RandomLoot', boosted: false, purchased: false },
+        { slot: 2, name: 'MaxHealthDrop', boosted: false, purchased: false },
+      ];
+      const record = buildRunRecord([
+        save({ history: [], current: room('O_Combat05', { store: stock }) }),
+        save({
+          history: ['O_Combat05'],
+          current: room('O_Combat06'),
+          departure: room('O_Combat05', {
+            ...spawned('shrine'),
+            store: [{ ...stock[0]!, purchased: true, roomDelay: 3 }, stock[1]!],
+          }),
+          run: { surfaceShopPurchases: 1 },
+        }),
+      ]);
+      expect(record.rooms[0]?.store).toEqual({
+        kind: 'hermesShrine',
+        stock: [
+          { slot: 1, name: 'RandomLoot' },
+          { slot: 2, name: 'MaxHealthDrop' },
+        ],
+        spawned: true,
+        purchases: [{ slot: 1, delivery: 'delayed', delay: 3 }],
+        purchaseCount: 1,
+      });
+    });
+
+    it('records a spawned Stygian Well and its purchase', () => {
+      const stock = [
+        { slot: 1, name: 'TemporaryMoveSpeedTrait', boosted: false, purchased: false },
+      ];
+      const record = buildRunRecord([
+        save({ history: [], current: room('F_Combat12', { store: stock }) }),
+        save({
+          history: ['F_Combat12'],
+          current: room('F_Combat13'),
+          departure: room('F_Combat12', { ...spawned('well'), store: [] }),
+          run: { wellShopPurchases: { TemporaryMoveSpeedTrait: 1 } },
+        }),
+      ]);
+      expect(record.rooms[0]?.store).toMatchObject({
+        kind: 'well',
+        spawned: true,
+        purchases: [{ slot: 1 }],
+      });
+    });
+
+    it('records a spawned Pool of Purging and its sale', () => {
+      const record = buildRunRecord([
+        save({ history: [], current: room('F_Combat12') }),
+        save({
+          history: ['F_Combat12'],
+          current: room('F_Combat13'),
+          departure: room('F_Combat12', {
+            ...spawned('pool'),
+            sellOptions: [{ slot: 1, name: 'AphroditeManaBoon' }],
+          }),
+          run: { traitsSold: 1 },
+        }),
+      ]);
+      expect(record.rooms[0]?.pool).toEqual({
+        slots: [{ slot: 1, name: 'AphroditeManaBoon' }],
+        soldSlots: [2],
+        sales: 1,
+      });
+    });
   });
 
   it('places World Shop purchases by the slots their options leave empty', () => {

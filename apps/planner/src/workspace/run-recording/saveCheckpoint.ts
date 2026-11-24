@@ -230,13 +230,15 @@ export interface SavedRoom {
   readonly surfaceShop: boolean;
   readonly sellShop: boolean;
   /**
-   * The store's object spawned: the `WellShop` or `SurfaceShop` obstacle, or a
-   * Shop's `Store.SpawnedStoreItems`. Stock alone is rolled with no anchor check.
+   * The store's object spawned: the `WellShop`, `SurfaceShop` or `SellTraitShop`
+   * obstacle, or a Shop's `Store.SpawnedStoreItems`. Stock alone is rolled with no
+   * anchor check, and a forced store spawns without its chance roll.
    */
   readonly spawnedStore?: {
     readonly well: boolean;
     readonly shrine: boolean;
     readonly items: boolean;
+    readonly pool: boolean;
   };
   /** `SpentRerolls`: screen rerolls by the rerolled screen's id. */
   readonly spentRerolls?: Readonly<Record<string, number>>;
@@ -490,6 +492,7 @@ function room(value: LuaValue | undefined): SavedRoom | undefined {
       items:
         isTable(value.Store) &&
         (isTable(value.Store.SpawnedStoreItems) || Array.isArray(value.Store.SpawnedStoreItems)),
+      pool: isTable(value.SellTraitShop),
     },
     olympusEagleSpawn: value.OlympusEagleSpawn === true,
     ...optional('lockEncounter', text(value.LockExtraExitsWithEncounter)),

@@ -119,6 +119,7 @@ describe('save checkpoint extraction', () => {
       well: false,
       shrine: false,
       items: false,
+      pool: false,
     });
     expect(
       extractSaveCheckpoint(spawned, true, NO_SAVED_VALUES, NO_WEAPONS).departure?.spawnedStore,
@@ -126,6 +127,41 @@ describe('save checkpoint extraction', () => {
       well: true,
       shrine: false,
       items: false,
+      pool: false,
+    });
+  });
+
+  it('reads a spawned Shrine or Pool of Purging from its obstacle when its chance did not roll', () => {
+    const save = sample('underworld-062');
+    const run = save.globals.CurrentRun as LuaTable;
+    const history = run.RoomHistory as readonly LuaTable[];
+    // A forced store spawns its obstacle without its chance roll (RoomLogic.lua:4908-4926).
+    const forced = {
+      ...save,
+      globals: {
+        ...save.globals,
+        CurrentRun: {
+          ...run,
+          RoomHistory: [
+            ...history.slice(0, -1),
+            {
+              ...history.at(-1)!,
+              SurfaceShopChanceSuccess: false,
+              SellShopChanceSuccess: false,
+              SurfaceShop: {},
+              SellTraitShop: {},
+            },
+          ],
+        },
+      },
+    };
+    const departure = extractSaveCheckpoint(forced, true, NO_SAVED_VALUES, NO_WEAPONS).departure;
+    expect(departure).toMatchObject({ surfaceShop: false, sellShop: false });
+    expect(departure?.spawnedStore).toEqual({
+      well: false,
+      shrine: true,
+      items: false,
+      pool: true,
     });
   });
 
