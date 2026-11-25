@@ -214,22 +214,6 @@ export function RoomMapColumn({
     heroSideDoor !== undefined &&
     markers.sideDoors.some((marker) => marker.slotKey === heroSideDoor) &&
     sideDoors.some((door) => door.slotKey === heroSideDoor);
-  // A map shown larger than its frame opens on the way out taken, else on Melinoë, else the entry.
-  const focus =
-    doors.find((door) => chipFor(door.doorIndex)?.picked === true) ??
-    (chaosChip?.picked === true ? markers.chaosGate : undefined) ??
-    (contractChip?.picked === true ? exits?.contractExit : undefined) ??
-    wheelSpots?.find((spot) => spot.chip.picked === true)?.at ??
-    (heroAtSideDoor
-      ? markers.sideDoors.find((marker) => marker.slotKey === heroSideDoor)
-      : undefined) ??
-    (live?.hero === undefined ? undefined : roomMapPlace(live.hero, calibration, shownFlip)) ??
-    (live?.entry === undefined ? undefined : roomMapPlace(live.entry, calibration, shownFlip)) ??
-    (placements?.entryId === undefined
-      ? markers.entries.length === 1
-        ? markers.entries[0]
-        : undefined
-      : markers.entries.find((entry) => entry.id === placements.entryId));
   // A mark with an editor at the moment shown is a button opening it; else a picture.
   const markElement = (
     part: RoomMapMarkPart | undefined,
@@ -274,7 +258,6 @@ export function RoomMapColumn({
       <RoomMapViewport
         asset={asset}
         controlsPlacement="collapsible-overlay"
-        focus={focus}
         key={roomIdentity}
         mirrored={shownFlip}
         overlay={
