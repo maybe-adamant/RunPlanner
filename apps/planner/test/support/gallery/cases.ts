@@ -574,6 +574,15 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('F', 'golden-f-start'),
   },
   {
+    id: 'onion-start-loadout',
+    label: 'Onion: the starting reward picker, the Hermes and Boon Forfeit would take marked',
+    shows: ['Loadout', 'starting reward picker', 'Onion'],
+    project: () => stockTestProject(underForfeit(createGoldenFGHProject(), 'Underworld')),
+    target: room('F', 'golden-f-start'),
+    panel: 'loadout',
+    openPicker: 'Starting reward',
+  },
+  {
     id: 'onion-board',
     label: 'Onion: the Hub board door whose Hermes Forfeit would take',
     shows: ['Hub board', 'Onion'],

@@ -142,14 +142,51 @@ try {
       failed = true;
       console.error(`No gallery case matches ${options.filter}`);
     }
+    // Room below the last case, so it too scrolls to the top of the window.
+    await page.evaluate(() => {
+      globalThis.document.body.style.paddingBottom = '100vh';
+    });
     for (const { id, error } of cases) {
       if (error !== null) {
         failed = true;
         console.error(`[${width}] ${id} failed: ${error.split('\n')[0]}`);
       }
-      const section = page.locator(`[data-gallery-case="${id}"]`);
-      await section.screenshot({ path: join(directory, `${id}.png`), animations: 'disabled' });
+      // The case's box, grown to take in a picker it opened past its edge; at the top of the
+      // window, so the picker opens downward as it does in the app.
+      const clip = await page.$eval(`[data-gallery-case="${id}"]`, async (section) => {
+        section.scrollIntoView({ block: 'start' });
+        await new Promise((done) =>
+          globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(done)),
+        );
+        const box = section.getBoundingClientRect();
+        const edges = { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
+        for (const trigger of section.querySelectorAll('[aria-expanded="true"][aria-controls]')) {
+          const opened = globalThis.document
+            .getElementById(trigger.getAttribute('aria-controls'))
+            ?.getBoundingClientRect();
+          if (opened === undefined) continue;
+          edges.top = Math.min(edges.top, opened.top);
+          edges.left = Math.min(edges.left, opened.left);
+          edges.right = Math.max(edges.right, opened.right);
+          edges.bottom = Math.max(edges.bottom, opened.bottom);
+        }
+        return {
+          x: edges.left + globalThis.scrollX,
+          y: edges.top + globalThis.scrollY,
+          width: edges.right - edges.left,
+          height: edges.bottom - edges.top,
+        };
+      });
+      await page.screenshot({
+        path: join(directory, `${id}.png`),
+        clip,
+        fullPage: true,
+        animations: 'disabled',
+      });
     }
+    await page.evaluate(() => {
+      globalThis.document.body.style.paddingBottom = '';
+    });
     if (options.full)
       await page.screenshot({ path: join(directory, 'gallery.png'), fullPage: true });
     await page.close();

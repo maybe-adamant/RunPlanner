@@ -7,6 +7,7 @@ import { createApplication, type PlannerApplication } from '@planner/composition
 import { projectFindingLabels, walkStopOpening } from '@planner/projections/evaluationProjection';
 import {
   findingSelected,
+  routePanelSelected,
   semanticOwnerFocused,
   semanticOwnerOpened,
 } from '@planner/state/editorSessionSlice';
@@ -26,6 +27,7 @@ import { WorkspaceStageContext } from '@planner/ui/editor/workspaceStage';
 import { FindingTargetScope } from '@planner/ui/feedback/useFindingTarget';
 import { ProjectFindings } from '@planner/ui/feedback/EvaluationFeedback';
 import { RemovedActionsNotice } from '@planner/ui/feedback/RemovedActionsNotice';
+import { RouteLoadoutPanel } from '@planner/ui/shell/RouteLoadoutPanel';
 import { buildGalleryProject, galleryTargetOwner, type GalleryCase } from './galleryCase';
 
 type CaseView = 'timeline' | 'overview';
@@ -49,6 +51,12 @@ function openCaseApplication(entry: GalleryCase, view: CaseView): PlannerApplica
     const workspace = application.selectStructuredWorkspace(application.store.getState());
     const stop = walkStopOpening(workspace?.walkStop, entry.target.biomeKey);
     if (stop !== undefined) application.store.dispatch(findingSelected(stop));
+    return application;
+  }
+  if (entry.panel === 'loadout' && view === 'timeline') {
+    application.store.dispatch(
+      routePanelSelected({ routeKey: project.route.routeKey, panel: { kind: 'loadout' } }),
+    );
     return application;
   }
   if (view === 'overview') {
@@ -119,19 +127,27 @@ function CaseWorkspace({
               route={workspace.route}
             />
           )}
-          {activePanel.kind === 'loadout' ? (
-            <p data-gallery-panel="loadout">Loadout panel</p>
-          ) : null}
-          <div className="editor-panel-content" data-editor-layout="biome">
-            <WorkspaceStageContext.Provider value={workspace.stage}>
-              <BiomeWorkspace
-                biome={biome}
-                focusByOwner={workspace.focusByOwner}
+          {activePanel.kind === 'loadout' && project !== undefined ? (
+            <div className="editor-panel-content" data-editor-layout="loadout">
+              <RouteLoadoutPanel
+                catalog={catalog}
                 interactions={workspace.interactions}
-                runStateLaunchers={workspace.runStateLaunchers}
+                project={project}
+                workspaceRoute={workspace.route}
               />
-            </WorkspaceStageContext.Provider>
-          </div>
+            </div>
+          ) : (
+            <div className="editor-panel-content" data-editor-layout="biome">
+              <WorkspaceStageContext.Provider value={workspace.stage}>
+                <BiomeWorkspace
+                  biome={biome}
+                  focusByOwner={workspace.focusByOwner}
+                  interactions={workspace.interactions}
+                  runStateLaunchers={workspace.runStateLaunchers}
+                />
+              </WorkspaceStageContext.Provider>
+            </div>
+          )}
         </div>
       </div>
       {entry.edit === undefined ? null : (
@@ -169,6 +185,16 @@ class CaseBoundary extends Component<
       </pre>
     );
   }
+}
+
+/** The Loadout panel's picker its field label names. */
+function loadoutPicker(root: HTMLElement | null, name: string): HTMLButtonElement | null {
+  const label = [
+    ...(root?.querySelectorAll<HTMLLabelElement>('.route-overview label[for]') ?? []),
+  ].find((candidate) => candidate.textContent?.trim() === name);
+  return label === undefined
+    ? null
+    : (root?.querySelector<HTMLButtonElement>(`button#${CSS.escape(label.htmlFor)}`) ?? null);
 }
 
 // Built once per case and view, outside render, so Strict Mode's repeated renders reuse it.
@@ -238,7 +264,7 @@ function OpenedCase({
       window.clearTimeout(stop);
     };
   }, [entry, view]);
-  // A case showing a live thing's verbs, or a Leave row's picker, opens its list, then a verb's values, as a user would.
+  // A case showing a live thing's verbs, a Leave row's or a Loadout picker, opens its list, then a verb's values, as a user would.
   const pickerOpened = useRef(false);
   useEffect(() => {
     if (view !== 'timeline' || pickersClosed || entry.openPicker === undefined) return;
@@ -247,9 +273,10 @@ function OpenedCase({
     let verbOpened = verb === undefined;
     const timer = window.setInterval(() => {
       if (!pickerOpened.current) {
-        const trigger = frame.current?.querySelector<HTMLButtonElement>(
-          `:is(.timeline-live-row, .timeline-leave-row, .hub-segment) button[aria-label="${CSS.escape(name)}"]`,
-        );
+        const trigger =
+          frame.current?.querySelector<HTMLButtonElement>(
+            `:is(.timeline-live-row, .timeline-leave-row, .hub-segment) button[aria-label="${CSS.escape(name)}"]`,
+          ) ?? loadoutPicker(frame.current, name);
         if (trigger === null || trigger === undefined) return;
         pickerOpened.current = true;
         trigger.click();

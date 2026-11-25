@@ -37,6 +37,8 @@ export interface GalleryCase {
    */
   readonly commands?: readonly GalleryStep[];
   readonly target: GalleryTarget;
+  /** The case opens the route's Loadout panel, as its navigation does, in place of its target. */
+  readonly panel?: 'loadout';
   /** The case also shows its room's or Hub's Overview under its Timeline, such as inventories. */
   readonly overview?: true;
   /** A room case opens this room tab in place of its Timeline, such as its Side Rooms. */
@@ -45,7 +47,10 @@ export interface GalleryCase {
   readonly doorsExpanded?: true;
   /** A room case opens its Not reached yet rows. */
   readonly notReachedExpanded?: true;
-  /** A room case opens the verbs of the live thing, or the Leave row picker, of this name on its Timeline. */
+  /**
+   * The case opens the verbs of the live thing, or the Leave row picker, of this name on its
+   * Timeline, or the picker of this name on its Loadout panel.
+   */
   readonly openPicker?: string;
   /** With `openPicker`, the verb whose values the list then shows. */
   readonly openVerb?: string;
