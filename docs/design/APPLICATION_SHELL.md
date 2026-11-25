@@ -366,9 +366,12 @@ narrows, the panel navigation folds first, then the biome rail, and only then
 does the room drop to its narrow band. A pin holds while the room keeps its
 medium band, so folding is never forced sooner; an automatically folded panel
 list or rail still opens over the room but cannot be pinned until there is room
-again. Bands and folds follow the space the editor has rather than the window,
-so app scale and each fold hand their width on; the stylesheet owns the
-breakpoints.
+again. A room's or the Hub's map sits beside its controls only while it keeps
+one readable minimum width there; narrower, or on a window taller than wide, it
+stacks above them at full width. Bands, folds and stacking follow the space the
+editor has rather than the window, so app scale and each fold hand their width
+on; the stylesheet owns the breakpoints, the stacking ones derived from that one
+minimum.
 
 ### Route
 
