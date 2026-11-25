@@ -320,8 +320,12 @@ selected moment places her in the room. The door an Ephyra room is left back
 through (a main room's entry door, a side room's door to its main room) shows
 the room's hidden door as the simulation settles it: its placeholder room and
 reward, dimmed. Images support zoom and
-pan; Fit shows the whole room and is the least zoom, since zooming out would show nothing
-more and crowd the marks, which keep their size. Close/Escape returns focus to the invoking control when it still
+pan. Marks keep their size, so a map is never shown smaller than one readable size
+shared by every map: Fit shows the whole room where the frame is at least that large,
+and a smaller frame shows the room at the readable size, opened centred on the way out
+taken, else on Melinoë, else on the room's entry (a Hub board on the visited or pending
+door, else its middle), to be panned. That size is the least zoom and the zoom steps
+count from it, so a step looks the same in any frame. Close/Escape returns focus to the invoking control when it still
 exists. Visibility and zoom belong to the local host, not the project: edits
 within that host keep the reference, changing its room image resets the zoom,
 and a new host cannot inherit another room's open reference. Images, including

@@ -54,6 +54,7 @@ function nudged(
  */
 export function HubBoardMap({
   door,
+  focus,
   gameName,
   hubIdentity,
   label,
@@ -61,6 +62,8 @@ export function HubBoardMap({
 }: {
   /** The mark of one declared door, or nothing where the map shows none. */
   readonly door: (door: HubMapDoor) => ReactNode;
+  /** The slot whose door a board shown larger than its frame opens on; absent, its middle. */
+  readonly focus?: string | undefined;
   readonly gameName: string;
   /** A different Hub never inherits this map's pan and zoom. */
   readonly hubIdentity: string;
@@ -68,6 +71,15 @@ export function HubBoardMap({
   readonly slots: readonly WorkspaceHubSlot[];
 }) {
   const calibration = roomMapCalibrations[gameName];
+  const markerOf = (slot: WorkspaceHubSlot) =>
+    calibration === undefined || slot.mapDoor === undefined
+      ? undefined
+      : nudged(
+          roomMapPosition(slot.mapDoor, calibration),
+          calibration,
+          markerNudges[slot.hubSlotKey],
+        );
+  const focusSlot = slots.find((slot) => slot.hubSlotKey === focus);
   return (
     <section aria-label={label} className="hub-map-overview room-map-column">
       <RoomMapKey
@@ -80,13 +92,15 @@ export function HubBoardMap({
       <RoomMapViewport
         asset={roomMapAssetFor(gameName)}
         controlsPlacement="collapsible-overlay"
+        focus={focusSlot === undefined ? undefined : markerOf(focusSlot)}
         key={hubIdentity}
         overlay={
           <div aria-label={`${label} doors`} className="room-map-marker-layer" role="group">
             {calibration === undefined
               ? null
               : slots.map((slot) => {
-                  if (slot.mapDoor === undefined) return null;
+                  const marker = markerOf(slot);
+                  if (marker === undefined) return null;
                   return door({
                     hubSlotKey: slot.hubSlotKey,
                     rating: communityCombatRating(slot.hubSlotKey),
@@ -97,11 +111,7 @@ export function HubBoardMap({
                       ...(slot.roomNumber === undefined ? {} : { roomNumber: slot.roomNumber }),
                       rewards: [],
                     },
-                    marker: nudged(
-                      roomMapPosition(slot.mapDoor, calibration),
-                      calibration,
-                      markerNudges[slot.hubSlotKey],
-                    ),
+                    marker,
                   });
                 })}
           </div>

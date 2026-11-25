@@ -199,6 +199,70 @@ describe('RoomMapViewport', () => {
     expect(stage.hasAttribute('data-pannable')).toBe(false);
   });
 
+  it('opens a frame narrower than the readable size there, centred on its focus', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(180);
+    render(
+      <RoomMapViewport
+        asset={{
+          gameName: 'H_Combat04',
+          imageName: 'H_Combat04',
+          src: '/m.webp',
+          isPlaceholder: false,
+        }}
+        focus={{ left: 75, top: 20 }}
+        title="Combat 04"
+      />,
+    );
+    const image = screen.getByRole('img', { name: 'Map of Combat 04' });
+    Object.defineProperties(image, {
+      naturalWidth: { value: 2560 },
+      naturalHeight: { value: 1440 },
+    });
+    fireEvent.load(image);
+    const scroll = screen.getByRole('region', { name: 'Pan map of Combat 04' });
+    const frame = image.parentElement!;
+    // Fit would be 320 wide; the map shows at its readable 448 instead, at 100%.
+    expect([frame.style.width, frame.style.height]).toEqual(['448px', '252px']);
+    expect(screen.getByRole('status').textContent).toBe('100%');
+    expect(scroll.hasAttribute('data-pannable')).toBe(true);
+    // 75% of 448 is 336, centred in 320; 20% of 252 is 50.4, held at the top.
+    expect([scroll.scrollLeft, scroll.scrollTop]).toEqual([128, 0]);
+
+    // Steps stay relative to the readable size, and Fit returns to it on the focus.
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(frame.style.width).toBe('560px');
+    scroll.scrollLeft = 0;
+    fireEvent.click(screen.getByRole('button', { name: 'Fit' }));
+    expect(frame.style.width).toBe('448px');
+    expect([scroll.scrollLeft, scroll.scrollTop]).toEqual([128, 0]);
+  });
+
+  it('keeps a frame wider than the readable size at its Fit, whatever its focus', () => {
+    render(
+      <RoomMapViewport
+        asset={{
+          gameName: 'H_Combat04',
+          imageName: 'H_Combat04',
+          src: '/m.webp',
+          isPlaceholder: false,
+        }}
+        focus={{ left: 90, top: 90 }}
+        title="Combat 04"
+      />,
+    );
+    const image = screen.getByRole('img', { name: 'Map of Combat 04' });
+    Object.defineProperties(image, {
+      naturalWidth: { value: 2560 },
+      naturalHeight: { value: 1440 },
+    });
+    fireEvent.load(image);
+    const scroll = screen.getByRole('region', { name: 'Pan map of Combat 04' });
+    expect(image.parentElement?.style.width).toBe('500px');
+    expect(scroll.hasAttribute('data-pannable')).toBe(false);
+    expect([scroll.scrollLeft, scroll.scrollTop]).toEqual([0, 0]);
+  });
+
   it('preserves the center when zooming reveals a scrollbar that changes the fit size', () => {
     const { scroll, frame } = renderMap(600, 800);
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));

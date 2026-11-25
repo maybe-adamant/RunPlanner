@@ -11,7 +11,16 @@ import type { RoomMapAsset } from './roomMapAssets';
 import { hintProps } from '@planner/ui/controls/hint';
 import { useMapZoomShortcuts } from './useMapZoomShortcuts';
 
-/** A map image shows its whole room at 100%, its Fit; zooming only enlarges it. */
+/**
+ * The least size a map shows at, in CSS pixels: the image fits this box at the least. Marks
+ * keep their size, so a map shown smaller would crowd them. It sits just under a map's Fit
+ * beside its controls in a 1440px window, so only a narrower panel enlarges a map past Fit.
+ */
+const readableSize = { width: 448, height: 252 } as const;
+/**
+ * 100% is the map at its Fit, or at the readable size where Fit is smaller; zooming only
+ * enlarges it.
+ */
 const minimumZoom = 100;
 const maximumZoom = 400;
 const zoomSteps = [minimumZoom, 125, 150, 200, 250, 300, maximumZoom];
@@ -25,6 +34,7 @@ export function RoomMapViewport({
   toolbarEnd,
   controlsPlacement = 'toolbar',
   mirrored = false,
+  focus,
   viewportOverlay,
 }: {
   readonly asset: RoomMapAsset | undefined;
@@ -39,6 +49,11 @@ export function RoomMapViewport({
   readonly mirrored?: boolean;
   /** Fixed beside overlaid controls, outside the image's pan/zoom space. */
   readonly viewportOverlay?: ReactNode;
+  /**
+   * Where the map opens centred, in percent of the image, when it shows larger than its
+   * frame; absent, its middle.
+   */
+  readonly focus?: { readonly left: number; readonly top: number } | undefined;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const panRef = useRef<
@@ -68,6 +83,10 @@ export function RoomMapViewport({
     readonly width: number;
   }>();
   const [zoom, setZoom] = useState(100);
+  /** Bumped to re-apply a centre when the displayed size does not change. */
+  const [recentred, setRecentred] = useState(0);
+  const openedRef = useRef(false);
+  const shownSizeRef = useRef<{ readonly height: number; readonly width: number }>(undefined);
   const [controlsExpanded, setControlsExpanded] = useState(false);
 
   useEffect(() => {
@@ -89,16 +108,21 @@ export function RoomMapViewport({
     viewportSize.height === 0
       ? undefined
       : Math.min(viewportSize.width / imageSize.width, viewportSize.height / imageSize.height);
-  const displayedImageSize =
+  const baseScale =
     fittedScale === undefined || imageSize === undefined
       ? undefined
+      : Math.max(
+          fittedScale,
+          Math.min(readableSize.width / imageSize.width, readableSize.height / imageSize.height),
+        );
+  // At Fit the size rounds down, so the image never overflows its frame.
+  const size = zoom <= 100 && baseScale === fittedScale ? Math.floor : Math.round;
+  const displayedImageSize =
+    baseScale === undefined || imageSize === undefined
+      ? undefined
       : {
-          height: (zoom <= 100 ? Math.floor : Math.round)(
-            imageSize.height * fittedScale * (zoom / 100),
-          ),
-          width: (zoom <= 100 ? Math.floor : Math.round)(
-            imageSize.width * fittedScale * (zoom / 100),
-          ),
+          height: size(imageSize.height * baseScale * (zoom / 100)),
+          width: size(imageSize.width * baseScale * (zoom / 100)),
         };
   const canPan =
     displayedImageSize !== undefined &&
@@ -152,26 +176,47 @@ export function RoomMapViewport({
 
   const displayedWidth = displayedImageSize?.width;
   const displayedHeight = displayedImageSize?.height;
+  const openingX = focus === undefined ? 0.5 : focus.left / 100;
+  const openingY = focus === undefined ? 0.5 : focus.top / 100;
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
+    if (scroll === null || displayedWidth === undefined || displayedHeight === undefined) return;
+    const shown = shownSizeRef.current;
+    // The map opens on its focus; a resized frame keeps the point it was centred on.
+    if (zoomCenterRef.current === undefined && !openedRef.current) {
+      zoomCenterRef.current = { x: openingX, y: openingY };
+    } else if (
+      zoomCenterRef.current === undefined &&
+      shown !== undefined &&
+      (shown.width !== displayedWidth || shown.height !== displayedHeight)
+    ) {
+      zoomCenterRef.current = {
+        x: (scroll.scrollLeft + Math.min(scroll.clientWidth, shown.width) / 2) / shown.width,
+        y: (scroll.scrollTop + Math.min(scroll.clientHeight, shown.height) / 2) / shown.height,
+      };
+    }
+    openedRef.current = true;
+    shownSizeRef.current = { width: displayedWidth, height: displayedHeight };
     const center = zoomCenterRef.current;
-    if (
-      scroll === null ||
-      center === undefined ||
-      displayedWidth === undefined ||
-      displayedHeight === undefined
-    )
-      return;
+    if (center === undefined) return;
     // A newly visible scrollbar can change the fit size during this zoom.
     if (viewportSize?.width !== scroll.clientWidth || viewportSize.height !== scroll.clientHeight) {
       setViewportSize({ width: scroll.clientWidth, height: scroll.clientHeight });
       return;
     }
     const view = center.view ?? { x: scroll.clientWidth / 2, y: scroll.clientHeight / 2 };
-    scroll.scrollLeft = Math.max(0, center.x * displayedWidth - view.x);
-    scroll.scrollTop = Math.max(0, center.y * displayedHeight - view.y);
+    const within = (value: number, room: number) => Math.max(0, Math.min(room, value));
+    scroll.scrollLeft = within(
+      center.x * displayedWidth - view.x,
+      displayedWidth - scroll.clientWidth,
+    );
+    scroll.scrollTop = within(
+      center.y * displayedHeight - view.y,
+      displayedHeight - scroll.clientHeight,
+    );
     zoomCenterRef.current = undefined;
-  }, [displayedWidth, displayedHeight, viewportSize]);
+    // The focus is read when the map opens or resets; a later one leaves the view alone.
+  }, [displayedWidth, displayedHeight, viewportSize, recentred, openingX, openingY]);
 
   const startPan = (event: PointerEvent<HTMLDivElement>) => {
     const scroll = scrollRef.current;
@@ -217,13 +262,11 @@ export function RoomMapViewport({
     }
   };
 
+  /** Back to 100%, centred where the map opens. */
   const fit = () => {
-    zoomCenterRef.current = undefined;
+    zoomCenterRef.current = { x: openingX, y: openingY };
     setZoom(100);
-    const scroll = scrollRef.current;
-    if (scroll === null) return;
-    scroll.scrollLeft = 0;
-    scroll.scrollTop = 0;
+    setRecentred((count) => count + 1);
   };
 
   const zoomSurfaceRef = useMapZoomShortcuts({

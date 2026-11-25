@@ -792,6 +792,7 @@ export function HubTimeline({
               />
             );
           }}
+          focus={view.visited ?? view.pending}
           gameName={node.gameName}
           hubIdentity={hubIdentity}
           label={`Hub at ${segmentLabel(view.stay)}`}
