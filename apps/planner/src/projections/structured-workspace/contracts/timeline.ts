@@ -515,8 +515,6 @@ export interface WorkspaceLiveMapMoment {
  * keeps the engine's precision, exact or arranged, though the map draws both alike.
  */
 export interface WorkspaceLiveMap {
-  /** Where the room is entered. */
-  readonly entry?: import('@run-planner/engine/simulation').RoomMapSpot;
   readonly moments: readonly (WorkspaceLiveMapMoment & {
     readonly entry: import('@run-planner/engine/simulation').LiveMapMoment['entry'];
   })[];

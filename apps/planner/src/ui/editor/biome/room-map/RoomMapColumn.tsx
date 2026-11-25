@@ -24,7 +24,6 @@ import { doorChipName, type DoorChip } from '../doorSummary';
 import type { TimelineDoorPart } from '../TimelineDoors';
 import {
   ContractDoorMark,
-  RoomMapArrival,
   RoomMapNumber,
   RoomMapLegend,
   RoomMapSideDoors,
@@ -109,14 +108,13 @@ export function RoomMapColumn({
   /** The room's doors as its Timeline shows them; the Overview's map has none. */
   readonly chips?: readonly DoorChip[] | undefined;
   /**
-   * The room at the moment shown: where it is entered, where Melinoë stands and what stands
-   * in it, each at its spot. It takes the place of the planned stock, occupants and entry;
-   * the doors and the wheel stay the map's own.
+   * The room at the moment shown: where Melinoë stands and what stands in it, each at its
+   * spot. It takes the place of the planned stock and occupants; the entry, the doors and the
+   * wheel stay the map's own.
    */
   readonly live?:
     | {
         readonly biomeKey: string;
-        readonly entry?: RoomMapSpot;
         /** Absent once the room is left, or where the walk reached no moment of the room. */
         readonly hero?: RoomMapSpot;
         readonly things: readonly WorkspaceLiveMapThing[];
@@ -268,7 +266,6 @@ export function RoomMapColumn({
             role="group"
           >
             <RoomMapSpots
-              {...(heroAtSideDoor || live !== undefined ? { away: true } : {})}
               markers={markers}
               {...(placements === undefined
                 ? {}
@@ -279,16 +276,6 @@ export function RoomMapColumn({
                     },
                   })}
             />
-            {live?.entry === undefined ? null : (
-              <span
-                aria-label="Entry"
-                className="room-map-entry"
-                role="img"
-                style={position(roomMapPlace(live.entry, calibration, shownFlip))}
-              >
-                <RoomMapArrival />
-              </span>
-            )}
             {live?.hero === undefined || heroAtSideDoor ? null : (
               <span
                 aria-label="Melinoë"

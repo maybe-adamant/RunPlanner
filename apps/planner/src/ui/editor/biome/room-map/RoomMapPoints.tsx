@@ -69,19 +69,16 @@ const unplanned: RoomMapPlacements = Object.freeze({
 
 /**
  * Anchors, Fields points and entries: a ring at each anchor or point with what
- * stands there, and Melinoë at the entry. While the entry is picked, each
+ * stands there, and the arrival mark at the entry, on Overview and Timeline alike. While the entry is picked, each
  * entry it can pick shows its number; while the game picks among several,
  * each shows `?`. While a Fields slot is placed, each free point it can take
  * shows its number. Each standing Shop or pedestal item stands plainly on its
  * point, marked Shop or Contract where the room holds both.
  */
 export function RoomMapSpots({
-  away = false,
   markers,
   placements = unplanned,
 }: {
-  /** Melinoë stands elsewhere in the room, so no entry shows her. */
-  readonly away?: boolean;
   readonly markers: RoomMapMarkers;
   readonly placements?: RoomMapPlacements;
 }) {
@@ -110,7 +107,6 @@ export function RoomMapSpots({
   const eligible = new Set(placements.entryEligible);
   // Picking shows every entry it can pick, numbered; otherwise the settled entry alone, or the tie.
   const entryMark = (id: number): { readonly mark?: string } | undefined => {
-    if (away && picking === undefined) return undefined;
     if (picking !== undefined) {
       if (!eligible.has(id) && picking.id !== id) return undefined;
       const number = placements.entryNumbers.get(id);

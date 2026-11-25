@@ -609,7 +609,6 @@ export function OccurrenceWorkbench({
                 : {
                     live: {
                       biomeKey: room.address.biomeKey,
-                      ...(liveMap.entry === undefined ? {} : { entry: liveMap.entry }),
                       ...(liveMoment?.hero === undefined ? {} : { hero: liveMoment.hero }),
                       ...(liveMoment?.foe === undefined ? {} : { foe: liveMoment.foe }),
                       things: liveMoment?.things ?? [],

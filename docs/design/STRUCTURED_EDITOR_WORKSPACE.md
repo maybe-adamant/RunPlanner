@@ -631,8 +631,9 @@ rail and from its Timeline row. Doors
 opened and leaving the room show the room as it is left. The live things replace
 the planned stock and occupants; the doors, the Ship wheel and the Fields cage
 points stay the map's own marks, a cage's point holding its caged reward. The
-room's entry and Melinoë are separate marks: the entry is a fixed arrival mark
-where the room is entered, and Melinoë stands where the engine places her at the
+room's entry and Melinoë are separate marks: the entry is the Overview's own
+arrival mark, at the point the room is entered from, and Melinoë starts where
+the entry sets her down and then stands where the engine places her at the
 moment. From the entry on she stands somewhere at every moment: in a fight and
 after a boss's defeat she keeps her last spot, drawn as assumed; once the room is
 left she is undrawn. A spot the game picks

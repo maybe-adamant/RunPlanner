@@ -882,7 +882,6 @@ export function projectRoomLive(input: {
         placed === undefined
           ? null
           : Object.freeze({
-              ...(placed.entry === undefined ? {} : { entry: placed.entry }),
               moments: Object.freeze(
                 placed.moments.map((moment) =>
                   Object.freeze({ entry: moment.entry, ...mapMoment(moment) }),
