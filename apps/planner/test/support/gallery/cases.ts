@@ -2022,6 +2022,22 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('G', 'golden-g-b2-e1'),
   },
   {
+    id: 'doors-table-anomaly-locked',
+    label: 'Doors table with an Anomaly taken and a locked door: their cells line up',
+    shows: ['locked door', 'Anomaly', 'door table'],
+    project: loadUnderworldGAnomalyRosterCheckpoint,
+    commands: [
+      (project) => ({
+        kind: 'ReplaceLockedExit',
+        occurrence: occurrenceAddress(project, 'G', 'golden-g-b2-e1'),
+        exitKey: 'exit3',
+        locked: true,
+      }),
+    ],
+    doorsExpanded: true,
+    target: room('G', 'golden-g-b2-e1'),
+  },
+  {
     id: 'door-reroll',
     label: 'Door reroll',
     shows: ['door reroll'],
