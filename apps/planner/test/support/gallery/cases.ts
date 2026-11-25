@@ -2006,8 +2006,9 @@ export const galleryCases: readonly GalleryCase[] = [
   },
   {
     id: 'room-map-locked-enshrouded',
-    label: 'Locked door opened under the Enshrouded curse: its lock wins the corner',
-    shows: ['locked door', 'Enshrouded mark', 'door mark'],
+    label:
+      'Locked door opened under the Enshrouded curse: its lock wins the corner, the doors table shows both',
+    shows: ['locked door', 'Enshrouded mark', 'door mark', 'door table'],
     project: enshroudedChaosProject,
     commands: [
       (project) => ({
@@ -2017,6 +2018,7 @@ export const galleryCases: readonly GalleryCase[] = [
         locked: true,
       }),
     ],
+    doorsExpanded: true,
     target: room('G', 'golden-g-b2-e1'),
   },
   {
@@ -2794,7 +2796,7 @@ export const galleryCases: readonly GalleryCase[] = [
   {
     id: 'hub-board-door-corners',
     label:
-      'Hub board after its first visit: the visited door by its visit, a rerolled door by its die',
+      'Hub board after its first visit: each door by its room number, a rerolled door by its die',
     shows: ['Hub board', 'door corners'],
     project: loadSurfaceNProject,
     commands: [
