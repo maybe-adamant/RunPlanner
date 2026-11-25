@@ -61,7 +61,10 @@ export interface GalleryCase {
   readonly gap?: { readonly index?: number; readonly open: boolean };
   /** A room case opens its Timeline legend. */
   readonly legendOpen?: true;
-  /** A room case works on its Timeline's room action row at this index, so its map shows that row. */
+  /**
+   * A room case works on its Timeline's room action row at this index, a Hub case on its reroll
+   * press at this index, so its map shows that moment.
+   */
   readonly mapRow?: number;
   /** An Overview case opens its Overview picker of this accessible name. */
   readonly openOverviewPicker?: string;

@@ -337,13 +337,15 @@ function OpenedCase({
       window.clearTimeout(stop);
     };
   }, [entry, pickersClosed, view]);
-  // A case showing its map at a Timeline row focuses that row as working on it does.
+  // A case showing its map at a Timeline row, or a Hub reroll, focuses it as working on it does.
   useEffect(() => {
     if (view !== 'timeline' || entry.mapRow === undefined) return;
     const index = entry.mapRow;
     const timer = window.setInterval(() => {
       const row = frame.current?.querySelectorAll<HTMLElement>(
-        '.room-action-list > li[data-room-action-key]',
+        entry.target.kind === 'hub'
+          ? '.hub-segment .room-rerolls-list button'
+          : '.room-action-list > li[data-room-action-key]',
       )[index];
       if (row === undefined) return;
       window.clearInterval(timer);

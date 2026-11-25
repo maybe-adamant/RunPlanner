@@ -91,6 +91,7 @@ import {
 } from '@run-planner/test-fixtures/underworld';
 import {
   loadSurfaceNOPProject,
+  loadSurfaceNProject,
   placeDueHermesShrineDeliveries,
   surfaceNForfeitHubBoardProject,
   surfaceShrineDeliveriesProject,
@@ -2004,6 +2005,21 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('G', 'golden-g-b1-e1'),
   },
   {
+    id: 'room-map-locked-enshrouded',
+    label: 'Locked door opened under the Enshrouded curse: its lock wins the corner',
+    shows: ['locked door', 'Enshrouded mark', 'door mark'],
+    project: enshroudedChaosProject,
+    commands: [
+      (project) => ({
+        kind: 'ReplaceLockedExit',
+        occurrence: occurrenceAddress(project, 'G', 'golden-g-b2-e1'),
+        exitKey: 'exit2',
+        locked: true,
+      }),
+    ],
+    target: room('G', 'golden-g-b2-e1'),
+  },
+  {
     id: 'door-reroll',
     label: 'Door reroll',
     shows: ['door reroll'],
@@ -2773,6 +2789,41 @@ export const galleryCases: readonly GalleryCase[] = [
         };
       },
     ],
+    target: hub('N', 1),
+  },
+  {
+    id: 'hub-board-door-corners',
+    label:
+      'Hub board after its first visit: the visited door by its visit, a rerolled door by its die',
+    shows: ['Hub board', 'door corners'],
+    project: loadSurfaceNProject,
+    commands: [
+      {
+        kind: 'ReplaceManualArcanaSelection',
+        route: createRouteAddress('Surface'),
+        arcanaKeys: ['DoorReroll'],
+      },
+      (project) => {
+        const surfaceHub = createHubDecisionAddress(createBiomeAddress('Surface', 'N'), 'hub');
+        const index = rerollAppendIndex(project, {
+          kind: 'hubStay',
+          hub: surfaceHub,
+          precedingVisitCount: 1,
+        });
+        if (index === undefined) throw new Error('the N Hub has no reroll position');
+        return {
+          kind: 'InsertHubReroll',
+          hub: surfaceHub,
+          hubSlotKey: 'combat03',
+          reward: {
+            rewardType: 'Boon',
+            payload: { kind: 'BoonSource', source: 'AphroditeUpgrade' },
+          },
+          index,
+        };
+      },
+    ],
+    mapRow: 1,
     target: hub('N', 1),
   },
   {
