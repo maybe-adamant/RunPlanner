@@ -85,6 +85,22 @@ describe('RoomMapViewport', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fit' }));
     expect(image.parentElement?.style.width).toBe('500px');
   });
+  it('zooms from Fit up to four times, never below Fit', () => {
+    renderMap();
+    const zoomOut = screen.getByRole('button', { name: 'Zoom out' });
+    expect(screen.getByText('100%')).toBeTruthy();
+    expect(zoomOut).toHaveProperty('disabled', true);
+    const shown: (string | null)[] = [];
+    for (let count = 0; count < 7; count++) {
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+      shown.push(screen.getByRole('status').textContent);
+    }
+    expect(shown).toEqual(['125%', '150%', '200%', '250%', '300%', '400%', '400%']);
+    for (let count = 0; count < 6; count++) fireEvent.click(zoomOut);
+    expect(screen.getByText('100%')).toBeTruthy();
+    expect(zoomOut).toHaveProperty('disabled', true);
+  });
+
   it.each([0.5, 2])('keeps map dragging aligned at %s app scale', (scale) => {
     const { scroll, stage } = renderMap();
     vi.spyOn(scroll, 'getBoundingClientRect').mockReturnValue(
@@ -171,8 +187,8 @@ describe('RoomMapViewport', () => {
     expect(scroll.scrollLeft).toBeCloseTo(170);
     expect(scroll.scrollTop).toBe(0);
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-    expect(scroll.scrollLeft).toBeCloseTo(240);
-    expect(scroll.scrollTop).toBeCloseTo(19);
+    expect(scroll.scrollLeft).toBeCloseTo(310);
+    expect(scroll.scrollTop).toBeCloseTo(50);
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     expect(scroll.scrollLeft).toBeCloseTo(170);
     expect(scroll.scrollTop).toBe(0);
@@ -194,9 +210,9 @@ describe('RoomMapViewport', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-    expect(frame.style.width).toBe('505px');
-    expect(frame.style.height).toBe('674px');
-    expect([scroll.scrollLeft, scroll.scrollTop]).toEqual([2.5, 144.5]);
+    expect(frame.style.width).toBe('578px');
+    expect(frame.style.height).toBe('770px');
+    expect([scroll.scrollLeft, scroll.scrollTop]).toEqual([39, 192.5]);
   });
 });
 
@@ -304,14 +320,14 @@ describe('RoomMapViewport zoom shortcuts', () => {
     for (let count = 0; count < 6; count++) {
       fireEvent.keyDown(document.body, { key: '=', ctrlKey: true });
     }
-    expect(timeline!.zoom()).toBe('200%');
+    expect(timeline!.zoom()).toBe('400%');
     expect(within(timeline!.viewport).getByRole('button', { name: 'Zoom in' })).toHaveProperty(
       'disabled',
       true,
     );
     expect(fireEvent.keyDown(document.body, { key: '=', ctrlKey: true })).toBe(false);
     expect(fireEvent.wheel(timeline!.scroll, { ctrlKey: true, deltaY: -100 })).toBe(false);
-    expect(timeline!.zoom()).toBe('200%');
+    expect(timeline!.zoom()).toBe('400%');
     expect(appScale()).toBe('1');
   });
 });

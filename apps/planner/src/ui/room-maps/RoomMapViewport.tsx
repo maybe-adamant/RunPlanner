@@ -11,9 +11,10 @@ import type { RoomMapAsset } from './roomMapAssets';
 import { hintProps } from '@planner/ui/controls/hint';
 import { useMapZoomShortcuts } from './useMapZoomShortcuts';
 
-const minimumZoom = 50;
-const maximumZoom = 200;
-const zoomStep = 25;
+/** A map image shows its whole room at 100%, its Fit; zooming only enlarges it. */
+const minimumZoom = 100;
+const maximumZoom = 400;
+const zoomSteps = [minimumZoom, 125, 150, 200, 250, 300, maximumZoom];
 
 export function RoomMapViewport({
   asset,
@@ -145,7 +146,9 @@ export function RoomMapViewport({
     setZoom(next);
   };
   const steppedZoom = (direction: 1 | -1) =>
-    Math.min(maximumZoom, Math.max(minimumZoom, zoom + direction * zoomStep));
+    direction > 0
+      ? (zoomSteps.find((step) => step > zoom) ?? maximumZoom)
+      : (zoomSteps.findLast((step) => step < zoom) ?? minimumZoom);
 
   const displayedWidth = displayedImageSize?.width;
   const displayedHeight = displayedImageSize?.height;

@@ -320,7 +320,8 @@ selected moment places her in the room. The door an Ephyra room is left back
 through (a main room's entry door, a side room's door to its main room) shows
 the room's hidden door as the simulation settles it: its placeholder room and
 reward, dimmed. Images support zoom and
-pan, and Close/Escape returns focus to the invoking control when it still
+pan; Fit shows the whole room and is the least zoom, since zooming out would show nothing
+more and crowd the marks, which keep their size. Close/Escape returns focus to the invoking control when it still
 exists. Visibility and zoom belong to the local host, not the project: edits
 within that host keep the reference, changing its room image resets the zoom,
 and a new host cannot inherit another room's open reference. Images, including
