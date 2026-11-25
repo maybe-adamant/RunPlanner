@@ -36,4 +36,33 @@ describe('room map stacking', () => {
     expect(stackingWidths).toHaveLength(2);
     for (const sum of stackingWidths) expect(sum.at(-1)).toBe(minimum);
   });
+
+  // Stacked, a map is no wider than the minimum it stacked at, so it never grows as the
+  // window narrows; a window taller than wide stacks it the same way.
+  it('caps a stacked map at the minimum', () => {
+    const columns = stackedBlocks(css).flatMap((block) =>
+      [...block.matchAll(/\.room-map-column \{([^}]*)\}/g)].map(([, rule]) => rule!),
+    );
+    // Both stacking widths and the room rule for a window taller than wide, which the Hub shares.
+    expect(columns).toHaveLength(3);
+    for (const rule of columns) expect(rule).toMatch(/max-width:\s*var\(--map-side-minimum\);/);
+  });
 });
+
+/** Each stacking container query's and window-taller-than-wide media query's body. */
+function stackedBlocks(css: string): string[] {
+  return [
+    ...css.matchAll(
+      /@(?:container room-map-workbench \(width < calc\([^)]*\)\)|media \(orientation: portrait\)) \{/g,
+    ),
+  ].map((match) => {
+    let depth = 1;
+    let end = match.index + match[0].length;
+    while (depth > 0) {
+      const character = css[end++];
+      if (character === '{') depth++;
+      else if (character === '}') depth--;
+    }
+    return css.slice(match.index + match[0].length, end - 1);
+  });
+}

@@ -89,7 +89,7 @@ describe('RoomMapViewport', () => {
     const { frame } = renderMap(1000, 800, 'overlay');
     const markScale = () => Number(frame.style.getPropertyValue('--map-control-scale'));
     const fitted = markScale();
-    expect(fitted).toBeCloseTo(500 / 465);
+    expect(fitted).toBeCloseTo((0.6 * 500) / 465);
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(markScale()).toBeCloseTo(fitted * 1.25);
   });

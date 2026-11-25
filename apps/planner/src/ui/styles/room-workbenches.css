@@ -3060,13 +3060,13 @@ span.hub-board-status-line {
 
 /*
  * The Hub's list column keeps one compact width on both tabs, so switching tabs never moves the
- * map; the board stacks where it would fall below --map-side-minimum: 22rem + 16px + 28rem.
+ * map; the board stacks where it would fall below --map-side-minimum: 22rem + 16px + 39rem.
  */
 .hub-map-columns.room-map-columns {
   grid-template-columns: 22rem minmax(0, 1fr);
 }
 
-@container room-map-workbench (width < calc(22rem + 16px + 28rem)) {
+@container room-map-workbench (width < calc(22rem + 16px + 39rem)) {
   .hub-map-columns.room-map-columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3074,10 +3074,7 @@ span.hub-board-status-line {
   .hub-map-columns.room-map-columns > .room-map-column {
     position: static;
     order: -1;
-  }
-
-  .hub-map-columns.room-map-columns > .room-map-column > .room-map-viewport > .room-map-canvas {
-    max-width: none;
+    max-width: var(--map-side-minimum);
   }
 
   .hub-map-columns > .room-map-controls-column > * {
@@ -3595,19 +3592,20 @@ span.hub-board-status-line {
 /*
  * A room with a calibrated map: its controls beside the map, the map above them when narrow.
  * Beside them the map is never narrower than --map-side-minimum, the one size where a map
- * still reads well; where the controls and the gap would leave it less, it stacks. A container
+ * still reads well; where the controls and the gap would leave it less, it stacks, and stacked
+ * it is never wider, so the map only shrinks as the window narrows. A container
  * query cannot read a custom property, so each stacking width spells out its controls' width,
  * the 16px gap and this minimum.
  */
 .room-map-workbench {
   container: room-map-workbench / inline-size;
-  --map-side-minimum: 28rem;
+  --map-side-minimum: 39rem;
 }
 
 /*
  * The controls take one fixed width, the widest row they hold (a door table with its
  * Chaos Gate and blessing on one line, measured with `npm run gallery:measure-columns`)
- * and a small margin; the map takes the rest: 36rem + 16px + 28rem before it stacks.
+ * and a small margin; the map takes the rest: 36rem + 16px + 39rem before it stacks.
  */
 .room-map-columns {
   display: grid;
@@ -3982,12 +3980,11 @@ span.hub-board-status-line {
 }
 
 /*
- * Stacked, the map takes the room panel's full width above the controls, so a growing
- * Timeline never pushes it down, and scrolls away with them: where it would fall below
- * --map-side-minimum beside them, and on a window taller than wide, where the room panel's
- * height gives the map more room than a column beside them.
+ * Stacked, the map sits above the controls at its side minimum, or the panel's width when
+ * narrower, so a growing Timeline never pushes it down, and scrolls away with them: where it
+ * would fall below --map-side-minimum beside them, and on a window taller than wide.
  */
-@container room-map-workbench (width < calc(36rem + 16px + 28rem)) {
+@container room-map-workbench (width < calc(36rem + 16px + 39rem)) {
   .room-map-columns:not(.hub-map-columns) {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3995,10 +3992,7 @@ span.hub-board-status-line {
   .room-map-columns:not(.hub-map-columns) > .room-map-column {
     position: static;
     order: -1;
-  }
-
-  .room-map-columns:not(.hub-map-columns) > .room-map-column > .room-map-viewport > .room-map-canvas {
-    max-width: none;
+    max-width: var(--map-side-minimum);
   }
 }
 
@@ -4010,10 +4004,7 @@ span.hub-board-status-line {
   .room-map-column {
     position: static;
     order: -1;
-  }
-
-  .room-map-columns > .room-map-column > .room-map-viewport > .room-map-canvas {
-    max-width: none;
+    max-width: var(--map-side-minimum);
   }
 }
 

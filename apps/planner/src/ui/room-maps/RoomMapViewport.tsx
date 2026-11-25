@@ -21,6 +21,8 @@ const zoomSteps = [minimumZoom, 125, 150, 200, 250, 300, maximumZoom];
  * 1440 by 900 window at 100% app zoom. Marks grow and shrink with the map from there.
  */
 const markReferenceWidth = 465;
+/** Marks are drawn at this share of their reference size against the map as shown. */
+const markScaleFactor = 0.6;
 
 export function RoomMapViewport({
   asset,
@@ -333,7 +335,8 @@ export function RoomMapViewport({
             : {
                 style: {
                   ...displayedImageSize,
-                  '--map-control-scale': displayedImageSize.width / markReferenceWidth,
+                  '--map-control-scale':
+                    (markScaleFactor * displayedImageSize.width) / markReferenceWidth,
                 } as CSSProperties,
               })}
         >

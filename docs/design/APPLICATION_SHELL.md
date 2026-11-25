@@ -368,10 +368,12 @@ medium band, so folding is never forced sooner; an automatically folded panel
 list or rail still opens over the room but cannot be pinned until there is room
 again. A room's or the Hub's map sits beside its controls only while it keeps
 one readable minimum width there; narrower, or on a window taller than wide, it
-stacks above them at full width. Bands, folds and stacking follow the space the
-editor has rather than the window, so app scale and each fold hand their width
-on; the stylesheet owns the breakpoints, the stacking ones derived from that one
-minimum.
+stacks above them at that same minimum, or the panel's width when narrower. The
+minimum is therefore the smallest a map is drawn beside its controls and the
+largest it is drawn stacked, so stacking never makes a map grow as the window
+narrows. Bands, folds and stacking follow the space the editor has rather than
+the window, so app scale and each fold hand their width on; the stylesheet owns
+the breakpoints, the stacking ones derived from that one minimum.
 
 ### Route
 
