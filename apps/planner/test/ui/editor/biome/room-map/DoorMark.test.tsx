@@ -168,21 +168,53 @@ describe('door previews', () => {
   });
 });
 
-/** A layer of the given size whose marks report the given laid-out sizes. */
+interface Part {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+const rect = ({ left, top, width, height }: Part) => new DOMRect(left, top, width, height);
+
+/**
+ * A laid-out layer of the given size whose marks report the given sizes, each
+ * with the badges it wears placed from its top left corner.
+ */
 function layerWith(
-  marks: readonly { className: string; left: number; top: number; size: number }[],
+  marks: readonly {
+    className: string;
+    left: number;
+    top: number;
+    size: number | { width: number; height: number };
+    badges?: readonly Part[];
+  }[],
   size = { width: 400, height: 300 },
 ) {
   const layer = document.createElement('div');
   Object.defineProperty(layer, 'clientWidth', { value: size.width });
   Object.defineProperty(layer, 'clientHeight', { value: size.height });
+  layer.getBoundingClientRect = () => rect({ left: 0, top: 0, ...size });
   for (const mark of marks) {
     const element = document.createElement('span');
     element.className = mark.className;
     element.style.left = `${mark.left}%`;
     element.style.top = `${mark.top}%`;
-    Object.defineProperty(element, 'offsetWidth', { value: mark.size });
-    Object.defineProperty(element, 'offsetHeight', { value: mark.size });
+    const { width, height } =
+      typeof mark.size === 'number' ? { width: mark.size, height: mark.size } : mark.size;
+    Object.defineProperty(element, 'offsetWidth', { value: width });
+    Object.defineProperty(element, 'offsetHeight', { value: height });
+    const corner = {
+      x: (mark.left / 100) * size.width - width / 2,
+      y: (mark.top / 100) * size.height - height / 2,
+    };
+    element.getBoundingClientRect = () => rect({ left: corner.x, top: corner.y, width, height });
+    for (const badge of mark.badges ?? []) {
+      const part = document.createElement('span');
+      part.getBoundingClientRect = () =>
+        rect({ ...badge, left: corner.x + badge.left, top: corner.y + badge.top });
+      element.append(part);
+    }
     layer.append(element);
   }
   document.body.append(layer);
@@ -194,37 +226,162 @@ const yielded = (door: HTMLElement) => ({
   y: parseFloat(door.style.getPropertyValue('--yield-y') || '0'),
 });
 
+/** A door ring's room badge on its top left corner, as drawn. */
+const cornerBadge: Part = { left: -8, top: -8, width: 18, height: 18 };
+
+/** How far two boxes cover each other, in pixels on each axis. */
+function covered(a: Part, b: Part) {
+  return {
+    x: Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left),
+    y: Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top),
+  };
+}
+
+const clear = (a: Part, b: Part) => {
+  const { x, y } = covered(a, b);
+  return x <= 3 || y <= 3;
+};
+
+/** A ring of the given size with its corner badge, centred on a point. */
+const ringReach = (x: number, y: number, size = 28): Part => ({
+  left: x - size / 2 - 8,
+  top: y - size / 2 - 8,
+  width: size + 8,
+  height: size + 8,
+});
+
 describe('door marks giving way', () => {
   it('leaves a door with nothing in its way on its door, with no line', () => {
-    const layer = layerWith([{ className: 'room-map-door', left: 50, top: 50, size: 28 }]);
+    const layer = layerWith([
+      { className: 'room-map-door', left: 50, top: 50, size: 28, badges: [cornerBadge] },
+    ]);
     yieldDoorMarks(layer);
     const door = layer.querySelector<HTMLElement>('.room-map-door')!;
     expect(yielded(door)).toEqual({ x: 0, y: 0 });
     expect(layer.querySelectorAll('.room-map-door-tethers line')).toHaveLength(0);
   });
 
-  it('moves a door off a mark it would cover and leads a line back to its door', () => {
+  it('moves a door, with its badge, off a mark it would cover and leads a line back to its door', () => {
     const layer = layerWith([
       { className: 'room-map-point', left: 50, top: 50, size: 24 },
-      { className: 'room-map-door', left: 51, top: 50, size: 28 },
+      { className: 'room-map-door', left: 51, top: 50, size: 28, badges: [cornerBadge] },
     ]);
     yieldDoorMarks(layer);
     const door = layer.querySelector<HTMLElement>('.room-map-door')!;
     const { x, y } = yielded(door);
-    // The moved ring, with the badge reaching past its top left corner, clears the point.
-    const centre = { x: 204 + x, y: 150 + y };
-    const width = Math.min(centre.x + 14, 212) - Math.max(centre.x - 14 - 9, 188);
-    const height = Math.min(centre.y + 14, 162) - Math.max(centre.y - 14 - 9, 138);
-    expect(width <= 3 || height <= 3).toBe(true);
+    const point = { left: 188, top: 138, width: 24, height: 24 };
+    expect(clear(ringReach(204 + x, 150 + y), point)).toBe(true);
     expect(layer.querySelectorAll('.room-map-door-tethers line')).toHaveLength(1);
   });
 
-  it('keeps a door at the image edge inside the image', () => {
-    const layer = layerWith([{ className: 'room-map-door', left: 0, top: 50, size: 28 }]);
+  it('gives way to the number a mark wears past its ring', () => {
+    // The door clears the point's ring but would cover its number on the top right.
+    const number = { left: 15, top: -9, width: 18, height: 15 };
+    const layer = layerWith([
+      { className: 'room-map-point', left: 50, top: 50, size: 24, badges: [number] },
+      { className: 'room-map-door', left: 57, top: 42, size: 28 },
+    ]);
     yieldDoorMarks(layer);
     const door = layer.querySelector<HTMLElement>('.room-map-door')!;
-    // Its ring and the badge reaching past its left side stay in the frame.
-    expect(yielded(door).x).toBeGreaterThanOrEqual(14 + 9);
+    const { x, y } = yielded(door);
+    expect({ x, y }).not.toEqual({ x: 0, y: 0 });
+    const moved = { left: 228 - 14 + x, top: 126 - 14 + y, width: 28, height: 28 };
+    expect(clear(moved, { left: 188 + 15, top: 138 - 9, width: 18, height: 15 })).toBe(true);
+  });
+
+  it('keeps a door at the image edge inside the image, badge and all', () => {
+    const layer = layerWith([
+      { className: 'room-map-door', left: 0, top: 50, size: 28, badges: [cornerBadge] },
+    ]);
+    yieldDoorMarks(layer);
+    const door = layer.querySelector<HTMLElement>('.room-map-door')!;
+    expect(yielded(door).x).toBe(14 + 8);
+  });
+
+  it('never leaves the frame to clear a mark beside its door', () => {
+    const layer = layerWith([
+      { className: 'room-map-point', left: 8, top: 50, size: 24 },
+      { className: 'room-map-door', left: 0, top: 50, size: 28, badges: [cornerBadge] },
+    ]);
+    yieldDoorMarks(layer);
+    const door = layer.querySelector<HTMLElement>('.room-map-door')!;
+    const { x, y } = yielded(door);
+    const reach = ringReach(x, 150 + y);
+    expect(reach.left).toBeGreaterThanOrEqual(0);
+    expect(clear(reach, { left: 20, top: 138, width: 24, height: 24 })).toBe(true);
+  });
+
+  it('places the biggest mark first, so a smaller one gives way to it', () => {
+    const layer = layerWith([
+      { className: 'room-map-door', left: 56, top: 50, size: 28 },
+      { className: 'room-map-door', left: 50, top: 50, size: { width: 86, height: 45 } },
+    ]);
+    yieldDoorMarks(layer);
+    const [small, big] = layer.querySelectorAll<HTMLElement>('.room-map-door');
+    expect(yielded(big!)).toEqual({ x: 0, y: 0 });
+    const { x, y } = yielded(small!);
+    const moved = { left: 224 - 14 + x, top: 150 - 14 + y, width: 28, height: 28 };
+    expect(clear(moved, { left: 157, top: 127.5, width: 86, height: 45 })).toBe(true);
+  });
+
+  it('clears the Chaos number on H_Combat10 at Fit with a Fields door, as drawn', () => {
+    // H_Combat10's marks at Fit, with two max-cage Fields doors, as the map lays them out.
+    const chaosNumber = { left: 14, top: -7, width: 21, height: 15 };
+    const cagesBadges = [
+      { left: -6, top: -6, width: 18, height: 18 },
+      { left: 33, top: 24, width: 15, height: 15 },
+    ];
+    const cages = { width: 80, height: 30 };
+    const layer = layerWith(
+      [
+        { className: 'room-map-entry', left: 51.3079, top: 88.9649, size: 18 },
+        { className: 'room-map-hero', left: 76.6957, top: 40.2294, size: 22 },
+        {
+          className: 'room-map-point',
+          left: 55.1773,
+          top: 9.59388,
+          size: 28,
+          badges: [chaosNumber],
+        },
+        {
+          className: 'room-map-point',
+          left: 77.6027,
+          top: 62.263,
+          size: 28,
+          badges: [chaosNumber],
+        },
+        {
+          className: 'room-map-door',
+          left: 68.8597,
+          top: 12.1815,
+          size: cages,
+          badges: cagesBadges,
+        },
+        {
+          className: 'room-map-door',
+          left: 81.2567,
+          top: 22.5007,
+          size: cages,
+          badges: cagesBadges,
+        },
+      ],
+      { width: 453, height: 255 },
+    );
+    yieldDoorMarks(layer);
+    const door = layer.querySelector<HTMLElement>('.room-map-door')!;
+    const { x, y } = yielded(door);
+    const centre = { x: 0.688597 * 453 + x, y: 0.121815 * 255 + y };
+    const reach = { left: centre.x - 46, top: centre.y - 21, width: 86, height: 45 };
+    const number = {
+      left: 0.551773 * 453 - 14 + chaosNumber.left,
+      top: 0.0959388 * 255 - 14 + chaosNumber.top,
+      width: chaosNumber.width,
+      height: chaosNumber.height,
+    };
+    // Unmoved, the door's room badge covers the point's Chaos number.
+    expect(clear({ ...reach, left: reach.left - x, top: reach.top - y }, number)).toBe(false);
+    expect(clear(reach, number)).toBe(true);
+    expect(reach.top).toBeGreaterThanOrEqual(0);
   });
 
   it('moves nothing while its layer has no size yet', () => {
@@ -296,8 +453,8 @@ describe('door marks settling with their map', () => {
         for (const observer of observers)
           if (observer.observed.includes(layer)) observer.callback();
       });
-      // The door at the image's left edge moved in, with its badge, by the new layer's sizes.
-      expect(yielded(door).x).toBeGreaterThanOrEqual(14 + 9);
+      // The door at the image's left edge moved in by the new layer's sizes.
+      expect(yielded(door).x).toBe(14);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -311,6 +468,6 @@ describe('door marks settling with their map', () => {
     act(() => {
       image.dispatchEvent(new Event('load'));
     });
-    expect(yielded(door).x).toBeGreaterThanOrEqual(14 + 9);
+    expect(yielded(door).x).toBe(14);
   });
 });

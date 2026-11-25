@@ -10,24 +10,12 @@ interface Box {
 /** How far marks may touch, in pixels, before one counts as covering the other. */
 const touch = 3;
 
-/** How far a door mark's corner badges reach past its ring, on every side. */
-const badgeOverhang = 9;
-
 const svgNamespace = 'http://www.w3.org/2000/svg';
 
 function overlap(a: Box, b: Box): number {
   const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
   const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
   return width > touch && height > touch ? width * height : 0;
-}
-
-/** The part of a box outside the frame, as an area. */
-function outside(box: Box, frame: Box): number {
-  const width = box.right - box.left;
-  const height = box.bottom - box.top;
-  const inWidth = Math.max(0, Math.min(box.right, frame.right) - Math.max(box.left, frame.left));
-  const inHeight = Math.max(0, Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top));
-  return width * height - inWidth * inHeight;
 }
 
 /** A mark's point on the layer, from its place in percent of the layer. */
@@ -54,6 +42,89 @@ const shift = (box: Box, dx: number, dy: number): Box => ({
   top: box.top + dy,
   bottom: box.bottom + dy,
 });
+
+const union = (a: Box, b: Box): Box => ({
+  left: Math.min(a.left, b.left),
+  top: Math.min(a.top, b.top),
+  right: Math.max(a.right, b.right),
+  bottom: Math.max(a.bottom, b.bottom),
+});
+
+const area = (box: Box) => (box.right - box.left) * (box.bottom - box.top);
+
+/** The layer's pixels per laid-out pixel on screen, or nothing while it has no size. */
+function layerScale(layer: HTMLElement): number | undefined {
+  const width = layer.getBoundingClientRect().width;
+  return width > 0 ? width / layer.clientWidth : undefined;
+}
+
+/** A mark's own CSS scale, which a previewed mark wears without growing its place. */
+function ownScale(mark: HTMLElement): number {
+  const scale = parseFloat(getComputedStyle(mark).scale);
+  return Number.isFinite(scale) && scale > 0 ? scale : 1;
+}
+
+/**
+ * A mark's reach on the layer: its laid-out box around its centre with every
+ * badge it wears past that box, by where the badges stand around the mark as drawn.
+ */
+function reachOf(
+  mark: HTMLElement,
+  layer: HTMLElement,
+  scale: number | undefined,
+  centre: { x: number; y: number } | undefined,
+): Box | undefined {
+  const drawn = scale === undefined ? undefined : mark.getBoundingClientRect();
+  const layerBox = scale === undefined ? undefined : layer.getBoundingClientRect();
+  const at =
+    centre ??
+    (drawn === undefined || layerBox === undefined || scale === undefined
+      ? pointOf(mark, layer)
+      : {
+          x: (drawn.left + drawn.width / 2 - layerBox.left) / scale,
+          y: (drawn.top + drawn.height / 2 - layerBox.top) / scale,
+        });
+  if (at === undefined) return undefined;
+  let reach = centredBox(at, mark.offsetWidth, mark.offsetHeight);
+  if (drawn === undefined || scale === undefined) return reach;
+  const cx = drawn.left + drawn.width / 2;
+  const cy = drawn.top + drawn.height / 2;
+  const per = scale * ownScale(mark);
+  for (const part of mark.querySelectorAll<Element>('*')) {
+    // An icon's own drawing stays inside its picture.
+    if (part instanceof SVGElement && part.ownerSVGElement !== null) continue;
+    const box = part.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) continue;
+    reach = union(reach, {
+      left: at.x + (box.left - cx) / per,
+      top: at.y + (box.top - cy) / per,
+      right: at.x + (box.right - cx) / per,
+      bottom: at.y + (box.bottom - cy) / per,
+    });
+  }
+  return reach;
+}
+
+/** Moves a box the least that keeps it in the frame; one wider than the frame keeps its centre there. */
+function clampInto(box: Box, frame: Box): { dx: number; dy: number } {
+  const axis = (low: number, high: number, min: number, max: number) =>
+    high - low > max - min
+      ? (min + max) / 2 - (low + high) / 2
+      : low < min
+        ? min - low
+        : high > max
+          ? max - high
+          : 0;
+  return {
+    dx: axis(box.left, box.right, frame.left, frame.right),
+    dy: axis(box.top, box.bottom, frame.top, frame.bottom),
+  };
+}
+
+/** Directions to look along, from the way away and turning out from it on both sides by turns. */
+const turns = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8].map(
+  (turn) => (turn * Math.PI) / 8,
+);
 
 /** The layer's lines from moved door marks back to their doors, under its marks. */
 function tetherLayer(layer: HTMLElement): SVGSVGElement {
@@ -120,70 +191,75 @@ function lightTethers(layer: HTMLElement): void {
  */
 export function yieldDoorMarks(layer: HTMLElement): void {
   const frame: Box = { left: 0, top: 0, right: layer.clientWidth, bottom: layer.clientHeight };
+  const doors = [...layer.querySelectorAll<HTMLElement>('.room-map-door')];
+  for (const door of doors) {
+    door.style.removeProperty('--yield-x');
+    door.style.removeProperty('--yield-y');
+  }
   // A layer not yet laid out (its image unsized, or hidden) moves nothing.
   if (frame.right === 0 || frame.bottom === 0) {
-    for (const door of layer.querySelectorAll<HTMLElement>('.room-map-door')) {
-      door.style.removeProperty('--yield-x');
-      door.style.removeProperty('--yield-y');
-    }
     layer.querySelector(':scope > svg.room-map-door-tethers')?.replaceChildren();
     return;
   }
+  const scale = layerScale(layer);
   const zone = controlsZone(layer);
   const others: Box[] = zone === undefined ? [] : [zone];
   for (const mark of layer.querySelectorAll<HTMLElement>(
     '.room-map-point, .room-map-entry, .room-map-hero',
   )) {
-    const point = pointOf(mark, layer);
-    if (point === undefined || mark.offsetWidth === 0) continue;
-    others.push(centredBox(point, mark.offsetWidth, mark.offsetHeight));
+    if (mark.offsetWidth === 0) continue;
+    const reach = reachOf(mark, layer, scale, undefined);
+    if (reach !== undefined) others.push(reach);
   }
-  const doors = [...layer.querySelectorAll<HTMLElement>('.room-map-door')];
+  const placed = doors.flatMap((door, index) => {
+    const point = pointOf(door, layer);
+    if (point === undefined || door.offsetWidth === 0) return [];
+    const reach = reachOf(door, layer, scale, point);
+    return reach === undefined ? [] : [{ door, index, point, reach }];
+  });
+  // The biggest marks find room first; smaller ones fit around them.
+  placed.sort((a, b) => area(b.reach) - area(a.reach) || a.index - b.index);
   const tethers = tetherLayer(layer);
   tethers.replaceChildren();
-  for (const [index, door] of doors.entries()) {
-    door.style.removeProperty('--yield-x');
-    door.style.removeProperty('--yield-y');
-    const point = pointOf(door, layer);
-    if (point === undefined || door.offsetWidth === 0) continue;
-    const box = centredBox(point, door.offsetWidth, door.offsetHeight);
-    // The mark with its corner badges stays in the frame and off other marks.
-    const reach = {
-      left: box.left - badgeOverhang,
-      top: box.top - badgeOverhang,
-      right: box.right + badgeOverhang,
-      bottom: box.bottom + badgeOverhang,
+  for (const { door, index, point, reach } of placed) {
+    // The mark with its badges stays whole in the frame, as off other marks as it can.
+    const place = (dx: number, dy: number) => {
+      const into = clampInto(shift(reach, dx, dy), frame);
+      // Whole pixels, rounded inward where the frame holds it.
+      const inward = (value: number) => (value > 0 ? Math.ceil(value) : Math.floor(value));
+      const x = dx + inward(into.dx);
+      const y = dy + inward(into.dy);
+      const moved = shift(reach, x, y);
+      return {
+        dx: x,
+        dy: y,
+        cost: others.reduce((total, other) => total + overlap(moved, other), 0),
+      };
     };
-    const cost = (dx: number, dy: number) => {
-      const moved = shift(reach, dx, dy);
-      return (
-        outside(moved, frame) + others.reduce((total, other) => total + overlap(moved, other), 0)
-      );
-    };
-    let best = { dx: 0, dy: 0, cost: cost(0, 0) };
+    let best = place(0, 0);
     if (best.cost > 0) {
-      const hit = others.filter((other) => overlap(reach, other) > 0);
-      const away =
-        hit.length > 0
-          ? {
-              x: point.x - hit.reduce((sum, o) => sum + (o.left + o.right) / 2, 0) / hit.length,
-              y: point.y - hit.reduce((sum, o) => sum + (o.top + o.bottom) / 2, 0) / hit.length,
-            }
-          : {
-              x: reach.left < frame.left ? 1 : reach.right > frame.right ? -1 : 0,
-              y: reach.top < frame.top ? 1 : reach.bottom > frame.bottom ? -1 : 0,
-            };
-      const length = Math.hypot(away.x, away.y);
-      const unit = length < 1e-6 ? { x: 0, y: 1 } : { x: away.x / length, y: away.y / length };
-      const directions = [unit, { x: -unit.y, y: unit.x }, { x: unit.y, y: -unit.x }];
-      const reachLimit = Math.max(box.right - box.left, box.bottom - box.top) * 1.5;
+      const at = { x: point.x + best.dx, y: point.y + best.dy };
+      const hit = others.filter((other) => overlap(shift(reach, best.dx, best.dy), other) > 0);
+      const away = {
+        x: at.x - hit.reduce((sum, o) => sum + (o.left + o.right) / 2, 0) / hit.length,
+        y: at.y - hit.reduce((sum, o) => sum + (o.top + o.bottom) / 2, 0) / hit.length,
+      };
+      const heading = Math.hypot(away.x, away.y) < 1e-6 ? Math.PI / 2 : Math.atan2(away.y, away.x);
+      const directions = turns.map((turn) => ({
+        x: Math.cos(heading + turn),
+        y: Math.sin(heading + turn),
+      }));
+      // A tall or wide mark may go as far as twice its size; no line runs longer.
+      const reachLimit = 2 * Math.max(reach.right - reach.left, reach.bottom - reach.top);
+      const start = best;
       search: for (let distance = 2; distance <= reachLimit; distance += 2) {
         for (const direction of directions) {
-          const dx = Math.round(direction.x * distance);
-          const dy = Math.round(direction.y * distance);
-          const moved = cost(dx, dy);
-          if (moved < best.cost) best = { dx, dy, cost: moved };
-          if (moved === 0) break search;
+          const moved = place(
+            start.dx + Math.round(direction.x * distance),
+            start.dy + Math.round(direction.y * distance),
+          );
+          if (moved.cost < best.cost) best = moved;
+          if (moved.cost === 0) break search;
         }
       }
     }
