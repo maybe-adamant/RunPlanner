@@ -67,7 +67,7 @@ import type { DoorNoteFor } from './doorNotes';
 import { ActionIcon } from '@planner/ui/controls/ActionIcon';
 import { hintProps } from '@planner/ui/controls/hint';
 import { IconToggle } from '@planner/ui/controls/IconToggle';
-import { lockIcon } from '@planner/ui/controls/lockIcon';
+import { lockIcon, lockOpenIcon } from '@planner/ui/controls/lockIcon';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 
 type BatchNode = WorkspaceOrdinaryBatchNode | WorkspaceMixedBatchNode | WorkspaceTakeoverBatchNode;
@@ -1019,8 +1019,9 @@ export function DoorChipOptions({
 }
 
 /**
- * A lockable door's lock as the doors open: lit while locked. Locking the
- * room's first door or unlocking its last is the room's Lock Doors setting.
+ * A lockable door's lock as the doors open: shut and lit while locked, open and
+ * dim while not. Locking the room's first door or unlocking its last is the
+ * room's Lock Doors setting.
  */
 function DoorLockToggle({
   door,
@@ -1048,7 +1049,7 @@ function DoorLockToggle({
             ? candidateWaitingHint
             : 'A room with a challenge switch never locks.'
       }
-      icon={lockIcon}
+      icon={door.locked ? lockIcon : lockOpenIcon}
       name={`Lock Door ${index}`}
       onToggle={() => executeIntent(interaction.intentFor(door.exitKey))}
       pressed={door.locked}

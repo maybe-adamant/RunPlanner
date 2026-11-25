@@ -2760,10 +2760,42 @@ button.timeline-chip {
   border-radius: 50%;
 }
 
-/* A door's lock toggle reads as a button while off: outlined, its lock dim inside. */
-.door-row-lock .icon-toggle[aria-pressed='false'] {
-  border-color: var(--border);
-  background: var(--surface);
+/*
+ * A door's lock toggle in the modifier shell beside its Enshrouded mark: shut, lit and
+ * ringed while locked; open and dim while not. Its press area reaches past the shell.
+ */
+.door-row-lock .icon-toggle {
+  width: var(--door-modifier-badge-size);
+  height: var(--door-modifier-badge-size);
+  border-color: transparent;
+  border-radius: 50%;
+  background: rgb(17 25 35 / 92%);
+}
+
+.door-row-lock .icon-toggle::before {
+  position: absolute;
+  inset: -6px;
+  content: '';
+}
+
+.door-row-lock .icon-toggle > .artwork-label-icon {
+  width: 78%;
+  height: 78%;
+  opacity: 0.55;
+}
+
+.door-row-lock .icon-toggle[aria-pressed='true'] > .artwork-label-icon {
+  opacity: 1;
+}
+
+.door-row-lock .icon-toggle[aria-pressed='true'] {
+  border-color: var(--selection-accent);
+  background: rgb(17 25 35 / 92%);
+}
+
+/* The shell's own lock already says it cannot change. */
+.door-row-lock .icon-toggle-lock {
+  display: none;
 }
 
 /* The game's Onion on the reward the Vow of Forfeit would take, on its lower corner. */
