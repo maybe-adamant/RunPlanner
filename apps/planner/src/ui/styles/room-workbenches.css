@@ -3625,11 +3625,6 @@ span.hub-board-status-line {
   min-width: 0;
 }
 
-/* The map's key stands above it, so the map keeps its place across tabs. */
-.room-map-column > .room-map-legend {
-  margin: 0 0 6px;
-}
-
 /* The room's Timeline moments under its map: a scrollable rail of faced ticks. */
 .moment-rail {
   display: grid;

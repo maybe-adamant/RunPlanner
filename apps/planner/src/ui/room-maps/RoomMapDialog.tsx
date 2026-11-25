@@ -18,7 +18,7 @@ export function RoomMapDialog({
   title,
 }: {
   readonly gameName: string;
-  /** A key to the overlay's marks, under the map. */
+  /** A key to the overlay's marks, on the line above the map. */
   readonly legend?: ReactNode;
   /** The room shows flipped: its image mirrored under an overlay placed for it. */
   readonly mirrored?: boolean;
@@ -42,13 +42,13 @@ export function RoomMapDialog({
     >
       <RoomMapViewport
         asset={roomMapAssetFor(gameName)}
-        controlsPlacement="collapsible-overlay"
+        controlsPlacement="key-line"
         key={gameName}
+        legend={legend}
         mirrored={mirrored}
         overlay={overlay}
         title={title}
       />
-      {legend}
     </EditorDialog>
   );
 }

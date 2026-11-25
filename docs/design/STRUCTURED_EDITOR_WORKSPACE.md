@@ -261,11 +261,11 @@ semantic focus, adds history or requires complete authoring. The biome rail
 remains the navigation to room details.
 
 One image viewer serves inspection dialogs and inline references;
-individual main/side-room dialogs remain independent of the Hub editor. A
-map's controls, status chips and legend are overlays pinned to its frame at
-one inset from its edges in every corner: zoom and status at the top left,
-actions at the top right, the legend at the bottom right. The Hub map fills
-its frame, so the overlays sit on the image.
+individual main/side-room dialogs remain independent of the Hub editor. Every
+map (room maps, the room map dialog, the Hub board and the cocoon picker) keeps
+its key and its zoom control on one line above the image, never on it: the key
+names the kinds of mark shown, and the zoom control folds to one button ending
+the line, opening there.
 
 Every map (room maps on Overview and Timeline, the room map dialog and the Hub
 board) draws a door as one mark holding the door's preview: a ring filled once
@@ -309,7 +309,7 @@ draw, and the lock, Enshrouded and Anomaly each in a column of its own, empty
 where it does not apply, the lock as its toggle. The ring keeps its exit
 kind's colour, a Hub board door the ordinary exit's, and the selection
 states. A room-map door mark that would
-cover another mark, the map's controls or the image edge gives way the least
+cover another mark or the image edge gives way the least
 distance that clears it, and a thin line leads back to its door, emphasised
 while that door is pointed at, previewed or taken. A wheel offer stays on its wheel, and
 Melinoë, who may stand under any mark, is in no mark's way. An Ephyra main room's side-door

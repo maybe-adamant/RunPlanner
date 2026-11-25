@@ -139,7 +139,7 @@ export function CocoonRewardPointControl({
       <RoomMapViewport
         key={gameName}
         asset={calibration === undefined ? undefined : roomMapAssetFor(gameName)}
-        controlsPlacement="collapsible-overlay"
+        controlsPlacement="key-line"
         title={`${gameName} cocoons`}
         overlay={
           markers.length === 0 ? undefined : (

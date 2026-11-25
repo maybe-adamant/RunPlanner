@@ -243,20 +243,22 @@ export function RoomMapColumn({
   };
   return (
     <section aria-label={`${title} map`} className="room-map-column">
-      <RoomMapLegend
-        chaos={markers.chaosGate !== undefined || chaosPoints.length > 0}
-        {...(exits === undefined ? {} : { exits: { ...exits, doors } })}
-        markers={markers}
-        wheel={
-          exits === undefined
-            ? markers.wheel !== undefined
-            : wheelSpots !== undefined && wheelSpots.length > 0
-        }
-      />
       <RoomMapViewport
         asset={asset}
-        controlsPlacement="collapsible-overlay"
+        controlsPlacement="key-line"
         key={roomIdentity}
+        legend={
+          <RoomMapLegend
+            chaos={markers.chaosGate !== undefined || chaosPoints.length > 0}
+            {...(exits === undefined ? {} : { exits: { ...exits, doors } })}
+            markers={markers}
+            wheel={
+              exits === undefined
+                ? markers.wheel !== undefined
+                : wheelSpots !== undefined && wheelSpots.length > 0
+            }
+          />
+        }
         mirrored={shownFlip}
         overlay={
           <div

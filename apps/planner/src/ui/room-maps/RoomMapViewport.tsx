@@ -26,6 +26,7 @@ const markScaleFactor = 0.6;
 
 export function RoomMapViewport({
   asset,
+  legend,
   overlay,
   title,
   toolbarTitle,
@@ -36,13 +37,16 @@ export function RoomMapViewport({
   viewportOverlay,
 }: {
   readonly asset: RoomMapAsset | undefined;
+  /** The map's key, on the line above the map that its folded controls end. */
+  readonly legend?: ReactNode;
   /** Drawn in the displayed-image coordinate space, never the scrollport. */
   readonly overlay?: ReactNode;
   readonly title: string;
   readonly toolbarTitle?: string;
   readonly toolbarActions?: ReactNode;
   readonly toolbarEnd?: ReactNode;
-  readonly controlsPlacement?: 'toolbar' | 'overlay' | 'collapsible-overlay';
+  /** `key-line` folds the controls to one button ending the key's line, off the image. */
+  readonly controlsPlacement?: 'toolbar' | 'overlay' | 'key-line';
   /** The room is flipped: its image shows mirrored, under an overlay placed for it. */
   readonly mirrored?: boolean;
   /** Fixed beside overlaid controls, outside the image's pan/zoom space. */
@@ -255,7 +259,7 @@ export function RoomMapViewport({
 
   const controls = (
     <div className="room-map-controls">
-      {controlsPlacement === 'collapsible-overlay' ? (
+      {controlsPlacement === 'key-line' ? (
         <button
           aria-label="Map controls"
           aria-expanded={controlsExpanded}
@@ -278,7 +282,7 @@ export function RoomMapViewport({
           </svg>
         </button>
       ) : null}
-      {controlsPlacement !== 'collapsible-overlay' || controlsExpanded ? (
+      {controlsPlacement !== 'key-line' || controlsExpanded ? (
         <>
           <button className="quiet-action action-compact" onClick={fit} type="button">
             Fit
@@ -373,16 +377,24 @@ export function RoomMapViewport({
           {toolbarEnd}
         </header>
       ) : null}
-      {controlsPlacement !== 'toolbar' ? (
+      {controlsPlacement === 'key-line' ? (
+        <div className="room-map-key-line">
+          {legend}
+          {controls}
+        </div>
+      ) : null}
+      {controlsPlacement === 'toolbar' ? (
+        map
+      ) : (
         <div className="room-map-canvas">
-          <div className="room-map-viewport-overlay">
-            {controls}
-            {viewportOverlay}
-          </div>
+          {controlsPlacement === 'overlay' || viewportOverlay !== undefined ? (
+            <div className="room-map-viewport-overlay">
+              {controlsPlacement === 'overlay' ? controls : null}
+              {viewportOverlay}
+            </div>
+          ) : null}
           {map}
         </div>
-      ) : (
-        map
       )}
       {imageFailed ? (
         <p className="room-map-load-error" role="status">

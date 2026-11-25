@@ -23,7 +23,7 @@ afterEach(() => {
 function renderMap(
   width = 1000,
   height = 800,
-  controlsPlacement: 'toolbar' | 'overlay' | 'collapsible-overlay' = 'toolbar',
+  controlsPlacement: 'toolbar' | 'overlay' | 'key-line' = 'toolbar',
 ) {
   render(
     <RoomMapViewport
@@ -63,7 +63,7 @@ const pointer = { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 300, c
 
 describe('RoomMapViewport', () => {
   it('collapses map controls without resetting zoom or pan', () => {
-    const { scroll, image, capture } = renderMap(1000, 800, 'collapsible-overlay');
+    const { scroll, image, capture } = renderMap(1000, 800, 'key-line');
     expect(scroll.hasAttribute('data-pannable')).toBe(false);
     const toggle = screen.getByRole('button', { name: 'Map controls' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -85,6 +85,29 @@ describe('RoomMapViewport', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fit' }));
     expect(image.parentElement?.style.width).toBe('500px');
   });
+  it('ends its key’s line with its folded controls, off the map image', () => {
+    render(
+      <RoomMapViewport
+        asset={{
+          gameName: 'H_Combat04',
+          imageName: 'H_Combat04',
+          src: '/map.webp',
+          isPlaceholder: false,
+        }}
+        controlsPlacement="key-line"
+        legend={<ul aria-label="Map key" />}
+        title="Combat 04"
+      />,
+    );
+    const toggle = screen.getByRole('button', { name: 'Map controls' });
+    const map = screen.getByRole('region', { name: 'Pan map of Combat 04' });
+    expect(map.contains(toggle)).toBe(false);
+    expect(map.parentElement?.contains(toggle)).toBe(false);
+    const line = screen.getByRole('list', { name: 'Map key' }).parentElement!;
+    expect(line.contains(toggle)).toBe(true);
+    expect(line.contains(map)).toBe(false);
+  });
+
   it('draws its marks in proportion to the map as shown, zoom included', () => {
     const { frame } = renderMap(1000, 800, 'overlay');
     const markScale = () => Number(frame.style.getPropertyValue('--map-control-scale'));

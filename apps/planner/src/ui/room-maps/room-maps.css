@@ -130,6 +130,45 @@
   background: rgb(17 25 35 / 92%);
 }
 
+/*
+ * The map's key and its folded controls share one line above the map, off its image. The key
+ * keeps the line's start; the controls end it and the key gives way to them while they open.
+ */
+.room-map-viewport:has(> .room-map-key-line) {
+  gap: 6px;
+}
+
+.room-map-key-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 24px;
+}
+
+.room-map-key-line > .room-map-legend {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.room-map-key-line > .room-map-controls {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.room-map-key-line .action-compact {
+  min-height: 24px;
+  padding: 2px 7px;
+}
+
+.room-map-key-line .room-map-zoom {
+  min-width: 3rem;
+  font-size: 0.76rem;
+}
+
 .room-map-toolbar {
   flex-wrap: wrap;
   min-height: 32px;

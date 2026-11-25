@@ -70,17 +70,19 @@ export function HubBoardMap({
   const calibration = roomMapCalibrations[gameName];
   return (
     <section aria-label={label} className="hub-map-overview room-map-column">
-      <RoomMapKey
-        entries={communityCombatRatings.map((rating) => ({
-          kind: rating.toLowerCase(),
-          name: rating,
-          swatch: <CommunityRatingDot rating={rating} />,
-        }))}
-      />
       <RoomMapViewport
         asset={roomMapAssetFor(gameName)}
-        controlsPlacement="collapsible-overlay"
+        controlsPlacement="key-line"
         key={hubIdentity}
+        legend={
+          <RoomMapKey
+            entries={communityCombatRatings.map((rating) => ({
+              kind: rating.toLowerCase(),
+              name: rating,
+              swatch: <CommunityRatingDot rating={rating} />,
+            }))}
+          />
+        }
         overlay={
           <div aria-label={`${label} doors`} className="room-map-marker-layer" role="group">
             {calibration === undefined

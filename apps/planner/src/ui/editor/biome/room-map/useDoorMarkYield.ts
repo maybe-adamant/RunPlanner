@@ -144,40 +144,6 @@ function tetherLayer(layer: HTMLElement): SVGSVGElement {
   return svg;
 }
 
-/** The map's controls overlay. */
-const mapControls = '.room-map-viewport-overlay > .room-map-controls';
-
-/** Clear room kept around the map's controls. */
-const controlsMargin = 4;
-
-/**
- * The map's own controls over the layer's corner, in layer pixels, as they
- * sit over the map unpanned: no door mark gives way under them.
- */
-function controlsZone(layer: HTMLElement): Box | undefined {
-  const canvas = layer.closest('.room-map-canvas');
-  // Where the controls fold, their button: the open controls cover the map only while in use.
-  const controls =
-    canvas?.querySelector<HTMLElement>(`${mapControls} > button[aria-expanded]`) ??
-    canvas?.querySelector<HTMLElement>(mapControls);
-  const scroll = canvas?.querySelector<HTMLElement>('.room-map-scroll');
-  if (controls == null || scroll == null) return undefined;
-  const layerBox = layer.getBoundingClientRect();
-  if (layerBox.width === 0 || layer.clientWidth === 0) return undefined;
-  const scale = layerBox.width / layer.clientWidth;
-  const box = controls.getBoundingClientRect();
-  if (box.width === 0) return undefined;
-  // Where the layer stands with the map unpanned, so the zone stays put while it pans.
-  const x = layerBox.left + scroll.scrollLeft * scale;
-  const y = layerBox.top + scroll.scrollTop * scale;
-  return {
-    left: (box.left - x) / scale - controlsMargin,
-    top: (box.top - y) / scale - controlsMargin,
-    right: (box.right - x) / scale + controlsMargin,
-    bottom: (box.bottom - y) / scale + controlsMargin,
-  };
-}
-
 /** A moved door mark's line lights while its mark is pointed at, focused, previewed or taken. */
 const litMark = ':hover, :focus-visible, [data-preview], [data-taken]';
 
@@ -191,8 +157,8 @@ function lightTethers(layer: HTMLElement): void {
 }
 
 /**
- * Lets each door mark give way to the marks it would cover, to the map's
- * controls and to the map's edge: a mark in the way moves the least distance that clears it, away from
+ * Lets each door mark give way to the marks it would cover and to the map's
+ * edge: a mark in the way moves the least distance that clears it, away from
  * what it covers or along it, and a line leads from it back to its door. A
  * door with nothing in its way stays on its door, with no line. A wheel offer stays on its
  * wheel, and Melinoë is in no mark's way.
@@ -213,8 +179,7 @@ export function yieldDoorMarks(layer: HTMLElement): void {
   }
   const scale = layerScale(layer);
   const marks = controlScale(layer);
-  const zone = controlsZone(layer);
-  const others: Box[] = zone === undefined ? [] : [zone];
+  const others: Box[] = [];
   // Melinoë claims no spot: she stands where the moment places her, under any mark.
   for (const mark of layer.querySelectorAll<HTMLElement>(
     '.room-map-point, .room-map-entry, .room-map-door[data-wheel]',
