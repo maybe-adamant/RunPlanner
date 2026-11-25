@@ -90,4 +90,15 @@ describe('room map assembly', () => {
     ).toEqual(room.mapPoints!.contractExitPoint);
     expect(assembleRoomMap(catalog, room, noExits, noStock)?.contractExit).toBeUndefined();
   });
+
+  it("stands the Ship wheel only where the room's encounter offers a wheel", () => {
+    const combat = catalog.rooms.byKey.O_Combat01!;
+    expect(assembleRoomMap(catalog, combat, noExits, noStock)?.wheel?.id).toBe(
+      combat.mapPoints!.shipWheel!.id,
+    );
+    // Its map has a wheel point, but its fight never offers a wheel.
+    const miniboss = catalog.rooms.byKey.O_MiniBoss01!;
+    expect(miniboss.mapPoints!.shipWheel).toBeDefined();
+    expect(assembleRoomMap(catalog, miniboss, noExits, noStock)?.wheel).toBeUndefined();
+  });
 });

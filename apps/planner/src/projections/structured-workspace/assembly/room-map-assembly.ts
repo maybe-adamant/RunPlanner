@@ -14,10 +14,11 @@ const point = ({ id, x, y }: { readonly id: number; readonly x: number; readonly
  * The room's map points for its map. Door N's target is realized at the Nth
  * map door in the game's door order; a room without a declared order names
  * its Door only where it has one door. An Ephyra side door is no exit of the
- * room: it is bound to the local slot whose side room lies behind it.
+ * room: it is bound to the local slot whose side room lies behind it. The Ship
+ * wheel stands only where the room's encounter has a wheel to offer.
  */
 export function assembleRoomMap(
-  catalog: Pick<Catalog, 'rooms' | 'exitTypes'>,
+  catalog: Pick<Catalog, 'rooms' | 'exitTypes' | 'encounterEnvelopes'>,
   room: RoomDeclaration,
   exits: {
     /** The authored Chaos gate's one-based spawn point, chosen or default. */
@@ -50,6 +51,9 @@ export function assembleRoomMap(
           room.gameName,
           exitDoors.map((door) => ({ doorId: door.id })),
         );
+  const hostsWheel = (
+    catalog.encounterEnvelopes.byKey[room.encounterEnvelopeKey]?.slots ?? []
+  ).some((slot) => slot.rewardAttachment?.kind === 'rewardWheel');
   const chaosGate =
     exits.chaosGateSpawnPointIndex === undefined
       ? undefined
@@ -84,7 +88,7 @@ export function assembleRoomMap(
     ...(exits.contractExit && points.contractExitPoint !== undefined
       ? { contractExit: point(points.contractExitPoint) }
       : {}),
-    ...(points.shipWheel === undefined
+    ...(points.shipWheel === undefined || !hostsWheel
       ? {}
       : {
           wheel: Object.freeze({
