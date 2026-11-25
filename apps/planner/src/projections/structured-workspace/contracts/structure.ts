@@ -808,6 +808,8 @@ export interface WorkspaceHubRailEntry {
 export interface WorkspaceRailReward {
   readonly label: string;
   readonly offer: ResolvedRewardOffer;
+  /** The Vow of Forfeit takes this reward as it spawns. */
+  readonly onion?: true;
 }
 
 /**

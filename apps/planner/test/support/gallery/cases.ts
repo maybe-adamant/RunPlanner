@@ -567,6 +567,13 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('G', 'golden-g-b5-e1'),
   },
   {
+    id: 'onion-start',
+    label: 'Onion: the starting Boon Forfeit takes as it spawns, on the rail and its Timeline',
+    shows: ['rail', 'Onion'],
+    project: () => stockTestProject(underForfeit(createGoldenFGHProject(), 'Underworld')),
+    target: room('F', 'golden-f-start'),
+  },
+  {
     id: 'onion-board',
     label: 'Onion: the Hub board door whose Hermes Forfeit would take',
     shows: ['Hub board', 'Onion'],

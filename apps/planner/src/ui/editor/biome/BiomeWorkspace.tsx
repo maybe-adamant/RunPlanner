@@ -241,7 +241,11 @@ function RailMainReward({
       )}
       {roomLabel === undefined ? null : <>{roomLabel} · </>}
       <span className="visually-hidden">Main reward: </span>
-      <ArtworkIcon className="biome-rail-reward-icon" source={offerIcon(reward.offer)} />
+      <OnionArtworkIcon
+        className="biome-rail-reward-icon"
+        onion={reward.onion === true}
+        source={offerIcon(reward.offer)}
+      />
       <span className="biome-rail-reward">{reward.label}</span>
     </span>
   );
@@ -476,6 +480,7 @@ function RailNode({
         ) : entry.roomIcon === undefined ? null : (
           <RailIcons
             number={entry.roomNumber}
+            {...(entry.mainReward?.onion === true ? { onionAt: 0 } : {})}
             rewards={entry.mainReward === undefined ? [] : [offerIcon(entry.mainReward.offer)]}
             room={entry.roomIcon}
           />

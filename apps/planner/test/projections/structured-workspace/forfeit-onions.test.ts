@@ -104,6 +104,29 @@ describe("the game's Onion in the workspace", () => {
     ).toEqual(['Boon', 'HermesUpgrade']);
   });
 
+  it("marks the starting reward's options Forfeit takes as the reward spawns", async () => {
+    const projected = projectStructuredWorkspaceFixture(
+      settled(withForfeit(createGoldenFGHProject(), 'Underworld')),
+    );
+    const interaction = projected.workspace.interactions.rewards.get(
+      semanticAddressKey(createStartingRewardAddress('Underworld')),
+    );
+    if (interaction === undefined) throw new Error('the starting reward has no picker');
+    const domain = await interaction.load();
+    expect(domain.types.length).toBeGreaterThan(2);
+    expect(
+      domain.types
+        .filter((option) => option.onion === true)
+        .map((option) => option.key)
+        .sort(),
+    ).toEqual(['Boon', 'HermesUpgrade']);
+    // The opening room's rail card marks the Boon the walk turned into the Onion.
+    const rail = requireWorkspaceBiome(projected.workspace, 'F').rail.flatMap((entry) =>
+      entry.kind === 'node' && entry.mainReward !== undefined ? [entry.mainReward] : [],
+    );
+    expect(rail.map((reward) => reward.onion === true)).toEqual([true]);
+  });
+
   it('carries the Onion on the door into the Fields room and on its Boon or Hermes cage', () => {
     const projected = projectStructuredWorkspaceFixture(
       stockTestProject(settled(withForfeit(createGoldenFGHProject(), 'Underworld'))),

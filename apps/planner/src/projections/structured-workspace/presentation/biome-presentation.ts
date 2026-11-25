@@ -248,7 +248,12 @@ function entryRailReward(
 ): WorkspaceRailReward | undefined {
   return reward?.offer === null || reward?.offer === undefined
     ? undefined
-    : Object.freeze({ label: summarizeRewardOffer(catalog, reward.offer), offer: reward.offer });
+    : Object.freeze({
+        label: summarizeRewardOffer(catalog, reward.offer),
+        offer: reward.offer,
+        // The walk realized the Onion in its place: Forfeit took it, unpreviewed.
+        ...(reward.realizedAcquisition === undefined ? {} : { onion: true as const }),
+      });
 }
 
 type BatchWithContinuations =

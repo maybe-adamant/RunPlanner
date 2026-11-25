@@ -131,7 +131,7 @@ function countedRewardTypesFor(
 
 /**
  * Marks each reward type the engine says Forfeit would take at a door, cage or
- * wheel offer, or at a reroll press of one.
+ * wheel offer, at a reroll press of one, or as the starting reward spawns.
  */
 function withForfeitOnions(
   assembly: ProjectEvaluationAssembly,
@@ -142,7 +142,8 @@ function withForfeitOnions(
     owner.kind !== 'incomingReward' &&
     owner.kind !== 'localReward' &&
     owner.kind !== 'rewardWheelOffer' &&
-    owner.kind !== 'reroll'
+    owner.kind !== 'reroll' &&
+    owner.kind !== 'startingReward'
   )
     return domain;
   const forfeit = forfeitOnionCandidateForProjectEvaluationAssembly(assembly, owner.address);
