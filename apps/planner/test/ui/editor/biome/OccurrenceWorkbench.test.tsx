@@ -483,7 +483,9 @@ describe('OccurrenceWorkbench', () => {
       roomMapAssetFor('N_Combat05')?.src,
     );
     const mapPoints = within(dialog).getByRole('group', { name: 'Combat 05 map points' });
-    expect(within(mapPoints).getByRole('img', { name: 'Side Room 03 · Open' })).toBeTruthy();
+    expect(
+      within(mapPoints).getByRole('img', { name: 'Side Room 03 · Open · Hidden in game' }),
+    ).toBeTruthy();
     expect(within(mapPoints).queryByRole('button')).toBeNull();
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -533,13 +535,15 @@ describe('OccurrenceWorkbench', () => {
     const map = screen.getByRole('region', { name: 'Combat 05 map' });
     const points = within(map).getByRole('group', { name: 'Combat 05 map points' });
     // Visit order is the Timeline's: the Overview's map shows the doors as set, unnumbered.
-    expect(within(points).getByRole('img', { name: 'Side Room 07 · Open' })).toBeTruthy();
+    expect(
+      within(points).getByRole('img', { name: 'Side Room 07 · Open · Hidden in game' }),
+    ).toBeTruthy();
     expect(within(points).queryByRole('img', { name: /· (Visit \d|Not visited)/ })).toBeNull();
-    expect(points.querySelector('.room-map-number')).toBeNull();
+    expect(points.querySelector('.room-map-door-number')).toBeNull();
     // Its exits stand shut, nothing behind them shown: that opens on the Timeline.
     expect(within(points).queryByRole('img', { name: /^Door / })).toBeNull();
     expect(within(points).getAllByRole('img', { name: 'Exit' }).length).toBeGreaterThan(0);
-    const door = within(points).getByRole('img', { name: 'Side Room 03 · Open' });
+    const door = within(points).getByRole('img', { name: 'Side Room 03 · Open · Hidden in game' });
     expect(door.dataset.preview).toBeUndefined();
     fireEvent.pointerEnter(screen.getByRole('article', { name: 'Side Room 03 door' }));
     expect(door.dataset.preview).toBe('true');
@@ -548,10 +552,14 @@ describe('OccurrenceWorkbench', () => {
       'group',
       { name: 'Combat 05 map points' },
     );
-    const visited = within(timelinePoints).getByRole('img', { name: 'Side Room 07 · Visit 1' });
-    expect(visited.querySelector('.room-map-number')?.textContent).toBe('1');
+    const visited = within(timelinePoints).getByRole('img', {
+      name: 'Side Room 07 · Visit 1 · Hidden in game',
+    });
+    expect(visited.querySelector('.room-map-door-number')?.textContent).toBe('1');
     expect(
-      within(timelinePoints).getByRole('img', { name: 'Side Room 03 · Not visited' }),
+      within(timelinePoints).getByRole('img', {
+        name: 'Side Room 03 · Not visited · Hidden in game',
+      }),
     ).toBeTruthy();
   });
 

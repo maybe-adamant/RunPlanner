@@ -46,7 +46,7 @@ describe('room map projections', () => {
     expect(shut.length).toBeGreaterThan(0);
     expect(shut.every((mark) => mark === 'Exit')).toBe(true);
     expect(exitMarks().some((mark) => mark.endsWith('[face]'))).toBe(false);
-    expect(map().querySelectorAll('.room-map-door .room-map-number')).toHaveLength(0);
+    expect(map().querySelectorAll('.room-map-door .room-map-door-number')).toHaveLength(0);
     expect(keyNames()).toContain('Exit');
     expect(keyNames()).toContain('Entry');
 

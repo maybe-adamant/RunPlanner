@@ -287,9 +287,15 @@ it, with a small hidden-in-game mark or the curse's mark; the marking is
 presentation only and never changes what is asked or which findings fire. Every
 door goes through that one preview; only a door whose room is not set yet, or
 one the catalog does not model, shows its room without one. Every preview keeps its room badge, which alone tells Ship and
-summit rooms apart behind their arrows. The ring keeps its exit kind's or Hub
-rating's colour and carries the lock, reroll, hidden and selection states;
-door order stays in the doors table. A room-map door mark that would
+summit rooms apart behind their arrows. Every door host (a map or Hub board
+ring, a door chip) gives each corner one kind of fact: the room at the top
+left; the door at the bottom left, by its number for an ordinary exit (kept
+once it opens; a chip shows it only where the room has several doors) or by
+the visit that entered it for a Hub or side door; exactly one modifier at the
+top right, the first that applies of hidden in game, locked, Enshrouded and
+rerolled, while the door's name lists them all; and the Onion inside its
+reward's lower right. On a chip the room is its own icon. The ring keeps its
+exit kind's or Hub rating's colour and the selection states. A room-map door mark that would
 cover another mark, the map's controls or the image edge gives way the least
 distance that clears it, and a thin line leads back to its door, emphasised
 while that door is pointed at, previewed or taken. An Ephyra main room's side-door

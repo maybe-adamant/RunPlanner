@@ -14,7 +14,7 @@ import { isWorldArtwork, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
 import { useRoomMapHighlight, useRoomMapPointers, type RoomMapPointMark } from './roomMapHighlight';
-import type { DoorChip } from '../doorSummary';
+import { doorModifierName, doorModifiers, type DoorChip } from '../doorSummary';
 import { DoorMarkFace } from './DoorMark';
 import { useDoorMarkYield } from './useDoorMarkYield';
 import { position } from './roomMapPosition';
@@ -342,7 +342,14 @@ export function RoomMapSideDoors({
     const here = hero === door.slotKey;
     return (
       <span
-        aria-label={`${door.label} · ${state}${here ? ' · Melinoë' : ''}`}
+        aria-label={[
+          door.label,
+          state,
+          ...(shown && door.chip !== undefined
+            ? doorModifiers(door.chip).map((modifier) => doorModifierName[modifier])
+            : []),
+          ...(here ? ['Melinoë'] : []),
+        ].join(' · ')}
         className="room-map-door"
         data-closed={!shown || undefined}
         data-preview={
@@ -355,8 +362,7 @@ export function RoomMapSideDoors({
         style={position(marker)}
         {...pointers({ kind: 'sideDoor', slotKey: door.slotKey })}
       >
-        <DoorMarkFace chip={door.chip} open={shown} />
-        <RoomMapNumber value={visited ? visit : undefined} />
+        <DoorMarkFace chip={door.chip} number={visited ? visit : undefined} open={shown} />
         {here ? (
           <img alt="" className="room-map-door-hero" draggable={false} src={melinoeIcon} />
         ) : null}

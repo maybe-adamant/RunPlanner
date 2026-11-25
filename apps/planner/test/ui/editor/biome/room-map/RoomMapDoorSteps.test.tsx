@@ -28,6 +28,8 @@ import {
 import { takeLive, takeStepDefaults } from '@planner-test/support/live-row';
 import { pressWithPickedResult } from '@planner-test/support/reroll-press';
 import { renderWorkspace } from '@planner-test/support/biome-workbench';
+import { galleryCases } from '@planner-test/support/gallery/cases';
+import { buildGalleryProject } from '@planner-test/support/gallery/galleryCase';
 
 afterEach(() => cleanup());
 
@@ -127,6 +129,28 @@ describe('room map door steps', () => {
     const leaveRow = timelineRows().find((row) => row.classList.contains('timeline-leave-row'))!;
     await user.click(leaveRow);
     expect(mapDoor(2).getAttribute('data-locked')).toBeNull();
+  });
+
+  it('marks a door locked under the Enshrouded curse by its lock, its number kept, naming both', async () => {
+    const entry = galleryCases.find((candidate) => candidate.id === 'room-map-locked-enshrouded')!;
+    const { application, user } = renderWorkspace(buildGalleryProject(entry), 'Underworld', 'G');
+    focusRoom(
+      application,
+      createOccurrenceAddress(goldenGBiome, createOccurrenceId('golden-g-b2-e1')),
+    );
+    await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
+    await user.click(doorsOpenRow());
+    const door = mapDoor(2);
+    expect(door.getAttribute('aria-label')).toMatch(/ · Locked · Hidden by Enshrouded/);
+    const corner = door.querySelectorAll('.door-modifier');
+    expect(corner).toHaveLength(1);
+    expect(corner[0]!.getAttribute('data-modifier')).toBe('locked');
+    expect(corner[0]!.getAttribute('data-hint')).toBe('Locked · Hidden by Enshrouded');
+    expect(door.querySelector('.room-map-door-number')?.textContent).toBe('2');
+    // The open door's other door shows the curse alone.
+    expect(mapDoor(1).querySelector('.door-modifier')?.getAttribute('data-modifier')).toBe(
+      'enshrouded',
+    );
   });
 
   it("shows a rerolled door's new rewards from its reroll row on", async () => {

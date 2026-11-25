@@ -2,9 +2,8 @@ import type { ReactNode } from 'react';
 
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { combatRoomTone } from '@planner/ui/artwork/combat-rooms/combatRoomArtwork';
-import { DoorLockIndicator } from '../DecisionWorkbench';
 import { doorChipArt, type DoorChip } from '../doorSummary';
-import { DoorPreviewHiddenMark } from '../DoorPreviewHiddenMark';
+import { DoorModifierMark } from '../DoorModifierMark';
 import { DoorPreviewIcons } from '../DoorPreviewIcons';
 import { roomKindIcon } from '../roomIcon';
 
@@ -33,17 +32,21 @@ function DoorRoomBadge({ chip }: { readonly chip: DoorChip }) {
 
 /**
  * A door's mark on a map, as the game previews a door: its preview in the
- * ring and the room on its corner. A door into a Fields room lines its cages
- * up in a chip, the first drawn first. Where the preview is its room standing
- * in, the ring holds the room. Shut, the ring stays empty; `shutBadge` names it
- * where no room is shown.
+ * ring, its room on the top left corner, its number or visit on the bottom
+ * left and, once open, its first modifier on the top right. A door into a
+ * Fields room lines its cages up in a chip, the first drawn first. Where the
+ * preview is its room standing in, the ring holds the room. Shut, the ring
+ * stays empty; `shutBadge` names it where no room is shown.
  */
 export function DoorMarkFace({
   chip,
+  number,
   open,
   shutBadge,
 }: {
   readonly chip: DoorChip | undefined;
+  /** The door's number, or the visit that entered it where its kind is visited. */
+  readonly number?: number | undefined;
   readonly open: boolean;
   readonly shutBadge?: ReactNode;
 }) {
@@ -76,12 +79,12 @@ export function DoorMarkFace({
       ) : (
         <DoorRoomBadge chip={chip} />
       )}
-      {open ? <DoorPreviewHiddenMark preview={chip?.preview} /> : null}
-      {open && chip?.locked === true ? (
-        <span aria-hidden="true" className="room-map-door-lock">
-          <DoorLockIndicator />
+      {number === undefined ? null : (
+        <span aria-hidden="true" className="room-map-door-number">
+          {number}
         </span>
-      ) : null}
+      )}
+      {open && chip !== undefined ? <DoorModifierMark chip={chip} /> : null}
     </>
   );
 }

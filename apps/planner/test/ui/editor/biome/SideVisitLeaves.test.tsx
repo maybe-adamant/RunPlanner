@@ -126,7 +126,7 @@ function expectHiddenDoorOnMap(
       point.getAttribute('aria-label') === (draws ? 'Hidden door · Hidden in game' : 'Hidden door'),
   );
   expect(door?.hasAttribute('data-hidden')).toBe(true);
-  expect(door?.querySelector('[data-hidden-in-game]') !== null).toBe(draws);
+  expect(door?.querySelector('[data-modifier="hiddenInGame"]') !== null).toBe(draws);
   // Its ring holds its reward, or its room where it draws none.
   const icons = [...door!.querySelectorAll('.room-map-door-face img')].map((icon) =>
     icon.getAttribute('src'),
@@ -314,7 +314,7 @@ describe('main room side visits on its Timeline', () => {
       );
     const list = await openLeavePicker(view.user, roomCard(), 0);
     await view.user.hover(within(list).getByRole('option', { name: secondLabel }));
-    expect(ringed()).toEqual([`${secondLabel} · Visit 2`]);
+    expect(ringed()).toEqual([`${secondLabel} · Visit 2 · Hidden in game`]);
     // The Hub is left through the entry, where the hidden door stands.
     await view.user.hover(within(list).getByRole('option', { name: 'Hub' }));
     expect(ringed()).toEqual(['Hidden door']);

@@ -127,10 +127,10 @@ export function HubBoardMap({
  */
 export function HubDoorMark({
   as: Element,
-  badge,
   chip,
   cleared = false,
   door,
+  number,
   onBlur,
   onFocus,
   preview = false,
@@ -138,12 +138,12 @@ export function HubDoorMark({
   ...attributes
 }: Omit<HTMLAttributes<HTMLElement>, 'children' | 'className' | 'style'> & {
   readonly as: 'button' | 'span';
-  /** A corner badge, such as the reroll die. */
-  readonly badge?: ReactNode;
   /** The open door's face; absent, the door is shut. */
   readonly chip: DoorChip | undefined;
   readonly cleared?: boolean;
   readonly door: HubMapDoor;
+  /** The visit that entered the door. */
+  readonly number?: number | undefined;
   /** Previewed by its own view, such as the door a picked visit will enter. */
   readonly preview?: boolean;
   /** The door of the visit shown. */
@@ -176,8 +176,7 @@ export function HubDoorMark({
       onPointerEnter={() => pointed?.show(link)}
       onPointerLeave={() => pointed?.release(link)}
     >
-      <DoorMarkFace chip={chip ?? door.shut} open={chip !== undefined} />
-      {badge}
+      <DoorMarkFace chip={chip ?? door.shut} number={number} open={chip !== undefined} />
     </Element>
   );
 }

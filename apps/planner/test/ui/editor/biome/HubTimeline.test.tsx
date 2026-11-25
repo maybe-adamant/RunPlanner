@@ -88,11 +88,14 @@ describe('HubTimeline', () => {
     );
     expect(shownDoor('combat05').ariaLabel).toMatch(/Cleared$/);
     expect(shownDoor('combat05').hasAttribute('data-taken')).toBe(true);
+    // A cleared door carries the visit that entered it on its lower left; an open one none.
+    expect(shownDoor('combat05').querySelector('.room-map-door-number')?.textContent).toBe('1');
 
     // A visit's room picker shows the stay it picks from.
     fireEvent.focus(screen.getByRole('button', { name: 'Visit 2 room' }));
     expect(shownStay()).toBe('Visit 1');
     expect(shownDoor('miniBoss01').ariaLabel).not.toMatch(/Cleared$/);
+    expect(shownDoor('miniBoss01').querySelector('.room-map-door-number')).toBeNull();
 
     // An unpicked visit's label shows the stay before it.
     fireEvent.click(screen.getByRole('button', { name: 'Visit 3' }));
@@ -133,13 +136,14 @@ describe('HubTimeline', () => {
     selectHubTab('Hub Timeline');
     fireEvent.click(screen.getByRole('button', { name: 'Entry' }));
     expect(shownStay()).toBe('Entry');
-    expect(shownDoor('combat03').ariaLabel).not.toMatch(/rerolled$/);
+    expect(shownDoor('combat03').ariaLabel).not.toMatch(/Rerolled/);
 
     const rerolls = screen.getByRole('region', { name: 'Visit 1 rerolls' });
     fireEvent.focus(within(rerolls).getByRole('button', { name: /^Reroll 1 reward/ }));
     expect(shownStay()).toBe('Visit 1');
     const door = shownDoor('combat03');
-    expect(door.ariaLabel).toMatch(/Aphrodite, rerolled$/);
+    expect(door.ariaLabel).toMatch(/Aphrodite · Rerolled$/);
+    expect(door.querySelector('.door-modifier')?.getAttribute('data-modifier')).toBe('rerolled');
     expect(door.dataset.hint).toMatch(/ → .*Aphrodite/);
   });
 

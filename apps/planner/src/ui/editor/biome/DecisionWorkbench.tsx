@@ -54,7 +54,7 @@ import { roomObjectIcon } from '@planner/ui/artwork/roomArtwork';
 import { BiomeWorkspaceContractError } from './workspaceContract';
 import { BiomeEntryPicker } from './BiomeEntryPicker';
 import { doorChipArt, doorChipMapLink, doorChipName, type DoorChip } from './doorSummary';
-import { DoorPreviewHiddenMark } from './DoorPreviewHiddenMark';
+import { DoorModifierMark } from './DoorModifierMark';
 import { DoorPreviewIcons } from './DoorPreviewIcons';
 import { DoorRows } from './DoorRows';
 import type { TimelineDoorPart } from './TimelineDoors';
@@ -901,11 +901,15 @@ export function DoorChips({
   );
 }
 
-/** A door chip's room icon, its preview with any Onion, its hidden-in-game mark and its lock. */
+/**
+ * A door chip's face, its corners as on the door's map mark: its room icon,
+ * its preview with any Onion, its number on the bottom left where it is one
+ * of several doors, and its first modifier on the top right.
+ */
 export function DoorChipFace({ chip }: { readonly chip: DoorChip }) {
   const art = doorChipArt(chip);
   return (
-    <>
+    <span className="door-chip-face">
       {chip.roomIcon === undefined ? (
         art.kind === 'art' ? null : (
           <span aria-hidden="true" className="timeline-door-chip-blank">
@@ -922,9 +926,13 @@ export function DoorChipFace({ chip }: { readonly chip: DoorChip }) {
       {art.kind === 'art' ? (
         <DoorPreviewIcons chip={chip} className="artwork-label-icon" icons={art.icons} />
       ) : null}
-      <DoorPreviewHiddenMark preview={chip.preview} />
-      {chip.locked === true ? <DoorLockIndicator /> : null}
-    </>
+      {chip.numbered === true && chip.doorIndex !== undefined ? (
+        <span aria-hidden="true" className="door-chip-number">
+          {chip.doorIndex}
+        </span>
+      ) : null}
+      <DoorModifierMark chip={chip} />
+    </span>
   );
 }
 
@@ -991,11 +999,6 @@ export function DoorChipOptions({
       })}
     </span>
   );
-}
-
-/** The game's lock on a door that is locked at this point. */
-export function DoorLockIndicator() {
-  return <img alt="Locked" className="door-lock-indicator" src={roomObjectIcon('doorLock')} />;
 }
 
 /**

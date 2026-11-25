@@ -39,13 +39,3 @@ export function doorPreviewArt(
       return roomStandIn;
   }
 }
-
-/** Why the game would not show this preview, where it differs from what the game draws. */
-export function doorPreviewHidden(
-  preview: DoorPreview | undefined,
-): 'enshrouded' | 'hiddenInGame' | undefined {
-  if (preview === undefined) return undefined;
-  if ('enshrouded' in preview && preview.enshrouded === true) return 'enshrouded';
-  // A stand-in is hidden by definition: the game draws nothing there.
-  return preview.hiddenInGame && preview.kind !== 'standIn' ? 'hiddenInGame' : undefined;
-}

@@ -74,14 +74,13 @@ describe('door mark face', () => {
 describe('door previews', () => {
   function shown(door: DoorChip) {
     const { container } = render(<DoorMarkFace chip={door} open />);
-    const mark = container.querySelector('.door-preview-hidden');
+    const mark = container.querySelector('.door-modifier');
     return {
       ring: [...container.querySelectorAll('.room-map-door-face img')].map((icon) =>
         icon.getAttribute('src'),
       ),
       badge: container.querySelector('.room-map-door-room')?.textContent,
-      hidden: mark?.hasAttribute('data-hidden-in-game') === true ? 'game' : undefined,
-      enshrouded: mark?.hasAttribute('data-enshrouded') === true,
+      modifier: mark?.getAttribute('data-modifier') ?? undefined,
       hint: mark?.getAttribute('data-hint'),
     };
   }
@@ -107,18 +106,22 @@ describe('door previews', () => {
     const standIn = shown(chip({ rewards: [], preview: { kind: 'standIn', hiddenInGame: true } }));
     expect(standIn.ring).toEqual([roomKindIcon({ kind: 'combat', biomeKey: 'F' })]);
     expect(standIn.badge).toBe('07');
-    expect(standIn.hidden).toBeUndefined();
+    expect(standIn.modifier).toBeUndefined();
   });
 
   it('marks a preview the game hides, and one the Enshrouded curse hides', () => {
     const hidden = shown(chip({ preview: { kind: 'rewards', hiddenInGame: true } }));
-    expect(hidden).toMatchObject({ ring: ['boon.png'], hidden: 'game', hint: 'Hidden in game' });
+    expect(hidden).toMatchObject({
+      ring: ['boon.png'],
+      modifier: 'hiddenInGame',
+      hint: 'Hidden in game',
+    });
     const enshrouded = shown(
       chip({ preview: { kind: 'rewards', hiddenInGame: true, enshrouded: true } }),
     );
     expect(enshrouded).toMatchObject({
       ring: ['boon.png'],
-      enshrouded: true,
+      modifier: 'enshrouded',
       hint: 'Hidden by Enshrouded',
     });
   });
@@ -160,9 +163,9 @@ describe('door previews', () => {
     const icons = [...container.querySelectorAll('img')].map((icon) => icon.getAttribute('src'));
     expect(icons).toContain(doorArrowArtwork.ahead);
     expect(icons).not.toContain('boon.png');
-    expect(container.querySelector('[data-hidden-in-game]')?.getAttribute('data-hint')).toBe(
-      'Hidden in game',
-    );
+    expect(
+      container.querySelector('[data-modifier="hiddenInGame"]')?.getAttribute('data-hint'),
+    ).toBe('Hidden in game');
   });
 });
 

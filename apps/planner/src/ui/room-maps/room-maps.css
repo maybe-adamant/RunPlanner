@@ -17,6 +17,10 @@
   --hub-good: #4bb36f;
   --hub-bad: #c9485a;
   --hub-special: #a98bf0;
+  /* A door's corner badges, one size per kind on every door: room, number or visit, modifier. */
+  --door-room-badge-size: 15px;
+  --door-number-badge-size: 15px;
+  --door-modifier-badge-size: 16px;
 }
 
 .encounter-cocoon-position {
@@ -714,7 +718,7 @@
   font-weight: 700;
 }
 
-/* The door's room on its mark's top corner: its number, or its icon where its room is named. */
+/* The door's room on its mark's top left corner: its number, or its icon where its room is named. */
 .room-map-door-room {
   position: absolute;
   top: -8px;
@@ -724,8 +728,8 @@
 
 .room-map-door-room[data-number] {
   display: grid;
-  min-width: 15px;
-  height: 15px;
+  min-width: var(--door-room-badge-size);
+  height: var(--door-room-badge-size);
   padding: 0 3px;
   place-items: center;
   border: 1px solid #0b0e14;
@@ -750,8 +754,8 @@
 
 .room-map-door-room[data-icon] {
   display: grid;
-  width: 18px;
-  height: 18px;
+  width: calc(var(--door-room-badge-size) + 3px);
+  height: calc(var(--door-room-badge-size) + 3px);
   place-items: center;
   border: 1px solid rgb(232 228 218 / 35%);
   border-radius: 50%;
@@ -759,61 +763,40 @@
 }
 
 .room-map-door-room-icon {
-  width: 15px;
-  height: 15px;
+  width: var(--door-room-badge-size);
+  height: var(--door-room-badge-size);
   object-fit: contain;
 }
 
-/* A preview the game hides, marked on its mark's top right corner. */
-.room-map-door > .door-preview-hidden {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  width: 15px;
-  height: 15px;
-  border: 1px solid rgb(232 228 218 / 35%);
-  border-radius: 50%;
-  color: #e8e4da;
-  background: rgb(17 25 35 / 92%);
-  opacity: 1;
-}
-
-/* A side door's top right corner holds its visit number; its lower left is free. */
-.room-map-door[data-side] > .door-preview-hidden {
-  top: auto;
-  right: auto;
-  bottom: -7px;
-  left: -7px;
-}
-
-.room-map-door > .door-preview-hidden > .action-icon {
-  width: 11px;
-  height: 11px;
-}
-
-.room-map-door > .door-preview-hidden > .door-preview-hidden-icon {
-  width: 13px;
-  height: 13px;
-}
-
-/* The door's lock on its mark's lower corner. */
-.room-map-door-lock {
+/* The door's number, or the visit that entered it, on its mark's bottom left corner. */
+.room-map-door-number {
   position: absolute;
   bottom: -7px;
   left: -7px;
   display: grid;
-  width: 17px;
-  height: 17px;
-  padding: 1px;
+  min-width: var(--door-number-badge-size);
+  height: var(--door-number-badge-size);
+  padding: 0 3px;
+  place-items: center;
   border: 1px solid #0b0e14;
-  border-radius: 50%;
-  background: rgb(232 228 218 / 92%);
+  border-radius: 999px;
+  color: #0b0e14;
+  background: var(--legend-exit);
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
   pointer-events: none;
 }
 
-.room-map-door-lock > .door-lock-indicator {
-  width: 100%;
-  height: 100%;
+.room-map-door:is([data-side], [data-hub-slot-key]) > .room-map-door-number {
+  background: var(--legend-side-door);
+}
+
+/* The door's first modifier on its mark's top right corner. */
+.room-map-door > .door-modifier {
+  position: absolute;
+  top: -8px;
+  right: -9px;
 }
 
 /* The point a hovered or focused control, or a highlighted picker option, previews. */
@@ -825,7 +808,7 @@
   scale: 1.2;
 }
 
-/* A door's number, or a Chaos point's position, on its marker's corner. */
+/* A Chaos point's position, or a point's number, on its marker's corner. */
 .room-map-number {
   position: absolute;
   top: -7px;
@@ -846,12 +829,6 @@
 
 .room-map-door[data-chaos] > .room-map-number {
   background: var(--legend-chaos);
-}
-
-.room-map-door[data-side] > .room-map-number {
-  right: -7px;
-  left: auto;
-  background: var(--legend-side-door);
 }
 
 /* A Hub door's ring: its room's community rating, or Special. */
@@ -875,10 +852,6 @@
   border-color: var(--hub-special);
 }
 
-.room-map-door[data-hub-slot-key] > .room-map-number {
-  background: #e8e4da;
-}
-
 button.room-map-door {
   color: inherit;
   font: inherit;
@@ -898,18 +871,6 @@ button.room-map-door[aria-disabled='true'] {
 /* A door the stay's visits have cleared. */
 .room-map-door[data-cleared] > :is(.room-map-door-face, .room-map-door-room) {
   opacity: 0.4;
-}
-
-.room-map-door > .room-map-point-badge {
-  right: -8px;
-  bottom: -8px;
-  width: 16px;
-}
-
-.room-map-point-badge > img {
-  width: 82%;
-  height: 82%;
-  object-fit: contain;
 }
 
 /* The map's key: one swatch per kind of point it shows. */

@@ -19,7 +19,6 @@ import { declaredChoicesPicker } from '@planner/projections/contextual/contextua
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { OnionArtworkIcon, onionMarkName } from '@planner/ui/controls/OnionMark';
-import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { hubFountainIcon } from '@planner/ui/artwork/roomArtwork';
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import { IconActionButton } from '@planner/ui/controls/IconActionButton';
@@ -41,7 +40,14 @@ import {
   type FindingMarkProps,
 } from '@planner/ui/feedback/useFindingTarget';
 import { FountainRarityEffectRow } from './FountainRarityEffectRow';
-import { boardDoorOnion, doorPreviewOf, roomNumberOf } from './doorSummary';
+import {
+  boardDoorOnion,
+  doorModifierName,
+  doorModifiers,
+  doorPreviewOf,
+  roomNumberOf,
+  type DoorChip,
+} from './doorSummary';
 import { HubBoardMap, HubDoorMark, type HubMapDoor } from './hub-map/HubBoardMap';
 import { useRoomMapHighlightActions, type RoomMapHighlight } from './room-map/roomMapHighlight';
 import { RoomActionPlacementPicker } from './RoomActionPlacementPicker';
@@ -438,12 +444,13 @@ function FountainRow({
   );
 }
 
-/** One board door as the selected stay leaves it: cleared, or its draw and rerolls. */
+/** One board door as the selected stay leaves it: cleared by its visit, or its draw and rerolls. */
 function TimelineDoor({
   door,
   pending,
   slot,
   spot,
+  visit,
   visited,
 }: {
   readonly spot: HubMapDoor;
@@ -451,36 +458,37 @@ function TimelineDoor({
   /** The door a visit will enter from this board. */
   readonly pending: boolean;
   readonly slot: WorkspaceHubDecisionNode['slots'][number];
+  /** The visit that cleared the door. */
+  readonly visit: number | undefined;
   /** The shown visit's door. */
   readonly visited: boolean;
 }) {
   const chain = [door.firstSummary, ...door.presses.map((press) => press.summary)].join(' → ');
+  const room = slotRoom(slot);
+  const chip: DoorChip = {
+    key: door.hubSlotKey,
+    label: door.label,
+    ...(room === undefined ? {} : { roomIcon: room.roomIcon, ...roomNumberOf(room) }),
+    rewards: [offerIcon(door.current)],
+    ...(door.presses.length === 0 ? {} : { rerolled: true as const }),
+    ...boardDoorOnion(slot.boardDoor),
+    ...(slot.boardDoor === undefined ? {} : doorPreviewOf(slot.boardDoor)),
+  };
   const name = door.cleared
     ? `${door.label}: Cleared`
-    : `${door.label}: ${door.currentSummary}${door.presses.length === 0 ? '' : ', rerolled'}`;
-  const room = slotRoom(slot);
+    : [
+        `${door.label}: ${door.currentSummary}`,
+        ...doorModifiers(chip).map((modifier) => doorModifierName[modifier]),
+      ].join(' · ');
   return (
     <HubDoorMark
       aria-label={name}
       as="span"
-      badge={
-        door.presses.length === 0 ? null : (
-          <span aria-hidden="true" className="room-map-point-badge">
-            <img alt="" draggable={false} src={rerollDieArtwork} />
-          </span>
-        )
-      }
-      chip={{
-        key: door.hubSlotKey,
-        label: door.label,
-        ...(room === undefined ? {} : { roomIcon: room.roomIcon, ...roomNumberOf(room) }),
-        rewards: [offerIcon(door.current)],
-        ...boardDoorOnion(slot.boardDoor),
-        ...(slot.boardDoor === undefined ? {} : doorPreviewOf(slot.boardDoor)),
-      }}
+      chip={chip}
       cleared={door.cleared}
       data-room-map-overlay-control
       door={spot}
+      number={visit}
       preview={pending}
       role="img"
       tabIndex={0}
@@ -784,6 +792,14 @@ export function HubTimeline({
                 pending={door.hubSlotKey === view.pending}
                 slot={slotsByKey.get(spot.hubSlotKey)!}
                 spot={spot}
+                visit={
+                  door.cleared
+                    ? node.visits.find(
+                        (visit) =>
+                          visit.hubSlotKey === door.hubSlotKey && visit.visitIndex <= view.stay,
+                      )?.visitIndex
+                    : undefined
+                }
                 visited={door.hubSlotKey === view.visited}
               />
             );

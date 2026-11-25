@@ -472,7 +472,7 @@ export function RoomMapColumn({
                       : { kind: 'door', doorIndex: door.doorIndex },
                   ),
                 },
-                <DoorMarkFace chip={chip} open={open} />,
+                <DoorMarkFace chip={chip} number={door.doorIndex} open={open} />,
               );
             })}
           </div>

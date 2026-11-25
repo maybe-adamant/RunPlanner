@@ -2727,25 +2727,73 @@ button.timeline-chip {
   width: auto;
 }
 
-/* A preview the game hides, after the door's icons: a struck-out eye, or the Enshrouded curse. */
-.door-preview-hidden {
-  display: inline-grid;
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
+/*
+ * A door's face on a chip, its corners as on its map mark: its number on the
+ * bottom left, its first modifier on the top right, partly outside.
+ */
+.door-chip-face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.door-chip-face:has(> .door-modifier) {
+  margin-inline-end: 5px;
+}
+
+.door-chip-number {
+  position: absolute;
+  bottom: -5px;
+  left: -5px;
+  display: grid;
+  min-width: var(--door-number-badge-size);
+  height: var(--door-number-badge-size);
+  padding: 0 3px;
   place-items: center;
-  color: var(--muted);
-  opacity: 0.85;
+  border: 1px solid #0b0e14;
+  border-radius: 999px;
+  color: #0b0e14;
+  background: var(--legend-exit);
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
 }
 
-.door-preview-hidden > .action-icon {
-  width: 13px;
-  height: 13px;
+.door-chip-face > .door-modifier {
+  position: absolute;
+  top: -6px;
+  right: -9px;
 }
 
-.door-preview-hidden-icon {
-  width: 14px;
-  height: 14px;
+/* A door's modifier: hidden in game, locked, Enshrouded or rerolled. */
+.door-modifier {
+  display: grid;
+  box-sizing: border-box;
+  width: var(--door-modifier-badge-size);
+  height: var(--door-modifier-badge-size);
+  place-items: center;
+  border: 1px solid rgb(232 228 218 / 35%);
+  border-radius: 50%;
+  color: #e8e4da;
+  background: rgb(17 25 35 / 92%);
+}
+
+/* The game's lock is dark: it stands on a light disc. */
+.door-modifier[data-modifier='locked'] {
+  border-color: #0b0e14;
+  background: rgb(232 228 218 / 92%);
+}
+
+.door-modifier > .action-icon {
+  width: 72%;
+  height: 72%;
+}
+
+.door-modifier > .door-modifier-icon {
+  width: 82%;
+  height: 82%;
   object-fit: contain;
 }
 
@@ -2772,7 +2820,7 @@ button.timeline-chip {
   pointer-events: none;
 }
 
-/* A door locked at this point: the game's lock after the door's icons. */
+/* A shut side door's lock in place of its reward. */
 .door-lock-indicator {
   flex: 0 0 auto;
   width: 20px;

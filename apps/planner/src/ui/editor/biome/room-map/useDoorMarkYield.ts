@@ -10,7 +10,7 @@ interface Box {
 /** How far marks may touch, in pixels, before one counts as covering the other. */
 const touch = 3;
 
-/** How far a door mark's corner badges reach past its ring. */
+/** How far a door mark's corner badges reach past its ring, on every side. */
 const badgeOverhang = 9;
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -148,7 +148,12 @@ export function yieldDoorMarks(layer: HTMLElement): void {
     if (point === undefined || door.offsetWidth === 0) continue;
     const box = centredBox(point, door.offsetWidth, door.offsetHeight);
     // The mark with its corner badges stays in the frame and off other marks.
-    const reach = { ...box, left: box.left - badgeOverhang, top: box.top - badgeOverhang };
+    const reach = {
+      left: box.left - badgeOverhang,
+      top: box.top - badgeOverhang,
+      right: box.right + badgeOverhang,
+      bottom: box.bottom + badgeOverhang,
+    };
     const cost = (dx: number, dy: number) => {
       const moved = shift(reach, dx, dy);
       return (
@@ -165,8 +170,8 @@ export function yieldDoorMarks(layer: HTMLElement): void {
               y: point.y - hit.reduce((sum, o) => sum + (o.top + o.bottom) / 2, 0) / hit.length,
             }
           : {
-              x: reach.left < frame.left ? 1 : box.right > frame.right ? -1 : 0,
-              y: reach.top < frame.top ? 1 : box.bottom > frame.bottom ? -1 : 0,
+              x: reach.left < frame.left ? 1 : reach.right > frame.right ? -1 : 0,
+              y: reach.top < frame.top ? 1 : reach.bottom > frame.bottom ? -1 : 0,
             };
       const length = Math.hypot(away.x, away.y);
       const unit = length < 1e-6 ? { x: 0, y: 1 } : { x: away.x / length, y: away.y / length };

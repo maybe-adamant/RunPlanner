@@ -173,7 +173,8 @@ describe('room map ship wheel', () => {
     const pressRow = timelineRows().find((row) => row.hasAttribute('data-door-press'))!;
     const pressedFace = within(pressRow)
       .getAllByRole('listitem')
-      .find((chip) => chip.getAttribute('aria-label')?.startsWith('Offer'))!.innerHTML;
+      .find((chip) => chip.getAttribute('aria-label')?.startsWith('Offer'))!
+      .querySelector('.door-chip-face')!.innerHTML;
     expect(pressedFace).not.toBe(firstDraw);
 
     await user.click(pressRow);

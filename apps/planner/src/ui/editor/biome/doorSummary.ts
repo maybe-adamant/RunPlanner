@@ -18,7 +18,7 @@ import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { onionMarkName } from '@planner/ui/controls/OnionMark';
 import type { RoomMapHighlight } from './room-map/roomMapHighlight';
-import { doorPreviewArt, doorPreviewHidden, roomStandIn, type DoorPreviewArt } from './doorPreview';
+import { doorPreviewArt, roomStandIn, type DoorPreviewArt } from './doorPreview';
 
 type BatchNode = WorkspaceOrdinaryBatchNode | WorkspaceMixedBatchNode | WorkspaceTakeoverBatchNode;
 
@@ -43,8 +43,12 @@ export interface DoorChip {
   readonly unavailable?: boolean;
   /** The door is locked at this point of the Timeline. */
   readonly locked?: boolean;
+  /** A press so far left the door a different reward. */
+  readonly rerolled?: true;
   /** The ordinary door's number, which places it on the room's map. */
   readonly doorIndex?: number;
+  /** The chip shows its door's number: it is one of the room's several doors. */
+  readonly numbered?: true;
   /** The additional exit the chip is, such as the Chaos gate. */
   readonly additionalExit?: 'chaos' | 'zagreusContract';
   /** The chip is a Ship wheel's offer, keyed by its offer key. */
@@ -164,16 +168,38 @@ export function hubDoorChip(door: WorkspaceHubDoor): DoorChip {
   });
 }
 
-/** A door chip's name: its label, then whether the game hides its preview and its lock. */
+/** What changes how a door reads, one per corner mark: the first applying wins it. */
+export type DoorModifier = 'hiddenInGame' | 'locked' | 'enshrouded' | 'rerolled';
+
+export const doorModifierName: Readonly<Record<DoorModifier, string>> = {
+  hiddenInGame: 'Hidden in game',
+  locked: 'Locked',
+  enshrouded: 'Hidden by Enshrouded',
+  rerolled: 'Rerolled',
+};
+
+/** Every modifier the door has, the one its corner shows first. */
+export function doorModifiers(chip: DoorChip): readonly DoorModifier[] {
+  const preview = chip.preview;
+  const enshrouded =
+    preview !== undefined && 'enshrouded' in preview && preview.enshrouded === true;
+  // The curse hides the preview too; a stand-in is hidden by definition: the game draws nothing there.
+  const hidden =
+    preview !== undefined && preview.hiddenInGame && !enshrouded && preview.kind !== 'standIn';
+  return [
+    ...(hidden ? (['hiddenInGame'] as const) : []),
+    ...(chip.locked === true ? (['locked'] as const) : []),
+    ...(enshrouded ? (['enshrouded'] as const) : []),
+    ...(chip.rerolled === true ? (['rerolled'] as const) : []),
+  ];
+}
+
+/** A door chip's name: its label, then each of its modifiers and its Onion. */
 export function doorChipName(chip: DoorChip): string {
-  const hidden = doorPreviewHidden(chip.preview);
   return [
     chip.label,
-    ...(hidden === undefined
-      ? []
-      : [hidden === 'enshrouded' ? 'Hidden by Enshrouded' : 'Hidden in game']),
+    ...doorModifiers(chip).map((modifier) => doorModifierName[modifier]),
     ...(doorChipOnion(chip) ? [onionMarkName] : []),
-    ...(chip.locked === true ? ['Locked'] : []),
   ].join(' · ');
 }
 
@@ -270,6 +296,7 @@ export function batchDoorChips(
       ...doorChipRewards(target, 'first'),
       ...doorPreviewOf(target.door),
       ...doorFixedRewards(target),
+      numbered: true,
       ...(doorLeadsToCages(target) ? { cages: true as const } : {}),
       ...(doorRewardUnset(target) ? { missing: true as const } : {}),
       picked: target.selected,
@@ -280,6 +307,7 @@ export function batchDoorChips(
       key: target.exitKey,
       label: `Door ${target.index}`,
       doorIndex: target.index,
+      numbered: true,
       rewards: [],
       missing: true,
       locked: locked.includes(target.exitKey),
