@@ -495,6 +495,63 @@ describe('door marks giving way', () => {
     expect(clear(moved, { left: 186, top: 136, width: 28, height: 28 })).toBe(true);
   });
 
+  it('draws an entry or object at the very edge of the frame just inside it, with no line', () => {
+    // B_Combat21's E2 by the bottom edge and I_Combat14's A2 by the right one, at Fit.
+    const layer = layerWith(
+      [
+        {
+          className: 'room-map-entry',
+          left: 28.9248,
+          top: 98.8611,
+          size: 18,
+          badges: [{ left: 18, top: -8, width: 21, height: 15 }],
+        },
+        {
+          className: 'room-map-point',
+          left: 97.7496,
+          top: 73.131,
+          size: 28,
+          badges: [{ left: 19, top: -9, width: 21, height: 15 }],
+        },
+      ],
+      { width: 465, height: 262 },
+      0.6,
+    );
+    yieldDoorMarks(layer);
+    const [entry, anchor] = layer.querySelectorAll<HTMLElement>('.room-map-entry, .room-map-point');
+    const edge = (mark: HTMLElement) => ({
+      x: parseFloat(mark.style.getPropertyValue('--edge-x') || '0'),
+      y: parseFloat(mark.style.getPropertyValue('--edge-y') || '0'),
+    });
+    // The entry's arrow reached 2.4 pixels past the bottom; the object's number 5.1 past the right.
+    expect(edge(entry!)).toEqual({ x: 0, y: -3 });
+    expect(edge(anchor!)).toEqual({ x: -6, y: 0 });
+    expect(layer.querySelectorAll('.room-map-door-tethers line')).toHaveLength(0);
+  });
+
+  it('draws an Ephyra side door at the top edge just inside it, with no line', () => {
+    // N_Combat05's second side door, at Fit.
+    const layer = layerWith(
+      [
+        {
+          className: 'room-map-door',
+          left: 54.7192,
+          top: 1.48165,
+          size: 28,
+          badges: [cornerBadge],
+        },
+      ],
+      { width: 465, height: 262 },
+      0.6,
+    );
+    const door = layer.querySelector<HTMLElement>('.room-map-door')!;
+    door.setAttribute('data-side', 'true');
+    yieldDoorMarks(layer);
+    expect(door.style.getPropertyValue('--edge-y')).not.toBe('');
+    expect(yielded(door)).toEqual({ x: 0, y: 0 });
+    expect(layer.querySelectorAll('.room-map-door-tethers line')).toHaveLength(0);
+  });
+
   it('moves nothing while its layer has no size yet', () => {
     // Unsized, every mark stands on one point: a door would give way to them all.
     const layer = layerWith(

@@ -156,21 +156,40 @@ function lightTethers(layer: HTMLElement): void {
   }
 }
 
+/** Whole pixels that keep a box in the frame, rounded inward. */
+function edgeShift(reach: Box, frame: Box): { dx: number; dy: number } {
+  const into = clampInto(reach, frame);
+  const inward = (value: number) => (value > 0 ? Math.ceil(value) : Math.floor(value));
+  return { dx: inward(into.dx), dy: inward(into.dy) };
+}
+
+function setEdge(mark: HTMLElement, { dx, dy }: { dx: number; dy: number }): void {
+  if (dx !== 0) mark.style.setProperty('--edge-x', `${dx}px`);
+  if (dy !== 0) mark.style.setProperty('--edge-y', `${dy}px`);
+}
+
 /**
  * Lets each door mark give way to the marks it would cover and to the map's
  * edge: a mark in the way moves the least distance that clears it, away from
  * what it covers or along it, and a line leads from it back to its door. A
  * door with nothing in its way stays on its door, with no line. A wheel offer stays on its
- * wheel, and Melinoë is in no mark's way.
+ * wheel, and Melinoë is in no mark's way. A mark that never gives way (an entry, an object or
+ * other point, the wheel) and an Ephyra side door are drawn just inside the frame where their
+ * point stands at its very edge, with no line; an entry beyond the frame keeps its own place.
  */
 export function yieldDoorMarks(layer: HTMLElement): void {
   const frame: Box = { left: 0, top: 0, right: layer.clientWidth, bottom: layer.clientHeight };
   const doors = [...layer.querySelectorAll<HTMLElement>('.room-map-door')];
   // A wheel offer stands on its wheel point, which no other mark moves it off.
   const yielding = doors.filter((door) => !door.hasAttribute('data-wheel'));
-  for (const door of doors) {
-    door.style.removeProperty('--yield-x');
-    door.style.removeProperty('--yield-y');
+  const fixed = [
+    ...layer.querySelectorAll<HTMLElement>(
+      '.room-map-point, .room-map-entry:not([data-off-frame-x], [data-off-frame-y]), .room-map-door[data-wheel]',
+    ),
+  ];
+  for (const mark of [...doors, ...fixed]) {
+    for (const property of ['--yield-x', '--yield-y', '--edge-x', '--edge-y'])
+      mark.style.removeProperty(property);
   }
   // A layer not yet laid out (its image unsized, or hidden) moves nothing.
   if (frame.right === 0 || frame.bottom === 0) {
@@ -181,19 +200,30 @@ export function yieldDoorMarks(layer: HTMLElement): void {
   const marks = controlScale(layer);
   const others: Box[] = [];
   // Melinoë claims no spot: she stands where the moment places her, under any mark.
-  for (const mark of layer.querySelectorAll<HTMLElement>(
-    '.room-map-point, .room-map-entry, .room-map-door[data-wheel]',
-  )) {
+  for (const mark of [
+    ...fixed,
+    ...layer.querySelectorAll<HTMLElement>(
+      '.room-map-entry:is([data-off-frame-x], [data-off-frame-y])',
+    ),
+  ]) {
     if (mark.offsetWidth === 0) continue;
     const reach = reachOf(mark, layer, scale, marks, undefined);
-    if (reach !== undefined) others.push(reach);
+    if (reach === undefined) continue;
+    const edge = fixed.includes(mark) ? edgeShift(reach, frame) : { dx: 0, dy: 0 };
+    setEdge(mark, edge);
+    others.push(shift(reach, edge.dx, edge.dy));
   }
   const placed = yielding.flatMap((door) => {
     const index = doors.indexOf(door);
-    const point = pointOf(door, layer);
-    if (point === undefined || door.offsetWidth === 0) return [];
-    const reach = reachOf(door, layer, scale, marks, point);
-    return reach === undefined ? [] : [{ door, index, point, reach }];
+    const at = pointOf(door, layer);
+    if (at === undefined || door.offsetWidth === 0) return [];
+    const drawn = reachOf(door, layer, scale, marks, at);
+    if (drawn === undefined) return [];
+    // A side door stands at its door, drawn inside the frame like the marks that never move.
+    const edge = door.hasAttribute('data-side') ? edgeShift(drawn, frame) : { dx: 0, dy: 0 };
+    setEdge(door, edge);
+    const point = { x: at.x + edge.dx, y: at.y + edge.dy };
+    return [{ door, index, point, reach: shift(drawn, edge.dx, edge.dy) }];
   });
   // The biggest marks find room first; smaller ones fit around them.
   placed.sort((a, b) => area(b.reach) - area(a.reach) || a.index - b.index);

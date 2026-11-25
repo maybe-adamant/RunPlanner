@@ -311,7 +311,9 @@ kind's colour, a Hub board door the ordinary exit's, and the selection
 states. A room-map door mark that would
 cover another mark or the image edge gives way the least
 distance that clears it, and a thin line leads back to its door, emphasised
-while that door is pointed at, previewed or taken. An entry's number stands on the side of
+while that door is pointed at, previewed or taken. A mark that never gives way (an entry, an
+object or other point, the Ship wheel) and an Ephyra side door are drawn just inside the image
+where their point stands at its very edge, with no line. An entry's number stands on the side of
 its mark facing the map's middle. Where two points of one room image stand so close that
 their marks cover each other, the image may nudge one of them, for display only. A wheel offer stays on its wheel, and
 Melinoë, who may stand under any mark, is in no mark's way. An Ephyra main room's side-door

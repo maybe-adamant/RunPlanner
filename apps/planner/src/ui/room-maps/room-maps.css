@@ -278,9 +278,16 @@
   scale: var(--map-control-scale, 1);
 }
 
+/* A mark whose point stands at the frame's very edge is drawn just inside it, by its edge shift. */
+.room-map-point,
+.room-map-entry {
+  translate: calc(-50% + var(--edge-x, 0px)) calc(-50% + var(--edge-y, 0px));
+}
+
 /* A door mark giving way to a mark it would cover, or to the frame's edge, moves by its yield. */
 .room-map-door {
-  translate: calc(-50% + var(--yield-x, 0px)) calc(-50% + var(--yield-y, 0px));
+  translate: calc(-50% + var(--edge-x, 0px) + var(--yield-x, 0px))
+    calc(-50% + var(--edge-y, 0px) + var(--yield-y, 0px));
 }
 
 /* Lines from moved door marks back to their doors, under every mark. */
