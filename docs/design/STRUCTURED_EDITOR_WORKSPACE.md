@@ -274,8 +274,8 @@ number, toned by realm, or its icon where the room is named. The engine
 resolves each door's preview from game facts in the game's own order, and the
 mark, the door's Timeline chips and the rail draw that one value: the room's
 rewards (a Trial's two gods share the ring; a Preboss's door shows its Boss's
-drop; a door into a Fields room is a chip of its cages' rewards in draw order
-instead of a ring), a Clockwork goal door's
+drop; a door into a Fields room holds its cages' rewards in one larger ring,
+stacked as the game draws them with the first lowest), a Clockwork goal door's
 countdown, the Story mark, or the arrow a door draws in place of a reward
 (ahead, up or down). Clarity beats fidelity: where the game draws nothing the
 plan could show (a Pre-Hub's way into the Hub, a Postboss's way into the next

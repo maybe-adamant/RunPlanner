@@ -74,6 +74,51 @@ describe('door mark face', () => {
   });
 });
 
+describe('Fields door mark', () => {
+  function cagesIn(rewards: readonly string[], onionReward: number) {
+    const { container } = render(
+      <DoorMarkFace
+        chip={chip({
+          cages: true,
+          rewards,
+          preview: { kind: 'rewards', hiddenInGame: false, onion: true },
+          onionReward,
+        })}
+        number={1}
+        open
+      />,
+    );
+    const rings = container.querySelectorAll('.room-map-door-cages');
+    return {
+      rings: rings.length,
+      faces: container.querySelectorAll('.room-map-door-face').length,
+      count: rings[0]?.getAttribute('data-count') ?? undefined,
+      cages: [...(rings[0]?.children ?? [])].map((cage) => ({
+        reward: (cage.matches('img') ? cage : cage.querySelector('.onion-host-icon'))?.getAttribute(
+          'src',
+        ),
+        onion: cage.querySelector('.onion-mark') !== null,
+      })),
+    };
+  }
+
+  it.each([
+    [['hermes.png'], 0, undefined],
+    [['boon.png', 'hermes.png'], 1, '2'],
+    [['boon.png', 'hammer.png', 'hermes.png'], 2, '3'],
+  ] as const)(
+    'holds %j in one ring in draw order, the Onion on the cage Forfeit takes',
+    (rewards, onionReward, count) => {
+      expect(cagesIn(rewards, onionReward)).toEqual({
+        rings: 1,
+        faces: 0,
+        count,
+        cages: rewards.map((reward, index) => ({ reward, onion: index === onionReward })),
+      });
+    },
+  );
+});
+
 describe('door previews', () => {
   function shown(door: DoorChip) {
     const { container } = render(<DoorMarkFace chip={door} open />);
@@ -324,14 +369,14 @@ describe('door marks giving way', () => {
     expect(clear(moved, { left: 157, top: 127.5, width: 86, height: 45 })).toBe(true);
   });
 
-  it('clears the Chaos number on H_Combat10 at Fit with a Fields door, as drawn', () => {
-    // H_Combat10's marks at Fit, with two max-cage Fields doors, as the map lays them out.
+  it('clears a Chaos number beside a wide door mark by the top edge, badges and all', () => {
+    // H_Combat10's marks at Fit, with two wide door marks by its Chaos points near the top edge.
     const chaosNumber = { left: 14, top: -7, width: 21, height: 15 };
-    const cagesBadges = [
+    const wideBadges = [
       { left: -6, top: -6, width: 18, height: 18 },
       { left: 33, top: 24, width: 15, height: 15 },
     ];
-    const cages = { width: 80, height: 30 };
+    const wide = { width: 80, height: 30 };
     const layer = layerWith(
       [
         { className: 'room-map-entry', left: 51.3079, top: 88.9649, size: 18 },
@@ -354,15 +399,15 @@ describe('door marks giving way', () => {
           className: 'room-map-door',
           left: 68.8597,
           top: 12.1815,
-          size: cages,
-          badges: cagesBadges,
+          size: wide,
+          badges: wideBadges,
         },
         {
           className: 'room-map-door',
           left: 81.2567,
           top: 22.5007,
-          size: cages,
-          badges: cagesBadges,
+          size: wide,
+          badges: wideBadges,
         },
       ],
       { width: 453, height: 255 },

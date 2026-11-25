@@ -52,7 +52,7 @@ function DoorCornerBadge({ corner }: { readonly corner: DoorCorner }) {
  * A door's mark on a map, as the game previews a door: its preview in the
  * ring, its room's kind on the top left corner, its number on the bottom
  * centre and, once open, its first modifier on the top right. A door into a
- * Fields room lines its cages up in a chip, the first drawn first. Where the
+ * Fields room holds its cages in a larger ring, the first drawn lowest. Where the
  * preview is its room standing in, the ring holds the room. Shut, the ring
  * stays empty; `shutBadge` names it where its corner shows nothing.
  */

@@ -620,12 +620,9 @@
   box-shadow: 0 2px 8px rgb(0 0 0 / 48%);
 }
 
-/* A Fields door: its cages in a row, the first drawn first, in one chip. */
+/* A Fields door: a larger ring, room for up to three cages. */
 .room-map-door:has(> .room-map-door-cages) {
-  width: auto;
-  aspect-ratio: auto;
-  padding: 3px 6px;
-  border-radius: 999px;
+  width: max(4%, 40px);
 }
 
 .room-map-door[data-chaos] {
@@ -702,15 +699,56 @@
   height: 60%;
 }
 
+/* One cage fills the ring as any door's reward. */
 .room-map-door-cages {
-  display: flex;
-  align-items: center;
-  gap: 2px;
+  position: relative;
+  display: grid;
+  width: 76%;
+  height: 76%;
+  place-items: center;
 }
 
 .room-map-door-cages > .artwork-label-icon {
-  width: 20px;
-  height: 20px;
+  width: 100%;
+  height: 100%;
+}
+
+/* Two or three cages share the ring, placed by their centres; three stand as the game stacks
+   them, the first lowest. */
+.room-map-door-cages[data-count] {
+  width: 100%;
+  height: 100%;
+}
+
+.room-map-door-cages[data-count] > .artwork-label-icon {
+  position: absolute;
+  width: 46%;
+  height: 46%;
+}
+
+.room-map-door-cages[data-count='2'] > :nth-child(1) {
+  top: calc(50% - 23%);
+  left: calc(28% - 23%);
+}
+
+.room-map-door-cages[data-count='2'] > :nth-child(2) {
+  top: calc(50% - 23%);
+  left: calc(72% - 23%);
+}
+
+.room-map-door-cages[data-count='3'] > :nth-child(1) {
+  top: calc(72% - 23%);
+  left: calc(50% - 23%);
+}
+
+.room-map-door-cages[data-count='3'] > :nth-child(2) {
+  top: calc(34% - 23%);
+  left: calc(29% - 23%);
+}
+
+.room-map-door-cages[data-count='3'] > :nth-child(3) {
+  top: calc(34% - 23%);
+  left: calc(71% - 23%);
 }
 
 .room-map-door-blank {
