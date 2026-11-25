@@ -453,6 +453,48 @@ describe('door marks giving way', () => {
     expect(reach.top).toBeGreaterThanOrEqual(0);
   });
 
+  it('never gives way to Melinoë, who claims no spot', () => {
+    const layer = layerWith([
+      { className: 'room-map-hero', left: 50, top: 50, size: 22 },
+      { className: 'room-map-door', left: 51, top: 50, size: 28, badges: [cornerBadge] },
+    ]);
+    yieldDoorMarks(layer);
+    expect(yielded(layer.querySelector<HTMLElement>('.room-map-door')!)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('keeps a wheel offer on its wheel point, under Melinoë and the live wheel there', () => {
+    // O_Combat04's Intro once its wheel opens: Melinoë and the wheel stand on its one offer.
+    const layer = layerWith(
+      [
+        { className: 'room-map-entry', left: 23.5976, top: 87.5111, size: 18 },
+        { className: 'room-map-hero', left: 50.132, top: 53.4234, size: 22 },
+        { className: 'room-map-point', left: 50.132, top: 53.4234, size: 24 },
+        { className: 'room-map-door', left: 50.132, top: 53.4234, size: 28 },
+      ],
+      { width: 1020, height: 574 },
+      1.3161290322580645,
+    );
+    const offer = layer.querySelector<HTMLElement>('.room-map-door')!;
+    offer.setAttribute('data-wheel', 'true');
+    yieldDoorMarks(layer);
+    expect(yielded(offer)).toEqual({ x: 0, y: 0 });
+    expect(layer.querySelectorAll('.room-map-door-tethers line')).toHaveLength(0);
+  });
+
+  it('moves a door off a wheel offer, which stays on its point', () => {
+    const layer = layerWith([
+      { className: 'room-map-door', left: 50, top: 50, size: 28 },
+      { className: 'room-map-door', left: 52, top: 50, size: 28 },
+    ]);
+    const [offer, door] = layer.querySelectorAll<HTMLElement>('.room-map-door');
+    offer!.setAttribute('data-wheel', 'true');
+    yieldDoorMarks(layer);
+    expect(yielded(offer!)).toEqual({ x: 0, y: 0 });
+    const { x, y } = yielded(door!);
+    const moved = { left: 208 - 14 + x, top: 150 - 14 + y, width: 28, height: 28 };
+    expect(clear(moved, { left: 186, top: 136, width: 28, height: 28 })).toBe(true);
+  });
+
   it('moves nothing while its layer has no size yet', () => {
     // Unsized, every mark stands on one point: a door would give way to them all.
     const layer = layerWith(

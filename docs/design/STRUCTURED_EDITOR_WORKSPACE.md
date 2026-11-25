@@ -311,7 +311,8 @@ kind's colour, a Hub board door the ordinary exit's, and the selection
 states. A room-map door mark that would
 cover another mark, the map's controls or the image edge gives way the least
 distance that clears it, and a thin line leads back to its door, emphasised
-while that door is pointed at, previewed or taken. An Ephyra main room's side-door
+while that door is pointed at, previewed or taken. A wheel offer stays on its wheel, and
+Melinoë, who may stand under any mark, is in no mark's way. An Ephyra main room's side-door
 map is an illustrative parent map with each declared side slot's status
 (closed, not visited, or its visit number); opening and visiting are edited
 in the controls. On a Timeline, Melinoë stands at a side room's door from its

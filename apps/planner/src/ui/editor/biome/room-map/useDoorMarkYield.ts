@@ -194,11 +194,14 @@ function lightTethers(layer: HTMLElement): void {
  * Lets each door mark give way to the marks it would cover, to the map's
  * controls and to the map's edge: a mark in the way moves the least distance that clears it, away from
  * what it covers or along it, and a line leads from it back to its door. A
- * door with nothing in its way stays on its door, with no line.
+ * door with nothing in its way stays on its door, with no line. A wheel offer stays on its
+ * wheel, and Melinoë is in no mark's way.
  */
 export function yieldDoorMarks(layer: HTMLElement): void {
   const frame: Box = { left: 0, top: 0, right: layer.clientWidth, bottom: layer.clientHeight };
   const doors = [...layer.querySelectorAll<HTMLElement>('.room-map-door')];
+  // A wheel offer stands on its wheel point, which no other mark moves it off.
+  const yielding = doors.filter((door) => !door.hasAttribute('data-wheel'));
   for (const door of doors) {
     door.style.removeProperty('--yield-x');
     door.style.removeProperty('--yield-y');
@@ -212,14 +215,16 @@ export function yieldDoorMarks(layer: HTMLElement): void {
   const marks = controlScale(layer);
   const zone = controlsZone(layer);
   const others: Box[] = zone === undefined ? [] : [zone];
+  // Melinoë claims no spot: she stands where the moment places her, under any mark.
   for (const mark of layer.querySelectorAll<HTMLElement>(
-    '.room-map-point, .room-map-entry, .room-map-hero',
+    '.room-map-point, .room-map-entry, .room-map-door[data-wheel]',
   )) {
     if (mark.offsetWidth === 0) continue;
     const reach = reachOf(mark, layer, scale, marks, undefined);
     if (reach !== undefined) others.push(reach);
   }
-  const placed = doors.flatMap((door, index) => {
+  const placed = yielding.flatMap((door) => {
+    const index = doors.indexOf(door);
     const point = pointOf(door, layer);
     if (point === undefined || door.offsetWidth === 0) return [];
     const reach = reachOf(door, layer, scale, marks, point);
