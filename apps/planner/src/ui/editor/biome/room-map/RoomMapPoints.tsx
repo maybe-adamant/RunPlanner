@@ -223,6 +223,9 @@ export function RoomMapSpots({
         return (
           <span
             aria-label={number === undefined ? 'Entry' : `Entry E${number}`}
+            // Its number faces into the map, so an entry by the frame keeps it whole.
+            data-badge-x={entry.left > 50 ? 'left' : undefined}
+            data-badge-y={entry.top < 50 ? 'below' : undefined}
             className="room-map-entry"
             data-chosen={chosen || undefined}
             data-dim={(picking?.id !== undefined && picking.id !== entry.id) || undefined}

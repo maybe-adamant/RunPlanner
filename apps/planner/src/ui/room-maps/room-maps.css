@@ -572,6 +572,17 @@
   background: #e8e4da;
 }
 
+/* An entry's number stands on its side facing the map's middle. */
+.room-map-entry[data-badge-x='left'] > .room-map-number {
+  right: auto;
+  left: -12px;
+}
+
+.room-map-entry[data-badge-y='below'] > .room-map-number {
+  top: auto;
+  bottom: -8px;
+}
+
 /* The entry she arrives at stands out; the others dim. A previewed one rings dashed. */
 .room-map-entry[data-chosen] {
   z-index: 2;

@@ -11,7 +11,7 @@ import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { RoomMapColumn } from '@planner/ui/editor/biome/room-map/RoomMapColumn';
 import { RoomMapHighlightScope } from '@planner/ui/editor/biome/room-map/RoomMapHighlightScope';
-import { RoomMapLegend } from '@planner/ui/editor/biome/room-map/RoomMapPoints';
+import { RoomMapLegend, RoomMapSpots } from '@planner/ui/editor/biome/room-map/RoomMapPoints';
 import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
 
 afterEach(cleanup);
@@ -268,4 +268,50 @@ describe('room map key', () => {
     render(<RoomMapLegend chaos markers={roomMapMarkers({ ...map, entries: [] }, calibration)} />);
     expect(keyNames()).toEqual(['Chaos']);
   });
+
+  it.each([
+    'B_Combat21',
+    'F_Combat17',
+    'F_Combat18',
+    'F_Reprieve01',
+    'H_Intro',
+    'I_Boss01',
+    'I_Intro',
+    'N_Combat04',
+    'N_Combat09',
+    'N_Opening01',
+    'O_Story01',
+    'P_Combat04',
+    'P_PreBoss01_Shop',
+  ])(
+    'turns each entry’s number in %s toward the map, away from the frame it stands by',
+    (image) => {
+      const room = catalog.rooms.byKey[image.replace(/_Shop$/, '')]!;
+      const entries = room.mapPoints!.heroStarts.map(({ id, x, y }) => ({ id, x, y }));
+      const markers = roomMapMarkers({ ...map, entries }, roomMapCalibrations[image]!);
+      render(
+        <RoomMapSpots
+          markers={markers}
+          placements={{
+            entryEligible: entries.map((entry) => entry.id),
+            entryNumbers: new Map(entries.map((entry, index) => [entry.id, index + 1])),
+            anchors: new Map(),
+            anchorNumbers: new Map(),
+            fieldsPoints: new Map(),
+            shopItems: new Map(),
+            preview: { kind: 'entry' },
+          }}
+        />,
+      );
+      for (const entry of markers.entries) {
+        const mark = screen.getByRole('img', {
+          name: `Entry E${entries.findIndex((point) => point.id === entry.id) + 1}`,
+        });
+        expect(mark.querySelector('.room-map-number')).not.toBeNull();
+        // The number stands on the side of its mark nearer the map's middle.
+        expect(mark.dataset.badgeX === 'left').toBe(entry.left > 50);
+        expect(mark.dataset.badgeY === 'below').toBe(entry.top < 50);
+      }
+    },
+  );
 });
