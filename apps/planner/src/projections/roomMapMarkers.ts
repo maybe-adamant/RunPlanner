@@ -37,7 +37,11 @@ export interface RoomMapOffFrame {
  * Timeline fact.
  */
 export interface RoomMapMarkers {
-  readonly doors: readonly (RoomMapMarkerPosition & { readonly id: number })[];
+  /** Each exit; one standing at an entry names it. */
+  readonly doors: readonly (RoomMapMarkerPosition & {
+    readonly id: number;
+    readonly entryId?: number;
+  })[];
   readonly contractExit?: RoomMapMarkerPosition & { readonly id: number };
   readonly wheel?: RoomMapMarkerPosition & { readonly id: number };
   readonly sideDoors: readonly (RoomMapMarkerPosition & {
@@ -68,6 +72,8 @@ export interface RoomMapExitMarkers {
   readonly doors: readonly (RoomMapMarkerPosition & {
     readonly id: number;
     readonly doorIndex?: number;
+    /** The entry the door stands at, one place with it for planning. */
+    readonly entryId?: number;
   })[];
   readonly contractExit?: RoomMapMarkerPosition & { readonly id: number };
   readonly wheel?: RoomMapMarkerPosition & {
@@ -120,6 +126,13 @@ function nudgedPlace(
   return { left: flipped ? 100 - moved : moved, top: nudge === undefined ? top : top + nudge.top };
 }
 
+/** A door standing at an entry takes the entry's display nudge, so the two stay one place. */
+function atEntry(
+  door: Pick<WorkspaceRoomMapPoint, 'id' | 'x' | 'y'> & { readonly entryId?: number },
+): Pick<WorkspaceRoomMapPoint, 'id' | 'x' | 'y'> {
+  return { id: door.entryId ?? door.id, x: door.x, y: door.y };
+}
+
 /** How far inside the frame, in percent, an off-frame entry is anchored. */
 const offFrameInset = { x: 0.5, y: 0.5 } as const;
 
@@ -157,7 +170,13 @@ export function roomMapMarkers(
   const spot = (point: Pick<WorkspaceRoomMapPoint, 'id' | 'x' | 'y'>) =>
     Object.freeze({ id: point.id, ...place(point) });
   return Object.freeze({
-    doors: Object.freeze(map.doors.map(spot)),
+    doors: Object.freeze(
+      map.doors.map((door) =>
+        door.entryId === undefined
+          ? spot(door)
+          : Object.freeze({ id: door.id, entryId: door.entryId, ...place(atEntry(door)) }),
+      ),
+    ),
     ...(map.contractExit === undefined ? {} : { contractExit: spot(map.contractExit) }),
     ...(map.wheel === undefined ? {} : { wheel: spot(map.wheel) }),
     sideDoors: Object.freeze(
@@ -236,7 +255,8 @@ export function roomMapExitMarkers(
         Object.freeze({
           id: door.id,
           ...(door.doorIndex === undefined ? {} : { doorIndex: door.doorIndex }),
-          ...place(door),
+          ...(door.entryId === undefined ? {} : { entryId: door.entryId }),
+          ...place(atEntry(door)),
         }),
       ),
     ),

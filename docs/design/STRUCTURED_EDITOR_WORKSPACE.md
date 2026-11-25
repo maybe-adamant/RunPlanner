@@ -312,8 +312,13 @@ states. A room-map door mark that would
 cover another mark or the image edge gives way the least
 distance that clears it, and a thin line leads back to its door, emphasised
 while that door is pointed at, previewed or taken. A mark that never gives way (an entry, an
-object or other point, the Ship wheel) and an Ephyra side door are drawn just inside the image
-where their point stands at its very edge, with no line. An entry's number stands on the side of
+object or other point, the Ship wheel), an Ephyra side door and a door that is also the entry
+are drawn just inside the image where their point stands at its very edge, with no line. A door
+the catalog declares one place with an entry (an Ephyra hidden return door and the room's Hub
+entry) stands at that entry, and where the room is entered there the two are one mark: the door's,
+with its usual corners, wrapped in the entry's band and holding the entry's arrow while its ring
+is otherwise empty, named Entry · exit in the key; while the entry is being picked, the entry keeps
+its own mark and the door gives way to it. An entry's number stands on the side of
 its mark facing the map's middle. Where two points of one room image stand so close that
 their marks cover each other, the image may nudge one of them, for display only. A wheel offer stays on its wheel, and
 Melinoë, who may stand under any mark, is in no mark's way. An Ephyra main room's side-door

@@ -101,4 +101,21 @@ describe('room map assembly', () => {
     expect(miniboss.mapPoints!.shipWheel).toBeDefined();
     expect(assembleRoomMap(catalog, miniboss, noExits, noStock)?.wheel).toBeUndefined();
   });
+
+  it('stands an Ephyra hidden return door at the Hub entry it is one place with', () => {
+    const room = catalog.rooms.byKey.N_Combat01!;
+    const door = room.mapPoints!.exitDoors.find(
+      (candidate) => candidate.standsAtHeroStartId !== undefined,
+    )!;
+    const start = room.mapPoints!.heroStarts.find(
+      (candidate) => candidate.id === door.standsAtHeroStartId,
+    )!;
+    const map = assembleRoomMap(catalog, room, noExits, noStock);
+    expect(map?.doors.find((candidate) => candidate.id === door.id)).toMatchObject({
+      x: start.x,
+      y: start.y,
+      entryId: start.id,
+    });
+    expect(map?.entries).toContainEqual({ id: start.id, x: start.x, y: start.y });
+  });
 });

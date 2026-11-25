@@ -174,8 +174,9 @@ function setEdge(mark: HTMLElement, { dx, dy }: { dx: number; dy: number }): voi
  * what it covers or along it, and a line leads from it back to its door. A
  * door with nothing in its way stays on its door, with no line. A wheel offer stays on its
  * wheel, and Melinoë is in no mark's way. A mark that never gives way (an entry, an object or
- * other point, the wheel) and an Ephyra side door are drawn just inside the frame where their
- * point stands at its very edge, with no line; an entry beyond the frame keeps its own place.
+ * other point, the wheel), an Ephyra side door and a door that is the entry too are drawn just
+ * inside the frame where their point stands at its very edge, with no line; an entry beyond the
+ * frame keeps its own place.
  */
 export function yieldDoorMarks(layer: HTMLElement): void {
   const frame: Box = { left: 0, top: 0, right: layer.clientWidth, bottom: layer.clientHeight };
@@ -219,8 +220,12 @@ export function yieldDoorMarks(layer: HTMLElement): void {
     if (at === undefined || door.offsetWidth === 0) return [];
     const drawn = reachOf(door, layer, scale, marks, at);
     if (drawn === undefined) return [];
-    // A side door stands at its door, drawn inside the frame like the marks that never move.
-    const edge = door.hasAttribute('data-side') ? edgeShift(drawn, frame) : { dx: 0, dy: 0 };
+    // A side door, and a door that is the entry too, stand at their place, drawn inside the
+    // frame like the marks that never move.
+    const edge =
+      door.hasAttribute('data-side') || door.hasAttribute('data-entry')
+        ? edgeShift(drawn, frame)
+        : { dx: 0, dy: 0 };
     setEdge(door, edge);
     const point = { x: at.x + edge.dx, y: at.y + edge.dy };
     return [{ door, index, point, reach: shift(drawn, edge.dx, edge.dy) }];

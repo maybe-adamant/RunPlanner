@@ -724,6 +724,29 @@
   opacity: 0.72;
 }
 
+/* A door that is also the room's entry: the entry's band around its ring, its arrow in the
+   ring while the ring holds nothing else. */
+.room-map-door[data-entry] {
+  box-shadow:
+    0 0 0 2px #e8e4da,
+    0 2px 8px rgb(0 0 0 / 48%);
+}
+
+.room-map-door-arrival {
+  width: 74%;
+  height: 74%;
+  color: #e8e4da;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 80%));
+}
+
+.room-map-door-arrival > path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
 /* Melinoë on the corner of the side door she is back from. */
 .room-map-door-hero {
   position: absolute;
@@ -982,6 +1005,15 @@ button.room-map-door[aria-disabled='true'] {
   background: transparent;
   border-radius: 2px;
   rotate: 45deg;
+}
+
+/* The entry's door: an exit ring in the entry's band, holding the entry's arrow. */
+.room-map-legend > li[data-kind='entryExit'] > .room-map-legend-swatch {
+  display: grid;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+  box-shadow: 0 0 0 1.5px #e8e4da;
 }
 
 /* The Contract door's swatch: its icon in an exit ring, as its marker stands shut. */

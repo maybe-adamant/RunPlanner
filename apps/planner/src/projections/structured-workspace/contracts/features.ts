@@ -361,8 +361,15 @@ export interface WorkspaceRoomMapPoint {
 
 /** The room's map things its map shows, each at its world position. */
 export interface WorkspaceRoomMap {
-  /** Each exit door, with the Door number the game realizes there where it is known. */
-  readonly doors: readonly (WorkspaceRoomMapPoint & { readonly doorIndex?: number })[];
+  /**
+   * Each exit door, with the Door number the game realizes there where it is known. A door
+   * that is one place with an entry for planning (an Ephyra hidden return door and its Hub
+   * entry) stands at that entry and names it.
+   */
+  readonly doors: readonly (WorkspaceRoomMapPoint & {
+    readonly doorIndex?: number;
+    readonly entryId?: number;
+  })[];
   /** Each Ephyra side door, by the local slot whose side room lies behind it. */
   readonly sideDoors: readonly (WorkspaceRoomMapPoint & { readonly slotKey: string })[];
   readonly entries: readonly WorkspaceRoomMapPoint[];

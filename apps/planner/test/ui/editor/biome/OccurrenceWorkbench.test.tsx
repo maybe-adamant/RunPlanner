@@ -546,7 +546,9 @@ describe('OccurrenceWorkbench', () => {
     ).toBe('S07');
     // Its exits stand shut, nothing behind them shown: that opens on the Timeline.
     expect(within(points).queryByRole('img', { name: /^Door / })).toBeNull();
-    expect(within(points).getAllByRole('img', { name: 'Exit' }).length).toBeGreaterThan(0);
+    // Its one exit is the hidden return door, standing at the Hub entry: one mark for both.
+    expect(within(points).getAllByRole('img', { name: 'Entry · exit' })).toHaveLength(1);
+    expect(within(points).queryByRole('img', { name: 'Entry' })).toBeNull();
     const door = within(points).getByRole('img', { name: 'Side Room 03 · Open · Hidden in game' });
     expect(door.dataset.preview).toBeUndefined();
     fireEvent.pointerEnter(screen.getByRole('article', { name: 'Side Room 03 door' }));

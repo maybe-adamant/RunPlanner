@@ -120,10 +120,12 @@ function expectHiddenDoorOnMap(
   expect(phantom?.room.icon).toBeDefined();
   // A main room's placeholder is the no-draw Preboss; a side room's draws a reward.
   expect(phantom?.reward.rewardType !== undefined).toBe(draws);
-  // A reward the door drew stays shown, marked hidden in game; a stand-in needs no mark.
+  // A reward the door drew stays shown, marked hidden in game; a stand-in needs no mark. A main
+  // room's hidden door stands at its Hub entry, and is that entry's mark too.
   const door = mapPoints().find(
     (point) =>
-      point.getAttribute('aria-label') === (draws ? 'Hidden door · Hidden in game' : 'Hidden door'),
+      point.getAttribute('aria-label') ===
+      (draws ? 'Hidden door · Hidden in game' : 'Hidden door · Entry'),
   );
   expect(door?.hasAttribute('data-hidden')).toBe(true);
   expect(door?.querySelector('[data-modifier="hiddenInGame"]') !== null).toBe(draws);
@@ -315,9 +317,9 @@ describe('main room side visits on its Timeline', () => {
     const list = await openLeavePicker(view.user, roomCard(), 0);
     await view.user.hover(within(list).getByRole('option', { name: secondLabel }));
     expect(ringed()).toEqual([`${secondLabel} · Visit 2 · Hidden in game`]);
-    // The Hub is left through the entry, where the hidden door stands.
+    // The Hub is left through the entry, where the hidden door stands: one mark for both.
     await view.user.hover(within(list).getByRole('option', { name: 'Hub' }));
-    expect(ringed()).toEqual(['Hidden door']);
+    expect(ringed()).toEqual(['Hidden door · Entry']);
   });
 
   it('keeps a side door mark centred on its point, even at the map top edge', async () => {

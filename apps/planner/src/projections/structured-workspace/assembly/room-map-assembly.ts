@@ -15,7 +15,8 @@ const point = ({ id, x, y }: { readonly id: number; readonly x: number; readonly
  * map door in the game's door order; a room without a declared order names
  * its Door only where it has one door. An Ephyra side door is no exit of the
  * room: it is bound to the local slot whose side room lies behind it. The Ship
- * wheel stands only where the room's encounter has a wheel to offer.
+ * wheel stands only where the room's encounter has a wheel to offer. A door declared one
+ * place with an entry stands at that entry.
  */
 export function assembleRoomMap(
   catalog: Pick<Catalog, 'rooms' | 'exitTypes' | 'encounterEnvelopes'>,
@@ -51,6 +52,7 @@ export function assembleRoomMap(
           room.gameName,
           exitDoors.map((door) => ({ doorId: door.id })),
         );
+  const starts = new Map(points.heroStarts.map((start) => [start.id, start] as const));
   const hostsWheel = (
     catalog.encounterEnvelopes.byKey[room.encounterEnvelopeKey]?.slots ?? []
   ).some((slot) => slot.rewardAttachment?.kind === 'rewardWheel');
@@ -62,7 +64,13 @@ export function assembleRoomMap(
     doors: Object.freeze(
       exitDoors.map((door) => {
         const rank = order?.indexOf(door.id) ?? -1;
-        return Object.freeze({ ...point(door), ...(rank < 0 ? {} : { doorIndex: rank + 1 }) });
+        const start =
+          door.standsAtHeroStartId === undefined ? undefined : starts.get(door.standsAtHeroStartId);
+        return Object.freeze({
+          ...point(start === undefined ? door : { ...start, id: door.id }),
+          ...(rank < 0 ? {} : { doorIndex: rank + 1 }),
+          ...(start === undefined ? {} : { entryId: start.id }),
+        });
       }),
     ),
     sideDoors: Object.freeze(

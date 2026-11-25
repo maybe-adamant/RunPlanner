@@ -77,9 +77,12 @@ const unplanned: RoomMapPlacements = Object.freeze({
  * point, marked Shop or Contract where the room holds both.
  */
 export function RoomMapSpots({
+  entryAtDoor,
   markers,
   placements = unplanned,
 }: {
+  /** The settled entry a door mark stands at and draws, one mark for both. */
+  readonly entryAtDoor?: number | undefined;
   readonly markers: RoomMapMarkers;
   readonly placements?: RoomMapPlacements;
 }) {
@@ -113,7 +116,8 @@ export function RoomMapSpots({
       const number = placements.entryNumbers.get(id);
       return number === undefined ? {} : { mark: `E${number}` };
     }
-    if (placements.entryId !== undefined) return placements.entryId === id ? {} : undefined;
+    if (placements.entryId !== undefined)
+      return placements.entryId === id && entryAtDoor !== id ? {} : undefined;
     return eligible.size > 1 && eligible.has(id) ? { mark: '?' } : undefined;
   };
   return (
@@ -262,6 +266,18 @@ export function RoomMapArrival() {
   );
 }
 
+/**
+ * A door mark that is also the room's entry: the arrival arrow in its ring while the ring
+ * holds nothing else, and the entry's band around it always.
+ */
+export function RoomMapDoorArrival() {
+  return (
+    <svg aria-hidden="true" className="room-map-door-arrival" viewBox="0 0 16 16">
+      <path d="M8 3.8v6.4M5.2 7.6 8 10.4l2.8-2.8" />
+    </svg>
+  );
+}
+
 const shopBadgeIcon = rewardIcon('Shop');
 const contractBadgeIcon = traitIcon('InfernalContractBoon');
 
@@ -376,25 +392,30 @@ export function RoomMapSideDoors({
 /** The kinds of point a map shows, one swatch each, under the map. */
 export function RoomMapLegend({
   chaos,
+  entryAtDoor,
   exits,
   markers,
   wheel = false,
 }: {
   /** Whether the map shows a Chaos gate or Chaos points. */
   readonly chaos: boolean;
+  /** The settled entry a door mark stands at and draws, one mark for both. */
+  readonly entryAtDoor?: number | undefined;
   /** The ways out as the Timeline opens them; absent, the Overview's shut exits. */
   readonly exits?: RoomMapExitMarkers | undefined;
   readonly markers: RoomMapMarkers;
   /** Whether the map shows the Ship wheel or its offers. */
   readonly wheel?: boolean;
 }) {
+  const doors = (exits ?? markers).doors;
+  const merged = entryAtDoor !== undefined && doors.some((door) => door.entryId === entryAtDoor);
   const kinds = [
-    ...((exits ?? markers).doors.length > 0 ? (['exit'] as const) : []),
+    ...(doors.some((door) => !merged || door.entryId !== entryAtDoor) ? (['exit'] as const) : []),
     ...(wheel ? (['wheel'] as const) : []),
     ...(markers.sideDoors.length > 0 ? (['side'] as const) : []),
     ...(chaos ? (['chaos'] as const) : []),
     ...((exits ?? markers).contractExit === undefined ? [] : (['contract'] as const)),
-    ...(markers.entries.length > 0 ? (['entry'] as const) : []),
+    ...(merged ? (['entryExit'] as const) : markers.entries.length > 0 ? (['entry'] as const) : []),
     ...(markers.anchors.length > 0 ? (['anchor'] as const) : []),
     ...(markers.fieldsCagePoints.length > 0 ? (['cage'] as const) : []),
     ...(markers.fieldsOptionalPoints.length > 0 ? (['pickup'] as const) : []),
@@ -407,6 +428,7 @@ export function RoomMapLegend({
     chaos: 'Chaos',
     contract: 'Contract',
     entry: 'Entry',
+    entryExit: 'Entry · exit',
     anchor: 'Object',
     cage: 'Cage',
     pickup: 'Pickup',
@@ -424,15 +446,23 @@ export function RoomMapLegend({
                 </span>
               ),
             }
-          : kind === 'contract'
+          : kind === 'entryExit'
             ? {
                 swatch: (
                   <span aria-hidden="true" className="room-map-legend-swatch">
-                    <ContractDoorMark />
+                    <RoomMapDoorArrival />
                   </span>
                 ),
               }
-            : {}),
+            : kind === 'contract'
+              ? {
+                  swatch: (
+                    <span aria-hidden="true" className="room-map-legend-swatch">
+                      <ContractDoorMark />
+                    </span>
+                  ),
+                }
+              : {}),
       }))}
     />
   );

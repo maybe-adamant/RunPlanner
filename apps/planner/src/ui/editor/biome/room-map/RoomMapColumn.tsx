@@ -24,6 +24,7 @@ import { doorChipName, type DoorChip } from '../doorSummary';
 import type { TimelineDoorPart } from '../TimelineDoors';
 import {
   ContractDoorMark,
+  RoomMapDoorArrival,
   RoomMapNumber,
   RoomMapLegend,
   RoomMapSideDoors,
@@ -209,6 +210,16 @@ export function RoomMapColumn({
               at: index === 0 ? wheel.leftOffer : wheel.rightOffer,
             }));
   const doors = wheelSpots === undefined ? (exits?.doors ?? []) : [];
+  // A door standing at the settled entry is that entry too: one mark, the door's, unless an
+  // entry is being picked.
+  const entryAtDoor =
+    preview?.kind === 'entry' || placements?.entryId === undefined
+      ? undefined
+      : (exits === undefined ? markers.doors : doors).some(
+            (door) => door.entryId === placements.entryId,
+          )
+        ? placements.entryId
+        : undefined;
   const heroAtSideDoor =
     heroSideDoor !== undefined &&
     markers.sideDoors.some((marker) => marker.slotKey === heroSideDoor) &&
@@ -251,6 +262,7 @@ export function RoomMapColumn({
         legend={
           <RoomMapLegend
             chaos={markers.chaosGate !== undefined || chaosPoints.length > 0}
+            entryAtDoor={entryAtDoor}
             {...(exits === undefined ? {} : { exits: { ...exits, doors } })}
             markers={markers}
             wheel={
@@ -269,6 +281,7 @@ export function RoomMapColumn({
             role="group"
           >
             <RoomMapSpots
+              entryAtDoor={entryAtDoor}
               markers={markers}
               {...(placements === undefined
                 ? {}
@@ -436,9 +449,12 @@ export function RoomMapColumn({
                 <DoorMarkFace chip={chip} open={open} />,
               ),
             )}
-            {exits !== undefined ? null : <RoomMapShutExits markers={markers} />}
+            {exits !== undefined ? null : (
+              <RoomMapShutExits entryAtDoor={entryAtDoor} markers={markers} />
+            )}
             {doors.map((door) => {
               const chip = chipFor(door.doorIndex);
+              const entry = entryAtDoor !== undefined && door.entryId === entryAtDoor;
               const name =
                 chip === undefined
                   ? door.doorIndex === undefined
@@ -448,9 +464,10 @@ export function RoomMapColumn({
               return markElement(
                 door.doorIndex === undefined ? undefined : { kind: 'door', index: door.doorIndex },
                 `door:${door.id}`,
-                open ? name : `${name} · Closed`,
+                [name, ...(entry ? ['Entry'] : []), ...(open ? [] : ['Closed'])].join(' · '),
                 {
                   'data-closed': !open || undefined,
+                  'data-entry': entry || undefined,
                   'data-hidden': chip?.hidden,
                   'data-locked': (open && chip?.locked) || undefined,
                   'data-preview':
@@ -465,7 +482,10 @@ export function RoomMapColumn({
                       : { kind: 'door', doorIndex: door.doorIndex },
                   ),
                 },
-                <DoorMarkFace chip={chip} number={door.doorIndex} open={open} />,
+                <>
+                  {entry && !(open && chip !== undefined) ? <RoomMapDoorArrival /> : null}
+                  <DoorMarkFace chip={chip} number={door.doorIndex} open={open} />
+                </>,
               );
             })}
           </div>
@@ -508,8 +528,17 @@ function RoomMapFoe({
   );
 }
 
-/** The Overview's exits: where each door, the Contract door and the Ship wheel stand, shut. */
-function RoomMapShutExits({ markers }: { readonly markers: RoomMapMarkers }) {
+/**
+ * The Overview's exits: where each door, the Contract door and the Ship wheel stand, shut. A
+ * door standing at the settled entry is that entry's mark too.
+ */
+function RoomMapShutExits({
+  entryAtDoor,
+  markers,
+}: {
+  readonly entryAtDoor: number | undefined;
+  readonly markers: RoomMapMarkers;
+}) {
   return (
     <>
       {markers.contractExit === undefined ? null : (
@@ -534,16 +563,22 @@ function RoomMapShutExits({ markers }: { readonly markers: RoomMapMarkers }) {
           style={position(markers.wheel)}
         />
       )}
-      {markers.doors.map((door) => (
-        <span
-          aria-label="Exit"
-          className="room-map-door"
-          data-closed
-          key={`exit:${door.id}`}
-          role="img"
-          style={position(door)}
-        />
-      ))}
+      {markers.doors.map((door) => {
+        const entry = entryAtDoor !== undefined && door.entryId === entryAtDoor;
+        return (
+          <span
+            aria-label={entry ? 'Entry · exit' : 'Exit'}
+            className="room-map-door"
+            data-closed
+            data-entry={entry || undefined}
+            key={`exit:${door.id}`}
+            role="img"
+            style={position(door)}
+          >
+            {entry ? <RoomMapDoorArrival /> : null}
+          </span>
+        );
+      })}
     </>
   );
 }

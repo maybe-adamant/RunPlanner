@@ -552,6 +552,29 @@ describe('door marks giving way', () => {
     expect(layer.querySelectorAll('.room-map-door-tethers line')).toHaveLength(0);
   });
 
+  it('draws a door that is the entry too, at the bottom edge, just inside it with no line', () => {
+    // N_Combat09's hidden return door at its Hub entry, at Fit.
+    const layer = layerWith(
+      [
+        {
+          className: 'room-map-door',
+          left: 22.7914,
+          top: 98.9364,
+          size: 28,
+          badges: [cornerBadge, { left: 7, top: 22, width: 15, height: 15 }],
+        },
+      ],
+      { width: 465, height: 262 },
+      0.6,
+    );
+    const door = layer.querySelector<HTMLElement>('.room-map-door')!;
+    door.setAttribute('data-entry', 'true');
+    yieldDoorMarks(layer);
+    expect(parseFloat(door.style.getPropertyValue('--edge-y'))).toBeLessThan(0);
+    expect(yielded(door)).toEqual({ x: 0, y: 0 });
+    expect(layer.querySelectorAll('.room-map-door-tethers line')).toHaveLength(0);
+  });
+
   it('moves nothing while its layer has no size yet', () => {
     // Unsized, every mark stands on one point: a door would give way to them all.
     const layer = layerWith(
