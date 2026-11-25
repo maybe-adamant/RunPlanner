@@ -386,7 +386,10 @@ the door shows would be taken; the planner still reports it on a door whose
 reward the game hides. The same preview answers, for each such owner, whether
 Forfeit would take any other reward it could show, also while its reward is
 not chosen yet; each reroll press answers it for its target at its own
-preview, also while its result is not chosen yet.
+preview, also while its result is not chosen yet. The run's starting reward
+has no preview, but Forfeit takes it as it spawns; as the run's first spawn,
+the route-start state answers the same question for it, also while it is
+blank. A later biome's opening room has no reward.
 
 The Red Onion keeps its normal pickup, Time Piece, and Sea Star contacts, but
 cannot start a trait offer, Artificer conversion, or Echo last-reward

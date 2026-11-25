@@ -20,6 +20,7 @@ import {
   type PhantomExitAddress,
   type RoomActionAddress,
   type RoomActionSemanticAddress,
+  type StartingRewardAddress,
 } from '../../authored-project/addresses';
 import type {
   ForfeitOnionCapability,
@@ -242,16 +243,20 @@ export function acquisitionConversionCandidateForProjectEvaluationAssembly(
 /**
  * Whether Forfeit would take a reward this door room reward, Fields cage or
  * Ship wheel offer could show, at its latest Onion preview, or a reroll press
- * could draw for its target, at the press's own preview; undefined while no
- * preview reached it.
+ * could draw for its target, at the press's own preview; for the run's
+ * starting reward, which the game does not preview, as it spawns. Undefined
+ * while no preview, or for the starting reward no route start, reached it.
  */
 export function forfeitOnionCandidateForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
-  owner: ForfeitOnionOwner | RoomActionAddress | HubRerollAddress,
+  owner: ForfeitOnionOwner | StartingRewardAddress | RoomActionAddress | HubRerollAddress,
 ): ForfeitOnionCapability | undefined {
-  return candidateArtifactsForProjectEvaluationAssembly(assembly)
-    .biomeAt(createBiomeAddress(owner.routeKey, owner.biomeKey))
-    ?.acquisitionConversions.forfeitAt(owner);
+  const artifacts = candidateArtifactsForProjectEvaluationAssembly(assembly);
+  return owner.kind === 'startingReward'
+    ? artifacts.startingRewardAt(owner)?.forfeit
+    : artifacts
+        .biomeAt(createBiomeAddress(owner.routeKey, owner.biomeKey))
+        ?.acquisitionConversions.forfeitAt(owner);
 }
 
 /**

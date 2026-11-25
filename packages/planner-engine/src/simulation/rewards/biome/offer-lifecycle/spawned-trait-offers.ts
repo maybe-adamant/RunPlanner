@@ -106,7 +106,7 @@ export interface ForfeitPeek extends RewardSpawn {
 export type PreviewedRewardOwner = Pick<RewardSpawn, 'origin' | 'forfeitEligible'>;
 
 function forfeitRewardType(
-  owner: PreviewedRewardOwner,
+  owner: Pick<PreviewedRewardOwner, 'forfeitEligible'>,
   rewardType: string,
 ): 'Boon' | 'HermesUpgrade' | undefined {
   return owner.forfeitEligible && (rewardType === 'Boon' || rewardType === 'HermesUpgrade')
@@ -142,7 +142,7 @@ export function forfeitRealization(
 export function forfeitWouldTake(
   catalog: Catalog,
   state: SimulationState,
-  owner: PreviewedRewardOwner,
+  owner: Pick<PreviewedRewardOwner, 'forfeitEligible'> & { readonly origin: SemanticAddress },
   shownRewardType: string,
   historySequence: number,
 ): boolean {

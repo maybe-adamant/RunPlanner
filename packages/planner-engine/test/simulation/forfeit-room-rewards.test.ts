@@ -1104,6 +1104,53 @@ describe("Forfeit's Onion on the rewards a door, cage or wheel offer could show"
     expect(takes(capability, optionTypes)).toEqual([]);
   });
 
+  it("marks the starting reward's Boon and Hermes options, unpreviewed, as Forfeit takes it at its spawn", () => {
+    const withForfeit = (rank: 0 | 1) =>
+      applyProjectCommand(createGoldenFGHProject(), catalog, {
+        kind: 'ReplaceFearVowRank',
+        route: createRouteAddress('Underworld'),
+        vowKey: 'BoonSkipShrineUpgrade',
+        rank,
+      });
+    const startingReward = createStartingRewardAddress('Underworld');
+    const assembly = simulateProjectAssembly(catalog, withForfeit(1));
+    // The walk takes the opening Boon as it spawns, which the query answers.
+    const f = assembly.evaluation.route.biomes[0];
+    if (f === undefined || !('rewards' in f)) throw new Error('expected an evaluated F');
+    expect(
+      f.rewards.frontier!.events.find((event) => event.kind === 'rewardForfeited')?.origin,
+    ).toEqual(createIncomingRewardAddress(biome, goldenFStartId));
+    expect(
+      takes(forfeitOnionCandidateForProjectEvaluationAssembly(assembly, startingReward), [
+        ...optionTypes,
+        'SpellDrop',
+      ]),
+    ).toEqual(['Boon', 'HermesUpgrade']);
+    // A blank starting reward stops the route at its start; its options still read Forfeit.
+    expect(
+      takes(
+        forfeitOnionCandidateForProjectEvaluationAssembly(
+          simulateProjectAssembly(
+            catalog,
+            applyProjectCommand(withForfeit(1), catalog, {
+              kind: 'ReplaceStartingReward',
+              reward: startingReward,
+              value: null,
+            }),
+          ),
+          startingReward,
+        ),
+        optionTypes,
+      ),
+    ).toEqual(['Boon', 'HermesUpgrade']);
+    const inactive = forfeitOnionCandidateForProjectEvaluationAssembly(
+      simulateProjectAssembly(catalog, withForfeit(0)),
+      startingReward,
+    );
+    expect(inactive).toBeDefined();
+    expect(takes(inactive, optionTypes)).toEqual([]);
+  });
+
   it("marks a Fields cage's Boon and Hermes options while Forfeit is unspent", () => {
     const cage = (rank: 0 | 1) =>
       replayEnteredFieldsForfeit(rank).candidateArtifacts.acquisitionConversions.forfeitAt(

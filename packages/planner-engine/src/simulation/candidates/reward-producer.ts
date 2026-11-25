@@ -25,6 +25,8 @@ import {
 import { initializeRewardBranch } from '../rewards/branch-lifecycle';
 import { createArcanaFearState } from '../arcana-fear';
 import { createRouteStartRewardFacts } from '../rewards/facts';
+import type { ForfeitOnionCapability } from '../rewards/acquisition/artifacts';
+import { forfeitWouldTake } from '../rewards/biome/offer-lifecycle/spawned-trait-offers';
 import {
   countedStoreStanding,
   explainRewardOfferExclusions,
@@ -137,6 +139,11 @@ export interface EvaluatedStartingRewardCandidate {
 /** A route-assembly-captured offer frontier; queries never recreate its seed. */
 export interface StartingRewardCandidateCapability {
   readonly evaluateOffer: (offer: ResolvedRewardOffer) => RewardProducerCandidateResult;
+  /**
+   * Whether Forfeit would take the reward as it spawns, unpreviewed by the
+   * game: it is the run's first spawn, so the route-start state decides it.
+   */
+  readonly forfeit: ForfeitOnionCapability;
 }
 
 export function createStartingRewardCandidateCapability(
@@ -157,7 +164,15 @@ export function createStartingRewardCandidateCapability(
     loadout,
     { routePosition, historyView: createRouteStartHistoryView() },
   );
+  const forfeitOwner = Object.freeze({
+    origin: reward,
+    forfeitEligible: binding.producerLifecycleKey === 'RoomReward',
+  });
   return Object.freeze({
+    forfeit: Object.freeze({
+      takes: (rewardType: string) =>
+        forfeitWouldTake(catalog, branch.state, forfeitOwner, rewardType, 0),
+    }),
     evaluateOffer: (offer: ResolvedRewardOffer) => {
       const findings = new Map();
       const context: OfferProcessingContext = {
