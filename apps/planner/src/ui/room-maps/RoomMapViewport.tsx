@@ -3,6 +3,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent,
   type ReactNode,
 } from 'react';
@@ -15,6 +16,11 @@ import { useMapZoomShortcuts } from './useMapZoomShortcuts';
 const minimumZoom = 100;
 const maximumZoom = 400;
 const zoomSteps = [minimumZoom, 125, 150, 200, 250, 300, maximumZoom];
+/**
+ * The map width, in CSS pixels, at which its marks show at their own size: a room map's in a
+ * 1440 by 900 window at 100% app zoom. Marks grow and shrink with the map from there.
+ */
+const markReferenceWidth = 465;
 
 export function RoomMapViewport({
   asset,
@@ -322,7 +328,14 @@ export function RoomMapViewport({
       >
         <div
           className="room-map-image-frame"
-          {...(displayedImageSize === undefined ? {} : { style: displayedImageSize })}
+          {...(displayedImageSize === undefined
+            ? {}
+            : {
+                style: {
+                  ...displayedImageSize,
+                  '--map-control-scale': displayedImageSize.width / markReferenceWidth,
+                } as CSSProperties,
+              })}
         >
           <img
             alt={`Map of ${title}`}

@@ -223,9 +223,20 @@
 /* Centred by the translate property, which applies after a point's own rotate and scale, so
    a rotated pickup or a scaled preview stays centred on its point. */
 .room-map-point,
-.room-map-door {
+.room-map-door,
+.room-map-entry,
+.room-map-hero {
   position: absolute;
   translate: -50% -50%;
+}
+
+/* Every mark, with its badges, rings and hit area, grows with the map as drawn: map and marks
+   are one picture at every size. */
+.room-map-point,
+.room-map-door,
+.room-map-entry,
+.room-map-hero {
+  scale: var(--map-control-scale, 1);
 }
 
 /* A door mark giving way to a mark it would cover, or to the frame's edge, moves by its yield. */
@@ -250,7 +261,7 @@
 
 .room-map-door-tethers line {
   stroke: rgb(232 228 218 / 45%);
-  stroke-width: 1;
+  stroke-width: calc(1px * var(--map-control-scale, 1));
 }
 
 .room-map-door-tethers circle {
@@ -260,12 +271,12 @@
 .room-map-door-tethers [data-lit] {
   stroke: var(--selection-accent);
   fill: var(--selection-accent);
-  stroke-width: 1.5;
+  stroke-width: calc(1.5px * var(--map-control-scale, 1));
 }
 
 /* Anchors: a ring like a closed door's, in quiet grey. */
 .room-map-point {
-  width: max(2.6%, 16px);
+  width: 16px;
   aspect-ratio: 1;
   border: 2px solid var(--legend-anchor);
   border-radius: 50%;
@@ -277,7 +288,7 @@
 /* A point something stands on: the ring grows to hold its icon. */
 .room-map-point[data-occupied] {
   display: grid;
-  width: max(3.6%, 28px);
+  width: 28px;
   place-items: center;
   opacity: 1;
 }
@@ -304,7 +315,7 @@
 
 /* An occupied pickup point stays a size under a cage's ring: its diagonal spans the ring. */
 .room-map-point[data-point='pickup'][data-occupied] {
-  width: max(2.6%, 21px);
+  width: 21px;
   background: rgb(17 25 35 / 45%);
   box-shadow: none;
 }
@@ -315,7 +326,7 @@
 
 /* A free pickup point is the quietest mark: smaller, outline only. */
 .room-map-point[data-point='pickup']:not([data-occupied], [data-marked]) {
-  width: max(1.9%, 11px);
+  width: 11px;
   background: transparent;
   box-shadow: none;
   opacity: 0.7;
@@ -349,7 +360,7 @@
 
 /* The fight in progress: its foes' icon on a dark red disc, a size over the things around it. */
 .room-map-point[data-point='live'][data-foe] {
-  width: max(4%, 30px);
+  width: 30px;
   border: 2px solid rgb(226 84 72 / 85%);
   background: rgb(58 14 14 / 70%);
 }
@@ -392,7 +403,7 @@
 /* A god boon stands as its orb, which is its own backing: no ring or fill, at an occupied size. */
 .room-map-point[data-world] {
   display: grid;
-  width: max(3.6%, 28px);
+  width: 28px;
   place-items: center;
   border-color: transparent;
   border-radius: 50%;
@@ -415,7 +426,7 @@
 /* A free point numbered while a Fields slot is placed; one the slot cannot take dims. */
 .room-map-point[data-marked] {
   display: grid;
-  width: max(3%, 20px);
+  width: 20px;
   place-items: center;
   opacity: 1;
 }
@@ -441,7 +452,7 @@
   opacity: 1;
   outline: 3px dashed var(--selection-accent);
   outline-offset: 3px;
-  scale: 1.2;
+  scale: calc(1.2 * var(--map-control-scale, 1));
 }
 
 .room-map-point > .room-map-number {
@@ -468,9 +479,8 @@
 /* An entry: Melinoë's head where she can arrive. */
 .room-map-entry {
   position: absolute;
-  width: max(2.6%, 18px);
+  width: 18px;
   height: auto;
-  transform: translate(-50%, -50%);
   user-select: none;
 }
 
@@ -504,9 +514,8 @@
 .room-map-hero {
   position: absolute;
   z-index: 2;
-  width: max(3%, 22px);
+  width: 22px;
   border-radius: 50%;
-  transform: translate(-50%, -50%);
   user-select: none;
 }
 
@@ -527,7 +536,7 @@
 /* The entry she arrives at stands out; the others dim. A previewed one rings dashed. */
 .room-map-entry[data-chosen] {
   z-index: 2;
-  width: max(3.4%, 24px);
+  width: 24px;
 }
 
 .room-map-entry[data-chosen] > svg {
@@ -548,26 +557,32 @@
 
 /*
  * An entry beyond the captured frame: anchored at the edge, drawn inside it,
- * with an arrow pointing out toward it.
+ * with an arrow pointing out toward it. It grows from the side kept at the edge.
  */
 .room-map-entry:is([data-off-frame-x], [data-off-frame-y]) {
-  transform: translate(var(--off-frame-x, -50%), var(--off-frame-y, -50%));
+  --off-frame-gap: calc(12px * var(--map-control-scale, 1));
+  transform-origin: var(--off-frame-origin-x, 50%) var(--off-frame-origin-y, 50%);
+  translate: var(--off-frame-x, -50%) var(--off-frame-y, -50%);
 }
 
 .room-map-entry[data-off-frame-x='left'] {
-  --off-frame-x: 12px;
+  --off-frame-x: var(--off-frame-gap);
+  --off-frame-origin-x: 0;
 }
 
 .room-map-entry[data-off-frame-x='right'] {
-  --off-frame-x: calc(-100% - 12px);
+  --off-frame-x: calc(-100% - var(--off-frame-gap));
+  --off-frame-origin-x: 100%;
 }
 
 .room-map-entry[data-off-frame-y='above'] {
-  --off-frame-y: 12px;
+  --off-frame-y: var(--off-frame-gap);
+  --off-frame-origin-y: 0;
 }
 
 .room-map-entry[data-off-frame-y='below'] {
-  --off-frame-y: calc(-100% - 12px);
+  --off-frame-y: calc(-100% - var(--off-frame-gap));
+  --off-frame-origin-y: 100%;
 }
 
 .room-map-entry:is([data-off-frame-x], [data-off-frame-y])::after {
@@ -610,7 +625,7 @@
 /* A door: a ring, as the game previews a door's reward; filled with its reward once open. */
 .room-map-door {
   display: grid;
-  width: max(2.8%, 28px);
+  width: 28px;
   aspect-ratio: 1;
   place-items: center;
   padding: 0;
@@ -622,7 +637,7 @@
 
 /* A Fields door: a larger ring, room for up to three cages. */
 .room-map-door:has(> .room-map-door-cages) {
-  width: max(4%, 40px);
+  width: 40px;
 }
 
 .room-map-door[data-chaos] {
@@ -812,7 +827,7 @@
   opacity: 1;
   outline: 3px dashed var(--selection-accent);
   outline-offset: 3px;
-  scale: 1.2;
+  scale: calc(1.2 * var(--map-control-scale, 1));
 }
 
 /* A Chaos point's position, or a point's number, on its marker's corner. */

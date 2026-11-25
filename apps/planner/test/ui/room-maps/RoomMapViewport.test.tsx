@@ -85,6 +85,15 @@ describe('RoomMapViewport', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fit' }));
     expect(image.parentElement?.style.width).toBe('500px');
   });
+  it('draws its marks in proportion to the map as shown, zoom included', () => {
+    const { frame } = renderMap(1000, 800, 'overlay');
+    const markScale = () => Number(frame.style.getPropertyValue('--map-control-scale'));
+    const fitted = markScale();
+    expect(fitted).toBeCloseTo(500 / 465);
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(markScale()).toBeCloseTo(fitted * 1.25);
+  });
+
   it('zooms from Fit up to four times, never below Fit', () => {
     renderMap();
     const zoomOut = screen.getByRole('button', { name: 'Zoom out' });

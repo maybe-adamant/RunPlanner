@@ -223,7 +223,7 @@ const rect = ({ left, top, width, height }: Part) => new DOMRect(left, top, widt
 
 /**
  * A laid-out layer of the given size whose marks report the given sizes, each
- * with the badges it wears placed from its top left corner.
+ * with the badges it wears placed from its top left corner, drawn at the map's mark scale.
  */
 function layerWith(
   marks: readonly {
@@ -234,20 +234,24 @@ function layerWith(
     badges?: readonly Part[];
   }[],
   size = { width: 400, height: 300 },
+  markScale = 1,
 ) {
   const layer = document.createElement('div');
   Object.defineProperty(layer, 'clientWidth', { value: size.width });
   Object.defineProperty(layer, 'clientHeight', { value: size.height });
+  layer.style.setProperty('--map-control-scale', String(markScale));
   layer.getBoundingClientRect = () => rect({ left: 0, top: 0, ...size });
   for (const mark of marks) {
     const element = document.createElement('span');
     element.className = mark.className;
     element.style.left = `${mark.left}%`;
     element.style.top = `${mark.top}%`;
-    const { width, height } =
+    const laid =
       typeof mark.size === 'number' ? { width: mark.size, height: mark.size } : mark.size;
-    Object.defineProperty(element, 'offsetWidth', { value: width });
-    Object.defineProperty(element, 'offsetHeight', { value: height });
+    Object.defineProperty(element, 'offsetWidth', { value: laid.width });
+    Object.defineProperty(element, 'offsetHeight', { value: laid.height });
+    const width = laid.width * markScale;
+    const height = laid.height * markScale;
     const corner = {
       x: (mark.left / 100) * size.width - width / 2,
       y: (mark.top / 100) * size.height - height / 2,
@@ -256,7 +260,12 @@ function layerWith(
     for (const badge of mark.badges ?? []) {
       const part = document.createElement('span');
       part.getBoundingClientRect = () =>
-        rect({ ...badge, left: corner.x + badge.left, top: corner.y + badge.top });
+        rect({
+          left: corner.x + badge.left * markScale,
+          top: corner.y + badge.top * markScale,
+          width: badge.width * markScale,
+          height: badge.height * markScale,
+        });
       element.append(part);
     }
     layer.append(element);
@@ -316,6 +325,22 @@ describe('door marks giving way', () => {
     const point = { left: 188, top: 138, width: 24, height: 24 };
     expect(clear(ringReach(204 + x, 150 + y), point)).toBe(true);
     expect(layer.querySelectorAll('.room-map-door-tethers line')).toHaveLength(1);
+  });
+
+  it('moves a door to the same place on its map at every map size', () => {
+    const scene = [
+      { className: 'room-map-point', left: 50, top: 50, size: 24 },
+      { className: 'room-map-door', left: 51, top: 50, size: 28, badges: [cornerBadge] },
+    ];
+    const reference = layerWith(scene);
+    yieldDoorMarks(reference);
+    const doubled = layerWith(scene, { width: 800, height: 600 }, 2);
+    yieldDoorMarks(doubled);
+    const at = yielded(reference.querySelector<HTMLElement>('.room-map-door')!);
+    const twice = yielded(doubled.querySelector<HTMLElement>('.room-map-door')!);
+    expect(at).not.toEqual({ x: 0, y: 0 });
+    expect(Math.abs(twice.x - 2 * at.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(twice.y - 2 * at.y)).toBeLessThanOrEqual(1);
   });
 
   it('gives way to the number a mark wears past its ring', () => {

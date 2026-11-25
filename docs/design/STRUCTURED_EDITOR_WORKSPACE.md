@@ -319,9 +319,10 @@ Returned row until she leaves for the next; elsewhere she stands where the
 selected moment places her in the room. The door an Ephyra room is left back
 through (a main room's entry door, a side room's door to its main room) shows
 the room's hidden door as the simulation settles it: its placeholder room and
-reward, dimmed. Images support zoom and
-pan; Fit shows the whole room and is the least zoom, since zooming out would show nothing
-more and crowd the marks, which keep their size. Close/Escape returns focus to the invoking control when it still
+reward, dimmed. A map's marks, with their badges, rings, lines and hit areas, are drawn in
+proportion to the map as shown, so map and marks are one picture at every layout, window
+size and app zoom, each map fitted once. Images support zoom and pan; zoom magnifies that
+picture, and Fit shows the whole room and is the least zoom. Close/Escape returns focus to the invoking control when it still
 exists. Visibility and zoom belong to the local host, not the project: edits
 within that host keep the reference, changing its room image resets the zoom,
 and a new host cannot inherit another room's open reference. Images, including

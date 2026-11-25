@@ -7,15 +7,15 @@ interface Box {
   readonly bottom: number;
 }
 
-/** How far marks may touch, in pixels, before one counts as covering the other. */
+/** How far marks may touch, in pixels at their reference size, before one covers the other. */
 const touch = 3;
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
 
-function overlap(a: Box, b: Box): number {
+function overlap(a: Box, b: Box, marks: number): number {
   const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
   const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-  return width > touch && height > touch ? width * height : 0;
+  return width > touch * marks && height > touch * marks ? width * height : 0;
 }
 
 /** A mark's point on the layer, from its place in percent of the layer. */
@@ -58,10 +58,16 @@ function layerScale(layer: HTMLElement): number | undefined {
   return width > 0 ? width / layer.clientWidth : undefined;
 }
 
-/** A mark's own CSS scale, which a previewed mark wears without growing its place. */
-function ownScale(mark: HTMLElement): number {
-  const scale = parseFloat(getComputedStyle(mark).scale);
+/** The size the map's marks are drawn at, against the map they are drawn on. */
+function controlScale(layer: HTMLElement): number {
+  const scale = parseFloat(getComputedStyle(layer).getPropertyValue('--map-control-scale'));
   return Number.isFinite(scale) && scale > 0 ? scale : 1;
+}
+
+/** A mark's own CSS scale past the map's, which a previewed mark wears without growing its place. */
+function ownScale(mark: HTMLElement, marks: number): number {
+  const scale = parseFloat(getComputedStyle(mark).scale);
+  return Number.isFinite(scale) && scale > 0 ? scale / marks : 1;
 }
 
 /**
@@ -72,6 +78,7 @@ function reachOf(
   mark: HTMLElement,
   layer: HTMLElement,
   scale: number | undefined,
+  marks: number,
   centre: { x: number; y: number } | undefined,
 ): Box | undefined {
   const drawn = scale === undefined ? undefined : mark.getBoundingClientRect();
@@ -85,11 +92,11 @@ function reachOf(
           y: (drawn.top + drawn.height / 2 - layerBox.top) / scale,
         });
   if (at === undefined) return undefined;
-  let reach = centredBox(at, mark.offsetWidth, mark.offsetHeight);
+  let reach = centredBox(at, mark.offsetWidth * marks, mark.offsetHeight * marks);
   if (drawn === undefined || scale === undefined) return reach;
   const cx = drawn.left + drawn.width / 2;
   const cy = drawn.top + drawn.height / 2;
-  const per = scale * ownScale(mark);
+  const per = scale * ownScale(mark, marks);
   for (const part of mark.querySelectorAll<Element>('*')) {
     // An icon's own drawing stays inside its picture.
     if (part instanceof SVGElement && part.ownerSVGElement !== null) continue;
@@ -202,19 +209,20 @@ export function yieldDoorMarks(layer: HTMLElement): void {
     return;
   }
   const scale = layerScale(layer);
+  const marks = controlScale(layer);
   const zone = controlsZone(layer);
   const others: Box[] = zone === undefined ? [] : [zone];
   for (const mark of layer.querySelectorAll<HTMLElement>(
     '.room-map-point, .room-map-entry, .room-map-hero',
   )) {
     if (mark.offsetWidth === 0) continue;
-    const reach = reachOf(mark, layer, scale, undefined);
+    const reach = reachOf(mark, layer, scale, marks, undefined);
     if (reach !== undefined) others.push(reach);
   }
   const placed = doors.flatMap((door, index) => {
     const point = pointOf(door, layer);
     if (point === undefined || door.offsetWidth === 0) return [];
-    const reach = reachOf(door, layer, scale, point);
+    const reach = reachOf(door, layer, scale, marks, point);
     return reach === undefined ? [] : [{ door, index, point, reach }];
   });
   // The biggest marks find room first; smaller ones fit around them.
@@ -233,13 +241,15 @@ export function yieldDoorMarks(layer: HTMLElement): void {
       return {
         dx: x,
         dy: y,
-        cost: others.reduce((total, other) => total + overlap(moved, other), 0),
+        cost: others.reduce((total, other) => total + overlap(moved, other, marks), 0),
       };
     };
     let best = place(0, 0);
     if (best.cost > 0) {
       const at = { x: point.x + best.dx, y: point.y + best.dy };
-      const hit = others.filter((other) => overlap(shift(reach, best.dx, best.dy), other) > 0);
+      const hit = others.filter(
+        (other) => overlap(shift(reach, best.dx, best.dy), other, marks) > 0,
+      );
       const away = {
         x: at.x - hit.reduce((sum, o) => sum + (o.left + o.right) / 2, 0) / hit.length,
         y: at.y - hit.reduce((sum, o) => sum + (o.top + o.bottom) / 2, 0) / hit.length,
@@ -252,7 +262,9 @@ export function yieldDoorMarks(layer: HTMLElement): void {
       // A tall or wide mark may go as far as twice its size; no line runs longer.
       const reachLimit = 2 * Math.max(reach.right - reach.left, reach.bottom - reach.top);
       const start = best;
-      search: for (let distance = 2; distance <= reachLimit; distance += 2) {
+      // Steps grow with the marks, so a mark moves to the same place on its map at every size.
+      const step = 2 * marks;
+      search: for (let distance = step; distance <= reachLimit; distance += step) {
         for (const direction of directions) {
           const moved = place(
             start.dx + Math.round(direction.x * distance),
@@ -275,7 +287,7 @@ export function yieldDoorMarks(layer: HTMLElement): void {
       const dot = document.createElementNS(svgNamespace, 'circle');
       dot.setAttribute('cx', String(point.x));
       dot.setAttribute('cy', String(point.y));
-      dot.setAttribute('r', '2.5');
+      dot.setAttribute('r', String(2.5 * marks));
       dot.dataset.door = String(index);
       tethers.append(line, dot);
     }
