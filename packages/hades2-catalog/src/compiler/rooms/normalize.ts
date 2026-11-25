@@ -15,7 +15,7 @@ import { createCollection } from '../common';
 import { fail } from '../errors';
 import { validateRoomCollectionClosure } from './collection-closure';
 import type { RoomLifecycleInput } from './lifecycle-facts';
-import { normalizeRoomMapPoints } from './map-points';
+import { declaredDoorHeroStarts, normalizeRoomMapPoints } from './map-points';
 import { normalizeRoom } from './normalize-room';
 import { normalizeRoomOrientation } from './orientation';
 import { validateRoomTemplateContracts } from './template-contracts';
@@ -51,8 +51,19 @@ export function normalizeRooms(
     if (!declaredGameNames.has(gameName))
       fail(`roomOrientations.${gameName}`, 'is not a declared room');
   const rooms = rawRooms.map((room, roomIndex) => {
-    const mapPoints = Object.hasOwn(rawRoomMapPoints, room.gameName)
-      ? normalizeRoomMapPoints(rawRoomMapPoints[room.gameName]!, `roomMapPoints.${room.gameName}`)
+    const doorHeroStarts = declaredDoorHeroStarts(room, `rooms[${roomIndex}]`);
+    const hasMapPoints = Object.hasOwn(rawRoomMapPoints, room.gameName);
+    if (!hasMapPoints && doorHeroStarts.size > 0)
+      fail(
+        `rooms[${roomIndex}].exits`,
+        'places a door at a HeroStart in a room without map points',
+      );
+    const mapPoints = hasMapPoints
+      ? normalizeRoomMapPoints(
+          rawRoomMapPoints[room.gameName]!,
+          doorHeroStarts,
+          `roomMapPoints.${room.gameName}`,
+        )
       : undefined;
     const orientation = Object.hasOwn(rawRoomOrientations, room.gameName)
       ? normalizeRoomOrientation(

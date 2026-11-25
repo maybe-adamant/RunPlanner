@@ -2,6 +2,8 @@ import type { RawRoomDeclaration } from '../types';
 import { nResourcePointSupport } from '../../resources';
 import { soulPylon } from './shared';
 
+// A hidden return door stands at the room's Hub entry HeroStart: Melinoë enters
+// from the Hub where she leaves; the maps never link the two.
 export const nHubMainRooms = [
   {
     gameName: 'N_Hub',
@@ -33,7 +35,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560754, heroStartId: 50065 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -60,7 +68,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -109,7 +123,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 50065 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -152,7 +172,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 50065 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -201,7 +227,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 50065 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -256,7 +288,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560756, heroStartId: 558195 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -305,7 +343,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 566334, heroStartId: 558195 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -332,7 +376,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560756, heroStartId: 558195 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -359,7 +409,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560766, heroStartId: 50065 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -414,7 +470,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -463,7 +525,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -506,7 +574,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -561,7 +635,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -588,7 +668,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -615,7 +701,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -658,7 +750,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -701,7 +799,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -744,7 +848,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -787,7 +897,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -814,7 +930,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -857,7 +979,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 646557, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -884,7 +1012,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -933,7 +1067,13 @@ export const nHubMainRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 678015, heroStartId: 755708 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['HubRewards'],
@@ -989,7 +1129,13 @@ export const nHubMainRooms = [
     kind: 'Miniboss',
     mode: { kind: 'authored', templateKey: 'Miniboss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560908, heroStartId: 560715 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['RunProgress'],
@@ -1017,7 +1163,13 @@ export const nHubMainRooms = [
     kind: 'Miniboss',
     mode: { kind: 'authored', templateKey: 'Miniboss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 646537, heroStartId: 50065 },
+      },
+    ],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['RunProgress'],
@@ -1048,7 +1200,13 @@ export const nHubMainRooms = [
     kind: 'Story',
     mode: { kind: 'authored', templateKey: 'Story' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [
+      {
+        index: 1,
+        type: 'EphyraExitDoorReturn',
+        standsAtHeroStart: { doorId: 560757, heroStartId: 560650 },
+      },
+    ],
     incomingReward: {
       kind: 'fixed',
       rewardType: 'Story',

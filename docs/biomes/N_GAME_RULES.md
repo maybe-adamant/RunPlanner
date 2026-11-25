@@ -331,6 +331,21 @@ and the [Reward Model](../design/REWARD_MODEL.md#hidden-return-door-draws) owns
 the draw. `N_PreHub01`'s exit uses the same obstacle but is the real door into
 the Hub, which carries no reward.
 
+The hidden return door and the room's Hub entry are one place for planning:
+Melinoë enters from the Hub where she leaves, but the maps never link the
+return door obstacle (`EphyraExitDoorReturn` or `EphyraExitDoorReturnNE`) to a
+`HeroStart`. Each `N_Combat*`, `N_MiniBoss*` and `N_Story01` declaration
+therefore names the `HeroStart` its return door stands at: the one start a
+Hub door enters, which in every one of these maps is also the start nearest
+the door (81 to 545 units away in the map data). `N_PreHub01` (whose door is
+1,779 units from its only start and is never entered from the Hub) and the
+placeholder-only `N_Shop01` name none; `N_Sub*` rooms return to their parent
+room, not the Hub. `N_Combat23` entered through a Left-facing Hub door falls
+back to a side start, a derived entry this placement does not change. In the
+`N_Combat11` map the return door's `HeroExit` (558106) repeats the
+`N_Combat10` coordinates, 649 units from the door, so a `HeroExit` does not
+locate that door.
+
 A side slot retains its complete authored offer when its generation state is
 `notGenerated` or its parent target is unvisited; it becomes an active reward
 leaf only when the parent detail is active and the slot is generated. Slots

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog, createCatalog } from '@run-planner/hades2-catalog';
 import type { RoomDeclaration, RoomMapPoints } from '@run-planner/engine/catalog-schema';
 
-import { cloneCatalogInput } from './support/catalog-input';
+import { cloneCatalogInput, requireRoom } from './support/catalog-input';
 
 const ids = (points: readonly { readonly id: number }[] | undefined) =>
   (points ?? []).map((point) => point.id);
@@ -319,6 +319,59 @@ describe('room map points', () => {
     expect(catalog.rooms.byKey.F_Boss01?.mapPoints?.foePoints).toEqual([
       { id: 510167, x: 7190.95, y: 8604.2 },
     ]);
+  });
+
+  it('stands each Ephyra hidden return door at its Hub entry HeroStart', () => {
+    // N_PreHub01's return door is the real door into the Hub and N_Shop01 is only a
+    // placeholder, so neither is entered from the Hub.
+    const placed = Object.fromEntries(
+      catalog.rooms.values.flatMap((room) =>
+        (room.mapPoints?.exitDoors ?? [])
+          .filter((door) => door.standsAtHeroStartId !== undefined)
+          .map((door) => {
+            expect(door.obstacleName).toMatch(/^EphyraExitDoorReturn(NE)?$/);
+            return [room.gameName, [door.id, door.standsAtHeroStartId]];
+          }),
+      ),
+    );
+    expect(placed).toEqual({
+      N_Combat01: [560754, 50065],
+      N_Combat02: [560755, 558115],
+      N_Combat03: [560755, 50065],
+      N_Combat04: [560755, 50065],
+      N_Combat05: [560755, 50065],
+      N_Combat06: [560756, 558195],
+      N_Combat07: [566334, 558195],
+      N_Combat08: [560756, 558195],
+      N_Combat09: [560766, 50065],
+      N_Combat10: [560755, 558115],
+      N_Combat11: [560755, 558115],
+      N_Combat12: [560755, 558115],
+      N_Combat13: [560755, 558115],
+      N_Combat14: [560755, 558115],
+      N_Combat15: [560755, 558115],
+      N_Combat16: [560755, 558115],
+      N_Combat17: [560755, 558115],
+      N_Combat18: [560755, 558115],
+      N_Combat19: [560755, 558115],
+      N_Combat20: [560755, 558115],
+      N_Combat21: [646557, 558115],
+      N_Combat22: [560755, 558115],
+      N_Combat23: [678015, 755708],
+      N_MiniBoss01: [560908, 560715],
+      N_MiniBoss02: [646537, 50065],
+      N_Story01: [560757, 560650],
+    });
+  });
+
+  it.each([
+    ['a door the map lacks', { doorId: 1, heroStartId: 50065 }, /has no door 1/],
+    ['a HeroStart the map lacks', { doorId: 560754, heroStartId: 1 }, /has no HeroStart 1/],
+  ])('rejects a return door standing at %s', (_label, standsAtHeroStart, message) => {
+    const input = cloneCatalogInput();
+    const room = requireRoom(input, 'N_Combat01');
+    (room as { exits: unknown }).exits = [{ ...room.exits[0]!, standsAtHeroStart }];
+    expect(() => createCatalog(input)).toThrow(message);
   });
 
   it.each([

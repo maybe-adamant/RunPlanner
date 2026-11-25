@@ -1466,6 +1466,11 @@ export interface RoomMapExitDoor extends RoomMapPoint {
    */
   readonly heroExitId?: number;
   readonly exitDirection?: RoomMapDirection;
+  /**
+   * The `HeroStart` this door is one place with for planning, as declared: an
+   * Ephyra hidden return door stands at the room's Hub entry start.
+   */
+  readonly standsAtHeroStartId?: number;
 }
 
 /**

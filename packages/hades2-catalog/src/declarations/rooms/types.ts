@@ -72,6 +72,8 @@ export interface RawRoomExitDeclaration {
   readonly previewHiddenInGame?: boolean;
   /** This room's door obstacle draws no default arrow although its exit type's does. */
   readonly previewDefaultArrow?: null;
+  /** This exit's map door and the `HeroStart` it is one place with for planning. */
+  readonly standsAtHeroStart?: { readonly doorId: number; readonly heroStartId: number };
 }
 
 export interface RawExitTypeDeclaration {

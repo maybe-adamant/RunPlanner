@@ -8,6 +8,7 @@ import type {
   RoomMapShipWheel,
 } from '@run-planner/engine/catalog-schema';
 
+import type { RawRoomDeclaration } from '../../declarations/index';
 import { requireNonEmpty, requirePositiveInteger } from '../common';
 import { fail } from '../errors';
 
@@ -95,6 +96,7 @@ function normalizeExitDoor(
   door: RoomMapExitDoor,
   path: string,
   heroExitIds: ReadonlySet<number>,
+  standsAtHeroStartId: number | undefined,
 ): RoomMapExitDoor {
   if (heroExitIds.size === 0 ? door.heroExitId !== undefined : !heroExitIds.has(door.heroExitId!))
     fail(`${path}.heroExitId`, 'must name the nearest of the room HeroExits, when it has any');
@@ -109,6 +111,7 @@ function normalizeExitDoor(
           heroExitId: door.heroExitId,
           exitDirection: normalizeDirection(door.exitDirection!, `${path}.exitDirection`),
         }),
+    ...(standsAtHeroStartId === undefined ? {} : { standsAtHeroStartId }),
   });
 }
 
@@ -137,11 +140,35 @@ function normalizeEntryPairs(
   );
 }
 
+/** The room's exits' declared door `HeroStart`s, by door ObjectId. */
+export function declaredDoorHeroStarts(
+  room: Pick<RawRoomDeclaration, 'exits'>,
+  path: string,
+): ReadonlyMap<number, number> {
+  const placements = new Map<number, number>();
+  room.exits.forEach((exit, index) => {
+    if (exit.standsAtHeroStart === undefined) return;
+    const exitPath = `${path}.exits[${index}].standsAtHeroStart`;
+    const doorId = requirePositiveInteger(exit.standsAtHeroStart.doorId, `${exitPath}.doorId`);
+    if (placements.has(doorId)) fail(`${exitPath}.doorId`, `repeats door ${doorId}`);
+    placements.set(
+      doorId,
+      requirePositiveInteger(exit.standsAtHeroStart.heroStartId, `${exitPath}.heroStartId`),
+    );
+  });
+  return placements;
+}
+
 /**
  * One room's map points: each family ascending, an ObjectId shared by families
  * at one position, door exits and entry pairs naming the room's own points.
+ * `doorHeroStarts` places the room's declared doors at their `HeroStart`s.
  */
-export function normalizeRoomMapPoints(raw: RoomMapPoints, path: string): RoomMapPoints {
+export function normalizeRoomMapPoints(
+  raw: RoomMapPoints,
+  doorHeroStarts: ReadonlyMap<number, number>,
+  path: string,
+): RoomMapPoints {
   const seen: SeenPoints = new Map();
   const family = (points: readonly RoomMapPoint[], key: string) =>
     normalizeFamily(points, seen, `${path}.${key}`, normalizePoint);
@@ -166,9 +193,15 @@ export function normalizeRoomMapPoints(raw: RoomMapPoints, path: string): RoomMa
   const heroEnds = family(raw.heroEnds, 'heroEnds');
   const heroExits = family(raw.heroExits, 'heroExits');
   const heroExitIds = new Set(heroExits.map((heroExit) => heroExit.id));
+  for (const [doorId, heroStartId] of doorHeroStarts) {
+    if (!raw.exitDoors.some((door) => door.id === doorId))
+      fail(`${path}.exitDoors`, `has no door ${doorId} to stand at a HeroStart`);
+    if (!heroStarts.some((start) => start.id === heroStartId))
+      fail(`${path}.heroStarts`, `has no HeroStart ${heroStartId} for door ${doorId}`);
+  }
   return Object.freeze({
     exitDoors: normalizeFamily(raw.exitDoors, seen, `${path}.exitDoors`, (door, doorPath) =>
-      normalizeExitDoor(door, doorPath, heroExitIds),
+      normalizeExitDoor(door, doorPath, heroExitIds, doorHeroStarts.get(door.id)),
     ),
     heroStarts,
     heroEnds,
