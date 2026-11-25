@@ -22,6 +22,7 @@ import {
   renderWorkspace,
 } from '@planner-test/support/biome-workbench';
 import { takeLive, takeStepDefaults } from '@planner-test/support/live-row';
+import { lockIcon, lockOpenIcon } from '@planner/ui/controls/lockIcon';
 
 afterEach(() => cleanup());
 
@@ -145,5 +146,31 @@ describe('locked doors', () => {
     });
     expect(trigger().hasAttribute('data-has-findings')).toBe(true);
     expect(trigger().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('shows each door by its lock, shut or open, while its toggle cannot change', async () => {
+    const { application, user } = renderWorkspace(createGoldenFGHIProject(), 'Underworld', 'G');
+    // G_Combat10, deep enough for a challenge switch, whose second door can lock.
+    const switchHostId = createOccurrenceId('golden-g-b4-e1');
+    act(() => {
+      application.store.dispatch(
+        semanticOwnerFocused(createOccurrenceAddress(goldenGBiome, switchHostId)),
+      );
+    });
+    await openDoorRows(user);
+    const lock = () => screen.getByRole('button', { name: 'Lock Door 2' });
+    const shape = () => lock().querySelector('img.artwork-label-icon')?.getAttribute('src');
+    expect(shape()).toBe(lockOpenIcon);
+    await user.click(lock());
+    expect(shape()).toBe(lockIcon);
+    await user.click(lock());
+
+    // A challenge switch keeps the doors unlocked: the toggle cannot change and stays open.
+    await user.click(screen.getByRole('tab', { name: 'Room Overview' }));
+    await user.click(screen.getByRole('button', { name: 'Infernal Trove' }));
+    await openDoorRows(user);
+    expect((lock() as HTMLButtonElement).disabled).toBe(true);
+    expect(lock().getAttribute('aria-pressed')).toBe('false');
+    expect(shape()).toBe(lockOpenIcon);
   });
 });
