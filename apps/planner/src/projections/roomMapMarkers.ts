@@ -77,6 +77,9 @@ export interface RoomMapExitMarkers {
   };
 }
 
+/** Display-only moves of an image's points by id, in percent of the unflipped image. */
+export type RoomMapNudges = Readonly<Record<number, RoomMapMarkerPosition>>;
+
 /** One world point's place on its room's calibrated, unflipped image. */
 export function roomMapPosition(
   point: Pick<WorkspaceRoomMapPoint, 'x' | 'y'>,
@@ -102,6 +105,19 @@ export function roomMapPlace(
 ): RoomMapMarkerPosition {
   const { left, top } = roomMapPosition(point, calibration);
   return { left: flipped ? 100 - left : left, top };
+}
+
+/** A point's place on its image, moved by its nudge before a flipped room mirrors it. */
+function nudgedPlace(
+  point: Pick<WorkspaceRoomMapPoint, 'x' | 'y'> & { readonly id?: number },
+  calibration: RoomMapCalibration,
+  flipped: boolean,
+  nudges: RoomMapNudges,
+): RoomMapMarkerPosition {
+  const nudge = point.id === undefined ? undefined : nudges[point.id];
+  const { left, top } = roomMapPosition(point, calibration);
+  const moved = nudge === undefined ? left : left + nudge.left;
+  return { left: flipped ? 100 - moved : moved, top: nudge === undefined ? top : top + nudge.top };
 }
 
 /** How far inside the frame, in percent, an off-frame entry is anchored. */
@@ -134,9 +150,10 @@ export function roomMapMarkers(
   map: WorkspaceRoomMap,
   calibration: RoomMapCalibration,
   flipped = false,
+  nudges: RoomMapNudges = {},
 ): RoomMapMarkers {
-  const place = (point: Pick<WorkspaceRoomMapPoint, 'x' | 'y'>): RoomMapMarkerPosition =>
-    roomMapPlace(point, calibration, flipped);
+  const place = (point: Pick<WorkspaceRoomMapPoint, 'id' | 'x' | 'y'>): RoomMapMarkerPosition =>
+    nudgedPlace(point, calibration, flipped, nudges);
   const spot = (point: Pick<WorkspaceRoomMapPoint, 'id' | 'x' | 'y'>) =>
     Object.freeze({ id: point.id, ...place(point) });
   return Object.freeze({
@@ -208,9 +225,11 @@ export function roomMapExitMarkers(
   map: WorkspaceRoomMap,
   calibration: RoomMapCalibration,
   flipped = false,
+  nudges: RoomMapNudges = {},
 ): RoomMapExitMarkers {
-  const place = (point: Pick<WorkspaceRoomMapPoint, 'x' | 'y'>): RoomMapMarkerPosition =>
-    roomMapPlace(point, calibration, flipped);
+  const place = (
+    point: Pick<WorkspaceRoomMapPoint, 'x' | 'y'> & { readonly id?: number },
+  ): RoomMapMarkerPosition => nudgedPlace(point, calibration, flipped, nudges);
   return Object.freeze({
     doors: Object.freeze(
       map.doors.map((door) =>

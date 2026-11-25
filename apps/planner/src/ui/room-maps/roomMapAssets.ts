@@ -1,6 +1,7 @@
-import type { RoomMapCalibration } from '@planner/projections/roomMapMarkers';
+import type { RoomMapCalibration, RoomMapNudges } from '@planner/projections/roomMapMarkers';
 
 import { roomMapCalibrations } from './roomMapCalibration';
+import { roomMapNudges } from './roomMapNudges';
 
 export interface RoomMapAsset {
   readonly gameName: string;
@@ -69,15 +70,27 @@ export function roomMapImageFor(
   gameName: string,
   shop: boolean,
 ):
-  | { readonly asset: RoomMapAsset | undefined; readonly calibration: RoomMapCalibration }
+  | {
+      readonly asset: RoomMapAsset | undefined;
+      readonly calibration: RoomMapCalibration;
+      readonly nudges: RoomMapNudges;
+    }
   | undefined {
   const variantName = `${gameName}${shopVariantSuffix}`;
   const variant = shop ? roomMapAssetsByImageName.get(variantName) : undefined;
   const variantCalibration = roomMapCalibrations[variantName];
   if (variant !== undefined && variantCalibration !== undefined)
-    return { asset: variant, calibration: variantCalibration };
+    return {
+      asset: variant,
+      calibration: variantCalibration,
+      nudges: roomMapNudges[variantName] ?? {},
+    };
   const calibration = roomMapCalibrations[gameName];
   return calibration === undefined
     ? undefined
-    : { asset: roomMapAssetsByImageName.get(gameName), calibration };
+    : {
+        asset: roomMapAssetsByImageName.get(gameName),
+        calibration,
+        nudges: roomMapNudges[gameName] ?? {},
+      };
 }

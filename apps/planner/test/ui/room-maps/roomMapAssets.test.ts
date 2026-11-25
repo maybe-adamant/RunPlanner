@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import { roomMapPosition } from '@planner/projections/roomMapMarkers';
 import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
-import { roomMapAssets, roomMapShopAssets } from '@planner/ui/room-maps/roomMapAssets';
+import {
+  roomMapAssets,
+  roomMapImageFor,
+  roomMapShopAssets,
+} from '@planner/ui/room-maps/roomMapAssets';
 
 describe('room map assets', () => {
   it('covers every declared room with one resolvable static image', () => {
@@ -128,4 +132,35 @@ describe('room map assets', () => {
         hub.slots.map((slot) => slot.physicalDoorId),
       );
   });
+
+  it.each([
+    // P_Intro's Chaos gate point under Door 1; P_PreBoss01's Shop offer0 on offer2.
+    ['P_Intro', false, 410264, 561088],
+    ['P_PreBoss01', true, 744586, 744896],
+  ] as const)(
+    'stands %s’s nudged point clear of its neighbour',
+    (gameName, shop, moved, neighbour) => {
+      const image = roomMapImageFor(gameName, shop)!;
+      const points = catalog.rooms.byKey[gameName]!.mapPoints!;
+      const all = [...points.exitDoors, ...points.secretPoints, ...points.lootPoints];
+      const at = (id: number, nudged: boolean) => {
+        const point = all.find((candidate) => candidate.id === id)!;
+        const { left, top } = roomMapPosition(point, image.calibration);
+        const nudge = nudged ? image.nudges[id] : undefined;
+        return {
+          x: ((left + (nudge?.left ?? 0)) / 100) * image.calibration.width,
+          y: ((top + (nudge?.top ?? 0)) / 100) * image.calibration.height,
+        };
+      };
+      const apart = (nudged: boolean) => {
+        const a = at(moved, nudged);
+        const b = at(neighbour, false);
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      };
+      expect(image.nudges[moved]).toBeDefined();
+      // Apart by more than one mark as drawn (about 95 image pixels), as they were not.
+      expect(apart(true)).toBeGreaterThan(apart(false));
+      expect(apart(true)).toBeGreaterThan(110);
+    },
+  );
 });

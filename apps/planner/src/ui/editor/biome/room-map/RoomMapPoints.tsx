@@ -13,6 +13,7 @@ import { melinoeIcon } from '@planner/ui/artwork/player/playerArtwork';
 import { isWorldArtwork, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
+import { roomMapNudges } from '@planner/ui/room-maps/roomMapNudges';
 import { useRoomMapHighlight, useRoomMapPointers, type RoomMapPointMark } from './roomMapHighlight';
 import { doorModifierName, doorModifiers, type DoorChip } from '../doorSummary';
 import { DoorMarkFace } from './DoorMark';
@@ -500,8 +501,9 @@ export function RoomFeatureMapPoints({
   useDoorMarkYield(layer);
   const calibration = roomMapCalibrations[gameName];
   if (calibration === undefined) return null;
-  const markers = roomMapMarkers(map, calibration, flipped);
-  const exits = roomMapExitMarkers(map, calibration, flipped);
+  const nudges = roomMapNudges[gameName];
+  const markers = roomMapMarkers(map, calibration, flipped, nudges);
+  const exits = roomMapExitMarkers(map, calibration, flipped, nudges);
   return (
     <div
       aria-label={`${title} map points`}
