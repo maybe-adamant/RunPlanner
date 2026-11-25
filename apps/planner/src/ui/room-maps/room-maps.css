@@ -744,21 +744,15 @@
  * low enough to clear the Onion inside the ring's reward.
  */
 .room-map-door-number {
+  --text-badge-height: var(--door-number-badge-size);
+  --text-badge-font: 0.62rem;
   position: absolute;
   bottom: -11px;
   left: 50%;
-  display: grid;
-  min-width: var(--door-number-badge-size);
-  height: var(--door-number-badge-size);
-  padding: 0 3px;
-  place-items: center;
   border: 1px solid #0b0e14;
-  border-radius: 999px;
   color: #0b0e14;
   background: var(--legend-exit);
-  font-size: 0.62rem;
   font-weight: 800;
-  line-height: 1;
   pointer-events: none;
   translate: -50% 0;
 }
@@ -785,21 +779,15 @@
 
 /* A Chaos point's position, or a point's number, on its marker's corner. */
 .room-map-number {
+  --text-badge-height: 15px;
+  --text-badge-font: 0.62rem;
   position: absolute;
   top: -7px;
   left: -7px;
-  display: grid;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 3px;
-  place-items: center;
   border: 1px solid #0b0e14;
-  border-radius: 999px;
   color: #0b0e14;
   background: var(--legend-exit);
-  font-size: 0.62rem;
   font-weight: 800;
-  line-height: 1;
 }
 
 .room-map-door[data-chaos] > .room-map-number {

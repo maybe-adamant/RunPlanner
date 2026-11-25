@@ -93,7 +93,7 @@ export function RoomMapSpots({
       <>
         <ArtworkIcon className="artwork-label-icon" source={occupant.icon} />
         {occupant.badge === undefined ? null : (
-          <span aria-hidden="true" className="room-map-number">
+          <span aria-hidden="true" className="text-badge room-map-number">
             {occupant.badge}
           </span>
         )}
@@ -174,7 +174,7 @@ export function RoomMapSpots({
           >
             {occupantMark(occupant)}
             {mark === undefined ? null : (
-              <span aria-hidden="true" className="room-map-number">
+              <span aria-hidden="true" className="text-badge room-map-number">
                 {mark.mark}
               </span>
             )}
@@ -241,7 +241,7 @@ export function RoomMapSpots({
           >
             <RoomMapArrival />
             {shown.mark === undefined ? null : (
-              <span aria-hidden="true" className="room-map-number">
+              <span aria-hidden="true" className="text-badge room-map-number">
                 {shown.mark}
               </span>
             )}
@@ -284,7 +284,7 @@ const stockBadge = (icon: ArtworkSource | undefined) => (
  */
 export function RoomMapNumber({ value }: { readonly value: number | undefined }) {
   return value === undefined ? null : (
-    <span aria-hidden="true" className="room-map-number">
+    <span aria-hidden="true" className="text-badge room-map-number">
       {value}
     </span>
   );

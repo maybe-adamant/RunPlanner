@@ -31,12 +31,11 @@
 }
 
 .route-index-count {
-  padding: 1px 8px;
-  border-radius: 999px;
+  --text-badge-height: 1rem;
+  --text-badge-font: 0.72rem;
+  --text-badge-inline: 8px;
   background: rgb(255 255 255 / 6%);
   color: var(--muted);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 

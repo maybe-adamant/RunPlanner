@@ -1135,18 +1135,13 @@
 }
 
 .timeline-slot-badge {
-  min-width: var(--badge-small);
-  height: var(--badge-small);
-  padding: 0 2px;
+  --text-badge-height: var(--badge-small);
+  --text-badge-font: calc(var(--badge-font) * 0.923);
+  --text-badge-inline: 2px;
   border: 1px solid #4a4855;
   border-radius: 7px;
   background: #1b1c22;
   color: #d9d4dc;
-  font-size: calc(var(--badge-font) * 0.923);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  line-height: calc(var(--badge-small) - 2px);
-  text-align: center;
 }
 
 /* An icon's bottom corner tells its origin (what created it, its slot or the Travel Deal mark); its top corner, its status. */
@@ -1202,15 +1197,13 @@
 
 /* Where in the room a row happens: a small tag after its name. */
 .timeline-row-tag {
+  --text-badge-height: calc(1.4rem + 2px);
+  --text-badge-font: 0.7rem;
+  --text-badge-inline: 6px;
   flex: 0 0 auto;
-  padding: 0 6px;
   border: 1px solid #44434e;
-  border-radius: 999px;
   color: #b4afbb;
-  font-size: 0.7rem;
   font-weight: 600;
-  line-height: 1.4rem;
-  white-space: nowrap;
 }
 
 /* A pickup's origin, or a note on a word or value, is told on hover and focus. */
@@ -2630,16 +2623,10 @@ button.timeline-chip {
 }
 
 .timeline-chip-badge {
-  min-width: var(--badge-size);
-  padding: 0 3px;
-  border-radius: 7px;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--border);
   color: var(--text);
-  font-size: var(--badge-font);
   font-weight: 600;
-  line-height: var(--badge-size);
-  text-align: center;
 }
 
 .timeline-chip:disabled {

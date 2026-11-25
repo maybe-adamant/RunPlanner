@@ -63,7 +63,10 @@ function liveFace(thing: WorkspaceLiveMapThing, icon: ArtworkSource | undefined)
       )}
       {thing.locked === true ? <IconToggleLock /> : null}
       {thing.place === undefined ? null : (
-        <span aria-hidden="true" className={`room-map-number room-map-place-${thing.place.kind}`}>
+        <span
+          aria-hidden="true"
+          className={`text-badge room-map-number room-map-place-${thing.place.kind}`}
+        >
           {thing.place.badge}
         </span>
       )}

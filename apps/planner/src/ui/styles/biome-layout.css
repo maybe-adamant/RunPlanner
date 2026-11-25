@@ -376,13 +376,10 @@
 
 /* The room's number on a shared icon, such as 13 on the foes of Combat 13. */
 .biome-rail-icons-number {
-  padding: 0 3px;
-  border-radius: 6px;
+  --text-badge-height: 0.78rem;
+  --text-badge-font: 0.58rem;
   color: #f1e6cf;
   background: rgb(20 20 26 / 88%);
-  font-size: 0.58rem;
-  font-weight: 700;
-  line-height: 1.35;
 }
 
 /* A room's rewards share one icon-sized square; two to four tile it as a 2×2 grid. */

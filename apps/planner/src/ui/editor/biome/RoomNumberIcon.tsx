@@ -18,7 +18,7 @@ export function RoomNumberIcon({
     <span className="biome-rail-icons-room-slot">
       <ArtworkIcon className={iconClassName} source={roomKindIcon(room)} />
       {number === undefined ? null : (
-        <span className="corner-badge biome-rail-icons-number">{number}</span>
+        <span className="corner-badge text-badge biome-rail-icons-number">{number}</span>
       )}
     </span>
   );

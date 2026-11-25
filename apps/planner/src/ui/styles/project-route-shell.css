@@ -256,15 +256,11 @@
 }
 
 .findings-count {
-  display: grid;
-  min-width: 24px;
-  height: 24px;
-  place-items: center;
+  --text-badge-height: 24px;
+  --text-badge-font: 0.76rem;
   border: 1px solid #464752;
-  border-radius: 999px;
   color: #c8c2ca;
-  font-size: 0.76rem;
-  font-variant-numeric: tabular-nums;
+  font-weight: 400;
 }
 
 .assessment-issue-button {
@@ -1559,17 +1555,11 @@ label.draft-row-label {
 
 /* A queued trait's place in its giver's order, small in the chip's lower corner. */
 .draft-chip-order {
-  min-width: 0.85rem;
-  height: 0.85rem;
-  padding: 0 0.15rem;
-  border-radius: 999px;
+  --text-badge-height: 0.85rem;
+  --text-badge-font: 0.6rem;
+  --text-badge-inline: 0.15rem;
   background: #2a2b33;
   color: var(--muted);
-  font-size: 0.6rem;
-  font-weight: 700;
-  line-height: 0.85rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 
 /* A Duo chip's other god, pinned to the corner like an order number. */
@@ -1581,17 +1571,11 @@ label.draft-row-label {
 
 /* A selected god trait's acquisition order, pinned to the corner so rows never shift. */
 .draft-order-number {
-  min-width: 1.05rem;
-  height: 1.05rem;
-  padding: 0 0.2rem;
-  border-radius: 999px;
+  --text-badge-height: 1.05rem;
+  --text-badge-font: 0.68rem;
+  --text-badge-inline: 0.2rem;
   background: var(--selection-accent);
   color: #15161c;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.05rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 
 /* The god pool's and basket sections' reset: a bare gold icon, apart from the heading text. */

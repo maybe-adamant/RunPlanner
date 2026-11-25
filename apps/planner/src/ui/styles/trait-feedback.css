@@ -1000,15 +1000,11 @@ button.hex-column-deal[data-has-findings='true'] {
 
 .trait-option-level-badge,
 .trait-option-roll .contextual-picker-trigger-value > :not(.contextual-picker-trigger-image) {
+  --text-badge-height: 1rem;
+  --text-badge-font: 0.7rem;
+  --text-badge-inline: 0.25rem;
   background: var(--selection-accent);
-  border-radius: 999px;
   color: var(--surface);
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 1;
-  min-width: 1rem;
-  padding: 0.15rem 0.25rem;
-  text-align: center;
 }
 
 .offer-condition-mark {

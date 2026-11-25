@@ -923,7 +923,10 @@ export function RoomActionsWorkbench({
                             source={traitIcon('RestockBoon')}
                           />
                         ) : row.slot === undefined ? null : (
-                          <span aria-hidden="true" className="corner-badge timeline-slot-badge">
+                          <span
+                            aria-hidden="true"
+                            className="corner-badge text-badge timeline-slot-badge"
+                          >
                             {row.slot}
                           </span>
                         )}
@@ -1000,7 +1003,7 @@ export function RoomActionsWorkbench({
                         // A Ship phase tab already names the wheel's phase.
                         (mode.kind === 'shipPhase' &&
                           row.reference.kind === 'interactWheelReward') ? null : (
-                          <span className="timeline-row-tag">{row.labelParts.tag}</span>
+                          <span className="text-badge timeline-row-tag">{row.labelParts.tag}</span>
                         )}
                       </>
                     )}
@@ -1012,7 +1015,10 @@ export function RoomActionsWorkbench({
                         role="img"
                       >
                         <img alt="" className="artwork-label-icon" src={rerollDieArtwork} />
-                        <span aria-hidden="true" className="corner-badge timeline-slot-badge">
+                        <span
+                          aria-hidden="true"
+                          className="corner-badge text-badge timeline-slot-badge"
+                        >
                           {row.roll}
                         </span>
                       </span>

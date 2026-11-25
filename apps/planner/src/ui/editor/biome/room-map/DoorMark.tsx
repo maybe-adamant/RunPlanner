@@ -98,7 +98,7 @@ export function DoorMarkFace({
       )}
       {corner === undefined ? shutBadge : <DoorCornerBadge corner={corner} />}
       {number === undefined ? null : (
-        <span aria-hidden="true" className="room-map-door-number">
+        <span aria-hidden="true" className="text-badge room-map-door-number">
           {number}
         </span>
       )}

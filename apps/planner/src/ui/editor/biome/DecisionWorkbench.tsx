@@ -143,7 +143,7 @@ function DoorRoomTrigger({
         >
           {icon === undefined ? null : <ArtworkIcon className="artwork-label-icon" source={icon} />}
           {icon === undefined || badge === undefined ? null : (
-            <span aria-hidden="true" className="corner-badge timeline-chip-badge">
+            <span aria-hidden="true" className="corner-badge text-badge timeline-chip-badge">
               {badge}
             </span>
           )}

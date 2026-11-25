@@ -472,7 +472,7 @@ function BasketLine({
                   />
                 )}
                 {group.queued ? (
-                  <span className="corner-badge draft-chip-order" aria-hidden="true">
+                  <span className="corner-badge text-badge draft-chip-order" aria-hidden="true">
                     {index + 1}
                   </span>
                 ) : null}
@@ -696,7 +696,7 @@ export function RouteDraftPanel({
                       {catalog.traitGivers.byKey[godKey]?.label ?? godKey}
                       {poolNumber === undefined ? null : (
                         <span
-                          className="corner-badge corner-badge-top draft-order-number"
+                          className="corner-badge corner-badge-top text-badge draft-order-number"
                           aria-hidden="true"
                         >
                           {poolNumber}
@@ -1059,7 +1059,7 @@ export function RouteDraftPanel({
                           {label}
                           {rank === 0 ? null : (
                             <span
-                              className="corner-badge corner-badge-top draft-order-number"
+                              className="corner-badge corner-badge-top text-badge draft-order-number"
                               aria-hidden="true"
                             >
                               {rank}

@@ -83,7 +83,7 @@ function LiveItemChip({
         <img alt="" aria-hidden="true" className="corner-badge timeline-source-badge" src={badge} />
       )}
       {item.place === undefined ? null : (
-        <span aria-hidden="true" className="corner-badge timeline-chip-badge">
+        <span aria-hidden="true" className="corner-badge text-badge timeline-chip-badge">
           {item.place.badge}
         </span>
       )}

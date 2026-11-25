@@ -31,7 +31,7 @@ export function NumberedSlot({
     <span className="numbered-slot" data-slot-number={number}>
       <span className="numbered-slot-chip">
         {children}
-        <span aria-hidden="true" className="corner-badge timeline-slot-badge">
+        <span aria-hidden="true" className="corner-badge text-badge timeline-slot-badge">
           {number}
         </span>
       </span>

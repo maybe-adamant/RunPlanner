@@ -20,7 +20,7 @@ export function RouteIndexHeader({
     <header className="route-index-head">
       <ArtworkIcon className="route-index-head-icon" source={icon ?? undefined} />
       <h2 id={id}>{title}</h2>
-      {count === 0 ? null : <span className="route-index-count">{count}</span>}
+      {count === 0 ? null : <span className="text-badge route-index-count">{count}</span>}
     </header>
   );
 }

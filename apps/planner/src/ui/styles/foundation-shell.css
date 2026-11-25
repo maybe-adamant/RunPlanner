@@ -384,6 +384,29 @@ input[type='checkbox']:checked:disabled {
   bottom: auto;
 }
 
+/*
+ * Every number, count or short text badge: a pill of a whole pixel height whose text is
+ * trimmed to its capitals and figures and centred by the box, so it sits at the optical
+ * centre whatever the font size. A badge's own rule sets only its colour, size and place.
+ */
+.text-badge,
+.trait-option-roll .contextual-picker-trigger-value > :not(.contextual-picker-trigger-image) {
+  box-sizing: border-box;
+  display: inline-block;
+  min-width: round(var(--text-badge-height, var(--badge-size)), 1px);
+  height: round(var(--text-badge-height, var(--badge-size)), 1px);
+  padding: 0 var(--text-badge-inline, 3px);
+  align-content: center;
+  border-radius: 999px;
+  font-size: var(--text-badge-font, var(--badge-font));
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+}
+
 /* Chips in a row of chips stand apart by the group's gap, wide enough for an overhang. */
 :is(
   .timeline-chip-group,

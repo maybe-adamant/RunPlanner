@@ -26,7 +26,7 @@ export function FixedValueChip({
       ) : (
         <span className="fixed-value-chip-badged">
           <ArtworkIcon className="fixed-value-chip-icon" source={icon} />
-          <span aria-hidden="true" className="corner-badge timeline-chip-badge">
+          <span aria-hidden="true" className="corner-badge text-badge timeline-chip-badge">
             {badge}
           </span>
         </span>
@@ -66,7 +66,7 @@ export function FixedIconChip({
     >
       <OnionArtworkIcon className="artwork-label-icon" onion={onion} source={icon} />
       {badge === undefined ? null : (
-        <span aria-hidden="true" className="corner-badge timeline-chip-badge">
+        <span aria-hidden="true" className="corner-badge text-badge timeline-chip-badge">
           {badge}
         </span>
       )}

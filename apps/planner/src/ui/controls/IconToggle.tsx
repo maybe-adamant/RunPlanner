@@ -63,7 +63,7 @@ export function IconToggle({
       {disabled ? (
         <IconToggleLock />
       ) : badge === undefined ? null : (
-        <span aria-hidden="true" className="corner-badge timeline-chip-badge">
+        <span aria-hidden="true" className="corner-badge text-badge timeline-chip-badge">
           {badge}
         </span>
       )}

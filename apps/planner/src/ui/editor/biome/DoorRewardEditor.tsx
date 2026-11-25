@@ -183,7 +183,7 @@ export function RowReward({
 /** A door row's notice that the game hides this door's reward, shown beside the reward. */
 export function DoorRewardHiddenTag({ door }: { readonly door: WorkspaceDoorContract }) {
   return door.offerRewardSurface.visibility === 'hidden' ? (
-    <span className="timeline-row-tag">Hidden on door</span>
+    <span className="text-badge timeline-row-tag">Hidden on door</span>
   ) : null;
 }
 
@@ -282,7 +282,10 @@ function RowRewardSurface({
                     />
                   )}
                   {badge === undefined ? null : (
-                    <span aria-hidden="true" className="corner-badge timeline-chip-badge">
+                    <span
+                      aria-hidden="true"
+                      className="corner-badge text-badge timeline-chip-badge"
+                    >
                       {badge}
                     </span>
                   )}

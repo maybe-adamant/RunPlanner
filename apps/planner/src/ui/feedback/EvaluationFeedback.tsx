@@ -59,7 +59,7 @@ export function NavigationStatusMarker({ status }: { readonly status: StatusPres
 
 export function FindingCount({ count, label }: { readonly count: number; readonly label: string }) {
   return count === 0 ? null : (
-    <span aria-label={`${count} ${label}`} className="findings-count">
+    <span aria-label={`${count} ${label}`} className="text-badge findings-count">
       {count}
     </span>
   );
@@ -129,7 +129,7 @@ export function ProjectFindings({
         type="button"
         {...hintProps(hint, undefined, text)}
       >
-        <span aria-hidden="true" className="finding-pill-mark">
+        <span aria-hidden="true" className="text-badge finding-pill-mark">
           !
         </span>
         <span className="finding-pill-text">
@@ -146,7 +146,9 @@ export function ProjectFindings({
                     source={roomKindIcon(place.room.icon)}
                   />
                   {place.room.number === undefined ? null : (
-                    <span className="corner-badge finding-room-number">{place.room.number}</span>
+                    <span className="corner-badge text-badge finding-room-number">
+                      {place.room.number}
+                    </span>
                   )}
                 </span>
               </>
@@ -154,7 +156,9 @@ export function ProjectFindings({
           </span>
         </span>
       </button>
-      {otherFindings > 0 ? <span className="finding-pill-more">+{otherFindings}</span> : null}
+      {otherFindings > 0 ? (
+        <span className="text-badge finding-pill-more">+{otherFindings}</span>
+      ) : null}
     </section>
   );
 }
