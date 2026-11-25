@@ -339,9 +339,10 @@ therefore names the `HeroStart` its return door stands at: the one start a
 Hub door enters, which in every one of these maps is also the start nearest
 the door (81 to 545 units away in the map data). `N_PreHub01` (whose door is
 1,779 units from its only start and is never entered from the Hub) and the
-placeholder-only `N_Shop01` name none; `N_Sub*` rooms return to their parent
-room, not the Hub. `N_Combat23` entered through a Left-facing Hub door falls
-back to a side start, a derived entry this placement does not change. In the
+unreachable `N_Shop01` (its Hub door is commented out) name none; `N_Sub*`
+rooms return to their parent room, not the Hub. Each Hub room sits behind one
+fixed Hub door (`PredeterminedDoorRooms`, RoomDataN.lua:1307-1333), so its
+entry direction and entry start are fixed. In the
 `N_Combat11` map the return door's `HeroExit` (558106) repeats the
 `N_Combat10` coordinates, 649 units from the door, so a `HeroExit` does not
 locate that door.
