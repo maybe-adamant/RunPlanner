@@ -206,9 +206,11 @@ export function DirectRoomWorkbench({
       />
     );
   };
-  const renderEncounterStructure = (children?: ReactNode): ReactNode => (
-    <RoomEncounterStructureWorkbench>{children}</RoomEncounterStructureWorkbench>
-  );
+  // A room with no encounter phase contributes no Encounter block.
+  const renderEncounterStructure = (children: ReactNode): ReactNode =>
+    children === undefined ? undefined : (
+      <RoomEncounterStructureWorkbench>{children}</RoomEncounterStructureWorkbench>
+    );
   switch (workbench.kind) {
     case 'standard':
       if (view === 'overview') {

@@ -671,4 +671,15 @@ describe('OccurrenceWorkbench', () => {
     expect(screen.queryByLabelText('Shop inventory')).toBeNull();
     expect(document.querySelector('[data-overview-section]')).toBeNull();
   });
+
+  it('leaves the Encounter section out of an Intro room, which has no encounter', () => {
+    renderStaticOccurrenceWorkbench(
+      createGoldenFGHIProject(),
+      'Underworld',
+      'G',
+      occurrenceById(createOccurrenceId('golden-g-intro')),
+    );
+    expect(document.querySelector('[data-overview-section="entry"]')).toBeNull();
+    expect(document.querySelector('[data-overview-section="present"]')).not.toBeNull();
+  });
 });
