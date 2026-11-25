@@ -321,9 +321,9 @@ through (a main room's entry door, a side room's door to its main room) shows
 the room's hidden door as the simulation settles it: its placeholder room and
 reward, dimmed. A map's marks, with their badges, rings, lines and hit areas, are drawn at a
 fixed share of the map as shown, so map and marks are one picture at every layout, window
-size and app zoom, each map fitted once. Stacking never makes the map grow as the window
-narrows: its readable side minimum is both where it stacks above its controls and its
-stacked size. Images support zoom and pan; zoom magnifies that
+size and app zoom, each map fitted once. Beside its controls a map is never narrower than
+one readable minimum; rooms and the Hub stack their map above the controls at one panel
+width, and a stacked map fills the panel's width. Images support zoom and pan; zoom magnifies that
 picture, and Fit shows the whole room and is the least zoom. Close/Escape returns focus to the invoking control when it still
 exists. Visibility and zoom belong to the local host, not the project: edits
 within that host keep the reference, changing its room image resets the zoom,
