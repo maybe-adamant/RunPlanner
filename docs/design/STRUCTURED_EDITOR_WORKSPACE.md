@@ -287,15 +287,21 @@ it, with a small hidden-in-game mark or the curse's mark; the marking is
 presentation only and never changes what is asked or which findings fire. Every
 door goes through that one preview; only a door whose room is not set yet, or
 one the catalog does not model, shows its room without one. Every preview keeps its room badge, which alone tells Ship and
-summit rooms apart behind their arrows. Every door host (a map or Hub board
-ring, a door chip) gives each corner one kind of fact: the room at the top
-left; the door at the bottom left, by its number for an ordinary exit (kept
-once it opens; a chip shows it only where the room has several doors) or by
-the visit that entered it for a Hub or side door; exactly one modifier at the
+summit rooms apart behind their arrows. Space decides detail: a map or Hub
+board ring and a door chip show the essentials, the doors table the rest. A
+ring gives each place one kind of fact: its room's kind alone at the top
+left (a room standing in the ring is not repeated there); its number centred
+below, the door's for an ordinary exit and, on Ephyra's Hub board and side
+doors, which stand for their rooms, the room's; exactly one modifier at the
 top right, the first that applies of hidden in game, locked, Enshrouded and
-rerolled, while the door's name lists them all; and the Onion inside its
-reward's lower right. On a chip the room is its own icon. The ring keeps its
-exit kind's or Hub rating's colour and the selection states. A room-map door mark that would
+rerolled, the others named only in the door's accessible name; and the
+Onion inside its reward's lower right. A chip shows its room's icon with the
+room's own number and the same one modifier, but no door number: chips
+already stand in door order. Every modifier wears one shared mark, distinct
+from the room's. The doors table names each door, its room with its number,
+each reward with its Onion, and every modifier that applies: the lock as its
+toggle, a reroll as its reward's next draw, and the rest as their marks. The
+ring keeps its exit kind's or Hub rating's colour and the selection states. A room-map door mark that would
 cover another mark, the map's controls or the image edge gives way the least
 distance that clears it, and a thin line leads back to its door, emphasised
 while that door is pointed at, previewed or taken. An Ephyra main room's side-door

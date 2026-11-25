@@ -70,8 +70,10 @@ describe('locked doors', () => {
     expect(customize()).toHaveLength(0);
     // The Doors opened line shows the door locked.
     expect(
-      within(screen.getByRole('button', { name: 'Edit doors' })).getByAltText('Locked'),
-    ).toBeTruthy();
+      screen
+        .getByRole('button', { name: 'Edit doors' })
+        .querySelector('.door-modifier[data-modifier="locked"]'),
+    ).not.toBeNull();
     // A door still locked is not offered for leaving.
     const exitNames = async () => {
       const names = leaveOptionNames(await openLeavePicker(user));

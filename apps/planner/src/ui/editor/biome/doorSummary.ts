@@ -47,8 +47,6 @@ export interface DoorChip {
   readonly rerolled?: true;
   /** The ordinary door's number, which places it on the room's map. */
   readonly doorIndex?: number;
-  /** The chip shows its door's number: it is one of the room's several doors. */
-  readonly numbered?: true;
   /** The additional exit the chip is, such as the Chaos gate. */
   readonly additionalExit?: 'chaos' | 'zagreusContract';
   /** The chip is a Ship wheel's offer, keyed by its offer key. */
@@ -179,7 +177,9 @@ export const doorModifierName: Readonly<Record<DoorModifier, string>> = {
 };
 
 /** Every modifier the door has, the one its corner shows first. */
-export function doorModifiers(chip: DoorChip): readonly DoorModifier[] {
+export function doorModifiers(
+  chip: Pick<DoorChip, 'preview' | 'locked' | 'rerolled'>,
+): readonly DoorModifier[] {
   const preview = chip.preview;
   const enshrouded =
     preview !== undefined && 'enshrouded' in preview && preview.enshrouded === true;
@@ -296,7 +296,6 @@ export function batchDoorChips(
       ...doorChipRewards(target, 'first'),
       ...doorPreviewOf(target.door),
       ...doorFixedRewards(target),
-      numbered: true,
       ...(doorLeadsToCages(target) ? { cages: true as const } : {}),
       ...(doorRewardUnset(target) ? { missing: true as const } : {}),
       picked: target.selected,
@@ -307,7 +306,6 @@ export function batchDoorChips(
       key: target.exitKey,
       label: `Door ${target.index}`,
       doorIndex: target.index,
-      numbered: true,
       rewards: [],
       missing: true,
       locked: locked.includes(target.exitKey),

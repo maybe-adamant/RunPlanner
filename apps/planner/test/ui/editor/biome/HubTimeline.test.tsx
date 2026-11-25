@@ -88,14 +88,13 @@ describe('HubTimeline', () => {
     );
     expect(shownDoor('combat05').ariaLabel).toMatch(/Cleared$/);
     expect(shownDoor('combat05').hasAttribute('data-taken')).toBe(true);
-    // A cleared door carries the visit that entered it on its lower left; an open one none.
-    expect(shownDoor('combat05').querySelector('.room-map-door-number')?.textContent).toBe('1');
+    // A board door stands for its room: cleared or open, it goes by its room's number.
+    expect(shownDoor('combat05').querySelector('.room-map-door-number')?.textContent).toBe('05');
 
     // A visit's room picker shows the stay it picks from.
     fireEvent.focus(screen.getByRole('button', { name: 'Visit 2 room' }));
     expect(shownStay()).toBe('Visit 1');
     expect(shownDoor('miniBoss01').ariaLabel).not.toMatch(/Cleared$/);
-    expect(shownDoor('miniBoss01').querySelector('.room-map-door-number')).toBeNull();
 
     // An unpicked visit's label shows the stay before it.
     fireEvent.click(screen.getByRole('button', { name: 'Visit 3' }));

@@ -145,12 +145,18 @@ describe('room map door steps', () => {
     const corner = door.querySelectorAll('.door-modifier');
     expect(corner).toHaveLength(1);
     expect(corner[0]!.getAttribute('data-modifier')).toBe('locked');
-    expect(corner[0]!.getAttribute('data-hint')).toBe('Locked · Hidden by Enshrouded');
     expect(door.querySelector('.room-map-door-number')?.textContent).toBe('2');
     // The open door's other door shows the curse alone.
     expect(mapDoor(1).querySelector('.door-modifier')?.getAttribute('data-modifier')).toBe(
       'enshrouded',
     );
+    // The doors table has room for every modifier: the lock is its toggle, the curse its mark.
+    await user.click(screen.getByRole('button', { name: 'Edit doors' }));
+    const row = within(screen.getByRole('group', { name: 'Door rows' }))
+      .getAllByRole('article')
+      .find((candidate) => candidate.textContent?.includes('Door 2'))!;
+    expect(within(row).getByRole('button', { name: 'Lock Door 2' })).toBeTruthy();
+    expect(within(row).getByRole('img', { name: 'Hidden by Enshrouded' })).toBeTruthy();
   });
 
   it("shows a rerolled door's new rewards from its reroll row on", async () => {

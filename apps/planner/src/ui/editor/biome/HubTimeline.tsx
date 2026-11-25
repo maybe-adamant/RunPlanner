@@ -444,13 +444,12 @@ function FountainRow({
   );
 }
 
-/** One board door as the selected stay leaves it: cleared by its visit, or its draw and rerolls. */
+/** One board door as the selected stay leaves it: cleared, or its draw and rerolls. */
 function TimelineDoor({
   door,
   pending,
   slot,
   spot,
-  visit,
   visited,
 }: {
   readonly spot: HubMapDoor;
@@ -458,8 +457,6 @@ function TimelineDoor({
   /** The door a visit will enter from this board. */
   readonly pending: boolean;
   readonly slot: WorkspaceHubDecisionNode['slots'][number];
-  /** The visit that cleared the door. */
-  readonly visit: number | undefined;
   /** The shown visit's door. */
   readonly visited: boolean;
 }) {
@@ -488,7 +485,6 @@ function TimelineDoor({
       cleared={door.cleared}
       data-room-map-overlay-control
       door={spot}
-      number={visit}
       preview={pending}
       role="img"
       tabIndex={0}
@@ -792,14 +788,6 @@ export function HubTimeline({
                 pending={door.hubSlotKey === view.pending}
                 slot={slotsByKey.get(spot.hubSlotKey)!}
                 spot={spot}
-                visit={
-                  door.cleared
-                    ? node.visits.find(
-                        (visit) =>
-                          visit.hubSlotKey === door.hubSlotKey && visit.visitIndex <= view.stay,
-                      )?.visitIndex
-                    : undefined
-                }
                 visited={door.hubSlotKey === view.visited}
               />
             );

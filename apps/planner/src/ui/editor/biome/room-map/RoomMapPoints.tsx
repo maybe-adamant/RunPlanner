@@ -304,8 +304,9 @@ export interface RoomMapSideDoor {
 }
 
 /**
- * The room's side doors: a chip while open, a ring while shut, the visit
- * number once visited, and Melinoë at the one she is back from.
+ * The room's side doors: a chip while open, a ring while shut, each by its
+ * side room's number, its visit in its name, and Melinoë at the one she is
+ * back from.
  */
 export function RoomMapSideDoors({
   doors,
@@ -362,7 +363,8 @@ export function RoomMapSideDoors({
         style={position(marker)}
         {...pointers({ kind: 'sideDoor', slotKey: door.slotKey })}
       >
-        <DoorMarkFace chip={door.chip} number={visited ? visit : undefined} open={shown} />
+        {/* A side door stands for its side room: it goes by its room's number. */}
+        <DoorMarkFace chip={door.chip} number={door.chip?.roomNumber} open={shown} />
         {here ? (
           <img alt="" className="room-map-door-hero" draggable={false} src={melinoeIcon} />
         ) : null}

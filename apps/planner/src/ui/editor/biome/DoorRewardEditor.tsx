@@ -19,6 +19,7 @@ import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { TriggerBecomesMark } from '@planner/ui/controls/ContextualPicker';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { hintProps } from '@planner/ui/controls/hint';
+import { OnionArtworkIcon, onionMarkName } from '@planner/ui/controls/OnionMark';
 import { useEffect, type ReactNode } from 'react';
 
 /** Shared editor for any complete room-owned offer reward surface. */
@@ -244,6 +245,7 @@ function RowRewardSurface({
                 badge={badge}
                 icon={doorRewardIcon(reward, 'first')}
                 name={rewardChipName(reward, labelled)}
+                onion={rowRewardOnion(reward)}
               />
             </span>
           ) : flow !== undefined && steps.includes(reward.key) ? (
@@ -273,7 +275,11 @@ function RowRewardSurface({
                       ?
                     </span>
                   ) : (
-                    <ArtworkIcon className="artwork-label-icon" source={offerIcon(reward.offer)} />
+                    <OnionArtworkIcon
+                      className="artwork-label-icon"
+                      onion={rowRewardOnion(reward)}
+                      source={offerIcon(reward.offer)}
+                    />
                   )}
                   {badge === undefined ? null : (
                     <span aria-hidden="true" className="corner-badge timeline-chip-badge">
@@ -322,7 +328,15 @@ function rewardChipName(
   if (reward.offer === null)
     return reward.control === undefined ? `${owner}: ${reward.summary}` : owner;
   const realized = control?.realizedAcquisition?.label;
-  return `${owner}: ${reward.summary}${realized === undefined ? '' : ` (${realized})`}`;
+  return [
+    `${owner}: ${reward.summary}${realized === undefined ? '' : ` (${realized})`}`,
+    ...(rowRewardOnion(reward) ? [onionMarkName] : []),
+  ].join(' · ');
+}
+
+/** The Onion on a row's reward Forfeit would take, unless the reward already shows what it becomes. */
+function rowRewardOnion(reward: WorkspaceDoorReward): boolean {
+  return reward.onion === true && reward.control?.realizedAcquisition === undefined;
 }
 
 /**

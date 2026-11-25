@@ -40,34 +40,37 @@ function noPreview(overrides: Partial<DoorChip> = {}): DoorChip {
   return rest;
 }
 
-function face(door: DoorChip | undefined, open: boolean) {
-  const { container } = render(<DoorMarkFace chip={door} open={open} />);
+const combatIcon = roomKindIcon({ kind: 'combat', biomeKey: 'F' });
+
+function face(door: DoorChip | undefined, open: boolean, number?: number | string) {
+  const { container } = render(<DoorMarkFace chip={door} number={number} open={open} />);
   return {
     rewards: [...container.querySelectorAll('.room-map-door-face img')].map((icon) =>
       icon.getAttribute('src'),
     ),
     badge: container.querySelector('.room-map-door-room'),
+    number: container.querySelector('.room-map-door-number')?.textContent,
   };
 }
 
 describe('door mark face', () => {
-  it('holds an open door’s reward in its ring and its room number on the corner', () => {
-    const { rewards, badge } = face(chip(), true);
+  it('holds an open door’s reward in its ring, its room kind alone on the corner and its number under it', () => {
+    const { rewards, badge, number } = face(chip(), true, 2);
     expect(rewards).toEqual(['boon.png']);
-    expect(badge?.textContent).toBe('07');
-    expect(badge?.getAttribute('data-tone')).toBe('underworld');
+    expect(badge?.querySelector('img')?.getAttribute('src')).toBe(combatIcon);
+    expect(badge?.textContent).toBe('');
+    expect(number).toBe('2');
   });
 
   it('shows a named room by its icon on the corner', () => {
     const { badge } = face({ ...noNumber(), roomIcon: { kind: 'shop' } }, true);
-    expect(badge?.hasAttribute('data-icon')).toBe(true);
     expect(badge?.querySelector('img')).not.toBeNull();
   });
 
   it('keeps a shut door’s ring empty with its room on the corner', () => {
     const { rewards, badge } = face(chip(), false);
     expect(rewards).toEqual([]);
-    expect(badge?.textContent).toBe('07');
+    expect(badge?.querySelector('img')?.getAttribute('src')).toBe(combatIcon);
   });
 });
 
@@ -79,33 +82,33 @@ describe('door previews', () => {
       ring: [...container.querySelectorAll('.room-map-door-face img')].map((icon) =>
         icon.getAttribute('src'),
       ),
-      badge: container.querySelector('.room-map-door-room')?.textContent,
+      badge: container.querySelector('.room-map-door-room img')?.getAttribute('src'),
       modifier: mark?.getAttribute('data-modifier') ?? undefined,
-      hint: mark?.getAttribute('data-hint'),
     };
   }
 
-  it('draws each preview in the ring and keeps the room number on the corner', () => {
+  it('draws each preview in the ring and keeps the room on the corner', () => {
     expect(shown(chip({ preview: { kind: 'rewards', hiddenInGame: false } }))).toMatchObject({
       ring: ['boon.png'],
-      badge: '07',
+      badge: combatIcon,
     });
     expect(
       shown(chip({ preview: { kind: 'arrow', direction: 'down', hiddenInGame: false } })),
-    ).toMatchObject({ ring: [doorArrowArtwork.down], badge: '07' });
+    ).toMatchObject({ ring: [doorArrowArtwork.down], badge: combatIcon });
     expect(
       shown(chip({ preview: { kind: 'countdown', remaining: 3, hiddenInGame: false } })),
-    ).toMatchObject({ ring: [clockworkCountdownArtwork['3']], badge: '07' });
+    ).toMatchObject({ ring: [clockworkCountdownArtwork['3']], badge: combatIcon });
     expect(shown(chip({ preview: { kind: 'story', hiddenInGame: false } }))).toMatchObject({
       ring: [rewardIcon('Story')],
-      badge: '07',
+      badge: combatIcon,
     });
   });
 
   it('stands the room in the ring where the game draws nothing, unmarked', () => {
     const standIn = shown(chip({ rewards: [], preview: { kind: 'standIn', hiddenInGame: true } }));
-    expect(standIn.ring).toEqual([roomKindIcon({ kind: 'combat', biomeKey: 'F' })]);
-    expect(standIn.badge).toBe('07');
+    // The room in the ring is not repeated on the corner.
+    expect(standIn.ring).toEqual([combatIcon]);
+    expect(standIn.badge).toBeUndefined();
     expect(standIn.modifier).toBeUndefined();
   });
 
@@ -114,7 +117,6 @@ describe('door previews', () => {
     expect(hidden).toMatchObject({
       ring: ['boon.png'],
       modifier: 'hiddenInGame',
-      hint: 'Hidden in game',
     });
     const enshrouded = shown(
       chip({ preview: { kind: 'rewards', hiddenInGame: true, enshrouded: true } }),
@@ -122,7 +124,6 @@ describe('door previews', () => {
     expect(enshrouded).toMatchObject({
       ring: ['boon.png'],
       modifier: 'enshrouded',
-      hint: 'Hidden by Enshrouded',
     });
   });
 
@@ -154,7 +155,7 @@ describe('door previews', () => {
     ]);
   });
 
-  it('draws a door chip from the same preview, named hidden where the game hides it', () => {
+  it('draws a door chip from the same preview, marked hidden where the game hides it', () => {
     const { container } = render(
       <DoorChipFace
         chip={chip({ preview: { kind: 'arrow', direction: 'ahead', hiddenInGame: true } })}
@@ -163,9 +164,7 @@ describe('door previews', () => {
     const icons = [...container.querySelectorAll('img')].map((icon) => icon.getAttribute('src'));
     expect(icons).toContain(doorArrowArtwork.ahead);
     expect(icons).not.toContain('boon.png');
-    expect(
-      container.querySelector('[data-modifier="hiddenInGame"]')?.getAttribute('data-hint'),
-    ).toBe('Hidden in game');
+    expect(container.querySelector('[data-modifier="hiddenInGame"]')).not.toBeNull();
   });
 });
 

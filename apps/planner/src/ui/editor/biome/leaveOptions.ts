@@ -134,7 +134,6 @@ export function batchLeaveOptions({
           chip: {
             key: target.exitKey,
             doorIndex: target.index,
-            ...(lone ? {} : { numbered: true as const }),
             label,
             roomIcon: target.door.room.roomIcon,
             ...roomNumberOf(target.door.room),

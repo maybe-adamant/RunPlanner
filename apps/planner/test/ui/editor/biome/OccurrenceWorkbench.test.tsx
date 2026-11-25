@@ -525,7 +525,7 @@ describe('OccurrenceWorkbench', () => {
     );
   });
 
-  it('shows an N main room with its side doors on its map, each previewed from its row, numbered by visit only on the Timeline', () => {
+  it('shows an N main room with its side doors on its map, each previewed from its row, each by its side room’s number, its visit named only on the Timeline', () => {
     renderOccurrenceWorkbench(
       loadSurfaceNOPQProject(),
       'Surface',
@@ -534,12 +534,16 @@ describe('OccurrenceWorkbench', () => {
     );
     const map = screen.getByRole('region', { name: 'Combat 05 map' });
     const points = within(map).getByRole('group', { name: 'Combat 05 map points' });
-    // Visit order is the Timeline's: the Overview's map shows the doors as set, unnumbered.
+    // Visit order is the Timeline's: the Overview's map shows the doors as set, each by its room.
     expect(
       within(points).getByRole('img', { name: 'Side Room 07 · Open · Hidden in game' }),
     ).toBeTruthy();
     expect(within(points).queryByRole('img', { name: /· (Visit \d|Not visited)/ })).toBeNull();
-    expect(points.querySelector('.room-map-door-number')).toBeNull();
+    expect(
+      within(points)
+        .getByRole('img', { name: 'Side Room 07 · Open · Hidden in game' })
+        .querySelector('.room-map-door-number')?.textContent,
+    ).toBe('S07');
     // Its exits stand shut, nothing behind them shown: that opens on the Timeline.
     expect(within(points).queryByRole('img', { name: /^Door / })).toBeNull();
     expect(within(points).getAllByRole('img', { name: 'Exit' }).length).toBeGreaterThan(0);
@@ -555,7 +559,7 @@ describe('OccurrenceWorkbench', () => {
     const visited = within(timelinePoints).getByRole('img', {
       name: 'Side Room 07 · Visit 1 · Hidden in game',
     });
-    expect(visited.querySelector('.room-map-door-number')?.textContent).toBe('1');
+    expect(visited.querySelector('.room-map-door-number')?.textContent).toBe('S07');
     expect(
       within(timelinePoints).getByRole('img', {
         name: 'Side Room 03 · Not visited · Hidden in game',

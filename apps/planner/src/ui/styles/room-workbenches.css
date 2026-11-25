@@ -2727,10 +2727,7 @@ button.timeline-chip {
   width: auto;
 }
 
-/*
- * A door's face on a chip, its corners as on its map mark: its number on the
- * bottom left, its first modifier on the top right, partly outside.
- */
+/* A door's face on a chip: its first modifier on the top right, partly outside. */
 .door-chip-face {
   position: relative;
   display: inline-flex;
@@ -2742,32 +2739,16 @@ button.timeline-chip {
   margin-inline-end: 5px;
 }
 
-.door-chip-number {
-  position: absolute;
-  bottom: -5px;
-  left: -5px;
-  display: grid;
-  min-width: var(--door-number-badge-size);
-  height: var(--door-number-badge-size);
-  padding: 0 3px;
-  place-items: center;
-  border: 1px solid #0b0e14;
-  border-radius: 999px;
-  color: #0b0e14;
-  background: var(--legend-exit);
-  font-size: 0.62rem;
-  font-weight: 800;
-  line-height: 1;
-  pointer-events: none;
-}
-
 .door-chip-face > .door-modifier {
   position: absolute;
   top: -6px;
   right: -9px;
 }
 
-/* A door's modifier: hidden in game, locked, Enshrouded or rerolled. */
+/*
+ * A door's modifier: hidden in game, locked, Enshrouded or rerolled. One
+ * shell for every modifier on every host, its icon at one scale inside.
+ */
 .door-modifier {
   display: grid;
   box-sizing: border-box;
@@ -2778,23 +2759,25 @@ button.timeline-chip {
   border-radius: 50%;
   color: #e8e4da;
   background: rgb(17 25 35 / 92%);
+  pointer-events: none;
 }
 
-/* The game's lock is dark: it stands on a light disc. */
-.door-modifier[data-modifier='locked'] {
-  border-color: #0b0e14;
-  background: rgb(232 228 218 / 92%);
-}
-
-.door-modifier > .action-icon {
-  width: 72%;
-  height: 72%;
-}
-
-.door-modifier > .door-modifier-icon {
-  width: 82%;
-  height: 82%;
+.door-modifier > :is(.action-icon, .door-modifier-icon) {
+  width: 78%;
+  height: 78%;
   object-fit: contain;
+}
+
+/* The curse's art is a square tile: it is cut to the shell's circle. */
+.door-modifier[data-modifier='enshrouded'] > .door-modifier-icon {
+  border-radius: 50%;
+}
+
+/* Every modifier of a door, side by side, where its row has room for them all. */
+.door-modifiers {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 
 /* The game's Onion on the reward the Vow of Forfeit would take, on its lower corner. */

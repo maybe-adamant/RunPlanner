@@ -17,7 +17,7 @@
   --hub-good: #4bb36f;
   --hub-bad: #c9485a;
   --hub-special: #a98bf0;
-  /* A door's corner badges, one size per kind on every door: room, number or visit, modifier. */
+  /* A door's corner badges, one size per kind on every door: room, number, modifier. */
   --door-room-badge-size: 15px;
   --door-number-badge-size: 15px;
   --door-modifier-badge-size: 16px;
@@ -718,41 +718,11 @@
   font-weight: 700;
 }
 
-/* The door's room on its mark's top left corner: its number, or its icon where its room is named. */
+/* The door's room kind on its mark's top left corner, in its own disc. */
 .room-map-door-room {
   position: absolute;
   top: -8px;
   left: -8px;
-  pointer-events: none;
-}
-
-.room-map-door-room[data-number] {
-  display: grid;
-  min-width: var(--door-room-badge-size);
-  height: var(--door-room-badge-size);
-  padding: 0 3px;
-  place-items: center;
-  border: 1px solid #0b0e14;
-  border-radius: 999px;
-  color: #0b0e14;
-  background: #e8e4da;
-  font-size: 0.62rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-/* A combat room's number in its icon's colours: Underworld's warm tan, the Surface's teal. */
-.room-map-door-room[data-tone='underworld'] {
-  color: #1a0d05;
-  background: #f0b870;
-}
-
-.room-map-door-room[data-tone='surface'] {
-  color: #061a1a;
-  background: #58c4c0;
-}
-
-.room-map-door-room[data-icon] {
   display: grid;
   width: calc(var(--door-room-badge-size) + 3px);
   height: calc(var(--door-room-badge-size) + 3px);
@@ -760,6 +730,7 @@
   border: 1px solid rgb(232 228 218 / 35%);
   border-radius: 50%;
   background: rgb(17 25 35 / 92%);
+  pointer-events: none;
 }
 
 .room-map-door-room-icon {
@@ -768,11 +739,14 @@
   object-fit: contain;
 }
 
-/* The door's number, or the visit that entered it, on its mark's bottom left corner. */
+/*
+ * The door's number, or its room's on Ephyra, centred under its mark's ring,
+ * low enough to clear the Onion inside the ring's reward.
+ */
 .room-map-door-number {
   position: absolute;
-  bottom: -7px;
-  left: -7px;
+  bottom: -11px;
+  left: 50%;
   display: grid;
   min-width: var(--door-number-badge-size);
   height: var(--door-number-badge-size);
@@ -786,6 +760,7 @@
   font-weight: 800;
   line-height: 1;
   pointer-events: none;
+  translate: -50% 0;
 }
 
 .room-map-door:is([data-side], [data-hub-slot-key]) > .room-map-door-number {

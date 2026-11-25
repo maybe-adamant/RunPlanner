@@ -3,6 +3,7 @@ import {
   requireWorkspaceInteraction,
   workspaceInteractionKey,
   type WorkspaceAuthoringFrontier,
+  type WorkspaceDoorContract,
   type WorkspaceEffectiveRewardPool,
   type WorkspaceInteractionCatalog,
   type WorkspaceLockedDoors,
@@ -53,8 +54,15 @@ import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { roomObjectIcon } from '@planner/ui/artwork/roomArtwork';
 import { BiomeWorkspaceContractError } from './workspaceContract';
 import { BiomeEntryPicker } from './BiomeEntryPicker';
-import { doorChipArt, doorChipMapLink, doorChipName, type DoorChip } from './doorSummary';
-import { DoorModifierMark } from './DoorModifierMark';
+import {
+  doorChipArt,
+  doorChipMapLink,
+  doorChipName,
+  doorModifiers,
+  type DoorChip,
+  type DoorModifier,
+} from './doorSummary';
+import { DoorModifierMark, DoorModifierMarks } from './DoorModifierMark';
 import { DoorPreviewIcons } from './DoorPreviewIcons';
 import { DoorRows } from './DoorRows';
 import type { TimelineDoorPart } from './TimelineDoors';
@@ -305,20 +313,24 @@ export function DoorNumber({
   index,
   exitTypeLabel,
   lock,
+  modifiers = [],
 }: {
   readonly index: number;
   readonly exitTypeLabel?: string | undefined;
   /** The door's lock toggle, where the door can lock. */
   readonly lock?: ReactNode;
+  /** The door's modifiers its row shows nowhere else, each marked after its number. */
+  readonly modifiers?: readonly DoorModifier[];
 }) {
   return (
     <span className="door-row-number">
-      {lock === undefined || lock === null ? (
+      {(lock === undefined || lock === null) && modifiers.length === 0 ? (
         `Door ${index}`
       ) : (
         <span className="door-row-number-locked">
           {`Door ${index}`}
           {lock}
+          <DoorModifierMarks modifiers={modifiers} />
         </span>
       )}
       {exitTypeLabel === undefined ? null : (
@@ -487,6 +499,18 @@ const missingTargetWaits = {
   awaitingFieldsCageOutcome: 'Select the door roll first',
 } as const;
 
+/**
+ * A door row's modifiers beyond what its cells already show: its lock is its
+ * toggle, its rerolls its reward's line, and a reward hidden on the door its tag.
+ */
+function rowDoorModifiers(door: WorkspaceDoorContract): readonly DoorModifier[] {
+  return doorModifiers(door).filter(
+    (modifier) =>
+      modifier === 'enshrouded' ||
+      (modifier === 'hiddenInGame' && door.offerRewardSurface.visibility !== 'hidden'),
+  );
+}
+
 function BatchExitCells({
   exit,
   interactions,
@@ -568,7 +592,12 @@ function BatchExitCells({
           : `${published.door.room.label} room offer`
       }
       identity={
-        <DoorNumber exitTypeLabel={target.exitTypeLabel} index={target.index} lock={lock} />
+        <DoorNumber
+          exitTypeLabel={target.exitTypeLabel}
+          index={target.index}
+          lock={lock}
+          modifiers={door === undefined ? [] : rowDoorModifiers(door)}
+        />
       }
       {...(shown === undefined || door === undefined
         ? {}
@@ -902,9 +931,9 @@ export function DoorChips({
 }
 
 /**
- * A door chip's face, its corners as on the door's map mark: its room icon,
- * its preview with any Onion, its number on the bottom left where it is one
- * of several doors, and its first modifier on the top right.
+ * A door chip's face: its room icon with its number, its preview with any
+ * Onion, and as on the door's map mark its first modifier on the top right.
+ * Chips stand in door order, so they carry no door number.
  */
 export function DoorChipFace({ chip }: { readonly chip: DoorChip }) {
   const art = doorChipArt(chip);
@@ -925,11 +954,6 @@ export function DoorChipFace({ chip }: { readonly chip: DoorChip }) {
       )}
       {art.kind === 'art' ? (
         <DoorPreviewIcons chip={chip} className="artwork-label-icon" icons={art.icons} />
-      ) : null}
-      {chip.numbered === true && chip.doorIndex !== undefined ? (
-        <span aria-hidden="true" className="door-chip-number">
-          {chip.doorIndex}
-        </span>
       ) : null}
       <DoorModifierMark chip={chip} />
     </span>

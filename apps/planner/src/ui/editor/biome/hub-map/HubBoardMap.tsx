@@ -120,8 +120,9 @@ export function HubBoardMap({
 }
 
 /**
- * A Hub door's mark: its reward in its ring and its room on the corner while
- * open, an empty ring with its room on the corner while shut, ringed in its rating.
+ * A Hub door's mark: its reward in its ring while open, an empty ring while
+ * shut, ringed in its rating, its room's kind on the corner and its room's
+ * number under it.
  * Pointing at it or focusing it marks the controls linked to its slot; a
  * hovered linked control previews it.
  */
@@ -130,7 +131,6 @@ export function HubDoorMark({
   chip,
   cleared = false,
   door,
-  number,
   onBlur,
   onFocus,
   preview = false,
@@ -142,8 +142,6 @@ export function HubDoorMark({
   readonly chip: DoorChip | undefined;
   readonly cleared?: boolean;
   readonly door: HubMapDoor;
-  /** The visit that entered the door. */
-  readonly number?: number | undefined;
   /** Previewed by its own view, such as the door a picked visit will enter. */
   readonly preview?: boolean;
   /** The door of the visit shown. */
@@ -176,7 +174,12 @@ export function HubDoorMark({
       onPointerEnter={() => pointed?.show(link)}
       onPointerLeave={() => pointed?.release(link)}
     >
-      <DoorMarkFace chip={chip ?? door.shut} number={number} open={chip !== undefined} />
+      {/* A board door stands for its room: it goes by its room's number. */}
+      <DoorMarkFace
+        chip={chip ?? door.shut}
+        number={door.shut.roomNumber}
+        open={chip !== undefined}
+      />
     </Element>
   );
 }
