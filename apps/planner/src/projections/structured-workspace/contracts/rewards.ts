@@ -16,10 +16,9 @@ import type {
 import type { WorkspaceCommandIntent } from '../contract';
 
 interface WorkspaceRewardControlBase {
-  /** Evaluated concrete acquisition replacing the authored RoomReward offer. */
+  /** The reward the walk's Vow of Forfeit collects in place of the authored RoomReward offer. */
   readonly realizedAcquisition?: {
     readonly rewardType: string;
-    readonly label: string;
   };
   /** Direct payload authoring for a declaration-fixed type whose payload remains unresolved. */
   readonly authoringStartStep?: Exclude<RewardPickerStep, 'type' | 'spurned'>;

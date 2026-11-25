@@ -4,7 +4,6 @@ import {
   type WorkspaceDoorContract,
   type WorkspaceDoorReward,
   type WorkspaceInteractionCatalog,
-  type WorkspaceRewardControl,
 } from '@planner/projections/structured-workspace';
 import { useAppSelector } from '@planner/state/store';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
@@ -15,8 +14,7 @@ import { doorRewardIcon } from './doorSummary';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
 import { FixedIconChip } from '@planner/ui/controls/FixedValueChip';
 import { RewardControlEditor } from '../rewards/RewardControlEditor';
-import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
-import { TriggerBecomesMark } from '@planner/ui/controls/ContextualPicker';
+import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { hintProps } from '@planner/ui/controls/hint';
 import { OnionArtworkIcon, onionMarkName } from '@planner/ui/controls/OnionMark';
@@ -230,7 +228,7 @@ function RowRewardSurface({
       {rewards.map((reward, index) => {
         const status = firstEditable < 0 && index === 0;
         const badge = labelled ? reward.badge : undefined;
-        const name = rewardChipName(reward, labelled, reward.control);
+        const name = rewardChipName(reward, labelled);
         const target =
           reward.control === undefined ? undefined : findingTarget(reward.control.owner.address);
         const first =
@@ -267,7 +265,6 @@ function RowRewardSurface({
                   data-unknown={reward.offer === null || undefined}
                   disabled={target?.['data-authoring-locked'] === true}
                   type="button"
-                  data-becomes={reward.control.realizedAcquisition === undefined ? undefined : true}
                   {...hintProps(name, target?.['aria-description'], name)}
                 >
                   {reward.offer === null ? (
@@ -289,24 +286,17 @@ function RowRewardSurface({
                       {badge}
                     </span>
                   )}
-                  {reward.control.realizedAcquisition === undefined ? null : (
-                    <TriggerBecomesMark
-                      becomes={{
-                        icon: rewardIcon(reward.control.realizedAcquisition.rewardType),
-                        label: reward.control.realizedAcquisition.label,
-                      }}
-                    />
-                  )}
                 </button>
               </DoorPicker>
             </span>
           ) : (
             <RewardControlEditor
-              ariaLabel={rewardChipName(reward, labelled, reward.control)}
+              ariaLabel={rewardChipName(reward, labelled)}
               control={reward.control}
               idPrefix={`${idPrefix}-${reward.key}`}
               interactions={interactions}
               label=""
+              onion={rowRewardOnion(reward)}
               triggerSize="icon"
               {...(badge === undefined ? {} : { triggerBadge: badge })}
             />
@@ -319,27 +309,21 @@ function RowRewardSurface({
 
 /**
  * A door reward chip's name: its cage, or Reward on a door with one, then the
- * reward and any Vow of Forfeit conversion.
+ * reward and the Vow of Forfeit's Onion it carries.
  */
-function rewardChipName(
-  reward: WorkspaceDoorReward,
-  labelled: boolean,
-  control?: WorkspaceRewardControl,
-): string {
+function rewardChipName(reward: WorkspaceDoorReward, labelled: boolean): string {
   const owner = labelled ? reward.label : 'Reward';
   // A fixed reward without a drawn offer, such as a Shop, still names what the door shows.
   if (reward.offer === null)
     return reward.control === undefined ? `${owner}: ${reward.summary}` : owner;
-  const realized = control?.realizedAcquisition?.label;
-  return [
-    `${owner}: ${reward.summary}${realized === undefined ? '' : ` (${realized})`}`,
-    ...(rowRewardOnion(reward) ? [onionMarkName] : []),
-  ].join(' · ');
+  return [`${owner}: ${reward.summary}`, ...(rowRewardOnion(reward) ? [onionMarkName] : [])].join(
+    ' · ',
+  );
 }
 
-/** The Onion on a row's reward Forfeit would take, unless the reward already shows what it becomes. */
+/** The Onion on a row's reward Forfeit would take, or took on the walk. */
 function rowRewardOnion(reward: WorkspaceDoorReward): boolean {
-  return reward.onion === true && reward.control?.realizedAcquisition === undefined;
+  return reward.onion === true || reward.control?.realizedAcquisition !== undefined;
 }
 
 /**

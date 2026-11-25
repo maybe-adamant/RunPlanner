@@ -10,7 +10,6 @@ import { ShopOfferEditor } from './ShopOfferEditor';
 import type { RewardPickerStep } from '@planner/projections/rewards/rewardPicker';
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
-import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 
 /** Complete intent-bound editor for every authored reward leaf. */
 export function RewardControlEditor({
@@ -23,6 +22,7 @@ export function RewardControlEditor({
   showOffer = true,
   offerStartStep,
   offerSummaryMode = 'offer',
+  onion = false,
   triggerBadge,
   triggerSize,
 }: {
@@ -39,6 +39,8 @@ export function RewardControlEditor({
   readonly offerStartStep?: RewardPickerStep;
   /** A compact fixed-type picker can omit the already-visible reward type. */
   readonly offerSummaryMode?: 'offer' | 'source';
+  /** The reward is one the Vow of Forfeit would take: its icon wears the Onion. */
+  readonly onion?: boolean;
   /** A short corner mark on an icon trigger, such as a cage's C1. */
   readonly triggerBadge?: string;
   /** `icon` shows a reward or Shop item picker's trigger as its icon chip alone. */
@@ -57,15 +59,8 @@ export function RewardControlEditor({
     executeIntent(interaction.intentFor(value));
   };
   if (!showOffer) return null;
-  const realized =
-    control.realizedAcquisition === undefined
-      ? {}
-      : {
-          realized: {
-            icon: rewardIcon(control.realizedAcquisition.rewardType),
-            label: control.realizedAcquisition.label,
-          },
-        };
+  // Forfeit's Onion: on the reward it would take, or the one the walk saw it take.
+  const carriesOnion = onion || control.realizedAcquisition !== undefined;
   return (
     <>
       {control.shopOption !== undefined ? (
@@ -87,7 +82,7 @@ export function RewardControlEditor({
           {...(labelIcon === undefined ? {} : { labelIcon })}
           offer={control.offer}
           onReplace={onReplace}
-          {...realized}
+          onion={carriesOnion}
           {...(control.authoringSeed === undefined
             ? {}
             : { unresolvedSeed: control.authoringSeed })}
@@ -108,7 +103,7 @@ export function RewardControlEditor({
           {...(labelIcon === undefined ? {} : { labelIcon })}
           offer={control.offer}
           onReplace={onReplace}
-          {...realized}
+          onion={carriesOnion}
           {...(control.authoringSeed === undefined
             ? {}
             : { unresolvedSeed: control.authoringSeed })}

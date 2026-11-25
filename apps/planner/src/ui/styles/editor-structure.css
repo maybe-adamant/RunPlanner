@@ -256,30 +256,6 @@ select {
   height: 1.4rem;
 }
 
-/* What the value turns into: an arrow, then its icon, both kept whole. */
-.contextual-picker-trigger-value
-  > :is(.contextual-picker-trigger-becomes-arrow, .contextual-picker-trigger-becomes) {
-  flex: 0 0 auto;
-  overflow: visible;
-}
-
-.contextual-picker-trigger-becomes-arrow {
-  color: var(--muted);
-}
-
-.contextual-picker-trigger-becomes {
-  display: inline-grid;
-  place-items: center;
-}
-
-/* An icon chip grows to hold the arrow and what its value turns into. */
-.contextual-picker-trigger.timeline-chip[data-becomes] {
-  grid-auto-flow: column;
-  gap: 2px;
-  width: auto;
-  padding-inline: 3px;
-}
-
 /* A trigger icon wearing its slot mark on its corner, hanging off it like every corner badge. */
 .contextual-picker-trigger-value > .contextual-picker-trigger-badged {
   position: relative;

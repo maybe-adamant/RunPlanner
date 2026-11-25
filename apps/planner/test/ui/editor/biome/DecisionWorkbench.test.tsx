@@ -1319,15 +1319,14 @@ describe('DecisionWorkbench', () => {
       decisionContainingOccurrence(goldenFOccurrenceId(2, 1)),
     );
 
-    // The reward's chip draws the Red Onion Forfeit turns it into, once.
-    const [onion, ...others] = screen.getAllByRole('img', { name: 'Red Onion' });
-    expect(others).toHaveLength(0);
-    const trigger = onion!.closest<HTMLElement>('button');
-    const rewards = trigger?.closest<HTMLElement>('[aria-label$=" door rewards"]');
-    if (trigger == null || rewards == null)
-      throw new Error('Forfeited door reward surface is missing');
-    expect(within(rewards).getByRole('button', { name: /^Reward(: |$)/ })).toBe(trigger);
-    expect(trigger.getAttribute('aria-label')).toMatch(/Zeus.*\(Red Onion\)/);
+    // The taken reward reads as the reward with the Onion on its corner, as one it would take
+    // does: no arrow, no Red Onion drawn beside it.
+    expect(screen.queryAllByRole('img', { name: 'Red Onion' })).toHaveLength(0);
+    const trigger = screen.getByRole('button', {
+      name: /^Reward: .*Zeus.* · Taken by the Vow of Forfeit$/,
+    });
+    expect(trigger.closest('[aria-label$=" door rewards"]')).not.toBeNull();
+    expect(trigger.querySelectorAll('.onion-mark')).toHaveLength(1);
   });
 
   it('marks the entry-fixed Vow of Forfeit on the forfeited Fields cage reward', () => {
@@ -1348,11 +1347,11 @@ describe('DecisionWorkbench', () => {
 
     const combat09 = screen.getByRole('article', { name: 'Combat 09 room offer' });
     const offers = within(combat09).getByLabelText('Combat 09 door rewards');
-    const [onion, ...others] = within(offers).getAllByRole('img', { name: 'Red Onion' });
-    expect(others).toHaveLength(0);
-    expect(within(offers).getByRole('button', { name: /^Cage 1: Hermes.*\(Red Onion\)$/ })).toBe(
-      onion!.closest('button'),
-    );
+    expect(within(offers).queryAllByRole('img', { name: 'Red Onion' })).toHaveLength(0);
+    const cage = within(offers).getByRole('button', {
+      name: /^Cage 1: Hermes.* · Taken by the Vow of Forfeit$/,
+    });
+    expect(cage.querySelectorAll('.onion-mark')).toHaveLength(1);
   });
 
   it('authors prepared Fields cage identities on their exact outgoing door cards', () => {

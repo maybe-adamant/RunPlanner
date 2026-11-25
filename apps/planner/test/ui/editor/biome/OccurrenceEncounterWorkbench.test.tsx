@@ -2354,11 +2354,13 @@ describe('OccurrenceEncounterWorkbench', () => {
     openRoomTab('Intro Timeline');
     openWheelOffers();
     const ship = screen.getByLabelText('Phase 1 reward');
-    // The offer's chip draws the Red Onion Forfeit turns it into, and speaks it after its reward.
+    // The offer's chip wears the Onion on its corner, and speaks it after its reward.
     const trigger = within(ship).getByRole('button', { name: 'Reward' });
-    expect(within(trigger).getByRole('img', { name: 'Red Onion' })).toBeTruthy();
-    expect(trigger.getAttribute('aria-description')).toMatch(/Apollo.*\(Red Onion\)/);
-    expect(within(ship).getAllByRole('img', { name: 'Red Onion' })).toHaveLength(1);
+    expect(trigger.querySelectorAll('.onion-mark')).toHaveLength(1);
+    expect(trigger.getAttribute('aria-description')).toMatch(
+      /Apollo.* · Taken by the Vow of Forfeit/,
+    );
+    expect(within(ship).queryAllByRole('img', { name: 'Red Onion' })).toHaveLength(0);
 
     openRoomTab('Phase 1 Timeline');
     const actions = screen.getByRole('region', { name: 'Room Timeline' });

@@ -69,8 +69,8 @@ arrows).
      the game hides), the reward stays and gets a small onion sub-icon in the
      game's `SubIcon_Onion` art.
    - The door-reward and wheel-offer pickers mark each option that would be
-     taken. A collapsed picker reads as the reward icon, then an arrow, then
-     the Onion icon, instead of the "(Red Onion)" text.
+     taken. A collapsed picker reads as the reward icon with the Onion on its
+     corner, whether Forfeit would take the reward or the walk took it.
    - The wheel offer table drops its full-text rewards for icon cells, like
      the doors table.
 
@@ -89,4 +89,4 @@ icons (outside progress).
 | 4 Docs         | done  | Audit exit-preview rows; workspace map door paragraph and rail line                                                                                                                                                                                            |
 | 5 Review       | done  | Independent reviews of the catalog-engine slice and the planner and no-fallback slices                                                                                                                                                                         |
 | 6 No fallbacks | done  | Boss drop on Preboss doors; next-biome, Hub and hidden return doors via the engine                                                                                                                                                                             |
-| 7 Onion        | done  | Engine `forfeitOnions`/`DoorPreview.onion`/option query; planner carries `onion`; UI: game `SubIcon_Onion` on rings, chips, rail, Hub doors and wheel offers (marked cage on Fields doors), picker options, trigger reward → Red Onion, wheel table icon cells |
+| 7 Onion        | done  | Engine `forfeitOnions`/`DoorPreview.onion`/option query; planner carries `onion`; UI: game `SubIcon_Onion` on rings, chips, rail, Hub doors and wheel offers (marked cage on Fields doors), picker options and triggers (Onion corner), wheel table icon cells |

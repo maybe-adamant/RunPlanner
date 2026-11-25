@@ -89,11 +89,11 @@ describe('RouteLoadoutPanel', () => {
     application.store.dispatch(authoredProjectReplaced(project));
     const markup = loadoutMarkup(application);
     expect(markup).toContain('>Starting reward</label>');
-    // The trigger reads the authored offer, an arrow, then the Red Onion it becomes.
+    // The trigger reads the authored offer, its icon wearing the Onion Forfeit takes it with.
     expect(markup).toMatch(
-      /<button[^>]*class="contextual-picker-trigger"[^>]*>.*Apollo.*<span aria-label="Red Onion"[^>]*role="img"/,
+      /<button[^>]*class="contextual-picker-trigger"[^>]*>.*onion-host.*Apollo.*Taken by the Vow of Forfeit/,
     );
-    expect(markup.match(/aria-label="Red Onion"/g)).toHaveLength(1);
+    expect(markup).not.toContain('Red Onion');
   });
 
   it('owns only the independent starting reward in the Loadout panel', () => {

@@ -1023,15 +1023,16 @@ the same reward-event stream as the other acquisition outcomes, the workspace
 marks the exact reward control with the realized acquisition, and React keeps
 the legal pickup interactions visible beneath a compact substitution status.
 Retained authored children remain in the document and reappear if an upstream
-edit makes the substitution no longer apply. The reward control names the
-realization inside its own picker trigger: the authored offer, an arrow, then
-the realized pickup's icon, which names it; nothing renders beside the control,
-and the timeline row carries no provenance because its label already names the
-realized pickup. Before anything is taken, the engine marks each door, Fields
-cage, Ship wheel offer and picker option whose reward Forfeit would take; every
-door mark, door chip, rail stop and Hub door draws the game's Onion sub-icon on
-that reward (on the marked cage of a Fields door, once per door as the game
-draws it), and picker options carry it on their row.
+edit makes the substitution no longer apply. Before anything is taken, the
+engine marks each door, Fields cage, Ship wheel offer and picker option whose
+reward Forfeit would take. The Onion has one presentation: the game's Onion
+sub-icon on the reward's corner, named by the control. Every door mark, door
+chip, rail stop and Hub door draws it on that reward (on the marked cage of a
+Fields door, once per door as the game draws it), picker options carry it on
+their row, and a reward control's trigger carries it alike whether Forfeit
+would take the reward or the walk saw it taken; nothing renders beside the
+control, and the timeline row carries no provenance because its label already
+names the realized pickup.
 
 ### Keepsake Products
 

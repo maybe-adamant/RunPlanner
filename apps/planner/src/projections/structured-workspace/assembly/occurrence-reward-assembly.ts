@@ -373,12 +373,7 @@ function realizedAcquisitionForReward(
     )
     .find((acquisition) => acquisition !== undefined);
   if (realized === undefined) return undefined;
-  return Object.freeze({
-    rewardType: realized.acquisition.gameName,
-    label:
-      input.catalog.rewards.rewardTypes.byKey[realized.acquisition.gameName]?.label ??
-      realized.acquisition.gameName,
-  });
+  return Object.freeze({ rewardType: realized.acquisition.gameName });
 }
 
 /**

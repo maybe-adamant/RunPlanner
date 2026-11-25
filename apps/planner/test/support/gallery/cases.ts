@@ -547,7 +547,8 @@ export const galleryCases: readonly GalleryCase[] = [
   },
   {
     id: 'onion-doors-open',
-    label: 'Onion: the doors table, the taken Boon turned into the Red Onion',
+    label:
+      'Onion: the doors table, the taken Boon and the one Forfeit would take, each with its Onion',
     shows: ['doors table', 'Onion'],
     project: forfeitSeleneOpeningProject,
     target: room('F', 'golden-f-b1-e1'),

@@ -435,7 +435,7 @@ describe('structured workspace reward assembly', () => {
     expect(row?.label).toBe('Collect Red Onion');
     expect(row?.rewardPayload).toMatchObject({
       control: {
-        realizedAcquisition: { rewardType: 'RoomRewardConsolationPrize', label: 'Red Onion' },
+        realizedAcquisition: { rewardType: 'RoomRewardConsolationPrize' },
         traitOffers: [],
         levelResolutions: [],
       },
@@ -495,7 +495,6 @@ describe('structured workspace reward assembly', () => {
     expect(row?.artificerOutput?.control).toMatchObject({
       realizedAcquisition: {
         rewardType: 'RoomRewardConsolationPrize',
-        label: 'Red Onion',
       },
       traitOffers: [],
       levelResolutions: [],
