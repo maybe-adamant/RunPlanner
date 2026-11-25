@@ -2773,11 +2773,10 @@ button.timeline-chip {
   border-radius: 50%;
 }
 
-/* Every modifier of a door, side by side, where its row has room for them all. */
-.door-modifiers {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+/* A door's lock toggle reads as a button while off: outlined, its lock dim inside. */
+.door-row-lock .icon-toggle[aria-pressed='false'] {
+  border-color: var(--border);
+  background: var(--surface);
 }
 
 /* The game's Onion on the reward the Vow of Forfeit would take, on its lower corner. */
@@ -2809,12 +2808,6 @@ button.timeline-chip {
   width: 20px;
   height: 20px;
   object-fit: contain;
-}
-
-.door-row-number-locked {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 
 .timeline-door-chip-blank {
@@ -3438,9 +3431,10 @@ span.hub-board-status-line {
   color: var(--muted);
 }
 
-.icon-toggle-lock > svg {
+.icon-toggle-lock > img {
   width: calc(var(--badge-small) * 0.615);
   height: calc(var(--badge-small) * 0.615);
+  opacity: 0.72;
 }
 
 .icon-toggle-disabled {

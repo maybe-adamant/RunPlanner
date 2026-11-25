@@ -13,7 +13,7 @@ import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceIntera
 import { hintProps } from '@planner/ui/controls/hint';
 import { RoomMapLauncher } from '@planner/ui/room-maps/RoomMapDialog';
 import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
-import { roomObjectIcon } from '@planner/ui/artwork/roomArtwork';
+import { lockIcon } from '@planner/ui/controls/lockIcon';
 import { RoomNumberIcon } from '../RoomNumberIcon';
 import { DoorRewardEditor, DoorRewardHiddenTag } from '../DoorRewardEditor';
 import { DoorRow, DoorRowsHeader } from '../DecisionWorkbench';
@@ -112,7 +112,7 @@ function SideDoorRow({
             alt="Door closed"
             className="door-lock-indicator"
             data-hint="Door closed"
-            src={roomObjectIcon('doorLock')}
+            src={lockIcon}
           />
         )
       }

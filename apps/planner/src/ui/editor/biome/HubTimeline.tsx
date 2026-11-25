@@ -489,7 +489,7 @@ function TimelineDoor({
       role="img"
       tabIndex={0}
       taken={visited}
-      {...hintProps(door.presses.length === 0 ? undefined : chain, spot.ring, name)}
+      {...hintProps(door.presses.length === 0 ? undefined : chain, spot.rating, name)}
     />
   );
 }

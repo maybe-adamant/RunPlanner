@@ -1,6 +1,7 @@
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import type { FindingMarkProps, FindingTargetProps } from '@planner/ui/feedback/useFindingTarget';
 import { hintProps } from './hint';
+import { lockIcon } from './lockIcon';
 
 /**
  * A yes/no flag as its icon alone: dim when off, lit when on, gray and locked
@@ -86,15 +87,7 @@ export function IconToggleLock({
 }) {
   return (
     <span aria-hidden="true" className={`corner-badge corner-badge-top ${className}`}>
-      <svg viewBox="0 0 10 10">
-        <path
-          d="M3 4.5V3.2a2 2 0 0 1 4 0v1.3"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.2"
-        />
-        <rect fill="currentColor" height="4.5" rx="0.8" width="6.4" x="1.8" y="4.5" />
-      </svg>
+      <img alt="" draggable={false} src={lockIcon} />
     </span>
   );
 }

@@ -71,26 +71,29 @@ describe('HubBoardMap', () => {
     ).toBeNull();
   });
 
-  it('rings combat doors by their community rating and the Story and miniboss doors as Special', () => {
+  it('marks each combat door by its community rating and every other door by its room', () => {
     renderHubDecisionWorkbench(loadSurfaceNProject());
     const map = screen.getByRole('region', { name: 'Ephyra Hub map' });
+    const corner = (slot: string) =>
+      map.querySelector<HTMLElement>(`[data-hub-slot-key="${slot}"] > .room-map-door-room`)!;
     const rating = (slot: string) =>
-      map.querySelector<HTMLElement>(`[data-hub-slot-key="${slot}"]`)!.dataset.rating;
-    expect(rating('combat12')).toBe('perfect');
-    expect(rating('combat05')).toBe('good');
-    expect(rating('combat01')).toBe('bad');
-    expect(rating('miniBoss01')).toBe('special');
-    expect(rating('miniBoss02')).toBe('special');
-    expect(rating('story')).toBe('special');
-    // The ring is colour alone, so each door also says its rating.
+      corner(slot).querySelector<HTMLElement>('.community-rating-dot')?.dataset.rating;
+    expect(rating('combat12')).toBe('fast');
+    expect(rating('combat05')).toBe('average');
+    expect(rating('combat01')).toBe('slow');
+    for (const slot of ['miniBoss01', 'miniBoss02', 'story']) {
+      expect(rating(slot)).toBeUndefined();
+      expect(corner(slot).querySelector('img')).not.toBeNull();
+    }
+    // The dot is colour alone, so each door also says its rating.
     expect(
       screen.getByRole('button', { name: 'Close Combat 05' }).getAttribute('aria-description'),
-    ).toContain('Good');
+    ).toContain('Average');
     expect(
       within(screen.getByRole('list', { name: 'Map key' }))
         .getAllByRole('listitem')
         .map((entry) => entry.textContent),
-    ).toEqual(['Perfect', 'Good', 'Bad', 'Special']);
+    ).toEqual(['Fast', 'Average', 'Slow']);
   });
 
   it('stands each Hub slot door at its door on the calibrated Hub map', () => {

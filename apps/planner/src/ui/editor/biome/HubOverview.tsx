@@ -91,7 +91,7 @@ function OverviewDoor({
         if (slot.open) membership.prepare();
       }}
       {...pointer}
-      {...hintProps(reason, door.ring, name)}
+      {...hintProps(reason, door.rating, name)}
       type="button"
     />
   );

@@ -1,8 +1,8 @@
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { chaosArtwork } from '@planner/ui/artwork/chaos/chaosArtwork';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
-import { roomObjectIcon } from '@planner/ui/artwork/roomArtwork';
 import { ActionIcon } from '@planner/ui/controls/ActionIcon';
+import { lockIcon } from '@planner/ui/controls/lockIcon';
 import { doorModifierName, doorModifiers, type DoorChip, type DoorModifier } from './doorSummary';
 
 function modifierIcon(modifier: DoorModifier) {
@@ -10,14 +10,7 @@ function modifierIcon(modifier: DoorModifier) {
     case 'hiddenInGame':
       return <ActionIcon name="hidden" />;
     case 'locked':
-      return (
-        <img
-          alt=""
-          className="door-modifier-icon"
-          draggable={false}
-          src={roomObjectIcon('doorLock')}
-        />
-      );
+      return <img alt="" className="door-modifier-icon" draggable={false} src={lockIcon} />;
     case 'enshrouded':
       return (
         <ArtworkIcon
@@ -30,36 +23,32 @@ function modifierIcon(modifier: DoorModifier) {
   }
 }
 
+/** One modifier in the shared shell; `named` where nothing around it names it. */
+export function DoorModifierBadge({
+  modifier,
+  named = false,
+}: {
+  readonly modifier: DoorModifier;
+  readonly named?: boolean;
+}) {
+  return (
+    <span
+      {...(named
+        ? { 'aria-label': doorModifierName[modifier], role: 'img' }
+        : { 'aria-hidden': true })}
+      className="door-modifier"
+      data-modifier={modifier}
+    >
+      {modifierIcon(modifier)}
+    </span>
+  );
+}
+
 /**
  * The one mark on a door's top right corner: its first modifier. The door's
  * own name lists every modifier it has.
  */
 export function DoorModifierMark({ chip }: { readonly chip: DoorChip }) {
   const shown = doorModifiers(chip)[0];
-  if (shown === undefined) return null;
-  return (
-    <span aria-hidden="true" className="door-modifier" data-modifier={shown}>
-      {modifierIcon(shown)}
-    </span>
-  );
-}
-
-/** Each of a door's modifiers side by side, each named, where there is room for them all. */
-export function DoorModifierMarks({ modifiers }: { readonly modifiers: readonly DoorModifier[] }) {
-  if (modifiers.length === 0) return null;
-  return (
-    <span className="door-modifiers">
-      {modifiers.map((modifier) => (
-        <span
-          aria-label={doorModifierName[modifier]}
-          className="door-modifier"
-          data-modifier={modifier}
-          key={modifier}
-          role="img"
-        >
-          {modifierIcon(modifier)}
-        </span>
-      ))}
-    </span>
-  );
+  return shown === undefined ? null : <DoorModifierBadge modifier={shown} />;
 }

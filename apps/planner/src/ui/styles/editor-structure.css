@@ -1130,16 +1130,16 @@ select {
   max-width: 100%;
   grid-template-columns:
     var(--door-select-track) repeat(4, minmax(min-content, auto))
-    2.5rem;
+    repeat(3, min-content) 2.5rem;
   align-items: center;
   min-width: 0;
 }
 
-/* A wheel's offers: select | offer | reward | actions; the room and map columns take no room. */
+/* A wheel's offers: select | offer | reward | actions; the room, mark and map columns take no room. */
 .door-rows[data-columns='offer'] {
   grid-template-columns:
     var(--door-select-track) minmax(min-content, auto) 0 repeat(2, minmax(min-content, auto))
-    0;
+    repeat(3, 0) 0;
 }
 
 /* The pool and the offer count read as one line. */
@@ -1373,7 +1373,7 @@ select {
   width: 100%;
   grid-template-columns:
     var(--door-select-track) minmax(min-content, auto) minmax(0, 1fr)
-    minmax(min-content, auto) 2.5rem;
+    minmax(min-content, auto) repeat(3, min-content) 2.5rem;
 }
 
 .door-rows[data-layout='two-line'] .door-rows-header {
@@ -1398,7 +1398,7 @@ select {
 }
 
 .door-rows[data-layout='two-line'] .door-row-room {
-  grid-area: 1 / 3 / auto / span 3;
+  grid-area: 1 / 3 / auto / span 6;
 }
 
 /* The reward leads the second line, under the identity. */
@@ -1410,8 +1410,20 @@ select {
   grid-area: 2 / 4;
 }
 
-.door-rows[data-layout='two-line'] .door-row-map {
+.door-rows[data-layout='two-line'] .door-row-lock {
   grid-area: 2 / 5;
+}
+
+.door-rows[data-layout='two-line'] .door-row-enshrouded {
+  grid-area: 2 / 6;
+}
+
+.door-rows[data-layout='two-line'] .door-row-anomaly {
+  grid-area: 2 / 7;
+}
+
+.door-rows[data-layout='two-line'] .door-row-map {
+  grid-area: 2 / 8;
 }
 
 .door-rows[data-layout='two-line'][data-columns='offer']

@@ -289,8 +289,11 @@ door goes through that one preview; only a door whose room is not set yet, or
 one the catalog does not model, shows its room without one. Every preview keeps its room badge, which alone tells Ship and
 summit rooms apart behind their arrows. Space decides detail: a map or Hub
 board ring and a door chip show the essentials, the doors table the rest. A
-ring gives each place one kind of fact: its room's kind alone at the top
-left (a room standing in the ring is not repeated there); its number centred
+ring gives each place one kind of fact: at the top left its room's kind alone
+(a room standing in the ring is not repeated there), or on the Hub board a
+combat room's community rating as a dot (Fast, Average or Slow: the player
+community's view of how fast its fight clears, planner presentation rather
+than game data, the only entries of the board's key); its number centred
 below, the door's for an ordinary exit and, on Ephyra's Hub board and side
 doors, which stand for their rooms, the room's; exactly one modifier at the
 top right, the first that applies of hidden in game, locked, Enshrouded and
@@ -298,10 +301,14 @@ rerolled, the others named only in the door's accessible name; and the
 Onion inside its reward's lower right. A chip shows its room's icon with the
 room's own number and the same one modifier, but no door number: chips
 already stand in door order. Every modifier wears one shared mark, distinct
-from the room's. The doors table names each door, its room with its number,
-each reward with its Onion, and every modifier that applies: the lock as its
-toggle, a reroll as its reward's next draw, and the rest as their marks. The
-ring keeps its exit kind's or Hub rating's colour and the selection states. A room-map door mark that would
+from the room's; every lock, on a ring, a chip, a toggle or a shut door,
+is the same lock as a locked reward's. The doors table names each door, its
+room with its number, each reward with its Onion, and every modifier that
+applies: a reward hidden in game by its tag, a reroll as its reward's next
+draw, and the lock, Enshrouded and Anomaly each in a column of its own, empty
+where it does not apply, the lock as its toggle. The ring keeps its exit
+kind's colour, a Hub board door the ordinary exit's, and the selection
+states. A room-map door mark that would
 cover another mark, the map's controls or the image edge gives way the least
 distance that clears it, and a thin line leads back to its door, emphasised
 while that door is pointed at, previewed or taken. An Ephyra main room's side-door

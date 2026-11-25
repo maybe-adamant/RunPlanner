@@ -6,31 +6,20 @@ import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
 import { RoomMapViewport } from '@planner/ui/room-maps/RoomMapViewport';
 import { roomMapAssetFor } from '@planner/ui/room-maps/roomMapAssets';
 import type { DoorChip } from '../doorSummary';
-import { DoorMarkFace } from '../room-map/DoorMark';
+import { CommunityRatingDot, DoorMarkFace } from '../room-map/DoorMark';
 import { RoomMapKey } from '../room-map/RoomMapPoints';
 import { RoomMapPointedChannel, useRoomMapHighlight } from '../room-map/roomMapHighlight';
 import { position } from '../room-map/roomMapPosition';
-import { communityCombatRating, type CommunityCombatRating } from './communityCombatRating';
+import {
+  communityCombatRating,
+  communityCombatRatings,
+  type CommunityCombatRating,
+} from './communityCombatRating';
 
-/** A door's ring on the board: its room's community rating, or Special for the Story and miniboss rooms. */
-export type HubDoorRing = CommunityCombatRating | 'Special';
-
-const hubDoorRings = [
-  'Perfect',
-  'Good',
-  'Bad',
-  'Special',
-] as const satisfies readonly HubDoorRing[];
-
-function hubDoorRing(slot: WorkspaceHubSlot): HubDoorRing | undefined {
-  if (slot.roomKind === 'Story' || slot.roomKind === 'Miniboss') return 'Special';
-  return communityCombatRating(slot.hubSlotKey);
-}
-
-/** One Hub slot's door on the board map: where it stands, its ring and its shut face. */
+/** One Hub slot's door on the board map: where it stands, its combat room's rating and its shut face. */
 export interface HubMapDoor {
   readonly hubSlotKey: string;
-  readonly ring: HubDoorRing | undefined;
+  readonly rating: CommunityCombatRating | undefined;
   /** The door shut: its fixed room on the ring's corner, no reward. */
   readonly shut: DoorChip;
   readonly marker: RoomMapMarkerPosition;
@@ -82,7 +71,11 @@ export function HubBoardMap({
   return (
     <section aria-label={label} className="hub-map-overview room-map-column">
       <RoomMapKey
-        entries={hubDoorRings.map((ring) => ({ kind: `hub-${ring.toLowerCase()}`, name: ring }))}
+        entries={communityCombatRatings.map((rating) => ({
+          kind: rating.toLowerCase(),
+          name: rating,
+          swatch: <CommunityRatingDot rating={rating} />,
+        }))}
       />
       <RoomMapViewport
         asset={roomMapAssetFor(gameName)}
@@ -96,7 +89,7 @@ export function HubBoardMap({
                   if (slot.mapDoor === undefined) return null;
                   return door({
                     hubSlotKey: slot.hubSlotKey,
-                    ring: hubDoorRing(slot),
+                    rating: communityCombatRating(slot.hubSlotKey),
                     shut: {
                       key: slot.hubSlotKey,
                       label: slot.label,
@@ -121,8 +114,8 @@ export function HubBoardMap({
 
 /**
  * A Hub door's mark: its reward in its ring while open, an empty ring while
- * shut, ringed in its rating, its room's kind on the corner and its room's
- * number under it.
+ * shut, its combat room's rating or else its room's kind on the corner and its
+ * room's number under it.
  * Pointing at it or focusing it marks the controls linked to its slot; a
  * hovered linked control previews it.
  */
@@ -160,7 +153,6 @@ export function HubDoorMark({
       data-closed={chip === undefined || undefined}
       data-hub-slot-key={door.hubSlotKey}
       data-preview={preview || linked || undefined}
-      data-rating={door.ring?.toLowerCase()}
       data-taken={taken || undefined}
       style={position(door.marker)}
       onBlur={(event) => {
@@ -179,6 +171,7 @@ export function HubDoorMark({
         chip={chip ?? door.shut}
         number={door.shut.roomNumber}
         open={chip !== undefined}
+        rating={door.rating}
       />
     </Element>
   );

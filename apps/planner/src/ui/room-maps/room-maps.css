@@ -13,10 +13,10 @@
   /* Cocoons (G) never share a map with Fields cages, so they share its cyan. */
   --legend-cocoon: #00e5ff;
   --legend-pickup: #e8e4da;
-  --hub-perfect: #49c8dc;
-  --hub-good: #4bb36f;
-  --hub-bad: #c9485a;
-  --hub-special: #a98bf0;
+  /* How fast a Hub combat room's fight clears, apart from the exit ring and the white numbers. */
+  --rating-fast: #4bb36f;
+  --rating-average: #8f8c99;
+  --rating-slow: #d0465a;
   /* A door's corner badges, one size per kind on every door: room, number, modifier. */
   --door-room-badge-size: 15px;
   --door-number-badge-size: 15px;
@@ -806,27 +806,6 @@
   background: var(--legend-chaos);
 }
 
-/* A Hub door's ring: its room's community rating, or Special. */
-.room-map-door[data-rating='perfect'],
-.room-map-legend > li[data-kind='hub-perfect'] > .room-map-legend-swatch {
-  border-color: var(--hub-perfect);
-}
-
-.room-map-door[data-rating='good'],
-.room-map-legend > li[data-kind='hub-good'] > .room-map-legend-swatch {
-  border-color: var(--hub-good);
-}
-
-.room-map-door[data-rating='bad'],
-.room-map-legend > li[data-kind='hub-bad'] > .room-map-legend-swatch {
-  border-color: var(--hub-bad);
-}
-
-.room-map-door[data-rating='special'],
-.room-map-legend > li[data-kind='hub-special'] > .room-map-legend-swatch {
-  border-color: var(--hub-special);
-}
-
 button.room-map-door {
   color: inherit;
   font: inherit;
@@ -919,6 +898,27 @@ button.room-map-door[aria-disabled='true'] {
   width: 80%;
   height: 80%;
   object-fit: contain;
+}
+
+/* A Hub combat room's rating: a solid dot, on its door's corner and in the key. */
+.community-rating-dot {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #0b0e14;
+  border-radius: 50%;
+}
+
+.community-rating-dot[data-rating='fast'] {
+  background: var(--rating-fast);
+}
+
+.community-rating-dot[data-rating='average'] {
+  background: var(--rating-average);
+}
+
+.community-rating-dot[data-rating='slow'] {
+  background: var(--rating-slow);
 }
 
 .room-map-legend-entry {

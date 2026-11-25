@@ -3,7 +3,6 @@ import {
   requireWorkspaceInteraction,
   workspaceInteractionKey,
   type WorkspaceAuthoringFrontier,
-  type WorkspaceDoorContract,
   type WorkspaceEffectiveRewardPool,
   type WorkspaceInteractionCatalog,
   type WorkspaceLockedDoors,
@@ -51,7 +50,6 @@ import { FixedIconChip, FixedValueChip } from '@planner/ui/controls/FixedValueCh
 import { NotedText } from '@planner/ui/controls/NotedText';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
-import { roomObjectIcon } from '@planner/ui/artwork/roomArtwork';
 import { BiomeWorkspaceContractError } from './workspaceContract';
 import { BiomeEntryPicker } from './BiomeEntryPicker';
 import {
@@ -60,9 +58,8 @@ import {
   doorChipName,
   doorModifiers,
   type DoorChip,
-  type DoorModifier,
 } from './doorSummary';
-import { DoorModifierMark, DoorModifierMarks } from './DoorModifierMark';
+import { DoorModifierBadge, DoorModifierMark } from './DoorModifierMark';
 import { DoorPreviewIcons } from './DoorPreviewIcons';
 import { DoorRows } from './DoorRows';
 import type { TimelineDoorPart } from './TimelineDoors';
@@ -70,6 +67,7 @@ import type { DoorNoteFor } from './doorNotes';
 import { ActionIcon } from '@planner/ui/controls/ActionIcon';
 import { hintProps } from '@planner/ui/controls/hint';
 import { IconToggle } from '@planner/ui/controls/IconToggle';
+import { lockIcon } from '@planner/ui/controls/lockIcon';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 
 type BatchNode = WorkspaceOrdinaryBatchNode | WorkspaceMixedBatchNode | WorkspaceTakeoverBatchNode;
@@ -157,13 +155,17 @@ function DoorRoomTrigger({
 
 /**
  * One exit as a row of the shared door grid: selection, door number or exit
- * art, room, reward, map and a secondary action. A cell the exit lacks stays
- * empty so every row keeps the grid's columns.
+ * art, room, reward, a secondary action, its lock, Enshrouded and Anomaly
+ * marks, then its map. A cell the exit lacks stays empty so every row keeps the
+ * grid's columns.
  */
 export function DoorRow({
   anchor,
+  anomaly,
   ariaLabel,
+  enshrouded,
   identity,
+  lock,
   map,
   mapLink,
   pending = false,
@@ -174,8 +176,14 @@ export function DoorRow({
   state,
 }: {
   readonly anchor?: FindingAnchorProps;
+  /** The door's Anomaly: making its room one, or restoring the room it replaced. */
+  readonly anomaly?: ReactNode;
   readonly ariaLabel: string;
+  /** The Enshrouded curse's mark, where it hides the door's reward. */
+  readonly enshrouded?: ReactNode;
   readonly identity: ReactNode;
+  /** The door's lock toggle, where the door can lock. */
+  readonly lock?: ReactNode;
   readonly map?: {
     readonly gameName: string;
     readonly hostId: string;
@@ -217,6 +225,9 @@ export function DoorRow({
       <span className="door-row-room">{room}</span>
       <span className="door-row-reward">{reward}</span>
       <span className="door-row-secondary">{secondary}</span>
+      <span className="door-row-lock">{lock}</span>
+      <span className="door-row-enshrouded">{enshrouded}</span>
+      <span className="door-row-anomaly">{anomaly}</span>
       <span className="door-row-map">
         {map === undefined ? null : (
           <RoomMapLauncher
@@ -303,6 +314,9 @@ export function DoorRowsHeader({
           </NotedText>
         </span>
       )}
+      <span aria-hidden="true" />
+      <span aria-hidden="true" />
+      <span aria-hidden="true" />
       <span className="door-rows-header-action">{action}</span>
     </div>
   );
@@ -312,27 +326,13 @@ export function DoorRowsHeader({
 export function DoorNumber({
   index,
   exitTypeLabel,
-  lock,
-  modifiers = [],
 }: {
   readonly index: number;
   readonly exitTypeLabel?: string | undefined;
-  /** The door's lock toggle, where the door can lock. */
-  readonly lock?: ReactNode;
-  /** The door's modifiers its row shows nowhere else, each marked after its number. */
-  readonly modifiers?: readonly DoorModifier[];
 }) {
   return (
     <span className="door-row-number">
-      {(lock === undefined || lock === null) && modifiers.length === 0 ? (
-        `Door ${index}`
-      ) : (
-        <span className="door-row-number-locked">
-          {`Door ${index}`}
-          {lock}
-          <DoorModifierMarks modifiers={modifiers} />
-        </span>
-      )}
+      {`Door ${index}`}
       {exitTypeLabel === undefined ? null : (
         <span className="door-row-sublabel">
           <span className="visually-hidden"> · </span>
@@ -499,18 +499,6 @@ const missingTargetWaits = {
   awaitingFieldsCageOutcome: 'Select the door roll first',
 } as const;
 
-/**
- * A door row's modifiers beyond what its cells already show: its lock is its
- * toggle, its rerolls its reward's line, and a reward hidden on the door its tag.
- */
-function rowDoorModifiers(door: WorkspaceDoorContract): readonly DoorModifier[] {
-  return doorModifiers(door).filter(
-    (modifier) =>
-      modifier === 'enshrouded' ||
-      (modifier === 'hiddenInGame' && door.offerRewardSurface.visibility !== 'hidden'),
-  );
-}
-
 function BatchExitCells({
   exit,
   interactions,
@@ -591,14 +579,23 @@ function BatchExitCells({
           ? `Door ${target.index} unspecified room offer`
           : `${published.door.room.label} room offer`
       }
-      identity={
-        <DoorNumber
-          exitTypeLabel={target.exitTypeLabel}
-          index={target.index}
-          lock={lock}
-          modifiers={door === undefined ? [] : rowDoorModifiers(door)}
-        />
+      anomaly={
+        door === undefined ? undefined : (
+          <PlanFeedbackScope plan={plan}>
+            {replaceWithAnomaly}
+            {pending !== undefined || door.room.anomaly === undefined ? null : (
+              <RevertAnomalyAction room={door.room} />
+            )}
+          </PlanFeedbackScope>
+        )
       }
+      enshrouded={
+        door !== undefined && doorModifiers(door).includes('enshrouded') ? (
+          <DoorModifierBadge modifier="enshrouded" named />
+        ) : undefined
+      }
+      identity={<DoorNumber exitTypeLabel={target.exitTypeLabel} index={target.index} />}
+      lock={lock}
       {...(shown === undefined || door === undefined
         ? {}
         : {
@@ -647,10 +644,6 @@ function BatchExitCells({
         door === undefined ? undefined : (
           <PlanFeedbackScope plan={plan}>
             <DoorRewardHiddenTag door={door} />
-            {replaceWithAnomaly}
-            {pending !== undefined || door.room.anomaly === undefined ? null : (
-              <RevertAnomalyAction room={door.room} />
-            )}
           </PlanFeedbackScope>
         )
       }
@@ -1055,7 +1048,7 @@ function DoorLockToggle({
             ? candidateWaitingHint
             : 'A room with a challenge switch never locks.'
       }
-      icon={roomObjectIcon('doorLock')}
+      icon={lockIcon}
       name={`Lock Door ${index}`}
       onToggle={() => executeIntent(interaction.intentFor(door.exitKey))}
       pressed={door.locked}
