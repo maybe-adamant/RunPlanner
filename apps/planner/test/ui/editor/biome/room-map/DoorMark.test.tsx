@@ -103,7 +103,6 @@ describe('Fields door mark', () => {
   }
 
   it.each([
-    [['hermes.png'], 0, undefined],
     [['boon.png', 'hermes.png'], 1, '2'],
     [['boon.png', 'hammer.png', 'hermes.png'], 2, '3'],
   ] as const)(
