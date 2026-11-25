@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 // Captures the Timeline row gallery: starts its Vite server on a free port, screenshots
-// every case at each width, and exits.
+// every case at each window width, and exits.
 //
 //   npm run gallery:capture -- [--out <dir>] [--case <substring>[,<substring>…]]
-//                              [--widths 1440,960] [--full] [--browser chromium|firefox]
+//                              [--widths 1440,960] [--height 900] [--scale 125] [--full]
+//                              [--browser chromium|firefox]
+//
+// A width is the app window's: each case sits in the editor's own frame at that width.
+// `--height` is the window's (default 900, the app's opening window; a window taller than
+// wide stacks every map). `--scale` is the app's zoom, set as its zoom control sets it.
 //
 // The default browser is Playwright's Chromium headless shell: PLAYWRIGHT_CHROMIUM_EXECUTABLE,
 // the one this Playwright version installs, or the newest in the Playwright cache.
@@ -15,7 +20,7 @@ import { createServer as createNetServer } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, URLSearchParams } from 'node:url';
 
 import { chromium, firefox } from 'playwright-core';
 import { createServer } from 'vite';
@@ -27,6 +32,8 @@ function parseArguments(argv) {
   const options = {
     out: join(plannerRoot, 'test-results/gallery'),
     widths: [1440, 960],
+    height: 900,
+    scale: 100,
     filter: '',
     full: false,
     browser: 'chromium',
@@ -46,11 +53,16 @@ function parseArguments(argv) {
         .split(',')
         .map((width) => Number(width.trim()))
         .filter((width) => Number.isInteger(width) && width > 0);
+    else if (argument === '--height') options.height = Number(value());
+    else if (argument === '--scale') options.scale = Number(value());
     else if (argument === '--full') options.full = true;
     else if (argument === '--browser') options.browser = value();
     else throw new Error(`Unknown argument ${argument}`);
   }
   if (options.widths.length === 0) throw new Error('--widths names no width');
+  if (!Number.isInteger(options.height) || options.height <= 0)
+    throw new Error('--height must be a positive whole number');
+  if (!(options.scale > 0)) throw new Error('--scale must be a positive percentage');
   if (options.browser !== 'chromium' && options.browser !== 'firefox')
     throw new Error(`--browser must be chromium or firefox, not ${options.browser}`);
   return options;
@@ -105,16 +117,20 @@ try {
           executablePath: process.env.PLAYWRIGHT_FIREFOX_EXECUTABLE || undefined,
         })
       : await chromium.launch({ executablePath: chromiumExecutable() });
-  const query = options.filter === '' ? '' : `?case=${encodeURIComponent(options.filter)}`;
+  const search = new URLSearchParams();
+  if (options.filter !== '') search.set('case', options.filter);
+  if (options.scale !== 100) search.set('scale', String(options.scale));
+  const query = search.size === 0 ? '' : `?${search}`;
   const url = `http://127.0.0.1:${port}/${query}`;
   for (const width of options.widths) {
+    const folder = options.scale === 100 ? String(width) : `${width}-${options.scale}`;
     const directory =
       options.browser === 'firefox'
-        ? join(options.out, 'firefox', String(width))
-        : join(options.out, String(width));
+        ? join(options.out, 'firefox', folder)
+        : join(options.out, folder);
     rmSync(directory, { force: true, recursive: true });
     mkdirSync(directory, { recursive: true });
-    const page = await browser.newPage({ viewport: { width, height: 1000 } });
+    const page = await browser.newPage({ viewport: { width, height: options.height } });
     page.on('pageerror', (error) => {
       failed = true;
       console.error(`[${width}] page error: ${error.message}`);

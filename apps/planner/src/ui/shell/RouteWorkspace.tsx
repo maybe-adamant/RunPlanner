@@ -7,7 +7,7 @@ import {
 import type { EncounterPhaseAddress, ProjectDocument } from '@run-planner/engine/authored-project';
 import { type Catalog } from '@run-planner/engine/catalog-schema';
 import { type ProjectEvaluation } from '@run-planner/engine/simulation';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   walkStopOpening,
@@ -46,6 +46,7 @@ import { RouteResourcesPanel } from './RouteResourcesPanel';
 import { RouteShrinesPanel } from './RouteShrinesPanel';
 import { RouteTraitsPanel } from './RouteTraitsPanel';
 import { RouteWellsPanel } from './RouteWellsPanel';
+import { useNavigationAutoFold } from './useNavigationAutoFold';
 
 const routeScopePanel = Object.freeze({ kind: 'route' as const });
 
@@ -190,23 +191,8 @@ export function RouteWorkspace({
     () => navigationPinPreference?.read() ?? true,
   );
   const [navigationOpen, setNavigationOpen] = useState(false);
-  // Too narrow to keep the panel list beside the editor, it folds first; the stylesheet owns when.
   const workspaceElement = useRef<HTMLDivElement>(null);
-  const [navigationAutoFolded, setNavigationAutoFolded] = useState(false);
-  useLayoutEffect(() => {
-    const element = workspaceElement.current;
-    const column = element?.querySelector('.panel-navigation-column');
-    if (element === null || element === undefined || column === null || column === undefined)
-      return;
-    const read = (): void =>
-      setNavigationAutoFolded(
-        getComputedStyle(column).getPropertyValue('--navigation-auto-fold').trim() === '1',
-      );
-    read();
-    const observer = new ResizeObserver(read);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+  const navigationAutoFolded = useNavigationAutoFold(workspaceElement);
   const pinned = pinnedPreference && !navigationAutoFolded;
   const setPinned = (next: boolean): void => {
     setPinnedState(next);

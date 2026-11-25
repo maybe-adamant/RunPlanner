@@ -11,6 +11,10 @@ import { filterGalleryCases } from './galleryCase';
 const search = new URLSearchParams(globalThis.location.search);
 const filter = search.get('case');
 const shown = filterGalleryCases(galleryCases, filter);
+// The app's zoom, set as its zoom control sets it: `?scale=125` is 125%.
+const scale = Number(search.get('scale') ?? 100);
+if (Number.isFinite(scale) && scale > 0 && scale !== 100)
+  document.documentElement.style.setProperty('--app-scale', String(scale / 100));
 // Layout measurement opens every case's Overview too, with no picker opened.
 const options = {
   everyOverview: search.get('views') === 'all',

@@ -28,6 +28,7 @@ import { FindingTargetScope } from '@planner/ui/feedback/useFindingTarget';
 import { ProjectFindings } from '@planner/ui/feedback/EvaluationFeedback';
 import { RemovedActionsNotice } from '@planner/ui/feedback/RemovedActionsNotice';
 import { RouteLoadoutPanel } from '@planner/ui/shell/RouteLoadoutPanel';
+import { useNavigationAutoFold } from '@planner/ui/shell/useNavigationAutoFold';
 import { buildGalleryProject, galleryTargetOwner, type GalleryCase } from './galleryCase';
 
 type CaseView = 'timeline' | 'overview';
@@ -91,6 +92,8 @@ function CaseWorkspace({
   );
   const stagedEdit = useAppSelector((state) => state.editorSession.stagedEdit ?? null);
   const roomActionLabel = workspace?.roomActionLabel;
+  const workspaceElement = useRef<HTMLDivElement>(null);
+  const navigationAutoFolded = useNavigationAutoFold(workspaceElement);
   const labels = useMemo(
     () =>
       project === undefined
@@ -114,8 +117,13 @@ function CaseWorkspace({
       {...(labels === undefined ? {} : { labels })}
       walkStop={workspace.walkStop}
     >
-      {/* The editor's own frame, so container widths match the app at the same viewport. */}
-      <div className="editor-workspace" data-navigation-pinned="true">
+      {/* The editor's own frame, its panel list folding as the app's does, so every container
+          width matches the app in the same window. */}
+      <div
+        className="editor-workspace"
+        data-navigation-pinned={!navigationAutoFolded}
+        ref={workspaceElement}
+      >
         <div className="panel-navigation-column" aria-hidden />
         <div className="editor-panel">
           {entry.findingPill !== true || issue === undefined ? null : (

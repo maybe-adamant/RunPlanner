@@ -154,10 +154,18 @@ needs to see many row kinds and states at once. It is opt-in tooling, outside
 
 - `npm run gallery` serves it with hot reload (`GALLERY_PORT`, default 5470,
   and its own Vite cache); `?case=<substring>` narrows the page.
-- `npm run gallery:capture -- [--out <dir>] [--case <substring>] [--widths 1440,960] [--full]`
+- `npm run gallery:capture -- [--out <dir>] [--case <substring>] [--widths 1440,960] [--height 900] [--scale 125] [--full]`
   starts it on a free port and writes one PNG per case and width, taking in a
   picker the case opens, by default to the ignored
-  `apps/planner/test-results/gallery/<width>/`.
+  `apps/planner/test-results/gallery/<width>/` (`<width>-<scale>/` when
+  zoomed).
+
+Each case sits in the editor's own frame at the app shell's width, its panel
+list folding as the app's does, so a width is the app window's width and every
+container query and stacking rule fires as it does in the app. `--height` is
+the window's (default 900; a window taller than wide stacks every map), and
+`--scale` (or `?scale=125`) is the app's zoom, applied as its zoom control
+applies it. The desktop window is at least 960 wide.
 
 A case is one entry in `apps/planner/test/support/gallery/cases.ts`: a project
 from a checkpoint or route fixture, optional semantic commands applied through
