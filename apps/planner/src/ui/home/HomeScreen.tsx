@@ -51,9 +51,11 @@ function AboutPopover({
   bugReport,
   buildIdentity,
   catalogSummary,
+  onShowWhatsNew,
   releaseUpdates,
 }: {
   readonly bugReport: BugReportOperations | undefined;
+  readonly onShowWhatsNew: (() => void) | undefined;
   readonly releaseUpdates: ReleaseUpdateController | undefined;
   readonly buildIdentity: BuildIdentity;
   readonly catalogSummary: CatalogSummary;
@@ -78,7 +80,16 @@ function AboutPopover({
             <dl className="about-product-summary">
               <div>
                 <dt>Version</dt>
-                <dd>{buildIdentity.version}</dd>
+                <dd>
+                  {buildIdentity.version}
+                  {onShowWhatsNew === undefined ? null : (
+                    <Popover.Close asChild>
+                      <button className="about-whats-new" onClick={onShowWhatsNew} type="button">
+                        What's new
+                      </button>
+                    </Popover.Close>
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>Build</dt>
@@ -170,6 +181,7 @@ export function HomeScreen({
   catalogSummary,
   communityEvents,
   gameStatus,
+  onShowWhatsNew,
   operations,
   planCatalog,
   recording,
@@ -185,6 +197,8 @@ export function HomeScreen({
   readonly catalogSummary: CatalogSummary;
   readonly communityEvents: CommunityEventController | undefined;
   readonly gameStatus: GameStatusController | undefined;
+  /** Opens every release's notes; absent where none are bundled. */
+  readonly onShowWhatsNew?: () => void;
   readonly operations: ProjectOperations;
   /** The plan catalog; absent where there is no host to read it, as in the browser. */
   readonly planCatalog: CatalogFeedController | undefined;
@@ -236,6 +250,7 @@ export function HomeScreen({
               bugReport={bugReport}
               buildIdentity={buildIdentity}
               catalogSummary={catalogSummary}
+              onShowWhatsNew={onShowWhatsNew}
               releaseUpdates={releaseUpdates}
             />
           </div>

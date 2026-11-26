@@ -9,6 +9,7 @@ import type { LoadoutPresetController } from '@planner/persistence/loadoutPreset
 import type { NavigationPinPreference } from '@planner/persistence/navigationPinPreference';
 import type { BiomeRailPinPreference } from '@planner/persistence/biomeRailPinPreference';
 import { App } from '@planner/ui/shell/App';
+import type { WhatsNew } from '@planner/workspace/whatsNew';
 import { createMemoryProjectLibrary } from '@planner-test/support/memoryProjectLibrary';
 import { authoredProjectReplaced } from '@planner/state/projectWorkspaceSlice';
 
@@ -20,6 +21,7 @@ interface RenderPlannerOptions {
   readonly biomeRailPinPreference?: BiomeRailPinPreference;
   /** Most editor interaction tests need an explicitly open route. */
   readonly startWithProject?: boolean;
+  readonly whatsNew?: WhatsNew;
 }
 
 /** Creates a loadout-only fixture; user-facing new projects start with one biome. */
@@ -72,6 +74,7 @@ export function renderPlannerForInteraction(options: RenderPlannerOptions = {}) 
         projectOperations={application.projectOperations}
         {...(application.recording === undefined ? {} : { recording: application.recording })}
         selectStructuredWorkspace={application.selectStructuredWorkspace}
+        {...(options.whatsNew === undefined ? {} : { whatsNew: options.whatsNew })}
       />
     </Provider>,
   );

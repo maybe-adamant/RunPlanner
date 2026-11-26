@@ -1,7 +1,7 @@
 import { ProjectFindings } from '@planner/ui/feedback/EvaluationFeedback';
 import { type Catalog, type CatalogSummary } from '@run-planner/engine/catalog-schema';
 import { semanticAddressKey } from '@run-planner/engine/authored-project';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import {
   catalogFindingLabels,
@@ -38,6 +38,7 @@ import type { CommunityEventController } from '@planner/workspace/communityEvent
 import type { SlotRebuildController } from '@planner/workspace/slotRebuild';
 import type { DraftRunController } from '@planner/workspace/draftRun';
 import type { CloseRequestController } from '@planner/workspace/closeRequest';
+import type { WhatsNew } from '@planner/workspace/whatsNew';
 import { PomResolutionDialog } from '../editor/rewards/PomResolutionEditor';
 import { TraitOfferDialog } from '../editor/rewards/TraitOfferEditor';
 import { StagedEditDialog } from '../editor/StagedEditDialog';
@@ -52,6 +53,7 @@ import { LoadoutPresetsContext } from './loadoutPresetsContext';
 import { NoticeArea } from './NoticeArea';
 import { EditorHeader } from './EditorHeader';
 import { CloseConfirmDialog } from './CloseConfirmDialog';
+import { WhatsNewDialog } from './WhatsNewDialog';
 import { routeBannerArtwork } from '@planner/ui/artwork/route-banners/routeBannerArtwork';
 
 interface AppProps {
@@ -83,6 +85,8 @@ interface AppProps {
   readonly selectStructuredWorkspace: (
     state: RootState,
   ) => StructuredWorkspaceProjection | undefined;
+  /** The release notes and those unseen at launch; absent where none are bundled. */
+  readonly whatsNew?: WhatsNew;
 }
 
 export function App({
@@ -105,8 +109,12 @@ export function App({
   releaseUpdates,
   slotRebuild,
   selectStructuredWorkspace,
+  whatsNew,
 }: AppProps) {
   useAppScale(appScalePreference);
+  const [whatsNewShown, setWhatsNewShown] = useState<'all' | 'unseen' | null>(() =>
+    (whatsNew?.unseen.length ?? 0) > 0 ? 'unseen' : null,
+  );
   const project = useAppSelector(selectPresentProject);
   const view = useAppSelector((state) => state.librarySession.view);
   const dispatch = useAppDispatch();
@@ -222,6 +230,9 @@ export function App({
               routes={editorNavigation.routes.values}
               slotRebuild={slotRebuild}
               tab={view.kind === 'home' ? view.tab : 'library'}
+              {...(whatsNew === undefined || whatsNew.entries.length === 0
+                ? {}
+                : { onShowWhatsNew: () => setWhatsNewShown('all') })}
             />
           )}
 
@@ -276,6 +287,12 @@ export function App({
             <RemovedActionsNotice catalog={catalog} workspace={workspace} />
           )}
           {closeRequest === undefined ? null : <CloseConfirmDialog controller={closeRequest} />}
+          {whatsNew === undefined || whatsNewShown === null ? null : (
+            <WhatsNewDialog
+              entries={whatsNewShown === 'all' ? whatsNew.entries : whatsNew.unseen}
+              onClose={() => setWhatsNewShown(null)}
+            />
+          )}
           <HintLayer />
         </main>
       </FindingTargetScope>

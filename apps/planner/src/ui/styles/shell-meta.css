@@ -242,3 +242,70 @@
   padding: 0;
   list-style: none;
 }
+
+.about-whats-new {
+  padding: 0;
+  border: 0;
+  margin-left: 12px;
+  color: #d9b679;
+  background: none;
+  font: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.about-whats-new:hover {
+  color: #f0d39d;
+}
+
+.whats-new-dialog {
+  display: flex;
+  width: min(100%, 36rem);
+  max-height: calc(100 * var(--app-vh) - 4rem);
+  flex-direction: column;
+}
+
+.whats-new-entries {
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  margin: 8px 0 12px;
+}
+
+.whats-new-entry + .whats-new-entry {
+  padding-top: 12px;
+  border-top: 1px solid #363741;
+  margin-top: 14px;
+}
+
+.whats-new-entry h3 {
+  margin: 0 0 6px;
+  color: #f3ede4;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.whats-new-entry h4 {
+  margin: 12px 0 4px;
+  color: #8e8c94;
+  font-size: 0.76rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.whats-new-entry ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 1.1rem;
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.whats-new-entry p {
+  margin: 6px 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}

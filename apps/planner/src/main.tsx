@@ -38,6 +38,9 @@ import {
   createReleaseUpdateController,
   createTauriReleaseUpdateHost,
 } from './persistence/releaseUpdates';
+import { createBrowserWhatsNewPreference } from './persistence/whatsNewPreference';
+import { whatsNewFiles } from './composition/whatsNewFiles';
+import { isReleaseVersion, openWhatsNew, whatsNewEntries } from './workspace/whatsNew';
 
 declare const __RUN_PLANNER_BUILD_IDENTITY__: BuildIdentity;
 
@@ -131,6 +134,15 @@ const releaseUpdates =
       })
     : undefined;
 
+// A development build also lists the notes not yet released.
+const whatsNew = openWhatsNew({
+  version: __RUN_PLANNER_BUILD_IDENTITY__.version,
+  entries: whatsNewEntries(whatsNewFiles, {
+    includeUnreleased: !isReleaseVersion(__RUN_PLANNER_BUILD_IDENTITY__.version),
+  }),
+  preference: createBrowserWhatsNewPreference(() => globalThis.localStorage),
+});
+
 createRoot(rootElement, devBrowserErrorReporter?.rootOptions).render(
   <StrictMode>
     <Provider store={application.store}>
@@ -179,6 +191,7 @@ createRoot(rootElement, devBrowserErrorReporter?.rootOptions).render(
           {...(application.recording === undefined ? {} : { recording: application.recording })}
           selectStructuredWorkspace={application.selectStructuredWorkspace}
           {...(releaseUpdates === undefined ? {} : { releaseUpdates })}
+          whatsNew={whatsNew}
         />
       </ApplicationFaultBoundary>
     </Provider>

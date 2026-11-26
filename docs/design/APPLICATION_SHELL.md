@@ -12,14 +12,22 @@ workspace itself.
 
 ## Home
 
-The app opens on Home with no plan open. Home has About (build identity, the
-update check, a bug report and keyboard shortcuts), the recording control
+The app opens on Home with no plan open. Home has About (build identity with
+What's new, the update check, a bug report and keyboard shortcuts), the recording control
 (desktop only) and the Library, Catalog (desktop only), Recent runs (desktop
 only), Game, Presets and Settings (desktop only) tabs. A screen's panel heading
 carries its context from its projection (counts, module state, next slot),
 leaving out what is not known; the Catalog's category tabs carry its counts. The Game tab marks a module update or an active
 community event. App notices (an update, an ended event) show under the
 screen's header.
+
+**What's new** shows each release's player notes, newest first. The first
+launch of a release build after an update opens it on the releases newer than
+the last one this device saw; a first install only records its version, and an
+app that ran before versions were recorded shows the current release's notes.
+The last seen version is a device-local preference. About opens every
+release's notes at any time; a development build lists the unreleased notes
+first and never opens them by itself.
 
 The shown Home tab, whether the editor shows, and the Library folder shown are
 UI-session state. Opening a plan shows its editor; going Home keeps it open;
