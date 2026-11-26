@@ -10,6 +10,7 @@ import type {
 } from '@run-planner/engine/simulation';
 import type { WorkspaceRoomLocal } from '../contracts/locals';
 import { challengeSwitchKindLabel } from '@planner/projections/challengeSwitchCopy';
+import { echoSourceTraitLabel } from '@planner/projections/echoSourceTrait';
 import type {
   WorkspaceActionSpawn,
   WorkspaceLiveFace,
@@ -104,7 +105,7 @@ function spawnSource(
     case 'hermesShrineDelivery':
       return source(family.kind, 'Hermes');
     case 'echo':
-      return source(family.kind, 'Echo');
+      return source(family.kind, echoSourceTraitLabel(catalog, family));
     case 'nemesisEvent':
       return source(family.kind, 'Nemesis');
     case 'erisGift':

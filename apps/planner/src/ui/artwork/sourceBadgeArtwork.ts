@@ -1,6 +1,8 @@
 import type { AcquisitionEntrySourceFamily } from '@run-planner/engine/authored-project';
 import type { ChallengeSwitchKind } from '@run-planner/engine/catalog-schema';
 
+import { echoSourceTraitKey } from '@planner/projections/echoSourceTrait';
+
 import { npcBoonArtwork } from './npc-boons/npcBoonArtwork';
 import { challengeSwitchIcon, roomObjectIcon, sourceFamilyIcon } from './roomArtwork';
 
@@ -18,10 +20,7 @@ export function pickupSourceBadgeIcon(
       return undefined;
     // Echo's loot is marked by the boon that made it: Reward Reward Reward or Gold Gold Gold.
     case 'echo':
-      return (
-        npcBoonArtwork[family.effect === 'lastReward' ? 'EchoLastReward' : 'EchoDoubleShop'] ??
-        sourceFamilyIcon(family)
-      );
+      return npcBoonArtwork[echoSourceTraitKey(family)] ?? sourceFamilyIcon(family);
     case 'hermesShrineDelivery':
       return roomObjectIcon('hermesShrine');
     case 'challengeSwitch':

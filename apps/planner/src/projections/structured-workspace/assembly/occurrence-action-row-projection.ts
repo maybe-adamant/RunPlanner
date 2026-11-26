@@ -1180,8 +1180,8 @@ function rowsWithCreators(
 
 /**
  * Whether something stands between a pickup and the action that created it: a selected trait,
- * Sea Star's copy, the Artificer's conversion or Gold Gold Gold's duplicate. Otherwise the
- * action made it itself: talking to Echo, Eris or Nemesis, Heracles's fight, a switch's claim,
+ * Sea Star's copy, the Artificer's conversion or an Echo trait's replay or duplicate. Otherwise
+ * the action made it itself: talking to Eris or Nemesis, Heracles's fight, a switch's claim,
  * the Shrine purchase that delivers or the Travel Deal purchase that restocks.
  */
 function sourceStandsBetween(family: AcquisitionEntrySourceFamily): boolean {
@@ -1189,9 +1189,8 @@ function sourceStandsBetween(family: AcquisitionEntrySourceFamily): boolean {
     case 'trait':
     case 'seaStar':
     case 'artificer':
-      return true;
     case 'echo':
-      return family.effect === 'doubleShop';
+      return true;
     case 'nemesisEvent':
     case 'erisGift':
     case 'heraclesBounty':

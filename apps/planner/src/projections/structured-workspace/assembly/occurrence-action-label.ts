@@ -1,5 +1,6 @@
 import { normalExitOrdinal } from './ordering';
 import { challengeSwitchKindLabel } from '@planner/projections/challengeSwitchCopy';
+import { echoSourceTraitLabel } from '@planner/projections/echoSourceTrait';
 import { observedChallengeSwitchKind } from './challenge-switch-assembly';
 import {
   hermesShrineInitialSlotKey,
@@ -660,7 +661,7 @@ function sourceFamilyPresentation(
       return source(label, `Created by ${label}`, label);
     }
     case 'echo':
-      return source('Echo', 'Created by Echo');
+      return source('Echo', `Created by ${echoSourceTraitLabel(catalog, family)}`);
     case 'artificer':
       return source('Artificer', 'Created by the Artificer');
     case 'seaStar':

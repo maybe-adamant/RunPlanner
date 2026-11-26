@@ -1902,9 +1902,9 @@ describe('planner history interaction', () => {
     expect(removal?.getAttribute('data-has-findings')).toBe('true');
     expect(removal?.hasAttribute('aria-description')).toBe(true);
     expect(removal?.closest('li')).toBe(actionRow);
-    // Its chip names Gold Gold Gold's Echo, between the purchase and the copy.
+    // Its chip names Gold Gold Gold, between the purchase and the copy.
     expect(actionRow?.querySelector('.timeline-made-by')?.getAttribute('data-hint')).toBe(
-      'Made by Echo',
+      'Made by Gold Gold Gold',
     );
     expect(within(actionRow!).queryByRole('button', { name: 'Reward' })).toBeNull();
   });

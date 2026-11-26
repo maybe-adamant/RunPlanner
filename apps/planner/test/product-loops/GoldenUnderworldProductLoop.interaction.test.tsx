@@ -394,6 +394,10 @@ describe('underworld product loop', () => {
       ].some((icon) => icon.getAttribute('aria-label')?.startsWith(replaySummary)),
     ).toBe(true);
     expect(actionRow.textContent).not.toMatch(/Set replay reward|Update replay reward/);
+    // Reward Reward Reward stands between the talk and the replay: its chip names the trait.
+    expect(actionRow.querySelector('.timeline-made-by')?.getAttribute('data-hint')).toBe(
+      'Made by Reward Reward Reward',
+    );
 
     const authoredOccurrence = () =>
       currentProject(application)
