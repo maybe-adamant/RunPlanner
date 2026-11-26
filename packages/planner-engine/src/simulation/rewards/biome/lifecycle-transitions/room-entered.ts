@@ -3,6 +3,7 @@ import {
   settleRewardSpawn,
   spawnDueHermesDeliveries,
 } from '../offer-lifecycle/spawned-trait-offers';
+import { hermesShrineWithoutObject } from '../../../../authored-project/room-layout';
 import { routePurgingPool, routeRoomShop } from '../../../../authored-project/route-profile';
 import { assessPurgingPool } from '../../../commerce/purging-pool';
 import type { PurgingPoolRoomAssessment } from '../chronology-walk';
@@ -301,7 +302,11 @@ export function applyRoomEnteredTransition(
         occupants: Object.freeze([
           ...(room.stygianWell === undefined ? [] : ['stygianWell' as const]),
           ...(room.purgingPool === undefined ? [] : ['purgingPool' as const]),
-          ...(room.hermesShrine === undefined ? [] : ['hermesShrine' as const]),
+          // A Shrine without its object holds no anchor.
+          ...(room.hermesShrine === undefined ||
+          hermesShrineWithoutObject(catalog, room, room.origin.routeKey)
+            ? []
+            : ['hermesShrine' as const]),
         ]),
         requirements: createBiomeRewardFacts({
           catalog,

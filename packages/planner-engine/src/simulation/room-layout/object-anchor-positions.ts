@@ -1,6 +1,7 @@
 import type { RoomAnchorObjectKind } from '../../authored-project/addresses';
 import {
   ROOM_ANCHOR_OBJECT_ORDER,
+  hermesShrineWithoutObject,
   roomAnchorObjectHosted,
   roomObjectAnchorIds,
   type RoomAnchorObjectLeaves,
@@ -24,8 +25,8 @@ export interface RoomObjectAnchorPosition {
  * Every present object's anchor. Hosted objects without a stored anchor claim
  * in native order, each drawing its stable best of the anchors no stored
  * anchor, pin or earlier claim holds; an object past the room's anchor count,
- * or left no free anchor, has none, except the Shrine past the count, which
- * draws `none`.
+ * or left no free anchor, has none. A Shrine without its object (stored `none`,
+ * or blank past the count, which draws `none`) holds no anchor.
  */
 export function roomObjectAnchorPositions(
   catalog: Catalog,
@@ -50,14 +51,15 @@ export function roomObjectAnchorPositions(
   for (const kind of ROOM_ANCHOR_OBJECT_ORDER) {
     if (room[kind] === undefined || !roomAnchorObjectHosted(catalog, room.gameName, routeKey, kind))
       continue;
-    const slot = held;
-    held += 1;
-    if (positions.has(kind)) continue;
-    if (slot >= anchorCount) {
-      if (kind === 'hermesShrine')
+    // A Shrine without its object holds no anchor, so the switch after it may.
+    if (kind === 'hermesShrine' && hermesShrineWithoutObject(catalog, room, routeKey)) {
+      if (!positions.has(kind))
         positions.set(kind, Object.freeze({ anchorId: 'none', source: 'drawn' }));
       continue;
     }
+    const slot = held;
+    held += 1;
+    if (positions.has(kind) || slot >= anchorCount) continue;
     if (kind === 'stygianWell' && pin !== undefined) {
       positions.set(kind, Object.freeze({ anchorId: pin, source: 'pinned' }));
       continue;

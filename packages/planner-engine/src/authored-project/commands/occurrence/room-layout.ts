@@ -1,6 +1,7 @@
 import type { Catalog } from '../../../catalog-schema';
 import type { ProjectDocument } from '../../model';
 import {
+  hermesShrineAnchorFree,
   roomAnchorObjectLeaf,
   roomLayoutIssue,
   roomObjectAnchorIds,
@@ -46,6 +47,9 @@ export function applyRoomLayoutCommand(
     // Only the Shrine's store stands without its object, and then it sells nothing.
     if (command.object !== 'hermesShrine')
       failCommand(command, `a ${command.object} always stands on an anchor`);
+    // The game spawns the Shrine on any anchor the Well and Pool leave free.
+    if (hermesShrineAnchorFree(catalog, occurrence, located.routeKey))
+      failCommand(command, `a Hermes Shrine stands on a free anchor of ${room.gameName}`);
     if (
       occurrence.roomActions.order.some(
         (reference) =>

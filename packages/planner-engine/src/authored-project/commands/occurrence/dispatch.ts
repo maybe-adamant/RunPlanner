@@ -561,6 +561,7 @@ export function applyOccurrenceCommand(
       const occurrence = requireOccurrence(located.plan, command.occurrence.occurrenceId, command);
       if (occurrence.hermesShrine === undefined)
         failCommand(command, 'occurrence has no Hermes Shrine');
+      requireShrineObject(catalog, occurrence, command);
       // The qualifying initial rush determines the physical slot group at its
       // action prefix. Retained refill detail deliberately stays editable when
       // that prefix later changes, so command structural validation admits the

@@ -6,6 +6,8 @@ import {
   createBiomeAddress,
   createOccurrenceAddress,
   createOccurrenceId,
+  decodeProjectDocument,
+  encodeProjectDocument,
   type ProjectCommand,
   type ProjectDocument,
 } from '@run-planner/engine/authored-project';
@@ -59,6 +61,31 @@ function occurrenceGameName(project: ProjectDocument, biomeKey: string, occurren
 
 function apply(project: ProjectDocument, commands: readonly ProjectCommand[]): ProjectDocument {
   return commands.reduce((next, command) => applyProjectCommand(next, catalog, command), project);
+}
+
+const anchorIdsOf = (gameName: string) =>
+  catalog.rooms.byKey[gameName]!.mapPoints!.challengeSwitchAnchors.map((anchor) => anchor.id);
+
+function occurrenceOf(project: ProjectDocument, biomeKey: string, occurrenceId: string) {
+  return project.route.biomes
+    .find((biome) => biome.biomeKey === biomeKey)!
+    .topology!.occurrences.find((entry) => entry.occurrenceId === occurrenceId)!;
+}
+
+/** The plan as loaded with its present Shrine stored on None, which loading keeps. */
+function withStoredShrineNone(
+  project: ProjectDocument,
+  biomeKey: string,
+  occurrenceId: string,
+): ProjectDocument {
+  const raw = JSON.parse(encodeProjectDocument(project)) as {
+    route: { biomes: { biomeKey: string; topology: { occurrences: Record<string, unknown>[] } }[] };
+  };
+  const occurrence = raw.route.biomes
+    .find((biome) => biome.biomeKey === biomeKey)!
+    .topology.occurrences.find((entry) => entry.occurrenceId === occurrenceId)!;
+  (occurrence.hermesShrine as Record<string, unknown>).anchorId = 'none';
+  return decodeProjectDocument(raw, catalog);
 }
 
 const evaluate = (document: ProjectDocument) => simulateProjectAssembly(catalog, document);
@@ -391,29 +418,44 @@ describe('room object anchor slots', () => {
     expect(anchorFindings(placed, 'surface-o-combat01')).toEqual([]);
   });
 
-  it('keeps a None Shrine where an anchor is free, with its finding', () => {
+  it('keeps a loaded None Shrine where an anchor is free, with its finding, holding no anchor', () => {
     const project = surface();
     const host = address(project, 'O', 'surface-o-combat07');
+    expect(
+      catalog.rooms.byKey[occurrenceGameName(project, 'O', 'surface-o-combat07')],
+    ).toMatchObject({ challengeSwitchAnchorCount: 1 });
     const placed = filled(
       apply(project, [{ kind: 'SetHermesShrinePresence', occurrence: host, present: true }]),
     );
     expect(
       object(slotsOf(placed, 'O', 'surface-o-combat07'), 'hermesShrine').anchorChoices,
     ).not.toContainEqual(expect.objectContaining({ anchorId: 'none' }));
-    const hidden = apply(placed, [
-      {
-        kind: 'ReplaceRoomObjectAnchor',
-        occurrence: host,
-        object: 'hermesShrine',
-        anchorId: 'none',
-      },
-    ]);
+    // Only a loaded plan holds a None an anchor is free for.
+    const hidden = withStoredShrineNone(placed, 'O', 'surface-o-combat07');
     expect(anchorFindings(hidden, 'surface-o-combat07')).toEqual([
       { code: 'roomObjectAnchorUnavailable', evidence: { anchorId: 'none', reason: 'anchorFree' } },
     ]);
+    // The None Shrine holds no anchor, so the switch added after it takes the room's one.
+    const switched = filled(
+      apply(hidden, [
+        {
+          kind: 'ReplaceChallengeSwitch',
+          occurrence: host,
+          variantKey: 'TimeChallengeSwitch_Money',
+        },
+      ]),
+    );
+    const slots = slotsOf(switched, 'O', 'surface-o-combat07');
+    // The Shrine keeps its finding; the switch is not left unanchored.
+    expect(slots.unanchored).toEqual(['hermesShrine']);
+    expect(object(slots, 'challengeSwitch')).toMatchObject({ present: true, slotIndex: 0 });
+    expect(occurrenceOf(switched, 'O', 'surface-o-combat07').challengeSwitch?.anchorId).toBe(
+      anchorIdsOf(occurrenceGameName(project, 'O', 'surface-o-combat07'))[0],
+    );
+    expect(placementFindings(switched, 'surface-o-combat07')).toEqual([]);
     // Only the Shrine's store stands without its object.
     expect(() =>
-      apply(placed, [
+      apply(switched, [
         {
           kind: 'ReplaceRoomObjectAnchor',
           occurrence: host,
@@ -462,9 +504,6 @@ describe('room object anchor slots', () => {
 });
 
 describe('default object anchors', () => {
-  const anchorIdsOf = (gameName: string) =>
-    catalog.rooms.byKey[gameName]!.mapPoints!.challengeSwitchAnchors.map((anchor) => anchor.id);
-
   it('fills the Pool onto the anchor the Postboss Well pin leaves free', () => {
     const project = filled(underworld());
     for (const [biomeKey, gameName] of [

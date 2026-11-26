@@ -191,6 +191,13 @@ describe('room object anchor commands', () => {
       }),
     ).toThrow(/without its object sells nothing/);
     expect(() =>
+      applyProjectCommand(hidden, catalog, {
+        kind: 'ReplaceHermesShrineTravelDealRefill',
+        occurrence: host,
+        value: { rewardType: 'MaxHealthDrop' },
+      }),
+    ).toThrow(/without its object sells nothing/);
+    expect(() =>
       applyProjectCommand(createGoldenFGHIProject(), catalog, {
         kind: 'ReplaceRoomObjectAnchor',
         occurrence: postboss,
@@ -198,6 +205,23 @@ describe('room object anchor commands', () => {
         anchorId: 'none',
       }),
     ).toThrow(/always stands on an anchor/);
+  });
+
+  it('refuses None for a Shrine an anchor is free for', () => {
+    const host = createOccurrenceAddress(oBiome, oOccurrenceIds.combat04);
+    const present = applyProjectCommand(loadSurfaceNOProject(), catalog, {
+      kind: 'SetHermesShrinePresence',
+      occurrence: host,
+      present: true,
+    });
+    expect(() =>
+      applyProjectCommand(present, catalog, {
+        kind: 'ReplaceRoomObjectAnchor',
+        occurrence: host,
+        object: 'hermesShrine',
+        anchorId: 'none',
+      }),
+    ).toThrow(/stands on a free anchor/);
   });
 
   it("keeps an object's anchor across edits of its contents", () => {
