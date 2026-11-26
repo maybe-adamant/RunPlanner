@@ -1,5 +1,7 @@
-import type { RoomDeclaration } from '../catalog-schema';
+import type { Catalog, RoomDeclaration } from '../catalog-schema';
+import { challengeSwitchHost } from './acquisition/challenge-switch';
 import type { RoomAnchorObjectKind } from './addresses';
+import { routePurgingPool, routeRoomShop } from './route-profile';
 import type { RoomLayout, RoomOccurrence } from './model';
 import {
   expectExactKeys,
@@ -82,6 +84,46 @@ export function roomAnchorObjectLeaf(
   object: RoomAnchorObjectKind,
 ): AnchoredLeaf | undefined {
   return occurrence[object];
+}
+
+/**
+ * Native spawn order: each eligible object in turn takes a random free anchor
+ * (some Postboss rooms pin the Well's), so order decides capacity.
+ */
+export const ROOM_ANCHOR_OBJECT_ORDER = Object.freeze([
+  'stygianWell',
+  'purgingPool',
+  'hermesShrine',
+  'challengeSwitch',
+] as const satisfies readonly RoomAnchorObjectKind[]);
+
+/** A room's anchor objects, each present one with its optional stored anchor. */
+export type RoomAnchorObjectLeaves = { readonly gameName: string } & {
+  readonly [Kind in RoomAnchorObjectKind]?: { readonly anchorId?: number } | undefined;
+};
+
+/** Native can spawn the object in this room on this route; only a hosted object holds an anchor. */
+export function roomAnchorObjectHosted(
+  catalog: Catalog,
+  gameName: string,
+  routeKey: string,
+  kind: RoomAnchorObjectKind,
+): boolean {
+  const room = catalog.rooms.byKey[gameName];
+  switch (kind) {
+    case 'stygianWell': {
+      const shop = routeRoomShop(room, routeKey);
+      return shop !== undefined && (shop.forced || shop.spawnChance > 0);
+    }
+    case 'purgingPool':
+      return routePurgingPool(room, routeKey) !== undefined;
+    case 'hermesShrine': {
+      const shop = room?.surfaceShop;
+      return shop !== undefined && (shop.forced || shop.spawnChance > 0);
+    }
+    case 'challengeSwitch':
+      return room !== undefined && challengeSwitchHost(catalog, gameName) !== undefined;
+  }
 }
 
 /** The occurrence with one present object's anchor replaced; undefined clears it. */

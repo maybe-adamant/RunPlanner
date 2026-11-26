@@ -1,5 +1,5 @@
 import type { Catalog } from '../catalog-schema';
-import { roomAnchorObjectHosted } from '../simulation/room-layout/object-anchor-positions';
+import { roomAnchorObjectHosted } from '../authored-project/room-layout';
 
 type RawRecord = Record<string, unknown>;
 

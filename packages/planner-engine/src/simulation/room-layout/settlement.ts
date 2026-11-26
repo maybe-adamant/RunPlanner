@@ -7,7 +7,7 @@ import type { Catalog } from '../../catalog-schema';
 import type { CanonicalAuthoredRoom } from '../materialization';
 import type { FindingEvidence, SemanticFinding } from '../model';
 import type { RoomLayoutDerivation } from './derivation';
-import { ROOM_ANCHOR_OBJECT_ORDER } from './object-anchor-positions';
+import { ROOM_ANCHOR_OBJECT_ORDER } from '../../authored-project/room-layout';
 
 /** One entered room's layout as the walk settled it at its entry. */
 export interface RoomLayoutSettlement extends RoomLayoutDerivation {

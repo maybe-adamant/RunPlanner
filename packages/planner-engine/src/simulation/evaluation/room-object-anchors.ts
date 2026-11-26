@@ -6,11 +6,11 @@ import {
 } from '../../authored-project/addresses';
 import type { ProjectCommand } from '../../authored-project/commands/types';
 import { routeRoomShop } from '../../authored-project/route-profile';
-import { roomObjectAnchorIds } from '../../authored-project/room-layout';
 import {
   ROOM_ANCHOR_OBJECT_ORDER,
   roomAnchorObjectHosted,
-} from '../room-layout/object-anchor-positions';
+  roomObjectAnchorIds,
+} from '../../authored-project/room-layout';
 import type { Catalog, ChallengeSwitchKind } from '../../catalog-schema';
 import {
   challengeSwitchKindVariant,
