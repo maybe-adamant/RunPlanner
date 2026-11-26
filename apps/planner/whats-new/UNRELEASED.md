@@ -1,0 +1,35 @@
+## Maps
+
+- Doors on every map, the Hub board included, are rings showing the room behind them, and their badges move aside so nothing is covered.
+- Zoom maps from Fit up to 400%; the zoom control sits on the map's key line.
+- Maps keep a readable size and stack when the window is narrow, and their marks scale with them.
+- The Timeline map rings what you can interact with at that moment.
+- A Fields door's cages share one ring, and an Ephyra return door shows as one mark with its Hub entry.
+
+## Doors
+
+- Every door shows the reward the game would preview, Hub and hidden return doors included; a boss door shows its forced drop.
+- Hub combat doors show a Fast, Average or Slow dot, and the doors table adds lock, Enshrouded and Anomaly columns.
+- A Clockwork Goal door shows its countdown.
+
+## Vow of Forfeit
+
+- Doors, cages, wheel offers, rerolls and the starting reward show the Onion where Forfeit would take the reward.
+- A reward Forfeit took shows the Onion in its corner.
+
+## Rooms
+
+- A pickup made by something else, such as an Echo trait, names what made it; one not yet known shows as ?.
+- A Hermes Shrine with nowhere to stand in a Surface room is planned as hidden in game.
+- Rooms without an encounter no longer show an Encounter section, and the Ship wheel appears only where the encounter offers one.
+
+## Home and Library
+
+- Presets have their own Home tab.
+- Filter the Library by recorded runs with include and exclude chips.
+- Recording is one header button that starts or stops it; choose whether it starts with the app.
+
+## Recording and importing
+
+- A Hermes Shrine, Well or Pool the game forces into a room is recorded correctly.
+- Importing accepts a loadout the route already starts with, and reads an unspawned Hermes Shrine as none.
