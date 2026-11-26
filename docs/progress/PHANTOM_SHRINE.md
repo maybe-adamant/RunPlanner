@@ -72,5 +72,5 @@ Path of Stars. The engine should model this store in the game's own shape.
 | 4 Review      | Done  | 4e88369cf: None refused where an anchor is free; a None Shrine holds no anchor for the switch (positions and entry check); refill refused without the object       |
 | 5 Game module | Done  | 104.6 admitted; None draws no anchor and expects no object, the store roll and stock steering are unchanged; fixture `surface-shrine-none`                         |
 | 6 Run import  | Done  | Hosted Shrine stock imports whatever `spawned` says, the engine standing it on None; Well and Shrine kinds read from stock (recorder still reads the chance flags) |
-| 7 Planner     |       |                                                                                                                                                                    |
+| 7 Planner     | Done  | None shown Hidden in game, no map mark; anchorless hosts offer the Shrine; anchorFree copy. Recorder unchanged: no room rolls both the Well and Shrine chances     |
 | 8 Docs        |       |                                                                                                                                                                    |
