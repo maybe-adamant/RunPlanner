@@ -863,8 +863,11 @@ export interface ExecutionOverview {
         readonly rushed: boolean;
       };
     }[];
-    /** The `ChallengeSwitchBase` anchor it stands on. */
-    readonly anchorId: number;
+    /**
+     * The `ChallengeSwitchBase` anchor it stands on, or `none` where no anchor
+     * is left for it: the store exists, its object never spawns.
+     */
+    readonly anchorId: number | 'none';
   };
   readonly stygianWell?: {
     /** The initial roll's three slots. */

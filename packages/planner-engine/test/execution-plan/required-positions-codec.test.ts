@@ -29,6 +29,41 @@ describe('execution codec required positions and stock', () => {
     ).toThrow('overview.challengeSwitch.anchorId is required');
   });
 
+  it('admits a Shrine standing on None, whose store sells nothing', () => {
+    const offers = [
+      ['initial:first', 'HealBigDrop'],
+      ['initial:secondLeft', 'ShopHermesUpgrade'],
+      ['initial:secondRight', 'MaxManaDrop'],
+    ].map(([generationKey, rewardType], index) => ({
+      generationKey,
+      optionKey: rewardType,
+      rewardType,
+      slotIndex: index + 1,
+      roomDelay: 4,
+    }));
+    expect(decode({ hermesShrine: { offers, anchorId: 'none' } }).hermesShrine?.anchorId).toBe(
+      'none',
+    );
+    expect(() => decode({ hermesShrine: { offers } })).toThrow(
+      'overview.hermesShrine.anchorId is required',
+    );
+    expect(() =>
+      decode({
+        hermesShrine: {
+          offers: offers.map((offer, index) =>
+            index === 0
+              ? { ...offer, purchase: { rushed: false }, deliverySourceKey: 'source' }
+              : offer,
+          ),
+          anchorId: 'none',
+        },
+      }),
+    ).toThrow('overview.hermesShrine without its object has no purchase');
+    expect(() => decode({ purgingPool: { traits: [], anchorId: 'none' } })).toThrow(
+      'overview.purgingPool.anchorId',
+    );
+  });
+
   it("requires the Well's initial roll to stock all three slots", () => {
     expect(() => decode({ stygianWell: { anchorId: 1, offers: initialWell.slice(0, 2) } })).toThrow(
       'must stock the healing, secondLeft and secondRight slots',

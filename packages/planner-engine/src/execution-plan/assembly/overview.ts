@@ -848,23 +848,25 @@ type Unanchored<Kind extends RoomAnchorObjectKind> = Omit<
 
 /**
  * An object's publication with the anchor it stands on: stored, drawn or the
- * Well's pin. Only an over-capacity room leaves a published object no anchor,
- * which a finding blocks.
+ * Well's pin, or `none` for a Shrine no anchor is left for. Only an
+ * over-capacity room leaves a published object no anchor, which a finding
+ * blocks.
  */
-function anchored<T extends object>(
+function anchored<Kind extends RoomAnchorObjectKind, T extends object>(
   room: CanonicalAuthoredRoom,
-  object: RoomAnchorObjectKind,
+  object: Kind,
   published: T | undefined,
   anchors: ReadonlyMap<RoomAnchorObjectKind, RoomObjectAnchorPosition>,
-): (T & { readonly anchorId: number }) | undefined {
+): (T & Pick<NonNullable<ExecutionOverview[Kind]>, 'anchorId'>) | undefined {
   if (published === undefined) return undefined;
   const anchorId = anchors.get(object)?.anchorId;
-  if (anchorId === undefined || anchorId === 'none')
+  if (anchorId === undefined || (anchorId === 'none' && object !== 'hermesShrine'))
     throw new CompilerError(
       'executionCoverageMissing',
       `${room.gameName} publishes its ${object} without an anchor`,
     );
-  return Object.freeze({ ...published, anchorId });
+  return Object.freeze({ ...published, anchorId }) as T &
+    Pick<NonNullable<ExecutionOverview[Kind]>, 'anchorId'>;
 }
 
 type ResolvedEncounterCustomization = NonNullable<

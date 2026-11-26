@@ -12,6 +12,8 @@ import {
 import {
   assembleExecutionProduct,
   compileExecutionPlan,
+  decodeExecutionPlan,
+  encodeExecutionPlan,
   type ExecutionPlan,
 } from '../../src/execution-plan';
 import { simulateProjectAssembly } from '../../src/simulation';
@@ -19,7 +21,9 @@ import {
   dreamSingleQOccurrenceIds,
   dreamSingleQShrineDeliveryProject,
 } from '@run-planner/test-fixtures/dream';
+import { settleTestEdit } from '@run-planner/test-fixtures/shared';
 import {
+  loadSurfaceNOPQProject,
   oOccurrenceIds,
   placeDueHermesShrineDeliveries,
   qOccurrenceIds,
@@ -373,5 +377,44 @@ describe('dream-shrine-pending execution fixture', () => {
     expect(pendingDeliveriesAtExit(plan, boss!)).toEqual([
       { sourceKey, remainingUses: 5, dueOccurrenceId: undefined },
     ]);
+  });
+});
+
+describe('a Shrine standing on None', () => {
+  it('publishes its stock with anchor none and round-trips the wire', () => {
+    const project = loadSurfaceNOPQProject();
+    const host = createOccurrenceAddress(
+      createBiomeAddress(project.route.routeKey, 'O'),
+      oOccurrenceIds.combat01,
+    );
+    const commands = [
+      { kind: 'SetHermesShrinePresence' as const, occurrence: host, present: true },
+      ...(
+        [
+          ['first', 'HealBigDrop'],
+          ['secondLeft', 'ShopHermesUpgrade'],
+          ['secondRight', 'MaxManaDrop'],
+        ] as const
+      ).map(([slotKey, rewardType]) => ({
+        kind: 'ReplaceHermesShrineOffer' as const,
+        occurrence: host,
+        slotKey,
+        value: { rewardType },
+      })),
+    ];
+    const hidden = commands.reduce<ProjectDocument>(
+      (next, command) => settleTestEdit(next, command),
+      project,
+    );
+    const plan = compile(hidden);
+    const shrine = plan.occurrences.find((occurrence) => occurrence.id === host.occurrenceId)
+      ?.overview.hermesShrine;
+    expect(shrine?.anchorId).toBe('none');
+    expect(shrine?.offers.map((offer) => offer.rewardType)).toEqual([
+      'HealBigDrop',
+      'ShopHermesUpgrade',
+      'MaxManaDrop',
+    ]);
+    expect(decodeExecutionPlan(JSON.parse(encodeExecutionPlan(plan)))).toEqual(plan);
   });
 });

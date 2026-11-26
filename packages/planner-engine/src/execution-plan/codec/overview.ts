@@ -786,6 +786,12 @@ export function overview(value: unknown, label: string) {
             }),
           );
           if (offers.length !== 3) fail(`${label}.hermesShrine.offers must contain three offers`);
+          // `none`: the store exists without its object, so nothing is bought from it.
+          if (shrine.anchorId === 'none') {
+            if (offers.some((offer) => offer.purchase !== undefined))
+              fail(`${label}.hermesShrine without its object has no purchase`);
+            return Object.freeze({ offers, anchorId: 'none' as const });
+          }
           return Object.freeze({
             offers,
             ...anchorId(shrine, `${label}.hermesShrine`),
