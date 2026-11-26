@@ -74,14 +74,11 @@ function projectItem(
   const row = rowByKey.get(actionKey);
   const place = fieldsPlace(roomLocal, item);
   const label = itemLabel(row);
-  // Its collect row may name the reward its source fixes before the pickup's own is chosen.
-  const reward =
-    item.reward === undefined ? row?.labelParts?.reward : spawnedRewardFace(item.reward);
   return Object.freeze({
     key: semanticAddressKey(item.owner),
     actionKey,
     label,
-    ...(reward === undefined ? {} : { reward }),
+    ...(item.reward === undefined ? {} : { reward: spawnedRewardFace(item.reward) }),
     participation: item.participation,
     ...(place === undefined ? {} : { place }),
     ...(item.lockedUntil === undefined || unlocked ? {} : { locked: true as const }),
