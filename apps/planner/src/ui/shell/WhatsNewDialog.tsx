@@ -22,7 +22,9 @@ function Entry({ entry }: { readonly entry: WhatsNewEntry }) {
   const blocks = useMemo(() => parseWhatsNewMarkdown(entry.markdown), [entry.markdown]);
   return (
     <section className="whats-new-entry">
-      <h3>{entry.version ?? 'Unreleased'}</h3>
+      <h3 className="whats-new-version">
+        <span>{entry.version ?? 'Unreleased'}</span>
+      </h3>
       {blocks.map((block, index) =>
         block.kind === 'heading' ? (
           <h4 key={index}>

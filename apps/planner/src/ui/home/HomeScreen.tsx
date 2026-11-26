@@ -84,7 +84,15 @@ function AboutPopover({
                   {buildIdentity.version}
                   {onShowWhatsNew === undefined ? null : (
                     <Popover.Close asChild>
-                      <button className="about-whats-new" onClick={onShowWhatsNew} type="button">
+                      <button
+                        className="quiet-action action-compact dialog-launcher about-whats-new"
+                        onClick={onShowWhatsNew}
+                        type="button"
+                      >
+                        <svg aria-hidden="true" className="action-icon" viewBox="0 0 16 16">
+                          <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6Z" />
+                          <path d="M13 1.75v2.5M11.75 3h2.5" />
+                        </svg>
                         What's new
                       </button>
                     </Popover.Close>
