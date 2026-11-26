@@ -21,9 +21,11 @@ import {
 } from '@run-planner/test-fixtures/underworld';
 import { loadSurfaceNOPQProject, pOccurrenceId } from '@run-planner/test-fixtures/surface';
 import {
+  loadNemesisFieldsCheckpoint,
   loadUnderworldWorldShopTravelDealCheckpoint,
   loadUnderworldZagreusContractCheckpoint,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
+import { loadSurfaceNOPQCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 import { renderOccurrenceWorkbench, renderWorkspace } from '@planner-test/support/biome-workbench';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import {
@@ -31,7 +33,7 @@ import {
   openRoomTab,
   reachedAnomalyProject,
 } from '@planner-test/support/occurrence-workbench';
-import { saveStaged, takeLive } from '@planner-test/support/live-row';
+import { liveRow, saveStaged, takeLive } from '@planner-test/support/live-row';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
 
 afterEach(() => cleanup());
@@ -69,6 +71,16 @@ const marks = () =>
     (mark) =>
       `${mark.getAttribute('aria-label')}${mark.querySelector('.room-map-door-face') === null ? '' : ' [face]'}`,
   );
+
+/** The marks circled as interactable at the moment shown. */
+const circled = () =>
+  [...map().querySelectorAll<HTMLElement>('[data-interactable]')].map((mark) =>
+    mark.getAttribute('aria-label'),
+  );
+const keyNames = () =>
+  within(map())
+    .getAllByRole('listitem')
+    .map((item) => item.textContent);
 
 const timelineRows = () => [
   ...screen
@@ -292,5 +304,42 @@ describe('room map hotspots', () => {
     expect(
       fromLive.marks.some((mark) => mark.startsWith('Door 1') && mark.endsWith('[face]')),
     ).toBe(true);
+  });
+
+  it('circles exactly what the live row offers now, never a door', () => {
+    renderOccurrenceWorkbench(
+      withoutRoomActionOrder(loadNemesisFieldsCheckpoint(), 'H', 'golden-h-combat05', 4),
+      'Underworld',
+      'H',
+      occurrenceById('golden-h-combat05'),
+    );
+    openRoomTab('Room Timeline');
+    const offered = within(liveRow())
+      .getAllByRole('button')
+      .map((chip) => chip.getAttribute('aria-label'));
+    expect(offered.length).toBeGreaterThan(0);
+    expect(circled().sort()).toEqual(offered.sort());
+    expect(map().querySelector('.room-map-door[data-interactable]')).toBeNull();
+    expect(keyNames()).toContain('Interactable');
+    // The Overview's map stands before anything is done: nothing circled, no key entry.
+    openRoomTab('Room Overview');
+    expect(circled()).toEqual([]);
+    expect(keyNames()).not.toContain('Interactable');
+  });
+
+  it('circles at an earlier moment the thing its next row acts on, and only then', async () => {
+    const view = renderOccurrenceWorkbench(
+      loadSurfaceNOPQCheckpoint(),
+      'Surface',
+      'N',
+      occurrenceById('surface-n-combat05'),
+    );
+    openRoomTab('Room Timeline');
+    // Left with every row done: nothing stands to be done, side doors included.
+    expect(circled()).toEqual([]);
+    expect(keyNames()).not.toContain('Interactable');
+    await selectMoment(view.user, 'At: Encounter ended');
+    expect(circled()).toEqual(['Hermes']);
+    expect(keyNames()).toContain('Interactable');
   });
 });

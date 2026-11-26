@@ -649,8 +649,14 @@ moment. From the entry on she stands somewhere at every moment: in a fight and
 after a boss's defeat she keeps her last spot, drawn as assumed; once the room is
 left she is undrawn. A spot the game picks
 by Melinoë's live position or at random is the engine's stable stand-in, drawn as
-assumed; the key names the assumed style only while one is drawn. The application
-looks moments up by the Timeline's own entries and holds no chronology of its own.
+assumed; the key names the assumed style only while one is drawn. A thing the
+player can interact with at the moment wears one ring, whatever its kind, so what
+blends into the room art stays findable: what the gap after the moment offers (the
+live row's own at the frontier) and the thing the row standing right after that
+gap acts on. The ways out (doors, the Chaos gate, the Contract door, side doors,
+the Ship wheel and its offers), a Fields cage's own mark, the entry and Melinoë
+are never ringed; the key names the ring while one is drawn, and the Overview
+rings nothing. The application looks moments up by the Timeline's own entries and holds no chronology of its own.
 
 A label is the action's verb (Buy for paid World Shop, Shrine and Well items
 and refills, Rush for a bought Shrine item's rush, Collect for pickups including

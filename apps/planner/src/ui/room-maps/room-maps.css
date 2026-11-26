@@ -13,6 +13,8 @@
   /* Cocoons (G) never share a map with Fields cages, so they share its cyan. */
   --legend-cocoon: #00e5ff;
   --legend-pickup: #e8e4da;
+  /* What can be interacted with at the moment shown, whatever its kind. */
+  --legend-interactable: #8ff0ff;
   /* How fast a Hub combat room's fight clears, apart from the exit ring and the white numbers. */
   --rating-fast: #4bb36f;
   --rating-average: #8f8c99;
@@ -464,6 +466,11 @@
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 70%));
+}
+
+/* A live thing the player can interact with at the moment shown wears its ring visibly. */
+.room-map-point[data-point='live'][data-interactable] {
+  border-color: var(--legend-interactable);
 }
 
 /* A free point numbered while a Fields slot is placed; one the slot cannot take dims. */
@@ -1005,6 +1012,10 @@ button.room-map-door[aria-disabled='true'] {
 }
 
 /* The entry's door: an exit ring in the entry's band, holding the entry's arrow. */
+.room-map-legend > li[data-kind='interactable'] > .room-map-legend-swatch {
+  border-color: var(--legend-interactable);
+}
+
 .room-map-legend > li[data-kind='entryExit'] > .room-map-legend-swatch {
   display: grid;
   width: 14px;

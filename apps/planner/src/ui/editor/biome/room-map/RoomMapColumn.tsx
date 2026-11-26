@@ -87,6 +87,7 @@ export function RoomMapColumn({
   gameName,
   heroSideDoor,
   hotspot,
+  interactable,
   live,
   markHotspot,
   map,
@@ -139,6 +140,8 @@ export function RoomMapColumn({
   readonly hotspot?: (
     thing: WorkspaceLiveMapThing,
   ) => ((trigger: ReactElement) => ReactNode) | undefined;
+  /** Whether the player can interact with a live thing at the moment shown: it wears a ring. */
+  readonly interactable?: ((thing: WorkspaceLiveMapThing) => boolean) | undefined;
   /** The wheel's active offers, shown instead of the doors: one on the wheel, two on its sides. */
   readonly wheelChips?: readonly DoorChip[] | undefined;
   readonly gameName: string;
@@ -263,6 +266,7 @@ export function RoomMapColumn({
             chaos={markers.chaosGate !== undefined || chaosPoints.length > 0}
             entryAtDoor={entryAtDoor}
             {...(exits === undefined ? {} : { exits: { ...exits, doors } })}
+            interactable={interactable !== undefined && (live?.things.some(interactable) ?? false)}
             markers={markers}
             wheel={
               exits === undefined
@@ -314,6 +318,7 @@ export function RoomMapColumn({
               const face = liveFace(thing, icon);
               const point = {
                 'data-occupied': true,
+                'data-interactable': interactable?.(thing) === true || undefined,
                 'data-point': 'live',
                 'data-world': isWorldArtwork(icon) || undefined,
                 style: position(roomMapPlace(thing.spot, calibration, shownFlip)),

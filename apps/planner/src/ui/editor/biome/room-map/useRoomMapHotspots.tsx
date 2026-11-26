@@ -40,6 +40,13 @@ export function useRoomMapHotspots({
   readonly hotspot: (
     thing: WorkspaceLiveMapThing,
   ) => ((trigger: ReactElement) => ReactNode) | undefined;
+  /**
+   * Whether the player can interact with the thing at the moment: the gap after it offers the
+   * thing a verb, as the live row does at the frontier, or the row standing right after that gap
+   * acts on it. The map's own marks (the wheel, a bare Fields cage) are drawn by the map and
+   * never count.
+   */
+  readonly interactable: (thing: WorkspaceLiveMapThing) => boolean;
   /** What the moment lets one door do from its mark: unlock it, or press a reroll of it. */
   readonly doorActions: (door: { readonly exitKey: string; readonly label: string }) => ReactNode[];
   readonly announcement: string;
@@ -103,6 +110,7 @@ export function useRoomMapHotspots({
         : (live.gaps.find((candidate) => candidate.index === gap)?.items ?? []);
     return {
       gap,
+      frontier: live.frontier,
       at: {
         kind: 'gap' as const,
         index: gap,
@@ -116,20 +124,25 @@ export function useRoomMapHotspots({
       }),
     };
   }, [live, gap, row, momentKey]);
+  // What the gap after the moment offers for the thing: the live row's own at the frontier.
+  const offers = (thing: WorkspaceLiveMapThing): boolean => {
+    const verbs = thing.verbs;
+    const item = verbs === undefined ? undefined : position?.items.get(verbs.item);
+    return (
+      item !== undefined &&
+      (verbs?.acts === undefined
+        ? item.verbs.length > 0
+        : item.verbs.some((verb) => verb.acts === verbs.acts))
+    );
+  };
   const hotspot = (thing: WorkspaceLiveMapThing) => {
     const verbs = thing.verbs;
     const restock = restockOf(thing);
     if (position === undefined || verbs === undefined) return undefined;
-    const item = position.items.get(verbs.item);
     // The moment's own row reopens its decision on the thing it acts on; any other mark the
     // moment offers nothing for opens nothing.
     const own = row !== undefined && verbs.rows.includes(row);
-    const offered =
-      own ||
-      (item !== undefined &&
-        (verbs.acts === undefined
-          ? item.verbs.length > 0
-          : item.verbs.some((verb) => verb.acts === verbs.acts)));
+    const offered = own || offers(thing);
     if (!offered && restock === undefined) return undefined;
     const footer = own ? removeRow(row) : undefined;
     return (trigger: ReactElement): ReactNode => (
@@ -228,5 +241,13 @@ export function useRoomMapHotspots({
       }),
     ];
   };
-  return { hotspot, doorActions, announcement };
+  // Before the frontier, the row standing right after the gap acts on its thing there too.
+  const standing =
+    position === undefined || position.gap >= position.frontier
+      ? undefined
+      : actions?.rows.find((candidate) => candidate.rank === position.gap + 1)?.key;
+  const interactable = (thing: WorkspaceLiveMapThing) =>
+    thing.ownMark !== true &&
+    (offers(thing) || (standing !== undefined && thing.verbs?.rows.includes(standing) === true));
+  return { hotspot, interactable, doorActions, announcement };
 }

@@ -393,6 +393,7 @@ export function RoomMapLegend({
   chaos,
   entryAtDoor,
   exits,
+  interactable = false,
   markers,
   wheel = false,
 }: {
@@ -402,6 +403,8 @@ export function RoomMapLegend({
   readonly entryAtDoor?: number | undefined;
   /** The ways out as the Timeline opens them; absent, the Overview's shut exits. */
   readonly exits?: RoomMapExitMarkers | undefined;
+  /** Whether a live thing on the map can be interacted with at the moment shown. */
+  readonly interactable?: boolean;
   readonly markers: RoomMapMarkers;
   /** Whether the map shows the Ship wheel or its offers. */
   readonly wheel?: boolean;
@@ -418,6 +421,7 @@ export function RoomMapLegend({
     ...(markers.anchors.length > 0 ? (['anchor'] as const) : []),
     ...(markers.fieldsCagePoints.length > 0 ? (['cage'] as const) : []),
     ...(markers.fieldsOptionalPoints.length > 0 ? (['pickup'] as const) : []),
+    ...(interactable ? (['interactable'] as const) : []),
   ];
   if (kinds.length === 0) return null;
   const names = {
@@ -431,6 +435,7 @@ export function RoomMapLegend({
     anchor: 'Object',
     cage: 'Cage',
     pickup: 'Pickup',
+    interactable: 'Interactable',
   } as const;
   return (
     <RoomMapKey
