@@ -179,6 +179,11 @@ export interface WorkspaceRoomActionRow {
    */
   readonly madeBy?: {
     readonly label: string;
+    /**
+     * What made the pickup when something stands between it and the creator's action (a trait,
+     * Sea Star, the Artificer, Gold Gold Gold's Echo); absent where the action made it itself.
+     */
+    readonly source?: string;
     /** The creator's row in this room; absent for one in another room. */
     readonly rowKey?: string;
     /**

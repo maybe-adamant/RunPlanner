@@ -23,7 +23,8 @@ export interface MadeBy {
 }
 
 /**
- * A created pickup's own chip, hinting what made it: it reopens the creator's decision at the
+ * A created pickup's own chip, hinting the source that made it where one stands between it and
+ * its creator's action: it reopens the creator's decision at the
  * step that made the pickup, or, where no step did or the creator is in another room, focuses the
  * creator's row.
  */
@@ -47,7 +48,11 @@ export function MadeByChip({
   const edited = useTimelineVerbApplied({ kind: 'row', rowKey: rowKey ?? '' });
   const chip = (onClick?: (target: HTMLElement) => void) => (
     <button
-      {...hintProps(`Made by ${madeBy.label}`, undefined, label)}
+      {...hintProps(
+        madeBy.source === undefined ? undefined : `Made by ${madeBy.source}`,
+        undefined,
+        label,
+      )}
       aria-label={label}
       className={`${className} timeline-made-by`}
       {...(onClick === undefined ? {} : { onClick: (event) => onClick(event.currentTarget) })}

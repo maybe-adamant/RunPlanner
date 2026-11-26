@@ -4,7 +4,10 @@ import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { WorkspaceOccurrenceWorkbenchNode } from '@planner/projections/structured-workspace';
-import { loadSurfaceShrineTravelDealCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
+import {
+  loadSurfaceNQuickBuckCheckpoint,
+  loadSurfaceShrineTravelDealCheckpoint,
+} from '@run-planner/test-fixtures/checkpoints/surface';
 import {
   loadNemesisPomSeaStarCheckpoint,
   loadUnderworldWorldShopTravelDealCheckpoint,
@@ -31,14 +34,33 @@ function roomRows(
 const actionRow = (key: string): HTMLElement =>
   document.querySelector<HTMLElement>(`[data-room-action-key="${CSS.escape(key)}"]`)!;
 
-/** The created pickup's own chip on its row: the one control hinting what made it. */
-const madeByChip = (rowKey: string, creator: string): HTMLElement => {
+/**
+ * The created pickup's own chip on its row: it hints the source that made the pickup, or nothing
+ * where its creator's action made it itself.
+ */
+const madeByChip = (rowKey: string, source: string | null): HTMLElement => {
   const chip = actionRow(rowKey).querySelector<HTMLElement>('.timeline-made-by');
-  expect(chip?.getAttribute('data-hint')).toBe(`Made by ${creator}`);
+  expect(chip?.getAttribute('data-hint')).toBe(source === null ? null : `Made by ${source}`);
   return chip!;
 };
 
 describe('a created pickup’s made-by chip', () => {
+  it('names the trait that made a pickup and leads to the row whose pick holds it', async () => {
+    const view = renderOccurrenceWorkbench(
+      loadSurfaceNQuickBuckCheckpoint(),
+      'Surface',
+      'N',
+      occurrenceById('surface-n-opening'),
+    );
+    openRoomTab('Room Timeline');
+    const rows = roomRows(view, 'Surface', 'N', 'surface-n-opening');
+    const gold = rows.find((row) => row.sourceFamily?.kind === 'trait' && !row.stale)!;
+    const hermes = rows.find((row) => row.key === gold.madeBy?.rowKey)!;
+    expect(gold.madeBy?.source).toBe('Quick Buck');
+    await view.user.click(madeByChip(gold.key, 'Quick Buck'));
+    expect(document.activeElement).toBe(actionRow(hermes.key));
+  });
+
   it('reopens a Sea Star copy’s source at its verbs, and leads that Pom to Nemesis’s row', async () => {
     const view = renderOccurrenceWorkbench(
       authorLegalPomResolutions(loadNemesisPomSeaStarCheckpoint()),
@@ -57,12 +79,12 @@ describe('a created pickup’s made-by chip', () => {
     expect(copy.madeBy).toMatchObject({ rowKey: original.key, stage: 'verbs' });
     // The visible link line is gone: the chip carries it.
     expect(screen.queryByRole('button', { name: /^Made by / })).toBeNull();
-    await view.user.click(madeByChip(copy.key, original.label));
+    await view.user.click(madeByChip(copy.key, 'Sea Star'));
     const picker = await screen.findByRole('dialog', { name: original.label });
     expect(within(picker).getByRole('option', { name: /\+ Sea Star/ })).toBeTruthy();
     await view.user.keyboard('{Escape}');
-    // No step of Nemesis's made her Pom: its chip focuses her row.
-    await view.user.click(madeByChip(original.key, talk.shownLabel ?? talk.label));
+    // Talking to Nemesis made her Pom itself: no hint, and its chip focuses her row.
+    await view.user.click(madeByChip(original.key, null));
     expect(document.activeElement).toBe(actionRow(talk.key));
   });
 
@@ -83,11 +105,11 @@ describe('a created pickup’s made-by chip', () => {
     // A standing rush has no restock step: both chips focus its row.
     expect(refill.madeBy?.stage).toBeUndefined();
     expect(rows.filter((row) => row.madeBy !== undefined)).toHaveLength(2);
-    const creator = rush.shownLabel ?? rush.label;
-    await view.user.click(madeByChip(delivery.key, creator));
+    // The rush made both itself: neither chip hints.
+    await view.user.click(madeByChip(delivery.key, null));
     expect(document.activeElement).toBe(actionRow(rush.key));
     (document.body as HTMLElement).focus();
-    await view.user.click(madeByChip(refill.key, creator));
+    await view.user.click(madeByChip(refill.key, null));
     expect(document.activeElement).toBe(actionRow(rush.key));
   });
 
@@ -105,7 +127,7 @@ describe('a created pickup’s made-by chip', () => {
     expect(purchase.travelDealLine?.kind).toBe('worldShop');
     // The restock is its own decision, no step of the purchase: the chip focuses its row.
     expect(refill.madeBy?.stage).toBeUndefined();
-    await view.user.click(madeByChip(refill.key, purchase.shownLabel ?? purchase.label));
+    await view.user.click(madeByChip(refill.key, null));
     expect(document.activeElement).toBe(actionRow(purchase.key));
   });
 });

@@ -14,6 +14,7 @@ import {
   sitesWithNemesisResultPickups,
   stygianWellGenerationItemKey,
   stygianWellGenerationTwistResultKey,
+  type AcquisitionEntrySourceFamily,
   type EncounterPhaseAddress,
   type OccurrenceAddress,
   type RoomOccurrence,
@@ -55,6 +56,7 @@ import type {
   WorkspaceRoomActionRow,
   WorkspaceRoomActions,
   WorkspaceFountainRarityControl,
+  WorkspaceSpawnSource,
 } from '../contracts/timeline';
 import type { WorkspaceRoomFeature } from '../contracts/features';
 import type { WorkspaceMarkerDestinationEmitter } from '../navigation/marker-builder';
@@ -1081,10 +1083,17 @@ function rowsWithCreators(
 ): readonly WorkspaceRoomActionRow[] {
   const rowByKey = new Map(rows.map((row) => [row.key, row]));
   const creatorKey = new Map<string, string>();
+  const sourceOf = new Map<string, WorkspaceSpawnSource>();
   for (const spawn of spawned.actionSpawns)
     for (const group of spawn.groups)
-      for (const item of group.items) creatorKey.set(item.actionKey, spawn.sourceActionKey);
-  for (const copy of spawned.copies) creatorKey.set(copy.item.actionKey, copy.sourceActionKey);
+      for (const item of group.items) {
+        creatorKey.set(item.actionKey, spawn.sourceActionKey);
+        if (group.source !== undefined) sourceOf.set(item.actionKey, group.source);
+      }
+  for (const copy of spawned.copies) {
+    creatorKey.set(copy.item.actionKey, copy.sourceActionKey);
+    sourceOf.set(copy.item.actionKey, copy.source);
+  }
   const restockedBy = new Map(
     rows.flatMap((row) =>
       row.travelDealLine === undefined ? [] : [[row.travelDealLine.kind, row] as const],
@@ -1109,9 +1118,13 @@ function rowsWithCreators(
   const inRoom = (
     creator: WorkspaceRoomActionRow,
     stage: NonNullable<WorkspaceRoomActionRow['madeBy']>['stage'],
+    source?: WorkspaceSpawnSource,
   ): NonNullable<WorkspaceRoomActionRow['madeBy']> =>
     Object.freeze({
       label: creator.shownLabel ?? creator.label,
+      ...(source === undefined || !sourceStandsBetween(source.family)
+        ? {}
+        : { source: source.name }),
       rowKey: creator.key,
       owner: creator.address,
       ...(stage === undefined ? {} : { stage }),
@@ -1134,7 +1147,8 @@ function rowsWithCreators(
   const madeBy = (row: WorkspaceRoomActionRow): WorkspaceRoomActionRow['madeBy'] => {
     const spawner = creatorKey.get(row.key);
     const creator = spawner === undefined ? undefined : rowByKey.get(spawner);
-    if (creator !== undefined && creator.key !== row.key) return inRoom(creator, stageOf(row));
+    if (creator !== undefined && creator.key !== row.key)
+      return inRoom(creator, stageOf(row), sourceOf.get(row.key));
     const line = restockLine(row);
     const purchase = line === undefined ? undefined : restockedBy.get(line);
     // The restock is its own decision, on the purchase's Restock line.
@@ -1162,6 +1176,30 @@ function rowsWithCreators(
       return creator === undefined ? row : Object.freeze({ ...row, madeBy: creator });
     }),
   );
+}
+
+/**
+ * Whether something stands between a pickup and the action that created it: a selected trait,
+ * Sea Star's copy, the Artificer's conversion or Gold Gold Gold's duplicate. Otherwise the
+ * action made it itself: talking to Echo, Eris or Nemesis, Heracles's fight, a switch's claim,
+ * the Shrine purchase that delivers or the Travel Deal purchase that restocks.
+ */
+function sourceStandsBetween(family: AcquisitionEntrySourceFamily): boolean {
+  switch (family.kind) {
+    case 'trait':
+    case 'seaStar':
+    case 'artificer':
+      return true;
+    case 'echo':
+      return family.effect === 'doubleShop';
+    case 'nemesisEvent':
+    case 'erisGift':
+    case 'heraclesBounty':
+    case 'challengeSwitch':
+    case 'hermesShrineDelivery':
+    case 'shopTravelDealRefill':
+      return false;
+  }
 }
 
 /** A whole gold number; a balance below zero takes the typographic minus. */

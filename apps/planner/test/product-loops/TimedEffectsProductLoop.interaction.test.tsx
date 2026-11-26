@@ -80,17 +80,15 @@ it('preserves scheduled timed choices through an equivalent room picker edit and
   expect(history.past).toHaveLength(1);
   act(() => application.store.dispatch(semanticOwnerNavigated(owner)));
   await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
-  // The delivery keeps its timeline row; its chip's one hint names the Shrine that made it.
+  // The delivery keeps its timeline row; the Shrine purchase made it itself, so its chip has no hint.
   const delivery = document.querySelector<HTMLElement>(
     '[data-room-action-key*="hermesShrineDelivery"]',
   );
   if (delivery === null) throw new Error('delivery row missing');
   expect(within(delivery).getByRole('button', { name: /^Reorder Collect / })).toBeTruthy();
-  const origin = [...delivery.querySelectorAll<HTMLElement>('[data-hint]')].filter((element) =>
-    element.dataset.hint?.includes('Hermes Shrine'),
-  );
-  expect(origin).toHaveLength(1);
-  expect(origin[0]!.dataset.hint).toBe('Made by Hermes Shrine');
+  const chip = delivery.querySelector<HTMLElement>('.timeline-made-by');
+  expect(chip).not.toBeNull();
+  expect(chip!.dataset.hint).toBeUndefined();
   await view.user.click(screen.getByRole('button', { name: 'Undo' }));
   expect(application.store.getState().projectWorkspace.history!.present).toBe(project);
   application.dispose();

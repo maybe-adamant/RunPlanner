@@ -699,10 +699,11 @@ describe('Hermes Shrine workbench', () => {
     );
     await view.user.click(screen.getByRole('tab', { name: /Timeline$/ }));
     await takeLive(view.user, 'Big Heal', 'Collect');
-    // The delivery's own chip leads to its purchase.
+    // The delivery's own chip leads to its purchase, which made it itself: no hint.
     const chip = await waitFor(() => {
       const found = timelineRow('Collect Big Heal').querySelector<HTMLElement>('.timeline-made-by');
-      expect(found?.getAttribute('data-hint')).toBe('Made by Hermes Shrine');
+      expect(found).not.toBeNull();
+      expect(found!.hasAttribute('data-hint')).toBe(false);
       return found!;
     });
     await view.user.click(chip);
