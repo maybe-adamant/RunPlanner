@@ -106,7 +106,7 @@ export function App({
   slotRebuild,
   selectStructuredWorkspace,
 }: AppProps) {
-  const scale = useAppScale(appScalePreference);
+  useAppScale(appScalePreference);
   const project = useAppSelector(selectPresentProject);
   const view = useAppSelector((state) => state.librarySession.view);
   const dispatch = useAppDispatch();
@@ -220,7 +220,6 @@ export function App({
               recording={recording}
               releaseUpdates={releaseUpdates}
               routes={editorNavigation.routes.values}
-              scale={scale}
               slotRebuild={slotRebuild}
               tab={view.kind === 'home' ? view.tab : 'library'}
             />

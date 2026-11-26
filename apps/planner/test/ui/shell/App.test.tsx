@@ -85,7 +85,8 @@ describe('App', () => {
     expect(markup).toContain('aria-current="page"');
     expect(markup).toContain('>Library</button>');
     expect(markup).toContain('>Game</button>');
-    expect(markup).toContain('>Settings</button>');
+    // Settings holds recording's settings, so it needs a record host.
+    expect(markup).not.toContain('>Settings</button>');
     expect(markup).toContain('About</button>');
     expect(markup).not.toContain('What’s new');
     expect(markup).not.toContain('aria-label="Plan name"');

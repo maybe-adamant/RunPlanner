@@ -9,16 +9,6 @@ import {
 
 /** The supported scales; every layout is checked at each of them. */
 const scaleLevels = [80, 90, 100, 110, 125, 150] as const;
-const minimumScale = Math.min(...scaleLevels);
-const maximumScale = Math.max(...scaleLevels);
-
-export interface AppScale {
-  readonly percent: number;
-  readonly canShrink: boolean;
-  readonly canGrow: boolean;
-  step(direction: 1 | -1): void;
-  reset(): void;
-}
 
 /** The supported level closest to a scale, as for one saved before the levels were fixed. */
 function nearestLevel(percent: number): number {
@@ -32,7 +22,8 @@ function clampedStep(current: number, direction: number): number {
   return scaleLevels[Math.max(0, Math.min(scaleLevels.length - 1, index + direction))]!;
 }
 
-export function useAppScale(preference?: AppScalePreference): AppScale {
+/** Applies the saved app scale and its keyboard and wheel shortcuts, saving each change. */
+export function useAppScale(preference?: AppScalePreference): void {
   const [percent, setPercent] = useState(() => {
     const saved = preference?.read();
     return saved === undefined || !Number.isFinite(saved) || saved <= 0 ? 100 : nearestLevel(saved);
@@ -77,12 +68,4 @@ export function useAppScale(preference?: AppScalePreference): AppScale {
       globalThis.removeEventListener('wheel', wheel, { capture: true });
     };
   }, []);
-
-  return {
-    percent,
-    canShrink: percent > minimumScale,
-    canGrow: percent < maximumScale,
-    step: (direction) => setPercent((current) => clampedStep(current, direction)),
-    reset: () => setPercent(100),
-  };
 }

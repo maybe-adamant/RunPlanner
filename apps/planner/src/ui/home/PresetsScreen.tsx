@@ -197,8 +197,8 @@ function PresetList({
   );
 }
 
-/** Settings' Presets: the planner's Arcana and Vow presets, which the editor's pickers offer. */
-export function LoadoutPresetsSettings({ catalog }: { readonly catalog: Catalog }) {
+/** Home's Presets: the planner's Arcana and Vow presets, which the editor's pickers offer. */
+export function PresetsScreen({ catalog }: { readonly catalog: Catalog }) {
   const { controller, snapshot } = useLoadoutPresets();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [renaming, setRenaming] = useState<{
@@ -218,57 +218,58 @@ export function LoadoutPresetsSettings({ catalog }: { readonly catalog: Catalog 
     setDeleted((previous) => ({ ...target, index, notice: (previous?.notice ?? 0) + 1 }));
   };
   return (
-    <section aria-labelledby="settings-presets-title" className="home-panel home-card">
-      <h3 className="home-panel-title" id="settings-presets-title">
-        Presets
-      </h3>
-      {snapshot.dropped === 0 ? null : (
-        <p className="home-problem" role="status">
-          Some presets had unknown cards or Vows; those were removed.
-        </p>
-      )}
-      <PresetList
-        kind="arcana"
-        onAdd={() => setEditing({ kind: 'arcana', preset: null })}
-        onDelete={(id) => {
-          const preset = snapshot.arcana.find((entry) => entry.id === id);
-          if (preset !== undefined) remove({ kind: 'arcana', preset });
-        }}
-        onEdit={(id) =>
-          setEditing({
-            kind: 'arcana',
-            preset: snapshot.arcana.find((entry) => entry.id === id) ?? null,
-          })
-        }
-        onRename={(id, name) => setRenaming({ kind: 'arcana', id, name })}
-        rows={snapshot.arcana.map((preset) => ({
-          id: preset.id,
-          name: preset.name,
-          summary: describeArcanaPreset(catalog, preset),
-        }))}
-        title="Arcana"
-      />
-      <PresetList
-        kind="vows"
-        onAdd={() => setEditing({ kind: 'vows', preset: null })}
-        onDelete={(id) => {
-          const preset = snapshot.vows.find((entry) => entry.id === id);
-          if (preset !== undefined) remove({ kind: 'vows', preset });
-        }}
-        onEdit={(id) =>
-          setEditing({
-            kind: 'vows',
-            preset: snapshot.vows.find((entry) => entry.id === id) ?? null,
-          })
-        }
-        onRename={(id, name) => setRenaming({ kind: 'vows', id, name })}
-        rows={snapshot.vows.map((preset) => ({
-          id: preset.id,
-          name: preset.name,
-          summary: describeVowPreset(catalog, preset),
-        }))}
-        title="Vows"
-      />
+    <section aria-label="Presets" className="home-page">
+      <div className="home-settings">
+        <div className="home-panel home-card">
+          {snapshot.dropped === 0 ? null : (
+            <p className="home-problem" role="status">
+              Some presets had unknown cards or Vows; those were removed.
+            </p>
+          )}
+          <PresetList
+            kind="arcana"
+            onAdd={() => setEditing({ kind: 'arcana', preset: null })}
+            onDelete={(id) => {
+              const preset = snapshot.arcana.find((entry) => entry.id === id);
+              if (preset !== undefined) remove({ kind: 'arcana', preset });
+            }}
+            onEdit={(id) =>
+              setEditing({
+                kind: 'arcana',
+                preset: snapshot.arcana.find((entry) => entry.id === id) ?? null,
+              })
+            }
+            onRename={(id, name) => setRenaming({ kind: 'arcana', id, name })}
+            rows={snapshot.arcana.map((preset) => ({
+              id: preset.id,
+              name: preset.name,
+              summary: describeArcanaPreset(catalog, preset),
+            }))}
+            title="Arcana"
+          />
+          <PresetList
+            kind="vows"
+            onAdd={() => setEditing({ kind: 'vows', preset: null })}
+            onDelete={(id) => {
+              const preset = snapshot.vows.find((entry) => entry.id === id);
+              if (preset !== undefined) remove({ kind: 'vows', preset });
+            }}
+            onEdit={(id) =>
+              setEditing({
+                kind: 'vows',
+                preset: snapshot.vows.find((entry) => entry.id === id) ?? null,
+              })
+            }
+            onRename={(id, name) => setRenaming({ kind: 'vows', id, name })}
+            rows={snapshot.vows.map((preset) => ({
+              id: preset.id,
+              name: preset.name,
+              summary: describeVowPreset(catalog, preset),
+            }))}
+            title="Vows"
+          />
+        </div>
+      </div>
       {editing === null ? null : (
         <PresetEditorDialog
           catalog={catalog}

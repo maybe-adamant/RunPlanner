@@ -24,12 +24,12 @@ function presets(stored: object | null) {
   );
 }
 
-async function openSettings(controller: ReturnType<typeof presets>) {
+async function openPresets(controller: ReturnType<typeof presets>) {
   const rendered = renderPlannerForInteraction({
     startWithProject: false,
     loadoutPresets: controller,
   });
-  await rendered.user.click(await screen.findByRole('button', { name: 'Settings' }));
+  await rendered.user.click(await screen.findByRole('button', { name: 'Presets' }));
   return rendered;
 }
 
@@ -39,7 +39,7 @@ const names = (name: 'Arcana' | 'Vows') =>
     .getAllByRole('listitem')
     .map((row) => row.querySelector('.preset-row-name')?.textContent);
 
-describe('Settings presets', () => {
+describe('Presets screen', () => {
   afterEach(cleanup);
 
   it('adds, edits and renames a preset on the same boards the editor uses', async () => {
@@ -47,10 +47,8 @@ describe('Settings presets', () => {
       arcana: [{ id: 'a', name: 'Arcana preset', cardKeys: [] }],
       vows: [],
     });
-    const { user } = await openSettings(controller);
+    const { user } = await openPresets(controller);
     expect(screen.getByText('No presets yet.')).toBeTruthy();
-    // Settings no longer repeats the version, which About shows.
-    expect(screen.queryByText(/^Run Planner /)).toBeNull();
 
     await user.click(screen.getAllByRole('button', { name: 'Add preset' })[0]!);
     let dialog = screen.getByRole('dialog', { name: 'New Arcana preset' });
@@ -105,7 +103,7 @@ describe('Settings presets', () => {
         { id: 'c', name: 'Third', ranks: {} },
       ],
     });
-    const { user } = await openSettings(controller);
+    const { user } = await openPresets(controller);
     await user.click(screen.getByRole('button', { name: 'Delete Second' }));
     expect(names('Vows')).toEqual(['First', 'Third']);
     const notice = await screen.findByText('Deleted preset “Second”');
@@ -118,7 +116,7 @@ describe('Settings presets', () => {
   });
 
   it('says when stored presets named cards or Vows the planner does not know', async () => {
-    await openSettings(
+    await openPresets(
       presets({ arcana: [{ id: 'a', name: 'Old', cardKeys: ['RetiredCard'] }], vows: [] }),
     );
     expect(screen.getByText(/unknown cards or Vows; those were removed/)).toBeTruthy();

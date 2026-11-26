@@ -728,25 +728,6 @@ button.home-slot-name {
   font-size: 0.8rem;
 }
 
-.home-stepper {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-}
-
-.home-stepper-value {
-  min-width: 3.5rem;
-  color: #d7d2ca;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  text-align: center;
-}
-
-.home-stepper .text-action {
-  margin-left: 8px;
-}
-
 /* Editor header: Home and status start it, the plan name is centred, history and send end it. */
 .app-header.editor-header {
   display: grid;

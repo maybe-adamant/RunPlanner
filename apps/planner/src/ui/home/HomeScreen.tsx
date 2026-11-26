@@ -19,12 +19,13 @@ import type { ProjectOperations } from '@planner/workspace/projectOperations';
 import type { RecordingController } from '@planner/workspace/run-recording/recordingController';
 import type { SlotRebuildController } from '@planner/workspace/slotRebuild';
 import { hintProps } from '@planner/ui/controls/hint';
+import { useLoadoutPresets } from '../shell/loadoutPresetsContext';
 import { BugReportDialog } from '../shell/BugReportDialog';
 import { CatalogScreen } from './CatalogScreen';
 import { ReleaseUpdateCheck } from '../shell/ReleaseUpdates';
-import type { AppScale } from '../shell/useAppScale';
 import { GameScreen } from './GameScreen';
 import { LibraryScreen } from './LibraryScreen';
+import { PresetsScreen } from './PresetsScreen';
 import { RecentRunsScreen } from './RecentRunsScreen';
 import { RecordingControl } from './RecordingControl';
 import { SettingsScreen } from './SettingsScreen';
@@ -42,6 +43,7 @@ const TABS: readonly { readonly tab: HomeTab; readonly label: string }[] = [
   { tab: 'catalog', label: 'Catalog' },
   { tab: 'runs', label: 'Recent runs' },
   { tab: 'game', label: 'Game' },
+  { tab: 'presets', label: 'Presets' },
   { tab: 'settings', label: 'Settings' },
 ];
 
@@ -173,7 +175,6 @@ export function HomeScreen({
   recording,
   releaseUpdates,
   routes,
-  scale,
   slotRebuild,
   tab,
   notices,
@@ -191,7 +192,6 @@ export function HomeScreen({
   readonly recording: RecordingController | undefined;
   readonly releaseUpdates: ReleaseUpdateController | undefined;
   readonly routes: readonly RouteEditorNavigation[];
-  readonly scale: AppScale;
   readonly slotRebuild: SlotRebuildController | undefined;
   readonly tab: HomeTab;
   /** The app's notices, shown under Home's header. */
@@ -203,10 +203,17 @@ export function HomeScreen({
   const snapshot = useGameStatusSnapshot(gameStatus);
   const index = useLibrarySlotLinks(operations, gameStatus);
   useLibraryRescan(index.refresh, tab === 'library' || tab === 'catalog' || tab === 'runs');
-  const shown =
-    (tab === 'catalog' && planCatalog === undefined) || (tab === 'runs' && recording === undefined)
-      ? 'library'
-      : tab;
+  const presetsShown = useLoadoutPresets().controller !== null;
+  // Settings holds only recording's settings, so it shows where runs can be recorded.
+  const available = (entry: HomeTab) =>
+    entry === 'catalog'
+      ? planCatalog !== undefined
+      : entry === 'runs' || entry === 'settings'
+        ? recording !== undefined
+        : entry === 'presets'
+          ? presetsShown
+          : true;
+  const shown = available(tab) ? tab : 'library';
   const eventActive = useSyncExternalStore(
     communityEvents?.subscribe ?? noSubscription,
     () => communityEvents?.getSnapshot().kind === 'active',
@@ -235,11 +242,7 @@ export function HomeScreen({
         </div>
         <div className="home-tab-row">
           <nav aria-label="Home" className="home-nav">
-            {TABS.filter(
-              (entry) =>
-                (entry.tab !== 'catalog' || planCatalog !== undefined) &&
-                (entry.tab !== 'runs' || recording !== undefined),
-            ).map((entry) => (
+            {TABS.filter((entry) => available(entry.tab)).map((entry) => (
               <button
                 aria-current={entry.tab === tab ? 'page' : undefined}
                 className="home-nav-tab"
@@ -297,8 +300,10 @@ export function HomeScreen({
             operations={operations}
             {...(slotRebuild === undefined ? {} : { slotRebuild })}
           />
+        ) : shown === 'presets' ? (
+          <PresetsScreen catalog={catalog} />
         ) : (
-          <SettingsScreen catalog={catalog} recording={recording} scale={scale} />
+          <SettingsScreen controller={recording!} />
         )}
       </div>
     </>

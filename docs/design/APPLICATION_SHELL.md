@@ -13,8 +13,9 @@ workspace itself.
 ## Home
 
 The app opens on Home with no plan open. Home has About (build identity, the
-update check, a bug report and keyboard shortcuts) and the Library, Catalog
-(desktop only), Recent runs (desktop only), Game and Settings tabs. Each screen's first panel heading
+update check, a bug report and keyboard shortcuts), the recording control
+(desktop only) and the Library, Catalog (desktop only), Recent runs (desktop
+only), Game, Presets and Settings (desktop only) tabs. A screen's panel heading
 carries its context from its projection (counts, module state, next slot),
 leaving out what is not known; the Catalog's category tabs carry its counts. The Game tab marks a module update or an active
 community event. App notices (an update, an ended event) show under the
@@ -24,19 +25,25 @@ The shown Home tab, whether the editor shows, and the Library folder shown are
 UI-session state. Opening a plan shows its editor; going Home keeps it open;
 deleting the open plan closes it and returns to the Library.
 
-**Settings** holds the app scale and the Arcana and Vow presets. App scale is
-a device-local presentation preference, outside plans and Undo/Redo, with
-keyboard and wheel shortcuts. It moves between six fixed levels from 80 to
-150%, each of which layouts are checked at; a saved scale between levels opens at the
-nearest one. Map zoom is independent of it, and pointer
-gestures and floating overlays convert between screen and scaled layout
-coordinates. Presets are
+App scale is a device-local presentation preference, outside plans and
+Undo/Redo, set only by keyboard and wheel shortcuts (About lists them, with the
+reset). It moves between six fixed levels from 80 to 150%, each of which
+layouts are checked at; a saved scale between levels opens at the nearest one.
+Map zoom is independent of it, and pointer gestures and floating overlays
+convert between screen and scaled layout coordinates.
+
+**Settings** holds recording's device-local settings: whether recording starts
+when the app opens (on by default; a setting saved before the choice existed
+starts as recording was last left) and whether runs keep full recordings, with
+their size, folder and Clear on the same line.
+
+**Presets** are
 device-local planner settings, never project state, history or plan data:
 named manual Arcana selections and named Vow ranks, each kind listed with Add,
 Edit, Rename and Delete (Undo restores a deleted preset in place). Add and
 Edit open the Loadout's Arcana or Fear board on a loadout of the preset's own
 through the engine's edit domain. On load, cards and Vows the catalog does not
-declare are dropped and Settings says so. While presets of a kind exist, the
+declare are dropped and Presets says so. While presets of a kind exist, the
 editor's Arcana or Fear board shows them as chips; choosing one puts it in the
 board's draft, or refuses with the reason in visible text when the plan's
 starting Grasp could not hold it. Fresh File has no
