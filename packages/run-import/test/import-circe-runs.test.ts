@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
-import type { RunImport } from '../src/import';
+import { projectFromRunRecord, type RunImport } from '../src/import';
 import { importObservingLateEdits, type LateEdit } from './support/late-edits';
 import {
   enteredRooms,
@@ -38,6 +38,18 @@ describe('run import of the 6-fear Surface victory with Circe', () => {
     expect(preboss.roomActions.order).toContainEqual(
       expect.objectContaining({ kind: 'interactShopOffer', offerKey: 'MixedProgress1' }),
     );
+  });
+
+  it("stands Q_MiniBoss05's unspawned Shrine stock on None, its recorded items stocked", () => {
+    expect(record.rooms[43]!.name).toBe('Q_MiniBoss05');
+    expect(record.rooms[43]!.store).toMatchObject({ kind: 'hermesShrine', spawned: false });
+    const shrine = occurrence(imported.project, 'Q-r43').hermesShrine;
+    expect(shrine?.anchorId).toBe('none');
+    expect(
+      Object.fromEntries(
+        Object.entries(shrine?.offerBySlot ?? {}).map(([slot, offer]) => [slot, offer?.rewardType]),
+      ),
+    ).toEqual({ first: 'HealBigDrop', secondLeft: 'MaxHealthDrop', secondRight: 'MaxManaDrop' });
   });
 });
 
@@ -88,5 +100,21 @@ describe('run import of the 6-fear Underworld victory with Circe', () => {
       ],
     ]);
     expect(fields.roomActions.order).toContainEqual({ kind: 'interactGorgon', phaseKey: 'Cage02' });
+  });
+
+  it('stops where stock on a room that cannot host it was used', () => {
+    expect(record.rooms[5]).toMatchObject({ name: 'F_Story01', store: { kind: 'well' } });
+    expect(catalog.rooms.byKey.F_Story01?.roomShop).toBeUndefined();
+    const rooms = record.rooms.map((room, index) =>
+      index === 5 && room.store !== undefined
+        ? { ...room, store: { ...room.store, purchaseCount: 1 } }
+        : room,
+    );
+    const stopped = projectFromRunRecord(catalog, { ...record, rooms });
+    expect(stopped.kind === 'stopped' && stopped.stop).toEqual({
+      area: 'well',
+      code: 'stockOnNonHost',
+      record: { roomIndex: 5, visit: 0 },
+    });
   });
 });

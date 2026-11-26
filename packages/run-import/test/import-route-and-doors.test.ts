@@ -142,6 +142,16 @@ describe('run import route support', () => {
       kind: 'complete',
       report: { end: { cause: 'death', record: { roomIndex: 20 } } },
     });
+    // F_PostBoss01's Well stock never spawned on this new file; an unspawned Well blocks nothing.
+    expect(fixture('fresh-oceanus').rooms[13]).toMatchObject({
+      name: 'F_PostBoss01',
+      store: { kind: 'well', spawned: false },
+    });
+    const postboss = imported.project.route.biomes
+      .flatMap((biome) => biome.topology?.occurrences ?? [])
+      .find((entry) => entry.gameName === 'F_PostBoss01');
+    expect(postboss).toBeDefined();
+    expect(postboss!.stygianWell).toBeUndefined();
   });
 
   it('stops a run on a route the catalog does not declare', () => {
