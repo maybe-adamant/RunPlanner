@@ -4,17 +4,20 @@ export type ActionIconName =
   | 'close'
   | 'duplicate'
   | 'edit'
+  | 'folder'
   | 'hidden'
   | 'load'
   | 'map'
   | 'move'
   | 'openInEditor'
+  | 'record'
   | 'redo'
   | 'rename'
   | 'replace'
   | 'reset'
   | 'resetAfter'
   | 'shuffle'
+  | 'stop'
   | 'trash'
   | 'undo'
   | 'zoom';
@@ -67,6 +70,10 @@ export function ActionIcon({ name }: { readonly name: ActionIconName }) {
             <path d="m12 2.5 2 2-2 2M12 9.5l2 2-2 2" />
           </>
         );
+      case 'record':
+        return <circle cx="8" cy="8" r="4" />;
+      case 'stop':
+        return <rect height="7" rx="1" width="7" x="4.5" y="4.5" />;
       case 'chevronLeft':
         return <path d="m10 3.5-4.5 4.5 4.5 4.5" />;
       case 'chevronRight':
@@ -80,6 +87,8 @@ export function ActionIcon({ name }: { readonly name: ActionIconName }) {
             <path d="M10.5 3.5v-1h-8v8h1" />
           </>
         );
+      case 'folder':
+        return <path d="M1.5 4.5v8h13v-7h-6.5l-1.5-1.5h-5z" />;
       case 'move':
         return (
           <>

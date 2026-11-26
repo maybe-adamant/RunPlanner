@@ -325,32 +325,40 @@ export function shownSaveFolder(folder: string, home: string | null): string {
   return `${windows ? '%USERPROFILE%' : '~'}${rest}`;
 }
 
-/** The recording indicator: what the watch or the import underway is doing, in a few words. */
+/** The recording control's label: what the watch or the import underway is doing, in a few words. */
 export function recordingIndicator(
   status: RecordingStatus,
   activity: RunImportActivity | null = null,
 ): {
   readonly text: string;
-  readonly tone: 'ok' | 'next' | 'error' | null;
+  readonly tone: 'off' | 'waiting' | 'recording' | 'importing' | 'error';
+  /** Whether recording is on, so the control offers to stop it rather than start it. */
+  readonly on: boolean;
 } {
+  const on = status.kind !== 'off' && status.kind !== 'error';
   const underway = projectRunImport(activity);
   if (underway !== null)
-    return { text: `Importing ${underway.run} · ${underway.progress}`, tone: 'next' };
+    return { text: `Importing ${underway.run} · ${underway.progress}`, tone: 'importing', on };
   switch (status.kind) {
     case 'off':
-      return { text: 'Off', tone: null };
+      return { text: 'Record runs', tone: 'off', on };
     case 'watching':
-      return { text: 'Waiting for a run', tone: 'ok' };
+      return { text: 'Waiting for a run', tone: 'waiting', on };
     case 'runOpen': {
-      const runs = status.runs.map(
-        (run) => `profile ${run.profile} · ${run.rooms} ${run.rooms === 1 ? 'room' : 'rooms'}`,
-      );
-      return { text: `Recording ${runs.join(', ')}`, tone: 'next' };
+      const [only] = status.runs;
+      return {
+        text:
+          status.runs.length === 1 && only !== undefined
+            ? `Recording · ${only.rooms} ${only.rooms === 1 ? 'room' : 'rooms'}`
+            : `Recording ${status.runs.length} runs`,
+        tone: 'recording',
+        on,
+      };
     }
     case 'importing':
-      return { text: 'Importing…', tone: 'next' };
+      return { text: 'Importing…', tone: 'importing', on };
     case 'error':
-      return { text: 'Stopped', tone: 'error' };
+      return { text: 'Recording stopped', tone: 'error', on };
   }
 }
 

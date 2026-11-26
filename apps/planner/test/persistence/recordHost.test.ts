@@ -107,16 +107,24 @@ describe('record host adapters', () => {
       getItem: (key) => values.get(key) ?? null,
       setItem: (key, value) => void values.set(key, value),
     }));
-    expect(preference.read()).toEqual({ enabled: false, folder: null, keepRawSaves: false });
-    preference.write({ enabled: true, folder: 'D:/Saves', keepRawSaves: true });
-    expect(preference.read()).toEqual({ enabled: true, folder: 'D:/Saves', keepRawSaves: true });
-    // A setting stored before full recordings could be kept reads as not keeping them.
+    // Recording starts with the app until the user chooses otherwise.
+    expect(preference.read()).toEqual({ recordOnOpen: true, folder: null, keepRawSaves: false });
+    preference.write({ recordOnOpen: false, folder: 'D:/Saves', keepRawSaves: true });
+    expect(preference.read()).toEqual({
+      recordOnOpen: false,
+      folder: 'D:/Saves',
+      keepRawSaves: true,
+    });
+    // A setting stored before the choice existed starts as recording was left, and reads as not
+    // keeping full recordings when stored before they could be kept.
     values.set('run-planner.recording', JSON.stringify({ enabled: true, folder: null }));
-    expect(preference.read()).toEqual({ enabled: true, folder: null, keepRawSaves: false });
+    expect(preference.read()).toEqual({ recordOnOpen: true, folder: null, keepRawSaves: false });
+    values.set('run-planner.recording', JSON.stringify({ enabled: false, folder: null }));
+    expect(preference.read()).toMatchObject({ recordOnOpen: false });
     const blocked = createBrowserRecordingPreference(() => {
       throw new Error('blocked');
     });
-    blocked.write({ enabled: true, folder: null, keepRawSaves: false });
-    expect(blocked.read()).toEqual({ enabled: true, folder: null, keepRawSaves: false });
+    blocked.write({ recordOnOpen: false, folder: null, keepRawSaves: false });
+    expect(blocked.read()).toEqual({ recordOnOpen: false, folder: null, keepRawSaves: false });
   });
 });

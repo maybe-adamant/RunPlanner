@@ -51,9 +51,13 @@ const SAVE_READ_ATTEMPTS = 4;
 const SAVE_REREAD_DELAY_MS = 100;
 
 export interface RecordingController {
-  /** Reads the stored runs and resumes watching when recording was left on. */
+  /** Reads the stored runs and starts watching when recording starts with the app. */
   start(): Promise<void>;
+  /** Starts or stops watching for this session; the app's next start follows `recordsOnOpen`. */
   setEnabled(enabled: boolean): Promise<void>;
+  /** Whether recording starts when the app opens. */
+  recordsOnOpen(): boolean;
+  setRecordOnOpen(on: boolean): void;
   /** Watches `folder` instead of the discovered save folder; null returns to discovery. */
   setFolder(folder: string | null): Promise<void>;
   /**
@@ -137,6 +141,8 @@ export function createRecordingController(options: {
   /** Each profile's attempt memory as last written to the store. */
   const savedAttempts = new Map<number, RunAttempt>();
   let folder: string | null = null;
+  /** Whether recording is on this session, watching or failed to watch. */
+  let enabled = false;
   /** Bumped whenever the watch starts or stops, so deliveries of an earlier watch are dropped. */
   let generation = 0;
   let queue: Promise<void> = Promise.resolve();
@@ -488,12 +494,14 @@ export function createRecordingController(options: {
         store.dispatch(recordingProblemReported(message(error)));
       });
       const saved = preference.read();
-      if (saved.enabled) await startWatching(saved.folder);
+      if (saved.recordOnOpen) {
+        enabled = true;
+        await startWatching(saved.folder);
+      }
     },
-    async setEnabled(enabled: boolean) {
-      const saved = preference.read();
-      preference.write({ ...saved, enabled });
-      if (enabled) await startWatching(saved.folder);
+    async setEnabled(on: boolean) {
+      enabled = on;
+      if (on) await startWatching(preference.read().folder);
       else {
         await stopWatching();
         publish({ kind: 'off' });
@@ -502,7 +510,7 @@ export function createRecordingController(options: {
     async setFolder(chosen: string | null) {
       const saved = preference.read();
       preference.write({ ...saved, folder: chosen });
-      if (saved.enabled) await startWatching(chosen);
+      if (enabled) await startWatching(chosen);
     },
     async saveFolder() {
       const chosen = preference.read().folder;
@@ -516,7 +524,7 @@ export function createRecordingController(options: {
       const picked = await host.chooseFolder(saved.folder ?? (await host.discoverFolder()));
       if (picked === null) return;
       preference.write({ ...saved, folder: picked });
-      if (saved.enabled) await startWatching(picked);
+      if (enabled) await startWatching(picked);
     },
     readRun: (id: string) => recentRuns.read(id),
     async deleteRun(id: string) {
@@ -561,6 +569,10 @@ export function createRecordingController(options: {
         await reloadRuns();
       }),
     cancelImport: () => importer.cancel(),
+    recordsOnOpen: () => preference.read().recordOnOpen,
+    setRecordOnOpen(on: boolean) {
+      preference.write({ ...preference.read(), recordOnOpen: on });
+    },
     keepsRawSaves: () => preference.read().keepRawSaves,
     setKeepRawSaves(keep: boolean) {
       preference.write({ ...preference.read(), keepRawSaves: keep });

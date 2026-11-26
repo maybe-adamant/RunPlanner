@@ -79,7 +79,7 @@ function setup(options: {
   }) as PlannerStore['dispatch'];
   const host = options.host ?? createMemoryRecordHost();
   let settings: RecordingSettings = {
-    enabled: true,
+    recordOnOpen: true,
     folder: null,
     keepRawSaves: options.rawSaves,
   };
@@ -360,7 +360,7 @@ describe('raw save capture', () => {
         devBuild: true,
         recordHost: host,
         recordingPreference: {
-          read: () => ({ enabled: false, folder: null, keepRawSaves }),
+          read: () => ({ recordOnOpen: false, folder: null, keepRawSaves }),
           write: () => undefined,
         },
         runImporter: createInProcessRunImporter(catalog),
@@ -387,7 +387,7 @@ describe('raw save capture', () => {
     await context.controller.start();
     await context.deliver(sampleSaveBytes('surface-002'));
     context.controller.setKeepRawSaves(true);
-    expect(context.settings()).toEqual({ enabled: true, folder: null, keepRawSaves: true });
+    expect(context.settings()).toEqual({ recordOnOpen: true, folder: null, keepRawSaves: true });
     for (const id of OPENING.slice(1)) await context.deliver(sampleSaveBytes(`surface-${id}`));
     // Run 1002 began before the setting, so none of its saves are kept.
     expect(context.host.rawSaves.folderFiles.size).toBe(0);

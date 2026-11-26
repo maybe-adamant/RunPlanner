@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { RecordingController } from '@planner/workspace/run-recording/recordingController';
 import { ConfirmationDialog } from '../controls/ConfirmationDialog';
+import { IconActionButton } from '../controls/IconActionButton';
 import { HomeToast } from './HomeToast';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -14,8 +15,12 @@ function formatBytes(bytes: number): string {
     : `${(megabytes / 1024).toFixed(1)} GB`;
 }
 
-/** Whether recorded runs keep every save, with the kept saves' folder and size. */
+/**
+ * Whether recording starts with the app, and whether recorded runs keep every save, with the
+ * kept saves' folder and size.
+ */
 export function RecordingSettings({ controller }: { readonly controller: RecordingController }) {
+  const [onOpen, setOnOpen] = useState(() => controller.recordsOnOpen());
   const [keep, setKeep] = useState(() => controller.keepsRawSaves());
   const [size, setSize] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -47,43 +52,57 @@ export function RecordingSettings({ controller }: { readonly controller: Recordi
         Recording
       </h3>
       <label className="home-setting-row">
-        <span className="home-setting-label">Keep full recordings</span>
+        <span className="home-setting-label">Record runs when the app opens</span>
+        <input
+          checked={onOpen}
+          onChange={(event) => {
+            controller.setRecordOnOpen(event.target.checked);
+            setOnOpen(event.target.checked);
+          }}
+          type="checkbox"
+        />
+      </label>
+      <div className="home-setting-row">
+        <label className="home-setting-label" htmlFor="settings-keep-raw-saves">
+          Keep full recordings
+        </label>
+        <span className="home-setting-row-spacer" />
+        {keep || (size ?? 0) > 0 ? (
+          <>
+            <span className="home-setting-hint">{size === null ? '' : formatBytes(size)}</span>
+            <div className="library-row-actions">
+              <IconActionButton
+                hint="Open folder"
+                icon="folder"
+                label="Open the full recordings folder"
+                onClick={() =>
+                  void controller
+                    .revealRawSaves()
+                    .then(measure)
+                    .catch((error: unknown) => setProblem(message(error)))
+                }
+              />
+              <IconActionButton
+                disabled={size === 0}
+                hint="Clear"
+                icon="trash"
+                label="Clear full recordings"
+                onClick={() => setConfirming(true)}
+                tone="danger"
+              />
+            </div>
+          </>
+        ) : null}
         <input
           checked={keep}
+          id="settings-keep-raw-saves"
           onChange={(event) => {
             controller.setKeepRawSaves(event.target.checked);
             setKeep(event.target.checked);
           }}
           type="checkbox"
         />
-      </label>
-      {keep || (size ?? 0) > 0 ? (
-        <div className="home-setting-row">
-          <span className="home-setting-hint">{size === null ? '' : formatBytes(size)}</span>
-          <div className="home-stepper">
-            <button
-              className="text-action"
-              onClick={() =>
-                void controller
-                  .revealRawSaves()
-                  .then(measure)
-                  .catch((error: unknown) => setProblem(message(error)))
-              }
-              type="button"
-            >
-              Open folder
-            </button>
-            <button
-              className="text-action"
-              disabled={size === 0}
-              onClick={() => setConfirming(true)}
-              type="button"
-            >
-              Clear
-            </button>
-          </div>
-        </div>
-      ) : null}
+      </div>
       {confirming ? (
         <ConfirmationDialog
           confirmLabel="Delete"

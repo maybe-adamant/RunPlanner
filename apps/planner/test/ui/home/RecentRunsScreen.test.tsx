@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { createApplication } from '@planner/composition/createApplication';
 import { viewChanged } from '@planner/state/librarySessionSlice';
-import type { RecordingPreference } from '@planner/persistence/recordHost';
+import type { RecordingPreference, RecordingSettings } from '@planner/persistence/recordHost';
 import { recordingStatusChanged, runImportProgressed } from '@planner/state/recordingSessionSlice';
 import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
 import { recentRunCopyKey } from '@planner/projections/recentRunsHome';
@@ -82,6 +82,12 @@ const reset: RecentRunEntry = {
 };
 
 const statusName = (status: string) => `Recording status: ${status}. Open Recent runs`;
+
+/** Recording settings kept in memory, starting with the app as `recordOnOpen` says. */
+function memoryPreference(recordOnOpen: boolean): RecordingPreference {
+  let value: RecordingSettings = { recordOnOpen, folder: null, keepRawSaves: false };
+  return { read: () => value, write: (next) => void (value = next) };
+}
 
 async function renderRecentRuns(
   options: {
@@ -234,24 +240,53 @@ describe('Recent runs screen', () => {
     expect(chipOf(VICTORY).tagName).toBe('SPAN');
   });
 
-  it('toggles recording from the header, whose status opens the tab from any Home tab', async () => {
-    const { application, host, user } = await renderRecentRuns({ startOnRuns: false });
-    const toggle = screen.getByRole('button', { name: 'Record runs' });
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByRole('button', { name: statusName('Off') })).toBeTruthy();
-    await user.click(toggle);
-    await waitFor(() => expect(toggle.getAttribute('aria-pressed')).toBe('true'));
-    expect(host.watched()).toBe('/saves/Hades II');
-    // The toggle only toggles; the status shows the tab.
+  it('records from the header control, whose status opens the tab from any Home tab', async () => {
+    const { application, host, user } = await renderRecentRuns({
+      startOnRuns: false,
+      recordingPreference: memoryPreference(false),
+    });
+    // While off, the control is the one action that starts recording.
+    expect(screen.queryByRole('button', { name: /^Recording status/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Record runs' }));
+    await waitFor(() => expect(host.watched()).toBe('/saves/Hades II'));
+    expect(
+      await screen.findByRole('button', { name: statusName('Waiting for a run') }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Record runs' })).toBeNull();
+    // Starting only starts; the status shows the tab.
     expect(application.store.getState().librarySession.view).toEqual({
       kind: 'home',
       tab: 'library',
     });
     await user.click(screen.getByRole('button', { name: statusName('Waiting for a run') }));
     expect(await screen.findByRole('region', { name: 'Recent runs' })).toBeTruthy();
-    await user.click(toggle);
-    await waitFor(() => expect(toggle.getAttribute('aria-pressed')).toBe('false'));
-    expect(host.watched()).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Stop recording' }));
+    await waitFor(() => expect(host.watched()).toBeNull());
+    expect(await screen.findByRole('button', { name: 'Record runs' })).toBeTruthy();
+  });
+
+  it('starts recording with the app unless Settings turns that off', async () => {
+    const preference = memoryPreference(true);
+    const { host, user } = await renderRecentRuns({
+      startOnRuns: false,
+      recordingPreference: preference,
+    });
+    expect(host.watched()).toBe('/saves/Hades II');
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Home' })).getByRole('button', {
+        name: 'Settings',
+      }),
+    );
+    const startup = screen.getByRole('checkbox', { name: 'Record runs when the app opens' });
+    expect(startup).toHaveProperty('checked', true);
+    await user.click(startup);
+    expect(preference.read().recordOnOpen).toBe(false);
+    // Recording this session goes on; the next start follows the setting.
+    expect(host.watched()).toBe('/saves/Hades II');
+    cleanup();
+    const next = await renderRecentRuns({ startOnRuns: false, recordingPreference: preference });
+    expect(next.host.watched()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Record runs' })).toBeTruthy();
   });
 
   it('opens a run by adding it to the library named after it, then opens that copy', async () => {
@@ -461,14 +496,16 @@ describe('Recent runs screen', () => {
   });
 
   it('shows why recording stopped', async () => {
-    const { host, user } = await renderRecentRuns();
+    const { host, user } = await renderRecentRuns({ recordingPreference: memoryPreference(false) });
     host.startFailure = 'No Hades II save folder was found.';
     await user.click(screen.getByRole('button', { name: 'Record runs' }));
     expect(await within(page()).findByRole('alert')).toHaveProperty(
       'textContent',
       'No Hades II save folder was found.',
     );
-    expect(screen.getByRole('button', { name: statusName('Stopped') })).toBeTruthy();
+    expect(screen.getByRole('button', { name: statusName('Recording stopped') })).toBeTruthy();
+    // Starting again stays at hand.
+    expect(screen.getByRole('button', { name: 'Record runs' })).toBeTruthy();
   });
 
   it('keeps the Undo of each deleted run until its notice is dismissed', async () => {
@@ -516,18 +553,15 @@ describe('Recent runs screen', () => {
   });
 
   it('reports a recording change that fails', async () => {
-    const { user } = await renderRecentRuns({
+    const { host, user } = await renderRecentRuns({
       recordingPreference: {
-        read: () => ({ enabled: false, folder: null, keepRawSaves: false }),
+        read: () => ({ recordOnOpen: false, folder: null, keepRawSaves: false }),
         write: () => {
           throw new Error('Settings could not be saved.');
         },
       },
     });
-    await user.click(screen.getByRole('button', { name: 'Record runs' }));
-    expect((await within(page()).findByRole('alert')).textContent).toContain(
-      'Settings could not be saved.',
-    );
+    host.chosenFolder = '/elsewhere';
     await user.click(within(page()).getByRole('button', { name: 'Change save folder' }));
     expect((await within(page()).findByRole('alert')).textContent).toContain(
       'Settings could not be saved.',

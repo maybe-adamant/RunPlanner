@@ -152,7 +152,8 @@ export function createTauriRecordHost(
 
 /** Recording's device-local settings, like the app scale. */
 export interface RecordingSettings {
-  readonly enabled: boolean;
+  /** Whether recording starts when the app opens. */
+  readonly recordOnOpen: boolean;
   /** The chosen save folder; null watches the one found on this computer. */
   readonly folder: string | null;
   /** Whether each run started from now on keeps every save it was recorded from. */
@@ -166,22 +167,31 @@ export interface RecordingPreference {
 
 const preferenceKey = 'run-planner.recording';
 
+export const DEFAULT_RECORDING_SETTINGS: RecordingSettings = Object.freeze({
+  recordOnOpen: true,
+  folder: null,
+  keepRawSaves: false,
+});
+
 export function createBrowserRecordingPreference(
   storage: () => Pick<Storage, 'getItem' | 'setItem'>,
 ): RecordingPreference {
-  let memory: RecordingSettings = { enabled: false, folder: null, keepRawSaves: false };
+  let memory: RecordingSettings = DEFAULT_RECORDING_SETTINGS;
   return {
     read() {
       try {
         const raw = storage().getItem(preferenceKey);
         if (raw === null) return memory;
         const value = JSON.parse(raw) as {
+          recordOnOpen?: unknown;
           enabled?: unknown;
           folder?: unknown;
           keepRawSaves?: unknown;
         };
         return {
-          enabled: value.enabled === true,
+          // Settings saved before the choice existed resumed recording as it was left.
+          recordOnOpen:
+            typeof value.recordOnOpen === 'boolean' ? value.recordOnOpen : value.enabled === true,
           folder: typeof value.folder === 'string' && value.folder !== '' ? value.folder : null,
           keepRawSaves: value.keepRawSaves === true,
         };
@@ -191,7 +201,11 @@ export function createBrowserRecordingPreference(
       }
     },
     write(value) {
-      memory = { enabled: value.enabled, folder: value.folder, keepRawSaves: value.keepRawSaves };
+      memory = {
+        recordOnOpen: value.recordOnOpen,
+        folder: value.folder,
+        keepRawSaves: value.keepRawSaves,
+      };
       try {
         storage().setItem(preferenceKey, JSON.stringify(memory));
       } catch {

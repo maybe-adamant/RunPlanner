@@ -21,7 +21,7 @@ import { prebossRoomsByBiome } from '@planner/workspace/run-recording/runRecorde
 function setup(
   options: {
     readonly prebossRooms?: ReadonlyMap<string, ReadonlySet<string>>;
-    readonly enabled?: boolean;
+    readonly recordOnOpen?: boolean;
     readonly importer?: RunImporter;
     readonly host?: ReturnType<typeof createMemoryRecordHost>;
   } = {},
@@ -33,7 +33,7 @@ function setup(
     return action;
   }) as PlannerStore['dispatch'];
   let saved: RecordingSettings = {
-    enabled: options.enabled ?? false,
+    recordOnOpen: options.recordOnOpen ?? false,
     folder: null,
     keepRawSaves: false,
   };
@@ -83,7 +83,8 @@ describe('recording controller', () => {
       importing: null,
     });
     await context.controller.setEnabled(true);
-    expect(context.saved()).toEqual({ enabled: true, folder: null, keepRawSaves: false });
+    // Turning recording on lasts this session; whether it starts with the app is a setting.
+    expect(context.saved()).toEqual({ recordOnOpen: false, folder: null, keepRawSaves: false });
     expect(context.state().status).toEqual({ kind: 'watching', folder: '/saves/Hades II' });
     await playSurfaceOpening(context);
     expect(context.state().status).toEqual({
@@ -226,13 +227,13 @@ describe('recording controller', () => {
     ]);
   });
 
-  it('resumes watching at start-up, follows a chosen folder and turns off', async () => {
-    const context = setup({ enabled: true });
+  it('starts watching with the app, follows a chosen folder and turns off', async () => {
+    const context = setup({ recordOnOpen: true });
     await context.controller.start();
     expect(context.host.watched()).toBe('/saves/Hades II');
     await context.controller.setFolder('/elsewhere/Hades II');
     expect(context.saved()).toEqual({
-      enabled: true,
+      recordOnOpen: true,
       folder: '/elsewhere/Hades II',
       keepRawSaves: false,
     });
@@ -240,11 +241,20 @@ describe('recording controller', () => {
     await context.controller.setEnabled(false);
     expect(context.host.watched()).toBeNull();
     expect(context.state().status).toEqual({ kind: 'off' });
+    // A folder chosen while off is kept without watching it.
+    await context.controller.setFolder('/third/Hades II');
+    expect(context.host.watched()).toBeNull();
     expect(context.saved()).toEqual({
-      enabled: false,
-      folder: '/elsewhere/Hades II',
+      recordOnOpen: true,
+      folder: '/third/Hades II',
       keepRawSaves: false,
     });
+    context.controller.setRecordOnOpen(false);
+    expect(context.controller.recordsOnOpen()).toBe(false);
+    const next = setup({ host: context.host, recordOnOpen: context.saved().recordOnOpen });
+    await next.controller.start();
+    expect(next.host.watched()).toBeNull();
+    expect(next.state().status).toEqual({ kind: 'off' });
   });
 
   it('shows a folder that cannot be watched as an error', async () => {
@@ -258,7 +268,7 @@ describe('recording controller', () => {
   });
 
   it('opens no run from the saves already in the folder at start-up', async () => {
-    const context = setup({ enabled: true });
+    const context = setup({ recordOnOpen: true });
     await context.controller.start();
     // A run under way and the hub profile, delivered together by the first poll.
     await context.deliver('Profile1.sav', sampleSaveBytes('surface-004'));
@@ -341,7 +351,7 @@ describe('recording controller', () => {
     first.controller.dispose();
     expect([...first.host.recentRuns.files.keys()].sort()).toEqual(['attempts-p1', 'open-p1']);
 
-    const second = setup({ prebossRooms: kept, host: first.host, enabled: true });
+    const second = setup({ prebossRooms: kept, host: first.host, recordOnOpen: true });
     await second.controller.start();
     expect(second.state().status).toMatchObject({ kind: 'runOpen', runs: [{ rooms: 2 }] });
     // The first poll delivers the last checkpoint again, then play goes on.
@@ -369,7 +379,7 @@ describe('recording controller', () => {
     ]);
     first.controller.dispose();
 
-    const second = setup({ prebossRooms: kept, host: first.host, enabled: true });
+    const second = setup({ prebossRooms: kept, host: first.host, recordOnOpen: true });
     await second.controller.start();
     // Run 1002 started again: the second attempt, then reset by a third start.
     await second.deliver(
@@ -416,7 +426,7 @@ describe('recording controller', () => {
     await playSurfaceOpening(first);
     first.controller.dispose();
 
-    const second = setup({ prebossRooms: kept, host: first.host, enabled: true });
+    const second = setup({ prebossRooms: kept, host: first.host, recordOnOpen: true });
     await second.controller.start();
     // The first poll finds the hub save the run's death wrote.
     const end = sampleSaveBytes(
@@ -446,7 +456,7 @@ describe('recording controller', () => {
   });
 
   it('reports and discards an open run it cannot restore', async () => {
-    const context = setup({ enabled: true });
+    const context = setup({ recordOnOpen: true });
     context.host.recentRuns.files.set('open-p2', '{"openRunVersion":1,"profile":2');
     await context.controller.start();
     expect(context.state().problem).toBe(

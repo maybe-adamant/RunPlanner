@@ -130,7 +130,15 @@ budget up to the longest, naming how long it can take; after a cancel they
 offer a retry. A run that cannot be imported again, a refused run or one with
 no record and no kept saves, says why and offers nothing. An import underway,
 of a new run or an earlier one, shows its progress and Cancel only in the
-recording status in the Home header; its row shows only that it is importing.
+recording control; its row shows only that it is importing.
+
+The recording control in the Home header is one control whose dot and label
+follow the watch: off, it is the action that starts recording; on, it reads
+waiting for a run, recording (with the open run's rooms, or how many runs are
+open), importing (with the import's progress) or stopped after an error, opens
+Recent runs, and carries Stop, or Start again after an error. Starting or
+stopping lasts the session; whether recording starts with the app is the
+Settings choice.
 
 ## Plan operations
 

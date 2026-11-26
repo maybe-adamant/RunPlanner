@@ -714,6 +714,14 @@ button.home-slot-name {
   font-weight: 600;
 }
 
+.home-setting-row-spacer {
+  flex: 1;
+}
+
+.home-setting-row > .home-setting-hint {
+  margin-top: 0;
+}
+
 .home-setting-hint {
   margin-top: 3px;
   color: var(--muted);
@@ -1369,29 +1377,43 @@ button.home-slot-name {
   min-width: 0;
 }
 
+/* Recording: one pill whose dot and label follow the watch, with Stop while it is on. */
 .recording-control {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
+  min-height: 34px;
+  padding: 0 4px 0 12px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 999px;
+  background: rgb(18 17 24 / 62%);
 }
 
-.recording-indicator {
+.recording-control[data-tone='off'] {
+  padding-right: 12px;
+}
+
+.recording-control[data-tone='off']:hover {
+  border-color: rgb(255 255 255 / 30%);
+}
+
+.recording-status {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 600;
-  text-shadow: var(--home-text-shadow);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 650;
 }
 
-.recording-indicator:hover .recording-status-text {
+.recording-control:not([data-tone='off']) .recording-status:hover .recording-status-text {
   text-decoration: underline;
 }
 
@@ -1401,41 +1423,51 @@ button.home-slot-name {
   white-space: nowrap;
 }
 
-.recording-toggle {
-  flex: none;
-}
-
 .recording-dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: #55535d;
+  background: #6d6a75;
 }
 
-.recording-indicator[data-tone='ok'] {
-  color: #9fd6a8;
+.recording-control[data-tone='waiting'] .recording-dot {
+  background: #e3b45c;
 }
 
-.recording-indicator[data-tone='ok'] .recording-dot {
-  background: #9fd6a8;
+.recording-control[data-tone='recording'] .recording-dot {
+  background: #e5484d;
+  box-shadow: 0 0 0 3px rgb(229 72 77 / 25%);
 }
 
-.recording-indicator[data-tone='next'] {
-  color: var(--selection-accent);
+.recording-control[data-tone='importing'] .recording-dot {
+  background: #8fb3ff;
 }
 
-.recording-indicator[data-tone='next'] .recording-dot {
-  background: #e06b5f;
-  box-shadow: 0 0 0 3px rgb(224 107 95 / 22%);
-}
-
-.recording-indicator[data-tone='error'] {
+.recording-control[data-tone='error'] .recording-status {
   color: var(--danger);
 }
 
-.recording-indicator[data-tone='error'] .recording-dot {
+.recording-control[data-tone='error'] .recording-dot {
   background: var(--danger);
+}
+
+.recording-cancel {
+  flex: none;
+  margin-left: 4px;
+}
+
+.recording-control .icon-action {
+  flex: none;
+}
+
+.recording-control .icon-action rect {
+  fill: currentColor;
+}
+
+.recording-control .icon-action circle {
+  fill: #e5484d;
+  stroke: #e5484d;
 }
 
 .recent-runs-unreadable {

@@ -267,8 +267,11 @@ describe('recent runs view', () => {
     expect(withoutStatus(shown.rows[0]!)).toEqual(withoutStatus(view([summary()]).rows[0]!));
     expect(recordingIndicator({ kind: 'watching', folder: '/f' }, activity)).toEqual({
       text: 'Importing Run 1001 · Room 31 of 50',
-      tone: 'next',
+      tone: 'importing',
+      on: true,
     });
+    // A rebuild imports while recording is off, which can then be started.
+    expect(recordingIndicator({ kind: 'off' }, activity)).toMatchObject({ on: false });
     expect(
       recordingIndicator({ kind: 'importing', folder: '/f' }, { ...activity, rooms: null }).text,
     ).toBe('Importing Run 1001 · Reading the run');
@@ -328,20 +331,34 @@ describe('recent runs view', () => {
 });
 
 describe('recording indicator', () => {
-  it('says what the watch is doing', () => {
-    expect(recordingIndicator({ kind: 'off' })).toEqual({ text: 'Off', tone: null });
-    expect(recordingIndicator({ kind: 'watching', folder: '/f' })).toEqual({
-      text: 'Waiting for a run',
-      tone: 'ok',
-    });
+  it('labels the control by what the watch is doing, and whether it can be stopped', () => {
+    const shown = (status: Parameters<typeof recordingIndicator>[0]) => {
+      const { text, tone, on } = recordingIndicator(status);
+      return [text, tone, on];
+    };
+    expect(shown({ kind: 'off' })).toEqual(['Record runs', 'off', false]);
+    expect(shown({ kind: 'watching', folder: '/f' })).toEqual([
+      'Waiting for a run',
+      'waiting',
+      true,
+    ]);
+    expect(shown({ kind: 'runOpen', folder: '/f', runs: [{ profile: 2, rooms: 1 }] })).toEqual([
+      'Recording · 1 room',
+      'recording',
+      true,
+    ]);
     expect(
-      recordingIndicator({ kind: 'runOpen', folder: '/f', runs: [{ profile: 2, rooms: 1 }] }),
-    ).toEqual({ text: 'Recording profile 2 · 1 room', tone: 'next' });
-    expect(recordingIndicator({ kind: 'importing', folder: '/f' }).text).toBe('Importing…');
-    expect(recordingIndicator({ kind: 'error', message: 'x' })).toEqual({
-      text: 'Stopped',
-      tone: 'error',
-    });
+      shown({
+        kind: 'runOpen',
+        folder: '/f',
+        runs: [
+          { profile: 1, rooms: 4 },
+          { profile: 2, rooms: 1 },
+        ],
+      }),
+    ).toEqual(['Recording 2 runs', 'recording', true]);
+    expect(shown({ kind: 'importing', folder: '/f' })).toEqual(['Importing…', 'importing', true]);
+    expect(shown({ kind: 'error', message: 'x' })).toEqual(['Recording stopped', 'error', false]);
   });
 });
 

@@ -20,7 +20,12 @@ import { createProjectOperations } from '../workspace/projectOperations';
 import { createProjectLibraryOperations } from '../workspace/projectLibrary';
 import { createCatalogFeedController } from '../workspace/catalogFeed';
 import type { CatalogFeedHost } from '../persistence/catalogFeedHost';
-import type { RecordHost, RecordingPreference, RecordingSettings } from '../persistence/recordHost';
+import {
+  DEFAULT_RECORDING_SETTINGS,
+  type RecordHost,
+  type RecordingPreference,
+  type RecordingSettings,
+} from '../persistence/recordHost';
 import { createRecordingController } from '../workspace/run-recording/recordingController';
 import { createInProcessRunImporter, type RunImporter } from '../workspace/run-recording/runImport';
 import { prebossRoomsByBiome } from '../workspace/run-recording/runRecorder';
@@ -315,7 +320,7 @@ export function createApplication(options: CreateApplicationOptions = {}) {
 }
 
 function memoryRecordingPreference(): RecordingPreference {
-  let value: RecordingSettings = { enabled: false, folder: null, keepRawSaves: false };
+  let value: RecordingSettings = DEFAULT_RECORDING_SETTINGS;
   return {
     read: () => value,
     write: (next) => void (value = { ...next }),
