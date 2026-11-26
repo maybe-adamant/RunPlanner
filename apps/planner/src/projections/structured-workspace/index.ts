@@ -180,6 +180,7 @@ export type {
   WorkspaceFeatureLock,
   WorkspaceRoomAnchorObject,
   WorkspaceRoomObjectAnchor,
+  WorkspaceObjectAnchorId,
   WorkspaceRoomLayout,
   WorkspaceRoomEntryPair,
   WorkspaceRoomEntryState,

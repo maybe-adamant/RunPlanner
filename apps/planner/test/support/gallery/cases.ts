@@ -1963,6 +1963,15 @@ export const galleryCases: readonly GalleryCase[] = [
     target: room('O', 'surface-o-combat02'),
   },
   {
+    id: 'anchors-shrine-none',
+    overview: true,
+    label: 'A room with no anchor: its Hermes Shrine store stands without its object',
+    shows: ['anchor slots', 'Shrine on None', 'Shrine inventory'],
+    project: loadSurfaceNOPQCheckpoint,
+    commands: [placeAnchorObject('O', 'surface-o-combat01', 'hermesShrine')],
+    target: room('O', 'surface-o-combat01'),
+  },
+  {
     id: 'optional-actions-rush-unplaced',
     label: 'Optional actions: a rushed Shrine item left behind beside a challenge switch',
     shows: ['Optional actions', 'Hermes Shrine rush', 'spawned row unplaced chip'],

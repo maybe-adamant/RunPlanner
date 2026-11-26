@@ -4,6 +4,7 @@ import {
   requireWorkspaceInteraction,
   type WorkspaceFieldsSpatialControl,
   type WorkspaceInteractionCatalog,
+  type WorkspaceObjectAnchorId,
   type WorkspaceRoomAnchorObject,
   type WorkspaceRoomEntryPair,
   type WorkspaceRoomLayout,
@@ -18,6 +19,7 @@ import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceIntera
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import { semanticOwnerControlElementId } from '@planner/ui/feedback/semanticOwner';
 import { useFindingTarget, type FindingTargetProps } from '@planner/ui/feedback/useFindingTarget';
+import { doorModifierName } from '../doorSummary';
 import { heldObjectIcon, heldObjectShortName } from '../room-features/roomObjectFace';
 import {
   useRoomMapHighlightActions,
@@ -29,6 +31,9 @@ import { fieldsSlotBadge, fieldsSlotIcon } from './fieldsSlotFace';
 
 /** No position known yet. */
 const unknown = '—';
+
+/** A Hermes Shrine store standing without its object, as door badges name it. */
+const hiddenInGame = doorModifierName.hiddenInGame;
 
 /** Marks an entry whose pair mirrors the room. */
 const mirrored = '↔';
@@ -382,18 +387,27 @@ function ObjectAnchorChip({
   );
   const anchor = object.anchor;
   if (anchor === undefined) return null;
-  const nameOf = (anchorId: number | undefined): string => {
+  const nameOf = (anchorId: WorkspaceObjectAnchorId | undefined): string => {
     if (anchorId === undefined) return unknown;
+    if (anchorId === 'none') return hiddenInGame;
     const number = objectSlots.anchors.find((candidate) => candidate.anchorId === anchorId)?.number;
     return number === undefined ? unknown : `A${number}`;
   };
+  const previewOf = (
+    anchorId: WorkspaceObjectAnchorId | undefined,
+  ): RoomMapHighlight | undefined =>
+    anchorId === undefined || anchorId === 'none' ? undefined : { kind: 'anchor', anchorId };
   const at = anchor.pinned ?? anchor.anchorId;
   const label = heldObjectShortName(object.object);
   const id = semanticOwnerControlElementId(object.anchorAddress);
   const target = findingTarget(object.anchorAddress, id);
-  const preview =
-    at === undefined ? undefined : ({ kind: 'anchor', anchorId: at } satisfies RoomMapHighlight);
-  const shownHint = anchor.pinned !== undefined ? 'Always stands here' : undefined;
+  const preview = previewOf(at);
+  const shownHint =
+    anchor.pinned !== undefined
+      ? 'Always stands here'
+      : at === 'none' && anchor.choices.length === 0
+        ? 'No free spot'
+        : undefined;
   return (
     <LayoutChip preview={preview}>
       <PositionPicker<string>
@@ -405,7 +419,7 @@ function ObjectAnchorChip({
                 key: choice.key,
                 label: nameOf(choice.anchorId),
                 value: choice.key,
-                preview: { kind: 'anchor' as const, anchorId: choice.anchorId },
+                preview: previewOf(choice.anchorId),
               }))
         }
         current={nameOf(at)}

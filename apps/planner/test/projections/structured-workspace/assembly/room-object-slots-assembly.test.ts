@@ -6,6 +6,8 @@ import {
   createBiomeAddress,
   createOccurrenceAddress,
   createOccurrenceId,
+  decodeProjectDocument,
+  encodeProjectDocument,
   semanticAddressKey,
   type ProjectCommand,
   type ProjectDocument,
@@ -14,8 +16,11 @@ import {
   roomObjectAnchorSlotsForProjectEvaluationAssembly,
   simulateProjectAssembly,
 } from '@run-planner/engine/simulation';
+import { settleProjectFills } from '@run-planner/engine/project-migration';
+import { loadSurfaceNOPQCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 import { loadUnderworldFGHICheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { createGoldenFGHIProject } from '@run-planner/test-fixtures/underworld';
+import { findingCopy, presentFinding } from '@planner/projections/evaluationProjection';
 import type { WorkspaceMarker } from '@planner/projections/structured-workspace';
 import { assembleRoomObjectSlots } from '@planner/projections/structured-workspace/assembly/room-object-slots-assembly';
 import { bindRoomObjectInteractions } from '@planner/projections/structured-workspace/interactions/room-object-interactions';
@@ -146,5 +151,67 @@ describe('room objects', () => {
     const free = slots.anchors.find((anchor) => anchor.anchorId !== well.anchor?.pinned);
     expect(pool.anchor).toMatchObject({ anchorId: free!.anchorId, choices: [] });
     expect(free).toMatchObject({ occupant: { object: 'purgingPool' } });
+  });
+
+  describe('a Hermes Shrine standing without its object', () => {
+    const surfaceRoom = (occurrenceId: string) =>
+      createOccurrenceAddress(createBiomeAddress('Surface', 'O'), createOccurrenceId(occurrenceId));
+    const filled = (project: ProjectDocument) =>
+      settleProjectFills({
+        catalog,
+        project,
+        evaluate: (document) => simulateProjectAssembly(catalog, document),
+      }).assembly.project;
+    const withShrine = (owner: ReturnType<typeof surfaceRoom>) =>
+      filled(
+        applyProjectCommand(loadSurfaceNOPQCheckpoint(), catalog, {
+          kind: 'SetHermesShrinePresence',
+          occurrence: owner,
+          present: true,
+        }),
+      );
+
+    it('offers the Shrine in a room with no anchor and stands it on None', () => {
+      const anchorless = surfaceRoom('surface-o-combat01');
+      const before = spotsOf(loadSurfaceNOPQCheckpoint(), anchorless);
+      expect(before.anchors).toEqual([]);
+      const absent = objectOf(before, 'hermesShrine');
+      expect(absent).toMatchObject({ present: false });
+      expect(absent.lock).toBeUndefined();
+      expect(before.commandsOf(absent.toggleKey!)).toEqual([
+        { kind: 'SetHermesShrinePresence', occurrence: anchorless, present: true },
+      ]);
+      // None is its only spot, so nothing is left to choose.
+      const shrine = objectOf(spotsOf(withShrine(anchorless), anchorless), 'hermesShrine');
+      expect(shrine.anchor).toEqual({ anchorId: 'none', choices: [] });
+    });
+
+    it('keeps a loaded None where a spot is free, offering the spot', () => {
+      const host = surfaceRoom('surface-o-combat07');
+      const raw = JSON.parse(encodeProjectDocument(withShrine(host))) as {
+        route: {
+          biomes: { biomeKey: string; topology: { occurrences: Record<string, unknown>[] } }[];
+        };
+      };
+      const stored = raw.route.biomes
+        .find((biome) => biome.biomeKey === 'O')!
+        .topology.occurrences.find((entry) => entry.occurrenceId === 'surface-o-combat07')!;
+      (stored.hermesShrine as Record<string, unknown>).anchorId = 'none';
+      const project = decodeProjectDocument(raw, catalog);
+      const slots = spotsOf(project, host);
+      const shrine = objectOf(slots, 'hermesShrine');
+      expect(shrine.anchor).toMatchObject({
+        anchorId: 'none',
+        choices: [{ anchorId: slots.anchors[0]!.anchorId }],
+      });
+      const finding = simulateProjectAssembly(catalog, project).evaluation.findings.find(
+        (candidate) =>
+          candidate.code === 'roomObjectAnchorUnavailable' &&
+          semanticAddressKey(candidate.origin) === semanticAddressKey(shrine.anchorAddress),
+      );
+      expect(finding?.evidence).toEqual({ anchorId: 'none', reason: 'anchorFree' });
+      // Its own copy, not the generic anchor finding's.
+      expect(presentFinding(finding!)).not.toEqual(findingCopy.roomObjectAnchorUnavailable);
+    });
   });
 });

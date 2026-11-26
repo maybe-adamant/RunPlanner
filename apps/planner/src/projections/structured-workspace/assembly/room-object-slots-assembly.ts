@@ -108,7 +108,7 @@ function refusalLock(object: RoomAnchorObject): WorkspaceFeatureLock | undefined
  * with the command adding or removing it, a present object's anchor with the
  * free anchors it can move to, and a present switch's other types. The
  * physical anchors carry what stands on each, for the map. Absent for an
- * unknown room or one with neither anchors nor present objects.
+ * unknown room or one with no anchors and no object present or hosted.
  */
 export function assembleRoomObjectSlots(input: {
   readonly address: OccurrenceAddress;
@@ -120,9 +120,11 @@ export function assembleRoomObjectSlots(input: {
   | { readonly objectSlots: WorkspaceRoomObjectSlots; readonly requirement: ChoicesRequirement }
   | undefined {
   const { address, product, switchKind } = input;
+  // An anchorless room still hosts a Shrine store, which stands without its object.
   if (
     product === undefined ||
-    (product.anchors.length === 0 && !product.objects.some((object) => object.present))
+    (product.anchors.length === 0 &&
+      !product.objects.some((object) => object.present || object.hosted))
   )
     return undefined;
   const interactionKey = `roomObjects:${semanticAddressKey(address)}`;
@@ -166,15 +168,12 @@ export function assembleRoomObjectSlots(input: {
         ...(object.present
           ? {
               anchor: Object.freeze({
-                ...(typeof object.anchorId !== 'number' ? {} : { anchorId: object.anchorId }),
+                ...(object.anchorId === undefined ? {} : { anchorId: object.anchorId }),
                 ...(pinned === undefined ? {} : { pinned }),
                 choices: Object.freeze(
                   (object.anchorChoices ?? [])
-                    // The anchor it stands on is not offered; None has no anchor to show.
-                    .filter(
-                      (choice): choice is typeof choice & { readonly anchorId: number } =>
-                        typeof choice.anchorId === 'number' && choice.anchorId !== object.anchorId,
-                    )
+                    // The anchor it stands on is not offered.
+                    .filter((choice) => choice.anchorId !== object.anchorId)
                     .map((choice) =>
                       Object.freeze({
                         key: bind(`anchor:${object.kind}@${choice.anchorId}`, [choice.command]),

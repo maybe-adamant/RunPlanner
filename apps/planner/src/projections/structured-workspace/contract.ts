@@ -31,6 +31,7 @@ export type {
   WorkspaceAnchorObject,
   WorkspaceRoomAnchorObject,
   WorkspaceRoomObjectAnchor,
+  WorkspaceObjectAnchorId,
   WorkspaceZagreusContractControl,
   WorkspaceZagreusSpawnControl,
 } from './contracts/features';

@@ -1267,6 +1267,8 @@ export function presentFinding(
       description: 'Check its triggering purchase, or remove this refill.',
     });
   }
+  if (finding.code === 'roomObjectAnchorUnavailable' && finding.evidence.reason === 'anchorFree')
+    return Object.freeze({ title: "Shrine can't be hidden while a spot is free" });
   if (finding.code === 'screenRerollUnavailable' && finding.evidence.reason === 'nothingLeft') {
     return Object.freeze({ title: 'Nothing left to reroll' });
   }

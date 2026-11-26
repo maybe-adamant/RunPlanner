@@ -489,7 +489,10 @@ render Room Overview and Room Timeline. Overview's Layout section shows the
 room's entry with its orientation as one choice of the (entry, flip) pairs the
 engine leaves open, shown where the door or the room settles it, and chip rows
 of positions: Anchors (one chip per present object showing its stored
-anchor, the Well's pin shown, not picked), and the Fields Cages and
+anchor, the Well's pin shown, not picked; a Hermes Shrine with no free anchor
+stands on None, shown hidden in game, with no map mark: its store and stock
+remain authored on Overview while the engine offers it no purchase), and the
+Fields Cages and
 Rewards (optional and Nemesis slots, each its reward's icon numbered by slot,
 then its point), and the Chaos Gate's point. Every position shows the point
 its item stands on as stored, and the point an item stands on or another

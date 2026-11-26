@@ -311,14 +311,20 @@ export interface WorkspaceRoomObjectEntryInteraction {
 /** An object native spawns on a room's challenge switch anchors, in its spawn order. */
 export type WorkspaceAnchorObject = import('@run-planner/engine/simulation').RoomAnchorObjectKind;
 
+/**
+ * A physical anchor by id, or `none` for a Hermes Shrine whose store stands
+ * without its object because no anchor is free for it.
+ */
+export type WorkspaceObjectAnchorId = number | 'none';
+
 /** A present object's anchor: stored or pinned, and where it can move. */
 export interface WorkspaceRoomObjectAnchor {
   /** The stored anchor; absent until the walk reaches the room. */
-  readonly anchorId?: number;
+  readonly anchorId?: WorkspaceObjectAnchorId;
   /** The Well always stands on the room's pin; nothing moves it. */
   readonly pinned?: number;
-  /** Each free anchor it can move to. */
-  readonly choices: readonly { readonly key: string; readonly anchorId: number }[];
+  /** Each free anchor it can move to, and `none` where the engine offers it. */
+  readonly choices: readonly { readonly key: string; readonly anchorId: WorkspaceObjectAnchorId }[];
 }
 
 /** One object a room can hold on its anchors: whether it stands here, and where. */
