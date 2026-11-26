@@ -257,7 +257,7 @@ export function HomeScreen({
               </button>
             ))}
           </nav>
-          {/* The shown tab's own actions, such as the Library's New plan. */}
+          {/* The shown tab's own actions, such as the Library's Open folder. */}
           <div className="home-tab-actions" ref={setTabActions} />
         </div>
       </header>
@@ -267,10 +267,10 @@ export function HomeScreen({
           <LibraryScreen
             actionsSlot={tabActions}
             catalog={catalog}
-            catalogShown={planCatalog !== undefined}
             gameStatus={gameStatus}
             index={index}
             operations={operations}
+            recordedShown={recording !== undefined}
             routes={routes}
           />
         ) : shown === 'runs' ? (

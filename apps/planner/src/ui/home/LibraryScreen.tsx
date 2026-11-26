@@ -5,22 +5,18 @@ import type { Catalog } from '@run-planner/engine/catalog-schema';
 import type { GameStatusController } from '@planner/persistence/gameModuleHost';
 import type { RouteEditorNavigation } from '@planner/projections/editorNavigation';
 import {
-  ALL_PLANS,
+  cycleLibraryChip,
   describeDeletedPlan,
   describeImportSummary,
   projectLibraryChips,
   projectLibraryView,
-  sameChip,
-  type LibraryChip,
+  type LibraryChipFilter,
   type LibraryRow,
   type LibrarySort,
   type PlanSlotLink,
 } from '@planner/projections/libraryHome';
-import {
-  libraryFolderChanged,
-  navigationNoticeShown,
-  viewChanged,
-} from '@planner/state/librarySessionSlice';
+import { recordedPlanIds } from '@planner/projections/recentRunsHome';
+import { libraryFolderChanged, navigationNoticeShown } from '@planner/state/librarySessionSlice';
 import { useAppDispatch, useAppSelector } from '@planner/state/store';
 import {
   parentFolder,
@@ -34,6 +30,7 @@ import { HomeContext } from './HomeContext';
 import { HomeToast } from './HomeToast';
 import { FolderNameDialog, MoveToDialog } from './LibraryDialogs';
 import { LibrarySendCell } from './LibrarySendCell';
+import { useLibraryCopies } from './useLibraryCopies';
 import type { LibrarySlotIndex } from './useLibrarySlotLinks';
 
 /**
@@ -134,22 +131,22 @@ function FolderIcon() {
 export function LibraryScreen({
   actionsSlot,
   catalog,
-  catalogShown,
   gameStatus,
   index,
   operations,
+  recordedShown,
   routes,
 }: {
-  /** Where the Library's New folder, Import… and New plan show, on Home's tab row. */
+  /** Where the Library's Open folder shows, on Home's tab row. */
   readonly actionsSlot: HTMLElement | null;
   readonly catalog: Catalog;
-  /** Whether the Catalog tab exists, so the page links to it. */
-  readonly catalogShown: boolean;
   /** Absent outside the desktop application, where plans cannot be sent. */
   readonly gameStatus: GameStatusController | undefined;
   readonly index: LibrarySlotIndex;
   readonly operations: ProjectOperations;
   readonly routes: readonly RouteEditorNavigation[];
+  /** Whether runs can be recorded here, so the Recorded chip shows. */
+  readonly recordedShown: boolean;
 }) {
   const dispatch = useAppDispatch();
   const previousFile = useAppSelector((state) => state.librarySession.previousFileOffer);
@@ -157,7 +154,8 @@ export function LibraryScreen({
   const shownFolder = useAppSelector((state) => state.librarySession.libraryFolder);
   const navigationNotice = useAppSelector((state) => state.librarySession.navigationNotice);
   const [filter, setFilter] = useState('');
-  const [chip, setChip] = useState<LibraryChip>(ALL_PLANS);
+  const [chips, setChips] = useState<readonly LibraryChipFilter[]>([]);
+  const { copies } = useLibraryCopies(operations);
   // Each folder keeps the sort chosen while it was shown.
   const [sorts, setSorts] = useState<ReadonlyMap<string, LibrarySort>>(new Map());
   const [newPlanOpen, setNewPlanOpen] = useState(false);
@@ -186,7 +184,7 @@ export function LibraryScreen({
   const sort = sorts.get(folder) ?? 'edited';
   const openFolder = (path: string) => {
     setFilter('');
-    setChip(ALL_PLANS);
+    setChips([]);
     dispatch(libraryFolderChanged(path));
   };
 
@@ -244,46 +242,29 @@ export function LibraryScreen({
   const view =
     items === null
       ? null
-      : projectLibraryView(catalog, { items, folders: index.folders }, index.links, index.readAt, {
-          folder,
-          filter,
-          chip,
-          sort,
-        });
+      : projectLibraryView(
+          catalog,
+          { items, folders: index.folders },
+          { links: index.links, recorded: recordedPlanIds(copies) },
+          index.readAt,
+          { folder, filter, chips, sort },
+        );
   const count = items?.length ?? 0;
   const empty = view !== null && view.rows.length === 0 && view.folders.length === 0;
 
   return (
     <section aria-label="Library" className="home-page">
-      {actionsSlot === null
+      {actionsSlot === null || !operations.libraryRevealable
         ? null
         : createPortal(
-            <>
-              <button
-                className="quiet-action action-compact"
-                disabled={pending}
-                onClick={() => setFolderDialog({ kind: 'new' })}
-                type="button"
-              >
-                New folder
-              </button>
-              <button
-                className="secondary-action action-compact"
-                disabled={pending}
-                onClick={importPlans}
-                type="button"
-              >
-                Import…
-              </button>
-              <button
-                className="primary-action"
-                disabled={pending}
-                onClick={() => setNewPlanOpen(true)}
-                type="button"
-              >
-                New plan
-              </button>
-            </>,
+            <button
+              className="quiet-action action-compact"
+              disabled={pending}
+              onClick={() => report(() => operations.revealLibrary())}
+              type="button"
+            >
+              Open folder
+            </button>,
             actionsSlot,
           )}
 
@@ -344,25 +325,30 @@ export function LibraryScreen({
           </nav>
           <HomeContext parts={view?.context ?? []} />
           <span className="library-toolbar-spacer" />
-          {catalogShown && (
-            <button
-              className="quiet-action action-compact"
-              onClick={() => dispatch(viewChanged({ kind: 'home', tab: 'catalog' }))}
-              type="button"
-            >
-              Browse catalog
-            </button>
-          )}
-          {operations.libraryRevealable && (
-            <button
-              className="quiet-action action-compact"
-              disabled={pending}
-              onClick={() => report(() => operations.revealLibrary())}
-              type="button"
-            >
-              Open folder
-            </button>
-          )}
+          <button
+            className="quiet-action action-compact"
+            disabled={pending}
+            onClick={() => setFolderDialog({ kind: 'new' })}
+            type="button"
+          >
+            New folder
+          </button>
+          <button
+            className="secondary-action action-compact"
+            disabled={pending}
+            onClick={importPlans}
+            type="button"
+          >
+            Import…
+          </button>
+          <button
+            className="primary-action action-compact"
+            disabled={pending}
+            onClick={() => setNewPlanOpen(true)}
+            type="button"
+          >
+            New plan
+          </button>
           <label className="library-sort">
             Sort
             <select
@@ -388,17 +374,32 @@ export function LibraryScreen({
             value={filter}
           />
           <div aria-label="Show" className="library-chips" role="group">
-            {projectLibraryChips(routes).map((entry) => (
-              <button
-                aria-pressed={sameChip(chip, entry.chip)}
-                className="library-chip"
-                key={entry.id}
-                onClick={() => setChip(entry.chip)}
-                type="button"
-              >
-                {entry.label}
-              </button>
-            ))}
+            {projectLibraryChips(routes, { recorded: recordedShown }).map((entry) => {
+              const mode =
+                entry.chip.kind === 'all'
+                  ? chips.length === 0
+                    ? 'include'
+                    : null
+                  : (chips.find((used) => used.id === entry.id)?.mode ?? null);
+              return (
+                <button
+                  aria-label={mode === 'exclude' ? `Not ${entry.label}` : undefined}
+                  aria-pressed={mode !== null}
+                  className="library-chip"
+                  data-mode={mode ?? undefined}
+                  key={entry.id}
+                  onClick={() => setChips(cycleLibraryChip(chips, entry))}
+                  type="button"
+                >
+                  {mode === 'exclude' ? (
+                    <span aria-hidden="true" className="library-chip-sign">
+                      −
+                    </span>
+                  ) : null}
+                  {entry.label}
+                </button>
+              );
+            })}
           </div>
         </div>
         <table className="library-table">

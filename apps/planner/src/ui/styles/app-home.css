@@ -1132,6 +1132,19 @@ button.home-slot-name {
   background: color-mix(in srgb, var(--selection-accent) 12%, transparent);
 }
 
+/* An excluded chip removes its plans. */
+.library-chip[data-mode='exclude'] {
+  border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  text-decoration: line-through;
+  text-decoration-color: var(--danger);
+}
+
+.library-chip-sign {
+  margin-right: 4px;
+  color: var(--danger);
+}
+
 .library-folder-name {
   display: inline-flex;
   align-items: center;
@@ -1219,20 +1232,12 @@ button.home-slot-name {
 }
 
 /* Catalog */
-.catalog-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 12px 10px;
-}
-
 .catalog-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   margin-bottom: 12px;
-  padding: 0 12px;
+  padding: 12px 12px 0;
   border-bottom: 1px solid #2c2d35;
 }
 

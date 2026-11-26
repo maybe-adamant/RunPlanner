@@ -2,7 +2,7 @@ import { catalog } from '@run-planner/hades2-catalog';
 import { describe, expect, it } from 'vitest';
 
 import {
-  ALL_PLANS,
+  cycleLibraryChip,
   describeDeletedPlan,
   describeImportSummary,
   NO_SLOT_LINKS,
@@ -10,8 +10,12 @@ import {
   projectLibrarySlotLinks,
   projectLibraryView,
   slotProjectIds,
+  type LibraryChipFacts,
+  type LibraryChipFilter,
+  type LibrarySlotLinks,
   type LibraryViewQuery,
 } from '@planner/projections/libraryHome';
+import { recentRunCopyKey, recordedPlanIds } from '@planner/projections/recentRunsHome';
 import type { LibraryItem } from '@planner/workspace/projectLibrary';
 import { planSlot } from '@planner-test/fixtures/gameModuleHost';
 
@@ -39,10 +43,30 @@ function ready(
 const query = (overrides: Partial<LibraryViewQuery> = {}): LibraryViewQuery => ({
   folder: '',
   filter: '',
-  chip: ALL_PLANS,
+  chips: [],
   sort: 'edited',
   ...overrides,
 });
+
+const facts = (
+  links: LibrarySlotLinks = NO_SLOT_LINKS,
+  recorded: readonly string[] = [],
+): LibraryChipFacts => ({ links, recorded: new Set(recorded) });
+
+/** Chips by id, each included or, with a leading "-", excluded. */
+const chips = (...ids: readonly string[]): readonly LibraryChipFilter[] =>
+  ids.map((id) => {
+    const bare = id.replace(/^-/, '');
+    return {
+      id: bare,
+      chip: bare.startsWith('route:')
+        ? { kind: 'route', routeKey: bare.slice('route:'.length) }
+        : bare === 'inGame'
+          ? { kind: 'inGame' }
+          : { kind: 'recorded' },
+      mode: id.startsWith('-') ? 'exclude' : 'include',
+    };
+  });
 
 describe('library slot links', () => {
   it('links slots to plans by identity, current only for the plan as it is now', () => {
@@ -103,7 +127,7 @@ describe('library view', () => {
   const listing = { items, folders: ['Practice', 'Practice/Bosses', 'Speedrun'] };
 
   it('shows a folder’s subfolders above its plans, with a breadcrumb', () => {
-    const root = projectLibraryView(catalog, listing, NO_SLOT_LINKS, NOW, query());
+    const root = projectLibraryView(catalog, listing, facts(), NOW, query());
     expect(root.searching).toBe(false);
     expect(root.breadcrumb).toEqual([{ path: '', name: 'Library' }]);
     expect(root.folders).toEqual([
@@ -132,19 +156,14 @@ describe('library view', () => {
     });
     expect(root.rows[2]).toMatchObject({ reason: 'Not a plan file.' });
     expect(
-      projectLibraryView(
-        catalog,
-        { items: [ready('recent')], folders: [] },
-        NO_SLOT_LINKS,
-        NOW,
-        query(),
-      ).rows[0]?.edited.text,
+      projectLibraryView(catalog, { items: [ready('recent')], folders: [] }, facts(), NOW, query())
+        .rows[0]?.edited.text,
     ).toBe('1 min ago');
 
     const bosses = projectLibraryView(
       catalog,
       listing,
-      NO_SLOT_LINKS,
+      facts(),
       NOW,
       query({ folder: 'Practice/Bosses' }),
     );
@@ -164,7 +183,7 @@ describe('library view', () => {
       projectLibraryView(
         catalog,
         listing,
-        NO_SLOT_LINKS,
+        facts(),
         NOW,
         query({ folder: 'Practice', ...overrides }),
       );
@@ -175,9 +194,9 @@ describe('library view', () => {
       ['Boss practice', 'Practice › Bosses'],
       ['Fresh practice', 'Practice'],
     ]);
-    const fresh = search({ chip: { kind: 'route', routeKey: 'FreshFile' } });
+    const fresh = search({ chips: chips('route:FreshFile') });
     expect(fresh.rows.map((row) => row.name)).toEqual(['Fresh practice']);
-    const underworld = search({ chip: { kind: 'route', routeKey: 'Underworld' } });
+    const underworld = search({ chips: chips('route:Underworld') });
     expect(underworld.rows.map((row) => [row.name, row.location])).toEqual([
       ['Top run', 'Library'],
     ]);
@@ -190,15 +209,15 @@ describe('library view', () => {
     const inGame = projectLibraryView(
       catalog,
       listing,
-      links,
+      facts(links),
       NOW,
-      query({ chip: { kind: 'inGame' } }),
+      query({ chips: chips('inGame') }),
     );
     expect(inGame.rows).toMatchObject([
       { name: 'Boss practice', slots: [{ slot: 2, marker: null }] },
     ]);
     // The context counts the whole library and its plans in game, and what a search shows.
-    expect(projectLibraryView(catalog, listing, links, NOW, query()).context).toEqual([
+    expect(projectLibraryView(catalog, listing, facts(links), NOW, query()).context).toEqual([
       { text: '5 plans', tone: null },
       { text: '1 in game', tone: 'ok' },
     ]);
@@ -209,16 +228,87 @@ describe('library view', () => {
     ]);
   });
 
+  it('combines chips: routes as any of them, others each required, exclusions removing', () => {
+    const links = projectLibrarySlotLinks(
+      items,
+      [
+        planSlot(2, { state: 'present', projectId: 'boss', planFingerprint: 'x' }),
+        planSlot(3, { state: 'present', projectId: 'top', planFingerprint: 'y' }),
+      ],
+      null,
+    );
+    const names = (...ids: readonly string[]) =>
+      projectLibraryView(
+        catalog,
+        listing,
+        facts(links, ['top', 'fresh']),
+        NOW,
+        query({ chips: chips(...ids), sort: 'name' }),
+      ).rows.map((row) => row.name);
+    expect(names('route:Underworld', 'route:Surface')).toEqual(['Boss practice', 'Top run']);
+    expect(names('route:Underworld', 'route:Surface', 'inGame', 'recorded')).toEqual(['Top run']);
+    expect(names('recorded')).toEqual(['Fresh practice', 'Top run']);
+    expect(names('-recorded')).toEqual(['Boss practice', 'Broken.runplanner.json', 'Future']);
+    expect(names('-route:Underworld', '-inGame')).toEqual([
+      'Broken.runplanner.json',
+      'Fresh practice',
+      'Future',
+    ]);
+    expect(names('recorded', '-inGame')).toEqual(['Fresh practice']);
+    // A search keeps combining with the chips.
+    expect(
+      projectLibraryView(
+        catalog,
+        listing,
+        facts(links, ['top', 'fresh']),
+        NOW,
+        query({ filter: 'practice', chips: chips('recorded') }),
+      ).rows.map((row) => row.name),
+    ).toEqual(['Fresh practice']);
+  });
+
+  it('cycles each chip off, include, exclude, and clears them all from All', () => {
+    const [all, underworld, , inGame] = projectLibraryChips([
+      { routeKey: 'Underworld', label: 'Underworld' },
+      { routeKey: 'Surface', label: 'Surface' },
+    ]);
+    const modes = (filters: readonly LibraryChipFilter[]) =>
+      filters.map((filter) => [filter.id, filter.mode]);
+    const included = cycleLibraryChip([], underworld!);
+    expect(modes(included)).toEqual([['route:Underworld', 'include']]);
+    const both = cycleLibraryChip(included, inGame!);
+    expect(modes(both)).toEqual([
+      ['route:Underworld', 'include'],
+      ['inGame', 'include'],
+    ]);
+    const excluded = cycleLibraryChip(both, underworld!);
+    expect(modes(excluded)).toEqual([
+      ['inGame', 'include'],
+      ['route:Underworld', 'exclude'],
+    ]);
+    expect(modes(cycleLibraryChip(excluded, underworld!))).toEqual([['inGame', 'include']]);
+    expect(cycleLibraryChip(excluded, all!)).toEqual([]);
+  });
+
+  it('knows a recorded run’s plan by the copy the library recorded for it', () => {
+    expect([
+      ...recordedPlanIds({
+        [recentRunCopyKey('p1-100-1058')]: 'run-plan-a',
+        'catalog-entry': 'run-plan-b',
+      }),
+    ]).toEqual(['run-plan-a']);
+  });
+
   it('sorts by last edit or by name', () => {
     const names = (sort: 'edited' | 'name') =>
-      projectLibraryView(catalog, listing, NO_SLOT_LINKS, NOW, query({ sort })).rows.map(
+      projectLibraryView(catalog, listing, facts(), NOW, query({ sort })).rows.map(
         (row) => row.name,
       );
     expect(names('edited')).toEqual(['Future', 'Top run', 'Broken.runplanner.json']);
     expect(names('name')).toEqual(['Broken.runplanner.json', 'Future', 'Top run']);
   });
 
-  it('offers one chip per route as the route chooser names it', () => {
+  it('offers one chip per route as the route chooser names it, and Recorded where runs record', () => {
     const routes = [
       { routeKey: 'Underworld', label: 'Underworld' },
       { routeKey: 'FreshFile', label: 'Fresh File' },
@@ -229,6 +319,10 @@ describe('library view', () => {
       ['route:FreshFile', 'Fresh File'],
       ['inGame', 'In game'],
     ]);
+    expect(projectLibraryChips(routes, { recorded: true }).at(-1)).toMatchObject({
+      id: 'recorded',
+      label: 'Recorded',
+    });
   });
 });
 

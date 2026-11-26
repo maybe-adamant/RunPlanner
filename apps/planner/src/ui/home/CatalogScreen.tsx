@@ -14,7 +14,6 @@ import {
   type CatalogFeedController,
 } from '@planner/workspace/catalogFeed';
 import type { ProjectOperations } from '@planner/workspace/projectOperations';
-import { HomeContext } from './HomeContext';
 import { useLibraryCopies } from './useLibraryCopies';
 import type { LibrarySlotIndex } from './useLibrarySlotLinks';
 
@@ -145,12 +144,6 @@ export function CatalogScreen({
       )}
 
       <div className="home-panel library-panel">
-        <div className="catalog-heading">
-          <h3 className="home-panel-title">
-            Catalog
-            <HomeContext parts={shown?.context ?? []} />
-          </h3>
-        </div>
         {state.kind === 'loading' ? (
           <p className="catalog-status">Loading the catalog…</p>
         ) : state.kind === 'disabled' ? (

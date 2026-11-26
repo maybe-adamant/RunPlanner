@@ -16,7 +16,7 @@ The app opens on Home with no plan open. Home has About (build identity, the
 update check, a bug report and keyboard shortcuts) and the Library, Catalog
 (desktop only), Recent runs (desktop only), Game and Settings tabs. Each screen's first panel heading
 carries its context from its projection (counts, module state, next slot),
-leaving out what is not known. The Game tab marks a module update or an active
+leaving out what is not known; the Catalog's category tabs carry its counts. The Game tab marks a module update or an active
 community event. App notices (an update, an ended event) show under the
 screen's header.
 
@@ -46,8 +46,15 @@ pickers and so no presets.
 
 The Library shows the folder's subfolders above its plans, and per plan its
 route, loadout, biomes planned, slots and last edit; a file the planner cannot
-open shows why. A search or chip (All, one per route, In game) searches the whole
-library and names each result's folder. Sort is kept per folder. A plan's
+open shows why. Its panel heading holds New folder, Import… and New plan, and
+Home's tab row holds Open folder. A search or chip searches the whole library
+and names each result's folder; search and chips combine. The chips are All,
+one per route, In game and, on desktop, Recorded: the plans a recorded run was
+added as, known by the `projectId` the library remembers for the run's copy
+(so a Duplicate is not one). Each chip cycles off, include, exclude. Included
+route chips keep a plan on any of those routes; every other included chip must
+hold; a plan any excluded chip matches is removed; All clears every chip. Sort
+is kept per folder. A plan's
 slots link by `projectId`: current when the slot's fingerprint matches the
 plan as it is now, otherwise older with the reason (edited since sent, needs
 rebuild, send again). Only plans a slot holds, and the open plan, are compiled
@@ -134,8 +141,7 @@ no Save, no unsaved state and no recovery copy.
   collection), creates the route's project in the folder shown and opens it.
   Before a route is chosen there is no project, history, evaluation or library
   write.
-- **Open folder** reveals the shown folder on desktop; **Browse catalog** opens
-  the Catalog tab.
+- **Open folder** reveals the library folder on desktop.
 - **Import…** files each picked file in the folder shown without opening any,
   with one summary notice.
 - **Duplicate** writes an open plan's pending edits, then files "X (copy)" with

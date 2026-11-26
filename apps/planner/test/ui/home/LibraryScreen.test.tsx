@@ -17,8 +17,11 @@ import {
   planSlot,
   planSlots,
 } from '@planner-test/fixtures/gameModuleHost';
+import { EMPTY_LIBRARY_SESSION } from '@planner/persistence/projectLibrary';
+import { recentRunCopyKey } from '@planner/projections/recentRunsHome';
 import { renderPlannerForInteraction } from '@planner-test/fixtures/renderPlanner';
 import { createMemoryProjectLibrary } from '@planner-test/support/memoryProjectLibrary';
+import { createMemoryRecordHost } from '@planner-test/support/memoryRecordHost';
 
 function plan(projectId: string, name: string, routeKey = 'Underworld') {
   return createProjectDocument(catalog, { projectId, name, routeKey, configuredBiomeCount: 1 });
@@ -26,11 +29,14 @@ function plan(projectId: string, name: string, routeKey = 'Underworld') {
 
 async function renderLibrary(
   prepare?: (library: ReturnType<typeof createMemoryProjectLibrary>) => Promise<unknown>,
-  options: Parameters<typeof createMemoryProjectLibrary>[0] = {},
+  options: Parameters<typeof createMemoryProjectLibrary>[0] & { readonly recording?: boolean } = {},
 ) {
   const library = createMemoryProjectLibrary(options);
   await prepare?.(library);
-  const application = createApplication({ projectLibrary: library.adapter });
+  const application = createApplication({
+    projectLibrary: library.adapter,
+    ...(options.recording === true ? { recordHost: createMemoryRecordHost() } : {}),
+  });
   await application.startupReady;
   const rendered = renderPlannerForInteraction({ application, startWithProject: false });
   const page = await screen.findByRole('region', { name: 'Library' });
@@ -99,10 +105,10 @@ describe('Library screen', () => {
       'disabled',
       false,
     );
-    // The panel's context counts the whole library; Home's tab row carries the Library's actions.
+    // The panel's context counts the whole library; its toolbar carries the Library's actions.
     expect(page.querySelector('.library-toolbar .home-context')?.textContent).toBe(' · 2 plans');
     expect(
-      screen.getByRole('button', { name: 'New plan' }).closest('.home-tab-row'),
+      screen.getByRole('button', { name: 'New plan' }).closest('.library-toolbar'),
     ).not.toBeNull();
     // The web library has no folder to reveal.
     expect(within(page).queryByRole('button', { name: 'Open folder' })).toBeNull();
@@ -193,7 +199,7 @@ describe('Library screen', () => {
 
     await library.file(plan('b', 'Added later'));
     const home = screen.getByRole('navigation', { name: 'Home' });
-    await user.click(within(home).getByRole('button', { name: 'Settings' }));
+    await user.click(within(home).getByRole('button', { name: 'Game' }));
     await user.click(within(home).getByRole('button', { name: 'Library' }));
     expect(await within(table()).findByText('Added later')).toBeTruthy();
   });
@@ -343,6 +349,46 @@ describe('Library screen', () => {
     expect(screen.getByRole('navigation', { name: 'Folder' }).textContent).toBe('Library›Practice');
     expect(within(chips).getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe(
       'true',
+    );
+  });
+
+  it('filters by recorded runs’ plans, each chip including then excluding', async () => {
+    const { user } = await renderLibrary(
+      async (library) => {
+        await library.file(plan('recorded-surface', 'Profile 1 · Run 1058', 'Surface'));
+        await library.file(plan('recorded-underworld', 'Profile 1 · Run 1060'));
+        await library.file(plan('authored', 'Surface WR', 'Surface'));
+        // The library remembers each recorded run's copy by the plan's identity.
+        await library.adapter.writeSession({
+          ...EMPTY_LIBRARY_SESSION,
+          catalogCopies: {
+            [recentRunCopyKey('p1-100-1058')]: 'recorded-surface',
+            [recentRunCopyKey('p1-200-1060')]: 'recorded-underworld',
+          },
+        });
+      },
+      { recording: true },
+    );
+    const chips = screen.getByRole('group', { name: 'Show' });
+    const names = () =>
+      Array.from(table().querySelectorAll('.library-plan-name'), (cell) => cell.textContent).sort();
+    await user.click(within(chips).getByRole('button', { name: 'Recorded' }));
+    await waitFor(() => expect(names()).toEqual(['Profile 1 · Run 1058', 'Profile 1 · Run 1060']));
+    const surface = catalog.routes.byKey.Surface!.label;
+    await user.click(within(chips).getByRole('button', { name: surface }));
+    expect(names()).toEqual(['Profile 1 · Run 1058']);
+    // A second click excludes: recorded runs' plans off any other route.
+    await user.click(within(chips).getByRole('button', { name: surface }));
+    const excluded = within(chips).getByRole('button', { name: `Not ${surface}` });
+    expect(excluded.getAttribute('aria-pressed')).toBe('true');
+    expect(names()).toEqual(['Profile 1 · Run 1060']);
+    await user.click(within(chips).getByRole('button', { name: 'Recorded' }));
+    await user.click(within(chips).getByRole('button', { name: 'Not Recorded' }));
+    expect(names()).toEqual(['Profile 1 · Run 1060']);
+    await user.click(within(chips).getByRole('button', { name: 'All' }));
+    expect(names()).toEqual(['Profile 1 · Run 1058', 'Profile 1 · Run 1060', 'Surface WR']);
+    expect(within(chips).getByRole('button', { name: surface }).getAttribute('aria-pressed')).toBe(
+      'false',
     );
   });
 

@@ -138,18 +138,36 @@ export interface LibraryCrumb {
 }
 
 export type LibrarySort = 'edited' | 'name';
-/** A Library filter chip: every plan, one route type, or plans in a slot. */
+/** A Library filter chip: every plan, one route type, plans in a slot, or recorded runs' plans. */
 export type LibraryChip =
   | { readonly kind: 'all' }
   | { readonly kind: 'route'; readonly routeKey: string }
-  | { readonly kind: 'inGame' };
+  | { readonly kind: 'inGame' }
+  | { readonly kind: 'recorded' };
 
 export const ALL_PLANS: LibraryChip = Object.freeze({ kind: 'all' });
 
-/** The chips in order: All, one per route as the route chooser names it, then In game. */
+export interface LibraryChipEntry {
+  readonly chip: LibraryChip;
+  readonly label: string;
+  readonly id: string;
+}
+
+/** A chip in use: its plans are kept (`include`) or removed (`exclude`). */
+export interface LibraryChipFilter {
+  readonly id: string;
+  readonly chip: LibraryChip;
+  readonly mode: 'include' | 'exclude';
+}
+
+/**
+ * The chips in order: All, one per route as the route chooser names it, In game, then Recorded
+ * where runs can be recorded.
+ */
 export function projectLibraryChips(
   routes: readonly { readonly routeKey: string; readonly label: string }[],
-): readonly { readonly chip: LibraryChip; readonly label: string; readonly id: string }[] {
+  options: { readonly recorded?: boolean } = {},
+): readonly LibraryChipEntry[] {
   return [
     { chip: ALL_PLANS, label: 'All', id: 'all' },
     ...routes.map((route) => ({
@@ -158,21 +176,37 @@ export function projectLibraryChips(
       id: `route:${route.routeKey}`,
     })),
     { chip: { kind: 'inGame' as const }, label: 'In game', id: 'inGame' },
+    ...(options.recorded === true
+      ? [{ chip: { kind: 'recorded' as const }, label: 'Recorded', id: 'recorded' }]
+      : []),
   ];
 }
 
-export function sameChip(left: LibraryChip, right: LibraryChip): boolean {
-  return (
-    left.kind === right.kind &&
-    (left.kind !== 'route' || right.kind !== 'route' || left.routeKey === right.routeKey)
-  );
+/** The chips after `entry` is clicked: each cycles off, include, exclude; All clears every chip. */
+export function cycleLibraryChip(
+  filters: readonly LibraryChipFilter[],
+  entry: LibraryChipEntry,
+): readonly LibraryChipFilter[] {
+  if (entry.chip.kind === 'all') return [];
+  const current = filters.find((filter) => filter.id === entry.id);
+  const others = filters.filter((filter) => filter.id !== entry.id);
+  if (current === undefined)
+    return [...others, { id: entry.id, chip: entry.chip, mode: 'include' }];
+  return current.mode === 'include' ? [...others, { ...current, mode: 'exclude' }] : others;
 }
 
 export interface LibraryViewQuery {
   readonly folder: string;
   readonly filter: string;
-  readonly chip: LibraryChip;
+  readonly chips: readonly LibraryChipFilter[];
   readonly sort: LibrarySort;
+}
+
+/** What a chip asks of a plan beyond its own item: its slots and whether a run recorded it. */
+export interface LibraryChipFacts {
+  readonly links: LibrarySlotLinks;
+  /** The `projectId`s of the library copies of recorded runs. */
+  readonly recorded: ReadonlySet<string>;
 }
 
 /** One Library screen: a folder's subfolders and plans, or whole-library results. */
@@ -247,15 +281,38 @@ function biomeColumn(
   return { count: `${planned} of ${total}`, trail: plannedBiomeTrail(catalog, routeKey, planned) };
 }
 
-function chipMatches(item: LibraryItem, chip: LibraryChip, links: LibrarySlotLinks): boolean {
+function chipMatches(item: LibraryItem, chip: LibraryChip, facts: LibraryChipFacts): boolean {
   switch (chip.kind) {
     case 'all':
       return true;
     case 'route':
       return item.kind === 'ready' && item.routeKey === chip.routeKey;
     case 'inGame':
-      return (links.byKey.get(item.key)?.length ?? 0) > 0;
+      return (facts.links.byKey.get(item.key)?.length ?? 0) > 0;
+    case 'recorded':
+      return item.kind === 'ready' && facts.recorded.has(item.projectId);
   }
+}
+
+/**
+ * Included route chips keep a plan on any of those routes; every other included chip must
+ * hold; a plan any excluded chip matches is removed.
+ */
+function chipsMatch(
+  item: LibraryItem,
+  filters: readonly LibraryChipFilter[],
+  facts: LibraryChipFacts,
+): boolean {
+  const included = filters.filter((filter) => filter.mode === 'include');
+  const routes = included.filter((filter) => filter.chip.kind === 'route');
+  if (routes.length > 0 && !routes.some((filter) => chipMatches(item, filter.chip, facts))) {
+    return false;
+  }
+  return filters.every((filter) =>
+    filter.chip.kind === 'route' && filter.mode === 'include'
+      ? true
+      : chipMatches(item, filter.chip, facts) === (filter.mode === 'include'),
+  );
 }
 
 function within(path: string, folder: string): boolean {
@@ -274,12 +331,13 @@ export function folderLocation(folder: string): string {
 export function projectLibraryView(
   catalog: Catalog,
   listing: { readonly items: readonly LibraryItem[]; readonly folders: readonly string[] },
-  links: LibrarySlotLinks,
+  facts: LibraryChipFacts,
   now: number,
   query: LibraryViewQuery,
 ): LibraryView {
+  const { links } = facts;
   const needle = query.filter.trim().toLocaleLowerCase();
-  const searching = needle.length > 0 || query.chip.kind !== 'all';
+  const searching = needle.length > 0 || query.chips.length > 0;
   const parts = query.folder === '' ? [] : query.folder.split('/');
   const breadcrumb = [
     { path: '', name: 'Library' },
@@ -289,7 +347,7 @@ export function projectLibraryView(
     const name = item.kind === 'unreadable' ? folderName(item.key) : item.name;
     if (searching) {
       if (needle.length > 0 && !name.toLocaleLowerCase().includes(needle)) return [];
-      if (!chipMatches(item, query.chip, links)) return [];
+      if (!chipsMatch(item, query.chips, facts)) return [];
     } else if (item.folder !== query.folder) {
       return [];
     }

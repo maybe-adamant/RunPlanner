@@ -28,6 +28,15 @@ export function recentRunCopyKey(id: string): string {
   return `recent-run:${id}`;
 }
 
+/** The `projectId`s of the library copies of recorded runs, from the library's copy record. */
+export function recordedPlanIds(copies: Readonly<Record<string, string>>): ReadonlySet<string> {
+  return new Set(
+    Object.entries(copies).flatMap(([key, projectId]) =>
+      key.startsWith(recentRunCopyKey('')) ? [projectId] : [],
+    ),
+  );
+}
+
 export type RecentRunRowAction =
   | { readonly kind: 'add' }
   | { readonly kind: 'inLibrary'; readonly key: string }
