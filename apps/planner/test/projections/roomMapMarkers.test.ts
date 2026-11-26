@@ -55,21 +55,4 @@ describe('room map markers', () => {
     expect(exits.contractExit?.id).toBe(7);
     expect(exits.wheel?.id).toBe(8);
   });
-
-  it('moves a nudged point on its image, mirrored with a flipped room, and leaves the rest', () => {
-    const nudges = { 6: { left: 2, top: -1 } };
-    const plain = roomMapMarkers(map, calibration);
-    const nudged = roomMapMarkers(map, calibration, false, nudges);
-    expect(nudged.chaosGate).toEqual({
-      ...plain.chaosGate,
-      left: plain.chaosGate!.left + 2,
-      top: plain.chaosGate!.top - 1,
-    });
-    expect(nudged.doors).toEqual(plain.doors);
-    const flipped = roomMapMarkers(map, calibration, true, nudges);
-    expect(flipped.chaosGate!.left).toBeCloseTo(100 - (plain.chaosGate!.left + 2));
-    expect(
-      roomMapExitMarkers(map, calibration, false, { 1: { left: 0, top: 3 } }).doors[0]!.top,
-    ).toBe(roomMapExitMarkers(map, calibration).doors[0]!.top + 3);
-  });
 });

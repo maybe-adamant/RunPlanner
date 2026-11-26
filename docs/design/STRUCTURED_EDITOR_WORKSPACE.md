@@ -321,8 +321,7 @@ entry) stands at that entry, and where the room is entered there the two are one
 with its usual corners, wrapped in the entry's band and holding the entry's arrow while its ring
 is otherwise empty, named Entry · exit in the key; while the entry is being picked, the entry and the
 door keep their own marks. An entry's number stands on the side of
-its mark facing the map's middle. Where two fixed points of one room image stand so close that
-their marks cover each other, the image may nudge one of them, for display only.
+its mark facing the map's middle.
 Melinoë, who may stand under any mark, is in no mark's way. An Ephyra main room's side-door
 map is an illustrative parent map with each declared side slot's status
 (closed, not visited, or its visit number); opening and visiting are edited

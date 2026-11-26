@@ -158,14 +158,13 @@ export function RoomMapColumn({
   useMapMarkYield(layer);
   const image = roomMapImageFor(gameName, shop);
   if (image === undefined) return null;
-  const { asset, calibration, nudges } = image;
+  const { asset, calibration } = image;
   // The flip a previewed entry sets shows the room that way.
   const shownFlip =
     highlight?.kind === 'entry' && highlight.flipped !== undefined ? highlight.flipped : flipped;
-  const planned = roomMapMarkers(map, calibration, shownFlip, nudges);
+  const planned = roomMapMarkers(map, calibration, shownFlip);
   const markers = live === undefined ? planned : liveRoomMapMarkers(planned);
-  const exits =
-    stage === 'overview' ? undefined : roomMapExitMarkers(map, calibration, shownFlip, nudges);
+  const exits = stage === 'overview' ? undefined : roomMapExitMarkers(map, calibration, shownFlip);
   const preview =
     highlight?.kind === 'entry'
       ? { kind: 'entry' as const, id: highlight.pointId }
