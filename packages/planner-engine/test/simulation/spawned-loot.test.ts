@@ -4,8 +4,10 @@ import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
   createAcquisitionRoleAddress,
+  createAcquisitionSiteAddress,
   createBiomeAddress,
   createEncounterPhaseAddress,
+  createExitSelectionAddress,
   createOccurrenceAddress,
   createIncomingRewardAddress,
   createNemesisRandomEventAddress,
@@ -14,6 +16,8 @@ import {
   createRoomActionAddress,
   createRouteAddress,
   createStartingRewardAddress,
+  createTraitOfferAddress,
+  echoLastRewardPickupEntryKey,
   hermesShrineDeliveryEntryKey,
   roomActionKey,
   type AuthoredNemesisRandomEventOutcome,
@@ -21,6 +25,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import {
   clockedTraitPickupPlacementForProjectEvaluationAssembly,
+  derivedAcquisitionEntriesForProjectEvaluationAssembly,
   timedPickupPlacementForProjectEvaluationAssembly,
   roomObjectAnchorSlotsForProjectEvaluationAssembly,
   settleProjectEdit,
@@ -64,11 +69,13 @@ import {
   createFConversionFrontierProject,
   createCompleteFGProject,
   createGoldenFGHIProject,
+  createGoldenFGHProject,
   echoGoldIDuplicateAnvilResult,
   echoGoldIPrebossShopId,
   goldenFBiome,
   goldenFOccurrenceId,
   goldenFStartId,
+  goldenHBiome,
   replaceNemesisRandomEventInteraction,
 } from '@run-planner/test-fixtures/underworld';
 import {
@@ -433,6 +440,80 @@ describe('spawned loot', () => {
     expect(momentRewards(spawned)[0]?.[1]).toEqual([
       { kind: 'pickup', gameName: 'RoomRewardConsolationPrize' },
     ]);
+  });
+
+  it('publishes a placed Echo replay as the last reward it copies before its own is set', () => {
+    const bridge = createOccurrenceAddress(goldenHBiome, createOccurrenceId('golden-h-bridge01'));
+    const echo = createTraitOfferAddress(
+      createEncounterPhaseAddress(
+        goldenHBiome,
+        { kind: 'occurrence', occurrenceId: bridge.occurrenceId },
+        'Encounter',
+      ),
+      'selection',
+    );
+    const selected = authorTestTraitsAndRequiredItems(
+      applyProjectCommand(authorTestTraitsAndRequiredItems(createGoldenFGHProject()), catalog, {
+        kind: 'SetExitSelection',
+        selection: createExitSelectionAddress(goldenHBiome, {
+          kind: 'occurrence',
+          occurrenceId: createOccurrenceId('golden-h-combat09'),
+        }),
+        value: { kind: 'normal', exitKey: 'exit2' },
+      }),
+    );
+    const offerEcho = (project: ProjectDocument, first: string, second: string) =>
+      applyProjectCommand(project, catalog, {
+        kind: 'ReplaceTraitOffer',
+        trait: echo,
+        value: {
+          kind: 'traits',
+          giverKey: 'Echo',
+          options: [
+            { traitKey: first },
+            { traitKey: second },
+            { traitKey: 'EchoDoubleLevelBoon', echoPomTarget: null },
+          ],
+          selectedOptionKey: 'option1',
+          rarificationActions: [],
+        },
+      });
+    // Echo first gives another boon, so Reward Reward Reward's replay starts unset.
+    const project = offerEcho(
+      offerEcho(selected, 'DiminishingDodgeBoon', 'DiminishingHealthAndManaBoon'),
+      'EchoLastReward',
+      'DiminishingDodgeBoon',
+    );
+    const replayKey = echoLastRewardPickupEntryKey('Encounter', 'Story_Echo_01', 'option1');
+    const authored = project.route.biomes
+      .find((biome) => biome.biomeKey === 'H')
+      ?.topology?.occurrences.find((occurrence) => occurrence.occurrenceId === bridge.occurrenceId)
+      ?.acquisitionSites?.roomExit?.pickupEntries?.[replayKey];
+    expect(authored).toBeNull();
+    const { assembly, spawned } = loot(project, 'H', bridge.occurrenceId);
+    const replay = derivedAcquisitionEntriesForProjectEvaluationAssembly(
+      assembly,
+      createAcquisitionSiteAddress(bridge, 'roomExit'),
+    ).find((entry) => entry.kind === 'echoLastReward');
+    expect(replay?.fixedReward?.offer).toEqual({ rewardType: 'HermesUpgrade' });
+    expect(
+      spawned.actionSpawns.map((spawn) => [
+        spawn.source.kind,
+        spawn.items.map((item) => [item.placement.kind, item.reward]),
+      ]),
+    ).toEqual([['interactEncounter', [['placed', offer('HermesUpgrade')]]]]);
+  });
+
+  it('leaves a reward absent while it is undetermined: Fields optional rewards not yet set', () => {
+    const project = withNewHFieldsRoom(createFreshFileRouteProject(), 'FreshFile', 'min');
+    const { spawned } = loot(project, 'H', newHFieldsRoomId);
+    const optional = spawned.moments
+      .flatMap((moment) => moment.items)
+      .filter(
+        (item) => item.source.kind === 'fieldsReward' && item.source.groupKey === 'optionalRewards',
+      );
+    expect(optional).toHaveLength(2);
+    expect(optional.map((item) => item.reward)).toEqual([undefined, undefined]);
   });
 
   it('locks nothing in an ordinary reward room', () => {

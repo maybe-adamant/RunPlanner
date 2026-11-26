@@ -367,6 +367,19 @@ function fixedPickupOffer(
   return rewardType === undefined ? undefined : Object.freeze({ rewardType });
 }
 
+/**
+ * The offer a generated pickup holds before its own is authored: the reward
+ * its source copies, else the one reward type it can hold.
+ */
+function derivedOffer(capability: {
+  readonly rewardTypes?: readonly string[];
+  readonly fixedReward?: AuthoredRewardState;
+}): ResolvedRewardOffer | undefined {
+  if (capability.fixedReward !== undefined) return capability.fixedReward.offer;
+  const rewardType = capability.rewardTypes?.length === 1 ? capability.rewardTypes[0] : undefined;
+  return rewardType === undefined ? undefined : Object.freeze({ rewardType });
+}
+
 const REWARD_OWNER_KINDS: ReadonlySet<string> = new Set([
   'incomingReward',
   'localReward',
@@ -552,6 +565,15 @@ export function spawnedLootForProjectEvaluationAssembly(
   const liveRows = roster.rows.filter((row) => !row.stale).map(asUnplacedWhenReplaced);
   const rowByKey = new Map(liveRows.map((row) => [row.key, row]));
 
+  /** A generated pickup row's derived offer, as the walk reached its entry. */
+  const rowDerivedOffer = (reference: RoomActionReference): ResolvedRewardOffer | undefined => {
+    if (reference.kind !== 'interactAcquisitionEntry') return undefined;
+    const capability = derivedAcquisitionEntriesForProjectEvaluationAssembly(
+      assembly,
+      createAcquisitionSiteAddress(room.origin, reference.siteKey),
+    ).find((entry) => entry.address.entryKey === reference.entryKey);
+    return capability === undefined ? undefined : derivedOffer(capability);
+  };
   const fromRow = (
     row: RoomActionRow,
     source: SpawnedLootSource,
@@ -569,7 +591,13 @@ export function spawnedLootForProjectEvaluationAssembly(
               kind: 'requiredDrop' as const,
               consumableKey: room.requiredReward.consumableKey,
             })
-        : spawnedReward(catalog, assembly, row.owner, row.reference, rowOffer(room, row.reference));
+        : spawnedReward(
+            catalog,
+            assembly,
+            row.owner,
+            row.reference,
+            rowOffer(room, row.reference) ?? rowDerivedOffer(row.reference),
+          );
     return frozen({
       owner: row.owner,
       ...(reward === undefined ? {} : { reward }),
@@ -633,15 +661,12 @@ export function spawnedLootForProjectEvaluationAssembly(
         row.reference.entryKey === entry.entryKey,
     );
     const authored = room.acquisitionSites[entry.site.pointKey]?.entries[entry.entryKey];
-    const singleType = capability.rewardTypes?.length === 1 ? capability.rewardTypes[0] : undefined;
     const reward = spawnedReward(
       catalog,
       assembly,
       entry,
       reference,
-      authored?.offer ??
-        capability.fixedReward?.offer ??
-        (singleType === undefined ? undefined : frozen({ rewardType: singleType })),
+      authored?.offer ?? derivedOffer(capability),
     );
     return frozen({
       owner: entry,
