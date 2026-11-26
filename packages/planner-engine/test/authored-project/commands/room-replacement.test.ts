@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import {
   acquisitionSiteStorageKey,
+  createAdditionalExitAddress,
   applyProjectCommand,
   artificerAcquisitionSite,
   artificerReplacementEntryKey,
@@ -604,5 +605,75 @@ describe('authored-project room replacement commands', () => {
         targets: [{ occurrenceId: 'o-target', exitKey: 'exit1' }],
       },
     });
+  });
+
+  it('refuses to replace an Anomaly occurrence, which changes through its Anomaly commands', () => {
+    const intro = createOccurrenceId('replacement-anomaly-intro');
+    const anomaly = createOccurrenceId('replacement-anomaly-target');
+    const source = { kind: 'occurrence' as const, occurrenceId: intro };
+    let project = applyProjectCommand(gProject(), catalog, {
+      kind: 'CreateStart',
+      biome: gBiome,
+      occurrenceId: intro,
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'CreateBatch',
+      decision: createExitDecisionAddress(gBiome, source),
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceBatchRewardStore',
+      rewardStore: createBatchRewardStoreAddress(gBiome, source),
+      storeKey: 'RunProgress',
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'CreateTarget',
+      target: createTargetAddress(gBiome, source, 'exit1'),
+      occurrenceId: anomaly,
+      gameName: 'G_Combat02',
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'SwitchTargetToAnomaly',
+      target: createTargetAddress(gBiome, source, 'exit1'),
+    });
+    const before = structuredClone(project);
+
+    expect(() =>
+      applyProjectCommand(project, catalog, {
+        kind: 'ReplaceOccurrenceRoom',
+        occurrence: createOccurrenceAddress(gBiome, anomaly),
+        gameName: 'G_Combat04',
+      }),
+    ).toThrowError(
+      expect.objectContaining({
+        detail: 'an Anomaly occurrence changes through its Anomaly commands',
+      }),
+    );
+    expect(project).toEqual(before);
+  });
+
+  it('refuses to replace a Chaos occurrence, which changes through its Chaos map command', () => {
+    const opening = createOccurrenceId('replacement-chaos-opening');
+    const chaos = createOccurrenceId('replacement-chaos-target');
+    let project = applyProjectCommand(fProject(), catalog, {
+      kind: 'CreateStart',
+      biome: fBiome,
+      occurrenceId: opening,
+      gameName: 'F_Opening01',
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'AddChaos',
+      additional: createAdditionalExitAddress(fBiome, opening, 'chaos'),
+      occurrenceId: chaos,
+    });
+    const before = structuredClone(project);
+
+    expect(() =>
+      applyProjectCommand(project, catalog, {
+        kind: 'ReplaceOccurrenceRoom',
+        occurrence: createOccurrenceAddress(fBiome, chaos),
+        gameName: 'Chaos_06',
+      }),
+    ).toThrowError(expect.objectContaining({ detail: 'Chaos_06 belongs to Chaos' }));
+    expect(project).toEqual(before);
   });
 });
