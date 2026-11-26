@@ -14,7 +14,6 @@ import {
 } from '@run-planner/engine/catalog-schema';
 import type { RunImportContext } from './import';
 import { deliveredCageReward, deliveredIncomingReward } from './occurrences';
-import { recordedStore } from './commerce';
 import { recordedSpellAt } from './features';
 import { fountainRarityRise } from './vocabulary';
 
@@ -319,8 +318,7 @@ export function skeletonGaps(
         screen.options.filter((option) => option.chosen).map((option) => option.name),
       ),
     );
-    const recorded = recordedStore(context, room);
-    const store = recorded?.kind === 'hermesShrine' ? recorded : undefined;
+    const store = room.store?.kind === 'hermesShrine' ? room.store : undefined;
     const delays = new Set(
       [...(store?.purchases ?? []), ...(store?.refill?.purchase ? [store.refill.purchase] : [])]
         .filter((purchase) => purchase.delivery === 'delayed')

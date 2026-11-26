@@ -77,38 +77,6 @@ interface StoreVisit {
   readonly store: RunRecordStore;
 }
 
-/**
- * The room's recorded store, its kind decided by its stock. The record names a
- * Well or Shrine store by the game's chance rolls (RunLogic.lua:630-636), which
- * pass whatever the store's requirements say (RoomLogic.lua:5155-5181), so a
- * store whose stock only the other's profile admits is the other's; its
- * `spawned` then reads the other object and is dropped. A World Shop overwrites
- * both (StoreLogic.lua RunShopGeneration) and the record names it by the room's
- * Shop reward.
- */
-export function recordedStore(
-  context: RunImportContext,
-  room: RunRecordRoom,
-): RunRecordStore | undefined {
-  const store = room.store;
-  if (store === undefined || store.kind === 'worldShop') return store;
-  const admits = (profileKey: string) => {
-    const names = new Set(
-      context.catalog.rewards.shops.byKey[profileKey]?.groups.values.flatMap((group) =>
-        group.options.values.map((option) => option.key),
-      ),
-    );
-    return store.stock.every((option) => names.has(option.name));
-  };
-  const other = store.kind === 'well' ? 'hermesShrine' : 'well';
-  const profile = (kind: 'well' | 'hermesShrine') =>
-    kind === 'well' ? STYGIAN_WELL_SHOP_PROFILE_KEY : HERMES_SHRINE_SHOP_PROFILE_KEY;
-  if (admits(profile(store.kind)) || !admits(profile(other))) return store;
-  const { spawned: _otherObject, ...rest } = store;
-  void _otherObject;
-  return { ...rest, kind: other };
-}
-
 /** The occurrence's record visit that holds an offered store of this kind. */
 function storeVisit(
   context: RunImportContext,
@@ -117,9 +85,10 @@ function storeVisit(
 ): StoreVisit | undefined {
   for (const roomIndex of context.occurrences.visitsOf(occurrenceId)) {
     const room = context.record.rooms[roomIndex]!;
-    const store = recordedStore(context, room);
-    if (store?.kind !== kind) continue;
-    return offeredStore(context, room, store, roomIndex) ? { roomIndex, room, store } : undefined;
+    if (room.store?.kind !== kind) continue;
+    return offeredStore(context, room, room.store, roomIndex)
+      ? { roomIndex, room, store: room.store }
+      : undefined;
   }
   return undefined;
 }
@@ -433,11 +402,10 @@ function recordedPedestalItem(
   const roomIndex = context.occurrences.visitsOf(pedestal.occurrenceId)[0];
   if (occurrence === undefined || roomIndex === undefined) return undefined;
   const room = context.record.rooms[roomIndex]!;
-  const store = recordedStore(context, room);
   const bought = new Map<string, number>();
-  if (store?.kind === 'worldShop')
-    for (const purchase of store.purchases ?? []) {
-      const stock = store.stock.find((option) => option.slot === purchase.slot);
+  if (room.store?.kind === 'worldShop')
+    for (const purchase of room.store.purchases ?? []) {
+      const stock = room.store.stock.find((option) => option.slot === purchase.slot);
       if (stock !== undefined) bought.set(stock.name, (bought.get(stock.name) ?? 0) + 1);
     }
   const values = infernalContractPedestalOptionValues(context.catalog, occurrence.gameName);
@@ -659,10 +627,9 @@ function unclaimedScreenGivers(
       const tally = context.used.has(`screen:${roomIndex}:${position}`) ? answered : counts;
       tally.set(screen.giver, (tally.get(screen.giver) ?? 0) + 1);
     }
-    const store = recordedStore(context, room);
-    if (store?.kind !== 'worldShop') continue;
-    for (const purchase of store.purchases ?? []) {
-      const god = store.stock.find((option) => option.slot === purchase.slot)?.lootName;
+    if (room.store?.kind !== 'worldShop') continue;
+    for (const purchase of room.store.purchases ?? []) {
+      const god = room.store.stock.find((option) => option.slot === purchase.slot)?.lootName;
       if (god !== undefined) bought.set(god, (bought.get(god) ?? 0) + 1);
     }
   }
