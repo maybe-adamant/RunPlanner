@@ -13,14 +13,17 @@ import {
   fountainIcon,
   roomActionIcon,
   roomObjectIcon,
-  sourceFamilyIcon,
   wellItemIcon,
 } from '@planner/ui/artwork/roomArtwork';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
+import { unknownArtwork } from '@planner/ui/artwork/unknownArtwork';
 
 type Face = Omit<WorkspaceLiveVerb, 'key' | 'label' | 'action'>;
 
-/** What a pickup or verb shows: its reward, the NPC's portrait, its trait, or its object. */
+/**
+ * What a pickup or verb shows: its reward, the NPC's portrait, its trait, its object, or `?`
+ * for a made pickup whose reward is not known yet.
+ */
 export function faceIcon(
   face: Face,
   biomeKey: string,
@@ -37,10 +40,12 @@ export function faceIcon(
   if (encounter !== undefined) return encounter;
   // A door, cage or wheel offer reroll uses the reroll die.
   if (face.reference?.kind === 'reroll') return rerollDieArtwork;
-  return face.reference === undefined
-    ? undefined
-    : (roomActionIcon(face.reference, biomeKey, face.sourceFamily, face.challengeSwitchKind) ??
-        sourceFamilyIcon(face.sourceFamily, face.challengeSwitchKind));
+  if (face.reference === undefined) return undefined;
+  // A made pickup whose reward is not known yet is unknown, never its source's picture.
+  return (
+    roomActionIcon(face.reference, biomeKey, face.sourceFamily, face.challengeSwitchKind) ??
+    (face.sourceFamily === undefined ? undefined : unknownArtwork)
+  );
 }
 
 /** A live thing's icon, on its chip or its map spot: a pickup's own, or its object's. */

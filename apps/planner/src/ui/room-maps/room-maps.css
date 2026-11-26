@@ -403,6 +403,12 @@
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 85%));
 }
 
+/* An unknown item's `?` sits on a dark disc so it reads over the map. */
+.room-map-point[data-point='live'] > .artwork-unknown {
+  border-radius: 50%;
+  background: rgb(17 25 35 / 85%);
+}
+
 /* The fight in progress: its foes' icon on a dark red disc, a size over the things around it. */
 .room-map-point[data-point='live'][data-foe] {
   width: 30px;

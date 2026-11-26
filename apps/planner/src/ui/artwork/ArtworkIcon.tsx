@@ -1,7 +1,9 @@
 import { artworkVisualShapeStyle } from './artworkVisualShape';
+import type { unknownArtwork } from './unknownArtwork';
 
-/** One icon, or a pair drawn as two overlapping halves of the same slot. */
-export type ArtworkSource = string | readonly [string | undefined, string | undefined];
+/** One icon, a pair drawn as two overlapping halves of the same slot, or the unknown `?`. */
+export type ArtworkSource =
+  string | readonly [string | undefined, string | undefined] | typeof unknownArtwork;
 
 /** An icon slot that stays the same size when its icon is missing; a single icon sits on its visible centre, enlarged when its visible shape is small. */
 export function ArtworkIcon({
@@ -15,6 +17,12 @@ export function ArtworkIcon({
   if (typeof source === 'string')
     return (
       <img src={source} alt="" className={className} style={artworkVisualShapeStyle(source)} />
+    );
+  if ('unknown' in source)
+    return (
+      <span className={`${className} artwork-unknown`} aria-hidden="true">
+        ?
+      </span>
     );
   return (
     <span className={`${className} artwork-pair`} aria-hidden="true">

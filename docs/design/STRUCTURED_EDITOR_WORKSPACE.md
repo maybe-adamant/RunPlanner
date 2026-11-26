@@ -758,7 +758,8 @@ only what the walk produced from a settled source, so an unresolved source
 shows no spawn row while its own row marks what is missing; the planner never
 filters it. Loot spawned before it can be taken carries the lock badge, and a
 read-only row at the moment that frees it lists the same items. A derived pickup's chip and
-its collect row's item carry that source as a badge. Every item and object
+its collect row's item carry that source as a badge. A pickup whose reward is not known yet
+shows `?` in its icon's place in every view, never its source's picture. Every item and object
 icon, in every view, follows one badge scheme: the bottom corner tells its
 origin (a cage or optional slot, the source that created it, a store slot or
 the Travel Deal mark; a caged reward's origin is its cage, so it carries no

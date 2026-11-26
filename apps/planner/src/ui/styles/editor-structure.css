@@ -959,6 +959,16 @@ select {
   height: 1.4rem;
 }
 
+/* An item not known yet: a neutral `?` filling its icon slot, as an unknown chip shows. */
+.artwork-unknown {
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* The game's Onion on its own, as on a picker option a Forfeit would take. */
 .onion-mark {
   flex: 0 0 auto;

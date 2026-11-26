@@ -6,6 +6,7 @@ import {
   createEncounterPhaseAddress,
   createShopOfferAddress,
   createExitDecisionAddress,
+  createExitSelectionAddress,
   createFountainRarityOutcomeAddress,
   createHubDecisionAddress,
   createIncomingRewardAddress,
@@ -184,7 +185,7 @@ function placeAnchorObject(
 function placeLiveItem(
   biomeKey: string,
   occurrenceId: string,
-  reference: RoomActionReference,
+  reference: RoomActionReference | RoomActionReference['kind'],
 ): GalleryStep {
   return (project) => {
     const live = liveRoomForProjectEvaluationAssembly(
@@ -199,14 +200,17 @@ function placeLiveItem(
           (verb) =>
             verb.standing !== true &&
             verb.commands !== undefined &&
-            roomActionKey(verb.reference!) === roomActionKey(reference),
+            (typeof reference === 'string'
+              ? verb.reference?.kind === reference
+              : roomActionKey(verb.reference!) === roomActionKey(reference)),
         ),
       ),
     );
-    if (placements.length === 0) throw new Error(`${occurrenceId} has no live ${reference.kind}`);
+    const kind = typeof reference === 'string' ? reference : reference.kind;
+    if (placements.length === 0) throw new Error(`${occurrenceId} has no live ${kind}`);
     const canonical = placements.find((verb) => verb.canonical === true);
     if (canonical === undefined)
-      throw new Error(`${occurrenceId} names no canonical placement for ${reference.kind}`);
+      throw new Error(`${occurrenceId} names no canonical placement for ${kind}`);
     return canonical.commands![0]!;
   };
 }
@@ -535,6 +539,40 @@ function forfeitSeleneOpeningProject() {
     'Underworld',
   );
 }
+
+/** Echo's Reward Reward Reward taken on the H bridge, with the rewards it may replay unset. */
+const echoReplaySteps: readonly GalleryStep[] = [
+  {
+    kind: 'SetExitSelection',
+    selection: createExitSelectionAddress(createBiomeAddress('Underworld', 'H'), {
+      kind: 'occurrence',
+      occurrenceId: createOccurrenceId('golden-h-combat09'),
+    }),
+    value: { kind: 'normal', exitKey: 'exit2' },
+  },
+  {
+    kind: 'ReplaceTraitOffer',
+    trait: createTraitOfferAddress(
+      createEncounterPhaseAddress(
+        createBiomeAddress('Underworld', 'H'),
+        { kind: 'occurrence', occurrenceId: createOccurrenceId('golden-h-bridge01') },
+        'Encounter',
+      ),
+      'selection',
+    ),
+    value: {
+      kind: 'traits',
+      giverKey: 'Echo',
+      options: [
+        { traitKey: 'EchoLastReward' },
+        { traitKey: 'DiminishingDodgeBoon' },
+        { traitKey: 'EchoDoubleLevelBoon', echoPomTarget: null },
+      ],
+      selectedOptionKey: 'option1',
+      rarificationActions: [],
+    },
+  },
+];
 
 export const galleryCases: readonly GalleryCase[] = [
   // The Vow of Forfeit's Onion on the doors, cages and wheel offers it would take.
@@ -3050,6 +3088,26 @@ export const galleryCases: readonly GalleryCase[] = [
     project: loadSurfaceNOPQCheckpoint,
     commands: [unofferableRarity('N', 'surface-n-prehub', 'source')],
     target: hub('N'),
+  },
+  {
+    id: 'echo-replay-unknown',
+    label: 'Echo’s replay before the reward it replays is known',
+    shows: ['unknown item on the Next chip', 'Echo source badge'],
+    project: createGoldenFGHIProject,
+    commands: echoReplaySteps,
+    target: room('H', 'golden-h-bridge01'),
+  },
+  {
+    id: 'echo-replay-unknown-collected',
+    label: 'Echo’s unknown replay collected, the map at its collect',
+    shows: ['unknown item on the map mark and moment rail'],
+    project: createGoldenFGHIProject,
+    commands: [
+      ...echoReplaySteps,
+      placeLiveItem('H', 'golden-h-bridge01', 'interactAcquisitionEntry'),
+    ],
+    target: room('H', 'golden-h-bridge01'),
+    mapRow: 1,
   },
   {
     id: 'removed-actions-announced',

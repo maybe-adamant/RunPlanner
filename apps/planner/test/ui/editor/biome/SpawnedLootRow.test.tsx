@@ -315,6 +315,27 @@ describe('Echo replays', () => {
     expect(chip.querySelector('.timeline-chip-unknown')).not.toBeNull();
     expect(sourceBadge(chip)).toBe(pickupSourceBadgeIcon(replay.sourceFamily));
   });
+
+  it('shows the unknown replay waiting to be collected as unknown on its Next chip and map mark', async () => {
+    const { replay } = renderReplay(false);
+    const badge = pickupSourceBadgeIcon(replay.sourceFamily);
+    const next = [...document.querySelectorAll<HTMLElement>('.live-chip')].find(
+      (candidate) => sourceBadge(candidate) === badge,
+    )!;
+    expect(next.querySelector('.artwork-unknown')).not.toBeNull();
+    expect(itemIcon(next)).toBeUndefined();
+    const name = next.getAttribute('aria-label')!;
+    await waitFor(() =>
+      expect(
+        document.querySelector(`.room-map-point[data-point='live'][aria-label='${name}']`),
+      ).not.toBeNull(),
+    );
+    const mark = document.querySelector(
+      `.room-map-point[data-point='live'][aria-label='${name}']`,
+    )!;
+    expect(mark.querySelector('.artwork-unknown')).not.toBeNull();
+    expect(mark.querySelector('img')).toBeNull();
+  });
 });
 
 describe('Hermes Shrine rows', () => {
