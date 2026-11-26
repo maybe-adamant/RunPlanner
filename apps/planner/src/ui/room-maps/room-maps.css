@@ -278,24 +278,21 @@
   scale: var(--map-control-scale, 1);
 }
 
-/* A mark whose point stands at the frame's very edge is drawn just inside it, by its edge shift. */
+/* A mark whose point stands at the frame's very edge is drawn just inside it, by its edge
+   shift; a mark giving way to one it ranks under moves by its yield. */
 .room-map-point,
+.room-map-door,
 .room-map-entry {
-  translate: calc(-50% + var(--edge-x, 0px)) calc(-50% + var(--edge-y, 0px));
-}
-
-/* A door mark giving way to a mark it would cover, or to the frame's edge, moves by its yield. */
-.room-map-door {
   translate: calc(-50% + var(--edge-x, 0px) + var(--yield-x, 0px))
     calc(-50% + var(--edge-y, 0px) + var(--yield-y, 0px));
 }
 
-/* Lines from moved door marks back to their doors, under every mark. */
+/* Lines from moved marks back to their points, under every mark. */
 .room-map-marker-layer {
   isolation: isolate;
 }
 
-.room-map-door-tethers {
+.room-map-tethers {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -305,16 +302,16 @@
   pointer-events: none;
 }
 
-.room-map-door-tethers line {
+.room-map-tethers line {
   stroke: rgb(232 228 218 / 45%);
   stroke-width: calc(1px * var(--map-control-scale, 1));
 }
 
-.room-map-door-tethers circle {
+.room-map-tethers circle {
   fill: rgb(232 228 218 / 60%);
 }
 
-.room-map-door-tethers [data-lit] {
+.room-map-tethers [data-lit] {
   stroke: var(--selection-accent);
   fill: var(--selection-accent);
   stroke-width: calc(1.5px * var(--map-control-scale, 1));

@@ -308,19 +308,21 @@ applies: a reward hidden in game by its tag, a reroll as its reward's next
 draw, and the lock, Enshrouded and Anomaly each in a column of its own, empty
 where it does not apply, the lock as its toggle. The ring keeps its exit
 kind's colour, a Hub board door the ordinary exit's, and the selection
-states. A room-map door mark that would
-cover another mark or the image edge gives way the least
-distance that clears it, and a thin line leads back to its door, emphasised
-while that door is pointed at, previewed or taken. A mark that never gives way (an entry, an
-object or other point, the Ship wheel), an Ephyra side door and a door that is also the entry
-are drawn just inside the image where their point stands at its very edge, with no line. A door
+states. On a room map, doors (every exit, Ephyra side door and the Contract door), entries,
+the Ship wheel and its offers are fixed at their points. Crowding marks give way in order,
+each only to the marks before it: an object spot or a thing standing in the room to the fixed
+marks, the Chaos gate to those and the objects, and the Chaos points shown while the gate's
+position is picked to all of them. A mark that gives way moves the least distance that clears
+those marks, and a thin line leads back to its point, emphasised while the mark is pointed at,
+previewed or taken. Fields and Shop points and the fight stay on their points. Every mark whose
+point stands at the image's very edge is drawn just inside it, with no line. A door
 the catalog declares one place with an entry (an Ephyra hidden return door and the room's Hub
 entry) stands at that entry, and where the room is entered there the two are one mark: the door's,
 with its usual corners, wrapped in the entry's band and holding the entry's arrow while its ring
-is otherwise empty, named Entry · exit in the key; while the entry is being picked, the entry keeps
-its own mark and the door gives way to it. An entry's number stands on the side of
-its mark facing the map's middle. Where two points of one room image stand so close that
-their marks cover each other, the image may nudge one of them, for display only. A wheel offer stays on its wheel, and
+is otherwise empty, named Entry · exit in the key; while the entry is being picked, the entry and the
+door keep their own marks. An entry's number stands on the side of
+its mark facing the map's middle. Where two fixed points of one room image stand so close that
+their marks cover each other, the image may nudge one of them, for display only.
 Melinoë, who may stand under any mark, is in no mark's way. An Ephyra main room's side-door
 map is an illustrative parent map with each declared side slot's status
 (closed, not visited, or its visit number); opening and visiting are edited

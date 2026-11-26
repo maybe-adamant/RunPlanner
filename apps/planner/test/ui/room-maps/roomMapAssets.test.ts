@@ -134,8 +134,7 @@ describe('room map assets', () => {
   });
 
   it.each([
-    // P_Intro's Chaos gate point under Door 1; P_PreBoss01's Shop offer0 on offer2.
-    ['P_Intro', false, 410264, 561088],
+    // P_PreBoss01's Shop offer0 on offer2: Shop points stay on their points, so neither gives way.
     ['P_PreBoss01', true, 744586, 744896],
   ] as const)(
     'stands %s’s nudged point clear of its neighbour',

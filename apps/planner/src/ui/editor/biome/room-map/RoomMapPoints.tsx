@@ -17,7 +17,7 @@ import { roomMapNudges } from '@planner/ui/room-maps/roomMapNudges';
 import { useRoomMapHighlight, useRoomMapPointers, type RoomMapPointMark } from './roomMapHighlight';
 import { doorModifierName, doorModifiers, type DoorChip } from '../doorSummary';
 import { DoorMarkFace } from './DoorMark';
-import { useDoorMarkYield } from './useDoorMarkYield';
+import { useMapMarkYield } from './useMapMarkYield';
 import { position } from './roomMapPosition';
 
 /** What stands on a map point: its name, icon and corner mark. */
@@ -528,7 +528,7 @@ export function RoomFeatureMapPoints({
   readonly title: string;
 }) {
   const layer = useRef<HTMLDivElement>(null);
-  useDoorMarkYield(layer);
+  useMapMarkYield(layer);
   const calibration = roomMapCalibrations[gameName];
   if (calibration === undefined) return null;
   const nudges = roomMapNudges[gameName];
@@ -547,6 +547,7 @@ export function RoomFeatureMapPoints({
           aria-label="Chaos gate point"
           className="room-map-door"
           data-chaos
+          data-chaos-point
           data-closed
           key={`chaos:${point.id}`}
           role="img"

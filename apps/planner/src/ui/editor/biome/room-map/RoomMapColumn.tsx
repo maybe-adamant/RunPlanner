@@ -35,7 +35,7 @@ import {
 import { DoorMarkFace } from './DoorMark';
 import { useRoomMapHighlight, useRoomMapPointers } from './roomMapHighlight';
 import { position } from './roomMapPosition';
-import { useDoorMarkYield } from './useDoorMarkYield';
+import { useMapMarkYield } from './useMapMarkYield';
 
 /**
  * The room at one point of its Timeline: `closed` before its doors open,
@@ -155,7 +155,7 @@ export function RoomMapColumn({
   const highlight = useRoomMapHighlight();
   const pointers = useRoomMapPointers();
   const layer = useRef<HTMLDivElement>(null);
-  useDoorMarkYield(layer);
+  useMapMarkYield(layer);
   const image = roomMapImageFor(gameName, shop);
   if (image === undefined) return null;
   const { asset, calibration, nudges } = image;
@@ -368,6 +368,7 @@ export function RoomMapColumn({
                   aria-label={`Chaos gate position ${index + 1}`}
                   className="room-map-door"
                   data-chaos
+                  data-chaos-point
                   data-closed
                   data-preview={point === previewedChaosPoint || undefined}
                   key={`chaos:${point.id}`}
