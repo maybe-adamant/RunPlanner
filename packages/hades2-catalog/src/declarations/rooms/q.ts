@@ -21,6 +21,7 @@ const surfaceShopHost = (
 export const qRooms = [
   {
     gameName: 'Q_Intro',
+    ...surfaceShopHost(0.1, false, 0),
     // RoomDataQ.lua:415 HideRewardPreview.
     doorPreview: { hiddenInGame: true },
     noReroll: true,
@@ -458,6 +459,7 @@ export const qRooms = [
   },
   {
     gameName: 'Q_MiniBoss02',
+    ...surfaceShopHost(0.1, false, 0),
     forceDoorAllowReroll: true,
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
     boonRarityOverride: { Rare: 1, Epic: 0.7, Duo: 0.2, Legendary: 0.2 },
@@ -490,6 +492,7 @@ export const qRooms = [
   },
   {
     gameName: 'Q_MiniBoss05',
+    ...surfaceShopHost(0.1, false, 0),
     forceDoorAllowReroll: true,
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
     boonRarityOverride: { Rare: 1, Epic: 0.7, Duo: 0.2, Legendary: 0.2 },
@@ -522,6 +525,7 @@ export const qRooms = [
   },
   {
     gameName: 'Q_MiniBoss03',
+    ...surfaceShopHost(0.1, false, 0),
     forceDoorAllowReroll: true,
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
     boonRarityOverride: { Rare: 1, Epic: 0.7, Duo: 0.2, Legendary: 0.2 },
@@ -554,6 +558,7 @@ export const qRooms = [
   },
   {
     gameName: 'Q_MiniBoss04',
+    ...surfaceShopHost(0.1, false, 0),
     forceDoorAllowReroll: true,
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
     boonRarityOverride: { Rare: 1, Epic: 0.7, Duo: 0.2, Legendary: 0.2 },
@@ -586,6 +591,7 @@ export const qRooms = [
   },
   {
     gameName: 'Q_PreBoss01',
+    ...surfaceShopHost(0.1, false, 0),
     // Force requirements: RoomDataQ.lua:1168-1213.
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'], {
       forcedPoints: familiarOrLastRunForcedPoints(
@@ -636,6 +642,7 @@ export const qRooms = [
   },
   {
     gameName: 'Q_Boss01',
+    ...surfaceShopHost(0.1, false, 0),
     noReroll: true,
     resourcePointSupport: normalResourcePointSupport([]),
     label: 'Typhon',
@@ -663,6 +670,7 @@ export const qRooms = [
   },
   {
     gameName: 'Q_Boss02',
+    ...surfaceShopHost(0.1, false, 0),
     noReroll: true,
     resourcePointSupport: normalResourcePointSupport([]),
     label: 'Typhon',

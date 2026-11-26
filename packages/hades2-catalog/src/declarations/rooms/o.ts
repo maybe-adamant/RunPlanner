@@ -17,6 +17,7 @@ const surfaceShopHost = (
 export const oRooms = [
   {
     gameName: 'O_Intro',
+    ...surfaceShopHost(0.125, false, 0),
     // RoomDataO.lua:439 HideRewardPreview.
     doorPreview: { hiddenInGame: true },
     noReroll: true,
@@ -609,6 +610,7 @@ export const oRooms = [
   },
   {
     gameName: 'O_Story01',
+    ...surfaceShopHost(0.125, false, 0),
     noReroll: true,
     // RoomDataO.lua:2767,2794: its own Shovel and Pickaxe requirements carry no SumPrevRooms spacing.
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'], {
@@ -744,6 +746,7 @@ export const oRooms = [
   },
   {
     gameName: 'O_Boss01',
+    ...surfaceShopHost(0.125, false, 0),
     noReroll: true,
     // Force requirements: RoomDataO.lua:1023-1052.
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'], {
@@ -772,6 +775,7 @@ export const oRooms = [
   },
   {
     gameName: 'O_Boss02',
+    ...surfaceShopHost(0.125, false, 0),
     noReroll: true,
     // Force requirements: RoomDataO.lua:1238-1267.
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'], {

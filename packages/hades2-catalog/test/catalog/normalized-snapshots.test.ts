@@ -8,9 +8,9 @@ const normalizedBiomeSnapshotHashes = [
   ['H', '36aaa9e86117042e'],
   ['I', '8cffcdbbda0bfd37'],
   ['N', 'b35ff48451ea500a'],
-  ['O', '5d14a263ae1164ed'],
-  ['P', '0202f02c156e339b'],
-  ['Q', 'fac2a99efa0781bc'],
+  ['O', '9202b42dd285002b'],
+  ['P', '95419fd6a876e8f3'],
+  ['Q', '21fc3e35c41317da'],
 ] as const;
 
 function normalizedBiomeSnapshot(biomeKey: string) {

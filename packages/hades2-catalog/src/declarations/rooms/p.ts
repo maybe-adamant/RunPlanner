@@ -34,6 +34,7 @@ const chaosExit = {
 export const pRooms = [
   {
     gameName: 'P_Intro',
+    ...surfaceShopHost(0.13, false, 0),
     // RoomDataP.lua:448 HideRewardPreview.
     doorPreview: { hiddenInGame: true },
     noReroll: true,
@@ -748,6 +749,7 @@ export const pRooms = [
   },
   {
     gameName: 'P_Story01',
+    ...surfaceShopHost(0.13, false, 0),
     noReroll: true,
     // RoomDataP.lua:2268,2295: its own Shovel and Pickaxe requirements carry no SumPrevRooms spacing.
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'], {
@@ -865,6 +867,7 @@ export const pRooms = [
   },
   {
     gameName: 'P_MiniBoss01',
+    ...surfaceShopHost(0.13, false, 0),
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
     boonRarityOverride: { Rare: 0.9, Epic: 0.1, Duo: 0.2, Legendary: 0.2 },
     label: 'Talos',
@@ -908,6 +911,7 @@ export const pRooms = [
   },
   {
     gameName: 'P_MiniBoss02',
+    ...surfaceShopHost(0.13, false, 0),
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel']),
     boonRarityOverride: { Rare: 0.9, Epic: 0.1, Duo: 0.2, Legendary: 0.2 },
     label: 'Mega-Dracon',
@@ -948,6 +952,7 @@ export const pRooms = [
   },
   {
     gameName: 'P_PreBoss01',
+    ...surfaceShopHost(0.13, false, 0),
     // Force requirements: RoomDataP.lua:767-774.
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'], {
       forcedPoints: familiarForcedPoints,
@@ -1005,6 +1010,7 @@ export const pRooms = [
   },
   {
     gameName: 'P_Boss01',
+    ...surfaceShopHost(0.13, false, 0),
     noReroll: true,
     // Force requirements: RoomDataP.lua:958-987.
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel'], {

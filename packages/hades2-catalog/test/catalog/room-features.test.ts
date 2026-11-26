@@ -165,6 +165,47 @@ describe('room feature declarations', () => {
     ]);
   });
 
+  it('declares the Hermes Shrine roll on the Surface rooms without a free anchor', () => {
+    const byName = ([a]: readonly unknown[], [b]: readonly unknown[]) =>
+      String(a).localeCompare(String(b));
+    const anchorless = catalog.rooms.values
+      .filter((room) => room.surfaceShop !== undefined && room.challengeSwitchAnchorCount === 0)
+      .map((room) => [room.gameName, room.surfaceShop!.spawnChance, room.surfaceShop!.forced])
+      .sort(byName);
+    expect(anchorless).toEqual(
+      [
+        ['N_Sub05', 0.08, false],
+        ...['O_Boss01', 'O_Boss02', 'O_Combat01', 'O_Intro', 'O_MiniBoss01', 'O_Story01'].map(
+          (name) => [name, 0.125, false],
+        ),
+        ...[
+          'P_Boss01',
+          'P_Combat04',
+          'P_Intro',
+          'P_MiniBoss01',
+          'P_MiniBoss02',
+          'P_PreBoss01',
+          'P_Story01',
+        ].map((name) => [name, 0.13, false]),
+        ...[
+          'Q_Boss01',
+          'Q_Boss02',
+          'Q_Combat14',
+          'Q_Combat15',
+          'Q_Intro',
+          'Q_MiniBoss02',
+          'Q_MiniBoss03',
+          'Q_MiniBoss04',
+          'Q_MiniBoss05',
+          'Q_PreBoss01',
+        ].map((name) => [name, 0.1, false]),
+      ].sort(byName),
+    );
+    // StoreLogic.lua:443-451: a shop room's own store replaces the Shrine roll.
+    for (const gameName of ['O_Shop01', 'P_Shop01', 'O_PreBoss01'])
+      expect(catalog.rooms.byKey[gameName]?.surfaceShop, gameName).toBeUndefined();
+  });
+
   it('names the native objects whose uses and screen rerolls the game records', () => {
     expect(catalog.roomFeatureObjects).toEqual({
       stygianWell: { objectName: 'WellShop', screenName: 'WellShop' },
