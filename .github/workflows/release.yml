@@ -44,6 +44,7 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
         run: |
           node scripts/assert-release-version.mjs "${RELEASE_VERSION}"
+          node scripts/release-notes.mjs assert "${RELEASE_VERSION}"
           if ! [[ "${GITHUB_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
             echo 'GitHub must supply a full lowercase commit hash for an official release.' >&2
             exit 1
@@ -122,10 +123,11 @@ jobs:
       WINDOWS_ARTIFACT: ${{ needs.build-windows.outputs.artifact_name }}
 
     steps:
+      # Full history and tags, for the changelog since the previous release tag.
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Download Windows artifact
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
@@ -168,6 +170,16 @@ jobs:
               -f sha="${RELEASE_SHA}" >/dev/null
           fi
 
+      # The release body is What's new, then the commit changelog; the updater notes are What's new.
+      - name: Compose release notes
+        run: |
+          node scripts/release-notes.mjs compose \
+            --version "${RELEASE_VERSION}" \
+            --to "${RELEASE_SHA}" \
+            --repository "${GITHUB_REPOSITORY}" \
+            --notes release/notes.md \
+            --body release/body.md
+
       - name: Create or resume draft release
         env:
           GH_REPO: ${{ github.repository }}
@@ -178,21 +190,18 @@ jobs:
               echo "Release ${RELEASE_TAG} is already published and cannot be replaced." >&2
               exit 1
             fi
+            gh release edit "${RELEASE_TAG}" --notes-file release/body.md
           else
             gh release create "${RELEASE_TAG}" \
               --draft \
               --verify-tag \
-              --generate-notes \
+              --notes-file release/body.md \
               --title "Run Planner ${RELEASE_TAG}"
           fi
 
       # One manifest names every updatable platform, the AppImage keyed by bundle type.
       - name: Assemble updater manifest
-        env:
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "${RELEASE_TAG}" --json body --jq .body > release/notes.md
           node scripts/updater-release.mjs manifest \
             --config apps/planner/src-tauri/tauri.conf.json \
             --version "${RELEASE_VERSION}" \

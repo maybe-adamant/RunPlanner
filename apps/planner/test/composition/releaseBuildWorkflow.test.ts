@@ -48,7 +48,7 @@ describe('desktop release build metadata', () => {
     }
     expect(job(workflow, 'release')).toContain('needs: [validate, build-windows, build-linux]');
     expect(workflow.match(/gh release create/g)).toHaveLength(1);
-    expect(workflow.match(/gh release edit/g)).toHaveLength(1);
+    expect(workflow.match(/gh release edit/g)).toHaveLength(2);
   });
 
   it('passes one validated version and commit to Tauri and the frontend on each platform', () => {
@@ -79,6 +79,8 @@ describe('desktop release build metadata', () => {
     const validate = job(workflow, 'validate');
     expect(validate).toContain('GH_TOKEN: ${{ github.token }}');
     expect(validate).toContain('node scripts/assert-release-version.mjs "${RELEASE_VERSION}"');
+    // A release without its player What's new fails before either build.
+    expect(validate).toContain('node scripts/release-notes.mjs assert "${RELEASE_VERSION}"');
     expect(validate).toContain(
       'gh api "repos/${GITHUB_REPOSITORY}/compare/${branch}...${GITHUB_SHA}" --jq .status',
     );
@@ -124,7 +126,16 @@ describe('desktop release build metadata', () => {
     const assemble = step(publishJob, 'Assemble updater manifest');
     const upload = step(publishJob, 'Upload release assets to draft');
     const publish = step(publishJob, 'Publish complete draft release');
-    expect(draft.start).toBeGreaterThan(assets.start);
+    const notes = step(publishJob, 'Compose release notes');
+    expect(notes.text).toContain('--to "${RELEASE_SHA}"');
+    expect(notes.text).toContain('--notes release/notes.md');
+    expect(notes.text).toContain('--body release/body.md');
+    expect(publishJob).toContain('fetch-depth: 0');
+    expect(publishJob).not.toContain('--generate-notes');
+    expect(draft.text.match(/--notes-file release\/body\.md/g)).toHaveLength(2);
+    expect(manifest).toContain('--notes release/notes.md');
+    expect(notes.start).toBeGreaterThan(assets.start);
+    expect(draft.start).toBeGreaterThan(notes.start);
     expect(assemble.start).toBeGreaterThan(draft.start);
     expect(upload.start).toBeGreaterThan(assemble.start);
     expect(publish.start).toBeGreaterThan(upload.start);

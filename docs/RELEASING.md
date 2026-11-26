@@ -24,11 +24,38 @@ cancels the install. If the confirmed version was superseded, the pending one
 is offered instead. Native transport opens no other release URLs. React
 presents the notice and the manual check.
 
+## Release notes
+
+Each release has two kinds of notes.
+
+- **What's new** is for players and is written by hand. As a player-visible
+  change lands, its commit adds one line in player terms to
+  `apps/planner/whats-new/UNRELEASED.md`, under a heading for the area it
+  touches. The files hold headings, bullets and emphasis only. Before a
+  release, `npm run release:prepare -- <version>` moves the entries into
+  `<version>.md` and empties `UNRELEASED.md`; it refuses when there are no
+  entries or that version already has a file. The app bundles every version
+  file and shows the ones a player has not seen yet after an update.
+- **Changes** is for developers and is generated: every commit since the
+  previous release tag reachable from the released commit, grouped by
+  Conventional Commit type and then scope, each linking its commit.
+
+The GitHub release shows What's new above Changes; the updater manifest carries
+What's new alone.
+
 ## Release workflow
 
-Run `npm run check` locally on the commit being released before dispatching;
-packaging does not repeat that repository gate. Each published version
-identifies one build; choose a new version for a new build.
+To cut a release:
+
+1. Run `npm run release:prepare -- <version>` and commit the new
+   `whats-new/<version>.md` with the emptied `UNRELEASED.md`.
+2. Run `npm run check` on that commit; packaging does not repeat the
+   repository gate.
+3. Push it, then dispatch **Release** with the version (no `v` prefix). The
+   workflow creates the `v<version>` tag itself.
+
+Each published version identifies one build; choose a new version for a new
+build.
 
 Releases are dispatched from `main`, or from a `release/*` branch cut from a
 published tag to ship a patch on that line (for example `release/0.24.x` for
@@ -38,7 +65,7 @@ publishes past it. A branch runs its own copy of the workflows, so a
 maintenance branch builds with the release workflow it was cut with.
 
 The manually dispatched **Release** workflow (`release.yml`) validates the
-version and the commit once, then calls the reusable **Build Windows**
+version, its What's new file and the commit once, then calls the reusable **Build Windows**
 and **Build Linux** workflows (the AppImage builds on Ubuntu 22.04). Each build
 refuses to start while `plugins.updater.pubkey` in
 `apps/planner/src-tauri/tauri.conf.json` is the placeholder or the
@@ -50,8 +77,8 @@ executable, and signs its staged updater asset in a separate step that alone
 receives the key and password. Each smoke-launches what it built (the AppImage
 under Xvfb) and uploads a workflow artifact.
 
-One publish job uploads every platform's assets to a single draft release with
-one `latest.json`, whose signatures must all match the committed key, and
+One publish job tags the commit, writes the release notes, and uploads every
+platform's assets to a single draft release with one `latest.json`, whose signatures must all match the committed key, and
 publishes it once all are present. The manifest keys the AppImage by bundle
 type (`linux-x86_64-appimage`), the first target the updater tries.
 Publication does not replace assets on a published release.

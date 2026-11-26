@@ -117,7 +117,8 @@ Game facts and other references:
 - [In-game testing](docs/testing/README.md): pending live acceptance checks.
 - [Testing](docs/TESTING.md): the shared test execution policy and the
   equivalence, draft corpus and performance lanes.
-- [Releasing](docs/RELEASING.md): the installer, updater and release workflow.
+- [Releasing](docs/RELEASING.md): the installer, updater, release notes and
+  release workflow.
 
 Working with agents:
 
@@ -392,8 +393,9 @@ models decisions and their legality, not damage or timing values.
 
 ## Release process
 
-[Releasing](docs/RELEASING.md) owns the installer, updater and release
-workflow.
+[Releasing](docs/RELEASING.md) owns the installer, updater, release notes and
+release workflow. A commit with a player-visible change adds its line to
+`apps/planner/whats-new/UNRELEASED.md`.
 
 ### Community events
 
