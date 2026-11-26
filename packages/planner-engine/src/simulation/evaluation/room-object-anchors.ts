@@ -6,7 +6,10 @@ import {
 } from '../../authored-project/addresses';
 import type { ProjectCommand } from '../../authored-project/commands/types';
 import { routeRoomShop } from '../../authored-project/route-profile';
+import type { RoomObjectAnchorId } from '../../authored-project/model';
 import {
+  hermesShrineAnchorFree,
+  hermesShrineWithoutObject,
   ROOM_ANCHOR_OBJECT_ORDER,
   roomAnchorObjectHosted,
   roomObjectAnchorIds,
@@ -78,16 +81,18 @@ interface RoomAnchorObjectFacts<
   /** The object's existing entry-frontier product; undefined while unreached. */
   readonly candidate?: Candidate;
   /**
-   * The physical anchor it stands on as stored; settlement stores one once
-   * the walk reaches the room.
+   * The physical anchor it stands on as stored, or `none` for a Shrine whose
+   * store stands without its object; settlement stores one once the walk
+   * reaches the room.
    */
-  readonly anchorId?: number;
+  readonly anchorId?: RoomObjectAnchorId;
   /**
    * For a present object: each anchor no other object stands on, with the
-   * command placing it there. A pinned Well has none.
+   * command placing it there. A pinned Well has none; a Shrine no anchor is
+   * free for has only `none`.
    */
   readonly anchorChoices?: readonly {
-    readonly anchorId: number;
+    readonly anchorId: RoomObjectAnchorId;
     readonly command: CommandOf<'ReplaceRoomObjectAnchor'>;
   }[];
 }
@@ -292,9 +297,9 @@ export function roomObjectAnchorSlotsForProjectEvaluationAssembly(
         candidate === undefined
           ? {}
           : {
-              // `hosted` and the anchors answer these declaration rules.
+              // `hosted` answers this declaration rule.
               refusals: candidate.placementRefusals.filter(
-                (refusal) => refusal.reason !== 'noAnchor' && refusal.reason !== 'notHost',
+                (refusal) => refusal.reason !== 'notHost',
               ),
               place: presence(true),
             },
@@ -379,10 +384,11 @@ export function roomObjectAnchorSlotsForProjectEvaluationAssembly(
     });
   }
 
-  // Only hosted objects take anchors.
-  const holders = drafts
-    .filter((draft) => draft.hosted && draft.present)
-    .map((draft) => draft.kind);
+  // Only hosted objects take anchors; a Shrine without its object holds none.
+  const shrineWithoutObject = hermesShrineWithoutObject(catalog, authored, origin.routeKey);
+  const holds = (draft: Draft) =>
+    draft.hosted && draft.present && !(draft.kind === 'hermesShrine' && shrineWithoutObject);
+  const holders = drafts.filter(holds).map((draft) => draft.kind);
   const full = (occupants: readonly RoomAnchorObjectKind[]): RoomAnchorFullRefusal =>
     Object.freeze({
       reason: 'noFreeAnchor',
@@ -392,19 +398,22 @@ export function roomObjectAnchorSlotsForProjectEvaluationAssembly(
   const objects = drafts.map((draft) => {
     const before = drafts
       .slice(0, drafts.indexOf(draft))
-      .filter((earlier) => earlier.hosted && earlier.present)
+      .filter(holds)
       .map((earlier) => earlier.kind);
-    const anchored = draft.hosted && draft.present && before.length < anchorCount;
+    const anchored = holds(draft) && before.length < anchorCount;
+    // With no anchor left after its earlier peers, the Shrine's store still rolls, as None.
+    const noneCovers = draft.kind === 'hermesShrine' && before.length >= anchorCount;
     // A present object holds the anchor after its earlier peers; an absent one needs a spare.
-    const anchorRefusal = !draft.hosted
-      ? undefined
-      : draft.present
-        ? before.length >= anchorCount
-          ? full(before)
-          : undefined
-        : holders.length >= anchorCount
-          ? full(holders)
-          : undefined;
+    const anchorRefusal =
+      !draft.hosted || noneCovers
+        ? undefined
+        : draft.present
+          ? before.length >= anchorCount
+            ? full(before)
+            : undefined
+          : holders.length >= anchorCount
+            ? full(holders)
+            : undefined;
     const refusals = draft.fixed
       ? Object.freeze([])
       : draft.own.refusals === undefined
@@ -542,7 +551,7 @@ export function roomObjectAnchorSlotsForProjectEvaluationAssembly(
   const placed = objects.map((object) => {
     const anchorId = authoredAnchor(object.kind);
     if (!object.present) return object;
-    const choose = (target: number) =>
+    const choose = (target: RoomObjectAnchorId) =>
       Object.freeze({
         anchorId: target,
         command: Object.freeze({
@@ -552,13 +561,17 @@ export function roomObjectAnchorSlotsForProjectEvaluationAssembly(
           anchorId: target,
         }),
       });
-    // A pinned Well always stands on its pin; no other object takes it.
+    // A pinned Well always stands on its pin; no other object takes it. A
+    // Shrine no anchor is free for stands on none.
     const anchorChoices =
       object.kind === 'stygianWell' && pin !== undefined
         ? []
-        : anchorIds
-            .filter((id) => id !== pin && (occupantOf(id) ?? object.kind) === object.kind)
-            .map(choose);
+        : object.kind === 'hermesShrine' &&
+            !hermesShrineAnchorFree(catalog, authored, origin.routeKey)
+          ? [choose('none')]
+          : anchorIds
+              .filter((id) => id !== pin && (occupantOf(id) ?? object.kind) === object.kind)
+              .map(choose);
     return Object.freeze({
       ...object,
       ...(anchorId === undefined ? {} : { anchorId }),
@@ -582,7 +595,17 @@ export function roomObjectAnchorSlotsForProjectEvaluationAssembly(
     slots: Object.freeze(slots),
     unanchored: Object.freeze(
       objects
-        .filter((object) => object.present && object.slotIndex === undefined)
+        .filter(
+          (object) =>
+            object.present &&
+            object.slotIndex === undefined &&
+            // A Shrine with no anchor free for it stands on none, as native.
+            !(
+              object.kind === 'hermesShrine' &&
+              object.hosted &&
+              !hermesShrineAnchorFree(catalog, authored, origin.routeKey)
+            ),
+        )
         .map((object) => object.kind),
     ),
   });

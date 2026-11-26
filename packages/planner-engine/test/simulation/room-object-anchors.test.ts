@@ -107,6 +107,17 @@ function placementFindings(project: ProjectDocument, occurrenceId: string) {
     .map((finding) => finding.code);
 }
 
+function anchorFindings(project: ProjectDocument, occurrenceId: string) {
+  return simulateProjectAssembly(catalog, project)
+    .evaluation.findings.filter(
+      (finding) =>
+        finding.code.startsWith('roomObjectAnchor') &&
+        'occurrenceId' in finding.origin &&
+        finding.origin.occurrenceId === occurrenceId,
+    )
+    .map((finding) => ({ code: finding.code, evidence: finding.evidence }));
+}
+
 describe('room object anchor slots', () => {
   it('fills a one-anchor room with the Well or the switch, and replaces one with the other', () => {
     const project = underworld();
@@ -362,14 +373,55 @@ describe('room object anchor slots', () => {
       ]);
   });
 
-  it('gives a room with no anchor no slot, and refuses its Shrine for want of one', () => {
-    const slots = slotsOf(surface(), 'O', 'surface-o-combat01');
+  it('gives a room with no anchor no slot, and stands its Shrine on None', () => {
+    const project = surface();
+    const slots = slotsOf(project, 'O', 'surface-o-combat01');
     expect(slots.anchorCount).toBe(0);
     expect(slots.slots).toEqual([]);
-    expect(object(slots, 'hermesShrine').refusals).toEqual([
-      { reason: 'noFreeAnchor', anchorCount: 0, occupants: [] },
+    const absent = object(slots, 'hermesShrine');
+    // No anchor refuses the Shrine: its store rolls without the object.
+    expect(absent.refusals).toEqual([]);
+    const placed = filled(apply(project, [absent.place!]));
+    const after = slotsOf(placed, 'O', 'surface-o-combat01');
+    const shrine = object(after, 'hermesShrine');
+    expect(shrine.anchorId).toBe('none');
+    expect(shrine.slotIndex).toBeUndefined();
+    expect(shrine.anchorChoices?.map((choice) => choice.anchorId)).toEqual(['none']);
+    expect(after.unanchored).toEqual([]);
+    expect(anchorFindings(placed, 'surface-o-combat01')).toEqual([]);
+  });
+
+  it('keeps a None Shrine where an anchor is free, with its finding', () => {
+    const project = surface();
+    const host = address(project, 'O', 'surface-o-combat07');
+    const placed = filled(
+      apply(project, [{ kind: 'SetHermesShrinePresence', occurrence: host, present: true }]),
+    );
+    expect(
+      object(slotsOf(placed, 'O', 'surface-o-combat07'), 'hermesShrine').anchorChoices,
+    ).not.toContainEqual(expect.objectContaining({ anchorId: 'none' }));
+    const hidden = apply(placed, [
+      {
+        kind: 'ReplaceRoomObjectAnchor',
+        occurrence: host,
+        object: 'hermesShrine',
+        anchorId: 'none',
+      },
     ]);
-    expect(object(slots, 'hermesShrine').place).toBeUndefined();
+    expect(anchorFindings(hidden, 'surface-o-combat07')).toEqual([
+      { code: 'roomObjectAnchorUnavailable', evidence: { anchorId: 'none', reason: 'anchorFree' } },
+    ]);
+    // Only the Shrine's store stands without its object.
+    expect(() =>
+      apply(placed, [
+        {
+          kind: 'ReplaceRoomObjectAnchor',
+          occurrence: host,
+          object: 'challengeSwitch',
+          anchorId: 'none',
+        },
+      ]),
+    ).toThrow();
   });
 
   it('leaves a retained Fresh File Well and Pool unanchored, the Well removable', () => {

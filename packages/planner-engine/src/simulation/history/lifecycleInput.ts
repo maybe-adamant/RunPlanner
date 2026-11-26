@@ -1,3 +1,4 @@
+import { hermesShrineWithoutObject } from '../../authored-project/room-layout';
 import type { Catalog, RoomDeclaration } from '../../catalog-schema';
 import type { EnteredRewardStoreHistoryPolicy } from '../../reward-kernel/bindings';
 import type { RoomLifecycleExecutionInput } from '../lifecycle';
@@ -125,7 +126,10 @@ export function createRoomLifecycleInput(
     encounterEnvelopeKey: room.encounterEnvelopeKey,
     encounterPhases,
     counterEffects: room.counterEffects,
-    ...(room.kind === 'authored' && room.hermesShrine !== undefined
+    // A Shrine without its object is not counted by the native spacing rule.
+    ...(room.kind === 'authored' &&
+    room.hermesShrine !== undefined &&
+    !hermesShrineWithoutObject(catalog, room, room.origin.routeKey)
       ? { surfaceShopPresent: true }
       : {}),
     ...(room.kind === 'authored' && room.stygianWell !== undefined

@@ -7,7 +7,10 @@ import type { Catalog } from '../../catalog-schema';
 import type { CanonicalAuthoredRoom } from '../materialization';
 import type { FindingEvidence, SemanticFinding } from '../model';
 import type { RoomLayoutDerivation } from './derivation';
-import { ROOM_ANCHOR_OBJECT_ORDER } from '../../authored-project/room-layout';
+import {
+  hermesShrineAnchorFree,
+  ROOM_ANCHOR_OBJECT_ORDER,
+} from '../../authored-project/room-layout';
 
 /** One entered room's layout as the walk settled it at its entry. */
 export interface RoomLayoutSettlement extends RoomLayoutDerivation {
@@ -67,19 +70,20 @@ export function roomLayoutFindings(
   return Object.freeze(findings);
 }
 
-/** Each present room object's authored anchor, in native spawn order. */
+/** Each present room object's authored anchor, in native spawn order; a None Shrine stands on none. */
 export function roomObjectAnchors(
   room: Pick<CanonicalAuthoredRoom, RoomAnchorObjectKind>,
 ): readonly { readonly object: RoomAnchorObjectKind; readonly anchorId: number }[] {
   return ROOM_ANCHOR_OBJECT_ORDER.flatMap((object) => {
     const anchorId = room[object]?.anchorId;
-    return anchorId === undefined ? [] : [{ object, anchorId }];
+    return anchorId === undefined || anchorId === 'none' ? [] : [{ object, anchorId }];
   });
 }
 
 /**
  * Anchors the room's objects cannot hold: the Well-pinned anchor is the Well's
- * alone and the Well stands nowhere else, and no two objects share one.
+ * alone and the Well stands nowhere else, no two objects share one, and a
+ * Shrine is None only while no anchor is free for it.
  */
 export function roomObjectAnchorFindings(
   catalog: Catalog,
@@ -90,6 +94,16 @@ export function roomObjectAnchorFindings(
   const findings: SemanticFinding[] = [];
   const owner = (object: RoomAnchorObjectKind) =>
     createRoomFeatureAddress(room.origin, { kind: 'objectAnchor', object });
+  if (
+    room.hermesShrine?.anchorId === 'none' &&
+    hermesShrineAnchorFree(catalog, room, room.origin.routeKey)
+  )
+    findings.push(
+      finding('roomObjectAnchorUnavailable', owner('hermesShrine'), {
+        anchorId: 'none',
+        reason: 'anchorFree',
+      }),
+    );
   for (const { object, anchorId } of anchors) {
     if (pin !== undefined && (object === 'stygianWell') !== (anchorId === pin)) {
       findings.push(

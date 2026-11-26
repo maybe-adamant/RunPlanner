@@ -24,6 +24,7 @@ import type { OccurrenceLeafCommand } from '../types';
 import { requireOccurrence, failCommand } from '../contract';
 import { withChosenIndex } from '../chosen-index';
 import { updateOccurrence } from './mutation';
+import { hermesShrineWithoutObject } from '../../room-layout';
 import {
   challengeSwitchCustomizationIssue,
   challengeSwitchHost,
@@ -206,6 +207,16 @@ function requireShrineGeneration(
     failCommand(command, `unknown Hermes Shrine generation ${String(generationKey)}`);
 }
 
+/** A Shrine without its object is a store nobody can reach: it sells nothing. */
+function requireShrineObject(
+  catalog: Catalog,
+  occurrence: import('../../model').RoomOccurrence,
+  command: Extract<OccurrenceLeafCommand, { readonly occurrence: unknown }>,
+): void {
+  if (hermesShrineWithoutObject(catalog, occurrence, command.occurrence.routeKey))
+    failCommand(command, 'a Hermes Shrine without its object sells nothing');
+}
+
 export function applyOccurrenceCommand(
   document: ProjectDocument,
   catalog: Catalog,
@@ -217,12 +228,7 @@ export function applyOccurrenceCommand(
       const occurrence = requireOccurrence(located.plan, command.occurrence.occurrenceId, command);
       const room = catalog.rooms.byKey[occurrence.gameName];
       const surfaceShop = room?.surfaceShop;
-      if (
-        surfaceShop === undefined ||
-        surfaceShop.forced ||
-        surfaceShop.spawnChance <= 0 ||
-        (room?.challengeSwitchAnchorCount ?? 0) <= 0
-      )
+      if (surfaceShop === undefined || surfaceShop.forced || surfaceShop.spawnChance <= 0)
         failCommand(command, 'occurrence is not an eligible ordinary Surface Shop host');
       if (!command.present) {
         const withoutShrine = { ...occurrence };
@@ -384,6 +390,7 @@ export function applyOccurrenceCommand(
           failCommand(command, 'an index places only a new purchase');
         return document;
       }
+      requireShrineObject(catalog, occurrence, command);
       // Only a purchase needs its offer; an existing purchase leaves without it.
       const selectedOffer = offerFor(occurrence.hermesShrine, command.generationKey);
       if (selectedOffer === undefined || selectedOffer === null)
@@ -475,6 +482,7 @@ export function applyOccurrenceCommand(
         if (command.index !== undefined) failCommand(command, 'an index places only a new rush');
         return document;
       }
+      requireShrineObject(catalog, occurrence, command);
       const purchase = hermesShrinePurchaseAction(order, command.generationKey);
       if (purchase === undefined) failCommand(command, 'only a bought Shrine item can be rushed');
       const offer = offerFor(occurrence.hermesShrine, command.generationKey);
@@ -521,6 +529,7 @@ export function applyOccurrenceCommand(
       const occurrence = requireOccurrence(located.plan, command.occurrence.occurrenceId, command);
       if (occurrence.hermesShrine === undefined)
         failCommand(command, 'occurrence has no Hermes Shrine');
+      requireShrineObject(catalog, occurrence, command);
       requireShrineGeneration(command, command.generationKey);
       const offer = offerFor(occurrence.hermesShrine, command.generationKey);
       if (offer === undefined || offer === null) failCommand(command, 'Shrine offer is unresolved');

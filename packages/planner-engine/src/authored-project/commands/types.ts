@@ -452,11 +452,14 @@ export type RoomLayoutCommand =
       readonly layout: import('../model').RoomLayout;
     }
   | {
-      /** Places a present room object on one of the room's anchors; null leaves it native. */
+      /**
+       * Places a present room object on one of the room's anchors, or a Shrine
+       * on `none`, its store without the object; null leaves it native.
+       */
       readonly kind: 'ReplaceRoomObjectAnchor';
       readonly occurrence: OccurrenceAddress;
       readonly object: import('../addresses').RoomAnchorObjectKind;
-      readonly anchorId: number | null;
+      readonly anchorId: import('../model').RoomObjectAnchorId | null;
     };
 
 export type ShipOccurrenceCommand =

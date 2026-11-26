@@ -5,6 +5,7 @@ import {
   createOccurrenceId,
   decodeProjectDocument,
   encodeProjectDocument,
+  type ProjectCommand,
   type ProjectDocument,
 } from '@run-planner/engine/authored-project';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +15,7 @@ import {
   goldenFBiome,
   goldenHBiome,
 } from '@run-planner/test-fixtures/underworld';
+import { loadSurfaceNOProject, oBiome, oOccurrenceIds } from '@run-planner/test-fixtures/surface';
 
 const combat = createOccurrenceAddress(goldenHBiome, createOccurrenceId('golden-h-combat02'));
 const postboss = createOccurrenceAddress(
@@ -140,6 +142,62 @@ describe('room object anchor commands', () => {
         anchorId: anchors[1]!.id,
       }),
     ).toThrow(/holds no challengeSwitch/);
+  });
+
+  it('stores a Shrine on None, refuses None for another object and a purchase from it', () => {
+    const host = createOccurrenceAddress(oBiome, oOccurrenceIds.combat01);
+    const stocked = [
+      { kind: 'SetHermesShrinePresence', occurrence: host, present: true },
+      ...(
+        [
+          ['first', 'HealBigDrop'],
+          ['secondLeft', 'ShopHermesUpgrade'],
+          ['secondRight', 'MaxManaDrop'],
+        ] as const
+      ).map(([slotKey, rewardType]) => ({
+        kind: 'ReplaceHermesShrineOffer' as const,
+        occurrence: host,
+        slotKey,
+        value: { rewardType },
+      })),
+      {
+        kind: 'ReplaceRoomObjectAnchor',
+        occurrence: host,
+        object: 'hermesShrine',
+        anchorId: 'none',
+      },
+    ] as const satisfies readonly ProjectCommand[];
+    const hidden = stocked.reduce<ProjectDocument>(
+      (next, command) => applyProjectCommand(next, catalog, command),
+      loadSurfaceNOProject(),
+    );
+    expect(occurrenceOf(hidden, host).hermesShrine?.anchorId).toBe('none');
+    const raw = JSON.parse(encodeProjectDocument(hidden)) as Raw;
+    expect(decodeProjectDocument(raw, catalog)).toEqual(hidden);
+    const shrineRaw = () => rawOccurrence(raw, host).hermesShrine as Record<string, unknown>;
+    shrineRaw().anchorId = 'None';
+    expect(() => decodeProjectDocument(raw, catalog)).toThrow(/anchorId/);
+    shrineRaw().anchorId = 'none';
+    (rawOccurrence(raw, host).roomActions as { order: unknown[] }).order.push({
+      kind: 'purchaseHermesShrineOffer',
+      generationKey: 'initial:first',
+    });
+    expect(() => decodeProjectDocument(raw, catalog)).toThrow(/without its object sells nothing/);
+    expect(() =>
+      applyProjectCommand(hidden, catalog, {
+        kind: 'PurchaseHermesShrineOffer',
+        occurrence: host,
+        generationKey: 'initial:first',
+      }),
+    ).toThrow(/without its object sells nothing/);
+    expect(() =>
+      applyProjectCommand(createGoldenFGHIProject(), catalog, {
+        kind: 'ReplaceRoomObjectAnchor',
+        occurrence: postboss,
+        object: 'purgingPool',
+        anchorId: 'none',
+      }),
+    ).toThrow(/always stands on an anchor/);
   });
 
   it("keeps an object's anchor across edits of its contents", () => {

@@ -14,7 +14,7 @@ import { stableHash } from './stable-hash';
 
 export const PROJECT_DOCUMENT_SCHEMA_VERSION = 104 as const;
 /** The minor version within the current major; a saved document omits it at 0. */
-export const PROJECT_DOCUMENT_SCHEMA_REVISION: number = 5;
+export const PROJECT_DOCUMENT_SCHEMA_REVISION: number = 6;
 export type ResourceFamily = import('../catalog-schema').ResourceFamily;
 /** Route ownership supplies the route key; the selected host is exact and durable. */
 export interface ResourcePlacement {
@@ -253,9 +253,16 @@ export interface HermesShrineState {
   readonly offerBySlot: Readonly<Record<HermesShrineSlotKey, HermesShrineInventoryOffer | null>>;
   /** Retained for repair even when its qualifying Travel Deal prefix changes. */
   readonly travelDealRefill?: HermesShrineTravelDealRefill;
-  /** The `ChallengeSwitchBase` anchor it stands on; absent until first reach stores its stable draw. */
-  readonly anchorId?: number;
+  /**
+   * The `ChallengeSwitchBase` anchor it stands on, or `none` when no anchor is
+   * free for it: the store exists without its object. Absent until first reach
+   * stores its stable draw.
+   */
+  readonly anchorId?: RoomObjectAnchorId;
 }
+
+/** A stored object anchor: a `ChallengeSwitchBase` id, or `none` for a Shrine without its object. */
+export type RoomObjectAnchorId = number | 'none';
 
 /** A RoomShop is runtime-random until the player elects to model this visit. */
 export type StygianWellSlotKey = 'healing' | 'secondLeft' | 'secondRight';

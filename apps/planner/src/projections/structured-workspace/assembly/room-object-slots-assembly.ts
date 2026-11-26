@@ -166,12 +166,15 @@ export function assembleRoomObjectSlots(input: {
         ...(object.present
           ? {
               anchor: Object.freeze({
-                ...(object.anchorId === undefined ? {} : { anchorId: object.anchorId }),
+                ...(typeof object.anchorId !== 'number' ? {} : { anchorId: object.anchorId }),
                 ...(pinned === undefined ? {} : { pinned }),
                 choices: Object.freeze(
                   (object.anchorChoices ?? [])
-                    // The anchor it stands on is not offered.
-                    .filter((choice) => choice.anchorId !== object.anchorId)
+                    // The anchor it stands on is not offered; None has no anchor to show.
+                    .filter(
+                      (choice): choice is typeof choice & { readonly anchorId: number } =>
+                        typeof choice.anchorId === 'number' && choice.anchorId !== object.anchorId,
+                    )
                     .map((choice) =>
                       Object.freeze({
                         key: bind(`anchor:${object.kind}@${choice.anchorId}`, [choice.command]),

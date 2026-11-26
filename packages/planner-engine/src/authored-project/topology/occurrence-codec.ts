@@ -3,7 +3,12 @@ import {
   decodeTranscendentEmbryoOutcomes,
 } from '../room-state/decoding/timed-outcomes-codec';
 import { screenRerollSupported } from '../screen-rerolls';
-import { attachObjectAnchor, decodeObjectAnchor, decodeRoomLayout } from '../room-layout';
+import {
+  attachObjectAnchor,
+  decodeObjectAnchor,
+  decodeRoomLayout,
+  hermesShrineWithoutObject,
+} from '../room-layout';
 import type { ChallengeSwitchOutcome } from '../model';
 import {
   lockedExitsIssue,
@@ -538,18 +543,19 @@ export function decodeRoomOccurrence(input: {
   const anchored = <T extends object>(
     value: unknown,
     path: string,
+    admitsNone: boolean,
     decode: (leaf: unknown) => T,
   ): T => {
-    const { leaf, anchorId } = decodeObjectAnchor(value, room, path);
+    const { leaf, anchorId } = decodeObjectAnchor(value, room, path, admitsNone);
     return attachObjectAnchor(decode(leaf), anchorId);
   };
   const hermesShrine = rawOccurrence.hasHermesShrine
-    ? anchored(rawOccurrence.hermesShrine, `${rawOccurrence.path}.hermesShrine`, (leaf) =>
+    ? anchored(rawOccurrence.hermesShrine, `${rawOccurrence.path}.hermesShrine`, true, (leaf) =>
         decodeOrdinaryHermesShrineState(leaf, catalog, `${rawOccurrence.path}.hermesShrine`),
       )
     : undefined;
   const stygianWell = rawOccurrence.hasStygianWell
-    ? anchored(rawOccurrence.stygianWell, `${rawOccurrence.path}.stygianWell`, (leaf) =>
+    ? anchored(rawOccurrence.stygianWell, `${rawOccurrence.path}.stygianWell`, false, (leaf) =>
         decodeStygianWellState(leaf, `${rawOccurrence.path}.stygianWell`, catalog),
       )
     : undefined;
@@ -571,7 +577,7 @@ export function decodeRoomOccurrence(input: {
     `${rawOccurrence.path}.transcendentEmbryoOutcomes`,
   );
   const purgingPool = rawOccurrence.hasPurgingPool
-    ? anchored(rawOccurrence.purgingPool, `${rawOccurrence.path}.purgingPool`, (leaf) =>
+    ? anchored(rawOccurrence.purgingPool, `${rawOccurrence.path}.purgingPool`, false, (leaf) =>
         decodePurgingPoolState(leaf, catalog, contextualRoom, `${rawOccurrence.path}.purgingPool`),
       )
     : undefined;
@@ -605,13 +611,17 @@ export function decodeRoomOccurrence(input: {
       )
     : undefined;
   const challengeSwitch = rawOccurrence.hasChallengeSwitch
-    ? anchored(rawOccurrence.challengeSwitch, `${rawOccurrence.path}.challengeSwitch`, (leaf) =>
-        decodeChallengeSwitch(
-          leaf,
-          catalog,
-          room.gameName,
-          `${rawOccurrence.path}.challengeSwitch`,
-        ),
+    ? anchored(
+        rawOccurrence.challengeSwitch,
+        `${rawOccurrence.path}.challengeSwitch`,
+        false,
+        (leaf) =>
+          decodeChallengeSwitch(
+            leaf,
+            catalog,
+            room.gameName,
+            `${rawOccurrence.path}.challengeSwitch`,
+          ),
       )
     : undefined;
   const roomLayout = rawOccurrence.hasLayout
@@ -779,8 +789,7 @@ export function decodeRoomOccurrence(input: {
     hermesShrine !== undefined &&
     (room.surfaceShop === undefined ||
       (room.kind !== 'PostBoss' && room.surfaceShop.forced) ||
-      room.surfaceShop.spawnChance <= 0 ||
-      (room.challengeSwitchAnchorCount ?? 0) <= 0)
+      room.surfaceShop.spawnChance <= 0)
   )
     failProjectDocument(
       `${rawOccurrence.path}.hermesShrine`,
@@ -1203,6 +1212,18 @@ export function decodeRoomOccurrence(input: {
     routePosition,
     `${rawOccurrence.path}.roomActions.order`,
   );
+  if (
+    hermesShrineWithoutObject(catalog, occurrenceWithoutAcquisitionSites, routeKey) &&
+    roomActions.order.some(
+      (reference) =>
+        reference.kind === 'purchaseHermesShrineOffer' ||
+        reference.kind === 'rushHermesShrineOffer',
+    )
+  )
+    failProjectDocument(
+      `${rawOccurrence.path}.roomActions.order`,
+      'a Hermes Shrine without its object sells nothing',
+    );
   const decodedOccurrence = Object.freeze({
     occurrenceId: rawOccurrence.occurrenceId,
     gameName: room.gameName,

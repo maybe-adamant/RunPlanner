@@ -447,8 +447,13 @@ export function liveRoomMapForProjectEvaluationAssembly(
   /** The things an object shows: a World Shop's items, a wheel and its offers, or itself. */
   const objectThings = (object: LiveObject): readonly ThingDraft[] => {
     const objectKey = `object|${object.object}|${semanticAddressKey(object.owner)}`;
-    const anchored = (kind: RoomAnchorObjectKind) =>
-      fixedAt(byId(points.challengeSwitchAnchors, anchors.get(kind)?.anchorId), `anchor:${kind}`);
+    const anchored = (kind: RoomAnchorObjectKind) => {
+      const anchorId = anchors.get(kind)?.anchorId;
+      return fixedAt(
+        byId(points.challengeSwitchAnchors, anchorId === 'none' ? undefined : anchorId),
+        `anchor:${kind}`,
+      );
+    };
     switch (object.object) {
       case 'lockedDoors':
       case 'doorRerolls':
@@ -765,6 +770,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
   const spots = new Map<string, RoomMapSpot>();
   const shared = new Map<string, RoomMapSpot>();
   for (const [kind, position] of anchors) {
+    if (position.anchorId === 'none') continue;
     const anchor = byId(points.challengeSwitchAnchors, position.anchorId);
     if (anchor === undefined) continue;
     taken.push(anchor);

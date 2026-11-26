@@ -1,3 +1,4 @@
+import { hermesShrineWithoutObject } from '../../authored-project/room-layout';
 import type { Catalog } from '../../catalog-schema';
 import { pressFightOf } from '../../authored-project/room-actions/event-graph';
 import type { ResolvedRoutePosition } from '../../authored-project/route-context';
@@ -255,6 +256,7 @@ function appendLocalTargets(
 
 function appendRestore(
   writer: HistorySegmentWriter,
+  catalog: Catalog,
   restore: CanonicalRoomRestore,
   room: CanonicalLifecycleRoom,
   restoreKind: 'hub' | 'parent',
@@ -267,7 +269,10 @@ function appendRestore(
     origin: room.origin,
     after: restore.after,
     restoreKind,
-    surfaceShopPresent: room.kind === 'authored' && room.hermesShrine !== undefined,
+    surfaceShopPresent:
+      room.kind === 'authored' &&
+      room.hermesShrine !== undefined &&
+      !hermesShrineWithoutObject(catalog, room, room.origin.routeKey),
     roomShopPresent: room.kind === 'authored' && room.stygianWell !== undefined,
   });
 }
@@ -342,11 +347,11 @@ function appendVisit(
     });
     const restore = visit.parentRestores[index];
     if (restore === undefined) fail(`Hub visit ${visit.visitIndex} has no parent restore`);
-    appendRestore(writer, restore, visit.target.room, 'parent');
+    appendRestore(writer, catalog, restore, visit.target.room, 'parent');
   }
   if (visit.enteredLocalRooms.length > 0)
     appendDeparture(writer, visit.target.room, true, 'restore');
-  appendRestore(writer, visit.hubRestore, hub, 'hub');
+  appendRestore(writer, catalog, visit.hubRestore, hub, 'hub');
 }
 
 /**

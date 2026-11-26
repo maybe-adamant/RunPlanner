@@ -1,3 +1,4 @@
+import { hermesShrineWithoutObject } from '../../../authored-project/room-layout';
 import {
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
@@ -224,13 +225,16 @@ function shrineOffer(
 }
 
 function hermesShrineInteraction(
+  catalog: Catalog,
   room: CanonicalAuthoredRoom,
   historySequence: number,
   branch: RewardBranchState,
   realized: RealizedHermesShrineTravelDealRefill | undefined,
 ): HermesShrineInteraction | undefined {
   const shrine = room.hermesShrine;
-  if (shrine === undefined) return undefined;
+  // A store without its object offers nothing to interact with.
+  if (shrine === undefined || hermesShrineWithoutObject(catalog, room, room.origin.routeKey))
+    return undefined;
   const order = room.roomActions.order;
   const unbought = (generationKey: HermesShrineGenerationKey) =>
     hermesShrinePurchaseAction(order, generationKey) === undefined;
@@ -666,6 +670,7 @@ export function roomObjectInteractions(
       derivedEntries,
     );
     const hermesShrine = hermesShrineInteraction(
+      context.catalog,
       room,
       end.historySequence,
       end.branch,

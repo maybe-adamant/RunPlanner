@@ -36,6 +36,7 @@ import {
   createPreparedProjectCandidateSession,
   assembleRoomActionRoster,
   hermesShrineCandidateForProjectEvaluationAssembly,
+  roomObjectInteractionsForProjectEvaluationAssembly,
   simulateProject,
   simulateProjectAssembly,
   liveRoomForProjectEvaluationAssembly,
@@ -102,6 +103,39 @@ import {
 } from '../support/arcana-fear';
 import { reachedFrontier } from '../support/reward-frontier';
 import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
+
+/** The plan with a settled Shrine at `host`, its second-left item `secondLeft`. */
+function withSettledShrine(
+  project: ProjectDocument,
+  host: ReturnType<typeof createOccurrenceAddress>,
+  secondLeft: string,
+): ProjectDocument {
+  const commands = [
+    { kind: 'SetHermesShrinePresence' as const, occurrence: host, present: true },
+    ...(
+      [
+        ['first', 'HealBigDrop'],
+        ['secondLeft', secondLeft],
+        ['secondRight', 'MaxManaDrop'],
+      ] as const
+    ).map(([slotKey, rewardType]) => ({
+      kind: 'ReplaceHermesShrineOffer' as const,
+      occurrence: host,
+      slotKey,
+      value: { rewardType },
+    })),
+  ];
+  return commands.reduce<ProjectDocument>(
+    (next, command) => settleTestEdit(next, command),
+    project,
+  );
+}
+
+function shrineOf(project: ProjectDocument, occurrenceId: string) {
+  return project.route.biomes
+    .flatMap((biome) => biome.topology?.occurrences ?? [])
+    .find((occurrence) => occurrence.occurrenceId === occurrenceId)?.hermesShrine;
+}
 
 /** Picks up a rushed Shrine item right after its rush. */
 function takeRushedItem(
@@ -446,8 +480,9 @@ describe('Hermes Shrine entry inventory gate', () => {
       prior: readonly boolean[],
       depth: number,
     ) => assessHermesShrinePlacement(room, prior, depth).refusals;
-    expect(refusals(catalog.rooms.byKey.O_Boss01, [], 3)).toEqual([{ reason: 'notHost' }]);
-    expect(refusals(catalog.rooms.byKey.O_Combat01, [], 3)).toEqual([{ reason: 'noAnchor' }]);
+    expect(refusals(catalog.rooms.byKey.O_PreBoss01, [], 3)).toEqual([{ reason: 'notHost' }]);
+    // A map without a free anchor still rolls the store, without its object.
+    expect(refusals(catalog.rooms.byKey.O_Combat01, [], 3)).toEqual([]);
     expect(refusals(ordinary, [true, false], 2)).toEqual([
       { reason: 'biomeDepth', biomeDepthCache: 2, minimumBiomeDepth: 3 },
       { reason: 'recentShrine', roomsSinceLast: 2, minimumRoomsSinceLast: 3 },
@@ -593,6 +628,55 @@ describe('Hermes Shrine entry inventory gate', () => {
       ).toBe(false);
     },
   );
+
+  it('blocks a Hermes door reward with the stock of a Shrine standing on None', () => {
+    // O_Combat01 has no ChallengeSwitchBase: its Shrine is a store without the object.
+    const host = createOccurrenceAddress(oBiome, oOccurrenceIds.combat01);
+    const baseline = evaluateShrineOutgoingPrefix(
+      loadSurfaceNOProject(),
+      'HermesUpgrade',
+      oOccurrenceIds.combat01,
+    );
+    expect(outgoingEligibility(baseline.runState, 'HermesUpgrade')).toBe('eligible');
+    const project = withSettledShrine(loadSurfaceNOProject(), host, 'ShopHermesUpgrade');
+    expect(shrineOf(project, oOccurrenceIds.combat01)?.anchorId).toBe('none');
+    const hidden = evaluateShrineOutgoingPrefix(project, 'HermesUpgrade', oOccurrenceIds.combat01);
+    expect(outgoingEligibility(hidden.runState, 'HermesUpgrade')).toBe('ineligible');
+  });
+
+  it('leaves a None Shrine out of the spacing and refuses buying from it', () => {
+    const hidden = createOccurrenceAddress(oBiome, oOccurrenceIds.combat01);
+    const next = createOccurrenceAddress(oBiome, oOccurrenceIds.devotion);
+    const project = withSettledShrine(loadSurfaceNOProject(), hidden, 'MaxHealthDrop');
+    const assembly = simulateProjectAssembly(catalog, project);
+    // The next room's Shrine is two rooms after the store, inside native spacing.
+    expect(hermesShrineCandidateForProjectEvaluationAssembly(assembly, next)).toMatchObject({
+      placementEligible: true,
+      placementRefusals: [],
+    });
+    expect(
+      roomObjectInteractionsForProjectEvaluationAssembly(assembly, hidden)?.hermesShrine,
+    ).toBeUndefined();
+    expect(() =>
+      applyProjectCommand(project, catalog, {
+        kind: 'PurchaseHermesShrineOffer',
+        occurrence: hidden,
+        generationKey: 'initial:first',
+      }),
+    ).toThrow('without its object sells nothing');
+    // An anchored Shrine there would refuse the next one for spacing.
+    const anchored = withSettledShrine(
+      loadSurfaceNOProject(),
+      createOccurrenceAddress(oBiome, oOccurrenceIds.combat07),
+      'MaxHealthDrop',
+    );
+    const anchoredAssembly = simulateProjectAssembly(catalog, anchored);
+    const between = createOccurrenceAddress(oBiome, oOccurrenceIds.combat01);
+    expect(
+      hermesShrineCandidateForProjectEvaluationAssembly(anchoredAssembly, between)
+        ?.placementRefusals,
+    ).toEqual([expect.objectContaining({ reason: 'recentShrine' })]);
+  });
 
   it.each([
     ['missing', [['secondLeft', 'SpellDrop']] as const, 'SpellDrop'],

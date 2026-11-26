@@ -57,7 +57,7 @@ export type HermesShrineInventoryIssue =
     };
 
 export interface HermesShrinePlacementAssessment {
-  /** Forced Postboss Shrines bypass the ordinary chance/anchor/spacing gate. */
+  /** Forced Postboss Shrines bypass the ordinary chance/spacing gate. */
   readonly forced: boolean;
   /** Ordinary entry-time eligibility; retained authored state is never discarded. */
   readonly eligible: boolean;
@@ -69,12 +69,12 @@ export interface HermesShrinePlacementAssessment {
 
 /**
  * One native rule refusing an ordinary Shrine at a room's entry. A room that
- * hosts no Shrine, or a map with no `ChallengeSwitchBase`, is the whole answer;
- * otherwise the depth and spacing gates follow in that order.
+ * hosts no Shrine is the whole answer; otherwise the depth and spacing gates
+ * follow in that order. Anchors never refuse it: with none free, the store
+ * still rolls without its object.
  */
 export type HermesShrinePlacementRefusal =
   | { readonly reason: 'notHost' }
-  | { readonly reason: 'noAnchor' }
   | {
       readonly reason: 'biomeDepth';
       readonly biomeDepthCache: number;
@@ -185,8 +185,6 @@ export function assessHermesShrinePlacement(
   if (!forced) {
     if (surfaceShop === undefined || surfaceShop.spawnChance <= 0)
       refusals.push({ reason: 'notHost' });
-    else if ((declaration?.challengeSwitchAnchorCount ?? 0) <= 0)
-      refusals.push({ reason: 'noAnchor' });
     else {
       if (biomeDepthCache < SHRINE_MINIMUM_BIOME_DEPTH)
         refusals.push({

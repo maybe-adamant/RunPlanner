@@ -31,6 +31,13 @@ npm run test:schema:migrate
 
 ## History
 
+Revision 104.6 lets a Hermes Shrine stand on anchor `none`: where no
+`ChallengeSwitchBase` is free for it, its store rolls without the object, and
+both the saved plan and the published plan carry `none` for its anchor. A plan
+saved earlier holds no `none`, so there is no load step; an earlier build
+refuses a plan holding one as newer, and an earlier game module refuses the
+published plan.
+
 Revision 104.5 leaves unanswered what the game always settles one way or
 another: a Nemesis trade's answer, her contest's result, her combat's bet, an
 Anomaly's capture and a pressed challenge switch's outcome may be stored as

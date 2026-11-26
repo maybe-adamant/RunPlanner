@@ -859,7 +859,7 @@ function anchored<T extends object>(
 ): (T & { readonly anchorId: number }) | undefined {
   if (published === undefined) return undefined;
   const anchorId = anchors.get(object)?.anchorId;
-  if (anchorId === undefined)
+  if (anchorId === undefined || anchorId === 'none')
     throw new CompilerError(
       'executionCoverageMissing',
       `${room.gameName} publishes its ${object} without an anchor`,

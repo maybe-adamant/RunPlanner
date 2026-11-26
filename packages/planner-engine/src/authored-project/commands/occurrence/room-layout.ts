@@ -42,7 +42,19 @@ export function applyRoomLayoutCommand(
   }
   const leaf = roomAnchorObjectLeaf(occurrence, command.object);
   if (leaf === undefined) failCommand(command, `${occurrence.gameName} holds no ${command.object}`);
-  if (command.anchorId !== null && !roomObjectAnchorIds(room).includes(command.anchorId))
+  if (command.anchorId === 'none') {
+    // Only the Shrine's store stands without its object, and then it sells nothing.
+    if (command.object !== 'hermesShrine')
+      failCommand(command, `a ${command.object} always stands on an anchor`);
+    if (
+      occurrence.roomActions.order.some(
+        (reference) =>
+          reference.kind === 'purchaseHermesShrineOffer' ||
+          reference.kind === 'rushHermesShrineOffer',
+      )
+    )
+      failCommand(command, 'a Hermes Shrine without its object sells nothing');
+  } else if (command.anchorId !== null && !roomObjectAnchorIds(room).includes(command.anchorId))
     failCommand(command, `${command.anchorId} is not a ChallengeSwitchBase of ${room.gameName}`);
   const anchorId = command.anchorId ?? undefined;
   if (leaf.anchorId === anchorId) return document;

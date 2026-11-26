@@ -2,7 +2,7 @@ import type { Catalog, RoomDeclaration } from '../catalog-schema';
 import { challengeSwitchHost } from './acquisition/challenge-switch';
 import type { RoomAnchorObjectKind } from './addresses';
 import { routePurgingPool, routeRoomShop } from './route-profile';
-import type { RoomLayout, RoomOccurrence } from './model';
+import type { RoomLayout, RoomObjectAnchorId, RoomOccurrence } from './model';
 import {
   expectExactKeys,
   expectPositiveInteger,
@@ -76,7 +76,7 @@ export function withRoomLayout(
   );
 }
 
-type AnchoredLeaf = { readonly anchorId?: number };
+type AnchoredLeaf = { readonly anchorId?: RoomObjectAnchorId };
 
 /** The present room object's leaf, which owns its optional anchor. */
 export function roomAnchorObjectLeaf(
@@ -99,7 +99,7 @@ export const ROOM_ANCHOR_OBJECT_ORDER = Object.freeze([
 
 /** A room's anchor objects, each present one with its optional stored anchor. */
 export type RoomAnchorObjectLeaves = { readonly gameName: string } & {
-  readonly [Kind in RoomAnchorObjectKind]?: { readonly anchorId?: number } | undefined;
+  readonly [Kind in RoomAnchorObjectKind]?: { readonly anchorId?: RoomObjectAnchorId } | undefined;
 };
 
 /** Native can spawn the object in this room on this route; only a hosted object holds an anchor. */
@@ -126,11 +126,49 @@ export function roomAnchorObjectHosted(
   }
 }
 
+/**
+ * An anchor is left for the Shrine once the hosted Well and Pool, which native
+ * spawns before it, take theirs; the switch spawns after it.
+ */
+export function hermesShrineAnchorFree(
+  catalog: Catalog,
+  room: RoomAnchorObjectLeaves,
+  routeKey: string,
+): boolean {
+  const anchorCount = catalog.rooms.byKey[room.gameName]?.challengeSwitchAnchorCount ?? 0;
+  const earlier = ROOM_ANCHOR_OBJECT_ORDER.slice(
+    0,
+    ROOM_ANCHOR_OBJECT_ORDER.indexOf('hermesShrine'),
+  );
+  const held = earlier.filter(
+    (kind) =>
+      room[kind] !== undefined && roomAnchorObjectHosted(catalog, room.gameName, routeKey, kind),
+  ).length;
+  return held < anchorCount;
+}
+
+/**
+ * The present Shrine is a store without its object: its anchor is None, or
+ * still blank where no anchor is free for it, which first reach fills with None.
+ */
+export function hermesShrineWithoutObject(
+  catalog: Catalog,
+  room: RoomAnchorObjectLeaves,
+  routeKey: string,
+): boolean {
+  const shrine = room.hermesShrine;
+  if (shrine === undefined) return false;
+  return (
+    shrine.anchorId === 'none' ||
+    (shrine.anchorId === undefined && !hermesShrineAnchorFree(catalog, room, routeKey))
+  );
+}
+
 /** The occurrence with one present object's anchor replaced; undefined clears it. */
 export function withRoomObjectAnchor(
   occurrence: RoomOccurrence,
   object: RoomAnchorObjectKind,
-  anchorId: number | undefined,
+  anchorId: RoomObjectAnchorId | undefined,
 ): RoomOccurrence {
   const leaf = occurrence[object];
   if (leaf === undefined) throw new Error(`${occurrence.gameName} has no ${object}`);
@@ -144,17 +182,20 @@ export function withRoomObjectAnchor(
 
 /**
  * Splits a stored object leaf's `anchorId` from the rest, which its own codec
- * decodes; the anchor must be one of the room's anchors.
+ * decodes; the anchor must be one of the room's anchors, or `none` where
+ * `none` is admitted (the Shrine).
  */
 export function decodeObjectAnchor(
   value: unknown,
   room: RoomDeclaration,
   path: string,
-): { readonly leaf: unknown; readonly anchorId?: number } {
+  admitsNone = false,
+): { readonly leaf: unknown; readonly anchorId?: RoomObjectAnchorId } {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return { leaf: value };
   const record = value as Record<string, unknown>;
   if (!Object.hasOwn(record, 'anchorId')) return { leaf: value };
   const { anchorId: raw, ...leaf } = record;
+  if (admitsNone && raw === 'none') return { leaf, anchorId: 'none' };
   const anchorId = expectPositiveInteger(raw, `${path}.anchorId`);
   if (!roomObjectAnchorIds(room).includes(anchorId))
     failProjectDocument(`${path}.anchorId`, `is not a ChallengeSwitchBase of ${room.gameName}`);
@@ -162,6 +203,9 @@ export function decodeObjectAnchor(
 }
 
 /** A decoded leaf with its anchor restored, last like every later edit appends it. */
-export function attachObjectAnchor<T extends object>(leaf: T, anchorId: number | undefined): T {
+export function attachObjectAnchor<T extends object>(
+  leaf: T,
+  anchorId: RoomObjectAnchorId | undefined,
+): T {
   return anchorId === undefined ? leaf : (Object.freeze({ ...leaf, anchorId }) as T);
 }

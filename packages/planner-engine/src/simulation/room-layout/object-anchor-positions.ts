@@ -6,15 +6,17 @@ import {
   type RoomAnchorObjectLeaves,
 } from '../../authored-project/room-layout';
 import { stableChoice } from '../../authored-project/stable-hash';
+import type { RoomObjectAnchorId } from '../../authored-project/model';
 import type { Catalog } from '../../catalog-schema';
 
 /**
  * Where a present object stands: its stored anchor (kept even where it is
  * invalid), the Well's pin, or, while none is stored, its stable draw, which
- * settlement stores once the walk reaches the room.
+ * settlement stores once the walk reaches the room. A Shrine no anchor is left
+ * for draws `none`: its store stands without the object.
  */
 export interface RoomObjectAnchorPosition {
-  readonly anchorId: number;
+  readonly anchorId: RoomObjectAnchorId;
   readonly source: 'stored' | 'pinned' | 'drawn';
 }
 
@@ -22,7 +24,8 @@ export interface RoomObjectAnchorPosition {
  * Every present object's anchor. Hosted objects without a stored anchor claim
  * in native order, each drawing its stable best of the anchors no stored
  * anchor, pin or earlier claim holds; an object past the room's anchor count,
- * or left no free anchor, has none.
+ * or left no free anchor, has none, except the Shrine past the count, which
+ * draws `none`.
  */
 export function roomObjectAnchorPositions(
   catalog: Catalog,
@@ -41,7 +44,7 @@ export function roomObjectAnchorPositions(
     const anchorId = room[kind]?.anchorId;
     if (anchorId === undefined) continue;
     positions.set(kind, Object.freeze({ anchorId, source: 'stored' }));
-    taken.add(anchorId);
+    if (anchorId !== 'none') taken.add(anchorId);
   }
   let held = 0;
   for (const kind of ROOM_ANCHOR_OBJECT_ORDER) {
@@ -49,7 +52,12 @@ export function roomObjectAnchorPositions(
       continue;
     const slot = held;
     held += 1;
-    if (positions.has(kind) || slot >= anchorCount) continue;
+    if (positions.has(kind)) continue;
+    if (slot >= anchorCount) {
+      if (kind === 'hermesShrine')
+        positions.set(kind, Object.freeze({ anchorId: 'none', source: 'drawn' }));
+      continue;
+    }
     if (kind === 'stygianWell' && pin !== undefined) {
       positions.set(kind, Object.freeze({ anchorId: pin, source: 'pinned' }));
       continue;
