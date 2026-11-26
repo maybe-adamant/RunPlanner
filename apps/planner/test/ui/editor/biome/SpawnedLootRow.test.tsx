@@ -7,7 +7,11 @@ import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
   createEncounterPhaseAddress,
+  createExitSelectionAddress,
+  createLocalRewardAddress,
   createNemesisRandomEventAddress,
+  createOccurrenceId,
+  createTraitOfferAddress,
   type AuthoredNemesisRandomEventOutcome,
 } from '@run-planner/engine/authored-project';
 import type { WorkspaceOccurrenceWorkbenchNode } from '@planner/projections/structured-workspace';
@@ -22,14 +26,16 @@ import {
 import {
   authorLegalPomResolutions,
   collectTestRequiredItems,
+  settleTestEdit,
 } from '@run-planner/test-fixtures/shared';
 import {
   createGoldenFGHIProject,
   goldenFBiome,
   goldenFOccurrenceId,
+  goldenHBiome,
   replaceNemesisRandomEventInteraction,
 } from '@run-planner/test-fixtures/underworld';
-import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
+import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { pickupSourceBadgeIcon } from '@planner/ui/artwork/sourceBadgeArtwork';
 import { renderOccurrenceWorkbench, workspaceBiome } from '@planner-test/support/biome-workbench';
 import { takeLive } from '@planner-test/support/live-row';
@@ -220,6 +226,94 @@ describe('Nemesis results', () => {
   ] as const)('shows the item %j spawns with the Nemesis badge', (value, offered, spawned) => {
     expect(nemesis).toBeDefined();
     expect(renderedChips(value, offered)).toEqual([[rewardIcon(spawned), nemesis]]);
+  });
+});
+
+describe('Echo replays', () => {
+  const bridge = createOccurrenceId('golden-h-bridge01');
+  const combat09 = createOccurrenceId('golden-h-combat09');
+
+  /** Echo's Reward Reward Reward taken on the H bridge, the earlier rewards set or not. */
+  function renderReplay(earlierRewardsSet: boolean) {
+    let project = settleTestEdit(createGoldenFGHIProject(), {
+      kind: 'SetExitSelection',
+      selection: createExitSelectionAddress(goldenHBiome, {
+        kind: 'occurrence',
+        occurrenceId: combat09,
+      }),
+      value: { kind: 'normal', exitKey: 'exit2' },
+    });
+    project = settleTestEdit(project, {
+      kind: 'ReplaceTraitOffer',
+      trait: createTraitOfferAddress(
+        createEncounterPhaseAddress(
+          goldenHBiome,
+          { kind: 'occurrence', occurrenceId: bridge },
+          'Encounter',
+        ),
+        'selection',
+      ),
+      value: {
+        kind: 'traits',
+        giverKey: 'Echo',
+        options: [
+          { traitKey: 'EchoLastReward' },
+          { traitKey: 'DiminishingDodgeBoon' },
+          { traitKey: 'EchoDoubleLevelBoon', echoPomTarget: null },
+        ],
+        selectedOptionKey: 'option1',
+        rarificationActions: [],
+      },
+    });
+    if (earlierRewardsSet) {
+      project = settleTestEdit(project, {
+        kind: 'ReplaceLocalReward',
+        reward: createLocalRewardAddress(
+          goldenHBiome,
+          createOccurrenceId('golden-h-combat03'),
+          'cages',
+          'cage1',
+        ),
+        value: { rewardType: 'WeaponUpgrade' },
+      });
+      project = settleTestEdit(project, {
+        kind: 'ReplaceLocalReward',
+        reward: createLocalRewardAddress(goldenHBiome, combat09, 'cages', 'cage2'),
+        value: { rewardType: 'MaxHealthDrop' },
+      });
+      project = collectTestRequiredItems(project);
+    }
+    const view = renderOccurrenceWorkbench(project, 'Underworld', 'H', occurrenceById(bridge));
+    openRoomTab('Room Timeline');
+    const replay = workspaceBiome(view.application, 'Underworld', 'H')
+      .nodes.find(
+        (candidate): candidate is WorkspaceOccurrenceWorkbenchNode =>
+          candidate.kind === 'occurrenceWorkbench' && candidate.room.occurrenceId === bridge,
+      )!
+      .room.roomActions!.rows.find((row) => row.sourceFamily?.kind === 'echo')!;
+    const chip = document.querySelector<HTMLElement>(
+      '[data-spawned-loot="action"] .spawned-loot-group .timeline-chip',
+    )!;
+    return { replay, chip };
+  }
+
+  const itemIcon = (chip: Element) =>
+    chip.querySelector('img:not(.corner-badge)')?.getAttribute('src');
+
+  it('pictures the replayed reward its Collect row shows, badged by the Echo trait', () => {
+    const { replay, chip } = renderReplay(true);
+    const reward = replay.labelParts?.reward;
+    expect(reward).toBeDefined();
+    expect(itemIcon(chip)).toBe(offerIcon(reward!.offer));
+    expect(sourceBadge(chip)).toBe(pickupSourceBadgeIcon(replay.sourceFamily));
+  });
+
+  it('shows an unknown replay as unknown, never as Echo', () => {
+    const { replay, chip } = renderReplay(false);
+    expect(replay.labelParts?.reward).toBeUndefined();
+    expect(itemIcon(chip)).toBeUndefined();
+    expect(chip.querySelector('.timeline-chip-unknown')).not.toBeNull();
+    expect(sourceBadge(chip)).toBe(pickupSourceBadgeIcon(replay.sourceFamily));
   });
 });
 

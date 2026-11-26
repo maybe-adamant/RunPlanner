@@ -51,25 +51,29 @@ function SpawnedItemChip({
     source === undefined
       ? undefined
       : pickupSourceBadgeIcon(source.family, source.challengeSwitchKind);
+  // An item whose reward is not known yet reads as unknown, never as its source: the badge names that.
+  const icon =
+    copy !== undefined
+      ? sourceFamilyIcon(copy.family)
+      : item.reward !== undefined
+        ? offerIcon(item.reward.offer)
+        : row === undefined
+          ? undefined
+          : roomActionIcon(
+              row.reference,
+              row.address.biomeKey,
+              row.sourceFamily,
+              row.challengeSwitchKind,
+            );
   const face = (
     <>
-      <ArtworkIcon
-        className="artwork-label-icon"
-        source={
-          copy !== undefined
-            ? sourceFamilyIcon(copy.family)
-            : item.reward !== undefined
-              ? offerIcon(item.reward.offer)
-              : row === undefined
-                ? undefined
-                : (roomActionIcon(
-                    row.reference,
-                    row.address.biomeKey,
-                    row.sourceFamily,
-                    row.challengeSwitchKind,
-                  ) ?? sourceFamilyIcon(row.sourceFamily, row.challengeSwitchKind))
-        }
-      />
+      {icon === undefined ? (
+        <span aria-hidden="true" className="timeline-chip-unknown">
+          ?
+        </span>
+      ) : (
+        <ArtworkIcon className="artwork-label-icon" source={icon} />
+      )}
       {copy === undefined ? null : (
         <span aria-hidden="true" className="spawn-copy-count">
           ×2
