@@ -116,16 +116,27 @@ describe('changelog from git', () => {
 });
 
 describe('release preparation', () => {
-  it('stamps UNRELEASED.md into the version file and empties it', () => {
+  it('stamps UNRELEASED.md into the version file dated the release and empties it', () => {
     const directory = temporaryDirectory('prepare');
     writeFileSync(join(directory, UNRELEASED_FILE), '## Maps\n\n- Zoom to 400%.\n');
-    prepareRelease('0.27.0', directory);
+    prepareRelease('0.27.0', directory, '2026-11-26');
     assert.equal(
       readFileSync(join(directory, '0.27.0.md'), 'utf8'),
-      '## Maps\n\n- Zoom to 400%.\n',
+      '<!-- released: 2026-11-26 -->\n\n## Maps\n\n- Zoom to 400%.\n',
     );
     assert.equal(readFileSync(join(directory, UNRELEASED_FILE), 'utf8'), '');
-    assert.equal(readWhatsNew('0.27.0', directory), '## Maps\n\n- Zoom to 400%.');
+  });
+
+  it('dates the release with the UTC day by default', () => {
+    const directory = temporaryDirectory('today');
+    writeFileSync(join(directory, UNRELEASED_FILE), '- Something new.\n');
+    const before = new Date().toISOString().slice(0, 10);
+    prepareRelease('0.27.0', directory);
+    const after = new Date().toISOString().slice(0, 10);
+    const date = /^<!-- released: (\S+) -->\n/.exec(
+      readFileSync(join(directory, '0.27.0.md'), 'utf8'),
+    )?.[1];
+    assert.ok(date === before || date === after);
   });
 
   it('refuses an empty UNRELEASED.md, an existing version file and a malformed version', () => {
@@ -137,14 +148,29 @@ describe('release preparation', () => {
     assert.throws(() => prepareRelease('0.27.0', directory), /already exists/);
     assert.equal(readFileSync(join(directory, UNRELEASED_FILE), 'utf8'), '- Something new.\n');
     assert.throws(() => prepareRelease('0.27', directory), /stable SemVer/);
+    assert.throws(() => prepareRelease('0.27.1', directory, '2026-02-30'), /YYYY-MM-DD/);
+    assert.throws(() => prepareRelease('0.27.1', directory, '26 Nov 2026'), /YYYY-MM-DD/);
   });
 });
 
-describe("release What's new assertion", () => {
-  it('refuses a missing or empty version file', () => {
+describe("release What's new notes", () => {
+  it('leave the release date line out of the release body and updater notes', () => {
+    const directory = temporaryDirectory('read');
+    writeFileSync(
+      join(directory, '0.27.0.md'),
+      '<!-- released: 2026-11-26 -->\n\n## Maps\n\n- Zoom to 400%.\n',
+    );
+    assert.equal(readWhatsNew('0.27.0', directory), '## Maps\n\n- Zoom to 400%.');
+    writeFileSync(join(directory, '0.26.4.md'), '- Undated.\n');
+    assert.equal(readWhatsNew('0.26.4', directory), '- Undated.');
+  });
+
+  it('refuse a missing or empty version file', () => {
     const directory = temporaryDirectory('assert');
     assert.throws(() => readWhatsNew('0.27.0', directory), /missing or empty/);
     writeFileSync(join(directory, '0.27.0.md'), '\n\n');
+    assert.throws(() => readWhatsNew('0.27.0', directory), /missing or empty/);
+    writeFileSync(join(directory, '0.27.0.md'), '<!-- released: 2026-11-26 -->\n\n');
     assert.throws(() => readWhatsNew('0.27.0', directory), /missing or empty/);
   });
 });

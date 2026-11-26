@@ -43,6 +43,25 @@ describe("What's new entries", () => {
   });
 });
 
+describe("What's new release dates", () => {
+  it('reads a stamped release date off the notes and leaves undated releases and unreleased notes without one', () => {
+    const entries = whatsNewEntries(
+      {
+        '../../whats-new/0.27.0.md': '<!-- released: 2026-11-26 -->\n\n## Maps\n\n- Zoom.\n',
+        '../../whats-new/0.26.4.md': '- Undated.\n',
+        '../../whats-new/0.26.3.md': '<!-- released: 2026-10-01 -->\n\n',
+        '../../whats-new/UNRELEASED.md': '- Coming.\n',
+      },
+      { includeUnreleased: true },
+    );
+    expect(entries).toEqual([
+      { markdown: '- Coming.' },
+      { version: '0.27.0', released: '2026-11-26', markdown: '## Maps\n\n- Zoom.' },
+      { version: '0.26.4', markdown: '- Undated.' },
+    ]);
+  });
+});
+
 describe("What's new at launch", () => {
   const entries = whatsNewEntries(files, { includeUnreleased: false });
 

@@ -18,12 +18,31 @@ function Inline({ parts }: { readonly parts: readonly WhatsNewInline[] }) {
   );
 }
 
+// A release day is a calendar date; reading it in UTC keeps it from shifting a day.
+const releaseDate = (released: string) =>
+  new Date(`${released}T00:00:00Z`).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+    year: 'numeric',
+  });
+
 function Entry({ entry }: { readonly entry: WhatsNewEntry }) {
   const blocks = useMemo(() => parseWhatsNewMarkdown(entry.markdown), [entry.markdown]);
   return (
     <section className="whats-new-entry">
       <h3 className="whats-new-version">
-        <span>{entry.version ?? 'Unreleased'}</span>
+        <span>
+          {entry.version ?? 'Unreleased'}
+          {entry.released === undefined ? null : (
+            <>
+              {' '}
+              <time className="whats-new-date" dateTime={entry.released}>
+                {releaseDate(entry.released)}
+              </time>
+            </>
+          )}
+        </span>
       </h3>
       {blocks.map((block, index) =>
         block.kind === 'heading' ? (

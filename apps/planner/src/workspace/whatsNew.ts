@@ -1,6 +1,10 @@
-/** One release's player-facing notes; an unreleased entry has no version. */
+/**
+ * One release's player-facing notes; an unreleased entry has no version. A
+ * release stamped with its date carries it as an ISO `YYYY-MM-DD` day.
+ */
 export interface WhatsNewEntry {
   readonly version?: string;
+  readonly released?: string;
   readonly markdown: string;
 }
 
@@ -22,6 +26,8 @@ export interface WhatsNewSeenPreference {
 
 const STABLE_SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const UNRELEASED = 'UNRELEASED';
+// Written by the release script as the first line of a stamped version file.
+const RELEASED_LINE = /^<!--\s*released:\s*(\d{4}-\d{2}-\d{2})\s*-->[ \t]*(?:\r?\n|$)/;
 
 function compareVersions(left: string, right: string): number {
   const a = left.split('.').map(Number);
@@ -44,16 +50,23 @@ export function whatsNewEntries(
   files: Readonly<Record<string, string>>,
   options: { readonly includeUnreleased: boolean },
 ): readonly WhatsNewEntry[] {
-  const released: { version: string; markdown: string }[] = [];
+  const released: (WhatsNewEntry & { readonly version: string })[] = [];
   let unreleased: WhatsNewEntry | undefined;
   for (const [path, text] of Object.entries(files)) {
-    const markdown = text.trim();
-    if (markdown === '') continue;
     const name = /([^/\\]+)\.md$/.exec(path)?.[1];
     if (name === UNRELEASED) {
-      if (options.includeUnreleased) unreleased = { markdown };
+      const markdown = text.trim();
+      if (options.includeUnreleased && markdown !== '') unreleased = { markdown };
     } else if (name !== undefined && isReleaseVersion(name)) {
-      released.push({ version: name, markdown });
+      const body = text.trimStart();
+      const stamp = RELEASED_LINE.exec(body);
+      const markdown = body.slice(stamp?.[0].length ?? 0).trim();
+      if (markdown === '') continue;
+      released.push({
+        version: name,
+        ...(stamp === null ? {} : { released: stamp[1]! }),
+        markdown,
+      });
     }
   }
   released.sort((a, b) => compareVersions(b.version, a.version));

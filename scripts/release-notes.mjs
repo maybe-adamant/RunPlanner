@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const STABLE_SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+// A stamped version file opens with this line; the app shows the date beside the version.
+const RELEASED_LINE = /^<!--\s*released:\s*\d{4}-\d{2}-\d{2}\s*-->[ \t]*(?:\r?\n|$)/;
 const REPOSITORY_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const WHATS_NEW_DIRECTORY = join(REPOSITORY_ROOT, 'apps', 'planner', 'whats-new');
 export const UNRELEASED_FILE = 'UNRELEASED.md';
@@ -127,10 +130,16 @@ export function changelogFromGit({ cwd = REPOSITORY_ROOT, repository, to, versio
   return { from, markdown: formatChangelog({ commits, from, repository, to }) };
 }
 
+function assertDate(date) {
+  const valid = ISO_DATE.test(date) && new Date(`${date}T00:00:00Z`).toISOString().startsWith(date);
+  if (!valid) throw new Error(`Release date must be YYYY-MM-DD (received ${date}).`);
+}
+
+/** The player-facing notes of a released version, without its date line. */
 export function readWhatsNew(version, directory = WHATS_NEW_DIRECTORY) {
   assertVersion(version);
   const path = join(directory, `${version}.md`);
-  const text = existsSync(path) ? readFileSync(path, 'utf8').trim() : '';
+  const text = existsSync(path) ? readFileSync(path, 'utf8').replace(RELEASED_LINE, '').trim() : '';
   if (text === '')
     throw new Error(
       `apps/planner/whats-new/${version}.md is missing or empty; run npm run release:prepare -- ${version} and commit it before releasing.`,
@@ -138,15 +147,20 @@ export function readWhatsNew(version, directory = WHATS_NEW_DIRECTORY) {
   return text;
 }
 
-/** Stamps UNRELEASED.md into `<version>.md` and leaves UNRELEASED.md empty. */
-export function prepareRelease(version, directory = WHATS_NEW_DIRECTORY) {
+/** Stamps UNRELEASED.md into `<version>.md` dated `date` (UTC today) and leaves UNRELEASED.md empty. */
+export function prepareRelease(
+  version,
+  directory = WHATS_NEW_DIRECTORY,
+  date = new Date().toISOString().slice(0, 10),
+) {
   assertVersion(version);
+  assertDate(date);
   const unreleasedPath = join(directory, UNRELEASED_FILE);
   const target = join(directory, `${version}.md`);
   if (existsSync(target)) throw new Error(`${version}.md already exists in ${directory}.`);
   const text = existsSync(unreleasedPath) ? readFileSync(unreleasedPath, 'utf8').trim() : '';
   if (text === '') throw new Error(`${UNRELEASED_FILE} has no entries to release.`);
-  writeFileSync(target, `${text}\n`);
+  writeFileSync(target, `<!-- released: ${date} -->\n\n${text}\n`);
   writeFileSync(unreleasedPath, '');
   return target;
 }
@@ -154,9 +168,13 @@ export function prepareRelease(version, directory = WHATS_NEW_DIRECTORY) {
 function main(args) {
   const [command, ...rest] = args;
   if (command === 'prepare') {
-    const { positionals } = parseArgs({ args: rest, allowPositionals: true });
-    if (positionals.length !== 1) throw new Error('Usage: prepare <version>');
-    const target = prepareRelease(positionals[0]);
+    const { positionals, values } = parseArgs({
+      args: rest,
+      allowPositionals: true,
+      options: { date: { type: 'string' } },
+    });
+    if (positionals.length !== 1) throw new Error('Usage: prepare <version> [--date YYYY-MM-DD]');
+    const target = prepareRelease(positionals[0], undefined, values.date);
     stdout.write(`Wrote ${target} and emptied ${UNRELEASED_FILE}; commit both, then release.\n`);
     return;
   }

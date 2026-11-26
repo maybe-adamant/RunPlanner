@@ -34,8 +34,11 @@ Each release has two kinds of notes.
   touches. The files hold headings, bullets and emphasis only. Before a
   release, `npm run release:prepare -- <version>` moves the entries into
   `<version>.md` and empties `UNRELEASED.md`; it refuses when there are no
-  entries or that version already has a file. The app bundles every version
-  file and shows the ones a player has not seen yet after an update.
+  entries or that version already has a file. The version file opens with a
+  `<!-- released: YYYY-MM-DD -->` line holding the UTC day of preparation
+  (`--date` sets another day); the app shows that date beside the version and
+  the release notes leave the line out. The app bundles every version file and
+  shows the ones a player has not seen yet after an update.
 - **Changes** is for developers and is generated: every commit since the
   previous release tag reachable from the released commit, grouped by
   Conventional Commit type and then scope, each linking its commit.
