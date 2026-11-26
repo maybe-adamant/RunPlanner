@@ -9,6 +9,8 @@ local support = require("tests.harness.hook_composition")
 TestRoomAnchors = {}
 
 local ANCHORS = { 1, 2, 3, 4, 5 }
+-- The room's ChallengeSwitchBase ids; a test may stand in an anchorless or smaller room.
+local roomAnchors = ANCHORS
 
 -- Strict published objects, each on its anchor; a pinned Well's is its pin.
 local function well(anchorId)
@@ -33,8 +35,9 @@ end
 
 function TestRoomAnchors:setUp()
     self.saved = { _G.GetIdsByType, _G.GetIds, _G.RoomData, _G.IsGameStateEligible }
+    roomAnchors = ANCHORS
     _G.GetIdsByType = function(args)
-        if args.Name == "ChallengeSwitchBase" then return { table.unpack(ANCHORS) } end
+        if args.Name == "ChallengeSwitchBase" then return { table.unpack(roomAnchors) } end
         if args.Name == "LootPoint" then return { 11, 12, 13 } end
         return {}
     end
@@ -159,6 +162,46 @@ function TestRoomAnchors.testAPinnedWellOffItsPublishedPinDiagnoses()
     lu.assertEquals(objects(room), { 4, false, false, false, false })
     lu.assertEquals(diagnostics, {
         { kind = "room-anchor", observed = { object = "stygianWell", expected = 5, observed = 4 } },
+    })
+end
+
+-- A Shrine on "none" is its store without the object: it never draws an anchor.
+function TestRoomAnchors.testANoneShrineInAnAnchorlessRoomSpawnsNoObject()
+    roomAnchors = {}
+    local callbacks, diagnostics = harness({ hermesShrine = shrine("none") })
+    local room = spawn(callbacks, { IsMetaRewardStandEligible = true, switch = true },
+        { Name = "O_Intro", __runPlannerExecutionRoomId = "room", ForceSurfaceShop = true })
+    lu.assertEquals(objects(room), { false, false, false, false, false })
+    lu.assertEquals(diagnostics, {})
+end
+
+function TestRoomAnchors.testANoneShrineGetsNoAnchorWhenTheWellAndPoolHoldThemAll()
+    roomAnchors = { 1, 2 }
+    local callbacks, diagnostics = harness({
+        stygianWell = well(2),
+        purgingPool = pool(1),
+        hermesShrine = shrine("none"),
+    })
+    -- Native asks the Shrine's predicate only while a base is left.
+    local shrineAsked, predicate = false, callbacks.IsSurfaceShopEligible
+    callbacks.IsSurfaceShopEligible = function(...)
+        shrineAsked = true
+        return predicate(...)
+    end
+    local room = spawn(callbacks, { IsSellTraitShopEligible = true, IsSurfaceShopEligible = true },
+        { Name = "F_Combat01", __runPlannerExecutionRoomId = "room", ForceWellShop = true, ForceSurfaceShop = true })
+    lu.assertEquals(objects(room), { 2, 1, false, false, false })
+    lu.assertFalse(shrineAsked)
+    lu.assertEquals(diagnostics, {})
+end
+
+function TestRoomAnchors.testANoneShrineOnAFreeAnchorDrawsNativelyAndDiagnosesItsObject()
+    local callbacks, diagnostics = harness({ purgingPool = pool(3), hermesShrine = shrine("none") })
+    local room = spawn(callbacks, { IsSellTraitShopEligible = true, IsSurfaceShopEligible = true },
+        { Name = "F_Combat01", __runPlannerExecutionRoomId = "room" })
+    lu.assertEquals(objects(room), { false, 3, 1, false, false })
+    lu.assertEquals(diagnostics, {
+        { kind = "room-anchor", observed = { object = "hermesShrine", expected = "none", observed = 1 } },
     })
 end
 

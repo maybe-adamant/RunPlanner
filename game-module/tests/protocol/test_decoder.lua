@@ -831,6 +831,53 @@ function TestProtocol.testHermesShrinePurchaseRequiresDeliverySourcePair()
     end
 end
 
+-- Only a Hermes Shrine may stand on "none": its store without the object, so it sells nothing.
+function TestProtocol.testOnlyAnObjectlessHermesShrineStandsOnNone()
+    local plan = decode("surface-shrine-none")
+    local decoded, errorMessage = protocol.decode(plan)
+    lu.assertNotNil(decoded, errorMessage)
+    lu.assertEquals(decoded.occurrencesById["surface-o-combat01"].overview.hermesShrine.anchorId, "none")
+
+    local objectless = minimalShrinePlan()
+    local shrine = objectless.occurrences[1].overview.hermesShrine
+    shrine.anchorId, shrine.offers[1].purchase, shrine.offers[1].deliverySourceKey = "none", nil, nil
+    refreshFingerprint(objectless)
+    decoded, errorMessage = protocol.decode(objectless)
+    lu.assertNotNil(decoded, errorMessage)
+
+    local purchased = minimalShrinePlan()
+    purchased.occurrences[1].overview.hermesShrine.anchorId = "none"
+    refreshFingerprint(purchased)
+    local rejected, purchaseError = protocol.decode(purchased)
+    lu.assertNil(rejected)
+    lu.assertStrContains(tostring(purchaseError), "without its object has no purchase")
+    for _, invalid in ipairs({ "None", 0 }) do
+        local mutated = minimalShrinePlan()
+        mutated.occurrences[1].overview.hermesShrine.anchorId = invalid
+        refreshFingerprint(mutated)
+        lu.assertNil(protocol.decode(mutated))
+    end
+
+    for name, kind in pairs({
+        ["automatic-boss"] = "stygianWell", ["f-opening"] = "purgingPool", ["underworld-f-switches"] = "challengeSwitch",
+    }) do
+        local other = decode(name)
+        local found = false
+        for _, occurrence in ipairs(other.occurrences) do
+            local object = occurrence.overview[kind]
+            if object ~= nil and object.anchorId ~= nil then
+                object.anchorId, found = "none", true
+                break
+            end
+        end
+        lu.assertTrue(found, name)
+        refreshFingerprint(other)
+        local accepted, anchorError = protocol.decode(other)
+        lu.assertNil(accepted, name)
+        lu.assertStrContains(tostring(anchorError), "anchor")
+    end
+end
+
 -- An entered room publishes its flip, its entry unless it has none, and the values its arrival door derives.
 function TestProtocol.testLayoutRequiresItsFlipAndNamesOnlyPublishedDerivedValues()
     local function decoded(layout)

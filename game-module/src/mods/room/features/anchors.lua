@@ -3,7 +3,8 @@
 -- the room's ChallengeSwitchBase pool (a Well-pinned room's Well takes its pin
 -- without a draw). Every planned object publishes its anchorId, which replaces
 -- its draw, and a pinned Well's is its pin, which observe verifies; the Meta
--- Reward Stand, drawing last, takes a native draw.
+-- Reward Stand, drawing last, takes a native draw. A Shrine on "none" is a store
+-- without its object: it draws nothing and no Shrine object is expected.
 local placement = type(import) == "function" and import("mods/room/features/placement.lua")
     or require("mods.room.features.placement")
 local anchors = {}
@@ -25,14 +26,18 @@ local function wellPin(nativeRoom)
     return type(declared) == "table" and declared.WellShopChallengeBaseId or nil
 end
 
--- Each planned object's anchor; a Well on its room's pin publishes the pin.
+-- Each planned object's anchor, or nil when the room plans none of them; a Well
+-- on its room's pin publishes the pin.
 local function plannedAnchors(occurrence)
-    local result = {}
+    local result, any = {}, false
     for _, kind in ipairs(KINDS) do
         local object = occurrence.overview[kind]
-        if object ~= nil then result[kind] = object.anchorId end
+        if object ~= nil then
+            any = true
+            if object.anchorId ~= "none" then result[kind] = object.anchorId end
+        end
     end
-    return next(result) ~= nil and result or nil
+    return any and result or nil
 end
 
 -- The object each anchor holds after spawning; differences are positional diagnostics.
@@ -43,7 +48,7 @@ local function observe(state, session, occurrence, nativeRoom)
         if expected ~= nil then
             local native = nativeRoom[FIELDS[kind]]
             local observed = type(native) == "table" and native.ObjectId or nil
-            if observed ~= expected then
+            if observed ~= (expected ~= "none" and expected or nil) then
                 session.diagnostic(state, "room-anchor", { object = kind, expected = expected, observed = observed })
                 differs = true
             end

@@ -343,11 +343,15 @@ local function shrinePurchase(value, label)
     return row
 end
 
+-- `anchorId` "none": the store rolls without its object, so nothing is bought or delivered from it.
 local function hermesShrine(value, label)
     local record, errorMessage = p.exact(value, { "offers" }, { "anchorId" }, label)
     if not record then return nil, errorMessage end
-    local _, anchorError = anchorId(record, label)
-    if anchorError then return nil, anchorError end
+    local objectless = record.anchorId == "none"
+    if not objectless then
+        local _, anchorError = anchorId(record, label)
+        if anchorError then return nil, anchorError end
+    end
     local offers, offersError = p.arr(record.offers, label .. ".offers")
     if not offers then return nil, offersError end
     if #offers ~= 3 then return p.fail(label .. " must publish three offers") end
@@ -379,6 +383,9 @@ local function hermesShrine(value, label)
         end
         if (row.purchase == nil) ~= (row.deliverySourceKey == nil) then
             return p.fail(label .. " purchase and delivery source must be paired")
+        end
+        if objectless and row.purchase ~= nil then
+            return p.fail(label .. " without its object has no purchase")
         end
         if row.purchase ~= nil then
             local _, purchaseError = shrinePurchase(row.purchase, label .. ".offers[" .. index .. "].purchase")

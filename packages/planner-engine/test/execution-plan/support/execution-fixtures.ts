@@ -1,5 +1,6 @@
 import {
   authorTestTraitsAndRequiredItems,
+  settleTestEdit,
   stockTestProject,
 } from '@run-planner/test-fixtures/shared';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,7 @@ import {
   applyProjectCommand,
   createAdditionalExitAddress,
   createBiomeAddress,
+  createOccurrenceAddress,
   createRouteAddress,
   createOccurrenceId,
   type AcquisitionRoleAddress,
@@ -45,7 +47,9 @@ import {
   loadSurfaceSeleneHexPathCheckpoint,
 } from '@run-planner/test-fixtures/checkpoints/surface';
 import {
+  loadSurfaceNOPQProject,
   loadSurfaceNProject,
+  oOccurrenceIds,
   surfaceGeneratedPreCombatProject,
   surfaceShrineDeliveriesProject,
   surfaceShrineRushedUnrankedProject,
@@ -79,6 +83,7 @@ import surfaceNOPQFixture from '../fixtures/surface-nopq.execution.json';
 import surfaceQShopCorrelationFixture from '../fixtures/surface-q-shop-correlation.execution.json';
 import surfaceSeleneHexPathFixture from '../fixtures/surface-selene-hex-path.execution.json';
 import surfaceScheduledLifecycleFixture from '../fixtures/surface-scheduled-lifecycle.execution.json';
+import surfaceShrineNoneFixture from '../fixtures/surface-shrine-none.execution.json';
 import surfaceShrineDeliveriesFixture from '../fixtures/surface-shrine-deliveries.execution.json';
 import surfaceShrineRushedUnrankedFixture from '../fixtures/surface-shrine-rushed-unranked.execution.json';
 import surfaceTravelDealRefillAnvilFixture from '../fixtures/surface-travel-deal-refill-anvil.execution.json';
@@ -194,6 +199,30 @@ function shipRoomArtificerExecutionProject(source: AcquisitionRoleAddress): Proj
   );
 }
 
+/** O_Combat01, which holds no anchor, with a Shrine store standing on None. */
+function surfaceShrineNoneProject(): ProjectDocument {
+  const project = loadSurfaceNOPQProject();
+  const host = createOccurrenceAddress(
+    createBiomeAddress(project.route.routeKey, 'O'),
+    oOccurrenceIds.combat01,
+  );
+  return [
+    { kind: 'SetHermesShrinePresence' as const, occurrence: host, present: true },
+    ...(
+      [
+        ['first', 'HealBigDrop'],
+        ['secondLeft', 'ShopHermesUpgrade'],
+        ['secondRight', 'MaxManaDrop'],
+      ] as const
+    ).map(([slotKey, rewardType]) => ({
+      kind: 'ReplaceHermesShrineOffer' as const,
+      occurrence: host,
+      slotKey,
+      value: { rewardType },
+    })),
+  ].reduce<ProjectDocument>((next, command) => settleTestEdit(next, command), project);
+}
+
 export const executionFixtures: readonly ExecutionFixture[] = Object.freeze([
   { name: 'run-modifiers', project: runModifiersProject, wire: runModifiersFixture },
   { name: 'f-opening', project: fOnlyProject, wire: fOpeningFixture },
@@ -281,6 +310,11 @@ export const executionFixtures: readonly ExecutionFixture[] = Object.freeze([
     name: 'surface-shrine-rushed-unranked',
     project: surfaceShrineRushedUnrankedProject,
     wire: surfaceShrineRushedUnrankedFixture,
+  },
+  {
+    name: 'surface-shrine-none',
+    project: surfaceShrineNoneProject,
+    wire: surfaceShrineNoneFixture,
   },
   {
     name: 'dream-shrine-pending',
