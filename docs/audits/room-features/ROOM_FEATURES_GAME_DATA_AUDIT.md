@@ -363,9 +363,12 @@ The evidence was checked on 2026-08-16. Primary sources are `RoomData.lua` and
 `EventPresentation.lua`, `NPCData_Hermes.lua`; and
 `EncounterSets.lua`, `RequirementsData.lua`, `RequirementsLogic.lua`.
 
-Base eligibility requires `WorldUpgradeSurfaceShops`, `BiomeDepthCache >= 3`,
-no SurfaceShop in this room or the two before it, and a loaded-map
-`ChallengeSwitchBase`. Base chance is zero; declarations provide:
+The Shrine store and the Shrine object are separate. The store rolls at room
+entry (`RunShopGeneration`, `StoreLogic.lua:436-451`) with no anchor check: it
+needs `WorldUpgradeSurfaceShops`, `BiomeDepthCache >= 3`, no Shrine object in
+this room or the two before it, and the room's chance flag
+(`RunLogic.lua:635-636`). Base chance is zero (`RoomData.lua:588`), so no
+Underworld room rolls it; declarations provide:
 
 | Host family         | Chance / rule                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------ |
@@ -378,10 +381,21 @@ no SurfaceShop in this room or the two before it, and a loaded-map
 | O/P Reprieve        | chance 1.0                                                                                 |
 | I                   | no ordinary Shrine spawn chance; participates only in final delivery through `I_PreBoss01` |
 
-The `SumPrevRooms = 3` requirement reads the current room plus the two latest
-`RoomHistory` entries without filtering biome, encounter, room class, Hub,
-side room, Shop, Boss/Postboss, or Chaos. A forced room bypasses the ordinary
-eligibility requirement. The exact map-anchor matrix, counted from
+The `SumPrevRooms = 3` requirement reads the room's `SurfaceShop` field in
+the current room plus the two latest `RoomHistory` entries without filtering
+biome, encounter, room class, Hub, side room, Shop, Boss/Postboss, or Chaos.
+That field is the spawned object, so a store without its object never counts
+for spacing. A forced room bypasses the ordinary eligibility requirement. A
+World Shop room's own store overwrites the rolled one
+(`StoreLogic.lua:443-451`).
+
+The object spawns in `HandleSecretSpawns` only on a free
+`ChallengeSwitchBase` (`RoomLogic.lua:4921-4929`). Where none is free the
+store still exists without its object: it cannot be bought from, but its
+stock blocks the room's exit rewards through `RequiredNotInStore`, which reads
+the room's store whatever stands in it (`RequirementsLogic.lua:1161-1172`).
+The Well chance is zero on every Surface biome and the Shrine chance on every
+Underworld one, so no room rolls both stores. The exact map-anchor matrix, counted from
 `Maps/bin/<Room>.thing_bin` like the Well matrix below, is:
 
 | Route | Ordinary maps with a `ChallengeSwitchBase`                                | Counts in host order                                                      |
@@ -391,10 +405,11 @@ eligibility requirement. The exact map-anchor matrix, counted from
 | P     | `P_Combat01`-`P_Combat03`, `P_Combat05`-`P_Combat19`, `P_Reprieve01`      | `1,2,1`; `2,2,2,1,2,2,1,2,2,1,2,2,1,2,1`; Reprieve 1                      |
 | Q     | `Q_Combat01`-`Q_Combat13`, `Q_Combat16`                                   | `1,1,1,2,1,1,1,2,2,2,2,1,1`; `Q_Combat16` 1                               |
 
-Declaration-eligible zero-anchor exceptions are `N_Shop01`, `N_Sub05`,
-`O_Combat01`, `O_MiniBoss01`, `P_Combat04`, `Q_Combat14`, and `Q_Combat15`.
-Intro, Hub, Story, ordinary Shop, Boss, Preboss, and Q Postboss maps have no
-usable anchor. N/O/P Postboss maps retain one anchor. `HandleSecretSpawns`
+Declaration-eligible zero-anchor rooms, where the store rolls and never has
+its object, are `N_Shop01`, `N_Sub05`, `O_Combat01`, `O_MiniBoss01`,
+`P_Combat04`, `Q_Combat14`, `Q_Combat15` and the eligible Intro, Story,
+miniboss, Preboss and Boss maps of O, P and Q. Intro, Hub, Story, ordinary
+Shop, Boss, Preboss, and Q Postboss maps have no usable anchor. N/O/P Postboss maps retain one anchor. `HandleSecretSpawns`
 (`RoomLogic.lua:4891-5045`) visits Well, Sell Shop, Shrine, Challenge Switch
 and Meta Reward Stand in that order; each eligible object takes a random free
 anchor (`RemoveRandomValue`), so the order decides which objects fit, not
@@ -491,7 +506,9 @@ acquisition and room-action authorities.
 ### Planner disposition
 
 Shrine presence is authored at exact ordinary and forced Postboss hosts, with
-all three visible offers always authored. There is no Interact/random-inventory
+all three visible offers always authored. Its anchor is a free one or, only
+where none is free, None: a store without its object that sells nothing and
+is left out of the Shrine spacing while its stock blocks exit rewards. There is no Interact/random-inventory
 bypass because visible names can affect host-room outgoing exclusions before
 purchase. Inventory owns each visible reward type and the `RoomDelay` rolled
 with it, so every stocked item, bought or not, takes its authored delay in the

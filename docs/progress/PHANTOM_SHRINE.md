@@ -57,20 +57,21 @@ Path of Stars. The engine should model this store in the game's own shape.
 5. **Game module.** The Lua decoder accepts None. A None Shrine skips the
    object and keeps the steered stock.
 6. **Run import.** A recorded Shrine stock whose object did not spawn becomes a
-   None Shrine. The store's kind comes from its stock, not the roll flags.
+   None Shrine. The store's kind stays the record's: no room rolls both the
+   Well and Shrine chances.
 7. **Planner.** The anchor picker offers None, marked hidden in game, with no
    map mark.
 8. **Docs.** Revise the owning design and audit paragraphs.
 
 ## Tracker
 
-| Step          | State | Notes                                                                                                                                                              |
-| ------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1 Catalog     | Done  | 230708c92: 18 rooms (the list above names 18, not 17); N_Sub05 and five anchorless combats already rolled it                                                       |
-| 2 Engine      | Done  | Anchor `none` on the Shrine; a switch spawns after the Shrine, so only the Well and Pool can fill its anchors (no real room hosts both)                            |
-| 3 Plan wire   | Done  | 104.6; game-module header and decoder still at 104.5 until step 5 (engine compatibility test red until then)                                                       |
-| 4 Review      | Done  | 4e88369cf: None refused where an anchor is free; a None Shrine holds no anchor for the switch (positions and entry check); refill refused without the object       |
-| 5 Game module | Done  | 104.6 admitted; None draws no anchor and expects no object, the store roll and stock steering are unchanged; fixture `surface-shrine-none`                         |
-| 6 Run import  | Done  | Hosted Shrine stock imports whatever `spawned` says, the engine standing it on None; Well and Shrine kinds read from stock (recorder still reads the chance flags) |
-| 7 Planner     | Done  | None shown Hidden in game, no map mark; anchorless hosts offer the Shrine; anchorFree copy. Recorder unchanged: no room rolls both the Well and Shrine chances     |
-| 8 Docs        |       |                                                                                                                                                                    |
+| Step          | State | Notes                                                                                                                                                          |
+| ------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Catalog     | Done  | 230708c92: 18 rooms (the list above names 18, not 17); N_Sub05 and five anchorless combats already rolled it                                                   |
+| 2 Engine      | Done  | Anchor `none` on the Shrine; a switch spawns after the Shrine, so only the Well and Pool can fill its anchors (no real room hosts both)                        |
+| 3 Plan wire   | Done  | 104.6; game-module header and decoder still at 104.5 until step 5 (engine compatibility test red until then)                                                   |
+| 4 Review      | Done  | 4e88369cf: None refused where an anchor is free; a None Shrine holds no anchor for the switch (positions and entry check); refill refused without the object   |
+| 5 Game module | Done  | 104.6 admitted; None draws no anchor and expects no object, the store roll and stock steering are unchanged; fixture `surface-shrine-none`                     |
+| 6 Run import  | Done  | Hosted Shrine stock imports whatever `spawned` says, the engine standing it on None; store kind read from the record (no room rolls both chances)              |
+| 7 Planner     | Done  | None shown Hidden in game, no map mark; anchorless hosts offer the Shrine; anchorFree copy. Recorder unchanged: no room rolls both the Well and Shrine chances |
+| 8 Docs        | Done  | Room-features audit (store vs object, spacing, anchorless hosts), anchor query, authored anchor, plan wire, map spot, import bullet                            |

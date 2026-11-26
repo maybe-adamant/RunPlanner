@@ -888,8 +888,10 @@ format is the same under either value.
   cannot name them leaves the screen open and stops the plan. Without Denial
   any curses the screen offers fit.
 - Well or Shrine stock nobody used is ignored where the catalog declares no
-  host for it or the save shows nothing spawned; a use of stock in a room the
-  catalog cannot host stops the plan.
+  host for it, and Well stock too where the save shows nothing spawned. Shrine
+  stock on a host whose object never spawned imports as a Shrine on None, with
+  no purchases, since its stock still blocks exit rewards. A use of stock in a
+  room the catalog cannot host stops the plan.
 - A source room's `FieldsMaxDoorsRolled` gain pins its cage roll unless the
   entered Fields room's cages show the other roll; the room is then believed
   and the conflict reported, since a game module that sets cage counts leaves

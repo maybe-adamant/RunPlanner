@@ -1202,7 +1202,8 @@ fixes it:
   Travel Deal restocks on it;
 - the Contract pedestal, the fountain, and every Ship wheel of the room on
   the one wheel spot, with its offers beside it;
-- the anchor a Well, Pool, Shrine or switch occupies;
+- the anchor a Well, Pool, Shrine or switch occupies (a Shrine on None has
+  no spot);
 - a story room's one interactable NPC, Nemesis at a Fields random event on
   her drawn point, and Eris on her intro point.
 

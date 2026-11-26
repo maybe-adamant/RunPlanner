@@ -104,7 +104,8 @@ diagnostic as a steered value it could not hold. Object positions and stock are 
 only plans whose reached positions and slots are filled: every Pool, Shrine,
 challenge switch and Well publishes its `anchorId`, its stored anchor or, for
 a Well, its room's pin, which the module verifies after spawning rather than
-steering. A Chaos gate always publishes its stored `spawnPointIndex`; a
+steering. A Shrine's `none` publishes the store without its object: the module
+steers its stock and expects no object. A Chaos gate always publishes its stored `spawnPointIndex`; a
 Zagreus Contract exit has none. Publication refuses an object or gate left
 without one, which only a room carrying a finding can reach.
 

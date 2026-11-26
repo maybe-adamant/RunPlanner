@@ -624,7 +624,7 @@ derived and unstored. Each blank item scores every eligible point by a stable
 hash of its semantic identity and the point, and takes its best point that no
 stored position or earlier claim holds. Items of one room claim in the game's
 spawn order: anchor objects in native order (the Well's pin is its own, never
-stored), Fields cages, then optional rewards, then Nemesis off its excluded
+stored; a Shrine left no free anchor stores None), Fields cages, then optional rewards, then Nemesis off its excluded
 points; a rolled flip draws first and the entry among those the flip allows.
 The walk reads the same draw for an item still blank, so storing it leaves the
 walk unchanged and the fill is collision-free: an edit whose only fills are
@@ -801,7 +801,10 @@ gushed, not left). A room's anchor query publishes its `ChallengeSwitchBase`
 anchors: each object it can hold in native spawn order (Well, Pool, Shrine,
 then switch, and a Pool its route excludes), whether it is fixed, the anchor
 it takes, why native could not spawn it and the commands placing or removing
-it, and each anchor's choices. Every room feature the owner can switch on
+it, and each anchor's choices. A Hermes Shrine with no free anchor has the one
+choice None: its store rolls on entry without the object, sells nothing and
+is left out of the Shrine spacing, while its stock still blocks the room's
+exit rewards; None stored where an anchor is free is kept with its finding. Every room feature the owner can switch on
 states why it cannot appear in one shared vocabulary of typed refusals, each
 rule with its own values: the anchor objects', a Chaos gate's and an Infernal
 Contract door's at their reached source, and each resource spot's for every

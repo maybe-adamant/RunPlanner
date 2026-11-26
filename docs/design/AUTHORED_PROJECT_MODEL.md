@@ -1076,12 +1076,13 @@ that needs one flip of a rolled room is stored with that flip; room
 replacement clears it.
 
 A Stygian Well, Pool of Purging, Shrine of Hermes or challenge switch may carry
-an optional `anchorId`: the room's `ChallengeSwitchBase` it stands on. Decoding
-admits only the room's own anchors; `ReplaceRoomObjectAnchor` sets or clears
+an optional `anchorId`: the room's `ChallengeSwitchBase` it stands on, or for
+the Shrine `none`, its store standing without the object. Decoding admits only
+the room's own anchors and the Shrine's `none`; `ReplaceRoomObjectAnchor` sets or clears
 it on a present object, and every edit of the object keeps it. Where the room
 pins the Well's anchor, that anchor is the Well's alone. An object on another
-object's anchor, a Well off its pin and another object on the pin are kept and
-reported.
+object's anchor, a Well off its pin, another object on the pin and a `none`
+Shrine where an anchor is free are kept and reported.
 
 ### Fields rooms
 
