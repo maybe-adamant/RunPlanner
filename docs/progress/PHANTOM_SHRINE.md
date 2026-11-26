@@ -64,13 +64,13 @@ Path of Stars. The engine should model this store in the game's own shape.
 
 ## Tracker
 
-| Step          | State | Notes                                                                                                                                      |
-| ------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1 Catalog     | Done  | 230708c92: 18 rooms (the list above names 18, not 17); N_Sub05 and five anchorless combats already rolled it                               |
-| 2 Engine      | Done  | Anchor `none` on the Shrine; a switch spawns after the Shrine, so only the Well and Pool can fill its anchors (no real room hosts both)    |
-| 3 Plan wire   | Done  | 104.6; game-module header and decoder still at 104.5 until step 5 (engine compatibility test red until then)                               |
-| 4 Review      |       |                                                                                                                                            |
-| 5 Game module | Done  | 104.6 admitted; None draws no anchor and expects no object, the store roll and stock steering are unchanged; fixture `surface-shrine-none` |
-| 6 Run import  |       |                                                                                                                                            |
-| 7 Planner     |       |                                                                                                                                            |
-| 8 Docs        |       |                                                                                                                                            |
+| Step          | State | Notes                                                                                                                                                              |
+| ------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 Catalog     | Done  | 230708c92: 18 rooms (the list above names 18, not 17); N_Sub05 and five anchorless combats already rolled it                                                       |
+| 2 Engine      | Done  | Anchor `none` on the Shrine; a switch spawns after the Shrine, so only the Well and Pool can fill its anchors (no real room hosts both)                            |
+| 3 Plan wire   | Done  | 104.6; game-module header and decoder still at 104.5 until step 5 (engine compatibility test red until then)                                                       |
+| 4 Review      | Done  | 4e88369cf: None refused where an anchor is free; a None Shrine holds no anchor for the switch (positions and entry check); refill refused without the object       |
+| 5 Game module | Done  | 104.6 admitted; None draws no anchor and expects no object, the store roll and stock steering are unchanged; fixture `surface-shrine-none`                         |
+| 6 Run import  | Done  | Hosted Shrine stock imports whatever `spawned` says, the engine standing it on None; Well and Shrine kinds read from stock (recorder still reads the chance flags) |
+| 7 Planner     |       |                                                                                                                                                                    |
+| 8 Docs        |       |                                                                                                                                                                    |
