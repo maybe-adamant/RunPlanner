@@ -32,15 +32,15 @@ Path of Stars. The engine should model this store in the game's own shape.
 
 ## Work
 
-1. **Catalog.** Declare the Shrine roll (`surfaceShop`) on the 20 eligible
+1. **Catalog.** Declare the Shrine roll (`surfaceShop`) on the 17 eligible
    rooms that have no anchor:
-   - O_Intro, O_Shop01, O_Story01, O_Boss01, O_Boss02;
-   - P_Intro, P_Story01, P_Shop01, P_MiniBoss01, P_MiniBoss02, P_PreBoss01,
-     P_Boss01;
-   - Q_Intro, Q_MiniBoss02 to 05, Q_PreBoss01, Q_Boss01, Q_Boss02;
-   - N_Shop01.
+   - O_Intro, O_Story01, O_Boss01, O_Boss02;
+   - P_Intro, P_Story01, P_MiniBoss01, P_MiniBoss02, P_PreBoss01, P_Boss01;
+   - Q_Intro, Q_MiniBoss02 to 05, Q_PreBoss01, Q_Boss01, Q_Boss02.
 
-   Chances come from the resolved RoomData inheritance.
+   Chances come from the resolved RoomData inheritance. Shop rooms (O_Shop01,
+   P_Shop01) are left out: the shop's own store overwrites the Shrine roll
+   (StoreLogic.lua:443-451). N_Shop01 is unreachable.
 
 2. **Engine.**
    - Placement and presence accept a Shrine with anchor None, only when no
