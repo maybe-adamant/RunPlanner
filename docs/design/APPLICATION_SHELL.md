@@ -139,13 +139,14 @@ no record and no kept saves, says why and offers nothing. An import underway,
 of a new run or an earlier one, shows its progress and Cancel only in the
 recording control; its row shows only that it is importing.
 
-The recording control in the Home header is one control whose dot and label
-follow the watch: off, it is the action that starts recording; on, it reads
-waiting for a run, recording (with the open run's rooms, or how many runs are
-open), importing (with the import's progress) or stopped after an error, opens
-Recent runs, and carries Stop, or Start again after an error. Starting or
-stopping lasts the session; whether recording starts with the app is the
-Settings choice.
+The recording control in the Home header is one button whose dot and label
+follow the watch and whose click does the state's action: off, it starts
+recording; waiting for a run or recording (with the open run's rooms, or how
+many runs are open), it stops recording; importing (with the import's room
+progress), it cancels the import, recording or not, and recording goes on;
+stopped after an error, it starts again. Recent runs is reached through its
+tab. Starting or stopping lasts the session; whether recording starts with the
+app is the Settings choice.
 
 ## Plan operations
 

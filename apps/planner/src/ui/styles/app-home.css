@@ -1358,44 +1358,26 @@ button.home-slot-name {
   min-width: 0;
 }
 
-/* Recording: one pill whose dot and label follow the watch, with Stop while it is on. */
+/* Recording: one pill whose dot and label follow the watch; a click does the state's action. */
 .recording-control {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  min-height: 34px;
-  padding: 0 4px 0 12px;
-  border: 1px solid rgb(255 255 255 / 16%);
-  border-radius: 999px;
-  background: rgb(18 17 24 / 62%);
-}
-
-.recording-control[data-tone='off'] {
-  padding-right: 12px;
-}
-
-.recording-control[data-tone='off']:hover {
-  border-color: rgb(255 255 255 / 30%);
-}
-
-.recording-status {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 999px;
+  background: rgb(18 17 24 / 62%);
   cursor: pointer;
   color: var(--text);
   font-size: 0.86rem;
   font-weight: 650;
 }
 
-.recording-control:not([data-tone='off']) .recording-status:hover .recording-status-text {
-  text-decoration: underline;
+.recording-control:hover {
+  border-color: rgb(255 255 255 / 30%);
+  background: rgb(30 28 40 / 72%);
 }
 
 .recording-status-text {
@@ -1425,30 +1407,12 @@ button.home-slot-name {
   background: #8fb3ff;
 }
 
-.recording-control[data-tone='error'] .recording-status {
+.recording-control[data-tone='error'] {
   color: var(--danger);
 }
 
 .recording-control[data-tone='error'] .recording-dot {
   background: var(--danger);
-}
-
-.recording-cancel {
-  flex: none;
-  margin-left: 4px;
-}
-
-.recording-control .icon-action {
-  flex: none;
-}
-
-.recording-control .icon-action rect {
-  fill: currentColor;
-}
-
-.recording-control .icon-action circle {
-  fill: #e5484d;
-  stroke: #e5484d;
 }
 
 .recent-runs-unreadable {

@@ -1,14 +1,12 @@
 import { recordingIndicator } from '@planner/projections/recentRunsHome';
-import { viewChanged } from '@planner/state/librarySessionSlice';
 import { recordingProblemReported } from '@planner/state/recordingSessionSlice';
 import { useAppDispatch, useAppSelector } from '@planner/state/store';
 import type { RecordingController } from '@planner/workspace/run-recording/recordingController';
-import { IconActionButton } from '../controls/IconActionButton';
+import { hintProps } from '../controls/hint';
 
 /**
- * Recording, beside About on every Home tab: Record runs while it is off, else its status, which
- * opens Recent runs, and Stop. It is the one place an import underway shows its progress and can
- * be cancelled.
+ * Recording, beside About on every Home tab: one button whose dot and label follow the watch and
+ * whose click starts or stops recording, or cancels the import underway.
  */
 export function RecordingControl({ controller }: { readonly controller: RecordingController }) {
   const dispatch = useAppDispatch();
@@ -20,52 +18,28 @@ export function RecordingControl({ controller }: { readonly controller: Recordin
       .catch((error: unknown) =>
         dispatch(recordingProblemReported(error instanceof Error ? error.message : String(error))),
       );
-  if (indicator.tone === 'off') {
-    return (
-      <div className="recording-control" data-tone="off">
-        <button className="recording-status" onClick={() => turn(true)} type="button">
-          <span aria-hidden="true" className="recording-dot" />
-          <span className="recording-status-text">{indicator.text}</span>
-        </button>
-      </div>
-    );
-  }
+  const act = () => {
+    switch (indicator.action) {
+      case 'start':
+        return turn(true);
+      case 'stop':
+        return turn(false);
+      case 'cancelImport':
+        return controller.cancelImport();
+    }
+  };
+  const name = indicator.hint === null ? undefined : `${indicator.text}. ${indicator.hint}`;
   return (
-    <div className="recording-control" data-tone={indicator.tone}>
-      <button
-        aria-label={`Recording status: ${indicator.text}. Open Recent runs`}
-        className="recording-status"
-        onClick={() => dispatch(viewChanged({ kind: 'home', tab: 'runs' }))}
-        type="button"
-      >
-        <span aria-hidden="true" className="recording-dot" />
-        <span className="recording-status-text">{indicator.text}</span>
-      </button>
-      {importing === null ? null : (
-        <button
-          aria-label="Cancel import"
-          className="text-action recording-cancel"
-          onClick={() => controller.cancelImport()}
-          type="button"
-        >
-          Cancel
-        </button>
-      )}
-      {indicator.on ? (
-        <IconActionButton
-          hint="Stop recording"
-          icon="stop"
-          label="Stop recording"
-          onClick={() => turn(false)}
-        />
-      ) : (
-        <IconActionButton
-          hint="Record runs"
-          icon="record"
-          label="Record runs"
-          onClick={() => turn(true)}
-        />
-      )}
-    </div>
+    <button
+      aria-label={name}
+      className="recording-control"
+      data-tone={indicator.tone}
+      onClick={act}
+      type="button"
+      {...hintProps(indicator.hint ?? undefined, undefined, name)}
+    >
+      <span aria-hidden="true" className="recording-dot" />
+      <span className="recording-status-text">{indicator.text}</span>
+    </button>
   );
 }

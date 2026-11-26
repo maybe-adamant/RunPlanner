@@ -81,7 +81,8 @@ const reset: RecentRunEntry = {
   failure: 'room 3 has no entry save',
 };
 
-const statusName = (status: string) => `Recording status: ${status}. Open Recent runs`;
+/** The header control's name: its label, then what a click does. */
+const controlName = (label: string, action: string) => `${label}. ${action}`;
 
 /** Recording settings kept in memory, starting with the app as `recordOnOpen` says. */
 function memoryPreference(recordOnOpen: boolean): RecordingPreference {
@@ -240,27 +241,38 @@ describe('Recent runs screen', () => {
     expect(chipOf(VICTORY).tagName).toBe('SPAN');
   });
 
-  it('records from the header control, whose status opens the tab from any Home tab', async () => {
+  it('starts and stops recording from the header control, waiting or recording', async () => {
     const { application, host, user } = await renderRecentRuns({
       startOnRuns: false,
       recordingPreference: memoryPreference(false),
     });
-    // While off, the control is the one action that starts recording.
-    expect(screen.queryByRole('button', { name: /^Recording status/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Record runs' }));
     await waitFor(() => expect(host.watched()).toBe('/saves/Hades II'));
-    expect(
-      await screen.findByRole('button', { name: statusName('Waiting for a run') }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Record runs' })).toBeNull();
-    // Starting only starts; the status shows the tab.
+    // The control only starts recording; it does not change the tab.
     expect(application.store.getState().librarySession.view).toEqual({
       kind: 'home',
       tab: 'library',
     });
-    await user.click(screen.getByRole('button', { name: statusName('Waiting for a run') }));
-    expect(await screen.findByRole('region', { name: 'Recent runs' })).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Stop recording' }));
+    await user.click(
+      await screen.findByRole('button', {
+        name: controlName('Waiting for a run', 'Stop recording'),
+      }),
+    );
+    await waitFor(() => expect(host.watched()).toBeNull());
+    await user.click(await screen.findByRole('button', { name: 'Record runs' }));
+    await waitFor(() => expect(host.watched()).toBe('/saves/Hades II'));
+    application.store.dispatch(
+      recordingStatusChanged({
+        kind: 'runOpen',
+        folder: '/saves/Hades II',
+        runs: [{ profile: 2, rooms: 3 }],
+      }),
+    );
+    await user.click(
+      await screen.findByRole('button', {
+        name: controlName('Recording · 3 rooms', 'Stop recording'),
+      }),
+    );
     await waitFor(() => expect(host.watched()).toBeNull());
     expect(await screen.findByRole('button', { name: 'Record runs' })).toBeTruthy();
   });
@@ -387,13 +399,12 @@ describe('Recent runs screen', () => {
     progress({ rooms: 9, roomIndex: 4 });
     expect(
       await screen.findByRole('button', {
-        name: statusName('Importing Run 1003 · Room 5 of 9'),
+        name: controlName('Importing · 5/9', 'Cancel import'),
       }),
     ).toBeTruthy();
     // The header is the one progress surface; the page shows neither progress nor Cancel.
-    expect(within(page()).queryByText(/Room 5 of 9/)).toBeNull();
+    expect(within(page()).queryByText(/5\/9/)).toBeNull();
     expect(within(page()).queryByRole('button', { name: /Cancel/ })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Cancel import' })).toHaveLength(1);
     settle({
       kind: 'imported',
       recordJson: encodeRunRecord(record),
@@ -403,7 +414,7 @@ describe('Recent runs screen', () => {
     });
     await waitFor(() => expect(chipOf(VICTORY).textContent).toBe('Partial · 1 guess'));
     expect(rowShape(VICTORY)).toEqual(before);
-    expect(screen.queryByRole('button', { name: 'Cancel import' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Cancel import$/ })).toBeNull();
     const stored = JSON.parse(host.recentRuns.files.get(victory.id)!) as RecentRunEntry;
     expect(stored.report).toEqual({ entries: [{ area: 'doors', reason: 'assumption' }] });
     expect(stored.importKind).toBe('stopped');
@@ -478,13 +489,19 @@ describe('Recent runs screen', () => {
     progress({ rooms: 9, roomIndex: 4 });
     expect(
       await screen.findByRole('button', {
-        name: statusName('Importing Run 1002 · Room 5 of 9'),
+        name: controlName('Importing · 5/9', 'Cancel import'),
       }),
     ).toBeTruthy();
     expect(chipOf(RESET).textContent).toBe('Importing…');
     expect(rowShape(RESET)).toEqual(before);
-    await user.click(screen.getByRole('button', { name: 'Cancel import' }));
+    const watching = host.watched();
+    expect(watching).not.toBeNull();
+    await user.click(
+      screen.getByRole('button', { name: controlName('Importing · 5/9', 'Cancel import') }),
+    );
     await waitFor(() => expect(chipOf(RESET).textContent).toBe('Cancelled'));
+    // Cancelling the import leaves recording on.
+    expect(host.watched()).toBe(watching);
     const stored = JSON.parse(host.recentRuns.files.get(stalled.id)!) as RecentRunEntry;
     expect(stored.record).toEqual(record);
     expect(stored).toMatchObject({ halt: { kind: 'cancelled' }, searchLevel: 1 });
@@ -495,7 +512,7 @@ describe('Recent runs screen', () => {
     );
   });
 
-  it('shows why recording stopped', async () => {
+  it('shows why recording stopped and starts again from the control', async () => {
     const { host, user } = await renderRecentRuns({ recordingPreference: memoryPreference(false) });
     host.startFailure = 'No Hades II save folder was found.';
     await user.click(screen.getByRole('button', { name: 'Record runs' }));
@@ -503,9 +520,12 @@ describe('Recent runs screen', () => {
       'textContent',
       'No Hades II save folder was found.',
     );
-    expect(screen.getByRole('button', { name: statusName('Recording stopped') })).toBeTruthy();
-    // Starting again stays at hand.
-    expect(screen.getByRole('button', { name: 'Record runs' })).toBeTruthy();
+    // The stopped control starts recording again.
+    host.startFailure = null;
+    await user.click(
+      screen.getByRole('button', { name: controlName('Recording stopped', 'Start recording') }),
+    );
+    await waitFor(() => expect(host.watched()).toBe('/saves/Hades II'));
   });
 
   it('keeps the Undo of each deleted run until its notice is dismissed', async () => {

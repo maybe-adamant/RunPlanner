@@ -66,15 +66,6 @@ export type RecentRunRetry =
   /** Nothing to import from; why, when the status reason does not already say it. */
   | { readonly kind: 'unavailable'; readonly reason: string | null };
 
-/** The import underway, of a listed run or one not yet listed. */
-export interface RecentRunImport {
-  readonly id: string;
-  /** Such as "Run 1043". */
-  readonly run: string;
-  /** Such as "Room 12 of 50", or "Reading the run" before the record is built. */
-  readonly progress: string;
-}
-
 export interface RecentRunRow {
   readonly id: string;
   readonly runCount: number;
@@ -236,21 +227,6 @@ function retry(summary: RecentRunSummary): RecentRunRetry {
   return { kind: 'rebuild', searchLevel };
 }
 
-/** The import underway, with its room progress. */
-export function projectRunImport(activity: RunImportActivity | null): RecentRunImport | null {
-  if (activity === null) return null;
-  return {
-    id: activity.id,
-    run: `Run ${activity.runCount}`,
-    progress:
-      activity.rooms === null
-        ? 'Reading the run'
-        : activity.roomIndex === null
-          ? `${activity.rooms} rooms`
-          : `Room ${activity.roomIndex + 1} of ${activity.rooms}`,
-  };
-}
-
 /** Recorded runs, newest first, each with what it offers the library. */
 export function projectRecentRunsView(
   catalog: Catalog,
@@ -325,25 +301,38 @@ export function shownSaveFolder(folder: string, home: string | null): string {
   return `${windows ? '%USERPROFILE%' : '~'}${rest}`;
 }
 
-/** The recording control's label: what the watch or the import underway is doing, in a few words. */
+/** What clicking the recording control does. */
+export type RecordingControlAction = 'start' | 'stop' | 'cancelImport';
+
+/**
+ * The recording control: its label, the dot's tone, what a click does and the hover hint, given
+ * only where the label does not already say what the click does.
+ */
 export function recordingIndicator(
   status: RecordingStatus,
   activity: RunImportActivity | null = null,
 ): {
   readonly text: string;
   readonly tone: 'off' | 'waiting' | 'recording' | 'importing' | 'error';
-  /** Whether recording is on, so the control offers to stop it rather than start it. */
-  readonly on: boolean;
+  readonly action: RecordingControlAction;
+  readonly hint: string | null;
 } {
-  const on = status.kind !== 'off' && status.kind !== 'error';
-  const underway = projectRunImport(activity);
-  if (underway !== null)
-    return { text: `Importing ${underway.run} · ${underway.progress}`, tone: 'importing', on };
+  // An import underway, even a rebuild while recording is off, is what a click cancels.
+  if (activity !== null || status.kind === 'importing') {
+    const rooms = activity?.rooms ?? null;
+    const index = activity?.roomIndex ?? null;
+    return {
+      text: rooms === null || index === null ? 'Importing…' : `Importing · ${index + 1}/${rooms}`,
+      tone: 'importing',
+      action: 'cancelImport',
+      hint: 'Cancel import',
+    };
+  }
   switch (status.kind) {
     case 'off':
-      return { text: 'Record runs', tone: 'off', on };
+      return { text: 'Record runs', tone: 'off', action: 'start', hint: null };
     case 'watching':
-      return { text: 'Waiting for a run', tone: 'waiting', on };
+      return { text: 'Waiting for a run', tone: 'waiting', action: 'stop', hint: 'Stop recording' };
     case 'runOpen': {
       const [only] = status.runs;
       return {
@@ -352,13 +341,12 @@ export function recordingIndicator(
             ? `Recording · ${only.rooms} ${only.rooms === 1 ? 'room' : 'rooms'}`
             : `Recording ${status.runs.length} runs`,
         tone: 'recording',
-        on,
+        action: 'stop',
+        hint: 'Stop recording',
       };
     }
-    case 'importing':
-      return { text: 'Importing…', tone: 'importing', on };
     case 'error':
-      return { text: 'Recording stopped', tone: 'error', on };
+      return { text: 'Recording stopped', tone: 'error', action: 'start', hint: 'Start recording' };
   }
 }
 
