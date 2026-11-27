@@ -90,7 +90,7 @@ cannot say, and an outcome appears only when no row of its own carries it.
 
 | # | Slice | Lane | State |
 |---|---|---|---|
-| 1 | Segment rows (per-cell args b88eea0 superseded, kept as a patch) | ModpackLib | Building on `feat/overlay-segment-rows` |
+| 1 | Segment rows (per-cell args b88eea0 superseded, kept as a patch) | ModpackLib | Built on `feat/overlay-segment-rows` (f1cee2f); waits for the in-game check and the owner's release |
 | 2 | Icon declarations per guide subject: texture or token, visible height | Catalog | Done (a696a226c) |
 | 3 | Plan wire: subject icon beside its short name; revision bump; fixtures | Engine | Done (aaded0324, 104.8); reviewed |
 | 4 | Icon cells, registration and scale; ModpackLib dependency raised | Game module | Done (e7fa86f4c); checked in game |
