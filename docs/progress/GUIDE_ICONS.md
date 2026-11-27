@@ -64,6 +64,11 @@ cannot say, and an outcome appears only when no row of its own carries it.
 - **Doors:** the text keeps the door number, `Choose Door N`, with the first
   reward's icon. Unlock door, side door, Chaos and Contract rows are text only.
 - **Fallback:** a subject with no icon keeps its name.
+- **Variant marks:** a character or two after the icon, for variants that
+  share the base icon. `x2` marks a Big variant, which the game draws as two
+  copies. `x3` marks Triple. `+` marks Gleaming Stars and a boosted god boon.
+  `-` marks Faint Stars and every Small, Tiny or Minor variant. Normal
+  variants carry no mark.
 
 ## Slices
 
