@@ -43,6 +43,28 @@ first reward's icon.
   - The module registers the names, fills the icon cells and computes the
     scale.
 
+## Row copy (settled, owner, 2026-11-27)
+
+The guide carries the Timeline's information, not its detail. A row shows the
+verb and the icon of what the player acts on. Text carries only what the icon
+cannot say, and an outcome appears only when no row of its own carries it.
+
+- **Rule:** `<Verb> [icon of the subject]`. The subject's name goes when it has
+  an icon. Cage and place, slot, count, boosted, Trial side, origin, roll and
+  drawn results are dropped. The room or the game screen shows them, or the
+  player does not choose them.
+- **Transform:** `Transform [original]`. Its result is collected on the next
+  row.
+- **Challenge switch:** the outcome word alone, then the switch icon:
+  `Finish`, `Quit`, `Fail` or `Hitless`.
+- **Keepsake Rack:** `Equip [keepsake]`. The keepsake is the row's
+  information, so this needs a keepsake icon family on the plan.
+- **Fountain:** `Use Fountain`. The Phial trait is an automatic outcome and is
+  not shown.
+- **Doors:** the text keeps the door number, `Choose Door N`, with the first
+  reward's icon. Unlock door, side door, Chaos and Contract rows are text only.
+- **Fallback:** a subject with no icon keeps its name.
+
 ## Slices
 
 | # | Slice | Lane | State |
@@ -51,7 +73,7 @@ first reward's icon.
 | 2 | Icon declarations per guide subject: texture or token, visible height | Catalog | Done (a696a226c) |
 | 3 | Plan wire: subject icon beside its short name; revision bump; fixtures | Engine | Done (aaded0324, 104.8); reviewed |
 | 4 | Icon cells, registration and scale; ModpackLib dependency raised | Game module | Done (e7fa86f4c); checked in game |
-| 5 | Show the row's outcome qualifiers already on the plan (for example the Keepsake Rack's keepsake to switch to), as text or icon cells. Presentation only, no new tracking | Game module | |
+| 5 | Brief row copy (below): verb plus icon; the keepsake icon family on the plan | Catalog, engine, game module | |
 | 6 | In-game tuning of the line target, cell width and gap; acceptance checklist; What's new | Owner + docs | |
 
 ## Open
@@ -60,11 +82,6 @@ first reward's icon.
   text-to-icon gap read well. NPC portraits looked large because they fill
   their frame; their declared height is now the measured height / 0.85
   (678564115). That fix awaits an in-game look.
-
-- The verb-vocabulary room guide passed its live check, apart from outcome
-  display (owner, 2026-11-27). The qualifiers it needs are already on the
-  plan, so slice 5 tunes presentation only. The owner names the rows that need
-  it when slice 5 starts.
 
 - The exact art for each subject is confirmed with the owner from slice 2's
   table before the catalog lands.
