@@ -18,6 +18,7 @@ import {
   type ActionVerb,
 } from '../../src/simulation';
 import { candidateBiome } from '../../src/simulation/candidates/evaluated-biome';
+import { localVisitPhrases } from '../../src/simulation/evaluation/action-phrases';
 import { executionFixtures } from '../execution-plan/support/execution-fixtures';
 import { withArcana } from '../support/rerolls';
 
@@ -386,6 +387,20 @@ describe('Hub action phrases', () => {
       choose('combat11', reward('Boon', 'AresUpgrade')),
       choose('combat23', reward('Boon', 'ApolloUpgrade')),
       choose('combat09', reward('SpellDrop')),
+    ]);
+  });
+
+  it('chooses each side room a visit enters, in visit order, from its main room', () => {
+    const { fixtureCatalog, project, assembly } = fixture('surface-n');
+    const biome = candidateBiome(assembly.evaluation, project.route.routeKey, 'N')!;
+    const decisions =
+      'snapshot' in biome ? biome.snapshot.decisions : biome.materializedPrefix.decisions;
+    const hub = decisions.find((decision) => decision.kind === 'hub')!;
+    const visit = hub.visits.find((each) => each.target.hubSlotKey === 'combat05')!;
+    // Side doors draw no preview in game, so a side door shows no reward.
+    expect(localVisitPhrases(fixtureCatalog, visit).map((each) => each.phrase)).toEqual([
+      { verb: 'choose', subject: { kind: 'door', localSlotKey: 'sideDoor2' }, qualifiers: {} },
+      { verb: 'choose', subject: { kind: 'door', localSlotKey: 'sideDoor1' }, qualifiers: {} },
     ]);
   });
 });

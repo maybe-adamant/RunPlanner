@@ -2248,6 +2248,8 @@ describe('execution-plan compiler and codec', () => {
     };
     exitRejects((row) => void (row.qualifiers = { rewards: [] }));
     exitRejects((row) => void (row.qualifiers = { rewards: [{ kind: 'door', index: 1 }] }));
+    // A side door names a generated side slot of its own room.
+    exitRejects((row) => void (row.subject = { kind: 'door', localSlotKey: 'sideDoor1' }));
     refreshWireFingerprint(wire);
     expect(() => decodeExecutionPlan(wire)).not.toThrow();
   });

@@ -2564,6 +2564,24 @@ function TestProtocol.testDoorChoicesCarryTheRewardsTheyShow()
     end
 end
 
+-- A main room's side door choice names one of its generated side slots.
+function TestProtocol.testSideDoorChoicesNameAGeneratedSideSlotOfTheirRoom()
+    local function sideChoice(plan)
+        for _, row in ipairs(occurrenceOf(plan, "surface-n-combat05").roomGuide) do
+            if row.subject.localSlotKey ~= nil then return row end
+        end
+    end
+    local decoded, errorMessage = protocol.decode(decode("surface-n"))
+    lu.assertNotNil(decoded, errorMessage)
+    local side = sideChoice(decoded)
+    lu.assertEquals({ side.verb, side.subject }, { "choose", { kind = "door", localSlotKey = "sideDoor2" } })
+    local rejected, rejectedError = decodeEdited("surface-n", function(plan)
+        sideChoice(plan).subject.localSlotKey = "sideDoor9"
+    end)
+    lu.assertNil(rejected)
+    lu.assertStrContains(rejectedError, "must name a generated side slot")
+end
+
 local REROLL = '{"owner":"r1","target":{"kind":"door","exitKey":"exit1"},'
     .. '"reward":{"rewardType":"GiftDrop","producerLifecycleKey":"RoomReward"}}'
 

@@ -140,9 +140,9 @@ export function assembleExecutionProduct({
       ),
     ),
   );
-  const localSlotsByParent = new Map(
+  const hubVisitsByMainRoom = new Map(
     hubs.flatMap((hub) =>
-      hub.visits.map((visit) => [visit.target.room.occurrenceId, visit.localSlots] as const),
+      hub.visits.map((visit) => [visit.target.room.occurrenceId, visit] as const),
     ),
   );
   const fixedTargets = executionFixedTargetsByRoom(biomes);
@@ -243,7 +243,7 @@ export function assembleExecutionProduct({
       ),
       hubsBySource.get(executionRoomOwnerKey(room)),
       hubExitsBySource.get(executionRoomOwnerKey(room)),
-      localSlotsByParent.get(room.occurrenceId),
+      hubVisitsByMainRoom.get(room.occurrenceId),
       selectedOccurrenceIdSet.has(room.occurrenceId),
       nativeExclusions,
       publishesRerollPool,

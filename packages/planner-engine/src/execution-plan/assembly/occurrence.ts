@@ -12,10 +12,7 @@ import { assembleOccurrenceDiagnostics } from './diagnostics';
 import { assembleExecutionDoors } from './doors';
 import { assembleGAnomalyReplacement } from './g-anomaly';
 import type { ExecutionOccurrence, ExecutionRoomExitConformance } from '../model';
-import type {
-  CanonicalHubDecision,
-  CanonicalLocalVisitRoom,
-} from '../../simulation/materialization';
+import type { CanonicalHubDecision, CanonicalHubVisit } from '../../simulation/materialization';
 import { hubOverview, localSlotsOverview } from './hub';
 import { assembleExecutionRoomGuide } from './room-guide';
 import { executionRoomRerolls } from './rerolls';
@@ -38,7 +35,8 @@ export function executionOccurrence(
   roomExitConformance: ExecutionRoomExitConformance | undefined,
   hub: CanonicalHubDecision | undefined,
   hubExit: CanonicalBatch | undefined,
-  localSlots: readonly CanonicalLocalVisitRoom[] | undefined,
+  /** The Hub visit whose main room this is. */
+  hubVisit: CanonicalHubVisit | undefined,
   selected: boolean,
   nativeExclusions: ReadonlyMap<string, readonly string[]>,
   publishesRerollPool: boolean,
@@ -46,7 +44,8 @@ export function executionOccurrence(
   const batch = batches.get(executionRoomOwnerKey(room));
   const publishedHub =
     hub === undefined ? undefined : hubOverview(catalog, hub, hubExit, biome.rewards.hubDepartures);
-  const publishedLocalSlots = localSlots === undefined ? undefined : localSlotsOverview(localSlots);
+  const publishedLocalSlots =
+    hubVisit === undefined ? undefined : localSlotsOverview(hubVisit.localSlots);
   const diagnostics = assembleOccurrenceDiagnostics(catalog, room, snapshots);
   const anomaly = assembleGAnomalyReplacement(room);
   const rerolls = selected ? executionRoomRerolls(room, batch) : undefined;
@@ -79,7 +78,15 @@ export function executionOccurrence(
       ...(publishedLocalSlots === undefined ? {} : { localSlots: publishedLocalSlots }),
     }),
     timeline: assembleTimelineRelations(transactions, room, timelineFacts),
-    roomGuide: assembleExecutionRoomGuide(catalog, room, batch, biome, transactions, selected),
+    roomGuide: assembleExecutionRoomGuide(
+      catalog,
+      room,
+      batch,
+      biome,
+      transactions,
+      selected,
+      hubVisit,
+    ),
     ...(rerolls === undefined ? {} : { rerolls }),
     ...(rerollPoolAtEntry === undefined ? {} : { rerollPoolAtEntry }),
     doors: assembleExecutionDoors({

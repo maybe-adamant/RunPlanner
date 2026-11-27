@@ -1163,6 +1163,18 @@
           "subject": { "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05\\\"]\",\"self\"]"
+        },
+        {
+          "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat05\",\"sideRooms\",\"sideDoor2\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "localSlotKey": "sideDoor2" },
+          "qualifiers": {}
+        },
+        {
+          "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat05\",\"sideRooms\",\"sideDoor1\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "localSlotKey": "sideDoor1" },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -1790,5 +1802,5 @@
       }
     }
   ],
-  "planFingerprint": "46e059b5"
+  "planFingerprint": "182ae753"
 }

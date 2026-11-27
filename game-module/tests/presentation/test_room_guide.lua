@@ -127,6 +127,22 @@ function TestRoomGuide.testHubRowsNameTheSlotsDoor()
     lu.assertEquals(texts(guide.project(snapshot)), { "Choose Satyr Champion" })
 end
 
+function TestRoomGuide.testSideDoorsReadByTheirPlaceAmongTheMainRoomsSideDoors()
+    local rows = {
+        row("a", "collect", reward("Hermes")),
+        row("second", "choose", { kind = "door", localSlotKey = "sideDoor2" }),
+        row("first", "choose", { kind = "door", localSlotKey = "sideDoor1" }),
+    }
+    local main = { gameName = "N_Combat05", roomGuide = rows,
+        overview = { localSlots = { { slotKey = "sideDoor1" }, { slotKey = "sideDoor2" } } } }
+    local isDone = function(value) return value.key == "a" end
+    lu.assertEquals(texts(guide.project({ kind = "room", occurrence = main, rows = rows, isDone = isDone })),
+        { "Choose Side Door 2", "Choose Side Door 1" })
+    -- Back in the restored main room the guide still reads its side doors.
+    lu.assertEquals(texts(guide.project({ kind = "navigation", nativeRoomName = "N_Combat05", parent = main,
+        rows = { rows[3] }, isDone = isDone })), { "Choose Side Door 1" })
+end
+
 function TestRoomGuide.testSubjectNamesComeFromThePlanNotTheGame()
     _G.GetDisplayName = function() return "Native Name" end
     lu.assertEquals(texts(guide.project(room({ row("a", "collect", reward("Nectar")) }))), { "Collect Nectar" })

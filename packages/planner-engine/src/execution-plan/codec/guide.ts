@@ -19,10 +19,12 @@ import {
   stringValue,
 } from './primitives';
 
-/** What a guide list's rows may name: its exact transactions and the Hub slots it stands beside. */
+/** What a guide list's rows may name: its exact transactions and the Hub or side slots beside it. */
 export interface GuideRowContext {
   readonly transactionOwners: ReadonlySet<string>;
   readonly hubSlotKeys: ReadonlySet<string>;
+  /** The generated side slots of a main room. */
+  readonly localSlotKeys: ReadonlySet<string>;
 }
 
 const GUIDE_VERBS = [
@@ -180,6 +182,13 @@ function guideSubject(
           kind,
           hubSlotKey: hubSlotKey(record.hubSlotKey, context.hubSlotKeys, label),
         });
+      }
+      if (record.localSlotKey !== undefined) {
+        exact(record, ['kind', 'localSlotKey'], [], label);
+        const localSlotKey = stringValue(record.localSlotKey, `${label}.localSlotKey`);
+        if (!context.localSlotKeys.has(localSlotKey))
+          fail(`${label}.localSlotKey must name a generated side slot`);
+        return Object.freeze({ kind, localSlotKey });
       }
       exact(record, ['kind', 'index'], [], label);
       return Object.freeze({ kind, index: integer(record.index, `${label}.index`, 1) });

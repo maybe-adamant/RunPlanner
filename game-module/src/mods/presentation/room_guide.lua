@@ -60,16 +60,26 @@ local function hubDoor(hub, slotKey)
     return "Door"
 end
 
-local function subjectText(subject, hub)
+-- A main room's side door by its place among the room's side doors.
+local function sideDoor(main, slotKey)
+    for index, slot in ipairs(main and main.overview and main.overview.localSlots or {}) do
+        if slot.slotKey == slotKey then return "Side Door " .. index end
+    end
+    return "Side Door"
+end
+
+-- `doors` holds the Hub and the main room a door subject may name.
+local function subjectText(subject, doors)
     if subject.kind ~= "door" then return subject.name end
     if subject.index ~= nil then return "Door " .. tostring(subject.index) end
     if subject.additional ~= nil then return ADDITIONAL_DOORS[subject.additional] end
-    return hubDoor(hub, subject.hubSlotKey)
+    if subject.localSlotKey ~= nil then return sideDoor(doors.main, subject.localSlotKey) end
+    return hubDoor(doors.hub, subject.hubSlotKey)
 end
 
 -- The row as its verb and subject; qualifiers are not rendered.
-local function instruction(row, hub)
-    return VERBS[row.verb] .. " " .. subjectText(row.subject, hub)
+local function instruction(row, doors)
+    return VERBS[row.verb] .. " " .. subjectText(row.subject, doors)
 end
 
 -- Overflow keeps five rows and spends the sixth on a "+N more" marker.
@@ -95,20 +105,20 @@ end
 -- reads whether a row's action is done.
 function guide.project(snapshot)
     if type(snapshot) ~= "table" or type(snapshot.isDone) ~= "function" then return nil end
-    local gameName
+    local gameName, main
     if snapshot.kind == "room" and type(snapshot.occurrence) == "table" then
-        gameName = snapshot.occurrence.gameName
+        gameName, main = snapshot.occurrence.gameName, snapshot.occurrence
     elseif snapshot.kind == "navigation" then
-        gameName = snapshot.nativeRoomName
+        gameName, main = snapshot.nativeRoomName, snapshot.parent
     else
         return nil
     end
-    local hub = type(snapshot.navigation) == "table" and snapshot.navigation.hub or nil
+    local doors = { hub = type(snapshot.navigation) == "table" and snapshot.navigation.hub or nil, main = main }
     local texts, chooses = {}, false
     for _, row in ipairs(snapshot.rows or {}) do
         -- The door choice replaces where the room returns to.
         if row.key == guideRows.EXIT_KEY then chooses = true end
-        if snapshot.isDone(row) ~= true then texts[#texts + 1] = instruction(row, hub) end
+        if snapshot.isDone(row) ~= true then texts[#texts + 1] = instruction(row, doors) end
     end
     local rows = {}
     for index, text in ipairs(window(texts)) do rows[index] = { instruction = fit(text) } end

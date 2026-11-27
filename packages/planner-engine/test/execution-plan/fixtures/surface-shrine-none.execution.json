@@ -2886,6 +2886,18 @@
           "subject": { "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05\\\"]\",\"self\"]"
+        },
+        {
+          "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat05\",\"sideRooms\",\"sideDoor2\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "localSlotKey": "sideDoor2" },
+          "qualifiers": {}
+        },
+        {
+          "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat05\",\"sideRooms\",\"sideDoor1\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "localSlotKey": "sideDoor1" },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -3544,6 +3556,12 @@
           "subject": { "kind": "reward", "rewardType": "MaxManaDropBig", "name": "Big Max Magick" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat02\\\"]\",\"self\"]"
+        },
+        {
+          "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat02\",\"sideRooms\",\"sideDoor1\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "localSlotKey": "sideDoor1" },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -3853,6 +3871,12 @@
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat11\\\"]\",\"source\"]"
+        },
+        {
+          "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat11\",\"sideRooms\",\"sideDoor1\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "localSlotKey": "sideDoor1" },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -9361,5 +9385,5 @@
       }
     }
   ],
-  "planFingerprint": "8d00c5dd"
+  "planFingerprint": "18b97009"
 }

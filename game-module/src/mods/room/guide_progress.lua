@@ -12,6 +12,8 @@ local challengeSwitch = type(import) == "function" and import("mods/room/feature
     or require("mods.room.features.challenge_switch")
 local eris = type(import) == "function" and import("mods/room/timeline/encounters/eris.lua")
     or require("mods.room.timeline.encounters.eris")
+local routeSession = type(import) == "function" and import("mods/route/session.lua")
+    or require("mods.route.session")
 
 local progress = {}
 
@@ -90,6 +92,23 @@ local function rerollOwners(occurrence)
     return result
 end
 
+-- A main room's side door is chosen once the route has entered its side room.
+function progress.sideDoorChosen(route, parent, slotKey)
+    for _, slot in ipairs(parent.overview and parent.overview.localSlots or {}) do
+        if slot.slotKey == slotKey and slot.room ~= nil then return routeSession.entered(route, slot.room.id) end
+    end
+    return false
+end
+
+-- A main room's side door choices, which its restored room still shows.
+function progress.sideDoors(parent)
+    local rows = {}
+    for _, row in ipairs(parent.roomGuide or {}) do
+        if row.subject.kind == "door" and row.subject.localSlotKey ~= nil then rows[#rows + 1] = row end
+    end
+    return rows
+end
+
 -- `context` holds the occurrence, its transaction completion query, the route,
 -- the occurrence's native room (nil until entered), the offered doors and the
 -- Shrine's purchase progress by generation key.
@@ -106,6 +125,9 @@ function progress.room(context)
             return row.verb == "rush" and state == "rushed" or (row.verb == "buy" and state ~= "pending")
         end
         if owners[row.key] ~= nil then return rerolls.pressed(context.route, owners[row.key]) end
+        if subject.kind == "door" and subject.localSlotKey ~= nil then
+            return progress.sideDoorChosen(context.route, occurrence, subject.localSlotKey)
+        end
         if nativeRoom == nil then return false end
         if subject.kind == "requiredDrop" then
             return rewards.requiredDropCollected(nativeRoom, subject.dropKey)

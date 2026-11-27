@@ -38,6 +38,7 @@ import type {
   CanonicalAuthoredRoom,
   CanonicalBatch,
   CanonicalHubDecision,
+  CanonicalHubVisit,
   CanonicalRewardReroll,
 } from '../materialization';
 import { clockworkDoorGoalsRemaining } from '../materialization/decision-facts';
@@ -66,6 +67,8 @@ export type ActionVerb =
 export type ActionDoor =
   | { readonly index: number }
   | { readonly hubSlotKey: string }
+  /** An Ephyra side door of the room, by its side slot. */
+  | { readonly localSlotKey: string }
   | { readonly additional: 'chaos' | 'zagreusContract' };
 
 /** What the verb acts on, as stable catalog or room keys. */
@@ -903,6 +906,48 @@ export function hubActionPhrases(
     );
   }
   return frozen(phrases);
+}
+
+/** Choosing one side room from its main room, keyed by its side slot's owner. */
+export interface LocalVisitPhrase {
+  readonly owner: SemanticAddress;
+  readonly phrase: ActionPhrase;
+}
+
+/** Choosing each side room a Hub visit enters, in visit order, from its main room. */
+export function localVisitPhrases(
+  catalog: Catalog,
+  visit: CanonicalHubVisit,
+): readonly LocalVisitPhrase[] {
+  const parent = visit.target.room;
+  const group = routeRoomDeclaration(
+    catalog.rooms.byKey[parent.gameName],
+    parent.origin.routeKey,
+  )?.localChildren.find((child) => child.kind === 'fixedRoomSlots');
+  return frozen(
+    visit.enteredLocalRooms.map((local) => {
+      const rewards =
+        group?.kind === 'fixedRoomSlots'
+          ? doorRewards(catalog, {
+              routeKey: parent.origin.routeKey,
+              sourceGameName: parent.gameName,
+              door: { preview: group.doorPreview },
+              room: local,
+              offer: local.incomingReward?.offer,
+              // No Run State is captured where side doors open.
+              rewardsHidden: false,
+            })
+          : undefined;
+      return frozen({
+        owner: local.localVisit.origin,
+        phrase: phrase(
+          'choose',
+          frozen({ kind: 'door', localSlotKey: local.localVisit.slotKey }),
+          rewards === undefined ? {} : { rewards },
+        ),
+      });
+    }),
+  );
 }
 
 function evaluatedBiome(assembly: ProjectEvaluationAssembly, routeKey: string, biomeKey: string) {

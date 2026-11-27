@@ -3,6 +3,7 @@ import { roomActionKey } from '../../authored-project/room-actions/key';
 import { STYGIAN_WELL_SHOP_PROFILE_KEY, type Catalog } from '../../catalog-schema';
 import {
   hubActionPhrases,
+  localVisitPhrases,
   roomActionPhrases,
   type ActionPhrase,
   type ActionQualifiers,
@@ -13,6 +14,7 @@ import type {
   CanonicalAuthoredRoom,
   CanonicalBatch,
   CanonicalHubDecision,
+  CanonicalHubVisit,
 } from '../../simulation/materialization';
 import {
   EXECUTION_GUIDE_EXIT_KEY,
@@ -85,6 +87,8 @@ function guideSubject(
       if ('index' in subject) return Object.freeze({ kind: 'door', index: subject.index });
       if ('hubSlotKey' in subject)
         return Object.freeze({ kind: 'door', hubSlotKey: subject.hubSlotKey });
+      if ('localSlotKey' in subject)
+        return Object.freeze({ kind: 'door', localSlotKey: subject.localSlotKey });
       if ('additional' in subject)
         return Object.freeze({ kind: 'door', additional: subject.additional });
       break;
@@ -169,8 +173,9 @@ function guideRow(
 
 /**
  * The complete-valid room's actions in Timeline order, each told as a verb,
- * subject and qualifiers, then its door choice; it changes no transaction,
- * dependency, obligation or conformance.
+ * subject and qualifiers, then its door choice, then for a Hub visit's main
+ * room each side room it enters; it changes no transaction, dependency,
+ * obligation or conformance.
  */
 export function assembleExecutionRoomGuide(
   catalog: Catalog,
@@ -179,6 +184,7 @@ export function assembleExecutionRoomGuide(
   biome: PublishedBiomeEvaluation,
   transactions: readonly ExecutionTimelineTransaction[],
   selected: boolean,
+  hubVisit: CanonicalHubVisit | undefined,
 ): readonly ExecutionGuideRow[] {
   if (!selected) return Object.freeze([]);
   const transactionOwners = new Set(transactions.map((transaction) => transaction.owner));
@@ -217,6 +223,12 @@ export function assembleExecutionRoomGuide(
     rows.push(
       guideRow(catalog, EXECUTION_GUIDE_EXIT_KEY, phrases.exit, `${room.gameName} exit`, undefined),
     );
+  for (const { owner, phrase } of hubVisit === undefined
+    ? []
+    : localVisitPhrases(catalog, hubVisit)) {
+    const key = semanticAddressKey(owner);
+    rows.push(guideRow(catalog, key, phrase, `${room.gameName} ${key}`, undefined));
+  }
   return Object.freeze(rows);
 }
 

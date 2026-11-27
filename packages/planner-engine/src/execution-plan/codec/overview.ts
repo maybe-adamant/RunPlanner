@@ -1028,6 +1028,7 @@ export function overview(value: unknown, label: string) {
               {
                 transactionOwners: new Set(),
                 hubSlotKeys: new Set(slots.map((slot) => slot.slotKey)),
+                localSlotKeys: new Set(),
               },
               `${label}.hub.guide`,
             ),

@@ -6,6 +6,7 @@ local fixtures = require("tests/harness/fixture_loader")
 local protocol = require("mods.protocol.decoder")
 local progress = require("mods.room.guide_progress")
 local rerolls = require("mods.navigation.rerolls")
+local routeSession = require("mods.route.session")
 
 TestGuideProgress = {}
 
@@ -40,6 +41,23 @@ function TestGuideProgress.testATransactionRowClearsWhenItsTransactionCompletes(
     lu.assertFalse(isDone(collect))
     completed[collect.transactionOwner] = true
     lu.assertTrue(isDone(collect))
+end
+
+function TestGuideProgress.testASideDoorClearsOnceTheRouteEntersItsSideRoom()
+    local plan = assert(protocol.decode(fixtures.decode("surface-n.execution.json")))
+    local main = plan.occurrencesById["surface-n-combat05"]
+    local route = assert(routeSession.newAt(plan, 3))
+    assert(routeSession.enter(route, main.id, main.gameName))
+    local isDone = reader(main, {}, { route = route })
+    local doors = progress.sideDoors(main)
+    lu.assertEquals({ doors[1].subject.localSlotKey, doors[2].subject.localSlotKey }, { "sideDoor2", "sideDoor1" })
+    lu.assertFalse(isDone(doors[1]))
+    assert(routeSession.exit(route))
+    assert(routeSession.enter(route, "surface-n-combat05-sideDoor2", "N_Sub07"))
+    lu.assertTrue(isDone(doors[1]))
+    lu.assertFalse(isDone(doors[2]))
+    assert(routeSession.exit(route))
+    lu.assertTrue(isDone(doors[1]))
 end
 
 function TestGuideProgress.testTheBossRewardClearsOnceItsDropIsPickedUp()

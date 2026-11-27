@@ -1170,9 +1170,13 @@ export type ExecutionGuideSubject =
       readonly switchKind?: import('../catalog-schema').ChallengeSwitchKind;
       readonly name: string;
     }
-  /** A door of the room by its one-based index, a Hub door by its slot, or an additional continuation. */
+  /**
+   * A door of the room by its one-based index, a Hub door by its slot, an
+   * Ephyra side door by its side slot, or an additional continuation.
+   */
   | { readonly kind: 'door'; readonly index: number }
   | { readonly kind: 'door'; readonly hubSlotKey: string }
+  | { readonly kind: 'door'; readonly localSlotKey: string }
   | { readonly kind: 'door'; readonly additional: 'chaos' | 'zagreusContract' };
 
 /** Where a made pickup comes from; a trait source carries its short name. */
@@ -1229,7 +1233,10 @@ export interface ExecutionGuideQualifiers {
   readonly rewards?: readonly ExecutionGuideSubject[];
 }
 
-/** The key of a room guide's door choice, which follows every action row. */
+/**
+ * The key of a room guide's door choice, which follows every action row. A
+ * main room's side door choices follow it, each keyed by its side slot's owner.
+ */
 export const EXECUTION_GUIDE_EXIT_KEY = JSON.stringify(['chooseExit']);
 
 /**

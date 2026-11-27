@@ -35,7 +35,8 @@ local ORIGINS = { trait = true, echo = true, artificer = true, seaStar = true, n
 local NAMED_SUBJECTS = { reward = "rewardType", requiredDrop = "dropKey", shopItem = "itemKey",
     trait = "traitKey", npc = "npcKey" }
 
-local function subject(value, hubSlotKeys, label)
+-- `doors` holds the slots a door subject may name: `hubSlotKeys` and `localSlotKeys`.
+local function subject(value, doors, label)
     local record, recordError = p.obj(value, label)
     if not record then return nil, recordError end
     local kind = record.kind
@@ -74,8 +75,16 @@ local function subject(value, hubSlotKeys, label)
         if record.hubSlotKey ~= nil then
             local row, rowError = p.exact(record, { "kind", "hubSlotKey" }, {}, label)
             if not row then return nil, rowError end
-            if not p.str(row.hubSlotKey, label .. ".hubSlotKey") or not hubSlotKeys[row.hubSlotKey] then
+            if not p.str(row.hubSlotKey, label .. ".hubSlotKey") or not doors.hubSlotKeys[row.hubSlotKey] then
                 return p.fail(label .. ".hubSlotKey must name a Hub slot")
+            end
+            return row
+        end
+        if record.localSlotKey ~= nil then
+            local row, rowError = p.exact(record, { "kind", "localSlotKey" }, {}, label)
+            if not row then return nil, rowError end
+            if not p.str(row.localSlotKey, label .. ".localSlotKey") or not doors.localSlotKeys[row.localSlotKey] then
+                return p.fail(label .. ".localSlotKey must name a generated side slot")
             end
             return row
         end
@@ -120,7 +129,7 @@ local function namedKey(value, keyField, label)
     return row
 end
 
-local function place(value, hubSlotKeys, label)
+local function place(value, doors, label)
     local record, recordError = p.obj(value, label)
     if not record then return nil, recordError end
     local kind = record.kind
@@ -143,7 +152,7 @@ local function place(value, hubSlotKeys, label)
         end
     elseif kind == "hubSlot" then
         row, rowError = p.exact(record, { "kind", "hubSlotKey" }, {}, label)
-        if row and (not p.str(row.hubSlotKey, label .. ".hubSlotKey") or not hubSlotKeys[row.hubSlotKey]) then
+        if row and (not p.str(row.hubSlotKey, label .. ".hubSlotKey") or not doors.hubSlotKeys[row.hubSlotKey]) then
             return p.fail(label .. ".hubSlotKey must name a Hub slot")
         end
     else
@@ -157,12 +166,12 @@ local QUALIFIERS = { "slot", "roll", "outcome", "origin", "place", "devotionRole
     "phialTrait", "keepsake", "result", "rewards" }
 
 -- What a chosen door shows: one or more reward or required drop subjects.
-local function shownRewards(value, hubSlotKeys, label)
+local function shownRewards(value, doors, label)
     local items, itemsError = p.arr(value, label)
     if not items then return nil, itemsError end
     if #items == 0 then return p.fail(label .. " must name one or more rewards") end
     for index, item in ipairs(items) do
-        local row, rowError = subject(item, hubSlotKeys, label .. "[" .. index .. "]")
+        local row, rowError = subject(item, doors, label .. "[" .. index .. "]")
         if not row then return nil, rowError end
         if row.kind ~= "reward" and row.kind ~= "requiredDrop" then
             return p.fail(label .. " must name one or more rewards")
@@ -171,7 +180,7 @@ local function shownRewards(value, hubSlotKeys, label)
     return items
 end
 
-local function qualifiers(value, hubSlotKeys, label)
+local function qualifiers(value, doors, label)
     local record, recordError = p.exact(value, {}, QUALIFIERS, label)
     if not record then return nil, recordError end
     if (record.slot ~= nil and not p.int(record.slot, label .. ".slot", 1))
@@ -188,12 +197,12 @@ local function qualifiers(value, hubSlotKeys, label)
     if record.quality ~= nil and record.quality ~= "boosted" then return p.fail(label .. ".quality is unsupported") end
     local checks = {
         { "origin", function(item, path) return origin(item, path) end },
-        { "place", function(item, path) return place(item, hubSlotKeys, path) end },
+        { "place", function(item, path) return place(item, doors, path) end },
         { "hiddenGod", function(item, path) return namedKey(item, "source", path) end },
         { "phialTrait", function(item, path) return namedKey(item, "traitKey", path) end },
         { "keepsake", function(item, path) return namedKey(item, "keepsakeKey", path) end },
-        { "result", function(item, path) return subject(item, hubSlotKeys, path) end },
-        { "rewards", function(item, path) return shownRewards(item, hubSlotKeys, path) end },
+        { "result", function(item, path) return subject(item, doors, path) end },
+        { "rewards", function(item, path) return shownRewards(item, doors, path) end },
     }
     for _, check in ipairs(checks) do
         local key, decode = check[1], check[2]
@@ -212,8 +221,10 @@ local function actsOn(verb, row)
 end
 
 -- An ordered guide list. `transactionOwners` holds the owners a row may join
--- (none in the Hub) and `hubSlotKeys` the Hub slots it may name (none in a room).
-function guide.rows(value, transactionOwners, hubSlotKeys, label)
+-- (none in the Hub); `doors.hubSlotKeys` the Hub slots it may name (none in a
+-- room) and `doors.localSlotKeys` a main room's generated side slots.
+function guide.rows(value, transactionOwners, doors, label)
+    doors = { hubSlotKeys = doors.hubSlotKeys or {}, localSlotKeys = doors.localSlotKeys or {} }
     local rows, rowsError = p.arr(value, label)
     if not rows then return nil, rowsError end
     local keys = {}
@@ -231,7 +242,7 @@ function guide.rows(value, transactionOwners, hubSlotKeys, label)
             return p.fail(rowLabel .. ".transactionOwner must name one occurrence transaction")
         end
         if not p.one(row.verb, VERB_SUBJECTS, rowLabel .. ".verb") then return p.fail(rowLabel .. ".verb is unsupported") end
-        local subjectRow, subjectError = subject(row.subject, hubSlotKeys, rowLabel .. ".subject")
+        local subjectRow, subjectError = subject(row.subject, doors, rowLabel .. ".subject")
         if not subjectRow then return nil, subjectError end
         if not actsOn(row.verb, subjectRow) then
             return p.fail(rowLabel .. ".subject is not one " .. row.verb .. " acts on")
@@ -239,7 +250,7 @@ function guide.rows(value, transactionOwners, hubSlotKeys, label)
         if row.key == guide.EXIT_KEY and (row.verb ~= "choose" or subjectRow.kind ~= "door") then
             return p.fail(rowLabel .. " must choose a door")
         end
-        local _, qualifiersError = qualifiers(row.qualifiers, hubSlotKeys, rowLabel .. ".qualifiers")
+        local _, qualifiersError = qualifiers(row.qualifiers, doors, rowLabel .. ".qualifiers")
         if qualifiersError then return nil, qualifiersError end
     end
     return rows

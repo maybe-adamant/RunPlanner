@@ -99,12 +99,24 @@ function composition.bind(root, moduleVersion, legacyConfig)
         end
         if routeState and routeState.transparentNativeRoom ~= nil then
             local hub = navigation and navigation.kind == "hub" and navigation.hub or nil
+            -- A restored main room still shows the side doors it has yet to choose.
+            local parent = hub == nil and route.restoredParent(routeState) or nil
+            local rows, isDone = {}, function() return false end
+            if hub ~= nil then
+                rows = guideProgress.hubStay(hub, navigation.visits)
+                isDone = guideProgress.hub(hub, routeState, ephyra.hubFountainUsed(nativeRoom))
+            elseif parent ~= nil then
+                rows = guideProgress.sideDoors(parent)
+                isDone = function(row)
+                    return guideProgress.sideDoorChosen(routeState, parent, row.subject.localSlotKey)
+                end
+            end
             return {
                 kind = "navigation",
                 nativeRoomName = routeState.transparentNativeRoom,
-                rows = hub and guideProgress.hubStay(hub, navigation.visits) or {},
-                isDone = hub and guideProgress.hub(hub, routeState, ephyra.hubFountainUsed(nativeRoom))
-                    or function() return false end,
+                parent = parent,
+                rows = rows,
+                isDone = isDone,
                 navigation = navigation,
             }
         end

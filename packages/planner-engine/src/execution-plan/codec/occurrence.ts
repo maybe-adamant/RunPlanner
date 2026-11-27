@@ -410,6 +410,11 @@ export function occurrence(value: unknown, index: number): ExecutionOccurrence {
         parsedTimeline.transactions.map((transaction) => transaction.owner),
       ),
       hubSlotKeys: new Set(),
+      localSlotKeys: new Set(
+        (parsedOverview.localSlots ?? []).flatMap((slot) =>
+          slot.room === undefined ? [] : [slot.slotKey],
+        ),
+      ),
     },
     `${label}.roomGuide`,
   );

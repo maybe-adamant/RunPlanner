@@ -162,6 +162,24 @@ function routeSession.hubFountainDeparture(route)
     return "missed", hub, carrier
 end
 
+-- The main room a side room just returned to, while the native room is its transparent restore.
+function routeSession.restoredParent(route)
+    local native = route and route.currentOccurrence == nil and route.transparentNativeRoom or nil
+    if native == nil or route.lastExitedOccurrence == nil then return nil end
+    local parent = parentForSide(route, route.lastExitedOccurrence.id)
+    return parent ~= nil and parent.gameName == native and parent or nil
+end
+
+-- Whether the cursor has entered this occurrence: it is current or already exited.
+function routeSession.entered(route, occurrenceId)
+    if route == nil then return false end
+    if route.currentOccurrence ~= nil and route.currentOccurrence.id == occurrenceId then return true end
+    for position = 1, route.index - 1 do
+        if route.plan.selectedOccurrenceIds[position] == occurrenceId then return true end
+    end
+    return false
+end
+
 -- The guide consumes this bounded navigation projection rather than inferring
 -- a new cursor from room names: where a side or Hub room returns to, or the
 -- Hub stay the cursor waits in, counted by its completed main-room visits.
@@ -185,8 +203,8 @@ function routeSession.guideNavigation(route)
         if hub == nil then return nil end
         return { kind = "hub", hub = hub, visits = visits }
     end
-    local parent = route.lastExitedOccurrence and parentForSide(route, route.lastExitedOccurrence.id)
-    if parent ~= nil and parent.gameName == native then
+    local parent = routeSession.restoredParent(route)
+    if parent ~= nil then
         local nextOccurrence = routeSession.next(route)
         if nextOccurrence ~= nil and parentForSide(route, nextOccurrence.id) == parent then return nil end
         local hub = hubForRoom(route, parent.id)

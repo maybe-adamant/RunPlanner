@@ -19,6 +19,7 @@ local support = require("tests.harness.hook_composition")
 local activeSlotModule = require("mods.host.active_slot")
 local lfs = require("lfs")
 local protocol = require("mods.protocol.decoder")
+local fixtures = require("tests/harness/fixture_loader")
 local capture, stub = support.capture, support.stub
 local attachFeatureHooks = support.attachFeatureHooks
 local navigationEntryStub = support.navigationEntryStub
@@ -41,28 +42,10 @@ local function generatedEncounterStub()
         withRewardDestination = function(_, _, _, action) return action() end,
     }
 end
-TestRuntimeComposition = {}
 
-function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionWithoutMutatingExecution()
-    local priorImport, priorRom = _G.import, _G.rom
-    local transaction = { owner = "guide-owner", kind = "fountainUse" }
-    local occurrence = {
-        id = "guide-room", gameName = "F_Combat01", overview = {},
-        roomGuide = {
-            { key = "fountain", transactionOwner = "guide-owner", verb = "use",
-                subject = { kind = "object", object = "fountain", name = "Fountain" }, qualifiers = {} },
-            { key = "drop", verb = "collect",
-                subject = { kind = "requiredDrop", dropKey = "MixerFBossDrop", name = "Cinder" }, qualifiers = {} },
-        },
-        transactionsByOwner = { ["guide-owner"] = transaction },
-        timeline = { transactions = { transaction }, dependencies = {}, obligations = {} },
-    }
-    local plan = { selectedOccurrenceIds = { "guide-room" }, occurrencesById = { ["guide-room"] = occurrence } }
-    local route = routeSession.new(plan)
-    assert(routeSession.enter(route, "guide-room", "F_Combat01"))
-    local active = roomSession.new(occurrence, { owner = { ["guide-owner"] = { transaction = transaction } } })
-    local state = { state = "synchronized", reason = "ready", plan = plan, route = route,
-        room = { current = active }, diagnostics = {} }
+-- An import that binds the actual route, Ephyra, room and guide progress over
+-- one plan and session state, stubbing every other dependency.
+local function guideImport(plan, state)
     local function actual(name)
         local saved = _G.import
         _G.import = nil
@@ -97,6 +80,32 @@ function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionW
         if path == "mods/room/timeline/encounters/generated.lua" then return { create = generatedEncounterStub } end
         return { attach = function() end }
     end
+    return freshImport
+end
+
+TestRuntimeComposition = {}
+
+function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionWithoutMutatingExecution()
+    local priorImport, priorRom = _G.import, _G.rom
+    local transaction = { owner = "guide-owner", kind = "fountainUse" }
+    local occurrence = {
+        id = "guide-room", gameName = "F_Combat01", overview = {},
+        roomGuide = {
+            { key = "fountain", transactionOwner = "guide-owner", verb = "use",
+                subject = { kind = "object", object = "fountain", name = "Fountain" }, qualifiers = {} },
+            { key = "drop", verb = "collect",
+                subject = { kind = "requiredDrop", dropKey = "MixerFBossDrop", name = "Cinder" }, qualifiers = {} },
+        },
+        transactionsByOwner = { ["guide-owner"] = transaction },
+        timeline = { transactions = { transaction }, dependencies = {}, obligations = {} },
+    }
+    local plan = { selectedOccurrenceIds = { "guide-room" }, occurrencesById = { ["guide-room"] = occurrence } }
+    local route = routeSession.new(plan)
+    assert(routeSession.enter(route, "guide-room", "F_Combat01"))
+    local active = roomSession.new(occurrence, { owner = { ["guide-owner"] = { transaction = transaction } } })
+    local state = { state = "synchronized", reason = "ready", plan = plan, route = route,
+        room = { current = active }, diagnostics = {} }
+    local freshImport = guideImport(plan, state)
     _G.import, _G.rom = freshImport, { path = {} }
     local runtime = freshImport("mods/runtime/composition.lua").bind("/tmp/run-planner-test")
     local callbacks, tables = {}, {}
@@ -132,6 +141,31 @@ function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionW
     callbacks.interval(nil, overlayRuntime, overlay)
     lu.assertEquals(tables.rows, {})
     lu.assertTrue(roomSession.isCompleted(active, "guide-owner"))
+    _G.import, _G.rom = priorImport, priorRom
+end
+
+function TestRuntimeComposition.testARestoredMainRoomShowsTheSideDoorsItHasYetToChoose()
+    local priorImport, priorRom = _G.import, _G.rom
+    local plan = assert(protocol.decode(fixtures.decode("surface-n.execution.json")))
+    local route = assert(routeSession.newAt(plan, 3))
+    local state = { state = "synchronized", reason = "ready", plan = plan, route = route,
+        room = {}, diagnostics = {} }
+    _G.import, _G.rom = guideImport(plan, state), { path = {} }
+    local runtime = _G.import("mods/runtime/composition.lua").bind("/tmp/run-planner-test")
+    local function visit(id, gameName)
+        assert(routeSession.enter(route, id, gameName))
+        assert(routeSession.exit(route))
+        route.transparentNativeRoom = "N_Combat05"
+        return roomGuide.project(runtime.roomGuideInspection())
+    end
+    visit("surface-n-combat05", "N_Combat05")
+    -- The plan enters side door 2, then side door 1, from Combat 5.
+    local projection = visit("surface-n-combat05-sideDoor2", "N_Sub07")
+    lu.assertEquals(projection.rows, { { instruction = "Choose Side Door 1" } })
+    lu.assertNil(projection.footer)
+    projection = visit("surface-n-combat05-sideDoor1", "N_Sub02")
+    lu.assertEquals(projection.rows, {})
+    lu.assertEquals(projection.footer, "Back to Hub")
     _G.import, _G.rom = priorImport, priorRom
 end
 

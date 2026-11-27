@@ -254,9 +254,14 @@ local function validateRerollTargets(row, label)
     return true
 end
 
--- The room's guide rows; a required drop is the overview's.
-local function roomGuide(value, transactionsByOwner, requiredReward, label)
-    local rows, rowsError = guide.rows(value, transactionsByOwner, {}, label)
+-- The room's guide rows; a required drop is the overview's, a side door one of its generated side slots.
+local function roomGuide(value, transactionsByOwner, roomOverview, label)
+    local localSlotKeys = {}
+    for _, slot in ipairs(roomOverview.localSlots or {}) do
+        if slot.room ~= nil then localSlotKeys[slot.slotKey] = true end
+    end
+    local requiredReward = roomOverview.requiredReward
+    local rows, rowsError = guide.rows(value, transactionsByOwner, { localSlotKeys = localSlotKeys }, label)
     if not rows then return nil, rowsError end
     for index, row in ipairs(rows) do
         if row.subject.kind == "requiredDrop"
@@ -475,7 +480,7 @@ function occurrences.decode(value, selected, label)
         )
         if type(byOwnerOrError) == "string" then return nil, byOwnerOrError end
         row.transactionsByOwner = byOwnerOrError
-        local _, guideError = roomGuide(row.roomGuide, row.transactionsByOwner, row.overview.requiredReward, label .. "[" .. index .. "].roomGuide")
+        local _, guideError = roomGuide(row.roomGuide, row.transactionsByOwner, row.overview, label .. "[" .. index .. "].roomGuide")
         if guideError then return nil, guideError end
         for _, offer in ipairs((row.overview.shop and row.overview.shop.offers) or {}) do
             if offer.transactionOwner ~= nil and row.transactionsByOwner[offer.transactionOwner] == nil then

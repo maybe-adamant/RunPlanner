@@ -905,7 +905,7 @@ function overview.decode(value, label)
             if rerollsError then return nil, rerollsError end
         end
         -- The Hub publishes no Timeline transaction for a row to join.
-        local _, guideError = guide.rows(hub.guide, {}, slotKeys, label .. ".hub.guide")
+        local _, guideError = guide.rows(hub.guide, {}, { hubSlotKeys = slotKeys }, label .. ".hub.guide")
         if guideError then return nil, guideError end
         for index, slotValue in ipairs(slots) do
             local slot, slotError = p.exact(slotValue, { "slotKey", "physicalDoorId", "room", "reward" }, {}, label .. ".hub.slots[" .. index .. "]")
