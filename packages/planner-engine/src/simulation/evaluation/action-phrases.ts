@@ -470,7 +470,8 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
 
   /**
    * Taking a reward: its verb follows the walk's conversion (or the authored
-   * disposition past the walk), its subject the reward the walk acquired.
+   * disposition past the walk), its subject the reward the walk acquired, or
+   * the consumable Forfeit replaced it with as it spawned.
    */
   const acquire = (
     row: RoomActionRow,
@@ -500,7 +501,19 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
           )
         : dispositions.some(([, disposition]) => disposition.kind === kind);
     if (offer === undefined) return phrase(verb, undefined, qualifiers);
-    const shown = rewardSubject(catalog, offer, role);
+    // The pickup Forfeit replaced as it spawned is its consumable, not the reward it showed.
+    const key = semanticAddressKey(source);
+    const forfeit = (events ?? []).find(
+      (event): event is Extract<RewardEvent, { readonly kind: 'rewardForfeited' }> =>
+        event.kind === 'rewardForfeited' && semanticAddressKey(event.origin) === key,
+    );
+    const shown: ReturnType<typeof rewardSubject> =
+      forfeit === undefined
+        ? rewardSubject(catalog, offer, role)
+        : {
+            subject: frozen({ kind: 'reward', rewardType: forfeit.replacementRewardType }),
+            qualifiers: {},
+          };
     const all = { ...shown.qualifiers, ...qualifiers };
     if (converted('timePiece')) return phrase('goldify', shown.subject, all);
     if (converted('artificer')) {
@@ -521,6 +534,7 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
     // A delivered boon's rarity follows when it is opened, which no phrase knows.
     const boosted =
       verb === 'collect' &&
+      forfeit === undefined &&
       offer.payload?.kind === 'BoonSource' &&
       shown.qualifiers.hiddenGod === undefined &&
       row.sourceFamily?.kind !== 'hermesShrineDelivery' &&

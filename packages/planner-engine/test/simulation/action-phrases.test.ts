@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import { loadSurfaceNProject } from '@run-planner/test-fixtures/surface';
+import { createCompleteFGProject, goldenFStartId } from '@run-planner/test-fixtures/underworld';
 
 import {
   applyProjectCommand,
+  createAcquisitionRoleAddress,
   createBiomeAddress,
+  createIncomingRewardAddress,
   createOccurrenceAddress,
+  createRouteAddress,
+  createRouteStartKeepsakeSelectionAddress,
+  createStartingRewardAddress,
 } from '../../src/authored-project';
 import type { RoomActionReference } from '../../src/authored-project/model';
 import {
@@ -241,6 +247,55 @@ describe('room action phrases', () => {
         subject: reward('ArmorBoost'),
         qualifiers: { origin: { kind: 'travelDeal' } },
       },
+    });
+  });
+
+  it('names the Onion Forfeit turned the opening Boon into as it is collected or goldified', () => {
+    const fBiome = createBiomeAddress('Underworld', 'F');
+    let project = applyProjectCommand(createCompleteFGProject(), catalog, {
+      kind: 'ReplaceFearVowRank',
+      route: createRouteAddress('Underworld'),
+      vowKey: 'BoonSkipShrineUpgrade',
+      rank: 1,
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceStartingReward',
+      reward: createStartingRewardAddress('Underworld'),
+      value: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'ApolloUpgrade' } },
+    });
+    const pickup = (plan: typeof project) => {
+      const phrases = roomActionPhrasesForProjectEvaluationAssembly(
+        catalog,
+        simulateProjectAssembly(catalog, plan),
+        createOccurrenceAddress(fBiome, goldenFStartId),
+      );
+      return [...(phrases?.rows ?? [])].find(
+        ([key]) => (JSON.parse(key) as [string])[0] === 'interactIncomingReward',
+      )?.[1];
+    };
+    expect(pickup(project)).toEqual({
+      verb: 'collect',
+      subject: reward('RoomRewardConsolationPrize'),
+      qualifiers: {},
+    });
+
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceStartingKeepsake',
+      selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
+      keepsakeKey: 'GoldifyKeepsake',
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceAcquisitionDisposition',
+      acquisition: createAcquisitionRoleAddress(
+        createIncomingRewardAddress(fBiome, goldenFStartId),
+        'source',
+      ),
+      value: { kind: 'timePiece' },
+    });
+    expect(pickup(project)).toEqual({
+      verb: 'goldify',
+      subject: reward('RoomRewardConsolationPrize'),
+      qualifiers: {},
     });
   });
 
