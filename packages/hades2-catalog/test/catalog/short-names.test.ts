@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { encounterNpcKey } from '@run-planner/engine/catalog-schema';
+import { STYGIAN_WELL_SHOP_PROFILE_KEY, encounterNpcKey } from '@run-planner/engine/catalog-schema';
 import { catalog, createCatalog } from '@run-planner/hades2-catalog';
 
 import { declarations } from '../../src/declarations';
@@ -18,6 +18,25 @@ describe('short names', () => {
       shortLabel: 'Well',
     });
     expect(catalog.challengeSwitches.kinds.byKey.perfectClear?.label).toBe('Unseen Sigil');
+  });
+
+  it('fits every name the room guide can show in its 24-character line', () => {
+    const shown = (named: { readonly label: string; readonly shortLabel?: string }) =>
+      named.shortLabel ?? named.label;
+    const wellItems = catalog.rewards.shops.byKey[
+      STYGIAN_WELL_SHOP_PROFILE_KEY
+    ]!.groups.values.flatMap((group) => group.options.values);
+    const names = [
+      ...catalog.rewards.rewardTypes.values,
+      ...catalog.requiredRewardDrops.values,
+      ...catalog.traits.values,
+      ...catalog.keepsakes.values,
+      ...catalog.npcs.values,
+      ...catalog.roomObjects.values,
+      ...catalog.challengeSwitches.kinds.values,
+      ...wellItems,
+    ].map(shown);
+    expect(names.filter((name) => name.length > 24)).toEqual([]);
   });
 
   it('refuses a short name that repeats its label', () => {
