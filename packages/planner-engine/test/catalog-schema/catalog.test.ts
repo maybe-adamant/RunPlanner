@@ -143,6 +143,7 @@ describe('summarizeCatalog', () => {
         stygianWellItems: {},
         sellableTraits: {},
         npcs: {},
+        keepsakes: {},
         roomObjects: {
           fountain: null,
           keepsakeRack: null,
@@ -151,6 +152,7 @@ describe('summarizeCatalog', () => {
         },
         challengeSwitchKinds: { time: null, perfectClear: null, elite: null },
       },
+      rewardTypeGuideMarks: {},
       resourceElementTools: {
         Pickaxe: 'FixturePickaxe',
         Exorcism: 'FixtureBook',

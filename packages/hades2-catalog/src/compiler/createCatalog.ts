@@ -38,7 +38,7 @@ import {
 import { validateRoomLayoutClosure } from './rooms/layout-closure';
 import { validateRoomRouteOverlayReferences } from './rooms/collection-closure';
 import { normalizeRooms } from './rooms/normalize';
-import { normalizeGuideIcons } from './guide-icons';
+import { normalizeGuideIcons, normalizeRewardTypeGuideMarks } from './guide-icons';
 import { normalizeNpcs } from './npcs';
 import {
   validateFixedAcquisitionTraitGrants,
@@ -214,6 +214,7 @@ export function createCatalog(input: RawCatalogInput): Catalog {
     requiredRewardDrops,
     traitGivers: traitCatalog.givers,
     npcs,
+    keepsakes,
     challengeSwitches,
   });
 
@@ -264,6 +265,7 @@ export function createCatalog(input: RawCatalogInput): Catalog {
     npcs,
     roomObjects: normalizeRoomObjects(input.roomObjects),
     guideIcons,
+    rewardTypeGuideMarks: normalizeRewardTypeGuideMarks(input.rewardTypeGuideMarks, rewards),
     resourceElementTools: normalizeResourceElementTools(input.resourceElementTools),
   });
 }

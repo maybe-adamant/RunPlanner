@@ -14,7 +14,7 @@ const TEXTURE_PATH = /^[A-Za-z0-9_]+(\\[A-Za-z0-9_]+)*$/;
 
 type GuideNamed = Pick<
   Catalog,
-  'rewards' | 'requiredRewardDrops' | 'traitGivers' | 'npcs' | 'challengeSwitches'
+  'rewards' | 'requiredRewardDrops' | 'traitGivers' | 'npcs' | 'keepsakes' | 'challengeSwitches'
 >;
 
 /** Every subject the room guide can name declares its icon, or none, exactly once. */
@@ -48,6 +48,11 @@ export function normalizeGuideIcons(raw: GuideIconCatalog, named: GuideNamed): G
       raw.npcs,
       named.npcs.values.map((npc) => npc.key),
       'guideIcons.npcs',
+    ),
+    keepsakes: family(
+      raw.keepsakes,
+      named.keepsakes.values.map((keepsake) => keepsake.key),
+      'guideIcons.keepsakes',
     ),
     roomObjects: family(raw.roomObjects, ROOM_OBJECT_KEYS, 'guideIcons.roomObjects'),
     challengeSwitchKinds: family(
@@ -99,4 +104,21 @@ function guideIcon(icon: GuideIcon, path: string): GuideIcon {
     texture: icon.texture,
     visibleHeight: requirePositiveInteger(icon.visibleHeight, `${path}.visibleHeight`),
   });
+}
+
+// A mark is one or two printable ASCII characters drawn after the icon.
+const GUIDE_MARK = /^[!-~]{1,2}$/;
+
+/** The marks that tell reward variants sharing their base item's icon apart. */
+export function normalizeRewardTypeGuideMarks(
+  raw: Readonly<Record<string, string>>,
+  rewards: Catalog['rewards'],
+): Readonly<Record<string, string>> {
+  for (const [rewardType, mark] of Object.entries(raw)) {
+    const path = `rewardTypeGuideMarks.${rewardType}`;
+    if (rewards.rewardTypes.byKey[rewardType] === undefined) fail(path, 'is not a reward type');
+    if (typeof mark !== 'string' || !GUIDE_MARK.test(mark))
+      fail(path, 'must be one or two printable ASCII characters');
+  }
+  return Object.freeze({ ...raw });
 }

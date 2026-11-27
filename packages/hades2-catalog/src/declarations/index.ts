@@ -36,11 +36,15 @@ import { arcanaCards, fearVows } from './arcana-fear';
 import { defaultFamiliarKey, familiars } from './familiars';
 import { heroMaxStats, heroMetaRewardsTarget } from './hero';
 import { gold } from './gold';
-import { keepsakes } from './keepsakes';
+import { keepsakeGuideIcons, keepsakes } from './keepsakes';
 import { resourceElementTools } from './resources';
 import { roomFeatureObjects, roomObjectGuideIcons, roomObjects } from './room-feature-objects';
 import { npcGuideIcons, npcs } from './npcs';
-import { rewardTypeGuideIcons, stygianWellItemGuideIcons } from './rewards/guide-icons';
+import {
+  rewardTypeGuideIcons,
+  rewardTypeGuideMarks,
+  stygianWellItemGuideIcons,
+} from './rewards/guide-icons';
 import { sellableTraitGuideIcons } from './traits/guide-icons';
 import type { RawCatalogInput } from './input';
 import type { RawRoomDeclaration } from './rooms/types';
@@ -109,9 +113,12 @@ export const declarations = {
     stygianWellItems: stygianWellItemGuideIcons,
     sellableTraits: sellableTraitGuideIcons,
     npcs: npcGuideIcons,
+    keepsakes: keepsakeGuideIcons,
     roomObjects: roomObjectGuideIcons,
     challengeSwitchKinds: challengeSwitchKindGuideIcons,
   },
+  rewardTypeGuideMarks,
+
   resourceElementTools,
 } as const satisfies RawCatalogInput;
 

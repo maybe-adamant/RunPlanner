@@ -161,3 +161,28 @@ export const stygianWellItemGuideIcons = {
   LimitedManaRegenDrop: { texture: 'GUI\\Screens\\ShopIcons\\Shop_48', visibleHeight: 133 },
   LimitedSwapTraitDrop: { texture: 'GUI\\Screens\\ShopIcons\\Shop_49', visibleHeight: 136 },
 } as const satisfies GuideIconCatalog['stygianWellItems'];
+
+/**
+ * The room guide drops reward names, so a variant drawn with its base item's
+ * icon carries a mark after it: `x2` a Big item, `x3` a Triple one, `-` a
+ * smaller one, and `+` Big Path of Stars.
+ */
+export const rewardTypeGuideMarks: Readonly<Record<string, string>> = {
+  StackUpgradeBig: 'x2',
+  MaxHealthDropBig: 'x2',
+  MaxManaDropBig: 'x2',
+  HealBigDrop: 'x2',
+  ArmorBigBoost: 'x2',
+  MetaCurrencyBigDrop: 'x2',
+  MetaCardPointsCommonBigDrop: 'x2',
+  StackUpgradeTriple: 'x3',
+  RoomMoneyTripleDrop: 'x3',
+  TalentBigDrop: '+',
+  MinorTalentDrop: '-',
+  MaxHealthDropSmall: '-',
+  EmptyMaxHealthSmallDrop: '-',
+  MaxManaDropSmall: '-',
+  RoomMoneySmallDrop: '-',
+  RoomMoneyTinyDrop: '-',
+  HealDropMinor: '-',
+};

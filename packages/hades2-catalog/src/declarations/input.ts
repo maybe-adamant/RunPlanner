@@ -84,5 +84,6 @@ export interface RawCatalogInput {
   readonly roomObjects: readonly RoomObjectDeclaration[];
   readonly npcs: readonly NpcDeclaration[];
   readonly guideIcons: GuideIconCatalog;
+  readonly rewardTypeGuideMarks: Readonly<Record<string, string>>;
   readonly resourceElementTools: Readonly<Record<ResourceFamily, string>>;
 }

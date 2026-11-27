@@ -33,6 +33,9 @@ describe('room guide icons', () => {
     expect(sorted(Object.keys(icons.npcs))).toEqual(
       sorted(catalog.npcs.values.map((npc) => npc.key)),
     );
+    expect(sorted(Object.keys(icons.keepsakes))).toEqual(
+      sorted(catalog.keepsakes.values.map((keepsake) => keepsake.key)),
+    );
     expect(sorted(Object.keys(icons.roomObjects))).toEqual(sorted(ROOM_OBJECT_KEYS));
     expect(sorted(Object.keys(icons.challengeSwitchKinds))).toEqual(
       sorted(catalog.challengeSwitches.kinds.values.map((kind) => kind.key)),
@@ -61,12 +64,54 @@ describe('room guide icons', () => {
       }
   });
 
+  it('shows each keepsake with its own rack art', () => {
+    const textures = Object.values(icons.keepsakes).map((icon) => icon?.texture);
+    expect(
+      textures.every((texture) => texture?.startsWith('GUI\\Screens\\AwardMenu\\Keepsake_')),
+    ).toBe(true);
+    expect(new Set(textures).size).toBe(textures.length);
+  });
+
   it('shows a Big or Triple variant with its base item', () => {
     const rewardTypes = icons.rewardTypes;
     expect(rewardTypes.StackUpgradeBig).toEqual(rewardTypes.StackUpgrade);
     expect(rewardTypes.StackUpgradeTriple).toEqual(rewardTypes.StackUpgrade);
     expect(rewardTypes.MaxManaDropBig).toEqual(rewardTypes.MaxManaDrop);
     expect(rewardTypes.RoomMoneyTripleDrop).toEqual(rewardTypes.RoomMoneyDrop);
+  });
+
+  it("marks the reward variants drawn with their base item's icon", () => {
+    expect(catalog.rewardTypeGuideMarks).toEqual({
+      StackUpgradeBig: 'x2',
+      MaxHealthDropBig: 'x2',
+      MaxManaDropBig: 'x2',
+      HealBigDrop: 'x2',
+      ArmorBigBoost: 'x2',
+      MetaCurrencyBigDrop: 'x2',
+      MetaCardPointsCommonBigDrop: 'x2',
+      StackUpgradeTriple: 'x3',
+      RoomMoneyTripleDrop: 'x3',
+      TalentBigDrop: '+',
+      MinorTalentDrop: '-',
+      MaxHealthDropSmall: '-',
+      EmptyMaxHealthSmallDrop: '-',
+      MaxManaDropSmall: '-',
+      RoomMoneySmallDrop: '-',
+      RoomMoneyTinyDrop: '-',
+      HealDropMinor: '-',
+    });
+    for (const rewardType of Object.keys(catalog.rewardTypeGuideMarks))
+      expect(icons.rewardTypes[rewardType]).not.toBeNull();
+
+    const input = cloneCatalogInput();
+    expect(() => createCatalog({ ...input, rewardTypeGuideMarks: { NotAReward: 'x2' } })).toThrow(
+      /rewardTypeGuideMarks\.NotAReward: is not a reward type/,
+    );
+    expect(() =>
+      createCatalog({ ...input, rewardTypeGuideMarks: { StackUpgradeBig: 'x 2' } }),
+    ).toThrow(
+      /rewardTypeGuideMarks\.StackUpgradeBig: must be one or two printable ASCII characters/,
+    );
   });
 
   it('refuses a named subject without an icon entry, with a malformed texture or a shared texture name', () => {

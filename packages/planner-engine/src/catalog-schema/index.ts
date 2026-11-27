@@ -2124,6 +2124,8 @@ export interface GuideIconCatalog {
   /** The traits a Pool of Purging can sell. */
   readonly sellableTraits: Readonly<Record<string, GuideIcon | null>>;
   readonly npcs: Readonly<Record<string, GuideIcon | null>>;
+  /** The keepsakes a Keepsake Rack can equip. */
+  readonly keepsakes: Readonly<Record<string, GuideIcon | null>>;
   readonly roomObjects: Readonly<Record<RoomObjectKey, GuideIcon | null>>;
   readonly challengeSwitchKinds: Readonly<Record<ChallengeSwitchKind, GuideIcon | null>>;
 }
@@ -2190,6 +2192,11 @@ export interface Catalog {
   readonly npcs: CatalogCollection<NpcDeclaration>;
   readonly roomObjects: CatalogCollection<RoomObjectDeclaration>;
   readonly guideIcons: GuideIconCatalog;
+  /**
+   * The mark the room guide shows after a reward type's icon where a variant
+   * shares its base item's icon: one or two printable ASCII characters.
+   */
+  readonly rewardTypeGuideMarks: Readonly<Record<string, string>>;
   /** The tool each family's points grant their element with (`GrantElementFromTool`). */
   readonly resourceElementTools: Readonly<Record<ResourceFamily, string>>;
 }
