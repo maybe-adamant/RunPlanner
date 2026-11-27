@@ -159,7 +159,9 @@ A consumer asks the engine what is possible; it never decides it.
   Goal steering reads it.
 - How each action of an evaluated room or Hub is told, its verb, subject and
   qualifiers, is a pair of queries over the assembly: one per room, keyed by
-  row, with its door choice, and one per Hub in stay order. A room action no
+  row, with its door choice, and one per Hub in stay order. The engine owns the
+  verb vocabulary; the [room guide](EXECUTION_PROTOCOL.md#room-guide) publishes
+  the same phrases and describes the verbs and subjects. A room action no
   roster holds yet says the verb its kind performs. The planner's Timeline
   reads them for every row's verb and for the NPC, object, switch and door
   it names, keeping its own words, names and icons.

@@ -12,7 +12,8 @@ each new run it decodes the active plan slot strictly, freezes it, steers the
 native game through the plan's choices and checks the run against the plan's
 published state, stopping at the first mismatch while native gameplay
 continues. It also presents that status: the **Run Planner** window, drawn as
-ModpackLib's standalone fallback window, the optional room guide and choice
+ModpackLib's standalone fallback window, the optional
+[room guide](../docs/design/EXECUTION_PROTOCOL.md#room-guide) and choice
 highlights, and the victory-screen row. Ownership rules for this lane live in
 the repository's [`AGENTS.md`](../AGENTS.md), and the contract with the planner
 in the [Execution Protocol](../docs/design/EXECUTION_PROTOCOL.md) and its

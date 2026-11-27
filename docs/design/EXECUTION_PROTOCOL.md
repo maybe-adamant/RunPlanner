@@ -181,7 +181,7 @@ exit proof; absence of an inline reward does not mean no reward. A room with
 a required Boss drop publishes it in its Overview: the native consumable its
 `ChosenRewardType` holds, the profile resource and the amount at its route
 position. The module preserves the native drop rather than realizing it, and
-the room's `Collect Boss Reward` guide row carries the same drop.
+the room's guide collects the same drop.
 
 An occurrence's optional `suppressedNpcShopping` names only the native shopping
 events that would invalidate a later planned Nemesis or Heracles encounter.
@@ -203,30 +203,86 @@ reward.
 
 ### Room guide
 
-Each occurrence carries an ordered room-guide projection, empty for unselected
-occurrences, with small resolved description operands and optional exact
-transaction owners. The module presents it as read-only guidance: owner
-completion can hide its associated row, while informational rows remain
-visible unless native Shrine progress completes them. Guide rows neither add
-transactions nor participate in Timeline dependencies, obligations, or
-conformance; unavailable or desynchronized room state hides the presentation.
-Shrine purchase and rush rows are informational on the wire, each carrying its
-generation and reward type; an authored rush publishes as its own row at its
+Each occurrence carries an ordered room guide, empty for unselected
+occurrences, and the N Hub overview carries the Hub's own as `hub.guide` in
+stay order: board rerolls, the fountain and each visit's door by its Hub slot.
+A row is one action the player moves, never an automatic event, told as the
+engine's action phrase, the same one the planner Timeline reads (see
+[Engine Consumers](ENGINE_CONSUMERS.md#alternatives-and-hypotheticals)): a
+stable key, a verb, a subject, named qualifiers and, where one exists, the
+exact transaction owner it joins.
+
+The verbs are a closed set the engine owns: collect, buy, rush, sell, talk to,
+use, unlock, reroll, choose, goldify (the game's term for the Time Piece) and
+transform (the Artificer only). There is no clear verb: every encounter a
+player interacts with presents an NPC (Artemis, Athena behind the Gorgon
+Amulet, Icarus, Nemesis, Eris and the Story NPCs), so it is talk to that NPC.
+A subject is a stable typed key, never display text: a reward (a boon or Trial
+naming its god), a required drop, a shop item, a trait, an NPC, an object (the
+fountain, the Keepsake Rack, the Stygian Well, the Pool of Purging, or a
+challenge switch by its kind) or a door (the room's door by index, a Hub door
+by slot, an Ephyra side door by its side slot, or the Chaos or Contract
+continuation). A subject the catalog names also carries the catalog's short
+name, else its label. The qualifiers carry every other detail the planner
+knows: the inventory slot, a Well or Pool roll, a switch's outcome, a made
+pickup's origin, its place in the room (a cage, an optional reward, a wheel or
+wheel offer, a door, a door's cage, a Hub slot), the Trial side, Boosted
+quality, a Mystery Boon's hidden god, the Phial trait, the keepsake, an
+action's result (a reroll's draw, the Artificer's or a Twist's result) and a
+door choice's `rewards`.
+
+The Artificer is two rows, transform the original with its result and then
+collect the result. Anvil of Fates is bought in a shop and collected on the
+floor, a Fields cage is unlocked by its reward, and the Contract pedestal is an
+ordinary collect. A door, cage or wheel-offer reroll names the reward the
+player sees before rerolling; a Well or Pool reroll names the object and the
+roll it opens. A delivered Shrine pickup is an ordinary collect with the
+delivery origin. Every room that chooses a door ends its guide with that
+choice, keyed `chooseExit`. Its `rewards` are the subjects the door's preview
+draws: its room reward, a Trial's chosen then spurned god, a forced drop or a
+Fields door's cages; none where the preview shows a Story mark without a
+reward, an arrow, a Clockwork countdown, or nothing in game (hidden doors,
+Ephyra side doors, Chaos under a curse). A Hub visit's door choice carries
+`rewards` the same way, and the visit's main room ends its guide with one
+choose row per side room it enters, in visit order.
+
+Guide rows neither add transactions nor participate in Timeline dependencies,
+obligations, or conformance. Shrine purchase and rush rows are informational,
+each keyed by its generation; an authored rush publishes as its own row at its
 own Timeline position, which may be later than its purchase. A purchase counts
 as rushed, and a Well generation as bought, exactly when the walk performs that
 row (a ranked, non-stale row), the same input the simulation settles them from.
-The module shows a purchase as `Shrine: X` and a rush as `Rush: X`, and hides
-each from the native Shrine options (`Purchased` marks a purchase; a rush
-removes the option). A delivered Shrine pickup is the ordinary acquisition row;
-outside its rushed purchase room it reads `Delivery: X`.
+The module hides each from the native Shrine options (`Purchased` marks a
+purchase; a rush removes the option).
 
-The guide's header, each row and the footer share one 24-character budget. The
-module owns that wording: a guide-owned name for every catalog reward type,
-short names for the few traits and keepsakes that would not fit, and room names
+The wire publishes every qualifier and the module alone decides what its short
+line renders, so the guide's wording changes without touching the wire. The
+module presents the guide as read-only guidance; unavailable or desynchronized
+room state hides it. A header names the room, a divider line sits under it, and
+each row reads as its verb and its subject's short name (`Collect Pom`,
+`Talk to Artemis`, `Unlock Door 2`); no qualifier is rendered. A door subject
+reads `Door N`, a Hub door `Door N` for a combat slot and otherwise by its
+room's name, a side door `Side Door N` by its place among the main room's side
+doors, and Chaos or Contract by name. A main room restored after a side room
+still shows the side door choices it has yet to make. The footer names where a
+side or Hub room returns (`Back to Hub`, `Back to` its main room) only when the
+guide has no door choice row.
+
+A row clears once the game's state shows its action done, read from the
+outcome it leaves and never from the order of contacts: a row with a
+transaction owner when that transaction completes; a Shrine purchase or rush on
+the Shrine's native progress; a door, cage, wheel-offer or Hub board reroll
+when pressed; a Well or Pool reroll on the room's spent rerolls; the required
+drop once collected; a cage or locked door once unlocked; a challenge switch
+once used; Eris once talked to; the Hub fountain once used; and a side door
+choice once the route enters that side room. A talk row for any other NPC
+always joins a transaction.
+
+The header, each row and the footer share one 24-character budget. The catalog
+keeps every name the guide can show within it, and the module words room names
 without separators or zero padding. A name that still exceeds the budget is cut
 with `…` only as a safety net; the module suite fails if any fixture needs it.
-More than six visible rows show five and a final `+N more` row; the footer
-stays the navigation line.
+More than six visible rows show five and a final `+N more` row.
 
 Planned-choice markers on a Well, Hermes Shrine or Purging Pool screen mark
 only its next planned purchase, rush or sale in authored order, since a room's
@@ -667,8 +723,8 @@ An observed challenge switch publishes `overview.challengeSwitch`: its
 variant, the encounter native generates for it at entry, the authored
 composition in the room-phase generated shape (absent decisions stay native)
 and an Elite switch's pinned elite with its forced attribute prefix. The room
-guide carries an informational `interactChallengeSwitch` row with the press's
-outcome, never a transaction; the claim pickups publish as ordinary
+guide carries an informational row using the switch, with the press's outcome
+as a qualifier, never a transaction; the claim pickups publish as ordinary
 acquisitions. The executor steers only the switch's existence, its encounter
 and its reward; everything else is proved by resulting state at the room's
 exit. The module reads the room's creation-time chance flag as planned, so a
@@ -684,7 +740,7 @@ claims it. A different ending is a mismatch.
 An Oceanus room observed with locked doors publishes `overview.lockedExits`:
 each locked door in exit order and, for a door the plan presses, the fight its
 press generates with the authored composition in the same generated shape. The
-room guide carries an informational `unlockExit` row per press, never a
+room guide carries an informational row unlocking each pressed door, never a
 transaction. In a planned room the module decides the lock roll: the room's
 lock flag is set exactly when a door is published locked, and each door's lock
 chance is certain for a published door and none for every other, so no

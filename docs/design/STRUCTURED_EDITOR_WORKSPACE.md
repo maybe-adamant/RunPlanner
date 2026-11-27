@@ -661,12 +661,14 @@ the Ship wheel and its offers), a Fields cage's own mark, the entry and Melinoë
 are never ringed; the key names the ring while one is drawn, and the Overview
 rings nothing. The application looks moments up by the Timeline's own entries and holds no chronology of its own.
 
-A label is the action's verb (Buy for paid World Shop, Shrine and Well items
-and refills, Rush for a bought Shrine item's rush, Collect for pickups including
-Contract items and Echo-generated pickups, Sell for Pool sales, Reroll for
-rerolls) followed by what it takes. A reward is shown by its icon, with its
-name as the icon's accessible name and a mark for a Boosted variant; tags name
-where in the room the action happens (a cage, an optional reward). Pom actions
+A label is the action's verb followed by what it takes. The engine owns the
+verb vocabulary and publishes each row's verb and subject as its action phrase
+([Engine Consumers](ENGINE_CONSUMERS.md#alternatives-and-hypotheticals)), the
+same one the in-game [room guide](EXECUTION_PROTOCOL.md#room-guide) words; the
+Timeline reads it and owns only its words, names and icons. A reward is shown
+by its icon, with its name as the icon's accessible name and a mark for a
+Boosted variant; tags name where in the room the action happens (a cage, an
+optional reward). Pom actions
 use their pickup names (Pom, Double Pom, Triple Pom, Pom Slice) without
 changing catalog names; the levels a Pom adds sit on its target's chip (or its
 empty slot), never on the Pom. What produced a generated pickup is the engine's
