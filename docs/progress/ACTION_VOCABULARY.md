@@ -14,7 +14,8 @@ switches from text to icons by mapping each subject to its icon.
   talkTo, use, unlock, reroll, choose, goldify and transform.
   - `transform` is used only for the Artificer.
   - `goldify` is the game's own term for the Time Piece.
-  - Open: whether `clear` stays (see Open below).
+  - No `clear`: every encounter a player interacts with has an NPC (Artemis,
+    Athena, Icarus, Nemesis and the Story NPCs), so it is "Talk to" + the NPC.
 - **Subjects.** Stable typed keys, never display text: reward, shop item,
   trait, NPC, encounter, object, door, cage, wheel offer. Each has an icon
   source in the planner already.
@@ -48,11 +49,9 @@ switches from text to icons by mapping each subject to its icon.
 
 1. **Doors and wheels:** one shared verb for choosing between them, `choose`
    or `pick`.
-2. **Encounters:** "Talk to" for every encounter row, or `clear` for fights
-   and `talkTo` for NPC contacts, as the Timeline does today.
-3. **How the catalog's short names reach the game module:** carried in the
-   plan wire beside each key, or a name table generated from the catalog at
-   build time.
+
+Settled 2026-11-27: the catalog's short names travel in the plan wire next to
+each subject key.
 
 ## Work
 
