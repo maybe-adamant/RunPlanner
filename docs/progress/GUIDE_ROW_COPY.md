@@ -69,46 +69,56 @@ Fill **Verdict** with good / bad / maybe and a note.
 Rows 8, 17, 18, 20 and 22 do not occur in any test plan; they exist only in
 the code that builds the plan's guide rows.
 
-## Ephyra side-door labels (draft)
+## Ephyra side-door labels (draft 2)
 
-Each label is drafted from the room's map: the side door's direction from
-the room's return door, which is where you enter from the hub, in screen
-terms. Combat 06, 11 and 12 are always drawn mirrored, and their labels
-already account for that. The game shows no preview on these doors. When two
-doors in a room share a direction, Near, Mid or Far tells them apart. Rooms
-01, 07, 08, 13, 14, 19 and 21 have no side doors.
+Each label is the door's place in the room as the planner's room map draws
+it, on a 3×3 grid: Top Left, Top, Top Right, Left, Center, Right, Bottom
+Left, Bottom and Bottom Right. Combat 06, 11 and 12 are always drawn
+mirrored, and their positions account for that. No label depends on where
+the player stands. Position is x% and y% of the map picture, with y going
+down. **Edge** marks a door within about 5% of a cell edge, where the label
+could go either way. The game shows no preview on these doors. Rooms 01, 07,
+08, 13, 14, 19 and 21 have no side doors.
 
 The guide would read `Choose <label>`. Fill **Label** only to change the
 draft.
 
-| Room | Guide today | Leads to | Draft | Label |
-|---|---|---|---|---|
-| Combat 02 | Side Door 1 | Sub 01 | Far L | |
-| Combat 02 | Side Door 2 | Sub 03 | Near L | |
-| Combat 03 | Side Door 1 | Sub 04 | Up | |
-| Combat 04 | Side Door 1 | Sub 02 | Far UL | |
-| Combat 04 | Side Door 2 | Sub 06 | Near UL | |
-| Combat 05 | Side Door 1 | Sub 02 | Left | |
-| Combat 05 | Side Door 2 | Sub 07 | Up Left | |
-| Combat 05 | Side Door 3 | Sub 03 | Low Right | |
-| Combat 06 | Side Door 1 | Sub 10 | Up Left | |
-| Combat 06 | Side Door 2 | Sub 05 | Left | |
-| Combat 09 | Side Door 1 | Sub 11 | Near Up | |
-| Combat 09 | Side Door 2 | Sub 08 | Far Up | |
-| Combat 09 | Side Door 3 | Sub 14 | Up Right | |
-| Combat 10 | Side Door 1 | Sub 05 | Up Right | |
-| Combat 10 | Side Door 2 | Sub 09 | Right | |
-| Combat 11 | Side Door 1 | Sub 01 | Left | |
-| Combat 12 | Side Door 1 | Sub 09 | Near UL | |
-| Combat 12 | Side Door 2 | Sub 10 | Mid UL | |
-| Combat 12 | Side Door 3 | Sub 07 | Far UL | |
-| Combat 15 | Side Door 1 | Sub 03 | Up | |
-| Combat 16 | Side Door 1 | Sub 04 | Up Right | |
-| Combat 17 | Side Door 1 | Sub 11 | Up Left | |
-| Combat 18 | Side Door 1 | Sub 12 | Up Right | |
-| Combat 20 | Side Door 1 | Sub 06 | Up | |
-| Combat 22 | Side Door 1 | Sub 14 | Up Left | |
-| Combat 22 | Side Door 2 | Sub 02 | Up Right | |
-| Combat 23 | Side Door 1 | Sub 12 | Near UR | |
-| Combat 23 | Side Door 2 | Sub 13 | Far UR | |
-| Combat 23 | Side Door 3 | Sub 15 | Right | |
+| Room | Guide today | Leads to | Position | Draft | Edge | Label |
+|---|---|---|---|---|---|---|
+| Combat 02 | Side Door 1 | Sub 01 | 7, 37 | Left | near Top Left | |
+| Combat 02 | Side Door 2 | Sub 03 | 48, 21 | Top | | |
+| Combat 03 | Side Door 1 | Sub 04 | 57, 17 | Top | | |
+| Combat 04 | Side Door 1 | Sub 02 | 30, 19 | Top Left | near Top | |
+| Combat 04 | Side Door 2 | Sub 06 | 59, 10 | Top | | |
+| Combat 05 | Side Door 1 | Sub 02 | 38, 9 | Top Left ¹ | | |
+| Combat 05 | Side Door 2 | Sub 07 | 55, 2 | Top Right ¹ | | |
+| Combat 05 | Side Door 3 | Sub 03 | 89, 48 | Right | | |
+| Combat 06 | Side Door 1 | Sub 10 | 44, 5 | Top | | |
+| Combat 06 | Side Door 2 | Sub 05 | 14, 32 | Left | near Top Left | |
+| Combat 09 | Side Door 1 | Sub 11 | 23, 48 | Left | | |
+| Combat 09 | Side Door 2 | Sub 08 | 36, 2 | Top | near Top Left | |
+| Combat 09 | Side Door 3 | Sub 14 | 68, 1 | Top Right | near Top | |
+| Combat 10 | Side Door 1 | Sub 05 | 36, 3 | Top | near Top Left | |
+| Combat 10 | Side Door 2 | Sub 09 | 89, 52 | Right | | |
+| Combat 11 | Side Door 1 | Sub 01 | 19, 27 | Top Left | | |
+| Combat 12 | Side Door 1 | Sub 09 | 68, 36 | Bottom ² | | |
+| Combat 12 | Side Door 2 | Sub 10 | 55, 24 | Middle ² | | |
+| Combat 12 | Side Door 3 | Sub 07 | 42, 12 | Top ² | | |
+| Combat 15 | Side Door 1 | Sub 03 | 19, 25 | Top Left | | |
+| Combat 16 | Side Door 1 | Sub 04 | 16, 47 | Left | | |
+| Combat 17 | Side Door 1 | Sub 11 | 26, 12 | Top Left | | |
+| Combat 18 | Side Door 1 | Sub 12 | 63, 2 | Top | near Top Right | |
+| Combat 20 | Side Door 1 | Sub 06 | 63, 17 | Top | near Top Right | |
+| Combat 22 | Side Door 1 | Sub 14 | 26, 23 | Top Left | | |
+| Combat 22 | Side Door 2 | Sub 02 | 86, 30 | Top Right | near Right | |
+| Combat 23 | Side Door 1 | Sub 12 | 46, 7 | Top | | |
+| Combat 23 | Side Door 2 | Sub 13 | 73, 9 | Top Right | near Top | |
+| Combat 23 | Side Door 3 | Sub 15 | 76, 46 | Right | | |
+
+¹ Both doors fall in the Top cell, so they are split left and right. The
+room has no real corner door. For strict cell wording, they could read
+`Top` and `Top Right`.
+
+² The three doors climb one diagonal toward the top left. Their cells would
+be Top, Top and Right or Center. Top, Middle and Bottom order them by
+height; Bottom means the lowest of the three, not the bottom of the room.
