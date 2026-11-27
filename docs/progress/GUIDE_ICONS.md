@@ -20,8 +20,15 @@ first reward's icon.
 - **One icon per cell.** Each icon is its own icon-only text cell with its own
   scale, so a row can later show several icons from different art families.
   Icon columns fill from the screen edge inward.
-- **ModpackLib** gains per-cell text args (`{ text, textArgs }`), and recreates
-  a cell's text box when its args change. This is a minor release.
+- **ModpackLib segment rows** (owner, replacing per-cell args and fixed icon
+  columns). A row is an ordered list of text and icon segments, laid out from
+  the anchored edge.
+  - **Icon segments:** each is its own text box, created with its own scale,
+    with an optional suffix for the mark.
+  - **Text segment:** the far end may omit its width and is justified against
+    its neighbour.
+  - **Size:** icons carry a measured visible width beside their height.
+  - **Release:** this is a minor ModpackLib release.
 - **Art: the planner's own art.** Use the GUI texture the planner icon came
   from, which shows the game's real item art (for example the Max Magick drop,
   not the generic ManaUp text icon). Use a game text token only where the
@@ -70,8 +77,6 @@ cannot say, and an outcome appears only when no row of its own carries it.
     the post-boss arrows, the Clockwork countdown, Chaos gate and Contract.
   - **Door rerolls** read `Reroll [reward]`. Hidden doors keep
     `Choose Door N`.
-  - **ModpackLib** gains collapsible empty cells, so a row with fewer icons
-    has no gaps. This ships in the same unreleased 4.6.0.
 - **Boon screen rerolls (settled):** one `Reroll [god]` row per planned
   reroll, before that boon's collect row.
 - **Fallback:** a subject with no icon keeps its name.
@@ -85,7 +90,7 @@ cannot say, and an outcome appears only when no row of its own carries it.
 
 | # | Slice | Lane | State |
 |---|---|---|---|
-| 1 | Per-cell text args | ModpackLib | Built on `feat/cell-text-args` (b88eea0); waits for the in-game check and the owner's release |
+| 1 | Segment rows (per-cell args b88eea0 superseded, kept as a patch) | ModpackLib | Building on `feat/overlay-segment-rows` |
 | 2 | Icon declarations per guide subject: texture or token, visible height | Catalog | Done (a696a226c) |
 | 3 | Plan wire: subject icon beside its short name; revision bump; fixtures | Engine | Done (aaded0324, 104.8); reviewed |
 | 4 | Icon cells, registration and scale; ModpackLib dependency raised | Game module | Done (e7fa86f4c); checked in game |
