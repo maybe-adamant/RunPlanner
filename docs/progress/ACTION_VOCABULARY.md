@@ -132,6 +132,21 @@ Settled 2026-11-27:
   its short line renders, so the guide's wording can change without touching
   the planner-to-module link. For now the module renders no qualifiers.
 
+## Follow-ups from step 7 (owner, 2026-11-27)
+
+- **Hub door names stay as they are.** Combat slots read "Door N"; other
+  slots read by their room's name.
+- **Door numbers are hidden from the player.** Players see a door's reward, not
+  its number. The door-choice row should carry the door's visible reward as a
+  named qualifier on the wire now, so that once icons land the guide can
+  render "Choose Door N · <icon>".
+- **Side room regression.** After a side room returns to its parent and the
+  next stop is another of that parent's side rooms, the guide shows no
+  door-choice row. It needs one.
+- **Rows that never clear.** A "Talk to" row for an NPC other than Eris with no
+  transaction, and a Well or Pool reroll row with no transaction, must clear
+  on their native outcome.
+
 ## Tracker
 
 | Step        | State | Notes                                                                                           |
