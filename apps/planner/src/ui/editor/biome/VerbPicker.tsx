@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -1672,7 +1673,7 @@ export function VerbPicker({
   }, [step, field, held]);
   // Draws the decision as its row while it is filled; the row goes when the picker closes.
   const published = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (publish === undefined) return;
     if (draft === undefined || pending === undefined) {
       if (step === undefined && published.current) {
