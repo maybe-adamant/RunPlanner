@@ -124,24 +124,23 @@ reads the same verb and subject.
 | Hub Fountain                                                       | `use`              | object: Fountain                                             | Phial trait                        | Use Fountain               |
 | Hub door reroll                                                    | `reroll`           | reward (the one the player sees)                             | place: Hub slot; result            | Reroll Zeus                |
 
-Points to confirm:
+Settled 2026-11-27:
 
-- **The door choice.** "Leave room" is not a guide row today; the guide's
-  footer names the next door. Should the guide keep the footer, or show a
-  "Choose Door 2" row?
-- **Long names.** The guide's short form shows a qualifier only where it
-  helps the player act: the switch outcome and the Artificer result. Slots,
-  rolls, origins and the Trial side stay out of the 24-character line.
+- **The door choice is a guide row,** "Choose Door 2". It replaces the footer's
+  next-door line.
+- **The wire publishes every qualifier.** The game module alone decides what
+  its short line renders, so the guide's wording can change without touching
+  the planner-to-module link. For now the module renders no qualifiers.
 
 ## Tracker
 
-| Step        | State | Notes |
-| ----------- | ----- | ----- |
-| 1 Inventory |       |       |
-| 2 Catalog   |       |       |
-| 3 Engine    |       |       |
-| 4 Plan wire |       |       |
-| 5 Review    |       |       |
-| 6 Planner   |       |       |
-| 7 Game      |       |       |
-| 8 Docs      |       |       |
+| Step        | State | Notes                                          |
+| ----------- | ----- | ---------------------------------------------- |
+| 1 Inventory | done  | Table above, confirmed by the owner 2026-11-27 |
+| 2 Catalog   |       |                                                |
+| 3 Engine    |       |                                                |
+| 4 Plan wire |       |                                                |
+| 5 Review    |       |                                                |
+| 6 Planner   |       |                                                |
+| 7 Game      |       |                                                |
+| 8 Docs      |       |                                                |
