@@ -192,6 +192,9 @@ function levels.attach(module, session, getState, report, room, seaStar, highlig
                 report(runtime)
                 return base(screen, loot, reroll, args)
             end
+            if type(roomCoordinator.screenRerolled) == "function" then
+                roomCoordinator.screenRerolled(state, handle)
+            end
         end
         if not begunVisible[handle] then return base(screen, loot, reroll, args) end
         -- The opening shows the first rerolled-away screen, each reroll the next, and

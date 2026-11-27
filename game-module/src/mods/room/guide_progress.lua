@@ -111,15 +111,21 @@ function progress.sideDoors(parent)
     return rows
 end
 
--- `context` holds the occurrence, its transaction completion query, the route,
--- the occurrence's native room (nil until entered), the offered doors and the
--- Shrine's purchase progress by generation key.
+-- `context` holds the occurrence, its transaction completion and screen reroll
+-- count queries, the route, the occurrence's native room (nil until entered),
+-- the offered doors and the Shrine's purchase progress by generation key.
 function progress.room(context)
     local occurrence = context.occurrence
     local owners = rerollOwners(occurrence)
     local nativeRoom = context.nativeRoom
     return function(row)
-        if row.transactionOwner ~= nil then return context.isCompleted(row.transactionOwner) == true end
+        local owner = row.transactionOwner
+        if owner ~= nil and context.isCompleted(owner) == true then return true end
+        -- Screen roll N is shown once the transaction's screen was rerolled N - 1 times.
+        if owner ~= nil and row.verb == "reroll" then
+            return context.screenRerolls(owner) >= row.qualifiers.roll - 1
+        end
+        if owner ~= nil then return false end
         local subject = row.subject
         local shrine = progress.shrineGeneration(occurrence, row)
         if shrine ~= nil then

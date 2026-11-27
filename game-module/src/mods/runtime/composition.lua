@@ -88,6 +88,7 @@ function composition.bind(root, moduleVersion, legacyConfig)
                 isDone = guideProgress.room({
                     occurrence = occurrence,
                     isCompleted = active.isCompleted,
+                    screenRerolls = active.screenRerolls,
                     route = routeState,
                     nativeRoom = type(nativeRoom) == "table"
                         and nativeRoom.__runPlannerExecutionRoomId == occurrence.id and nativeRoom or nil,

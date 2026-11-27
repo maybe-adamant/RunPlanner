@@ -44,6 +44,10 @@ function support.attached(offer, disposition, carrierName, adapters)
             if activePayload == nil then activePayload = resolvedPayload() end
             return activePayload
         end,
+        -- The guide counts each native screen reroll of the bound owner.
+        screenRerolled = function(_, value)
+            if adapters and adapters.screenRerolled then adapters.screenRerolled(value) end
+        end,
         begin = function(_, value)
             if state.state ~= "synchronized" then return nil end
             if value ~= materialized then return nil end

@@ -488,6 +488,22 @@ function TestRouteRoomSessions.testCompletedOwnerRetiresEveryHandleWithoutMismat
     lu.assertNil(session.firstMismatch)
 end
 
+-- The guide reads how often each owner's screen was rerolled; an unknown handle counts nothing.
+function TestRouteRoomSessions.testScreenRerollsAreCountedPerOwner()
+    local session = newSession(occurrence())
+    local handles = handlesBySession[session]
+    room.screenRerolled(session, handles.optional)
+    room.screenRerolled(session, handles.optional)
+    room.screenRerolled(session, handles.dependent)
+    room.screenRerolled(session, {})
+    lu.assertEquals(room.screenRerolls(session, "optional"), 2)
+    lu.assertEquals(room.screenRerolls(session, "dependent"), 1)
+    lu.assertEquals(room.screenRerolls(session, "required"), 0)
+    lu.assertNil(session.firstFault)
+    room.dispose(session)
+    lu.assertEquals(room.screenRerolls(session, "optional"), 0)
+end
+
 function TestRouteRoomSessions.testExactHandleBindingHasOneNativeCarrier()
     local entry = occurrence()
     local transaction = entry.transactionsByOwner.required

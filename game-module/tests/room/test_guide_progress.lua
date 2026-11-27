@@ -43,6 +43,27 @@ function TestGuideProgress.testATransactionRowClearsWhenItsTransactionCompletes(
     lu.assertTrue(isDone(collect))
 end
 
+-- Screen reroll row N clears once its transaction's screen was rerolled N - 1
+-- times, before the transaction completes.
+function TestGuideProgress.testAScreenRerollRowClearsOnceItsScreenIsRerolledToTheNextRoll()
+    local occurrence = occurrenceOf("underworld-f-screen-rerolls.execution.json", "golden-f-start")
+    local first, second, collect = occurrence.roomGuide[1], occurrence.roomGuide[2], occurrence.roomGuide[3]
+    lu.assertEquals({ first.qualifiers.roll, second.qualifiers.roll }, { 2, 3 })
+    local rerolled, completed = 0, false
+    local isDone = reader(occurrence, {}, {
+        isCompleted = function(owner) return completed and owner == collect.transactionOwner end,
+        screenRerolls = function(owner) return owner == collect.transactionOwner and rerolled or 0 end,
+    })
+    lu.assertEquals({ isDone(first), isDone(second), isDone(collect) }, { false, false, false })
+    rerolled = 1
+    lu.assertEquals({ isDone(first), isDone(second), isDone(collect) }, { true, false, false })
+    rerolled = 2
+    lu.assertEquals({ isDone(first), isDone(second), isDone(collect) }, { true, true, false })
+    -- A completed transaction clears its reroll rows too.
+    rerolled, completed = 0, true
+    lu.assertEquals({ isDone(first), isDone(second), isDone(collect) }, { true, true, true })
+end
+
 function TestGuideProgress.testASideDoorClearsOnceTheRouteEntersItsSideRoom()
     local plan = assert(protocol.decode(fixtures.decode("surface-n.execution.json")))
     local main = plan.occurrencesById["surface-n-combat05"]

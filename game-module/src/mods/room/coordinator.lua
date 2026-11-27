@@ -84,8 +84,9 @@ function coordinator.current(state)
     return roomState and roomState.current or nil
 end
 
--- Narrow guide capability: callers receive the immutable occurrence and an
--- owner-completion query, never the Timeline session or its mutable maps.
+-- Narrow guide capability: callers receive the immutable occurrence, an
+-- owner-completion query and an owner's screen reroll count, never the
+-- Timeline session or its mutable maps.
 function coordinator.guide(state)
     local active = coordinator.current(state)
     if active == nil then return nil end
@@ -94,7 +95,16 @@ function coordinator.guide(state)
         isCompleted = function(owner)
             return session.isCompleted(active, owner)
         end,
+        screenRerolls = function(owner)
+            return session.screenRerolls(active, owner)
+        end,
     }
+end
+
+-- A native reroll of the trait, Chaos or Pom screen `handle` shows.
+function coordinator.screenRerolled(state, handle)
+    local active = coordinator.current(state)
+    if active ~= nil then session.screenRerolled(active, handle) end
 end
 
 function coordinator.prepare(state, occurrence)

@@ -177,6 +177,7 @@ function chaosOffer.attach(module, session, getState, report, room, highlights)
                 report(runtime)
                 return base(screen, loot, reroll, args)
             end
+            if type(room.screenRerolled) == "function" then room.screenRerolled(scope.state, scope.handle) end
         elseif scope.done then
             return base(screen, loot, reroll, args)
         elseif screenChecks.report(session, scope.state, screenChecks.chaosRows(scope.offer)) then

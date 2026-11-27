@@ -52,6 +52,8 @@ function timeline.new(occurrence, index)
         obligations = obligations,
         transactionOrder = transactionOrder,
         completedOwners = {},
+        -- Native screen rerolls seen per owner, read by the guide.
+        screenRerolls = {},
         begunOwners = {},
         claimedOwners = {},
         claimedHandles = {},
@@ -312,6 +314,15 @@ function timeline.peek(session, handle)
     local row, errorValue = rowFor(session, handle)
     if row == nil then return nil, errorValue end
     return bindings.payload(row)
+end
+
+-- Counts one native reroll of the screen a handle's owner shows. Presentation
+-- progress only: it never begins, completes or faults the owner.
+function timeline.screenRerolled(session, handle)
+    local row = session and session.handles[handle]
+    if row == nil then return end
+    local owner = row.transaction.owner
+    session.screenRerolls[owner] = (session.screenRerolls[owner] or 0) + 1
 end
 
 function timeline.activePhase(session, kind)

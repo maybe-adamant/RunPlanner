@@ -453,6 +453,7 @@ function hooks.attach(module, session, getState, report, room, seaStar, highligh
                 report(runtime)
                 return base(screen, loot, reroll, args)
             end
+            if type(room.screenRerolled) == "function" then room.screenRerolled(state, handle) end
         end
         -- The opening shows the first rerolled-away screen, the k-th reroll the next,
         -- and the final rows follow the last reroll.

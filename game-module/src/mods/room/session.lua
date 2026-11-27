@@ -145,11 +145,23 @@ function room.complete(session, handle)
     return delegate(session, "complete", handle)
 end
 
--- Presentation consumers may ask only whether one published owner completed;
+-- Presentation consumers may ask only whether one published owner completed
+-- and how often its screen was rerolled;
 -- Timeline state itself remains room-private.
 function room.isCompleted(session, owner)
     local inner = innerFor(session)
     return inner ~= nil and inner.completedOwners[owner] == true
+end
+
+-- How many times the screen of one published owner was rerolled natively.
+function room.screenRerolls(session, owner)
+    local inner = innerFor(session)
+    return inner and inner.screenRerolls[owner] or 0
+end
+
+function room.screenRerolled(session, handle)
+    local inner = innerFor(session)
+    if inner ~= nil and not session.closed then timeline.screenRerolled(inner, handle) end
 end
 
 function room.incidental(session) return delegate(session, "incidental") end

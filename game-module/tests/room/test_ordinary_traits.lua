@@ -1064,7 +1064,9 @@ function TestOrdinaryTraits.testEachScreenInstallsItsAuthoredRowsInOrder()
     offer.rerolledScreens = { earlierScreen("First"), earlierScreen("Second") }
     local priorChoices = _G.CalcNumLootChoices
     _G.CalcNumLootChoices = function() return 3 end
-    local callbacks, _, completed, mismatches = attached(offer, nil, "ApolloUpgrade")
+    local rerolled = 0
+    local callbacks, _, completed, mismatches = attached(offer, nil, "ApolloUpgrade",
+        { screenRerolled = function(handle) if handle ~= nil then rerolled = rerolled + 1 end end })
     local loot = { GodLoot = true, Name = "ApolloUpgrade", UpgradeOptions = {
         { ItemName = "Native", StackNum = 2, TraitToReplace = "Old" },
     } }
@@ -1088,6 +1090,8 @@ function TestOrdinaryTraits.testEachScreenInstallsItsAuthoredRowsInOrder()
     lu.assertEquals(keys(), { "ApolloAttack", "ApolloCast", "ApolloSpecial" })
     lu.assertEquals(completed(), 1)
     lu.assertEquals(mismatches(), {})
+    -- Each planned reroll is counted for the guide on the bound owner.
+    lu.assertEquals(rerolled, 2)
 end
 
 function TestOrdinaryTraits.testChoiceCountFailureIsANativeFaultNotAMismatch()

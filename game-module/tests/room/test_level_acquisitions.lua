@@ -190,7 +190,9 @@ function TestLevelAcquisitions.testEachPomScreenInstallsItsAuthoredTargetsInOrde
         { offeredTargets = { "FirstA", "FirstB" } }, { offeredTargets = { "SecondA" } },
     }
     local loot = { Name = "StackUpgrade", UpgradeOptions = { { ItemName = "NativeFirst" } } }
-    local callbacks, _, _, _, _, completions, mismatches = harness(row, loot)
+    local callbacks, room, _, handle, _, completions, mismatches = harness(row, loot)
+    local rerolled = {}
+    room.screenRerolled = function(_, value) rerolled[#rerolled + 1] = value end
     callbacks.HandleLootPickup(nil, {}, function() end, {}, loot, {})
     callbacks.CreateBoonLootButtons(nil, {}, function() end, {}, loot, false, {})
     lu.assertEquals(loot.UpgradeOptions, { { ItemName = "FirstA" }, { ItemName = "FirstB" } })
@@ -208,6 +210,8 @@ function TestLevelAcquisitions.testEachPomScreenInstallsItsAuthoredTargetsInOrde
     lu.assertEquals(loot.UpgradeOptions[2].ItemName, "Other")
     lu.assertEquals(#completions, 1)
     lu.assertEquals(mismatches, {})
+    -- Each planned reroll is counted for the guide on the bound owner.
+    lu.assertEquals(rerolled, { handle, handle })
 end
 
 function TestLevelAcquisitions.testChoiceBeforeThePlannedRerollsLeavesThePlan()

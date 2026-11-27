@@ -315,12 +315,13 @@ local function chaosScreen(rerollCount)
     local loot = { Name = "TrialUpgrade", UpgradeOptions = {
         { ItemName = "RowA" }, { ItemName = "RowB" }, { ItemName = "RowC" },
     } }
-    local handle, state, mismatches, completed = {}, { state = "synchronized" }, {}, 0
+    local handle, state, mismatches, completed, rerolled = {}, { state = "synchronized" }, {}, 0, {}
     local room = {
         current = function() return {} end,
         bound = function(_, _, native) return native == loot and handle or nil end,
         peek = function() return payload end,
         begin = function() return payload end,
+        screenRerolled = function(_, value) rerolled[#rerolled + 1] = value end,
     }
     local session = {
         complete = function() completed = completed + 1 end,
@@ -340,7 +341,8 @@ local function chaosScreen(rerollCount)
             { LootData = loot, Data = { Name = "RowA" } }, {})
         return chosen
     end
-    return construct, choose, mismatches, function() return completed end, loot
+    return construct, choose, mismatches, function() return completed end, loot,
+        function() return rerolled end, handle
 end
 
 function TestRerolls.testChaosChoiceBeforeItsPlannedRerollLeavesThePlan()
@@ -355,11 +357,13 @@ function TestRerolls.testChaosChoiceBeforeItsPlannedRerollLeavesThePlan()
 end
 
 function TestRerolls.testChaosChoiceAfterItsPlannedRerollStaysOnPlan()
-    local construct, choose, mismatches = chaosScreen(1)
+    local construct, choose, mismatches, _, _, rerolled, handle = chaosScreen(1)
     construct(false)
     construct(true)
     lu.assertTrue(choose())
     lu.assertEquals(mismatches, {})
     construct(true)
     lu.assertEquals(mismatches, { { "screen-reroll", 1, 2 } })
+    -- Only the planned reroll is counted for the guide, on the bound owner.
+    lu.assertEquals(rerolled(), { handle })
 end
