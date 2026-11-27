@@ -50,7 +50,7 @@ first reward's icon.
 | 1 | Per-cell text args | ModpackLib | Built on `feat/cell-text-args` (b88eea0); waits for the in-game check and the owner's release |
 | 2 | Icon declarations per guide subject: texture or token, visible height | Catalog | Done (a696a226c) |
 | 3 | Plan wire: subject icon beside its short name; revision bump; fixtures | Engine | Done (aaded0324, 104.8); reviewed |
-| 4 | Icon cells, registration and scale; ModpackLib dependency raised | Game module | |
+| 4 | Icon cells, registration and scale; ModpackLib dependency raised | Game module | Done (e7fa86f4c); in-game check pending |
 | 5 | Show the row's outcome qualifiers already on the plan (for example the Keepsake Rack's keepsake to switch to), as text or icon cells. Presentation only, no new tracking | Game module | |
 | 6 | In-game tuning of the line target, cell width and gap; acceptance checklist; What's new | Owner + docs | |
 
