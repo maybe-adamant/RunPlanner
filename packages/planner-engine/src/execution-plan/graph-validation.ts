@@ -1,10 +1,12 @@
-import type {
-  ExecutionDoorTarget,
-  ExecutionGuideIcons,
-  ExecutionGuideSubject,
-  ExecutionOccurrence,
-  ExecutionResourcePolicy,
-  ExecutionStartState,
+import {
+  EXECUTION_GUIDE_MARK,
+  type ExecutionDoorTarget,
+  type ExecutionGuideIcons,
+  type ExecutionGuideRow,
+  type ExecutionGuideSubject,
+  type ExecutionOccurrence,
+  type ExecutionResourcePolicy,
+  type ExecutionStartState,
 } from './model';
 
 export interface ExecutionGraphDocument {
@@ -16,33 +18,61 @@ export interface ExecutionGraphDocument {
   readonly guideIcons: ExecutionGuideIcons;
 }
 
-/** Every subject the room and Hub guides name, nested door choice and result subjects included. */
-export function executionGuideSubjects(
-  occurrences: readonly ExecutionOccurrence[],
-): readonly ExecutionGuideSubject[] {
-  return occurrences.flatMap((occurrence) =>
-    [...occurrence.roomGuide, ...(occurrence.overview.hub?.guide ?? [])].flatMap((row) => [
-      row.subject,
-      ...(row.qualifiers.result === undefined ? [] : [row.qualifiers.result]),
-      ...(row.qualifiers.rewards ?? []),
-    ]),
-  );
+function guideRows(occurrences: readonly ExecutionOccurrence[]): ExecutionGuideRow[] {
+  return occurrences.flatMap((occurrence) => [
+    ...occurrence.roomGuide,
+    ...(occurrence.overview.hub?.guide ?? []),
+  ]);
 }
 
-/** The icon table holds exactly the icons the guide subjects name. */
+/** A row's subject and the subjects nested in it: its result and a door choice's rewards. */
+function rowSubjects(row: ExecutionGuideRow): readonly ExecutionGuideSubject[] {
+  return [
+    row.subject,
+    ...(row.qualifiers.result === undefined ? [] : [row.qualifiers.result]),
+    ...(row.qualifiers.rewards ?? []),
+  ];
+}
+
+/**
+ * Every icon key the room and Hub guides name, in row order and with repeats:
+ * each subject's, nested ones included, and the keepsake a rack row equips.
+ */
+export function executionGuideIconKeys(occurrences: readonly ExecutionOccurrence[]): string[] {
+  const icon = (named: ExecutionGuideSubject | { readonly icon?: string } | undefined) =>
+    named === undefined || !('icon' in named) || named.icon === undefined ? [] : [named.icon];
+  return guideRows(occurrences).flatMap((row) => [
+    ...rowSubjects(row).flatMap(icon),
+    ...icon(row.qualifiers.keepsake),
+  ]);
+}
+
+/** The icon table holds exactly the icons the guides name. */
 function validateGuideIcons(
   graph: ExecutionGraphDocument,
   invalid: (detail: string) => never,
 ): void {
   const named = new Set<string>();
-  for (const subject of executionGuideSubjects(graph.occurrences)) {
-    if (!('icon' in subject) || subject.icon === undefined) continue;
-    if (!Object.hasOwn(graph.guideIcons, subject.icon))
-      invalid(`guide icon ${subject.icon} is not in guideIcons`);
-    named.add(subject.icon);
+  for (const key of executionGuideIconKeys(graph.occurrences)) {
+    if (!Object.hasOwn(graph.guideIcons, key)) invalid(`guide icon ${key} is not in guideIcons`);
+    named.add(key);
   }
   for (const key of Object.keys(graph.guideIcons))
     if (!named.has(key)) invalid(`guideIcons.${key} is named by no guide subject`);
+}
+
+/** A reward variant's mark is one or two printable ASCII characters. */
+function validateGuideMarks(
+  graph: ExecutionGraphDocument,
+  invalid: (detail: string) => never,
+): void {
+  for (const row of guideRows(graph.occurrences))
+    for (const subject of rowSubjects(row))
+      if (subject.kind === 'reward' && subject.mark !== undefined)
+        if (!EXECUTION_GUIDE_MARK.test(subject.mark))
+          invalid(
+            `guide mark ${JSON.stringify(subject.mark)} must be one or two printable characters`,
+          );
 }
 
 /**
@@ -100,6 +130,7 @@ export function validateExecutionGraph(
   const occurrences = new Map(graph.occurrences.map((entry) => [entry.id, entry]));
   if (occurrences.size !== graph.occurrences.length) invalid('occurrences must have unique IDs');
   validateGuideIcons(graph, invalid);
+  validateGuideMarks(graph, invalid);
 
   const selected = new Set(graph.selectedOccurrenceIds);
   if (selected.size !== graph.selectedOccurrenceIds.length)

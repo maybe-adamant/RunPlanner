@@ -1414,7 +1414,8 @@
             "kind": "reward",
             "rewardType": "MaxHealthDropSmall",
             "name": "Max Health",
-            "icon": "MaxHealthDrop_Preview"
+            "icon": "MaxHealthDrop_Preview",
+            "mark": "-"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05-sideDoor2\\\"]\",\"self\"]"
@@ -1551,7 +1552,8 @@
             "kind": "reward",
             "rewardType": "MaxManaDropSmall",
             "name": "Max Magick",
-            "icon": "MaxManaDrop"
+            "icon": "MaxManaDrop",
+            "mark": "-"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05-sideDoor1\\\"]\",\"self\"]"
@@ -1851,5 +1853,5 @@
       }
     }
   ],
-  "planFingerprint": "4a9c99f7"
+  "planFingerprint": "89f90c67"
 }

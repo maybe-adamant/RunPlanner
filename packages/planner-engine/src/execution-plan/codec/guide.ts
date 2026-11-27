@@ -106,7 +106,7 @@ function guideSubject(
     record.icon === undefined ? {} : { icon: guideIconKey(record.icon, `${label}.icon`) };
   switch (kind) {
     case 'reward':
-      exact(record, ['kind', 'rewardType', 'name'], ['source', 'icon'], label);
+      exact(record, ['kind', 'rewardType', 'name'], ['source', 'icon', 'mark'], label);
       return Object.freeze({
         kind,
         rewardType: stringValue(record.rewardType, `${label}.rewardType`),
@@ -115,6 +115,7 @@ function guideSubject(
           : { source: stringValue(record.source, `${label}.source`) }),
         name: name(),
         ...icon(),
+        ...(record.mark === undefined ? {} : { mark: stringValue(record.mark, `${label}.mark`) }),
       });
     case 'requiredDrop':
       exact(record, ['kind', 'dropKey', 'name'], ['icon'], label);
@@ -374,7 +375,14 @@ function guideQualifiers(
     ...optional('quality', (value, path) => oneOf<'boosted'>(value, ['boosted'], path)),
     ...optional('hiddenGod', (value, path) => namedKey(value, 'source', path)),
     ...optional('phialTrait', (value, path) => namedKey(value, 'traitKey', path)),
-    ...optional('keepsake', (value, path) => namedKey(value, 'keepsakeKey', path)),
+    ...optional('keepsake', (value, path) => {
+      const record = object(value, path);
+      const { icon, ...keepsake } = record;
+      const named = namedKey(keepsake, 'keepsakeKey', path);
+      return icon === undefined
+        ? named
+        : Object.freeze({ ...named, icon: guideIconKey(icon, `${path}.icon`) });
+    }),
     ...optional('result', (value, path) => guideSubject(value, context, path)),
     ...optional('rewards', (value, path) => {
       const rewards = array(value, path).map((reward, index) =>

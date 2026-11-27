@@ -1153,13 +1153,17 @@ export type ExecutionGuideVerb =
  * the module decides what to render.
  */
 export type ExecutionGuideSubject =
-  /** A reward; a boon or Trial names its god as `source`, and `name` and `icon` are the god's. */
+  /**
+   * A reward; a boon or Trial names its god as `source`, and `name` and `icon`
+   * are the god's. A variant sharing its base item's icon carries its `mark`.
+   */
   | {
       readonly kind: 'reward';
       readonly rewardType: string;
       readonly source?: string;
       readonly name: string;
       readonly icon?: string;
+      readonly mark?: string;
     }
   | {
       readonly kind: 'requiredDrop';
@@ -1207,6 +1211,9 @@ export interface ExecutionGuideIcon {
   readonly visibleHeight: number;
 }
 
+/** A reward variant's guide mark: one or two printable ASCII characters. */
+export const EXECUTION_GUIDE_MARK = /^[!-~]{1,2}$/;
+
 /** The plan's guide icon table, by icon key. */
 export type ExecutionGuideIcons = Readonly<Record<string, ExecutionGuideIcon>>;
 
@@ -1251,8 +1258,12 @@ export interface ExecutionGuideQualifiers {
   readonly hiddenGod?: { readonly source: string; readonly name: string };
   /** The trait Aromatic Phial raises at a fountain, with its short name. */
   readonly phialTrait?: { readonly traitKey: string; readonly name: string };
-  /** The keepsake a rack equips, with its short name. */
-  readonly keepsake?: { readonly keepsakeKey: string; readonly name: string };
+  /** The keepsake a rack equips, with its short name and, where the catalog declares one, its icon's key. */
+  readonly keepsake?: {
+    readonly keepsakeKey: string;
+    readonly name: string;
+    readonly icon?: string;
+  };
   /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
   readonly result?: ExecutionGuideSubject;
   /**

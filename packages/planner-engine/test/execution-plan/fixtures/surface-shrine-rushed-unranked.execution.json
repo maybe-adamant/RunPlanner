@@ -2713,7 +2713,8 @@
                     "kind": "reward",
                     "rewardType": "MaxManaDropBig",
                     "name": "Big Max Magick",
-                    "icon": "MaxManaDrop"
+                    "icon": "MaxManaDrop",
+                    "mark": "x2"
                   }
                 ]
               }
@@ -3236,7 +3237,8 @@
             "kind": "reward",
             "rewardType": "MaxHealthDropSmall",
             "name": "Max Health",
-            "icon": "MaxHealthDrop_Preview"
+            "icon": "MaxHealthDrop_Preview",
+            "mark": "-"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05-sideDoor2\\\"]\",\"self\"]"
@@ -3373,7 +3375,8 @@
             "kind": "reward",
             "rewardType": "MaxManaDropSmall",
             "name": "Max Magick",
-            "icon": "MaxManaDrop"
+            "icon": "MaxManaDrop",
+            "mark": "-"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05-sideDoor1\\\"]\",\"self\"]"
@@ -3706,7 +3709,8 @@
             "kind": "reward",
             "rewardType": "MaxManaDropBig",
             "name": "Big Max Magick",
-            "icon": "MaxManaDrop"
+            "icon": "MaxManaDrop",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat02\\\"]\",\"self\"]"
@@ -3856,7 +3860,8 @@
             "kind": "reward",
             "rewardType": "RoomMoneyTinyDrop",
             "name": "Gold",
-            "icon": "MoneyDrop_Preview"
+            "icon": "MoneyDrop_Preview",
+            "mark": "-"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat02-sideDoor1\\\"]\",\"self\"]"
@@ -5593,7 +5598,8 @@
             "kind": "reward",
             "rewardType": "MetaCurrencyBigDrop",
             "name": "Big Bones",
-            "icon": "MetaCurrency"
+            "icon": "MetaCurrency",
+            "mark": "x2"
           },
           "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheel\",\"Surface\",\"O\",\"surface-o-combat07\",\"wheel1\"]"
@@ -5605,7 +5611,8 @@
             "kind": "reward",
             "rewardType": "MetaCurrencyBigDrop",
             "name": "Big Bones",
-            "icon": "MetaCurrency"
+            "icon": "MetaCurrency",
+            "mark": "x2"
           },
           "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheelOffer\",\"Surface\",\"O\",\"surface-o-combat07\",\"wheel1\",\"offer1\"]"
@@ -5617,7 +5624,8 @@
             "kind": "reward",
             "rewardType": "HealBigDrop",
             "name": "Big Heal",
-            "icon": "HealthItem01"
+            "icon": "HealthItem01",
+            "mark": "x2"
           },
           "qualifiers": { "slot": 1 }
         },
@@ -5628,7 +5636,8 @@
             "kind": "reward",
             "rewardType": "HealBigDrop",
             "name": "Big Heal",
-            "icon": "HealthItem01"
+            "icon": "HealthItem01",
+            "mark": "x2"
           },
           "qualifiers": { "slot": 1 }
         },
@@ -10600,5 +10609,5 @@
       }
     }
   ],
-  "planFingerprint": "88beb69f"
+  "planFingerprint": "976cf353"
 }

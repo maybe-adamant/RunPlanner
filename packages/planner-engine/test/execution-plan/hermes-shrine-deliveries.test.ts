@@ -227,6 +227,7 @@ describe('surface-shrine-deliveries execution fixture', () => {
       rewardType: 'HealBigDrop',
       name: 'Big Heal',
       icon: 'HealthItem01',
+      mark: 'x2',
     } as const;
     expect(rows?.map(({ verb, subject, qualifiers }) => ({ verb, subject, qualifiers }))).toEqual([
       { verb: 'buy', subject: healBig, qualifiers: { slot: 1 } },

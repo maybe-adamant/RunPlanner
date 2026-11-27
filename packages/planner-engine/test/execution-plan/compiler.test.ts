@@ -87,6 +87,7 @@ import surfaceNFixtureFile from './fixtures/surface-n.execution.json';
 import surfaceNOPQFixtureFile from './fixtures/surface-nopq.execution.json';
 import freshFileFGHIFixtureFile from './fixtures/fresh-file-fghi.execution.json';
 import surfaceQShopCorrelationFixtureFile from './fixtures/surface-q-shop-correlation.execution.json';
+import surfaceTraitFencesFixtureFile from './fixtures/surface-trait-fences.execution.json';
 import { surfaceScheduledLifecycleWithQSupplyChainSlicesProject } from '@run-planner/test-fixtures/scheduled-lifecycle';
 import {
   dreamMixedPrefixProject,
@@ -2312,6 +2313,81 @@ describe('execution-plan compiler and codec', () => {
     rejects(
       (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.visibleHeight = 0),
       /visibleHeight must be an integer >= 1/,
+    );
+  });
+
+  it("marks a reward variant drawn with its base item's icon", () => {
+    const rewards = decodeExecutionPlan(fgFixture)
+      .occurrences.flatMap((occurrence) => occurrence.roomGuide)
+      .flatMap((row) => [row.subject, ...(row.qualifiers.rewards ?? [])]);
+    expect(
+      rewards.find(
+        (subject) => 'rewardType' in subject && subject.rewardType === 'MetaCurrencyBigDrop',
+      ),
+    ).toMatchObject({
+      icon: 'MetaCurrency',
+      mark: 'x2',
+    });
+    expect(
+      rewards.find(
+        (subject) => 'rewardType' in subject && subject.rewardType === 'MetaCurrencyDrop',
+      ),
+    ).not.toHaveProperty('mark');
+
+    interface MarkWire {
+      occurrences: { roomGuide: { subject: Record<string, unknown> }[] }[];
+      [key: string]: unknown;
+    }
+    for (const [mark, message] of [
+      ['x 2', /guide mark "x 2" must be one or two printable characters/],
+      ['', /subject\.mark/],
+      [2, /subject\.mark/],
+    ] as const) {
+      const wire = JSON.parse(JSON.stringify(fgFixture)) as MarkWire;
+      wire.occurrences
+        .flatMap((occurrence) => occurrence.roomGuide)
+        .find((row) => row.subject.rewardType === 'MetaCurrencyBigDrop')!.subject.mark = mark;
+      refreshWireFingerprint(wire);
+      expect(() => decodeExecutionPlan(wire)).toThrow(message);
+    }
+  });
+
+  it("names a rack row's keepsake icon from the same table", () => {
+    const fixture = currentSchemaWire(surfaceTraitFencesFixtureFile);
+    const rack = decodeExecutionPlan(fixture)
+      .occurrences.flatMap((occurrence) => occurrence.roomGuide)
+      .find((row) => row.qualifiers.keepsake !== undefined);
+    expect(rack?.qualifiers.keepsake).toEqual({
+      keepsakeKey: 'BlockDeathKeepsake',
+      name: 'Engraved Pin',
+      icon: 'Keepsake_32',
+    });
+    expect(decodeExecutionPlan(fixture).guideIcons.Keepsake_32).toEqual(
+      catalog.guideIcons.keepsakes.BlockDeathKeepsake,
+    );
+
+    interface RackWire {
+      occurrences: { roomGuide: { qualifiers: { keepsake?: Record<string, unknown> } }[] }[];
+      [key: string]: unknown;
+    }
+    const rejects = (edit: (keepsake: Record<string, unknown>) => void, message: RegExp) => {
+      const wire = JSON.parse(JSON.stringify(fixture)) as RackWire;
+      edit(
+        wire.occurrences
+          .flatMap((occurrence) => occurrence.roomGuide)
+          .find((row) => row.qualifiers.keepsake !== undefined)!.qualifiers.keepsake!,
+      );
+      refreshWireFingerprint(wire);
+      expect(() => decodeExecutionPlan(wire)).toThrow(message);
+    };
+    rejects(
+      (keepsake) => void (keepsake.icon = 'Missing'),
+      /guide icon Missing is not in guideIcons/,
+    );
+    rejects((keepsake) => void (keepsake.icon = 'Engraved Pin'), /icon must be an identifier/);
+    rejects(
+      (keepsake) => void delete keepsake.icon,
+      /guideIcons\.Keepsake_32 is named by no guide subject/,
     );
   });
 

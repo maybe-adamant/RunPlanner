@@ -1027,7 +1027,8 @@
             "kind": "reward",
             "rewardType": "HealBigDrop",
             "name": "Big Heal",
-            "icon": "HealthItem01"
+            "icon": "HealthItem01",
+            "mark": "x2"
           },
           "qualifiers": { "slot": 1 }
         },
@@ -1668,5 +1669,5 @@
       }
     }
   ],
-  "planFingerprint": "e8a2385a"
+  "planFingerprint": "ac447726"
 }

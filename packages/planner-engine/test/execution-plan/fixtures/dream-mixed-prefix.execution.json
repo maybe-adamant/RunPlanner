@@ -1846,7 +1846,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCurrencyBigDrop",
                 "name": "Big Bones",
-                "icon": "MetaCurrency"
+                "icon": "MetaCurrency",
+                "mark": "x2"
               }
             ]
           }
@@ -2000,7 +2001,8 @@
             "kind": "reward",
             "rewardType": "MetaCurrencyBigDrop",
             "name": "Big Bones",
-            "icon": "MetaCurrency"
+            "icon": "MetaCurrency",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-1-1\\\"]\",\"self\"]"
@@ -2782,7 +2784,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCardPointsCommonBigDrop",
                 "name": "Big Ashes",
-                "icon": "MetaCardPointsCommon"
+                "icon": "MetaCardPointsCommon",
+                "mark": "x2"
               }
             ]
           }
@@ -2964,7 +2967,8 @@
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonBigDrop",
             "name": "Big Ashes",
-            "icon": "MetaCardPointsCommon"
+            "icon": "MetaCardPointsCommon",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-6-1\\\"]\",\"self\"]"
@@ -3338,7 +3342,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCardPointsCommonBigDrop",
                 "name": "Big Ashes",
-                "icon": "MetaCardPointsCommon"
+                "icon": "MetaCardPointsCommon",
+                "mark": "x2"
               }
             ]
           }
@@ -3517,7 +3522,8 @@
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonBigDrop",
             "name": "Big Ashes",
-            "icon": "MetaCardPointsCommon"
+            "icon": "MetaCardPointsCommon",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-9-1\\\"]\",\"self\"]"
@@ -5847,7 +5853,8 @@
                     "kind": "reward",
                     "rewardType": "MaxManaDropBig",
                     "name": "Big Max Magick",
-                    "icon": "MaxManaDrop"
+                    "icon": "MaxManaDrop",
+                    "mark": "x2"
                   }
                 ]
               }
@@ -5894,7 +5901,8 @@
                     "kind": "reward",
                     "rewardType": "MaxHealthDropBig",
                     "name": "Big Max Health",
-                    "icon": "MaxHealthDrop_Preview"
+                    "icon": "MaxHealthDrop_Preview",
+                    "mark": "x2"
                   }
                 ]
               }
@@ -6514,7 +6522,8 @@
             "kind": "reward",
             "rewardType": "MaxManaDropBig",
             "name": "Big Max Magick",
-            "icon": "MaxManaDrop"
+            "icon": "MaxManaDrop",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"N\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"N\\\",\\\"surface-n-combat02\\\"]\",\"self\"]"
@@ -7031,7 +7040,8 @@
             "kind": "reward",
             "rewardType": "MaxHealthDropBig",
             "name": "Big Max Health",
-            "icon": "MaxHealthDrop_Preview"
+            "icon": "MaxHealthDrop_Preview",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"N\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"N\\\",\\\"surface-n-combat01\\\"]\",\"self\"]"
@@ -7765,5 +7775,5 @@
       }
     }
   ],
-  "planFingerprint": "41d6910e"
+  "planFingerprint": "ed62355a"
 }

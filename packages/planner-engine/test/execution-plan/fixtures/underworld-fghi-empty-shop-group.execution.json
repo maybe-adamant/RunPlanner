@@ -3346,7 +3346,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCurrencyBigDrop",
                 "name": "Big Bones",
-                "icon": "MetaCurrency"
+                "icon": "MetaCurrency",
+                "mark": "x2"
               }
             ]
           }
@@ -3500,7 +3501,8 @@
             "kind": "reward",
             "rewardType": "MetaCurrencyBigDrop",
             "name": "Big Bones",
-            "icon": "MetaCurrency"
+            "icon": "MetaCurrency",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b1-e1\\\"]\",\"self\"]"
@@ -3515,7 +3517,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCurrencyBigDrop",
                 "name": "Big Bones",
-                "icon": "MetaCurrency"
+                "icon": "MetaCurrency",
+                "mark": "x2"
               }
             ]
           }
@@ -3669,7 +3672,8 @@
             "kind": "reward",
             "rewardType": "MetaCurrencyBigDrop",
             "name": "Big Bones",
-            "icon": "MetaCurrency"
+            "icon": "MetaCurrency",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b2-e1\\\"]\",\"self\"]"
@@ -7504,7 +7508,8 @@
             "kind": "reward",
             "rewardType": "MaxHealthDropBig",
             "name": "Big Max Health",
-            "icon": "MaxHealthDrop_Preview"
+            "icon": "MaxHealthDrop_Preview",
+            "mark": "x2"
           },
           "qualifiers": { "slot": 4 },
           "transactionOwner": "[\"shopOffer\",\"Underworld\",\"I\",\"golden-i-preboss\",\"PremiumProgress\"]"
@@ -7628,5 +7633,5 @@
       }
     }
   ],
-  "planFingerprint": "8621a588"
+  "planFingerprint": "50838900"
 }

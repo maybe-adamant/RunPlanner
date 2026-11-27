@@ -227,10 +227,13 @@ name, else its label, and the key of its catalog icon where the catalog
 declares one; a subject the catalog shows without an icon, such as the
 fountain, names none. The engine resolves each subject to its icon: a boon,
 Trial or Hermes reward shows its god's, and a door choice's `rewards` and an
-action's `result` are subjects like any other. The plan carries one icon table,
-`guideIcons`, holding each icon its room and Hub guides name exactly once, by
-that key: the icon's texture in the always-loaded GUI package and the height
-of its visible part. The module keeps no icon or name table of its own. The
+action's `result` are subjects like any other. A Keepsake Rack row's keepsake
+qualifier carries its keepsake's icon key the same way, and a reward variant
+drawn with its base item's icon (a Big, Triple or smaller item) carries the
+catalog's short `mark`. The plan carries one icon table, `guideIcons`,
+holding each icon its room and Hub guides name exactly once, by that key: the
+icon's texture in the always-loaded GUI package and the height of its visible
+part. The module keeps no icon or name table of its own. The
 qualifiers carry every other detail the planner
 knows: the inventory slot, a Well or Pool roll, a switch's outcome, a made
 pickup's origin, its place in the room (a cage, an optional reward, a wheel or

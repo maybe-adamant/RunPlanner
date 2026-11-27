@@ -65,6 +65,16 @@ export function assembleExecutionGuideIcons(
   );
 }
 
+/** The plan's key of a catalog icon, none where the catalog declares none. */
+function guideIconOf(
+  value: GuideIcon | null | undefined,
+  where: string,
+): { readonly icon?: string } {
+  if (value === undefined)
+    throw new CompilerError('executionCoverageMissing', `${where} names a subject without icon`);
+  return value === null ? {} : { icon: guideIconKey(value) };
+}
+
 /** A subject as the wire carries it: its keys and, where the catalog names it, its short name and icon. */
 function guideSubject(
   catalog: Catalog,
@@ -76,20 +86,18 @@ function guideSubject(
       throw new CompilerError('executionCoverageMissing', `${where} names an undeclared subject`);
     return value;
   };
-  const icon = (value: GuideIcon | null | undefined): { readonly icon?: string } => {
-    if (value === undefined)
-      throw new CompilerError('executionCoverageMissing', `${where} names a subject without icon`);
-    return value === null ? {} : { icon: guideIconKey(value) };
-  };
+  const icon = (value: GuideIcon | null | undefined) => guideIconOf(value, where);
   const icons = catalog.guideIcons;
   switch (subject.kind) {
     case 'reward': {
       // A boon, Trial or Hermes reward names its god, whose reward type holds the icon.
       const rewardType = subject.source ?? subject.rewardType;
+      const mark = catalog.rewardTypeGuideMarks[subject.rewardType];
       return Object.freeze({
         ...subject,
         name: name(named(catalog.rewards.rewardTypes.byKey[rewardType])),
         ...icon(icons.rewardTypes[rewardType]),
+        ...(mark === undefined ? {} : { mark }),
       });
     }
     case 'requiredDrop':
@@ -197,6 +205,7 @@ function guideQualifiers(
           keepsake: Object.freeze({
             keepsakeKey,
             name: name(catalog.keepsakes.byKey[keepsakeKey], keepsakeKey),
+            ...guideIconOf(catalog.guideIcons.keepsakes[keepsakeKey], where),
           }),
         }),
     ...(result === undefined ? {} : { result: guideSubject(catalog, result, where) }),

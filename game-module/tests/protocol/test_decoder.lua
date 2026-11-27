@@ -2593,6 +2593,52 @@ function TestProtocol.testGuideSubjectsNameTheirIconsFromThePlanTable()
     end
 end
 
+-- A reward variant drawn with its base item's icon carries a short mark.
+function TestProtocol.testRewardVariantsCarryAShortMark()
+    local function bigBones(plan)
+        for _, occurrence in ipairs(plan.occurrences) do
+            for _, row in ipairs(occurrence.roomGuide) do
+                if row.subject.rewardType == "MetaCurrencyBigDrop" then return row.subject end
+            end
+        end
+    end
+    local decoded, errorMessage = protocol.decode(decode("fg"))
+    lu.assertNotNil(decoded, errorMessage)
+    lu.assertEquals({ bigBones(decoded).icon, bigBones(decoded).mark }, { "MetaCurrency", "x2" })
+    for _, mark in ipairs({ "x 2", "", "x22", 2 }) do
+        local rejected, rejectedError = decodeEdited("fg", function(plan) bigBones(plan).mark = mark end)
+        lu.assertNil(rejected)
+        lu.assertStrContains(rejectedError, ".mark must be one or two printable characters")
+    end
+end
+
+-- A Keepsake Rack row names its keepsake's icon from the same table, checked like a subject's.
+function TestProtocol.testRackRowsNameTheirKeepsakeIconFromThePlanTable()
+    local function rackOf(plan)
+        for _, occurrence in ipairs(plan.occurrences) do
+            for _, row in ipairs(occurrence.roomGuide) do
+                if row.qualifiers.keepsake ~= nil then return row end
+            end
+        end
+    end
+    local decoded, errorMessage = protocol.decode(decode("surface-trait-fences"))
+    lu.assertNotNil(decoded, errorMessage)
+    lu.assertEquals(rackOf(decoded).qualifiers.keepsake,
+        { keepsakeKey = "BlockDeathKeepsake", name = "Engraved Pin", icon = "Keepsake_32" })
+    lu.assertEquals(decoded.guideIcons.Keepsake_32,
+        { texture = "GUI\\Screens\\AwardMenu\\Keepsake_32", visibleHeight = 145 })
+    for _, case in ipairs({
+        { function(plan) rackOf(plan).qualifiers.keepsake.icon = "Missing" end, "guide icon Missing is not in" },
+        { function(plan) rackOf(plan).qualifiers.keepsake.icon = "Engraved Pin" end, "must be an identifier" },
+        { function(plan) rackOf(plan).qualifiers.keepsake.icon = nil end,
+            "guideIcons.Keepsake_32 is named by no guide subject" },
+    }) do
+        local rejected, rejectedError = decodeEdited("surface-trait-fences", case[1])
+        lu.assertNil(rejected)
+        lu.assertStrContains(rejectedError, case[2])
+    end
+end
+
 -- A main room's side door choice names one of its generated side slots.
 function TestProtocol.testSideDoorChoicesNameAGeneratedSideSlotOfTheirRoom()
     local function sideChoice(plan)

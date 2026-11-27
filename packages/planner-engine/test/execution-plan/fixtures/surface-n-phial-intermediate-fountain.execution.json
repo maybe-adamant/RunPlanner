@@ -2354,7 +2354,8 @@
                     "kind": "reward",
                     "rewardType": "MaxManaDropBig",
                     "name": "Big Max Magick",
-                    "icon": "MaxManaDrop"
+                    "icon": "MaxManaDrop",
+                    "mark": "x2"
                   }
                 ]
               }
@@ -2885,7 +2886,8 @@
             "kind": "reward",
             "rewardType": "MaxHealthDropSmall",
             "name": "Max Health",
-            "icon": "MaxHealthDrop_Preview"
+            "icon": "MaxHealthDrop_Preview",
+            "mark": "-"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05-sideDoor2\\\"]\",\"self\"]"
@@ -3022,7 +3024,8 @@
             "kind": "reward",
             "rewardType": "MaxManaDropSmall",
             "name": "Max Magick",
-            "icon": "MaxManaDrop"
+            "icon": "MaxManaDrop",
+            "mark": "-"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05-sideDoor1\\\"]\",\"self\"]"
@@ -3355,7 +3358,8 @@
             "kind": "reward",
             "rewardType": "MaxManaDropBig",
             "name": "Big Max Magick",
-            "icon": "MaxManaDrop"
+            "icon": "MaxManaDrop",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat02\\\"]\",\"self\"]"
@@ -3505,7 +3509,8 @@
             "kind": "reward",
             "rewardType": "RoomMoneyTinyDrop",
             "name": "Gold",
-            "icon": "MoneyDrop_Preview"
+            "icon": "MoneyDrop_Preview",
+            "mark": "-"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat02-sideDoor1\\\"]\",\"self\"]"
@@ -4730,5 +4735,5 @@
       }
     }
   ],
-  "planFingerprint": "5cf49897"
+  "planFingerprint": "4b4496cf"
 }

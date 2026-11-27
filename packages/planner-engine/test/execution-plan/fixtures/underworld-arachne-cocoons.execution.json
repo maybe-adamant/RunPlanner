@@ -3188,7 +3188,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCurrencyBigDrop",
                 "name": "Big Bones",
-                "icon": "MetaCurrency"
+                "icon": "MetaCurrency",
+                "mark": "x2"
               }
             ]
           }
@@ -3342,7 +3343,8 @@
             "kind": "reward",
             "rewardType": "MetaCurrencyBigDrop",
             "name": "Big Bones",
-            "icon": "MetaCurrency"
+            "icon": "MetaCurrency",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b1-e1\\\"]\",\"self\"]"
@@ -3357,7 +3359,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCurrencyBigDrop",
                 "name": "Big Bones",
-                "icon": "MetaCurrency"
+                "icon": "MetaCurrency",
+                "mark": "x2"
               }
             ]
           }
@@ -3511,7 +3514,8 @@
             "kind": "reward",
             "rewardType": "MetaCurrencyBigDrop",
             "name": "Big Bones",
-            "icon": "MetaCurrency"
+            "icon": "MetaCurrency",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b2-e1\\\"]\",\"self\"]"
@@ -5006,5 +5010,5 @@
       }
     }
   ],
-  "planFingerprint": "88b2b2df"
+  "planFingerprint": "b69e3e93"
 }

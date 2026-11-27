@@ -3171,7 +3171,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCurrencyBigDrop",
                 "name": "Big Bones",
-                "icon": "MetaCurrency"
+                "icon": "MetaCurrency",
+                "mark": "x2"
               }
             ]
           }
@@ -3325,7 +3326,8 @@
             "kind": "reward",
             "rewardType": "MetaCurrencyBigDrop",
             "name": "Big Bones",
-            "icon": "MetaCurrency"
+            "icon": "MetaCurrency",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b1-e1\\\"]\",\"self\"]"
@@ -3340,7 +3342,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCurrencyBigDrop",
                 "name": "Big Bones",
-                "icon": "MetaCurrency"
+                "icon": "MetaCurrency",
+                "mark": "x2"
               }
             ]
           }
@@ -3494,7 +3497,8 @@
             "kind": "reward",
             "rewardType": "MetaCurrencyBigDrop",
             "name": "Big Bones",
-            "icon": "MetaCurrency"
+            "icon": "MetaCurrency",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b2-e1\\\"]\",\"self\"]"
@@ -3509,7 +3513,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCardPointsCommonBigDrop",
                 "name": "Big Ashes",
-                "icon": "MetaCardPointsCommon"
+                "icon": "MetaCardPointsCommon",
+                "mark": "x2"
               }
             ]
           }
@@ -3742,7 +3747,8 @@
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonBigDrop",
             "name": "Big Ashes",
-            "icon": "MetaCardPointsCommon"
+            "icon": "MetaCardPointsCommon",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b3-e2\\\"]\",\"self\"]"
@@ -4952,5 +4958,5 @@
       }
     }
   ],
-  "planFingerprint": "b3fc7ed9"
+  "planFingerprint": "3d2b1c85"
 }

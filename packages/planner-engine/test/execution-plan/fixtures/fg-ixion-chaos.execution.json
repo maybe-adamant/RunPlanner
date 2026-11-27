@@ -3483,7 +3483,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCurrencyBigDrop",
                 "name": "Big Bones",
-                "icon": "MetaCurrency"
+                "icon": "MetaCurrency",
+                "mark": "x2"
               }
             ]
           }
@@ -3653,7 +3654,8 @@
             "kind": "reward",
             "rewardType": "MetaCurrencyBigDrop",
             "name": "Big Bones",
-            "icon": "MetaCurrency"
+            "icon": "MetaCurrency",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b2-e1\\\"]\",\"self\"]"
@@ -3886,7 +3888,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCardPointsCommonBigDrop",
                 "name": "Big Ashes",
-                "icon": "MetaCardPointsCommon"
+                "icon": "MetaCardPointsCommon",
+                "mark": "x2"
               }
             ]
           }
@@ -4102,7 +4105,8 @@
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonBigDrop",
             "name": "Big Ashes",
-            "icon": "MetaCardPointsCommon"
+            "icon": "MetaCardPointsCommon",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b4-e1\\\"]\",\"self\"]"
@@ -4528,7 +4532,8 @@
                 "kind": "reward",
                 "rewardType": "MetaCurrencyBigDrop",
                 "name": "Big Bones",
-                "icon": "MetaCurrency"
+                "icon": "MetaCurrency",
+                "mark": "x2"
               }
             ]
           }
@@ -4748,7 +4753,8 @@
             "kind": "reward",
             "rewardType": "MetaCurrencyBigDrop",
             "name": "Big Bones",
-            "icon": "MetaCurrency"
+            "icon": "MetaCurrency",
+            "mark": "x2"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b7-e1\\\"]\",\"self\"]"
@@ -5158,5 +5164,5 @@
       }
     }
   ],
-  "planFingerprint": "b83bc33c"
+  "planFingerprint": "73d88228"
 }

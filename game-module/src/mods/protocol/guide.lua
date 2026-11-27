@@ -51,7 +51,7 @@ local function subject(value, doors, label)
     local keyField = type(kind) == "string" and NAMED_SUBJECTS[kind] or nil
     if keyField ~= nil then
         local row, rowError = p.exact(record, { "kind", keyField, "name" },
-            kind == "reward" and { "source", "icon" } or { "icon" }, label)
+            kind == "reward" and { "source", "icon", "mark" } or { "icon" }, label)
         if not row then return nil, rowError end
         if not p.str(row[keyField], label .. "." .. keyField) or not p.str(row.name, label .. ".name")
             or (row.source ~= nil and not p.str(row.source, label .. ".source")) then
@@ -59,6 +59,10 @@ local function subject(value, doors, label)
         end
         if row.icon ~= nil and not iconKey(row.icon, label .. ".icon") then
             return p.fail(label .. ".icon must be an identifier")
+        end
+        -- A reward variant's mark: one or two printable ASCII characters.
+        if row.mark ~= nil and (type(row.mark) ~= "string" or not row.mark:match("^[!-~][!-~]?$")) then
+            return p.fail(label .. ".mark must be one or two printable characters")
         end
         return row
     end
@@ -143,6 +147,19 @@ local function namedKey(value, keyField, label)
     return row
 end
 
+-- The keepsake a rack row equips, with its short name and, where it has one, its icon's key.
+local function keepsake(value, label)
+    local row, rowError = p.exact(value, { "keepsakeKey", "name" }, { "icon" }, label)
+    if not row then return nil, rowError end
+    if not p.str(row.keepsakeKey, label .. ".keepsakeKey") or not p.str(row.name, label .. ".name") then
+        return p.fail(label .. " has an invalid keepsakeKey")
+    end
+    if row.icon ~= nil and not iconKey(row.icon, label .. ".icon") then
+        return p.fail(label .. ".icon must be an identifier")
+    end
+    return row
+end
+
 local function place(value, doors, label)
     local record, recordError = p.obj(value, label)
     if not record then return nil, recordError end
@@ -214,7 +231,7 @@ local function qualifiers(value, doors, label)
         { "place", function(item, path) return place(item, doors, path) end },
         { "hiddenGod", function(item, path) return namedKey(item, "source", path) end },
         { "phialTrait", function(item, path) return namedKey(item, "traitKey", path) end },
-        { "keepsake", function(item, path) return namedKey(item, "keepsakeKey", path) end },
+        { "keepsake", function(item, path) return keepsake(item, path) end },
         { "result", function(item, path) return subject(item, doors, path) end },
         { "rewards", function(item, path) return shownRewards(item, doors, path) end },
     }
@@ -308,10 +325,12 @@ local function eachSubject(rows, visit)
         local details = row.qualifiers
         if details.result ~= nil then visit(details.result) end
         for _, reward in ipairs(details.rewards or {}) do visit(reward) end
+        if details.keepsake ~= nil then visit(details.keepsake) end
     end
 end
 
--- The icon table holds exactly the icons the room and Hub guide subjects name.
+-- The icon table holds exactly the icons the room and Hub guides name: their
+-- subjects' and each rack row's keepsake's.
 function guide.checkIcons(icons, occurrences, label)
     local named = {}
     local missing
