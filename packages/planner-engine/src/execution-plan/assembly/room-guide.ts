@@ -14,17 +14,15 @@ import type {
   CanonicalBatch,
   CanonicalHubDecision,
 } from '../../simulation/materialization';
-import type {
-  ExecutionGuideQualifiers,
-  ExecutionGuideSubject,
-  ExecutionGuideRow,
-  ExecutionTimelineTransaction,
+import {
+  EXECUTION_GUIDE_EXIT_KEY,
+  type ExecutionGuideQualifiers,
+  type ExecutionGuideSubject,
+  type ExecutionGuideRow,
+  type ExecutionTimelineTransaction,
 } from '../model';
 import { completeFrontier } from './support';
 import { ExecutionCompilerError as CompilerError } from '../assembler-errors';
-
-/** The key of the room's door choice, which follows every action row. */
-export const ROOM_GUIDE_EXIT_KEY = JSON.stringify(['chooseExit']);
 
 const named = (
   declaration: { readonly label: string; readonly shortLabel?: string } | undefined,
@@ -176,7 +174,7 @@ export function assembleExecutionRoomGuide(
   });
   if (phrases.exit !== undefined)
     rows.push(
-      guideRow(catalog, ROOM_GUIDE_EXIT_KEY, phrases.exit, `${room.gameName} exit`, undefined),
+      guideRow(catalog, EXECUTION_GUIDE_EXIT_KEY, phrases.exit, `${room.gameName} exit`, undefined),
     );
   return Object.freeze(rows);
 }

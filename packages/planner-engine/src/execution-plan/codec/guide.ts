@@ -1,11 +1,12 @@
 import { CHALLENGE_SWITCH_KINDS } from '../../catalog-schema';
-import type {
-  ExecutionGuideOrigin,
-  ExecutionGuidePlace,
-  ExecutionGuideQualifiers,
-  ExecutionGuideRow,
-  ExecutionGuideSubject,
-  ExecutionGuideVerb,
+import {
+  EXECUTION_GUIDE_EXIT_KEY,
+  type ExecutionGuideOrigin,
+  type ExecutionGuidePlace,
+  type ExecutionGuideQualifiers,
+  type ExecutionGuideRow,
+  type ExecutionGuideSubject,
+  type ExecutionGuideVerb,
 } from '../model';
 import {
   MAX_OWNER_STRING,
@@ -44,6 +45,39 @@ const GUIDE_OBJECTS = [
   'purgingPool',
   'challengeSwitch',
 ] as const;
+type GuideObject = (typeof GUIDE_OBJECTS)[number];
+
+/** The subjects each verb acts on, from the action inventory; `objects` bounds an object subject. */
+const GUIDE_VERB_SUBJECTS: Readonly<
+  Record<
+    ExecutionGuideVerb,
+    {
+      readonly kinds: readonly ExecutionGuideSubject['kind'][];
+      readonly objects?: readonly GuideObject[];
+    }
+  >
+> = {
+  collect: { kinds: ['reward', 'requiredDrop', 'shopItem'] },
+  buy: { kinds: ['shopItem', 'reward'] },
+  rush: { kinds: ['reward'] },
+  sell: { kinds: ['trait'] },
+  talkTo: { kinds: ['npc'] },
+  use: { kinds: ['object'], objects: ['fountain', 'keepsakeRack', 'challengeSwitch'] },
+  // A Fields cage is unlocked by its reward.
+  unlock: { kinds: ['door', 'reward'] },
+  reroll: { kinds: ['reward', 'object'], objects: ['stygianWell', 'purgingPool'] },
+  choose: { kinds: ['door', 'reward'] },
+  goldify: { kinds: ['reward', 'shopItem'] },
+  transform: { kinds: ['reward'] },
+};
+
+/** Whether a verb may act on a subject, as the inventory pairs them. */
+function verbActsOn(verb: ExecutionGuideVerb, subject: ExecutionGuideSubject): boolean {
+  const allowed = GUIDE_VERB_SUBJECTS[verb];
+  if (!allowed.kinds.includes(subject.kind)) return false;
+  return subject.kind !== 'object' || allowed.objects?.includes(subject.object) === true;
+}
+
 const GUIDE_ORIGINS = [
   'trait',
   'echo',
@@ -291,10 +325,15 @@ export function guideRows(
           : stringValue(record.transactionOwner, `${rowLabel}.transactionOwner`, MAX_OWNER_STRING);
       if (transactionOwner !== undefined && !context.transactionOwners.has(transactionOwner))
         fail(`${rowLabel}.transactionOwner must name one occurrence transaction`);
+      const verb = oneOf<ExecutionGuideVerb>(record.verb, GUIDE_VERBS, `${rowLabel}.verb`);
+      const subject = guideSubject(record.subject, context.hubSlotKeys, `${rowLabel}.subject`);
+      if (!verbActsOn(verb, subject)) fail(`${rowLabel}.subject is not one ${verb} acts on`);
+      if (key === EXECUTION_GUIDE_EXIT_KEY && (verb !== 'choose' || subject.kind !== 'door'))
+        fail(`${rowLabel} must choose a door`);
       return Object.freeze({
         key,
-        verb: oneOf<ExecutionGuideVerb>(record.verb, GUIDE_VERBS, `${rowLabel}.verb`),
-        subject: guideSubject(record.subject, context.hubSlotKeys, `${rowLabel}.subject`),
+        verb,
+        subject,
         qualifiers: guideQualifiers(
           record.qualifiers,
           context.hubSlotKeys,

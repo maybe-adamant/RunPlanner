@@ -2209,6 +2209,32 @@ describe('execution-plan compiler and codec', () => {
       (row) => void (row.subject = { kind: 'object', object: 'challengeSwitch', name: 'Switch' }),
     );
     rejects((row) => void (row.description = { kind: 'interactIncomingReward' }));
+    // Each verb acts only on the subjects the inventory pairs it with.
+    rejects((row) => void (row.verb = 'sell'));
+    rejects(
+      (row) =>
+        void Object.assign(row, {
+          verb: 'use',
+          subject: { kind: 'object', object: 'stygianWell', name: 'Well' },
+        }),
+    );
+    rejects(
+      (row) =>
+        void Object.assign(row, {
+          verb: 'reroll',
+          subject: { kind: 'object', object: 'fountain', name: 'Fountain' },
+        }),
+    );
+
+    const exit = occurrence.roomGuide.find((row) => row.key === JSON.stringify(['chooseExit']));
+    if (exit === undefined) throw new Error('fixture lacks a door choice');
+    const choice = { ...exit };
+    exit.verb = 'unlock';
+    refreshWireFingerprint(wire);
+    expect(() => decodeExecutionPlan(wire)).toThrow(/must choose a door/);
+    exit.verb = choice.verb;
+    refreshWireFingerprint(wire);
+    expect(() => decodeExecutionPlan(wire)).not.toThrow();
   });
 
   it('reaches a complete Surface automatic and scheduled-acquisition lifecycle', () => {

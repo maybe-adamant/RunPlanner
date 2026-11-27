@@ -1220,6 +1220,9 @@ export interface ExecutionGuideQualifiers {
   readonly result?: ExecutionGuideSubject;
 }
 
+/** The key of a room guide's door choice, which follows every action row. */
+export const EXECUTION_GUIDE_EXIT_KEY = JSON.stringify(['chooseExit']);
+
 /**
  * One display-ordered room or Hub action, or a door choice, told as a verb,
  * its subject and qualifiers; optionally joined to its exact transaction.
