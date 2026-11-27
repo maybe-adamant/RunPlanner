@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
+import { loadSurfaceNProject } from '@run-planner/test-fixtures/surface';
 
-import { createBiomeAddress, createOccurrenceAddress } from '../../src/authored-project';
+import {
+  applyProjectCommand,
+  createBiomeAddress,
+  createOccurrenceAddress,
+} from '../../src/authored-project';
 import type { RoomActionReference } from '../../src/authored-project/model';
 import {
   hubActionPhrasesForProjectEvaluationAssembly,
@@ -14,6 +19,7 @@ import {
 } from '../../src/simulation';
 import { candidateBiome } from '../../src/simulation/candidates/evaluated-biome';
 import { executionFixtures } from '../execution-plan/support/execution-fixtures';
+import { withArcana } from '../support/rerolls';
 
 interface PhrasedRow {
   readonly gameName: string;
@@ -266,6 +272,42 @@ describe('room action phrases', () => {
 });
 
 describe('Hub action phrases', () => {
+  it('names nothing a Hub door showed once an earlier press on it is unset', () => {
+    const hub = { kind: 'hubDecision', routeKey: 'Surface', biomeKey: 'N', hubKey: 'hub' } as const;
+    const unvisited = applyProjectCommand(
+      withArcana(loadSurfaceNProject(), ['DoorReroll']),
+      catalog,
+      { kind: 'ResetHubVisits', hub },
+    );
+    const pressed = applyProjectCommand(unvisited, catalog, {
+      kind: 'InsertHubReroll',
+      hub,
+      hubSlotKey: 'combat05',
+      reward: { rewardType: 'MaxHealthDrop' },
+      index: 0,
+    });
+    // An unset press before the set one: the set press no longer knows what it saw.
+    const unset = applyProjectCommand(pressed, catalog, {
+      kind: 'InsertHubReroll',
+      hub,
+      hubSlotKey: 'combat05',
+      index: 0,
+    });
+    const place = { kind: 'hubSlot', hubSlotKey: 'combat05' } as const;
+    expect(
+      hubActionPhrasesForProjectEvaluationAssembly(
+        catalog,
+        simulateProjectAssembly(catalog, unset),
+        hub,
+      )
+        ?.map((each) => each.phrase)
+        .filter((phrase) => phrase.verb === 'reroll'),
+    ).toEqual([
+      { verb: 'reroll', subject: reward('HermesUpgrade'), qualifiers: { place } },
+      { verb: 'reroll', qualifiers: { place, result: reward('MaxHealthDrop') } },
+    ]);
+  });
+
   it('tells the Hub fountain and visits in stay order', () => {
     const { fixtureCatalog, project, assembly } = fixture('surface-n-phial-intermediate-fountain');
     const biome = candidateBiome(assembly.evaluation, project.route.routeKey, 'N')!;

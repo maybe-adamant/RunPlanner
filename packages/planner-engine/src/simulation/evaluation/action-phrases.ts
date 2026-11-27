@@ -409,8 +409,9 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
     return phrase(verb, shown.subject, boosted ? { ...all, quality: 'boosted' } : all);
   };
 
-  // A reroll names what its target showed before it: the first draw, then each earlier press.
-  const shownBefore = new Map<string, ResolvedRewardOffer>();
+  // A reroll names what its target showed before it: the first draw, then each earlier
+  // press; nothing once an earlier press on it is unset.
+  const shownBefore = new Map<string, ResolvedRewardOffer | null>();
   const rerollPhrase = (reference: Extract<RoomActionReference, { kind: 'reroll' }>) => {
     const press = room.rerollPresses?.get(reference.rerollId);
     const target = press?.target ?? reference.target;
@@ -449,8 +450,8 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
       }
     }
     const targetKey = JSON.stringify(target);
-    const seen = shownBefore.get(targetKey) ?? first;
-    if (press?.result !== undefined) shownBefore.set(targetKey, press.result);
+    const seen = shownBefore.has(targetKey) ? (shownBefore.get(targetKey) ?? undefined) : first;
+    shownBefore.set(targetKey, press?.result ?? null);
     return phrase(
       roomActionVerb(reference),
       seen === undefined ? undefined : resultSubject(catalog, seen),
@@ -724,13 +725,17 @@ export function hubActionPhrases(
   catalog: Catalog,
   hub: CanonicalHubDecision,
 ): readonly HubActionPhrase[] {
-  const shown = new Map<string, ResolvedRewardOffer>();
+  // As in a room: nothing once an earlier press on the slot is unset.
+  const shown = new Map<string, ResolvedRewardOffer | null>();
   const reroll = (press: CanonicalHubDecision['rerolls'][number]): HubActionPhrase => {
     const incoming = hub.board.targets.find((target) => target.hubSlotKey === press.hubSlotKey)
       ?.room.incomingReward;
-    const seen =
-      shown.get(press.hubSlotKey) ?? (incoming === undefined ? undefined : firstDraw(incoming));
-    if (press.reward !== undefined) shown.set(press.hubSlotKey, press.reward);
+    const seen = shown.has(press.hubSlotKey)
+      ? (shown.get(press.hubSlotKey) ?? undefined)
+      : incoming === undefined
+        ? undefined
+        : firstDraw(incoming);
+    shown.set(press.hubSlotKey, press.reward ?? null);
     return frozen({
       owner: press.origin,
       phrase: phrase('reroll', seen === undefined ? undefined : resultSubject(catalog, seen), {
