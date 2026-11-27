@@ -1,5 +1,7 @@
 import type {
   ExecutionDoorTarget,
+  ExecutionGuideIcons,
+  ExecutionGuideSubject,
   ExecutionOccurrence,
   ExecutionResourcePolicy,
   ExecutionStartState,
@@ -11,6 +13,36 @@ export interface ExecutionGraphDocument {
   readonly occurrences: readonly ExecutionOccurrence[];
   readonly resources: ExecutionResourcePolicy;
   readonly startState?: ExecutionStartState;
+  readonly guideIcons: ExecutionGuideIcons;
+}
+
+/** Every subject the room and Hub guides name, nested door choice and result subjects included. */
+export function executionGuideSubjects(
+  occurrences: readonly ExecutionOccurrence[],
+): readonly ExecutionGuideSubject[] {
+  return occurrences.flatMap((occurrence) =>
+    [...occurrence.roomGuide, ...(occurrence.overview.hub?.guide ?? [])].flatMap((row) => [
+      row.subject,
+      ...(row.qualifiers.result === undefined ? [] : [row.qualifiers.result]),
+      ...(row.qualifiers.rewards ?? []),
+    ]),
+  );
+}
+
+/** The icon table holds exactly the icons the guide subjects name. */
+function validateGuideIcons(
+  graph: ExecutionGraphDocument,
+  invalid: (detail: string) => never,
+): void {
+  const named = new Set<string>();
+  for (const subject of executionGuideSubjects(graph.occurrences)) {
+    if (!('icon' in subject) || subject.icon === undefined) continue;
+    if (!Object.hasOwn(graph.guideIcons, subject.icon))
+      invalid(`guide icon ${subject.icon} is not in guideIcons`);
+    named.add(subject.icon);
+  }
+  for (const key of Object.keys(graph.guideIcons))
+    if (!named.has(key)) invalid(`guideIcons.${key} is named by no guide subject`);
 }
 
 /**
@@ -67,6 +99,7 @@ export function validateExecutionGraph(
 ): void {
   const occurrences = new Map(graph.occurrences.map((entry) => [entry.id, entry]));
   if (occurrences.size !== graph.occurrences.length) invalid('occurrences must have unique IDs');
+  validateGuideIcons(graph, invalid);
 
   const selected = new Set(graph.selectedOccurrenceIds);
   if (selected.size !== graph.selectedOccurrenceIds.length)

@@ -2113,7 +2113,8 @@ export interface GuideIcon {
 /**
  * The icon of every subject the room guide can name, by family and key; `null`
  * where the guide shows the subject without one. A reward with a god names the
- * god's reward type.
+ * god's reward type. A texture's last path segment names one icon, since the
+ * execution plan keys its icons by it.
  */
 export interface GuideIconCatalog {
   readonly rewardTypes: Readonly<Record<string, GuideIcon | null>>;

@@ -509,7 +509,7 @@ local function refreshFingerprint(plan)
         startingKeepsake = plan.startingKeepsake, extent = plan.extent,
         selectedOccurrenceIds = plan.selectedOccurrenceIds, resources = plan.resources,
         rewardStoreComparison = plan.rewardStoreComparison, olympusAetos = plan.olympusAetos,
-        occurrences = plan.occurrences,
+        guideIcons = plan.guideIcons, occurrences = plan.occurrences,
     })
 end
 
@@ -641,6 +641,7 @@ local function minimalPlan(transactions)
         extent = { kind = "configuredPrefix", biomeKeys = { "F" }, terminalBiomeKey = "F" },
         selectedOccurrenceIds = { "opening" },
         rewardStoreComparison = { { name = "RunProgress", rewardTypes = { "Boon" } } },
+        guideIcons = {},
         resources = { occurrences = { {
             occurrenceId = "opening",
             pointDispositions = {
@@ -2523,7 +2524,8 @@ function TestProtocol.testRequiredRewardDropIsClosedAndMatchesItsGuideRow()
     lu.assertEquals(occurrence.overview.requiredReward,
         { consumableKey = "MixerFBossDrop", resourceKey = "MixerFBoss", amount = 1 })
     lu.assertEquals(row.verb, "collect")
-    lu.assertEquals(row.subject, { kind = "requiredDrop", dropKey = "MixerFBossDrop", name = "Cinder" })
+    lu.assertEquals(row.subject,
+        { kind = "requiredDrop", dropKey = "MixerFBossDrop", name = "Cinder", icon = "MixerFBoss" })
     for _, edit in ipairs({
         function(drop) drop.amount = 0 end,
         function(drop) drop.amount = 1.5 end,
@@ -2554,13 +2556,40 @@ function TestProtocol.testDoorChoicesCarryTheRewardsTheyShow()
     local decoded, errorMessage = protocol.decode(decode("surface-n"))
     lu.assertNotNil(decoded, errorMessage)
     lu.assertEquals(exitOf(decoded).qualifiers.rewards,
-        { { kind = "reward", rewardType = "Boon", source = "AresUpgrade", name = "Ares" } })
+        { { kind = "reward", rewardType = "Boon", source = "AresUpgrade", name = "Ares", icon = "AresIconSpin0032" } })
     for _, rewards in ipairs({ "[]", '[{"kind":"door","index":1}]' }) do
         local rejected, rejectedError = decodeEdited("surface-n", function(plan)
             exitOf(plan).qualifiers.rewards = assert(json.decode(rewards))
         end)
         lu.assertNil(rejected)
         lu.assertStrContains(rejectedError, "must name one or more rewards")
+    end
+end
+
+-- A guide subject names its icon by key in the plan's table, which holds exactly the named icons.
+function TestProtocol.testGuideSubjectsNameTheirIconsFromThePlanTable()
+    local function exitOf(plan)
+        for _, row in ipairs(occurrenceOf(plan, "surface-n-opening").roomGuide) do
+            if row.key == '["chooseExit"]' then return row end
+        end
+    end
+    local decoded, errorMessage = protocol.decode(decode("surface-n"))
+    lu.assertNotNil(decoded, errorMessage)
+    lu.assertEquals(exitOf(decoded).qualifiers.rewards[1].icon, "AresIconSpin0032")
+    lu.assertEquals(decoded.guideIcons.AresIconSpin0032,
+        { texture = "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032", visibleHeight = 84 })
+    for _, case in ipairs({
+        { function(plan) exitOf(plan).qualifiers.rewards[1].icon = "Missing" end, "guide icon Missing is not in" },
+        { function(plan) exitOf(plan).qualifiers.rewards[1].icon = "Ares Icon" end, "must be an identifier" },
+        { function(plan)
+            plan.guideIcons.Unused = assert(json.decode('{"texture":"GUI\\\\Unused","visibleHeight":1}'))
+        end, "guideIcons.Unused is named by no guide subject" },
+        { function(plan) plan.guideIcons.AresIconSpin0032.texture = "Ares.png" end, "must be a GUI texture path" },
+        { function(plan) plan.guideIcons.AresIconSpin0032.visibleHeight = 0 end, "visibleHeight" },
+    }) do
+        local rejected, rejectedError = decodeEdited("surface-n", case[1])
+        lu.assertNil(rejected)
+        lu.assertStrContains(rejectedError, case[2])
     end
 end
 

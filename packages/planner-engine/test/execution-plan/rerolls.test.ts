@@ -196,7 +196,16 @@ describe('reroll publication', () => {
       key: visit(1),
       verb: 'choose',
       subject: { kind: 'door', hubSlotKey: 'combat05' },
-      qualifiers: { rewards: [{ kind: 'reward', rewardType: 'HermesUpgrade', name: 'Hermes' }] },
+      qualifiers: {
+        rewards: [
+          {
+            kind: 'reward',
+            rewardType: 'HermesUpgrade',
+            name: 'Hermes',
+            icon: 'HermesIconSpin0032',
+          },
+        ],
+      },
     });
     expect(decodeExecutionPlan(JSON.parse(encodeExecutionPlan(plan)))).toEqual(plan);
   });
@@ -530,12 +539,17 @@ describe('Well and Pool roll publication', () => {
     }));
     expect(guide).toContainEqual({
       verb: 'reroll',
-      subject: { kind: 'object', object: 'stygianWell', name: 'Well' },
+      subject: { kind: 'object', object: 'stygianWell', name: 'Well', icon: 'cauldron_well' },
       qualifiers: { roll: 2 },
     });
     expect(guide).toContainEqual({
       verb: 'reroll',
-      subject: { kind: 'object', object: 'purgingPool', name: 'Pool' },
+      subject: {
+        kind: 'object',
+        object: 'purgingPool',
+        name: 'Pool',
+        icon: 'cauldron_selltrait',
+      },
       qualifiers: { roll: 2 },
     });
     expect(guide).toContainEqual(
@@ -547,7 +561,12 @@ describe('Well and Pool roll publication', () => {
     );
     expect(guide).toContainEqual({
       verb: 'sell',
-      subject: { kind: 'trait', traitKey: 'HeraCastBoon', name: 'Engagement Ring' },
+      subject: {
+        kind: 'trait',
+        traitKey: 'HeraCastBoon',
+        name: 'Engagement Ring',
+        icon: 'Hera_29',
+      },
       qualifiers: { slot: 2, roll: 2 },
     });
     expect(decodeExecutionPlan(JSON.parse(encodeExecutionPlan(plan)))).toEqual(plan);

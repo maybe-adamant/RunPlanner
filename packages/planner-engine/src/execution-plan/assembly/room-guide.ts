@@ -1,6 +1,11 @@
 import { semanticAddressKey } from '../../authored-project/addresses';
 import { roomActionKey } from '../../authored-project/room-actions/key';
-import { STYGIAN_WELL_SHOP_PROFILE_KEY, type Catalog } from '../../catalog-schema';
+import {
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+  type Catalog,
+  type GuideIcon,
+  type GuideIconCatalog,
+} from '../../catalog-schema';
 import {
   hubActionPhrases,
   localVisitPhrases,
@@ -18,6 +23,7 @@ import type {
 } from '../../simulation/materialization';
 import {
   EXECUTION_GUIDE_EXIT_KEY,
+  type ExecutionGuideIcons,
   type ExecutionGuideQualifiers,
   type ExecutionGuideSubject,
   type ExecutionGuideRow,
@@ -30,7 +36,36 @@ const named = (
   declaration: { readonly label: string; readonly shortLabel?: string } | undefined,
 ) => (declaration === undefined ? undefined : (declaration.shortLabel ?? declaration.label));
 
-/** A subject as the wire carries it: its keys and, where the catalog names it, its short name. */
+/** The key the plan's icon table holds an icon under: its texture's last path segment. */
+function guideIconKey(icon: GuideIcon): string {
+  return icon.texture.slice(icon.texture.lastIndexOf('\\') + 1);
+}
+
+/**
+ * The plan's icon table: each icon its guide subjects name, once by key. The
+ * catalog keeps each texture's last segment to one icon.
+ */
+export function assembleExecutionGuideIcons(
+  catalog: Catalog,
+  usedKeys: ReadonlySet<string>,
+): ExecutionGuideIcons {
+  const icons = new Map<string, GuideIcon>();
+  for (const family of Object.values(
+    catalog.guideIcons,
+  ) as GuideIconCatalog[keyof GuideIconCatalog][])
+    for (const icon of Object.values(family))
+      if (icon !== null && usedKeys.has(guideIconKey(icon))) icons.set(guideIconKey(icon), icon);
+  return Object.freeze(
+    Object.fromEntries(
+      [...icons.keys()].sort().map((key) => {
+        const { texture, visibleHeight } = icons.get(key)!;
+        return [key, Object.freeze({ texture, visibleHeight })];
+      }),
+    ),
+  );
+}
+
+/** A subject as the wire carries it: its keys and, where the catalog names it, its short name and icon. */
 function guideSubject(
   catalog: Catalog,
   subject: ActionSubject,
@@ -41,16 +76,27 @@ function guideSubject(
       throw new CompilerError('executionCoverageMissing', `${where} names an undeclared subject`);
     return value;
   };
+  const icon = (value: GuideIcon | null | undefined): { readonly icon?: string } => {
+    if (value === undefined)
+      throw new CompilerError('executionCoverageMissing', `${where} names a subject without icon`);
+    return value === null ? {} : { icon: guideIconKey(value) };
+  };
+  const icons = catalog.guideIcons;
   switch (subject.kind) {
-    case 'reward':
+    case 'reward': {
+      // A boon, Trial or Hermes reward names its god, whose reward type holds the icon.
+      const rewardType = subject.source ?? subject.rewardType;
       return Object.freeze({
         ...subject,
-        name: name(named(catalog.rewards.rewardTypes.byKey[subject.source ?? subject.rewardType])),
+        name: name(named(catalog.rewards.rewardTypes.byKey[rewardType])),
+        ...icon(icons.rewardTypes[rewardType]),
       });
+    }
     case 'requiredDrop':
       return Object.freeze({
         ...subject,
         name: name(named(catalog.requiredRewardDrops.byKey[subject.dropKey])),
+        ...icon(icons.requiredRewardDrops[subject.dropKey]),
       });
     case 'shopItem':
       return Object.freeze({
@@ -62,26 +108,35 @@ function guideSubject(
               .find((option) => option.key === subject.itemKey),
           ),
         ),
+        ...icon(icons.stygianWellItems[subject.itemKey]),
       });
     case 'trait':
       return Object.freeze({
         ...subject,
         name: name(named(catalog.traits.byKey[subject.traitKey])),
+        ...icon(icons.sellableTraits[subject.traitKey]),
       });
     case 'npc':
-      return Object.freeze({ ...subject, name: name(named(catalog.npcs.byKey[subject.npcKey])) });
-    case 'object':
       return Object.freeze({
         ...subject,
-        name: name(
-          named(
-            subject.object === 'challengeSwitch'
-              ? subject.switchKind === undefined
-                ? undefined
-                : catalog.challengeSwitches.kinds.byKey[subject.switchKind]
-              : catalog.roomObjects.byKey[subject.object],
+        name: name(named(catalog.npcs.byKey[subject.npcKey])),
+        ...icon(icons.npcs[subject.npcKey]),
+      });
+    case 'object':
+      if (subject.object === 'challengeSwitch') {
+        const kind = subject.switchKind;
+        return Object.freeze({
+          ...subject,
+          name: name(
+            named(kind === undefined ? undefined : catalog.challengeSwitches.kinds.byKey[kind]),
           ),
-        ),
+          ...icon(kind === undefined ? undefined : icons.challengeSwitchKinds[kind]),
+        });
+      }
+      return Object.freeze({
+        ...subject,
+        name: name(named(catalog.roomObjects.byKey[subject.object])),
+        ...icon(icons.roomObjects[subject.object]),
       });
     case 'door':
       if ('index' in subject) return Object.freeze({ kind: 'door', index: subject.index });

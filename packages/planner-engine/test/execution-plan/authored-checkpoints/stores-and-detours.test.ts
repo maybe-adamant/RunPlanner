@@ -290,7 +290,12 @@ it('exports the selected Zagreus Contract return and acquired Preboss Contract i
   ).toEqual([
     {
       verb: 'collect',
-      subject: { kind: 'requiredDrop', dropKey: gems.consumableKey, name: 'Gemstones' },
+      subject: {
+        kind: 'requiredDrop',
+        dropKey: gems.consumableKey,
+        name: 'Gemstones',
+        icon: 'GemPoints',
+      },
     },
   ]);
   expect(published.occurrences.find((room) => room.id === returned)).toMatchObject({

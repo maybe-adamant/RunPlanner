@@ -547,6 +547,7 @@ function refreshWireFingerprint(wire: Record<string, unknown>): void {
     selectedOccurrenceIds: expanded.selectedOccurrenceIds,
     resources: expanded.resources,
     rewardStoreComparison: expanded.rewardStoreComparison,
+    guideIcons: expanded.guideIcons,
     occurrences: expanded.occurrences,
   });
 }
@@ -1634,8 +1635,8 @@ describe('execution-plan compiler and codec', () => {
         (boss) => boss.roomGuide.find((row) => row.subject.kind === 'requiredDrop')?.subject,
       ),
     ).toEqual([
-      { kind: 'requiredDrop', dropKey: cinder.consumableKey, name: 'Cinder' },
-      { kind: 'requiredDrop', dropKey: pearl.consumableKey, name: 'Pearl' },
+      { kind: 'requiredDrop', dropKey: cinder.consumableKey, name: 'Cinder', icon: 'MixerFBoss' },
+      { kind: 'requiredDrop', dropKey: pearl.consumableKey, name: 'Pearl', icon: 'MixerGBoss' },
     ]);
     expect(
       bosses.every((boss) =>
@@ -2254,6 +2255,66 @@ describe('execution-plan compiler and codec', () => {
     expect(() => decodeExecutionPlan(wire)).not.toThrow();
   });
 
+  it('carries each guide icon once, in the table its subjects name it from', () => {
+    const plan = decodeExecutionPlan(fOpeningFixture);
+    const subjects = plan.occurrences.flatMap((occurrence) =>
+      occurrence.roomGuide.flatMap((row) => [row.subject, ...(row.qualifiers.rewards ?? [])]),
+    );
+    const named = new Set(
+      subjects.flatMap((subject) =>
+        'icon' in subject && subject.icon !== undefined ? [subject.icon] : [],
+      ),
+    );
+    expect(Object.keys(plan.guideIcons).sort()).toEqual([...named].sort());
+    // A boon names its god's icon.
+    const zeus = subjects.find(
+      (subject) => subject.kind === 'reward' && subject.source === 'ZeusUpgrade',
+    );
+    expect(zeus).toMatchObject({ icon: 'ZeusIconSpin0032' });
+    expect(plan.guideIcons.ZeusIconSpin0032).toEqual(catalog.guideIcons.rewardTypes.ZeusUpgrade);
+    // A subject the catalog shows without an icon names none.
+    const fountain = decodeExecutionPlan(surfaceNFixture)
+      .occurrences.flatMap((occurrence) => occurrence.overview.hub?.guide ?? [])
+      .find((row) => row.subject.kind === 'object' && row.subject.object === 'fountain');
+    expect(fountain?.subject).toEqual({ kind: 'object', object: 'fountain', name: 'Fountain' });
+
+    interface IconWire {
+      guideIcons?: Record<string, { texture: string; visibleHeight: number }>;
+      occurrences: { roomGuide: { subject: Record<string, unknown> }[] }[];
+      [key: string]: unknown;
+    }
+    const rejects = (edit: (wire: IconWire) => void, message: RegExp) => {
+      const wire = JSON.parse(JSON.stringify(fOpeningFixture)) as IconWire;
+      edit(wire);
+      refreshWireFingerprint(wire);
+      expect(() => decodeExecutionPlan(wire)).toThrow(message);
+    };
+    const zeusRow = (wire: IconWire) =>
+      wire.occurrences
+        .flatMap((occurrence) => occurrence.roomGuide)
+        .find((row) => row.subject.source === 'ZeusUpgrade')!;
+    rejects(
+      (wire) => void (zeusRow(wire).subject.icon = 'Missing'),
+      /guide icon Missing is not in guideIcons/,
+    );
+    rejects(
+      (wire) => void (zeusRow(wire).subject.icon = 'Zeus Icon'),
+      /icon must be an identifier/,
+    );
+    rejects(
+      (wire) => void (wire.guideIcons!.Unused = { texture: 'GUI\\Unused', visibleHeight: 1 }),
+      /guideIcons\.Unused is named by no guide subject/,
+    );
+    rejects(
+      (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.texture = 'Zeus.png'),
+      /texture must be a GUI texture path/,
+    );
+    rejects(
+      (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.visibleHeight = 0),
+      /visibleHeight must be an integer >= 1/,
+    );
+  });
+
   it('reaches a complete Surface automatic and scheduled-acquisition lifecycle', () => {
     const { plan } = planFor(loadSurfaceScheduledLifecycleCheckpoint());
     expect(plan.extent.biomeKeys).toEqual(['N', 'O', 'P', 'Q']);
@@ -2631,9 +2692,12 @@ describe('execution-plan compiler and codec', () => {
       resources: {
         occurrences: [{ ...sourceResource, occurrenceId: 'surface-opening' }],
       },
+      // The borrowed room guides nothing, so the plan names no icon.
+      guideIcons: {},
       occurrences: [
         {
           ...surfaceOccurrence,
+          roomGuide: [],
           id: 'surface-opening',
           biomeKey: 'N',
           gameName: 'N_Intro',

@@ -2,7 +2,7 @@
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
   "schemaVersion": 104,
-  "schemaRevision": 7,
+  "schemaRevision": 8,
   "projectId": "golden-fg",
   "routeKey": "Underworld",
   "startingLoadout": {
@@ -206,6 +206,26 @@
       "rewardTypes": ["Boon", "StackUpgradeTriple", "TalentBigDrop", "WeaponUpgrade"]
     }
   ],
+  "guideIcons": {
+    "ApolloIconSpin0032": {
+      "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
+      "visibleHeight": 90
+    },
+    "MaxHealthDrop_Preview": {
+      "texture": "Items\\Loot\\MaxHealthDrop_Preview",
+      "visibleHeight": 178
+    },
+    "MetaCardPointsCommon": {
+      "texture": "Items\\Resources\\Common\\MetaCardPointsCommon",
+      "visibleHeight": 162
+    },
+    "MetaCurrency": { "texture": "Items\\Resources\\Common\\MetaCurrency", "visibleHeight": 170 },
+    "StackUpgrade": { "texture": "Items\\Loot\\StackUpgrade", "visibleHeight": 130 },
+    "ZeusIconSpin0032": {
+      "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
+      "visibleHeight": 81
+    }
+  },
   "occurrences": [
     {
       "id": "golden-f-start",
@@ -287,7 +307,8 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ApolloUpgrade",
-            "name": "Apollo"
+            "name": "Apollo",
+            "icon": "ApolloIconSpin0032"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-start\\\"]\",\"source\"]"
@@ -297,7 +318,14 @@
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" }]
+            "rewards": [
+              {
+                "kind": "reward",
+                "rewardType": "MetaCurrencyDrop",
+                "name": "Bones",
+                "icon": "MetaCurrency"
+              }
+            ]
           }
         }
       ],
@@ -632,7 +660,12 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
+          "subject": {
+            "kind": "reward",
+            "rewardType": "MetaCurrencyDrop",
+            "name": "Bones",
+            "icon": "MetaCurrency"
+          },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b1-e1\\\"]\",\"self\"]"
         },
@@ -642,7 +675,13 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade", "name": "Zeus" }
+              {
+                "kind": "reward",
+                "rewardType": "Boon",
+                "source": "ZeusUpgrade",
+                "name": "Zeus",
+                "icon": "ZeusIconSpin0032"
+              }
             ]
           }
         }
@@ -815,7 +854,8 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ZeusUpgrade",
-            "name": "Zeus"
+            "name": "Zeus",
+            "icon": "ZeusIconSpin0032"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b2-e1\\\"]\",\"source\"]"
@@ -825,7 +865,14 @@
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" }]
+            "rewards": [
+              {
+                "kind": "reward",
+                "rewardType": "MaxHealthDrop",
+                "name": "Max Health",
+                "icon": "MaxHealthDrop_Preview"
+              }
+            ]
           }
         }
       ],
@@ -1036,7 +1083,12 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+          "subject": {
+            "kind": "reward",
+            "rewardType": "MaxHealthDrop",
+            "name": "Max Health",
+            "icon": "MaxHealthDrop_Preview"
+          },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b3-e1\\\"]\",\"self\"]"
         },
@@ -1045,7 +1097,14 @@
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }]
+            "rewards": [
+              {
+                "kind": "reward",
+                "rewardType": "StackUpgrade",
+                "name": "Pom",
+                "icon": "StackUpgrade"
+              }
+            ]
           }
         }
       ],
@@ -1222,7 +1281,12 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" },
+          "subject": {
+            "kind": "reward",
+            "rewardType": "StackUpgrade",
+            "name": "Pom",
+            "icon": "StackUpgrade"
+          },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b4-e1\\\"]\",\"self\"]"
         },
@@ -1232,7 +1296,12 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
+              {
+                "kind": "reward",
+                "rewardType": "MetaCardPointsCommonDrop",
+                "name": "Ashes",
+                "icon": "MetaCardPointsCommon"
+              }
             ]
           }
         }
@@ -1432,7 +1501,8 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes"
+            "name": "Ashes",
+            "icon": "MetaCardPointsCommon"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b5-e1\\\"]\",\"self\"]"
@@ -1606,5 +1676,5 @@
       }
     }
   ],
-  "planFingerprint": "916d9654"
+  "planFingerprint": "2178626e"
 }

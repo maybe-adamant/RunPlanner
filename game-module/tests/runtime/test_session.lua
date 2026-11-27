@@ -63,6 +63,7 @@ local function fingerprintBody(plan)
         selectedOccurrenceIds = plan.selectedOccurrenceIds,
         resources = plan.resources,
         rewardStoreComparison = plan.rewardStoreComparison,
+        guideIcons = plan.guideIcons,
         occurrences = plan.occurrences,
     }
 end

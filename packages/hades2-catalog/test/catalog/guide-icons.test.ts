@@ -69,7 +69,7 @@ describe('room guide icons', () => {
     expect(rewardTypes.RoomMoneyTripleDrop).toEqual(rewardTypes.RoomMoneyDrop);
   });
 
-  it('refuses a named subject without an icon entry or with a malformed texture', () => {
+  it('refuses a named subject without an icon entry, with a malformed texture or a shared texture name', () => {
     const missing = cloneCatalogInput();
     const npcs: Record<string, GuideIcon | null> = { ...missing.guideIcons.npcs };
     delete npcs.Artemis;
@@ -90,5 +90,17 @@ describe('room guide icons', () => {
         },
       }),
     ).toThrow(/guideIcons\.npcs\.Artemis\.texture: must be a GUI texture path/);
+
+    const shared = cloneCatalogInput();
+    const zeus = shared.guideIcons.rewardTypes.ZeusUpgrade!;
+    expect(() =>
+      createCatalog({
+        ...shared,
+        guideIcons: {
+          ...shared.guideIcons,
+          npcs: { ...shared.guideIcons.npcs, Artemis: { ...zeus, visibleHeight: 1 } },
+        },
+      }),
+    ).toThrow(/guideIcons\.npcs\.Artemis: shares texture name ZeusIconSpin0032 with another icon/);
   });
 });

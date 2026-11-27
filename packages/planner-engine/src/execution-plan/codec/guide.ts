@@ -1,6 +1,7 @@
 import { CHALLENGE_SWITCH_KINDS } from '../../catalog-schema';
 import {
   EXECUTION_GUIDE_EXIT_KEY,
+  type ExecutionGuideIcons,
   type ExecutionGuideOrigin,
   type ExecutionGuidePlace,
   type ExecutionGuideQualifiers,
@@ -101,9 +102,11 @@ function guideSubject(
   const record = object(value, label);
   const kind = stringValue(record.kind, `${label}.kind`);
   const name = () => stringValue(record.name, `${label}.name`);
+  const icon = () =>
+    record.icon === undefined ? {} : { icon: guideIconKey(record.icon, `${label}.icon`) };
   switch (kind) {
     case 'reward':
-      exact(record, ['kind', 'rewardType', 'name'], ['source'], label);
+      exact(record, ['kind', 'rewardType', 'name'], ['source', 'icon'], label);
       return Object.freeze({
         kind,
         rewardType: stringValue(record.rewardType, `${label}.rewardType`),
@@ -111,37 +114,42 @@ function guideSubject(
           ? {}
           : { source: stringValue(record.source, `${label}.source`) }),
         name: name(),
+        ...icon(),
       });
     case 'requiredDrop':
-      exact(record, ['kind', 'dropKey', 'name'], [], label);
+      exact(record, ['kind', 'dropKey', 'name'], ['icon'], label);
       return Object.freeze({
         kind,
         dropKey: stringValue(record.dropKey, `${label}.dropKey`),
         name: name(),
+        ...icon(),
       });
     case 'shopItem':
-      exact(record, ['kind', 'itemKey', 'name'], [], label);
+      exact(record, ['kind', 'itemKey', 'name'], ['icon'], label);
       return Object.freeze({
         kind,
         itemKey: stringValue(record.itemKey, `${label}.itemKey`),
         name: name(),
+        ...icon(),
       });
     case 'trait':
-      exact(record, ['kind', 'traitKey', 'name'], [], label);
+      exact(record, ['kind', 'traitKey', 'name'], ['icon'], label);
       return Object.freeze({
         kind,
         traitKey: stringValue(record.traitKey, `${label}.traitKey`),
         name: name(),
+        ...icon(),
       });
     case 'npc':
-      exact(record, ['kind', 'npcKey', 'name'], [], label);
+      exact(record, ['kind', 'npcKey', 'name'], ['icon'], label);
       return Object.freeze({
         kind,
         npcKey: stringValue(record.npcKey, `${label}.npcKey`),
         name: name(),
+        ...icon(),
       });
     case 'object': {
-      exact(record, ['kind', 'object', 'name'], ['switchKind'], label);
+      exact(record, ['kind', 'object', 'name'], ['switchKind', 'icon'], label);
       const objectKey = oneOf<(typeof GUIDE_OBJECTS)[number]>(
         record.object,
         GUIDE_OBJECTS,
@@ -162,6 +170,7 @@ function guideSubject(
               ),
             }),
         name: name(),
+        ...icon(),
       });
     }
     case 'door':
@@ -195,6 +204,45 @@ function guideSubject(
     default:
       fail(`${label}.kind is unsupported`);
   }
+}
+
+// An icon key names a game icon token, so it is a bare identifier.
+const GUIDE_ICON_KEY = /^[A-Za-z0-9_]+$/;
+// A GUI package texture name: backslash-separated segments, without an extension.
+const GUIDE_ICON_TEXTURE = /^[A-Za-z0-9_]+(\\[A-Za-z0-9_]+)*$/;
+/** At most the plan's guide icon table holds; the catalog declares fewer textures. */
+const MAX_GUIDE_ICONS = 512;
+
+function guideIconKey(value: unknown, label: string): string {
+  const key = stringValue(value, label, 128);
+  if (!GUIDE_ICON_KEY.test(key)) fail(`${label} must be an identifier`);
+  return key;
+}
+
+/** The plan's icon table; that its subjects name exactly its keys is a reference check. */
+export function guideIcons(value: unknown, label: string): ExecutionGuideIcons {
+  const record = object(value, label);
+  const keys = Object.keys(record);
+  if (keys.length > MAX_GUIDE_ICONS) fail(`${label} must hold at most ${MAX_GUIDE_ICONS} icons`);
+  return Object.freeze(
+    Object.fromEntries(
+      keys.map((key) => {
+        const iconLabel = `${label}.${guideIconKey(key, `${label} key`)}`;
+        const icon = object(record[key], iconLabel);
+        exact(icon, ['texture', 'visibleHeight'], [], iconLabel);
+        const texture = stringValue(icon.texture, `${iconLabel}.texture`);
+        if (!GUIDE_ICON_TEXTURE.test(texture))
+          fail(`${iconLabel}.texture must be a GUI texture path`);
+        return [
+          key,
+          Object.freeze({
+            texture,
+            visibleHeight: integer(icon.visibleHeight, `${iconLabel}.visibleHeight`, 1),
+          }),
+        ];
+      }),
+    ),
+  );
 }
 
 function hubSlotKey(value: unknown, hubSlotKeys: ReadonlySet<string>, label: string): string {

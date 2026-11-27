@@ -35,6 +35,14 @@ local ORIGINS = { trait = true, echo = true, artificer = true, seaStar = true, n
 local NAMED_SUBJECTS = { reward = "rewardType", requiredDrop = "dropKey", shopItem = "itemKey",
     trait = "traitKey", npc = "npcKey" }
 
+-- An icon key names a game icon token, so it is a bare identifier.
+local function iconKey(value, label)
+    if not p.str(value, label, 128) or not value:match("^[A-Za-z0-9_]+$") then
+        return p.fail(label .. " must be an identifier")
+    end
+    return value
+end
+
 -- `doors` holds the slots a door subject may name: `hubSlotKeys` and `localSlotKeys`.
 local function subject(value, doors, label)
     local record, recordError = p.obj(value, label)
@@ -43,19 +51,25 @@ local function subject(value, doors, label)
     local keyField = type(kind) == "string" and NAMED_SUBJECTS[kind] or nil
     if keyField ~= nil then
         local row, rowError = p.exact(record, { "kind", keyField, "name" },
-            kind == "reward" and { "source" } or {}, label)
+            kind == "reward" and { "source", "icon" } or { "icon" }, label)
         if not row then return nil, rowError end
         if not p.str(row[keyField], label .. "." .. keyField) or not p.str(row.name, label .. ".name")
             or (row.source ~= nil and not p.str(row.source, label .. ".source")) then
             return p.fail(label .. " has an invalid " .. kind .. " subject")
         end
+        if row.icon ~= nil and not iconKey(row.icon, label .. ".icon") then
+            return p.fail(label .. ".icon must be an identifier")
+        end
         return row
     end
     if kind == "object" then
-        local row, rowError = p.exact(record, { "kind", "object", "name" }, { "switchKind" }, label)
+        local row, rowError = p.exact(record, { "kind", "object", "name" }, { "switchKind", "icon" }, label)
         if not row then return nil, rowError end
         if not p.one(row.object, OBJECTS, label .. ".object") or not p.str(row.name, label .. ".name") then
             return p.fail(label .. " has an invalid object subject")
+        end
+        if row.icon ~= nil and not iconKey(row.icon, label .. ".icon") then
+            return p.fail(label .. ".icon must be an identifier")
         end
         if (row.object == "challengeSwitch") ~= (row.switchKind ~= nil)
             or (row.switchKind ~= nil and not SWITCH_KINDS[row.switchKind]) then
@@ -254,6 +268,67 @@ function guide.rows(value, transactionOwners, doors, label)
         if qualifiersError then return nil, qualifiersError end
     end
     return rows
+end
+
+-- At most the plan's icon table holds; the catalog declares fewer textures.
+local MAX_ICONS = 512
+
+-- A GUI package texture name: backslash-separated segments, without an extension.
+local function texturePath(value)
+    return value:match("^[A-Za-z0-9_\\]+$") ~= nil and value:find("\\\\") == nil
+        and value:sub(1, 1) ~= "\\" and value:sub(-1) ~= "\\"
+end
+
+-- The plan's icon table: each icon its guide subjects name, once, by key: a GUI
+-- package texture path and the height of its visible part.
+function guide.icons(value, label)
+    local record, recordError = p.obj(value, label)
+    if not record then return nil, recordError end
+    local count = 0
+    for key, icon in pairs(record) do
+        count = count + 1
+        if count > MAX_ICONS then return p.fail(label .. " must hold at most " .. MAX_ICONS .. " icons") end
+        if not iconKey(key, label .. " key") then return p.fail(label .. " key must be an identifier") end
+        local iconLabel = label .. "." .. key
+        local row, rowError = p.exact(icon, { "texture", "visibleHeight" }, {}, iconLabel)
+        if not row then return nil, rowError end
+        if not p.str(row.texture, iconLabel .. ".texture") or not texturePath(row.texture) then
+            return p.fail(iconLabel .. ".texture must be a GUI texture path")
+        end
+        if not p.int(row.visibleHeight, iconLabel .. ".visibleHeight", 1) then
+            return p.fail(iconLabel .. ".visibleHeight must be a positive integer")
+        end
+    end
+    return record
+end
+
+local function eachSubject(rows, visit)
+    for _, row in ipairs(rows or {}) do
+        visit(row.subject)
+        local details = row.qualifiers
+        if details.result ~= nil then visit(details.result) end
+        for _, reward in ipairs(details.rewards or {}) do visit(reward) end
+    end
+end
+
+-- The icon table holds exactly the icons the room and Hub guide subjects name.
+function guide.checkIcons(icons, occurrences, label)
+    local named = {}
+    local missing
+    local function visit(item)
+        if item.icon == nil then return end
+        if icons[item.icon] == nil then missing = missing or item.icon end
+        named[item.icon] = true
+    end
+    for _, occurrence in ipairs(occurrences) do
+        eachSubject(occurrence.roomGuide, visit)
+        eachSubject(occurrence.overview.hub and occurrence.overview.hub.guide, visit)
+    end
+    if missing ~= nil then return p.fail("guide icon " .. missing .. " is not in " .. label) end
+    for key in pairs(icons) do
+        if not named[key] then return p.fail(label .. "." .. key .. " is named by no guide subject") end
+    end
+    return true
 end
 
 return guide

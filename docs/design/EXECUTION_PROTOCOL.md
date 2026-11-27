@@ -223,7 +223,15 @@ fountain, the Keepsake Rack, the Stygian Well, the Pool of Purging, or a
 challenge switch by its kind) or a door (the room's door by index, a Hub door
 by slot, an Ephyra side door by its side slot, or the Chaos or Contract
 continuation). A subject the catalog names also carries the catalog's short
-name, else its label. The qualifiers carry every other detail the planner
+name, else its label, and the key of its catalog icon where the catalog
+declares one; a subject the catalog shows without an icon, such as the
+fountain, names none. The engine resolves each subject to its icon: a boon,
+Trial or Hermes reward shows its god's, and a door choice's `rewards` and an
+action's `result` are subjects like any other. The plan carries one icon table,
+`guideIcons`, holding each icon its room and Hub guides name exactly once, by
+that key: the icon's texture in the always-loaded GUI package and the height
+of its visible part. The module keeps no icon or name table of its own. The
+qualifiers carry every other detail the planner
 knows: the inventory slot, a Well or Pool roll, a switch's outcome, a made
 pickup's origin, its place in the room (a cage, an optional reward, a wheel or
 wheel offer, a door, a door's cage, a Hub slot), the Trial side, Boosted

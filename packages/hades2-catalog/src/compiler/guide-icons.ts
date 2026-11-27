@@ -21,7 +21,7 @@ type GuideNamed = Pick<
 export function normalizeGuideIcons(raw: GuideIconCatalog, named: GuideNamed): GuideIconCatalog {
   const wellItems = named.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY];
   if (wellItems === undefined) fail('guideIcons.stygianWellItems', 'has no Stygian Well shop');
-  return Object.freeze({
+  const icons: GuideIconCatalog = Object.freeze({
     rewardTypes: family(
       raw.rewardTypes,
       named.rewards.rewardTypes.values.map((rewardType) => rewardType.gameName),
@@ -56,6 +56,21 @@ export function normalizeGuideIcons(raw: GuideIconCatalog, named: GuideNamed): G
       'guideIcons.challengeSwitchKinds',
     ),
   });
+  // The plan names an icon by its texture's last segment, so that segment names one icon.
+  const bySegment = new Map<string, GuideIcon>();
+  for (const [familyKey, byKey] of Object.entries(icons))
+    for (const [key, icon] of Object.entries(byKey as Readonly<Record<string, GuideIcon | null>>)) {
+      if (icon === null) continue;
+      const segment = icon.texture.slice(icon.texture.lastIndexOf('\\') + 1);
+      const held = bySegment.get(segment);
+      if (
+        held !== undefined &&
+        (held.texture !== icon.texture || held.visibleHeight !== icon.visibleHeight)
+      )
+        fail(`guideIcons.${familyKey}.${key}`, `shares texture name ${segment} with another icon`);
+      bySegment.set(segment, icon);
+    }
+  return icons;
 }
 
 function family<K extends string>(

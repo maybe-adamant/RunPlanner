@@ -222,13 +222,18 @@ describe('surface-shrine-deliveries execution fixture', () => {
       (row) =>
         kindOf(row) === 'purchaseHermesShrineOffer' || kindOf(row) === 'rushHermesShrineOffer',
     );
-    const healBig = { kind: 'reward', rewardType: 'HealBigDrop', name: 'Big Heal' } as const;
+    const healBig = {
+      kind: 'reward',
+      rewardType: 'HealBigDrop',
+      name: 'Big Heal',
+      icon: 'HealthItem01',
+    } as const;
     expect(rows?.map(({ verb, subject, qualifiers }) => ({ verb, subject, qualifiers }))).toEqual([
       { verb: 'buy', subject: healBig, qualifiers: { slot: 1 } },
       { verb: 'rush', subject: healBig, qualifiers: { slot: 1 } },
       {
         verb: 'buy',
-        subject: { kind: 'reward', rewardType: 'ArmorBoost', name: 'Armor' },
+        subject: { kind: 'reward', rewardType: 'ArmorBoost', name: 'Armor', icon: 'ArmorBoost' },
         qualifiers: { origin: { kind: 'travelDeal' } },
       },
     ]);

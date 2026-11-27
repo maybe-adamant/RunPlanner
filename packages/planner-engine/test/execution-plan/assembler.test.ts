@@ -761,12 +761,22 @@ describe('engine-owned F/G execution semantic product', () => {
     ).toEqual([
       {
         verb: 'unlock',
-        subject: { kind: 'reward', rewardType: 'MaxManaDrop', name: 'Max Magick' },
+        subject: {
+          kind: 'reward',
+          rewardType: 'MaxManaDrop',
+          name: 'Max Magick',
+          icon: 'MaxManaDrop',
+        },
         qualifiers: { place: { kind: 'cage', index: 2 } },
       },
       {
         verb: 'unlock',
-        subject: { kind: 'reward', rewardType: 'MaxHealthDrop', name: 'Max Health' },
+        subject: {
+          kind: 'reward',
+          rewardType: 'MaxHealthDrop',
+          name: 'Max Health',
+          icon: 'MaxHealthDrop_Preview',
+        },
         qualifiers: { place: { kind: 'cage', index: 1 } },
       },
     ]);
@@ -802,7 +812,12 @@ describe('engine-owned F/G execution semantic product', () => {
       .find((row) => kindOf(row) === 'sellPurgingPoolTrait');
     expect(sale).toMatchObject({
       verb: 'sell',
-      subject: { kind: 'trait', traitKey: expect.any(String), name: expect.any(String) },
+      subject: {
+        kind: 'trait',
+        traitKey: expect.any(String),
+        name: expect.any(String),
+        icon: expect.any(String),
+      },
       qualifiers: { slot: expect.any(Number) },
     });
     expect(sale).not.toHaveProperty('transactionOwner');
@@ -829,7 +844,13 @@ describe('engine-owned F/G execution semantic product', () => {
         .filter((row) => row.verb === 'goldify')
         .map(({ subject, transactionOwner }) => ({ subject, transactionOwner })),
     ).toContainEqual({
-      subject: { kind: 'reward', rewardType: 'Boon', source: 'ApolloUpgrade', name: 'Apollo' },
+      subject: {
+        kind: 'reward',
+        rewardType: 'Boon',
+        source: 'ApolloUpgrade',
+        name: 'Apollo',
+        icon: 'ApolloIconSpin0032',
+      },
       transactionOwner: undefined,
     });
 

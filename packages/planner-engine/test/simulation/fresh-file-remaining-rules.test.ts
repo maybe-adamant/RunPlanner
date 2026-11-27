@@ -153,7 +153,7 @@ describe('Fresh File F→I route', () => {
     const gIntro = occurrence(freshFileGIntroId);
     expect(gIntro.roomGuide.map(({ verb, subject }) => ({ verb, subject }))).toContainEqual({
       verb: 'talkTo',
-      subject: { kind: 'npc', npcKey: 'Eris', name: 'Eris' },
+      subject: { kind: 'npc', npcKey: 'Eris', name: 'Eris', icon: 'Eris' },
     });
     expect(gIntro.timeline.transactions).toEqual([
       expect.objectContaining({

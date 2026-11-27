@@ -1148,27 +1148,45 @@ export type ExecutionGuideVerb =
 
 /**
  * What a guide row acts on, by stable key. A subject the catalog names also
- * carries its short name, the catalog's short label or else its label; the
- * module decides what to render.
+ * carries its short name, the catalog's short label or else its label, and,
+ * where the catalog declares one, its icon's key in the plan's `guideIcons`;
+ * the module decides what to render.
  */
 export type ExecutionGuideSubject =
-  /** A reward; a boon or Trial names its god as `source`, and `name` is the god's. */
+  /** A reward; a boon or Trial names its god as `source`, and `name` and `icon` are the god's. */
   | {
       readonly kind: 'reward';
       readonly rewardType: string;
       readonly source?: string;
       readonly name: string;
+      readonly icon?: string;
     }
-  | { readonly kind: 'requiredDrop'; readonly dropKey: string; readonly name: string }
-  | { readonly kind: 'shopItem'; readonly itemKey: string; readonly name: string }
-  | { readonly kind: 'trait'; readonly traitKey: string; readonly name: string }
-  | { readonly kind: 'npc'; readonly npcKey: string; readonly name: string }
+  | {
+      readonly kind: 'requiredDrop';
+      readonly dropKey: string;
+      readonly name: string;
+      readonly icon?: string;
+    }
+  | {
+      readonly kind: 'shopItem';
+      readonly itemKey: string;
+      readonly name: string;
+      readonly icon?: string;
+    }
+  | {
+      readonly kind: 'trait';
+      readonly traitKey: string;
+      readonly name: string;
+      readonly icon?: string;
+    }
+  | { readonly kind: 'npc'; readonly npcKey: string; readonly name: string; readonly icon?: string }
   | {
       readonly kind: 'object';
       readonly object:
         'fountain' | 'keepsakeRack' | 'stygianWell' | 'purgingPool' | 'challengeSwitch';
       readonly switchKind?: import('../catalog-schema').ChallengeSwitchKind;
       readonly name: string;
+      readonly icon?: string;
     }
   /**
    * A door of the room by its one-based index, a Hub door by its slot, an
@@ -1178,6 +1196,19 @@ export type ExecutionGuideSubject =
   | { readonly kind: 'door'; readonly hubSlotKey: string }
   | { readonly kind: 'door'; readonly localSlotKey: string }
   | { readonly kind: 'door'; readonly additional: 'chaos' | 'zagreusContract' };
+
+/**
+ * One icon of the plan's guide subjects: a texture of the always-loaded GUI
+ * package by its game path, and the height of its visible part in that
+ * texture's pixels.
+ */
+export interface ExecutionGuideIcon {
+  readonly texture: string;
+  readonly visibleHeight: number;
+}
+
+/** The plan's guide icon table, by icon key. */
+export type ExecutionGuideIcons = Readonly<Record<string, ExecutionGuideIcon>>;
 
 /** Where a made pickup comes from; a trait source carries its short name. */
 export type ExecutionGuideOrigin =
@@ -1648,6 +1679,8 @@ export interface ExecutionPlan {
   readonly olympusAetos?: ExecutionOlympusAetos;
   /** Present exactly when the run starts mid-run (Practice mode). */
   readonly startState?: ExecutionStartState;
+  /** Each icon the guide subjects name, once, by the key they name it with. */
+  readonly guideIcons: ExecutionGuideIcons;
   readonly occurrences: readonly ExecutionOccurrence[];
 }
 
@@ -1665,6 +1698,7 @@ export interface ExecutionSemanticProduct {
   readonly rewardStoreComparison: ExecutionRewardStoreComparison;
   readonly olympusAetos?: ExecutionOlympusAetos;
   readonly startState?: ExecutionStartState;
+  readonly guideIcons: ExecutionGuideIcons;
   readonly occurrences: readonly ExecutionOccurrence[];
 }
 
