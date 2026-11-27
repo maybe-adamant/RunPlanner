@@ -293,19 +293,23 @@ stands for the name, so a subject keeps its short name only when it has no
 icon (`Use Fountain`). A reward variant's mark follows its icon, and a boosted
 boon's icon reads `+`. An icon fits a box: its visible part is scaled
 uniformly to the line height, or smaller so wide art fits the box's width. A
-door choice reads `Choose`, then the door's identity, then the icon of each
+door choice reads `Go`, then the door's identity, then the icon of each
 reward its preview shows, in order; a door that shows no reward reads with its
 preview art's icon instead. The identity is an Ephyra Hub combat door's room
-number (`Choose #N`) or `!` for a door leading to a miniboss room in any
+number (`Go #N`) or `!` for a door leading to a miniboss room in any
 biome; any other door with icons shows no name, so the Hub's Story door reads
-`Choose` with the Story art. A door with neither rewards nor preview art reads
-by its name: `Door N`, a side door `Side Door N` by its place among the main
-room's side doors, Chaos or Contract by name, and a Hub door by its room
-number, `Miniboss` or its room's name. A reroll row shows what the press rerolls away,
+`Go` with the Story art. A door with neither rewards nor preview art reads
+by its name: `Door N`, an Ephyra side door by its place in the room
+(`Go Top Left`), Chaos or Contract by name, and a Hub door by its room
+number, `Miniboss` or its room's name. A Ship wheel offer reads `Choose`. A reroll row shows what the press rerolls away,
 and a screen reroll row one rerolled screen of the pick it precedes. A Keepsake
 Rack reads `Equip` with its keepsake, and a challenge switch reads as its
 planned outcome's word with the switch. A transform shows its original. No
-other qualifier is rendered. A main room restored after a side room still
+other qualifier is rendered. Only the verb word is coloured, by its group,
+with the game's inline text formats: take verbs (collect, buy, rush, unlock)
+keep the line's colour, change verbs (reroll, sell, transform, goldify) take
+one accent, interact verbs (talk to, use, equip and a switch's outcome word)
+a quieter colour, and path verbs (go, and choose for a wheel offer) a third. A main room restored after a side room still
 shows the side door choices it has yet to make. The footer names where a side
 or Hub room returns (`Go to Hub`, `Go to` its main room) only when the
 guide has no door choice row.
@@ -321,7 +325,7 @@ once used; Eris once talked to; the Hub fountain once used; and a side door
 choice once the route enters that side room. A talk row for any other NPC
 always joins a transaction.
 
-The header, each row and the footer share one 24-character budget. The catalog
+Each row and the footer share one 24-character budget of visible text. The catalog
 keeps every name the guide can show within it, and the module words room names
 without separators or zero padding. A name that still exceeds the budget is cut
 with `…` only as a safety net; the module suite fails if any fixture needs it.

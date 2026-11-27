@@ -118,7 +118,6 @@ function composition.bind(root, moduleVersion, legacyConfig)
             return {
                 kind = "navigation",
                 nativeRoomName = routeState.transparentNativeRoom,
-                parent = parent,
                 rows = rows,
                 isDone = isDone,
                 navigation = navigation,

@@ -308,7 +308,7 @@ function TestChallengeSwitch.testTheGuideRowCarriesHowThePlannedFightEnds()
         local projection = guide.project({ kind = "room", occurrence = case[1], rows = { row },
             isDone = function() return false end })
         lu.assertEquals(#projection.rows[1].segments, 1)
-        lu.assertStrMatches(projection.rows[1].segments[1].text, "^%a+ " .. row.subject.name .. "$")
+        lu.assertStrMatches(guide.visible(projection.rows[1].segments[1].text), "^%a+ " .. row.subject.name .. "$")
     end
 end
 

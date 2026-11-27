@@ -306,17 +306,17 @@ function TestHubFountain.testGuideShowsTheHubUseOnlyInItsStayUntilUsed()
     end
     local function texts(projection)
         local result = {}
-        for index, value in ipairs(projection.rows) do result[index] = value.segments[1].text end
+        for index, value in ipairs(projection.rows) do result[index] = guide.visible(value.segments[1].text) end
         return result
     end
     withRun({ phialTrait() }, function()
         advance(state, 7)
         lu.assertEquals(#texts(project()), 1)
-        lu.assertStrMatches(texts(project())[1], "^Choose .+")
+        lu.assertStrMatches(texts(project())[1], "^Go .+")
         advance(state, 9)
         local rows = texts(project())
         lu.assertEquals(rows[1], "Use Fountain")
-        lu.assertStrMatches(rows[2], "^Choose .+")
+        lu.assertStrMatches(rows[2], "^Go .+")
         lu.assertNil(project().footer)
         useFountain(hooks, { ObjectId = HUB_FOUNTAIN })
         lu.assertEquals(texts(project()), { rows[2] })

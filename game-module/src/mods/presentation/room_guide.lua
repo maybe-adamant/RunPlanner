@@ -36,10 +36,17 @@ local DIVIDER = "-"
 local DIVIDER_LENGTH = 12
 guide.DIVIDER = string.rep(DIVIDER, DIVIDER_LENGTH)
 
--- UTF-8 character count; continuation bytes do not start a character.
+-- A text's visible characters: its inline format tags `{#Format}` draw nothing.
+local function visibleText(text)
+    return (text:gsub("{#[^}]*}", ""))
+end
+guide.visible = visibleText
+
+-- UTF-8 character count of the visible text; continuation bytes do not start a character.
 local function length(text)
-    local _, continuation = text:gsub("[\128-\191]", "")
-    return #text - continuation
+    local shown = visibleText(text)
+    local _, continuation = shown:gsub("[\128-\191]", "")
+    return #shown - continuation
 end
 guide.length = length
 
@@ -57,8 +64,28 @@ end
 
 local VERBS = {
     collect = "Collect", buy = "Buy", rush = "Rush", sell = "Sell", talkTo = "Talk to", use = "Use",
-    unlock = "Unlock", reroll = "Reroll", choose = "Choose", go = "Choose", goldify = "Goldify", transform = "Transform",
+    unlock = "Unlock", reroll = "Reroll", choose = "Choose", go = "Go", goldify = "Goldify", transform = "Transform",
 }
+
+-- Each verb word's colour group: take, change, interact or path.
+local VERB_GROUPS = {
+    Collect = "take", Buy = "take", Rush = "take", Unlock = "take",
+    Reroll = "change", Sell = "change", Transform = "change", Goldify = "change",
+    ["Talk to"] = "interact", Use = "interact", Equip = "interact",
+    Quit = "interact", Fail = "interact", Finish = "interact", Succeed = "interact",
+    Go = "path", Choose = "path",
+}
+-- The inline text format each group's verb word is drawn with; take keeps the line's own.
+-- Any name in the game's TextFormats works here too, such as "UseMoneyFormat".
+local GROUP_FORMATS = { change = "RP_VerbChange", interact = "RP_VerbInteract", path = "RP_VerbPath" }
+guide.GROUP_FORMATS = GROUP_FORMATS
+-- The module's own formats. Graft keeps the line's font, outline and shadow and sets only the colour.
+local MODULE_FORMATS = {
+    RP_VerbPath = { Graft = true, Color = { 50, 205, 50, 255 } }, -- Color.LimeGreen, the healing format's
+    RP_VerbChange = { Graft = true, Color = { 255, 240, 100, 255 } }, -- Color.LightGold, the money format's
+    RP_VerbInteract = { Graft = true, Color = { 65, 105, 225, 255 } }, -- Color.RoyalBlue, the mana format's
+}
+guide.MODULE_FORMATS = MODULE_FORMATS
 local ADDITIONAL_DOORS = { chaos = "Chaos", zagreusContract = "Contract" }
 
 -- A Hub door without an icon by the plan's room number or miniboss mark, any other by its slot's room name.
@@ -74,21 +101,13 @@ local function hubDoor(subject, hub)
     return "Door"
 end
 
--- A main room's side door by its place among the room's side doors.
-local function sideDoor(main, slotKey)
-    for index, slot in ipairs(main and main.overview and main.overview.localSlots or {}) do
-        if slot.slotKey == slotKey then return "Side Door " .. index end
-    end
-    return "Side Door"
-end
-
--- `doors` holds the Hub and the main room a door subject may name.
-local function subjectText(subject, doors)
-    if subject.kind ~= "door" then return subject.name end
+-- A door without icons by its number, its continuation, an Ephyra side door's
+-- place in its room or, through the Hub, its slot.
+local function doorName(subject, hub)
     if subject.index ~= nil then return "Door " .. tostring(subject.index) end
     if subject.additional ~= nil then return ADDITIONAL_DOORS[subject.additional] end
-    if subject.localSlotKey ~= nil then return sideDoor(doors.main, subject.localSlotKey) end
-    return hubDoor(subject, doors.hub)
+    if subject.localSlotKey ~= nil then return subject.label end
+    return hubDoor(subject, hub)
 end
 
 -- A challenge switch row reads as how its planned fight ends, the Timeline's words.
@@ -122,7 +141,7 @@ end
 
 -- A door row: its verb and identity with each shown reward's icon, or the door's
 -- own preview icon where it shows none; a door with neither keeps its name.
-local function doorEntry(verb, subject, details, doors, drawable)
+local function doorEntry(verb, subject, details, hub, drawable)
     local icons = {}
     for _, reward in ipairs(details.rewards or {}) do
         if drawable(reward.icon) and #icons < MAX_DOOR_ICONS then
@@ -130,26 +149,35 @@ local function doorEntry(verb, subject, details, doors, drawable)
         end
     end
     if #icons == 0 and drawable(subject.icon) then icons[1] = { key = subject.icon, mark = "" } end
-    if #icons == 0 then return verb .. " " .. subjectText(subject, doors), icons end
+    if #icons == 0 then return verb, " " .. doorName(subject, hub), icons end
     local identity = doorIdentity(subject)
-    return identity and verb .. " " .. identity or verb, icons
+    return verb, identity and " " .. identity or "", icons
 end
 
--- The row's text and the icons it shows, each `{ key, mark }`. A row with an
--- icon reads as its verb alone; the icon stands for the subject's name.
-local function rowEntry(row, doors, icons)
+-- The row's verb word, the text after it and the icons it shows, each
+-- `{ key, mark }`. A row with an icon reads as its verb alone; the icon stands
+-- for the subject's name.
+local function rowEntry(row, hub, icons)
     local subject, details = row.subject, row.qualifiers or {}
     local verb = VERBS[row.verb]
     local function drawable(key) return key ~= nil and icons ~= nil and icons[key] ~= nil end
-    if subject.kind == "door" then return doorEntry(verb, subject, details, doors, drawable) end
+    if subject.kind == "door" then return doorEntry(verb, subject, details, hub, drawable) end
     local keepsake = subject.object == "keepsakeRack" and details.keepsake or nil
     if keepsake ~= nil then
-        if drawable(keepsake.icon) then return "Equip", { { key = keepsake.icon, mark = "" } } end
-        return "Equip " .. keepsake.name, {}
+        if drawable(keepsake.icon) then return "Equip", "", { { key = keepsake.icon, mark = "" } } end
+        return "Equip", " " .. keepsake.name, {}
     end
     if subject.object == "challengeSwitch" and details.outcome ~= nil then verb = SWITCH_OUTCOMES[details.outcome] end
-    if not drawable(subject.icon) then return verb .. " " .. subject.name, {} end
-    return verb, { { key = subject.icon, mark = mark(subject, details.quality) } }
+    if not drawable(subject.icon) then return verb, " " .. subject.name, {} end
+    return verb, "", { { key = subject.icon, mark = mark(subject, details.quality) } }
+end
+
+-- The row's text, fitted on its visible characters, with its verb word wrapped in its group's format.
+local function rowText(verb, rest)
+    local text = fit(verb .. rest)
+    local format = verb and GROUP_FORMATS[VERB_GROUPS[verb]]
+    if format == nil or text:sub(1, #verb) ~= verb then return text end
+    return "{#" .. format .. "}" .. verb .. "{#Prev}" .. text:sub(#verb + 1)
 end
 
 -- Overflow keeps five rows and spends the sixth on a "+N more" marker, which has no icon.
@@ -157,7 +185,7 @@ local function window(entries)
     if #entries <= MAX_ROWS then return entries end
     local displayed = {}
     for index = 1, MAX_ROWS - 1 do displayed[index] = entries[index] end
-    displayed[MAX_ROWS] = { text = "+" .. tostring(#entries - (MAX_ROWS - 1)) .. " more", icons = {} }
+    displayed[MAX_ROWS] = { rest = "+" .. tostring(#entries - (MAX_ROWS - 1)) .. " more", icons = {} }
     return displayed
 end
 
@@ -175,28 +203,28 @@ end
 -- reads whether a row's action is done and `snapshot.icons` is the plan's icon table.
 function guide.project(snapshot)
     if type(snapshot) ~= "table" or type(snapshot.isDone) ~= "function" then return nil end
-    local gameName, main
+    local gameName
     if snapshot.kind == "room" and type(snapshot.occurrence) == "table" then
-        gameName, main = snapshot.occurrence.gameName, snapshot.occurrence
+        gameName = snapshot.occurrence.gameName
     elseif snapshot.kind == "navigation" then
-        gameName, main = snapshot.nativeRoomName, snapshot.parent
+        gameName = snapshot.nativeRoomName
     else
         return nil
     end
-    local doors = { hub = type(snapshot.navigation) == "table" and snapshot.navigation.hub or nil, main = main }
+    local hub = type(snapshot.navigation) == "table" and snapshot.navigation.hub or nil
     local entries, chooses = {}, false
     for _, row in ipairs(snapshot.rows or {}) do
         -- The door choice replaces where the room returns to.
         if row.key == guideRows.EXIT_KEY then chooses = true end
         if snapshot.isDone(row) ~= true then
-            local text, icons = rowEntry(row, doors, snapshot.icons)
-            entries[#entries + 1] = { text = text, icons = icons }
+            local verb, rest, icons = rowEntry(row, hub, snapshot.icons)
+            entries[#entries + 1] = { verb = verb, rest = rest, icons = icons }
         end
     end
     -- A row's segments read left to right: its text, then its icons toward the screen edge.
     local rows = {}
     for index, entry in ipairs(window(entries)) do
-        local segments = { { text = fit(entry.text) } }
+        local segments = { { text = entry.verb and rowText(entry.verb, entry.rest) or entry.rest } }
         for _, icon in ipairs(entry.icons) do
             segments[#segments + 1] = iconSegment(icon.key, icon.mark, snapshot.icons)
         end
@@ -233,13 +261,27 @@ function guide.registerIcons(icons)
     return true
 end
 
+-- Creates the module's verb formats with the engine's CreateFormatContainer, as
+-- the game's SetupFormatContainers does for each of its TextFormats.
+function guide.registerFormats()
+    local game = type(rom) == "table" and rom.game or nil
+    local create = type(game) == "table" and game.CreateFormatContainer or nil
+    if type(create) ~= "function" then return false end
+    for name, format in pairs(MODULE_FORMATS) do
+        local container = { Name = name, AutoSetDataProperties = true }
+        for key, value in pairs(format) do container[key] = value end
+        create(container)
+    end
+    return true
+end
+
 -- shown reads the player's Show room guide option.
 function guide.attach(module, inspect, shown)
     assert(type(module) == "table" and type(module.overlays) == "table", "guide overlay module is required")
     assert(type(inspect) == "function", "guide inspection is required")
     assert(type(shown) == "function", "guide option is required")
     local visible = { guide = false, divider = false, footer = false }
-    local lastFingerprint, registeredIcons = nil, nil
+    local lastFingerprint, registeredIcons, registeredFormats = nil, nil, false
     module.overlays.createLine("room-guide-divider", {
         hudVisibility = "independent",
         region = "middleRightStack", order = module.overlays.order.module + 1,
@@ -263,6 +305,8 @@ function guide.attach(module, inspect, shown)
         local projection = nil
         if shown() == true then
             local ok, value = pcall(function()
+                -- The verb formats exist before any row names them.
+                if not registeredFormats then registeredFormats = guide.registerFormats() end
                 local snapshot = inspect()
                 local icons = type(snapshot) == "table" and snapshot.icons or nil
                 -- Each new plan's icons are named before any row draws them.
