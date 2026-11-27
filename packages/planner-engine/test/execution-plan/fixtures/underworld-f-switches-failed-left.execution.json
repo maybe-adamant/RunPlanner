@@ -1720,7 +1720,7 @@
             "source": "HeraUpgrade",
             "name": "Hera"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b6-e1\\\"]\",\"source\"]"
         },
         {
@@ -2487,5 +2487,5 @@
       }
     }
   ],
-  "planFingerprint": "0cc44b13"
+  "planFingerprint": "46607569"
 }

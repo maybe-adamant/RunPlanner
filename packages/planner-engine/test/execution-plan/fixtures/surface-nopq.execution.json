@@ -3337,7 +3337,7 @@
             "source": "HephaestusUpgrade",
             "name": "Hephaestus"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-miniBoss01\\\"]\",\"source\"]"
         }
       ],
@@ -7010,7 +7010,7 @@
             "source": "ZeusUpgrade",
             "name": "Zeus"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"P\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-5-1-p_miniboss01\\\"]\",\"source\"]"
         },
         {
@@ -8301,7 +8301,7 @@
             "source": "AresUpgrade",
             "name": "Ares"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"Q\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-first-miniboss-1\\\"]\",\"source\"]"
         },
         {
@@ -9273,5 +9273,5 @@
       }
     }
   ],
-  "planFingerprint": "3c8f0500"
+  "planFingerprint": "e090b0aa"
 }

@@ -41,6 +41,7 @@ import type {
 import type { RewardEvent } from '../rewards/model';
 import type { RoomActionRow } from '../room-actions';
 import { candidateBiome, candidateBiomeRooms } from '../candidates/evaluated-biome';
+import { roomBoostsLoot } from '../traits/offer-domain';
 import type { ProjectEvaluationAssembly } from './evaluation-products';
 
 /** What the player does: the closed verb set every room and Hub action is told with. */
@@ -352,7 +353,14 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
         ...(result === undefined ? {} : { result: resultSubject(catalog, result) }),
       });
     }
-    return phrase(verb, shown.subject, all);
+    // A delivered boon's rarity follows when it is opened, which no phrase knows.
+    const boosted =
+      verb === 'collect' &&
+      offer.payload?.kind === 'BoonSource' &&
+      shown.qualifiers.hiddenGod === undefined &&
+      row.sourceFamily?.kind !== 'hermesShrineDelivery' &&
+      roomBoostsLoot(catalog, room);
+    return phrase(verb, shown.subject, boosted ? { ...all, quality: 'boosted' } : all);
   };
 
   // A reroll names what its target showed before it: the first draw, then each earlier press.

@@ -3222,7 +3222,7 @@
             "source": "HephaestusUpgrade",
             "name": "Hephaestus"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-miniBoss01\\\"]\",\"source\"]"
         }
       ],
@@ -6517,5 +6517,5 @@
       }
     }
   ],
-  "planFingerprint": "65ee501a"
+  "planFingerprint": "baf4e840"
 }

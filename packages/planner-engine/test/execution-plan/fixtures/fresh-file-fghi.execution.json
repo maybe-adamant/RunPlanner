@@ -4310,7 +4310,7 @@
             "source": "PoseidonUpgrade",
             "name": "Poseidon"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b6-e1\\\"]\",\"source\"]"
         },
         {
@@ -5963,7 +5963,7 @@
             "source": "PoseidonUpgrade",
             "name": "Poseidon"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"H\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"H\\\",\\\"golden-h-combat05\\\"]\",\"source\"]"
         },
         {
@@ -7190,5 +7190,5 @@
       }
     }
   ],
-  "planFingerprint": "64303a2f"
+  "planFingerprint": "da58bc0f"
 }

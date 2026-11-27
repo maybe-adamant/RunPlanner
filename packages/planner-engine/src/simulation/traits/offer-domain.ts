@@ -5,6 +5,7 @@ import type { BoonRarityFacts } from './rarity';
 import type { TraitFindingCode } from '../model';
 import type { TraitReplacementTransition } from './history/model';
 import { optionIndex, traitOfferSupportsExhaustion } from '../../authored-project/traits/state';
+import { routeRoomDeclaration } from '../../authored-project/route-profile';
 import { checkRequirement, targetedAcquisitionTargetKeys } from './level-effects';
 import { resolveTraitOfferOptionLevel } from './offer-levels';
 
@@ -46,6 +47,20 @@ export function roomBoonRaritySource(
   return room.boonRarityOverride === undefined
     ? Object.freeze({})
     : Object.freeze({ boonRarityRoomOverride: room.boonRarityOverride });
+}
+
+/**
+ * Loot spawned in a room with a boon rarity override is boosted
+ * (`AddBoostedAnimation`, RoomLogic.lua:2145-2147).
+ */
+export function roomBoostsLoot(
+  catalog: Catalog,
+  room: { readonly gameName: string; readonly origin: { readonly routeKey: string } },
+): boolean {
+  return (
+    routeRoomDeclaration(catalog.rooms.byKey[room.gameName], room.origin.routeKey)
+      ?.boonRarityOverride !== undefined
+  );
 }
 
 /** The room's first-run offer rule as source policy on the route it names. */

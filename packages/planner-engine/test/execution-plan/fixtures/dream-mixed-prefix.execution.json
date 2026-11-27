@@ -1099,7 +1099,7 @@
             "source": "AresUpgrade",
             "name": "Ares"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"Q\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"Q\\\",\\\"dream-q-first-miniboss\\\"]\",\"source\"]"
         },
         {
@@ -2635,7 +2635,7 @@
             "source": "HeraUpgrade",
             "name": "Hera"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-5-1\\\"]\",\"source\"]"
         },
         {
@@ -6073,7 +6073,7 @@
             "source": "HeraUpgrade",
             "name": "Hera"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"N\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"N\\\",\\\"surface-n-miniBoss01\\\"]\",\"source\"]"
         }
       ],
@@ -7471,5 +7471,5 @@
       }
     }
   ],
-  "planFingerprint": "eb99c4ff"
+  "planFingerprint": "252ff099"
 }

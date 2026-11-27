@@ -1016,7 +1016,7 @@
             "source": "AresUpgrade",
             "name": "Ares"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"O\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"O\\\",\\\"dream-o-miniboss\\\"]\",\"source\"]"
         },
         {
@@ -1627,5 +1627,5 @@
       }
     }
   ],
-  "planFingerprint": "604430b3"
+  "planFingerprint": "5702f42d"
 }

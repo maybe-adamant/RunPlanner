@@ -1983,7 +1983,7 @@
             "source": "HeraUpgrade",
             "name": "Hera"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b6-e1\\\"]\",\"source\"]"
         },
         {
@@ -4220,7 +4220,7 @@
             "source": "HestiaUpgrade",
             "name": "Hestia"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b6-e1\\\"]\",\"source\"]"
         },
         {
@@ -5635,7 +5635,7 @@
             "source": "HestiaUpgrade",
             "name": "Hestia"
           },
-          "qualifiers": {},
+          "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"H\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"H\\\",\\\"golden-h-miniboss01\\\"]\",\"source\"]"
         },
         {
@@ -7233,5 +7233,5 @@
       }
     }
   ],
-  "planFingerprint": "1a8b2ea8"
+  "planFingerprint": "b025e8be"
 }

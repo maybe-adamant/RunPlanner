@@ -118,6 +118,16 @@ describe('room action phrases', () => {
         qualifiers: { slot: 2, quality: 'boosted' },
       },
     });
+    // A miniboss room's boon is boosted wherever it is collected, not only bought.
+    expect(phrasedRows('fg')).toContainEqual({
+      gameName: 'G_MiniBoss02',
+      kind: 'interactIncomingReward',
+      phrase: {
+        verb: 'collect',
+        subject: reward('Boon', 'ZeusUpgrade'),
+        qualifiers: { quality: 'boosted' },
+      },
+    });
     const surface = phrasedRows('surface-nopq');
     expect(surface).toContainEqual({
       gameName: 'O_Devotion01',

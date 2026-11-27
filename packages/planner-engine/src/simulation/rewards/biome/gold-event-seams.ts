@@ -49,7 +49,8 @@ import type {
   GoldRecordedRoster,
 } from './chronology-walk';
 import { wellOccurrenceView } from './encounter-acquisition/well-purchase';
-import { routeInitialProfile, routeRoomDeclaration } from '../../../authored-project/route-profile';
+import { routeInitialProfile } from '../../../authored-project/route-profile';
+import { roomBoostsLoot } from '../../traits/offer-domain';
 
 /** One gold contact a branch settled, or why it has no gold reading. */
 type Detection =
@@ -227,14 +228,6 @@ function doorsOpenAt(room: CanonicalAuthoredRoom, event: HistoryEvent): boolean 
 function runDepthAt(context: ChronologyWalkContext, roomKey: string): number | undefined {
   const view = context.views.get(roomKey)?.preparation;
   return view === undefined ? undefined : view.ledgers.counters.roomHistoryOrdinal + 1;
-}
-
-/** Loot spawned in a room with a boon rarity override is boosted (`AddBoostedAnimation`). */
-function boostedRoom(context: ChronologyWalkContext, room: CanonicalAuthoredRoom): boolean {
-  return (
-    routeRoomDeclaration(context.catalog.rooms.byKey[room.gameName], room.origin.routeKey)
-      ?.boonRarityOverride !== undefined
-  );
 }
 
 function boostedConversionBonus(catalog: Catalog): number {
@@ -837,7 +830,9 @@ export function withGoldEvents(
                   kind: 'timePiece',
                   gold:
                     declaration.goldifyValue +
-                    (declaration.kind === 'loot' && room !== undefined && boostedRoom(context, room)
+                    (declaration.kind === 'loot' &&
+                    room !== undefined &&
+                    roomBoostsLoot(catalog, room)
                       ? boostedConversionBonus(catalog)
                       : 0),
                 },
