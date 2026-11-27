@@ -169,7 +169,7 @@ describe("Gold Gold Gold's duplicate left unplaced", () => {
       participation: 'required',
       verbs: [
         {
-          verb: 'pickUp',
+          verb: 'collect',
           commands: [
             {
               kind: 'PlaceEchoGoldPickup',

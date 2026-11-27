@@ -1587,7 +1587,7 @@ describe('Sea Star on an Artificer replacement', () => {
           : [],
       );
     // At the frontier Sea Star is held: asked there, the placement takes it as a step.
-    expect(verbsAt(live.frontier)).toEqual([['pickUp', undefined]]);
+    expect(verbsAt(live.frontier)).toEqual([['collect', undefined]]);
     const asked = liveVerbsAtPositionForProjectEvaluationAssembly(
       catalog,
       simulateProjectAssembly(catalog, unplaced),
@@ -1597,9 +1597,9 @@ describe('Sea Star on an Artificer replacement', () => {
         ? item.verbs.map((verb) => [verb.verb, verb.choice?.picker])
         : [],
     );
-    expect(asked).toEqual([['pickUp', 'seaStar']]);
+    expect(asked).toEqual([['collect', 'seaStar']]);
     // Before the Poseidon Boon giving Sea Star is picked up, it is only picked up.
-    expect(verbsAt(live.frontier - 1)).toEqual([['pickUp', undefined]]);
+    expect(verbsAt(live.frontier - 1)).toEqual([['collect', undefined]]);
   });
 
   it("offers a placed replacement's own conversions exactly as its assessments allow", () => {
@@ -1635,7 +1635,7 @@ describe('Sea Star on an Artificer replacement', () => {
         createAcquisitionRoleAddress(replacementOf(slot), slot === 'optional3' ? 'self' : 'source'),
       );
       expect(verbs, slot).toEqual([
-        'pickUp',
+        'collect',
         ...(capability.timePieceSupported ? ['goldify'] : []),
         ...(capability.artificerSupported ? ['transform'] : []),
       ]);
