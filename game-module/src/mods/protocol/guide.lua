@@ -154,7 +154,22 @@ local function place(value, hubSlotKeys, label)
 end
 
 local QUALIFIERS = { "slot", "roll", "outcome", "origin", "place", "devotionRole", "quality", "hiddenGod",
-    "phialTrait", "keepsake", "result" }
+    "phialTrait", "keepsake", "result", "rewards" }
+
+-- What a chosen door shows: one or more reward or required drop subjects.
+local function shownRewards(value, hubSlotKeys, label)
+    local items, itemsError = p.arr(value, label)
+    if not items then return nil, itemsError end
+    if #items == 0 then return p.fail(label .. " must name one or more rewards") end
+    for index, item in ipairs(items) do
+        local row, rowError = subject(item, hubSlotKeys, label .. "[" .. index .. "]")
+        if not row then return nil, rowError end
+        if row.kind ~= "reward" and row.kind ~= "requiredDrop" then
+            return p.fail(label .. " must name one or more rewards")
+        end
+    end
+    return items
+end
 
 local function qualifiers(value, hubSlotKeys, label)
     local record, recordError = p.exact(value, {}, QUALIFIERS, label)
@@ -178,6 +193,7 @@ local function qualifiers(value, hubSlotKeys, label)
         { "phialTrait", function(item, path) return namedKey(item, "traitKey", path) end },
         { "keepsake", function(item, path) return namedKey(item, "keepsakeKey", path) end },
         { "result", function(item, path) return subject(item, hubSlotKeys, path) end },
+        { "rewards", function(item, path) return shownRewards(item, hubSlotKeys, path) end },
     }
     for _, check in ipairs(checks) do
         local key, decode = check[1], check[2]

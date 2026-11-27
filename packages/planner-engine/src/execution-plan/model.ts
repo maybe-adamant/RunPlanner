@@ -1220,6 +1220,13 @@ export interface ExecutionGuideQualifiers {
   readonly keepsake?: { readonly keepsakeKey: string; readonly name: string };
   /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
   readonly result?: ExecutionGuideSubject;
+  /**
+   * What a chosen door shows, each a reward or required drop subject: its room
+   * reward (a Trial's chosen then spurned god), forced drop or Fields cages.
+   * Absent where the door shows a mark (Story without a reward, an arrow, a
+   * countdown) or the game hides its preview.
+   */
+  readonly rewards?: readonly ExecutionGuideSubject[];
 }
 
 /** The key of a room guide's door choice, which follows every action row. */

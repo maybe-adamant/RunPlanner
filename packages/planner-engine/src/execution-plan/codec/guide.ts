@@ -93,7 +93,7 @@ const GUIDE_ORIGINS = [
 
 function guideSubject(
   value: unknown,
-  hubSlotKeys: ReadonlySet<string>,
+  context: GuideRowContext,
   label: string,
 ): ExecutionGuideSubject {
   const record = object(value, label);
@@ -178,7 +178,7 @@ function guideSubject(
         exact(record, ['kind', 'hubSlotKey'], [], label);
         return Object.freeze({
           kind,
-          hubSlotKey: hubSlotKey(record.hubSlotKey, hubSlotKeys, label),
+          hubSlotKey: hubSlotKey(record.hubSlotKey, context.hubSlotKeys, label),
         });
       }
       exact(record, ['kind', 'index'], [], label);
@@ -236,7 +236,7 @@ function namedKey<const Key extends string>(
 
 function guidePlace(
   value: unknown,
-  hubSlotKeys: ReadonlySet<string>,
+  { hubSlotKeys }: GuideRowContext,
   label: string,
 ): ExecutionGuidePlace {
   const record = object(value, label);
@@ -274,7 +274,7 @@ function guidePlace(
 
 function guideQualifiers(
   value: unknown,
-  hubSlotKeys: ReadonlySet<string>,
+  context: GuideRowContext,
   label: string,
 ): ExecutionGuideQualifiers {
   const record = object(value, label);
@@ -293,6 +293,7 @@ function guideQualifiers(
       'phialTrait',
       'keepsake',
       'result',
+      'rewards',
     ],
     label,
   );
@@ -309,7 +310,7 @@ function guideQualifiers(
       ),
     ),
     ...optional('origin', guideOrigin),
-    ...optional('place', (value, path) => guidePlace(value, hubSlotKeys, path)),
+    ...optional('place', (value, path) => guidePlace(value, context, path)),
     ...optional('devotionRole', (value, path) =>
       oneOf<'chosen' | 'spurned'>(value, ['chosen', 'spurned'], path),
     ),
@@ -317,7 +318,18 @@ function guideQualifiers(
     ...optional('hiddenGod', (value, path) => namedKey(value, 'source', path)),
     ...optional('phialTrait', (value, path) => namedKey(value, 'traitKey', path)),
     ...optional('keepsake', (value, path) => namedKey(value, 'keepsakeKey', path)),
-    ...optional('result', (value, path) => guideSubject(value, hubSlotKeys, path)),
+    ...optional('result', (value, path) => guideSubject(value, context, path)),
+    ...optional('rewards', (value, path) => {
+      const rewards = array(value, path).map((reward, index) =>
+        guideSubject(reward, context, `${path}[${index}]`),
+      );
+      if (
+        rewards.length === 0 ||
+        rewards.some((reward) => reward.kind !== 'reward' && reward.kind !== 'requiredDrop')
+      )
+        fail(`${path} must name one or more rewards`);
+      return Object.freeze(rewards);
+    }),
   }) as ExecutionGuideQualifiers;
 }
 
@@ -344,7 +356,7 @@ export function guideRows(
       if (transactionOwner !== undefined && !context.transactionOwners.has(transactionOwner))
         fail(`${rowLabel}.transactionOwner must name one occurrence transaction`);
       const verb = oneOf<ExecutionGuideVerb>(record.verb, GUIDE_VERBS, `${rowLabel}.verb`);
-      const subject = guideSubject(record.subject, context.hubSlotKeys, `${rowLabel}.subject`);
+      const subject = guideSubject(record.subject, context, `${rowLabel}.subject`);
       if (!verbActsOn(verb, subject)) fail(`${rowLabel}.subject is not one ${verb} acts on`);
       if (key === EXECUTION_GUIDE_EXIT_KEY && (verb !== 'choose' || subject.kind !== 'door'))
         fail(`${rowLabel} must choose a door`);
@@ -352,11 +364,7 @@ export function guideRows(
         key,
         verb,
         subject,
-        qualifiers: guideQualifiers(
-          record.qualifiers,
-          context.hubSlotKeys,
-          `${rowLabel}.qualifiers`,
-        ),
+        qualifiers: guideQualifiers(record.qualifiers, context, `${rowLabel}.qualifiers`),
         ...(transactionOwner === undefined ? {} : { transactionOwner }),
       });
     }),

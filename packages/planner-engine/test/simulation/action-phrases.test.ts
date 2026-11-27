@@ -175,8 +175,33 @@ describe('room action phrases', () => {
     expect(boss).toContainEqual({
       gameName: 'F_Opening01',
       kind: 'exit',
-      phrase: { verb: 'choose', subject: { kind: 'door', index: 1 }, qualifiers: {} },
+      phrase: {
+        verb: 'choose',
+        subject: { kind: 'door', index: 1 },
+        qualifiers: { rewards: [reward('MetaCurrencyDrop')] },
+      },
     });
+  });
+
+  it('names what the chosen door shows: its reward, a Trial pair or Fields cages', () => {
+    const door = (gameName: string, rows: readonly PhrasedRow[]) =>
+      rows.find((row) => row.gameName === gameName && row.kind === 'exit')?.phrase;
+    expect(door('O_Combat01', phrasedRows('surface-nopq'))).toEqual({
+      verb: 'choose',
+      subject: { kind: 'door', index: 1 },
+      qualifiers: {
+        rewards: [reward('Devotion', 'AresUpgrade'), reward('Devotion', 'HephaestusUpgrade')],
+      },
+    });
+    expect(door('H_Combat02', phrasedRows('fresh-file-fghi'))?.qualifiers).toEqual({
+      rewards: [reward('RoomMoneyDrop'), reward('Boon', 'PoseidonUpgrade')],
+    });
+    expect(door('G_Combat02', phrasedRows('fg'))?.qualifiers).toEqual({
+      rewards: [reward('Story')],
+    });
+    // A Clockwork goal door counts down, and a Thessaly door draws its arrow.
+    expect(door('I_Combat01', phrasedRows('underworld-fghi'))?.qualifiers).toEqual({});
+    expect(door('O_Intro', phrasedRows('surface-nopq'))?.qualifiers).toEqual({});
   });
 
   it('tells where a made pickup comes from and what the Artificer turns it into', () => {
@@ -308,33 +333,59 @@ describe('Hub action phrases', () => {
     ]);
   });
 
+  it('names the draw a rerolled Hub door shows as it is chosen', () => {
+    const hub = { kind: 'hubDecision', routeKey: 'Surface', biomeKey: 'N', hubKey: 'hub' } as const;
+    const pressed = applyProjectCommand(
+      withArcana(loadSurfaceNProject(), ['DoorReroll']),
+      catalog,
+      {
+        kind: 'InsertHubReroll',
+        hub,
+        hubSlotKey: 'combat05',
+        reward: { rewardType: 'MaxHealthDrop' },
+        index: 0,
+      },
+    );
+    expect(
+      hubActionPhrasesForProjectEvaluationAssembly(
+        catalog,
+        simulateProjectAssembly(catalog, pressed),
+        hub,
+      )?.find((each) => each.phrase.verb === 'choose')?.phrase,
+    ).toEqual({
+      verb: 'choose',
+      subject: { kind: 'door', hubSlotKey: 'combat05' },
+      qualifiers: { rewards: [reward('MaxHealthDrop')] },
+    });
+  });
+
   it('tells the Hub fountain and visits in stay order', () => {
     const { fixtureCatalog, project, assembly } = fixture('surface-n-phial-intermediate-fountain');
     const biome = candidateBiome(assembly.evaluation, project.route.routeKey, 'N')!;
     const decisions =
       'snapshot' in biome ? biome.snapshot.decisions : biome.materializedPrefix.decisions;
     const hub = decisions.find((decision) => decision.kind === 'hub')!;
-    const choose = (hubSlotKey: string): ActionPhrase => ({
+    const choose = (hubSlotKey: string, shown: ActionSubject): ActionPhrase => ({
       verb: 'choose',
       subject: { kind: 'door', hubSlotKey },
-      qualifiers: {},
+      qualifiers: { rewards: [shown] },
     });
     expect(
       hubActionPhrasesForProjectEvaluationAssembly(fixtureCatalog, assembly, hub.origin)?.map(
         (each) => each.phrase,
       ),
     ).toEqual([
-      choose('combat05'),
-      choose('miniBoss01'),
-      choose('combat02'),
+      choose('combat05', reward('HermesUpgrade')),
+      choose('miniBoss01', reward('Boon', 'HephaestusUpgrade')),
+      choose('combat02', reward('MaxManaDropBig')),
       {
         verb: 'use',
         subject: { kind: 'object', object: 'fountain' },
         qualifiers: { phialTrait: 'AresSpecialBoon' },
       },
-      choose('combat11'),
-      choose('combat23'),
-      choose('combat09'),
+      choose('combat11', reward('Boon', 'AresUpgrade')),
+      choose('combat23', reward('Boon', 'ApolloUpgrade')),
+      choose('combat09', reward('SpellDrop')),
     ]);
   });
 });

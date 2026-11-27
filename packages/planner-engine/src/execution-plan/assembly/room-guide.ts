@@ -102,7 +102,8 @@ function guideQualifiers(
   qualifiers: ActionQualifiers,
   where: string,
 ): ExecutionGuideQualifiers {
-  const { result, place, origin, hiddenGod, phialTrait, keepsakeKey, ...rest } = qualifiers;
+  const { result, rewards, place, origin, hiddenGod, phialTrait, keepsakeKey, ...rest } =
+    qualifiers;
   const name = (declaration: Parameters<typeof named>[0], key: string): string => {
     const value = named(declaration);
     if (value === undefined)
@@ -140,6 +141,11 @@ function guideQualifiers(
           }),
         }),
     ...(result === undefined ? {} : { result: guideSubject(catalog, result, where) }),
+    ...(rewards === undefined
+      ? {}
+      : {
+          rewards: Object.freeze(rewards.map((reward) => guideSubject(catalog, reward, where))),
+        }),
   });
 }
 
@@ -182,6 +188,7 @@ export function assembleExecutionRoomGuide(
     batch,
     events: completeFrontier(biome).events,
     history: biome.history.events,
+    runStates: biome.rewards.runStateSnapshots,
   });
   const rows = room.roomLifecycleTimeline.entries.flatMap((entry) => {
     if (entry.kind !== 'action') return [];

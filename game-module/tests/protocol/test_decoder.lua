@@ -2544,6 +2544,26 @@ function TestProtocol.testRequiredRewardDropIsClosedAndMatchesItsGuideRow()
     end
 end
 
+-- A door choice carries what the door shows.
+function TestProtocol.testDoorChoicesCarryTheRewardsTheyShow()
+    local function exitOf(plan)
+        for _, row in ipairs(occurrenceOf(plan, "surface-n-opening").roomGuide) do
+            if row.key == '["chooseExit"]' then return row end
+        end
+    end
+    local decoded, errorMessage = protocol.decode(decode("surface-n"))
+    lu.assertNotNil(decoded, errorMessage)
+    lu.assertEquals(exitOf(decoded).qualifiers.rewards,
+        { { kind = "reward", rewardType = "Boon", source = "AresUpgrade", name = "Ares" } })
+    for _, rewards in ipairs({ "[]", '[{"kind":"door","index":1}]' }) do
+        local rejected, rejectedError = decodeEdited("surface-n", function(plan)
+            exitOf(plan).qualifiers.rewards = assert(json.decode(rewards))
+        end)
+        lu.assertNil(rejected)
+        lu.assertStrContains(rejectedError, "must name one or more rewards")
+    end
+end
+
 local REROLL = '{"owner":"r1","target":{"kind":"door","exitKey":"exit1"},'
     .. '"reward":{"rewardType":"GiftDrop","producerLifecycleKey":"RoomReward"}}'
 

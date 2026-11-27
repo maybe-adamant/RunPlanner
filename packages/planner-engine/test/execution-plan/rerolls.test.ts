@@ -196,7 +196,7 @@ describe('reroll publication', () => {
       key: visit(1),
       verb: 'choose',
       subject: { kind: 'door', hubSlotKey: 'combat05' },
-      qualifiers: {},
+      qualifiers: { rewards: [{ kind: 'reward', rewardType: 'HermesUpgrade', name: 'Hermes' }] },
     });
     expect(decodeExecutionPlan(JSON.parse(encodeExecutionPlan(plan)))).toEqual(plan);
   });

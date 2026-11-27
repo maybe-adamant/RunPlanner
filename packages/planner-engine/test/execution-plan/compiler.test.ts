@@ -2238,6 +2238,16 @@ describe('execution-plan compiler and codec', () => {
     refreshWireFingerprint(wire);
     expect(() => decodeExecutionPlan(wire)).toThrow(/must choose a door/);
     exit.verb = choice.verb;
+    // A door shows rewards: one or more reward or required drop subjects.
+    const chosen = exit;
+    const exitRejects = (edit: (row: typeof chosen) => void) => {
+      edit(chosen);
+      refreshWireFingerprint(wire);
+      expect(() => decodeExecutionPlan(wire)).toThrow(ExecutionPlanCodecError);
+      Object.assign(chosen, structuredClone(choice));
+    };
+    exitRejects((row) => void (row.qualifiers = { rewards: [] }));
+    exitRejects((row) => void (row.qualifiers = { rewards: [{ kind: 'door', index: 1 }] }));
     refreshWireFingerprint(wire);
     expect(() => decodeExecutionPlan(wire)).not.toThrow();
   });

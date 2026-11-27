@@ -31,14 +31,18 @@ import {
   type RoomObjectKey,
 } from '../../catalog-schema';
 import type { ResolvedRewardOffer } from '../../reward-kernel';
+import { routeRoomDeclaration } from '../../authored-project/route-profile';
 import type { HistoryEvent } from '../history';
+import { resolveDoorPreview, runStateHidesDoorRewards } from '../generation/door-preview';
 import type {
   CanonicalAuthoredRoom,
   CanonicalBatch,
   CanonicalHubDecision,
   CanonicalRewardReroll,
 } from '../materialization';
+import { clockworkDoorGoalsRemaining } from '../materialization/decision-facts';
 import type { RewardEvent } from '../rewards/model';
+import type { RunStateSnapshot } from '../rewards/run-state';
 import type { RoomActionRow } from '../room-actions';
 import { candidateBiome, candidateBiomeRooms } from '../candidates/evaluated-biome';
 import { roomBoostsLoot } from '../traits/offer-domain';
@@ -122,6 +126,11 @@ export interface ActionQualifiers {
   readonly keepsakeKey?: string;
   /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
   readonly result?: ActionSubject;
+  /**
+   * What a chosen door shows: its room reward (a Trial's chosen then spurned
+   * god), forced drop or Fields cages. Absent where it shows a mark or nothing.
+   */
+  readonly rewards?: readonly ActionSubject[];
 }
 
 /**
@@ -144,6 +153,8 @@ export interface RoomActionPhraseInput {
   readonly events: readonly RewardEvent[] | undefined;
   /** The walk's history events for the room's biome; absent past its coverage. */
   readonly history: readonly HistoryEvent[] | undefined;
+  /** The walk's Run States for the room's biome; absent past its coverage. */
+  readonly runStates: readonly RunStateSnapshot[] | undefined;
 }
 
 /** A room's phrases: one per roster row by row key, and its door choice when it makes one. */
@@ -255,6 +266,48 @@ function rewardSubject(
 
 function resultSubject(catalog: Catalog, offer: ResolvedRewardOffer): ActionSubject {
   return rewardSubject(catalog, offer).subject;
+}
+
+/** One door as the player chooses it: where it stands, its preview facts and what it leads to. */
+interface ChosenDoor {
+  readonly routeKey: string;
+  readonly sourceGameName: string;
+  readonly door: Parameters<typeof resolveDoorPreview>[1]['door'];
+  readonly room: CanonicalAuthoredRoom;
+  /** The room reward the door shows now, after any reroll of it; absent once a press is unset. */
+  readonly offer: ResolvedRewardOffer | undefined;
+  readonly rewardsHidden: boolean;
+  readonly clockworkGoalsRemaining?: number;
+}
+
+/** The rewards a door shows as it is chosen, where its preview draws them. */
+function doorRewards(catalog: Catalog, chosen: ChosenDoor): readonly ActionSubject[] | undefined {
+  const preview = resolveDoorPreview(catalog, {
+    routeKey: chosen.routeKey,
+    sourceGameName: chosen.sourceGameName,
+    door: chosen.door,
+    destinationGameName: chosen.room.gameName,
+    rewardsHidden: chosen.rewardsHidden,
+    ...(chosen.clockworkGoalsRemaining === undefined
+      ? {}
+      : { clockworkGoalsRemaining: chosen.clockworkGoalsRemaining }),
+  });
+  if (preview.hiddenInGame || (preview.kind !== 'rewards' && preview.kind !== 'story'))
+    return undefined;
+  let rewards: readonly ActionSubject[];
+  if (preview.kind === 'rewards' && preview.forcedRewardType !== undefined)
+    rewards = [frozen({ kind: 'requiredDrop', dropKey: preview.forcedRewardType })];
+  else if (chosen.offer?.payload?.kind === 'DevotionPair')
+    rewards = [
+      rewardSubject(catalog, chosen.offer).subject,
+      rewardSubject(catalog, chosen.offer, 'spurnedSource').subject,
+    ];
+  else if (chosen.offer !== undefined) rewards = [resultSubject(catalog, chosen.offer)];
+  else
+    rewards = (chosen.room.localRewards ?? [])
+      .filter((reward) => reward.groupKey === 'cages')
+      .map((reward) => resultSubject(catalog, firstDraw(reward)));
+  return rewards.length === 0 ? undefined : frozen(rewards);
 }
 
 function origin(family: AcquisitionEntrySourceFamily | undefined): ActionOrigin | undefined {
@@ -686,7 +739,7 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
       (left.rank ?? Number.MAX_SAFE_INTEGER) - (right.rank ?? Number.MAX_SAFE_INTEGER),
   );
   const phrases = new Map(rows.map((row) => [row.key, rowPhrase(row)] as const));
-  const exit = roomExitPhrase(batch);
+  const exit = roomExitPhrase(catalog, room, batch, input.runStates);
   return frozen({
     rows: new Map(room.roomActionRoster.rows.map((row) => [row.key, phrases.get(row.key)!])),
     ...(exit === undefined ? {} : { exit }),
@@ -694,7 +747,12 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
 }
 
 /** Choosing the room's door: absent where the room leaves through one fixed continuation. */
-function roomExitPhrase(batch: CanonicalBatch | undefined): ActionPhrase | undefined {
+function roomExitPhrase(
+  catalog: Catalog,
+  room: CanonicalAuthoredRoom,
+  batch: CanonicalBatch | undefined,
+  runStates: readonly RunStateSnapshot[] | undefined,
+): ActionPhrase | undefined {
   if (batch === undefined) return undefined;
   const automatic =
     batch.targets.length === 1 &&
@@ -702,12 +760,57 @@ function roomExitPhrase(batch: CanonicalBatch | undefined): ActionPhrase | undef
     batch.targets[0]?.exit.kind === 'available' &&
     batch.targets[0].exit.behavior.kind === 'automaticHostContinuation';
   if (automatic) return undefined;
+  const routeKey = room.origin.routeKey;
+  const declaration = routeRoomDeclaration(catalog.rooms.byKey[room.gameName], routeKey);
+  const doorsOpen = runStates?.find(
+    (state) => semanticAddressKey(state.owner) === semanticAddressKey(batch.origin),
+  );
+  const shown = (
+    door: ChosenDoor['door'] | undefined,
+    destination: CanonicalAuthoredRoom,
+    clockworkGoalsRemaining?: number,
+  ): ActionQualifiers => {
+    const rewards =
+      door === undefined
+        ? undefined
+        : doorRewards(catalog, {
+            routeKey,
+            sourceGameName: room.gameName,
+            door,
+            room: destination,
+            offer: destination.incomingReward?.offer,
+            rewardsHidden: doorsOpen !== undefined && runStateHidesDoorRewards(catalog, doorsOpen),
+            ...(clockworkGoalsRemaining === undefined ? {} : { clockworkGoalsRemaining }),
+          });
+    return rewards === undefined ? {} : { rewards };
+  };
   const additional = batch.additional.find((continuation) => continuation.picked);
   if (additional !== undefined)
-    return phrase('choose', frozen({ kind: 'door', additional: additional.key }), {});
+    return phrase(
+      'choose',
+      frozen({ kind: 'door', additional: additional.key }),
+      shown(
+        declaration?.additionalExits.find((exit) => exit.key === additional.key)?.physicalExit,
+        additional.room,
+      ),
+    );
   if (batch.selectedExitKey === null) return undefined;
-  const index = exitDoor(batch, batch.selectedExitKey);
-  return phrase('choose', index === undefined ? undefined : frozen({ kind: 'door', index }), {});
+  const target = batch.targets.find(
+    (candidate) =>
+      candidate.exit.kind === 'available' && candidate.exit.exitKey === batch.selectedExitKey,
+  );
+  if (target === undefined || target.exit.kind !== 'available')
+    return phrase('choose', undefined, {});
+  const exitIndex = target.exit.index;
+  return phrase(
+    'choose',
+    frozen({ kind: 'door', index: exitIndex }),
+    shown(
+      declaration?.exits.find((exit) => exit.index === exitIndex),
+      target.room,
+      clockworkDoorGoalsRemaining(batch, target),
+    ),
+  );
 }
 
 /** One Hub action with its semantic owner. */
@@ -727,6 +830,8 @@ export function hubActionPhrases(
 ): readonly HubActionPhrase[] {
   // As in a room: nothing once an earlier press on the slot is unset.
   const shown = new Map<string, ResolvedRewardOffer | null>();
+  const progression = catalog.biomeLayouts.byKey[hub.origin.biomeKey]?.progression;
+  const boardSlots = progression?.kind === 'hub' ? progression.slots : undefined;
   const reroll = (press: CanonicalHubDecision['rerolls'][number]): HubActionPhrase => {
     const incoming = hub.board.targets.find((target) => target.hubSlotKey === press.hubSlotKey)
       ?.room.incomingReward;
@@ -764,17 +869,38 @@ export function hubActionPhrases(
       );
     phrases.push(...rerolls.filter((press) => press.afterFountain).map(reroll));
     const visit = hub.visits[stay];
-    if (visit !== undefined)
-      phrases.push(
-        frozen({
-          owner: visit.origin,
-          phrase: phrase(
-            'choose',
-            frozen({ kind: 'door', hubSlotKey: visit.target.hubSlotKey }),
-            {},
-          ),
-        }),
-      );
+    if (visit === undefined) continue;
+    const slotKey = visit.target.hubSlotKey;
+    const incoming = visit.target.room.incomingReward;
+    const door = boardSlots?.find((slot) => slot.slotKey === slotKey)?.doorPreview;
+    // The board door shows its last press's draw, else its first draw.
+    const offer = shown.has(slotKey)
+      ? (shown.get(slotKey) ?? undefined)
+      : incoming === undefined
+        ? undefined
+        : firstDraw(incoming);
+    const rewards =
+      door === undefined
+        ? undefined
+        : doorRewards(catalog, {
+            routeKey: hub.origin.routeKey,
+            sourceGameName: hub.room.gameName,
+            door: { preview: door },
+            room: visit.target.room,
+            offer,
+            // No Run State is captured where the board draws its doors.
+            rewardsHidden: false,
+          });
+    phrases.push(
+      frozen({
+        owner: visit.origin,
+        phrase: phrase(
+          'choose',
+          frozen({ kind: 'door', hubSlotKey: slotKey }),
+          rewards === undefined ? {} : { rewards },
+        ),
+      }),
+    );
   }
   return frozen(phrases);
 }
@@ -787,6 +913,7 @@ function evaluatedBiome(assembly: ProjectEvaluationAssembly, routeKey: string, b
         biome,
         events: 'rewards' in biome ? biome.rewards.frontier?.events : undefined,
         history: 'history' in biome ? biome.history.events : undefined,
+        runStates: 'rewards' in biome ? biome.rewards.runStateSnapshots : undefined,
         decisions:
           'snapshot' in biome ? biome.snapshot.decisions : biome.materializedPrefix.decisions,
       };
@@ -819,6 +946,7 @@ export function roomActionPhrasesForProjectEvaluationAssembly(
     batch,
     events: evaluated.events,
     history: evaluated.history,
+    runStates: evaluated.runStates,
   });
 }
 

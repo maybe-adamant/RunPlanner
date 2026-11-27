@@ -701,7 +701,11 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [
+              { "kind": "reward", "rewardType": "Boon", "source": "AresUpgrade", "name": "Ares" }
+            ]
+          }
         }
       ],
       "doors": {
@@ -2529,37 +2533,79 @@
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",1]",
               "verb": "choose",
               "subject": { "kind": "door", "hubSlotKey": "combat05" },
-              "qualifiers": {}
+              "qualifiers": {
+                "rewards": [
+                  {
+                    "kind": "reward",
+                    "rewardType": "Boon",
+                    "source": "AresUpgrade",
+                    "name": "Ares"
+                  }
+                ]
+              }
             },
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",2]",
               "verb": "choose",
               "subject": { "kind": "door", "hubSlotKey": "miniBoss01" },
-              "qualifiers": {}
+              "qualifiers": {
+                "rewards": [
+                  {
+                    "kind": "reward",
+                    "rewardType": "Boon",
+                    "source": "HephaestusUpgrade",
+                    "name": "Hephaestus"
+                  }
+                ]
+              }
             },
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",3]",
               "verb": "choose",
               "subject": { "kind": "door", "hubSlotKey": "combat02" },
-              "qualifiers": {}
+              "qualifiers": {
+                "rewards": [
+                  { "kind": "reward", "rewardType": "MaxManaDropBig", "name": "Big Max Magick" }
+                ]
+              }
             },
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",4]",
               "verb": "choose",
               "subject": { "kind": "door", "hubSlotKey": "combat11" },
-              "qualifiers": {}
+              "qualifiers": {
+                "rewards": [
+                  {
+                    "kind": "reward",
+                    "rewardType": "Boon",
+                    "source": "AresUpgrade",
+                    "name": "Ares"
+                  }
+                ]
+              }
             },
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",5]",
               "verb": "choose",
               "subject": { "kind": "door", "hubSlotKey": "combat23" },
-              "qualifiers": {}
+              "qualifiers": {
+                "rewards": [
+                  {
+                    "kind": "reward",
+                    "rewardType": "Boon",
+                    "source": "ApolloUpgrade",
+                    "name": "Apollo"
+                  }
+                ]
+              }
             },
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",6]",
               "verb": "choose",
               "subject": { "kind": "door", "hubSlotKey": "combat09" },
-              "qualifiers": {}
+              "qualifiers": {
+                "rewards": [{ "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" }]
+              }
             }
           ]
         }
@@ -5116,7 +5162,22 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [
+              {
+                "kind": "reward",
+                "rewardType": "Devotion",
+                "source": "AresUpgrade",
+                "name": "Ares"
+              },
+              {
+                "kind": "reward",
+                "rewardType": "Devotion",
+                "source": "HephaestusUpgrade",
+                "name": "Hephaestus"
+              }
+            ]
+          }
         }
       ],
       "doors": {
@@ -5342,7 +5403,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "Story", "name": "Story" }]
+          }
         }
       ],
       "doors": {
@@ -5652,7 +5715,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -6029,7 +6092,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" }]
+          }
         }
       ],
       "doors": {
@@ -6196,7 +6261,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }]
+          }
         }
       ],
       "doors": {
@@ -6356,7 +6423,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }]
+          }
         }
       ],
       "doors": {
@@ -6521,7 +6590,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" }]
+          }
         }
       ],
       "doors": {
@@ -6726,7 +6797,11 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [
+              { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade", "name": "Zeus" }
+            ]
+          }
         }
       ],
       "doors": {
@@ -6942,7 +7017,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" }]
+          }
         }
       ],
       "doors": {
@@ -7146,7 +7223,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "Story", "name": "Story" }]
+          }
         }
       ],
       "doors": {
@@ -7315,7 +7394,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }]
+          }
         }
       ],
       "doors": {
@@ -7510,7 +7591,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -8037,7 +8118,11 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [
+              { "kind": "reward", "rewardType": "Boon", "source": "AresUpgrade", "name": "Ares" }
+            ]
+          }
         }
       ],
       "doors": {
@@ -8383,7 +8468,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" }]
+          }
         }
       ],
       "doors": {
@@ -8560,7 +8647,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -9300,5 +9387,5 @@
       }
     }
   ],
-  "planFingerprint": "2a045454"
+  "planFingerprint": "98b009ec"
 }

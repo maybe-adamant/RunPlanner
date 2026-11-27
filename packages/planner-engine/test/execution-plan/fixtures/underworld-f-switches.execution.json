@@ -336,7 +336,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" }]
+          }
         }
       ],
       "doors": {
@@ -678,7 +680,11 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [
+              { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade", "name": "Zeus" }
+            ]
+          }
         }
       ],
       "doors": {
@@ -858,7 +864,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" }]
+          }
         }
       ],
       "doors": {
@@ -1076,7 +1084,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }]
+          }
         }
       ],
       "doors": {
@@ -1260,7 +1270,11 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
+            ]
+          }
         }
       ],
       "doors": {
@@ -1542,7 +1556,11 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [
+              { "kind": "reward", "rewardType": "Boon", "source": "HeraUpgrade", "name": "Hera" }
+            ]
+          }
         }
       ],
       "doors": {
@@ -1751,7 +1769,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }]
+          }
         }
       ],
       "doors": {
@@ -1956,7 +1976,9 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [{ "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" }]
+          }
         }
       ],
       "doors": {
@@ -2188,7 +2210,11 @@
           "key": "[\"chooseExit\"]",
           "verb": "choose",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
+          "qualifiers": {
+            "rewards": [
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
+            ]
+          }
         }
       ],
       "doors": {
@@ -2558,5 +2584,5 @@
       }
     }
   ],
-  "planFingerprint": "75f78ade"
+  "planFingerprint": "feac3941"
 }
