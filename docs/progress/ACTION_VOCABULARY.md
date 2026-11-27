@@ -147,18 +147,36 @@ Settled 2026-11-27:
   transaction, and a Well or Pool reroll row with no transaction, must clear
   on their native outcome.
 
+Done (2026-11-27):
+
+- **Door rewards.** A door choice, a Hub visit and a side door choice carry
+  `rewards`: the subjects the door's preview draws (its room reward, a Trial's
+  chosen then spurned god, a forced drop, or a Fields door's cages). None where
+  the preview shows a Story mark without a reward, an arrow, a Clockwork
+  countdown, or nothing in game (hidden doors, Ephyra side doors, Chaos under a
+  curse). The guide does not render it yet.
+- **Side doors.** A Hub visit's main room publishes one `choose` row per side
+  room it enters, in visit order, subject `{ kind: 'door', localSlotKey }`. The
+  guide reads it "Choose Side Door N" by the slot's place, in the main room and
+  in its restored room; the row clears once the route enters that side room.
+- **Rows that never clear.** Well and Pool reroll rows clear on the room's
+  `SpentRerolls.WellShop` / `SpentRerolls.SellTraits`. A non-Eris "Talk to" row
+  always has a transaction: only a Fig Leaf skip drops one, and no NPC
+  encounter can be skipped.
+
 ## Tracker
 
-| Step        | State | Notes                                                                                           |
-| ----------- | ----- | ----------------------------------------------------------------------------------------------- |
-| 1 Inventory | done  | Table above, confirmed by the owner 2026-11-27                                                  |
-| 2 Catalog   | done  | Short labels seeded from Lua; NPCs, room objects, switch kind names                             |
-| 3 Engine    | done  | `roomActionPhrasesForProjectEvaluationAssembly`, `hubActionPhrasesForProjectEvaluationAssembly` |
-| 4 Plan wire | done  | Schema 104.7 room rows and `overview.hub.guide`; game-module compatibility red until step 7     |
-| 5 Review    | done  | Fixed: boosted collect in a boosted room, one per-kind verb for live rows, verb-subject codec   |
-|             |       | table, named qualifiers, short-name budget test, unset reroll press                             |
-| 6 Planner   | done  | Timeline and Hub presses read the engine verb; NPC, object, switch, door from the phrase        |
-|             |       | subject; Clear/Resolve, planner `encounterNpcKey` and switch-name table gone; queries listed    |
-| 7 Game      | done  | Revision 7 decoder; verb + short name rows, ASCII divider, door choice row replaces "Next:"     |
-|             |       | footer ("Back to …" kept without a door choice); rows clear on native outcome; name tables gone |
-| 8 Docs      |       |                                                                                                 |
+| Step         | State | Notes                                                                                           |
+| ------------ | ----- | ----------------------------------------------------------------------------------------------- |
+| 1 Inventory  | done  | Table above, confirmed by the owner 2026-11-27                                                  |
+| 2 Catalog    | done  | Short labels seeded from Lua; NPCs, room objects, switch kind names                             |
+| 3 Engine     | done  | `roomActionPhrasesForProjectEvaluationAssembly`, `hubActionPhrasesForProjectEvaluationAssembly` |
+| 4 Plan wire  | done  | Schema 104.7 room rows and `overview.hub.guide`; game-module compatibility red until step 7     |
+| 5 Review     | done  | Fixed: boosted collect in a boosted room, one per-kind verb for live rows, verb-subject codec   |
+|              |       | table, named qualifiers, short-name budget test, unset reroll press                             |
+| 6 Planner    | done  | Timeline and Hub presses read the engine verb; NPC, object, switch, door from the phrase        |
+|              |       | subject; Clear/Resolve, planner `encounterNpcKey` and switch-name table gone; queries listed    |
+| 7 Game       | done  | Revision 7 decoder; verb + short name rows, ASCII divider, door choice row replaces "Next:"     |
+|              |       | footer ("Back to …" kept without a door choice); rows clear on native outcome; name tables gone |
+| 7a Follow-up | done  | Door rewards on door choices; side door choice rows; Well and Pool reroll rows clear            |
+| 8 Docs       |       |                                                                                                 |
