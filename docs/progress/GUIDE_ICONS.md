@@ -128,7 +128,7 @@ cannot say, and an outcome appears only when no row of its own carries it.
 | 2 | Icon declarations per guide subject: texture or token, visible height | Catalog | Done (a696a226c) |
 | 3 | Plan wire: subject icon beside its short name; revision bump; fixtures | Engine | Done (aaded0324, 104.8); reviewed |
 | 4 | Icon cells, registration and scale; ModpackLib dependency raised | Game module | Done (e7fa86f4c); checked in game |
-| 5 | Brief row copy, marks, door copy, reroll rows, segment rows, go verb, side-door labels, verb colours | Catalog, engine, game module | Done through 57336e022 (engine passes reviewed); in-game check pending |
+| 5 | Brief row copy, marks, door copy, reroll rows, segment rows, go verb, side-door labels, verb colours | Catalog, engine, game module | Done (engine passes reviewed); checked in game |
 | 6 | In-game tuning of the line target, cell width and gap; acceptance checklist; What's new | Owner + docs | |
 
 ## Open
