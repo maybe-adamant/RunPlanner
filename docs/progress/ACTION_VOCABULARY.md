@@ -157,7 +157,8 @@ Settled 2026-11-27:
 | 4 Plan wire | done  | Schema 104.7 room rows and `overview.hub.guide`; game-module compatibility red until step 7     |
 | 5 Review    | done  | Fixed: boosted collect in a boosted room, one per-kind verb for live rows, verb-subject codec   |
 |             |       | table, named qualifiers, short-name budget test, unset reroll press                             |
-| 6 Planner   |       | Name both action-phrase queries in `ENGINE_CONSUMERS.md` when the Timeline consumes them        |
+| 6 Planner   | done  | Timeline and Hub presses read the engine verb; NPC, object, switch, door from the phrase        |
+|             |       | subject; Clear/Resolve, planner `encounterNpcKey` and switch-name table gone; queries listed    |
 | 7 Game      | done  | Revision 7 decoder; verb + short name rows, ASCII divider, door choice row replaces "Next:"     |
 |             |       | footer ("Back to …" kept without a door choice); rows clear on native outcome; name tables gone |
 | 8 Docs      |       |                                                                                                 |
