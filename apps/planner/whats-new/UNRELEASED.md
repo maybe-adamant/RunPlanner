@@ -33,3 +33,8 @@
 
 - A Hermes Shrine, Well or Pool the game forces into a room is recorded correctly.
 - Importing accepts a loadout the route already starts with, and reads an unspawned Hermes Shrine as none.
+
+## In game
+
+- The room guide now uses the planner's wording ("Collect Pom", "Buy Hera", "Talk to Artemis"), with a divider under the room name and a step naming the door to take, Ephyra side doors included.
+- Guide steps tick off as you do them, including the boss reward, cages, rerolls and unlocked doors.
