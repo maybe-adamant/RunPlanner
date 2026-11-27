@@ -1,4 +1,5 @@
 import type {
+  GuideIconCatalog,
   RoomFeatureObjectsDeclaration,
   RoomObjectDeclaration,
 } from '@run-planner/engine/catalog-schema';
@@ -32,3 +33,23 @@ export const roomObjects = [
   { key: 'stygianWell', label: 'Stygian Well', shortLabel: 'Well' },
   { key: 'purgingPool', label: 'Pool of Purging', shortLabel: 'Pool' },
 ] as const satisfies readonly RoomObjectDeclaration[];
+
+/**
+ * The room guide's icon of each object: its Cauldron icon, badge included;
+ * heights count pixels above 25% alpha. A Fountain shows none.
+ */
+export const roomObjectGuideIcons = {
+  fountain: null,
+  keepsakeRack: {
+    texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_keepsakes',
+    visibleHeight: 110,
+  },
+  stygianWell: {
+    texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_well',
+    visibleHeight: 109,
+  },
+  purgingPool: {
+    texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_selltrait',
+    visibleHeight: 109,
+  },
+} as const satisfies GuideIconCatalog['roomObjects'];

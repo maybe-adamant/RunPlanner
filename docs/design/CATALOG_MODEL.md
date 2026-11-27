@@ -76,7 +76,10 @@ not derived from an internal identifier. A reward, required drop, trait,
 keepsake, NPC, room object or challenge-switch kind whose label would not fit
 the room guide's 24-character line also declares a short label, which must
 differ from its label; the NPCs and room objects a player acts on are declared
-with their in-game names. One unique Room Declaration per
+with their in-game names. Every subject the room guide can name also declares
+its guide icon, or explicitly none: a texture of the always-loaded GUI package,
+the same game art the planner shows, with the height of its visible part. A
+boon, Trial or Hermes reward shows its god's icon. One unique Room Declaration per
 `gameName` may be referenced by many authored occurrences; the catalog does
 not allocate spare maps to simulate repetition.
 

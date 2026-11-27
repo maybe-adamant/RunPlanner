@@ -1,0 +1,87 @@
+import {
+  ROOM_OBJECT_KEYS,
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+  type Catalog,
+  type GuideIcon,
+  type GuideIconCatalog,
+} from '@run-planner/engine/catalog-schema';
+
+import { requirePositiveInteger } from './common';
+import { fail } from './errors';
+
+// A GUI package texture name: backslash-separated segments, without an extension.
+const TEXTURE_PATH = /^[A-Za-z0-9_]+(\\[A-Za-z0-9_]+)*$/;
+
+type GuideNamed = Pick<
+  Catalog,
+  'rewards' | 'requiredRewardDrops' | 'traitGivers' | 'npcs' | 'challengeSwitches'
+>;
+
+/** Every subject the room guide can name declares its icon, or none, exactly once. */
+export function normalizeGuideIcons(raw: GuideIconCatalog, named: GuideNamed): GuideIconCatalog {
+  const wellItems = named.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY];
+  if (wellItems === undefined) fail('guideIcons.stygianWellItems', 'has no Stygian Well shop');
+  return Object.freeze({
+    rewardTypes: family(
+      raw.rewardTypes,
+      named.rewards.rewardTypes.values.map((rewardType) => rewardType.gameName),
+      'guideIcons.rewardTypes',
+    ),
+    requiredRewardDrops: family(
+      raw.requiredRewardDrops,
+      named.requiredRewardDrops.values.map((drop) => drop.key),
+      'guideIcons.requiredRewardDrops',
+    ),
+    stygianWellItems: family(
+      raw.stygianWellItems,
+      wellItems.groups.values.flatMap((group) => group.options.values.map((option) => option.key)),
+      'guideIcons.stygianWellItems',
+    ),
+    sellableTraits: family(
+      raw.sellableTraits,
+      named.traitGivers.values
+        .filter((giver) => giver.shopAwareGodTrait)
+        .flatMap((giver) => giver.traitKeys),
+      'guideIcons.sellableTraits',
+    ),
+    npcs: family(
+      raw.npcs,
+      named.npcs.values.map((npc) => npc.key),
+      'guideIcons.npcs',
+    ),
+    roomObjects: family(raw.roomObjects, ROOM_OBJECT_KEYS, 'guideIcons.roomObjects'),
+    challengeSwitchKinds: family(
+      raw.challengeSwitchKinds,
+      named.challengeSwitches.kinds.values.map((kind) => kind.key),
+      'guideIcons.challengeSwitchKinds',
+    ),
+  });
+}
+
+function family<K extends string>(
+  raw: Readonly<Record<K, GuideIcon | null>>,
+  keys: readonly K[],
+  path: string,
+): Readonly<Record<K, GuideIcon | null>> {
+  const expected = new Set(keys);
+  for (const key of Object.keys(raw))
+    if (!expected.has(key as K)) fail(`${path}.${key}`, 'is not a subject the room guide names');
+  return Object.freeze(
+    Object.fromEntries(
+      [...expected].map((key) => {
+        const icon = raw[key];
+        if (icon === undefined) fail(`${path}.${key}`, 'must declare its icon or null');
+        return [key, icon === null ? null : guideIcon(icon, `${path}.${key}`)];
+      }),
+    ),
+  ) as Readonly<Record<K, GuideIcon | null>>;
+}
+
+function guideIcon(icon: GuideIcon, path: string): GuideIcon {
+  if (typeof icon.texture !== 'string' || !TEXTURE_PATH.test(icon.texture))
+    fail(`${path}.texture`, 'must be a GUI texture path');
+  return Object.freeze({
+    texture: icon.texture,
+    visibleHeight: requirePositiveInteger(icon.visibleHeight, `${path}.visibleHeight`),
+  });
+}

@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  ROOM_OBJECT_KEYS,
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+  type GuideIcon,
+} from '@run-planner/engine/catalog-schema';
+import { catalog, createCatalog } from '@run-planner/hades2-catalog';
+
+import { cloneCatalogInput } from './support/catalog-input';
+
+const icons = catalog.guideIcons;
+
+describe('room guide icons', () => {
+  it('declares an icon or none for every subject the room guide names', () => {
+    const sorted = (keys: readonly string[]) => [...new Set(keys)].sort();
+    const wellItems = catalog.rewards.shops.byKey[
+      STYGIAN_WELL_SHOP_PROFILE_KEY
+    ]!.groups.values.flatMap((group) => group.options.values);
+    const sellable = catalog.traitGivers.values
+      .filter((giver) => giver.shopAwareGodTrait)
+      .flatMap((giver) => giver.traitKeys);
+    expect(sorted(Object.keys(icons.rewardTypes))).toEqual(
+      sorted(catalog.rewards.rewardTypes.values.map((rewardType) => rewardType.gameName)),
+    );
+    expect(sorted(Object.keys(icons.requiredRewardDrops))).toEqual(
+      sorted(catalog.requiredRewardDrops.values.map((drop) => drop.key)),
+    );
+    expect(sorted(Object.keys(icons.stygianWellItems))).toEqual(
+      sorted(wellItems.map((item) => item.key)),
+    );
+    expect(sorted(Object.keys(icons.sellableTraits))).toEqual(sorted(sellable));
+    expect(sorted(Object.keys(icons.npcs))).toEqual(
+      sorted(catalog.npcs.values.map((npc) => npc.key)),
+    );
+    expect(sorted(Object.keys(icons.roomObjects))).toEqual(sorted(ROOM_OBJECT_KEYS));
+    expect(sorted(Object.keys(icons.challengeSwitchKinds))).toEqual(
+      sorted(catalog.challengeSwitches.kinds.values.map((kind) => kind.key)),
+    );
+  });
+
+  it('shows no icon only for the Trial carrier, a Clockwork Goal and a Fountain', () => {
+    const none = Object.entries(icons).flatMap(([family, byKey]) =>
+      Object.entries(byKey as Record<string, GuideIcon | null>)
+        .filter(([, icon]) => icon === null)
+        .map(([key]) => `${family}.${key}`),
+    );
+    expect(none.sort()).toEqual([
+      'rewardTypes.ClockworkGoal',
+      'rewardTypes.Devotion',
+      'roomObjects.fountain',
+    ]);
+  });
+
+  it('names each icon by a GUI texture path with a positive visible height', () => {
+    for (const byKey of Object.values(icons))
+      for (const icon of Object.values(byKey as Record<string, GuideIcon | null>)) {
+        if (icon === null) continue;
+        expect(icon.texture).toMatch(/^[A-Za-z0-9_]+(\\[A-Za-z0-9_]+)+$/);
+        expect(Number.isInteger(icon.visibleHeight) && icon.visibleHeight > 0).toBe(true);
+      }
+  });
+
+  it('shows a Big or Triple variant with its base item', () => {
+    const rewardTypes = icons.rewardTypes;
+    expect(rewardTypes.StackUpgradeBig).toEqual(rewardTypes.StackUpgrade);
+    expect(rewardTypes.StackUpgradeTriple).toEqual(rewardTypes.StackUpgrade);
+    expect(rewardTypes.MaxManaDropBig).toEqual(rewardTypes.MaxManaDrop);
+    expect(rewardTypes.RoomMoneyTripleDrop).toEqual(rewardTypes.RoomMoneyDrop);
+  });
+
+  it('refuses a named subject without an icon entry or with a malformed texture', () => {
+    const missing = cloneCatalogInput();
+    const npcs: Record<string, GuideIcon | null> = { ...missing.guideIcons.npcs };
+    delete npcs.Artemis;
+    expect(() =>
+      createCatalog({ ...missing, guideIcons: { ...missing.guideIcons, npcs } }),
+    ).toThrow(/guideIcons\.npcs\.Artemis: must declare its icon or null/);
+
+    const malformed = cloneCatalogInput();
+    expect(() =>
+      createCatalog({
+        ...malformed,
+        guideIcons: {
+          ...malformed.guideIcons,
+          npcs: {
+            ...malformed.guideIcons.npcs,
+            Artemis: { texture: 'GUI/Screens/Artemis.png', visibleHeight: 60 },
+          },
+        },
+      }),
+    ).toThrow(/guideIcons\.npcs\.Artemis\.texture: must be a GUI texture path/);
+  });
+});

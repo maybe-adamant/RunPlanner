@@ -137,6 +137,20 @@ describe('summarizeCatalog', () => {
       },
       npcs: { values: [], byKey: {} },
       roomObjects: { values: [], byKey: {} },
+      guideIcons: {
+        rewardTypes: {},
+        requiredRewardDrops: {},
+        stygianWellItems: {},
+        sellableTraits: {},
+        npcs: {},
+        roomObjects: {
+          fountain: null,
+          keepsakeRack: null,
+          stygianWell: null,
+          purgingPool: null,
+        },
+        challengeSwitchKinds: { time: null, perfectClear: null, elite: null },
+      },
       resourceElementTools: {
         Pickaxe: 'FixturePickaxe',
         Exorcism: 'FixtureBook',

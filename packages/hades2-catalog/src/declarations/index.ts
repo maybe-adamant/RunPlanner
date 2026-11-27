@@ -1,5 +1,5 @@
 import { biomes } from './biomes';
-import { challengeSwitches } from './challenge-switches';
+import { challengeSwitchKindGuideIcons, challengeSwitches } from './challenge-switches';
 import { extraExitLocks } from './extra-exit-locks';
 import {
   encounterDefinitions,
@@ -29,7 +29,7 @@ import { oRooms } from './rooms/o';
 import { pRooms } from './rooms/p';
 import { qRooms } from './rooms/q';
 import { rewardKernelDeclarations } from './rewards/declarations';
-import { requiredRewardDrops } from './required-reward-drops';
+import { requiredRewardDropGuideIcons, requiredRewardDrops } from './required-reward-drops';
 import { routes } from './routes';
 import { traitCatalogInput } from './traits/index';
 import { arcanaCards, fearVows } from './arcana-fear';
@@ -38,8 +38,10 @@ import { heroMaxStats, heroMetaRewardsTarget } from './hero';
 import { gold } from './gold';
 import { keepsakes } from './keepsakes';
 import { resourceElementTools } from './resources';
-import { roomFeatureObjects, roomObjects } from './room-feature-objects';
-import { npcs } from './npcs';
+import { roomFeatureObjects, roomObjectGuideIcons, roomObjects } from './room-feature-objects';
+import { npcGuideIcons, npcs } from './npcs';
+import { rewardTypeGuideIcons, stygianWellItemGuideIcons } from './rewards/guide-icons';
+import { sellableTraitGuideIcons } from './traits/guide-icons';
 import type { RawCatalogInput } from './input';
 import type { RawRoomDeclaration } from './rooms/types';
 
@@ -101,6 +103,15 @@ export const declarations = {
   roomFeatureObjects,
   roomObjects,
   npcs,
+  guideIcons: {
+    rewardTypes: rewardTypeGuideIcons,
+    requiredRewardDrops: requiredRewardDropGuideIcons,
+    stygianWellItems: stygianWellItemGuideIcons,
+    sellableTraits: sellableTraitGuideIcons,
+    npcs: npcGuideIcons,
+    roomObjects: roomObjectGuideIcons,
+    challengeSwitchKinds: challengeSwitchKindGuideIcons,
+  },
   resourceElementTools,
 } as const satisfies RawCatalogInput;
 

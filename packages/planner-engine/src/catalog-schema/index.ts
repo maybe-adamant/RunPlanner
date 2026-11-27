@@ -2100,6 +2100,33 @@ export interface RoomObjectDeclaration {
   readonly shortLabel?: string;
 }
 
+/**
+ * The art the in-game room guide shows beside a subject: a texture of the
+ * always-loaded GUI package by its game path, and the height of the art's
+ * visible part in that texture's pixels.
+ */
+export interface GuideIcon {
+  readonly texture: string;
+  readonly visibleHeight: number;
+}
+
+/**
+ * The icon of every subject the room guide can name, by family and key; `null`
+ * where the guide shows the subject without one. A reward with a god names the
+ * god's reward type.
+ */
+export interface GuideIconCatalog {
+  readonly rewardTypes: Readonly<Record<string, GuideIcon | null>>;
+  readonly requiredRewardDrops: Readonly<Record<string, GuideIcon | null>>;
+  /** By Stygian Well shop option. */
+  readonly stygianWellItems: Readonly<Record<string, GuideIcon | null>>;
+  /** The traits a Pool of Purging can sell. */
+  readonly sellableTraits: Readonly<Record<string, GuideIcon | null>>;
+  readonly npcs: Readonly<Record<string, GuideIcon | null>>;
+  readonly roomObjects: Readonly<Record<RoomObjectKey, GuideIcon | null>>;
+  readonly challengeSwitchKinds: Readonly<Record<ChallengeSwitchKind, GuideIcon | null>>;
+}
+
 /** The NPC an encounter definition presents, when it presents one. */
 export function encounterNpcKey(definition: EncounterDefinition): string | undefined {
   return definition.npcPresentationKey ?? definition.traitOfferProducer?.giverKey;
@@ -2161,6 +2188,7 @@ export interface Catalog {
   readonly roomFeatureObjects: RoomFeatureObjectsDeclaration;
   readonly npcs: CatalogCollection<NpcDeclaration>;
   readonly roomObjects: CatalogCollection<RoomObjectDeclaration>;
+  readonly guideIcons: GuideIconCatalog;
   /** The tool each family's points grant their element with (`GrantElementFromTool`). */
   readonly resourceElementTools: Readonly<Record<ResourceFamily, string>>;
 }

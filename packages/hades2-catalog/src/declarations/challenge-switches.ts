@@ -1,4 +1,4 @@
-import type { ChallengeSwitchKind } from '@run-planner/engine/catalog-schema';
+import type { ChallengeSwitchKind, GuideIconCatalog } from '@run-planner/engine/catalog-schema';
 
 import type { RawChallengeSwitchInput } from './challenge-switches-types';
 import { stackLegal, talentLegal } from './rewards/requirements';
@@ -194,3 +194,16 @@ export const challengeSwitches = {
     'N_Sub15',
   ],
 } as const satisfies RawChallengeSwitchInput;
+
+/** The room guide's icon of each switch kind: its Cauldron icon, badge included; heights count pixels above 25% alpha. */
+export const challengeSwitchKindGuideIcons = {
+  time: { texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_trove', visibleHeight: 108 },
+  perfectClear: {
+    texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_perfectclearchallengeswitch',
+    visibleHeight: 106,
+  },
+  elite: {
+    texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_elitechallengeswitch',
+    visibleHeight: 107,
+  },
+} as const satisfies GuideIconCatalog['challengeSwitchKinds'];
