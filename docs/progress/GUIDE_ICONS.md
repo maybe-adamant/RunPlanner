@@ -68,7 +68,8 @@ cannot say, and an outcome appears only when no row of its own carries it.
   information, so this needs a keepsake icon family on the plan.
 - **Fountain:** `Use Fountain`. The Phial trait is an automatic outcome and is
   not shown.
-- **Doors (settled):** `Choose [identity] [reward icons]`. Every reward the
+- **Doors (settled):** `Go [identity] [reward icons]`. Doors use the verb
+  `go`; a Ship wheel offer keeps `Choose`. Every reward the
   door shows gets its own icon segment, so Fields cages and both Trial gods
   appear as the game shows them.
   - **Identity:** empty outside Ephyra. An Ephyra combat room adds `#N`; a
@@ -79,8 +80,9 @@ cannot say, and an outcome appears only when no row of its own carries it.
     countdown, Chaos gate and Contract.
   - **A door that shows no preview in game publishes no row.** A one-door
     room that shows a reward keeps its row.
-  - **Ephyra combat-room side doors** get position labels (`Choose Left`),
-    drafted from the maps and confirmed by the owner. This is pending.
+  - **Ephyra combat-room side doors** read `Go <label>`. The label is the
+    door's place in the room's map on a 3×3 grid. The owner accepted the
+    labels from the review sheet.
   - **Door rerolls** read `Reroll [reward]`.
 - **Header and footer:** the room title line goes. The divider stays,
   shorter. The footer reads `Go to <place>`.
