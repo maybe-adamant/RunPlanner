@@ -17,6 +17,7 @@ import {
   type DoorPreview,
   type DoorPreviewInput,
 } from '../../src/simulation';
+import { doorCoveringArrow } from '../../src/simulation/generation/door-preview';
 
 function exitOf(gameName: string, index = 1): RoomExit {
   const exit = catalog.rooms.byKey[gameName]?.exits.find((candidate) => candidate.index === index);
@@ -211,6 +212,23 @@ describe('door preview precedence', () => {
       kind: 'rewards',
       hiddenInGame: true,
     });
+  });
+
+  it('names the default arrow the Q foyer draws over a covered preview, and none elsewhere', () => {
+    const input = (source: string, destination: string, routeKey = 'Surface') => ({
+      routeKey,
+      sourceGameName: source,
+      door: exitOf(source),
+      destinationGameName: destination,
+      rewardsHidden: false,
+    });
+    expect(doorCoveringArrow(catalog, input('Q_Combat10', 'Q_MiniBoss02'))).toBe('up');
+    expect(
+      doorCoveringArrow(catalog, { ...input('Q_Combat10', 'Q_MiniBoss02'), rewardsHidden: true }),
+    ).toBe('up');
+    // A room drawing its own preview, and a door the game draws nothing on.
+    expect(doorCoveringArrow(catalog, input('Q_Combat03', 'Q_MiniBoss02'))).toBeUndefined();
+    expect(doorCoveringArrow(catalog, input('N_PreHub01', 'N_Hub'))).toBeUndefined();
   });
 });
 

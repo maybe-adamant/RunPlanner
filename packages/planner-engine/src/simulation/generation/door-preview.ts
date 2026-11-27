@@ -149,6 +149,21 @@ function drawnPreview(
     : preview;
 }
 
+/** Whether the game draws no preview on the door, by its own or its destination's declaration. */
+function doorDrawsNothing(input: DoorPreviewInput, destination: RoomDeclaration): boolean {
+  return input.door.preview.hiddenInGame || destination.doorPreview?.hiddenInGame === true;
+}
+
+/** The source room's default arrow, which replaces whatever the door would draw. */
+function sourceArrow(
+  source: RoomDeclaration,
+  input: DoorPreviewInput,
+): DoorPreviewArrow | undefined {
+  return source.doorPreview?.exitsDrawDefaultArrow === true
+    ? input.door.preview.defaultArrow
+    : undefined;
+}
+
 /** One door's preview from its catalog facts, its destination and the state its doors opened in. */
 export function resolveDoorPreview(catalog: Catalog, input: DoorPreviewInput): DoorPreview {
   const source = requireRoom(catalog, input.sourceGameName);
@@ -157,20 +172,35 @@ export function resolveDoorPreview(catalog: Catalog, input: DoorPreviewInput): D
     input.routeKey,
   );
   const reward = doorReward(destination);
-  if (input.door.preview.hiddenInGame || destination.doorPreview?.hiddenInGame === true) {
+  if (doorDrawsNothing(input, destination)) {
     // The game draws nothing; only a reward this door's creation drew is news.
     return input.door.behavior?.kind !== 'automaticHostContinuation' && reward === 'drawn'
       ? hiddenInGame(drawnPreview(catalog, input, destination, reward, false))
       : Object.freeze({ kind: 'standIn', hiddenInGame: true });
   }
   const preview = drawnPreview(catalog, input, destination, reward, input.rewardsHidden);
-  const defaultArrow = input.door.preview.defaultArrow;
-  if (source.doorPreview?.exitsDrawDefaultArrow !== true || defaultArrow === undefined)
-    return preview;
-  // The source room's default arrow replaces whatever the door would draw.
+  const covering = sourceArrow(source, input);
+  if (covering === undefined) return preview;
   return preview.kind === 'rewards' || preview.kind === 'countdown'
     ? hiddenInGame(preview)
-    : arrow(defaultArrow);
+    : arrow(covering);
+}
+
+/**
+ * The source room's default arrow the game draws on this door in place of its
+ * preview, which `resolveDoorPreview` reports as the covered preview hidden in game.
+ */
+export function doorCoveringArrow(
+  catalog: Catalog,
+  input: DoorPreviewInput,
+): DoorPreviewArrow | undefined {
+  const destination = routeRoomDeclaration(
+    requireRoom(catalog, input.destinationGameName),
+    input.routeKey,
+  );
+  return doorDrawsNothing(input, destination)
+    ? undefined
+    : sourceArrow(requireRoom(catalog, input.sourceGameName), input);
 }
 
 /** Whether a held curse makes doors opening at this state draw the Chaos mark over rewards. */

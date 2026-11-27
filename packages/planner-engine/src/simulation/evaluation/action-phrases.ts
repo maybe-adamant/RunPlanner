@@ -35,7 +35,11 @@ import {
 import type { ResolvedRewardOffer } from '../../reward-kernel';
 import { routeRoomDeclaration } from '../../authored-project/route-profile';
 import type { HistoryEvent } from '../history';
-import { resolveDoorPreview, runStateHidesDoorRewards } from '../generation/door-preview';
+import {
+  doorCoveringArrow,
+  resolveDoorPreview,
+  runStateHidesDoorRewards,
+} from '../generation/door-preview';
 import type {
   CanonicalAuthoredRoom,
   CanonicalBatch,
@@ -299,13 +303,14 @@ const ARROW_PREVIEWS = { ahead: 'arrowAhead', up: 'arrowUp', down: 'arrowDown' }
 
 /**
  * What a door shows as it is chosen: the rewards its preview draws, else the
- * preview art it draws in their place; nothing where the game hides its preview.
+ * preview art it draws in their place, including a source room's default arrow
+ * over a covered preview; nothing where the game hides its preview.
  */
 function doorShows(
   catalog: Catalog,
   chosen: ChosenDoor,
 ): { readonly rewards?: readonly ActionSubject[]; readonly preview?: DoorPreviewGuideIconKey } {
-  const preview = resolveDoorPreview(catalog, {
+  const input = {
     routeKey: chosen.routeKey,
     sourceGameName: chosen.sourceGameName,
     door: chosen.door,
@@ -314,8 +319,13 @@ function doorShows(
     ...(chosen.clockworkGoalsRemaining === undefined
       ? {}
       : { clockworkGoalsRemaining: chosen.clockworkGoalsRemaining }),
-  });
-  if (preview.hiddenInGame) return {};
+  };
+  const preview = resolveDoorPreview(catalog, input);
+  if (preview.hiddenInGame) {
+    // The source room's default arrow is what the game draws over a covered preview.
+    const covering = doorCoveringArrow(catalog, input);
+    return covering === undefined ? {} : { preview: ARROW_PREVIEWS[covering] };
+  }
   if (preview.kind === 'arrow') return { preview: ARROW_PREVIEWS[preview.direction] };
   if (preview.kind === 'countdown') {
     const key = `countdown${preview.remaining}`;
