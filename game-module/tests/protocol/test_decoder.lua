@@ -712,57 +712,69 @@ function TestProtocol.testFreshFileOmitsAbsentLoadoutKeys()
     lu.assertStrContains(err, "routeKey disagrees with extent")
 end
 
-function TestProtocol.testRoomGuideRequiresUniqueKeysAndLocalTransactionOwners()
-    local plan = minimalPlan({ {
-        kind = "acquisition", owner = "source", sourceOwner = "source", reward = reward(),
-        producerLifecycleKey = "pickup", roles = { role() }, window = window(),
-    } })
-    plan.occurrences[1].roomGuide = tagged({ {
-        key = "incoming", transactionOwner = "source",
-        description = { kind = "interactIncomingReward", reward = reward() },
-    } }, "roomGuide", true)
-    refreshFingerprint(plan)
-    local decoded, errorMessage = protocol.decode(plan)
-    lu.assertNotNil(decoded, errorMessage)
-
-    plan.occurrences[1].roomGuide[1].transactionOwner = "missing"
-    refreshFingerprint(plan)
-    lu.assertNil(protocol.decode(plan))
-
-    plan.occurrences[1].roomGuide[1].transactionOwner = "source"
-    plan.occurrences[1].roomGuide[2] = plan.occurrences[1].roomGuide[1]
-    refreshFingerprint(plan)
-    lu.assertNil(protocol.decode(plan))
-
-    plan.occurrences[1].roomGuide[2] = nil
-    plan.occurrences[1].roomGuide[1].description.unexpected = true
-    refreshFingerprint(plan)
-    lu.assertNil(protocol.decode(plan))
-
-    local function shrinePlan(extra, transactionOwner)
-        local value = minimalPlan({ {
+function TestProtocol.testRoomGuideRowsCloseTheirVerbSubjectAndQualifiers()
+    local function guidePlan(rows)
+        local plan = minimalPlan({ {
             kind = "acquisition", owner = "source", sourceOwner = "source", reward = reward(),
             producerLifecycleKey = "pickup", roles = { role() }, window = window(),
         } })
-        local description = { kind = "purchaseHermesShrineOffer", generationKey = "initial:first",
-            rewardType = "MaxHealthDrop" }
-        for key, field in pairs(extra or {}) do description[key] = field end
-        value.occurrences[1].roomGuide = tagged({ {
-            key = "shrine", transactionOwner = transactionOwner, description = description,
-        } }, "roomGuide", true)
-        refreshFingerprint(value)
-        return value
+        plan.occurrences[1].roomGuide = tagged(rows, "roomGuide", true)
+        refreshFingerprint(plan)
+        return plan
     end
-    decoded, errorMessage = protocol.decode(shrinePlan())
-    lu.assertNotNil(decoded, errorMessage)
-    lu.assertNil(protocol.decode(shrinePlan(nil, "source")))
-    decoded, errorMessage = protocol.decode(shrinePlan({ kind = "rushHermesShrineOffer" }))
-    lu.assertNotNil(decoded, errorMessage)
-    lu.assertNil(protocol.decode(shrinePlan({ kind = "rushHermesShrineOffer" }, "source")))
-    -- The rush is its own row; a purchase no longer carries it.
-    for _, invalid in ipairs({ { rushed = true }, { generationKey = "initial:healing" }, { unexpected = true } }) do
-        lu.assertNil(protocol.decode(shrinePlan(invalid)))
+    local function row(verb, subject, qualifiers, key, owner)
+        return { key = key or "row", verb = verb, subject = subject, qualifiers = qualifiers or {},
+            transactionOwner = owner }
     end
+    local pom = { kind = "reward", rewardType = "StackUpgrade", name = "Pom" }
+    local zeus = { kind = "reward", rewardType = "Boon", source = "ZeusUpgrade", name = "Zeus" }
+    local sigil = { kind = "object", object = "challengeSwitch", switchKind = "perfectClear", name = "Unseen Sigil" }
+    local exit = '["chooseExit"]'
+    local function accepts(rows)
+        local decoded, errorMessage = protocol.decode(guidePlan(rows))
+        lu.assertNotNil(decoded, errorMessage)
+        return decoded
+    end
+    local function rejects(rows, message)
+        local decoded, errorMessage = protocol.decode(guidePlan(rows))
+        lu.assertNil(decoded)
+        if message then lu.assertStrContains(errorMessage, message) end
+    end
+
+    local decoded = accepts({
+        row("collect", pom, {}, "incoming", "source"),
+        row("reroll", zeus, { place = { kind = "door", index = 2 }, result = pom }, "reroll"),
+        row("use", sigil, { outcome = "hitless" }, "switch"),
+        row("buy", { kind = "shopItem", itemKey = "HealthRefill", name = "Heal" }, { slot = 1, roll = 2 }, "well"),
+        row("talkTo", { kind = "npc", npcKey = "Eris", name = "Eris" }, {}, "eris"),
+        row("collect", pom, { origin = { kind = "trait", traitKey = "Trait", name = "Trait" } }, "trait"),
+        row("choose", { kind = "door", additional = "chaos" }, {}, exit),
+    })
+    lu.assertEquals(decoded.occurrences[1].roomGuide[3].qualifiers.outcome, "hitless")
+
+    -- Keys are unique and a row joins only its own room's transaction.
+    rejects({ row("collect", pom, {}, "incoming", "missing") }, "transactionOwner")
+    rejects({ row("collect", pom, {}, "same"), row("collect", pom, {}, "same") }, "duplicate")
+    -- Each verb acts only on the subjects the inventory pairs it with.
+    rejects({ row("sell", pom) }, "is not one sell acts on")
+    rejects({ row("use", { kind = "object", object = "stygianWell", name = "Well" }) }, "is not one use acts on")
+    rejects({ row("dance", pom) }, "verb")
+    -- A switch subject names its kind, and only a switch does.
+    rejects({ row("use", { kind = "object", object = "challengeSwitch", name = "Sigil" }) }, "switchKind")
+    rejects({ row("use", { kind = "object", object = "fountain", switchKind = "time", name = "Fountain" }) },
+        "switchKind")
+    -- The door choice row must choose a door; a room has no Hub slots.
+    rejects({ row("collect", pom, {}, exit) }, "must choose a door")
+    rejects({ row("choose", { kind = "door", hubSlotKey = "combat05" }) }, "Hub slot")
+    rejects({ row("collect", pom, { place = { kind = "hubSlot", hubSlotKey = "combat05" } }) }, "Hub slot")
+    -- Shapes are closed.
+    rejects({ row("collect", { kind = "reward", rewardType = "StackUpgrade", name = "Pom", extra = 1 }) }, "unknown field")
+    rejects({ row("collect", { kind = "reward", rewardType = "StackUpgrade" }) }, "missing name")
+    rejects({ row("collect", pom, { flavor = "sweet" }) }, "unknown field")
+    rejects({ row("buy", pom, { roll = 1 }) }, "slot or roll")
+    rejects({ row("use", sigil, { outcome = "won" }) }, "outcome")
+    rejects({ row("collect", pom, { origin = { kind = "shop" } }) }, "origin.kind")
+    rejects({ row("reroll", zeus, { result = { kind = "door" } }) }, "result")
 end
 
 local function minimalShrinePlan()
@@ -1520,7 +1532,7 @@ end
 
 function TestProtocol.testContractPedestalIsAStrictPrebossFeatureOutsideTheShop()
     local pedestalOwner = '["infernalContractPedestal","Dream","O","dream-o-preboss"]'
-    local function pedestalPlan(pedestal, shop, description)
+    local function pedestalPlan(pedestal, shop, verb)
         local plan = minimalPlan({ {
             kind = "acquisition", owner = "pedestal", sourceOwner = pedestalOwner, reward = reward(),
             producerLifecycleKey = "pickup", roles = { role() }, window = window(),
@@ -1528,8 +1540,8 @@ function TestProtocol.testContractPedestalIsAStrictPrebossFeatureOutsideTheShop(
         plan.occurrences[1].overview.infernalContractPedestal = tagged(pedestal)
         plan.occurrences[1].overview.shop = tagged(shop)
         plan.occurrences[1].roomGuide = tagged({ {
-            key = "pedestal", transactionOwner = "pedestal",
-            description = description or { kind = "interactInfernalContractPedestal", rewardType = "StackUpgrade" },
+            key = "pedestal", transactionOwner = "pedestal", verb = verb or "collect",
+            subject = { kind = "reward", rewardType = "StackUpgrade", name = "Pom" }, qualifiers = {},
         } }, "roomGuide", true)
         refreshFingerprint(plan)
         return plan
@@ -1549,16 +1561,14 @@ function TestProtocol.testContractPedestalIsAStrictPrebossFeatureOutsideTheShop(
     local decoded, errorMessage = protocol.decode(pedestalPlan(pedestal()))
     lu.assertNotNil(decoded, errorMessage)
     lu.assertEquals(decoded.occurrences[1].overview.infernalContractPedestal.sourceOwner, pedestalOwner)
-    decoded, errorMessage = protocol.decode(pedestalPlan(pedestal(), shop(),
-        { kind = "interactInfernalContractPedestal", conversion = "timePiece" }))
+    decoded, errorMessage = protocol.decode(pedestalPlan(pedestal(), shop(), "goldify"))
     lu.assertNotNil(decoded, errorMessage)
     for _, invalid in ipairs({
         pedestalPlan(pedestal({ unexpected = true })),
         pedestalPlan(pedestal({ rewardType = 7 })),
         pedestalPlan(pedestal({ sourceOwner = string.rep("x", 4097) })),
         pedestalPlan(nil, shop({ infernalContract = pedestal() })),
-        pedestalPlan(pedestal(), nil, { kind = "interactInfernalContractPedestal", conversion = "anvilOfFates" }),
-        pedestalPlan(pedestal(), nil, { kind = "interactInfernalContractPedestal", offerKey = "contract" }),
+        pedestalPlan(pedestal(), nil, "sell"),
     }) do
         lu.assertNil(protocol.decode(invalid))
     end
@@ -2361,6 +2371,36 @@ function TestProtocol.testHubFountainUseDecodesStrictlyWithinItsRequiredVisits()
     end
 end
 
+function TestProtocol.testHubGuideRowsNameOnlyTheHubsSlotsAndNoTransaction()
+    local function hubPlan(mutate)
+        local plan = decode("surface-n")
+        for _, occurrence in ipairs(plan.occurrences) do
+            if occurrence.overview.hub ~= nil then
+                mutate(occurrence.overview.hub)
+                return overview.decode(occurrence.overview, "overview")
+            end
+        end
+    end
+    local decoded, errorMessage = hubPlan(function(hub)
+        hub.guide[#hub.guide + 1] = assert(json.decode('{"key":"reroll","verb":"reroll",'
+            .. '"subject":{"kind":"reward","rewardType":"StackUpgrade","name":"Pom"},'
+            .. '"qualifiers":{"place":{"kind":"hubSlot","hubSlotKey":"combat05"}}}'))
+    end)
+    lu.assertNotNil(decoded, errorMessage)
+    lu.assertEquals(decoded.hub.guide[2].subject, { kind = "door", hubSlotKey = "combat05" })
+    for _, case in ipairs({
+        { function(hub) hub.guide = nil end, "missing guide" },
+        { function(hub) hub.guide[2].subject.hubSlotKey = "combat99" end, "must name a Hub slot" },
+        { function(hub) hub.guide[2].transactionOwner = hub.fountain.owner end, "transactionOwner" },
+        { function(hub) hub.guide[2].key = hub.guide[1].key end, "duplicate" },
+        { function(hub) hub.guide[1].subject.object = "stygianWell" end, "is not one use acts on" },
+    }) do
+        local rejected, rejectedError = hubPlan(case[1])
+        lu.assertNil(rejected)
+        lu.assertStrContains(rejectedError, case[2])
+    end
+end
+
 function TestProtocol.testHubDepartureConformanceDecodesOneTraitInventoryFrame()
     local function withDeparture(text)
         local plan = decode("surface-n")
@@ -2470,7 +2510,7 @@ local function requiredRewardRoom(plan)
     for _, occurrence in ipairs(plan.occurrences) do
         if occurrence.overview.requiredReward ~= nil then
             for _, row in ipairs(occurrence.roomGuide) do
-                if row.description.kind == "collectRequiredReward" then return occurrence, row.description end
+                if row.subject.kind == "requiredDrop" then return occurrence, row end
             end
         end
     end
@@ -2479,10 +2519,11 @@ end
 function TestProtocol.testRequiredRewardDropIsClosedAndMatchesItsGuideRow()
     local plan, errorMessage = protocol.decode(decode("automatic-boss"))
     lu.assertNil(errorMessage)
-    local occurrence, description = requiredRewardRoom(plan)
+    local occurrence, row = requiredRewardRoom(plan)
     lu.assertEquals(occurrence.overview.requiredReward,
         { consumableKey = "MixerFBossDrop", resourceKey = "MixerFBoss", amount = 1 })
-    lu.assertEquals(description.drop, occurrence.overview.requiredReward)
+    lu.assertEquals(row.verb, "collect")
+    lu.assertEquals(row.subject, { kind = "requiredDrop", dropKey = "MixerFBossDrop", name = "Cinder" })
     for _, edit in ipairs({
         function(drop) drop.amount = 0 end,
         function(drop) drop.amount = 1.5 end,
@@ -2491,15 +2532,12 @@ function TestProtocol.testRequiredRewardDropIsClosedAndMatchesItsGuideRow()
         function(drop) drop.extra = true end,
     }) do
         lu.assertNil(decodeEdited("automatic-boss", function(value)
-            local room, row = requiredRewardRoom(value)
-            edit(room.overview.requiredReward)
-            edit(row.drop)
+            edit(requiredRewardRoom(value).overview.requiredReward)
         end))
     end
     for _, edit in ipairs({
-        function(_, row) row.drop.amount = 2 end,
-        function(_, row) row.drop.consumableKey = "MixerGBossDrop" end,
-        function(_, row) row.drop = nil end,
+        function(_, guideRow) guideRow.subject.dropKey = "MixerGBossDrop" end,
+        function(_, guideRow) guideRow.subject.name = nil end,
         function(room) room.overview.requiredReward = nil end,
     }) do
         lu.assertNil(decodeEdited("automatic-boss", function(value) edit(requiredRewardRoom(value)) end))
@@ -2517,8 +2555,9 @@ function TestProtocol.testOccurrenceRerollsAndEntryPoolDecodeStrictly()
         room.rerolls = assert(json.decode("[" .. REROLL .. "]"))
         room.rerollPoolAtEntry = -1
         room.roomGuide[#room.roomGuide + 1] = assert(json.decode('{"key":"[\\"reroll\\",\\"r1\\"]",'
-            .. '"description":{"kind":"reroll","target":{"kind":"door","exitKey":"exit1"},'
-            .. '"reward":{"rewardType":"GiftDrop","producerLifecycleKey":"RoomReward"}}}'))
+            .. '"verb":"reroll","subject":{"kind":"reward","rewardType":"StackUpgrade","name":"Pom"},'
+            .. '"qualifiers":{"place":{"kind":"door","index":1},'
+            .. '"result":{"kind":"reward","rewardType":"GiftDrop","name":"Nectar"}}}'))
     end)
     lu.assertNotNil(decoded, errorMessage)
     lu.assertEquals(occurrenceOf(decoded, "golden-f-b1-e1").rerolls[1].target.exitKey, "exit1")
@@ -2714,29 +2753,32 @@ function TestProtocol.testRequiredPositionsAndStockRefuseByField()
 end
 
 function TestProtocol.testWellAndPoolGuideRowsNameTheirRoll()
-    local function withGuide(description)
+    local function withGuide(row)
         return decodeEdited("fg", function(plan)
             local room = occurrenceOf(plan, "golden-f-b1-e1")
-            room.roomGuide[#room.roomGuide + 1] = assert(json.decode('{"key":"roll","description":'
-                .. description .. '}'))
+            room.roomGuide[#room.roomGuide + 1] = assert(json.decode('{"key":"roll",' .. row .. '}'))
         end)
     end
-    for _, description in ipairs({
-        '{"kind":"rerollStygianWell","rollKey":"r1"}',
-        '{"kind":"rerollPurgingPool","rollKey":"r12"}',
-        '{"kind":"sellPurgingPoolTrait","slotKey":"left","rollKey":"r1","traitKey":"A"}',
-        '{"kind":"purchaseStygianWellOffer","generationKey":"r2:secondLeft"}',
+    local well = '"subject":{"kind":"object","object":"stygianWell","name":"Stygian Well"}'
+    local pool = '"subject":{"kind":"object","object":"purgingPool","name":"Pool of Purging"}'
+    local item = '"subject":{"kind":"shopItem","itemKey":"HealthRefill","name":"Heal"}'
+    local trait = '"subject":{"kind":"trait","traitKey":"A","name":"A"}'
+    for _, row in ipairs({
+        '"verb":"reroll",' .. well .. ',"qualifiers":{"roll":2}',
+        '"verb":"reroll",' .. pool .. ',"qualifiers":{"roll":12}',
+        '"verb":"sell",' .. trait .. ',"qualifiers":{"slot":1,"roll":2}',
+        '"verb":"buy",' .. item .. ',"qualifiers":{"slot":2,"roll":3}',
     }) do
-        local decodedPlan, errorMessage = withGuide(description)
+        local decodedPlan, errorMessage = withGuide(row)
         lu.assertNotNil(decodedPlan, errorMessage)
     end
-    for _, description in ipairs({
-        '{"kind":"rerollStygianWell","rollKey":"initial"}',
-        '{"kind":"rerollPurgingPool"}',
-        '{"kind":"sellPurgingPoolTrait","slotKey":"left","rollKey":"r0","traitKey":"A"}',
-        '{"kind":"purchaseStygianWellOffer","generationKey":"r1:first"}',
+    for _, row in ipairs({
+        '"verb":"reroll",' .. well .. ',"qualifiers":{"roll":1}',
+        '"verb":"use",' .. pool .. ',"qualifiers":{}',
+        '"verb":"sell",' .. trait .. ',"qualifiers":{"slot":0}',
+        '"verb":"buy",' .. item .. ',"qualifiers":{"slot":2,"roll":"r1"}',
     }) do
-        lu.assertNil(withGuide(description), description)
+        lu.assertNil(withGuide(row), row)
     end
 end
 

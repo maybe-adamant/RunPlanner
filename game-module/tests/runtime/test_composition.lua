@@ -48,7 +48,12 @@ function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionW
     local transaction = { owner = "guide-owner", kind = "fountainUse" }
     local occurrence = {
         id = "guide-room", gameName = "F_Combat01", overview = {},
-        roomGuide = { { key = "fountain", transactionOwner = "guide-owner", description = { kind = "useFountain" } } },
+        roomGuide = {
+            { key = "fountain", transactionOwner = "guide-owner", verb = "use",
+                subject = { kind = "object", object = "fountain", name = "Fountain" }, qualifiers = {} },
+            { key = "drop", verb = "collect",
+                subject = { kind = "requiredDrop", dropKey = "MixerFBossDrop", name = "Cinder" }, qualifiers = {} },
+        },
         transactionsByOwner = { ["guide-owner"] = transaction },
         timeline = { transactions = { transaction }, dependencies = {}, obligations = {} },
     }
@@ -86,6 +91,7 @@ function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionW
         if path == "mods/route/session.lua" then return actual("mods.route.session") end
         if path == "mods/navigation/ephyra.lua" then return actual("mods.navigation.ephyra") end
         if path == "mods/room/coordinator.lua" then return actual("mods.room.coordinator") end
+        if path == "mods/room/guide_progress.lua" then return actual("mods.room.guide_progress") end
         if path == "mods/spells/hex_tree.lua" then return { create = function() return { attach = function() end } end } end
         if path == "mods/room/timeline/encounters/thessaly.lua" then return { create = shipCombatStub } end
         if path == "mods/room/timeline/encounters/generated.lua" then return { create = generatedEncounterStub } end
@@ -107,11 +113,20 @@ function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionW
     }
     local overlayRuntime = {}
     callbacks.interval(nil, overlayRuntime, overlay)
-    lu.assertEquals(tables.rows, { { instruction = "Fountain" } })
+    local priorRun = _G.CurrentRun
+    -- The drop row reads the native room only once it is this occurrence's.
+    local nativeRoom = { UseRecord = { MixerFBossDrop = 1 } }
+    _G.CurrentRun = { CurrentRoom = nativeRoom }
+    callbacks.interval(nil, overlayRuntime, overlay)
+    lu.assertEquals(tables.rows, { { instruction = "Use Fountain" }, { instruction = "Collect Cinder" } })
     local handle = assert(roomSession.resolve(active, function(index) return index.owner["guide-owner"] end, "test"))
     assert(roomSession.complete(active, handle))
     callbacks.interval(nil, overlayRuntime, overlay)
+    lu.assertEquals(tables.rows, { { instruction = "Collect Cinder" } })
+    nativeRoom.__runPlannerExecutionRoomId = "guide-room"
+    callbacks.interval(nil, overlayRuntime, overlay)
     lu.assertEquals(tables.rows, {})
+    _G.CurrentRun = priorRun
     lu.assertTrue(roomSession.isCompleted(active, "guide-owner"))
     state.state = "desynchronized"
     callbacks.interval(nil, overlayRuntime, overlay)

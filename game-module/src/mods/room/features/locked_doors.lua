@@ -77,6 +77,22 @@ local function exitKeyOf(occurrence, door)
 end
 lockedDoors.exitKeyOf = exitKeyOf
 
+-- Whether the occurrence's door of this index is unlocked: native AttemptUseDoor
+-- clears a started door's EncounterCost once its fight ends.
+function lockedDoors.unlocked(occurrence, index, offeredDoors)
+    local expected = occurrence and occurrence.doors
+    for _, target in ipairs(expected and expected.kind == "batch" and expected.targets or {}) do
+        if target.index == index then
+            for _, door in pairs(type(offeredDoors) == "table" and offeredDoors or {}) do
+                if doors.targets(door, target.room and target.room.id) then
+                    return door.EncounterCostStarted == true and door.EncounterCost == nil
+                end
+            end
+        end
+    end
+    return false
+end
+
 function lockedDoors.attach(module, session, getState, report, room, generatedEncounter)
     local pressScope
 

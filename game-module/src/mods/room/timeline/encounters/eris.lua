@@ -46,6 +46,12 @@ local function priorVariantUses(enemy, options)
     return count
 end
 
+-- Whether the player talked to Eris in the room: native RecordUse counts her by name.
+function eris.talked(nativeRoom)
+    local record = type(nativeRoom) == "table" and nativeRoom.UseRecord or nil
+    return type(record) == "table" and (record.NPC_Eris_01 or 0) > 0
+end
+
 function eris.attach(module, _session, getState, _report, room)
     module.hooks.wrap("GetWeaponAIData", "run-planner-eris-summons", function(_, runtime, base, enemy,
         weaponName)

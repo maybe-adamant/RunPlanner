@@ -291,24 +291,23 @@ function TestChallengeSwitch.testTheClaimRecordsWhetherItsBonusNectarDropped()
     lu.assertEquals(room.__runPlannerChallengeLoot, { nectar = true })
 end
 
-local function guideRows(occurrence)
-    local projection = guide.project({ kind = "room", occurrence = occurrence,
-        isCompleted = function() return false end, shrineProgress = function() return "pending" end })
-    local rows = {}
-    for _, row in ipairs(projection and projection.rows or {}) do rows[#rows + 1] = row.instruction end
-    return rows
+local function switchRow(occurrence)
+    for _, row in ipairs(occurrence.roomGuide) do
+        if row.subject.kind == "object" and row.subject.object == "challengeSwitch" then return row end
+    end
 end
 
-function TestChallengeSwitch.testTheGuideNamesHowThePlannedFightEnds()
-    for _, case in ipairs({
-        { hitless(), "Switch: clear unhit" }, { finished(), "Switch: clear" },
-        { failed(), "Switch: clear, take hit" }, { left(), "Switch: leave mid-fight" },
-    }) do
-        local found = false
-        for _, row in ipairs(guideRows(case[1])) do
-            if type(row) == "string" and row == case[2] then found = true end
-        end
-        lu.assertTrue(found, case[1].id .. " " .. case[2])
+function TestChallengeSwitch.testTheGuideRowCarriesHowThePlannedFightEnds()
+    for _, case in ipairs({ { hitless(), "hitless" }, { finished(), "finished" },
+        { failed(), "failed" }, { left(), "left" } }) do
+        local row = switchRow(case[1])
+        lu.assertEquals(row.verb, "use", case[1].id)
+        lu.assertEquals(row.qualifiers.outcome, case[2], case[1].id)
+        lu.assertEquals(switch.plannedOutcome(case[1]), case[2], case[1].id)
+        -- The guide names the switch; the outcome is not rendered.
+        local projection = guide.project({ kind = "room", occurrence = case[1], rows = { row },
+            isDone = function() return false end })
+        lu.assertEquals(projection.rows, { { instruction = "Use " .. row.subject.name } })
     end
 end
 

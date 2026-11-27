@@ -117,6 +117,18 @@ function rerolls.wheelPresses(occurrence, wheelKey, offerKey)
     end)
 end
 
+-- A planned press the native game made, by its owner, kept on the route that steered it.
+function rerolls.notePressed(route, press)
+    if type(route) ~= "table" or type(press) ~= "table" or press.owner == nil then return end
+    route.pressedRerolls = route.pressedRerolls or {}
+    route.pressedRerolls[press.owner] = true
+end
+
+function rerolls.pressed(route, owner)
+    return type(route) == "table" and type(route.pressedRerolls) == "table"
+        and route.pressedRerolls[owner] == true
+end
+
 -- Counts each target's native presses; the nth press takes the nth planned one.
 function rerolls.counter()
     local counts = setmetatable({}, { __mode = "k" })

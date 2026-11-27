@@ -2,6 +2,7 @@
 -- non-blocking divergent player choice.
 -- luacheck: globals TestThessaly
 local lu = require("luaunit")
+local rerolls = require("mods.navigation.rerolls")
 local thessaly = require("mods.room.timeline.encounters.thessaly")
 local navigation = require("mods.navigation.hooks")
 local acquisitionBinding = require("mods.room.timeline.acquisitions.binding")
@@ -559,7 +560,7 @@ function TestThessaly.testRerollPressDrawsTheOffersNextPlannedRerollWithoutRetir
         owner = "r1", target = { kind = "wheelOffer", wheelKey = "wheel1", offerKey = "offer1" },
         reward = { rewardType = "Boon", source = "ApolloUpgrade", producerLifecycleKey = "wheel1" },
     } }
-    local state = { state = "synchronized" }
+    local state = { state = "synchronized", route = {} }
     local mismatches = {}
     local room = { current = function() return active end }
     local session = {
@@ -589,6 +590,8 @@ function TestThessaly.testRerollPressDrawsTheOffersNextPlannedRerollWithoutRetir
     lu.assertEquals(wheel.ForceLootName, "ApolloUpgrade")
     lu.assertEquals(wheel.__runPlannerOfferKey, "offer1")
     lu.assertNil(shipCombat.rewardContext())
+    -- The made press is what clears its guide row.
+    lu.assertTrue(rerolls.pressed(state.route, "r1"))
     callbacks.AttemptRerollShipWheel(nil, {}, function() end, {}, wheel)
     lu.assertEquals(mismatches, { { checkpoint = "reroll", expected = 1, observed = 2 } })
 end

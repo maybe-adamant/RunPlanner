@@ -1,0 +1,232 @@
+-- Room and Hub guide rows: one action told as a verb, its subject and qualifiers.
+-- Rows are read-only presentation input; the module words them itself.
+local p = type(import) == "function" and import("mods/protocol/primitives.lua")
+    or require("mods.protocol.primitives")
+
+local guide = {}
+
+-- The room guide's door choice, which follows every action row.
+guide.EXIT_KEY = '["chooseExit"]'
+
+local OBJECTS = { fountain = true, keepsakeRack = true, stygianWell = true, purgingPool = true,
+    challengeSwitch = true }
+local SWITCH_KINDS = { time = true, perfectClear = true, elite = true }
+
+-- The subjects each verb acts on; `objects` bounds an object subject.
+local VERB_SUBJECTS = {
+    collect = { kinds = { reward = true, requiredDrop = true, shopItem = true } },
+    buy = { kinds = { shopItem = true, reward = true } },
+    rush = { kinds = { reward = true } },
+    sell = { kinds = { trait = true } },
+    talkTo = { kinds = { npc = true } },
+    use = { kinds = { object = true }, objects = { fountain = true, keepsakeRack = true, challengeSwitch = true } },
+    unlock = { kinds = { door = true, reward = true } },
+    reroll = { kinds = { reward = true, object = true }, objects = { stygianWell = true, purgingPool = true } },
+    choose = { kinds = { door = true, reward = true } },
+    goldify = { kinds = { reward = true, shopItem = true } },
+    transform = { kinds = { reward = true } },
+}
+
+local ORIGINS = { trait = true, echo = true, artificer = true, seaStar = true, nemesisEvent = true,
+    erisGift = true, challengeSwitch = true, heraclesBounty = true, hermesShrineDelivery = true,
+    travelDeal = true }
+
+-- A named subject's kind and the field holding its key.
+local NAMED_SUBJECTS = { reward = "rewardType", requiredDrop = "dropKey", shopItem = "itemKey",
+    trait = "traitKey", npc = "npcKey" }
+
+local function subject(value, hubSlotKeys, label)
+    local record, recordError = p.obj(value, label)
+    if not record then return nil, recordError end
+    local kind = record.kind
+    local keyField = type(kind) == "string" and NAMED_SUBJECTS[kind] or nil
+    if keyField ~= nil then
+        local row, rowError = p.exact(record, { "kind", keyField, "name" },
+            kind == "reward" and { "source" } or {}, label)
+        if not row then return nil, rowError end
+        if not p.str(row[keyField], label .. "." .. keyField) or not p.str(row.name, label .. ".name")
+            or (row.source ~= nil and not p.str(row.source, label .. ".source")) then
+            return p.fail(label .. " has an invalid " .. kind .. " subject")
+        end
+        return row
+    end
+    if kind == "object" then
+        local row, rowError = p.exact(record, { "kind", "object", "name" }, { "switchKind" }, label)
+        if not row then return nil, rowError end
+        if not p.one(row.object, OBJECTS, label .. ".object") or not p.str(row.name, label .. ".name") then
+            return p.fail(label .. " has an invalid object subject")
+        end
+        if (row.object == "challengeSwitch") ~= (row.switchKind ~= nil)
+            or (row.switchKind ~= nil and not SWITCH_KINDS[row.switchKind]) then
+            return p.fail(label .. ".switchKind names exactly a challenge switch's kind")
+        end
+        return row
+    end
+    if kind == "door" then
+        if record.additional ~= nil then
+            local row, rowError = p.exact(record, { "kind", "additional" }, {}, label)
+            if not row then return nil, rowError end
+            if row.additional ~= "chaos" and row.additional ~= "zagreusContract" then
+                return p.fail(label .. ".additional is unsupported")
+            end
+            return row
+        end
+        if record.hubSlotKey ~= nil then
+            local row, rowError = p.exact(record, { "kind", "hubSlotKey" }, {}, label)
+            if not row then return nil, rowError end
+            if not p.str(row.hubSlotKey, label .. ".hubSlotKey") or not hubSlotKeys[row.hubSlotKey] then
+                return p.fail(label .. ".hubSlotKey must name a Hub slot")
+            end
+            return row
+        end
+        local row, rowError = p.exact(record, { "kind", "index" }, {}, label)
+        if not row then return nil, rowError end
+        if not p.int(row.index, label .. ".index", 1) then return p.fail(label .. ".index must be an integer") end
+        return row
+    end
+    return p.fail(label .. ".kind is unsupported")
+end
+
+local function origin(value, label)
+    local record, recordError = p.obj(value, label)
+    if not record then return nil, recordError end
+    if not ORIGINS[record.kind] then return p.fail(label .. ".kind is unsupported") end
+    if record.kind == "trait" then
+        local row, rowError = p.exact(record, { "kind", "traitKey", "name" }, {}, label)
+        if not row then return nil, rowError end
+        if not p.str(row.traitKey, label .. ".traitKey") or not p.str(row.name, label .. ".name") then
+            return p.fail(label .. " has an invalid trait origin")
+        end
+        return row
+    end
+    if record.kind == "echo" then
+        local row, rowError = p.exact(record, { "kind", "effect" }, {}, label)
+        if not row then return nil, rowError end
+        if row.effect ~= "lastReward" and row.effect ~= "doubleShop" then
+            return p.fail(label .. ".effect is unsupported")
+        end
+        return row
+    end
+    return p.exact(record, { "kind" }, {}, label)
+end
+
+-- A qualifier naming one catalog thing: its key under `keyField` and its short name.
+local function namedKey(value, keyField, label)
+    local row, rowError = p.exact(value, { keyField, "name" }, {}, label)
+    if not row then return nil, rowError end
+    if not p.str(row[keyField], label .. "." .. keyField) or not p.str(row.name, label .. ".name") then
+        return p.fail(label .. " has an invalid " .. keyField)
+    end
+    return row
+end
+
+local function place(value, hubSlotKeys, label)
+    local record, recordError = p.obj(value, label)
+    if not record then return nil, recordError end
+    local kind = record.kind
+    local row, rowError
+    if kind == "cage" or kind == "optional" or kind == "door" then
+        row, rowError = p.exact(record, { "kind", "index" }, {}, label)
+        if row and not p.int(row.index, label .. ".index", 1) then return p.fail(label .. ".index must be an integer") end
+    elseif kind == "wheel" then
+        row, rowError = p.exact(record, { "kind", "wheelKey" }, {}, label)
+        if row and not p.str(row.wheelKey, label .. ".wheelKey") then return p.fail(label .. " has invalid wheelKey") end
+    elseif kind == "wheelOffer" then
+        row, rowError = p.exact(record, { "kind", "wheelKey", "offerKey" }, {}, label)
+        if row and (not p.str(row.wheelKey, label .. ".wheelKey") or not p.str(row.offerKey, label .. ".offerKey")) then
+            return p.fail(label .. " has an invalid wheel offer")
+        end
+    elseif kind == "doorCage" then
+        row, rowError = p.exact(record, { "kind", "door", "cage" }, {}, label)
+        if row and (not p.int(row.door, label .. ".door", 1) or not p.int(row.cage, label .. ".cage", 1)) then
+            return p.fail(label .. " has an invalid door cage")
+        end
+    elseif kind == "hubSlot" then
+        row, rowError = p.exact(record, { "kind", "hubSlotKey" }, {}, label)
+        if row and (not p.str(row.hubSlotKey, label .. ".hubSlotKey") or not hubSlotKeys[row.hubSlotKey]) then
+            return p.fail(label .. ".hubSlotKey must name a Hub slot")
+        end
+    else
+        return p.fail(label .. ".kind is unsupported")
+    end
+    if not row then return nil, rowError end
+    return row
+end
+
+local QUALIFIERS = { "slot", "roll", "outcome", "origin", "place", "devotionRole", "quality", "hiddenGod",
+    "phialTrait", "keepsake", "result" }
+
+local function qualifiers(value, hubSlotKeys, label)
+    local record, recordError = p.exact(value, {}, QUALIFIERS, label)
+    if not record then return nil, recordError end
+    if (record.slot ~= nil and not p.int(record.slot, label .. ".slot", 1))
+        or (record.roll ~= nil and not p.int(record.roll, label .. ".roll", 2)) then
+        return p.fail(label .. " has an invalid slot or roll")
+    end
+    if record.outcome ~= nil and not p.one(record.outcome,
+        { left = true, finished = true, hitless = true, failed = true }, label .. ".outcome") then
+        return p.fail(label .. ".outcome is unsupported")
+    end
+    if record.devotionRole ~= nil and record.devotionRole ~= "chosen" and record.devotionRole ~= "spurned" then
+        return p.fail(label .. ".devotionRole is unsupported")
+    end
+    if record.quality ~= nil and record.quality ~= "boosted" then return p.fail(label .. ".quality is unsupported") end
+    local checks = {
+        { "origin", function(item, path) return origin(item, path) end },
+        { "place", function(item, path) return place(item, hubSlotKeys, path) end },
+        { "hiddenGod", function(item, path) return namedKey(item, "source", path) end },
+        { "phialTrait", function(item, path) return namedKey(item, "traitKey", path) end },
+        { "keepsake", function(item, path) return namedKey(item, "keepsakeKey", path) end },
+        { "result", function(item, path) return subject(item, hubSlotKeys, path) end },
+    }
+    for _, check in ipairs(checks) do
+        local key, decode = check[1], check[2]
+        if record[key] ~= nil then
+            local _, itemError = decode(record[key], label .. "." .. key)
+            if itemError then return nil, itemError end
+        end
+    end
+    return record
+end
+
+local function actsOn(verb, row)
+    local allowed = VERB_SUBJECTS[verb]
+    if not allowed.kinds[row.kind] then return false end
+    return row.kind ~= "object" or (allowed.objects ~= nil and allowed.objects[row.object] == true)
+end
+
+-- An ordered guide list. `transactionOwners` holds the owners a row may join
+-- (none in the Hub) and `hubSlotKeys` the Hub slots it may name (none in a room).
+function guide.rows(value, transactionOwners, hubSlotKeys, label)
+    local rows, rowsError = p.arr(value, label)
+    if not rows then return nil, rowsError end
+    local keys = {}
+    for index, valueRow in ipairs(rows) do
+        local rowLabel = label .. "[" .. index .. "]"
+        local row, rowError = p.exact(valueRow, { "key", "verb", "subject", "qualifiers" }, { "transactionOwner" },
+            rowLabel)
+        if not row then return nil, rowError end
+        if not p.str(row.key, rowLabel .. ".key", p.MAX_OWNER_STRING) or keys[row.key] then
+            return p.fail(label .. " has invalid or duplicate action key")
+        end
+        keys[row.key] = true
+        if row.transactionOwner ~= nil and (not p.str(row.transactionOwner, rowLabel .. ".transactionOwner",
+            p.MAX_OWNER_STRING) or not transactionOwners[row.transactionOwner]) then
+            return p.fail(rowLabel .. ".transactionOwner must name one occurrence transaction")
+        end
+        if not p.one(row.verb, VERB_SUBJECTS, rowLabel .. ".verb") then return p.fail(rowLabel .. ".verb is unsupported") end
+        local subjectRow, subjectError = subject(row.subject, hubSlotKeys, rowLabel .. ".subject")
+        if not subjectRow then return nil, subjectError end
+        if not actsOn(row.verb, subjectRow) then
+            return p.fail(rowLabel .. ".subject is not one " .. row.verb .. " acts on")
+        end
+        if row.key == guide.EXIT_KEY and (row.verb ~= "choose" or subjectRow.kind ~= "door") then
+            return p.fail(rowLabel .. " must choose a door")
+        end
+        local _, qualifiersError = qualifiers(row.qualifiers, hubSlotKeys, rowLabel .. ".qualifiers")
+        if qualifiersError then return nil, qualifiersError end
+    end
+    return rows
+end
+
+return guide

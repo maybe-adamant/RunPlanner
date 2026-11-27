@@ -3,6 +3,7 @@ local lu = require("luaunit")
 local storeScreens = require("mods.presentation.highlights.store_screens")
 local buttonHooks = require("mods.room.features.inventory.button_hooks")
 local poolHooks = require("mods.room.features.inventory.purging_pool_hooks")
+local guideProgress = require("mods.room.guide_progress")
 
 TestStoreScreenGuidance = {}
 
@@ -24,10 +25,18 @@ function TestStoreScreenGuidance:setUp()
     self.runtime, self.highlighted = {}, true
     self.state = { state = "synchronized", route = {} }
     self.completed, self.progress, self.rows = {}, {}, {}
+    local occurrence = { roomGuide = self.rows, overview = { hermesShrine = {} } }
+    -- The composed room snapshot: its rows and the outcome reader over them.
     self.guide = {
-        occurrence = { roomGuide = self.rows },
-        isCompleted = function(owner) return self.completed[owner] == true end,
-        shrineProgress = function(key) return self.progress[key] or "pending" end,
+        occurrence = occurrence,
+        rows = self.rows,
+        isDone = function(row)
+            return guideProgress.room({
+                occurrence = occurrence, route = {},
+                isCompleted = function(owner) return self.completed[owner] == true end,
+                shrineProgress = function(key) return self.progress[key] or "pending" end,
+            })(row)
+        end,
     }
     self.stores = storeScreens.create(function() return self.guide end, function() return self.highlighted end)
     self.callbacks = {}
@@ -45,11 +54,24 @@ end
 
 local function wellButton(id, key) return { Id = id, Data = { __runPlannerGenerationKey = key } } end
 
-local function guideRow(owner, description) return { key = owner, transactionOwner = owner, description = description } end
+local WELL_SLOTS = { healing = 1, secondLeft = 2, secondRight = 3 }
+local SHRINE_SLOTS = { first = 1, secondLeft = 2, secondRight = 3 }
+
+-- A Well purchase of `slot` in the initial roll, joined to its transaction.
+local function wellRow(owner, slot)
+    return { key = owner, transactionOwner = owner, verb = "buy",
+        subject = { kind = "shopItem", itemKey = "Item", name = "Item" }, qualifiers = { slot = WELL_SLOTS[slot] } }
+end
+
+-- A Shrine purchase or rush of `slot`, which joins no transaction.
+local function shrineRow(key, verb, slot)
+    return { key = key, verb = verb, subject = { kind = "reward", rewardType = "Boon", name = "Boon" },
+        qualifiers = { slot = SHRINE_SLOTS[slot] } }
+end
 
 function TestStoreScreenGuidance:testWellMarksOnlyOpenPlannedRowsAtTheNativePinCorner()
-    self.rows[1] = guideRow("buy-left", { kind = "purchaseStygianWellOffer", generationKey = "initial:secondLeft" })
-    self.rows[2] = guideRow("buy-heal", { kind = "purchaseStygianWellOffer", generationKey = "initial:healing" })
+    self.rows[1] = wellRow("buy-left", "secondLeft")
+    self.rows[2] = wellRow("buy-heal", "healing")
     self.completed["buy-heal"] = true
     local screen = { Components = {
         PurchaseButton1 = wellButton(10, "initial:healing"),
@@ -66,8 +88,8 @@ function TestStoreScreenGuidance:testWellMarksOnlyOpenPlannedRowsAtTheNativePinC
 end
 
 function TestStoreScreenGuidance:testWellMarksOnlyTheNextPlannedPurchaseThenTheOneAfterIt()
-    self.rows[1] = guideRow("buy-left", { kind = "purchaseStygianWellOffer", generationKey = "initial:secondLeft" })
-    self.rows[2] = guideRow("buy-right", { kind = "purchaseStygianWellOffer", generationKey = "initial:secondRight" })
+    self.rows[1] = wellRow("buy-left", "secondLeft")
+    self.rows[2] = wellRow("buy-right", "secondRight")
     local screen = { Components = {
         PurchaseButton2 = wellButton(11, "initial:secondLeft"),
         PurchaseButton3 = wellButton(12, "initial:secondRight"),
@@ -89,7 +111,7 @@ function TestStoreScreenGuidance:testWellMarksOnlyTheNextPlannedPurchaseThenTheO
 end
 
 function TestStoreScreenGuidance:testWellRerollAwayFromThePlannedRowLeavesNoMarker()
-    self.rows[1] = guideRow("buy-left", { kind = "purchaseStygianWellOffer", generationKey = "initial:secondLeft" })
+    self.rows[1] = wellRow("buy-left", "secondLeft")
     local screen = { Components = { PurchaseButton1 = wellButton(11, "initial:secondLeft") } }
     self.stores.present(self.runtime, self.state, screen, "well")
     self:call("DestroyStoreButtons", function() end, screen)
@@ -106,12 +128,9 @@ local function shrineButton(id, key)
 end
 
 function TestStoreScreenGuidance:testShrineMarksARushPlannedLaterOnlyAtItsOwnStep()
-    self.rows[1] = { key = "a", description = { kind = "purchaseHermesShrineOffer",
-        generationKey = "initial:first", rewardType = "Boon" } }
-    self.rows[2] = { key = "b", description = { kind = "purchaseHermesShrineOffer",
-        generationKey = "initial:secondLeft", rewardType = "MaxHealthDrop" } }
-    self.rows[3] = { key = "a-rush", description = { kind = "rushHermesShrineOffer",
-        generationKey = "initial:first", rewardType = "Boon" } }
+    self.rows[1] = shrineRow("a", "buy", "first")
+    self.rows[2] = shrineRow("b", "buy", "secondLeft")
+    self.rows[3] = shrineRow("a-rush", "rush", "first")
     local screen = { Components = {
         PurchaseButton1 = shrineButton(31, "initial:first"),
         PurchaseButton2 = shrineButton(32, "initial:secondLeft"),
@@ -126,12 +145,9 @@ function TestStoreScreenGuidance:testShrineMarksARushPlannedLaterOnlyAtItsOwnSte
 end
 
 function TestStoreScreenGuidance:testShrineMarksTheNextPurchaseOrRushInPlannedOrder()
-    self.rows[1] = { key = "a", description = { kind = "purchaseHermesShrineOffer",
-        generationKey = "initial:first", rewardType = "Boon" } }
-    self.rows[2] = { key = "a-rush", description = { kind = "rushHermesShrineOffer",
-        generationKey = "initial:first", rewardType = "Boon" } }
-    self.rows[3] = { key = "b", description = { kind = "purchaseHermesShrineOffer",
-        generationKey = "initial:secondLeft", rewardType = "MaxHealthDrop" } }
+    self.rows[1] = shrineRow("a", "buy", "first")
+    self.rows[2] = shrineRow("a-rush", "rush", "first")
+    self.rows[3] = shrineRow("b", "buy", "secondLeft")
     local screen = { Components = {
         PurchaseButton1 = shrineButton(31, "initial:first"),
         PurchaseButton2 = shrineButton(32, "initial:secondLeft"),
@@ -161,7 +177,8 @@ function TestStoreScreenGuidance:testShrineMarksTheNextPurchaseOrRushInPlannedOr
 end
 
 function TestStoreScreenGuidance:testPoolMatchesTheTraitWhateverItsRowAndRetiresTheSale()
-    self.rows[1] = guideRow("sell", { kind = "sellPurgingPoolTrait", slotKey = "left", traitKey = "Target" })
+    self.rows[1] = { key = "sell", transactionOwner = "sell", verb = "sell",
+        subject = { kind = "trait", traitKey = "Target", name = "Target" }, qualifiers = { slot = 1 } }
     local screen = { Components = {
         PurchaseButton1 = { Id = 51, UpgradeName = "Other", OnPressedFunctionName = "HandleSellChoiceSelection" },
         PurchaseButton2 = { Id = 52, UpgradeName = "Target", OnPressedFunctionName = "HandleSellChoiceSelection" },
@@ -177,7 +194,7 @@ function TestStoreScreenGuidance:testPoolMatchesTheTraitWhateverItsRowAndRetires
 end
 
 function TestStoreScreenGuidance:testDisabledSettingWithholdsMarkersUntilRefresh()
-    self.rows[1] = guideRow("buy", { kind = "purchaseStygianWellOffer", generationKey = "initial:healing" })
+    self.rows[1] = wellRow("buy", "healing")
     local screen = { Components = { PurchaseButton1 = wellButton(10, "initial:healing") } }
     self.highlighted = false
     self.stores.present(self.runtime, self.state, screen, "well")

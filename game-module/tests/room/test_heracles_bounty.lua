@@ -119,12 +119,15 @@ function TestHeraclesBounty.testAPlanWithoutABountyLeavesTheSpawnNative()
 end
 
 function TestHeraclesBounty.testGuideRowCollectsGold()
+    local rows = { { key = "bounty", transactionOwner = BOUNTY, verb = "collect",
+        subject = { kind = "reward", rewardType = REWARD.rewardType, name = "Gold" },
+        qualifiers = { origin = { kind = "heraclesBounty" } } } }
+    local completed = false
     local snapshot = {
-        kind = "room",
-        occurrence = { gameName = "N_Combat05", transactionsByOwner = occurrence().transactionsByOwner,
-            roomGuide = { { key = "bounty", transactionOwner = BOUNTY,
-                description = { kind = "interactAcquisitionEntry", reward = REWARD } } } },
-        isCompleted = function() return false end,
+        kind = "room", occurrence = { gameName = "N_Combat05", roomGuide = rows }, rows = rows,
+        isDone = function(row) return row.transactionOwner == BOUNTY and completed end,
     }
     lu.assertEquals(guide.project(snapshot).rows, { { instruction = "Collect Gold" } })
+    completed = true
+    lu.assertEquals(guide.project(snapshot).rows, {})
 end

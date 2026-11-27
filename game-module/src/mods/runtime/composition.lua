@@ -14,6 +14,7 @@ function composition.bind(root, moduleVersion, legacyConfig)
     local ephyra = import("mods/navigation/ephyra.lua")
     local room = import("mods/room/coordinator.lua")
     local shrineInventory = import("mods/room/features/inventory/hermes_shrine.lua")
+    local guideProgress = import("mods/room/guide_progress.lua")
     local session = import("mods/runtime/session.lua")
     local executionState = session.create()
 
@@ -68,29 +69,42 @@ function composition.bind(root, moduleVersion, legacyConfig)
         return snapshot
     end
 
+    -- Each snapshot carries the rows it shows and whether a row's action is done.
     function bound.roomGuideInspection()
         if disabled() or executionState.state ~= "synchronized" then return nil end
         local active = room.guide(executionState)
         local currentRun = _G.CurrentRun
-        local navigation = route.guideNavigation(executionState.route,
-            ephyra.hubFountainUsed(currentRun and currentRun.CurrentRoom))
+        local nativeRoom = currentRun and currentRun.CurrentRoom
+        local routeState = executionState.route
+        local navigation = route.guideNavigation(routeState)
         if active ~= nil then
+            local occurrence = active.occurrence
             return {
                 kind = "room",
-                occurrence = active.occurrence,
-                isCompleted = active.isCompleted,
-                shrineProgress = function(generationKey)
-                    return shrineInventory.purchaseProgress(
-                        currentRun and currentRun.CurrentRoom and currentRun.CurrentRoom.Store, generationKey)
-                end,
+                occurrence = occurrence,
+                rows = occurrence.roomGuide,
+                isDone = guideProgress.room({
+                    occurrence = occurrence,
+                    isCompleted = active.isCompleted,
+                    route = routeState,
+                    nativeRoom = type(nativeRoom) == "table"
+                        and nativeRoom.__runPlannerExecutionRoomId == occurrence.id and nativeRoom or nil,
+                    offeredDoors = _G.MapState and _G.MapState.OfferedExitDoors,
+                    shrineProgress = function(generationKey)
+                        return shrineInventory.purchaseProgress(nativeRoom and nativeRoom.Store, generationKey)
+                    end,
+                }),
                 navigation = navigation,
             }
         end
-        local routeState = executionState.route
         if routeState and routeState.transparentNativeRoom ~= nil then
+            local hub = navigation and navigation.kind == "hub" and navigation.hub or nil
             return {
                 kind = "navigation",
                 nativeRoomName = routeState.transparentNativeRoom,
+                rows = hub and guideProgress.hubStay(hub, navigation.visits) or {},
+                isDone = hub and guideProgress.hub(hub, routeState, ephyra.hubFountainUsed(nativeRoom))
+                    or function() return false end,
                 navigation = navigation,
             }
         end

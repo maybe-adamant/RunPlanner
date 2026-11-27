@@ -2,6 +2,8 @@
 -- These screens have no native pin; markers are owned components, never GameState pins.
 local safeHooks = type(import) == "function" and import("mods/host/presentation_hooks.lua")
     or require("mods.host.presentation_hooks")
+local guideProgress = type(import) == "function" and import("mods/room/guide_progress.lua")
+    or require("mods.room.guide_progress")
 local stores = {}
 
 -- The Shrine's rush sticker occupies the native pin corner, so its marker sits left of the icon.
@@ -17,25 +19,22 @@ local function rowButtons(screen)
     return buttons
 end
 
--- Only the next planned purchase or rush in authored order: the room's first purchase
--- can trigger a Travel Deal refill, so buying out of order desynchronizes.
+-- Only the next planned purchase, sale or rush not yet done, in authored order:
+-- the room's first purchase can trigger a Travel Deal refill, so buying out of
+-- order desynchronizes. Keys are Well and Shrine generation keys and Pool trait keys.
 local function plannedKeys(guide, kind)
     local occurrence = guide and guide.occurrence
-    for _, row in ipairs(occurrence and occurrence.roomGuide or {}) do
-        local description = row.description or {}
-        local open = row.transactionOwner == nil or guide.isCompleted(row.transactionOwner) ~= true
-        if kind == "well" and description.kind == "purchaseStygianWellOffer" and open then
-            return { [description.generationKey] = true }
-        elseif kind == "pool" and description.kind == "sellPurgingPoolTrait" and open then
-            return { [description.traitKey] = true }
-        elseif kind == "shrine" and (description.kind == "purchaseHermesShrineOffer"
-            or description.kind == "rushHermesShrineOffer") then
-            local progress = guide.shrineProgress(description.generationKey)
-            if (description.kind == "purchaseHermesShrineOffer" and progress == "pending")
-                or (description.kind == "rushHermesShrineOffer" and progress == "purchased") then
-                return { [description.generationKey] = true }
-            end
+    if occurrence == nil or type(guide.isDone) ~= "function" then return {} end
+    for _, row in ipairs(guide.rows or {}) do
+        local key
+        if kind == "well" then
+            key = guideProgress.wellGeneration(occurrence, row)
+        elseif kind == "pool" then
+            key = row.verb == "sell" and row.subject.traitKey or nil
+        elseif kind == "shrine" then
+            key = guideProgress.shrineGeneration(occurrence, row)
         end
+        if key ~= nil and guide.isDone(row) ~= true then return { [key] = true } end
     end
     return {}
 end

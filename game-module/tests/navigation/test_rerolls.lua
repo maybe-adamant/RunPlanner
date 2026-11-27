@@ -1,5 +1,6 @@
 -- luacheck: globals TestRerolls
 local lu = require("luaunit")
+local rerollPlan = require("mods.navigation.rerolls")
 local navigation = require("mods.navigation.hooks")
 local routeSession = require("mods.route.session")
 local support = require("tests.harness.hook_composition")
@@ -210,12 +211,15 @@ function TestRerolls.testHubBoardPressDrawsItsSlotsPlannedReroll()
                 overview = { incomingReward = reward("GiftDrop") } },
         },
     }
-    local callbacks, _, _, mismatches = attached(hubPlan)
+    local callbacks, _, state, mismatches = attached(hubPlan)
     local run = runWith()
     run.CurrentRoom = { Name = "N_Hub", OfferedRewards = {} }
     local slotDoor = door(50, "slot", "N_Combat01")
     withGlobals({ CurrentRun = run }, function()
+        lu.assertFalse(rerollPlan.pressed(state.route, "h1"))
         callbacks.AttemptRerollDoor(nil, {}, nativeDoorReroll(callbacks), run, slotDoor)
+        -- The made press is what clears its guide row.
+        lu.assertTrue(rerollPlan.pressed(state.route, "h1"))
         callbacks.AttemptRerollDoor(nil, {}, function() end, run, slotDoor)
     end)
     lu.assertEquals(slotDoor.Room.ChosenRewardType, "GiftDrop")

@@ -10,6 +10,8 @@ local diagnostics = type(import) == "function" and import("mods/protocol/diagnos
     or require("mods.protocol.diagnostics")
 local conformance = type(import) == "function" and import("mods/protocol/conformance.lua")
     or require("mods.protocol.conformance")
+local guide = type(import) == "function" and import("mods/protocol/guide.lua")
+    or require("mods.protocol.guide")
 
 local occurrences = {}
 
@@ -252,207 +254,14 @@ local function validateRerollTargets(row, label)
     return true
 end
 
-local function guideDescription(value, label)
-    local record, errorMessage = p.obj(value, label)
-    if not record then return nil, errorMessage end
-    local kind = record.kind
-    if kind == "collectRequiredReward" then
-        local row, rowError = p.exact(record, { "kind", "drop" }, {}, label)
-        if not row then return nil, rowError end
-        local _, dropError = overview.requiredRewardDrop(row.drop, label .. ".drop")
-        if dropError then return nil, dropError end
-        return row
-    end
-    if kind == "completeFieldsCage" then
-        local row, rowError = p.exact(record, { "kind", "phaseKey" }, { "reward" }, label)
-        if not row then return nil, rowError end
-        if not p.str(row.phaseKey, label .. ".phaseKey") then return p.fail(label .. " has invalid phaseKey") end
-        if row.reward ~= nil then
-            local _, rewardError = rewards.reward(row.reward, label .. ".reward")
-            if rewardError then return nil, rewardError end
-        end
-        return row
-    end
-    if kind == "interactIncomingReward" or kind == "interactLocalReward" then
-        local row, rowError = p.exact(record, { "kind" }, { "reward", "conversion" }, label)
-        if not row then return nil, rowError end
-        if row.reward ~= nil then
-            local _, rewardError = rewards.reward(row.reward, label .. ".reward")
-            if rewardError then return nil, rewardError end
-        end
-        if row.conversion ~= nil and row.conversion ~= "timePiece" then
-            return p.fail(label .. " has invalid reward conversion")
-        end
-        return row
-    end
-    if kind == "chooseRewardWheel" then
-        local row, rowError = p.exact(record, { "kind", "wheelKey" }, {}, label)
-        if not row then return nil, rowError end
-        if not p.str(row.wheelKey, label .. ".wheelKey") then return p.fail(label .. " has invalid wheelKey") end
-        return row
-    end
-    if kind == "interactWheelReward" then
-        local row, rowError = p.exact(record, { "kind", "wheelKey" }, { "reward", "conversion" }, label)
-        if not row then return nil, rowError end
-        if not p.str(row.wheelKey, label .. ".wheelKey") then return p.fail(label .. " has invalid wheelKey") end
-        if row.reward ~= nil then
-            local _, rewardError = rewards.reward(row.reward, label .. ".reward")
-            if rewardError then return nil, rewardError end
-        end
-        if row.conversion ~= nil and row.conversion ~= "timePiece" then
-            return p.fail(label .. " has invalid wheel conversion")
-        end
-        return row
-    end
-    if kind == "interactShopOffer" then
-        local row, rowError = p.exact(record, { "kind", "offerKey" }, { "rewardType", "conversion" }, label)
-        if not row then return nil, rowError end
-        if not p.str(row.offerKey, label .. ".offerKey")
-            or (row.rewardType ~= nil and not p.str(row.rewardType, label .. ".rewardType"))
-            or (row.conversion ~= nil and row.conversion ~= "timePiece" and row.conversion ~= "anvilOfFates") then
-            return p.fail(label .. " has invalid Shop guide operands")
-        end
-        return row
-    end
-    if kind == "interactInfernalContractPedestal" then
-        local row, rowError = p.exact(record, { "kind" }, { "rewardType", "conversion" }, label)
-        if not row then return nil, rowError end
-        if (row.rewardType ~= nil and not p.str(row.rewardType, label .. ".rewardType"))
-            or (row.conversion ~= nil and row.conversion ~= "timePiece") then
-            return p.fail(label .. " has invalid Contract pedestal guide operands")
-        end
-        return row
-    end
-    if kind == "purchaseStygianWellOffer" then
-        local row, rowError = p.exact(record, { "kind", "generationKey" }, { "itemKey", "effect", "twistResultKey" }, label)
-        if not row then return nil, rowError end
-        local effects = { neutral = true, spark = true, yarn = true, hymn = true, discount = true, emptySlot = true,
-            extended = true, twist = true, lastStand = true }
-        if (row.generationKey ~= "travelDealRefill"
-                and not p.wellGenerationKey(row.generationKey, label .. ".generationKey"))
-            or (row.itemKey ~= nil and not p.str(row.itemKey, label .. ".itemKey"))
-            or (row.effect ~= nil and not p.one(row.effect, effects, label .. ".effect"))
-            or (row.twistResultKey ~= nil and not p.str(row.twistResultKey, label .. ".twistResultKey")) then
-            return p.fail(label .. " has invalid Well guide operands")
-        end
-        return row
-    end
-    if kind == "purchaseHermesShrineOffer" or kind == "rushHermesShrineOffer" then
-        local row, rowError = p.exact(record, { "kind", "generationKey", "rewardType" }, {}, label)
-        if not row then return nil, rowError end
-        if not p.one(row.generationKey, { ["initial:first"] = true, ["initial:secondLeft"] = true,
-            ["initial:secondRight"] = true, travelDealRefill = true }, label .. ".generationKey")
-            or not p.str(row.rewardType, label .. ".rewardType") then
-            return p.fail(label .. " has invalid Shrine guide operands")
-        end
-        return row
-    end
-    if kind == "sellPurgingPoolTrait" then
-        local row, rowError = p.exact(record, { "kind", "slotKey", "traitKey" }, { "rollKey" }, label)
-        if not row then return nil, rowError end
-        if not p.one(row.slotKey, { left = true, middle = true, right = true }, label .. ".slotKey")
-            or (row.rollKey ~= nil and not p.rollKey(row.rollKey, label .. ".rollKey"))
-            or not p.str(row.traitKey, label .. ".traitKey") then
-            return p.fail(label .. " has invalid Pool guide operands")
-        end
-        return row
-    end
-    if kind == "rerollStygianWell" or kind == "rerollPurgingPool" then
-        local row, rowError = p.exact(record, { "kind", "rollKey" }, {}, label)
-        if not row then return nil, rowError end
-        if not p.rollKey(row.rollKey, label .. ".rollKey") then return p.fail(label .. " has invalid roll key") end
-        return row
-    end
-    if kind == "interactEncounter" or kind == "interactGorgon" then
-        local row, rowError = p.exact(record, { "kind", "phaseKey" }, { "encounterKey" }, label)
-        if not row then return nil, rowError end
-        if not p.str(row.phaseKey, label .. ".phaseKey")
-            or (row.encounterKey ~= nil and not p.str(row.encounterKey, label .. ".encounterKey")) then
-            return p.fail(label .. " has invalid encounter guide operands")
-        end
-        return row
-    end
-    if kind == "interactAcquisitionEntry" then
-        local row, rowError = p.exact(record, { "kind" }, { "reward", "conversion" }, label)
-        if not row then return nil, rowError end
-        if row.reward ~= nil then
-            local _, rewardError = rewards.reward(row.reward, label .. ".reward")
-            if rewardError then return nil, rewardError end
-        end
-        if row.conversion ~= nil and row.conversion ~= "timePiece" and row.conversion ~= "anvilOfFates" then
-            return p.fail(label .. " has invalid acquisition conversion")
-        end
-        return row
-    end
-    if kind == "useFountain" then
-        local row, rowError = p.exact(record, { "kind" }, { "aromaticPhialTarget" }, label)
-        if not row then return nil, rowError end
-        if row.aromaticPhialTarget ~= nil and not p.str(row.aromaticPhialTarget, label .. ".aromaticPhialTarget") then
-            return p.fail(label .. " has invalid fountain guide operand")
-        end
-        return row
-    end
-    if kind == "interactKeepsakeRack" then
-        local row, rowError = p.exact(record, { "kind" }, { "keepsakeKey" }, label)
-        if not row then return nil, rowError end
-        if row.keepsakeKey ~= nil and not p.str(row.keepsakeKey, label .. ".keepsakeKey") then
-            return p.fail(label .. " has invalid keepsake guide operand")
-        end
-        return row
-    end
-    if kind == "interactEris" then return p.exact(record, { "kind" }, {}, label) end
-    if kind == "interactChallengeSwitch" then
-        local row, rowError = p.exact(record, { "kind", "outcome" }, {}, label)
-        if not row then return nil, rowError end
-        if not p.one(row.outcome, { left = true, finished = true, hitless = true, failed = true },
-            label .. ".outcome") then
-            return p.fail(label .. " has an unsupported challenge switch outcome")
-        end
-        return row
-    end
-    if kind == "unlockExit" then
-        local row, rowError = p.exact(record, { "kind", "exitKey" }, {}, label)
-        if not row then return nil, rowError end
-        if not p.str(row.exitKey, label .. ".exitKey") then return p.fail(label .. " has invalid exitKey") end
-        return row
-    end
-    if kind == "reroll" then
-        local row, rowError = p.exact(record, { "kind", "target", "reward" }, {}, label)
-        if not row then return nil, rowError end
-        local _, targetError = rerollTarget(row.target, label .. ".target")
-        if targetError then return nil, targetError end
-        local _, rewardError = rewards.reward(row.reward, label .. ".reward")
-        if rewardError then return nil, rewardError end
-        return row
-    end
-    return p.fail(label .. ".kind is unsupported")
-end
-
+-- The room's guide rows; a required drop is the overview's.
 local function roomGuide(value, transactionsByOwner, requiredReward, label)
-    local rows, errorMessage = p.arr(value, label)
-    if not rows then return nil, errorMessage end
-    local keys = {}
-    for index, valueRow in ipairs(rows) do
-        local row, rowError = p.exact(valueRow, { "key", "description" }, { "transactionOwner" }, label .. "[" .. index .. "]")
-        if not row then return nil, rowError end
-        if not p.str(row.key, label .. "[" .. index .. "].key", p.MAX_OWNER_STRING) or keys[row.key] then
-            return p.fail(label .. " has invalid or duplicate action key")
-        end
-        keys[row.key] = true
-        if row.transactionOwner ~= nil and (not p.str(row.transactionOwner,
-            label .. "[" .. index .. "].transactionOwner", p.MAX_OWNER_STRING)
-            or transactionsByOwner[row.transactionOwner] == nil) then
-            return p.fail(label .. ".transactionOwner must name one occurrence transaction")
-        end
-        local description, descriptionError = guideDescription(row.description, label .. "[" .. index .. "].description")
-        if descriptionError then return nil, descriptionError end
-        if description.kind == "collectRequiredReward"
-            and not overview.sameRequiredReward(description.drop, requiredReward) then
-            return p.fail(label .. "[" .. index .. "].description.drop must be the overview's required reward")
-        end
-        if (description.kind == "purchaseHermesShrineOffer" or description.kind == "rushHermesShrineOffer")
-            and row.transactionOwner ~= nil then
-            return p.fail(label .. "[" .. index .. "].transactionOwner is not published for Shrine purchases or rushes")
+    local rows, rowsError = guide.rows(value, transactionsByOwner, {}, label)
+    if not rows then return nil, rowsError end
+    for index, row in ipairs(rows) do
+        if row.subject.kind == "requiredDrop"
+            and (requiredReward == nil or row.subject.dropKey ~= requiredReward.consumableKey) then
+            return p.fail(label .. "[" .. index .. "].subject.dropKey must be the overview's required reward")
         end
     end
     return rows

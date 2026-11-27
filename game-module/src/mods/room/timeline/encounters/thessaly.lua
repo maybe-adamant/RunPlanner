@@ -174,6 +174,7 @@ function thessaly.create()
             local ok, result = pcall(base, run, wheel)
             wheelScope = prior
             if not ok then error(result, 0) end
+            rerolls.notePressed(state.route, press)
             report(runtime)
             return result
         end)

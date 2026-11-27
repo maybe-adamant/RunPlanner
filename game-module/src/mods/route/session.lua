@@ -1,7 +1,5 @@
 -- Sole outer cursor for the configured route. Room exit advances the cursor;
 -- the next room entry proves the next published occurrence identity.
-local rerolls = type(import) == "function" and import("mods/navigation/rerolls.lua")
-    or require("mods.navigation.rerolls")
 local routeSession = {}
 
 local function fault(route, checkpoint, expected, observed)
@@ -164,61 +162,37 @@ function routeSession.hubFountainDeparture(route)
     return "missed", hub, carrier
 end
 
-local function guideNext(current, target)
-    local result = { kind = "next", occurrence = target }
-    for _, door in ipairs(current and current.doors and current.doors.targets or {}) do
-        if target and door.room and door.room.id == target.id then
-            local effective = rerolls.effectiveTarget(current, door)
-            result.reward, result.cageRewards = effective.reward, effective.cageRewards
-            break
-        end
-    end
-    return result
-end
-
 -- The guide consumes this bounded navigation projection rather than inferring
--- a new cursor from room names. Side rooms return to their native parent;
--- after a transparent parent restore N returns to its Hub before another visit.
-function routeSession.guideNavigation(route, hubFountainUsed)
+-- a new cursor from room names: where a side or Hub room returns to, or the
+-- Hub stay the cursor waits in, counted by its completed main-room visits.
+-- After a transparent parent restore N returns to its Hub before another visit.
+function routeSession.guideNavigation(route)
     if route == nil then return nil end
     local current = route.currentOccurrence
     if current ~= nil then
         local parent = parentForSide(route, current.id)
         if parent ~= nil then return { kind = "return", gameName = parent.gameName } end
         local nextOccurrence = routeSession.next(route)
-        if nextOccurrence ~= nil and parentForSide(route, nextOccurrence.id) == current then
-            return { kind = "next", occurrence = nextOccurrence }
-        end
+        if nextOccurrence ~= nil and parentForSide(route, nextOccurrence.id) == current then return nil end
         local hub = hubForRoom(route, current.id)
         if hub ~= nil then return { kind = "return", gameName = hub.room.gameName } end
-        return guideNext(current, nextOccurrence)
+        return nil
     end
     local native = route.transparentNativeRoom
     if native == nil then return nil end
     if native == "N_Hub" then
-        local target = routeSession.next(route)
-        local result = guideNext(nil, target)
-        local hub = target and hubForRoom(route, target.id)
-        for _, slot in ipairs(hub and hub.slots or {}) do
-            if slot.room and slot.room.id == target.id then
-                result.hubVisit, result.reward = true, rerolls.hubSlotReward(hub, slot)
-                break
-            end
-        end
-        local dueHub = dueHubFountain(route, hubFountainUsed)
-        if dueHub ~= nil then result.hubFountain = dueHub.fountain end
-        return result
+        local hub, _, visits = hubDeparturePosition(route)
+        if hub == nil then return nil end
+        return { kind = "hub", hub = hub, visits = visits }
     end
     local parent = route.lastExitedOccurrence and parentForSide(route, route.lastExitedOccurrence.id)
     if parent ~= nil and parent.gameName == native then
         local nextOccurrence = routeSession.next(route)
-        if nextOccurrence ~= nil and parentForSide(route, nextOccurrence.id) == parent then
-            return { kind = "next", occurrence = nextOccurrence }
-        end
+        if nextOccurrence ~= nil and parentForSide(route, nextOccurrence.id) == parent then return nil end
         local hub = hubForRoom(route, parent.id)
-        return hub ~= nil and { kind = "return", gameName = hub.room.gameName } or { kind = "none" }
+        return hub ~= nil and { kind = "return", gameName = hub.room.gameName } or nil
     end
-    return { kind = "none" }
+    return nil
 end
 
 function routeSession.enter(route, occurrenceId, gameName)

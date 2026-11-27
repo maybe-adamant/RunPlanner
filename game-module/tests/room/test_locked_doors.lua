@@ -106,17 +106,18 @@ function TestLockedDoors.testTheFixturePublishesLocksPressesAndFights()
     lu.assertEquals(lockedDoors.markedPhase(pressedRoom(), "unlockExit:exit2").slotKey, "unlockExit:exit2")
     local rows = {}
     for _, row in ipairs(pressedRoom().roomGuide) do
-        if row.description.kind == "unlockExit" then rows[#rows + 1] = row.description end
+        if row.verb == "unlock" then rows[#rows + 1] = row.subject end
     end
-    lu.assertEquals(rows, { { kind = "unlockExit", exitKey = "exit2" } })
+    lu.assertEquals(rows, { { kind = "door", index = 2 } })
 end
 
 function TestLockedDoors.testTheGuideNamesThePressedDoor()
-    local projection = guide.project({ kind = "room", occurrence = pressedRoom(),
-        isCompleted = function() return false end, shrineProgress = function() return "pending" end })
+    local occurrence = pressedRoom()
+    local projection = guide.project({ kind = "room", occurrence = occurrence, rows = occurrence.roomGuide,
+        isDone = function() return false end })
     local found = false
     for _, row in ipairs(projection and projection.rows or {}) do
-        if row.instruction == "Unlock door 2" then found = true end
+        if row.instruction == "Unlock Door 2" then found = true end
     end
     lu.assertTrue(found)
 end

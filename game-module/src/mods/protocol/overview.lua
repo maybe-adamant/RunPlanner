@@ -4,6 +4,8 @@ local rewards = type(import) == "function" and import("mods/protocol/rewards.lua
     or require("mods.protocol.rewards")
 local diagnostics = type(import) == "function" and import("mods/protocol/diagnostics.lua")
     or require("mods.protocol.diagnostics")
+local guide = type(import) == "function" and import("mods/protocol/guide.lua")
+    or require("mods.protocol.guide")
 
 local overview = {}
 
@@ -21,12 +23,6 @@ function overview.requiredRewardDrop(value, label)
     return record
 end
 
-function overview.sameRequiredReward(left, right)
-    return type(left) == "table" and type(right) == "table"
-        and left.consumableKey == right.consumableKey
-        and left.resourceKey == right.resourceKey
-        and left.amount == right.amount
-end
 local generatedEncounter = type(import) == "function" and import("mods/protocol/generated_encounter.lua")
     or require("mods.protocol.generated_encounter")
 
@@ -889,7 +885,7 @@ function overview.decode(value, label)
     end
     if record.hub ~= nil then
         local hub, hubError = p.exact(record.hub,
-            { "room", "slots", "requiredVisitCount", "departures" }, { "finalHandoff", "fountain", "rerolls" },
+            { "room", "slots", "requiredVisitCount", "departures", "guide" }, { "finalHandoff", "fountain", "rerolls" },
             label .. ".hub")
         if not hub then return nil, hubError end
         local room = p.exact(hub.room, { "gameName" }, {}, label .. ".hub.room")
@@ -908,6 +904,9 @@ function overview.decode(value, label)
             local _, rerollsError = hubRerolls(hub.rerolls, slotKeys, label .. ".hub.rerolls")
             if rerollsError then return nil, rerollsError end
         end
+        -- The Hub publishes no Timeline transaction for a row to join.
+        local _, guideError = guide.rows(hub.guide, {}, slotKeys, label .. ".hub.guide")
+        if guideError then return nil, guideError end
         for index, slotValue in ipairs(slots) do
             local slot, slotError = p.exact(slotValue, { "slotKey", "physicalDoorId", "room", "reward" }, {}, label .. ".hub.slots[" .. index .. "]")
             if not slot then return nil, slotError end

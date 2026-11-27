@@ -173,6 +173,15 @@ local function completedSnapshot(occurrence, nativeRoom, context)
     }
 end
 
+-- Whether the room's cage of this rank is unlocked: native keeps each cage's
+-- encounter on its CageRewards entry, completed once its fight ends.
+function fields.cageUnlocked(nativeRoom, index)
+    local cages = type(nativeRoom) == "table" and nativeRoom.CageRewards or nil
+    local cage = type(cages) == "table" and cages[index] or nil
+    local encounter = type(cage) == "table" and cage.Encounter or nil
+    return type(encounter) == "table" and encounter.Completed == true
+end
+
 function fields.attach(module, session, getState, report, room)
     local active
     local activeNemesis

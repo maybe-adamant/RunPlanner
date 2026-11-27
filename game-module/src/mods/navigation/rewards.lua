@@ -32,6 +32,13 @@ function rewards.realize(occurrence, nativeRoom)
     return nativeRoom
 end
 
+-- Whether the room's required drop was picked up: native RecordUse counts each
+-- used object by name in the room's UseRecord.
+function rewards.requiredDropCollected(nativeRoom, consumableKey)
+    local record = type(nativeRoom) == "table" and nativeRoom.UseRecord or nil
+    return type(record) == "table" and (record[consumableKey] or 0) > 0
+end
+
 function rewards.prove(occurrence, nativeRoom)
     local expected = occurrence.overview
     local actual = rewardName(nativeRoom.ChosenRewardType)

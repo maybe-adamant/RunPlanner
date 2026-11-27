@@ -7,7 +7,6 @@
 -- luacheck: globals ObstacleData
 local challengeSwitch = {}
 
-local PRESS = "interactChallengeSwitch"
 local CLAIM_PRODUCER = "ChallengeSwitchLoot"
 local NECTAR = "GiftDrop"
 
@@ -30,7 +29,9 @@ end
 -- The planned press's outcome, or nil when the plan leaves the switch unused.
 function challengeSwitch.plannedOutcome(occurrence)
     for _, row in ipairs(occurrence and occurrence.roomGuide or {}) do
-        if row.description and row.description.kind == PRESS then return row.description.outcome end
+        if row.subject.kind == "object" and row.subject.object == "challengeSwitch" then
+            return row.qualifiers.outcome
+        end
     end
     return nil
 end
@@ -60,6 +61,11 @@ function challengeSwitch.prove(occurrence, nativeRoom)
         return nil, { kind = "challengeSwitchEncounter", expected = planned.encounterKey, observed = encounter }
     end
     return true
+end
+
+-- Whether the player pressed the switch and so started its fight.
+function challengeSwitch.used(nativeRoom)
+    return type(nativeRoom) == "table" and nativeRoom.StartedChallengeEncounter == true
 end
 
 -- How the switch's fight ended, read at room exit before native LeaveRoom

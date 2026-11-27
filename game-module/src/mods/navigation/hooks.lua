@@ -332,6 +332,7 @@ function hooks.attach(module, session, getState, report, routeSession, room, tra
         local ok, result = pcall(base, run, door)
         rerollScope = nil
         if not ok then error(result, 0) end
+        rerollPlan.notePressed(state.route, press)
         report(runtime)
         return result
     end

@@ -6,6 +6,8 @@ local route = require("mods.route.session")
 local fountain = require("mods.room.timeline.interactions.fountain")
 local readers = require("mods.room.conformance.readers")
 local guide = require("mods.presentation.room_guide")
+local guideProgress = require("mods.room.guide_progress")
+local ephyra = require("mods.navigation.ephyra")
 local navigationHooks = require("mods.navigation.hooks")
 local roomHooks = require("mods.room.hooks")
 local runtimeSession = require("mods.runtime.session")
@@ -288,24 +290,36 @@ function TestHubFountain.testMissingCallbackDoesNotLeakIntoALaterFountain()
     end)
 end
 
-function TestHubFountain.testGuideShowsTheHubUseOnlyAtItsOrderedPosition()
+function TestHubFountain.testGuideShowsTheHubUseOnlyInItsStayUntilUsed()
     local plan = loadPlan(PHIAL_FIXTURE)
     local state = hubState(plan)
     local hooks = attach(state)
+    -- The Hub snapshot as the runtime composes it: the stay's rows and their outcomes.
     local function project()
         state.route.transparentNativeRoom = "N_Hub"
+        local navigation = route.guideNavigation(state.route)
         return guide.project({ kind = "navigation", nativeRoomName = "N_Hub",
-            navigation = route.guideNavigation(state.route) })
+            rows = guideProgress.hubStay(navigation.hub, navigation.visits),
+            isDone = guideProgress.hub(navigation.hub, state.route,
+                ephyra.hubFountainUsed(_G.CurrentRun.CurrentRoom)),
+            navigation = navigation })
+    end
+    local function texts(projection)
+        local result = {}
+        for index, value in ipairs(projection.rows) do result[index] = value.instruction end
+        return result
     end
     withRun({ phialTrait() }, function()
         advance(state, 7)
-        lu.assertEquals(project().rows, {})
+        lu.assertEquals(#texts(project()), 1)
+        lu.assertStrMatches(texts(project())[1], "^Choose .+")
         advance(state, 9)
-        local projection = project()
-        lu.assertEquals(projection.rows, { { instruction = "Phial: planned trait" } })
-        lu.assertStrMatches(projection.footer, "^Room %d+: .+")
+        local rows = texts(project())
+        lu.assertEquals(rows[1], "Use Fountain")
+        lu.assertStrMatches(rows[2], "^Choose .+")
+        lu.assertNil(project().footer)
         useFountain(hooks, { ObjectId = HUB_FOUNTAIN })
-        lu.assertEquals(project().rows, {})
+        lu.assertEquals(texts(project()), { rows[2] })
     end)
 end
 
