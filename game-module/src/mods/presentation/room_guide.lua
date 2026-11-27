@@ -10,13 +10,12 @@ guide.ROW_LIMIT = ROW_LIMIT
 guide.MAX_ROWS = MAX_ROWS
 -- An icon's visible part is drawn this many pixels tall on the row's line.
 local LINE_TARGET = 56
--- An icon column holds the icon and a variant mark of up to two characters.
-local ICON_COLUMN_WIDTH = 64
 guide.LINE_TARGET = LINE_TARGET
--- Icon columns fill from the screen edge inward: a row's first icon sits in
--- the first column, rightmost after the instruction.
-local ICON_COLUMNS = { "icon" }
-guide.ICON_COLUMNS = ICON_COLUMNS
+-- The width one mark character takes after its icon, estimated: Lib does not measure text.
+local SUFFIX_CHARACTER_WIDTH = 12
+guide.SUFFIX_CHARACTER_WIDTH = SUFFIX_CHARACTER_WIDTH
+-- A door shows at most this many of its rewards' icons; later ones are left out.
+local MAX_DOOR_ICONS = 3
 -- The game's Icons table holds the plan's icons under these names.
 local ICON_PREFIX = "RP_"
 
@@ -58,13 +57,13 @@ local VERBS = {
 }
 local ADDITIONAL_DOORS = { chaos = "Chaos", zagreusContract = "Contract" }
 
--- A Hub door by its slot's room: a combat room by its number, any other by its name.
-local function hubDoor(hub, slotKey)
+-- A Hub door by the plan's room number or miniboss mark, any other by its slot's room name.
+local function hubDoor(subject, hub)
+    if subject.roomNumber ~= nil then return "#" .. tostring(subject.roomNumber) end
+    if subject.miniboss == true then return "Miniboss" end
     for _, slot in ipairs(hub and hub.slots or {}) do
-        if slot.slotKey == slotKey then
+        if slot.slotKey == subject.hubSlotKey then
             local gameName = slot.room and slot.room.gameName
-            local number = type(gameName) == "string" and gameName:match("_Combat(%d+)$") or nil
-            if number then return "Door " .. tonumber(number) end
             return names.localRoom(gameName) or roomName(gameName)
         end
     end
@@ -85,7 +84,7 @@ local function subjectText(subject, doors)
     if subject.index ~= nil then return "Door " .. tostring(subject.index) end
     if subject.additional ~= nil then return ADDITIONAL_DOORS[subject.additional] end
     if subject.localSlotKey ~= nil then return sideDoor(doors.main, subject.localSlotKey) end
-    return hubDoor(doors.hub, subject.hubSlotKey)
+    return hubDoor(subject, doors.hub)
 end
 
 -- A challenge switch row reads as how its planned fight ends, the Timeline's words.
@@ -97,38 +96,47 @@ local function mark(item, quality)
     return quality == "boosted" and "+" or ""
 end
 
--- The row's text and the icon it shows, `{ key, mark }`, or none. A row with an
+-- An icon segment. An inline icon is drawn at its texture's frame size times
+-- TextSymbolScale; its slot holds the scaled visible width and the mark after it.
+local function iconSegment(key, suffix, icons)
+    local icon = icons[key]
+    local scale = LINE_TARGET / icon.visibleHeight
+    return {
+        icon = ICON_PREFIX .. key, scale = scale,
+        width = math.ceil(icon.visibleWidth * scale) + length(suffix) * SUFFIX_CHARACTER_WIDTH,
+        suffix = suffix ~= "" and suffix or nil,
+    }
+end
+
+-- A door row: its verb with each shown reward's icon, or the door's own preview
+-- icon where it shows none. A Hub door keeps its room number or miniboss mark.
+local function doorEntry(verb, subject, details, doors, drawable)
+    local icons = {}
+    for _, reward in ipairs(details.rewards or {}) do
+        if drawable(reward.icon) and #icons < MAX_DOOR_ICONS then
+            icons[#icons + 1] = { key = reward.icon, mark = mark(reward) }
+        end
+    end
+    if #icons == 0 and drawable(subject.icon) then icons[1] = { key = subject.icon, mark = "" } end
+    if #icons == 0 or subject.hubSlotKey ~= nil then return verb .. " " .. subjectText(subject, doors), icons end
+    return verb, icons
+end
+
+-- The row's text and the icons it shows, each `{ key, mark }`. A row with an
 -- icon reads as its verb alone; the icon stands for the subject's name.
 local function rowEntry(row, doors, icons)
     local subject, details = row.subject, row.qualifiers or {}
     local verb = VERBS[row.verb]
     local function drawable(key) return key ~= nil and icons ~= nil and icons[key] ~= nil end
-    if subject.kind == "door" then
-        local text = verb .. " " .. subjectText(subject, doors)
-        for _, reward in ipairs(details.rewards or {}) do
-            if drawable(reward.icon) then return text, { key = reward.icon, mark = mark(reward) } end
-        end
-        return text, nil
-    end
+    if subject.kind == "door" then return doorEntry(verb, subject, details, doors, drawable) end
     local keepsake = subject.object == "keepsakeRack" and details.keepsake or nil
     if keepsake ~= nil then
-        if drawable(keepsake.icon) then return "Equip", { key = keepsake.icon, mark = "" } end
-        return "Equip " .. keepsake.name, nil
+        if drawable(keepsake.icon) then return "Equip", { { key = keepsake.icon, mark = "" } } end
+        return "Equip " .. keepsake.name, {}
     end
     if subject.object == "challengeSwitch" and details.outcome ~= nil then verb = SWITCH_OUTCOMES[details.outcome] end
-    if not drawable(subject.icon) then return verb .. " " .. subject.name, nil end
-    return verb, { key = subject.icon, mark = mark(subject, details.quality) }
-end
-
--- An inline icon is drawn at its texture's frame size times TextSymbolScale,
--- which the game reads only when the text box is created; the mark after it
--- draws at text size.
-local function iconCell(icon, icons)
-    if icon == nil then return "" end
-    return {
-        text = "{!Icons." .. ICON_PREFIX .. icon.key .. "}" .. icon.mark,
-        textArgs = { TextSymbolScale = LINE_TARGET / icons[icon.key].visibleHeight },
-    }
+    if not drawable(subject.icon) then return verb .. " " .. subject.name, {} end
+    return verb, { { key = subject.icon, mark = mark(subject, details.quality) } }
 end
 
 -- Overflow keeps five rows and spends the sixth on a "+N more" marker, which has no icon.
@@ -168,15 +176,18 @@ function guide.project(snapshot)
         -- The door choice replaces where the room returns to.
         if row.key == guideRows.EXIT_KEY then chooses = true end
         if snapshot.isDone(row) ~= true then
-            local text, icon = rowEntry(row, doors, snapshot.icons)
-            entries[#entries + 1] = { text = text, icons = { icon } }
+            local text, icons = rowEntry(row, doors, snapshot.icons)
+            entries[#entries + 1] = { text = text, icons = icons }
         end
     end
+    -- A row's segments read left to right: its text, then its icons toward the screen edge.
     local rows = {}
     for index, entry in ipairs(window(entries)) do
-        local projected = { instruction = fit(entry.text) }
-        for position, key in ipairs(ICON_COLUMNS) do projected[key] = iconCell(entry.icons[position], snapshot.icons) end
-        rows[index] = projected
+        local segments = { { text = fit(entry.text) } }
+        for _, icon in ipairs(entry.icons) do
+            segments[#segments + 1] = iconSegment(icon.key, icon.mark, snapshot.icons)
+        end
+        rows[index] = { segments = segments }
     end
     local footer = not chooses and fit(returnFooter(snapshot.navigation, gameName)) or nil
     return {
@@ -191,12 +202,11 @@ local function fingerprint(projection)
     if projection == nil then return "hidden" end
     local values = { projection.header or "", projection.divider or "", projection.footer or "" }
     for _, row in ipairs(projection.rows or {}) do
-        values[#values + 1] = row.instruction
-        for _, key in ipairs(ICON_COLUMNS) do
-            local cell = row[key]
-            values[#values + 1] = type(cell) == "table"
-                and cell.text .. "\31" .. tostring(cell.textArgs.TextSymbolScale) or cell
+        for _, segment in ipairs(row.segments) do
+            values[#values + 1] = table.concat({ segment.text or "", segment.icon or "", tostring(segment.scale),
+                tostring(segment.width), segment.suffix or "" }, "\31")
         end
+        values[#values + 1] = "\29"
     end
     return table.concat(values, "\30")
 end
@@ -209,15 +219,6 @@ function guide.registerIcons(icons)
     if type(target) ~= "table" or type(icons) ~= "table" then return false end
     for key, icon in pairs(icons) do target[ICON_PREFIX .. key] = icon.texture end
     return true
-end
-
--- The instruction, then the icon columns from the innermost to the screen edge.
-local function rowColumns()
-    local columns = { { key = "instruction", minWidth = 240 } }
-    for index = #ICON_COLUMNS, 1, -1 do
-        columns[#columns + 1] = { key = ICON_COLUMNS[index], minWidth = ICON_COLUMN_WIDTH }
-    end
-    return columns
 end
 
 -- shown reads the player's Show room guide option.
@@ -239,11 +240,10 @@ function guide.attach(module, inspect, shown)
         columns = { { key = "text", minWidth = 240 } },
         visible = function() return visible.divider end,
     })
-    module.overlays.createTable("room-guide-rows", {
+    module.overlays.createRows("room-guide-rows", {
         hudVisibility = "independent",
         region = "middleRightStack", order = module.overlays.order.module + 2,
         maxRows = MAX_ROWS,
-        columns = rowColumns(),
         visible = function() return visible.guide end,
     })
     module.overlays.createLine("room-guide-footer", {
@@ -275,7 +275,7 @@ function guide.attach(module, inspect, shown)
         visible.footer = projection ~= nil and projection.footer ~= nil
         overlay.setLine("room-guide-header", { text = projection and projection.header or "" })
         overlay.setLine("room-guide-divider", { text = projection and projection.divider or "" })
-        overlay.setTable("room-guide-rows", projection and projection.rows or {})
+        overlay.setRows("room-guide-rows", projection and projection.rows or {})
         overlay.setLine("room-guide-footer", { text = projection and projection.footer or "" })
         overlay.refreshOwned()
     end

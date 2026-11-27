@@ -306,7 +306,7 @@ function TestHubFountain.testGuideShowsTheHubUseOnlyInItsStayUntilUsed()
     end
     local function texts(projection)
         local result = {}
-        for index, value in ipairs(projection.rows) do result[index] = value.instruction end
+        for index, value in ipairs(projection.rows) do result[index] = value.segments[1].text end
         return result
     end
     withRun({ phialTrait() }, function()

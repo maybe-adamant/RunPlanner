@@ -111,13 +111,13 @@ function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionW
     local callbacks, tables = {}, {}
     roomGuide.attach({ overlays = {
         order = { module = 30 }, createLine = function() end,
-        createTable = function(name) tables[name] = true end,
+        createRows = function(name) tables[name] = true end,
         onCommit = function(callback) callbacks.commit = callback end,
         onInterval = function(_, _, callback) callbacks.interval = callback end,
     } }, runtime.roomGuideInspection, function() return true end)
     local overlay = {
         setLine = function() end,
-        setTable = function(_, rows) tables.rows = rows end,
+        setRows = function(_, rows) tables.rows = rows end,
         refreshOwned = function() end,
     }
     local overlayRuntime = {}
@@ -127,11 +127,11 @@ function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionW
     local nativeRoom = { UseRecord = { MixerFBossDrop = 1 } }
     _G.CurrentRun = { CurrentRoom = nativeRoom }
     callbacks.interval(nil, overlayRuntime, overlay)
-    lu.assertEquals(tables.rows, { { instruction = "Use Fountain", icon = "" }, { instruction = "Collect Cinder", icon = "" } })
+    lu.assertEquals(tables.rows, { { segments = { { text = "Use Fountain" } } }, { segments = { { text = "Collect Cinder" } } } })
     local handle = assert(roomSession.resolve(active, function(index) return index.owner["guide-owner"] end, "test"))
     assert(roomSession.complete(active, handle))
     callbacks.interval(nil, overlayRuntime, overlay)
-    lu.assertEquals(tables.rows, { { instruction = "Collect Cinder", icon = "" } })
+    lu.assertEquals(tables.rows, { { segments = { { text = "Collect Cinder" } } } })
     nativeRoom.__runPlannerExecutionRoomId = "guide-room"
     callbacks.interval(nil, overlayRuntime, overlay)
     lu.assertEquals(tables.rows, {})
@@ -161,7 +161,7 @@ function TestRuntimeComposition.testARestoredMainRoomShowsTheSideDoorsItHasYetTo
     visit("surface-n-combat05", "N_Combat05")
     -- The plan enters side door 2, then side door 1, from Combat 5.
     local projection = visit("surface-n-combat05-sideDoor2", "N_Sub07")
-    lu.assertEquals(projection.rows, { { instruction = "Choose Side Door 1", icon = "" } })
+    lu.assertEquals(projection.rows, { { segments = { { text = "Choose Side Door 1" } } } })
     lu.assertNil(projection.footer)
     projection = visit("surface-n-combat05-sideDoor1", "N_Sub02")
     lu.assertEquals(projection.rows, {})

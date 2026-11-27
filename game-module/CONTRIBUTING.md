@@ -90,12 +90,15 @@ lint, format and tests skip `external/`. Before changing ModpackLib-facing code
 (the window, overlays, the victory summary, configuration), read its `API.md`
 and `CHANGELOG.md`.
 
-Room guide icons are inline `{!Icons.RP_<key>}` tokens in overlay text cells.
-The module names each plan icon on the game's `Icons` table as `RP_<key>`,
-pointing at a texture of the GUI package, which the game always loads. The
-game draws an inline icon at its texture's frame size times the text box's
-`TextSymbolScale`, read only when the box is created, so each icon cell
-carries its own scale and Lib recreates the cell's box when it changes.
+Room guide rows are ModpackLib segment rows: the row's text, then one icon
+segment per icon, each an inline `{!Icons.RP_<key>}` token with its mark as
+the segment's suffix. The module names each plan icon on the game's `Icons`
+table as `RP_<key>`, pointing at a texture of the GUI package, which the game
+always loads. The game draws an inline icon at its texture's frame size times
+the text box's `TextSymbolScale`, read only when the box is created, so each
+icon segment carries its own scale, and its width is the icon's scaled visible
+width plus room for its mark; Lib recreates a segment's box when its scale
+changes.
 
 ## Checks
 
