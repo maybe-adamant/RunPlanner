@@ -58,6 +58,8 @@ export type RawLocalChildDescriptor =
         readonly roomGameName: string;
         readonly physicalDoorId: number;
         readonly availabilityRank: number;
+        /** The side door's place in its room as the room guide names it. */
+        readonly guideLabel: string;
       }[];
       readonly rewardGeneration: 'nativeDoorOrder';
       readonly fields: readonly AuthoredFieldDescriptor[];

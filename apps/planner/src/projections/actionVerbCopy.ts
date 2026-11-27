@@ -11,6 +11,7 @@ const words: Readonly<Record<ActionVerb, string>> = Object.freeze({
   unlock: 'Unlock',
   reroll: 'Reroll',
   choose: 'Choose',
+  go: 'Go',
   goldify: 'Goldify',
   transform: 'Transform',
 });

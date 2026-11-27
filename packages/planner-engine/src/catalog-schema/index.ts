@@ -1622,6 +1622,8 @@ export type LocalChildDescriptor =
         readonly roomGameName: string;
         readonly physicalDoorId: number;
         readonly availabilityRank: number;
+        /** The side door's place in its room as the room guide names it. */
+        readonly guideLabel: string;
       }[];
       /** The slots' doors' preview facts. */
       readonly doorPreview: ExitDoorPreview;

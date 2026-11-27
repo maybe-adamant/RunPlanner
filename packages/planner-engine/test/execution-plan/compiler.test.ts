@@ -2240,7 +2240,7 @@ describe('execution-plan compiler and codec', () => {
     const choice = { ...exit };
     exit.verb = 'unlock';
     refreshWireFingerprint(wire);
-    expect(() => decodeExecutionPlan(wire)).toThrow(/must choose a door/);
+    expect(() => decodeExecutionPlan(wire)).toThrow(/must go through a door/);
     exit.verb = choice.verb;
     // A door shows rewards: one or more reward or required drop subjects.
     const chosen = exit;
@@ -2381,6 +2381,64 @@ describe('execution-plan compiler and codec', () => {
     miniboss.roomNumber = 3;
     refreshWireFingerprint(wire);
     expect(() => decodeExecutionPlan(currentSchemaWire(wire))).toThrow(/not both/);
+  });
+
+  it('goes through every door, names a side door by its place and keeps choose for the wheel', () => {
+    const plan = decodeExecutionPlan(surfaceNFixture);
+    const rows = plan.occurrences.flatMap((occurrence) => [
+      ...occurrence.roomGuide,
+      ...(occurrence.overview.hub?.guide ?? []),
+    ]);
+    const doorRows = rows.filter((row) => row.subject.kind === 'door' && row.verb !== 'unlock');
+    expect(doorRows.some((row) => row.key === JSON.stringify(['chooseExit']))).toBe(true);
+    expect(doorRows.some((row) => 'hubSlotKey' in row.subject)).toBe(true);
+    expect(doorRows.every((row) => row.verb === 'go')).toBe(true);
+    const combat05 = plan.occurrences.find((occurrence) => occurrence.id === 'surface-n-combat05')!;
+    expect(
+      combat05.roomGuide.filter(
+        (row) => row.subject.kind === 'door' && 'localSlotKey' in row.subject,
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        verb: 'go',
+        subject: { kind: 'door', localSlotKey: 'sideDoor2', label: 'Top Right' },
+      }),
+      expect.objectContaining({
+        verb: 'go',
+        subject: { kind: 'door', localSlotKey: 'sideDoor1', label: 'Top Left' },
+      }),
+    ]);
+    // A Ship wheel offer is still chosen.
+    const wheelPicks = decodeExecutionPlan(surfaceNOPQFixture)
+      .occurrences.flatMap((occurrence) => occurrence.roomGuide)
+      .filter((row) => row.key.startsWith('["chooseRewardWheel"'));
+    expect(wheelPicks.length).toBeGreaterThan(0);
+    expect(wheelPicks.every((row) => row.verb === 'choose' && row.subject.kind === 'reward')).toBe(
+      true,
+    );
+
+    const rejects = (
+      edit: (row: { verb: string; subject: Record<string, unknown> }) => void,
+      message: RegExp,
+    ) => {
+      const wire = JSON.parse(JSON.stringify(surfaceNFixtureFile)) as {
+        occurrences: {
+          id: string;
+          roomGuide: { verb: string; subject: Record<string, unknown> }[];
+        }[];
+      };
+      edit(
+        wire.occurrences
+          .find((occurrence) => occurrence.id === 'surface-n-combat05')!
+          .roomGuide.find((row) => row.subject.localSlotKey === 'sideDoor1')!,
+      );
+      refreshWireFingerprint(wire);
+      expect(() => decodeExecutionPlan(currentSchemaWire(wire))).toThrow(message);
+    };
+    rejects((row) => void (row.verb = 'choose'), /is not one choose acts on/);
+    rejects((row) => void delete row.subject.label, /label/);
+    rejects((row) => void (row.subject.label = 'Upper Right Door'), /label must be/);
+    rejects((row) => void (row.subject.label = ' Top'), /label must be/);
   });
 
   it('marks a door to a miniboss room in every biome and drops a door that shows nothing', () => {

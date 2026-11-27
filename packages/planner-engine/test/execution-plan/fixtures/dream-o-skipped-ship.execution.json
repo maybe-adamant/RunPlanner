@@ -371,7 +371,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1, "icon": "PostBossAhead" },
           "qualifiers": {}
         }
@@ -724,7 +724,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1, "icon": "PostBossAhead" },
           "qualifiers": {}
         }
@@ -911,7 +911,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
@@ -1100,7 +1100,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
@@ -1237,7 +1237,7 @@
       "roomGuide": [
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "additional": "zagreusContract", "icon": "ZagContract" },
           "qualifiers": {}
         }
@@ -1500,7 +1500,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
@@ -1726,5 +1726,5 @@
       }
     }
   ],
-  "planFingerprint": "5630f0bb"
+  "planFingerprint": "c90ba305"
 }

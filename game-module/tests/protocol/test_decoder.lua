@@ -749,7 +749,7 @@ function TestProtocol.testRoomGuideRowsCloseTheirVerbSubjectAndQualifiers()
         row("buy", { kind = "shopItem", itemKey = "HealthRefill", name = "Heal" }, { slot = 1, roll = 2 }, "well"),
         row("talkTo", { kind = "npc", npcKey = "Eris", name = "Eris" }, {}, "eris"),
         row("collect", pom, { origin = { kind = "trait", traitKey = "Trait", name = "Trait" } }, "trait"),
-        row("choose", { kind = "door", index = 1, miniboss = true }, { rewards = { zeus } }, exit),
+        row("go", { kind = "door", index = 1, miniboss = true }, { rewards = { zeus } }, exit),
     })
     lu.assertEquals(decoded.occurrences[1].roomGuide[3].qualifiers.outcome, "hitless")
 
@@ -764,13 +764,16 @@ function TestProtocol.testRoomGuideRowsCloseTheirVerbSubjectAndQualifiers()
     rejects({ row("use", { kind = "object", object = "challengeSwitch", name = "Sigil" }) }, "switchKind")
     rejects({ row("use", { kind = "object", object = "fountain", switchKind = "time", name = "Fountain" }) },
         "switchKind")
-    -- The door choice row must choose a door; a room has no Hub slots.
-    rejects({ row("collect", pom, {}, exit) }, "must choose a door")
+    -- The door choice row must go through a door; a room has no Hub slots.
+    rejects({ row("collect", pom, {}, exit) }, "must go through a door")
+    -- A door is gone through, never chosen; choose picks a Ship wheel offer.
+    rejects({ row("choose", { kind = "door", index = 1 }, { rewards = { zeus } }, exit) }, "is not one choose acts on")
+    rejects({ row("go", pom) }, "is not one go acts on")
     -- A door the game draws nothing on has no choice row.
-    rejects({ row("choose", { kind = "door", index = 1 }, {}, exit) }, "shows a reward or preview")
-    rejects({ row("choose", { kind = "door", index = 1, miniboss = false }, { rewards = { zeus } }, exit) },
+    rejects({ row("go", { kind = "door", index = 1 }, {}, exit) }, "shows a reward or preview")
+    rejects({ row("go", { kind = "door", index = 1, miniboss = false }, { rewards = { zeus } }, exit) },
         "miniboss must be true")
-    rejects({ row("choose", { kind = "door", hubSlotKey = "combat05" }) }, "Hub slot")
+    rejects({ row("go", { kind = "door", hubSlotKey = "combat05" }) }, "Hub slot")
     rejects({ row("collect", pom, { place = { kind = "hubSlot", hubSlotKey = "combat05" } }) }, "Hub slot")
     -- Shapes are closed.
     rejects({ row("collect", { kind = "reward", rewardType = "StackUpgrade", name = "Pom", extra = 1 }) }, "unknown field")
@@ -2716,7 +2719,7 @@ function TestProtocol.testRackRowsNameTheirKeepsakeIconFromThePlanTable()
     end
 end
 
--- A main room's side door choice names one of its generated side slots.
+-- A main room's side door choice names one of its generated side slots and its place in the room.
 function TestProtocol.testSideDoorChoicesNameAGeneratedSideSlotOfTheirRoom()
     local function sideChoice(plan)
         for _, row in ipairs(occurrenceOf(plan, "surface-n-combat05").roomGuide) do
@@ -2726,12 +2729,19 @@ function TestProtocol.testSideDoorChoicesNameAGeneratedSideSlotOfTheirRoom()
     local decoded, errorMessage = protocol.decode(decode("surface-n"))
     lu.assertNotNil(decoded, errorMessage)
     local side = sideChoice(decoded)
-    lu.assertEquals({ side.verb, side.subject }, { "choose", { kind = "door", localSlotKey = "sideDoor2" } })
-    local rejected, rejectedError = decodeEdited("surface-n", function(plan)
-        sideChoice(plan).subject.localSlotKey = "sideDoor9"
-    end)
-    lu.assertNil(rejected)
-    lu.assertStrContains(rejectedError, "must name a generated side slot")
+    lu.assertEquals({ side.verb, side.subject },
+        { "go", { kind = "door", localSlotKey = "sideDoor2", label = "Top Right" } })
+    for _, case in ipairs({
+        { function(subject) subject.localSlotKey = "sideDoor9" end, "must name a generated side slot" },
+        { function(subject) subject.label = nil end, "missing label" },
+        { function(subject) subject.label = "Upper Right Door" end, "label must be" },
+        { function(subject) subject.label = " Top" end, "label must be" },
+        { function(subject) subject.label = "Top  Left" end, "label must be" },
+    }) do
+        local rejected, rejectedError = decodeEdited("surface-n", function(plan) case[1](sideChoice(plan).subject) end)
+        lu.assertNil(rejected)
+        lu.assertStrContains(rejectedError, case[2])
+    end
 end
 
 local REROLL = '{"owner":"r1","target":{"kind":"door","exitKey":"exit1"},'

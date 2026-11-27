@@ -51,6 +51,52 @@ describe('short names', () => {
     ).toThrow(/shortLabel: must differ from the label/);
   });
 
+  it('names every Ephyra side door by its place in its room', () => {
+    const labels = Object.fromEntries(
+      catalog.rooms.values.flatMap((room) =>
+        room.localChildren.flatMap((child) =>
+          child.kind === 'fixedRoomSlots'
+            ? [[room.gameName, child.slots.map((slot) => `${slot.slotKey} ${slot.guideLabel}`)]]
+            : [],
+        ),
+      ),
+    );
+    expect(Object.keys(labels).every((gameName) => gameName.startsWith('N_Combat'))).toBe(true);
+    expect(labels.N_Combat05).toEqual([
+      'sideDoor1 Top Left',
+      'sideDoor2 Top Right',
+      'sideDoor3 Right',
+    ]);
+    expect(labels.N_Combat12).toEqual(['sideDoor1 Bottom', 'sideDoor2 Middle', 'sideDoor3 Top']);
+    expect(Object.keys(labels)).toHaveLength(16);
+  });
+
+  it('refuses a side door label repeated in its room or too long', () => {
+    const relabel = (label: string) =>
+      createCatalog({
+        ...declarations,
+        rooms: declarations.rooms.map((room) =>
+          room.gameName === 'N_Combat05'
+            ? {
+                ...room,
+                localChildren: room.localChildren!.map((child) =>
+                  child.kind === 'fixedRoomSlots'
+                    ? {
+                        ...child,
+                        slots: child.slots.map((slot) =>
+                          slot.slotKey === 'sideDoor2' ? { ...slot, guideLabel: label } : slot,
+                        ),
+                      }
+                    : child,
+                ),
+              }
+            : room,
+        ),
+      });
+    expect(() => relabel('Top Left')).toThrow(/guideLabel: duplicates Top Left/);
+    expect(() => relabel('Upper Right Corner')).toThrow(/guideLabel: must be short ASCII words/);
+  });
+
   it('names the NPC of every encounter the player talks to', () => {
     const talkedTo = catalog.encounterDefinitions.values.filter(
       (definition) =>

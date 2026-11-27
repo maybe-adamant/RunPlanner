@@ -264,10 +264,10 @@ function TestGuideProgress.testTheHubShowsOneStayAndClearsItsFountainAndRerolls(
     local hub = {
         fountain = { owner = "fountain" }, rerolls = { { owner = "reroll", slotKey = "b" } },
         guide = {
-            { key = "visit1", verb = "choose", subject = { kind = "door", hubSlotKey = "a" }, qualifiers = {} },
+            { key = "visit1", verb = "go", subject = { kind = "door", hubSlotKey = "a" }, qualifiers = {} },
             { key = "reroll", verb = "reroll", subject = { kind = "reward" }, qualifiers = {} },
             { key = "fountain", verb = "use", subject = { kind = "object", object = "fountain" }, qualifiers = {} },
-            { key = "visit2", verb = "choose", subject = { kind = "door", hubSlotKey = "b" }, qualifiers = {} },
+            { key = "visit2", verb = "go", subject = { kind = "door", hubSlotKey = "b" }, qualifiers = {} },
         },
     }
     local function keys(rows)
@@ -298,7 +298,7 @@ function TestGuideProgress.testEveryFixtureHubStayEndsAtItsVisit()
                 local fountainStay
                 for visits = 0, hub.requiredVisitCount - 1 do
                     local rows = progress.hubStay(hub, visits)
-                    lu.assertEquals(rows[#rows].verb, "choose", fileName)
+                    lu.assertEquals(rows[#rows].verb, "go", fileName)
                     for _, row in ipairs(rows) do
                         if row.key == hub.fountain.owner then fountainStay = visits end
                     end

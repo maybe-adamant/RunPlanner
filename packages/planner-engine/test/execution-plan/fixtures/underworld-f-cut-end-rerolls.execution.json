@@ -292,7 +292,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -655,7 +655,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -1076,5 +1076,5 @@
       }
     }
   ],
-  "planFingerprint": "7908a39b"
+  "planFingerprint": "0befe7c7"
 }

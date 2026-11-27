@@ -716,7 +716,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -1072,7 +1072,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -1263,7 +1263,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -1495,7 +1495,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -1693,7 +1693,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -1910,7 +1910,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
@@ -2130,7 +2130,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -2349,7 +2349,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -2539,7 +2539,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -2758,7 +2758,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -2955,7 +2955,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
@@ -3486,7 +3486,7 @@
       "roomGuide": [
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "additional": "chaos", "icon": "ChaosGate" },
           "qualifiers": {}
         }
@@ -3702,7 +3702,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -3889,7 +3889,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -4107,7 +4107,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -4340,7 +4340,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
@@ -4524,7 +4524,7 @@
       "roomGuide": [
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
@@ -4751,7 +4751,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -5018,7 +5018,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
@@ -5433,5 +5433,5 @@
       }
     }
   ],
-  "planFingerprint": "0e6727df"
+  "planFingerprint": "ccd8d5be"
 }

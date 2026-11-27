@@ -312,7 +312,7 @@
         },
         {
           "key": "[\"chooseExit\"]",
-          "verb": "choose",
+          "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
@@ -938,7 +938,7 @@
             },
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",1]",
-              "verb": "choose",
+              "verb": "go",
               "subject": { "kind": "door", "hubSlotKey": "combat05", "roomNumber": 5 },
               "qualifiers": {
                 "rewards": [
@@ -1213,14 +1213,14 @@
         },
         {
           "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat05\",\"sideRooms\",\"sideDoor2\"]",
-          "verb": "choose",
-          "subject": { "kind": "door", "localSlotKey": "sideDoor2" },
+          "verb": "go",
+          "subject": { "kind": "door", "localSlotKey": "sideDoor2", "label": "Top Right" },
           "qualifiers": {}
         },
         {
           "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat05\",\"sideRooms\",\"sideDoor1\"]",
-          "verb": "choose",
-          "subject": { "kind": "door", "localSlotKey": "sideDoor1" },
+          "verb": "go",
+          "subject": { "kind": "door", "localSlotKey": "sideDoor1", "label": "Top Left" },
           "qualifiers": {}
         }
       ],
@@ -1861,5 +1861,5 @@
       }
     }
   ],
-  "planFingerprint": "72859ae6"
+  "planFingerprint": "24455185"
 }

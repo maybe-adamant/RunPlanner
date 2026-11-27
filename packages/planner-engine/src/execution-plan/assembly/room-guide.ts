@@ -1,4 +1,5 @@
 import { semanticAddressKey } from '../../authored-project/addresses';
+import { routeRoomDeclaration } from '../../authored-project/route-profile';
 import { roomActionKey } from '../../authored-project/room-actions/key';
 import {
   STYGIAN_WELL_SHOP_PROFILE_KEY,
@@ -165,8 +166,7 @@ function guideSubject(
           ...(subject.miniboss === undefined ? {} : { miniboss: subject.miniboss }),
           ...art,
         });
-      if ('localSlotKey' in subject)
-        return Object.freeze({ kind: 'door', localSlotKey: subject.localSlotKey, ...art });
+      if ('localSlotKey' in subject) break;
       if ('additional' in subject)
         return Object.freeze({ kind: 'door', additional: subject.additional, ...art });
       break;
@@ -175,8 +175,40 @@ function guideSubject(
     case 'wheelOffer':
       break;
   }
-  // An unset cage or wheel offer only stands in an unpublished plan.
+  // An unset cage or wheel offer only stands in an unpublished plan; a side
+  // door is published by its room's row, which knows its label.
   throw new CompilerError('executionCoverageMissing', `${where} has no published subject`);
+}
+
+/** A main room's side door choice: its subject names the side door by its place in the room. */
+function sideDoorGuideRow(
+  catalog: Catalog,
+  room: CanonicalAuthoredRoom,
+  key: string,
+  phrase: ActionPhrase,
+  where: string,
+): ExecutionGuideRow {
+  const subject = phrase.subject;
+  if (subject?.kind !== 'door' || !('localSlotKey' in subject))
+    throw new CompilerError('executionCoverageMissing', `${where} names no side door`);
+  const slot = routeRoomDeclaration(catalog.rooms.byKey[room.gameName], room.origin.routeKey)
+    ?.localChildren.flatMap((child) => (child.kind === 'fixedRoomSlots' ? child.slots : []))
+    .find((candidate) => candidate.slotKey === subject.localSlotKey);
+  if (slot === undefined)
+    throw new CompilerError('executionCoverageMissing', `${where} names an undeclared side door`);
+  return Object.freeze({
+    key,
+    verb: phrase.verb,
+    subject: Object.freeze({
+      kind: 'door',
+      localSlotKey: subject.localSlotKey,
+      label: slot.guideLabel,
+      ...(subject.preview === undefined
+        ? {}
+        : guideIconOf(catalog.guideIcons.doorPreviews[subject.preview], where)),
+    }),
+    qualifiers: guideQualifiers(catalog, phrase.qualifiers, where),
+  });
 }
 
 /** Every qualifier, each catalog thing it names carrying its short name as subjects do. */
@@ -334,7 +366,7 @@ export function assembleExecutionRoomGuide(
     ? []
     : localVisitPhrases(catalog, hubVisit)) {
     const key = semanticAddressKey(owner);
-    rows.push(guideRow(catalog, key, phrase, `${room.gameName} ${key}`, undefined));
+    rows.push(sideDoorGuideRow(catalog, room, key, phrase, `${room.gameName} ${key}`));
   }
   return Object.freeze(rows);
 }

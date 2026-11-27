@@ -1143,6 +1143,7 @@ export type ExecutionGuideVerb =
   | 'unlock'
   | 'reroll'
   | 'choose'
+  | 'go'
   | 'goldify'
   | 'transform';
 
@@ -1194,8 +1195,8 @@ export type ExecutionGuideSubject =
     }
   /**
    * A door of the room by its one-based index, a Hub door by its slot (with
-   * its combat room's number), an Ephyra side door by its side slot, or an
-   * additional continuation. A room or Hub door to a miniboss room marks it.
+   * its combat room's number), an Ephyra side door by its side slot (with its
+   * place in the room as `label`), or an additional continuation. A room or Hub door to a miniboss room marks it.
    * `icon` is the preview art a door shows where it shows no reward, and a
    * Chaos gate's or Contract door's own art.
    */
@@ -1212,7 +1213,12 @@ export type ExecutionGuideSubject =
       readonly miniboss?: true;
       readonly icon?: string;
     }
-  | { readonly kind: 'door'; readonly localSlotKey: string; readonly icon?: string }
+  | {
+      readonly kind: 'door';
+      readonly localSlotKey: string;
+      readonly label: string;
+      readonly icon?: string;
+    }
   | {
       readonly kind: 'door';
       readonly additional: 'chaos' | 'zagreusContract';
@@ -1232,6 +1238,9 @@ export interface ExecutionGuideIcon {
 
 /** A reward variant's guide mark: one or two printable ASCII characters. */
 export const EXECUTION_GUIDE_MARK = /^[!-~]{1,2}$/;
+
+/** An Ephyra side door's place label: up to 12 characters of ASCII words. */
+export const EXECUTION_GUIDE_DOOR_LABEL = /^(?=.{1,12}$)[!-~]+( [!-~]+)*$/;
 
 /** The plan's guide icon table, by icon key. */
 export type ExecutionGuideIcons = Readonly<Record<string, ExecutionGuideIcon>>;

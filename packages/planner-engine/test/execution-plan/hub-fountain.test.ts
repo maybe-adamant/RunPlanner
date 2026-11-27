@@ -105,9 +105,9 @@ describe('Hub fountain execution export', () => {
       // The guide tells the use between the visits it follows and the ones after it.
       const guide = publishedHub(decoded).guide;
       expect(guide.map((row) => row.verb)).toEqual([
-        ...Array<string>(visits).fill('choose'),
+        ...Array<string>(visits).fill('go'),
         'use',
-        ...Array<string>(6 - visits).fill('choose'),
+        ...Array<string>(6 - visits).fill('go'),
       ]);
       expect(guide[visits]).toEqual({
         key: semanticAddressKey(fountain),

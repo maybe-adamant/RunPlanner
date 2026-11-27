@@ -23,7 +23,9 @@ local VERB_SUBJECTS = {
     unlock = { kinds = { door = true, reward = true } },
     -- A screen reroll names its screen's reward, or the NPC whose offer it is.
     reroll = { kinds = { reward = true, object = true, npc = true }, objects = { stygianWell = true, purgingPool = true } },
-    choose = { kinds = { door = true, reward = true } },
+    -- A Ship wheel offer is chosen; a door is gone through.
+    choose = { kinds = { reward = true } },
+    go = { kinds = { door = true } },
     goldify = { kinds = { reward = true, shopItem = true } },
     transform = { kinds = { reward = true } },
 }
@@ -104,10 +106,16 @@ local function subject(value, doors, label)
                 return p.fail(label .. " names a combat room's number or a miniboss room, not both")
             end
         elseif record.localSlotKey ~= nil then
-            row, rowError = p.exact(record, { "kind", "localSlotKey" }, { "icon" }, label)
+            row, rowError = p.exact(record, { "kind", "localSlotKey", "label" }, { "icon" }, label)
             if not row then return nil, rowError end
             if not p.str(row.localSlotKey, label .. ".localSlotKey") or not doors.localSlotKeys[row.localSlotKey] then
                 return p.fail(label .. ".localSlotKey must name a generated side slot")
+            end
+            -- The side door's place in its room: up to 12 characters of ASCII words.
+            local text = row.label
+            if type(text) ~= "string" or #text > 12 or not text:match("^[!-~ ]+$") or text:find("^ ")
+                or text:find(" $") or text:find("  ", 1, true) then
+                return p.fail(label .. ".label must be up to 12 characters of ASCII words")
             end
         else
             row, rowError = p.exact(record, { "kind", "index" }, { "miniboss", "icon" }, label)
@@ -288,15 +296,15 @@ function guide.rows(value, transactionOwners, doors, label)
         if not actsOn(row.verb, subjectRow) then
             return p.fail(rowLabel .. ".subject is not one " .. row.verb .. " acts on")
         end
-        if row.key == guide.EXIT_KEY and (row.verb ~= "choose" or subjectRow.kind ~= "door") then
-            return p.fail(rowLabel .. " must choose a door")
+        if row.key == guide.EXIT_KEY and row.verb ~= "go" then
+            return p.fail(rowLabel .. " must go through a door")
         end
         local details, qualifiersError = qualifiers(row.qualifiers, doors, rowLabel .. ".qualifiers")
         if qualifiersError then return nil, qualifiersError end
         -- A door the game draws nothing on has no choice row.
         if row.key == guide.EXIT_KEY and subjectRow.icon == nil
             and (details == nil or details.rewards == nil or #details.rewards == 0) then
-            return p.fail(rowLabel .. " must choose a door that shows a reward or preview")
+            return p.fail(rowLabel .. " must go through a door that shows a reward or preview")
         end
     end
     return rows

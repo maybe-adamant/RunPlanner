@@ -213,17 +213,20 @@ stable key, a verb, a subject, named qualifiers and, where one exists, the
 exact transaction owner it joins.
 
 The verbs are a closed set the engine owns: collect, buy, rush, sell, talk to,
-use, unlock, reroll, choose, goldify (the game's term for the Time Piece) and
-transform (the Artificer only). There is no clear verb: every encounter a
-player interacts with presents an NPC (Artemis, Athena behind the Gorgon
-Amulet, Icarus, Nemesis, Eris and the Story NPCs), so it is talk to that NPC.
+use, unlock, reroll, choose, go, goldify (the game's term for the Time Piece)
+and transform (the Artificer only). Every door the player takes, a room's,
+a Hub door or an Ephyra side door, is go; choose picks a Ship wheel offer.
+There is no clear verb: every encounter a player interacts with presents an
+NPC (Artemis, Athena behind the Gorgon Amulet, Icarus, Nemesis, Eris and the
+Story NPCs), so it is talk to that NPC.
 A subject is a stable typed key, never display text: a reward (a boon or Trial
 naming its god), a required drop, a shop item, a trait, an NPC, an object (the
 fountain, the Keepsake Rack, the Stygian Well, the Pool of Purging, or a
 challenge switch by its kind) or a door (the room's door by index, a Hub door
 by slot, an Ephyra side door by its side slot, or the Chaos or Contract
-continuation; a Hub door also carries its combat room's number, and a room or
-Hub door leading to a miniboss room, in any biome, marks it instead). A
+continuation; a Hub door also carries its combat room's number, an Ephyra side
+door its place in the room as the catalog labels it, such as `Top Left`, and a
+room or Hub door leading to a miniboss room, in any biome, marks it instead). A
 subject the catalog names also carries the catalog's short name, else its
 label, and the key of its catalog icon where the catalog declares one; a
 subject the catalog shows without an icon, such as the fountain, names none.
@@ -258,8 +261,9 @@ floor, a Fields cage is unlocked by its reward, and the Contract pedestal is an
 ordinary collect. A door, cage or wheel-offer reroll names the reward the
 player sees before rerolling; a Well or Pool reroll names the object and the
 roll it opens. A delivered Shrine pickup is an ordinary collect with the
-delivery origin. Every room that chooses a door ends its guide with that
-choice, keyed `chooseExit`, when the door shows a reward or preview art. Its
+delivery origin. Every room that takes a door ends its guide with that
+choice, keyed `chooseExit` and told with go, when the door shows a reward or
+preview art. Its
 `rewards` are the subjects the door's preview draws: its room reward, a
 Trial's chosen then spurned god, a forced drop or a Fields door's cages; none
 where the preview shows a Story mark without a reward, an arrow, a Clockwork
@@ -268,7 +272,7 @@ single door, a hidden or stand-in door, an Enshrouded door with nothing drawn)
 has no choice row, while one door showing a reward keeps its row; an Ephyra
 side door draws no preview but keeps its row. A Hub
 visit's door choice carries `rewards` the same way, and the visit's main room
-ends its guide with one choose row per side room it enters, in visit order,
+ends its guide with one go row per side room it enters, in visit order,
 whatever its side door shows.
 
 Guide rows neither add transactions nor participate in Timeline dependencies,

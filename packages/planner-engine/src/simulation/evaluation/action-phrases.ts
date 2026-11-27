@@ -55,7 +55,10 @@ import { candidateBiome, candidateBiomeRooms } from '../candidates/evaluated-bio
 import { roomBoostsLoot } from '../traits/offer-domain';
 import type { ProjectEvaluationAssembly } from './evaluation-products';
 
-/** What the player does: the closed verb set every room and Hub action is told with. */
+/**
+ * What the player does: the closed verb set every room and Hub action is told
+ * with. Taking a door is go; choose picks a Ship wheel offer.
+ */
 export type ActionVerb =
   | 'collect'
   | 'buy'
@@ -66,6 +69,7 @@ export type ActionVerb =
   | 'unlock'
   | 'reroll'
   | 'choose'
+  | 'go'
   | 'goldify'
   | 'transform';
 
@@ -850,7 +854,7 @@ function roomExitPhrase(
       door,
       art === undefined ? drawn : { ...drawn, preview: art },
     );
-    return phrase('choose', subject, qualifiers);
+    return phrase('go', subject, qualifiers);
   };
   const additional = batch.additional.find((continuation) => continuation.picked);
   if (additional !== undefined)
@@ -867,8 +871,7 @@ function roomExitPhrase(
     (candidate) =>
       candidate.exit.kind === 'available' && candidate.exit.exitKey === batch.selectedExitKey,
   );
-  if (target === undefined || target.exit.kind !== 'available')
-    return phrase('choose', undefined, {});
+  if (target === undefined || target.exit.kind !== 'available') return phrase('go', undefined, {});
   const exitIndex = target.exit.index;
   return chosen(
     { index: exitIndex, ...minibossMark(catalog, target.room) },
@@ -964,7 +967,7 @@ export function hubActionPhrases(
       },
       shows,
     );
-    phrases.push(frozen({ owner: visit.origin, phrase: phrase('choose', subject, qualifiers) }));
+    phrases.push(frozen({ owner: visit.origin, phrase: phrase('go', subject, qualifiers) }));
   }
   return frozen(phrases);
 }
@@ -1002,7 +1005,7 @@ export function localVisitPhrases(
       const { subject, qualifiers } = chosenDoor({ localSlotKey: local.localVisit.slotKey }, shows);
       return frozen({
         owner: local.localVisit.origin,
-        phrase: phrase('choose', subject, qualifiers),
+        phrase: phrase('go', subject, qualifiers),
       });
     }),
   );

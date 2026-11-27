@@ -166,7 +166,7 @@ end
 function progress.hubStay(hub, visits)
     local rows, seen = {}, 0
     for _, row in ipairs(hub.guide or {}) do
-        local choice = row.verb == "choose" and row.subject.hubSlotKey ~= nil
+        local choice = row.verb == "go" and row.subject.hubSlotKey ~= nil
         if seen == visits then rows[#rows + 1] = row end
         if choice then
             seen = seen + 1

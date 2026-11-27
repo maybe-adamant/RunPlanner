@@ -285,7 +285,7 @@ it('exports the selected Zagreus Contract return and acquired Preboss Contract i
   expect(
     published.occurrences
       .find((room) => room.id === contract)
-      ?.roomGuide.filter((row) => row.verb !== 'choose')
+      ?.roomGuide.filter((row) => row.verb !== 'go')
       .map(({ verb, subject }) => ({ verb, subject })),
   ).toEqual([
     {

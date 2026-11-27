@@ -100,7 +100,7 @@ const inventory: Readonly<
   reroll: [['reroll'], 'reward'],
   rerollStygianWell: [['reroll'], 'object'],
   rerollPurgingPool: [['reroll'], 'object'],
-  exit: [['choose'], 'door'],
+  exit: [['go'], 'door'],
 };
 
 describe('room action phrases', () => {
@@ -177,7 +177,7 @@ describe('room action phrases', () => {
       gameName: 'F_Opening01',
       kind: 'exit',
       phrase: {
-        verb: 'choose',
+        verb: 'go',
         subject: { kind: 'door', index: 1 },
         qualifiers: { rewards: [reward('MetaCurrencyDrop')] },
       },
@@ -188,7 +188,7 @@ describe('room action phrases', () => {
     const door = (gameName: string, rows: readonly PhrasedRow[]) =>
       rows.find((row) => row.gameName === gameName && row.kind === 'exit')?.phrase;
     expect(door('O_Combat01', phrasedRows('surface-nopq'))).toEqual({
-      verb: 'choose',
+      verb: 'go',
       subject: { kind: 'door', index: 1 },
       qualifiers: {
         rewards: [reward('Devotion', 'AresUpgrade'), reward('Devotion', 'HephaestusUpgrade')],
@@ -278,7 +278,7 @@ describe('room action phrases', () => {
       gameName: 'I_Intro',
       kind: 'exit',
       phrase: {
-        verb: 'choose',
+        verb: 'go',
         subject: { kind: 'door', index: 1, preview: 'countdown5' },
         qualifiers: {},
       },
@@ -287,7 +287,7 @@ describe('room action phrases', () => {
       gameName: 'G_Intro',
       kind: 'exit',
       phrase: {
-        verb: 'choose',
+        verb: 'go',
         subject: { kind: 'door', additional: 'chaos', preview: 'chaosGate' },
         qualifiers: {},
       },
@@ -371,9 +371,9 @@ describe('Hub action phrases', () => {
         catalog,
         simulateProjectAssembly(catalog, pressed),
         hub,
-      )?.find((each) => each.phrase.verb === 'choose')?.phrase,
+      )?.find((each) => each.phrase.verb === 'go')?.phrase,
     ).toEqual({
-      verb: 'choose',
+      verb: 'go',
       subject: { kind: 'door', hubSlotKey: 'combat05', roomNumber: 5 },
       qualifiers: { rewards: [reward('MaxHealthDrop')] },
     });
@@ -387,7 +387,7 @@ describe('Hub action phrases', () => {
     const hub = decisions.find((decision) => decision.kind === 'hub')!;
     // A combat door names its room's number, a miniboss door its mark.
     const choose = (hubSlotKey: string, shown: ActionSubject): ActionPhrase => ({
-      verb: 'choose',
+      verb: 'go',
       subject: {
         kind: 'door',
         hubSlotKey,
@@ -416,7 +416,7 @@ describe('Hub action phrases', () => {
     ]);
   });
 
-  it('chooses each side room a visit enters, in visit order, from its main room', () => {
+  it('goes to each side room a visit enters, in visit order, from its main room', () => {
     const { fixtureCatalog, project, assembly } = fixture('surface-n');
     const biome = candidateBiome(assembly.evaluation, project.route.routeKey, 'N')!;
     const decisions =
@@ -425,8 +425,8 @@ describe('Hub action phrases', () => {
     const visit = hub.visits.find((each) => each.target.hubSlotKey === 'combat05')!;
     // Side doors draw no preview in game, so a side door shows no reward.
     expect(localVisitPhrases(fixtureCatalog, visit).map((each) => each.phrase)).toEqual([
-      { verb: 'choose', subject: { kind: 'door', localSlotKey: 'sideDoor2' }, qualifiers: {} },
-      { verb: 'choose', subject: { kind: 'door', localSlotKey: 'sideDoor1' }, qualifiers: {} },
+      { verb: 'go', subject: { kind: 'door', localSlotKey: 'sideDoor2' }, qualifiers: {} },
+      { verb: 'go', subject: { kind: 'door', localSlotKey: 'sideDoor1' }, qualifiers: {} },
     ]);
   });
 });

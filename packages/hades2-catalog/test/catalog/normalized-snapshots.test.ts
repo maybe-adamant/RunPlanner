@@ -7,7 +7,7 @@ const normalizedBiomeSnapshotHashes = [
   ['G', 'cf5af9d821d63167'],
   ['H', '36aaa9e86117042e'],
   ['I', '8cffcdbbda0bfd37'],
-  ['N', 'a6b7bb28eff60674'],
+  ['N', '78b55d00b33bab02'],
   ['O', '9202b42dd285002b'],
   ['P', '95419fd6a876e8f3'],
   ['Q', '21fc3e35c41317da'],

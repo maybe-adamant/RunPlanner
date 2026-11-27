@@ -57,7 +57,7 @@ end
 
 local VERBS = {
     collect = "Collect", buy = "Buy", rush = "Rush", sell = "Sell", talkTo = "Talk to", use = "Use",
-    unlock = "Unlock", reroll = "Reroll", choose = "Choose", goldify = "Goldify", transform = "Transform",
+    unlock = "Unlock", reroll = "Reroll", choose = "Choose", go = "Choose", goldify = "Goldify", transform = "Transform",
 }
 local ADDITIONAL_DOORS = { chaos = "Chaos", zagreusContract = "Contract" }
 

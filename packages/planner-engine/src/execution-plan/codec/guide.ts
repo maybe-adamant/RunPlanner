@@ -1,5 +1,6 @@
 import { CHALLENGE_SWITCH_KINDS } from '../../catalog-schema';
 import {
+  EXECUTION_GUIDE_DOOR_LABEL,
   EXECUTION_GUIDE_EXIT_KEY,
   type ExecutionGuideIcons,
   type ExecutionGuideOrigin,
@@ -38,6 +39,7 @@ const GUIDE_VERBS = [
   'unlock',
   'reroll',
   'choose',
+  'go',
   'goldify',
   'transform',
 ] as const;
@@ -70,7 +72,9 @@ const GUIDE_VERB_SUBJECTS: Readonly<
   unlock: { kinds: ['door', 'reward'] },
   // A screen reroll names its screen's reward, or the NPC whose offer it is.
   reroll: { kinds: ['reward', 'object', 'npc'], objects: ['stygianWell', 'purgingPool'] },
-  choose: { kinds: ['door', 'reward'] },
+  // A Ship wheel offer is chosen; a door is gone through.
+  choose: { kinds: ['reward'] },
+  go: { kinds: ['door'] },
   goldify: { kinds: ['reward', 'shopItem'] },
   transform: { kinds: ['reward'] },
 };
@@ -205,11 +209,14 @@ function guideSubject(
         });
       }
       if (record.localSlotKey !== undefined) {
-        exact(record, ['kind', 'localSlotKey'], ['icon'], label);
+        exact(record, ['kind', 'localSlotKey', 'label'], ['icon'], label);
         const localSlotKey = stringValue(record.localSlotKey, `${label}.localSlotKey`);
         if (!context.localSlotKeys.has(localSlotKey))
           fail(`${label}.localSlotKey must name a generated side slot`);
-        return Object.freeze({ kind, localSlotKey, ...icon() });
+        const doorLabel = stringValue(record.label, `${label}.label`);
+        if (!EXECUTION_GUIDE_DOOR_LABEL.test(doorLabel))
+          fail(`${label}.label must be up to 12 characters of ASCII words`);
+        return Object.freeze({ kind, localSlotKey, label: doorLabel, ...icon() });
       }
       exact(record, ['kind', 'index'], ['miniboss', 'icon'], label);
       if (record.miniboss !== undefined && record.miniboss !== true)
@@ -442,8 +449,8 @@ export function guideRows(
       const verb = oneOf<ExecutionGuideVerb>(record.verb, GUIDE_VERBS, `${rowLabel}.verb`);
       const subject = guideSubject(record.subject, context, `${rowLabel}.subject`);
       if (!verbActsOn(verb, subject)) fail(`${rowLabel}.subject is not one ${verb} acts on`);
-      if (key === EXECUTION_GUIDE_EXIT_KEY && (verb !== 'choose' || subject.kind !== 'door'))
-        fail(`${rowLabel} must choose a door`);
+      if (key === EXECUTION_GUIDE_EXIT_KEY && verb !== 'go')
+        fail(`${rowLabel} must go through a door`);
       const qualifiers = guideQualifiers(record.qualifiers, context, `${rowLabel}.qualifiers`);
       // A door the game draws nothing on has no choice row.
       if (
@@ -451,7 +458,7 @@ export function guideRows(
         subject.icon === undefined &&
         (qualifiers.rewards?.length ?? 0) === 0
       )
-        fail(`${rowLabel} must choose a door that shows a reward or preview`);
+        fail(`${rowLabel} must go through a door that shows a reward or preview`);
       return Object.freeze({
         key,
         verb,

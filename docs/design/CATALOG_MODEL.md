@@ -84,8 +84,9 @@ reward shows its god's icon, and a reward variant drawn with its base item's
 icon declares a one- or two-character mark that tells it apart. A door that
 shows no reward shows the game's door preview art (the Story mark, the
 post-boss arrows, the Clockwork countdown, the Chaos gate and the Contract
-door), declared the same way, and each Ephyra Hub combat slot declares its
-room's number. The execution
+door), declared the same way, each Ephyra Hub combat slot declares its
+room's number, and each Ephyra side door declares its place in its room as
+short ASCII words, distinct within the room. The execution
 plan keys an icon by its texture's name, so no two icons share one. One unique
 Room Declaration per `gameName` may be referenced by many authored
 occurrences; the catalog does not allocate spare maps to simulate repetition.

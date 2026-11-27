@@ -100,14 +100,14 @@ end
 function TestRoomGuide.testTheDoorChoiceRowReplacesTheFooter()
     local rows = {
         row("a", "collect", reward("Pom")),
-        row(EXIT, "choose", { kind = "door", index = 2 }),
+        row(EXIT, "go", { kind = "door", index = 2 }),
     }
     local projection = guide.project(room(rows, nil, { kind = "return", gameName = "N_Hub" }))
     -- A door with neither a reward icon nor a preview keeps its number.
     lu.assertEquals(texts(projection), { "Collect Pom", "Choose Door 2" })
     lu.assertNil(projection.footer)
     for additional, text in pairs({ chaos = "Choose Chaos", zagreusContract = "Choose Contract" }) do
-        projection = guide.project(room({ row(EXIT, "choose", { kind = "door", additional = additional }) }))
+        projection = guide.project(room({ row(EXIT, "go", { kind = "door", additional = additional }) }))
         lu.assertEquals(texts(projection), { text })
     end
     -- A room without a door choice still names where it returns to.
@@ -134,7 +134,7 @@ function TestRoomGuide.testDoneRowsLeaveInAnyOrder()
     local rows = {
         row("a", "collect", reward("Pom")),
         row("b", "collect", reward("Nectar")),
-        row(EXIT, "choose", { kind = "door", index = 1 }),
+        row(EXIT, "go", { kind = "door", index = 1 }),
     }
     lu.assertEquals(texts(guide.project(room(rows, { b = true }))), { "Collect Pom", "Choose Door 1" })
     lu.assertEquals(texts(guide.project(room(rows, { a = true, b = true }))), { "Choose Door 1" })
@@ -165,7 +165,7 @@ function TestRoomGuide.testHubDoorsReadTheirRoomNumberOrMiniboss()
     local storyIcons = { Story = { texture = "Items\\Loot\\PreviewOnly\\Story", visibleHeight = 150,
         visibleWidth = 111 } }
     local snapshot = { kind = "navigation", nativeRoomName = "N_Hub", isDone = function() return false end,
-        rows = { row("visit", "choose", { kind = "door", hubSlotKey = "story", icon = "Story" }) },
+        rows = { row("visit", "go", { kind = "door", hubSlotKey = "story", icon = "Story" }) },
         navigation = { kind = "hub", hub = slots, visits = 0 }, icons = storyIcons }
     lu.assertEquals(guide.project(snapshot).rows, { line("Choose", icon(storyIcons, "Story")) })
     -- Without an icon a Hub door names its slot's room.
@@ -185,8 +185,8 @@ end
 function TestRoomGuide.testSideDoorsReadByTheirPlaceAmongTheMainRoomsSideDoors()
     local rows = {
         row("a", "collect", reward("Hermes")),
-        row("second", "choose", { kind = "door", localSlotKey = "sideDoor2" }),
-        row("first", "choose", { kind = "door", localSlotKey = "sideDoor1" }),
+        row("second", "go", { kind = "door", localSlotKey = "sideDoor2", label = "Top Right" }),
+        row("first", "go", { kind = "door", localSlotKey = "sideDoor1", label = "Top Left" }),
     }
     local main = { gameName = "N_Combat05", roomGuide = rows,
         overview = { localSlots = { { slotKey = "sideDoor1" }, { slotKey = "sideDoor2" } } } }
@@ -290,13 +290,13 @@ function TestRoomGuide.testADoorShowsEachOfItsRewards()
     -- A reward without an icon is skipped, and at most three icons show.
     local localIcons = { Hera = { texture = "Items\\Hera", visibleHeight = 70, visibleWidth = 70 } }
     local hera = { kind = "reward", rewardType = "Boon", source = "HeraUpgrade", name = "Hera", icon = "Hera" }
-    local snapshot = room({ row(EXIT, "choose", { kind = "door", index = 1 },
+    local snapshot = room({ row(EXIT, "go", { kind = "door", index = 1 },
         { rewards = { reward("Story"), hera, hera, hera, hera } }) })
     snapshot.icons = localIcons
     local hasIcon = icon(localIcons, "Hera")
     lu.assertEquals(guide.project(snapshot).rows, { line("Choose", hasIcon, hasIcon, hasIcon) })
     -- A door whose rewards have no icon keeps its number.
-    snapshot = room({ row(EXIT, "choose", { kind = "door", index = 1 }, { rewards = { reward("Story") } }) })
+    snapshot = room({ row(EXIT, "go", { kind = "door", index = 1 }, { rewards = { reward("Story") } }) })
     snapshot.icons = localIcons
     lu.assertEquals(guide.project(snapshot).rows, { line("Choose Door 1") })
 end
