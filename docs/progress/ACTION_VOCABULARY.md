@@ -140,7 +140,8 @@ Settled 2026-11-27:
 | 2 Catalog   | done  | Short labels seeded from Lua; NPCs, room objects, switch kind names                             |
 | 3 Engine    | done  | `roomActionPhrasesForProjectEvaluationAssembly`, `hubActionPhrasesForProjectEvaluationAssembly` |
 | 4 Plan wire | done  | Schema 104.7 room rows and `overview.hub.guide`; game-module compatibility red until step 7     |
-| 5 Review    |       |                                                                                                 |
-| 6 Planner   |       |                                                                                                 |
+| 5 Review    | done  | Fixed: boosted collect in a boosted room, one per-kind verb for live rows, verb-subject codec   |
+|             |       | table, named qualifiers, short-name budget test, unset reroll press                             |
+| 6 Planner   |       | Name both action-phrase queries in `ENGINE_CONSUMERS.md` when the Timeline consumes them        |
 | 7 Game      |       |                                                                                                 |
 | 8 Docs      |       |                                                                                                 |
