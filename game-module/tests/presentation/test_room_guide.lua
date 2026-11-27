@@ -41,8 +41,8 @@ local function texts(projection)
     return result
 end
 
--- A row text whose verb word is drawn in `format`.
-local function tagged(format, verb, rest) return "{#" .. format .. "}" .. verb .. "{#Prev}" .. (rest or "") end
+-- A row text drawn whole in `format`.
+local function tagged(format, verb, rest) return "{#" .. format .. "}" .. verb .. (rest or "") .. "{#Prev}" end
 local function go(rest) return tagged("RP_VerbPath", "Go", rest) end
 
 -- A rendered row: its text, then its icon segments.
@@ -117,7 +117,7 @@ function TestRoomGuide.testTheDoorChoiceRowReplacesTheFooter()
     -- A room without a door choice still names where it returns to.
     projection = guide.project(room({ row("a", "collect", reward("Pom")) }, nil,
         { kind = "return", gameName = "N_Hub" }))
-    lu.assertEquals(projection.footer, "{#RP_VerbPath}Go{#Prev} to Hub")
+    lu.assertEquals(projection.footer, "{#RP_VerbPath}Go back{#Prev}")
 end
 
 function TestRoomGuide.testAShortDividerTopsTheRowsWithoutATitle()
@@ -206,8 +206,8 @@ function TestRoomGuide.testAShipWheelOfferStaysChoose()
     lu.assertEquals(rows[1], line(tagged("RP_VerbPath", "Choose"), icon(icons, "MetaCurrency")))
 end
 
--- Only the verb word takes its group's format; take verbs keep the line's own.
-function TestRoomGuide.testEachVerbGroupWrapsOnlyItsVerbWord()
+-- The whole text takes its verb group's format; take verbs keep the line's own.
+function TestRoomGuide.testEachVerbGroupWrapsItsWholeText()
     local projection = guide.project(room({
         row("take", "buy", reward("Pom")),
         row("change", "goldify", reward("Pom")),
@@ -216,9 +216,25 @@ function TestRoomGuide.testEachVerbGroupWrapsOnlyItsVerbWord()
     }))
     lu.assertEquals(projection.rows, {
         line("Buy Pom"),
-        line("{#RP_VerbChange}Goldify{#Prev} Pom"),
-        line("{#RP_VerbInteract}Talk to{#Prev} Artemis"),
-        line("{#RP_VerbPath}Go{#Prev} #23"),
+        line("{#RP_VerbChange}Goldify Pom{#Prev}"),
+        line("{#RP_VerbInteract}Talk to Artemis{#Prev}"),
+        line("{#RP_VerbPath}Go #23{#Prev}"),
+    })
+    -- A row's icons are separate segments after its tagged text.
+    local pom = { kind = "reward", rewardType = "Pom", name = "Pom", icon = "PomIcon" }
+    local icons = { PomIcon = { texture = "Items\\Pom", visibleHeight = 112, visibleWidth = 112 } }
+    local snapshot = room({
+        row("take", "collect", pom),
+        row("change", "reroll", pom),
+        row("path", "go", { kind = "door", roomNumber = 23 }, { rewards = { pom } }),
+        row("miniboss", "go", { kind = "door", index = 1, miniboss = true }, { rewards = { pom } }),
+    })
+    snapshot.icons = icons
+    lu.assertEquals(guide.project(snapshot).rows, {
+        line("Collect", icon(icons, "PomIcon")),
+        line("{#RP_VerbChange}Reroll{#Prev}", icon(icons, "PomIcon")),
+        line("{#RP_VerbPath}Go #23{#Prev}", icon(icons, "PomIcon")),
+        line("{#RP_VerbPath}Go !{#Prev}", icon(icons, "PomIcon")),
     })
     lu.assertEquals(guide.GROUP_FORMATS,
         { change = "RP_VerbChange", interact = "RP_VerbInteract", path = "RP_VerbPath" })
@@ -226,8 +242,8 @@ end
 
 -- The 24-character budget counts what shows; format tags take none of it.
 function TestRoomGuide.testTheBudgetCountsVisibleTextOnly()
-    lu.assertEquals(guide.length("{#RP_VerbPath}Go{#Prev} Top Left"), 11)
-    lu.assertEquals(guide.visible("{#RP_VerbPath}Go{#Prev} Top Left"), "Go Top Left")
+    lu.assertEquals(guide.length("{#RP_VerbPath}Go Top Left{#Prev}"), 11)
+    lu.assertEquals(guide.visible("{#RP_VerbPath}Go Top Left{#Prev}"), "Go Top Left")
     -- A name filling the budget after its verb is kept whole and still tagged.
     local name = string.rep("a", guide.ROW_LIMIT - #"Use ")
     local text = guide.project(room({ row("a", "use", { kind = "object", object = "fountain", name = name }) }))
@@ -450,15 +466,16 @@ function TestRoomGuide.testRegistrationNamesEachPlanIconOnTheGamesIconsTable()
     lu.assertEquals(gameIcons.Boss, "GUI\\Boss")
 end
 
-function TestRoomGuide.testGoToDropsTheCurrentBiome()
-    local function back(current, destination)
+-- Every return reads Go back; a first entry names the room it enters.
+function TestRoomGuide.testTheFooterGoesBackOrToTheRoomItEnters()
+    local function footer(current, navigation)
         return guide.project({ kind = "navigation", nativeRoomName = current, rows = {},
-            isDone = function() return false end,
-            navigation = { kind = "return", gameName = destination } }).footer
+            isDone = function() return false end, navigation = navigation }).footer
     end
-    lu.assertEquals(back("N_Sub02", "N_Combat23"), "{#RP_VerbPath}Go{#Prev} to Combat 23")
-    lu.assertEquals(back("N_Sub02", "N_Hub"), "{#RP_VerbPath}Go{#Prev} to Hub")
-    lu.assertEquals(back("F_Combat03", "N_Combat07"), "{#RP_VerbPath}Go{#Prev} to Ephyra Combat 7")
+    lu.assertEquals(footer("N_Sub02", { kind = "return", gameName = "N_Combat23" }), "{#RP_VerbPath}Go back{#Prev}")
+    lu.assertEquals(footer("N_Combat23", { kind = "return", gameName = "N_Hub" }), "{#RP_VerbPath}Go back{#Prev}")
+    lu.assertEquals(footer("N_PreHub01", { kind = "enter", gameName = "N_Hub" }), "{#RP_VerbPath}Go to Hub{#Prev}")
+    lu.assertNil(footer("N_Hub", { kind = "hub", hub = {}, visits = 0 }))
     lu.assertNil(guide.project(nil))
     lu.assertNil(guide.project({ kind = "room", occurrence = { gameName = "F_Combat01" } }))
 end
@@ -477,13 +494,17 @@ function TestRoomGuide.testRouteOwnedNavigationNamesReturnsAndTheHubStay()
         finalHandoff = { id = "preboss" }, departures = {},
     }
     local state = route.new({
-        selectedOccurrenceIds = { "parent", "side", "second-side", "next-main", "preboss" },
+        selectedOccurrenceIds = { "prehub", "parent", "side", "second-side", "next-main", "preboss" },
         occurrencesById = {
             side = side, ["second-side"] = secondSide, parent = parent,
             prehub = { id = "prehub", gameName = "N_PreHub01", overview = { hub = hub } },
             ["next-main"] = nextMain, preboss = preboss,
         },
     })
+    -- The Hub entrance carries the Hub and enters it; the Hub's rooms return to it.
+    assert(route.enter(state, "prehub", "N_PreHub01"))
+    lu.assertEquals(route.guideNavigation(state), { kind = "enter", gameName = "N_Hub" })
+    assert(route.exit(state))
     assert(route.enter(state, "parent", "N_Combat05"))
     lu.assertNil(route.guideNavigation(state))
     assert(route.exit(state))
@@ -503,6 +524,38 @@ function TestRoomGuide.testRouteOwnedNavigationNamesReturnsAndTheHubStay()
     assert(route.exit(state))
     state.transparentNativeRoom = "N_Hub"
     lu.assertEquals(route.guideNavigation(state), { kind = "hub", hub = hub, visits = 2 })
+end
+
+-- The footers a real Ephyra plan shows: the Hub entrance, a main room with its
+-- side rooms and their restores, and a main room without side rooms.
+function TestRoomGuide.testEphyraFootersEnterTheHubOnceAndOtherwiseGoBack()
+    local plan = assert(protocol.decode(fixtures.decode("surface-n.execution.json")))
+    local state = assert(route.newAt(plan, 2))
+    local function footer(kind, occurrence, native)
+        local rows = occurrence and occurrence.roomGuide or {}
+        return guide.project({ kind = kind, occurrence = occurrence, nativeRoomName = native, rows = rows,
+            isDone = function(value) return kind == "navigation" or value.key == nil end,
+            navigation = route.guideNavigation(state) }).footer
+    end
+    local function visit(id, gameName)
+        assert(route.enter(state, id, gameName))
+        local inRoom = footer("room", plan.occurrencesById[id])
+        assert(route.exit(state))
+        state.transparentNativeRoom = gameName
+        return inRoom
+    end
+    lu.assertEquals(visit("surface-n-prehub", "N_PreHub01"), go(" to Hub"))
+    -- The main room's side door rows replace its footer.
+    lu.assertNil(visit("surface-n-combat05", "N_Combat05"))
+    lu.assertEquals(visit("surface-n-combat05-sideDoor2", "N_Sub07"), go(" back"))
+    state.transparentNativeRoom = "N_Combat05"
+    lu.assertNil(footer("navigation", nil, "N_Combat05"))
+    lu.assertEquals(visit("surface-n-combat05-sideDoor1", "N_Sub02"), go(" back"))
+    state.transparentNativeRoom = "N_Combat05"
+    lu.assertEquals(footer("navigation", nil, "N_Combat05"), go(" back"))
+    state.transparentNativeRoom = "N_Hub"
+    lu.assertNil(footer("navigation", nil, "N_Hub"))
+    lu.assertEquals(visit("surface-n-miniBoss01", "N_MiniBoss01"), go(" back"))
 end
 
 function TestRoomGuide.testStoryAndMinibossRoomNamesNameTheirOccupants()

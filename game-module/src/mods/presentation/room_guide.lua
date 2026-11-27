@@ -75,7 +75,7 @@ local VERB_GROUPS = {
     Quit = "interact", Fail = "interact", Finish = "interact", Succeed = "interact",
     Go = "path", Choose = "path",
 }
--- The inline text format each group's verb word is drawn with; take keeps the line's own.
+-- The inline text format each group's row text is drawn with; take keeps the line's own.
 -- Any name in the game's TextFormats works here too, such as "UseMoneyFormat".
 local GROUP_FORMATS = { change = "RP_VerbChange", interact = "RP_VerbInteract", path = "RP_VerbPath" }
 guide.GROUP_FORMATS = GROUP_FORMATS
@@ -172,12 +172,12 @@ local function rowEntry(row, hub, icons)
     return verb, "", { { key = subject.icon, mark = mark(subject, details.quality) } }
 end
 
--- The row's text, fitted on its visible characters, with its verb word wrapped in its group's format.
+-- The row's text, fitted on its visible characters, wrapped whole in its verb group's format.
 local function rowText(verb, rest)
     local text = fit(verb .. rest)
-    local format = verb and GROUP_FORMATS[VERB_GROUPS[verb]]
-    if format == nil or text:sub(1, #verb) ~= verb then return text end
-    return "{#" .. format .. "}" .. verb .. "{#Prev}" .. text:sub(#verb + 1)
+    local format = GROUP_FORMATS[VERB_GROUPS[verb]]
+    if format == nil then return text end
+    return "{#" .. format .. "}" .. text .. "{#Prev}"
 end
 
 -- Overflow keeps five rows and spends the sixth on a "+N more" marker, which has no icon.
@@ -189,28 +189,20 @@ local function window(entries)
     return displayed
 end
 
--- Where a side or Hub room returns to, after the Go verb; a destination in the current biome omits the biome.
-local function returnFooter(navigation, currentGameName)
-    if type(navigation) ~= "table" or navigation.kind ~= "return" or navigation.gameName == nil then return nil end
-    local destination = navigation.gameName
-    if destination == "N_Hub" then return " to Hub" end
-    local localName = names.localRoom(destination)
-    if localName and names.biome(destination) == names.biome(currentGameName) then return " to " .. localName end
-    return " to " .. roomName(destination)
+-- After the Go verb: every return goes back, and a first entry names the room it enters.
+local function footerDestination(navigation)
+    if type(navigation) ~= "table" then return nil end
+    if navigation.kind == "return" then return " back" end
+    if navigation.kind ~= "enter" or navigation.gameName == nil then return nil end
+    return " to " .. (names.localRoom(navigation.gameName) or roomName(navigation.gameName))
 end
 
 -- `snapshot.rows` are the published rows the place shows, `snapshot.isDone`
 -- reads whether a row's action is done and `snapshot.icons` is the plan's icon table.
 function guide.project(snapshot)
     if type(snapshot) ~= "table" or type(snapshot.isDone) ~= "function" then return nil end
-    local gameName
-    if snapshot.kind == "room" and type(snapshot.occurrence) == "table" then
-        gameName = snapshot.occurrence.gameName
-    elseif snapshot.kind == "navigation" then
-        gameName = snapshot.nativeRoomName
-    else
-        return nil
-    end
+    local inRoom = snapshot.kind == "room" and type(snapshot.occurrence) == "table"
+    if not inRoom and snapshot.kind ~= "navigation" then return nil end
     local hub = type(snapshot.navigation) == "table" and snapshot.navigation.hub or nil
     local entries, chooses = {}, false
     for _, row in ipairs(snapshot.rows or {}) do
@@ -230,7 +222,7 @@ function guide.project(snapshot)
         end
         rows[index] = { segments = segments }
     end
-    local destination = not chooses and returnFooter(snapshot.navigation, gameName) or nil
+    local destination = not chooses and footerDestination(snapshot.navigation) or nil
     local footer = destination and rowText(VERBS.go, destination) or nil
     return {
         divider = (#rows > 0 or footer ~= nil) and guide.DIVIDER or nil,

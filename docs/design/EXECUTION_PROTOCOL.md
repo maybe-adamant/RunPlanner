@@ -305,14 +305,19 @@ number, `Miniboss` or its room's name. A Ship wheel offer reads `Choose`. A rero
 and a screen reroll row one rerolled screen of the pick it precedes. A Keepsake
 Rack reads `Equip` with its keepsake, and a challenge switch reads as its
 planned outcome's word with the switch. A transform shows its original. No
-other qualifier is rendered. Only the verb word is coloured, by its group,
-with the game's inline text formats: take verbs (collect, buy, rush, unlock)
-keep the line's colour, change verbs (reroll, sell, transform, goldify) take
-one accent, interact verbs (talk to, use, equip and a switch's outcome word)
-a quieter colour, and path verbs (go, and choose for a wheel offer) a third. A main room restored after a side room still
-shows the side door choices it has yet to make. The footer names where a side
-or Hub room returns (`Go to Hub`, `Go to` its main room) only when the
-guide has no door choice row.
+other qualifier is rendered. A row's whole text, its verb and whatever
+follows it, is coloured by the verb's group with the game's inline text
+formats; its icons and marks are not text: take verbs (collect, buy, rush,
+unlock) keep the line's colour, change verbs (reroll, sell, transform,
+goldify) take one accent, interact verbs (talk to, use, equip and a switch's
+outcome word) a quieter colour, and path verbs (go, and choose for a wheel
+offer) a third. A main room restored after a side room still shows the side
+door choices it has yet to make. When the guide has no door choice row, a
+footer in the path colour says where the player goes next: the Hub entrance
+reads `Go to Hub`, and every return, from a side room to its main room or
+from a Hub visit's room to the Hub, reads `Go back`. The route's navigation
+product tells a first entry from a return; the module never infers it from
+room names.
 
 A row clears once the game's state shows its action done, read from the
 outcome it leaves and never from the order of contacts: a row with a

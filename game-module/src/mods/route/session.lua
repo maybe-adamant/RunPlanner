@@ -66,13 +66,15 @@ local function parentForSide(route, occurrenceId)
     return nil
 end
 
+-- The Hub a room leads to, and whether the room carries it: the carrier (the
+-- Hub entrance) enters the Hub, while a Hub visit's room returns to it.
 local function hubForRoom(route, occurrenceId)
     for _, occurrence in pairs(route and route.plan.occurrencesById or {}) do
         local hub = occurrence.overview and occurrence.overview.hub
         if hub and hub.room and hub.room.gameName then
-            if occurrence.id == occurrenceId then return hub end
+            if occurrence.id == occurrenceId then return hub, true end
             for _, slot in ipairs(hub.slots or {}) do
-                if slot.room and slot.room.id == occurrenceId then return hub end
+                if slot.room and slot.room.id == occurrenceId then return hub, false end
             end
         end
     end
@@ -181,9 +183,10 @@ function routeSession.entered(route, occurrenceId)
 end
 
 -- The guide consumes this bounded navigation projection rather than inferring
--- a new cursor from room names: where a side or Hub room returns to, or the
--- Hub stay the cursor waits in, counted by its completed main-room visits.
--- After a transparent parent restore N returns to its Hub before another visit.
+-- a new cursor from room names: where a side or Hub room returns to, the Hub
+-- the Hub entrance first enters, or the Hub stay the cursor waits in, counted
+-- by its completed main-room visits. After a transparent parent restore N
+-- returns to its Hub before another visit.
 function routeSession.guideNavigation(route)
     if route == nil then return nil end
     local current = route.currentOccurrence
@@ -192,8 +195,8 @@ function routeSession.guideNavigation(route)
         if parent ~= nil then return { kind = "return", gameName = parent.gameName } end
         local nextOccurrence = routeSession.next(route)
         if nextOccurrence ~= nil and parentForSide(route, nextOccurrence.id) == current then return nil end
-        local hub = hubForRoom(route, current.id)
-        if hub ~= nil then return { kind = "return", gameName = hub.room.gameName } end
+        local hub, carries = hubForRoom(route, current.id)
+        if hub ~= nil then return { kind = carries and "enter" or "return", gameName = hub.room.gameName } end
         return nil
     end
     local native = route.transparentNativeRoom
