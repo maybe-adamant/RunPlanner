@@ -226,17 +226,18 @@ local function goldifier(nativeRoom)
     return function(name) callbacks.GoldifyPresentation(nil, {}, function() end, { Name = name }) end
 end
 
-local function goldifyRow(key, subject)
-    return { key = key, verb = "goldify", subject = subject, qualifiers = {} }
+local function goldifyRow(key, subject, pickupName)
+    return { key = key, verb = "goldify", subject = subject, qualifiers = { pickupName = pickupName } }
 end
 
 -- No fixture plan goldifies yet. A row clears once its own pickup is goldified,
 -- the nth row on one pickup name once n of them are.
 function TestGuideProgress.testGoldifyRowsClearAsTheirOwnPickupsAreGoldified()
-    local boon = goldifyRow("boon", { kind = "reward", rewardType = "Boon", source = "ZeusUpgrade" })
-    local first = goldifyRow("first", { kind = "reward", rewardType = "MaxHealthDrop" })
-    local second = goldifyRow("second", { kind = "reward", rewardType = "MaxHealthDrop" })
-    local hammer = goldifyRow("hammer", { kind = "reward", rewardType = "WeaponUpgradeDrop" })
+    local boon = goldifyRow("boon", { kind = "reward", rewardType = "Boon", source = "ZeusUpgrade" },
+        "ZeusUpgrade")
+    local first = goldifyRow("first", { kind = "reward", rewardType = "MaxHealthDrop" }, "MaxHealthDrop")
+    local second = goldifyRow("second", { kind = "reward", rewardType = "MaxHealthDrop" }, "MaxHealthDrop")
+    local hammer = goldifyRow("hammer", { kind = "reward", rewardType = "WeaponUpgradeDrop" }, "WeaponUpgrade")
     local nativeRoom = {}
     local goldify = goldifier(nativeRoom)
     local isDone = reader({ roomGuide = { boon, first, second, hammer } }, nativeRoom)
@@ -251,9 +252,10 @@ function TestGuideProgress.testGoldifyRowsClearAsTheirOwnPickupsAreGoldified()
     lu.assertEquals(done(), { true, true, true, true })
 end
 
--- A forfeited reward's goldify row names the Red Onion that replaced it.
+-- A forfeited reward's goldify row names the Red Onion that replaced it as its pickup.
 function TestGuideProgress.testAForfeitOnionRowClearsWhenTheOnionIsGoldified()
-    local onion = goldifyRow("onion", { kind = "reward", rewardType = "RoomRewardConsolationPrize" })
+    local onion = goldifyRow("onion", { kind = "reward", rewardType = "RoomRewardConsolationPrize" },
+        "RoomRewardConsolationPrize")
     local nativeRoom = {}
     local goldify = goldifier(nativeRoom)
     local isDone = reader({ roomGuide = { onion } }, nativeRoom)

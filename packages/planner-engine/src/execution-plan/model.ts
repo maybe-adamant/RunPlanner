@@ -1295,6 +1295,8 @@ export interface ExecutionGuideQualifiers {
     readonly name: string;
     readonly icon?: string;
   };
+  /** On every goldify row and only there: the native pickup the Time Piece destroys, by its game name. */
+  readonly pickupName?: string;
   /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
   readonly result?: ExecutionGuideSubject;
   /**

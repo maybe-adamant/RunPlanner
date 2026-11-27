@@ -2218,6 +2218,20 @@ describe('execution-plan compiler and codec', () => {
       (row) => void (row.subject = { kind: 'object', object: 'challengeSwitch', name: 'Switch' }),
     );
     rejects((row) => void (row.description = { kind: 'interactIncomingReward' }));
+    // A goldify row, and only one, names the pickup the Time Piece destroys.
+    rejects((row) => void (row.verb = 'goldify'));
+    rejects((row) => void (row.qualifiers = { pickupName: 'ApolloUpgrade' }));
+    rejects((row) => void Object.assign(row, { verb: 'goldify', qualifiers: { pickupName: 7 } }));
+    occurrence.roomGuide[occurrence.roomGuide.indexOf(associated)] = {
+      ...valid,
+      verb: 'goldify',
+      qualifiers: { ...valid.qualifiers, pickupName: 'ApolloUpgrade' },
+    };
+    refreshWireFingerprint(wire);
+    expect(() => decodeExecutionPlan(wire)).not.toThrow();
+    occurrence.roomGuide[occurrence.roomGuide.findIndex((row) => row.key === associated.key)] =
+      associated;
+    refreshWireFingerprint(wire);
     // Each verb acts only on the subjects the inventory pairs it with.
     rejects((row) => void (row.verb = 'sell'));
     rejects(

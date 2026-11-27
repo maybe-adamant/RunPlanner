@@ -148,6 +148,8 @@ export interface ActionQualifiers {
   readonly phialTrait?: string;
   /** The keepsake a rack equips. */
   readonly keepsakeKey?: string;
+  /** The native pickup a Time Piece goldifies, by its game name, once the walk reached it. */
+  readonly pickupName?: string;
   /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
   readonly result?: ActionSubject;
   /**
@@ -515,7 +517,19 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
             qualifiers: {},
           };
     const all = { ...shown.qualifiers, ...qualifiers };
-    if (converted('timePiece')) return phrase('goldify', shown.subject, all);
+    if (converted('timePiece')) {
+      const pickupNames = new Set(
+        reached.flatMap((event) =>
+          event.kind === 'conversionToGold' ? [event.acquisition.acquisition.gameName] : [],
+        ),
+      );
+      // One row goldifies one pickup; a row whose roles destroy different pickups names none.
+      const [pickupName] = pickupNames.size === 1 ? pickupNames : [];
+      return phrase('goldify', shown.subject, {
+        ...all,
+        ...(pickupName === undefined ? {} : { pickupName }),
+      });
+    }
     if (converted('artificer')) {
       const transformed = reached.find((event) => event.kind === 'artificerConversion');
       const artificerRole =

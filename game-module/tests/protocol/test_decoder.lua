@@ -1549,7 +1549,8 @@ function TestProtocol.testContractPedestalIsAStrictPrebossFeatureOutsideTheShop(
         plan.occurrences[1].overview.shop = tagged(shop)
         plan.occurrences[1].roomGuide = tagged({ {
             key = "pedestal", transactionOwner = "pedestal", verb = verb or "collect",
-            subject = { kind = "reward", rewardType = "StackUpgrade", name = "Pom" }, qualifiers = {},
+            subject = { kind = "reward", rewardType = "StackUpgrade", name = "Pom" },
+            qualifiers = verb == "goldify" and { pickupName = "StackUpgrade" } or {},
         } }, "roomGuide", true)
         refreshFingerprint(plan)
         return plan
@@ -2689,6 +2690,31 @@ function TestProtocol.testRewardVariantsCarryAShortMark()
         local rejected, rejectedError = decodeEdited("fg", function(plan) bigBones(plan).mark = mark end)
         lu.assertNil(rejected)
         lu.assertStrContains(rejectedError, ".mark must be one or two printable characters")
+    end
+end
+
+-- A goldify row, and only one, names the native pickup the Time Piece destroys.
+function TestProtocol.testOnlyGoldifyRowsNameTheirPickup()
+    local function collectOf(plan)
+        for _, occurrence in ipairs(plan.occurrences) do
+            for _, row in ipairs(occurrence.roomGuide) do
+                if row.verb == "collect" and row.subject.kind == "reward" then return row end
+            end
+        end
+    end
+    local accepted, acceptedError = decodeEdited("fg", function(plan)
+        local row = collectOf(plan)
+        row.verb, row.qualifiers.pickupName = "goldify", "StackUpgrade"
+    end)
+    lu.assertNotNil(accepted, acceptedError)
+    for _, case in ipairs({
+        { function(row) row.verb = "goldify" end, "must name its pickup exactly when it goldifies" },
+        { function(row) row.qualifiers.pickupName = "StackUpgrade" end, "must name its pickup exactly when it goldifies" },
+        { function(row) row.verb, row.qualifiers.pickupName = "goldify", 7 end, ".pickupName is invalid" },
+    }) do
+        local rejected, rejectedError = decodeEdited("fg", function(plan) case[1](collectOf(plan)) end)
+        lu.assertNil(rejected)
+        lu.assertStrContains(rejectedError, case[2])
     end
 end
 

@@ -41,8 +41,9 @@ own), a Hub door its combat room's number, any door to a miniboss room its
 miniboss mark, and each planned trait, Chaos or Pom screen reroll is a reroll
 row before the row that picks from the screen; a chosen door the game draws
 nothing on has no row. Every door the player takes is told with the verb `go`,
-`choose` staying for a Ship wheel offer, and an Ephyra side door names its place
-in the room as its `label`. Saved plans do not change, so there is no load step;
+`choose` staying for a Ship wheel offer, an Ephyra side door names its place
+in the room as its `label`, and a goldify row names the native pickup the Time
+Piece destroys as `pickupName`. Saved plans do not change, so there is no load step;
 an earlier game module refuses the published plan.
 
 Revision 104.7 tells each published room guide row as a verb, its subject

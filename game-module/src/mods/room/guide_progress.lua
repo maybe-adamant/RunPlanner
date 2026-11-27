@@ -16,8 +16,6 @@ local routeSession = type(import) == "function" and import("mods/route/session.l
     or require("mods.route.session")
 local timePiece = type(import) == "function" and import("mods/keepsakes/time_piece.lua")
     or require("mods.keepsakes.time_piece")
-local nativeBindings = type(import) == "function" and import("mods/native_bindings.lua")
-    or require("mods.native_bindings")
 
 local progress = {}
 
@@ -98,19 +96,12 @@ local function rerollOwners(occurrence)
     return result
 end
 
--- The native pickup a goldify row's subject names.
-local function goldifiedName(subject)
-    if subject.kind == "shopItem" then return subject.itemKey end
-    return subject.source or nativeBindings.keepsakeEffects.goldifiedPickupNames[subject.rewardType]
-        or subject.rewardType
-end
-
 -- Each goldify row's pickup name and its ordinal among the room's goldify rows on that name.
 local function goldifyRows(occurrence)
     local result, seen = {}, {}
     for _, row in ipairs(occurrence.roomGuide or {}) do
         if row.verb == "goldify" then
-            local name = goldifiedName(row.subject)
+            local name = row.qualifiers.pickupName
             seen[name] = (seen[name] or 0) + 1
             result[row.key] = { name = name, ordinal = seen[name] }
         end

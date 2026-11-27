@@ -842,7 +842,11 @@ describe('engine-owned F/G execution semantic product', () => {
       timePieced.occurrences
         .flatMap((occurrence) => occurrence.roomGuide)
         .filter((row) => row.verb === 'goldify')
-        .map(({ subject, transactionOwner }) => ({ subject, transactionOwner })),
+        .map(({ subject, qualifiers, transactionOwner }) => ({
+          subject,
+          qualifiers,
+          transactionOwner,
+        })),
     ).toContainEqual({
       subject: {
         kind: 'reward',
@@ -851,6 +855,8 @@ describe('engine-owned F/G execution semantic product', () => {
         name: 'Apollo',
         icon: 'ApolloIconSpin0032',
       },
+      // The native pickup the walk saw the Time Piece destroy.
+      qualifiers: { pickupName: 'ApolloUpgrade' },
       transactionOwner: undefined,
     });
 

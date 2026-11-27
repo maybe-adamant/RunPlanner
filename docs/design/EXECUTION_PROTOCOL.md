@@ -250,7 +250,9 @@ pickup's origin, its place in the room (a cage, an optional reward, a wheel or
 wheel offer, a door, a door's cage, a Hub slot), the Trial side, Boosted
 quality, a Mystery Boon's hidden god, the Phial trait, the keepsake, an
 action's result (a reroll's draw, the Artificer's or a Twist's result) and a
-door choice's `rewards`.
+door choice's `rewards`. Every goldify row, and only a goldify row, names as
+`pickupName` the native pickup the walk saw the Time Piece destroy, which the
+module ticks the row off by.
 
 The Artificer is two rows, transform the original with its result and then
 collect the result. A trait, Chaos or Pom level screen rerolled k times has k

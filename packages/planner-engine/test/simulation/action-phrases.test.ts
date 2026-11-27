@@ -295,7 +295,7 @@ describe('room action phrases', () => {
     expect(pickup(project)).toEqual({
       verb: 'goldify',
       subject: reward('RoomRewardConsolationPrize'),
-      qualifiers: {},
+      qualifiers: { pickupName: 'RoomRewardConsolationPrize' },
     });
   });
 

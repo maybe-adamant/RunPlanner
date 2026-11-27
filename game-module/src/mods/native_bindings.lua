@@ -96,11 +96,5 @@ return {
             jeweledPom = "GiveRandomHadesBoonAndBoostBoons",
             transcendentEmbryo = "ChaosBlessingBonus",
         },
-        -- The pickup a Time Piece goldifies is a sourced reward's source, else its
-        -- reward type, except these, which spawn another loot (SpawnStoreItemInWorld).
-        goldifiedPickupNames = {
-            WeaponUpgradeDrop = "WeaponUpgrade",
-            ShopHermesUpgrade = "HermesUpgrade",
-        },
     },
 }
