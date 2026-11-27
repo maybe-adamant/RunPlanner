@@ -51,9 +51,15 @@ first reward's icon.
 | 2 | Icon declarations per guide subject: texture or token, visible height | Catalog | |
 | 3 | Plan wire: subject icon beside its short name; revision bump; fixtures | Engine | |
 | 4 | Icon cells, registration and scale; ModpackLib dependency raised | Game module | |
-| 5 | In-game tuning of the line target, cell width and gap; acceptance checklist; What's new | Owner + docs | |
+| 5 | Show the row's outcome qualifiers already on the plan (for example the Keepsake Rack's keepsake to switch to), as text or icon cells. Presentation only, no new tracking | Game module | |
+| 6 | In-game tuning of the line target, cell width and gap; acceptance checklist; What's new | Owner + docs | |
 
 ## Open
+
+- The verb-vocabulary room guide passed its live check, apart from outcome
+  display (owner, 2026-11-27). The qualifiers it needs are already on the
+  plan, so slice 5 tunes presentation only. The owner names the rows that need
+  it when slice 5 starts.
 
 - The exact art for each subject is confirmed with the owner from slice 2's
   table before the catalog lands.
