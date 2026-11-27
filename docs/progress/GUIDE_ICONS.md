@@ -94,7 +94,7 @@ cannot say, and an outcome appears only when no row of its own carries it.
 | 2 | Icon declarations per guide subject: texture or token, visible height | Catalog | Done (a696a226c) |
 | 3 | Plan wire: subject icon beside its short name; revision bump; fixtures | Engine | Done (aaded0324, 104.8); reviewed |
 | 4 | Icon cells, registration and scale; ModpackLib dependency raised | Game module | Done (e7fa86f4c); checked in game |
-| 5 | Brief row copy (below): verb plus icon; the keepsake icon family on the plan | Catalog, engine, game module | Done (6f5179cbd, b5d09c750 reviewed, 68cfe24c4); in-game check pending |
+| 5 | Brief row copy, variant marks, door copy, screen reroll rows on segment rows | Catalog, engine, game module | Done (6f5179cbd, b5d09c750, 43e1045da, 994cd91a1 reviewed; ca3923d06, b3efcaaf1, 098091de0, 687c01a25, 5b980eef5); in-game check pending |
 | 6 | In-game tuning of the line target, cell width and gap; acceptance checklist; What's new | Owner + docs | |
 
 ## Open
