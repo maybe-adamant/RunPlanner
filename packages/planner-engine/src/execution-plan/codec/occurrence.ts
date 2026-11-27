@@ -1,11 +1,4 @@
-import { CHALLENGE_SWITCH_KINDS } from '../../catalog-schema';
 import type {
-  ExecutionGuideOrigin,
-  ExecutionGuidePlace,
-  ExecutionGuideQualifiers,
-  ExecutionGuideSubject,
-  ExecutionGuideVerb,
-  ExecutionRoomGuideRow,
   ExecutionAnomalyReplacement,
   ExecutionBiomeKey,
   ExecutionOccurrence,
@@ -22,7 +15,6 @@ import {
   integer,
   numberValue,
   object,
-  oneOf,
   stringArray,
   stringValue,
 } from './primitives';
@@ -31,6 +23,7 @@ import { runState } from './diagnostics';
 import { doors } from './doors';
 import { overview } from './overview';
 import { timeline } from './timeline';
+import { guideRows } from './guide';
 import { reward } from './rewards';
 
 function validateRewardWheelProduct(
@@ -297,254 +290,6 @@ function rerolls(value: unknown, label: string): readonly ExecutionReroll[] {
   );
 }
 
-const GUIDE_VERBS = [
-  'collect',
-  'buy',
-  'rush',
-  'sell',
-  'talkTo',
-  'use',
-  'unlock',
-  'reroll',
-  'choose',
-  'goldify',
-  'transform',
-] as const;
-const GUIDE_OBJECTS = [
-  'fountain',
-  'keepsakeRack',
-  'stygianWell',
-  'purgingPool',
-  'challengeSwitch',
-] as const;
-const GUIDE_ORIGINS = [
-  'trait',
-  'echo',
-  'artificer',
-  'seaStar',
-  'nemesisEvent',
-  'erisGift',
-  'challengeSwitch',
-  'heraclesBounty',
-  'hermesShrineDelivery',
-  'travelDeal',
-] as const;
-
-function guideSubject(value: unknown, label: string): ExecutionGuideSubject {
-  const record = object(value, label);
-  const kind = stringValue(record.kind, `${label}.kind`);
-  const name = () => stringValue(record.name, `${label}.name`);
-  switch (kind) {
-    case 'reward':
-      exact(record, ['kind', 'rewardType', 'name'], ['source'], label);
-      return Object.freeze({
-        kind,
-        rewardType: stringValue(record.rewardType, `${label}.rewardType`),
-        ...(record.source === undefined
-          ? {}
-          : { source: stringValue(record.source, `${label}.source`) }),
-        name: name(),
-      });
-    case 'requiredDrop':
-      exact(record, ['kind', 'dropKey', 'name'], [], label);
-      return Object.freeze({
-        kind,
-        dropKey: stringValue(record.dropKey, `${label}.dropKey`),
-        name: name(),
-      });
-    case 'shopItem':
-      exact(record, ['kind', 'itemKey', 'name'], [], label);
-      return Object.freeze({
-        kind,
-        itemKey: stringValue(record.itemKey, `${label}.itemKey`),
-        name: name(),
-      });
-    case 'trait':
-      exact(record, ['kind', 'traitKey', 'name'], [], label);
-      return Object.freeze({
-        kind,
-        traitKey: stringValue(record.traitKey, `${label}.traitKey`),
-        name: name(),
-      });
-    case 'npc':
-      exact(record, ['kind', 'npcKey', 'name'], [], label);
-      return Object.freeze({
-        kind,
-        npcKey: stringValue(record.npcKey, `${label}.npcKey`),
-        name: name(),
-      });
-    case 'object': {
-      exact(record, ['kind', 'object', 'name'], ['switchKind'], label);
-      const objectKey = oneOf<(typeof GUIDE_OBJECTS)[number]>(
-        record.object,
-        GUIDE_OBJECTS,
-        `${label}.object`,
-      );
-      if ((objectKey === 'challengeSwitch') !== (record.switchKind !== undefined))
-        fail(`${label}.switchKind names exactly a challenge switch's kind`);
-      return Object.freeze({
-        kind,
-        object: objectKey,
-        ...(record.switchKind === undefined
-          ? {}
-          : {
-              switchKind: oneOf<import('../../catalog-schema').ChallengeSwitchKind>(
-                record.switchKind,
-                CHALLENGE_SWITCH_KINDS,
-                `${label}.switchKind`,
-              ),
-            }),
-        name: name(),
-      });
-    }
-    case 'door':
-      if (record.additional !== undefined) {
-        exact(record, ['kind', 'additional'], [], label);
-        return Object.freeze({
-          kind,
-          additional: oneOf<'chaos' | 'zagreusContract'>(
-            record.additional,
-            ['chaos', 'zagreusContract'],
-            `${label}.additional`,
-          ),
-        });
-      }
-      exact(record, ['kind', 'index'], [], label);
-      return Object.freeze({ kind, index: integer(record.index, `${label}.index`, 1) });
-    default:
-      fail(`${label}.kind is unsupported`);
-  }
-}
-
-function guideOrigin(value: unknown, label: string): ExecutionGuideOrigin {
-  const record = object(value, label);
-  const kind = oneOf<(typeof GUIDE_ORIGINS)[number]>(record.kind, GUIDE_ORIGINS, `${label}.kind`);
-  if (kind === 'trait') {
-    exact(record, ['kind', 'traitKey'], [], label);
-    return Object.freeze({ kind, traitKey: stringValue(record.traitKey, `${label}.traitKey`) });
-  }
-  if (kind === 'echo') {
-    exact(record, ['kind', 'effect'], [], label);
-    return Object.freeze({
-      kind,
-      effect: oneOf<'lastReward' | 'doubleShop'>(
-        record.effect,
-        ['lastReward', 'doubleShop'],
-        `${label}.effect`,
-      ),
-    });
-  }
-  exact(record, ['kind'], [], label);
-  return Object.freeze({ kind });
-}
-
-function guidePlace(value: unknown, label: string): ExecutionGuidePlace {
-  const record = object(value, label);
-  const kind = stringValue(record.kind, `${label}.kind`);
-  switch (kind) {
-    case 'cage':
-    case 'optional':
-    case 'door':
-      exact(record, ['kind', 'index'], [], label);
-      return Object.freeze({ kind, index: integer(record.index, `${label}.index`, 1) });
-    case 'wheel':
-      exact(record, ['kind', 'wheelKey'], [], label);
-      return Object.freeze({ kind, wheelKey: stringValue(record.wheelKey, `${label}.wheelKey`) });
-    case 'wheelOffer':
-      exact(record, ['kind', 'wheelKey', 'offerKey'], [], label);
-      return Object.freeze({
-        kind,
-        wheelKey: stringValue(record.wheelKey, `${label}.wheelKey`),
-        offerKey: stringValue(record.offerKey, `${label}.offerKey`),
-      });
-    case 'doorCage':
-      exact(record, ['kind', 'door', 'cage'], [], label);
-      return Object.freeze({
-        kind,
-        door: integer(record.door, `${label}.door`, 1),
-        cage: integer(record.cage, `${label}.cage`, 1),
-      });
-    default:
-      fail(`${label}.kind is unsupported`);
-  }
-}
-
-function guideQualifiers(value: unknown, label: string): ExecutionGuideQualifiers {
-  const record = object(value, label);
-  exact(
-    record,
-    [],
-    [
-      'slot',
-      'roll',
-      'outcome',
-      'origin',
-      'place',
-      'devotionRole',
-      'quality',
-      'hiddenGod',
-      'phialTrait',
-      'keepsakeKey',
-      'result',
-    ],
-    label,
-  );
-  const optional = <T>(key: string, parse: (value: unknown, label: string) => T) =>
-    record[key] === undefined ? {} : { [key]: parse(record[key], `${label}.${key}`) };
-  return Object.freeze({
-    ...optional('slot', (value, path) => integer(value, path, 1)),
-    ...optional('roll', (value, path) => integer(value, path, 2)),
-    ...optional('outcome', (value, path) =>
-      oneOf<'left' | 'finished' | 'hitless' | 'failed'>(
-        value,
-        ['left', 'finished', 'hitless', 'failed'],
-        path,
-      ),
-    ),
-    ...optional('origin', guideOrigin),
-    ...optional('place', guidePlace),
-    ...optional('devotionRole', (value, path) =>
-      oneOf<'chosen' | 'spurned'>(value, ['chosen', 'spurned'], path),
-    ),
-    ...optional('quality', (value, path) => oneOf<'boosted'>(value, ['boosted'], path)),
-    ...optional('hiddenGod', stringValue),
-    ...optional('phialTrait', stringValue),
-    ...optional('keepsakeKey', stringValue),
-    ...optional('result', guideSubject),
-  }) as ExecutionGuideQualifiers;
-}
-
-function roomGuide(value: unknown, timelineValue: ExecutionOccurrence['timeline'], label: string) {
-  const rows = array(value, label);
-  const keys = new Set<string>();
-  const transactionOwners = new Set(
-    timelineValue.transactions.map((transaction) => transaction.owner),
-  );
-  return Object.freeze(
-    rows.map((value, index): ExecutionRoomGuideRow => {
-      const rowLabel = `${label}[${index}]`;
-      const record = object(value, rowLabel);
-      exact(record, ['key', 'verb', 'subject', 'qualifiers'], ['transactionOwner'], rowLabel);
-      const key = stringValue(record.key, `${rowLabel}.key`, MAX_OWNER_STRING);
-      if (keys.has(key)) fail(`${label} has duplicate action key`);
-      keys.add(key);
-      const transactionOwner =
-        record.transactionOwner === undefined
-          ? undefined
-          : stringValue(record.transactionOwner, `${rowLabel}.transactionOwner`, MAX_OWNER_STRING);
-      if (transactionOwner !== undefined && !transactionOwners.has(transactionOwner))
-        fail(`${rowLabel}.transactionOwner must name one occurrence transaction`);
-      return Object.freeze({
-        key,
-        verb: oneOf<ExecutionGuideVerb>(record.verb, GUIDE_VERBS, `${rowLabel}.verb`),
-        subject: guideSubject(record.subject, `${rowLabel}.subject`),
-        qualifiers: guideQualifiers(record.qualifiers, `${rowLabel}.qualifiers`),
-        ...(transactionOwner === undefined ? {} : { transactionOwner }),
-      });
-    }),
-  );
-}
-
 export function occurrence(value: unknown, index: number): ExecutionOccurrence {
   const label = `occurrences[${index}]`;
   const record = object(value, label);
@@ -658,7 +403,16 @@ export function occurrence(value: unknown, index: number): ExecutionOccurrence {
   if (!['F', 'G', 'H', 'I', 'N', 'O', 'P', 'Q'].includes(biomeKey))
     fail(`${label}.biomeKey is unsupported`);
   const parsedTimeline = timeline(record.timeline, `${label}.timeline`);
-  const parsedRoomGuide = roomGuide(record.roomGuide, parsedTimeline, `${label}.roomGuide`);
+  const parsedRoomGuide = guideRows(
+    record.roomGuide,
+    {
+      transactionOwners: new Set(
+        parsedTimeline.transactions.map((transaction) => transaction.owner),
+      ),
+      hubSlotKeys: new Set(),
+    },
+    `${label}.roomGuide`,
+  );
   for (const [rowIndex, row] of parsedRoomGuide.entries())
     if (
       row.subject.kind === 'requiredDrop' &&

@@ -1,0 +1,307 @@
+import { CHALLENGE_SWITCH_KINDS } from '../../catalog-schema';
+import type {
+  ExecutionGuideOrigin,
+  ExecutionGuidePlace,
+  ExecutionGuideQualifiers,
+  ExecutionGuideRow,
+  ExecutionGuideSubject,
+  ExecutionGuideVerb,
+} from '../model';
+import {
+  MAX_OWNER_STRING,
+  array,
+  exact,
+  fail,
+  integer,
+  object,
+  oneOf,
+  stringValue,
+} from './primitives';
+
+/** What a guide list's rows may name: its exact transactions and the Hub slots it stands beside. */
+export interface GuideRowContext {
+  readonly transactionOwners: ReadonlySet<string>;
+  readonly hubSlotKeys: ReadonlySet<string>;
+}
+
+const GUIDE_VERBS = [
+  'collect',
+  'buy',
+  'rush',
+  'sell',
+  'talkTo',
+  'use',
+  'unlock',
+  'reroll',
+  'choose',
+  'goldify',
+  'transform',
+] as const;
+const GUIDE_OBJECTS = [
+  'fountain',
+  'keepsakeRack',
+  'stygianWell',
+  'purgingPool',
+  'challengeSwitch',
+] as const;
+const GUIDE_ORIGINS = [
+  'trait',
+  'echo',
+  'artificer',
+  'seaStar',
+  'nemesisEvent',
+  'erisGift',
+  'challengeSwitch',
+  'heraclesBounty',
+  'hermesShrineDelivery',
+  'travelDeal',
+] as const;
+
+function guideSubject(
+  value: unknown,
+  hubSlotKeys: ReadonlySet<string>,
+  label: string,
+): ExecutionGuideSubject {
+  const record = object(value, label);
+  const kind = stringValue(record.kind, `${label}.kind`);
+  const name = () => stringValue(record.name, `${label}.name`);
+  switch (kind) {
+    case 'reward':
+      exact(record, ['kind', 'rewardType', 'name'], ['source'], label);
+      return Object.freeze({
+        kind,
+        rewardType: stringValue(record.rewardType, `${label}.rewardType`),
+        ...(record.source === undefined
+          ? {}
+          : { source: stringValue(record.source, `${label}.source`) }),
+        name: name(),
+      });
+    case 'requiredDrop':
+      exact(record, ['kind', 'dropKey', 'name'], [], label);
+      return Object.freeze({
+        kind,
+        dropKey: stringValue(record.dropKey, `${label}.dropKey`),
+        name: name(),
+      });
+    case 'shopItem':
+      exact(record, ['kind', 'itemKey', 'name'], [], label);
+      return Object.freeze({
+        kind,
+        itemKey: stringValue(record.itemKey, `${label}.itemKey`),
+        name: name(),
+      });
+    case 'trait':
+      exact(record, ['kind', 'traitKey', 'name'], [], label);
+      return Object.freeze({
+        kind,
+        traitKey: stringValue(record.traitKey, `${label}.traitKey`),
+        name: name(),
+      });
+    case 'npc':
+      exact(record, ['kind', 'npcKey', 'name'], [], label);
+      return Object.freeze({
+        kind,
+        npcKey: stringValue(record.npcKey, `${label}.npcKey`),
+        name: name(),
+      });
+    case 'object': {
+      exact(record, ['kind', 'object', 'name'], ['switchKind'], label);
+      const objectKey = oneOf<(typeof GUIDE_OBJECTS)[number]>(
+        record.object,
+        GUIDE_OBJECTS,
+        `${label}.object`,
+      );
+      if ((objectKey === 'challengeSwitch') !== (record.switchKind !== undefined))
+        fail(`${label}.switchKind names exactly a challenge switch's kind`);
+      return Object.freeze({
+        kind,
+        object: objectKey,
+        ...(record.switchKind === undefined
+          ? {}
+          : {
+              switchKind: oneOf<import('../../catalog-schema').ChallengeSwitchKind>(
+                record.switchKind,
+                CHALLENGE_SWITCH_KINDS,
+                `${label}.switchKind`,
+              ),
+            }),
+        name: name(),
+      });
+    }
+    case 'door':
+      if (record.additional !== undefined) {
+        exact(record, ['kind', 'additional'], [], label);
+        return Object.freeze({
+          kind,
+          additional: oneOf<'chaos' | 'zagreusContract'>(
+            record.additional,
+            ['chaos', 'zagreusContract'],
+            `${label}.additional`,
+          ),
+        });
+      }
+      if (record.hubSlotKey !== undefined) {
+        exact(record, ['kind', 'hubSlotKey'], [], label);
+        return Object.freeze({
+          kind,
+          hubSlotKey: hubSlotKey(record.hubSlotKey, hubSlotKeys, label),
+        });
+      }
+      exact(record, ['kind', 'index'], [], label);
+      return Object.freeze({ kind, index: integer(record.index, `${label}.index`, 1) });
+    default:
+      fail(`${label}.kind is unsupported`);
+  }
+}
+
+function hubSlotKey(value: unknown, hubSlotKeys: ReadonlySet<string>, label: string): string {
+  const key = stringValue(value, `${label}.hubSlotKey`);
+  if (!hubSlotKeys.has(key)) fail(`${label}.hubSlotKey must name a Hub slot`);
+  return key;
+}
+
+function guideOrigin(value: unknown, label: string): ExecutionGuideOrigin {
+  const record = object(value, label);
+  const kind = oneOf<(typeof GUIDE_ORIGINS)[number]>(record.kind, GUIDE_ORIGINS, `${label}.kind`);
+  if (kind === 'trait') {
+    exact(record, ['kind', 'traitKey'], [], label);
+    return Object.freeze({ kind, traitKey: stringValue(record.traitKey, `${label}.traitKey`) });
+  }
+  if (kind === 'echo') {
+    exact(record, ['kind', 'effect'], [], label);
+    return Object.freeze({
+      kind,
+      effect: oneOf<'lastReward' | 'doubleShop'>(
+        record.effect,
+        ['lastReward', 'doubleShop'],
+        `${label}.effect`,
+      ),
+    });
+  }
+  exact(record, ['kind'], [], label);
+  return Object.freeze({ kind });
+}
+
+function guidePlace(
+  value: unknown,
+  hubSlotKeys: ReadonlySet<string>,
+  label: string,
+): ExecutionGuidePlace {
+  const record = object(value, label);
+  const kind = stringValue(record.kind, `${label}.kind`);
+  switch (kind) {
+    case 'cage':
+    case 'optional':
+    case 'door':
+      exact(record, ['kind', 'index'], [], label);
+      return Object.freeze({ kind, index: integer(record.index, `${label}.index`, 1) });
+    case 'wheel':
+      exact(record, ['kind', 'wheelKey'], [], label);
+      return Object.freeze({ kind, wheelKey: stringValue(record.wheelKey, `${label}.wheelKey`) });
+    case 'wheelOffer':
+      exact(record, ['kind', 'wheelKey', 'offerKey'], [], label);
+      return Object.freeze({
+        kind,
+        wheelKey: stringValue(record.wheelKey, `${label}.wheelKey`),
+        offerKey: stringValue(record.offerKey, `${label}.offerKey`),
+      });
+    case 'doorCage':
+      exact(record, ['kind', 'door', 'cage'], [], label);
+      return Object.freeze({
+        kind,
+        door: integer(record.door, `${label}.door`, 1),
+        cage: integer(record.cage, `${label}.cage`, 1),
+      });
+    case 'hubSlot':
+      exact(record, ['kind', 'hubSlotKey'], [], label);
+      return Object.freeze({ kind, hubSlotKey: hubSlotKey(record.hubSlotKey, hubSlotKeys, label) });
+    default:
+      fail(`${label}.kind is unsupported`);
+  }
+}
+
+function guideQualifiers(
+  value: unknown,
+  hubSlotKeys: ReadonlySet<string>,
+  label: string,
+): ExecutionGuideQualifiers {
+  const record = object(value, label);
+  exact(
+    record,
+    [],
+    [
+      'slot',
+      'roll',
+      'outcome',
+      'origin',
+      'place',
+      'devotionRole',
+      'quality',
+      'hiddenGod',
+      'phialTrait',
+      'keepsakeKey',
+      'result',
+    ],
+    label,
+  );
+  const optional = <T>(key: string, parse: (value: unknown, label: string) => T) =>
+    record[key] === undefined ? {} : { [key]: parse(record[key], `${label}.${key}`) };
+  return Object.freeze({
+    ...optional('slot', (value, path) => integer(value, path, 1)),
+    ...optional('roll', (value, path) => integer(value, path, 2)),
+    ...optional('outcome', (value, path) =>
+      oneOf<'left' | 'finished' | 'hitless' | 'failed'>(
+        value,
+        ['left', 'finished', 'hitless', 'failed'],
+        path,
+      ),
+    ),
+    ...optional('origin', guideOrigin),
+    ...optional('place', (value, path) => guidePlace(value, hubSlotKeys, path)),
+    ...optional('devotionRole', (value, path) =>
+      oneOf<'chosen' | 'spurned'>(value, ['chosen', 'spurned'], path),
+    ),
+    ...optional('quality', (value, path) => oneOf<'boosted'>(value, ['boosted'], path)),
+    ...optional('hiddenGod', stringValue),
+    ...optional('phialTrait', stringValue),
+    ...optional('keepsakeKey', stringValue),
+    ...optional('result', (value, path) => guideSubject(value, hubSlotKeys, path)),
+  }) as ExecutionGuideQualifiers;
+}
+
+/** An ordered guide list: room or Hub actions told as a verb, subject and qualifiers. */
+export function guideRows(
+  value: unknown,
+  context: GuideRowContext,
+  label: string,
+): readonly ExecutionGuideRow[] {
+  const rows = array(value, label);
+  const keys = new Set<string>();
+  return Object.freeze(
+    rows.map((value, index): ExecutionGuideRow => {
+      const rowLabel = `${label}[${index}]`;
+      const record = object(value, rowLabel);
+      exact(record, ['key', 'verb', 'subject', 'qualifiers'], ['transactionOwner'], rowLabel);
+      const key = stringValue(record.key, `${rowLabel}.key`, MAX_OWNER_STRING);
+      if (keys.has(key)) fail(`${label} has duplicate action key`);
+      keys.add(key);
+      const transactionOwner =
+        record.transactionOwner === undefined
+          ? undefined
+          : stringValue(record.transactionOwner, `${rowLabel}.transactionOwner`, MAX_OWNER_STRING);
+      if (transactionOwner !== undefined && !context.transactionOwners.has(transactionOwner))
+        fail(`${rowLabel}.transactionOwner must name one occurrence transaction`);
+      return Object.freeze({
+        key,
+        verb: oneOf<ExecutionGuideVerb>(record.verb, GUIDE_VERBS, `${rowLabel}.verb`),
+        subject: guideSubject(record.subject, context.hubSlotKeys, `${rowLabel}.subject`),
+        qualifiers: guideQualifiers(
+          record.qualifiers,
+          context.hubSlotKeys,
+          `${rowLabel}.qualifiers`,
+        ),
+        ...(transactionOwner === undefined ? {} : { transactionOwner }),
+      });
+    }),
+  );
+}

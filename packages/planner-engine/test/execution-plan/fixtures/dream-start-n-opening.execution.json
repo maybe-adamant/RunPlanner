@@ -5694,6 +5694,50 @@
                 }
               }
             }
+          ],
+          "guide": [
+            {
+              "key": "[\"hubFountain\",\"Dream\",\"N\",\"hub\"]",
+              "verb": "use",
+              "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",1]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "combat05" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",2]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "miniBoss01" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",3]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "combat02" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",4]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "combat11" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",5]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "combat23" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",6]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "combat01" },
+              "qualifiers": {}
+            }
           ]
         }
       },
@@ -7540,5 +7584,5 @@
       }
     }
   ],
-  "planFingerprint": "71c3b969"
+  "planFingerprint": "3c7011cf"
 }

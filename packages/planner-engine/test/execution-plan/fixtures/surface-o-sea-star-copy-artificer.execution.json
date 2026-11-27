@@ -2422,6 +2422,50 @@
                 }
               }
             }
+          ],
+          "guide": [
+            {
+              "key": "[\"hubFountain\",\"Surface\",\"N\",\"hub\"]",
+              "verb": "use",
+              "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",1]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "combat05" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",2]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "miniBoss01" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",3]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "combat02" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",4]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "combat11" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",5]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "combat23" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",6]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "combat09" },
+              "qualifiers": {}
+            }
           ]
         }
       },
@@ -6473,5 +6517,5 @@
       }
     }
   ],
-  "planFingerprint": "3a322659"
+  "planFingerprint": "65ee501a"
 }

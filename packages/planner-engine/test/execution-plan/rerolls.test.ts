@@ -4,6 +4,7 @@ import {
   applyProjectCommand,
   createBiomeAddress,
   createHubRerollAddress,
+  createHubVisitAddress,
   createIncomingRewardAddress,
   createOccurrenceAddress,
   createRoomActionAddress,
@@ -168,6 +169,35 @@ describe('reroll publication', () => {
         reward: expect.objectContaining({ rewardType: rewards[1]!.rewardType }),
       },
     ]);
+    // The guide tells each press in its stay, between the fountain and the visits.
+    const visit = (index: number) => semanticAddressKey(createHubVisitAddress(n, 'hub', index));
+    expect(published[0]!.guide.map((row) => row.key)).toEqual([
+      published[0]!.fountain!.owner,
+      published[0]!.rerolls![0]!.owner,
+      visit(1),
+      visit(2),
+      visit(3),
+      published[0]!.rerolls![1]!.owner,
+      visit(4),
+      visit(5),
+      visit(6),
+    ]);
+    // The later press names what the earlier one drew, as the player sees it.
+    expect(published[0]!.guide[5]).toEqual({
+      key: semanticAddressKey(later),
+      verb: 'reroll',
+      subject: published[0]!.guide[1]!.qualifiers.result,
+      qualifiers: {
+        place: { kind: 'hubSlot', hubSlotKey: 'combat03' },
+        result: expect.objectContaining({ kind: 'reward', rewardType: rewards[1]!.rewardType }),
+      },
+    });
+    expect(published[0]!.guide[2]).toEqual({
+      key: visit(1),
+      verb: 'choose',
+      subject: { kind: 'door', hubSlotKey: 'combat05' },
+      qualifiers: {},
+    });
     expect(decodeExecutionPlan(JSON.parse(encodeExecutionPlan(plan)))).toEqual(plan);
   });
 
@@ -336,6 +366,30 @@ describe('reroll target decoding', () => {
         hub.rerolls[0]!.slotKey = 'combat99';
       }),
     ).toThrow('slotKey must name a Hub slot');
+  });
+
+  it('rejects a Hub guide row whose door or place is not a Hub slot', () => {
+    const guide = (room: Record<string, unknown>) =>
+      (room.overview as { hub: { guide: Record<string, Record<string, unknown>>[] } }).hub.guide;
+    expect(
+      decodeEdited(surfaceRerollsWire(), 'surface-n-prehub', (room) => {
+        guide(room).find((row) => row.subject!.kind === 'door')!.subject!.hubSlotKey = 'combat99';
+      }),
+    ).toThrow('subject.hubSlotKey must name a Hub slot');
+    expect(
+      decodeEdited(surfaceRerollsWire(), 'surface-n-prehub', (room) => {
+        guide(room).find((row) => row.verb === ('reroll' as never))!.qualifiers!.place = {
+          kind: 'hubSlot',
+          hubSlotKey: 'combat99',
+        };
+      }),
+    ).toThrow('place.hubSlotKey must name a Hub slot');
+    expect(
+      decodeEdited(surfaceRerollsWire(), 'surface-n-prehub', (room) => {
+        const [row] = guide(room);
+        (row as Record<string, unknown>).transactionOwner = row!.key;
+      }),
+    ).toThrow('transactionOwner must name one occurrence transaction');
   });
 });
 

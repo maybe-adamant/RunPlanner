@@ -2,17 +2,22 @@ import { semanticAddressKey } from '../../authored-project/addresses';
 import { roomActionKey } from '../../authored-project/room-actions/key';
 import { STYGIAN_WELL_SHOP_PROFILE_KEY, type Catalog } from '../../catalog-schema';
 import {
+  hubActionPhrases,
   roomActionPhrases,
   type ActionPhrase,
   type ActionQualifiers,
   type ActionSubject,
 } from '../../simulation/evaluation/action-phrases';
 import type { PublishedBiomeEvaluation } from '../../simulation/evaluation/evaluation-products';
-import type { CanonicalAuthoredRoom, CanonicalBatch } from '../../simulation/materialization';
+import type {
+  CanonicalAuthoredRoom,
+  CanonicalBatch,
+  CanonicalHubDecision,
+} from '../../simulation/materialization';
 import type {
   ExecutionGuideQualifiers,
   ExecutionGuideSubject,
-  ExecutionRoomGuideRow,
+  ExecutionGuideRow,
   ExecutionTimelineTransaction,
 } from '../model';
 import { completeFrontier } from './support';
@@ -80,6 +85,8 @@ function guideSubject(
       });
     case 'door':
       if ('index' in subject) return Object.freeze({ kind: 'door', index: subject.index });
+      if ('hubSlotKey' in subject)
+        return Object.freeze({ kind: 'door', hubSlotKey: subject.hubSlotKey });
       if ('additional' in subject)
         return Object.freeze({ kind: 'door', additional: subject.additional });
       break;
@@ -87,7 +94,7 @@ function guideSubject(
     case 'wheelOffer':
       break;
   }
-  // A Hub door, an unset cage or wheel offer only stands in an unpublished plan.
+  // An unset cage or wheel offer only stands in an unpublished plan.
   throw new CompilerError('executionCoverageMissing', `${where} has no published subject`);
 }
 
@@ -97,8 +104,6 @@ function guideQualifiers(
   where: string,
 ): ExecutionGuideQualifiers {
   const { result, place, ...rest } = qualifiers;
-  if (place?.kind === 'hubSlot')
-    throw new CompilerError('executionCoverageMissing', `${where} stands in the Hub`);
   return Object.freeze({
     ...rest,
     ...(place === undefined ? {} : { place }),
@@ -112,7 +117,7 @@ function guideRow(
   phrase: ActionPhrase,
   where: string,
   transactionOwner: string | undefined,
-): ExecutionRoomGuideRow {
+): ExecutionGuideRow {
   if (phrase.subject === undefined)
     throw new CompilerError('executionCoverageMissing', `${where} has no subject`);
   return Object.freeze({
@@ -136,7 +141,7 @@ export function assembleExecutionRoomGuide(
   biome: PublishedBiomeEvaluation,
   transactions: readonly ExecutionTimelineTransaction[],
   selected: boolean,
-): readonly ExecutionRoomGuideRow[] {
+): readonly ExecutionGuideRow[] {
   if (!selected) return Object.freeze([]);
   const transactionOwners = new Set(transactions.map((transaction) => transaction.owner));
   const phrases = roomActionPhrases({
@@ -174,4 +179,20 @@ export function assembleExecutionRoomGuide(
       guideRow(catalog, ROOM_GUIDE_EXIT_KEY, phrases.exit, `${room.gameName} exit`, undefined),
     );
   return Object.freeze(rows);
+}
+
+/**
+ * The complete Hub's actions in stay order, each told as a verb, subject and
+ * qualifiers and keyed by its action owner; the Hub has no Timeline transaction.
+ */
+export function assembleExecutionHubGuide(
+  catalog: Catalog,
+  hub: CanonicalHubDecision,
+): readonly ExecutionGuideRow[] {
+  return Object.freeze(
+    hubActionPhrases(catalog, hub).map(({ owner, phrase }) => {
+      const key = semanticAddressKey(owner);
+      return guideRow(catalog, key, phrase, `${hub.room.gameName} ${key}`, undefined);
+    }),
+  );
 }

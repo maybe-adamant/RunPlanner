@@ -748,6 +748,12 @@ export interface ExecutionOverview {
       readonly slotKey: string;
       readonly reward: ExecutionReward;
     }[];
+    /**
+     * The Hub's actions in stay order: per stay its rerolls before the fountain,
+     * the fountain, its rerolls after it, then the visit's door choice. A row's
+     * key is its action owner, as `fountain.owner` and `rerolls[].owner` name it.
+     */
+    readonly guide: readonly ExecutionGuideRow[];
   };
   /** Complete declared N side-door state for a visited main room. */
   readonly localSlots?: readonly {
@@ -1164,8 +1170,9 @@ export type ExecutionGuideSubject =
       readonly switchKind?: import('../catalog-schema').ChallengeSwitchKind;
       readonly name: string;
     }
-  /** A door of the room by its one-based index, or an additional continuation. */
+  /** A door of the room by its one-based index, a Hub door by its slot, or an additional continuation. */
   | { readonly kind: 'door'; readonly index: number }
+  | { readonly kind: 'door'; readonly hubSlotKey: string }
   | { readonly kind: 'door'; readonly additional: 'chaos' | 'zagreusContract' };
 
 /** Where a made pickup comes from. */
@@ -1190,7 +1197,8 @@ export type ExecutionGuidePlace =
   | { readonly kind: 'wheel'; readonly wheelKey: string }
   | { readonly kind: 'wheelOffer'; readonly wheelKey: string; readonly offerKey: string }
   | { readonly kind: 'door'; readonly index: number }
-  | { readonly kind: 'doorCage'; readonly door: number; readonly cage: number };
+  | { readonly kind: 'doorCage'; readonly door: number; readonly cage: number }
+  | { readonly kind: 'hubSlot'; readonly hubSlotKey: string };
 
 /** Every detail the planner knows beside a row's verb and subject. */
 export interface ExecutionGuideQualifiers {
@@ -1213,10 +1221,10 @@ export interface ExecutionGuideQualifiers {
 }
 
 /**
- * One display-ordered room action, or the room's door choice last, told as a
- * verb, its subject and qualifiers; optionally joined to its exact transaction.
+ * One display-ordered room or Hub action, or a door choice, told as a verb,
+ * its subject and qualifiers; optionally joined to its exact transaction.
  */
-export interface ExecutionRoomGuideRow {
+export interface ExecutionGuideRow {
   /** Stable opaque key; this is not presentation text. */
   readonly key: string;
   readonly verb: ExecutionGuideVerb;
@@ -1275,7 +1283,7 @@ export interface ExecutionOccurrence {
   readonly overview: ExecutionOverview;
   readonly timeline: ExecutionTimeline;
   /** Existing canonical action chronology, projected for read-only room guidance. */
-  readonly roomGuide: readonly ExecutionRoomGuideRow[];
+  readonly roomGuide: readonly ExecutionGuideRow[];
   /** Door, cage and wheel rerolls in the room's action order; absent is none. */
   readonly rerolls?: readonly ExecutionReroll[];
   /** The planned `NumRerolls` when the room is entered; absent while the plan authors no reroll. */

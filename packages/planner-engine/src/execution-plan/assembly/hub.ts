@@ -16,6 +16,7 @@ import type { HubDepartureRunState } from '../../simulation/rewards/model';
 import { snapshotTraitInventory } from '../../simulation/rewards/run-state-conformance';
 import type { Catalog } from '../../catalog-schema';
 import { assembleRunStateDiagnostic } from './diagnostics';
+import { assembleExecutionHubGuide } from './room-guide';
 
 function reference(room: {
   readonly occurrenceId: string;
@@ -71,6 +72,7 @@ export function hubOverview(
     ...(fountain === undefined ? {} : { fountain }),
     departures: hubDepartures(catalog, hub, departures, final !== undefined),
     ...(rerolls === undefined ? {} : { rerolls }),
+    guide: assembleExecutionHubGuide(catalog, hub),
   });
 }
 

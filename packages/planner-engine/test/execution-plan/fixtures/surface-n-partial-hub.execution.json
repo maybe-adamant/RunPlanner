@@ -890,6 +890,20 @@
                 }
               }
             }
+          ],
+          "guide": [
+            {
+              "key": "[\"hubFountain\",\"Surface\",\"N\",\"hub\"]",
+              "verb": "use",
+              "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+              "qualifiers": {}
+            },
+            {
+              "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",1]",
+              "verb": "choose",
+              "subject": { "kind": "door", "hubSlotKey": "combat05" },
+              "qualifiers": {}
+            }
           ]
         }
       },
@@ -1770,5 +1784,5 @@
       }
     }
   ],
-  "planFingerprint": "bcf04abc"
+  "planFingerprint": "85bc9823"
 }

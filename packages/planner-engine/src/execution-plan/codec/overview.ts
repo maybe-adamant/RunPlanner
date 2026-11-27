@@ -20,6 +20,7 @@ import type {
 } from '../model';
 import { equippedTraits, runState } from './diagnostics';
 import { generatedEncounter } from './generated-encounter';
+import { guideRows } from './guide';
 
 export function requiredRewardDrop(value: unknown, label: string): ExecutionRequiredRewardDrop {
   const record = object(value, label);
@@ -946,7 +947,7 @@ export function overview(value: unknown, label: string) {
   if (hub !== undefined)
     exact(
       hub,
-      ['room', 'slots', 'requiredVisitCount', 'departures'],
+      ['room', 'slots', 'requiredVisitCount', 'departures', 'guide'],
       ['finalHandoff', 'fountain', 'rerolls'],
       `${label}.hub`,
     );
@@ -1021,6 +1022,15 @@ export function overview(value: unknown, label: string) {
                     `${label}.hub.rerolls`,
                   ),
                 }),
+            // The Hub publishes no Timeline transaction for a row to join.
+            guide: guideRows(
+              hub.guide,
+              {
+                transactionOwners: new Set(),
+                hubSlotKeys: new Set(slots.map((slot) => slot.slotKey)),
+              },
+              `${label}.hub.guide`,
+            ),
           });
         })();
   const localSlots =

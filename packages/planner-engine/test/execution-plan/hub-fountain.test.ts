@@ -102,6 +102,19 @@ describe('Hub fountain execution export', () => {
         precedingVisitCount: visits,
         aromaticPhialTarget: 'ApolloWeaponBoon',
       });
+      // The guide tells the use between the visits it follows and the ones after it.
+      const guide = publishedHub(decoded).guide;
+      expect(guide.map((row) => row.verb)).toEqual([
+        ...Array<string>(visits).fill('choose'),
+        'use',
+        ...Array<string>(6 - visits).fill('choose'),
+      ]);
+      expect(guide[visits]).toEqual({
+        key: semanticAddressKey(fountain),
+        verb: 'use',
+        subject: { kind: 'object', object: 'fountain', name: expect.any(String) },
+        qualifiers: { phialTrait: 'ApolloWeaponBoon' },
+      });
       expect(
         decoded.occurrences.flatMap((entry) =>
           entry.timeline.transactions.filter(
