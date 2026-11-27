@@ -1,4 +1,5 @@
 import {
+  DOOR_PREVIEW_GUIDE_ICON_KEYS,
   ROOM_OBJECT_KEYS,
   STYGIAN_WELL_SHOP_PROFILE_KEY,
   type Catalog,
@@ -60,6 +61,7 @@ export function normalizeGuideIcons(raw: GuideIconCatalog, named: GuideNamed): G
       named.challengeSwitches.kinds.values.map((kind) => kind.key),
       'guideIcons.challengeSwitchKinds',
     ),
+    doorPreviews: family(raw.doorPreviews, DOOR_PREVIEW_GUIDE_ICON_KEYS, 'guideIcons.doorPreviews'),
   });
   // The plan names an icon by its texture's last segment, so that segment names one icon.
   const bySegment = new Map<string, GuideIcon>();
@@ -70,7 +72,9 @@ export function normalizeGuideIcons(raw: GuideIconCatalog, named: GuideNamed): G
       const held = bySegment.get(segment);
       if (
         held !== undefined &&
-        (held.texture !== icon.texture || held.visibleHeight !== icon.visibleHeight)
+        (held.texture !== icon.texture ||
+          held.visibleHeight !== icon.visibleHeight ||
+          held.visibleWidth !== icon.visibleWidth)
       )
         fail(`guideIcons.${familyKey}.${key}`, `shares texture name ${segment} with another icon`);
       bySegment.set(segment, icon);
@@ -103,6 +107,7 @@ function guideIcon(icon: GuideIcon, path: string): GuideIcon {
   return Object.freeze({
     texture: icon.texture,
     visibleHeight: requirePositiveInteger(icon.visibleHeight, `${path}.visibleHeight`),
+    visibleWidth: requirePositiveInteger(icon.visibleWidth, `${path}.visibleWidth`),
   });
 }
 

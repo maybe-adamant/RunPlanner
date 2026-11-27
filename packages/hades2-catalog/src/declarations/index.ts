@@ -41,6 +41,7 @@ import { resourceElementTools } from './resources';
 import { roomFeatureObjects, roomObjectGuideIcons, roomObjects } from './room-feature-objects';
 import { npcGuideIcons, npcs } from './npcs';
 import {
+  doorPreviewGuideIcons,
   rewardTypeGuideIcons,
   rewardTypeGuideMarks,
   stygianWellItemGuideIcons,
@@ -116,6 +117,7 @@ export const declarations = {
     keepsakes: keepsakeGuideIcons,
     roomObjects: roomObjectGuideIcons,
     challengeSwitchKinds: challengeSwitchKindGuideIcons,
+    doorPreviews: doorPreviewGuideIcons,
   },
   rewardTypeGuideMarks,
   resourceElementTools,

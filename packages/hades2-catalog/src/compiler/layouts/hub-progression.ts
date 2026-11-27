@@ -273,6 +273,7 @@ export function normalizeHubDecision(
     `${path}.slots.slotKeys`,
   );
   const physicalDoorIds = new Set<number>();
+  const roomNumbers = new Set<number>();
   const hubDoors = hubRoom.exitDoorSetupOrder ?? [];
   // Only board doors are in the offered-exit table when the board draws its
   // rewards; a non-slot door such as the boss door is not offered then.
@@ -308,12 +309,21 @@ export function normalizeHubDecision(
     if (doorType === undefined) {
       fail(`${slotPath}.physicalDoorId`, `${obstacleName} is not a declared exit type`);
     }
+    let roomNumber: number | undefined;
+    if (slot.roomNumber !== undefined) {
+      roomNumber = requirePositiveInteger(slot.roomNumber, `${slotPath}.roomNumber`);
+      if (room.kind !== 'Combat') fail(`${slotPath}.roomNumber`, 'numbers only a combat room');
+      if (roomNumbers.has(roomNumber)) fail(`${slotPath}.roomNumber`, `duplicates ${roomNumber}`);
+      roomNumbers.add(roomNumber);
+    } else if (room.kind === 'Combat')
+      fail(`${slotPath}.roomNumber`, 'a combat room needs its number');
     return Object.freeze({
       slotKey: slotKeys[index] as string,
       roomGameName: room.gameName,
       physicalDoorId,
       offeredExitInsertionRank,
       doorPreview: doorType.preview,
+      ...(roomNumber === undefined ? {} : { roomNumber }),
     });
   });
   if (slots.length === 0) {

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  DOOR_PREVIEW_GUIDE_ICON_KEYS,
   summarizeCatalog,
   type Catalog,
   type CatalogCollection,
+  type GuideIconCatalog,
 } from '@run-planner/engine/catalog-schema';
 
 function emptyCollection<T>(): CatalogCollection<T> {
@@ -151,6 +153,9 @@ describe('summarizeCatalog', () => {
           purgingPool: null,
         },
         challengeSwitchKinds: { time: null, perfectClear: null, elite: null },
+        doorPreviews: Object.fromEntries(
+          DOOR_PREVIEW_GUIDE_ICON_KEYS.map((key) => [key, null]),
+        ) as GuideIconCatalog['doorPreviews'],
       },
       rewardTypeGuideMarks: {},
       resourceElementTools: {

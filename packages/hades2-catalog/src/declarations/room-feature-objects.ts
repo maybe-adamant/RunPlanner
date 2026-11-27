@@ -36,20 +36,23 @@ export const roomObjects = [
 
 /**
  * The room guide's icon of each object: its Cauldron icon, badge included;
- * heights count pixels above 25% alpha. A Fountain shows none.
+ * heights and widths count pixels above 25% alpha. A Fountain shows none.
  */
 export const roomObjectGuideIcons = {
   fountain: null,
   keepsakeRack: {
     texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_keepsakes',
     visibleHeight: 110,
+    visibleWidth: 95,
   },
   stygianWell: {
     texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_well',
     visibleHeight: 109,
+    visibleWidth: 98,
   },
   purgingPool: {
     texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_selltrait',
     visibleHeight: 109,
+    visibleWidth: 90,
   },
 } as const satisfies GuideIconCatalog['roomObjects'];

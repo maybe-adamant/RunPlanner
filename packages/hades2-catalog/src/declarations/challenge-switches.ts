@@ -195,15 +195,21 @@ export const challengeSwitches = {
   ],
 } as const satisfies RawChallengeSwitchInput;
 
-/** The room guide's icon of each switch kind: its Cauldron icon, badge included; heights count pixels above 25% alpha. */
+/** The room guide's icon of each switch kind: its Cauldron icon, badge included; heights and widths count pixels above 25% alpha. */
 export const challengeSwitchKindGuideIcons = {
-  time: { texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_trove', visibleHeight: 108 },
+  time: {
+    texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_trove',
+    visibleHeight: 108,
+    visibleWidth: 106,
+  },
   perfectClear: {
     texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_perfectclearchallengeswitch',
     visibleHeight: 106,
+    visibleWidth: 87,
   },
   elite: {
     texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_elitechallengeswitch',
     visibleHeight: 107,
+    visibleWidth: 95,
   },
 } as const satisfies GuideIconCatalog['challengeSwitchKinds'];

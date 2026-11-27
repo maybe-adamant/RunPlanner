@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  DOOR_PREVIEW_GUIDE_ICON_KEYS,
   ROOM_OBJECT_KEYS,
   STYGIAN_WELL_SHOP_PROFILE_KEY,
   type GuideIcon,
@@ -40,6 +41,7 @@ describe('room guide icons', () => {
     expect(sorted(Object.keys(icons.challengeSwitchKinds))).toEqual(
       sorted(catalog.challengeSwitches.kinds.values.map((kind) => kind.key)),
     );
+    expect(sorted(Object.keys(icons.doorPreviews))).toEqual(sorted(DOOR_PREVIEW_GUIDE_ICON_KEYS));
   });
 
   it('shows no icon only for the Trial carrier, a Clockwork Goal and a Fountain', () => {
@@ -55,13 +57,38 @@ describe('room guide icons', () => {
     ]);
   });
 
-  it('names each icon by a GUI texture path with a positive visible height', () => {
+  it('names each icon by a GUI texture path with a positive visible height and width', () => {
     for (const byKey of Object.values(icons))
       for (const icon of Object.values(byKey as Record<string, GuideIcon | null>)) {
         if (icon === null) continue;
         expect(icon.texture).toMatch(/^[A-Za-z0-9_]+(\\[A-Za-z0-9_]+)+$/);
         expect(Number.isInteger(icon.visibleHeight) && icon.visibleHeight > 0).toBe(true);
+        expect(Number.isInteger(icon.visibleWidth) && icon.visibleWidth > 0).toBe(true);
       }
+  });
+
+  it("shows a rewardless door's preview art, the Story mark shared with the Story reward", () => {
+    expect(icons.doorPreviews.story).toEqual(icons.rewardTypes.Story);
+    expect(icons.doorPreviews.arrowUp?.texture).toBe('Items\\Loot\\PreviewOnly\\PostBossUp');
+    expect(icons.doorPreviews.countdown6?.texture).toBe(
+      'Items\\Loot\\PreviewOnly\\ClockworkCountdown6',
+    );
+    expect(icons.doorPreviews.chaosGate?.texture).toBe('Items\\Loot\\PreviewOnly\\ChaosGate');
+    expect(icons.doorPreviews.zagreusContract?.texture).toBe('GUI\\Icons\\ZagContract');
+  });
+
+  it('numbers each Ephyra combat slot by its room and no other slot', () => {
+    const progression = catalog.biomeLayouts.byKey.N!.progression;
+    if (progression.kind !== 'hub') throw new Error('N has no Hub');
+    const numbered = progression.slots.flatMap((slot) =>
+      slot.roomNumber === undefined ? [] : [[slot.roomGameName, slot.roomNumber]],
+    );
+    expect(numbered).toHaveLength(23);
+    expect(numbered).toContainEqual(['N_Combat07', 7]);
+    expect(numbered).toContainEqual(['N_Combat23', 23]);
+    expect(
+      progression.slots.filter((slot) => slot.roomNumber === undefined).map((slot) => slot.slotKey),
+    ).toEqual(['miniBoss01', 'miniBoss02', 'story']);
   });
 
   it('shows each keepsake with its own rack art', () => {
@@ -130,7 +157,7 @@ describe('room guide icons', () => {
           ...malformed.guideIcons,
           npcs: {
             ...malformed.guideIcons.npcs,
-            Artemis: { texture: 'GUI/Screens/Artemis.png', visibleHeight: 60 },
+            Artemis: { texture: 'GUI/Screens/Artemis.png', visibleHeight: 60, visibleWidth: 60 },
           },
         },
       }),
@@ -147,5 +174,19 @@ describe('room guide icons', () => {
         },
       }),
     ).toThrow(/guideIcons\.npcs\.Artemis: shares texture name ZeusIconSpin0032 with another icon/);
+
+    const widthless = cloneCatalogInput();
+    expect(() =>
+      createCatalog({
+        ...widthless,
+        guideIcons: {
+          ...widthless.guideIcons,
+          npcs: {
+            ...widthless.guideIcons.npcs,
+            Artemis: { ...widthless.guideIcons.npcs.Artemis!, visibleWidth: 0 },
+          },
+        },
+      }),
+    ).toThrow(/guideIcons\.npcs\.Artemis\.visibleWidth/);
   });
 });

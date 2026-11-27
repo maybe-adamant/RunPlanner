@@ -1804,6 +1804,8 @@ interface HubSlotDescriptor {
   readonly offeredExitInsertionRank: number;
   /** The door's preview facts, from its obstacle in the Hub room's door-setup order. */
   readonly doorPreview: ExitDoorPreview;
+  /** The number of a combat slot's room (`N_Combat07` is 7); absent for every other slot. */
+  readonly roomNumber?: number;
 }
 
 interface HubOpenSlotConstraint {
@@ -2102,13 +2104,36 @@ export interface RoomObjectDeclaration {
 
 /**
  * The art the in-game room guide shows beside a subject: a texture of the
- * always-loaded GUI package by its game path, and the height of the art's
- * visible part in that texture's pixels.
+ * always-loaded GUI package by its game path, and the height and width of the
+ * art's visible part in that texture's pixels.
  */
 export interface GuideIcon {
   readonly texture: string;
   readonly visibleHeight: number;
+  readonly visibleWidth: number;
 }
+
+/**
+ * The door preview art a door shows when it shows no reward: the Story mark,
+ * a post-boss arrow, a Clockwork countdown by goals remaining, or the Chaos
+ * gate and Contract door themselves.
+ */
+export const DOOR_PREVIEW_GUIDE_ICON_KEYS = [
+  'story',
+  'arrowAhead',
+  'arrowUp',
+  'arrowDown',
+  'countdown0',
+  'countdown1',
+  'countdown2',
+  'countdown3',
+  'countdown4',
+  'countdown5',
+  'countdown6',
+  'chaosGate',
+  'zagreusContract',
+] as const;
+export type DoorPreviewGuideIconKey = (typeof DOOR_PREVIEW_GUIDE_ICON_KEYS)[number];
 
 /**
  * The icon of every subject the room guide can name, by family and key; `null`
@@ -2128,6 +2153,7 @@ export interface GuideIconCatalog {
   readonly keepsakes: Readonly<Record<string, GuideIcon | null>>;
   readonly roomObjects: Readonly<Record<RoomObjectKey, GuideIcon | null>>;
   readonly challengeSwitchKinds: Readonly<Record<ChallengeSwitchKind, GuideIcon | null>>;
+  readonly doorPreviews: Readonly<Record<DoorPreviewGuideIconKey, GuideIcon | null>>;
 }
 
 /** The NPC an encounter definition presents, when it presents one. */

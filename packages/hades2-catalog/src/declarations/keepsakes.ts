@@ -473,57 +473,171 @@ export const keepsakes: readonly RawKeepsakeDeclaration[] = [
   },
 ];
 
-/** The room guide's icon of each keepsake: its rack art; heights count pixels above 25% alpha. */
+/** The room guide's icon of each keepsake: its rack art; heights and widths count pixels above 25% alpha. */
 export const keepsakeGuideIcons = {
   ManaOverTimeRefundKeepsake: {
     texture: 'GUI\\Screens\\AwardMenu\\Keepsake_27',
     visibleHeight: 137,
+    visibleWidth: 146,
   },
-  BossPreDamageKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_28', visibleHeight: 142 },
-  ReincarnationKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_29', visibleHeight: 144 },
-  DoorHealReserveKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_30', visibleHeight: 146 },
-  DeathVengeanceKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_31', visibleHeight: 146 },
-  BonusMoneyKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_34', visibleHeight: 142 },
-  BlockDeathKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_32', visibleHeight: 145 },
-  EscalatingKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_33', visibleHeight: 143 },
-  TimedBuffKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_43', visibleHeight: 144 },
-  LowHealthCritKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_44', visibleHeight: 146 },
-  SpellTalentKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_45', visibleHeight: 141 },
-  ForceZeusBoonKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_46', visibleHeight: 139 },
-  ForceHeraBoonKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_47', visibleHeight: 144 },
+  BossPreDamageKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_28',
+    visibleHeight: 142,
+    visibleWidth: 144,
+  },
+  ReincarnationKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_29',
+    visibleHeight: 144,
+    visibleWidth: 119,
+  },
+  DoorHealReserveKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_30',
+    visibleHeight: 146,
+    visibleWidth: 139,
+  },
+  DeathVengeanceKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_31',
+    visibleHeight: 146,
+    visibleWidth: 142,
+  },
+  BonusMoneyKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_34',
+    visibleHeight: 142,
+    visibleWidth: 145,
+  },
+  BlockDeathKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_32',
+    visibleHeight: 145,
+    visibleWidth: 145,
+  },
+  EscalatingKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_33',
+    visibleHeight: 143,
+    visibleWidth: 137,
+  },
+  TimedBuffKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_43',
+    visibleHeight: 144,
+    visibleWidth: 142,
+  },
+  LowHealthCritKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_44',
+    visibleHeight: 146,
+    visibleWidth: 137,
+  },
+  SpellTalentKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_45',
+    visibleHeight: 141,
+    visibleWidth: 142,
+  },
+  ForceZeusBoonKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_46',
+    visibleHeight: 139,
+    visibleWidth: 138,
+  },
+  ForceHeraBoonKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_47',
+    visibleHeight: 144,
+    visibleWidth: 146,
+  },
   ForcePoseidonBoonKeepsake: {
     texture: 'GUI\\Screens\\AwardMenu\\Keepsake_48',
     visibleHeight: 144,
+    visibleWidth: 144,
   },
-  ForceDemeterBoonKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_49', visibleHeight: 146 },
-  ForceApolloBoonKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_50', visibleHeight: 145 },
+  ForceDemeterBoonKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_49',
+    visibleHeight: 146,
+    visibleWidth: 137,
+  },
+  ForceApolloBoonKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_50',
+    visibleHeight: 145,
+    visibleWidth: 145,
+  },
   ForceAphroditeBoonKeepsake: {
     texture: 'GUI\\Screens\\AwardMenu\\Keepsake_51',
     visibleHeight: 146,
+    visibleWidth: 145,
   },
   ForceHephaestusBoonKeepsake: {
     texture: 'GUI\\Screens\\AwardMenu\\Keepsake_52',
     visibleHeight: 145,
+    visibleWidth: 130,
   },
-  ForceHestiaBoonKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_53', visibleHeight: 145 },
-  ForceAresBoonKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_56', visibleHeight: 150 },
-  AthenaEncounterKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_54', visibleHeight: 145 },
-  SkipEncounterKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_55', visibleHeight: 146 },
-  ArmorGainKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_38', visibleHeight: 146 },
-  FountainRarityKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_39', visibleHeight: 145 },
-  UnpickedBoonKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_40', visibleHeight: 133 },
-  DecayingBoostKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_35', visibleHeight: 142 },
+  ForceHestiaBoonKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_53',
+    visibleHeight: 145,
+    visibleWidth: 137,
+  },
+  ForceAresBoonKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_56',
+    visibleHeight: 150,
+    visibleWidth: 145,
+  },
+  AthenaEncounterKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_54',
+    visibleHeight: 145,
+    visibleWidth: 149,
+  },
+  SkipEncounterKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_55',
+    visibleHeight: 146,
+    visibleWidth: 146,
+  },
+  ArmorGainKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_38',
+    visibleHeight: 146,
+    visibleWidth: 143,
+  },
+  FountainRarityKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_39',
+    visibleHeight: 145,
+    visibleWidth: 143,
+  },
+  UnpickedBoonKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_40',
+    visibleHeight: 133,
+    visibleWidth: 143,
+  },
+  DecayingBoostKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_35',
+    visibleHeight: 142,
+    visibleWidth: 145,
+  },
   DamagedDamageBoostKeepsake: {
     texture: 'GUI\\Screens\\AwardMenu\\Keepsake_36',
     visibleHeight: 146,
+    visibleWidth: 142,
   },
-  BossMetaUpgradeKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_37', visibleHeight: 130 },
-  TempHammerKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_41', visibleHeight: 146 },
+  BossMetaUpgradeKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_37',
+    visibleHeight: 130,
+    visibleWidth: 145,
+  },
+  TempHammerKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_41',
+    visibleHeight: 146,
+    visibleWidth: 116,
+  },
   HadesAndPersephoneKeepsake: {
     texture: 'GUI\\Screens\\AwardMenu\\Keepsake_58',
     visibleHeight: 149,
+    visibleWidth: 145,
   },
-  RarifyKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_57', visibleHeight: 134 },
-  GoldifyKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_59', visibleHeight: 150 },
-  RandomBlessingKeepsake: { texture: 'GUI\\Screens\\AwardMenu\\Keepsake_42', visibleHeight: 141 },
+  RarifyKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_57',
+    visibleHeight: 134,
+    visibleWidth: 146,
+  },
+  GoldifyKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_59',
+    visibleHeight: 150,
+    visibleWidth: 141,
+  },
+  RandomBlessingKeepsake: {
+    texture: 'GUI\\Screens\\AwardMenu\\Keepsake_42',
+    visibleHeight: 141,
+    visibleWidth: 143,
+  },
 } as const satisfies GuideIconCatalog['keepsakes'];

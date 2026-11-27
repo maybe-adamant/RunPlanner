@@ -79,9 +79,13 @@ differ from its label; the NPCs and room objects a player acts on are declared
 with their in-game names. Every subject the room guide can name, and every
 keepsake a Keepsake Rack can equip, also declares its guide icon, or explicitly
 none: a texture of the always-loaded GUI package, the same game art the
-planner shows, with the height of its visible part. A boon, Trial or Hermes
+planner shows, with the height and width of its visible part. A boon, Trial or Hermes
 reward shows its god's icon, and a reward variant drawn with its base item's
-icon declares a one- or two-character mark that tells it apart. The execution
+icon declares a one- or two-character mark that tells it apart. A door that
+shows no reward shows the game's door preview art (the Story mark, the
+post-boss arrows, the Clockwork countdown, the Chaos gate and the Contract
+door), declared the same way, and each Ephyra Hub combat slot declares its
+room's number. The execution
 plan keys an icon by its texture's name, so no two icons share one. One unique
 Room Declaration per `gameName` may be referenced by many authored
 occurrences; the catalog does not allocate spare maps to simulate repetition.
