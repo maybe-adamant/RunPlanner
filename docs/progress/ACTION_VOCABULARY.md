@@ -143,5 +143,6 @@ Settled 2026-11-27:
 | 5 Review    | done  | Fixed: boosted collect in a boosted room, one per-kind verb for live rows, verb-subject codec   |
 |             |       | table, named qualifiers, short-name budget test, unset reroll press                             |
 | 6 Planner   |       | Name both action-phrase queries in `ENGINE_CONSUMERS.md` when the Timeline consumes them        |
-| 7 Game      |       |                                                                                                 |
+| 7 Game      | done  | Revision 7 decoder; verb + short name rows, ASCII divider, door choice row replaces "Next:"     |
+|             |       | footer ("Back to …" kept without a door choice); rows clear on native outcome; name tables gone |
 | 8 Docs      |       |                                                                                                 |
