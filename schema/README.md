@@ -31,6 +31,12 @@ npm run test:schema:migrate
 
 ## History
 
+Revision 104.8 carries the room guide's icons on the published plan: a
+`guideIcons` table lists each icon the plan's guides name, once, as a GUI
+texture and its visible height, and each guide subject that has an icon names
+it by key. Saved plans do not change, so there is no load step; an earlier
+game module refuses the published plan.
+
 Revision 104.7 tells each published room guide row as a verb, its subject
 and qualifiers instead of a per-action description: the subject, and each
 qualifier naming a trait, keepsake or god, carries its keys and, where the
