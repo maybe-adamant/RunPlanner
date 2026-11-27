@@ -298,13 +298,14 @@ end
 
 -- How many times a transaction's trait, Chaos or Pom level screen is rerolled before its pick.
 function guide.screenRerollCount(transaction)
+    -- nil where the offer carries no rerolled screens, so a role falls through to its level screen.
     local function count(offer)
-        return type(offer) == "table" and type(offer.rerolledScreens) == "table" and #offer.rerolledScreens or 0
+        return type(offer) == "table" and type(offer.rerolledScreens) == "table" and #offer.rerolledScreens or nil
     end
     if transaction.kind == "acquisition" then
         local total = 0
         for _, role in ipairs(transaction.roles or {}) do
-            total = total + (role.traitOffer ~= nil and count(role.traitOffer) or count(role.levelResolution))
+            total = total + (count(role.traitOffer) or count(role.levelResolution) or 0)
         end
         return total
     end
