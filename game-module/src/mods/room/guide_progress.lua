@@ -18,6 +18,8 @@ local routeSession = type(import) == "function" and import("mods/route/session.l
 local progress = {}
 
 local SHRINE_SLOTS = { "initial:first", "initial:secondLeft", "initial:secondRight" }
+-- The screen whose panel rerolls the native room counts in `SpentRerolls`, one per press.
+local REROLL_SCREENS = { stygianWell = "WellShop", purgingPool = "SellTraits" }
 local WELL_SLOTS = { "healing", "secondLeft", "secondRight" }
 
 local function travelDeal(row)
@@ -143,6 +145,12 @@ function progress.room(context)
             return challengeSwitch.used(nativeRoom)
         end
         if row.verb == "talkTo" and subject.npcKey == "Eris" then return eris.talked(nativeRoom) end
+        if row.verb == "reroll" and subject.kind == "object" and REROLL_SCREENS[subject.object] ~= nil then
+            -- Roll N is the list the (N - 1)th press shows.
+            local spent = type(nativeRoom.SpentRerolls) == "table"
+                and nativeRoom.SpentRerolls[REROLL_SCREENS[subject.object]] or 0
+            return row.qualifiers.roll ~= nil and spent >= row.qualifiers.roll - 1
+        end
         return false
     end
 end

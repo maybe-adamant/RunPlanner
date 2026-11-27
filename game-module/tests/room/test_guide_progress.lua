@@ -60,6 +60,27 @@ function TestGuideProgress.testASideDoorClearsOnceTheRouteEntersItsSideRoom()
     lu.assertTrue(isDone(doors[1]))
 end
 
+function TestGuideProgress.testAWellOrPoolRerollClearsOnceItsScreenSpentThatManyRerolls()
+    local occurrence = occurrenceOf("fg.execution.json", "golden-f-preboss-shop:postboss")
+    for object, screen in pairs({ stygianWell = "WellShop", purgingPool = "SellTraits" }) do
+        local first = { key = "first", verb = "reroll", qualifiers = { roll = 2 },
+            subject = { kind = "object", object = object, name = object } }
+        local second = { key = "second", verb = "reroll", qualifiers = { roll = 3 },
+            subject = { kind = "object", object = object, name = object } }
+        local nativeRoom = {}
+        local isDone = reader(occurrence, nativeRoom)
+        lu.assertFalse(isDone(first))
+        -- Another screen's reroll is not this one's.
+        nativeRoom.SpentRerolls = { [screen == "WellShop" and "SellTraits" or "WellShop"] = 2 }
+        lu.assertFalse(isDone(first))
+        nativeRoom.SpentRerolls[screen] = 1
+        lu.assertTrue(isDone(first))
+        lu.assertFalse(isDone(second))
+        nativeRoom.SpentRerolls[screen] = 2
+        lu.assertTrue(isDone(second))
+    end
+end
+
 function TestGuideProgress.testTheBossRewardClearsOnceItsDropIsPickedUp()
     local occurrence = occurrenceOf("automatic-boss.execution.json", "golden-f-preboss-shop:boss")
     local drop = rowOf(occurrence, "collect")
