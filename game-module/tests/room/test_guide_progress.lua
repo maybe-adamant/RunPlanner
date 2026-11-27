@@ -213,6 +213,25 @@ function TestGuideProgress.testErisClearsOnceSheIsTalkedTo()
     lu.assertTrue(isDone(talk))
 end
 
+-- No fixture plan goldifies yet; the room exits with one of its three charges left.
+function TestGuideProgress.testGoldifyRowsClearAsTheRoomSpendsTimePieceCharges()
+    local function goldify(key)
+        return { key = key, verb = "goldify", subject = { kind = "reward" }, qualifiers = {} }
+    end
+    local first, second = goldify("first"), goldify("second")
+    local occurrence = {
+        roomGuide = { first, second },
+        diagnostics = { beforeRoomExit = { retainedEffects = { keepsakes = { timePiece = { remainingCharges = 1 } } } } },
+    }
+    local charges = 3
+    local isDone = reader(occurrence, {}, { timePieceCharges = function() return charges end })
+    lu.assertEquals({ isDone(first), isDone(second) }, { false, false })
+    charges = 2
+    lu.assertEquals({ isDone(first), isDone(second) }, { true, false })
+    charges = 1
+    lu.assertEquals({ isDone(first), isDone(second) }, { true, true })
+end
+
 function TestGuideProgress.testNativeOutcomesWaitForTheRoomItself()
     local occurrence = occurrenceOf("fresh-file-fghi.execution.json", "golden-g-intro")
     lu.assertFalse(reader(occurrence, nil)(rowOf(occurrence, "talkTo")))

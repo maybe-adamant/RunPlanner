@@ -84,6 +84,12 @@ local function activeExperimentalHammers(run, expected)
     return result
 end
 
+-- The hero's remaining Time Piece charges; none without the keepsake.
+function conformance.timePieceCharges(run)
+    local trait = findTrait(run, conformanceBindings.keepsakeTraits.timePiece)
+    return type(trait) == "table" and (trait.BoonConversionUses or 0) or 0
+end
+
 function conformance.read(run, gameState, expected)
     expected = expected or {}
     local result = {
@@ -129,10 +135,7 @@ function conformance.read(run, gameState, expected)
     end
     result.experimentalHammers = activeExperimentalHammers(run, expected.experimentalHammers)
     if expected.timePiece ~= nil and not json.isNull(expected.timePiece) then
-        local trait = findTrait(run, conformanceBindings.keepsakeTraits.timePiece)
-        result.timePiece = {
-            remainingCharges = type(trait) == "table" and (trait.BoonConversionUses or 0) or 0,
-        }
+        result.timePiece = { remainingCharges = conformance.timePieceCharges(run) }
     end
     if expected.callingCard ~= nil and not json.isNull(expected.callingCard) then
         local trait = findTrait(run, conformanceBindings.keepsakeTraits.callingCard)
