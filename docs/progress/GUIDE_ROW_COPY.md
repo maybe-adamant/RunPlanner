@@ -68,3 +68,47 @@ Fill **Verdict** with good / bad / maybe and a note.
 
 Rows 8, 17, 18, 20 and 22 do not occur in any test plan; they exist only in
 the code that builds the plan's guide rows.
+
+## Ephyra side-door labels (draft)
+
+Each label is drafted from the room's map: the side door's direction from
+the room's return door, which is where you enter from the hub, in screen
+terms. Combat 06, 11 and 12 are always drawn mirrored, and their labels
+already account for that. The game shows no preview on these doors. When two
+doors in a room share a direction, Near, Mid or Far tells them apart. Rooms
+01, 07, 08, 13, 14, 19 and 21 have no side doors.
+
+The guide would read `Choose <label>`. Fill **Label** only to change the
+draft.
+
+| Room | Guide today | Leads to | Draft | Label |
+|---|---|---|---|---|
+| Combat 02 | Side Door 1 | Sub 01 | Far L | |
+| Combat 02 | Side Door 2 | Sub 03 | Near L | |
+| Combat 03 | Side Door 1 | Sub 04 | Up | |
+| Combat 04 | Side Door 1 | Sub 02 | Far UL | |
+| Combat 04 | Side Door 2 | Sub 06 | Near UL | |
+| Combat 05 | Side Door 1 | Sub 02 | Left | |
+| Combat 05 | Side Door 2 | Sub 07 | Up Left | |
+| Combat 05 | Side Door 3 | Sub 03 | Low Right | |
+| Combat 06 | Side Door 1 | Sub 10 | Up Left | |
+| Combat 06 | Side Door 2 | Sub 05 | Left | |
+| Combat 09 | Side Door 1 | Sub 11 | Near Up | |
+| Combat 09 | Side Door 2 | Sub 08 | Far Up | |
+| Combat 09 | Side Door 3 | Sub 14 | Up Right | |
+| Combat 10 | Side Door 1 | Sub 05 | Up Right | |
+| Combat 10 | Side Door 2 | Sub 09 | Right | |
+| Combat 11 | Side Door 1 | Sub 01 | Left | |
+| Combat 12 | Side Door 1 | Sub 09 | Near UL | |
+| Combat 12 | Side Door 2 | Sub 10 | Mid UL | |
+| Combat 12 | Side Door 3 | Sub 07 | Far UL | |
+| Combat 15 | Side Door 1 | Sub 03 | Up | |
+| Combat 16 | Side Door 1 | Sub 04 | Up Right | |
+| Combat 17 | Side Door 1 | Sub 11 | Up Left | |
+| Combat 18 | Side Door 1 | Sub 12 | Up Right | |
+| Combat 20 | Side Door 1 | Sub 06 | Up | |
+| Combat 22 | Side Door 1 | Sub 14 | Up Left | |
+| Combat 22 | Side Door 2 | Sub 02 | Up Right | |
+| Combat 23 | Side Door 1 | Sub 12 | Near UR | |
+| Combat 23 | Side Door 2 | Sub 13 | Far UR | |
+| Combat 23 | Side Door 3 | Sub 15 | Right | |
