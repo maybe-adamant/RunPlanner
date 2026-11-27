@@ -85,8 +85,23 @@ end
 
 TestRuntimeComposition = {}
 
+-- Production modules resolve the global import when they load or attach, so a
+-- witness that fails with a stub import installed must not leak it onward.
+local SWAPPED_GLOBALS = {
+    "import", "rom", "CurrentRun", "CurrentHubRoom", "SessionMapState", "ActiveEnemies", "Kill", "CheckMoneyDrop",
+}
+local priorGlobals
+
+function TestRuntimeComposition.setUp()
+    priorGlobals = {}
+    for _, name in ipairs(SWAPPED_GLOBALS) do priorGlobals[name] = rawget(_G, name) end
+end
+
+function TestRuntimeComposition.tearDown()
+    for _, name in ipairs(SWAPPED_GLOBALS) do rawset(_G, name, priorGlobals[name]) end
+end
+
 function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionWithoutMutatingExecution()
-    local priorImport, priorRom = _G.import, _G.rom
     local transaction = { owner = "guide-owner", kind = "fountainUse" }
     local occurrence = {
         id = "guide-room", gameName = "F_Combat01", overview = {},
@@ -141,11 +156,9 @@ function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionW
     callbacks.interval(nil, overlayRuntime, overlay)
     lu.assertEquals(tables.rows, {})
     lu.assertTrue(roomSession.isCompleted(active, "guide-owner"))
-    _G.import, _G.rom = priorImport, priorRom
 end
 
 function TestRuntimeComposition.testARestoredMainRoomShowsTheSideDoorsItHasYetToChoose()
-    local priorImport, priorRom = _G.import, _G.rom
     local plan = assert(protocol.decode(fixtures.decode("surface-n.execution.json")))
     local route = assert(routeSession.newAt(plan, 3))
     local state = { state = "synchronized", reason = "ready", plan = plan, route = route,
@@ -167,11 +180,9 @@ function TestRuntimeComposition.testARestoredMainRoomShowsTheSideDoorsItHasYetTo
     lu.assertEquals(projection.rows, {})
     lu.assertEquals(projection.footer, "{#RP_VerbPath}Go{#Prev} to Hub")
     lu.assertIs(runtime.roomGuideInspection().icons, plan.guideIcons)
-    _G.import, _G.rom = priorImport, priorRom
 end
 
 function TestRuntimeComposition.testFirstMismatchLogIncludesFullInventoryAndOccurrenceDiagnostics()
-    local priorImport, priorRom = _G.import, _G.rom
     local logs = {}
     local state = {
         state = "desynchronized", reason = "first-mismatch",
@@ -236,11 +247,9 @@ function TestRuntimeComposition.testFirstMismatchLogIncludesFullInventoryAndOccu
     lu.assertStrContains(logs[1], "run-state")
     lu.assertStrContains(logs[1], "damageBonus=1.2000000000000002")
     lu.assertStrContains(logs[2], "diagnostic occurrence=one run-state {")
-    _G.import, _G.rom = priorImport, priorRom
 end
 
 function TestRuntimeComposition.testFaultLogIncludesBindingContextAndEachStackLineOnce()
-    local priorImport, priorRom = _G.import, _G.rom
     local logs = {}
     local state = {
         state = "faulted", reason = "executor-fault",
@@ -283,7 +292,6 @@ function TestRuntimeComposition.testFaultLogIncludesBindingContextAndEachStackLi
     local ok, errorValue = pcall(function()
         freshImport("mods/runtime/composition.lua").bind("/tmp/run-planner-test").attach({ isEnabled = function() return true end })
     end)
-    _G.import, _G.rom = priorImport, priorRom
 
     lu.assertTrue(ok, errorValue)
     lu.assertEquals(#logs, 3)
@@ -297,7 +305,6 @@ function TestRuntimeComposition.testFaultLogIncludesBindingContextAndEachStackLi
 end
 
 function TestRuntimeComposition.testFieldsDiagnosticLogsItsCompletedSnapshotWithoutMismatch()
-    local priorImport, priorRom = _G.import, _G.rom
     local logs = {}
     local state = {
         state = "synchronized", reason = "ready",
@@ -368,11 +375,9 @@ function TestRuntimeComposition.testFieldsDiagnosticLogsItsCompletedSnapshotWith
     lu.assertStrContains(logs[1], "cage1:11:Boon/DemeterUpgrade")
     lu.assertStrContains(logs[1], "101:FieldsRewardCage#11")
     lu.assertStrContains(logs[1], "201:MaxHealthDrop#21=MaxHealthDrop/nil#21")
-    _G.import, _G.rom = priorImport, priorRom
 end
 
 function TestRuntimeComposition.testAdmittedSessionAndEveryDiagnosticAreLoggedOnce()
-    local priorImport, priorRom = _G.import, _G.rom
     local logs = {}
     local state = {
         state = "synchronized", reason = "ready", planSlot = 2,
@@ -420,7 +425,6 @@ function TestRuntimeComposition.testAdmittedSessionAndEveryDiagnosticAreLoggedOn
     local ok, errorValue = pcall(function()
         freshImport("mods/runtime/composition.lua").bind("/tmp/run-planner-test", "1.2.3").attach({ isEnabled = function() return true end })
     end)
-    _G.import, _G.rom = priorImport, priorRom
 
     lu.assertTrue(ok, errorValue)
     lu.assertEquals(#logs, 4)
@@ -434,7 +438,6 @@ function TestRuntimeComposition.testAdmittedSessionAndEveryDiagnosticAreLoggedOn
 end
 
 function TestRuntimeComposition.testAcquisitionCompositionSharesOneSeaStarAcrossEveryCarrier()
-    local priorImport = _G.import
     local module, _, callbacks = capture()
     local carrierActions = {}
     local carrierPaths = {
@@ -491,11 +494,9 @@ function TestRuntimeComposition.testAcquisitionCompositionSharesOneSeaStarAcross
         lu.assertNil(mismatch, path)
     end
 
-    _G.import = priorImport
 end
 
 function TestRuntimeComposition.testRuntimeCompositionSharesOneHexTreeAcrossLoadoutAndSpellAcquisition()
-    local priorImport = _G.import
     local module, _, callbacks = capture()
     module.cache = { define = function()
         error("executor runtime state must not register a save-backed cache")
@@ -548,7 +549,6 @@ function TestRuntimeComposition.testRuntimeCompositionSharesOneHexTreeAcrossLoad
         return { attach = function() return {} end }
     end
     _G.import = freshImport
-    local priorRom = _G.rom
     _G.rom = { path = {} }
 
     local runtime = assert(loadfile("src/mods/runtime/composition.lua"))().bind("/tmp/run-planner-test")
@@ -569,11 +569,9 @@ function TestRuntimeComposition.testRuntimeCompositionSharesOneHexTreeAcrossLoad
     lu.assertEquals(acquired, "acquired-tree")
     lu.assertEquals(mismatches, {})
 
-    _G.import, _G.rom = priorImport, priorRom
 end
 
 function TestRuntimeComposition.testCompositionPassesRouteAndRoomAuthoritiesToHooks()
-    local priorImport, priorRom = _G.import, _G.rom
     local route, room, conformance = {}, {}, {}
     local frozen, preview = {}, {}
     local state = {
@@ -659,11 +657,9 @@ function TestRuntimeComposition.testCompositionPassesRouteAndRoomAuthoritiesToHo
     lu.assertTrue(rawequal(attached.route, route))
     lu.assertTrue(rawequal(attached.room, room))
 
-    _G.import, _G.rom = priorImport, priorRom
 end
 
 function TestRuntimeComposition.testAdmissionReadsTheActiveSlotFileEachTime()
-    local priorImport, priorRom = _G.import, _G.rom
     local root = os.tmpname()
     os.remove(root)
     assert(lfs.mkdir(root))
@@ -712,7 +708,6 @@ function TestRuntimeComposition.testAdmissionReadsTheActiveSlotFileEachTime()
 
     os.remove(path)
     lfs.rmdir(root)
-    _G.import, _G.rom = priorImport, priorRom
 end
 
 function TestRuntimeComposition.testRuntimeCompositionInstallsSupportedHookGroups()
