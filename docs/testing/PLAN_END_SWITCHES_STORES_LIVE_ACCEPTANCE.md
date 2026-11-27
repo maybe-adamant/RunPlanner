@@ -27,8 +27,8 @@ taken with a hit), and Elite with a pinned elite and attributes.
 
 - [ ] Each planned host room spawns its switch as the planned variant; rooms
       without a planned switch spawn none, and no `feature` mismatch appears.
-- [ ] The room guide shows the switch row with its outcome (for example
-      `Switch: clear unhit`).
+- [ ] The room guide shows the switch row by its name, without its outcome
+      (for example `Use Unseen Sigil`), and clears it once the switch is used.
 - [ ] A composed Time or Perfect Clear encounter spawns its planned roster
       when pressed; an Elite switch fields the pinned elite with its planned
       attributes.

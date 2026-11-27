@@ -14,7 +14,7 @@ and neither pressed, and the remaining combat rooms with no locks.
       the first door always opens, the planned doors show the lock, and no
       other door locks, even in G_Combat05 (0.80 room chance).
 - [ ] A room planned with a challenge switch and no locks never shows a lock.
-- [ ] The room guide shows `Unlock door N` for each planned press.
+- [ ] The room guide shows `Unlock Door N` for each planned press.
 - [ ] Pressing a planned locked door starts its fight with the planned roster
       (or a native roster when uncustomized); the fight cannot be left, drops
       gold and no reward, and the door then shows its reward and opens to a
