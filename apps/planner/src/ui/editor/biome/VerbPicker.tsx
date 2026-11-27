@@ -1672,6 +1672,8 @@ export function VerbPicker({
     };
   }, [step, field, held]);
   // Draws the decision as its row while it is filled; the row goes when the picker closes.
+  // A layout effect: drawn in the pick's own commit, the row never re-anchors the open
+  // picker from inside a resize observation (a "ResizeObserver loop" error otherwise).
   const published = useRef(false);
   useLayoutEffect(() => {
     if (publish === undefined) return;
