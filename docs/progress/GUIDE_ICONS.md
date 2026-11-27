@@ -66,6 +66,12 @@ cannot say, and an outcome appears only when no row of its own carries it.
   `Finish`, `Quit`, `Fail` or `Hitless`.
 - **Keepsake Rack:** `Equip [keepsake]`. The keepsake is the row's
   information, so this needs a keepsake icon family on the plan.
+- **Forfeit Onion:** inside the room, a reward Forfeit replaced is collected or
+  goldified as the Red Onion (`Collect [Onion]`, `Goldify [Onion]`); its door
+  and wheel rows keep the boon. Checked in game.
+- **Goldify:** a row clears when its own pickup is goldified. The plan names the
+  pickup; the module records goldified pickups through the game's goldify
+  presentation. Checked in game.
 - **Fountain:** `Use Fountain`. The Phial trait is an automatic outcome and is
   not shown.
 - **Doors (settled):** `Go [identity] [reward icons]`. Doors use the verb
