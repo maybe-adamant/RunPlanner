@@ -21,7 +21,8 @@ local VERB_SUBJECTS = {
     talkTo = { kinds = { npc = true } },
     use = { kinds = { object = true }, objects = { fountain = true, keepsakeRack = true, challengeSwitch = true } },
     unlock = { kinds = { door = true, reward = true } },
-    reroll = { kinds = { reward = true, object = true }, objects = { stygianWell = true, purgingPool = true } },
+    -- A screen reroll names its screen's reward, or the NPC whose offer it is.
+    reroll = { kinds = { reward = true, object = true, npc = true }, objects = { stygianWell = true, purgingPool = true } },
     choose = { kinds = { door = true, reward = true } },
     goldify = { kinds = { reward = true, shopItem = true } },
     transform = { kinds = { reward = true } },
@@ -82,33 +83,41 @@ local function subject(value, doors, label)
         return row
     end
     if kind == "door" then
+        local row, rowError
         if record.additional ~= nil then
-            local row, rowError = p.exact(record, { "kind", "additional" }, {}, label)
+            row, rowError = p.exact(record, { "kind", "additional" }, { "icon" }, label)
             if not row then return nil, rowError end
             if row.additional ~= "chaos" and row.additional ~= "zagreusContract" then
                 return p.fail(label .. ".additional is unsupported")
             end
-            return row
-        end
-        if record.hubSlotKey ~= nil then
-            local row, rowError = p.exact(record, { "kind", "hubSlotKey" }, {}, label)
+        elseif record.hubSlotKey ~= nil then
+            row, rowError = p.exact(record, { "kind", "hubSlotKey" }, { "roomNumber", "miniboss", "icon" }, label)
             if not row then return nil, rowError end
             if not p.str(row.hubSlotKey, label .. ".hubSlotKey") or not doors.hubSlotKeys[row.hubSlotKey] then
                 return p.fail(label .. ".hubSlotKey must name a Hub slot")
             end
-            return row
-        end
-        if record.localSlotKey ~= nil then
-            local row, rowError = p.exact(record, { "kind", "localSlotKey" }, {}, label)
+            if row.roomNumber ~= nil and not p.int(row.roomNumber, label .. ".roomNumber", 1) then
+                return p.fail(label .. ".roomNumber must be a positive integer")
+            end
+            if row.miniboss ~= nil and row.miniboss ~= true then return p.fail(label .. ".miniboss must be true") end
+            if row.roomNumber ~= nil and row.miniboss ~= nil then
+                return p.fail(label .. " names a combat room's number or a miniboss room, not both")
+            end
+        elseif record.localSlotKey ~= nil then
+            row, rowError = p.exact(record, { "kind", "localSlotKey" }, { "icon" }, label)
             if not row then return nil, rowError end
             if not p.str(row.localSlotKey, label .. ".localSlotKey") or not doors.localSlotKeys[row.localSlotKey] then
                 return p.fail(label .. ".localSlotKey must name a generated side slot")
             end
-            return row
+        else
+            row, rowError = p.exact(record, { "kind", "index" }, { "icon" }, label)
+            if not row then return nil, rowError end
+            if not p.int(row.index, label .. ".index", 1) then return p.fail(label .. ".index must be an integer") end
         end
-        local row, rowError = p.exact(record, { "kind", "index" }, {}, label)
-        if not row then return nil, rowError end
-        if not p.int(row.index, label .. ".index", 1) then return p.fail(label .. ".index must be an integer") end
+        -- A door's preview art where it shows no reward, or a Chaos gate's or Contract door's own.
+        if row.icon ~= nil and not iconKey(row.icon, label .. ".icon") then
+            return p.fail(label .. ".icon must be an identifier")
+        end
         return row
     end
     return p.fail(label .. ".kind is unsupported")
@@ -287,6 +296,70 @@ function guide.rows(value, transactionOwners, doors, label)
     return rows
 end
 
+-- How many times a transaction's trait, Chaos or Pom level screen is rerolled before its pick.
+function guide.screenRerollCount(transaction)
+    local function count(offer)
+        return type(offer) == "table" and type(offer.rerolledScreens) == "table" and #offer.rerolledScreens or 0
+    end
+    if transaction.kind == "acquisition" then
+        local total = 0
+        for _, role in ipairs(transaction.roles or {}) do
+            total = total + (role.traitOffer ~= nil and count(role.traitOffer) or count(role.levelResolution))
+        end
+        return total
+    end
+    local resolution = transaction.kind == "encounterInteraction" and transaction.resolution or nil
+    return resolution ~= nil and resolution.kind == "traitOffer" and count(resolution.offer) or 0
+end
+
+-- Whether `reroll` names screen `roll` of the row keyed `rowKey`: its key is
+-- `["rerollScreen", rowKey, roll]`.
+local function rerollsScreenOf(reroll, rowKey, roll)
+    local ok, key = pcall(p.json.decode, reroll.key)
+    return ok and type(key) == "table" and key[1] == "rerollScreen" and key[2] == rowKey and key[3] == roll
+        and #key == 3
+end
+
+local function sameSubject(left, right)
+    for field, value in pairs(left) do if right[field] ~= value then return false end end
+    for field, value in pairs(right) do if left[field] ~= value then return false end end
+    return true
+end
+
+-- A room's guide gives each transaction rerolled k times exactly k reroll rows
+-- joined to it, rolls 2 to k + 1 in order, immediately before its own row.
+function guide.checkScreenRerolls(rows, transactionsByOwner, label)
+    local pending = {}
+    for index, row in ipairs(rows) do
+        local owner = row.transactionOwner
+        if row.verb == "reroll" and owner ~= nil then
+            if #pending > 0 and pending[1].transactionOwner ~= owner then
+                return p.fail(label .. "[" .. index .. "] rerolls another transaction's screen")
+            end
+            local roll = row.qualifiers.roll
+            local extra = next(row.qualifiers, next(row.qualifiers))
+            if roll ~= #pending + 2 or extra ~= nil then
+                return p.fail(label .. "[" .. index .. "] screen reroll must show the next screen and nothing else")
+            end
+            pending[#pending + 1] = row
+        else
+            local count = owner ~= nil and guide.screenRerollCount(transactionsByOwner[owner]) or 0
+            if #pending ~= count then
+                return p.fail(label .. "[" .. index .. "] must follow one reroll row per rerolled screen")
+            end
+            for _, reroll in ipairs(pending) do
+                if reroll.transactionOwner ~= owner or not rerollsScreenOf(reroll, row.key, reroll.qualifiers.roll)
+                    or not sameSubject(reroll.subject, row.subject) then
+                    return p.fail(label .. "[" .. index .. "] must follow one reroll row per rerolled screen")
+                end
+            end
+            pending = {}
+        end
+    end
+    if #pending > 0 then return p.fail(label .. " ends with a screen reroll") end
+    return true
+end
+
 -- At most the plan's icon table holds; the catalog declares fewer textures.
 local MAX_ICONS = 512
 
@@ -297,7 +370,7 @@ local function texturePath(value)
 end
 
 -- The plan's icon table: each icon its guide subjects name, once, by key: a GUI
--- package texture path and the height of its visible part.
+-- package texture path and the height and width of its visible part.
 function guide.icons(value, label)
     local record, recordError = p.obj(value, label)
     if not record then return nil, recordError end
@@ -307,13 +380,16 @@ function guide.icons(value, label)
         if count > MAX_ICONS then return p.fail(label .. " must hold at most " .. MAX_ICONS .. " icons") end
         if not iconKey(key, label .. " key") then return p.fail(label .. " key must be an identifier") end
         local iconLabel = label .. "." .. key
-        local row, rowError = p.exact(icon, { "texture", "visibleHeight" }, {}, iconLabel)
+        local row, rowError = p.exact(icon, { "texture", "visibleHeight", "visibleWidth" }, {}, iconLabel)
         if not row then return nil, rowError end
         if not p.str(row.texture, iconLabel .. ".texture") or not texturePath(row.texture) then
             return p.fail(iconLabel .. ".texture must be a GUI texture path")
         end
         if not p.int(row.visibleHeight, iconLabel .. ".visibleHeight", 1) then
             return p.fail(iconLabel .. ".visibleHeight must be a positive integer")
+        end
+        if not p.int(row.visibleWidth, iconLabel .. ".visibleWidth", 1) then
+            return p.fail(iconLabel .. ".visibleWidth must be a positive integer")
         end
     end
     return record

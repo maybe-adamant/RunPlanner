@@ -239,21 +239,38 @@
   "guideIcons": {
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90
+      "visibleHeight": 90,
+      "visibleWidth": 82
     },
     "AresIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032",
-      "visibleHeight": 84
+      "visibleHeight": 84,
+      "visibleWidth": 57
     },
     "DreamPoints0005": {
       "texture": "Items\\Resources\\Other\\DreamPoints\\DreamPoints0005",
-      "visibleHeight": 102
+      "visibleHeight": 102,
+      "visibleWidth": 85
     },
-    "HealthItem01": { "texture": "Items\\Loot\\HealthItem01", "visibleHeight": 119 },
-    "Shop": { "texture": "Items\\Loot\\PreviewOnly\\Shop", "visibleHeight": 214 },
+    "HealthItem01": {
+      "texture": "Items\\Loot\\HealthItem01",
+      "visibleHeight": 119,
+      "visibleWidth": 133
+    },
+    "PostBossUp": {
+      "texture": "Items\\Loot\\PreviewOnly\\PostBossUp",
+      "visibleHeight": 365,
+      "visibleWidth": 218
+    },
+    "Shop": {
+      "texture": "Items\\Loot\\PreviewOnly\\Shop",
+      "visibleHeight": 214,
+      "visibleWidth": 148
+    },
     "WeaponUpgrade_Preview": {
       "texture": "Items\\Loot\\WeaponUpgrade_Preview",
-      "visibleHeight": 170
+      "visibleHeight": 170,
+      "visibleWidth": 173
     }
   },
   "occurrences": [
@@ -605,7 +622,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
           "qualifiers": {}
         }
       ],
@@ -877,7 +894,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
           "qualifiers": {}
         }
       ],
@@ -1035,7 +1052,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
           "qualifiers": {}
         }
       ],
@@ -1669,5 +1686,5 @@
       }
     }
   ],
-  "planFingerprint": "ac447726"
+  "planFingerprint": "8fa60c7f"
 }

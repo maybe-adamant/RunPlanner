@@ -199,21 +199,29 @@
   "guideIcons": {
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90
+      "visibleHeight": 90,
+      "visibleWidth": 82
     },
     "AresIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032",
-      "visibleHeight": 84
+      "visibleHeight": 84,
+      "visibleWidth": 57
     },
     "HermesIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HermesIconSpin\\HermesIconSpin0032",
-      "visibleHeight": 70
+      "visibleHeight": 70,
+      "visibleWidth": 61
     },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
-      "visibleHeight": 178
+      "visibleHeight": 178,
+      "visibleWidth": 175
     },
-    "MaxManaDrop": { "texture": "Items\\Loot\\MaxManaDrop", "visibleHeight": 200 }
+    "MaxManaDrop": {
+      "texture": "Items\\Loot\\MaxManaDrop",
+      "visibleHeight": 200,
+      "visibleWidth": 159
+    }
   },
   "occurrences": [
     {
@@ -931,7 +939,7 @@
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",1]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "combat05" },
+              "subject": { "kind": "door", "hubSlotKey": "combat05", "roomNumber": 5 },
               "qualifiers": {
                 "rewards": [
                   {
@@ -1853,5 +1861,5 @@
       }
     }
   ],
-  "planFingerprint": "89f90c67"
+  "planFingerprint": "72859ae6"
 }

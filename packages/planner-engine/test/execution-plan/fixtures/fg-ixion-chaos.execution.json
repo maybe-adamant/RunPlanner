@@ -399,43 +399,88 @@
   "guideIcons": {
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90
+      "visibleHeight": 90,
+      "visibleWidth": 82
+    },
+    "ChaosGate": {
+      "texture": "Items\\Loot\\PreviewOnly\\ChaosGate",
+      "visibleHeight": 206,
+      "visibleWidth": 230
     },
     "ChaosIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ChaosIconSpin\\ChaosIconSpin0032",
-      "visibleHeight": 76
+      "visibleHeight": 76,
+      "visibleWidth": 70
     },
     "HeraIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HeraIconSpin\\HeraIconSpin0032",
-      "visibleHeight": 77
+      "visibleHeight": 77,
+      "visibleWidth": 65
     },
     "HermesIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HermesIconSpin\\HermesIconSpin0032",
-      "visibleHeight": 70
+      "visibleHeight": 70,
+      "visibleWidth": 61
     },
     "HestiaIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HestiaIconSpin\\HestiaIconSpin0032",
-      "visibleHeight": 83
+      "visibleHeight": 83,
+      "visibleWidth": 54
     },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
-      "visibleHeight": 178
+      "visibleHeight": 178,
+      "visibleWidth": 175
     },
-    "MaxManaDrop": { "texture": "Items\\Loot\\MaxManaDrop", "visibleHeight": 200 },
+    "MaxManaDrop": {
+      "texture": "Items\\Loot\\MaxManaDrop",
+      "visibleHeight": 200,
+      "visibleWidth": 159
+    },
     "MetaCardPointsCommon": {
       "texture": "Items\\Resources\\Common\\MetaCardPointsCommon",
-      "visibleHeight": 162
+      "visibleHeight": 162,
+      "visibleWidth": 161
     },
-    "MetaCurrency": { "texture": "Items\\Resources\\Common\\MetaCurrency", "visibleHeight": 170 },
-    "MixerFBoss": { "texture": "Items\\Resources\\Boss\\MixerFBoss", "visibleHeight": 193 },
-    "MixerGBoss": { "texture": "Items\\Resources\\Boss\\MixerGBoss", "visibleHeight": 218 },
-    "MoneyDrop_Preview": { "texture": "Items\\Loot\\MoneyDrop_Preview", "visibleHeight": 200 },
-    "Shop": { "texture": "Items\\Loot\\PreviewOnly\\Shop", "visibleHeight": 214 },
-    "Shop_43": { "texture": "GUI\\Screens\\ShopIcons\\Shop_43", "visibleHeight": 133 },
-    "StackUpgrade": { "texture": "Items\\Loot\\StackUpgrade", "visibleHeight": 130 },
+    "MetaCurrency": {
+      "texture": "Items\\Resources\\Common\\MetaCurrency",
+      "visibleHeight": 170,
+      "visibleWidth": 176
+    },
+    "MixerFBoss": {
+      "texture": "Items\\Resources\\Boss\\MixerFBoss",
+      "visibleHeight": 193,
+      "visibleWidth": 146
+    },
+    "MixerGBoss": {
+      "texture": "Items\\Resources\\Boss\\MixerGBoss",
+      "visibleHeight": 218,
+      "visibleWidth": 200
+    },
+    "MoneyDrop_Preview": {
+      "texture": "Items\\Loot\\MoneyDrop_Preview",
+      "visibleHeight": 200,
+      "visibleWidth": 159
+    },
+    "Shop": {
+      "texture": "Items\\Loot\\PreviewOnly\\Shop",
+      "visibleHeight": 214,
+      "visibleWidth": 148
+    },
+    "Shop_43": {
+      "texture": "GUI\\Screens\\ShopIcons\\Shop_43",
+      "visibleHeight": 133,
+      "visibleWidth": 130
+    },
+    "StackUpgrade": {
+      "texture": "Items\\Loot\\StackUpgrade",
+      "visibleHeight": 130,
+      "visibleWidth": 118
+    },
     "ZeusIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
-      "visibleHeight": 81
+      "visibleHeight": 81,
+      "visibleWidth": 46
     }
   },
   "occurrences": [
@@ -3260,7 +3305,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "additional": "chaos" },
+          "subject": { "kind": "door", "additional": "chaos", "icon": "ChaosGate" },
           "qualifiers": {}
         }
       ],
@@ -5164,5 +5209,5 @@
       }
     }
   ],
-  "planFingerprint": "73d88228"
+  "planFingerprint": "5bc31cb0"
 }

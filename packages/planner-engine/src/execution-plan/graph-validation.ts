@@ -7,6 +7,7 @@ import {
   type ExecutionOccurrence,
   type ExecutionResourcePolicy,
   type ExecutionStartState,
+  type ExecutionTimelineTransaction,
 } from './model';
 
 export interface ExecutionGraphDocument {
@@ -59,6 +60,73 @@ function validateGuideIcons(
   }
   for (const key of Object.keys(graph.guideIcons))
     if (!named.has(key)) invalid(`guideIcons.${key} is named by no guide subject`);
+}
+
+/** How many times a transaction's trait, Chaos or Pom level screen is rerolled before its pick. */
+export function executionScreenRerollCount(transaction: ExecutionTimelineTransaction): number {
+  if (transaction.kind === 'acquisition')
+    return transaction.roles.reduce(
+      (count, role) =>
+        count +
+        (role.traitOffer?.rerolledScreens?.length ??
+          role.levelResolution?.rerolledScreens?.length ??
+          0),
+      0,
+    );
+  if (transaction.kind === 'encounterInteraction' && transaction.resolution?.kind === 'traitOffer')
+    return transaction.resolution.offer.rerolledScreens?.length ?? 0;
+  return 0;
+}
+
+/** The key of the screen reroll row that shows screen `roll` of the row keyed `rowKey`. */
+export function executionScreenRerollKey(rowKey: string, roll: number): string {
+  return JSON.stringify(['rerollScreen', rowKey, roll]);
+}
+
+/**
+ * A room's guide gives each transaction rerolled k times exactly k reroll
+ * rows joined to it, rolls 2 to k + 1 in order and keyed by its own row,
+ * immediately before that row; no other row rerolls a transaction.
+ */
+function validateScreenRerolls(
+  occurrence: ExecutionOccurrence,
+  invalid: (detail: string) => never,
+): void {
+  const transactions = new Map(
+    occurrence.timeline.transactions.map((transaction) => [transaction.owner, transaction]),
+  );
+  const rows = occurrence.roomGuide;
+  let pending: ExecutionGuideRow[] = [];
+  for (const row of rows) {
+    const owner = row.transactionOwner;
+    if (row.verb === 'reroll' && owner !== undefined) {
+      if (pending.length > 0 && pending[0]!.transactionOwner !== owner)
+        invalid(
+          `${occurrence.id} screen rerolls of ${pending[0]!.transactionOwner} are not before its row`,
+        );
+      if (row.qualifiers.roll !== pending.length + 2 || Object.keys(row.qualifiers).length !== 1)
+        invalid(
+          `${occurrence.id} screen reroll ${row.key} must show the next screen and nothing else`,
+        );
+      pending.push(row);
+      continue;
+    }
+    const count = owner === undefined ? 0 : executionScreenRerollCount(transactions.get(owner)!);
+    if (
+      pending.length !== count ||
+      pending.some(
+        (reroll) =>
+          reroll.transactionOwner !== owner ||
+          reroll.key !== executionScreenRerollKey(row.key, reroll.qualifiers.roll!) ||
+          JSON.stringify(reroll.subject) !== JSON.stringify(row.subject),
+      )
+    )
+      invalid(
+        `${occurrence.id} guide row ${row.key} must follow one reroll row per rerolled screen`,
+      );
+    pending = [];
+  }
+  if (pending.length > 0) invalid(`${occurrence.id} guide ends with a screen reroll`);
 }
 
 /** A reward variant's mark is one or two printable ASCII characters. */
@@ -131,6 +199,7 @@ export function validateExecutionGraph(
   if (occurrences.size !== graph.occurrences.length) invalid('occurrences must have unique IDs');
   validateGuideIcons(graph, invalid);
   validateGuideMarks(graph, invalid);
+  for (const occurrence of graph.occurrences) validateScreenRerolls(occurrence, invalid);
 
   const selected = new Set(graph.selectedOccurrenceIds);
   if (selected.size !== graph.selectedOccurrenceIds.length)

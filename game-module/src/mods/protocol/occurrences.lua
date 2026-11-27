@@ -263,6 +263,8 @@ local function roomGuide(value, transactionsByOwner, roomOverview, label)
     local requiredReward = roomOverview.requiredReward
     local rows, rowsError = guide.rows(value, transactionsByOwner, { localSlotKeys = localSlotKeys }, label)
     if not rows then return nil, rowsError end
+    local _, rerollsError = guide.checkScreenRerolls(rows, transactionsByOwner, label)
+    if rerollsError then return nil, rerollsError end
     for index, row in ipairs(rows) do
         if row.subject.kind == "requiredDrop"
             and (requiredReward == nil or row.subject.dropKey ~= requiredReward.consumableKey) then

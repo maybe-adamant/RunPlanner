@@ -239,23 +239,49 @@
   "guideIcons": {
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90
+      "visibleHeight": 90,
+      "visibleWidth": 82
     },
     "AresIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032",
-      "visibleHeight": 84
+      "visibleHeight": 84,
+      "visibleWidth": 57
     },
     "DreamPoints0005": {
       "texture": "Items\\Resources\\Other\\DreamPoints\\DreamPoints0005",
-      "visibleHeight": 102
+      "visibleHeight": 102,
+      "visibleWidth": 85
     },
-    "GemPoints": { "texture": "Items\\Resources\\Other\\GemPoints", "visibleHeight": 176 },
+    "GemPoints": {
+      "texture": "Items\\Resources\\Other\\GemPoints",
+      "visibleHeight": 176,
+      "visibleWidth": 172
+    },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
-      "visibleHeight": 178
+      "visibleHeight": 178,
+      "visibleWidth": 175
     },
-    "MetaCurrency": { "texture": "Items\\Resources\\Common\\MetaCurrency", "visibleHeight": 170 },
-    "Shop": { "texture": "Items\\Loot\\PreviewOnly\\Shop", "visibleHeight": 214 }
+    "MetaCurrency": {
+      "texture": "Items\\Resources\\Common\\MetaCurrency",
+      "visibleHeight": 170,
+      "visibleWidth": 176
+    },
+    "PostBossAhead": {
+      "texture": "Items\\Loot\\PreviewOnly\\PostBossAhead",
+      "visibleHeight": 183,
+      "visibleWidth": 301
+    },
+    "Shop": {
+      "texture": "Items\\Loot\\PreviewOnly\\Shop",
+      "visibleHeight": 214,
+      "visibleWidth": 148
+    },
+    "ZagContract": {
+      "texture": "GUI\\Icons\\ZagContract",
+      "visibleHeight": 372,
+      "visibleWidth": 273
+    }
   },
   "occurrences": [
     {
@@ -346,7 +372,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossAhead" },
           "qualifiers": {}
         }
       ],
@@ -699,7 +725,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossAhead" },
           "qualifiers": {}
         }
       ],
@@ -1212,7 +1238,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "additional": "zagreusContract" },
+          "subject": { "kind": "door", "additional": "zagreusContract", "icon": "ZagContract" },
           "qualifiers": {}
         }
       ],
@@ -1700,5 +1726,5 @@
       }
     }
   ],
-  "planFingerprint": "bf2892fe"
+  "planFingerprint": "28197ed8"
 }

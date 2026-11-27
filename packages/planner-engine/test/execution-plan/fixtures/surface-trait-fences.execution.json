@@ -399,42 +399,98 @@
   "guideIcons": {
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90
+      "visibleHeight": 90,
+      "visibleWidth": 82
     },
     "AresIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032",
-      "visibleHeight": 84
+      "visibleHeight": 84,
+      "visibleWidth": 57
     },
     "Circe": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Circe",
-      "visibleHeight": 71
+      "visibleHeight": 71,
+      "visibleWidth": 69
     },
-    "EssenceEarth": { "texture": "Items\\Loot\\EssenceEarth", "visibleHeight": 76 },
+    "EssenceEarth": {
+      "texture": "Items\\Loot\\EssenceEarth",
+      "visibleHeight": 76,
+      "visibleWidth": 82
+    },
     "HephaestusIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HephaestusIconSpin\\HephaestusIconSpin0032",
-      "visibleHeight": 71
+      "visibleHeight": 71,
+      "visibleWidth": 80
     },
     "HermesIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HermesIconSpin\\HermesIconSpin0032",
-      "visibleHeight": 70
+      "visibleHeight": 70,
+      "visibleWidth": 61
     },
-    "Keepsake_32": { "texture": "GUI\\Screens\\AwardMenu\\Keepsake_32", "visibleHeight": 145 },
+    "Keepsake_32": {
+      "texture": "GUI\\Screens\\AwardMenu\\Keepsake_32",
+      "visibleHeight": 145,
+      "visibleWidth": 145
+    },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
-      "visibleHeight": 178
+      "visibleHeight": 178,
+      "visibleWidth": 175
     },
-    "MaxManaDrop": { "texture": "Items\\Loot\\MaxManaDrop", "visibleHeight": 200 },
-    "MetaCurrency": { "texture": "Items\\Resources\\Common\\MetaCurrency", "visibleHeight": 170 },
-    "MixerNBoss": { "texture": "Items\\Resources\\Boss\\MixerNBoss", "visibleHeight": 197 },
-    "MixerOBoss": { "texture": "Items\\Resources\\Boss\\MixerOBoss", "visibleHeight": 196 },
-    "MoneyDrop_Preview": { "texture": "Items\\Loot\\MoneyDrop_Preview", "visibleHeight": 200 },
-    "Shop": { "texture": "Items\\Loot\\PreviewOnly\\Shop", "visibleHeight": 214 },
-    "SpellDrop_Preview": { "texture": "Items\\Loot\\SpellDrop_Preview", "visibleHeight": 81 },
-    "StackUpgrade": { "texture": "Items\\Loot\\StackUpgrade", "visibleHeight": 130 },
-    "Story": { "texture": "Items\\Loot\\PreviewOnly\\Story", "visibleHeight": 150 },
+    "MaxManaDrop": {
+      "texture": "Items\\Loot\\MaxManaDrop",
+      "visibleHeight": 200,
+      "visibleWidth": 159
+    },
+    "MetaCurrency": {
+      "texture": "Items\\Resources\\Common\\MetaCurrency",
+      "visibleHeight": 170,
+      "visibleWidth": 176
+    },
+    "MixerNBoss": {
+      "texture": "Items\\Resources\\Boss\\MixerNBoss",
+      "visibleHeight": 197,
+      "visibleWidth": 200
+    },
+    "MixerOBoss": {
+      "texture": "Items\\Resources\\Boss\\MixerOBoss",
+      "visibleHeight": 196,
+      "visibleWidth": 183
+    },
+    "MoneyDrop_Preview": {
+      "texture": "Items\\Loot\\MoneyDrop_Preview",
+      "visibleHeight": 200,
+      "visibleWidth": 159
+    },
+    "PostBossAhead": {
+      "texture": "Items\\Loot\\PreviewOnly\\PostBossAhead",
+      "visibleHeight": 183,
+      "visibleWidth": 301
+    },
+    "Shop": {
+      "texture": "Items\\Loot\\PreviewOnly\\Shop",
+      "visibleHeight": 214,
+      "visibleWidth": 148
+    },
+    "SpellDrop_Preview": {
+      "texture": "Items\\Loot\\SpellDrop_Preview",
+      "visibleHeight": 81,
+      "visibleWidth": 74
+    },
+    "StackUpgrade": {
+      "texture": "Items\\Loot\\StackUpgrade",
+      "visibleHeight": 130,
+      "visibleWidth": 118
+    },
+    "Story": {
+      "texture": "Items\\Loot\\PreviewOnly\\Story",
+      "visibleHeight": 150,
+      "visibleWidth": 111
+    },
     "cauldron_keepsakes": {
       "texture": "GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_keepsakes",
-      "visibleHeight": 110
+      "visibleHeight": 110,
+      "visibleWidth": 95
     }
   },
   "occurrences": [
@@ -2398,7 +2454,7 @@
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",1]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "combat05" },
+              "subject": { "kind": "door", "hubSlotKey": "combat05", "roomNumber": 5 },
               "qualifiers": {
                 "rewards": [
                   {
@@ -2413,7 +2469,7 @@
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",2]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "miniBoss01" },
+              "subject": { "kind": "door", "hubSlotKey": "miniBoss01", "miniboss": true },
               "qualifiers": {
                 "rewards": [
                   {
@@ -2429,7 +2485,7 @@
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",3]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "combat02" },
+              "subject": { "kind": "door", "hubSlotKey": "combat02", "roomNumber": 2 },
               "qualifiers": {
                 "rewards": [
                   {
@@ -2445,7 +2501,7 @@
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",4]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "combat11" },
+              "subject": { "kind": "door", "hubSlotKey": "combat11", "roomNumber": 11 },
               "qualifiers": {
                 "rewards": [
                   {
@@ -2461,7 +2517,7 @@
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",5]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "combat23" },
+              "subject": { "kind": "door", "hubSlotKey": "combat23", "roomNumber": 23 },
               "qualifiers": {
                 "rewards": [
                   {
@@ -2477,7 +2533,7 @@
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",6]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "combat09" },
+              "subject": { "kind": "door", "hubSlotKey": "combat09", "roomNumber": 9 },
               "qualifiers": {
                 "rewards": [
                   {
@@ -4647,7 +4703,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossAhead" },
           "qualifiers": {}
         }
       ],
@@ -4808,7 +4864,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossAhead" },
           "qualifiers": {}
         }
       ],
@@ -4997,7 +5053,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossAhead" },
           "qualifiers": {}
         }
       ],
@@ -5529,7 +5585,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossAhead" },
           "qualifiers": {}
         }
       ],
@@ -6340,5 +6396,5 @@
       }
     }
   ],
-  "planFingerprint": "01bb7156"
+  "planFingerprint": "1b24fb88"
 }

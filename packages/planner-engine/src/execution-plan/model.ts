@@ -1193,22 +1193,36 @@ export type ExecutionGuideSubject =
       readonly icon?: string;
     }
   /**
-   * A door of the room by its one-based index, a Hub door by its slot, an
-   * Ephyra side door by its side slot, or an additional continuation.
+   * A door of the room by its one-based index, a Hub door by its slot (with
+   * its combat room's number or its miniboss room's mark), an Ephyra side
+   * door by its side slot, or an additional continuation. `icon` is the
+   * preview art a door shows where it shows no reward, and a Chaos gate's or
+   * Contract door's own art.
    */
-  | { readonly kind: 'door'; readonly index: number }
-  | { readonly kind: 'door'; readonly hubSlotKey: string }
-  | { readonly kind: 'door'; readonly localSlotKey: string }
-  | { readonly kind: 'door'; readonly additional: 'chaos' | 'zagreusContract' };
+  | { readonly kind: 'door'; readonly index: number; readonly icon?: string }
+  | {
+      readonly kind: 'door';
+      readonly hubSlotKey: string;
+      readonly roomNumber?: number;
+      readonly miniboss?: true;
+      readonly icon?: string;
+    }
+  | { readonly kind: 'door'; readonly localSlotKey: string; readonly icon?: string }
+  | {
+      readonly kind: 'door';
+      readonly additional: 'chaos' | 'zagreusContract';
+      readonly icon?: string;
+    };
 
 /**
  * One icon of the plan's guide subjects: a texture of the always-loaded GUI
- * package by its game path, and the height of its visible part in that
- * texture's pixels.
+ * package by its game path, and the height and width of its visible part in
+ * that texture's pixels.
  */
 export interface ExecutionGuideIcon {
   readonly texture: string;
   readonly visibleHeight: number;
+  readonly visibleWidth: number;
 }
 
 /** A reward variant's guide mark: one or two printable ASCII characters. */
@@ -1246,7 +1260,10 @@ export type ExecutionGuidePlace =
 export interface ExecutionGuideQualifiers {
   /** The one-based inventory slot bought or sold from. */
   readonly slot?: number;
-  /** The Well or Pool list, from 2 for the first reroll's. */
+  /**
+   * The Well or Pool list, from 2 for the first reroll's; on a screen reroll,
+   * the screen the reroll shows, from 2 for the first.
+   */
   readonly roll?: number;
   /** How a challenge switch's fight ends; `left` claims nothing. */
   readonly outcome?: 'left' | 'finished' | 'hitless' | 'failed';
@@ -1283,7 +1300,9 @@ export const EXECUTION_GUIDE_EXIT_KEY = JSON.stringify(['chooseExit']);
 
 /**
  * One display-ordered room or Hub action, or a door choice, told as a verb,
- * its subject and qualifiers; optionally joined to its exact transaction.
+ * its subject and qualifiers; optionally joined to its exact transaction. A
+ * transaction whose screen is rerolled k times has k reroll rows joined to it,
+ * rolls 2 to k + 1 in order, immediately before its own row.
  */
 export interface ExecutionGuideRow {
   /** Stable opaque key; this is not presentation text. */

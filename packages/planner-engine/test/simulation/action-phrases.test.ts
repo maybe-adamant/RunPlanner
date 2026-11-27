@@ -273,6 +273,25 @@ describe('room action phrases', () => {
         qualifiers: { keepsakeKey: 'BlockDeathKeepsake' },
       },
     });
+    // A door that shows no reward shows its preview art; a Chaos gate shows itself.
+    expect(phrasedRows('underworld-fghi')).toContainEqual({
+      gameName: 'I_Intro',
+      kind: 'exit',
+      phrase: {
+        verb: 'choose',
+        subject: { kind: 'door', index: 1, preview: 'countdown5' },
+        qualifiers: {},
+      },
+    });
+    expect(phrasedRows('fg-ixion-chaos')).toContainEqual({
+      gameName: 'G_Intro',
+      kind: 'exit',
+      phrase: {
+        verb: 'choose',
+        subject: { kind: 'door', additional: 'chaos', preview: 'chaosGate' },
+        qualifiers: {},
+      },
+    });
     expect(phrasedRows('underworld-g-locked-doors')).toContainEqual({
       gameName: 'G_Combat01',
       kind: 'unlockExit',
@@ -355,7 +374,7 @@ describe('Hub action phrases', () => {
       )?.find((each) => each.phrase.verb === 'choose')?.phrase,
     ).toEqual({
       verb: 'choose',
-      subject: { kind: 'door', hubSlotKey: 'combat05' },
+      subject: { kind: 'door', hubSlotKey: 'combat05', roomNumber: 5 },
       qualifiers: { rewards: [reward('MaxHealthDrop')] },
     });
   });
@@ -366,9 +385,16 @@ describe('Hub action phrases', () => {
     const decisions =
       'snapshot' in biome ? biome.snapshot.decisions : biome.materializedPrefix.decisions;
     const hub = decisions.find((decision) => decision.kind === 'hub')!;
+    // A combat door names its room's number, a miniboss door its mark.
     const choose = (hubSlotKey: string, shown: ActionSubject): ActionPhrase => ({
       verb: 'choose',
-      subject: { kind: 'door', hubSlotKey },
+      subject: {
+        kind: 'door',
+        hubSlotKey,
+        ...(hubSlotKey.startsWith('combat')
+          ? { roomNumber: Number(hubSlotKey.slice('combat'.length)) }
+          : { miniboss: true as const }),
+      },
       qualifiers: { rewards: [shown] },
     });
     expect(

@@ -499,44 +499,78 @@
   "guideIcons": {
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90
+      "visibleHeight": 90,
+      "visibleWidth": 82
     },
     "AresIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032",
-      "visibleHeight": 84
+      "visibleHeight": 84,
+      "visibleWidth": 57
     },
     "DreamPoints0005": {
       "texture": "Items\\Resources\\Other\\DreamPoints\\DreamPoints0005",
-      "visibleHeight": 102
+      "visibleHeight": 102,
+      "visibleWidth": 85
     },
-    "GiftDrop": { "texture": "Items\\Resources\\Other\\GiftDrop", "visibleHeight": 193 },
+    "GiftDrop": {
+      "texture": "Items\\Resources\\Other\\GiftDrop",
+      "visibleHeight": 193,
+      "visibleWidth": 148
+    },
     "HeraIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HeraIconSpin\\HeraIconSpin0032",
-      "visibleHeight": 77
+      "visibleHeight": 77,
+      "visibleWidth": 65
     },
     "HermesIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HermesIconSpin\\HermesIconSpin0032",
-      "visibleHeight": 70
+      "visibleHeight": 70,
+      "visibleWidth": 61
     },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
-      "visibleHeight": 178
+      "visibleHeight": 178,
+      "visibleWidth": 175
     },
-    "MaxManaDrop": { "texture": "Items\\Loot\\MaxManaDrop", "visibleHeight": 200 },
+    "MaxManaDrop": {
+      "texture": "Items\\Loot\\MaxManaDrop",
+      "visibleHeight": 200,
+      "visibleWidth": 159
+    },
     "MetaCardPointsCommon": {
       "texture": "Items\\Resources\\Common\\MetaCardPointsCommon",
-      "visibleHeight": 162
+      "visibleHeight": 162,
+      "visibleWidth": 161
     },
-    "MetaCurrency": { "texture": "Items\\Resources\\Common\\MetaCurrency", "visibleHeight": 170 },
-    "Shop": { "texture": "Items\\Loot\\PreviewOnly\\Shop", "visibleHeight": 214 },
-    "StackUpgrade": { "texture": "Items\\Loot\\StackUpgrade", "visibleHeight": 130 },
+    "MetaCurrency": {
+      "texture": "Items\\Resources\\Common\\MetaCurrency",
+      "visibleHeight": 170,
+      "visibleWidth": 176
+    },
+    "PostBossUp": {
+      "texture": "Items\\Loot\\PreviewOnly\\PostBossUp",
+      "visibleHeight": 365,
+      "visibleWidth": 218
+    },
+    "Shop": {
+      "texture": "Items\\Loot\\PreviewOnly\\Shop",
+      "visibleHeight": 214,
+      "visibleWidth": 148
+    },
+    "StackUpgrade": {
+      "texture": "Items\\Loot\\StackUpgrade",
+      "visibleHeight": 130,
+      "visibleWidth": 118
+    },
     "WeaponUpgrade_Preview": {
       "texture": "Items\\Loot\\WeaponUpgrade_Preview",
-      "visibleHeight": 170
+      "visibleHeight": 170,
+      "visibleWidth": 173
     },
     "ZeusIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
-      "visibleHeight": 81
+      "visibleHeight": 81,
+      "visibleWidth": 46
     }
   },
   "occurrences": [
@@ -888,7 +922,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
           "qualifiers": {}
         }
       ],
@@ -1160,7 +1194,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
           "qualifiers": {}
         }
       ],
@@ -1253,7 +1287,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
           "qualifiers": {}
         }
       ],
@@ -5815,7 +5849,7 @@
             {
               "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",1]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "combat05" },
+              "subject": { "kind": "door", "hubSlotKey": "combat05", "roomNumber": 5 },
               "qualifiers": {
                 "rewards": [
                   {
@@ -5830,7 +5864,7 @@
             {
               "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",2]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "miniBoss01" },
+              "subject": { "kind": "door", "hubSlotKey": "miniBoss01", "miniboss": true },
               "qualifiers": {
                 "rewards": [
                   {
@@ -5846,7 +5880,7 @@
             {
               "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",3]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "combat02" },
+              "subject": { "kind": "door", "hubSlotKey": "combat02", "roomNumber": 2 },
               "qualifiers": {
                 "rewards": [
                   {
@@ -5862,7 +5896,7 @@
             {
               "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",4]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "combat11" },
+              "subject": { "kind": "door", "hubSlotKey": "combat11", "roomNumber": 11 },
               "qualifiers": {
                 "rewards": [
                   {
@@ -5878,7 +5912,7 @@
             {
               "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",5]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "combat23" },
+              "subject": { "kind": "door", "hubSlotKey": "combat23", "roomNumber": 23 },
               "qualifiers": {
                 "rewards": [
                   {
@@ -5894,7 +5928,7 @@
             {
               "key": "[\"hubVisit\",\"Dream\",\"N\",\"hub\",6]",
               "verb": "choose",
-              "subject": { "kind": "door", "hubSlotKey": "combat01" },
+              "subject": { "kind": "door", "hubSlotKey": "combat01", "roomNumber": 1 },
               "qualifiers": {
                 "rewards": [
                   {
@@ -7775,5 +7809,5 @@
       }
     }
   ],
-  "planFingerprint": "ed62355a"
+  "planFingerprint": "646e49ca"
 }

@@ -68,7 +68,8 @@ const GUIDE_VERB_SUBJECTS: Readonly<
   use: { kinds: ['object'], objects: ['fountain', 'keepsakeRack', 'challengeSwitch'] },
   // A Fields cage is unlocked by its reward.
   unlock: { kinds: ['door', 'reward'] },
-  reroll: { kinds: ['reward', 'object'], objects: ['stygianWell', 'purgingPool'] },
+  // A screen reroll names its screen's reward, or the NPC whose offer it is.
+  reroll: { kinds: ['reward', 'object', 'npc'], objects: ['stygianWell', 'purgingPool'] },
   choose: { kinds: ['door', 'reward'] },
   goldify: { kinds: ['reward', 'shopItem'] },
   transform: { kinds: ['reward'] },
@@ -176,7 +177,7 @@ function guideSubject(
     }
     case 'door':
       if (record.additional !== undefined) {
-        exact(record, ['kind', 'additional'], [], label);
+        exact(record, ['kind', 'additional'], ['icon'], label);
         return Object.freeze({
           kind,
           additional: oneOf<'chaos' | 'zagreusContract'>(
@@ -184,24 +185,34 @@ function guideSubject(
             ['chaos', 'zagreusContract'],
             `${label}.additional`,
           ),
+          ...icon(),
         });
       }
       if (record.hubSlotKey !== undefined) {
-        exact(record, ['kind', 'hubSlotKey'], [], label);
+        exact(record, ['kind', 'hubSlotKey'], ['roomNumber', 'miniboss', 'icon'], label);
+        if (record.roomNumber !== undefined && record.miniboss !== undefined)
+          fail(`${label} names a combat room's number or a miniboss room, not both`);
+        if (record.miniboss !== undefined && record.miniboss !== true)
+          fail(`${label}.miniboss must be true`);
         return Object.freeze({
           kind,
           hubSlotKey: hubSlotKey(record.hubSlotKey, context.hubSlotKeys, label),
+          ...(record.roomNumber === undefined
+            ? {}
+            : { roomNumber: integer(record.roomNumber, `${label}.roomNumber`, 1) }),
+          ...(record.miniboss === undefined ? {} : { miniboss: true as const }),
+          ...icon(),
         });
       }
       if (record.localSlotKey !== undefined) {
-        exact(record, ['kind', 'localSlotKey'], [], label);
+        exact(record, ['kind', 'localSlotKey'], ['icon'], label);
         const localSlotKey = stringValue(record.localSlotKey, `${label}.localSlotKey`);
         if (!context.localSlotKeys.has(localSlotKey))
           fail(`${label}.localSlotKey must name a generated side slot`);
-        return Object.freeze({ kind, localSlotKey });
+        return Object.freeze({ kind, localSlotKey, ...icon() });
       }
-      exact(record, ['kind', 'index'], [], label);
-      return Object.freeze({ kind, index: integer(record.index, `${label}.index`, 1) });
+      exact(record, ['kind', 'index'], ['icon'], label);
+      return Object.freeze({ kind, index: integer(record.index, `${label}.index`, 1), ...icon() });
     default:
       fail(`${label}.kind is unsupported`);
   }
@@ -230,7 +241,7 @@ export function guideIcons(value: unknown, label: string): ExecutionGuideIcons {
       keys.map((key) => {
         const iconLabel = `${label}.${guideIconKey(key, `${label} key`)}`;
         const icon = object(record[key], iconLabel);
-        exact(icon, ['texture', 'visibleHeight'], [], iconLabel);
+        exact(icon, ['texture', 'visibleHeight', 'visibleWidth'], [], iconLabel);
         const texture = stringValue(icon.texture, `${iconLabel}.texture`);
         if (!GUIDE_ICON_TEXTURE.test(texture))
           fail(`${iconLabel}.texture must be a GUI texture path`);
@@ -239,6 +250,7 @@ export function guideIcons(value: unknown, label: string): ExecutionGuideIcons {
           Object.freeze({
             texture,
             visibleHeight: integer(icon.visibleHeight, `${iconLabel}.visibleHeight`, 1),
+            visibleWidth: integer(icon.visibleWidth, `${iconLabel}.visibleWidth`, 1),
           }),
         ];
       }),

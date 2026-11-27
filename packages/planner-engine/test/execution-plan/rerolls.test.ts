@@ -195,7 +195,7 @@ describe('reroll publication', () => {
     expect(published[0]!.guide[2]).toEqual({
       key: visit(1),
       verb: 'choose',
-      subject: { kind: 'door', hubSlotKey: 'combat05' },
+      subject: { kind: 'door', hubSlotKey: 'combat05', roomNumber: 5 },
       qualifiers: {
         rewards: [
           {

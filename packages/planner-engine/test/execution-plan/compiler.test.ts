@@ -88,6 +88,8 @@ import surfaceNOPQFixtureFile from './fixtures/surface-nopq.execution.json';
 import freshFileFGHIFixtureFile from './fixtures/fresh-file-fghi.execution.json';
 import surfaceQShopCorrelationFixtureFile from './fixtures/surface-q-shop-correlation.execution.json';
 import surfaceTraitFencesFixtureFile from './fixtures/surface-trait-fences.execution.json';
+import surfaceNPhialFixtureFile from './fixtures/surface-n-phial-intermediate-fountain.execution.json';
+import underworldFScreenRerollsFixtureFile from './fixtures/underworld-f-screen-rerolls.execution.json';
 import { surfaceScheduledLifecycleWithQSupplyChainSlicesProject } from '@run-planner/test-fixtures/scheduled-lifecycle';
 import {
   dreamMixedPrefixProject,
@@ -2280,7 +2282,7 @@ describe('execution-plan compiler and codec', () => {
     expect(fountain?.subject).toEqual({ kind: 'object', object: 'fountain', name: 'Fountain' });
 
     interface IconWire {
-      guideIcons?: Record<string, { texture: string; visibleHeight: number }>;
+      guideIcons?: Record<string, { texture: string; visibleHeight: number; visibleWidth: number }>;
       occurrences: { roomGuide: { subject: Record<string, unknown> }[] }[];
       [key: string]: unknown;
     }
@@ -2303,7 +2305,12 @@ describe('execution-plan compiler and codec', () => {
       /icon must be an identifier/,
     );
     rejects(
-      (wire) => void (wire.guideIcons!.Unused = { texture: 'GUI\\Unused', visibleHeight: 1 }),
+      (wire) =>
+        void (wire.guideIcons!.Unused = {
+          texture: 'GUI\\Unused',
+          visibleHeight: 1,
+          visibleWidth: 1,
+        }),
       /guideIcons\.Unused is named by no guide subject/,
     );
     rejects(
@@ -2314,6 +2321,100 @@ describe('execution-plan compiler and codec', () => {
       (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.visibleHeight = 0),
       /visibleHeight must be an integer >= 1/,
     );
+    rejects(
+      (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.visibleWidth = 0),
+      /visibleWidth must be an integer >= 1/,
+    );
+  });
+
+  it("shows a rewardless door's preview art and a Hub door's room on its subject", () => {
+    const doorSubjects = (wire: unknown) =>
+      decodeExecutionPlan(wire).occurrences.flatMap((occurrence) =>
+        [...occurrence.roomGuide, ...(occurrence.overview.hub?.guide ?? [])]
+          .filter((row) => row.subject.kind === 'door')
+          .map((row) => ({ room: occurrence.gameName, ...row.subject, ...row.qualifiers })),
+      );
+    // A Clockwork goal door counts down the goals left; a door showing rewards has no art.
+    const clockwork = doorSubjects(underworldFGHIFixture).filter((door) =>
+      door.room.startsWith('I_'),
+    );
+    expect(clockwork.find((door) => door.room === 'I_Intro')).toEqual({
+      room: 'I_Intro',
+      kind: 'door',
+      index: 1,
+      icon: 'ClockworkCountdown5',
+    });
+    expect(
+      clockwork.every((door) => (door.icon === undefined) !== (door.rewards === undefined)),
+    ).toBe(true);
+    expect(decodeExecutionPlan(underworldFGHIFixture).guideIcons.ClockworkCountdown5).toEqual(
+      catalog.guideIcons.doorPreviews.countdown5,
+    );
+    // A Chaos gate is its own art.
+    expect(doorSubjects(fgIxionChaosFixture)).toContainEqual({
+      room: 'G_Intro',
+      kind: 'door',
+      additional: 'chaos',
+      icon: 'ChaosGate',
+    });
+    // A Hub door names its combat room's number, or marks its miniboss room.
+    const hub = doorSubjects(currentSchemaWire(surfaceNPhialFixtureFile)).filter(
+      (door) => 'hubSlotKey' in door,
+    );
+    expect(hub.find((door) => door.hubSlotKey === 'miniBoss01')).toMatchObject({
+      miniboss: true,
+    });
+    expect(
+      hub.every((door) =>
+        door.hubSlotKey.startsWith('combat')
+          ? door.roomNumber === Number(door.hubSlotKey.slice('combat'.length))
+          : door.roomNumber === undefined,
+      ),
+    ).toBe(true);
+
+    const wire = JSON.parse(JSON.stringify(surfaceNPhialFixtureFile)) as {
+      occurrences: { overview: { hub?: { guide: { subject: Record<string, unknown> }[] } } }[];
+    };
+    const miniboss = wire.occurrences
+      .flatMap((occurrence) => occurrence.overview.hub?.guide ?? [])
+      .find((row) => row.subject.miniboss === true)!.subject;
+    miniboss.roomNumber = 3;
+    refreshWireFingerprint(wire);
+    expect(() => decodeExecutionPlan(currentSchemaWire(wire))).toThrow(/not both/);
+  });
+
+  it('publishes one reroll row per rerolled screen, before its pick', () => {
+    const fixture = currentSchemaWire(underworldFScreenRerollsFixtureFile);
+    const plan = decodeExecutionPlan(fixture);
+    const opening = plan.occurrences[0]!;
+    const [first, second, collect] = opening.roomGuide;
+    expect(collect).toMatchObject({ verb: 'collect', subject: { source: 'ApolloUpgrade' } });
+    for (const [row, roll] of [
+      [first, 2],
+      [second, 3],
+    ] as const)
+      expect(row).toEqual({
+        key: JSON.stringify(['rerollScreen', collect!.key, roll]),
+        verb: 'reroll',
+        subject: collect!.subject,
+        qualifiers: { roll },
+        transactionOwner: collect!.transactionOwner,
+      });
+
+    interface GuideWire {
+      occurrences: { roomGuide: Record<string, unknown>[] }[];
+      [key: string]: unknown;
+    }
+    const rejects = (edit: (rows: Record<string, unknown>[]) => void) => {
+      const wire = JSON.parse(JSON.stringify(fixture)) as GuideWire;
+      edit(wire.occurrences[0]!.roomGuide);
+      refreshWireFingerprint(wire);
+      expect(() => decodeExecutionPlan(wire)).toThrow(/reroll/);
+    };
+    // A rerolled screen lacks its row, shows a screen out of order, or follows its pick.
+    rejects((rows) => void rows.splice(1, 1));
+    rejects((rows) => void ((rows[1]!.qualifiers as { roll: number }).roll = 4));
+    rejects((rows) => void rows.push(rows.splice(0, 1)[0]!));
   });
 
   it("marks a reward variant drawn with its base item's icon", () => {

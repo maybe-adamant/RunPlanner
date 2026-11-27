@@ -107,6 +107,7 @@ import underworldGLockedDoorsFixture from '../fixtures/underworld-g-locked-doors
 import surfacePEliteSwitchFixture from '../fixtures/surface-p-elite-switch.execution.json';
 import surfaceOSeaStarCopyArtificerFixture from '../fixtures/surface-o-sea-star-copy-artificer.execution.json';
 import surfaceOShrineDeliveryArtificerFixture from '../fixtures/surface-o-shrine-delivery-artificer.execution.json';
+import underworldFScreenRerollsFixture from '../fixtures/underworld-f-screen-rerolls.execution.json';
 import {
   surfaceNPartialHubProject,
   surfacePEliteSwitchProject,
@@ -122,6 +123,7 @@ import {
   shipRoomArtificerProject,
 } from '../../support/live-verbs';
 import { withJudgment } from '../../support/rerolls';
+import { underworldFRarifiedScreenRerollProject } from './rerolls-fixture';
 
 const fixtureDirectory = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
 
@@ -420,6 +422,11 @@ export const executionFixtures: readonly ExecutionFixture[] = Object.freeze([
     name: 'surface-o-shrine-delivery-artificer',
     project: () => shipRoomArtificerExecutionProject(shipNectarDelivery),
     wire: surfaceOShrineDeliveryArtificerFixture,
+  },
+  {
+    name: 'underworld-f-screen-rerolls',
+    project: underworldFRarifiedScreenRerollProject,
+    wire: underworldFScreenRerollsFixture,
   },
 ]);
 

@@ -30,6 +30,7 @@ import {
   type ExecutionTimelineTransaction,
 } from '../model';
 import { completeFrontier } from './support';
+import { executionScreenRerollCount, executionScreenRerollKey } from '../graph-validation';
 import { ExecutionCompilerError as CompilerError } from '../assembler-errors';
 
 const named = (
@@ -58,8 +59,8 @@ export function assembleExecutionGuideIcons(
   return Object.freeze(
     Object.fromEntries(
       [...icons.keys()].sort().map((key) => {
-        const { texture, visibleHeight } = icons.get(key)!;
-        return [key, Object.freeze({ texture, visibleHeight })];
+        const { texture, visibleHeight, visibleWidth } = icons.get(key)!;
+        return [key, Object.freeze({ texture, visibleHeight, visibleWidth })];
       }),
     ),
   );
@@ -146,15 +147,24 @@ function guideSubject(
         name: name(named(catalog.roomObjects.byKey[subject.object])),
         ...icon(icons.roomObjects[subject.object]),
       });
-    case 'door':
-      if ('index' in subject) return Object.freeze({ kind: 'door', index: subject.index });
+    case 'door': {
+      // A door that shows no reward shows its preview art, a Chaos gate or Contract door its own.
+      const art = subject.preview === undefined ? {} : icon(icons.doorPreviews[subject.preview]);
+      if ('index' in subject) return Object.freeze({ kind: 'door', index: subject.index, ...art });
       if ('hubSlotKey' in subject)
-        return Object.freeze({ kind: 'door', hubSlotKey: subject.hubSlotKey });
+        return Object.freeze({
+          kind: 'door',
+          hubSlotKey: subject.hubSlotKey,
+          ...(subject.roomNumber === undefined ? {} : { roomNumber: subject.roomNumber }),
+          ...(subject.miniboss === undefined ? {} : { miniboss: subject.miniboss }),
+          ...art,
+        });
       if ('localSlotKey' in subject)
-        return Object.freeze({ kind: 'door', localSlotKey: subject.localSlotKey });
+        return Object.freeze({ kind: 'door', localSlotKey: subject.localSlotKey, ...art });
       if ('additional' in subject)
-        return Object.freeze({ kind: 'door', additional: subject.additional });
+        return Object.freeze({ kind: 'door', additional: subject.additional, ...art });
       break;
+    }
     case 'cage':
     case 'wheelOffer':
       break;
@@ -251,7 +261,9 @@ export function assembleExecutionRoomGuide(
   hubVisit: CanonicalHubVisit | undefined,
 ): readonly ExecutionGuideRow[] {
   if (!selected) return Object.freeze([]);
-  const transactionOwners = new Set(transactions.map((transaction) => transaction.owner));
+  const transactionsByOwner = new Map(
+    transactions.map((transaction) => [transaction.owner, transaction] as const),
+  );
   const phrases = roomActionPhrases({
     catalog,
     room,
@@ -273,15 +285,27 @@ export function assembleExecutionRoomGuide(
     const phrase = phrases.rows.get(key);
     if (phrase === undefined) throw new Error(`room guide action ${key} has no phrase`);
     const owner = semanticAddressKey(entry.action.owner);
-    return [
-      guideRow(
-        catalog,
-        key,
-        phrase,
-        `${room.gameName} ${key}`,
-        transactionOwners.has(owner) ? owner : undefined,
-      ),
-    ];
+    const transaction = transactionsByOwner.get(owner);
+    const row = guideRow(
+      catalog,
+      key,
+      phrase,
+      `${room.gameName} ${key}`,
+      transaction === undefined ? undefined : owner,
+    );
+    // Each planned screen reroll is a row of its own before the screen's pick.
+    const rerolls = Array.from(
+      { length: transaction === undefined ? 0 : executionScreenRerollCount(transaction) },
+      (_, index): ExecutionGuideRow =>
+        Object.freeze({
+          key: executionScreenRerollKey(key, index + 2),
+          verb: 'reroll',
+          subject: row.subject,
+          qualifiers: Object.freeze({ roll: index + 2 }),
+          transactionOwner: owner,
+        }),
+    );
+    return [...rerolls, row];
   });
   if (phrases.exit !== undefined)
     rows.push(

@@ -25,9 +25,11 @@ import {
 } from '../../authored-project/model';
 import { TRAVEL_DEAL_REFILL_ENTRY_KEY } from '../../authored-project/shop';
 import {
+  DOOR_PREVIEW_GUIDE_ICON_KEYS,
   encounterNpcKey,
   type Catalog,
   type ChallengeSwitchKind,
+  type DoorPreviewGuideIconKey,
   type RoomObjectKey,
 } from '../../catalog-schema';
 import type { ResolvedRewardOffer } from '../../reward-kernel';
@@ -66,10 +68,20 @@ export type ActionVerb =
 /** A door the player chooses, unlocks or rerolls, by its place, never by text. */
 export type ActionDoor =
   | { readonly index: number }
-  | { readonly hubSlotKey: string }
+  /** A Hub door, with its combat room's number or its miniboss room's mark. */
+  | { readonly hubSlotKey: string; readonly roomNumber?: number; readonly miniboss?: true }
   /** An Ephyra side door of the room, by its side slot. */
   | { readonly localSlotKey: string }
   | { readonly additional: 'chaos' | 'zagreusContract' };
+
+/**
+ * What a chosen door shows in place of a reward: its preview art where it
+ * shows none (the Story mark, an arrow, a Clockwork countdown), and a Chaos
+ * gate or Contract door itself.
+ */
+export interface ActionDoorShows {
+  readonly preview?: DoorPreviewGuideIconKey;
+}
 
 /** What the verb acts on, as stable catalog or room keys. */
 export type ActionSubject =
@@ -86,7 +98,7 @@ export type ActionSubject =
       readonly object: RoomObjectKey | 'challengeSwitch';
       readonly switchKind?: ChallengeSwitchKind;
     }
-  | ({ readonly kind: 'door' } & ActionDoor)
+  | ({ readonly kind: 'door' } & ActionDoor & ActionDoorShows)
   /** A Fields cage whose reward is not set yet. */
   | { readonly kind: 'cage'; readonly index: number }
   /** A Ship wheel offer whose reward is not set yet. */
@@ -283,8 +295,16 @@ interface ChosenDoor {
   readonly clockworkGoalsRemaining?: number;
 }
 
-/** The rewards a door shows as it is chosen, where its preview draws them. */
-function doorRewards(catalog: Catalog, chosen: ChosenDoor): readonly ActionSubject[] | undefined {
+const ARROW_PREVIEWS = { ahead: 'arrowAhead', up: 'arrowUp', down: 'arrowDown' } as const;
+
+/**
+ * What a door shows as it is chosen: the rewards its preview draws, else the
+ * preview art it draws in their place; nothing where the game hides its preview.
+ */
+function doorShows(
+  catalog: Catalog,
+  chosen: ChosenDoor,
+): { readonly rewards?: readonly ActionSubject[]; readonly preview?: DoorPreviewGuideIconKey } {
   const preview = resolveDoorPreview(catalog, {
     routeKey: chosen.routeKey,
     sourceGameName: chosen.sourceGameName,
@@ -295,8 +315,15 @@ function doorRewards(catalog: Catalog, chosen: ChosenDoor): readonly ActionSubje
       ? {}
       : { clockworkGoalsRemaining: chosen.clockworkGoalsRemaining }),
   });
-  if (preview.hiddenInGame || (preview.kind !== 'rewards' && preview.kind !== 'story'))
-    return undefined;
+  if (preview.hiddenInGame) return {};
+  if (preview.kind === 'arrow') return { preview: ARROW_PREVIEWS[preview.direction] };
+  if (preview.kind === 'countdown') {
+    const key = `countdown${preview.remaining}`;
+    return (DOOR_PREVIEW_GUIDE_ICON_KEYS as readonly string[]).includes(key)
+      ? { preview: key as DoorPreviewGuideIconKey }
+      : {};
+  }
+  if (preview.kind !== 'rewards' && preview.kind !== 'story') return {};
   let rewards: readonly ActionSubject[];
   if (preview.kind === 'rewards' && preview.forcedRewardType !== undefined)
     rewards = [frozen({ kind: 'requiredDrop', dropKey: preview.forcedRewardType })];
@@ -310,7 +337,23 @@ function doorRewards(catalog: Catalog, chosen: ChosenDoor): readonly ActionSubje
     rewards = (chosen.room.localRewards ?? [])
       .filter((reward) => reward.groupKey === 'cages')
       .map((reward) => resultSubject(catalog, firstDraw(reward)));
-  return rewards.length === 0 ? undefined : frozen(rewards);
+  if (rewards.length > 0) return { rewards: frozen(rewards) };
+  return preview.kind === 'story' ? { preview: 'story' } : {};
+}
+
+/** A chosen door's subject and its rewards qualifier, from what it shows. */
+function chosenDoor(
+  door: ActionDoor,
+  shows: ReturnType<typeof doorShows>,
+): { readonly subject: ActionSubject; readonly qualifiers: ActionQualifiers } {
+  return {
+    subject: frozen({
+      kind: 'door',
+      ...door,
+      ...(shows.preview === undefined ? {} : { preview: shows.preview }),
+    }) as ActionSubject,
+    qualifiers: shows.rewards === undefined ? {} : { rewards: shows.rewards },
+  };
 }
 
 function origin(family: AcquisitionEntrySourceFamily | undefined): ActionOrigin | undefined {
@@ -768,34 +811,40 @@ function roomExitPhrase(
   const doorsOpen = runStates?.find(
     (state) => semanticAddressKey(state.owner) === semanticAddressKey(batch.origin),
   );
-  const shown = (
-    door: ChosenDoor['door'] | undefined,
+  const chosen = (
+    door: ActionDoor,
+    physical: ChosenDoor['door'] | undefined,
     destination: CanonicalAuthoredRoom,
     clockworkGoalsRemaining?: number,
-  ): ActionQualifiers => {
-    const rewards =
-      door === undefined
-        ? undefined
-        : doorRewards(catalog, {
+    art?: DoorPreviewGuideIconKey,
+  ): ActionPhrase => {
+    const drawn =
+      physical === undefined
+        ? {}
+        : doorShows(catalog, {
             routeKey,
             sourceGameName: room.gameName,
-            door,
+            door: physical,
             room: destination,
             offer: destination.incomingReward?.offer,
             rewardsHidden: doorsOpen !== undefined && runStateHidesDoorRewards(catalog, doorsOpen),
             ...(clockworkGoalsRemaining === undefined ? {} : { clockworkGoalsRemaining }),
           });
-    return rewards === undefined ? {} : { rewards };
+    const { subject, qualifiers } = chosenDoor(
+      door,
+      art === undefined ? drawn : { ...drawn, preview: art },
+    );
+    return phrase('choose', subject, qualifiers);
   };
   const additional = batch.additional.find((continuation) => continuation.picked);
   if (additional !== undefined)
-    return phrase(
-      'choose',
-      frozen({ kind: 'door', additional: additional.key }),
-      shown(
-        declaration?.additionalExits.find((exit) => exit.key === additional.key)?.physicalExit,
-        additional.room,
-      ),
+    // A Chaos gate or Contract door is its own art, whatever its preview draws.
+    return chosen(
+      { additional: additional.key },
+      declaration?.additionalExits.find((exit) => exit.key === additional.key)?.physicalExit,
+      additional.room,
+      undefined,
+      additional.key === 'chaos' ? 'chaosGate' : 'zagreusContract',
     );
   if (batch.selectedExitKey === null) return undefined;
   const target = batch.targets.find(
@@ -805,14 +854,11 @@ function roomExitPhrase(
   if (target === undefined || target.exit.kind !== 'available')
     return phrase('choose', undefined, {});
   const exitIndex = target.exit.index;
-  return phrase(
-    'choose',
-    frozen({ kind: 'door', index: exitIndex }),
-    shown(
-      declaration?.exits.find((exit) => exit.index === exitIndex),
-      target.room,
-      clockworkDoorGoalsRemaining(batch, target),
-    ),
+  return chosen(
+    { index: exitIndex },
+    declaration?.exits.find((exit) => exit.index === exitIndex),
+    target.room,
+    clockworkDoorGoalsRemaining(batch, target),
   );
 }
 
@@ -875,35 +921,35 @@ export function hubActionPhrases(
     if (visit === undefined) continue;
     const slotKey = visit.target.hubSlotKey;
     const incoming = visit.target.room.incomingReward;
-    const door = boardSlots?.find((slot) => slot.slotKey === slotKey)?.doorPreview;
+    const slot = boardSlots?.find((candidate) => candidate.slotKey === slotKey);
     // The board door shows its last press's draw, else its first draw.
     const offer = shown.has(slotKey)
       ? (shown.get(slotKey) ?? undefined)
       : incoming === undefined
         ? undefined
         : firstDraw(incoming);
-    const rewards =
-      door === undefined
-        ? undefined
-        : doorRewards(catalog, {
+    const shows =
+      slot === undefined
+        ? {}
+        : doorShows(catalog, {
             routeKey: hub.origin.routeKey,
             sourceGameName: hub.room.gameName,
-            door: { preview: door },
+            door: { preview: slot.doorPreview },
             room: visit.target.room,
             offer,
             // No Run State is captured where the board draws its doors.
             rewardsHidden: false,
           });
-    phrases.push(
-      frozen({
-        owner: visit.origin,
-        phrase: phrase(
-          'choose',
-          frozen({ kind: 'door', hubSlotKey: slotKey }),
-          rewards === undefined ? {} : { rewards },
-        ),
-      }),
+    const miniboss = catalog.rooms.byKey[visit.target.room.gameName]?.kind === 'Miniboss';
+    const { subject, qualifiers } = chosenDoor(
+      {
+        hubSlotKey: slotKey,
+        ...(slot?.roomNumber === undefined ? {} : { roomNumber: slot.roomNumber }),
+        ...(miniboss ? { miniboss: true as const } : {}),
+      },
+      shows,
     );
+    phrases.push(frozen({ owner: visit.origin, phrase: phrase('choose', subject, qualifiers) }));
   }
   return frozen(phrases);
 }
@@ -926,9 +972,9 @@ export function localVisitPhrases(
   )?.localChildren.find((child) => child.kind === 'fixedRoomSlots');
   return frozen(
     visit.enteredLocalRooms.map((local) => {
-      const rewards =
+      const shows =
         group?.kind === 'fixedRoomSlots'
-          ? doorRewards(catalog, {
+          ? doorShows(catalog, {
               routeKey: parent.origin.routeKey,
               sourceGameName: parent.gameName,
               door: { preview: group.doorPreview },
@@ -937,14 +983,11 @@ export function localVisitPhrases(
               // No Run State is captured where side doors open.
               rewardsHidden: false,
             })
-          : undefined;
+          : {};
+      const { subject, qualifiers } = chosenDoor({ localSlotKey: local.localVisit.slotKey }, shows);
       return frozen({
         owner: local.localVisit.origin,
-        phrase: phrase(
-          'choose',
-          frozen({ kind: 'door', localSlotKey: local.localVisit.slotKey }),
-          rewards === undefined ? {} : { rewards },
-        ),
+        phrase: phrase('choose', subject, qualifiers),
       });
     }),
   );

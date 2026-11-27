@@ -2388,10 +2388,14 @@ function TestProtocol.testHubGuideRowsNameOnlyTheHubsSlotsAndNoTransaction()
             .. '"qualifiers":{"place":{"kind":"hubSlot","hubSlotKey":"combat05"}}}'))
     end)
     lu.assertNotNil(decoded, errorMessage)
-    lu.assertEquals(decoded.hub.guide[2].subject, { kind = "door", hubSlotKey = "combat05" })
+    lu.assertEquals(decoded.hub.guide[2].subject, { kind = "door", hubSlotKey = "combat05", roomNumber = 5 })
     for _, case in ipairs({
         { function(hub) hub.guide = nil end, "missing guide" },
         { function(hub) hub.guide[2].subject.hubSlotKey = "combat99" end, "must name a Hub slot" },
+        { function(hub) hub.guide[2].subject.roomNumber = 0 end, "roomNumber" },
+        { function(hub) hub.guide[2].subject.miniboss = true end, "not both" },
+        { function(hub) hub.guide[2].subject.roomNumber = nil; hub.guide[2].subject.miniboss = false end,
+            "miniboss must be true" },
         { function(hub) hub.guide[2].transactionOwner = hub.fountain.owner end, "transactionOwner" },
         { function(hub) hub.guide[2].key = hub.guide[1].key end, "duplicate" },
         { function(hub) hub.guide[1].subject.object = "stygianWell" end, "is not one use acts on" },
@@ -2577,17 +2581,68 @@ function TestProtocol.testGuideSubjectsNameTheirIconsFromThePlanTable()
     lu.assertNotNil(decoded, errorMessage)
     lu.assertEquals(exitOf(decoded).qualifiers.rewards[1].icon, "AresIconSpin0032")
     lu.assertEquals(decoded.guideIcons.AresIconSpin0032,
-        { texture = "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032", visibleHeight = 84 })
+        { texture = "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032", visibleHeight = 84, visibleWidth = 57 })
     for _, case in ipairs({
         { function(plan) exitOf(plan).qualifiers.rewards[1].icon = "Missing" end, "guide icon Missing is not in" },
         { function(plan) exitOf(plan).qualifiers.rewards[1].icon = "Ares Icon" end, "must be an identifier" },
         { function(plan)
-            plan.guideIcons.Unused = assert(json.decode('{"texture":"GUI\\\\Unused","visibleHeight":1}'))
+            plan.guideIcons.Unused = assert(json.decode('{"texture":"GUI\\\\Unused","visibleHeight":1,"visibleWidth":1}'))
         end, "guideIcons.Unused is named by no guide subject" },
         { function(plan) plan.guideIcons.AresIconSpin0032.texture = "Ares.png" end, "must be a GUI texture path" },
         { function(plan) plan.guideIcons.AresIconSpin0032.visibleHeight = 0 end, "visibleHeight" },
+        { function(plan) plan.guideIcons.AresIconSpin0032.visibleWidth = 0 end, "visibleWidth" },
+        { function(plan) plan.guideIcons.AresIconSpin0032.visibleWidth = nil end, "visibleWidth" },
     }) do
         local rejected, rejectedError = decodeEdited("surface-n", case[1])
+        lu.assertNil(rejected)
+        lu.assertStrContains(rejectedError, case[2])
+    end
+end
+
+-- A door that shows no reward names its preview art; a Chaos gate its own.
+function TestProtocol.testDoorSubjectsNameTheirPreviewArt()
+    local function exitOf(plan, id)
+        for _, row in ipairs(occurrenceOf(plan, id).roomGuide) do
+            if row.key == '["chooseExit"]' then return row end
+        end
+    end
+    local decoded, errorMessage = protocol.decode(decode("underworld-fghi"))
+    lu.assertNotNil(decoded, errorMessage)
+    local intro
+    for _, occurrence in ipairs(decoded.occurrences) do
+        if occurrence.gameName == "I_Intro" then intro = occurrence.id end
+    end
+    lu.assertEquals(exitOf(decoded, intro).subject, { kind = "door", index = 1, icon = "ClockworkCountdown5" })
+    lu.assertEquals(decoded.guideIcons.ClockworkCountdown5.texture, "Items\\Loot\\PreviewOnly\\ClockworkCountdown5")
+    local chaos = assert(protocol.decode(decode("fg-ixion-chaos")))
+    lu.assertEquals(exitOf(chaos, "golden-g-intro").subject, { kind = "door", additional = "chaos", icon = "ChaosGate" })
+    local rejected, rejectedError = decodeEdited("fg-ixion-chaos", function(plan)
+        exitOf(plan, "golden-g-intro").subject.icon = "Chaos Gate"
+    end)
+    lu.assertNil(rejected)
+    lu.assertStrContains(rejectedError, "must be an identifier")
+end
+
+-- Each rerolled screen is a reroll row joined to its transaction, before the screen's pick.
+function TestProtocol.testScreenRerollRowsPrecedeTheirPick()
+    local decoded, errorMessage = protocol.decode(decode("underworld-f-screen-rerolls"))
+    lu.assertNotNil(decoded, errorMessage)
+    local rows = decoded.occurrences[1].roomGuide
+    lu.assertEquals({ rows[1].verb, rows[1].qualifiers.roll, rows[2].qualifiers.roll, rows[3].verb },
+        { "reroll", 2, 3, "collect" })
+    lu.assertEquals(rows[1].transactionOwner, rows[3].transactionOwner)
+    lu.assertEquals(rows[1].subject, rows[3].subject)
+    for _, case in ipairs({
+        { function(guide) table.remove(guide, 2) end, "one reroll row per rerolled screen" },
+        { function(guide) guide[2].qualifiers.roll = 4 end, "next screen" },
+        { function(guide) guide[2].qualifiers.slot = 1 end, "next screen" },
+        { function(guide) guide[2].key = guide[1].key .. "x" end, "one reroll row per rerolled screen" },
+        { function(guide) guide[2].subject.icon = "ZeusIconSpin0032" end, "one reroll row per rerolled screen" },
+        { function(guide) table.insert(guide, table.remove(guide, 1)) end, "screen reroll" },
+    }) do
+        local rejected, rejectedError = decodeEdited("underworld-f-screen-rerolls", function(plan)
+            case[1](plan.occurrences[1].roomGuide)
+        end)
         lu.assertNil(rejected)
         lu.assertStrContains(rejectedError, case[2])
     end
@@ -2626,7 +2681,7 @@ function TestProtocol.testRackRowsNameTheirKeepsakeIconFromThePlanTable()
     lu.assertEquals(rackOf(decoded).qualifiers.keepsake,
         { keepsakeKey = "BlockDeathKeepsake", name = "Engraved Pin", icon = "Keepsake_32" })
     lu.assertEquals(decoded.guideIcons.Keepsake_32,
-        { texture = "GUI\\Screens\\AwardMenu\\Keepsake_32", visibleHeight = 145 })
+        { texture = "GUI\\Screens\\AwardMenu\\Keepsake_32", visibleHeight = 145, visibleWidth = 145 })
     for _, case in ipairs({
         { function(plan) rackOf(plan).qualifiers.keepsake.icon = "Missing" end, "guide icon Missing is not in" },
         { function(plan) rackOf(plan).qualifiers.keepsake.icon = "Engraved Pin" end, "must be an identifier" },

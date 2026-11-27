@@ -33,10 +33,14 @@ npm run test:schema:migrate
 
 Revision 104.8 carries the room guide's icons on the published plan: a
 `guideIcons` table lists each icon the plan's guides name, once, as a GUI
-texture and its visible height, and each guide subject that has an icon, and
-a Keepsake Rack row's keepsake, names it by key; a reward variant sharing its
-base item's icon also carries a short mark. Saved plans do not change, so
-there is no load step; an earlier game module refuses the published plan.
+texture and its visible height and width, and each guide subject that has an
+icon, and a Keepsake Rack row's keepsake, names it by key; a reward variant
+sharing its base item's icon also carries a short mark. A chosen door that
+shows no reward names its preview art (a Chaos gate or Contract door its
+own), a Hub door its combat room's number or its miniboss mark, and each
+planned trait, Chaos or Pom screen reroll is a reroll row before the row that
+picks from the screen. Saved plans do not change, so there is no load step;
+an earlier game module refuses the published plan.
 
 Revision 104.7 tells each published room guide row as a verb, its subject
 and qualifiers instead of a per-action description: the subject, and each

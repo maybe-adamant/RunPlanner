@@ -563,57 +563,138 @@
   "guideIcons": {
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90
+      "visibleHeight": 90,
+      "visibleWidth": 82
     },
     "ChaosWeaponUpgrade0033": {
       "texture": "Items\\Loot\\ChaosWeaponUpgrade\\ChaosWeaponUpgrade0033",
-      "visibleHeight": 125
+      "visibleHeight": 125,
+      "visibleWidth": 137
+    },
+    "ClockworkCountdown0": {
+      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown0",
+      "visibleHeight": 184,
+      "visibleWidth": 127
+    },
+    "ClockworkCountdown1": {
+      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown1",
+      "visibleHeight": 169,
+      "visibleWidth": 55
+    },
+    "ClockworkCountdown2": {
+      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown2",
+      "visibleHeight": 192,
+      "visibleWidth": 103
+    },
+    "ClockworkCountdown3": {
+      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown3",
+      "visibleHeight": 197,
+      "visibleWidth": 134
+    },
+    "ClockworkCountdown4": {
+      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown4",
+      "visibleHeight": 198,
+      "visibleWidth": 148
+    },
+    "ClockworkCountdown5": {
+      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown5",
+      "visibleHeight": 178,
+      "visibleWidth": 91
     },
     "Echo": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Echo",
-      "visibleHeight": 71
+      "visibleHeight": 71,
+      "visibleWidth": 69
     },
     "HeraIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HeraIconSpin\\HeraIconSpin0032",
-      "visibleHeight": 77
+      "visibleHeight": 77,
+      "visibleWidth": 65
     },
     "HermesIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HermesIconSpin\\HermesIconSpin0032",
-      "visibleHeight": 70
+      "visibleHeight": 70,
+      "visibleWidth": 61
     },
     "HestiaIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HestiaIconSpin\\HestiaIconSpin0032",
-      "visibleHeight": 83
+      "visibleHeight": 83,
+      "visibleWidth": 54
     },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
-      "visibleHeight": 178
+      "visibleHeight": 178,
+      "visibleWidth": 175
     },
-    "MaxManaDrop": { "texture": "Items\\Loot\\MaxManaDrop", "visibleHeight": 200 },
+    "MaxManaDrop": {
+      "texture": "Items\\Loot\\MaxManaDrop",
+      "visibleHeight": 200,
+      "visibleWidth": 159
+    },
     "MetaCardPointsCommon": {
       "texture": "Items\\Resources\\Common\\MetaCardPointsCommon",
-      "visibleHeight": 162
+      "visibleHeight": 162,
+      "visibleWidth": 161
     },
-    "MetaCurrency": { "texture": "Items\\Resources\\Common\\MetaCurrency", "visibleHeight": 170 },
-    "MixerFBoss": { "texture": "Items\\Resources\\Boss\\MixerFBoss", "visibleHeight": 193 },
-    "MixerGBoss": { "texture": "Items\\Resources\\Boss\\MixerGBoss", "visibleHeight": 218 },
-    "MixerHBoss": { "texture": "Items\\Resources\\Boss\\MixerHBoss", "visibleHeight": 204 },
-    "MixerIBoss": { "texture": "Items\\Resources\\Boss\\MixerIBoss", "visibleHeight": 198 },
-    "MoneyDrop_Preview": { "texture": "Items\\Loot\\MoneyDrop_Preview", "visibleHeight": 200 },
+    "MetaCurrency": {
+      "texture": "Items\\Resources\\Common\\MetaCurrency",
+      "visibleHeight": 170,
+      "visibleWidth": 176
+    },
+    "MixerFBoss": {
+      "texture": "Items\\Resources\\Boss\\MixerFBoss",
+      "visibleHeight": 193,
+      "visibleWidth": 146
+    },
+    "MixerGBoss": {
+      "texture": "Items\\Resources\\Boss\\MixerGBoss",
+      "visibleHeight": 218,
+      "visibleWidth": 200
+    },
+    "MixerHBoss": {
+      "texture": "Items\\Resources\\Boss\\MixerHBoss",
+      "visibleHeight": 204,
+      "visibleWidth": 174
+    },
+    "MixerIBoss": {
+      "texture": "Items\\Resources\\Boss\\MixerIBoss",
+      "visibleHeight": 198,
+      "visibleWidth": 171
+    },
+    "MoneyDrop_Preview": {
+      "texture": "Items\\Loot\\MoneyDrop_Preview",
+      "visibleHeight": 200,
+      "visibleWidth": 159
+    },
     "Narcissus": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Narcissus",
-      "visibleHeight": 71
+      "visibleHeight": 71,
+      "visibleWidth": 69
     },
-    "Shop": { "texture": "Items\\Loot\\PreviewOnly\\Shop", "visibleHeight": 214 },
-    "StackUpgrade": { "texture": "Items\\Loot\\StackUpgrade", "visibleHeight": 130 },
-    "Story": { "texture": "Items\\Loot\\PreviewOnly\\Story", "visibleHeight": 150 },
+    "Shop": {
+      "texture": "Items\\Loot\\PreviewOnly\\Shop",
+      "visibleHeight": 214,
+      "visibleWidth": 148
+    },
+    "StackUpgrade": {
+      "texture": "Items\\Loot\\StackUpgrade",
+      "visibleHeight": 130,
+      "visibleWidth": 118
+    },
+    "Story": {
+      "texture": "Items\\Loot\\PreviewOnly\\Story",
+      "visibleHeight": 150,
+      "visibleWidth": 111
+    },
     "WeaponUpgrade_Preview": {
       "texture": "Items\\Loot\\WeaponUpgrade_Preview",
-      "visibleHeight": 170
+      "visibleHeight": 170,
+      "visibleWidth": 173
     },
     "ZeusIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
-      "visibleHeight": 81
+      "visibleHeight": 81,
+      "visibleWidth": 46
     }
   },
   "occurrences": [
@@ -6619,7 +6700,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown5" },
           "qualifiers": {}
         }
       ],
@@ -6693,7 +6774,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown4" },
           "qualifiers": {}
         }
       ],
@@ -6775,7 +6856,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown3" },
           "qualifiers": {}
         }
       ],
@@ -6916,7 +6997,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown2" },
           "qualifiers": {}
         }
       ],
@@ -7005,7 +7086,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown1" },
           "qualifiers": {}
         }
       ],
@@ -7072,7 +7153,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown0" },
           "qualifiers": {}
         }
       ],
@@ -7454,5 +7535,5 @@
       }
     }
   ],
-  "planFingerprint": "908a3f5e"
+  "planFingerprint": "27c66419"
 }

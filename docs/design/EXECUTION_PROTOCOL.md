@@ -222,7 +222,8 @@ naming its god), a required drop, a shop item, a trait, an NPC, an object (the
 fountain, the Keepsake Rack, the Stygian Well, the Pool of Purging, or a
 challenge switch by its kind) or a door (the room's door by index, a Hub door
 by slot, an Ephyra side door by its side slot, or the Chaos or Contract
-continuation). A subject the catalog names also carries the catalog's short
+continuation; a Hub door also carries its combat room's number or marks its
+miniboss room). A subject the catalog names also carries the catalog's short
 name, else its label, and the key of its catalog icon where the catalog
 declares one; a subject the catalog shows without an icon, such as the
 fountain, names none. The engine resolves each subject to its icon: a boon,
@@ -230,10 +231,13 @@ Trial or Hermes reward shows its god's, and a door choice's `rewards` and an
 action's `result` are subjects like any other. A Keepsake Rack row's keepsake
 qualifier carries its keepsake's icon key the same way, and a reward variant
 drawn with its base item's icon (a Big, Triple or smaller item) carries the
-catalog's short `mark`. The plan carries one icon table, `guideIcons`,
+catalog's short `mark`. A chosen door that shows no reward carries the icon
+of the preview art it shows instead (the Story mark, a post-boss arrow, the
+Clockwork countdown), a Chaos gate or Contract door its own art, and a hidden
+or Enshrouded door none. The plan carries one icon table, `guideIcons`,
 holding each icon its room and Hub guides name exactly once, by that key: the
-icon's texture in the always-loaded GUI package and the height of its visible
-part. The module keeps no icon or name table of its own. The
+icon's texture in the always-loaded GUI package and the height and width of
+its visible part. The module keeps no icon or name table of its own. The
 qualifiers carry every other detail the planner
 knows: the inventory slot, a Well or Pool roll, a switch's outcome, a made
 pickup's origin, its place in the room (a cage, an optional reward, a wheel or
@@ -243,7 +247,10 @@ action's result (a reroll's draw, the Artificer's or a Twist's result) and a
 door choice's `rewards`.
 
 The Artificer is two rows, transform the original with its result and then
-collect the result. Anvil of Fates is bought in a shop and collected on the
+collect the result. A trait, Chaos or Pom level screen rerolled k times has k
+reroll rows before the row that picks from it, joined to the same
+transaction, naming the same subject, showing screens 2 to k + 1 as `roll` and
+keyed `["rerollScreen", <its row's key>, <roll>]`. Anvil of Fates is bought in a shop and collected on the
 floor, a Fields cage is unlocked by its reward, and the Contract pedestal is an
 ordinary collect. A door, cage or wheel-offer reroll names the reward the
 player sees before rerolling; a Well or Pool reroll names the object and the
@@ -289,7 +296,8 @@ A row clears once the game's state shows its action done, read from the
 outcome it leaves and never from the order of contacts: a row with a
 transaction owner when that transaction completes; a Shrine purchase or rush on
 the Shrine's native progress; a door, cage, wheel-offer or Hub board reroll
-when pressed; a Well or Pool reroll on the room's spent rerolls; the required
+when pressed; a Well or Pool reroll on the room's spent rerolls; a screen
+reroll once its screen has been rerolled `roll - 1` times; the required
 drop once collected; a cage or locked door once unlocked; a challenge switch
 once used; Eris once talked to; the Hub fountain once used; and a side door
 choice once the route enters that side room. A talk row for any other NPC
