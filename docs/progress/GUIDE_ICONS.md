@@ -68,15 +68,24 @@ cannot say, and an outcome appears only when no row of its own carries it.
   information, so this needs a keepsake icon family on the plan.
 - **Fountain:** `Use Fountain`. The Phial trait is an automatic outcome and is
   not shown.
-- **Doors (settled):** `Choose` plus every reward the door shows, each
-  in its own icon cell, so Fields cages and both Trial gods appear as the game
-  shows them.
-  - **Ephyra:** the hub's fixed room number or `Miniboss` goes on the text
-    side: `Choose #23 [Zeus]`, `Choose Miniboss [Demeter]`.
+- **Doors (settled):** `Choose [identity] [reward icons]`. Every reward the
+  door shows gets its own icon segment, so Fields cages and both Trial gods
+  appear as the game shows them.
+  - **Identity:** empty outside Ephyra. An Ephyra combat room adds `#N`; a
+    miniboss door in any biome adds `!`. The Story room is just
+    `Choose [Story]`.
   - **Rewardless doors** show the game's door preview art from GUI: Story,
-    the post-boss arrows, the Clockwork countdown, Chaos gate and Contract.
-  - **Door rerolls** read `Reroll [reward]`. Hidden doors keep
-    `Choose Door N`.
+    the post-boss arrows (including a room's default arrow), the Clockwork
+    countdown, Chaos gate and Contract.
+  - **A door that shows no preview in game publishes no row.** A one-door
+    room that shows a reward keeps its row.
+  - **Ephyra combat-room side doors** get position labels (`Choose Left`),
+    drafted from the maps and confirmed by the owner. This is pending.
+  - **Door rerolls** read `Reroll [reward]`.
+- **Header and footer:** the room title line goes. The divider stays,
+  shorter. The footer reads `Go to <place>`.
+- **Wide art** is fitted in a box: `scale = min(56 / height, MAX_WIDTH /
+  width)`. It is never squeezed.
 - **Boon screen rerolls (settled):** one `Reroll [god]` row per planned
   reroll, before that boon's collect row.
 - **Fallback:** a subject with no icon keeps its name.
