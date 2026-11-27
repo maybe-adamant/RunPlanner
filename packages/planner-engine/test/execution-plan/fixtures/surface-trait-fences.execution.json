@@ -5855,7 +5855,9 @@
           "key": "[\"interactKeepsakeRack\"]",
           "verb": "use",
           "subject": { "kind": "object", "object": "keepsakeRack", "name": "Keepsake Rack" },
-          "qualifiers": { "keepsakeKey": "BlockDeathKeepsake" },
+          "qualifiers": {
+            "keepsake": { "keepsakeKey": "BlockDeathKeepsake", "name": "Engraved Pin" }
+          },
           "transactionOwner": "[\"roomAction\",\"Surface\",\"O\",\"surface-o-preboss:postboss\",\"[\\\"interactKeepsakeRack\\\"]\"]"
         },
         {
@@ -6072,5 +6074,5 @@
       }
     }
   ],
-  "planFingerprint": "07c7d857"
+  "planFingerprint": "508a7f61"
 }

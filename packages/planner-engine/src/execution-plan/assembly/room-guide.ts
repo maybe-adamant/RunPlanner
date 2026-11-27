@@ -96,15 +96,49 @@ function guideSubject(
   throw new CompilerError('executionCoverageMissing', `${where} has no published subject`);
 }
 
+/** Every qualifier, each catalog thing it names carrying its short name as subjects do. */
 function guideQualifiers(
   catalog: Catalog,
   qualifiers: ActionQualifiers,
   where: string,
 ): ExecutionGuideQualifiers {
-  const { result, place, ...rest } = qualifiers;
+  const { result, place, origin, hiddenGod, phialTrait, keepsakeKey, ...rest } = qualifiers;
+  const name = (declaration: Parameters<typeof named>[0], key: string): string => {
+    const value = named(declaration);
+    if (value === undefined)
+      throw new CompilerError('executionCoverageMissing', `${where} names undeclared ${key}`);
+    return value;
+  };
+  const trait = (traitKey: string) => name(catalog.traits.byKey[traitKey], traitKey);
   return Object.freeze({
     ...rest,
+    ...(origin === undefined
+      ? {}
+      : {
+          origin: Object.freeze(
+            origin.kind === 'trait' ? { ...origin, name: trait(origin.traitKey) } : origin,
+          ),
+        }),
     ...(place === undefined ? {} : { place }),
+    ...(hiddenGod === undefined
+      ? {}
+      : {
+          hiddenGod: Object.freeze({
+            source: hiddenGod,
+            name: name(catalog.rewards.rewardTypes.byKey[hiddenGod], hiddenGod),
+          }),
+        }),
+    ...(phialTrait === undefined
+      ? {}
+      : { phialTrait: Object.freeze({ traitKey: phialTrait, name: trait(phialTrait) }) }),
+    ...(keepsakeKey === undefined
+      ? {}
+      : {
+          keepsake: Object.freeze({
+            keepsakeKey,
+            name: name(catalog.keepsakes.byKey[keepsakeKey], keepsakeKey),
+          }),
+        }),
     ...(result === undefined ? {} : { result: guideSubject(catalog, result, where) }),
   });
 }

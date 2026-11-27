@@ -32,10 +32,11 @@ npm run test:schema:migrate
 ## History
 
 Revision 104.7 tells each published room guide row as a verb, its subject
-and qualifiers instead of a per-action description: the subject carries its
-keys and, where the catalog names it, its short name, and each room that
-chooses a door ends its guide with that choice. The N Hub publishes its own
-guide rows the same way, in stay order: rerolls, the fountain and each visit's
+and qualifiers instead of a per-action description: the subject, and each
+qualifier naming a trait, keepsake or god, carries its keys and, where the
+catalog names it, its short name, and each room that chooses a door ends its
+guide with that choice. The N Hub publishes its own guide rows the same way in
+`overview.hub.guide`, in stay order: rerolls, the fountain and each visit's
 door by its Hub slot. Saved plans do not change, so there is no load step; an
 earlier game module refuses the published plan.
 

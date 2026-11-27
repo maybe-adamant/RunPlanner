@@ -1175,9 +1175,9 @@ export type ExecutionGuideSubject =
   | { readonly kind: 'door'; readonly hubSlotKey: string }
   | { readonly kind: 'door'; readonly additional: 'chaos' | 'zagreusContract' };
 
-/** Where a made pickup comes from. */
+/** Where a made pickup comes from; a trait source carries its short name. */
 export type ExecutionGuideOrigin =
-  | { readonly kind: 'trait'; readonly traitKey: string }
+  | { readonly kind: 'trait'; readonly traitKey: string; readonly name: string }
   | { readonly kind: 'echo'; readonly effect: 'lastReward' | 'doubleShop' }
   | {
       readonly kind:
@@ -1212,10 +1212,12 @@ export interface ExecutionGuideQualifiers {
   readonly place?: ExecutionGuidePlace;
   readonly devotionRole?: 'chosen' | 'spurned';
   readonly quality?: 'boosted';
-  /** The god a Mystery Boon hides, by reward type. */
-  readonly hiddenGod?: string;
-  readonly phialTrait?: string;
-  readonly keepsakeKey?: string;
+  /** The god a Mystery Boon hides, by reward type, with its short name. */
+  readonly hiddenGod?: { readonly source: string; readonly name: string };
+  /** The trait Aromatic Phial raises at a fountain, with its short name. */
+  readonly phialTrait?: { readonly traitKey: string; readonly name: string };
+  /** The keepsake a rack equips, with its short name. */
+  readonly keepsake?: { readonly keepsakeKey: string; readonly name: string };
   /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
   readonly result?: ExecutionGuideSubject;
 }

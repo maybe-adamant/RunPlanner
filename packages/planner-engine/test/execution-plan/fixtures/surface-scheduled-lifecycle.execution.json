@@ -7705,7 +7705,9 @@
             "rewardType": "StoreRewardRandomStack",
             "name": "Pom Slice"
           },
-          "qualifiers": { "origin": { "kind": "trait", "traitKey": "SupplyDropBoon" } },
+          "qualifiers": {
+            "origin": { "kind": "trait", "traitKey": "SupplyDropBoon", "name": "Supply Chain" }
+          },
           "transactionOwner": "[\"acquisitionEntry\",\"Surface\",\"P\",\"[\\\"acquisitionSite\\\",\\\"Surface\\\",\\\"P\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"P\\\\\\\",\\\\\\\"surface-p-1-1-p_combat03\\\\\\\"]\\\",\\\"roomExit\\\"]\",\"clockedTraitGenerated:%5B%22traitOffer%22%2C%22Surface%22%2C%22O%22%2C%22%5B%5C%22encounterPhase%5C%22%2C%5C%22Surface%5C%22%2C%5C%22O%5C%22%2C%7B%5C%22kind%5C%22%3A%5C%22occurrence%5C%22%2C%5C%22occurrenceId%5C%22%3A%5C%22surface-o-combat01%5C%22%7D%2C%5C%22Combat1%5C%22%5D%22%2C%22selection%22%5D:pom1\"]"
         },
         {
@@ -11651,5 +11653,5 @@
       }
     }
   ],
-  "planFingerprint": "465410cc"
+  "planFingerprint": "d5754548"
 }

@@ -2203,6 +2203,11 @@ describe('execution-plan compiler and codec', () => {
     rejects((row) => void delete row.qualifiers);
     rejects((row) => void (row.qualifiers = { slot: 0 }));
     rejects((row) => void (row.qualifiers = { origin: { kind: 'shop' } }));
+    // A qualifier naming a catalog thing carries its short name beside its key.
+    rejects((row) => void (row.qualifiers = { origin: { kind: 'trait', traitKey: 'NarcissusA' } }));
+    rejects((row) => void (row.qualifiers = { phialTrait: 'ApolloWeaponBoon' }));
+    rejects((row) => void (row.qualifiers = { keepsakeKey: 'BlockDeathKeepsake' }));
+    rejects((row) => void (row.qualifiers = { hiddenGod: { source: 'ZeusUpgrade' } }));
     rejects((row) => void (row.subject = { kind: 'cage', index: 1 }));
     rejects((row) => void (row.subject = { kind: 'reward', rewardType: 'Boon' }));
     rejects(

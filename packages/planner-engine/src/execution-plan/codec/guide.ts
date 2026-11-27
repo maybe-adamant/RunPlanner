@@ -198,8 +198,12 @@ function guideOrigin(value: unknown, label: string): ExecutionGuideOrigin {
   const record = object(value, label);
   const kind = oneOf<(typeof GUIDE_ORIGINS)[number]>(record.kind, GUIDE_ORIGINS, `${label}.kind`);
   if (kind === 'trait') {
-    exact(record, ['kind', 'traitKey'], [], label);
-    return Object.freeze({ kind, traitKey: stringValue(record.traitKey, `${label}.traitKey`) });
+    exact(record, ['kind', 'traitKey', 'name'], [], label);
+    return Object.freeze({
+      kind,
+      traitKey: stringValue(record.traitKey, `${label}.traitKey`),
+      name: stringValue(record.name, `${label}.name`),
+    });
   }
   if (kind === 'echo') {
     exact(record, ['kind', 'effect'], [], label);
@@ -214,6 +218,20 @@ function guideOrigin(value: unknown, label: string): ExecutionGuideOrigin {
   }
   exact(record, ['kind'], [], label);
   return Object.freeze({ kind });
+}
+
+/** A qualifier naming one catalog thing: its key under `keyField` and its short name. */
+function namedKey<const Key extends string>(
+  value: unknown,
+  keyField: Key,
+  label: string,
+): Readonly<Record<Key | 'name', string>> {
+  const record = object(value, label);
+  exact(record, [keyField, 'name'], [], label);
+  return Object.freeze({
+    [keyField]: stringValue(record[keyField], `${label}.${keyField}`),
+    name: stringValue(record.name, `${label}.name`),
+  }) as Readonly<Record<Key | 'name', string>>;
 }
 
 function guidePlace(
@@ -273,7 +291,7 @@ function guideQualifiers(
       'quality',
       'hiddenGod',
       'phialTrait',
-      'keepsakeKey',
+      'keepsake',
       'result',
     ],
     label,
@@ -296,9 +314,9 @@ function guideQualifiers(
       oneOf<'chosen' | 'spurned'>(value, ['chosen', 'spurned'], path),
     ),
     ...optional('quality', (value, path) => oneOf<'boosted'>(value, ['boosted'], path)),
-    ...optional('hiddenGod', stringValue),
-    ...optional('phialTrait', stringValue),
-    ...optional('keepsakeKey', stringValue),
+    ...optional('hiddenGod', (value, path) => namedKey(value, 'source', path)),
+    ...optional('phialTrait', (value, path) => namedKey(value, 'traitKey', path)),
+    ...optional('keepsake', (value, path) => namedKey(value, 'keepsakeKey', path)),
     ...optional('result', (value, path) => guideSubject(value, hubSlotKeys, path)),
   }) as ExecutionGuideQualifiers;
 }

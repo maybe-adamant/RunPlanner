@@ -113,7 +113,7 @@ describe('Hub fountain execution export', () => {
         key: semanticAddressKey(fountain),
         verb: 'use',
         subject: { kind: 'object', object: 'fountain', name: expect.any(String) },
-        qualifiers: { phialTrait: 'ApolloWeaponBoon' },
+        qualifiers: { phialTrait: { traitKey: 'ApolloWeaponBoon', name: 'Nova Strike' } },
       });
       expect(
         decoded.occurrences.flatMap((entry) =>
