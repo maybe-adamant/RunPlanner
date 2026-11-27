@@ -233,7 +233,8 @@ qualifier carries its keepsake's icon key the same way, and a reward variant
 drawn with its base item's icon (a Big, Triple or smaller item) carries the
 catalog's short `mark`. A chosen door that shows no reward carries the icon
 of the preview art it shows instead (the Story mark, a post-boss arrow, the
-Clockwork countdown), a Chaos gate or Contract door its own art, and a hidden
+default arrow its room draws over every door's rewards, the Clockwork
+countdown), a Chaos gate or Contract door its own art, and a hidden
 or Enshrouded door none. The plan carries one icon table, `guideIcons`,
 holding each icon its room and Hub guides name exactly once, by that key: the
 icon's texture in the always-loaded GUI package and the height and width of
@@ -277,19 +278,22 @@ The wire publishes every qualifier and the module alone decides what its short
 line renders, so the guide's wording changes without touching the wire. The
 module presents the guide as read-only guidance; unavailable or desynchronized
 room state hides it. A header names the room, a divider line sits under it, and
-each row reads as its verb with its subject's icon at the screen edge; the
-icon stands for the subject's name, and a subject without one keeps its short
-name (`Use Fountain`, `Unlock Door 2`). A reward variant's mark follows its
-icon, and a boosted boon's icon reads `+`. A door choice keeps its door
-(`Choose Door 2`) and shows its first reward that has an icon, with its mark.
-A challenge switch reads as its planned outcome's word with the switch's icon,
-a Keepsake Rack as `Equip` with its keepsake's icon, and a transform as its
-original's icon. No other qualifier is rendered. A door subject
-reads `Door N`, a Hub door `Door N` for a combat slot and otherwise by its
-room's name, a side door `Side Door N` by its place among the main room's side
-doors, and Chaos or Contract by name. A main room restored after a side room
-still shows the side door choices it has yet to make. The footer names where a
-side or Hub room returns (`Back to Hub`, `Back to` its main room) only when the
+each row reads as its verb followed by the icon of what it acts on; the icon
+stands for the name, so a subject keeps its short name only when it has no
+icon (`Use Fountain`). A reward variant's mark follows its icon, and a boosted
+boon's icon reads `+`. A door choice reads `Choose` with the icon of each
+reward its preview shows, in order; a door that shows no reward reads with its
+preview art's icon instead, and a door with neither by its name: `Door N`, a
+side door `Side Door N` by its place among the main room's side doors, Chaos or
+Contract by name. An Ephyra Hub door always keeps its room beside its icons,
+`Choose #N` for a numbered combat room or `Choose Miniboss`, and any other Hub
+door reads by its room's name. A reroll row shows what the press rerolls away,
+and a screen reroll row one rerolled screen of the pick it precedes. A Keepsake
+Rack reads `Equip` with its keepsake, and a challenge switch reads as its
+planned outcome's word with the switch. A transform shows its original. No
+other qualifier is rendered. A main room restored after a side room still
+shows the side door choices it has yet to make. The footer names where a side
+or Hub room returns (`Back to Hub`, `Back to` its main room) only when the
 guide has no door choice row.
 
 A row clears once the game's state shows its action done, read from the
