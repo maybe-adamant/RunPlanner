@@ -268,7 +268,9 @@ line renders, so the guide's wording changes without touching the wire. The
 module presents the guide as read-only guidance; unavailable or desynchronized
 room state hides it. A header names the room, a divider line sits under it, and
 each row reads as its verb and its subject's short name (`Collect Pom`,
-`Talk to Artemis`, `Unlock Door 2`); no qualifier is rendered. A door subject
+`Talk to Artemis`, `Unlock Door 2`) with its subject's icon at the screen
+edge; a door choice shows its first reward that has one. No other qualifier is
+rendered. A door subject
 reads `Door N`, a Hub door `Door N` for a combat slot and otherwise by its
 room's name, a side door `Side Door N` by its place among the main room's side
 doors, and Chaos or Contract by name. A main room restored after a side room

@@ -69,9 +69,11 @@ function composition.bind(root, moduleVersion, legacyConfig)
         return snapshot
     end
 
-    -- Each snapshot carries the rows it shows and whether a row's action is done.
+    -- Each snapshot carries the rows it shows, whether a row's action is done
+    -- and the plan's icon table.
     function bound.roomGuideInspection()
         if disabled() or executionState.state ~= "synchronized" then return nil end
+        local icons = executionState.plan and executionState.plan.guideIcons
         local active = room.guide(executionState)
         local currentRun = _G.CurrentRun
         local nativeRoom = currentRun and currentRun.CurrentRoom
@@ -95,6 +97,7 @@ function composition.bind(root, moduleVersion, legacyConfig)
                     end,
                 }),
                 navigation = navigation,
+                icons = icons,
             }
         end
         if routeState and routeState.transparentNativeRoom ~= nil then
@@ -118,6 +121,7 @@ function composition.bind(root, moduleVersion, legacyConfig)
                 rows = rows,
                 isDone = isDone,
                 navigation = navigation,
+                icons = icons,
             }
         end
         return nil

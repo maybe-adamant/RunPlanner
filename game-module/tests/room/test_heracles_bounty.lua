@@ -127,7 +127,7 @@ function TestHeraclesBounty.testGuideRowCollectsGold()
         kind = "room", occurrence = { gameName = "N_Combat05", roomGuide = rows }, rows = rows,
         isDone = function(row) return row.transactionOwner == BOUNTY and completed end,
     }
-    lu.assertEquals(guide.project(snapshot).rows, { { instruction = "Collect Gold" } })
+    lu.assertEquals(guide.project(snapshot).rows, { { instruction = "Collect Gold", icon = "" } })
     completed = true
     lu.assertEquals(guide.project(snapshot).rows, {})
 end

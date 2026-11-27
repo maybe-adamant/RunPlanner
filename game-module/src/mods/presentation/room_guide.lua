@@ -8,6 +8,16 @@ local MAX_ROWS = 6
 local ROW_LIMIT = 24
 guide.ROW_LIMIT = ROW_LIMIT
 guide.MAX_ROWS = MAX_ROWS
+-- An icon's visible part is drawn this many pixels tall on the row's line.
+local LINE_TARGET = 56
+local ICON_COLUMN_WIDTH = 40
+guide.LINE_TARGET = LINE_TARGET
+-- Icon columns fill from the screen edge inward: a row's first icon sits in
+-- the first column, rightmost after the instruction.
+local ICON_COLUMNS = { "icon" }
+guide.ICON_COLUMNS = ICON_COLUMNS
+-- The game's Icons table holds the plan's icons under these names.
+local ICON_PREFIX = "RP_"
 
 local safeHooks = type(import) == "function" and import("mods/host/presentation_hooks.lua")
     or require("mods.host.presentation_hooks")
@@ -82,12 +92,32 @@ local function instruction(row, doors)
     return VERBS[row.verb] .. " " .. subjectText(row.subject, doors)
 end
 
--- Overflow keeps five rows and spends the sixth on a "+N more" marker.
-local function window(texts)
-    if #texts <= MAX_ROWS then return texts end
+-- The row's icon keys: its subject's, or a door choice's first reward with one.
+local function rowIcons(row)
+    if row.subject.kind ~= "door" then return { row.subject.icon } end
+    for _, reward in ipairs(row.qualifiers and row.qualifiers.rewards or {}) do
+        if reward.icon ~= nil then return { reward.icon } end
+    end
+    return {}
+end
+
+-- An inline icon is drawn at its texture's frame size times TextSymbolScale,
+-- which the game reads only when the text box is created.
+local function iconCell(key, icons)
+    local icon = key ~= nil and icons ~= nil and icons[key] or nil
+    if icon == nil then return "" end
+    return {
+        text = "{!Icons." .. ICON_PREFIX .. key .. "}",
+        textArgs = { TextSymbolScale = LINE_TARGET / icon.visibleHeight },
+    }
+end
+
+-- Overflow keeps five rows and spends the sixth on a "+N more" marker, which has no icon.
+local function window(entries)
+    if #entries <= MAX_ROWS then return entries end
     local displayed = {}
-    for index = 1, MAX_ROWS - 1 do displayed[index] = texts[index] end
-    displayed[MAX_ROWS] = "+" .. tostring(#texts - (MAX_ROWS - 1)) .. " more"
+    for index = 1, MAX_ROWS - 1 do displayed[index] = entries[index] end
+    displayed[MAX_ROWS] = { text = "+" .. tostring(#entries - (MAX_ROWS - 1)) .. " more", icons = {} }
     return displayed
 end
 
@@ -101,8 +131,8 @@ local function returnFooter(navigation, currentGameName)
     return "Back to " .. roomName(destination)
 end
 
--- `snapshot.rows` are the published rows the place shows and `snapshot.isDone`
--- reads whether a row's action is done.
+-- `snapshot.rows` are the published rows the place shows, `snapshot.isDone`
+-- reads whether a row's action is done and `snapshot.icons` is the plan's icon table.
 function guide.project(snapshot)
     if type(snapshot) ~= "table" or type(snapshot.isDone) ~= "function" then return nil end
     local gameName, main
@@ -114,14 +144,20 @@ function guide.project(snapshot)
         return nil
     end
     local doors = { hub = type(snapshot.navigation) == "table" and snapshot.navigation.hub or nil, main = main }
-    local texts, chooses = {}, false
+    local entries, chooses = {}, false
     for _, row in ipairs(snapshot.rows or {}) do
         -- The door choice replaces where the room returns to.
         if row.key == guideRows.EXIT_KEY then chooses = true end
-        if snapshot.isDone(row) ~= true then texts[#texts + 1] = instruction(row, doors) end
+        if snapshot.isDone(row) ~= true then
+            entries[#entries + 1] = { text = instruction(row, doors), icons = rowIcons(row) }
+        end
     end
     local rows = {}
-    for index, text in ipairs(window(texts)) do rows[index] = { instruction = fit(text) } end
+    for index, entry in ipairs(window(entries)) do
+        local projected = { instruction = fit(entry.text) }
+        for position, key in ipairs(ICON_COLUMNS) do projected[key] = iconCell(entry.icons[position], snapshot.icons) end
+        rows[index] = projected
+    end
     local footer = not chooses and fit(returnFooter(snapshot.navigation, gameName)) or nil
     return {
         header = fit(roomName(gameName)),
@@ -136,8 +172,32 @@ local function fingerprint(projection)
     local values = { projection.header or "", projection.divider or "", projection.footer or "" }
     for _, row in ipairs(projection.rows or {}) do
         values[#values + 1] = row.instruction
+        for _, key in ipairs(ICON_COLUMNS) do
+            local cell = row[key]
+            values[#values + 1] = type(cell) == "table"
+                and cell.text .. "\31" .. tostring(cell.textArgs.TextSymbolScale) or cell
+        end
     end
     return table.concat(values, "\30")
+end
+
+-- Names each plan icon `Icons.RP_<key>` on the game's Icons table, so a text
+-- token can draw its GUI texture; a plan's keys are stable per texture.
+function guide.registerIcons(icons)
+    local game = type(rom) == "table" and rom.game or nil
+    local target = type(game) == "table" and game.Icons or nil
+    if type(target) ~= "table" or type(icons) ~= "table" then return false end
+    for key, icon in pairs(icons) do target[ICON_PREFIX .. key] = icon.texture end
+    return true
+end
+
+-- The instruction, then the icon columns from the innermost to the screen edge.
+local function rowColumns()
+    local columns = { { key = "instruction", minWidth = 240 } }
+    for index = #ICON_COLUMNS, 1, -1 do
+        columns[#columns + 1] = { key = ICON_COLUMNS[index], minWidth = ICON_COLUMN_WIDTH }
+    end
+    return columns
 end
 
 -- shown reads the player's Show room guide option.
@@ -146,7 +206,7 @@ function guide.attach(module, inspect, shown)
     assert(type(inspect) == "function", "guide inspection is required")
     assert(type(shown) == "function", "guide option is required")
     local visible = { guide = false, divider = false, footer = false }
-    local lastFingerprint = nil
+    local lastFingerprint, registeredIcons = nil, nil
     module.overlays.createLine("room-guide-header", {
         hudVisibility = "independent",
         region = "middleRightStack", order = module.overlays.order.module,
@@ -163,7 +223,7 @@ function guide.attach(module, inspect, shown)
         hudVisibility = "independent",
         region = "middleRightStack", order = module.overlays.order.module + 2,
         maxRows = MAX_ROWS,
-        columns = { { key = "instruction", minWidth = 240 } },
+        columns = rowColumns(),
         visible = function() return visible.guide end,
     })
     module.overlays.createLine("room-guide-footer", {
@@ -176,7 +236,15 @@ function guide.attach(module, inspect, shown)
     local function refresh(_, _, overlay)
         local projection = nil
         if shown() == true then
-            local ok, value = pcall(function() return guide.project(inspect()) end)
+            local ok, value = pcall(function()
+                local snapshot = inspect()
+                local icons = type(snapshot) == "table" and snapshot.icons or nil
+                -- Each new plan's icons are named before any row draws them.
+                if icons ~= nil and icons ~= registeredIcons and guide.registerIcons(icons) then
+                    registeredIcons = icons
+                end
+                return guide.project(snapshot)
+            end)
             if ok then projection = value end
         end
         local value = fingerprint(projection)

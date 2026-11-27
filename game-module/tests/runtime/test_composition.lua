@@ -127,11 +127,11 @@ function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionW
     local nativeRoom = { UseRecord = { MixerFBossDrop = 1 } }
     _G.CurrentRun = { CurrentRoom = nativeRoom }
     callbacks.interval(nil, overlayRuntime, overlay)
-    lu.assertEquals(tables.rows, { { instruction = "Use Fountain" }, { instruction = "Collect Cinder" } })
+    lu.assertEquals(tables.rows, { { instruction = "Use Fountain", icon = "" }, { instruction = "Collect Cinder", icon = "" } })
     local handle = assert(roomSession.resolve(active, function(index) return index.owner["guide-owner"] end, "test"))
     assert(roomSession.complete(active, handle))
     callbacks.interval(nil, overlayRuntime, overlay)
-    lu.assertEquals(tables.rows, { { instruction = "Collect Cinder" } })
+    lu.assertEquals(tables.rows, { { instruction = "Collect Cinder", icon = "" } })
     nativeRoom.__runPlannerExecutionRoomId = "guide-room"
     callbacks.interval(nil, overlayRuntime, overlay)
     lu.assertEquals(tables.rows, {})
@@ -161,11 +161,12 @@ function TestRuntimeComposition.testARestoredMainRoomShowsTheSideDoorsItHasYetTo
     visit("surface-n-combat05", "N_Combat05")
     -- The plan enters side door 2, then side door 1, from Combat 5.
     local projection = visit("surface-n-combat05-sideDoor2", "N_Sub07")
-    lu.assertEquals(projection.rows, { { instruction = "Choose Side Door 1" } })
+    lu.assertEquals(projection.rows, { { instruction = "Choose Side Door 1", icon = "" } })
     lu.assertNil(projection.footer)
     projection = visit("surface-n-combat05-sideDoor1", "N_Sub02")
     lu.assertEquals(projection.rows, {})
     lu.assertEquals(projection.footer, "Back to Hub")
+    lu.assertIs(runtime.roomGuideInspection().icons, plan.guideIcons)
     _G.import, _G.rom = priorImport, priorRom
 end
 

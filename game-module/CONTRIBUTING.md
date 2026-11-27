@@ -90,6 +90,13 @@ lint, format and tests skip `external/`. Before changing ModpackLib-facing code
 (the window, overlays, the victory summary, configuration), read its `API.md`
 and `CHANGELOG.md`.
 
+Room guide icons are inline `{!Icons.RP_<key>}` tokens in overlay text cells.
+The module names each plan icon on the game's `Icons` table as `RP_<key>`,
+pointing at a texture of the GUI package, which the game always loads. The
+game draws an inline icon at its texture's frame size times the text box's
+`TextSymbolScale`, read only when the box is created, so each icon cell
+carries its own scale and Lib recreates the cell's box when it changes.
+
 ## Checks
 
 From the repository root, run the Lua suite and Luacheck together:
