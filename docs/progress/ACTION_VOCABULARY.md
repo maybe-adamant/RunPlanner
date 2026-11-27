@@ -134,13 +134,13 @@ Settled 2026-11-27:
 
 ## Tracker
 
-| Step        | State | Notes                                                               |
-| ----------- | ----- | ------------------------------------------------------------------- |
-| 1 Inventory | done  | Table above, confirmed by the owner 2026-11-27                      |
-| 2 Catalog   | done  | Short labels seeded from Lua; NPCs, room objects, switch kind names |
-| 3 Engine    |       |                                                                     |
-| 4 Plan wire |       |                                                                     |
-| 5 Review    |       |                                                                     |
-| 6 Planner   |       |                                                                     |
-| 7 Game      |       |                                                                     |
-| 8 Docs      |       |                                                                     |
+| Step        | State | Notes                                                                                           |
+| ----------- | ----- | ----------------------------------------------------------------------------------------------- |
+| 1 Inventory | done  | Table above, confirmed by the owner 2026-11-27                                                  |
+| 2 Catalog   | done  | Short labels seeded from Lua; NPCs, room objects, switch kind names                             |
+| 3 Engine    | done  | `roomActionPhrasesForProjectEvaluationAssembly`, `hubActionPhrasesForProjectEvaluationAssembly` |
+| 4 Plan wire |       |                                                                                                 |
+| 5 Review    |       |                                                                                                 |
+| 6 Planner   |       |                                                                                                 |
+| 7 Game      |       |                                                                                                 |
+| 8 Docs      |       |                                                                                                 |

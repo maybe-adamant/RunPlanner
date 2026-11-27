@@ -366,6 +366,19 @@ export {
 } from './evaluation/gold-query';
 export { roomActionResetsForProjectEvaluationAssembly } from './evaluation/room-action-reset';
 export {
+  hubActionPhrasesForProjectEvaluationAssembly,
+  roomActionPhrasesForProjectEvaluationAssembly,
+  type ActionDoor,
+  type ActionOrigin,
+  type ActionPhrase,
+  type ActionPlace,
+  type ActionQualifiers,
+  type ActionSubject,
+  type ActionVerb,
+  type HubActionPhrase,
+  type RoomActionPhrases,
+} from './evaluation/action-phrases';
+export {
   ENCOUNTER_OUTCOME_CHOICE_TIED_TO_FIGHT,
   encounterOutcomesForProjectEvaluationAssembly,
   type EncounterOutcome,

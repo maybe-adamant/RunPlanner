@@ -1,0 +1,789 @@
+import {
+  semanticAddressKey,
+  type HubDecisionAddress,
+  type OccurrenceAddress,
+  type SemanticAddress,
+} from '../../authored-project/addresses';
+import type { AcquisitionEntrySourceFamily } from '../../authored-project/acquisition/entry-source-family';
+import { artificerReplacementEntryKey } from '../../authored-project/acquisition/artificer';
+import {
+  INITIAL_ROLL_KEY,
+  PURGING_POOL_SLOT_KEYS,
+  STYGIAN_WELL_SLOT_KEYS,
+  purgingPoolRerolls,
+  purgingPoolRollTraitKey,
+  purgingPoolSaleRollKey,
+  stygianWellGenerationItemKey,
+  stygianWellGenerationSlot,
+  stygianWellGenerationTwistResultKey,
+  stygianWellRerolls,
+} from '../../authored-project/feature-rolls';
+import {
+  hermesShrineInitialSlotKey,
+  type AuthoredRewardState,
+  type RoomActionReference,
+} from '../../authored-project/model';
+import { TRAVEL_DEAL_REFILL_ENTRY_KEY } from '../../authored-project/shop';
+import {
+  encounterNpcKey,
+  type Catalog,
+  type ChallengeSwitchKind,
+  type RoomObjectKey,
+} from '../../catalog-schema';
+import type { ResolvedRewardOffer } from '../../reward-kernel';
+import type { HistoryEvent } from '../history';
+import type {
+  CanonicalAuthoredRoom,
+  CanonicalBatch,
+  CanonicalHubDecision,
+  CanonicalRewardReroll,
+} from '../materialization';
+import type { RewardEvent } from '../rewards/model';
+import type { RoomActionRow } from '../room-actions';
+import { candidateBiome, candidateBiomeRooms } from '../candidates/evaluated-biome';
+import type { ProjectEvaluationAssembly } from './evaluation-products';
+
+/** What the player does: the closed verb set every room and Hub action is told with. */
+export type ActionVerb =
+  | 'collect'
+  | 'buy'
+  | 'rush'
+  | 'sell'
+  | 'talkTo'
+  | 'use'
+  | 'unlock'
+  | 'reroll'
+  | 'choose'
+  | 'goldify'
+  | 'transform';
+
+/** A door the player chooses, unlocks or rerolls, by its place, never by text. */
+export type ActionDoor =
+  | { readonly index: number }
+  | { readonly hubSlotKey: string }
+  | { readonly additional: 'chaos' | 'zagreusContract' };
+
+/** What the verb acts on, as stable catalog or room keys. */
+export type ActionSubject =
+  /** A reward; a boon or Trial names its god as `source`. */
+  | { readonly kind: 'reward'; readonly rewardType: string; readonly source?: string }
+  /** A Boss room's forced drop, by its consumable. */
+  | { readonly kind: 'requiredDrop'; readonly dropKey: string }
+  /** A Stygian Well item, by its shop option. */
+  | { readonly kind: 'shopItem'; readonly itemKey: string }
+  | { readonly kind: 'trait'; readonly traitKey: string }
+  | { readonly kind: 'npc'; readonly npcKey: string }
+  | {
+      readonly kind: 'object';
+      readonly object: RoomObjectKey | 'challengeSwitch';
+      readonly switchKind?: ChallengeSwitchKind;
+    }
+  | ({ readonly kind: 'door' } & ActionDoor)
+  /** A Fields cage whose reward is not set yet. */
+  | { readonly kind: 'cage'; readonly index: number }
+  /** A Ship wheel offer whose reward is not set yet. */
+  | { readonly kind: 'wheelOffer'; readonly wheelKey: string; readonly offerKey: string };
+
+/** Where a pickup comes from, when another source made it. */
+export type ActionOrigin =
+  | Exclude<AcquisitionEntrySourceFamily, { readonly kind: 'shopTravelDealRefill' }>
+  /** A Travel Deal restock of a World Shop, Well or Shrine. */
+  | { readonly kind: 'travelDeal' };
+
+/** Where in the room the subject stands. */
+export type ActionPlace =
+  | { readonly kind: 'cage'; readonly index: number }
+  | { readonly kind: 'optional'; readonly index: number }
+  | { readonly kind: 'wheel'; readonly wheelKey: string }
+  | { readonly kind: 'wheelOffer'; readonly wheelKey: string; readonly offerKey: string }
+  | { readonly kind: 'door'; readonly index: number }
+  | { readonly kind: 'doorCage'; readonly door: number; readonly cage: number }
+  | { readonly kind: 'hubSlot'; readonly hubSlotKey: string };
+
+/** Detail beside the verb and subject; every field is optional and closed. */
+export interface ActionQualifiers {
+  /** The one-based inventory slot bought or sold from. */
+  readonly slot?: number;
+  /** The Well or Pool list a purchase, sale or reroll belongs to, from 2 for the first reroll. */
+  readonly roll?: number;
+  /** How a challenge switch's fight ends. */
+  readonly outcome?: 'left' | 'finished' | 'hitless' | 'failed';
+  readonly origin?: ActionOrigin;
+  readonly place?: ActionPlace;
+  /** A Trial god's side. */
+  readonly devotionRole?: 'chosen' | 'spurned';
+  readonly quality?: 'boosted';
+  /** The god a Mystery Boon hides, by reward type. */
+  readonly hiddenGod?: string;
+  /** The trait Aromatic Phial raises at a fountain. */
+  readonly phialTrait?: string;
+  /** The keepsake a rack equips. */
+  readonly keepsakeKey?: string;
+  /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
+  readonly result?: ActionSubject;
+}
+
+/**
+ * One action told as a verb, the subject it acts on and its qualifiers. The
+ * subject is absent only while the plan has not set it.
+ */
+export interface ActionPhrase {
+  readonly verb: ActionVerb;
+  readonly subject?: ActionSubject;
+  readonly qualifiers: ActionQualifiers;
+}
+
+/** The room facts a room's phrases read. */
+export interface RoomActionPhraseInput {
+  readonly catalog: Catalog;
+  readonly room: CanonicalAuthoredRoom;
+  /** The room's own doors, once generated. */
+  readonly batch: CanonicalBatch | undefined;
+  /** The walk's reward events for the room's biome; absent past its coverage. */
+  readonly events: readonly RewardEvent[] | undefined;
+  /** The walk's history events for the room's biome; absent past its coverage. */
+  readonly history: readonly HistoryEvent[] | undefined;
+}
+
+/** A room's phrases: one per roster row by row key, and its door choice when it makes one. */
+export interface RoomActionPhrases {
+  readonly rows: ReadonlyMap<string, ActionPhrase>;
+  readonly exit?: ActionPhrase;
+}
+
+const frozen = <const T extends object>(value: T): T => Object.freeze(value);
+
+function phrase(
+  verb: ActionVerb,
+  subject: ActionSubject | undefined,
+  qualifiers: ActionQualifiers,
+) {
+  return frozen({
+    verb,
+    ...(subject === undefined ? {} : { subject }),
+    qualifiers: frozen(qualifiers),
+  });
+}
+
+const firstDraw = (reward: {
+  readonly offer: ResolvedRewardOffer;
+  readonly reroll?: CanonicalRewardReroll;
+}): ResolvedRewardOffer => reward.reroll?.generatedOffer ?? reward.offer;
+
+/** The reward subject an offer shows for one acquisition role, with its role-borne detail. */
+function rewardSubject(
+  catalog: Catalog,
+  offer: ResolvedRewardOffer,
+  role?: string,
+): { readonly subject: ActionSubject; readonly qualifiers: ActionQualifiers } {
+  const payload = offer.payload;
+  if (payload?.kind === 'DevotionPair') {
+    const spurned = role === 'spurnedSource';
+    return {
+      subject: frozen({
+        kind: 'reward',
+        rewardType: offer.rewardType,
+        source: spurned ? payload.spurnedSource : payload.chosenSource,
+      }),
+      qualifiers: role === undefined ? {} : { devotionRole: spurned ? 'spurned' : 'chosen' },
+    };
+  }
+  if (payload?.kind === 'BoonSource') {
+    // A source settled only at acquisition (a Mystery Boon) stays hidden behind its carrier.
+    const hidden =
+      catalog.rewards.rewardTypes.byKey[offer.rewardType]?.sourceResolution?.kind ===
+      'acquisitionRole';
+    return hidden
+      ? {
+          subject: frozen({ kind: 'reward', rewardType: offer.rewardType }),
+          qualifiers: { hiddenGod: payload.source },
+        }
+      : {
+          subject: frozen({ kind: 'reward', rewardType: offer.rewardType, source: payload.source }),
+          qualifiers: {},
+        };
+  }
+  return { subject: frozen({ kind: 'reward', rewardType: offer.rewardType }), qualifiers: {} };
+}
+
+function resultSubject(catalog: Catalog, offer: ResolvedRewardOffer): ActionSubject {
+  return rewardSubject(catalog, offer).subject;
+}
+
+function origin(family: AcquisitionEntrySourceFamily | undefined): ActionOrigin | undefined {
+  if (family === undefined) return undefined;
+  return family.kind === 'shopTravelDealRefill' ? frozen({ kind: 'travelDeal' }) : family;
+}
+
+type DispositionKind = AuthoredRewardState['dispositionByAcquisitionRole'][string]['kind'];
+
+/** The row's acquisition source and role, as the walk's events name them. */
+function rowSource(row: Pick<RoomActionRow, 'owner'>): {
+  readonly source: SemanticAddress;
+  readonly role?: string;
+} {
+  return row.owner.kind === 'acquisitionRole'
+    ? { source: row.owner.owner, role: row.owner.acquisitionRole }
+    : { source: row.owner };
+}
+
+/** The room's cage rewards in their one-based `CageRewards` order. */
+function cageIndex(room: CanonicalAuthoredRoom, slotKey: string): number | undefined {
+  const cages = [...(room.localRewards ?? []), ...(room.unresolvedLocalRewards ?? [])]
+    .filter((reward) => reward.groupKey === 'cages')
+    .map((reward) => reward.slotKey);
+  const index = cages.indexOf(slotKey);
+  return index < 0 ? undefined : index + 1;
+}
+
+function optionalIndex(room: CanonicalAuthoredRoom, slotKey: string): number | undefined {
+  const slots = [
+    ...(room.fieldsOptionalRewards ?? []),
+    ...(room.unresolvedFieldsOptionalRewards ?? []),
+  ].map((reward) => reward.slotKey);
+  const index = slots.indexOf(slotKey);
+  return index < 0 ? undefined : index + 1;
+}
+
+/** Each played phase's encounter definition: recorded by the walk, else fixed by structure. */
+function phaseEncounterKeys(
+  room: CanonicalAuthoredRoom,
+  history: readonly HistoryEvent[] | undefined,
+): ReadonlyMap<string, string> {
+  const owner = semanticAddressKey(room.origin);
+  const keys = new Map(
+    (room.structuralEncounterIdentities ?? []).map(
+      (phase) => [phase.slotKey, phase.encounterKey] as const,
+    ),
+  );
+  for (const event of history ?? [])
+    if (event.kind === 'encounterRecorded' && semanticAddressKey(event.origin) === owner)
+      keys.set(event.phaseKey, event.encounterKey);
+  return keys;
+}
+
+function exitDoor(batch: CanonicalBatch | undefined, exitKey: string): number | undefined {
+  const exit = batch?.targets.find(
+    (target) => target.exit.kind === 'available' && target.exit.exitKey === exitKey,
+  )?.exit;
+  return exit?.kind === 'available' ? exit.index : undefined;
+}
+
+/**
+ * The verb, subject and qualifiers of every action in one room, read from its
+ * settled products: the walk's acquisitions where it reached them, the
+ * authored rewards elsewhere.
+ */
+export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhrases {
+  const { catalog, room, batch, events } = input;
+  const encounterKeys = phaseEncounterKeys(room, input.history);
+  const acquisitionEvents = (source: SemanticAddress, role: string | undefined) => {
+    const key = semanticAddressKey(source);
+    return (events ?? []).filter(
+      (
+        event,
+      ): event is Extract<
+        RewardEvent,
+        { readonly kind: 'concreteAcquisition' | 'conversionToGold' | 'artificerConversion' }
+      > =>
+        (event.kind === 'concreteAcquisition' ||
+          event.kind === 'conversionToGold' ||
+          event.kind === 'artificerConversion') &&
+        semanticAddressKey(event.origin) === key &&
+        (role === undefined || event.acquisition.role === role),
+    );
+  };
+  const replacementOffer = (source: SemanticAddress, role: string) => {
+    const entryKey = artificerReplacementEntryKey(source, role);
+    for (const site of Object.values(room.acquisitionSites)) {
+      const entry = site.entries[entryKey];
+      if (entry !== undefined && entry !== null) return entry.offer;
+    }
+    return undefined;
+  };
+
+  /**
+   * Taking a reward: its verb follows the walk's conversion (or the authored
+   * disposition past the walk), its subject the reward the walk acquired.
+   */
+  const acquire = (
+    row: RoomActionRow,
+    verb: 'collect' | 'buy',
+    authored:
+      | {
+          readonly offer: ResolvedRewardOffer;
+          readonly dispositionByAcquisitionRole?: Readonly<
+            Record<string, { readonly kind: DispositionKind }>
+          >;
+        }
+      | null
+      | undefined,
+    qualifiers: ActionQualifiers = {},
+  ): ActionPhrase => {
+    const { source, role } = rowSource(row);
+    const reached = acquisitionEvents(source, role);
+    const offer = reached[0]?.source.offer ?? authored?.offer;
+    const dispositions = Object.entries(authored?.dispositionByAcquisitionRole ?? {}).filter(
+      ([key]) => role === undefined || key === role,
+    );
+    const converted = (kind: DispositionKind) =>
+      reached.length > 0
+        ? reached.some(
+            (event) =>
+              event.kind === (kind === 'timePiece' ? 'conversionToGold' : 'artificerConversion'),
+          )
+        : dispositions.some(([, disposition]) => disposition.kind === kind);
+    if (offer === undefined) return phrase(verb, undefined, qualifiers);
+    const shown = rewardSubject(catalog, offer, role);
+    const all = { ...shown.qualifiers, ...qualifiers };
+    if (converted('timePiece')) return phrase('goldify', shown.subject, all);
+    if (converted('artificer')) {
+      const transformed = reached.find((event) => event.kind === 'artificerConversion');
+      const artificerRole =
+        role ?? dispositions.find(([, disposition]) => disposition.kind === 'artificer')?.[0];
+      const result =
+        transformed?.kind === 'artificerConversion'
+          ? transformed.replacement
+          : artificerRole === undefined
+            ? undefined
+            : replacementOffer(source, artificerRole);
+      return phrase('transform', shown.subject, {
+        ...all,
+        ...(result === undefined ? {} : { result: resultSubject(catalog, result) }),
+      });
+    }
+    return phrase(verb, shown.subject, all);
+  };
+
+  // A reroll names what its target showed before it: the first draw, then each earlier press.
+  const shownBefore = new Map<string, ResolvedRewardOffer>();
+  const rerollPhrase = (reference: Extract<RoomActionReference, { kind: 'reroll' }>) => {
+    const press = room.rerollPresses?.get(reference.rerollId);
+    const target = press?.target ?? reference.target;
+    let first: ResolvedRewardOffer | undefined;
+    let place: ActionPlace | undefined;
+    if (target.kind === 'wheelOffer') {
+      const offer = room.rewardWheels
+        ?.find((wheel) => wheel.wheelKey === target.wheelKey)
+        ?.offers.find((candidate) => candidate.offerKey === target.offerKey);
+      first = offer === undefined ? undefined : firstDraw(offer);
+      place = frozen({ kind: 'wheelOffer', wheelKey: target.wheelKey, offerKey: target.offerKey });
+    } else {
+      const door = batch?.targets.find(
+        (candidate) =>
+          candidate.origin.exitKey === target.exitKey &&
+          candidate.room.occurrenceId === target.occurrenceId,
+      );
+      const index = exitDoor(batch, target.exitKey);
+      if (target.kind === 'cage') {
+        // The cage the game picked is known once the press's target holds its result.
+        const slotKey = 'slotKey' in target ? (target.slotKey as string) : undefined;
+        const cage = door?.room.localRewards?.find(
+          (reward) => reward.groupKey === 'cages' && reward.slotKey === slotKey,
+        );
+        first = cage === undefined ? undefined : firstDraw(cage);
+        const cageNumber =
+          door === undefined || slotKey === undefined ? undefined : cageIndex(door.room, slotKey);
+        place =
+          index === undefined || cageNumber === undefined
+            ? undefined
+            : frozen({ kind: 'doorCage', door: index, cage: cageNumber });
+      } else {
+        const incoming = door?.room.incomingReward;
+        first = incoming === undefined ? undefined : firstDraw(incoming);
+        place = index === undefined ? undefined : frozen({ kind: 'door', index });
+      }
+    }
+    const targetKey = JSON.stringify(target);
+    const seen = shownBefore.get(targetKey) ?? first;
+    if (press?.result !== undefined) shownBefore.set(targetKey, press.result);
+    return phrase('reroll', seen === undefined ? undefined : resultSubject(catalog, seen), {
+      ...(place === undefined ? {} : { place }),
+      ...(press?.result === undefined ? {} : { result: resultSubject(catalog, press.result) }),
+    });
+  };
+
+  const order = room.roomActions.order;
+  const rowPhrase = (row: RoomActionRow): ActionPhrase => {
+    const reference = row.reference;
+    switch (reference.kind) {
+      case 'collectRequiredReward':
+        return phrase(
+          'collect',
+          room.requiredReward === undefined
+            ? undefined
+            : frozen({ kind: 'requiredDrop', dropKey: room.requiredReward.consumableKey }),
+          {},
+        );
+      case 'completeFieldsCage': {
+        const attachment = room.encounterPhases.find(
+          (phase) => phase.slotKey === reference.phaseKey,
+        )?.rewardAttachment;
+        const slotKey = attachment?.kind === 'localReward' ? attachment.slotKey : undefined;
+        const reward = room.localRewards?.find(
+          (candidate) => candidate.groupKey === 'cages' && candidate.slotKey === slotKey,
+        );
+        const index = slotKey === undefined ? undefined : cageIndex(room, slotKey);
+        const place =
+          index === undefined ? {} : { place: frozen({ kind: 'cage' as const, index }) };
+        if (reward === undefined)
+          return phrase(
+            'unlock',
+            index === undefined ? undefined : frozen({ kind: 'cage', index }),
+            place,
+          );
+        const shown = rewardSubject(catalog, reward.offer);
+        return phrase('unlock', shown.subject, { ...shown.qualifiers, ...place });
+      }
+      case 'interactIncomingReward':
+        return acquire(row, 'collect', room.incomingReward);
+      case 'interactLocalReward': {
+        const cage = reference.groupKey === 'cages';
+        const index = cage
+          ? cageIndex(room, reference.slotKey)
+          : optionalIndex(room, reference.slotKey);
+        const reward = [...(room.localRewards ?? []), ...(room.fieldsOptionalRewards ?? [])].find(
+          (candidate) =>
+            candidate.groupKey === reference.groupKey && candidate.slotKey === reference.slotKey,
+        );
+        return acquire(
+          row,
+          'collect',
+          reward,
+          index === undefined
+            ? {}
+            : { place: frozen({ kind: cage ? ('cage' as const) : ('optional' as const), index }) },
+        );
+      }
+      case 'chooseRewardWheel': {
+        const picked = room.rewardWheels
+          ?.find((wheel) => wheel.wheelKey === reference.wheelKey)
+          ?.offers.find((offer) => offer.picked);
+        const place = { place: frozen({ kind: 'wheel' as const, wheelKey: reference.wheelKey }) };
+        if (picked === undefined) return phrase('choose', undefined, place);
+        const shown = rewardSubject(catalog, picked.offer);
+        return phrase('choose', shown.subject, { ...shown.qualifiers, ...place });
+      }
+      case 'interactWheelReward':
+        return acquire(
+          row,
+          'collect',
+          room.rewardWheels
+            ?.find((wheel) => wheel.wheelKey === reference.wheelKey)
+            ?.offers.find((offer) => offer.picked),
+          { place: frozen({ kind: 'wheel', wheelKey: reference.wheelKey }) },
+        );
+      case 'interactShopOffer': {
+        const offer = room.entryState?.offers.find(
+          (candidate) => candidate.offerKey === reference.offerKey,
+        );
+        const profile =
+          room.entryState === undefined
+            ? undefined
+            : catalog.rewards.shops.byKey[room.entryState.profileKey];
+        const slotIndex =
+          profile?.slots.values.findIndex((slot) => slot.key === reference.offerKey) ?? -1;
+        const option =
+          offer?.optionKey === null || offer?.optionKey === undefined
+            ? undefined
+            : profile?.groups.values
+                .flatMap((group) => group.options.values)
+                .find((candidate) => candidate.key === offer.optionKey);
+        return acquire(row, 'buy', offer, {
+          ...(slotIndex < 0 ? {} : { slot: slotIndex + 1 }),
+          ...(option?.boonRarityOverride === undefined ? {} : { quality: 'boosted' as const }),
+        });
+      }
+      case 'interactInfernalContractPedestal':
+        return acquire(row, 'collect', room.infernalContractPedestal);
+      case 'purchaseStygianWellOffer': {
+        const itemKey = stygianWellGenerationItemKey(room, reference.generationKey);
+        const twist = stygianWellGenerationTwistResultKey(room, reference.generationKey);
+        const stocked = stygianWellGenerationSlot(room, reference.generationKey);
+        const slot = stocked === undefined ? -1 : STYGIAN_WELL_SLOT_KEYS.indexOf(stocked.slotKey);
+        return phrase(
+          'buy',
+          itemKey === null || itemKey === undefined
+            ? undefined
+            : frozen({ kind: 'shopItem', itemKey }),
+          {
+            ...(slot < 0 ? {} : { slot: slot + 1 }),
+            ...(stocked?.rollNumber === undefined || stocked.rollNumber < 2
+              ? {}
+              : { roll: stocked.rollNumber }),
+            ...(reference.generationKey === 'travelDealRefill'
+              ? { origin: frozen({ kind: 'travelDeal' as const }) }
+              : {}),
+            ...(twist === null || twist === undefined
+              ? {}
+              : { result: frozen({ kind: 'shopItem' as const, itemKey: twist }) }),
+          },
+        );
+      }
+      case 'purchaseHermesShrineOffer':
+      case 'rushHermesShrineOffer': {
+        const slotKey = hermesShrineInitialSlotKey(reference.generationKey);
+        const offer =
+          slotKey === undefined
+            ? room.hermesShrine?.travelDealRefill?.offer
+            : room.hermesShrine?.offerBySlot[slotKey];
+        const verb = reference.kind === 'rushHermesShrineOffer' ? 'rush' : 'buy';
+        const qualifiers: ActionQualifiers =
+          slotKey === undefined
+            ? { origin: frozen({ kind: 'travelDeal' }) }
+            : { slot: ['first', 'secondLeft', 'secondRight'].indexOf(slotKey) + 1 };
+        if (offer === null || offer === undefined) return phrase(verb, undefined, qualifiers);
+        const shown = rewardSubject(catalog, offer);
+        return phrase(verb, shown.subject, { ...shown.qualifiers, ...qualifiers });
+      }
+      case 'sellPurgingPoolTrait': {
+        const rollKey = purgingPoolSaleRollKey(reference);
+        const traitKey = purgingPoolRollTraitKey(room, rollKey, reference.slotKey);
+        const rerollIndex =
+          rollKey === INITIAL_ROLL_KEY
+            ? -1
+            : purgingPoolRerolls(order).findIndex((reroll) => reroll.rerollId === rollKey);
+        return phrase(
+          'sell',
+          traitKey === null || traitKey === undefined
+            ? undefined
+            : frozen({ kind: 'trait', traitKey }),
+          {
+            slot: PURGING_POOL_SLOT_KEYS.indexOf(reference.slotKey) + 1,
+            ...(rerollIndex < 0 ? {} : { roll: rerollIndex + 2 }),
+          },
+        );
+      }
+      case 'rerollStygianWell':
+      case 'rerollPurgingPool': {
+        const well = reference.kind === 'rerollStygianWell';
+        const index = (well ? stygianWellRerolls(order) : purgingPoolRerolls(order)).findIndex(
+          (reroll) => reroll.rerollId === reference.rerollId,
+        );
+        return phrase(
+          'reroll',
+          frozen({ kind: 'object', object: well ? 'stygianWell' : 'purgingPool' }),
+          index < 0 ? {} : { roll: index + 2 },
+        );
+      }
+      case 'interactEncounter': {
+        const encounterKey = encounterKeys.get(reference.phaseKey);
+        const definition =
+          encounterKey === undefined ? undefined : catalog.encounterDefinitions.byKey[encounterKey];
+        const npcKey = definition === undefined ? undefined : encounterNpcKey(definition);
+        return phrase(
+          'talkTo',
+          npcKey === undefined ? undefined : frozen({ kind: 'npc', npcKey }),
+          {},
+        );
+      }
+      case 'interactGorgon':
+        return phrase('talkTo', frozen({ kind: 'npc', npcKey: 'Athena' }), {});
+      case 'interactEris':
+        return phrase('talkTo', frozen({ kind: 'npc', npcKey: 'Eris' }), {});
+      case 'interactAcquisitionEntry': {
+        const entry = room.acquisitionSites[reference.siteKey]?.entries[reference.entryKey];
+        const from = origin(row.sourceFamily);
+        // A Travel Deal refill is bought, not picked up.
+        const verb =
+          reference.siteKey === 'roomExit' && reference.entryKey === TRAVEL_DEAL_REFILL_ENTRY_KEY
+            ? 'buy'
+            : 'collect';
+        return acquire(row, verb, entry, from === undefined ? {} : { origin: from });
+      }
+      case 'useFountain':
+        return phrase(
+          'use',
+          frozen({ kind: 'object', object: 'fountain' }),
+          room.fountainRarityResult === undefined
+            ? {}
+            : { phialTrait: room.fountainRarityResult.targetTraitKey },
+        );
+      case 'interactKeepsakeRack':
+        return phrase(
+          'use',
+          frozen({ kind: 'object', object: 'keepsakeRack' }),
+          room.keepsakeRack === undefined ? {} : { keepsakeKey: room.keepsakeRack.keepsakeKey },
+        );
+      case 'interactChallengeSwitch': {
+        const observed = room.challengeSwitch;
+        const switchKind =
+          observed === undefined
+            ? undefined
+            : catalog.challengeSwitches.variants.byKey[observed.variantKey]?.switchKind;
+        return phrase(
+          'use',
+          frozen({
+            kind: 'object',
+            object: 'challengeSwitch',
+            ...(switchKind === undefined ? {} : { switchKind }),
+          }),
+          observed?.outcome === null || observed?.outcome === undefined
+            ? {}
+            : { outcome: observed.outcome },
+        );
+      }
+      case 'unlockExit': {
+        const index = exitDoor(batch, reference.exitKey);
+        return phrase(
+          'unlock',
+          index === undefined ? undefined : frozen({ kind: 'door', index }),
+          {},
+        );
+      }
+      case 'reroll':
+        return rerollPhrase(reference);
+    }
+  };
+
+  // Presses read in the order the room makes them, so each names what it rerolled.
+  const rows = [...room.roomActionRoster.rows].sort(
+    (left, right) =>
+      (left.rank ?? Number.MAX_SAFE_INTEGER) - (right.rank ?? Number.MAX_SAFE_INTEGER),
+  );
+  const phrases = new Map(rows.map((row) => [row.key, rowPhrase(row)] as const));
+  const exit = roomExitPhrase(batch);
+  return frozen({
+    rows: new Map(room.roomActionRoster.rows.map((row) => [row.key, phrases.get(row.key)!])),
+    ...(exit === undefined ? {} : { exit }),
+  });
+}
+
+/** Choosing the room's door: absent where the room leaves through one fixed continuation. */
+function roomExitPhrase(batch: CanonicalBatch | undefined): ActionPhrase | undefined {
+  if (batch === undefined) return undefined;
+  const automatic =
+    batch.targets.length === 1 &&
+    batch.additional.length === 0 &&
+    batch.targets[0]?.exit.kind === 'available' &&
+    batch.targets[0].exit.behavior.kind === 'automaticHostContinuation';
+  if (automatic) return undefined;
+  const additional = batch.additional.find((continuation) => continuation.picked);
+  if (additional !== undefined)
+    return phrase('choose', frozen({ kind: 'door', additional: additional.key }), {});
+  if (batch.selectedExitKey === null) return undefined;
+  const index = exitDoor(batch, batch.selectedExitKey);
+  return phrase('choose', index === undefined ? undefined : frozen({ kind: 'door', index }), {});
+}
+
+/** One Hub action with its semantic owner. */
+export interface HubActionPhrase {
+  readonly owner: SemanticAddress;
+  readonly phrase: ActionPhrase;
+}
+
+/**
+ * Every Hub action in the order the stays make them: within each stay its
+ * rerolls before the fountain, the fountain, its rerolls after it, then the
+ * stay's room visit.
+ */
+export function hubActionPhrases(
+  catalog: Catalog,
+  hub: CanonicalHubDecision,
+): readonly HubActionPhrase[] {
+  const shown = new Map<string, ResolvedRewardOffer>();
+  const reroll = (press: CanonicalHubDecision['rerolls'][number]): HubActionPhrase => {
+    const incoming = hub.board.targets.find((target) => target.hubSlotKey === press.hubSlotKey)
+      ?.room.incomingReward;
+    const seen =
+      shown.get(press.hubSlotKey) ?? (incoming === undefined ? undefined : firstDraw(incoming));
+    if (press.reward !== undefined) shown.set(press.hubSlotKey, press.reward);
+    return frozen({
+      owner: press.origin,
+      phrase: phrase('reroll', seen === undefined ? undefined : resultSubject(catalog, seen), {
+        place: frozen({ kind: 'hubSlot', hubSlotKey: press.hubSlotKey }),
+        ...(press.reward === undefined ? {} : { result: resultSubject(catalog, press.reward) }),
+      }),
+    });
+  };
+  const fountain = hub.fountain;
+  const phrases: HubActionPhrase[] = [];
+  for (let stay = 0; stay <= hub.visits.length; stay += 1) {
+    const rerolls = hub.rerolls.filter((press) => press.precedingVisitCount === stay);
+    phrases.push(...rerolls.filter((press) => !press.afterFountain).map(reroll));
+    if (fountain?.precedingVisitCount === stay)
+      phrases.push(
+        frozen({
+          owner: fountain.origin,
+          phrase: phrase(
+            'use',
+            frozen({ kind: 'object', object: 'fountain' }),
+            fountain.fountainRarityResult === undefined
+              ? {}
+              : { phialTrait: fountain.fountainRarityResult.targetTraitKey },
+          ),
+        }),
+      );
+    phrases.push(...rerolls.filter((press) => press.afterFountain).map(reroll));
+    const visit = hub.visits[stay];
+    if (visit !== undefined)
+      phrases.push(
+        frozen({
+          owner: visit.origin,
+          phrase: phrase(
+            'choose',
+            frozen({ kind: 'door', hubSlotKey: visit.target.hubSlotKey }),
+            {},
+          ),
+        }),
+      );
+  }
+  return frozen(phrases);
+}
+
+function evaluatedBiome(assembly: ProjectEvaluationAssembly, routeKey: string, biomeKey: string) {
+  const biome = candidateBiome(assembly.evaluation, routeKey, biomeKey);
+  return biome === undefined
+    ? undefined
+    : {
+        biome,
+        events: 'rewards' in biome ? biome.rewards.frontier?.events : undefined,
+        history: 'history' in biome ? biome.history.events : undefined,
+        decisions:
+          'snapshot' in biome ? biome.snapshot.decisions : biome.materializedPrefix.decisions,
+      };
+}
+
+/**
+ * Each action of one room the evaluation holds, told as a verb, subject and
+ * qualifiers, keyed by its row key, with the room's door choice. Undefined for
+ * a room the evaluation does not hold.
+ */
+export function roomActionPhrasesForProjectEvaluationAssembly(
+  catalog: Catalog,
+  assembly: ProjectEvaluationAssembly,
+  occurrence: OccurrenceAddress,
+): RoomActionPhrases | undefined {
+  const evaluated = evaluatedBiome(assembly, occurrence.routeKey, occurrence.biomeKey);
+  if (evaluated === undefined) return undefined;
+  const key = semanticAddressKey(occurrence);
+  const room = candidateBiomeRooms(evaluated.biome).find(
+    (candidate) => semanticAddressKey(candidate.origin) === key,
+  );
+  if (room === undefined) return undefined;
+  const batch = evaluated.decisions.find(
+    (decision): decision is CanonicalBatch =>
+      decision.kind === 'batch' && semanticAddressKey(decision.parent.origin) === key,
+  );
+  return roomActionPhrases({
+    catalog,
+    room,
+    batch,
+    events: evaluated.events,
+    history: evaluated.history,
+  });
+}
+
+/** Each action of one Hub the evaluation holds, in stay order; undefined for one it does not. */
+export function hubActionPhrasesForProjectEvaluationAssembly(
+  catalog: Catalog,
+  assembly: ProjectEvaluationAssembly,
+  hub: HubDecisionAddress,
+): readonly HubActionPhrase[] | undefined {
+  const evaluated = evaluatedBiome(assembly, hub.routeKey, hub.biomeKey);
+  const decision = evaluated?.decisions.find(
+    (candidate): candidate is CanonicalHubDecision =>
+      candidate.kind === 'hub' && semanticAddressKey(candidate.origin) === semanticAddressKey(hub),
+  );
+  return decision === undefined ? undefined : hubActionPhrases(catalog, decision);
+}
