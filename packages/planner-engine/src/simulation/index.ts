@@ -368,6 +368,7 @@ export { roomActionResetsForProjectEvaluationAssembly } from './evaluation/room-
 export {
   hubActionPhrasesForProjectEvaluationAssembly,
   roomActionPhrasesForProjectEvaluationAssembly,
+  roomActionVerb,
   type ActionDoor,
   type ActionOrigin,
   type ActionPhrase,

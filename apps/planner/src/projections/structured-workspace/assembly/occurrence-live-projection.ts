@@ -26,6 +26,7 @@ import { rewardExclusionText } from '@planner/projections/contextual/contextualO
 import { summarizeRewardOffer } from '@planner/projections/rewards/rewardOfferSummary';
 
 import { challengeSwitchKindLabel } from '@planner/projections/challengeSwitchCopy';
+import { actionVerbWord } from '@planner/projections/actionVerbCopy';
 import { rewardWheelOfferLabel } from '@planner/projections/rewards/wheelOfferLabel';
 import type {
   WorkspaceLiveFace,
@@ -69,20 +70,6 @@ const objectNames: Readonly<Record<WorkspaceLiveObjectKind, string>> = {
   challengeSwitch: 'Challenge Switch',
   lockedDoors: 'Locked doors',
   doorRerolls: 'Doors',
-};
-
-const verbWords: Readonly<Record<LiveVerb['verb'], string>> = {
-  collect: 'Collect',
-  goldify: 'Goldify',
-  transform: 'Transform',
-  buy: 'Buy',
-  rush: 'Rush',
-  sell: 'Sell',
-  reroll: 'Reroll',
-  choose: 'Choose',
-  talkTo: 'Talk to',
-  unlock: 'Unlock',
-  use: 'Use',
 };
 
 /**
@@ -141,7 +128,6 @@ export function projectRoomLive(input: {
       ...(reward === undefined ? {} : { reward }),
       ...(parts.npcKey === undefined ? {} : { npcKey: parts.npcKey }),
       ...(parts.traitKey === undefined ? {} : { traitKey: parts.traitKey }),
-      ...(parts.encounterKey === undefined ? {} : { encounterKey: parts.encounterKey }),
       ...(parts.place === undefined ? {} : { place: parts.place }),
     });
     const name = parts.name ?? row?.label ?? reference.kind;
@@ -151,7 +137,6 @@ export function projectRoomLive(input: {
       face,
       name: parts.travelDeal === true || row?.travelDeal === true ? `${name} · Travel Deal` : name,
       slot: parts.slot ?? row?.slot,
-      verb: parts.verb,
     };
   };
 
@@ -161,8 +146,7 @@ export function projectRoomLive(input: {
   const menuEntries = (item: EngineItem, pickup: boolean): WorkspaceVerbMenuEntry[] =>
     item.verbs.flatMap((verb, index): WorkspaceVerbMenuEntry[] => {
       const subject = verb.reference === undefined ? undefined : named(verb.reference);
-      const word =
-        verb.verb === 'talkTo' && subject?.verb !== undefined ? subject.verb : verbWords[verb.verb];
+      const word = actionVerbWord(verb.verb);
       const label =
         pickup || subject === undefined || verb.verb === 'reroll'
           ? word
@@ -515,9 +499,7 @@ export function projectRoomLive(input: {
       const action = verbAction(gap, verb);
       if (action === undefined) return [];
       const subject = verb.reference === undefined ? undefined : named(verb.reference);
-      // A contact fought rather than talked to says its row's own verb.
-      const word =
-        verb.verb === 'talkTo' && subject?.verb !== undefined ? subject.verb : verbWords[verb.verb];
+      const word = actionVerbWord(verb.verb);
       // A pickup's menu names its verbs alone; an object's name what each acts on.
       const label =
         pickup || subject === undefined || verb.verb === 'reroll'
@@ -564,7 +546,7 @@ export function projectRoomLive(input: {
       item.object === 'encounterContact' || item.object === 'fieldsCage'
         ? (face?.name ?? objectNames[item.object])
         : item.object === 'challengeSwitch' && face?.row?.challengeSwitchKind !== undefined
-          ? challengeSwitchKindLabel(face.row.challengeSwitchKind)
+          ? challengeSwitchKindLabel(input.catalog, face.row.challengeSwitchKind)
           : objectNames[item.object];
     const portrait =
       face === undefined
@@ -572,9 +554,6 @@ export function projectRoomLive(input: {
         : {
             reference: first!,
             ...(face.face.npcKey === undefined ? {} : { npcKey: face.face.npcKey }),
-            ...(face.face.encounterKey === undefined
-              ? {}
-              : { encounterKey: face.face.encounterKey }),
             ...(face.face.challengeSwitchKind === undefined
               ? {}
               : { challengeSwitchKind: face.face.challengeSwitchKind }),

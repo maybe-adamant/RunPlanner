@@ -262,6 +262,14 @@ export interface WorkspaceBiomeSource {
   readonly encounterOutcomes: (
     occurrence: OccurrenceAddress,
   ) => readonly import('@run-planner/engine/simulation').EncounterOutcome[] | undefined;
+  /** The verb and subject of each action of a room the evaluation holds. */
+  readonly roomActionPhrases: (
+    occurrence: OccurrenceAddress,
+  ) => import('@run-planner/engine/simulation').RoomActionPhrases | undefined;
+  /** The verb and subject of each action of a Hub the evaluation holds, in stay order. */
+  readonly hubActionPhrases: (
+    hub: HubDecisionAddress,
+  ) => readonly import('@run-planner/engine/simulation').HubActionPhrase[] | undefined;
   readonly levelResolutionAssessment: (
     owner: LevelResolutionAddress,
   ) => SelectedLevelResolutionAssessment | undefined;
@@ -878,6 +886,8 @@ function createWorkspaceBiomeSource(
   roomActionResets: WorkspaceBiomeSource['roomActionResets'],
   roomLiveMap: WorkspaceBiomeSource['roomLiveMap'],
   roomLiveAt: WorkspaceBiomeSource['roomLiveAt'],
+  roomActionPhrases: WorkspaceBiomeSource['roomActionPhrases'],
+  hubActionPhrases: WorkspaceBiomeSource['hubActionPhrases'],
 ): WorkspaceBiomeSource {
   const biome = createBiomeAddress(routeKey, plan.biomeKey);
   const layout = catalog.biomeLayouts.byKey[plan.biomeKey];
@@ -1209,6 +1219,8 @@ function createWorkspaceBiomeSource(
     roomActionResets,
     roomLiveMap,
     roomLiveAt,
+    roomActionPhrases,
+    hubActionPhrases,
     levelResolutionAssessment: (owner: LevelResolutionAddress) =>
       levelResolutionAssessments.get(semanticAddressKey(owner)),
     acquisitionConversionCandidate,
@@ -1316,6 +1328,8 @@ export function createWorkspaceProjectSourceIndex(
   roomActionResets: WorkspaceBiomeSource['roomActionResets'] = () => undefined,
   roomLiveMap: WorkspaceBiomeSource['roomLiveMap'] = () => undefined,
   roomLiveAt: WorkspaceBiomeSource['roomLiveAt'] = () => undefined,
+  roomActionPhrases: WorkspaceBiomeSource['roomActionPhrases'] = () => undefined,
+  hubActionPhrases: WorkspaceBiomeSource['hubActionPhrases'] = () => undefined,
 ): WorkspaceProjectSourceIndex {
   const ixionGeneratedChaos = ixionGeneratedChaosOccurrenceKeys(project);
   const route = project.route;
@@ -1436,6 +1450,8 @@ export function createWorkspaceProjectSourceIndex(
             roomActionResets,
             roomLiveMap,
             roomLiveAt,
+            roomActionPhrases,
+            hubActionPhrases,
           ),
         ),
       ),

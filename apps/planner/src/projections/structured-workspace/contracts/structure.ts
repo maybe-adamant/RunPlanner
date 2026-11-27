@@ -465,6 +465,8 @@ export type WorkspaceHubStayRow =
       readonly kind: 'reroll';
       /** The press's row key in the stay's Rerolls list. */
       readonly key: string;
+      /** The engine's verb for the press; absent while the Hub is not evaluated. */
+      readonly verb?: string;
       readonly moves: readonly WorkspaceHubRowMove[];
     }
   | { readonly kind: 'fountain'; readonly moves: readonly WorkspaceHubRowMove[] };

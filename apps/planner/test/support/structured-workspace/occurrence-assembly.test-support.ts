@@ -31,6 +31,7 @@ import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
   blockedOccurrenceRoomForProjectEvaluationAssembly,
   encounterOutcomesForProjectEvaluationAssembly,
+  roomActionPhrasesForProjectEvaluationAssembly,
   encounterPhaseGorgonSupportForProjectEvaluationAssembly,
   encounterPhaseSequenceStatusForProjectEvaluationAssembly,
   fieldsBatchFacts,
@@ -122,6 +123,13 @@ function biomeSource(
     undefined,
     (occurrence) =>
       encounterOutcomesForProjectEvaluationAssembly(sourceCatalog, assembly, occurrence),
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    (occurrence) =>
+      roomActionPhrasesForProjectEvaluationAssembly(sourceCatalog, assembly, occurrence),
   ).route?.biomes.find((biome) => biome.plan.biomeKey === biomeKey);
   if (source === undefined) throw new Error(`${routeKey}/${biomeKey} source is missing`);
   return source;
@@ -222,6 +230,7 @@ export function assemble(
     markerDestinations: markers.emitter,
     acquisitionConversionCandidate: source.acquisitionConversionCandidate,
     ...(source.gold === undefined ? {} : { gold: source.gold }),
+    roomActionPhrases: source.roomActionPhrases,
     occurrence,
     ...(isEntry && source.startingReward !== undefined
       ? { startingReward: source.startingReward }

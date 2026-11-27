@@ -1,6 +1,6 @@
 import { previousRunToolSentences } from '../interactions/previous-runs';
 import { roomFeatureRefusalSentences } from '@planner/projections/roomObjectPlacementCopy';
-import { normalExitOrdinal } from './ordering';
+import { challengeSwitchKindLabel } from '@planner/projections/challengeSwitchCopy';
 import { assembleLockedDoors, assembleUnlockExitEncounters } from './locked-doors-assembly';
 import { assembleRoomObjectSlots } from './room-object-slots-assembly';
 import { assembleRoomLayout } from './room-layout-assembly';
@@ -349,6 +349,7 @@ export interface WorkspaceOccurrenceAssemblyInput {
   /** The loot the room spawns on its own; undefined while unentered. */
   readonly spawnedLoot?: import('../source-index').WorkspaceBiomeSource['spawnedLoot'];
   readonly encounterOutcomes?: import('../source-index').WorkspaceBiomeSource['encounterOutcomes'];
+  readonly roomActionPhrases?: import('../source-index').WorkspaceBiomeSource['roomActionPhrases'];
   /** What is live at each gap of the room's actions; undefined while unreached. */
   readonly roomLive?: import('../source-index').WorkspaceBiomeSource['roomLive'];
   /** Where each live thing stands, asked only when the room's map is shown. */
@@ -571,10 +572,14 @@ export function assembleWorkspaceOccurrence(
   const encounterOutcomes = input.encounterOutcomes?.(
     createOccurrenceAddress(input.biome, input.occurrence.occurrenceId),
   );
+  const actionPhrases = input.roomActionPhrases?.(
+    createOccurrenceAddress(input.biome, input.occurrence.occurrenceId),
+  );
   const actionAssembly = assembleOccurrenceActions({
     roomActionPlacementRoster: input.roomActionPlacementRoster,
     ...(spawnedLoot === undefined ? {} : { spawnedLoot }),
     ...(encounterOutcomes === undefined ? {} : { encounterOutcomes }),
+    ...(actionPhrases === undefined ? {} : { actionPhrases }),
     biome: input.biome,
     catalog: input.catalog,
     encounterPhaseStatus: input.encounterPhaseStatus,
@@ -626,6 +631,7 @@ export function assembleWorkspaceOccurrence(
         product: input.roomObjectInteractions?.(address)?.challengeSwitch,
       });
   const objectSlots = assembleRoomObjectSlots({
+    catalog: input.catalog,
     address,
     product: input.roomAnchorSlots?.(address),
     switchKind: challengeSwitch?.kinds.find((kind) => kind.selected)?.kind,
@@ -683,11 +689,12 @@ export function assembleWorkspaceOccurrence(
               if (row.reference.kind === 'interactChallengeSwitch' && switchOutcome !== undefined)
                 return Object.freeze({ ...row, challengeSwitchOutcome: switchOutcome });
               if (row.reference.kind !== 'unlockExit') return row;
-              const ordinal = normalExitOrdinal(row.reference.exitKey);
+              const door = actionPhrases?.rows.get(row.key)?.subject;
               const unlockExitEncounter = unlockEncounters.get(row.key);
               return Object.freeze({
                 ...row,
-                unlockDoorLabel: ordinal === undefined ? 'Door' : `Door ${ordinal}`,
+                unlockDoorLabel:
+                  door?.kind === 'door' && 'index' in door ? `Door ${door.index}` : 'Door',
                 ...(unlockExitEncounter === undefined ? {} : { unlockExitEncounter }),
               });
             }),
@@ -724,6 +731,10 @@ export function assembleWorkspaceOccurrence(
                 ? pedestal?.rewardControl
                 : undefined,
               occurrence,
+              undefined,
+              undefined,
+              undefined,
+              actionPhrases?.rows.get(roomActionKey(reference)),
             ),
         });
   const roomActions =
@@ -1112,6 +1123,7 @@ export function assembleWorkspaceOccurrence(
                               ...roomFeatureRefusalSentences(
                                 { resource: family },
                                 refused.refusals,
+                                (kind) => challengeSwitchKindLabel(input.catalog, kind),
                               ),
                               ...previousRunToolSentences(input.catalog, refused.previousRunForces),
                             ],

@@ -4,6 +4,7 @@ import {
   createHubRoomAddress,
   createHubRunStateCheckpointAddress,
   createHubFountainAddress,
+  createHubRerollAddress,
   createExitDecisionAddress,
   createHubOpenSetAddress,
   createHubSlotAddress,
@@ -40,6 +41,7 @@ import type {
 } from '@run-planner/engine/simulation';
 import { resolveDoorPreview } from '@run-planner/engine/simulation';
 import { summarizeRewardOffer } from '@planner/projections/rewards/rewardOfferSummary';
+import { actionVerbWord } from '@planner/projections/actionVerbCopy';
 
 import { requireWorkspaceRoom } from './catalog-room';
 import { candidateRoomIcon, candidateRoomNumber } from '../presentation/room-icon';
@@ -288,6 +290,12 @@ function projectHubNode(
   const doorsBySlot = new Map<string, WorkspaceDoorContract>();
   const source = input.source;
   const settledStays = source?.hubStays(owner);
+  // The engine's verb for each Hub action, by its owner.
+  const phraseVerbs = new Map(
+    (source?.hubActionPhrases(owner) ?? []).map(
+      (entry) => [semanticAddressKey(entry.owner), actionVerbWord(entry.phrase.verb)] as const,
+    ),
+  );
   const drawPositions = new Map(
     (source?.hubBoardDrawPositions(owner) ?? []).flatMap((slot) =>
       slot.open ? [[slot.hubSlotKey, slot.drawPosition] as const] : [],
@@ -868,18 +876,22 @@ function projectHubNode(
           ),
         }),
       );
-      const rows = (authored?.rows ?? []).map((row): WorkspaceHubStayRow =>
-        row.kind === 'reroll'
-          ? Object.freeze({
-              kind: 'reroll' as const,
-              key: row.action.rerollId,
-              moves: stayRowMoves(hub.actions, authoredStays, authored!, row),
-            })
-          : Object.freeze({
-              kind: 'fountain' as const,
-              moves: stayRowMoves(hub.actions, authoredStays, authored!, row),
-            }),
-      );
+      const rows = (authored?.rows ?? []).map((row): WorkspaceHubStayRow => {
+        if (row.kind !== 'reroll')
+          return Object.freeze({
+            kind: 'fountain' as const,
+            moves: stayRowMoves(hub.actions, authoredStays, authored!, row),
+          });
+        const verb = phraseVerbs.get(
+          semanticAddressKey(createHubRerollAddress(biome, owner.hubKey, row.action.rerollId)),
+        );
+        return Object.freeze({
+          kind: 'reroll' as const,
+          key: row.action.rerollId,
+          ...(verb === undefined ? {} : { verb }),
+          moves: stayRowMoves(hub.actions, authoredStays, authored!, row),
+        });
+      });
       return Object.freeze({
         precedingVisitCount,
         rows: Object.freeze(rows),

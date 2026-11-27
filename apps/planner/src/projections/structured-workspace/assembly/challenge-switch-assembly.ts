@@ -187,7 +187,7 @@ export function assembleChallengeSwitch(input: {
     return [
       Object.freeze({
         kind,
-        label: challengeSwitchKindLabel(kind),
+        label: challengeSwitchKindLabel(catalog, kind),
         selected: kind === observedKind,
         ...(lock === undefined ? {} : { lock }),
         variants: Object.freeze(variants),

@@ -707,10 +707,13 @@ export function HubTimeline({
                     move: rowHandle(
                       stay,
                       index,
-                      `Reroll ${
+                      [
+                        row.verb,
                         stay.rows.slice(0, index + 1).filter((other) => other.kind === 'reroll')
-                          .length
-                      }`,
+                          .length,
+                      ]
+                        .filter((part) => part !== undefined)
+                        .join(' '),
                     ),
                   },
             )}

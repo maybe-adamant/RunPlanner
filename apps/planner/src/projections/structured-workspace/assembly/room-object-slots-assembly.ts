@@ -5,14 +5,18 @@ import {
   type ProjectCommand,
   type RoomFeatureAddress,
 } from '@run-planner/engine/authored-project';
-import type { ChallengeSwitchKind } from '@run-planner/engine/catalog-schema';
+import type { Catalog, ChallengeSwitchKind } from '@run-planner/engine/catalog-schema';
 import type {
   RoomAnchorObject,
   RoomAnchorObjectKind,
   RoomAnchorSlots,
 } from '@run-planner/engine/simulation';
 
-import { challengeSwitchRuleSentence } from '@planner/projections/challengeSwitchCopy';
+import {
+  challengeSwitchKindLabel,
+  challengeSwitchRuleSentence,
+  type ChallengeSwitchKindName,
+} from '@planner/projections/challengeSwitchCopy';
 import { roomFeatureRefusalSentences } from '@planner/projections/roomObjectPlacementCopy';
 import type { WorkspaceFeatureLock } from '../contract';
 import type { WorkspaceRoomAnchorObject, WorkspaceRoomObjectSlots } from '../contracts/features';
@@ -53,6 +57,7 @@ type SwitchObject = Extract<RoomAnchorObject, { readonly kind: 'challengeSwitch'
  * observed kind can change.
  */
 function switchKindToggles(
+  kindName: ChallengeSwitchKindName,
   object: SwitchObject,
   observed: ChallengeSwitchKind | undefined,
   bind: (key: string, commands: readonly ProjectCommand[]) => string,
@@ -63,9 +68,11 @@ function switchKindToggles(
   const unreached: WorkspaceFeatureLock = { reason: 'unreached' };
   return switchKindOrder.map((switchKind) => {
     const row = object.kinds.find((candidate) => candidate.switchKind === switchKind);
+    const label = kindName(switchKind);
     if (object.present && switchKind === observed)
       return Object.freeze({
         switchKind,
+        label,
         ...(removeKey === undefined ? {} : { toggleKey: removeKey }),
       });
     // An absent switch with no spot left is refused whatever its kind.
@@ -78,19 +85,23 @@ function switchKindToggles(
             ? undefined
             : {
                 reason: 'refused',
-                sentences: Object.freeze([challengeSwitchRuleSentence(row.lock)]),
+                sentences: Object.freeze([challengeSwitchRuleSentence(row.lock, kindName)]),
               };
     if (lock === undefined && row?.observe !== undefined)
       return Object.freeze({
         switchKind,
+        label,
         toggleKey: bind(`kind:${switchKind}`, [row.observe]),
       });
-    return Object.freeze({ switchKind, lock: Object.freeze(lock ?? unreached) });
+    return Object.freeze({ switchKind, label, lock: Object.freeze(lock ?? unreached) });
   });
 }
 
 /** Why an absent object cannot be added now, each rule as one sentence; undefined while unreached. */
-function refusalLock(object: RoomAnchorObject): WorkspaceFeatureLock | undefined {
+function refusalLock(
+  object: RoomAnchorObject,
+  kindName: ChallengeSwitchKindName,
+): WorkspaceFeatureLock | undefined {
   if (object.refusals === undefined) return { reason: 'unreached' };
   const sentences =
     object.kind === 'challengeSwitch' &&
@@ -98,8 +109,9 @@ function refusalLock(object: RoomAnchorObject): WorkspaceFeatureLock | undefined
       ? roomFeatureRefusalSentences(
           'challengeSwitch',
           object.kinds.flatMap((kind) => (kind.lock === undefined ? [] : [kind.lock])),
+          kindName,
         )
-      : roomFeatureRefusalSentences(object.kind, object.refusals);
+      : roomFeatureRefusalSentences(object.kind, object.refusals, kindName);
   return sentences.length === 0 ? undefined : { reason: 'refused', sentences };
 }
 
@@ -111,6 +123,7 @@ function refusalLock(object: RoomAnchorObject): WorkspaceFeatureLock | undefined
  * unknown room or one with no anchors and no object present or hosted.
  */
 export function assembleRoomObjectSlots(input: {
+  readonly catalog: Catalog;
   readonly address: OccurrenceAddress;
   readonly product: RoomAnchorSlots | undefined;
   /** The observed switch's type, as the switch's own rows read it. */
@@ -120,6 +133,7 @@ export function assembleRoomObjectSlots(input: {
   | { readonly objectSlots: WorkspaceRoomObjectSlots; readonly requirement: ChoicesRequirement }
   | undefined {
   const { address, product, switchKind } = input;
+  const kindName: ChallengeSwitchKindName = (kind) => challengeSwitchKindLabel(input.catalog, kind);
   // An anchorless room still hosts a Shrine store, which stands without its object.
   if (
     product === undefined ||
@@ -134,7 +148,9 @@ export function assembleRoomObjectSlots(input: {
     return key;
   };
   const kindOf = (kind: RoomAnchorObjectKind) =>
-    kind === 'challengeSwitch' && switchKind !== undefined ? { switchKind } : {};
+    kind === 'challengeSwitch' && switchKind !== undefined
+      ? { switchKind, switchKindLabel: kindName(switchKind) }
+      : {};
   const pin = product.anchors.find((anchor) => anchor.pinned)?.anchorId;
   const objects = product.objects
     // An object the route never hosts here and the plan does not hold has nothing to show.
@@ -145,7 +161,7 @@ export function assembleRoomObjectSlots(input: {
         object: object.kind,
       });
       const toggle = object.fixed ? undefined : object.present ? object.remove : object.place;
-      const lock = object.present || object.fixed ? undefined : refusalLock(object);
+      const lock = object.present || object.fixed ? undefined : refusalLock(object, kindName);
       const pinned = object.kind === 'stygianWell' && pin !== undefined ? pin : undefined;
       const toggleKey =
         toggle === undefined
@@ -153,7 +169,7 @@ export function assembleRoomObjectSlots(input: {
           : bind(`${object.present ? 'remove' : 'add'}:${object.kind}`, [toggle]);
       const switchKinds =
         object.kind === 'challengeSwitch'
-          ? switchKindToggles(object, switchKind, bind, lock, toggleKey)
+          ? switchKindToggles(kindName, object, switchKind, bind, lock, toggleKey)
           : [];
       return Object.freeze({
         object: object.kind,

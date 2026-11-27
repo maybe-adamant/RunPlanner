@@ -123,6 +123,8 @@ export interface WorkspaceOccurrenceActionsInput {
   readonly spawnedLoot?: import('@run-planner/engine/simulation').RoomSpawnedLoot;
   /** Each phase's Encounter outcome that hosts a choice. */
   readonly encounterOutcomes?: readonly import('@run-planner/engine/simulation').EncounterOutcome[];
+  /** The engine's verb and subject for each of the room's actions. */
+  readonly actionPhrases?: import('@run-planner/engine/simulation').RoomActionPhrases;
 }
 
 /** The Phial target control for one fountain use; pending until the engine requires a target. */
@@ -271,6 +273,7 @@ function roomActionsForOccurrence(
       input.occurrence.purgingPool?.traitKeyBySlot,
       undefined,
       input.rerollTargetLabel,
+      input.actionPhrases?.rows.get(roomActionKey(reference)),
     );
   const phaseLabel = (key: string) =>
     (roomLocal.kind === 'ship'
@@ -626,7 +629,7 @@ function roomActionsForOccurrence(
         input.occurrence.purgingPool?.traitKeyBySlot,
         sourceFamily,
         input.rerollTargetLabel,
-        input.evaluatedRoom?.requiredReward,
+        input.actionPhrases?.rows.get(row.key),
       );
       // A switch's drops carry its kind, which marks them as it marks the switch.
       const challengeSwitchKind =
@@ -637,6 +640,7 @@ function roomActionsForOccurrence(
         address,
         key: row.key,
         label: labelParts.label,
+        ...(labelParts.verb === undefined ? {} : { verb: labelParts.verb }),
         ...(sourceFamily === undefined ? {} : { sourceFamily }),
         ...(challengeSwitchKind === undefined ? {} : { challengeSwitchKind }),
         ...(labelParts.slot === undefined ? {} : { slot: labelParts.slot }),
@@ -657,9 +661,6 @@ function roomActionsForOccurrence(
                 ...(labelParts.place === undefined ? {} : { place: labelParts.place }),
                 ...(labelParts.origin === undefined ? {} : { origin: labelParts.origin }),
                 ...(labelParts.npcKey === undefined ? {} : { npcKey: labelParts.npcKey }),
-                ...(labelParts.encounterKey === undefined
-                  ? {}
-                  : { encounterKey: labelParts.encounterKey }),
                 ...(labelParts.traitKey === undefined ? {} : { traitKey: labelParts.traitKey }),
                 ...(labelParts.object === undefined ? {} : { object: labelParts.object }),
                 ...(labelParts.reward === undefined ? {} : { reward: labelParts.reward }),

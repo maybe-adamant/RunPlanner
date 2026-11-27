@@ -53,6 +53,7 @@ import {
   traitGiverForAcquisitionRole,
 } from '@run-planner/engine/authored-project';
 import {
+  encounterNpcKey,
   isCombatBearingEncounterPhaseKind,
   type Catalog,
   type EncounterRewardWheelAttachment,
@@ -80,7 +81,6 @@ import type {
   RewardCandidateOwner,
 } from '@planner/projections/candidates/candidateProjection';
 import { resolveWorkspaceFixedRewardOffer } from './catalog-room';
-import { encounterNpcKey } from '@planner/projections/encounterPickerProjection';
 import { StructuredWorkspaceProjectionContractError } from '../contract';
 import type {
   WorkspaceEncounterCustomizationDecision,
@@ -963,10 +963,12 @@ export function activeEncounterPhasesForOwner(
     const selectedChoice = domain.choices.find(
       (choice) => choice.key === domain.selectedEncounterKey,
     )!;
-    const selectedNpcKey =
+    const selectedNpcDefinition =
       domain.selectedEncounterDefinitionKey === undefined
         ? undefined
-        : encounterNpcKey(input.catalog, domain.selectedEncounterDefinitionKey);
+        : input.catalog.encounterDefinitions.byKey[domain.selectedEncounterDefinitionKey];
+    const selectedNpcKey =
+      selectedNpcDefinition === undefined ? undefined : encounterNpcKey(selectedNpcDefinition);
     const nemesisEvent =
       selectedDefinition?.key === 'NemesisRandomEvent'
         ? Object.freeze({

@@ -3,7 +3,6 @@ import type {
   WorkspaceLiveVerb,
 } from '@planner/projections/structured-workspace';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
-import { foughtEncounterIcon } from '@planner/ui/artwork/encounterArtwork';
 import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { offerIcon, rewardIcon, type RewardLook } from '@planner/ui/artwork/rewardIcon';
@@ -36,8 +35,6 @@ export function faceIcon(
   const portrait = npcPortrait(face.npcKey);
   if (portrait !== undefined) return portrait;
   if (face.traitKey !== undefined) return traitIcon(face.traitKey);
-  const encounter = foughtEncounterIcon(face.encounterKey);
-  if (encounter !== undefined) return encounter;
   // A door, cage or wheel offer reroll uses the reroll die.
   if (face.reference?.kind === 'reroll') return rerollDieArtwork;
   if (face.reference === undefined) return undefined;

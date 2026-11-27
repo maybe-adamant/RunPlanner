@@ -690,10 +690,14 @@ function siblingExplanation(
 
 /** The finding's own presented copy, when the candidate context adds nothing to it. */
 function presented(
+  catalog: Catalog,
   kind: CandidateExplanation['kind'],
   finding: SemanticFinding,
 ): CandidateExplanation {
-  return { kind, message: formatFindingSentence(presentFinding(finding)) };
+  return {
+    kind,
+    message: formatFindingSentence(presentFinding(finding, catalogFindingLabels(catalog))),
+  };
 }
 
 function findingExplanation(catalog: Catalog, finding: SemanticFinding): CandidateExplanation {
@@ -745,11 +749,11 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
       return { kind: 'generic', message: 'This ordinary Shrine is outside its placement window.' };
     case 'hermesShrineDeliveryPlacementRequired':
     case 'echoGoldPickupPlacementRequired':
-      return presented('acquisition', finding);
+      return presented(catalog, 'acquisition', finding);
     case 'roomActionOrderUnavailable':
     case 'roomActionItemReplaced':
     case 'roomActionPlacementRequired':
-      return presented('generic', finding);
+      return presented(catalog, 'generic', finding);
     case 'hermesShrineInventoryMissing':
     case 'hermesShrineInventoryWrongGroup':
     case 'hermesShrineInventoryDuplicate':
@@ -762,7 +766,7 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
     case 'stygianWellPlacementUnavailable':
     case 'stygianWellTravelDealRefillUnavailable':
     case 'stygianWellTwistInvalid':
-      return presented('store', finding);
+      return presented(catalog, 'store', finding);
     case 'ixionChaosMissing':
       return {
         kind: 'generic',
@@ -845,7 +849,7 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
     case 'hexTalentTreeUnavailable':
     case 'hexActivationMissing':
     case 'hexActivationUnavailable':
-      return presented('trait', finding);
+      return presented(catalog, 'trait', finding);
     case 'persephoneLevelBonusUnavailable':
       return { kind: 'trait', message: 'Choose an available Persephone roll.' };
     case 'targetRoomUnavailable':
@@ -861,7 +865,7 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
     case 'figurineOutcomeMissing':
     case 'figurineOutcomeWrongCardinality':
     case 'figurineOutcomeTargetUnavailable':
-      return presented('generic', finding);
+      return presented(catalog, 'generic', finding);
     case 'keepsakeUnavailable':
       return {
         kind: 'generic',
@@ -885,7 +889,7 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
     case 'roomLayoutFlipUnavailable':
     case 'roomObjectAnchorUnavailable':
     case 'roomObjectAnchorDuplicate':
-      return presented('generic', finding);
+      return presented(catalog, 'generic', finding);
     case 'keepsakeEquipResultMissing':
     case 'keepsakeEquipResultUnavailable':
       if (
@@ -917,9 +921,9 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
     case 'circeResolutionWrongCardinality':
     case 'circeResolutionTargetUnavailable':
     case 'circeOptionUnavailable':
-      return presented('generic', finding);
+      return presented(catalog, 'generic', finding);
     case 'traitOfferSelectionUnavailable':
-      return presented('trait', finding);
+      return presented(catalog, 'trait', finding);
     case 'encounterUnavailable':
       return {
         kind: 'encounter',
@@ -941,7 +945,11 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
     case 'hubOpenSlotUnavailable':
       return { kind: 'hub', message: 'This Hub room conflicts with the selected open set.' };
     case 'roomAlreadyVisited':
-      return presented(finding.origin.kind === 'localVisitOrder' ? 'sideRoom' : 'hub', finding);
+      return presented(
+        catalog,
+        finding.origin.kind === 'localVisitOrder' ? 'sideRoom' : 'hub',
+        finding,
+      );
     case 'sideRoomGenerationUnavailable':
       return {
         kind: 'sideRoom',
@@ -976,11 +984,11 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
     case 'screenRerollUnavailable':
     case 'rollOfferUnavailable':
     case 'rollRepeatsAllOffers':
-      return presented('reward', finding);
+      return presented(catalog, 'reward', finding);
     case 'traitOfferMissing':
       return { kind: 'trait', message: 'Choose the generated trait offer.' };
     case 'rerolledScreenMissing':
-      return presented('reward', finding);
+      return presented(catalog, 'reward', finding);
     case 'rewardSourceUnavailable':
       return typeof finding.evidence.chosenSource === 'string' &&
         typeof finding.evidence.spurnedSource === 'string'
@@ -1058,7 +1066,7 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
     case 'targetMissing':
       return { kind: 'structure', message: missingStepMessage(catalog, finding) };
     case 'planEndUnreached':
-      return presented('structure', finding);
+      return presented(catalog, 'structure', finding);
   }
 }
 
@@ -1116,7 +1124,7 @@ function missingStepMessage(catalog: Catalog, finding: SemanticFinding): string 
         ? `Choose the room behind ${numberedLabel(finding.evidence.exitKey, 'Door')}${fromParent} first.`
         : `Choose the next room${fromParent} first.`;
     default:
-      return formatFindingSentence(presentFinding(finding));
+      return formatFindingSentence(presentFinding(finding, catalogFindingLabels(catalog)));
   }
 }
 

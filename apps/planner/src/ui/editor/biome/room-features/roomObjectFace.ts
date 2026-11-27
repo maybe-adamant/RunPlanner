@@ -1,6 +1,5 @@
 import type { WorkspaceAnchorObject } from '@planner/projections/structured-workspace';
 import type { ChallengeSwitchKind } from '@run-planner/engine/catalog-schema';
-import { challengeSwitchKindLabel } from '@planner/projections/challengeSwitchCopy';
 import { challengeSwitchIcon, roomObjectIcon } from '@planner/ui/artwork/roomArtwork';
 
 const objectNames: Readonly<Record<WorkspaceAnchorObject, string>> = Object.freeze({
@@ -14,12 +13,12 @@ const objectNames: Readonly<Record<WorkspaceAnchorObject, string>> = Object.free
 export interface HeldObject {
   readonly object: WorkspaceAnchorObject;
   readonly switchKind?: ChallengeSwitchKind | undefined;
+  /** The switch type's in-game name. */
+  readonly switchKindLabel?: string | undefined;
 }
 
 export const heldObjectName = (held: HeldObject): string =>
-  held.switchKind === undefined
-    ? objectNames[held.object]
-    : challengeSwitchKindLabel(held.switchKind);
+  held.switchKindLabel ?? objectNames[held.object];
 
 export const heldObjectIcon = (held: HeldObject) =>
   held.switchKind !== undefined

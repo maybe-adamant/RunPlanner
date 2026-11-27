@@ -1,22 +1,17 @@
-import { normalExitOrdinal } from './ordering';
-import { challengeSwitchKindLabel } from '@planner/projections/challengeSwitchCopy';
+import { actionVerbWord } from '@planner/projections/actionVerbCopy';
 import { echoSourceTraitLabel } from '@planner/projections/echoSourceTrait';
-import { observedChallengeSwitchKind } from './challenge-switch-assembly';
 import {
   hermesShrineInitialSlotKey,
   type AcquisitionEntrySourceFamily,
 } from '@run-planner/engine/authored-project';
-import {
-  isCombatBearingEncounterPhaseKind,
-  type Catalog,
-} from '@run-planner/engine/catalog-schema';
+import type { Catalog } from '@run-planner/engine/catalog-schema';
 import {
   purgingPoolRerollPins,
   stygianWellGenerationItemKey,
   stygianWellGenerationSlot,
 } from '@run-planner/engine/authored-project';
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
-import { encounterNpcKey } from '@planner/projections/encounterPickerProjection';
+import { roomActionVerb, type ActionPhrase } from '@run-planner/engine/simulation';
 import { summarizeRewardOffer } from '@planner/projections/rewards/rewardOfferSummary';
 import { featureRollCatalog, featureRollNumber } from './feature-roll-assembly';
 import { workspaceAcquisitionRoleLabel } from './occurrence-reward-assembly';
@@ -158,8 +153,6 @@ export interface OccurrenceActionLabelParts {
   };
   /** The NPC a Talk row names, by NPC key; the row can show the NPC's portrait for the name. */
   readonly npcKey?: string;
-  /** The encounter a fought contact names, by native declaration key, which the row can show as its icon. */
-  readonly encounterKey?: string;
   /** The trait the name stands for, such as a Pool sale's, which the row can show as a chip. */
   readonly traitKey?: string;
   /** The name is the room object used, which the row can show as its icon chip. */
@@ -203,8 +196,11 @@ function withRoll(
   return roll === undefined ? parts : Object.freeze({ ...parts, roll });
 }
 
-function talkTo(npcKey: string): OccurrenceActionLabelParts {
-  return Object.freeze({ ...labelParts('Talk to', npcKey), npcKey });
+function talkTo(catalog: Catalog, verb: string, npcKey: string): OccurrenceActionLabelParts {
+  return Object.freeze({
+    ...labelParts(verb, catalog.npcs.byKey[npcKey]?.label ?? npcKey),
+    npcKey,
+  });
 }
 
 function withReward(
@@ -240,6 +236,8 @@ export function occurrenceActionLabel(
   /** What created a generated pickup, as the engine publishes it. */
   sourceFamily?: AcquisitionEntrySourceFamily,
   rerollTargetLabel?: WorkspaceDoorRerollTargetLabel,
+  /** The engine's verb and subject for the row; absent for a reference no roster holds yet. */
+  phrase?: ActionPhrase,
 ): string {
   return occurrenceActionLabelParts(
     catalog,
@@ -251,6 +249,7 @@ export function occurrenceActionLabel(
     purgingPoolTraitKeyBySlot,
     sourceFamily,
     rerollTargetLabel,
+    phrase,
   ).label;
 }
 
@@ -275,13 +274,22 @@ export function occurrenceActionLabelParts(
   /** What created a generated pickup, as the engine publishes it. */
   sourceFamily?: AcquisitionEntrySourceFamily,
   rerollTargetLabel?: WorkspaceDoorRerollTargetLabel,
-  /** The room's forced boss drop, as the engine derives it for this route position. */
-  requiredReward?: import('@run-planner/engine/simulation').RequiredRewardDrop,
+  /**
+   * The engine's verb and subject for the row; absent for a reference no roster
+   * holds yet, which says the verb its kind performs.
+   */
+  phrase?: ActionPhrase,
 ): OccurrenceActionLabelParts {
-  const plain = (label: string): OccurrenceActionLabelParts => Object.freeze({ label });
+  const verb = actionVerbWord(phrase?.verb ?? roomActionVerb(reference));
+  const plain = (label: string): OccurrenceActionLabelParts => Object.freeze({ label, verb });
+  const said = phrase?.subject;
+  const npc = said?.kind === 'npc' ? said.npcKey : undefined;
+  const objectName = (key: import('@run-planner/engine/catalog-schema').RoomObjectKey) => {
+    const object = catalog.roomObjects.byKey[key];
+    return object?.shortLabel ?? object?.label ?? key;
+  };
   const actionLabel = (
     subject: string | undefined,
-    verb: 'Collect' | 'Buy' | 'Unlock' = 'Collect',
     includeOfferSummary = true,
     control = rewardControl,
     fallbackSummary?: string,
@@ -298,16 +306,14 @@ export function occurrenceActionLabelParts(
         : control?.realizedAcquisition === undefined
           ? timelineRewardLabel(catalog, collected, control)
           : timelineRewardName(catalog, control.realizedAcquisition.rewardType);
-    // The verb stays the plain action; a Goldify or Transform choice is the row's verb control.
-    const action = verb;
     const parts =
       subject === undefined
-        ? labelParts(action, summary ?? 'Reward', undefined, slot)
+        ? labelParts(verb, summary ?? 'Reward', undefined, slot)
         : summary === undefined || summary === subject
-          ? labelParts(action, subject, undefined, slot)
+          ? labelParts(verb, subject, undefined, slot)
           : origin === undefined
-            ? labelParts(action, summary, subject, slot)
-            : labelParts(action, summary, undefined, slot, origin);
+            ? labelParts(verb, summary, subject, slot)
+            : labelParts(verb, summary, undefined, slot, origin);
     const shown =
       !includeOfferSummary || collected === null || collected === undefined
         ? undefined
@@ -324,14 +330,12 @@ export function occurrenceActionLabelParts(
       : undefined;
   switch (reference.kind) {
     case 'collectRequiredReward': {
-      if (requiredReward === undefined) return plain('Collect Boss Reward');
-      const name =
-        catalog.requiredRewardDrops.byKey[requiredReward.consumableKey]?.label ??
-        requiredReward.consumableKey;
+      if (said?.kind !== 'requiredDrop') return plain(`${verb} Boss Reward`);
+      const name = catalog.requiredRewardDrops.byKey[said.dropKey]?.label ?? said.dropKey;
       return Object.freeze({
-        ...labelParts('Collect', name),
+        ...labelParts(verb, name),
         reward: Object.freeze({
-          offer: Object.freeze({ rewardType: requiredReward.consumableKey }),
+          offer: Object.freeze({ rewardType: said.dropKey }),
           boosted: false,
         }),
       });
@@ -342,8 +346,8 @@ export function occurrenceActionLabelParts(
         roomLocal.kind === 'fields'
           ? roomLocal.cages.find((candidate) => candidate.phaseKey === reference.phaseKey)
           : undefined;
-      if (cage === undefined) return plain(`Unlock ${phase?.label ?? reference.phaseKey}`);
-      const parts = actionLabel(cage.label, 'Unlock', true, cage.control);
+      if (cage === undefined) return plain(`${verb} ${phase?.label ?? reference.phaseKey}`);
+      const parts = actionLabel(cage.label, true, cage.control);
       if (parts.suffix !== cage.label) return parts;
       return Object.freeze({
         label: parts.label,
@@ -359,10 +363,10 @@ export function occurrenceActionLabelParts(
         const payload = rewardControl?.offer?.payload;
         const source = payload?.kind === 'DevotionPair' ? payload[role] : undefined;
         const side = role === 'chosenSource' ? 'Chosen' : 'Spurned';
-        if (source === undefined) return plain(`Collect ${side} boon`);
+        if (source === undefined) return plain(`${verb} ${side} boon`);
         // The god's icon names the row, its side marked on it.
         return Object.freeze({
-          ...labelParts('Collect', `${side} boon · ${timelineRewardName(catalog, source)}`),
+          ...labelParts(verb, `${side} boon · ${timelineRewardName(catalog, source)}`),
           reward: Object.freeze({
             offer: Object.freeze({ rewardType: source }),
             boosted: false,
@@ -408,7 +412,7 @@ export function occurrenceActionLabelParts(
           ? roomLocal.wheels.find((candidate) => candidate.key === reference.wheelKey)
           : undefined;
       return plain(
-        `Choose ${wheel?.label.replace(/ reward$/, ' wheel') ?? `${reference.wheelKey} wheel`}`,
+        `${verb} ${wheel?.label.replace(/ reward$/, ' wheel') ?? `${reference.wheelKey} wheel`}`,
       );
     }
     case 'interactWheelReward': {
@@ -426,7 +430,6 @@ export function occurrenceActionLabelParts(
       const offer = roomLocal.kind === 'shop' ? roomLocal.offers[slotIndex] : undefined;
       return actionLabel(
         undefined,
-        'Buy',
         true,
         offer?.rewardControl,
         'Shop Offer',
@@ -439,7 +442,6 @@ export function occurrenceActionLabelParts(
       // The row's icon names the Pedestal; the item is its reward.
       const parts = actionLabel(
         undefined,
-        'Collect',
         false,
         rewardControl,
         item === undefined ? 'Pedestal item' : timelineRewardLabel(catalog, item),
@@ -448,7 +450,7 @@ export function occurrenceActionLabelParts(
     }
     case 'purchaseStygianWellOffer': {
       const well = wellPurchaseLabel(catalog, occurrence, reference.generationKey);
-      const parts = withRoll(labelParts('Buy', well.name, well.suffix, well.slot), well.roll);
+      const parts = withRoll(labelParts(verb, well.name, well.suffix, well.slot), well.roll);
       return well.rewardType === undefined
         ? parts
         : withReward(parts, Object.freeze({ rewardType: well.rewardType }), false, well.itemKey);
@@ -468,8 +470,6 @@ export function occurrenceActionLabelParts(
         slotKey === undefined
           ? occurrence.hermesShrine?.travelDealRefill?.offer
           : occurrence.hermesShrine?.offerBySlot[slotKey];
-      // A rushed item is delivered in the Shrine room.
-      const verb = reference.kind === 'rushHermesShrineOffer' ? 'Rush' : 'Buy';
       const item =
         offer === null || offer === undefined
           ? undefined
@@ -494,15 +494,18 @@ export function occurrenceActionLabelParts(
         feature,
         reference.rerollId,
       );
-      const subject = feature === 'stygianWell' ? 'Reroll Well' : 'Reroll Pool';
-      return withRoll(plain(subject), rollNumber);
+      const object =
+        said?.kind === 'object' && said.object !== 'challengeSwitch' ? said.object : feature;
+      return withRoll(plain(`${verb} ${objectName(object)}`), rollNumber);
     }
     case 'sellPurgingPoolTrait': {
       // A rerolled list's trait is the one pinned on its reroll.
       const traitKey =
-        reference.rollKey === undefined
-          ? purgingPoolTraitKeyBySlot?.[reference.slotKey]
-          : purgingPoolRerollPins(occurrence.purgingPool, reference.rollKey)[reference.slotKey];
+        said?.kind === 'trait'
+          ? said.traitKey
+          : reference.rollKey === undefined
+            ? purgingPoolTraitKeyBySlot?.[reference.slotKey]
+            : purgingPoolRerollPins(occurrence.purgingPool, reference.rollKey)[reference.slotKey];
       const traitLabel =
         traitKey === null || traitKey === undefined
           ? undefined
@@ -510,8 +513,8 @@ export function occurrenceActionLabelParts(
       // The sold trait names the row as its chip; an unknown one reads plainly.
       const sold = (fallback: string): OccurrenceActionLabelParts =>
         traitKey === null || traitKey === undefined || traitLabel === undefined
-          ? plain(`Sell ${fallback}`)
-          : Object.freeze({ ...labelParts('Sell', traitLabel), traitKey });
+          ? plain(`${verb} ${fallback}`)
+          : Object.freeze({ ...labelParts(verb, traitLabel), traitKey });
       if (reference.rollKey === undefined) return sold(`${reference.slotKey} Pool trait`);
       const rollNumber = featureRollNumber(
         occurrence.roomActions?.order ?? [],
@@ -523,26 +526,14 @@ export function occurrenceActionLabelParts(
         rollNumber,
       );
     }
-    case 'interactEncounter': {
-      const key =
-        phase?.selectedEncounter.nativeEncounterDefinitionKey ?? phase?.selectedEncounter.key;
-      const definition = key === undefined ? undefined : catalog.encounterDefinitions.byKey[key];
-      const npcKey = key === undefined ? undefined : encounterNpcKey(catalog, key);
-      if (npcKey !== undefined) return talkTo(npcKey);
-      const verb =
-        definition === undefined
-          ? 'Resolve'
-          : isCombatBearingEncounterPhaseKind(definition.kind)
-            ? 'Clear'
-            : 'Talk to';
-      const encounterName = phase?.selectedEncounter.label ?? `${reference.phaseKey} encounter`;
-      // A plain fight reads in words; a miniboss or other named contact by its icon.
-      return key === undefined || definition === undefined || definition.kind === 'combat'
-        ? plain(`${verb} ${encounterName}`)
-        : Object.freeze({ ...labelParts(verb, encounterName), encounterKey: key });
-    }
+    case 'interactEncounter':
+      // Until its encounter is known the row names the phase's.
+      return npc === undefined
+        ? plain(`${verb} ${phase?.selectedEncounter.label ?? `${reference.phaseKey} encounter`}`)
+        : talkTo(catalog, verb, npc);
     case 'interactGorgon':
-      return talkTo('Athena');
+    case 'interactEris':
+      return npc === undefined ? plain(verb) : talkTo(catalog, verb, npc);
     case 'interactAcquisitionEntry': {
       const supplemental =
         roomLocal.kind === 'shop'
@@ -551,7 +542,6 @@ export function occurrenceActionLabelParts(
       if (sourceFamily?.kind === 'shopTravelDealRefill') {
         return actionLabel(
           'Travel Deal Offer',
-          'Buy',
           true,
           supplemental?.kind === 'travelDealRefill' ? supplemental.rewardControl : rewardControl,
         );
@@ -582,7 +572,6 @@ export function occurrenceActionLabelParts(
               (explicitRewardLabel ?? 'Pickup');
       const parts = actionLabel(
         entryLabel,
-        'Collect',
         true,
         rewardControl,
         explicitRewardLabel,
@@ -603,40 +592,39 @@ export function occurrenceActionLabelParts(
         : withReward(parts, named, false);
     }
     case 'useFountain':
-      return Object.freeze({ ...labelParts('Use', 'Fountain'), object: true as const });
     case 'interactKeepsakeRack':
-      return Object.freeze({ ...labelParts('Use', 'Keepsake Rack'), object: true as const });
-    case 'interactEris':
-      return talkTo('Eris');
+      return said?.kind !== 'object' || said.object === 'challengeSwitch'
+        ? plain(verb)
+        : Object.freeze({ ...labelParts(verb, objectName(said.object)), object: true as const });
     case 'interactChallengeSwitch': {
-      const kind = observedChallengeSwitchKind(catalog, occurrence);
+      const kind = said?.kind === 'object' ? said.switchKind : undefined;
+      const switchName =
+        kind === undefined ? undefined : catalog.challengeSwitches.kinds.byKey[kind];
       // The observed switch is named by its own art on the row.
-      return kind === undefined
-        ? plain('Use switch')
-        : Object.freeze({
-            ...labelParts('Use', challengeSwitchKindLabel(kind)),
-            object: true as const,
-          });
+      return switchName === undefined
+        ? plain(`${verb} switch`)
+        : Object.freeze({ ...labelParts(verb, switchName.label), object: true as const });
     }
-    case 'unlockExit': {
-      const ordinal = normalExitOrdinal(reference.exitKey);
-      return plain(ordinal === undefined ? 'Unlock door' : `Unlock Door ${ordinal}`);
-    }
+    case 'unlockExit':
+      return plain(
+        said?.kind === 'door' && 'index' in said ? `${verb} Door ${said.index}` : `${verb} door`,
+      );
     case 'reroll': {
-      const target = reference.target;
+      const pressed = reference.target;
       const press = rerollTargetLabel?.(reference);
-      const subject =
-        target.kind === 'wheelOffer'
+      // The row names the door, cage or offer it rerolls, as the room's doors do.
+      const target =
+        pressed.kind === 'wheelOffer'
           ? roomLocal.kind === 'ship'
             ? roomLocal.wheels
-                .find((wheel) => wheel.key === target.wheelKey)
-                ?.offers.find((offer) => offer.key === target.offerKey)?.label
+                .find((wheel) => wheel.key === pressed.wheelKey)
+                ?.offers.find((offer) => offer.key === pressed.offerKey)?.label
             : undefined
           : press?.subject;
       if (press?.reward === undefined)
-        return plain(subject === undefined ? 'Reroll' : `Reroll ${subject}`);
+        return plain(target === undefined ? verb : `${verb} ${target}`);
       const reward = timelineRewardLabel(catalog, press.reward);
-      return plain(subject === undefined ? `Reroll → ${reward}` : `Reroll ${subject} → ${reward}`);
+      return plain(target === undefined ? `${verb} → ${reward}` : `${verb} ${target} → ${reward}`);
     }
   }
 }

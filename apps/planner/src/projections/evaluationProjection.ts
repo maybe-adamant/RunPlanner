@@ -1,4 +1,9 @@
-import { challengeSwitchRuleSentence, challengeSwitchRuleTitle } from './challengeSwitchCopy';
+import {
+  challengeSwitchKindLabel,
+  challengeSwitchRuleSentence,
+  challengeSwitchRuleTitle,
+  type ChallengeSwitchKindName,
+} from './challengeSwitchCopy';
 import { requiredFirstTitle } from './walkStopCopy';
 import { roomEventPointName } from './roomEventNames';
 import {
@@ -8,7 +13,7 @@ import {
   type RoomEventPoint,
   type SemanticAddress,
 } from '@run-planner/engine/authored-project';
-import { type Catalog } from '@run-planner/engine/catalog-schema';
+import { type Catalog, type ChallengeSwitchKind } from '@run-planner/engine/catalog-schema';
 import {
   challengeSwitchPlacementFindingIssue,
   encounterCustomizationFindingFacts,
@@ -714,6 +719,7 @@ export interface FindingLabels extends EncounterIssueNames {
   readonly customizationOwner: (decisionKey: string) => string | undefined;
   /** A native elite attribute an Elite switch forces. */
   readonly eliteAttribute: (attributeKey: string) => string | undefined;
+  readonly challengeSwitchKind: ChallengeSwitchKindName;
   /** A room of the open project, by its biome and occurrence. */
   readonly room?: (biomeKey: string, occurrenceId: string) => string | undefined;
   /** A Timeline row's label, in the room holding the owner. */
@@ -781,6 +787,7 @@ export function catalogFindingLabels(catalog: Catalog): FindingLabels {
       choices.get(`${decisionKey}\u0000${choiceKey}`),
 
     eliteAttribute: (key: string) => eliteAttributes.get(key),
+    challengeSwitchKind: (kind: ChallengeSwitchKind) => challengeSwitchKindLabel(catalog, kind),
   });
   labelsByCatalog.set(catalog, labels);
   return labels;
@@ -1183,11 +1190,13 @@ export function presentFinding(
   if (customization !== undefined)
     return presentEncounterCustomizationFinding(customization, labels);
   const switchRule = challengeSwitchPlacementFindingIssue(finding);
-  if (switchRule !== undefined)
+  if (switchRule !== undefined) {
+    const kindName = labels?.challengeSwitchKind ?? (() => 'Switch type');
     return Object.freeze({
-      title: challengeSwitchRuleTitle(switchRule),
-      description: challengeSwitchRuleSentence(switchRule),
+      title: challengeSwitchRuleTitle(switchRule, kindName),
+      description: challengeSwitchRuleSentence(switchRule, kindName),
     });
+  }
   if (finding.code === 'challengeSwitchEliteUnavailable') {
     const presented = presentEliteChallengeFinding(finding.evidence, labels);
     if (presented !== undefined) return presented;

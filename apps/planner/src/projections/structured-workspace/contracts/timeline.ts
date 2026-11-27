@@ -106,6 +106,8 @@ export interface WorkspaceRoomActionRow {
   readonly address: import('@run-planner/engine/authored-project').RoomActionSemanticAddress;
   readonly key: string;
   readonly label: string;
+  /** What the player does, the engine's verb in the Timeline's words. */
+  readonly verb?: string;
   /** Engine-published source of a generated pickup; absent for every other action. */
   readonly sourceFamily?: import('@run-planner/engine/authored-project').AcquisitionEntrySourceFamily;
   /** The observed switch's kind on a switch use row, named and pictured by it. */
@@ -130,8 +132,6 @@ export interface WorkspaceRoomActionRow {
     readonly origin?: string;
     /** The NPC a Talk row names, by NPC key; the row shows its portrait with the name as its title. */
     readonly npcKey?: string;
-    /** The encounter a fought contact names, by native declaration key; the row shows its icon. */
-    readonly encounterKey?: string;
     /** The trait the name stands for, such as a Pool sale's; the row shows it as a chip. */
     readonly traitKey?: string;
     /** The name is the room object used; the row shows its icon as a chip after the verb. */
@@ -325,8 +325,6 @@ export interface WorkspaceLiveFace {
   readonly reward?: NonNullable<WorkspaceRoomActionRow['labelParts']>['reward'];
   /** The NPC it talks to. */
   readonly npcKey?: string;
-  /** The encounter it fights, by native declaration key. */
-  readonly encounterKey?: string;
   readonly traitKey?: string;
   /** The Fields cage or optional slot it sits in. */
   readonly place?: WorkspaceFieldsPlace;

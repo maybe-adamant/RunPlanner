@@ -653,6 +653,7 @@ export function assembleWorkspaceBiomeSemantics(
       roomLiveAt: source.roomLiveAt,
       roomActionResets: source.roomActionResets,
       encounterOutcomes: source.encounterOutcomes,
+      roomActionPhrases: source.roomActionPhrases,
       steadyGrowthOutcomes: source.steadyGrowthOutcomes,
       transcendentEmbryoOutcomes: source.transcendentEmbryoOutcomes,
       fountainRarityOutcome: source.fountainRarityOutcome,

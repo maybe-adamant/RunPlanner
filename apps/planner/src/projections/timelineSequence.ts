@@ -243,7 +243,6 @@ function rowFace(row: WorkspaceRoomActionRow): Face {
       : { challengeSwitchKind: row.challengeSwitchKind }),
     ...(parts?.reward === undefined ? {} : { reward: parts.reward }),
     ...(parts?.npcKey === undefined ? {} : { npcKey: parts.npcKey }),
-    ...(parts?.encounterKey === undefined ? {} : { encounterKey: parts.encounterKey }),
     ...(parts?.traitKey === undefined ? {} : { traitKey: parts.traitKey }),
     ...(parts?.place === undefined ? {} : { place: parts.place }),
   };
@@ -330,7 +329,7 @@ export function roomMoments(
             shows: key,
             gap: entry.rank,
             row: entry.actionKey,
-            verb: row?.unlockDoorLabel === undefined ? row?.labelParts?.verb : 'Unlock',
+            verb: row?.verb,
             face: row === undefined ? undefined : rowFace(row),
             controls: row === undefined ? [] : actionMomentControls(row, entry.supplement, room),
           },

@@ -56,6 +56,8 @@ import {
   roomActionResetsForProjectEvaluationAssembly,
   encounterOutcomesForProjectEvaluationAssembly,
   chaosGatePositionForProjectEvaluationAssembly,
+  roomActionPhrasesForProjectEvaluationAssembly,
+  hubActionPhrasesForProjectEvaluationAssembly,
   findingsAddedSince,
   settleProjectEdits,
   simulateProjectAssembly,
@@ -498,6 +500,17 @@ export function createStructuredWorkspaceProjection(
             throw error;
           }
         },
+        (occurrence) => {
+          try {
+            return roomActionPhrasesForProjectEvaluationAssembly(catalog, assembly, occurrence);
+          } catch (error) {
+            if (error instanceof Error && error.name === 'ProjectSimulationContractError') {
+              return undefined;
+            }
+            throw error;
+          }
+        },
+        (hub) => hubActionPhrasesForProjectEvaluationAssembly(catalog, assembly, hub),
       );
       const routeSource = sources.route;
       const authoredRoute =

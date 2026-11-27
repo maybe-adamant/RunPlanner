@@ -7,7 +7,7 @@ import {
 } from '@planner/projections/roomObjectPlacementCopy';
 
 const sentences = (feature: RoomFeatureNoun, refusals: readonly RoomFeatureRefusal[]) =>
-  refusals.map((refusal) => roomFeatureRefusalSentence(feature, refusal));
+  refusals.map((refusal) => roomFeatureRefusalSentence(feature, refusal, (kind) => kind));
 
 describe('room feature refusal copy', () => {
   it('words every Well and Shrine refusal from its own values', () => {

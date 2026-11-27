@@ -150,10 +150,10 @@ describe('timeline action labels', () => {
     });
   });
   it.each([
-    ['artificer', 'Collect Bones'],
-    ['timePiece', 'Collect Bones'],
-  ] as const)('keeps the plain verb when %s converts the reward', (kind, expected) => {
-    // The conversion is the row's verb choice, not part of its label.
+    ['artificer', 'transform', 'Transform Bones'],
+    ['timePiece', 'goldify', 'Collect Bones'],
+  ] as const)('says the engine verb when %s converts the reward', (kind, verb, expected) => {
+    // The engine's verb names a converted take; without its phrase the row says its kind's verb.
     const control = labelRewardControl({ rewardType: 'MetaCurrencyDrop' });
     const owner = createAcquisitionEntryAddress(
       createAcquisitionSiteAddress(
@@ -181,6 +181,10 @@ describe('timeline action labels', () => {
           ],
         },
         {},
+        undefined,
+        undefined,
+        undefined,
+        kind === 'artificer' ? { verb, qualifiers: {} } : undefined,
       ),
     ).toBe(expected);
   });

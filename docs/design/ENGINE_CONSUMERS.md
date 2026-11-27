@@ -157,6 +157,12 @@ A consumer asks the engine what is possible; it never decides it.
 - Which reward each door of a Clockwork exit decision derives, the forced Goal
   or a reward counted toward it, is a query over authored structure; Draft's
   Goal steering reads it.
+- How each action of an evaluated room or Hub is told, its verb, subject and
+  qualifiers, is a pair of queries over the assembly: one per room, keyed by
+  row, with its door choice, and one per Hub in stay order. A room action no
+  roster holds yet says the verb its kind performs. The planner's Timeline
+  reads them for every row's verb and for the NPC, object, switch and door
+  it names, keeping its own words, names and icons.
 - Hypothetical questions are engine-owned queries; the consumer supplies only
   its choice policy or its observation:
   - **Carrier-child completion** authors every selected-outcome child an offer

@@ -332,6 +332,8 @@ export interface WorkspaceRoomAnchorObject {
   readonly object: WorkspaceAnchorObject;
   /** The observed type of a challenge switch. */
   readonly switchKind?: import('@run-planner/engine/catalog-schema').ChallengeSwitchKind;
+  /** The observed type's in-game name. */
+  readonly switchKindLabel?: string;
   /** The owner of its presence findings. */
   readonly address: RoomFeatureAddress;
   /** The owner of its anchor findings. */
@@ -352,6 +354,8 @@ export interface WorkspaceRoomAnchorObject {
    */
   readonly switchKinds?: readonly {
     readonly switchKind: import('@run-planner/engine/catalog-schema').ChallengeSwitchKind;
+    /** The type's in-game name. */
+    readonly label: string;
     readonly toggleKey?: string;
     /** Why this kind cannot be observed now. */
     readonly lock?: WorkspaceFeatureLock;
@@ -410,6 +414,7 @@ export interface WorkspaceRoomObjectSlots {
     readonly occupant?: {
       readonly object: WorkspaceAnchorObject;
       readonly switchKind?: import('@run-planner/engine/catalog-schema').ChallengeSwitchKind;
+      readonly switchKindLabel?: string;
     };
   }[];
   /** Each object present, or one the room can hold on its route, in native spawn order. */

@@ -32,10 +32,8 @@ import {
 } from '@run-planner/engine/simulation';
 import type { CandidateProjectionSession } from '@planner/projections/candidates/candidateProjection';
 import type { ContextualPickerModel } from '@planner/projections/contextual/contextualPicker';
-import {
-  encounterNpcKey,
-  projectEncounterPicker,
-} from '@planner/projections/encounterPickerProjection';
+import { projectEncounterPicker } from '@planner/projections/encounterPickerProjection';
+import { encounterNpcKey } from '@run-planner/engine/catalog-schema';
 import {
   projectRewardWheelOfferCountPicker,
   projectRewardWheelStorePicker,
@@ -575,8 +573,11 @@ export function bindOccurrenceLocalInteractions(
                     candidates.encounterPhases(phase.owner, encounterKeys),
                   )),
                 definitionKeyFor,
-                npcKeyFor: (encounterKey: string) =>
-                  encounterNpcKey(catalog, definitionKeyFor(encounterKey)),
+                npcKeyFor: (encounterKey: string) => {
+                  const definition =
+                    catalog.encounterDefinitions.byKey[definitionKeyFor(encounterKey)];
+                  return definition === undefined ? undefined : encounterNpcKey(definition);
+                },
                 owner: phase.owner,
                 selected: phase.selectedEncounterKey,
               }),

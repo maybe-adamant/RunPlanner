@@ -1,20 +1,17 @@
 import type {
+  Catalog,
   ChallengeSwitchKind,
   ChallengeSwitchRequirementGate,
 } from '@run-planner/engine/catalog-schema';
 import type { ChallengeSwitchPlacementIssue } from '@run-planner/engine/simulation';
 
-/** Each switch kind's in-game name. */
-const kindLabels: Readonly<Record<ChallengeSwitchKind, string>> = Object.freeze({
-  perfectClear: 'Unseen Sigil',
-  time: 'Infernal Trove',
-  elite: 'Moon Monument',
-});
-
-/** A switch kind's in-game name. */
-export function challengeSwitchKindLabel(kind: ChallengeSwitchKind): string {
-  return kindLabels[kind];
+/** A switch kind's in-game name, as the catalog declares it. */
+export function challengeSwitchKindLabel(catalog: Catalog, kind: ChallengeSwitchKind): string {
+  return catalog.challengeSwitches.kinds.byKey[kind]?.label ?? kind;
 }
+
+/** Names a switch kind in a rule's sentence. */
+export type ChallengeSwitchKindName = (kind: ChallengeSwitchKind) => string;
 
 /** A native spawn rule a switch breaks, as its finding evidence and lock carry it. */
 export type ChallengeSwitchRule = ChallengeSwitchPlacementIssue;
@@ -44,7 +41,10 @@ function joined(names: readonly string[]): string {
 }
 
 /** The rule a switch breaks, as one sentence. */
-export function challengeSwitchRuleSentence(rule: ChallengeSwitchRule): string {
+export function challengeSwitchRuleSentence(
+  rule: ChallengeSwitchRule,
+  kindName: ChallengeSwitchKindName,
+): string {
   switch (rule.reason) {
     case 'biomeDepth':
       return `Switches need biome depth ${rule.minimumBiomeDepth}; this room is at ${rule.biomeDepthCache}.`;
@@ -58,7 +58,7 @@ export function challengeSwitchRuleSentence(rule: ChallengeSwitchRule): string {
     }
     case 'kindUnavailable':
       return rule.gate.kind === 'biomeDepth'
-        ? `${challengeSwitchKindLabel(rule.switchKind)}s need biome depth ${rule.gate.minimumBiomeDepth}; this room is at ${rule.gate.biomeDepthCache}.`
+        ? `${kindName(rule.switchKind)}s need biome depth ${rule.gate.minimumBiomeDepth}; this room is at ${rule.gate.biomeDepthCache}.`
         : requirementSentences[rule.gate.requirement];
     case 'variantUnavailable':
       return requirementSentences[rule.requirement];
@@ -68,7 +68,10 @@ export function challengeSwitchRuleSentence(rule: ChallengeSwitchRule): string {
 }
 
 /** A placement finding's title, naming the broken rule. */
-export function challengeSwitchRuleTitle(rule: ChallengeSwitchRule): string {
+export function challengeSwitchRuleTitle(
+  rule: ChallengeSwitchRule,
+  kindName: ChallengeSwitchKindName,
+): string {
   switch (rule.reason) {
     case 'biomeDepth':
       return 'Switch too early in the biome';
@@ -77,7 +80,7 @@ export function challengeSwitchRuleTitle(rule: ChallengeSwitchRule): string {
     case 'noFreeAnchor':
       return 'No free spot for the switch';
     case 'kindUnavailable':
-      return `${challengeSwitchKindLabel(rule.switchKind)} can't appear here`;
+      return `${kindName(rule.switchKind)} can't appear here`;
     case 'variantUnavailable':
       return "This switch reward can't appear here";
     case 'lockedDoors':

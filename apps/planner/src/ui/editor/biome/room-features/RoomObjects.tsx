@@ -57,7 +57,11 @@ export function RoomObjectPresence({
             object.switchKinds[0];
           return object.switchKinds.map((kind) => {
             const toggleKey = kind.toggleKey;
-            const held = { object: object.object, switchKind: kind.switchKind };
+            const held = {
+              object: object.object,
+              switchKind: kind.switchKind,
+              switchKindLabel: kind.label,
+            };
             return (
               <IconToggle
                 disabled={toggleKey === undefined}

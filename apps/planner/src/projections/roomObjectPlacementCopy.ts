@@ -1,6 +1,6 @@
 import type { ResourceFamily } from '@run-planner/engine/catalog-schema';
 import type { RoomFeatureRefusal } from '@run-planner/engine/simulation';
-import { challengeSwitchRuleSentence } from './challengeSwitchCopy';
+import { challengeSwitchRuleSentence, type ChallengeSwitchKindName } from './challengeSwitchCopy';
 import { resourceFamilyLabel } from './structured-workspace/assembly/resource-labels';
 
 /** A room feature the owner switches on, as its refusal sentences name it. */
@@ -38,6 +38,7 @@ function resourceSpotName(family: ResourceFamily): { readonly one: string; reado
 export function roomFeatureRefusalSentence(
   feature: RoomFeatureNoun,
   refusal: RoomFeatureRefusal,
+  switchKindName: ChallengeSwitchKindName,
 ): string {
   const { one, many } = nameOf(feature);
   switch (refusal.reason) {
@@ -57,7 +58,7 @@ export function roomFeatureRefusalSentence(
     case 'kindUnavailable':
     case 'variantUnavailable':
     case 'lockedDoors':
-      return challengeSwitchRuleSentence(refusal);
+      return challengeSwitchRuleSentence(refusal, switchKindName);
     case 'routeExcluded':
       return `This room holds no ${one} on this route.`;
     case 'requirementUnmet':
@@ -85,8 +86,11 @@ export function roomFeatureRefusalSentence(
 export function roomFeatureRefusalSentences(
   feature: RoomFeatureNoun,
   refusals: readonly RoomFeatureRefusal[],
+  switchKindName: ChallengeSwitchKindName,
 ): readonly string[] {
   return Object.freeze([
-    ...new Set(refusals.map((refusal) => roomFeatureRefusalSentence(feature, refusal))),
+    ...new Set(
+      refusals.map((refusal) => roomFeatureRefusalSentence(feature, refusal, switchKindName)),
+    ),
   ]);
 }

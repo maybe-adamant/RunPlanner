@@ -23,8 +23,16 @@ const isCustomizationFinding = (finding: { readonly code: string }) =>
 const isEliteFinding = (finding: { readonly code: string }) =>
   finding.code === 'challengeSwitchEliteUnavailable';
 
-function lockHint(lock: WorkspaceChallengeSwitchLock): string {
-  return lock.reason === 'unreached' ? candidateWaitingHint : challengeSwitchRuleSentence(lock);
+function lockHint(
+  lock: WorkspaceChallengeSwitchLock,
+  observation: WorkspaceChallengeSwitch,
+): string {
+  return lock.reason === 'unreached'
+    ? candidateWaitingHint
+    : challengeSwitchRuleSentence(
+        lock,
+        (kind) => observation.kinds.find((row) => row.kind === kind)?.label ?? kind,
+      );
 }
 
 /** The observed switch's settings, after its spot: its type's reward, encounter and elite. */
@@ -74,7 +82,7 @@ function ChallengeSwitchKindOptions({
               label: variant.label,
               ...(variant.lock === undefined || variant.selected
                 ? {}
-                : { disabled: true, explanation: lockHint(variant.lock) }),
+                : { disabled: true, explanation: lockHint(variant.lock, observation) }),
             })),
             selectedVariant?.variantKey,
           )}

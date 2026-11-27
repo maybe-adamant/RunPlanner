@@ -71,7 +71,6 @@ import {
   RowHeldContext,
   type RowPending,
 } from './rowFlowContext';
-import { foughtEncounterIcon } from '@planner/ui/artwork/encounterArtwork';
 import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
 import { RoomActionEntryAnchor } from './RoomActionEntryAnchor';
 import { roomActionRemoval, rowRemovalOwned } from './roomActionRemoval';
@@ -750,8 +749,7 @@ export function RoomActionsWorkbench({
       const proposal = roomActions.proposals.find((candidate) => candidate.key === key);
       return proposal === undefined ? [] : [proposal];
     });
-    const portrait =
-      npcPortrait(row.labelParts?.npcKey) ?? foughtEncounterIcon(row.labelParts?.encounterKey);
+    const portrait = npcPortrait(row.labelParts?.npcKey);
     // A Talk row's portrait names the NPC, so the row leads with no second icon.
     // A used object is named by its own chip after the verb, so it leads with no icon.
     const objectChip =
@@ -932,10 +930,8 @@ export function RoomActionsWorkbench({
                         )}
                       </span>
                     )}
-                    {doorPress !== undefined ? (
-                      <strong>Reroll</strong>
-                    ) : row.unlockDoorLabel !== undefined ? (
-                      <strong>Unlock</strong>
+                    {doorPress !== undefined || row.unlockDoorLabel !== undefined ? (
+                      <strong>{row.verb}</strong>
                     ) : nemesisInteraction !== undefined &&
                       nemesisValue !== null &&
                       nemesisValue !== undefined ? (

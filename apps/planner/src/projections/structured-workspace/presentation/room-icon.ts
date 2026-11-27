@@ -1,6 +1,9 @@
-import type { Catalog, RoomDeclaration } from '@run-planner/engine/catalog-schema';
+import {
+  encounterNpcKey,
+  type Catalog,
+  type RoomDeclaration,
+} from '@run-planner/engine/catalog-schema';
 
-import { encounterNpcKey } from '@planner/projections/encounterPickerProjection';
 import type { WorkspaceEncounterPhase, WorkspaceRoomLocal } from '../contract';
 import type { WorkspaceRoomIcon } from '../contracts/structure';
 
@@ -27,7 +30,8 @@ export function declaredRoomIconEncounter(
 ): WorkspaceRoomIconEncounter | undefined {
   const [binding, ...rest] = declaration.encounterSlotBindings;
   if (binding?.kind !== 'fixed' || rest.length > 0) return undefined;
-  const npcKey = encounterNpcKey(catalog, binding.encounterDefinitionKey);
+  const definition = catalog.encounterDefinitions.byKey[binding.encounterDefinitionKey];
+  const npcKey = definition === undefined ? undefined : encounterNpcKey(definition);
   return Object.freeze({
     encounterDefinitionKey: binding.encounterDefinitionKey,
     ...(npcKey === undefined ? {} : { npcKey }),

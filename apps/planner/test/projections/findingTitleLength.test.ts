@@ -318,7 +318,10 @@ describe('challenge switch finding copy', () => {
       { reason: 'lockedDoors' },
     ];
     const copy = rules.map((rule) =>
-      presentFinding(finding('challengeSwitchPlacementUnavailable', rule)),
+      presentFinding(
+        finding('challengeSwitchPlacementUnavailable', rule),
+        catalogFindingLabels(catalog),
+      ),
     );
     for (const { title } of copy)
       expect(title.length, title).toBeLessThanOrEqual(findingTitleLimit);

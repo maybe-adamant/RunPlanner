@@ -25,6 +25,7 @@ import {
   type RoomFeatureRefusal,
 } from '@run-planner/engine/simulation';
 import { roomFeatureRefusalSentences } from '@planner/projections/roomObjectPlacementCopy';
+import { challengeSwitchKindLabel } from '@planner/projections/challengeSwitchCopy';
 import {
   type WorkspaceFeatureAssessment,
   type WorkspaceFeaturePresence,
@@ -177,6 +178,7 @@ export function assembleOccurrenceFeatures(
  * source admits it, else locked with each rule refusing it.
  */
 function absentPresence(
+  catalog: Catalog,
   feature: 'chaosGate' | 'zagreusContract',
   placement:
     | {
@@ -195,7 +197,9 @@ function absentPresence(
         ? { reason: 'unreached' as const }
         : {
             reason: 'refused' as const,
-            sentences: roomFeatureRefusalSentences(feature, placement.refusals),
+            sentences: roomFeatureRefusalSentences(feature, placement.refusals, (kind) =>
+              challengeSwitchKindLabel(catalog, kind),
+            ),
           },
     ),
   });
@@ -532,7 +536,11 @@ function roomFeatures(
           Object.freeze({
             kind: 'zagreusContract' as const,
             action: 'add' as const,
-            presence: absentPresence('zagreusContract', input.facts.zagreusContractPlacement),
+            presence: absentPresence(
+              input.catalog,
+              'zagreusContract',
+              input.facts.zagreusContractPlacement,
+            ),
             control: zagreusSpawn,
           }),
         ]
@@ -551,7 +559,7 @@ function roomFeatures(
           Object.freeze({
             kind: 'chaos' as const,
             action: 'add' as const,
-            presence: absentPresence('chaosGate', input.facts.chaosPlacement),
+            presence: absentPresence(input.catalog, 'chaosGate', input.facts.chaosPlacement),
             control: chaosSpawn,
           }),
         ]

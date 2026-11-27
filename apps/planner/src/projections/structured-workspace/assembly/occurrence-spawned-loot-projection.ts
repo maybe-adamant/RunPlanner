@@ -117,7 +117,7 @@ function spawnSource(
       return kind === undefined
         ? source(family.kind, 'Challenge Switch')
         : Object.freeze({
-            ...source(family.kind, challengeSwitchKindLabel(kind)),
+            ...source(family.kind, challengeSwitchKindLabel(catalog, kind)),
             challengeSwitchKind: kind,
           });
     }

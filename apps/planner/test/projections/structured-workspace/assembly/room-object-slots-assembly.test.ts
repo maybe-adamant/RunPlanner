@@ -43,6 +43,7 @@ function spotsOf(
   switchKind?: 'time' | 'perfectClear' | 'elite',
 ) {
   const assembled = assembleRoomObjectSlots({
+    catalog,
     address: owner,
     product: roomObjectAnchorSlotsForProjectEvaluationAssembly(
       catalog,
