@@ -270,10 +270,14 @@ The wire publishes every qualifier and the module alone decides what its short
 line renders, so the guide's wording changes without touching the wire. The
 module presents the guide as read-only guidance; unavailable or desynchronized
 room state hides it. A header names the room, a divider line sits under it, and
-each row reads as its verb and its subject's short name (`Collect Pom`,
-`Talk to Artemis`, `Unlock Door 2`) with its subject's icon at the screen
-edge; a door choice shows its first reward that has one. No other qualifier is
-rendered. A door subject
+each row reads as its verb with its subject's icon at the screen edge; the
+icon stands for the subject's name, and a subject without one keeps its short
+name (`Use Fountain`, `Unlock Door 2`). A reward variant's mark follows its
+icon, and a boosted boon's icon reads `+`. A door choice keeps its door
+(`Choose Door 2`) and shows its first reward that has an icon, with its mark.
+A challenge switch reads as its planned outcome's word with the switch's icon,
+a Keepsake Rack as `Equip` with its keepsake's icon, and a transform as its
+original's icon. No other qualifier is rendered. A door subject
 reads `Door N`, a Hub door `Door N` for a combat slot and otherwise by its
 room's name, a side door `Side Door N` by its place among the main room's side
 doors, and Chaos or Contract by name. A main room restored after a side room

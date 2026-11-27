@@ -40,7 +40,8 @@ local function texts(projection)
     return result
 end
 
-function TestRoomGuide.testEachRowIsItsVerbAndSubjectName()
+-- A subject without an icon keeps its name after the verb.
+function TestRoomGuide.testARowWithoutAnIconIsItsVerbAndSubjectName()
     local projection = guide.project(room({
         row("a", "collect", reward("Pom")),
         row("b", "buy", { kind = "reward", rewardType = "Boon", source = "HeraUpgrade", name = "Hera" },
@@ -166,7 +167,7 @@ function TestRoomGuide.testOverflowSpendsTheLastRowOnTheOmittedCount()
     snapshot.icons = { PomIcon = { texture = "Items\\Pom", visibleHeight = 112 } }
     projection = guide.project(snapshot)
     lu.assertEquals(#projection.rows, 6)
-    lu.assertEquals(projection.rows[6].instruction, "Collect Pom")
+    lu.assertEquals(projection.rows[6].instruction, "Collect")
     lu.assertEquals(projection.rows[6].icon.text, "{!Icons.RP_PomIcon}")
 end
 
@@ -175,17 +176,33 @@ local function iconCell(icons, key)
         textArgs = { TextSymbolScale = guide.LINE_TARGET / icons[key].visibleHeight } }
 end
 
-function TestRoomGuide.testRowsShowTheirSubjectsIconAndADoorChoiceItsFirstRewardsIcon()
+-- The cell an icon with `mark` after it renders.
+local function marked(icons, key, mark)
+    local cell = iconCell(icons, key)
+    cell.text = cell.text .. mark
+    return cell
+end
+
+-- One fixture occurrence's room guide as the module renders it.
+local function fixtureRows(fileName, occurrenceId)
+    local plan = assert(protocol.decode(fixtures.decode(fileName)))
+    local occurrence = plan.occurrencesById[occurrenceId]
+    return guide.project({ kind = "room", occurrence = occurrence, rows = occurrence.roomGuide,
+        isDone = function() return false end, icons = plan.guideIcons }).rows, plan.guideIcons
+end
+
+function TestRoomGuide.testARowWithAnIconIsItsVerbAndTheSubjectsIcon()
     local plan = assert(protocol.decode(fixtures.decode("surface-n.execution.json")))
     local icons = plan.guideIcons
     local opening = plan.occurrencesById["surface-n-opening"]
     local projection = guide.project({ kind = "room", occurrence = opening, rows = opening.roomGuide,
         isDone = function() return false end, icons = icons })
+    -- A door choice keeps its door and shows its first reward's icon.
     lu.assertEquals(projection.rows, {
-        { instruction = "Collect Apollo", icon = iconCell(icons, "ApolloIconSpin0032") },
+        { instruction = "Collect", icon = iconCell(icons, "ApolloIconSpin0032") },
         { instruction = "Choose Door 1", icon = iconCell(icons, "AresIconSpin0032") },
     })
-    -- The Hub guide reads the same way; the fountain has no icon.
+    -- The Hub guide reads the same way; the fountain has no icon and keeps its name.
     local hub = plan.occurrencesById["surface-n-prehub"].overview.hub
     projection = guide.project({ kind = "navigation", nativeRoomName = "N_Hub", rows = hub.guide,
         isDone = function() return false end, navigation = { kind = "hub", hub = hub, visits = 0 }, icons = icons })
@@ -201,6 +218,61 @@ function TestRoomGuide.testRowsShowTheirSubjectsIconAndADoorChoiceItsFirstReward
     snapshot = room({ row(EXIT, "choose", { kind = "door", index = 1 }, { rewards = { reward("Story") } }) })
     snapshot.icons = localIcons
     lu.assertEquals(guide.project(snapshot).rows[1].icon, "")
+end
+
+function TestRoomGuide.testAVariantsMarkFollowsItsBaseIcon()
+    -- Big Bones draws the Bones icon twice over: `x2`, on its collect and its door.
+    local rows, icons = fixtureRows("fg.execution.json", "golden-g-b1-e1")
+    lu.assertEquals(rows, {
+        { instruction = "Collect", icon = marked(icons, "MetaCurrency", "x2") },
+        { instruction = "Choose Door 1", icon = marked(icons, "MetaCurrency", "x2") },
+    })
+    -- A Small drop reads `-`.
+    rows, icons = fixtureRows("surface-trait-fences.execution.json", "surface-n-combat05-sideDoor1")
+    lu.assertEquals(rows[1], { instruction = "Collect", icon = marked(icons, "MaxManaDrop", "-") })
+    -- A boosted god boon reads `+`.
+    rows, icons = fixtureRows("fg.execution.json", "golden-f-b6-e1")
+    lu.assertEquals(rows[1], { instruction = "Collect", icon = marked(icons, "HeraIconSpin0032", "+") })
+end
+
+function TestRoomGuide.testAChallengeSwitchReadsAsHowItsFightEnds()
+    local cases = {
+        { "underworld-f-switches.execution.json", "golden-f-b5-e1", "Succeed",
+            "cauldron_perfectclearchallengeswitch" },
+        { "underworld-f-switches.execution.json", "golden-f-b8-e1", "Finish", "cauldron_trove" },
+        { "underworld-f-switches-failed-left.execution.json", "golden-f-b5-e1", "Fail",
+            "cauldron_perfectclearchallengeswitch" },
+        { "underworld-f-switches-failed-left.execution.json", "golden-f-b8-e1", "Quit", "cauldron_trove" },
+    }
+    for _, case in ipairs(cases) do
+        local rows, icons = fixtureRows(case[1], case[2])
+        local found = false
+        for _, value in ipairs(rows) do
+            if value.instruction == case[3] then
+                lu.assertEquals(value.icon, iconCell(icons, case[4]), case[2])
+                found = true
+            end
+        end
+        lu.assertTrue(found, case[1] .. " " .. case[2])
+    end
+end
+
+function TestRoomGuide.testTheKeepsakeRackEquipsItsKeepsake()
+    local rows, icons = fixtureRows("surface-trait-fences.execution.json", "surface-o-preboss:postboss")
+    lu.assertEquals(rows[1], { instruction = "Use Fountain", icon = "" })
+    lu.assertEquals(rows[2], { instruction = "Equip", icon = iconCell(icons, "Keepsake_32") })
+    -- A keepsake without an icon keeps its name; the rack's own icon is not shown.
+    local rack = row("rack", "use", { kind = "object", object = "keepsakeRack", name = "Keepsake Rack",
+        icon = "Rack" }, { keepsake = { keepsakeKey = "BlockDeathKeepsake", name = "Engraved Pin" } })
+    local snapshot = room({ rack })
+    snapshot.icons = { Rack = { texture = "Items\\Rack", visibleHeight = 70 } }
+    lu.assertEquals(guide.project(snapshot).rows, { { instruction = "Equip Engraved Pin", icon = "" } })
+end
+
+function TestRoomGuide.testATransformShowsItsOriginalAndCollectsTheResultOnTheNextRow()
+    local rows, icons = fixtureRows("surface-o-sea-star-copy-artificer.execution.json", "surface-o-combat07")
+    lu.assertEquals(rows[3], { instruction = "Transform", icon = marked(icons, "MetaCurrency", "x2") })
+    lu.assertEquals(rows[4], { instruction = "Collect", icon = iconCell(icons, "MaxHealthDrop_Preview") })
 end
 
 function TestRoomGuide.testRegistrationNamesEachPlanIconOnTheGamesIconsTable()
@@ -322,7 +394,7 @@ function TestRoomGuide.testOverlayRefreshesOnlyOnProjectionChangesAndClearsOnTog
     lu.assertEquals(tables["room-guide-rows"].hudVisibility, "independent")
     -- The icon column sits at the screen edge, after the instruction.
     lu.assertEquals(tables["room-guide-rows"].columns,
-        { { key = "instruction", minWidth = 240 }, { key = "icon", minWidth = 40 } })
+        { { key = "instruction", minWidth = 240 }, { key = "icon", minWidth = 64 } })
     -- The divider sits between the header and the rows.
     lu.assertTrue(lines["room-guide-header"].order < lines["room-guide-divider"].order)
     lu.assertTrue(lines["room-guide-divider"].order < tables["room-guide-rows"].order)
@@ -381,7 +453,8 @@ function TestRoomGuide.testEveryFixtureGuideFitsWithoutTheSafetyCut()
                 local occurrence = route.expected(state)
                 if occurrence == nil or not route.enter(state, occurrence.id, occurrence.gameName) then break end
                 local projection = guide.project({ kind = "room", occurrence = occurrence,
-                    rows = occurrence.roomGuide, isDone = pending, navigation = route.guideNavigation(state) })
+                    rows = occurrence.roomGuide, isDone = pending, navigation = route.guideNavigation(state),
+                    icons = plan.guideIcons })
                 assertProjectionFits(projection, fileName .. " " .. occurrence.id)
                 checked = checked + 1
                 if not route.exit(state) then break end
@@ -392,7 +465,8 @@ function TestRoomGuide.testEveryFixtureGuideFitsWithoutTheSafetyCut()
                     local rows = hub and require("mods.room.guide_progress").hubStay(hub, navigation.visits) or {}
                     hubRows = hubRows + #rows
                     assertProjectionFits(guide.project({ kind = "navigation", nativeRoomName = native,
-                        rows = rows, isDone = pending, navigation = navigation }), fileName .. " after " .. occurrence.id)
+                        rows = rows, isDone = pending, navigation = navigation, icons = plan.guideIcons }),
+                        fileName .. " after " .. occurrence.id)
                 end
                 state.transparentNativeRoom = nil
             end

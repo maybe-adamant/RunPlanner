@@ -304,10 +304,11 @@ function TestChallengeSwitch.testTheGuideRowCarriesHowThePlannedFightEnds()
         lu.assertEquals(row.verb, "use", case[1].id)
         lu.assertEquals(row.qualifiers.outcome, case[2], case[1].id)
         lu.assertEquals(switch.plannedOutcome(case[1]), case[2], case[1].id)
-        -- The guide names the switch; the outcome is not rendered.
+        -- Without its icon the switch keeps its name after the outcome's word.
         local projection = guide.project({ kind = "room", occurrence = case[1], rows = { row },
             isDone = function() return false end })
-        lu.assertEquals(projection.rows, { { instruction = "Use " .. row.subject.name, icon = "" } })
+        lu.assertStrMatches(projection.rows[1].instruction, "^%a+ " .. row.subject.name .. "$")
+        lu.assertEquals(projection.rows[1].icon, "")
     end
 end
 

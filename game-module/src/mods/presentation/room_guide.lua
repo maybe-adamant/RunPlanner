@@ -10,7 +10,8 @@ guide.ROW_LIMIT = ROW_LIMIT
 guide.MAX_ROWS = MAX_ROWS
 -- An icon's visible part is drawn this many pixels tall on the row's line.
 local LINE_TARGET = 56
-local ICON_COLUMN_WIDTH = 40
+-- An icon column holds the icon and a variant mark of up to two characters.
+local ICON_COLUMN_WIDTH = 64
 guide.LINE_TARGET = LINE_TARGET
 -- Icon columns fill from the screen edge inward: a row's first icon sits in
 -- the first column, rightmost after the instruction.
@@ -87,28 +88,46 @@ local function subjectText(subject, doors)
     return hubDoor(doors.hub, subject.hubSlotKey)
 end
 
--- The row as its verb and subject; qualifiers are not rendered.
-local function instruction(row, doors)
-    return VERBS[row.verb] .. " " .. subjectText(row.subject, doors)
+-- A challenge switch row reads as how its planned fight ends, the Timeline's words.
+local SWITCH_OUTCOMES = { left = "Quit", failed = "Fail", finished = "Finish", hitless = "Succeed" }
+
+-- The characters after an icon: a reward variant's mark, or `+` for a boosted god boon.
+local function mark(item, quality)
+    if item.mark ~= nil then return item.mark end
+    return quality == "boosted" and "+" or ""
 end
 
--- The row's icon keys: its subject's, or a door choice's first reward with one.
-local function rowIcons(row)
-    if row.subject.kind ~= "door" then return { row.subject.icon } end
-    for _, reward in ipairs(row.qualifiers and row.qualifiers.rewards or {}) do
-        if reward.icon ~= nil then return { reward.icon } end
+-- The row's text and the icon it shows, `{ key, mark }`, or none. A row with an
+-- icon reads as its verb alone; the icon stands for the subject's name.
+local function rowEntry(row, doors, icons)
+    local subject, details = row.subject, row.qualifiers or {}
+    local verb = VERBS[row.verb]
+    local function drawable(key) return key ~= nil and icons ~= nil and icons[key] ~= nil end
+    if subject.kind == "door" then
+        local text = verb .. " " .. subjectText(subject, doors)
+        for _, reward in ipairs(details.rewards or {}) do
+            if drawable(reward.icon) then return text, { key = reward.icon, mark = mark(reward) } end
+        end
+        return text, nil
     end
-    return {}
+    local keepsake = subject.object == "keepsakeRack" and details.keepsake or nil
+    if keepsake ~= nil then
+        if drawable(keepsake.icon) then return "Equip", { key = keepsake.icon, mark = "" } end
+        return "Equip " .. keepsake.name, nil
+    end
+    if subject.object == "challengeSwitch" and details.outcome ~= nil then verb = SWITCH_OUTCOMES[details.outcome] end
+    if not drawable(subject.icon) then return verb .. " " .. subject.name, nil end
+    return verb, { key = subject.icon, mark = mark(subject, details.quality) }
 end
 
 -- An inline icon is drawn at its texture's frame size times TextSymbolScale,
--- which the game reads only when the text box is created.
-local function iconCell(key, icons)
-    local icon = key ~= nil and icons ~= nil and icons[key] or nil
+-- which the game reads only when the text box is created; the mark after it
+-- draws at text size.
+local function iconCell(icon, icons)
     if icon == nil then return "" end
     return {
-        text = "{!Icons." .. ICON_PREFIX .. key .. "}",
-        textArgs = { TextSymbolScale = LINE_TARGET / icon.visibleHeight },
+        text = "{!Icons." .. ICON_PREFIX .. icon.key .. "}" .. icon.mark,
+        textArgs = { TextSymbolScale = LINE_TARGET / icons[icon.key].visibleHeight },
     }
 end
 
@@ -149,7 +168,8 @@ function guide.project(snapshot)
         -- The door choice replaces where the room returns to.
         if row.key == guideRows.EXIT_KEY then chooses = true end
         if snapshot.isDone(row) ~= true then
-            entries[#entries + 1] = { text = instruction(row, doors), icons = rowIcons(row) }
+            local text, icon = rowEntry(row, doors, snapshot.icons)
+            entries[#entries + 1] = { text = text, icons = { icon } }
         end
     end
     local rows = {}
