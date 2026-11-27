@@ -61,16 +61,18 @@ cannot say, and an outcome appears only when no row of its own carries it.
   information, so this needs a keepsake icon family on the plan.
 - **Fountain:** `Use Fountain`. The Phial trait is an automatic outcome and is
   not shown.
-- **Doors (proposed, owner reviewing):** `Choose [reward]`. Outside Ephyra
-  the game never offers two doors with the same reward in one room, so the
-  door number goes.
-  - **Ephyra:** the hub's rooms are fixed. The door adds its room number,
-    `Choose [reward] #23`, and the miniboss door says `Miniboss`.
+- **Doors (settled):** `Choose` plus every reward the door shows, each
+  in its own icon cell, so Fields cages and both Trial gods appear as the game
+  shows them.
+  - **Ephyra:** the hub's fixed room number or `Miniboss` goes on the text
+    side: `Choose #23 [Zeus]`, `Choose Miniboss [Demeter]`.
   - **Rewardless doors** show the game's door preview art from GUI: Story,
     the post-boss arrows, the Clockwork countdown, Chaos gate and Contract.
   - **Door rerolls** read `Reroll [reward]`. Hidden doors keep
     `Choose Door N`.
-- **Boon screen rerolls (proposed):** one `Reroll [god]` row per planned
+  - **ModpackLib** gains collapsible empty cells, so a row with fewer icons
+    has no gaps. This ships in the same unreleased 4.6.0.
+- **Boon screen rerolls (settled):** one `Reroll [god]` row per planned
   reroll, before that boon's collect row.
 - **Fallback:** a subject with no icon keeps its name.
 - **Variant marks:** a character or two after the icon, for variants that
