@@ -74,7 +74,7 @@ cannot say, and an outcome appears only when no row of its own carries it.
   appear as the game shows them.
   - **Identity:** empty outside Ephyra. An Ephyra combat room adds `#N`; a
     miniboss door in any biome adds `!`. The Story room is just
-    `Choose [Story]`.
+    `Go [Story]`.
   - **Rewardless doors** show the game's door preview art from GUI: Story,
     the post-boss arrows (including a room's default arrow), the Clockwork
     countdown, Chaos gate and Contract.
