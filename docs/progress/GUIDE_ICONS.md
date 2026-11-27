@@ -93,8 +93,16 @@ cannot say, and an outcome appears only when no row of its own carries it.
     quieter colour.
   - **Path** (Go, and Choose for Ship wheels) gets a third colour.
   - Colours come from the game's own UI palette and are tuned in game.
-- **Header and footer:** the room title line goes. The divider stays,
-  shorter. The footer reads `Go to <place>`.
+- **Header and footer:** the room title line goes, and the divider stays,
+  shorter.
+  - **Footer, first entry:** a first entry reads like the door that leads
+    there. The Hub is `Go to Hub`; a main room is its door row
+    (`Go #23 [reward]`); a side room is its side-door row (`Go Top Left`).
+  - **Footer, return:** every return reads `Go back`, from a side room to its
+    main room and from a main room to the Hub.
+- **Verb styling (revised):** the whole text segment takes its group's
+  colour, not only the verb word, so `#23`, `!` and labels match it. Icons
+  and their marks are separate segments.
 - **Wide art** is fitted in a box: `scale = min(56 / height, MAX_WIDTH /
   width)`. It is never squeezed.
 - **Boon screen rerolls (settled):** one `Reroll [god]` row per planned
