@@ -46,7 +46,8 @@ local function line(text, ...) return { segments = { { text = text }, ... } } en
 
 -- The icon segment the plan's icon `key` renders, with `suffix` after it.
 local function icon(icons, key, suffix)
-    local scale = guide.LINE_TARGET / icons[key].visibleHeight
+    local scale = math.min(guide.LINE_TARGET / icons[key].visibleHeight,
+        guide.ICON_MAX_WIDTH / icons[key].visibleWidth)
     return { icon = "RP_" .. key, scale = scale, suffix = suffix,
         width = math.ceil(icons[key].visibleWidth * scale) + #(suffix or "") * guide.SUFFIX_CHARACTER_WIDTH }
 end
@@ -112,15 +113,15 @@ function TestRoomGuide.testTheDoorChoiceRowReplacesTheFooter()
     -- A room without a door choice still names where it returns to.
     projection = guide.project(room({ row("a", "collect", reward("Pom")) }, nil,
         { kind = "return", gameName = "N_Hub" }))
-    lu.assertEquals(projection.footer, "Back to Hub")
+    lu.assertEquals(projection.footer, "Go to Hub")
 end
 
-function TestRoomGuide.testADividerSeparatesTheTitleFromTheRows()
+function TestRoomGuide.testAShortDividerTopsTheRowsWithoutATitle()
     local projection = guide.project(room({ row("a", "collect", reward("Pom")) }))
-    lu.assertEquals(projection.header, "Ephyra Combat 1")
+    lu.assertNil(projection.header)
     lu.assertEquals(projection.divider, guide.DIVIDER)
-    lu.assertEquals(guide.length(guide.DIVIDER), guide.ROW_LIMIT)
-    -- A room with nothing left to do keeps only its title.
+    lu.assertEquals(guide.length(guide.DIVIDER), 12)
+    -- A room with nothing left to do shows nothing.
     projection = guide.project(room({ row("a", "collect", reward("Pom")) }, { a = true }))
     lu.assertEquals(projection.rows, {})
     lu.assertNil(projection.divider)
@@ -139,7 +140,7 @@ function TestRoomGuide.testDoneRowsLeaveInAnyOrder()
     lu.assertEquals(texts(guide.project(room(rows, { a = true, b = true }))), { "Choose Door 1" })
 end
 
--- An Ephyra Hub door keeps the plan's room number or miniboss mark beside its reward.
+-- An Ephyra Hub door keeps the plan's room number, or `!` for a miniboss, beside its reward.
 function TestRoomGuide.testHubDoorsReadTheirRoomNumberOrMiniboss()
     local plan = assert(protocol.decode(fixtures.decode("dream-mixed-prefix.execution.json")))
     local icons = plan.guideIcons
@@ -151,20 +152,34 @@ function TestRoomGuide.testHubDoorsReadTheirRoomNumberOrMiniboss()
             icons = icons })
     end
     local first = stay(0)
-    lu.assertEquals(first.header, "Ephyra Hub")
+    lu.assertNil(first.header)
     lu.assertEquals(first.rows, {
         line("Use Fountain"),
         line("Choose #5", icon(icons, "HermesIconSpin0032")),
     })
     lu.assertNil(first.footer)
-    lu.assertEquals(stay(1).rows, { line("Choose Miniboss", icon(icons, "HeraIconSpin0032")) })
+    lu.assertEquals(stay(1).rows, { line("Choose !", icon(icons, "HeraIconSpin0032")) })
     lu.assertEquals(stay(2).rows, { line("Choose #2", icon(icons, "MaxManaDrop", "x2")) })
-    -- Without the plan's number a Hub door names its slot's room.
+    -- The Story slot shows its preview art and no room name; the catalog's Story art.
     local slots = { slots = { { slotKey = "story", room = { gameName = "N_Story01" } } } }
+    local storyIcons = { Story = { texture = "Items\\Loot\\PreviewOnly\\Story", visibleHeight = 150,
+        visibleWidth = 111 } }
     local snapshot = { kind = "navigation", nativeRoomName = "N_Hub", isDone = function() return false end,
-        rows = { row("visit", "choose", { kind = "door", hubSlotKey = "story" }) },
-        navigation = { kind = "hub", hub = slots, visits = 0 } }
+        rows = { row("visit", "choose", { kind = "door", hubSlotKey = "story", icon = "Story" }) },
+        navigation = { kind = "hub", hub = slots, visits = 0 }, icons = storyIcons }
+    lu.assertEquals(guide.project(snapshot).rows, { line("Choose", icon(storyIcons, "Story")) })
+    -- Without an icon a Hub door names its slot's room.
+    snapshot.rows[1].subject.icon = nil
     lu.assertEquals(texts(guide.project(snapshot)), { "Choose Medea" })
+end
+
+-- A door leading to a miniboss room, in any biome, reads `!` before its rewards.
+function TestRoomGuide.testAMinibossDoorReadsItsMark()
+    local rows, icons = fixtureRows("fg.execution.json", "golden-f-b5-e1")
+    lu.assertEquals(rows[#rows], line("Choose !", icon(icons, "HeraIconSpin0032")))
+    -- A room whose door the game draws nothing on publishes no choose row.
+    rows, icons = fixtureRows("dream-mixed-prefix.execution.json", "Q:start")
+    lu.assertEquals(rows, { line("Collect", icon(icons, "ApolloIconSpin0032")) })
 end
 
 function TestRoomGuide.testSideDoorsReadByTheirPlaceAmongTheMainRoomsSideDoors()
@@ -210,16 +225,27 @@ end
 -- An icon is scaled to the line target by its visible height; its slot holds its
 -- scaled visible width and the mark after it.
 function TestRoomGuide.testAnIconSegmentIsScaledToTheLineAndSizedToItsVisibleWidth()
-    local icons = { Wide = { texture = "Items\\Wide", visibleHeight = 112, visibleWidth = 151 } }
+    local icons = { Wide = { texture = "Items\\Wide", visibleHeight = 112, visibleWidth = 140 } }
     local snapshot = room({
         row("a", "collect", { kind = "reward", rewardType = "Wide", name = "Wide", icon = "Wide" }),
         row("b", "collect", { kind = "reward", rewardType = "WideBig", name = "Big Wide", icon = "Wide", mark = "x2" }),
     })
     snapshot.icons = icons
     local rows = guide.project(snapshot).rows
-    lu.assertEquals(rows[1].segments[2], { icon = "RP_Wide", scale = 0.5, width = 76 })
+    lu.assertEquals(rows[1].segments[2], { icon = "RP_Wide", scale = 0.5, width = 70 })
     lu.assertEquals(rows[2].segments[2], { icon = "RP_Wide", scale = 0.5, suffix = "x2",
-        width = 76 + 2 * guide.SUFFIX_CHARACTER_WIDTH })
+        width = 70 + 2 * guide.SUFFIX_CHARACTER_WIDTH })
+end
+
+-- Wide art is scaled down, uniformly, to fit the width box.
+function TestRoomGuide.testWideArtFitsTheWidthBox()
+    local rows, icons = fixtureRows("dream-o-skipped-ship.execution.json", "O:start")
+    local arrow = icons.PostBossAhead
+    local scale = guide.ICON_MAX_WIDTH / arrow.visibleWidth
+    lu.assertTrue(scale < guide.LINE_TARGET / arrow.visibleHeight)
+    lu.assertEquals(rows[#rows], line("Choose", { icon = "RP_PostBossAhead", scale = scale,
+        width = math.ceil(arrow.visibleWidth * scale) }))
+    lu.assertTrue(rows[#rows].segments[2].width <= guide.ICON_MAX_WIDTH)
 end
 
 function TestRoomGuide.testARowWithAnIconIsItsVerbAndTheSubjectsIcon()
@@ -365,15 +391,15 @@ function TestRoomGuide.testRegistrationNamesEachPlanIconOnTheGamesIconsTable()
     lu.assertEquals(gameIcons.Boss, "GUI\\Boss")
 end
 
-function TestRoomGuide.testBackToDropsTheCurrentBiome()
+function TestRoomGuide.testGoToDropsTheCurrentBiome()
     local function back(current, destination)
         return guide.project({ kind = "navigation", nativeRoomName = current, rows = {},
             isDone = function() return false end,
             navigation = { kind = "return", gameName = destination } }).footer
     end
-    lu.assertEquals(back("N_Sub02", "N_Combat23"), "Back to Combat 23")
-    lu.assertEquals(back("N_Sub02", "N_Hub"), "Back to Hub")
-    lu.assertEquals(back("F_Combat03", "N_Combat07"), "Back to Ephyra Combat 7")
+    lu.assertEquals(back("N_Sub02", "N_Combat23"), "Go to Combat 23")
+    lu.assertEquals(back("N_Sub02", "N_Hub"), "Go to Hub")
+    lu.assertEquals(back("F_Combat03", "N_Combat07"), "Go to Ephyra Combat 7")
     lu.assertNil(guide.project(nil))
     lu.assertNil(guide.project({ kind = "room", occurrence = { gameName = "F_Combat01" } }))
 end
@@ -420,7 +446,7 @@ function TestRoomGuide.testRouteOwnedNavigationNamesReturnsAndTheHubStay()
     lu.assertEquals(route.guideNavigation(state), { kind = "hub", hub = hub, visits = 2 })
 end
 
-function TestRoomGuide.testStoryAndMinibossTitlesNameTheirOccupants()
+function TestRoomGuide.testStoryAndMinibossRoomNamesNameTheirOccupants()
     local expected = {
         F_Story01 = "Erebus Arachne", G_Story01 = "Oceanus Narcissus",
         H_Bridge01 = "Fields Echo", I_Story01 = "Tartarus Hades",
@@ -436,10 +462,7 @@ function TestRoomGuide.testStoryAndMinibossTitlesNameTheirOccupants()
         Q_MiniBoss02 = "Summit Brute", Q_MiniBoss03 = "Summit Tail",
         Q_MiniBoss04 = "Summit Eye", Q_MiniBoss05 = "Summit Stalker",
     }
-    for name, title in pairs(expected) do
-        lu.assertEquals(guide.project({ kind = "navigation", nativeRoomName = name, rows = {},
-            isDone = function() return false end }).header, title)
-    end
+    for name, title in pairs(expected) do lu.assertEquals(names.room(name), title) end
 end
 
 function TestRoomGuide.testOverlayRefreshesOnlyOnProjectionChangesAndClearsOnToggle()
@@ -460,13 +483,13 @@ function TestRoomGuide.testOverlayRefreshesOnlyOnProjectionChangesAndClearsOnTog
         if failInspection then error("presentation failure") end
         return snapshot
     end, function() return enabled end)
-    for _, name in ipairs({ "room-guide-header", "room-guide-divider", "room-guide-footer" }) do
+    lu.assertNil(lines["room-guide-header"])
+    for _, name in ipairs({ "room-guide-divider", "room-guide-footer" }) do
         lu.assertEquals(lines[name].hudVisibility, "independent", name)
     end
     lu.assertEquals(tables["room-guide-rows"].hudVisibility, "independent")
     lu.assertEquals(tables["room-guide-rows"].maxRows, guide.MAX_ROWS)
-    -- The divider sits between the header and the rows.
-    lu.assertTrue(lines["room-guide-header"].order < lines["room-guide-divider"].order)
+    -- The divider sits above the rows.
     lu.assertTrue(lines["room-guide-divider"].order < tables["room-guide-rows"].order)
     lu.assertTrue(tables["room-guide-rows"].order + guide.MAX_ROWS <= lines["room-guide-footer"].order)
     local overlay = {
@@ -504,7 +527,6 @@ end
 
 local function assertProjectionFits(projection, context)
     if projection == nil then return end
-    assertFits(projection.header, context .. " header")
     assertFits(projection.footer, context .. " footer")
     for index, value in ipairs(projection.rows) do assertFits(value.segments[1].text, context .. " row " .. index) end
 end
@@ -571,10 +593,10 @@ function TestRoomGuide.testTheOverlayRegistersIconsAndRefreshesWhenARowsSegmentC
     callbacks.interval(nil, {}, overlay)
     lu.assertEquals(refreshes, 1)
     -- Same text, another icon height: the row refreshes with the new scale.
-    snapshot.icons = { PomIcon = { texture = "Items\\Pom", visibleHeight = 56, visibleWidth = 112 } }
+    snapshot.icons = { PomIcon = { texture = "Items\\Pom", visibleHeight = 56, visibleWidth = 56 } }
     callbacks.interval(nil, {}, overlay)
     lu.assertEquals(refreshes, 2)
-    lu.assertEquals(tables["room-guide-rows"].value[1].segments[2], { icon = "RP_PomIcon", scale = 1, width = 112 })
+    lu.assertEquals(tables["room-guide-rows"].value[1].segments[2], { icon = "RP_PomIcon", scale = 1, width = 56 })
     -- Same icon, now marked: the row refreshes with the suffix.
     pom.mark = "x2"
     callbacks.interval(nil, {}, overlay)

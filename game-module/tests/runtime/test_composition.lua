@@ -165,7 +165,7 @@ function TestRuntimeComposition.testARestoredMainRoomShowsTheSideDoorsItHasYetTo
     lu.assertNil(projection.footer)
     projection = visit("surface-n-combat05-sideDoor1", "N_Sub02")
     lu.assertEquals(projection.rows, {})
-    lu.assertEquals(projection.footer, "Back to Hub")
+    lu.assertEquals(projection.footer, "Go to Hub")
     lu.assertIs(runtime.roomGuideInspection().icons, plan.guideIcons)
     _G.import, _G.rom = priorImport, priorRom
 end

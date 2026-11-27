@@ -4,13 +4,16 @@
 local guide = {}
 
 local MAX_ROWS = 6
--- One character budget shared by the header, every row and the footer.
+-- One character budget shared by every row and the footer.
 local ROW_LIMIT = 24
 guide.ROW_LIMIT = ROW_LIMIT
 guide.MAX_ROWS = MAX_ROWS
 -- An icon's visible part is drawn this many pixels tall on the row's line.
 local LINE_TARGET = 56
 guide.LINE_TARGET = LINE_TARGET
+-- Wide art is fitted inside this many pixels of width, scaled down uniformly.
+local ICON_MAX_WIDTH = 70
+guide.ICON_MAX_WIDTH = ICON_MAX_WIDTH
 -- The width one mark character takes after its icon, estimated: Lib does not measure text.
 local SUFFIX_CHARACTER_WIDTH = 12
 guide.SUFFIX_CHARACTER_WIDTH = SUFFIX_CHARACTER_WIDTH
@@ -27,10 +30,11 @@ local guideRows = type(import) == "function" and import("mods/protocol/guide.lua
     or require("mods.protocol.guide")
 local roomName = names.room
 
--- The line under the header. ASCII is safe in the HUD font; "─" (U+2500) reads
+-- The line above the rows. ASCII is safe in the HUD font; "─" (U+2500) reads
 -- better if the font draws it.
 local DIVIDER = "-"
-guide.DIVIDER = string.rep(DIVIDER, ROW_LIMIT)
+local DIVIDER_LENGTH = 12
+guide.DIVIDER = string.rep(DIVIDER, DIVIDER_LENGTH)
 
 -- UTF-8 character count; continuation bytes do not start a character.
 local function length(text)
@@ -57,7 +61,7 @@ local VERBS = {
 }
 local ADDITIONAL_DOORS = { chaos = "Chaos", zagreusContract = "Contract" }
 
--- A Hub door by the plan's room number or miniboss mark, any other by its slot's room name.
+-- A Hub door without an icon by the plan's room number or miniboss mark, any other by its slot's room name.
 local function hubDoor(subject, hub)
     if subject.roomNumber ~= nil then return "#" .. tostring(subject.roomNumber) end
     if subject.miniboss == true then return "Miniboss" end
@@ -97,10 +101,11 @@ local function mark(item, quality)
 end
 
 -- An icon segment. An inline icon is drawn at its texture's frame size times
--- TextSymbolScale; its slot holds the scaled visible width and the mark after it.
+-- TextSymbolScale; its visible part fits the line height and the width box,
+-- and its slot holds the scaled visible width and the mark after it.
 local function iconSegment(key, suffix, icons)
     local icon = icons[key]
-    local scale = LINE_TARGET / icon.visibleHeight
+    local scale = math.min(LINE_TARGET / icon.visibleHeight, ICON_MAX_WIDTH / icon.visibleWidth)
     return {
         icon = ICON_PREFIX .. key, scale = scale,
         width = math.ceil(icon.visibleWidth * scale) + length(suffix) * SUFFIX_CHARACTER_WIDTH,
@@ -108,8 +113,15 @@ local function iconSegment(key, suffix, icons)
     }
 end
 
--- A door row: its verb with each shown reward's icon, or the door's own preview
--- icon where it shows none. A Hub door keeps its room number or miniboss mark.
+-- What tells a door with icons apart: its Hub combat room's number, or `!` for a miniboss room.
+local function doorIdentity(subject)
+    if subject.roomNumber ~= nil then return "#" .. tostring(subject.roomNumber) end
+    if subject.miniboss == true then return "!" end
+    return nil
+end
+
+-- A door row: its verb and identity with each shown reward's icon, or the door's
+-- own preview icon where it shows none; a door with neither keeps its name.
 local function doorEntry(verb, subject, details, doors, drawable)
     local icons = {}
     for _, reward in ipairs(details.rewards or {}) do
@@ -118,8 +130,9 @@ local function doorEntry(verb, subject, details, doors, drawable)
         end
     end
     if #icons == 0 and drawable(subject.icon) then icons[1] = { key = subject.icon, mark = "" } end
-    if #icons == 0 or subject.hubSlotKey ~= nil then return verb .. " " .. subjectText(subject, doors), icons end
-    return verb, icons
+    if #icons == 0 then return verb .. " " .. subjectText(subject, doors), icons end
+    local identity = doorIdentity(subject)
+    return identity and verb .. " " .. identity or verb, icons
 end
 
 -- The row's text and the icons it shows, each `{ key, mark }`. A row with an
@@ -152,10 +165,10 @@ end
 local function returnFooter(navigation, currentGameName)
     if type(navigation) ~= "table" or navigation.kind ~= "return" or navigation.gameName == nil then return nil end
     local destination = navigation.gameName
-    if destination == "N_Hub" then return "Back to Hub" end
+    if destination == "N_Hub" then return "Go to Hub" end
     local localName = names.localRoom(destination)
-    if localName and names.biome(destination) == names.biome(currentGameName) then return "Back to " .. localName end
-    return "Back to " .. roomName(destination)
+    if localName and names.biome(destination) == names.biome(currentGameName) then return "Go to " .. localName end
+    return "Go to " .. roomName(destination)
 end
 
 -- `snapshot.rows` are the published rows the place shows, `snapshot.isDone`
@@ -191,7 +204,6 @@ function guide.project(snapshot)
     end
     local footer = not chooses and fit(returnFooter(snapshot.navigation, gameName)) or nil
     return {
-        header = fit(roomName(gameName)),
         divider = (#rows > 0 or footer ~= nil) and guide.DIVIDER or nil,
         rows = rows,
         footer = footer,
@@ -200,7 +212,7 @@ end
 
 local function fingerprint(projection)
     if projection == nil then return "hidden" end
-    local values = { projection.header or "", projection.divider or "", projection.footer or "" }
+    local values = { projection.divider or "", projection.footer or "" }
     for _, row in ipairs(projection.rows or {}) do
         for _, segment in ipairs(row.segments) do
             values[#values + 1] = table.concat({ segment.text or "", segment.icon or "", tostring(segment.scale),
@@ -228,12 +240,6 @@ function guide.attach(module, inspect, shown)
     assert(type(shown) == "function", "guide option is required")
     local visible = { guide = false, divider = false, footer = false }
     local lastFingerprint, registeredIcons = nil, nil
-    module.overlays.createLine("room-guide-header", {
-        hudVisibility = "independent",
-        region = "middleRightStack", order = module.overlays.order.module,
-        columns = { { key = "text", minWidth = 240 } },
-        visible = function() return visible.guide end,
-    })
     module.overlays.createLine("room-guide-divider", {
         hudVisibility = "independent",
         region = "middleRightStack", order = module.overlays.order.module + 1,
@@ -273,7 +279,6 @@ function guide.attach(module, inspect, shown)
         visible.guide = projection ~= nil
         visible.divider = projection ~= nil and projection.divider ~= nil
         visible.footer = projection ~= nil and projection.footer ~= nil
-        overlay.setLine("room-guide-header", { text = projection and projection.header or "" })
         overlay.setLine("room-guide-divider", { text = projection and projection.divider or "" })
         overlay.setRows("room-guide-rows", projection and projection.rows or {})
         overlay.setLine("room-guide-footer", { text = projection and projection.footer or "" })

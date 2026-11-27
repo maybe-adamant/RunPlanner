@@ -235,8 +235,9 @@ drawn with its base item's icon (a Big, Triple or smaller item) carries the
 catalog's short `mark`. A chosen door that shows no reward carries the icon
 of the preview art it shows instead (the Story mark, a post-boss arrow, the
 default arrow its room draws over every door's rewards, the Clockwork
-countdown), a Chaos gate or Contract door its own art, and a hidden door or
-an Ephyra side door none. The plan carries one icon table, `guideIcons`,
+countdown), a Chaos gate or Contract door its own art, and a hidden or
+stand-in door, an Enshrouded door with nothing drawn, or an Ephyra side door
+none. The plan carries one icon table, `guideIcons`,
 holding each icon its room and Hub guides name exactly once, by that key: the
 icon's texture in the always-loaded GUI package and the height and width of
 its visible part. The module keeps no icon or name table of its own. The
@@ -264,7 +265,8 @@ Trial's chosen then spurned god, a forced drop or a Fields door's cages; none
 where the preview shows a Story mark without a reward, an arrow, a Clockwork
 countdown, or nothing in game. A door the game draws nothing on (Q_Intro's
 single door, a hidden or stand-in door, an Enshrouded door with nothing drawn)
-has no choice row, while one door showing a reward keeps its row. A Hub
+has no choice row, while one door showing a reward keeps its row; an Ephyra
+side door draws no preview but keeps its row. A Hub
 visit's door choice carries `rewards` the same way, and the visit's main room
 ends its guide with one choose row per side room it enters, in visit order,
 whatever its side door shows.
@@ -281,23 +283,27 @@ purchase; a rush removes the option).
 The wire publishes every qualifier and the module alone decides what its short
 line renders, so the guide's wording changes without touching the wire. The
 module presents the guide as read-only guidance; unavailable or desynchronized
-room state hides it. A header names the room, a divider line sits under it, and
-each row reads as its verb followed by the icon of what it acts on; the icon
+room state hides it. There is no title line: a short divider sits above the
+rows whenever a row or footer shows, and each row reads as its verb followed by the icon of what it acts on; the icon
 stands for the name, so a subject keeps its short name only when it has no
 icon (`Use Fountain`). A reward variant's mark follows its icon, and a boosted
-boon's icon reads `+`. A door choice reads `Choose` with the icon of each
+boon's icon reads `+`. An icon fits a box: its visible part is scaled
+uniformly to the line height, or smaller so wide art fits the box's width. A
+door choice reads `Choose`, then the door's identity, then the icon of each
 reward its preview shows, in order; a door that shows no reward reads with its
-preview art's icon instead, and a door with neither by its name: `Door N`, a
-side door `Side Door N` by its place among the main room's side doors, Chaos or
-Contract by name. An Ephyra Hub door always keeps its room beside its icons,
-`Choose #N` for a numbered combat room or `Choose Miniboss`, and any other Hub
-door reads by its room's name. A reroll row shows what the press rerolls away,
+preview art's icon instead. The identity is an Ephyra Hub combat door's room
+number (`Choose #N`) or `!` for a door leading to a miniboss room in any
+biome; any other door with icons shows no name, so the Hub's Story door reads
+`Choose` with the Story art. A door with neither rewards nor preview art reads
+by its name: `Door N`, a side door `Side Door N` by its place among the main
+room's side doors, Chaos or Contract by name, and a Hub door by its room
+number, `Miniboss` or its room's name. A reroll row shows what the press rerolls away,
 and a screen reroll row one rerolled screen of the pick it precedes. A Keepsake
 Rack reads `Equip` with its keepsake, and a challenge switch reads as its
 planned outcome's word with the switch. A transform shows its original. No
 other qualifier is rendered. A main room restored after a side room still
 shows the side door choices it has yet to make. The footer names where a side
-or Hub room returns (`Back to Hub`, `Back to` its main room) only when the
+or Hub room returns (`Go to Hub`, `Go to` its main room) only when the
 guide has no door choice row.
 
 A row clears once the game's state shows its action done, read from the
