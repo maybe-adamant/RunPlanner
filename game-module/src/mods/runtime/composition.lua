@@ -15,7 +15,6 @@ function composition.bind(root, moduleVersion, legacyConfig)
     local room = import("mods/room/coordinator.lua")
     local shrineInventory = import("mods/room/features/inventory/hermes_shrine.lua")
     local guideProgress = import("mods/room/guide_progress.lua")
-    local keepsakeConformance = import("mods/keepsakes/conformance.lua")
     local session = import("mods/runtime/session.lua")
     local executionState = session.create()
 
@@ -97,7 +96,6 @@ function composition.bind(root, moduleVersion, legacyConfig)
                     shrineProgress = function(generationKey)
                         return shrineInventory.purchaseProgress(nativeRoom and nativeRoom.Store, generationKey)
                     end,
-                    timePieceCharges = function() return keepsakeConformance.timePieceCharges(currentRun) end,
                 }),
                 navigation = navigation,
                 icons = icons,
@@ -338,6 +336,7 @@ function composition.bind(root, moduleVersion, legacyConfig)
         import("mods/room/features/locked_doors.lua").attach(module, session, getState, report, room,
             generatedEncounter)
         featureInventory.attach(module, session, getState, report, room, route, highlights)
+        import("mods/keepsakes/time_piece.lua").attach(module)
         interactionHooks.attach(module, session, getState, report, room, route)
         -- A commit that turns the module off ends a live session at once.
         if module.overlays then

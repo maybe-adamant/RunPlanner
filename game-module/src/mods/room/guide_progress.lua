@@ -14,6 +14,10 @@ local eris = type(import) == "function" and import("mods/room/timeline/encounter
     or require("mods.room.timeline.encounters.eris")
 local routeSession = type(import) == "function" and import("mods/route/session.lua")
     or require("mods.route.session")
+local timePiece = type(import) == "function" and import("mods/keepsakes/time_piece.lua")
+    or require("mods.keepsakes.time_piece")
+local nativeBindings = type(import) == "function" and import("mods/native_bindings.lua")
+    or require("mods.native_bindings")
 
 local progress = {}
 
@@ -94,20 +98,23 @@ local function rerollOwners(occurrence)
     return result
 end
 
--- The Time Piece charges the room's planned exit leaves, and each goldify row's
--- count of charges still to spend once it is done (later rows spend the rest).
-local function goldifyRemaining(occurrence)
-    local frame = occurrence.diagnostics and occurrence.diagnostics.beforeRoomExit
-    local keepsakes = frame and frame.retainedEffects and frame.retainedEffects.keepsakes
-    local timePiece = keepsakes and keepsakes.timePiece
-    local exitCharges = type(timePiece) == "table" and timePiece.remainingCharges or nil
-    local keys = {}
+-- The native pickup a goldify row's subject names.
+local function goldifiedName(subject)
+    if subject.kind == "shopItem" then return subject.itemKey end
+    return subject.source or nativeBindings.keepsakeEffects.goldifiedPickupNames[subject.rewardType]
+        or subject.rewardType
+end
+
+-- Each goldify row's pickup name and its ordinal among the room's goldify rows on that name.
+local function goldifyRows(occurrence)
+    local result, seen = {}, {}
     for _, row in ipairs(occurrence.roomGuide or {}) do
-        if row.verb == "goldify" then keys[#keys + 1] = row.key end
+        if row.verb == "goldify" then
+            local name = goldifiedName(row.subject)
+            seen[name] = (seen[name] or 0) + 1
+            result[row.key] = { name = name, ordinal = seen[name] }
+        end
     end
-    local result = {}
-    if type(exitCharges) ~= "number" then return result end
-    for index, key in ipairs(keys) do result[key] = exitCharges + #keys - index end
     return result
 end
 
@@ -130,12 +137,11 @@ end
 
 -- `context` holds the occurrence, its transaction completion and screen reroll
 -- count queries, the route, the occurrence's native room (nil until entered),
--- the offered doors, the Shrine's purchase progress by generation key and the
--- hero's remaining Time Piece charges.
+-- the offered doors and the Shrine's purchase progress by generation key.
 function progress.room(context)
     local occurrence = context.occurrence
     local owners = rerollOwners(occurrence)
-    local goldify = goldifyRemaining(occurrence)
+    local goldify = goldifyRows(occurrence)
     local nativeRoom = context.nativeRoom
     return function(row)
         local owner = row.transactionOwner
@@ -170,8 +176,9 @@ function progress.room(context)
             return challengeSwitch.used(nativeRoom)
         end
         if row.verb == "talkTo" and subject.npcKey == "Eris" then return eris.talked(nativeRoom) end
-        -- Goldifying destroys the pickup and spends one Time Piece charge; nothing else spends one.
-        if goldify[row.key] ~= nil then return context.timePieceCharges() <= goldify[row.key] end
+        -- The nth goldify row on a pickup is done once the room has goldified n of them.
+        local goldified = goldify[row.key]
+        if goldified ~= nil then return timePiece.goldified(nativeRoom, goldified.name) >= goldified.ordinal end
         if row.verb == "reroll" and subject.kind == "object" and REROLL_SCREENS[subject.object] ~= nil then
             -- Roll N is the list the (N - 1)th press shows.
             local spent = type(nativeRoom.SpentRerolls) == "table"

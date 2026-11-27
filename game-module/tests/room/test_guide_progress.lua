@@ -7,8 +7,13 @@ local protocol = require("mods.protocol.decoder")
 local progress = require("mods.room.guide_progress")
 local rerolls = require("mods.navigation.rerolls")
 local routeSession = require("mods.route.session")
+local timePiece = require("mods.keepsakes.time_piece")
+local support = require("tests.harness.hook_composition")
 
 TestGuideProgress = {}
+
+function TestGuideProgress:setUp() self.currentRun = _G.CurrentRun end
+function TestGuideProgress:tearDown() _G.CurrentRun = self.currentRun end
 
 local function occurrenceOf(fileName, id)
     local plan = assert(protocol.decode(fixtures.decode(fileName)))
@@ -213,23 +218,49 @@ function TestGuideProgress.testErisClearsOnceSheIsTalkedTo()
     lu.assertTrue(isDone(talk))
 end
 
--- No fixture plan goldifies yet; the room exits with one of its three charges left.
-function TestGuideProgress.testGoldifyRowsClearAsTheRoomSpendsTimePieceCharges()
-    local function goldify(key)
-        return { key = key, verb = "goldify", subject = { kind = "reward" }, qualifiers = {} }
-    end
-    local first, second = goldify("first"), goldify("second")
-    local occurrence = {
-        roomGuide = { first, second },
-        diagnostics = { beforeRoomExit = { retainedEffects = { keepsakes = { timePiece = { remainingCharges = 1 } } } } },
-    }
-    local charges = 3
-    local isDone = reader(occurrence, {}, { timePieceCharges = function() return charges end })
-    lu.assertEquals({ isDone(first), isDone(second) }, { false, false })
-    charges = 2
-    lu.assertEquals({ isDone(first), isDone(second) }, { true, false })
-    charges = 1
-    lu.assertEquals({ isDone(first), isDone(second) }, { true, true })
+-- The room's goldifies go through the native GoldifyPresentation hook on `nativeRoom`.
+local function goldifier(nativeRoom)
+    local module, _, callbacks = support.capture()
+    timePiece.attach(module)
+    _G.CurrentRun = { CurrentRoom = nativeRoom }
+    return function(name) callbacks.GoldifyPresentation(nil, {}, function() end, { Name = name }) end
+end
+
+local function goldifyRow(key, subject)
+    return { key = key, verb = "goldify", subject = subject, qualifiers = {} }
+end
+
+-- No fixture plan goldifies yet. A row clears once its own pickup is goldified,
+-- the nth row on one pickup name once n of them are.
+function TestGuideProgress.testGoldifyRowsClearAsTheirOwnPickupsAreGoldified()
+    local boon = goldifyRow("boon", { kind = "reward", rewardType = "Boon", source = "ZeusUpgrade" })
+    local first = goldifyRow("first", { kind = "reward", rewardType = "MaxHealthDrop" })
+    local second = goldifyRow("second", { kind = "reward", rewardType = "MaxHealthDrop" })
+    local hammer = goldifyRow("hammer", { kind = "reward", rewardType = "WeaponUpgradeDrop" })
+    local nativeRoom = {}
+    local goldify = goldifier(nativeRoom)
+    local isDone = reader({ roomGuide = { boon, first, second, hammer } }, nativeRoom)
+    local function done() return { isDone(boon), isDone(first), isDone(second), isDone(hammer) } end
+    lu.assertEquals(done(), { false, false, false, false })
+    goldify("MaxHealthDrop")
+    lu.assertEquals(done(), { false, true, false, false })
+    goldify("ZeusUpgrade")
+    lu.assertEquals(done(), { true, true, false, false })
+    goldify("MaxHealthDrop")
+    goldify("WeaponUpgrade")
+    lu.assertEquals(done(), { true, true, true, true })
+end
+
+-- A forfeited reward's goldify row names the Red Onion that replaced it.
+function TestGuideProgress.testAForfeitOnionRowClearsWhenTheOnionIsGoldified()
+    local onion = goldifyRow("onion", { kind = "reward", rewardType = "RoomRewardConsolationPrize" })
+    local nativeRoom = {}
+    local goldify = goldifier(nativeRoom)
+    local isDone = reader({ roomGuide = { onion } }, nativeRoom)
+    goldify("ZeusUpgrade")
+    lu.assertFalse(isDone(onion))
+    goldify("RoomRewardConsolationPrize")
+    lu.assertTrue(isDone(onion))
 end
 
 function TestGuideProgress.testNativeOutcomesWaitForTheRoomItself()
