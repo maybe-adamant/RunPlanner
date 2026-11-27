@@ -753,30 +753,40 @@ describe('engine-owned F/G execution semantic product', () => {
     const reversedCages = fieldsProduct.occurrences.find(
       (occurrence) => occurrence.id === 'golden-h-combat02',
     );
+    const kindOf = (row: { readonly key: string }) => (JSON.parse(row.key) as [string])[0];
     expect(
       reversedCages?.roomGuide
-        .filter((row) => row.description.kind === 'completeFieldsCage')
-        .map((row) => row.description),
-    ).toMatchObject([
-      { kind: 'completeFieldsCage', phaseKey: 'Cage02', reward: { rewardType: 'MaxManaDrop' } },
-      { kind: 'completeFieldsCage', phaseKey: 'Cage01', reward: { rewardType: 'MaxHealthDrop' } },
+        .filter((row) => kindOf(row) === 'completeFieldsCage')
+        .map(({ verb, subject, qualifiers }) => ({ verb, subject, qualifiers })),
+    ).toEqual([
+      {
+        verb: 'unlock',
+        subject: { kind: 'reward', rewardType: 'MaxManaDrop', name: 'Max Magick' },
+        qualifiers: { place: { kind: 'cage', index: 2 } },
+      },
+      {
+        verb: 'unlock',
+        subject: { kind: 'reward', rewardType: 'MaxHealthDrop', name: 'Max Health' },
+        qualifiers: { place: { kind: 'cage', index: 1 } },
+      },
     ]);
     expect(
       reversedCages?.roomGuide
-        .filter((row) => row.description.kind === 'completeFieldsCage')
+        .filter((row) => kindOf(row) === 'completeFieldsCage')
         .every((row) => row.transactionOwner === undefined),
     ).toBe(true);
-    expect(orderedFields?.roomGuide.map((row) => row.description.kind)).toEqual([
+    expect(orderedFields?.roomGuide.map(kindOf)).toEqual([
       'completeFieldsCage',
       'interactLocalReward',
       'completeFieldsCage',
       'interactLocalReward',
       'completeFieldsCage',
       'interactLocalReward',
+      'chooseExit',
     ]);
     expect(
       orderedFields?.roomGuide.flatMap((row) =>
-        row.description.kind === 'interactLocalReward' && row.transactionOwner !== undefined
+        kindOf(row) === 'interactLocalReward' && row.transactionOwner !== undefined
           ? [row.transactionOwner]
           : [],
       ),
@@ -789,13 +799,11 @@ describe('engine-owned F/G execution semantic product', () => {
     const pool = productFor(authorTestTraitsAndRequiredItems(loadUnderworldFPoolCheckpoint()));
     const sale = pool.occurrences
       .flatMap((occurrence) => occurrence.roomGuide)
-      .find((row) => row.description.kind === 'sellPurgingPoolTrait');
+      .find((row) => kindOf(row) === 'sellPurgingPoolTrait');
     expect(sale).toMatchObject({
-      description: {
-        kind: 'sellPurgingPoolTrait',
-        slotKey: expect.any(String),
-        traitKey: expect.any(String),
-      },
+      verb: 'sell',
+      subject: { kind: 'trait', traitKey: expect.any(String), name: expect.any(String) },
+      qualifiers: { slot: expect.any(Number) },
     });
     expect(sale).not.toHaveProperty('transactionOwner');
 
@@ -807,42 +815,40 @@ describe('engine-owned F/G execution semantic product', () => {
         .flatMap((occurrence) => occurrence.roomGuide)
         .some(
           (row) =>
-            row.description.kind === 'purchaseStygianWellOffer' &&
-            row.description.itemKey !== undefined,
+            kindOf(row) === 'purchaseStygianWellOffer' &&
+            row.verb === 'buy' &&
+            row.subject.kind === 'shopItem',
         ),
     ).toBe(true);
 
+    // A Time Piece goldifies the reward it would have collected; nothing is acquired.
     const timePieced = productFor(timePieceCreatedBoonProject());
     expect(
       timePieced.occurrences
         .flatMap((occurrence) => occurrence.roomGuide)
-        .some(
-          (row) =>
-            (row.description.kind === 'interactIncomingReward' ||
-              row.description.kind === 'interactLocalReward' ||
-              row.description.kind === 'interactWheelReward' ||
-              row.description.kind === 'interactAcquisitionEntry') &&
-            row.description.conversion === 'timePiece' &&
-            row.description.reward?.rewardType === 'Boon' &&
-            row.description.reward.source === 'ApolloUpgrade' &&
-            row.transactionOwner === undefined,
-        ),
-    ).toBe(true);
+        .filter((row) => row.verb === 'goldify')
+        .map(({ subject, transactionOwner }) => ({ subject, transactionOwner })),
+    ).toContainEqual({
+      subject: { kind: 'reward', rewardType: 'Boon', source: 'ApolloUpgrade', name: 'Apollo' },
+      transactionOwner: undefined,
+    });
 
     const surface = productFor(loadSurfaceNOProject());
     expect(
       surface.occurrences
         .flatMap((occurrence) => occurrence.roomGuide)
-        .some((row) => row.description.kind === 'chooseRewardWheel'),
+        .some(
+          (row) =>
+            kindOf(row) === 'chooseRewardWheel' &&
+            row.verb === 'choose' &&
+            row.qualifiers.place?.kind === 'wheel',
+        ),
     ).toBe(true);
     const fields = productFor(createGoldenFGHProject());
     expect(
       fields.occurrences
         .flatMap((occurrence) => occurrence.roomGuide)
-        .some(
-          (row) =>
-            row.description.kind === 'completeFieldsCage' && row.transactionOwner === undefined,
-        ),
+        .some((row) => kindOf(row) === 'completeFieldsCage' && row.transactionOwner === undefined),
     ).toBe(true);
   });
 

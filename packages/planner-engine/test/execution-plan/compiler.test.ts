@@ -1631,13 +1631,11 @@ describe('execution-plan compiler and codec', () => {
     expect(bosses.map((boss) => boss.overview.requiredReward)).toEqual([cinder, pearl]);
     expect(
       bosses.map(
-        (boss) =>
-          boss.roomGuide.find((row) => row.description.kind === 'collectRequiredReward')
-            ?.description,
+        (boss) => boss.roomGuide.find((row) => row.subject.kind === 'requiredDrop')?.subject,
       ),
     ).toEqual([
-      { kind: 'collectRequiredReward', drop: cinder },
-      { kind: 'collectRequiredReward', drop: pearl },
+      { kind: 'requiredDrop', dropKey: cinder.consumableKey, name: 'Cinder' },
+      { kind: 'requiredDrop', dropKey: pearl.consumableKey, name: 'Pearl' },
     ]);
     expect(
       bosses.every((boss) =>
@@ -2166,7 +2164,9 @@ describe('execution-plan compiler and codec', () => {
         roomGuide: Array<{
           key: string;
           transactionOwner?: string;
-          description: Record<string, unknown>;
+          verb: string;
+          subject: Record<string, unknown>;
+          qualifiers: Record<string, unknown>;
         }>;
       }>;
       [key: string]: unknown;
@@ -2176,7 +2176,6 @@ describe('execution-plan compiler and codec', () => {
     );
     if (occurrence === undefined) throw new Error('fixture lacks an associated guide row');
     const associated = occurrence.roomGuide.find((row) => row.transactionOwner !== undefined)!;
-    const associatedOwner = associated.transactionOwner;
 
     associated.transactionOwner = 'missing-owner';
     refreshWireFingerprint(wire);
@@ -2188,32 +2187,28 @@ describe('execution-plan compiler and codec', () => {
     expect(() => decodeExecutionPlan(wire)).toThrow(ExecutionPlanCodecError);
 
     occurrence.roomGuide.pop();
-    const shrinePurchase = {
-      kind: 'purchaseHermesShrineOffer',
-      generationKey: 'initial:first',
-      rewardType: 'MaxHealthDrop',
+    delete associated.transactionOwner;
+    const valid = { ...associated };
+    const rejects = (edit: (row: Record<string, unknown>) => void) => {
+      const row = { ...valid } as Record<string, unknown>;
+      edit(row);
+      occurrence.roomGuide[occurrence.roomGuide.indexOf(associated)] = row as typeof associated;
+      refreshWireFingerprint(wire);
+      expect(() => decodeExecutionPlan(wire)).toThrow(ExecutionPlanCodecError);
+      occurrence.roomGuide[occurrence.roomGuide.indexOf(row as typeof associated)] = associated;
     };
-    for (const kind of ['purchaseHermesShrineOffer', 'rushHermesShrineOffer']) {
-      associated.description = { ...shrinePurchase, kind };
-      refreshWireFingerprint(wire);
-      expect(() => decodeExecutionPlan(wire)).not.toThrow();
-      // A real occurrence transaction owner is still refused on a Shrine row.
-      expect(associatedOwner).toBeDefined();
-      associated.transactionOwner = associatedOwner!;
-      refreshWireFingerprint(wire);
-      expect(() => decodeExecutionPlan(wire)).toThrow(ExecutionPlanCodecError);
-      delete associated.transactionOwner;
-    }
-    // The rush is its own row; a purchase no longer carries it.
-    for (const invalid of [{ rushed: true }, { generationKey: 'initial:healing' }]) {
-      associated.description = { ...shrinePurchase, ...invalid };
-      refreshWireFingerprint(wire);
-      expect(() => decodeExecutionPlan(wire)).toThrow(ExecutionPlanCodecError);
-    }
-
-    associated.description = { ...shrinePurchase, unexpected: true };
     refreshWireFingerprint(wire);
-    expect(() => decodeExecutionPlan(wire)).toThrow(ExecutionPlanCodecError);
+    expect(() => decodeExecutionPlan(wire)).not.toThrow();
+    rejects((row) => void (row.verb = 'clear'));
+    rejects((row) => void delete row.qualifiers);
+    rejects((row) => void (row.qualifiers = { slot: 0 }));
+    rejects((row) => void (row.qualifiers = { origin: { kind: 'shop' } }));
+    rejects((row) => void (row.subject = { kind: 'cage', index: 1 }));
+    rejects((row) => void (row.subject = { kind: 'reward', rewardType: 'Boon' }));
+    rejects(
+      (row) => void (row.subject = { kind: 'object', object: 'challengeSwitch', name: 'Switch' }),
+    );
+    rejects((row) => void (row.description = { kind: 'interactIncomingReward' }));
   });
 
   it('reaches a complete Surface automatic and scheduled-acquisition lifecycle', () => {
@@ -3226,7 +3221,12 @@ describe('execution-plan compiler and codec', () => {
           if (row.transactionOwner === sourceTransaction.owner)
             return Object.freeze({ ...row, transactionOwner: unselectedOwner });
           if (row.transactionOwner === undefined) return row;
-          return Object.freeze({ key: row.key, description: row.description });
+          return Object.freeze({
+            key: row.key,
+            verb: row.verb,
+            subject: row.subject,
+            qualifiers: row.qualifiers,
+          });
         }),
       ),
       timeline: Object.freeze({

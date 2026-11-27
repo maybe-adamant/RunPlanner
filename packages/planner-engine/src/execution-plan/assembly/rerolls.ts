@@ -6,7 +6,7 @@ import type {
   CanonicalHubDecision,
 } from '../../simulation/materialization';
 import { ExecutionCompilerError as CompilerError } from '../assembler-errors';
-import type { ExecutionReroll, ExecutionRoomGuideDescription } from '../model';
+import type { ExecutionReroll } from '../model';
 import { executionRewardFromOffer } from './overview';
 
 /** One room reroll as the game steers it: its target and the reward of its redraw. */
@@ -82,15 +82,6 @@ export function executionRoomRerolls(
       }),
     ),
   );
-}
-
-/** A room guide row's reroll description. */
-export function rerollGuideDescription(
-  room: CanonicalAuthoredRoom,
-  batch: CanonicalBatch | undefined,
-  reroll: RerollRoomAction,
-): ExecutionRoomGuideDescription {
-  return Object.freeze({ kind: 'reroll', ...executionReroll(room, batch, reroll) });
 }
 
 /** The Hub's board rerolls; each draws from its slot room's store. */

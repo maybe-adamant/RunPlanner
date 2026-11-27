@@ -514,10 +514,9 @@ describe('Oceanus locked door simulation', () => {
     expect(published.overview.lockedExits).toEqual([
       { exitKey: 'exit2', unlock: { encounterKey: 'GeneratedG_ExtraDoor' } },
     ]);
-    expect(published.roomGuide.map((row) => row.description)).toContainEqual({
-      kind: 'unlockExit',
-      exitKey: 'exit2',
-    });
+    expect(
+      published.roomGuide.map(({ verb, subject, qualifiers }) => ({ verb, subject, qualifiers })),
+    ).toContainEqual({ verb: 'unlock', subject: { kind: 'door', index: 2 }, qualifiers: {} });
     // A locked door never pressed publishes its lock alone.
     const lockedOnly = compileExecutionPlan({
       product: assembleExecutionProduct({

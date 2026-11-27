@@ -1,8 +1,8 @@
 {
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
-  "schemaVersion": 103,
-  "schemaRevision": 3,
+  "schemaVersion": 104,
+  "schemaRevision": 7,
   "projectId": "surface-4",
   "routeKey": "Surface",
   "startingLoadout": {
@@ -687,16 +687,21 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Boon",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress",
-              "source": "ApolloUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Boon",
+            "source": "ApolloUpgrade",
+            "name": "Apollo"
           },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-opening\\\"]\",\"source\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -2651,15 +2656,14 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Boon",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress",
-              "source": "AresUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Boon",
+            "source": "AresUpgrade",
+            "name": "Ares"
           },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-prehub\\\"]\",\"source\"]"
         }
       ],
@@ -2846,14 +2850,9 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "HermesUpgrade",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "HubRewards"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05\\\"]\",\"self\"]"
         }
       ],
@@ -3050,14 +3049,9 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "MaxHealthDropSmall",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "SubRoomRewards"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDropSmall", "name": "Max Health" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05-sideDoor2\\\"]\",\"self\"]"
         }
       ],
@@ -3187,14 +3181,9 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "MaxManaDropSmall",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "SubRoomRewards"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MaxManaDropSmall", "name": "Max Magick" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05-sideDoor1\\\"]\",\"self\"]"
         }
       ],
@@ -3348,15 +3337,14 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Boon",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress",
-              "source": "HephaestusUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Boon",
+            "source": "HephaestusUpgrade",
+            "name": "Hephaestus"
           },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-miniBoss01\\\"]\",\"source\"]"
         }
       ],
@@ -3520,14 +3508,9 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "MaxManaDropBig",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "HubRewards"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MaxManaDropBig", "name": "Big Max Magick" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat02\\\"]\",\"self\"]"
         }
       ],
@@ -3664,14 +3647,9 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "RoomMoneyTinyDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "SubRoomRewards"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyTinyDrop", "name": "Gold" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat02-sideDoor1\\\"]\",\"self\"]"
         }
       ],
@@ -3834,15 +3812,14 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Boon",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "HubRewards",
-              "source": "AresUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Boon",
+            "source": "AresUpgrade",
+            "name": "Ares"
           },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat11\\\"]\",\"source\"]"
         }
       ],
@@ -4032,31 +4009,22 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "EarthBoost",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "SubRoomRewards"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "EarthBoost", "name": "Earth Essence" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat11-sideDoor1\\\"]\",\"self\"]"
         },
         {
           "key": "[\"purchaseHermesShrineOffer\",\"initial:secondLeft\"]",
-          "description": {
-            "kind": "purchaseHermesShrineOffer",
-            "generationKey": "initial:secondLeft",
-            "rewardType": "MaxHealthDrop"
-          }
+          "verb": "buy",
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+          "qualifiers": { "slot": 2 }
         },
         {
           "key": "[\"purchaseHermesShrineOffer\",\"initial:secondRight\"]",
-          "description": {
-            "kind": "purchaseHermesShrineOffer",
-            "generationKey": "initial:secondRight",
-            "rewardType": "MaxManaDrop"
-          }
+          "verb": "buy",
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "qualifiers": { "slot": 3 }
         }
       ],
       "doors": {
@@ -4270,15 +4238,14 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Boon",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "HubRewards",
-              "source": "ApolloUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Boon",
+            "source": "ApolloUpgrade",
+            "name": "Apollo"
           },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat23\\\"]\",\"source\"]"
         }
       ],
@@ -4476,14 +4443,9 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "SpellDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "HubRewards"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "SpellDrop", "name": "Hex" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat09\\\"]\",\"self\"]"
         }
       ],
@@ -4730,10 +4692,9 @@
       "roomGuide": [
         {
           "key": "[\"collectRequiredReward\"]",
-          "description": {
-            "kind": "collectRequiredReward",
-            "drop": { "consumableKey": "MixerNBossDrop", "resourceKey": "MixerNBoss", "amount": 1 }
-          }
+          "verb": "collect",
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerNBossDrop", "name": "Wool" },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -4877,7 +4838,9 @@
       "roomGuide": [
         {
           "key": "[\"useFountain\"]",
-          "description": { "kind": "useFountain" },
+          "verb": "use",
+          "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+          "qualifiers": {},
           "transactionOwner": "[\"roomAction\",\"Surface\",\"N\",\"surface-n-preboss:postboss\",\"[\\\"useFountain\\\"]\"]"
         }
       ],
@@ -4934,7 +4897,14 @@
         }
       },
       "timeline": { "transactions": [], "dependencies": [], "obligations": [] },
-      "roomGuide": [],
+      "roomGuide": [
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
+        }
+      ],
       "doors": {
         "owner": "[\"exitDecision\",\"Surface\",\"O\",{\"kind\":\"occurrence\",\"occurrenceId\":\"surface-o-intro\"}]",
         "kind": "batch",
@@ -5092,32 +5062,30 @@
       "roomGuide": [
         {
           "key": "[\"chooseRewardWheel\",\"wheel1\"]",
-          "description": { "kind": "chooseRewardWheel", "wheelKey": "wheel1" },
+          "verb": "choose",
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheel\",\"Surface\",\"O\",\"surface-o-combat04\",\"wheel1\"]"
         },
         {
           "key": "[\"interactWheelReward\",\"wheel1\"]",
-          "description": {
-            "kind": "interactWheelReward",
-            "wheelKey": "wheel1",
-            "reward": {
-              "rewardType": "MaxHealthDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheelOffer\",\"Surface\",\"O\",\"surface-o-combat04\",\"wheel1\",\"offer1\"]"
         },
         {
           "key": "[\"interactAcquisitionEntry\",\"hermesShrineDelivery\",\"hermesShrineDelivery:%5B%22Surface%22%2C%22N%22%2C%22surface-n-combat11-sideDoor1%22%2C%22initial%3AsecondLeft%22%5D\"]",
-          "description": {
-            "kind": "interactAcquisitionEntry",
-            "reward": {
-              "rewardType": "MaxHealthDrop",
-              "producerLifecycleKey": "HermesShrineDelivery"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+          "qualifiers": { "origin": { "kind": "hermesShrineDelivery" } },
           "transactionOwner": "[\"acquisitionEntry\",\"Surface\",\"O\",\"[\\\"acquisitionSite\\\",\\\"Surface\\\",\\\"O\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"O\\\\\\\",\\\\\\\"surface-o-combat04\\\\\\\"]\\\",\\\"hermesShrineDelivery\\\"]\",\"hermesShrineDelivery:%5B%22Surface%22%2C%22N%22%2C%22surface-n-combat11-sideDoor1%22%2C%22initial%3AsecondLeft%22%5D\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -5388,56 +5356,48 @@
       "roomGuide": [
         {
           "key": "[\"chooseRewardWheel\",\"wheel1\"]",
-          "description": { "kind": "chooseRewardWheel", "wheelKey": "wheel1" },
+          "verb": "choose",
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyBigDrop", "name": "Big Bones" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheel\",\"Surface\",\"O\",\"surface-o-combat07\",\"wheel1\"]"
         },
         {
           "key": "[\"interactWheelReward\",\"wheel1\"]",
-          "description": {
-            "kind": "interactWheelReward",
-            "wheelKey": "wheel1",
-            "reward": {
-              "rewardType": "MetaCurrencyBigDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "MetaProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyBigDrop", "name": "Big Bones" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheelOffer\",\"Surface\",\"O\",\"surface-o-combat07\",\"wheel1\",\"offer1\"]"
         },
         {
           "key": "[\"purchaseHermesShrineOffer\",\"initial:first\"]",
-          "description": {
-            "kind": "purchaseHermesShrineOffer",
-            "generationKey": "initial:first",
-            "rewardType": "HealBigDrop"
-          }
+          "verb": "buy",
+          "subject": { "kind": "reward", "rewardType": "HealBigDrop", "name": "Big Heal" },
+          "qualifiers": { "slot": 1 }
         },
         {
           "key": "[\"rushHermesShrineOffer\",\"initial:first\"]",
-          "description": {
-            "kind": "rushHermesShrineOffer",
-            "generationKey": "initial:first",
-            "rewardType": "HealBigDrop"
-          }
+          "verb": "rush",
+          "subject": { "kind": "reward", "rewardType": "HealBigDrop", "name": "Big Heal" },
+          "qualifiers": { "slot": 1 }
         },
         {
           "key": "[\"purchaseHermesShrineOffer\",\"travelDealRefill\"]",
-          "description": {
-            "kind": "purchaseHermesShrineOffer",
-            "generationKey": "travelDealRefill",
-            "rewardType": "ArmorBoost"
-          }
+          "verb": "buy",
+          "subject": { "kind": "reward", "rewardType": "ArmorBoost", "name": "Armor" },
+          "qualifiers": { "origin": { "kind": "travelDeal" } }
         },
         {
           "key": "[\"interactAcquisitionEntry\",\"hermesShrineDelivery\",\"hermesShrineDelivery:%5B%22Surface%22%2C%22O%22%2C%22surface-o-combat07%22%2C%22initial%3Afirst%22%5D\"]",
-          "description": {
-            "kind": "interactAcquisitionEntry",
-            "reward": {
-              "rewardType": "HealBigDrop",
-              "producerLifecycleKey": "HermesShrineDelivery"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "HealBigDrop", "name": "Big Heal" },
+          "qualifiers": { "origin": { "kind": "hermesShrineDelivery" } },
           "transactionOwner": "[\"acquisitionEntry\",\"Surface\",\"O\",\"[\\\"acquisitionSite\\\",\\\"Surface\\\",\\\"O\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"O\\\\\\\",\\\\\\\"surface-o-combat07\\\\\\\"]\\\",\\\"hermesShrineDelivery\\\"]\",\"hermesShrineDelivery:%5B%22Surface%22%2C%22O%22%2C%22surface-o-combat07%22%2C%22initial%3Afirst%22%5D\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -5691,40 +5651,37 @@
       "roomGuide": [
         {
           "key": "[\"interactAcquisitionEntry\",\"hermesShrineDelivery\",\"hermesShrineDelivery:%5B%22Surface%22%2C%22N%22%2C%22surface-n-combat11-sideDoor1%22%2C%22initial%3AsecondRight%22%5D\"]",
-          "description": {
-            "kind": "interactAcquisitionEntry",
-            "reward": {
-              "rewardType": "MaxManaDrop",
-              "producerLifecycleKey": "HermesShrineDelivery"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "qualifiers": { "origin": { "kind": "hermesShrineDelivery" } },
           "transactionOwner": "[\"acquisitionEntry\",\"Surface\",\"O\",\"[\\\"acquisitionSite\\\",\\\"Surface\\\",\\\"O\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"O\\\\\\\",\\\\\\\"surface-o-combat01\\\\\\\"]\\\",\\\"hermesShrineDelivery\\\"]\",\"hermesShrineDelivery:%5B%22Surface%22%2C%22N%22%2C%22surface-n-combat11-sideDoor1%22%2C%22initial%3AsecondRight%22%5D\"]"
         },
         {
           "key": "[\"chooseRewardWheel\",\"wheel1\"]",
-          "description": { "kind": "chooseRewardWheel", "wheelKey": "wheel1" },
+          "verb": "choose",
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheel\",\"Surface\",\"O\",\"surface-o-combat01\",\"wheel1\"]"
         },
         {
           "key": "[\"interactWheelReward\",\"wheel1\"]",
-          "description": {
-            "kind": "interactWheelReward",
-            "wheelKey": "wheel1",
-            "reward": {
-              "rewardType": "RoomMoneyDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheelOffer\",\"Surface\",\"O\",\"surface-o-combat01\",\"wheel1\",\"offer1\"]"
         },
         {
           "key": "[\"interactAcquisitionEntry\",\"hermesShrineDelivery\",\"hermesShrineDelivery:%5B%22Surface%22%2C%22O%22%2C%22surface-o-combat07%22%2C%22travelDealRefill%22%5D\"]",
-          "description": {
-            "kind": "interactAcquisitionEntry",
-            "reward": { "rewardType": "ArmorBoost", "producerLifecycleKey": "HermesShrineDelivery" }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "ArmorBoost", "name": "Armor" },
+          "qualifiers": { "origin": { "kind": "hermesShrineDelivery" } },
           "transactionOwner": "[\"acquisitionEntry\",\"Surface\",\"O\",\"[\\\"acquisitionSite\\\",\\\"Surface\\\",\\\"O\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"O\\\\\\\",\\\\\\\"surface-o-combat01\\\\\\\"]\\\",\\\"hermesShrineDelivery\\\"]\",\"hermesShrineDelivery:%5B%22Surface%22%2C%22O%22%2C%22surface-o-combat07%22%2C%22travelDealRefill%22%5D\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -5950,31 +5907,33 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"beforeCombat\",\"chosenSource\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Devotion",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress",
-              "source": "AresUpgrade",
-              "spurnedSource": "HephaestusUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Devotion",
+            "source": "AresUpgrade",
+            "name": "Ares"
           },
+          "qualifiers": { "devotionRole": "chosen" },
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"chosenSource\"]"
         },
         {
           "key": "[\"interactIncomingReward\",\"afterCombat\",\"spurnedSource\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Devotion",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress",
-              "source": "AresUpgrade",
-              "spurnedSource": "HephaestusUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Devotion",
+            "source": "HephaestusUpgrade",
+            "name": "Hephaestus"
           },
+          "qualifiers": { "devotionRole": "spurned" },
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"spurnedSource\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -6100,8 +6059,16 @@
       "roomGuide": [
         {
           "key": "[\"interactEncounter\",\"Encounter\"]",
-          "description": { "kind": "interactEncounter", "phaseKey": "Encounter" },
+          "verb": "talkTo",
+          "subject": { "kind": "npc", "npcKey": "Circe", "name": "Circe" },
+          "qualifiers": {},
           "transactionOwner": "[\"encounterPhase\",\"Surface\",\"O\",{\"kind\":\"occurrence\",\"occurrenceId\":\"surface-o-story\"},\"Encounter\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -6262,21 +6229,23 @@
       "roomGuide": [
         {
           "key": "[\"chooseRewardWheel\",\"wheel1\"]",
-          "description": { "kind": "chooseRewardWheel", "wheelKey": "wheel1" },
+          "verb": "choose",
+          "subject": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheel\",\"Surface\",\"O\",\"surface-o-combat02\",\"wheel1\"]"
         },
         {
           "key": "[\"interactWheelReward\",\"wheel1\"]",
-          "description": {
-            "kind": "interactWheelReward",
-            "wheelKey": "wheel1",
-            "reward": {
-              "rewardType": "StackUpgrade",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheelOffer\",\"Surface\",\"O\",\"surface-o-combat02\",\"wheel1\",\"offer1\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -6482,10 +6451,13 @@
       "roomGuide": [
         {
           "key": "[\"collectRequiredReward\"]",
-          "description": {
-            "kind": "collectRequiredReward",
-            "drop": { "consumableKey": "MixerOBossDrop", "resourceKey": "MixerOBoss", "amount": 1 }
-          }
+          "verb": "collect",
+          "subject": {
+            "kind": "requiredDrop",
+            "dropKey": "MixerOBossDrop",
+            "name": "Golden Apple"
+          },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -6586,7 +6558,9 @@
       "roomGuide": [
         {
           "key": "[\"useFountain\"]",
-          "description": { "kind": "useFountain" },
+          "verb": "use",
+          "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+          "qualifiers": {},
           "transactionOwner": "[\"roomAction\",\"Surface\",\"O\",\"surface-o-preboss:postboss\",\"[\\\"useFountain\\\"]\"]"
         }
       ],
@@ -6644,7 +6618,14 @@
         }
       },
       "timeline": { "transactions": [], "dependencies": [], "obligations": [] },
-      "roomGuide": [],
+      "roomGuide": [
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
+        }
+      ],
       "doors": {
         "owner": "[\"exitDecision\",\"Surface\",\"P\",{\"kind\":\"occurrence\",\"occurrenceId\":\"surface-p-intro\"}]",
         "kind": "batch",
@@ -6800,15 +6781,16 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "MaxHealthDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"P\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-1-1-p_combat03\\\"]\",\"self\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -6959,15 +6941,16 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "MaxManaDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"P\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-2-1-p_combat02\\\"]\",\"self\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -7123,15 +7106,16 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "StackUpgrade",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"P\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-3-1-p_combat04\\\"]\",\"self\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -7328,15 +7312,16 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "HermesUpgrade",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"P\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-4-1-p_combat07\\\"]\",\"self\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -7539,16 +7524,21 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Boon",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress",
-              "source": "ZeusUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Boon",
+            "source": "ZeusUpgrade",
+            "name": "Zeus"
           },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"P\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-5-1-p_miniboss01\\\"]\",\"source\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -7744,15 +7734,16 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "RoomMoneyDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"P\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-6-1-p_combat10\\\"]\",\"self\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -7912,8 +7903,16 @@
       "roomGuide": [
         {
           "key": "[\"interactEncounter\",\"Encounter\"]",
-          "description": { "kind": "interactEncounter", "phaseKey": "Encounter" },
+          "verb": "talkTo",
+          "subject": { "kind": "npc", "npcKey": "Dionysus", "name": "Dionysus" },
+          "qualifiers": {},
           "transactionOwner": "[\"encounterPhase\",\"Surface\",\"P\",{\"kind\":\"occurrence\",\"occurrenceId\":\"surface-p-7-1-p_story01\"},\"Encounter\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -8100,15 +8099,16 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "StackUpgrade",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"P\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"P\\\",\\\"surface-p-8-1-p_combat12\\\"]\",\"self\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -8340,10 +8340,9 @@
       "roomGuide": [
         {
           "key": "[\"collectRequiredReward\"]",
-          "description": {
-            "kind": "collectRequiredReward",
-            "drop": { "consumableKey": "MixerPBossDrop", "resourceKey": "MixerPBoss", "amount": 1 }
-          }
+          "verb": "collect",
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerPBossDrop", "name": "Feather" },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -8446,16 +8445,16 @@
       "roomGuide": [
         {
           "key": "[\"useFountain\"]",
-          "description": { "kind": "useFountain" },
+          "verb": "use",
+          "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+          "qualifiers": {},
           "transactionOwner": "[\"roomAction\",\"Surface\",\"P\",\"surface-p-preboss-shop:postboss\",\"[\\\"useFountain\\\"]\"]"
         },
         {
           "key": "[\"purchaseHermesShrineOffer\",\"initial:secondRight\"]",
-          "description": {
-            "kind": "purchaseHermesShrineOffer",
-            "generationKey": "initial:secondRight",
-            "rewardType": "MaxManaDrop"
-          }
+          "verb": "buy",
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "qualifiers": { "slot": 3 }
         }
       ],
       "doors": {
@@ -8546,7 +8545,14 @@
         }
       },
       "timeline": { "transactions": [], "dependencies": [], "obligations": [] },
-      "roomGuide": [],
+      "roomGuide": [
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
+        }
+      ],
       "doors": {
         "owner": "[\"exitDecision\",\"Surface\",\"Q\",{\"kind\":\"occurrence\",\"occurrenceId\":\"surface-q-intro\"}]",
         "kind": "batch",
@@ -8607,7 +8613,14 @@
         }
       },
       "timeline": { "transactions": [], "dependencies": [], "obligations": [] },
-      "roomGuide": [],
+      "roomGuide": [
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
+        }
+      ],
       "doors": {
         "owner": "[\"exitDecision\",\"Surface\",\"Q\",{\"kind\":\"occurrence\",\"occurrenceId\":\"surface-q-foyer\"}]",
         "kind": "batch",
@@ -8696,7 +8709,14 @@
         }
       },
       "timeline": { "transactions": [], "dependencies": [], "obligations": [] },
-      "roomGuide": [],
+      "roomGuide": [
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
+        }
+      ],
       "doors": {
         "owner": "[\"exitDecision\",\"Surface\",\"Q\",{\"kind\":\"occurrence\",\"occurrenceId\":\"surface-q-first-fork\"}]",
         "kind": "batch",
@@ -8908,16 +8928,21 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Boon",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "TyphonBossRewards",
-              "source": "AresUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Boon",
+            "source": "AresUpgrade",
+            "name": "Ares"
           },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"Q\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-first-miniboss-1\\\"]\",\"source\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -9040,7 +9065,14 @@
         }
       },
       "timeline": { "transactions": [], "dependencies": [], "obligations": [] },
-      "roomGuide": [],
+      "roomGuide": [
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
+        }
+      ],
       "doors": {
         "owner": "[\"exitDecision\",\"Surface\",\"Q\",{\"kind\":\"occurrence\",\"occurrenceId\":\"surface-q-ordinary\"}]",
         "kind": "batch",
@@ -9129,7 +9161,14 @@
         }
       },
       "timeline": { "transactions": [], "dependencies": [], "obligations": [] },
-      "roomGuide": [],
+      "roomGuide": [
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
+        }
+      ],
       "doors": {
         "owner": "[\"exitDecision\",\"Surface\",\"Q\",{\"kind\":\"occurrence\",\"occurrenceId\":\"surface-q-second-fork\"}]",
         "kind": "batch",
@@ -9330,15 +9369,16 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "WeaponUpgrade",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "TyphonBossRewards"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"Q\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"Q\\\",\\\"surface-q-second-miniboss-1\\\"]\",\"self\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -9538,13 +9578,9 @@
       "roomGuide": [
         {
           "key": "[\"interactAcquisitionEntry\",\"hermesShrineDelivery\",\"hermesShrineDelivery:%5B%22Surface%22%2C%22P%22%2C%22surface-p-preboss-shop%3Apostboss%22%2C%22initial%3AsecondRight%22%5D\"]",
-          "description": {
-            "kind": "interactAcquisitionEntry",
-            "reward": {
-              "rewardType": "MaxManaDrop",
-              "producerLifecycleKey": "HermesShrineDelivery"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "qualifiers": { "origin": { "kind": "hermesShrineDelivery" } },
           "transactionOwner": "[\"acquisitionEntry\",\"Surface\",\"Q\",\"[\\\"acquisitionSite\\\",\\\"Surface\\\",\\\"Q\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"Q\\\\\\\",\\\\\\\"surface-q-preboss\\\\\\\"]\\\",\\\"hermesShrineDelivery\\\"]\",\"hermesShrineDelivery:%5B%22Surface%22%2C%22P%22%2C%22surface-p-preboss-shop%3Apostboss%22%2C%22initial%3AsecondRight%22%5D\"]"
         }
       ],
@@ -9667,10 +9703,9 @@
       "roomGuide": [
         {
           "key": "[\"collectRequiredReward\"]",
-          "description": {
-            "kind": "collectRequiredReward",
-            "drop": { "consumableKey": "MixerQBossDrop", "resourceKey": "MixerQBoss", "amount": 1 }
-          }
+          "verb": "collect",
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerQBossDrop", "name": "Void Lens" },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -10096,5 +10131,5 @@
       }
     }
   ],
-  "planFingerprint": "5b5900e0"
+  "planFingerprint": "65946f97"
 }

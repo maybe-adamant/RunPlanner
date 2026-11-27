@@ -47,29 +47,34 @@ it("publishes each Dream boss's Shiny Stars, ramped by the biomes entered before
     ['N_Boss01', stars(3)],
   ]);
   for (const room of bosses)
-    expect(room.roomGuide.map((row) => row.description)).toContainEqual({
-      kind: 'collectRequiredReward',
-      drop: room.overview.requiredReward,
+    expect(room.roomGuide.map(({ verb, subject }) => ({ verb, subject }))).toContainEqual({
+      verb: 'collect',
+      subject: {
+        kind: 'requiredDrop',
+        dropKey: room.overview.requiredReward!.consumableKey,
+        name: 'Shiny Stars',
+      },
     });
   const wire = JSON.parse(encodeExecutionPlan(plan));
   const bossIndex = wire.occurrences.findIndex((room: { id: string }) => room.id === bosses[0]!.id);
   const guideIndex = wire.occurrences[bossIndex].roomGuide.findIndex(
-    (row: { description: { kind: string } }) => row.description.kind === 'collectRequiredReward',
+    (row: { subject: { kind: string } }) => row.subject.kind === 'requiredDrop',
   );
   const withDrop = (
     edit: (drop: Record<string, unknown>, overview: Record<string, unknown>) => void,
   ) => {
     const copy = JSON.parse(JSON.stringify(wire));
     const room = copy.occurrences[bossIndex];
-    edit(room.roomGuide[guideIndex].description.drop, room.overview);
+    edit(room.roomGuide[guideIndex].subject, room.overview);
     return () => decodeExecutionPlan(copy);
   };
   expect(withDrop(() => undefined)).not.toThrow();
-  expect(withDrop((drop) => void (drop.amount = 0))).toThrow(/amount/);
-  expect(withDrop((drop) => void (drop.amount = 1.5))).toThrow(/amount/);
-  expect(withDrop((drop) => void delete drop.resourceKey)).toThrow(/resourceKey/);
-  expect(withDrop((drop) => void (drop.label = 'Shiny Stars'))).toThrow(/drop/);
-  expect(withDrop((drop) => void (drop.amount = 9))).toThrow(/overview's required reward/);
+  expect(withDrop((drop) => void delete drop.dropKey)).toThrow(/dropKey/);
+  expect(withDrop((drop) => void delete drop.name)).toThrow(/name/);
+  expect(withDrop((drop) => void (drop.amount = 1))).toThrow(/unknown field amount/);
+  expect(withDrop((drop) => void (drop.dropKey = 'MixerFBossDrop'))).toThrow(
+    /overview's required reward/,
+  );
   expect(withDrop((_drop, overview) => void delete overview.requiredReward)).toThrow(
     /overview's required reward/,
   );

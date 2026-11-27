@@ -31,6 +31,12 @@ npm run test:schema:migrate
 
 ## History
 
+Revision 104.7 tells each published room guide row as a verb, its subject
+and qualifiers instead of a per-action description: the subject carries its
+keys and, where the catalog names it, its short name, and each room that
+chooses a door ends its guide with that choice. Saved plans do not change, so
+there is no load step; an earlier game module refuses the published plan.
+
 Revision 104.6 lets a Hermes Shrine stand on anchor `none`: where no
 `ChallengeSwitchBase` is free for it, its store rolls without the object, and
 both the saved plan and the published plan carry `none` for its anchor. A plan

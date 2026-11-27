@@ -151,7 +151,10 @@ describe('Fresh File F→I route', () => {
     });
     // Eris: the talk is guide-only; the gift is a direct pickup; the curse is a trait fact.
     const gIntro = occurrence(freshFileGIntroId);
-    expect(gIntro.roomGuide.map((row) => row.description.kind)).toContain('interactEris');
+    expect(gIntro.roomGuide.map(({ verb, subject }) => ({ verb, subject }))).toContainEqual({
+      verb: 'talkTo',
+      subject: { kind: 'npc', npcKey: 'Eris', name: 'Eris' },
+    });
     expect(gIntro.timeline.transactions).toEqual([
       expect.objectContaining({
         kind: 'acquisition',

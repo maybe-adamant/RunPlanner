@@ -1100,7 +1100,12 @@ describe('challenge switch encounter', () => {
       }),
     });
     expect(decodeExecutionPlan(JSON.parse(encodeExecutionPlan(plan)))).toEqual(plan);
-    expect(JSON.stringify(plan)).toContain('{"kind":"interactChallengeSwitch","outcome":"left"}');
+    expect(
+      plan.occurrences
+        .flatMap((occurrence) => occurrence.roomGuide)
+        .filter((row) => row.subject.kind === 'object' && row.subject.object === 'challengeSwitch')
+        .map(({ verb, qualifiers }) => ({ verb, qualifiers })),
+    ).toEqual([{ verb: 'use', qualifiers: { outcome: 'left' } }]);
   });
 
   it('pays the encounter’s kills from its own store at the press', () => {

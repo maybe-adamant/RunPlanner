@@ -1,233 +1,136 @@
-import {
-  purgingPoolRollTraitKey,
-  purgingPoolSaleRollKey,
-} from '../../authored-project/feature-rolls';
 import { semanticAddressKey } from '../../authored-project/addresses';
-import { hermesShrineInitialSlotKey, type RoomActionReference } from '../../authored-project/model';
 import { roomActionKey } from '../../authored-project/room-actions/key';
-import type { CanonicalAuthoredRoom, CanonicalBatch } from '../../simulation/materialization';
-import { rerollGuideDescription } from './rerolls';
+import { STYGIAN_WELL_SHOP_PROFILE_KEY, type Catalog } from '../../catalog-schema';
+import {
+  roomActionPhrases,
+  type ActionPhrase,
+  type ActionQualifiers,
+  type ActionSubject,
+} from '../../simulation/evaluation/action-phrases';
 import type { PublishedBiomeEvaluation } from '../../simulation/evaluation/evaluation-products';
+import type { CanonicalAuthoredRoom, CanonicalBatch } from '../../simulation/materialization';
 import type {
-  ExecutionReward,
-  ExecutionRoomGuideDescription,
+  ExecutionGuideQualifiers,
+  ExecutionGuideSubject,
   ExecutionRoomGuideRow,
   ExecutionTimelineTransaction,
 } from '../model';
-import { executionRewardFromOffer } from './overview';
 import { completeFrontier } from './support';
 import { ExecutionCompilerError as CompilerError } from '../assembler-errors';
 
-function rewardFor(transaction: ExecutionTimelineTransaction | undefined) {
-  return transaction?.kind === 'acquisition' ? transaction.reward : undefined;
-}
+/** The key of the room's door choice, which follows every action row. */
+export const ROOM_GUIDE_EXIT_KEY = JSON.stringify(['chooseExit']);
 
-function descriptionFor(
-  reference: RoomActionReference,
-  room: CanonicalAuthoredRoom,
-  batch: CanonicalBatch | undefined,
-  transaction: ExecutionTimelineTransaction | undefined,
-  timePieced: boolean,
-  convertedReward: ExecutionReward | undefined,
-): ExecutionRoomGuideDescription {
-  switch (reference.kind) {
-    case 'collectRequiredReward':
-      if (room.requiredReward === undefined)
-        throw new CompilerError(
-          'executionCoverageMissing',
-          `${room.gameName} collects a required reward it does not force`,
-        );
-      return Object.freeze({ kind: reference.kind, drop: room.requiredReward });
-    case 'completeFieldsCage': {
-      const attachment = room.encounterPhases.find(
-        (phase) => phase.slotKey === reference.phaseKey,
-      )?.rewardAttachment;
-      const localReward =
-        attachment?.kind === 'localReward'
-          ? room.localRewards?.find(
-              (reward) =>
-                reward.groupKey === attachment.groupKey && reward.slotKey === attachment.slotKey,
-            )
-          : undefined;
-      if (localReward === undefined)
-        throw new Error(`room guide cage ${reference.phaseKey} lacks its attached reward`);
+const named = (
+  declaration: { readonly label: string; readonly shortLabel?: string } | undefined,
+) => (declaration === undefined ? undefined : (declaration.shortLabel ?? declaration.label));
+
+/** A subject as the wire carries it: its keys and, where the catalog names it, its short name. */
+function guideSubject(
+  catalog: Catalog,
+  subject: ActionSubject,
+  where: string,
+): ExecutionGuideSubject {
+  const name = (value: string | undefined): string => {
+    if (value === undefined)
+      throw new CompilerError('executionCoverageMissing', `${where} names an undeclared subject`);
+    return value;
+  };
+  switch (subject.kind) {
+    case 'reward':
       return Object.freeze({
-        kind: reference.kind,
-        phaseKey: reference.phaseKey,
-        reward: executionRewardFromOffer(
-          localReward.offer,
-          localReward.producerLifecycleKey,
-          localReward.resolvedStoreKey,
+        ...subject,
+        name: name(named(catalog.rewards.rewardTypes.byKey[subject.source ?? subject.rewardType])),
+      });
+    case 'requiredDrop':
+      return Object.freeze({
+        ...subject,
+        name: name(named(catalog.requiredRewardDrops.byKey[subject.dropKey])),
+      });
+    case 'shopItem':
+      return Object.freeze({
+        ...subject,
+        name: name(
+          named(
+            catalog.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY]?.groups.values
+              .flatMap((group) => group.options.values)
+              .find((option) => option.key === subject.itemKey),
+          ),
         ),
       });
-    }
-    case 'interactIncomingReward':
-    case 'interactLocalReward': {
-      const reward = rewardFor(transaction) ?? convertedReward;
+    case 'trait':
       return Object.freeze({
-        kind: reference.kind,
-        ...(reward === undefined ? {} : { reward }),
-        ...(timePieced ? { conversion: 'timePiece' as const } : {}),
+        ...subject,
+        name: name(named(catalog.traits.byKey[subject.traitKey])),
       });
-    }
-    case 'chooseRewardWheel':
-      return Object.freeze({ kind: reference.kind, wheelKey: reference.wheelKey });
-    case 'interactWheelReward': {
-      const reward = rewardFor(transaction) ?? convertedReward;
+    case 'npc':
+      return Object.freeze({ ...subject, name: name(named(catalog.npcs.byKey[subject.npcKey])) });
+    case 'object':
       return Object.freeze({
-        kind: reference.kind,
-        wheelKey: reference.wheelKey,
-        ...(reward === undefined ? {} : { reward }),
-        ...(timePieced ? { conversion: 'timePiece' as const } : {}),
+        ...subject,
+        name: name(
+          named(
+            subject.object === 'challengeSwitch'
+              ? subject.switchKind === undefined
+                ? undefined
+                : catalog.challengeSwitches.kinds.byKey[subject.switchKind]
+              : catalog.roomObjects.byKey[subject.object],
+          ),
+        ),
       });
-    }
-    case 'interactShopOffer': {
-      const rewardType = (rewardFor(transaction) ?? convertedReward)?.rewardType;
-      return Object.freeze({
-        kind: reference.kind,
-        offerKey: reference.offerKey,
-        ...(rewardType === undefined ? {} : { rewardType }),
-        ...(timePieced
-          ? { conversion: 'timePiece' as const }
-          : transaction?.kind === 'transformation' &&
-              transaction.transformation.kind === 'anvilOfFates'
-            ? { conversion: 'anvilOfFates' as const }
-            : {}),
-      });
-    }
-    case 'interactInfernalContractPedestal': {
-      const rewardType = (rewardFor(transaction) ?? convertedReward)?.rewardType;
-      return Object.freeze({
-        kind: reference.kind,
-        ...(rewardType === undefined ? {} : { rewardType }),
-        ...(timePieced ? { conversion: 'timePiece' as const } : {}),
-      });
-    }
-    case 'purchaseStygianWellOffer': {
-      if (transaction?.kind === 'itemEffect')
-        return Object.freeze({
-          kind: reference.kind,
-          generationKey: reference.generationKey,
-          itemKey: transaction.itemKey,
-          effect: transaction.effect,
-        });
-      if (
-        transaction?.kind === 'transformation' &&
-        transaction.transformation.kind === 'stygianWellTwist'
-      )
-        return Object.freeze({
-          kind: reference.kind,
-          generationKey: reference.generationKey,
-          itemKey: transaction.transformation.sourceItemKey,
-          twistResultKey: transaction.transformation.resultItemKey,
-        });
-      return Object.freeze({ kind: reference.kind, generationKey: reference.generationKey });
-    }
-    case 'sellPurgingPoolTrait': {
-      const rollKey = purgingPoolSaleRollKey(reference);
-      const traitKey = purgingPoolRollTraitKey(
-        {
-          purgingPool: room.purgingPool,
-          roomActions: { order: room.roomActionRoster.rows.map((row) => row.reference) },
-        },
-        rollKey,
-        reference.slotKey,
-      );
-      if (traitKey === undefined || traitKey === null)
-        throw new Error(`missing active Pool trait ${reference.slotKey}`);
-      return Object.freeze({
-        kind: reference.kind,
-        slotKey: reference.slotKey,
-        ...(reference.rollKey === undefined ? {} : { rollKey: reference.rollKey }),
-        traitKey,
-      });
-    }
-    case 'rerollStygianWell':
-    case 'rerollPurgingPool':
-      return Object.freeze({ kind: reference.kind, rollKey: reference.rerollId });
-    case 'interactEncounter':
-    case 'interactGorgon':
-      return Object.freeze({
-        kind: reference.kind,
-        phaseKey: reference.phaseKey,
-        ...(room.encounters.encounterKeyByPhase[reference.phaseKey] === undefined
-          ? {}
-          : { encounterKey: room.encounters.encounterKeyByPhase[reference.phaseKey] }),
-      });
-    case 'interactAcquisitionEntry': {
-      const reward = rewardFor(transaction) ?? convertedReward;
-      return Object.freeze({
-        kind: reference.kind,
-        ...(reward === undefined ? {} : { reward }),
-        ...(timePieced ? { conversion: 'timePiece' as const } : {}),
-        ...(transaction?.kind === 'transformation' &&
-        transaction.transformation.kind === 'anvilOfFates'
-          ? { conversion: 'anvilOfFates' as const }
-          : {}),
-      });
-    }
-    case 'useFountain':
-      return Object.freeze({
-        kind: reference.kind,
-        ...(transaction?.kind === 'fountainUse' && transaction.aromaticPhialTarget !== undefined
-          ? { aromaticPhialTarget: transaction.aromaticPhialTarget }
-          : {}),
-      });
-    case 'interactKeepsakeRack':
-      return Object.freeze({
-        kind: reference.kind,
-        ...(transaction?.kind === 'keepsakeChange' ? { keepsakeKey: transaction.keepsakeKey } : {}),
-      });
-    case 'interactEris':
-      return Object.freeze({ kind: reference.kind });
-    case 'interactChallengeSwitch': {
-      const observed = room.challengeSwitch;
-      if (observed === undefined)
-        throw new CompilerError(
-          'executionCoverageMissing',
-          `${room.gameName} presses a switch it does not observe`,
-        );
-      // A press whose outcome is unanswered stops the walk, so it never publishes.
-      if (observed.outcome === null)
-        throw new CompilerError(
-          'executionCoverageMissing',
-          `${room.gameName} presses a switch whose outcome is unanswered`,
-        );
-      return Object.freeze({ kind: reference.kind, outcome: observed.outcome });
-    }
-    case 'unlockExit':
-      if (!(room.lockedExits ?? []).includes(reference.exitKey))
-        throw new CompilerError(
-          'executionCoverageMissing',
-          `${room.gameName} presses ${reference.exitKey}, which it does not lock`,
-        );
-      return Object.freeze({ kind: reference.kind, exitKey: reference.exitKey });
-    case 'reroll':
-      return rerollGuideDescription(room, batch, reference);
-    case 'purchaseHermesShrineOffer':
-    case 'rushHermesShrineOffer': {
-      const shrine = room.hermesShrine;
-      const slotKey = hermesShrineInitialSlotKey(reference.generationKey);
-      const offer =
-        slotKey === undefined ? shrine?.travelDealRefill?.offer : shrine?.offerBySlot[slotKey];
-      if (offer === undefined || offer === null)
-        throw new Error(
-          `room guide Shrine ${reference.kind} ${reference.generationKey} lacks its offer`,
-        );
-      return Object.freeze({
-        kind: reference.kind,
-        generationKey: reference.generationKey,
-        rewardType: offer.rewardType,
-      });
-    }
+    case 'door':
+      if ('index' in subject) return Object.freeze({ kind: 'door', index: subject.index });
+      if ('additional' in subject)
+        return Object.freeze({ kind: 'door', additional: subject.additional });
+      break;
+    case 'cage':
+    case 'wheelOffer':
+      break;
   }
+  // A Hub door, an unset cage or wheel offer only stands in an unpublished plan.
+  throw new CompilerError('executionCoverageMissing', `${where} has no published subject`);
+}
+
+function guideQualifiers(
+  catalog: Catalog,
+  qualifiers: ActionQualifiers,
+  where: string,
+): ExecutionGuideQualifiers {
+  const { result, place, ...rest } = qualifiers;
+  if (place?.kind === 'hubSlot')
+    throw new CompilerError('executionCoverageMissing', `${where} stands in the Hub`);
+  return Object.freeze({
+    ...rest,
+    ...(place === undefined ? {} : { place }),
+    ...(result === undefined ? {} : { result: guideSubject(catalog, result, where) }),
+  });
+}
+
+function guideRow(
+  catalog: Catalog,
+  key: string,
+  phrase: ActionPhrase,
+  where: string,
+  transactionOwner: string | undefined,
+): ExecutionRoomGuideRow {
+  if (phrase.subject === undefined)
+    throw new CompilerError('executionCoverageMissing', `${where} has no subject`);
+  return Object.freeze({
+    key,
+    verb: phrase.verb,
+    subject: guideSubject(catalog, phrase.subject, where),
+    qualifiers: guideQualifiers(catalog, phrase.qualifiers, where),
+    ...(transactionOwner === undefined ? {} : { transactionOwner }),
+  });
 }
 
 /**
- * Project the complete-valid room's existing action timeline without changing
- * transaction assembly, dependencies, obligations, or conformance.
+ * The complete-valid room's actions in Timeline order, each told as a verb,
+ * subject and qualifiers, then its door choice; it changes no transaction,
+ * dependency, obligation or conformance.
  */
 export function assembleExecutionRoomGuide(
+  catalog: Catalog,
   room: CanonicalAuthoredRoom,
   batch: CanonicalBatch | undefined,
   biome: PublishedBiomeEvaluation,
@@ -235,53 +138,40 @@ export function assembleExecutionRoomGuide(
   selected: boolean,
 ): readonly ExecutionRoomGuideRow[] {
   if (!selected) return Object.freeze([]);
-  const transactionsByOwner = new Map(
-    transactions.map((transaction) => [transaction.owner, transaction]),
-  );
-  const timePiecedReward = (actionOwner: (typeof room.roomActionRoster.rows)[number]['owner']) => {
-    const source = actionOwner.kind === 'acquisitionRole' ? actionOwner.owner : actionOwner;
-    const role = actionOwner.kind === 'acquisitionRole' ? actionOwner.acquisitionRole : undefined;
-    const event = completeFrontier(biome).events.find(
-      (candidate) =>
-        candidate.kind === 'conversionToGold' &&
-        semanticAddressKey(candidate.origin) === semanticAddressKey(source) &&
-        (role === undefined || candidate.acquisition.role === role),
+  const transactionOwners = new Set(transactions.map((transaction) => transaction.owner));
+  const phrases = roomActionPhrases({
+    catalog,
+    room,
+    batch,
+    events: completeFrontier(biome).events,
+    history: biome.history.events,
+  });
+  const rows = room.roomLifecycleTimeline.entries.flatMap((entry) => {
+    if (entry.kind !== 'action') return [];
+    // An unchanged rack has nothing to guide.
+    if (entry.action.reference.kind === 'interactKeepsakeRack' && room.keepsakeRack === undefined)
+      return [];
+    const key = roomActionKey(entry.action.reference);
+    if (typeof key !== 'string' || key.length === 0)
+      throw new Error(
+        `room guide action lacks a stable key: ${JSON.stringify(entry.action.reference)}`,
+      );
+    const phrase = phrases.rows.get(key);
+    if (phrase === undefined) throw new Error(`room guide action ${key} has no phrase`);
+    const owner = semanticAddressKey(entry.action.owner);
+    return [
+      guideRow(
+        catalog,
+        key,
+        phrase,
+        `${room.gameName} ${key}`,
+        transactionOwners.has(owner) ? owner : undefined,
+      ),
+    ];
+  });
+  if (phrases.exit !== undefined)
+    rows.push(
+      guideRow(catalog, ROOM_GUIDE_EXIT_KEY, phrases.exit, `${room.gameName} exit`, undefined),
     );
-    if (event?.kind !== 'conversionToGold') return undefined;
-    return executionRewardFromOffer(
-      event.source.offer,
-      event.source.producerLifecycleKey,
-      event.source.resolvedStoreKey,
-    );
-  };
-  return Object.freeze(
-    room.roomLifecycleTimeline.entries.flatMap((entry) => {
-      if (entry.kind !== 'action') return [];
-      // An unchanged rack has nothing to guide.
-      if (entry.action.reference.kind === 'interactKeepsakeRack' && room.keepsakeRack === undefined)
-        return [];
-      const owner = semanticAddressKey(entry.action.owner);
-      const transaction = transactionsByOwner.get(owner);
-      const convertedReward = timePiecedReward(entry.action.owner);
-      const key = roomActionKey(entry.action.reference);
-      if (typeof key !== 'string' || key.length === 0)
-        throw new Error(
-          `room guide action lacks a stable key: ${JSON.stringify(entry.action.reference)}`,
-        );
-      return [
-        Object.freeze({
-          key,
-          description: descriptionFor(
-            entry.action.reference,
-            room,
-            batch,
-            transaction,
-            convertedReward !== undefined,
-            convertedReward,
-          ),
-          ...(transaction === undefined ? {} : { transactionOwner: transaction.owner }),
-        }),
-      ];
-    }),
-  );
+  return Object.freeze(rows);
 }

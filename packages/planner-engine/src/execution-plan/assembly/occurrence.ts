@@ -79,7 +79,7 @@ export function executionOccurrence(
       ...(publishedLocalSlots === undefined ? {} : { localSlots: publishedLocalSlots }),
     }),
     timeline: assembleTimelineRelations(transactions, room, timelineFacts),
-    roomGuide: assembleExecutionRoomGuide(room, batch, biome, transactions, selected),
+    roomGuide: assembleExecutionRoomGuide(catalog, room, batch, biome, transactions, selected),
     ...(rerolls === undefined ? {} : { rerolls }),
     ...(rerollPoolAtEntry === undefined ? {} : { rerollPoolAtEntry }),
     doors: assembleExecutionDoors({

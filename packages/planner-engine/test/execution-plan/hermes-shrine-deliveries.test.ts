@@ -217,30 +217,23 @@ describe('surface-shrine-deliveries execution fixture', () => {
 
   it('publishes informational Shrine purchase and rush guide rows in timeline order', () => {
     const shrine = plan.occurrences.find((occurrence) => occurrence.id === oShrine.occurrenceId);
+    const kindOf = (row: { readonly key: string }) => (JSON.parse(row.key) as [string])[0];
     const rows = shrine?.roomGuide.filter(
       (row) =>
-        row.description.kind === 'purchaseHermesShrineOffer' ||
-        row.description.kind === 'rushHermesShrineOffer',
+        kindOf(row) === 'purchaseHermesShrineOffer' || kindOf(row) === 'rushHermesShrineOffer',
     );
-    expect(rows?.map((row) => row.description)).toEqual([
+    const healBig = { kind: 'reward', rewardType: 'HealBigDrop', name: 'Big Heal' } as const;
+    expect(rows?.map(({ verb, subject, qualifiers }) => ({ verb, subject, qualifiers }))).toEqual([
+      { verb: 'buy', subject: healBig, qualifiers: { slot: 1 } },
+      { verb: 'rush', subject: healBig, qualifiers: { slot: 1 } },
       {
-        kind: 'purchaseHermesShrineOffer',
-        generationKey: 'initial:first',
-        rewardType: 'HealBigDrop',
-      },
-      {
-        kind: 'rushHermesShrineOffer',
-        generationKey: 'initial:first',
-        rewardType: 'HealBigDrop',
-      },
-      {
-        kind: 'purchaseHermesShrineOffer',
-        generationKey: 'travelDealRefill',
-        rewardType: 'ArmorBoost',
+        verb: 'buy',
+        subject: { kind: 'reward', rewardType: 'ArmorBoost', name: 'Armor' },
+        qualifiers: { origin: { kind: 'travelDeal' } },
       },
     ]);
     expect(rows?.every((row) => row.transactionOwner === undefined)).toBe(true);
-    const kinds = shrine?.roomGuide.map((row) => row.description.kind) ?? [];
+    const kinds = shrine?.roomGuide.map(kindOf) ?? [];
     // The rushed pickup follows its rush row.
     expect(kinds.indexOf('rushHermesShrineOffer')).toBeLessThan(
       kinds.indexOf('interactAcquisitionEntry'),
@@ -250,7 +243,7 @@ describe('surface-shrine-deliveries execution fixture', () => {
     ).toBe(
       plan.occurrences
         .find((occurrence) => occurrence.id === nSideRoom.occurrenceId)
-        ?.roomGuide.filter((row) => row.description.kind === 'purchaseHermesShrineOffer').length,
+        ?.roomGuide.filter((row) => kindOf(row) === 'purchaseHermesShrineOffer').length,
     );
   });
 

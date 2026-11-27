@@ -91,9 +91,14 @@ describe('reroll publication', () => {
       },
     ]);
     expect(
-      sourcePlan.roomGuide.find((row) => row.key === JSON.stringify(['reroll', 'r1']))?.description
-        .kind,
-    ).toBe('reroll');
+      sourcePlan.roomGuide.find((row) => row.key === JSON.stringify(['reroll', 'r1'])),
+    ).toMatchObject({
+      verb: 'reroll',
+      qualifiers: {
+        place: { kind: 'door', index: 2 },
+        result: { kind: 'reward', rewardType: 'GiftDrop', name: 'Nectar' },
+      },
+    });
     const firstDraw = occurrence(project, 'golden-g-b2-e2', 1).state;
     expect(
       sourcePlan.doors.kind === 'batch'
@@ -464,17 +469,32 @@ describe('Well and Pool roll publication', () => {
         ],
       },
     ]);
-    const guide = roomPlan.roomGuide.map((row) => row.description);
-    expect(guide).toContainEqual({ kind: 'rerollStygianWell', rollKey: 'r1' });
-    expect(guide).toContainEqual({ kind: 'rerollPurgingPool', rollKey: 'r1' });
+    const guide = roomPlan.roomGuide.map(({ verb, subject, qualifiers }) => ({
+      verb,
+      subject,
+      qualifiers,
+    }));
+    expect(guide).toContainEqual({
+      verb: 'reroll',
+      subject: { kind: 'object', object: 'stygianWell', name: 'Well' },
+      qualifiers: { roll: 2 },
+    });
+    expect(guide).toContainEqual({
+      verb: 'reroll',
+      subject: { kind: 'object', object: 'purgingPool', name: 'Pool' },
+      qualifiers: { roll: 2 },
+    });
     expect(guide).toContainEqual(
-      expect.objectContaining({ kind: 'purchaseStygianWellOffer', generationKey: 'r1:healing' }),
+      expect.objectContaining({
+        verb: 'buy',
+        subject: expect.objectContaining({ kind: 'shopItem' }),
+        qualifiers: { slot: 1, roll: 2 },
+      }),
     );
     expect(guide).toContainEqual({
-      kind: 'sellPurgingPoolTrait',
-      slotKey: 'middle',
-      rollKey: 'r1',
-      traitKey: 'HeraCastBoon',
+      verb: 'sell',
+      subject: { kind: 'trait', traitKey: 'HeraCastBoon', name: 'Engagement Ring' },
+      qualifiers: { slot: 2, roll: 2 },
     });
     expect(decodeExecutionPlan(JSON.parse(encodeExecutionPlan(plan)))).toEqual(plan);
   });

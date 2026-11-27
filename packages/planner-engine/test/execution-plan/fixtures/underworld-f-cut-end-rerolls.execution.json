@@ -1,8 +1,8 @@
 {
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
-  "schemaVersion": 103,
-  "schemaRevision": 3,
+  "schemaVersion": 104,
+  "schemaRevision": 7,
   "projectId": "golden-fg",
   "routeKey": "Underworld",
   "startingLoadout": {
@@ -252,16 +252,21 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Boon",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress",
-              "source": "ApolloUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Boon",
+            "source": "ApolloUpgrade",
+            "name": "Apollo"
           },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-start\\\"]\",\"source\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "rerollPoolAtEntry": 3,
@@ -601,15 +606,16 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "MetaCurrencyDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "MetaProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b1-e1\\\"]\",\"self\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "rerollPoolAtEntry": 3,
@@ -776,27 +782,23 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Boon",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress",
-              "source": "ZeusUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Boon",
+            "source": "ZeusUpgrade",
+            "name": "Zeus"
           },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b2-e1\\\"]\",\"source\"]"
         },
         {
           "key": "[\"reroll\",\"r1\"]",
-          "description": {
-            "kind": "reroll",
-            "target": { "kind": "door", "exitKey": "exit2" },
-            "reward": {
-              "rewardType": "StackUpgrade",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress"
-            }
+          "verb": "reroll",
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "qualifiers": {
+            "place": { "kind": "door", "index": 2 },
+            "result": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }
           }
         }
       ],
@@ -1011,5 +1013,5 @@
       }
     }
   ],
-  "planFingerprint": "6c5223cd"
+  "planFingerprint": "74d4038e"
 }

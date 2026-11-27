@@ -1,4 +1,11 @@
+import { CHALLENGE_SWITCH_KINDS } from '../../catalog-schema';
 import type {
+  ExecutionGuideOrigin,
+  ExecutionGuidePlace,
+  ExecutionGuideQualifiers,
+  ExecutionGuideSubject,
+  ExecutionGuideVerb,
+  ExecutionRoomGuideRow,
   ExecutionAnomalyReplacement,
   ExecutionBiomeKey,
   ExecutionOccurrence,
@@ -15,14 +22,14 @@ import {
   integer,
   numberValue,
   object,
+  oneOf,
   stringArray,
-  stableJson,
   stringValue,
 } from './primitives';
 import type { ExecutionFieldsLayout } from '../model';
 import { runState } from './diagnostics';
 import { doors } from './doors';
-import { overview, requiredRewardDrop } from './overview';
+import { overview } from './overview';
 import { timeline } from './timeline';
 import { reward } from './rewards';
 
@@ -290,230 +297,221 @@ function rerolls(value: unknown, label: string): readonly ExecutionReroll[] {
   );
 }
 
-function roomGuideDescription(value: unknown, label: string) {
+const GUIDE_VERBS = [
+  'collect',
+  'buy',
+  'rush',
+  'sell',
+  'talkTo',
+  'use',
+  'unlock',
+  'reroll',
+  'choose',
+  'goldify',
+  'transform',
+] as const;
+const GUIDE_OBJECTS = [
+  'fountain',
+  'keepsakeRack',
+  'stygianWell',
+  'purgingPool',
+  'challengeSwitch',
+] as const;
+const GUIDE_ORIGINS = [
+  'trait',
+  'echo',
+  'artificer',
+  'seaStar',
+  'nemesisEvent',
+  'erisGift',
+  'challengeSwitch',
+  'heraclesBounty',
+  'hermesShrineDelivery',
+  'travelDeal',
+] as const;
+
+function guideSubject(value: unknown, label: string): ExecutionGuideSubject {
   const record = object(value, label);
   const kind = stringValue(record.kind, `${label}.kind`);
-  const optionalReward = () =>
-    record.reward === undefined ? undefined : reward(record.reward, `${label}.reward`);
+  const name = () => stringValue(record.name, `${label}.name`);
   switch (kind) {
-    case 'collectRequiredReward':
-      exact(record, ['kind', 'drop'], [], label);
-      return Object.freeze({ kind, drop: requiredRewardDrop(record.drop, `${label}.drop`) });
-    case 'completeFieldsCage': {
-      exact(record, ['kind', 'phaseKey'], ['reward'], label);
-      const parsedReward = optionalReward();
+    case 'reward':
+      exact(record, ['kind', 'rewardType', 'name'], ['source'], label);
       return Object.freeze({
         kind,
-        phaseKey: stringValue(record.phaseKey, `${label}.phaseKey`),
-        ...(parsedReward === undefined ? {} : { reward: parsedReward }),
-      });
-    }
-    case 'interactIncomingReward':
-    case 'interactLocalReward': {
-      exact(record, ['kind'], ['reward', 'conversion'], label);
-      const parsedReward = optionalReward();
-      if (record.conversion !== undefined && record.conversion !== 'timePiece')
-        fail(`${label}.conversion is unsupported`);
-      return Object.freeze({
-        kind,
-        ...(parsedReward === undefined ? {} : { reward: parsedReward }),
-        ...(record.conversion === undefined ? {} : { conversion: 'timePiece' as const }),
-      });
-    }
-    case 'chooseRewardWheel':
-      exact(record, ['kind', 'wheelKey'], [], label);
-      return Object.freeze({ kind, wheelKey: stringValue(record.wheelKey, `${label}.wheelKey`) });
-    case 'interactWheelReward': {
-      exact(record, ['kind', 'wheelKey'], ['reward', 'conversion'], label);
-      const parsedReward = optionalReward();
-      if (record.conversion !== undefined && record.conversion !== 'timePiece')
-        fail(`${label}.conversion is unsupported`);
-      return Object.freeze({
-        kind,
-        wheelKey: stringValue(record.wheelKey, `${label}.wheelKey`),
-        ...(parsedReward === undefined ? {} : { reward: parsedReward }),
-        ...(record.conversion === undefined ? {} : { conversion: 'timePiece' as const }),
-      });
-    }
-    case 'interactShopOffer': {
-      exact(record, ['kind', 'offerKey'], ['rewardType', 'conversion'], label);
-      const conversion =
-        record.conversion === undefined
-          ? undefined
-          : stringValue(record.conversion, `${label}.conversion`);
-      if (conversion !== undefined && conversion !== 'timePiece' && conversion !== 'anvilOfFates')
-        fail(`${label}.conversion is unsupported`);
-      return Object.freeze({
-        kind,
-        offerKey: stringValue(record.offerKey, `${label}.offerKey`),
-        ...(record.rewardType === undefined
-          ? {}
-          : { rewardType: stringValue(record.rewardType, `${label}.rewardType`) }),
-        ...(conversion === undefined
-          ? {}
-          : { conversion: conversion as 'timePiece' | 'anvilOfFates' }),
-      });
-    }
-    case 'purchaseStygianWellOffer': {
-      exact(record, ['kind', 'generationKey'], ['itemKey', 'effect', 'twistResultKey'], label);
-      const generationKey = stringValue(record.generationKey, `${label}.generationKey`);
-      if (
-        generationKey !== 'travelDealRefill' &&
-        !/^(initial|r[1-9][0-9]*):(healing|secondLeft|secondRight)$/.test(generationKey)
-      )
-        fail(`${label}.generationKey is unsupported`);
-      const effect =
-        record.effect === undefined ? undefined : stringValue(record.effect, `${label}.effect`);
-      if (
-        effect !== undefined &&
-        ![
-          'neutral',
-          'spark',
-          'yarn',
-          'hymn',
-          'discount',
-          'emptySlot',
-          'extended',
-          'twist',
-          'lastStand',
-        ].includes(effect)
-      )
-        fail(`${label}.effect is unsupported`);
-      return Object.freeze({
-        kind,
-        generationKey: generationKey as import('../model').ExecutionWellGenerationKey,
-        ...(record.itemKey === undefined
-          ? {}
-          : { itemKey: stringValue(record.itemKey, `${label}.itemKey`) }),
-        ...(effect === undefined
-          ? {}
-          : { effect: effect as import('../model').ExecutionWellEffect }),
-        ...(record.twistResultKey === undefined
-          ? {}
-          : { twistResultKey: stringValue(record.twistResultKey, `${label}.twistResultKey`) }),
-      });
-    }
-    case 'purchaseHermesShrineOffer':
-    case 'rushHermesShrineOffer': {
-      exact(record, ['kind', 'generationKey', 'rewardType'], [], label);
-      const generationKey = stringValue(record.generationKey, `${label}.generationKey`);
-      if (
-        ![
-          'initial:first',
-          'initial:secondLeft',
-          'initial:secondRight',
-          'travelDealRefill',
-        ].includes(generationKey)
-      )
-        fail(`${label}.generationKey is unsupported`);
-      return Object.freeze({
-        kind,
-        generationKey: generationKey as import('../model').ExecutionHermesShrineGenerationKey,
         rewardType: stringValue(record.rewardType, `${label}.rewardType`),
+        ...(record.source === undefined
+          ? {}
+          : { source: stringValue(record.source, `${label}.source`) }),
+        name: name(),
       });
-    }
-    case 'sellPurgingPoolTrait': {
-      exact(record, ['kind', 'slotKey', 'traitKey'], ['rollKey'], label);
-      const slotKey = stringValue(record.slotKey, `${label}.slotKey`);
-      if (slotKey !== 'left' && slotKey !== 'middle' && slotKey !== 'right')
-        fail(`${label}.slotKey is unsupported`);
+    case 'requiredDrop':
+      exact(record, ['kind', 'dropKey', 'name'], [], label);
       return Object.freeze({
         kind,
-        slotKey,
-        ...(record.rollKey === undefined ? {} : { rollKey: rollKey(record.rollKey, label) }),
+        dropKey: stringValue(record.dropKey, `${label}.dropKey`),
+        name: name(),
+      });
+    case 'shopItem':
+      exact(record, ['kind', 'itemKey', 'name'], [], label);
+      return Object.freeze({
+        kind,
+        itemKey: stringValue(record.itemKey, `${label}.itemKey`),
+        name: name(),
+      });
+    case 'trait':
+      exact(record, ['kind', 'traitKey', 'name'], [], label);
+      return Object.freeze({
+        kind,
         traitKey: stringValue(record.traitKey, `${label}.traitKey`),
+        name: name(),
       });
-    }
-    case 'rerollStygianWell':
-    case 'rerollPurgingPool':
-      exact(record, ['kind', 'rollKey'], [], label);
-      return Object.freeze({ kind, rollKey: rollKey(record.rollKey, label) });
-    case 'interactEncounter':
-    case 'interactGorgon':
-      exact(record, ['kind', 'phaseKey'], ['encounterKey'], label);
+    case 'npc':
+      exact(record, ['kind', 'npcKey', 'name'], [], label);
       return Object.freeze({
         kind,
-        phaseKey: stringValue(record.phaseKey, `${label}.phaseKey`),
-        ...(record.encounterKey === undefined
-          ? {}
-          : { encounterKey: stringValue(record.encounterKey, `${label}.encounterKey`) }),
+        npcKey: stringValue(record.npcKey, `${label}.npcKey`),
+        name: name(),
       });
-    case 'interactAcquisitionEntry': {
-      exact(record, ['kind'], ['reward', 'conversion'], label);
-      const parsedReward = optionalReward();
-      const conversion =
-        record.conversion === undefined
-          ? undefined
-          : stringValue(record.conversion, `${label}.conversion`);
-      if (conversion !== undefined && conversion !== 'timePiece' && conversion !== 'anvilOfFates')
-        fail(`${label}.conversion is unsupported`);
+    case 'object': {
+      exact(record, ['kind', 'object', 'name'], ['switchKind'], label);
+      const objectKey = oneOf<(typeof GUIDE_OBJECTS)[number]>(
+        record.object,
+        GUIDE_OBJECTS,
+        `${label}.object`,
+      );
+      if ((objectKey === 'challengeSwitch') !== (record.switchKind !== undefined))
+        fail(`${label}.switchKind names exactly a challenge switch's kind`);
       return Object.freeze({
         kind,
-        ...(parsedReward === undefined ? {} : { reward: parsedReward }),
-        ...(conversion === undefined
-          ? {}
-          : { conversion: conversion as 'timePiece' | 'anvilOfFates' }),
-      });
-    }
-    case 'useFountain':
-      exact(record, ['kind'], ['aromaticPhialTarget'], label);
-      return Object.freeze({
-        kind,
-        ...(record.aromaticPhialTarget === undefined
+        object: objectKey,
+        ...(record.switchKind === undefined
           ? {}
           : {
-              aromaticPhialTarget: stringValue(
-                record.aromaticPhialTarget,
-                `${label}.aromaticPhialTarget`,
+              switchKind: oneOf<import('../../catalog-schema').ChallengeSwitchKind>(
+                record.switchKind,
+                CHALLENGE_SWITCH_KINDS,
+                `${label}.switchKind`,
               ),
             }),
-      });
-    case 'interactKeepsakeRack':
-      exact(record, ['kind'], ['keepsakeKey'], label);
-      return Object.freeze({
-        kind,
-        ...(record.keepsakeKey === undefined
-          ? {}
-          : { keepsakeKey: stringValue(record.keepsakeKey, `${label}.keepsakeKey`) }),
-      });
-    case 'interactEris':
-      exact(record, ['kind'], [], label);
-      return Object.freeze({ kind });
-    case 'interactChallengeSwitch': {
-      exact(record, ['kind', 'outcome'], [], label);
-      const outcome = stringValue(record.outcome, `${label}.outcome`);
-      if (!['left', 'finished', 'hitless', 'failed'].includes(outcome))
-        fail(`${label}.outcome is unsupported`);
-      return Object.freeze({
-        kind,
-        outcome: outcome as 'left' | 'finished' | 'hitless' | 'failed',
+        name: name(),
       });
     }
-    case 'unlockExit':
-      exact(record, ['kind', 'exitKey'], [], label);
-      return Object.freeze({ kind, exitKey: stringValue(record.exitKey, `${label}.exitKey`) });
-    case 'reroll':
-      exact(record, ['kind', 'target', 'reward'], [], label);
-      return Object.freeze({
-        kind,
-        target: rerollTarget(record.target, `${label}.target`),
-        reward: reward(record.reward, `${label}.reward`),
-      });
-    case 'interactInfernalContractPedestal': {
-      exact(record, ['kind'], ['rewardType', 'conversion'], label);
-      if (record.conversion !== undefined && record.conversion !== 'timePiece')
-        fail(`${label}.conversion is unsupported`);
-      return Object.freeze({
-        kind,
-        ...(record.rewardType === undefined
-          ? {}
-          : { rewardType: stringValue(record.rewardType, `${label}.rewardType`) }),
-        ...(record.conversion === undefined ? {} : { conversion: 'timePiece' as const }),
-      });
-    }
+    case 'door':
+      if (record.additional !== undefined) {
+        exact(record, ['kind', 'additional'], [], label);
+        return Object.freeze({
+          kind,
+          additional: oneOf<'chaos' | 'zagreusContract'>(
+            record.additional,
+            ['chaos', 'zagreusContract'],
+            `${label}.additional`,
+          ),
+        });
+      }
+      exact(record, ['kind', 'index'], [], label);
+      return Object.freeze({ kind, index: integer(record.index, `${label}.index`, 1) });
     default:
       fail(`${label}.kind is unsupported`);
   }
+}
+
+function guideOrigin(value: unknown, label: string): ExecutionGuideOrigin {
+  const record = object(value, label);
+  const kind = oneOf<(typeof GUIDE_ORIGINS)[number]>(record.kind, GUIDE_ORIGINS, `${label}.kind`);
+  if (kind === 'trait') {
+    exact(record, ['kind', 'traitKey'], [], label);
+    return Object.freeze({ kind, traitKey: stringValue(record.traitKey, `${label}.traitKey`) });
+  }
+  if (kind === 'echo') {
+    exact(record, ['kind', 'effect'], [], label);
+    return Object.freeze({
+      kind,
+      effect: oneOf<'lastReward' | 'doubleShop'>(
+        record.effect,
+        ['lastReward', 'doubleShop'],
+        `${label}.effect`,
+      ),
+    });
+  }
+  exact(record, ['kind'], [], label);
+  return Object.freeze({ kind });
+}
+
+function guidePlace(value: unknown, label: string): ExecutionGuidePlace {
+  const record = object(value, label);
+  const kind = stringValue(record.kind, `${label}.kind`);
+  switch (kind) {
+    case 'cage':
+    case 'optional':
+    case 'door':
+      exact(record, ['kind', 'index'], [], label);
+      return Object.freeze({ kind, index: integer(record.index, `${label}.index`, 1) });
+    case 'wheel':
+      exact(record, ['kind', 'wheelKey'], [], label);
+      return Object.freeze({ kind, wheelKey: stringValue(record.wheelKey, `${label}.wheelKey`) });
+    case 'wheelOffer':
+      exact(record, ['kind', 'wheelKey', 'offerKey'], [], label);
+      return Object.freeze({
+        kind,
+        wheelKey: stringValue(record.wheelKey, `${label}.wheelKey`),
+        offerKey: stringValue(record.offerKey, `${label}.offerKey`),
+      });
+    case 'doorCage':
+      exact(record, ['kind', 'door', 'cage'], [], label);
+      return Object.freeze({
+        kind,
+        door: integer(record.door, `${label}.door`, 1),
+        cage: integer(record.cage, `${label}.cage`, 1),
+      });
+    default:
+      fail(`${label}.kind is unsupported`);
+  }
+}
+
+function guideQualifiers(value: unknown, label: string): ExecutionGuideQualifiers {
+  const record = object(value, label);
+  exact(
+    record,
+    [],
+    [
+      'slot',
+      'roll',
+      'outcome',
+      'origin',
+      'place',
+      'devotionRole',
+      'quality',
+      'hiddenGod',
+      'phialTrait',
+      'keepsakeKey',
+      'result',
+    ],
+    label,
+  );
+  const optional = <T>(key: string, parse: (value: unknown, label: string) => T) =>
+    record[key] === undefined ? {} : { [key]: parse(record[key], `${label}.${key}`) };
+  return Object.freeze({
+    ...optional('slot', (value, path) => integer(value, path, 1)),
+    ...optional('roll', (value, path) => integer(value, path, 2)),
+    ...optional('outcome', (value, path) =>
+      oneOf<'left' | 'finished' | 'hitless' | 'failed'>(
+        value,
+        ['left', 'finished', 'hitless', 'failed'],
+        path,
+      ),
+    ),
+    ...optional('origin', guideOrigin),
+    ...optional('place', guidePlace),
+    ...optional('devotionRole', (value, path) =>
+      oneOf<'chosen' | 'spurned'>(value, ['chosen', 'spurned'], path),
+    ),
+    ...optional('quality', (value, path) => oneOf<'boosted'>(value, ['boosted'], path)),
+    ...optional('hiddenGod', stringValue),
+    ...optional('phialTrait', stringValue),
+    ...optional('keepsakeKey', stringValue),
+    ...optional('result', guideSubject),
+  }) as ExecutionGuideQualifiers;
 }
 
 function roomGuide(value: unknown, timelineValue: ExecutionOccurrence['timeline'], label: string) {
@@ -523,10 +521,10 @@ function roomGuide(value: unknown, timelineValue: ExecutionOccurrence['timeline'
     timelineValue.transactions.map((transaction) => transaction.owner),
   );
   return Object.freeze(
-    rows.map((value, index) => {
+    rows.map((value, index): ExecutionRoomGuideRow => {
       const rowLabel = `${label}[${index}]`;
       const record = object(value, rowLabel);
-      exact(record, ['key', 'description'], ['transactionOwner'], rowLabel);
+      exact(record, ['key', 'verb', 'subject', 'qualifiers'], ['transactionOwner'], rowLabel);
       const key = stringValue(record.key, `${rowLabel}.key`, MAX_OWNER_STRING);
       if (keys.has(key)) fail(`${label} has duplicate action key`);
       keys.add(key);
@@ -536,16 +534,11 @@ function roomGuide(value: unknown, timelineValue: ExecutionOccurrence['timeline'
           : stringValue(record.transactionOwner, `${rowLabel}.transactionOwner`, MAX_OWNER_STRING);
       if (transactionOwner !== undefined && !transactionOwners.has(transactionOwner))
         fail(`${rowLabel}.transactionOwner must name one occurrence transaction`);
-      const description = roomGuideDescription(record.description, `${rowLabel}.description`);
-      if (
-        (description.kind === 'purchaseHermesShrineOffer' ||
-          description.kind === 'rushHermesShrineOffer') &&
-        transactionOwner !== undefined
-      )
-        fail(`${rowLabel}.transactionOwner is not published for Shrine purchases or rushes`);
       return Object.freeze({
         key,
-        description,
+        verb: oneOf<ExecutionGuideVerb>(record.verb, GUIDE_VERBS, `${rowLabel}.verb`),
+        subject: guideSubject(record.subject, `${rowLabel}.subject`),
+        qualifiers: guideQualifiers(record.qualifiers, `${rowLabel}.qualifiers`),
         ...(transactionOwner === undefined ? {} : { transactionOwner }),
       });
     }),
@@ -668,11 +661,11 @@ export function occurrence(value: unknown, index: number): ExecutionOccurrence {
   const parsedRoomGuide = roomGuide(record.roomGuide, parsedTimeline, `${label}.roomGuide`);
   for (const [rowIndex, row] of parsedRoomGuide.entries())
     if (
-      row.description.kind === 'collectRequiredReward' &&
-      stableJson(row.description.drop) !== stableJson(parsedOverview.requiredReward)
+      row.subject.kind === 'requiredDrop' &&
+      row.subject.dropKey !== parsedOverview.requiredReward?.consumableKey
     )
       fail(
-        `${label}.roomGuide[${rowIndex}].description.drop must be the overview's required reward`,
+        `${label}.roomGuide[${rowIndex}].subject.dropKey must be the overview's required reward`,
       );
   const parsed = Object.freeze({
     ...(suppressedNpcShopping === undefined
@@ -724,11 +717,4 @@ export function occurrence(value: unknown, index: number): ExecutionOccurrence {
   validateRerollTargets(parsed, label);
   validateRewardWheelProduct(parsed, label);
   return parsed;
-}
-
-/** A Well or Pool reroll's id. */
-function rollKey(value: unknown, label: string): string {
-  const key = stringValue(value, `${label}.rollKey`);
-  if (!/^r[1-9][0-9]*$/.test(key)) fail(`${label}.rollKey must be a reroll id`);
-  return key;
 }

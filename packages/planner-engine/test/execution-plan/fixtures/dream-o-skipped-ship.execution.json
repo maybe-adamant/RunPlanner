@@ -1,8 +1,8 @@
 {
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
-  "schemaVersion": 103,
-  "schemaRevision": 3,
+  "schemaVersion": 104,
+  "schemaRevision": 7,
   "projectId": "dream-o-skipped-ship",
   "routeKey": "Dream",
   "startingLoadout": {
@@ -311,16 +311,21 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Boon",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress",
-              "source": "ApolloUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Boon",
+            "source": "ApolloUpgrade",
+            "name": "Apollo"
           },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"O\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"O\\\",\\\"O:start\\\"]\",\"source\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -647,21 +652,23 @@
       "roomGuide": [
         {
           "key": "[\"chooseRewardWheel\",\"wheel1\"]",
-          "description": { "kind": "chooseRewardWheel", "wheelKey": "wheel1" },
+          "verb": "choose",
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheel\",\"Dream\",\"O\",\"dream-o-first-ship\",\"wheel1\"]"
         },
         {
           "key": "[\"interactWheelReward\",\"wheel1\"]",
-          "description": {
-            "kind": "interactWheelReward",
-            "wheelKey": "wheel1",
-            "reward": {
-              "rewardType": "MetaCurrencyDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "MetaProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheelOffer\",\"Dream\",\"O\",\"dream-o-first-ship\",\"wheel1\",\"offer1\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -822,21 +829,23 @@
       "roomGuide": [
         {
           "key": "[\"chooseRewardWheel\",\"wheel1\"]",
-          "description": { "kind": "chooseRewardWheel", "wheelKey": "wheel1" },
+          "verb": "choose",
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheel\",\"Dream\",\"O\",\"dream-o-second-ship\",\"wheel1\"]"
         },
         {
           "key": "[\"interactWheelReward\",\"wheel1\"]",
-          "description": {
-            "kind": "interactWheelReward",
-            "wheelKey": "wheel1",
-            "reward": {
-              "rewardType": "MaxHealthDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheelOffer\",\"Dream\",\"O\",\"dream-o-second-ship\",\"wheel1\",\"offer1\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -1000,16 +1009,21 @@
       "roomGuide": [
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
-          "description": {
-            "kind": "interactIncomingReward",
-            "reward": {
-              "rewardType": "Boon",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "RunProgress",
-              "source": "AresUpgrade"
-            }
+          "verb": "collect",
+          "subject": {
+            "kind": "reward",
+            "rewardType": "Boon",
+            "source": "AresUpgrade",
+            "name": "Ares"
           },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"O\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"O\\\",\\\"dream-o-miniboss\\\"]\",\"source\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -1139,7 +1153,14 @@
         ]
       },
       "timeline": { "transactions": [], "dependencies": [], "obligations": [] },
-      "roomGuide": [],
+      "roomGuide": [
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "additional": "zagreusContract" },
+          "qualifiers": {}
+        }
+      ],
       "doors": {
         "owner": "[\"exitDecision\",\"Dream\",\"O\",{\"kind\":\"occurrence\",\"occurrenceId\":\"dream-o-shop\"}]",
         "kind": "batch",
@@ -1226,14 +1247,9 @@
       "roomGuide": [
         {
           "key": "[\"collectRequiredReward\"]",
-          "description": {
-            "kind": "collectRequiredReward",
-            "drop": {
-              "consumableKey": "GemPointsBigDrop",
-              "resourceKey": "GemPoints",
-              "amount": 50
-            }
-          }
+          "verb": "collect",
+          "subject": { "kind": "requiredDrop", "dropKey": "GemPointsBigDrop", "name": "Gemstones" },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -1374,21 +1390,23 @@
       "roomGuide": [
         {
           "key": "[\"chooseRewardWheel\",\"wheel1\"]",
-          "description": { "kind": "chooseRewardWheel", "wheelKey": "wheel1" },
+          "verb": "choose",
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheel\",\"Dream\",\"O\",\"dream-o-return-ship\",\"wheel1\"]"
         },
         {
           "key": "[\"interactWheelReward\",\"wheel1\"]",
-          "description": {
-            "kind": "interactWheelReward",
-            "wheelKey": "wheel1",
-            "reward": {
-              "rewardType": "MetaCurrencyDrop",
-              "producerLifecycleKey": "RoomReward",
-              "resolvedStoreKey": "MetaProgress"
-            }
-          },
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
+          "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheelOffer\",\"Dream\",\"O\",\"dream-o-return-ship\",\"wheel1\",\"offer1\"]"
+        },
+        {
+          "key": "[\"chooseExit\"]",
+          "verb": "choose",
+          "subject": { "kind": "door", "index": 1 },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -1572,14 +1590,13 @@
       "roomGuide": [
         {
           "key": "[\"collectRequiredReward\"]",
-          "description": {
-            "kind": "collectRequiredReward",
-            "drop": {
-              "consumableKey": "DreamPointsDrop",
-              "resourceKey": "DreamPoints",
-              "amount": 1
-            }
-          }
+          "verb": "collect",
+          "subject": {
+            "kind": "requiredDrop",
+            "dropKey": "DreamPointsDrop",
+            "name": "Shiny Stars"
+          },
+          "qualifiers": {}
         }
       ],
       "doors": {
@@ -1610,5 +1627,5 @@
       }
     }
   ],
-  "planFingerprint": "42e52e7d"
+  "planFingerprint": "604430b3"
 }

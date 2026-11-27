@@ -285,8 +285,14 @@ it('exports the selected Zagreus Contract return and acquired Preboss Contract i
   expect(
     published.occurrences
       .find((room) => room.id === contract)
-      ?.roomGuide.map((row) => row.description),
-  ).toEqual([{ kind: 'collectRequiredReward', drop: gems }]);
+      ?.roomGuide.filter((row) => row.verb !== 'choose')
+      .map(({ verb, subject }) => ({ verb, subject })),
+  ).toEqual([
+    {
+      verb: 'collect',
+      subject: { kind: 'requiredDrop', dropKey: gems.consumableKey, name: 'Gemstones' },
+    },
+  ]);
   expect(published.occurrences.find((room) => room.id === returned)).toMatchObject({
     gameName: 'G_MiniBoss03',
   });

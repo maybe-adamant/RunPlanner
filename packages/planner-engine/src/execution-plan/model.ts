@@ -1126,100 +1126,102 @@ export interface ExecutionTimeline {
   readonly obligations: readonly ExecutionTimelineObligation[];
 }
 
+/** What the player does in one guide row; the module words it. */
+export type ExecutionGuideVerb =
+  | 'collect'
+  | 'buy'
+  | 'rush'
+  | 'sell'
+  | 'talkTo'
+  | 'use'
+  | 'unlock'
+  | 'reroll'
+  | 'choose'
+  | 'goldify'
+  | 'transform';
+
 /**
- * Minimal resolved operands for one authored room action. The game module owns
- * wording and native display-name lookup; this protocol product deliberately
- * carries no editor labels or authored reference structure.
+ * What a guide row acts on, by stable key. A subject the catalog names also
+ * carries its short name, the catalog's short label or else its label; the
+ * module decides what to render.
  */
-export type ExecutionRoomGuideDescription =
-  | { readonly kind: 'collectRequiredReward'; readonly drop: ExecutionRequiredRewardDrop }
+export type ExecutionGuideSubject =
+  /** A reward; a boon or Trial names its god as `source`, and `name` is the god's. */
   | {
-      readonly kind: 'completeFieldsCage';
-      readonly phaseKey: string;
-      readonly reward?: ExecutionReward;
-    }
-  | {
-      readonly kind: 'interactIncomingReward';
-      readonly reward?: ExecutionReward;
-      readonly conversion?: 'timePiece';
-    }
-  | {
-      readonly kind: 'interactLocalReward';
-      readonly reward?: ExecutionReward;
-      readonly conversion?: 'timePiece';
-    }
-  | { readonly kind: 'chooseRewardWheel'; readonly wheelKey: string }
-  | {
-      readonly kind: 'interactWheelReward';
-      readonly wheelKey: string;
-      readonly reward?: ExecutionReward;
-      readonly conversion?: 'timePiece';
-    }
-  | {
-      readonly kind: 'interactShopOffer';
-      readonly offerKey: string;
-      readonly rewardType?: string;
-      readonly conversion?: 'timePiece' | 'anvilOfFates';
-    }
-  | {
-      readonly kind: 'interactInfernalContractPedestal';
-      readonly rewardType?: string;
-      readonly conversion?: 'timePiece';
-    }
-  | {
-      readonly kind: 'purchaseStygianWellOffer';
-      readonly generationKey: ExecutionWellGenerationKey;
-      readonly itemKey?: string;
-      readonly effect?: ExecutionWellEffect;
-      readonly twistResultKey?: string;
-    }
-  | {
-      /** Informational: Shrine purchases and rushes have no Timeline transaction. */
-      readonly kind: 'purchaseHermesShrineOffer' | 'rushHermesShrineOffer';
-      readonly generationKey: ExecutionHermesShrineGenerationKey;
+      readonly kind: 'reward';
       readonly rewardType: string;
+      readonly source?: string;
+      readonly name: string;
     }
+  | { readonly kind: 'requiredDrop'; readonly dropKey: string; readonly name: string }
+  | { readonly kind: 'shopItem'; readonly itemKey: string; readonly name: string }
+  | { readonly kind: 'trait'; readonly traitKey: string; readonly name: string }
+  | { readonly kind: 'npc'; readonly npcKey: string; readonly name: string }
   | {
-      readonly kind: 'sellPurgingPoolTrait';
-      readonly slotKey: 'left' | 'middle' | 'right';
-      /** The sold list's reroll id; absent is the initial list. */
-      readonly rollKey?: string;
-      readonly traitKey: string;
+      readonly kind: 'object';
+      readonly object:
+        'fountain' | 'keepsakeRack' | 'stygianWell' | 'purgingPool' | 'challengeSwitch';
+      readonly switchKind?: import('../catalog-schema').ChallengeSwitchKind;
+      readonly name: string;
     }
-  | { readonly kind: 'rerollStygianWell'; readonly rollKey: string }
-  | { readonly kind: 'rerollPurgingPool'; readonly rollKey: string }
+  /** A door of the room by its one-based index, or an additional continuation. */
+  | { readonly kind: 'door'; readonly index: number }
+  | { readonly kind: 'door'; readonly additional: 'chaos' | 'zagreusContract' };
+
+/** Where a made pickup comes from. */
+export type ExecutionGuideOrigin =
+  | { readonly kind: 'trait'; readonly traitKey: string }
+  | { readonly kind: 'echo'; readonly effect: 'lastReward' | 'doubleShop' }
   | {
-      readonly kind: 'interactEncounter';
-      readonly phaseKey: string;
-      readonly encounterKey?: string;
-    }
-  | { readonly kind: 'interactGorgon'; readonly phaseKey: string; readonly encounterKey?: string }
-  | {
-      readonly kind: 'interactAcquisitionEntry';
-      readonly reward?: ExecutionReward;
-      readonly conversion?: 'timePiece' | 'anvilOfFates';
-    }
-  | { readonly kind: 'useFountain'; readonly aromaticPhialTarget?: string }
-  | { readonly kind: 'interactKeepsakeRack'; readonly keepsakeKey?: string }
-  | { readonly kind: 'interactEris' }
-  | {
-      readonly kind: 'interactChallengeSwitch';
-      /** How the fight the press starts ends; `left` claims nothing. */
-      readonly outcome: 'left' | 'finished' | 'hitless' | 'failed';
-    }
-  /** Pressing a locked door: its fight, then the door opens. */
-  | { readonly kind: 'unlockExit'; readonly exitKey: string }
-  | {
-      readonly kind: 'reroll';
-      readonly target: ExecutionRerollTarget;
-      readonly reward: ExecutionReward;
+      readonly kind:
+        | 'artificer'
+        | 'seaStar'
+        | 'nemesisEvent'
+        | 'erisGift'
+        | 'challengeSwitch'
+        | 'heraclesBounty'
+        | 'hermesShrineDelivery'
+        | 'travelDeal';
     };
 
-/** One display-ordered authored action, optionally joined to its exact transaction. */
+/** Where in the room a guide row's subject stands. */
+export type ExecutionGuidePlace =
+  | { readonly kind: 'cage' | 'optional'; readonly index: number }
+  | { readonly kind: 'wheel'; readonly wheelKey: string }
+  | { readonly kind: 'wheelOffer'; readonly wheelKey: string; readonly offerKey: string }
+  | { readonly kind: 'door'; readonly index: number }
+  | { readonly kind: 'doorCage'; readonly door: number; readonly cage: number };
+
+/** Every detail the planner knows beside a row's verb and subject. */
+export interface ExecutionGuideQualifiers {
+  /** The one-based inventory slot bought or sold from. */
+  readonly slot?: number;
+  /** The Well or Pool list, from 2 for the first reroll's. */
+  readonly roll?: number;
+  /** How a challenge switch's fight ends; `left` claims nothing. */
+  readonly outcome?: 'left' | 'finished' | 'hitless' | 'failed';
+  readonly origin?: ExecutionGuideOrigin;
+  readonly place?: ExecutionGuidePlace;
+  readonly devotionRole?: 'chosen' | 'spurned';
+  readonly quality?: 'boosted';
+  /** The god a Mystery Boon hides, by reward type. */
+  readonly hiddenGod?: string;
+  readonly phialTrait?: string;
+  readonly keepsakeKey?: string;
+  /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
+  readonly result?: ExecutionGuideSubject;
+}
+
+/**
+ * One display-ordered room action, or the room's door choice last, told as a
+ * verb, its subject and qualifiers; optionally joined to its exact transaction.
+ */
 export interface ExecutionRoomGuideRow {
-  /** Stable opaque Room Action key; this is not presentation text. */
+  /** Stable opaque key; this is not presentation text. */
   readonly key: string;
-  readonly description: ExecutionRoomGuideDescription;
+  readonly verb: ExecutionGuideVerb;
+  readonly subject: ExecutionGuideSubject;
+  readonly qualifiers: ExecutionGuideQualifiers;
   /** Present only when this action owner's exact occurrence transaction exists. */
   readonly transactionOwner?: string;
 }

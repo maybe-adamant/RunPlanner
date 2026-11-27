@@ -139,7 +139,7 @@ Settled 2026-11-27:
 | 1 Inventory | done  | Table above, confirmed by the owner 2026-11-27                                                  |
 | 2 Catalog   | done  | Short labels seeded from Lua; NPCs, room objects, switch kind names                             |
 | 3 Engine    | done  | `roomActionPhrasesForProjectEvaluationAssembly`, `hubActionPhrasesForProjectEvaluationAssembly` |
-| 4 Plan wire |       |                                                                                                 |
+| 4 Plan wire | done  | Schema 104.7; game-module compatibility red until step 7                                        |
 | 5 Review    |       |                                                                                                 |
 | 6 Planner   |       |                                                                                                 |
 | 7 Game      |       |                                                                                                 |
