@@ -154,6 +154,52 @@ export interface RoomActionPhrases {
 
 const frozen = <const T extends object>(value: T): T => Object.freeze(value);
 
+/**
+ * The verb a room action row performs on its subject as it stands; a Time
+ * Piece or Artificer disposition replaces a take's verb with goldify or
+ * transform.
+ */
+export function roomActionVerb(reference: RoomActionReference): ActionVerb {
+  switch (reference.kind) {
+    case 'collectRequiredReward':
+    case 'interactIncomingReward':
+    case 'interactLocalReward':
+    case 'interactWheelReward':
+    case 'interactInfernalContractPedestal':
+      return 'collect';
+    case 'interactAcquisitionEntry':
+      // A Travel Deal refill is bought, not picked up.
+      return reference.siteKey === 'roomExit' && reference.entryKey === TRAVEL_DEAL_REFILL_ENTRY_KEY
+        ? 'buy'
+        : 'collect';
+    case 'interactShopOffer':
+    case 'purchaseStygianWellOffer':
+    case 'purchaseHermesShrineOffer':
+      return 'buy';
+    case 'rushHermesShrineOffer':
+      return 'rush';
+    case 'sellPurgingPoolTrait':
+      return 'sell';
+    case 'reroll':
+    case 'rerollStygianWell':
+    case 'rerollPurgingPool':
+      return 'reroll';
+    case 'chooseRewardWheel':
+      return 'choose';
+    case 'interactEncounter':
+    case 'interactGorgon':
+    case 'interactEris':
+      return 'talkTo';
+    case 'completeFieldsCage':
+    case 'unlockExit':
+      return 'unlock';
+    case 'useFountain':
+    case 'interactKeepsakeRack':
+    case 'interactChallengeSwitch':
+      return 'use';
+  }
+}
+
 function phrase(
   verb: ActionVerb,
   subject: ActionSubject | undefined,
@@ -309,7 +355,6 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
    */
   const acquire = (
     row: RoomActionRow,
-    verb: 'collect' | 'buy',
     authored:
       | {
           readonly offer: ResolvedRewardOffer;
@@ -321,6 +366,7 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
       | undefined,
     qualifiers: ActionQualifiers = {},
   ): ActionPhrase => {
+    const verb = roomActionVerb(row.reference);
     const { source, role } = rowSource(row);
     const reached = acquisitionEvents(source, role);
     const offer = reached[0]?.source.offer ?? authored?.offer;
@@ -405,19 +451,24 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
     const targetKey = JSON.stringify(target);
     const seen = shownBefore.get(targetKey) ?? first;
     if (press?.result !== undefined) shownBefore.set(targetKey, press.result);
-    return phrase('reroll', seen === undefined ? undefined : resultSubject(catalog, seen), {
-      ...(place === undefined ? {} : { place }),
-      ...(press?.result === undefined ? {} : { result: resultSubject(catalog, press.result) }),
-    });
+    return phrase(
+      roomActionVerb(reference),
+      seen === undefined ? undefined : resultSubject(catalog, seen),
+      {
+        ...(place === undefined ? {} : { place }),
+        ...(press?.result === undefined ? {} : { result: resultSubject(catalog, press.result) }),
+      },
+    );
   };
 
   const order = room.roomActions.order;
   const rowPhrase = (row: RoomActionRow): ActionPhrase => {
     const reference = row.reference;
+    const verb = roomActionVerb(reference);
     switch (reference.kind) {
       case 'collectRequiredReward':
         return phrase(
-          'collect',
+          verb,
           room.requiredReward === undefined
             ? undefined
             : frozen({ kind: 'requiredDrop', dropKey: room.requiredReward.consumableKey }),
@@ -436,15 +487,15 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
           index === undefined ? {} : { place: frozen({ kind: 'cage' as const, index }) };
         if (reward === undefined)
           return phrase(
-            'unlock',
+            verb,
             index === undefined ? undefined : frozen({ kind: 'cage', index }),
             place,
           );
         const shown = rewardSubject(catalog, reward.offer);
-        return phrase('unlock', shown.subject, { ...shown.qualifiers, ...place });
+        return phrase(verb, shown.subject, { ...shown.qualifiers, ...place });
       }
       case 'interactIncomingReward':
-        return acquire(row, 'collect', room.incomingReward);
+        return acquire(row, room.incomingReward);
       case 'interactLocalReward': {
         const cage = reference.groupKey === 'cages';
         const index = cage
@@ -456,7 +507,6 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
         );
         return acquire(
           row,
-          'collect',
           reward,
           index === undefined
             ? {}
@@ -468,14 +518,13 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
           ?.find((wheel) => wheel.wheelKey === reference.wheelKey)
           ?.offers.find((offer) => offer.picked);
         const place = { place: frozen({ kind: 'wheel' as const, wheelKey: reference.wheelKey }) };
-        if (picked === undefined) return phrase('choose', undefined, place);
+        if (picked === undefined) return phrase(verb, undefined, place);
         const shown = rewardSubject(catalog, picked.offer);
-        return phrase('choose', shown.subject, { ...shown.qualifiers, ...place });
+        return phrase(verb, shown.subject, { ...shown.qualifiers, ...place });
       }
       case 'interactWheelReward':
         return acquire(
           row,
-          'collect',
           room.rewardWheels
             ?.find((wheel) => wheel.wheelKey === reference.wheelKey)
             ?.offers.find((offer) => offer.picked),
@@ -497,20 +546,20 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
             : profile?.groups.values
                 .flatMap((group) => group.options.values)
                 .find((candidate) => candidate.key === offer.optionKey);
-        return acquire(row, 'buy', offer, {
+        return acquire(row, offer, {
           ...(slotIndex < 0 ? {} : { slot: slotIndex + 1 }),
           ...(option?.boonRarityOverride === undefined ? {} : { quality: 'boosted' as const }),
         });
       }
       case 'interactInfernalContractPedestal':
-        return acquire(row, 'collect', room.infernalContractPedestal);
+        return acquire(row, room.infernalContractPedestal);
       case 'purchaseStygianWellOffer': {
         const itemKey = stygianWellGenerationItemKey(room, reference.generationKey);
         const twist = stygianWellGenerationTwistResultKey(room, reference.generationKey);
         const stocked = stygianWellGenerationSlot(room, reference.generationKey);
         const slot = stocked === undefined ? -1 : STYGIAN_WELL_SLOT_KEYS.indexOf(stocked.slotKey);
         return phrase(
-          'buy',
+          verb,
           itemKey === null || itemKey === undefined
             ? undefined
             : frozen({ kind: 'shopItem', itemKey }),
@@ -535,7 +584,6 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
           slotKey === undefined
             ? room.hermesShrine?.travelDealRefill?.offer
             : room.hermesShrine?.offerBySlot[slotKey];
-        const verb = reference.kind === 'rushHermesShrineOffer' ? 'rush' : 'buy';
         const qualifiers: ActionQualifiers =
           slotKey === undefined
             ? { origin: frozen({ kind: 'travelDeal' }) }
@@ -552,7 +600,7 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
             ? -1
             : purgingPoolRerolls(order).findIndex((reroll) => reroll.rerollId === rollKey);
         return phrase(
-          'sell',
+          verb,
           traitKey === null || traitKey === undefined
             ? undefined
             : frozen({ kind: 'trait', traitKey }),
@@ -569,7 +617,7 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
           (reroll) => reroll.rerollId === reference.rerollId,
         );
         return phrase(
-          'reroll',
+          verb,
           frozen({ kind: 'object', object: well ? 'stygianWell' : 'purgingPool' }),
           index < 0 ? {} : { roll: index + 2 },
         );
@@ -579,29 +627,20 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
         const definition =
           encounterKey === undefined ? undefined : catalog.encounterDefinitions.byKey[encounterKey];
         const npcKey = definition === undefined ? undefined : encounterNpcKey(definition);
-        return phrase(
-          'talkTo',
-          npcKey === undefined ? undefined : frozen({ kind: 'npc', npcKey }),
-          {},
-        );
+        return phrase(verb, npcKey === undefined ? undefined : frozen({ kind: 'npc', npcKey }), {});
       }
       case 'interactGorgon':
-        return phrase('talkTo', frozen({ kind: 'npc', npcKey: 'Athena' }), {});
+        return phrase(verb, frozen({ kind: 'npc', npcKey: 'Athena' }), {});
       case 'interactEris':
-        return phrase('talkTo', frozen({ kind: 'npc', npcKey: 'Eris' }), {});
+        return phrase(verb, frozen({ kind: 'npc', npcKey: 'Eris' }), {});
       case 'interactAcquisitionEntry': {
         const entry = room.acquisitionSites[reference.siteKey]?.entries[reference.entryKey];
         const from = origin(row.sourceFamily);
-        // A Travel Deal refill is bought, not picked up.
-        const verb =
-          reference.siteKey === 'roomExit' && reference.entryKey === TRAVEL_DEAL_REFILL_ENTRY_KEY
-            ? 'buy'
-            : 'collect';
-        return acquire(row, verb, entry, from === undefined ? {} : { origin: from });
+        return acquire(row, entry, from === undefined ? {} : { origin: from });
       }
       case 'useFountain':
         return phrase(
-          'use',
+          verb,
           frozen({ kind: 'object', object: 'fountain' }),
           room.fountainRarityResult === undefined
             ? {}
@@ -609,7 +648,7 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
         );
       case 'interactKeepsakeRack':
         return phrase(
-          'use',
+          verb,
           frozen({ kind: 'object', object: 'keepsakeRack' }),
           room.keepsakeRack === undefined ? {} : { keepsakeKey: room.keepsakeRack.keepsakeKey },
         );
@@ -620,7 +659,7 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
             ? undefined
             : catalog.challengeSwitches.variants.byKey[observed.variantKey]?.switchKind;
         return phrase(
-          'use',
+          verb,
           frozen({
             kind: 'object',
             object: 'challengeSwitch',
@@ -633,11 +672,7 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
       }
       case 'unlockExit': {
         const index = exitDoor(batch, reference.exitKey);
-        return phrase(
-          'unlock',
-          index === undefined ? undefined : frozen({ kind: 'door', index }),
-          {},
-        );
+        return phrase(verb, index === undefined ? undefined : frozen({ kind: 'door', index }), {});
       }
       case 'reroll':
         return rerollPhrase(reference);

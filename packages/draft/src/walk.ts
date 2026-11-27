@@ -298,7 +298,7 @@ function firstTraitDropPlacement(
         continue;
       const key = roomActionKey(item.reference);
       if (placed.has(key)) continue;
-      const verb = item.verbs.find((candidate) => candidate.verb === 'pickUp');
+      const verb = item.verbs.find((candidate) => candidate.verb === 'collect');
       if (verb === undefined || verb.standing === true) continue;
       // A move means the pickup already stands later in the order.
       const first = verb.commands?.[0];

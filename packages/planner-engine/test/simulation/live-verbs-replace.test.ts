@@ -105,7 +105,7 @@ function fieldsWithAshes(): ProjectEvaluationAssembly {
         item.kind === 'pickup' && roomActionKey(item.reference) === roomActionKey(fieldsAshes),
     )
     .flatMap((item) => item.verbs)
-    .find((verb) => verb.verb === 'pickUp')!;
+    .find((verb) => verb.verb === 'collect')!;
   return commit(before, pickUp.commands!);
 }
 
@@ -128,7 +128,7 @@ function placeReplacement(assembly: ProjectEvaluationAssembly) {
       item.reference.kind === 'interactAcquisitionEntry' &&
       parseArtificerReplacementEntryKey(item.reference.entryKey) !== undefined,
   )!;
-  const verb = pickup.verbs.find((candidate) => candidate.verb === 'pickUp')!;
+  const verb = pickup.verbs.find((candidate) => candidate.verb === 'collect')!;
   return { reference: pickup.reference, placed: commit(assembly, verb.commands!) };
 }
 
@@ -138,7 +138,7 @@ describe('replacing a row’s verb in place', () => {
     const order = keys(before.project, fieldsRoom);
     const verbs = rowVerbs(before, fieldsRoom, fieldsAshes);
     expect(verbs.map((verb) => [verb.verb, verb.standing ?? false])).toEqual([
-      ['pickUp', true],
+      ['collect', true],
       ['goldify', false],
       ['transform', false],
     ]);
@@ -158,11 +158,11 @@ describe('replacing a row’s verb in place', () => {
     // Back the same way: the goldified row offers taking it as is.
     const back = rowVerbs(goldified.assembly, fieldsRoom, fieldsAshes);
     expect(back.map((verb) => [verb.verb, verb.standing ?? false])).toEqual([
-      ['pickUp', false],
+      ['collect', false],
       ['goldify', true],
       ['transform', false],
     ]);
-    const asIs = commit(goldified.assembly, verbNamed(back, 'pickUp').commands!);
+    const asIs = commit(goldified.assembly, verbNamed(back, 'collect').commands!);
     expect(asIs.project).toEqual(before.project);
   });
 
@@ -216,7 +216,7 @@ describe('replacing a row’s verb in place', () => {
     expect(replacementEntry(swapped.assembly.project)).toEqual([y.offer]);
     const collected = settleEdit(
       swapped.assembly,
-      verbNamed(rowVerbs(swapped.assembly, fieldsRoom, fieldsAshes), 'pickUp').commands!,
+      verbNamed(rowVerbs(swapped.assembly, fieldsRoom, fieldsAshes), 'collect').commands!,
     );
     expect(collected.removedStaleActions).toBeUndefined();
     expect(collected.assembly.project).toEqual(before.project);
@@ -294,7 +294,7 @@ describe('replacing a row’s verb in place', () => {
     // Taking A as is again gives the charge back.
     const restored = commit(
       starved.assembly,
-      verbNamed(rowVerbs(starved.assembly, a, reward(starved.assembly, a)), 'pickUp').commands!,
+      verbNamed(rowVerbs(starved.assembly, a, reward(starved.assembly, a)), 'collect').commands!,
     );
     expect(keys(restored.project, a)).toEqual(order);
     expect(unavailable(restored)).toEqual([]);
@@ -308,7 +308,7 @@ describe('replacing a row’s verb in place', () => {
       createIncomingRewardAddress(createBiomeAddress('Surface', 'N'), seaStarRoom.occurrenceId),
       'self',
     );
-    const asIs = verbNamed(rowVerbs(before, seaStarRoom, roomReward), 'pickUp');
+    const asIs = verbNamed(rowVerbs(before, seaStarRoom, roomReward), 'collect');
     expect(asIs.standing).toBe(true);
     const [plain, copied] = seaStarPicks(asIs);
     expect(plain).toMatchObject({ procced: false, current: true, commands: [] });
@@ -328,12 +328,12 @@ describe('replacing a row’s verb in place', () => {
     )!;
     const withCopy = commit(
       proc.assembly,
-      copy.verbs.find((verb) => verb.verb === 'pickUp')!.commands!,
+      copy.verbs.find((verb) => verb.verb === 'collect')!.commands!,
     );
     expect(keys(withCopy.project, seaStarRoom)).toContain(roomActionKey(copy.reference));
 
     // Clearing it takes the copy's row and entry, silently.
-    const again = seaStarPicks(verbNamed(rowVerbs(withCopy, seaStarRoom, roomReward), 'pickUp'));
+    const again = seaStarPicks(verbNamed(rowVerbs(withCopy, seaStarRoom, roomReward), 'collect'));
     expect(again[1]).toMatchObject({ procced: true, current: true, commands: [] });
     const cleared = settleEdit(withCopy, again[0]!.commands);
     expect(again[0]!.commands).toEqual([
@@ -365,7 +365,7 @@ describe('replacing a row’s verb in place', () => {
         value: { rewardType: 'MetaCurrencyDrop' },
       }),
     );
-    const [plain] = seaStarPicks(verbNamed(rowVerbs(swapped, seaStarRoom, roomReward), 'pickUp'));
+    const [plain] = seaStarPicks(verbNamed(rowVerbs(swapped, seaStarRoom, roomReward), 'collect'));
     const bones = commit(swapped, plain!.commands).project;
     const project = applyProjectCommand(
       applyProjectCommand(bones, catalog, {
@@ -396,7 +396,7 @@ describe('replacing a row’s verb in place', () => {
 
     // Taken as is again, the copy is still observed: its pick is the one with no Sea Star command.
     const verbs = rowVerbs(goldified.assembly, seaStarRoom, roomReward);
-    const picks = seaStarPicks(verbNamed(verbs, 'pickUp'));
+    const picks = seaStarPicks(verbNamed(verbs, 'collect'));
     expect(picks.map((pick) => pick.commands.map((command) => command.kind))).toEqual([
       ['ReplaceAcquisitionDisposition', 'ReplaceSeaStarResult'],
       ['ReplaceAcquisitionDisposition'],
@@ -430,7 +430,7 @@ describe('replacing a row’s verb in place', () => {
     const verbs = rowVerbs(replaced, seaStarRoom, roomReward);
     expect(verbs.some((verb) => verb.standing === true)).toBe(false);
     // The item now there is a plain pickup Sea Star can copy: taking it is settled with that pick.
-    const take = verbNamed(verbs, 'pickUp');
+    const take = verbNamed(verbs, 'collect');
     expect(take.commands).toBeUndefined();
     const [plain] = seaStarPicks(take);
     expect(plain!.commands.map((command) => command.kind)).toEqual(['InsertRoomAction']);

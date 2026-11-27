@@ -814,7 +814,7 @@ describe('Timeline verb picker', () => {
       index: 0,
     })!
       .items.flatMap((item) => item.verbs)
-      .find((verb) => verb.verb === 'pickUp')!;
+      .find((verb) => verb.verb === 'collect')!;
     // The room's retained Hex offer has no dialog on the staged collect.
     act(() =>
       view.application.store.dispatch(

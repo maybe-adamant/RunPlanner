@@ -35,7 +35,7 @@ const pickup = (reference: RoomActionReference) => ({
   spawn: { gap: 0 },
   verbs: [
     {
-      verb: 'pickUp' as const,
+      verb: 'collect' as const,
       participation: 'optional' as const,
       reference,
       commands: [{ kind: 'RenameProject' as const, name: 'placed' }],

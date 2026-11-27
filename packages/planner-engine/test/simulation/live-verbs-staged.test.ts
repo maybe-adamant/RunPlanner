@@ -328,7 +328,7 @@ function traitOfferPick(
 
 describe('staged results, read where the verb’s own edit leaves them', () => {
   it.each([
-    ['surface-n-entry-frontier', 'pickUp'],
+    ['surface-n-entry-frontier', 'collect'],
     ['underworld-fg', 'talkTo'],
     ['underworld-gorgon-athena', 'talkTo'],
   ] as const)('stages a trait offer: %s %s', (id, verbKind) => {
@@ -369,7 +369,7 @@ describe('staged results, read where the verb’s own edit leaves them', () => {
       ),
     ).toEqual([]);
 
-    const path = stagedVerb('surface-ordinary-hex-path', 'hexActivation', 'pickUp');
+    const path = stagedVerb('surface-ordinary-hex-path', 'hexActivation', 'collect');
     const pathOwner = path.choice.owner as AcquisitionRoleAddress;
     const pathOptions = (assembly: ProjectEvaluationAssembly) => {
       const capability = acquisitionConversionCandidateForProjectEvaluationAssembly(
@@ -394,7 +394,7 @@ describe('staged results, read where the verb’s own edit leaves them', () => {
   it('stages Selene’s Gift as its Path of Stars screen where the aspect holds its Hex', () => {
     // The plan's aspect starts with its Hex, so the gift grants Path points; the room's
     // authored Hex offer is retained, never the staged picker.
-    const gift = stagedVerb('surface-selene-hex-path', 'hexActivation', 'pickUp');
+    const gift = stagedVerb('surface-selene-hex-path', 'hexActivation', 'collect');
     const owner = gift.choice.owner as AcquisitionRoleAddress;
     expect(owner.kind).toBe('acquisitionRole');
     const options = (assembly: ProjectEvaluationAssembly) => {
@@ -414,7 +414,7 @@ describe('staged results, read where the verb’s own edit leaves them', () => {
   });
 
   it('stages a Pom’s level resolution', () => {
-    const found = stagedVerb('dream-h-artificer-echo', 'levelResolution', 'pickUp');
+    const found = stagedVerb('dream-h-artificer-echo', 'levelResolution', 'collect');
     const owner = found.choice.owner as LevelResolutionAddress;
     const target = (staged: ProjectEvaluationAssembly) =>
       levelResolutionCandidateForProjectEvaluationAssembly(staged, owner)?.surface

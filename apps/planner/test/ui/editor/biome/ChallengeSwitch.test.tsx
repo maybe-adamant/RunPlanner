@@ -116,7 +116,7 @@ describe('challenge switch rows on the room Overview', () => {
     await addSwitch(user, 'Infernal Trove');
     await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
 
-    await pickRoomObjectAction(user, 'Infernal Trove', 'Press Infernal Trove');
+    await pickRoomObjectAction(user, 'Infernal Trove', 'Use Infernal Trove');
     // The press asks its fight's outcome: nothing is selected until it is answered.
     await takeFirstStepItem(user);
     expect(
@@ -133,7 +133,7 @@ describe('challenge switch rows on the room Overview', () => {
     await user.click(screen.getByRole('tab', { name: 'Room Overview' }));
     await addSwitch(user, 'Unseen Sigil');
     await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
-    await pickRoomObjectAction(user, 'Unseen Sigil', 'Press Unseen Sigil');
+    await pickRoomObjectAction(user, 'Unseen Sigil', 'Use Unseen Sigil');
 
     // Pressing the switch asks its outcome in the same picker, as one edit.
     await user.click(await screen.findByRole('option', { name: 'succeed with Nectar' }));

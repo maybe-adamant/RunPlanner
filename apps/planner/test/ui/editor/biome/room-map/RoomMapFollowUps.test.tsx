@@ -244,14 +244,14 @@ describe('a purchase’s or press’s result as a step of its verb', () => {
     const onMap = await openRoom(withSwitch(), switchRoom);
     const beforeMap = history(onMap);
     await onMap.user.click(within(map()).getByRole('button', { name: 'Unseen Sigil' }));
-    await onMap.user.click(screen.getByRole('option', { name: 'Press Unseen Sigil' }));
+    await onMap.user.click(screen.getByRole('option', { name: 'Use Unseen Sigil' }));
     expect(await takeFirstStepItem(onMap.user)).toContain('Outcome');
     await expectOneEdit(onMap, beforeMap);
     cleanup();
     const onTimeline = await openRoom(withSwitch(), switchRoom);
     const beforeTimeline = history(onTimeline);
     await onTimeline.user.click(await waitFor(() => liveChip('Unseen Sigil')));
-    await onTimeline.user.click(await screen.findByRole('option', { name: 'Press Unseen Sigil' }));
+    await onTimeline.user.click(await screen.findByRole('option', { name: 'Use Unseen Sigil' }));
     expect(await takeFirstStepItem(onTimeline.user)).toContain('Outcome');
     await expectOneEdit(onTimeline, beforeTimeline);
   });
@@ -448,7 +448,7 @@ describe('a pressed switch on the map', () => {
       switchRoom,
     );
     await view.user.click(within(map()).getByRole('button', { name: 'Unseen Sigil' }));
-    await view.user.click(screen.getByRole('option', { name: 'Press Unseen Sigil' }));
+    await view.user.click(screen.getByRole('option', { name: 'Use Unseen Sigil' }));
     await takeFirstStepItem(view.user);
     await waitFor(() => expect(caption()).toBe('After: Use Unseen Sigil'));
     expect(within(map()).queryByRole('button', { name: /^Unseen Sigil/ })).toBeNull();

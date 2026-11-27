@@ -107,6 +107,7 @@ import {
 import { timedPickupReference, type UnsettledPickupSource } from '../rewards/acquisition/artifacts';
 import { roomActionOrderFirst } from '../model';
 import { activeRoomActionRoster, authoredRoom, roomWalk } from './evaluated-room';
+import { roomActionVerb, type ActionVerb } from './action-phrases';
 import type { ProjectEvaluationAssembly } from './evaluation-products';
 import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
@@ -151,33 +152,6 @@ export type LiveObjectKind =
   | 'lockedDoors'
   /** Door and cage reroll presses. */
   | 'doorRerolls';
-
-/** One distinct interaction a player has with an item. */
-export type LiveVerbKind =
-  /** Collect a loose pickup, or take the Contract pedestal's item. */
-  | 'pickUp'
-  /** Collect a pickup converting it to gold with the Time Piece. */
-  | 'goldify'
-  /** Collect a pickup transforming it with the Artificer. */
-  | 'transform'
-  /** Buy a World Shop, Travel Deal, Hermes Shrine or Stygian Well item. */
-  | 'buy'
-  /** Rush a bought Hermes Shrine item. */
-  | 'rush'
-  /** Sell a trait at a Pool of Purging. */
-  | 'sell'
-  /** Press a door, cage or wheel reroll, or reroll a Well's or Pool's list. */
-  | 'reroll'
-  /** Choose a Ship wheel, which starts its phase's fight. */
-  | 'choose'
-  /** Talk to an encounter's NPC, the Gorgon's Athena or Eris. */
-  | 'talkTo'
-  /** Unlock a Fields cage, starting its fight, or press a locked door. */
-  | 'unlock'
-  /** Use the fountain or the keepsake rack. */
-  | 'use'
-  /** Press the challenge switch. */
-  | 'press';
 
 /**
  * The picker a verb needs, each a step of the verb's one edit. `before`: the
@@ -326,7 +300,8 @@ export interface LiveMysterySourcePick {
 
 /** One interaction available on an item at a gap. */
 export interface LiveVerb {
-  readonly verb: LiveVerbKind;
+  /** What the player does, in the action vocabulary. */
+  readonly verb: ActionVerb;
   readonly participation: RoomActionParticipation;
   /** For a required verb: the last gap at which its window and dependencies let it stand. */
   readonly deadline?: number;
@@ -653,50 +628,6 @@ function objectPurchases(
   return frozen(purchases);
 }
 
-/** The verb a row of this kind performs. */
-export function liveVerbKind(reference: RoomActionReference): LiveVerbKind {
-  switch (reference.kind) {
-    case 'collectRequiredReward':
-    case 'interactIncomingReward':
-    case 'interactLocalReward':
-    case 'interactWheelReward':
-    case 'interactInfernalContractPedestal':
-      return 'pickUp';
-    case 'interactAcquisitionEntry':
-      // A Travel Deal refill is a purchase, not spawned loot.
-      return reference.siteKey === 'roomExit' && reference.entryKey === TRAVEL_DEAL_REFILL_ENTRY_KEY
-        ? 'buy'
-        : 'pickUp';
-    case 'interactShopOffer':
-    case 'purchaseStygianWellOffer':
-      return 'buy';
-    case 'purchaseHermesShrineOffer':
-      return 'buy';
-    case 'rushHermesShrineOffer':
-      return 'rush';
-    case 'sellPurgingPoolTrait':
-      return 'sell';
-    case 'reroll':
-    case 'rerollStygianWell':
-    case 'rerollPurgingPool':
-      return 'reroll';
-    case 'chooseRewardWheel':
-      return 'choose';
-    case 'interactEncounter':
-    case 'interactGorgon':
-    case 'interactEris':
-      return 'talkTo';
-    case 'completeFieldsCage':
-    case 'unlockExit':
-      return 'unlock';
-    case 'useFountain':
-    case 'interactKeepsakeRack':
-      return 'use';
-    case 'interactChallengeSwitch':
-      return 'press';
-  }
-}
-
 /** The authored occurrence an address names in the plan. */
 export function authoredOccurrence(
   document: ProjectDocument,
@@ -728,14 +659,12 @@ function routeStartIncoming(
 }
 
 /** The verb taking an acquisition with each disposition; a normal one is the row's own verb. */
-const DISPOSITION_VERBS: readonly (readonly [
-  AcquisitionDisposition['kind'],
-  LiveVerbKind | null,
-])[] = [
-  ['normal', null],
-  ['timePiece', 'goldify'],
-  ['artificer', 'transform'],
-];
+const DISPOSITION_VERBS: readonly (readonly [AcquisitionDisposition['kind'], ActionVerb | null])[] =
+  [
+    ['normal', null],
+    ['timePiece', 'goldify'],
+    ['artificer', 'transform'],
+  ];
 
 /**
  * The ways a standing row's one acquisition role can be taken, from the
@@ -811,7 +740,7 @@ function standingDispositionVerbs(
           : undefined;
     return [
       frozen({
-        verb: verb ?? liveVerbKind(reference),
+        verb: verb ?? roomActionVerb(reference),
         participation,
         ...(deadline === undefined ? {} : { deadline }),
         reference,
@@ -1114,7 +1043,7 @@ function placementDispositionVerbs(
             : undefined;
       return [
         frozen({
-          verb: verb ?? liveVerbKind(reference),
+          verb: verb ?? roomActionVerb(reference),
           participation: obligation.participation,
           ...(obligation.deadline === undefined ? {} : { deadline: obligation.deadline }),
           reference,
@@ -1702,7 +1631,7 @@ function stepVerb(
 ): LiveVerb {
   const choice = step.kind === 'move' ? undefined : rowPicker;
   const base = {
-    verb: liveVerbKind(reference),
+    verb: roomActionVerb(reference),
     participation: obligation.participation,
     ...(obligation.deadline === undefined ? {} : { deadline: obligation.deadline }),
     reference,

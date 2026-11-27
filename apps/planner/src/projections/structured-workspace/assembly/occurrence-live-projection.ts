@@ -72,7 +72,7 @@ const objectNames: Readonly<Record<WorkspaceLiveObjectKind, string>> = {
 };
 
 const verbWords: Readonly<Record<LiveVerb['verb'], string>> = {
-  pickUp: 'Collect',
+  collect: 'Collect',
   goldify: 'Goldify',
   transform: 'Transform',
   buy: 'Buy',
@@ -83,7 +83,6 @@ const verbWords: Readonly<Record<LiveVerb['verb'], string>> = {
   talkTo: 'Talk to',
   unlock: 'Unlock',
   use: 'Use',
-  press: 'Press',
 };
 
 /**

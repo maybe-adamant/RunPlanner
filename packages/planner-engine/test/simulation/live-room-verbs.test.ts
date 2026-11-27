@@ -335,7 +335,7 @@ describe('live interactions at a gap', () => {
             failures.push(`${id} ${address.occurrenceId} @${gap} ${verb.verb}`);
         }
     expect(failures).toEqual([]);
-    expect([...verbs].sort()).toEqual(['goldify', 'pickUp', 'transform']);
+    expect([...verbs].sort()).toEqual(['collect', 'goldify', 'transform']);
   });
 
   it('lets Time Piece goldify a free pickup, never a paid Shop item', () => {
@@ -348,10 +348,12 @@ describe('live interactions at a gap', () => {
           item.kind === 'pickup' && verb.reference?.kind === 'interactIncomingReward',
       );
     // Without the keepsake the room reward is only picked up.
-    expect(reward(plain).map(({ verb }) => [verb.verb, verb.standing])).toEqual([['pickUp', true]]);
+    expect(reward(plain).map(({ verb }) => [verb.verb, verb.standing])).toEqual([
+      ['collect', true],
+    ]);
     const held = reward(project);
     expect(held.map(({ verb }) => [verb.verb, verb.standing])).toEqual([
-      ['pickUp', true],
+      ['collect', true],
       ['goldify', undefined],
     ]);
     const goldify = held[1]!;
@@ -370,7 +372,7 @@ describe('live interactions at a gap', () => {
     // Goldified, the pickup stands as goldify and picking it up undoes it.
     const goldified = applyProjectCommand(project, catalog, goldify.verb.commands![0]!);
     expect(reward(goldified).map(({ verb }) => [verb.verb, verb.standing])).toEqual([
-      ['pickUp', undefined],
+      ['collect', undefined],
       ['goldify', true],
     ]);
     // The Shop's bought items are paid: bought, never goldified.
@@ -402,7 +404,7 @@ describe('live interactions at a gap', () => {
     const unplaced = reset(project);
     const offered = rewardAt(unplaced);
     expect(offered.map(summary)).toEqual([
-      ['pickUp', ['InsertRoomAction']],
+      ['collect', ['InsertRoomAction']],
       ['goldify', ['InsertRoomAction', 'ReplaceAcquisitionDisposition']],
     ]);
     const live = interactions(unplaced, start);
@@ -414,7 +416,7 @@ describe('live interactions at a gap', () => {
     for (const command of offered[1]!.commands!)
       goldified = applyProjectCommand(goldified, catalog, command);
     expect(rewardAt(reset(goldified)).map(summary)).toEqual([
-      ['pickUp', ['InsertRoomAction', 'ReplaceAcquisitionDisposition']],
+      ['collect', ['InsertRoomAction', 'ReplaceAcquisitionDisposition']],
       ['goldify', ['InsertRoomAction']],
     ]);
 
@@ -540,7 +542,7 @@ describe('live interactions at a gap', () => {
         verb.commands?.map((command) => command.kind),
       ]);
       expect(offered).toEqual([
-        ['pickUp', ['InsertRoomAction']],
+        ['collect', ['InsertRoomAction']],
         ['goldify', ['InsertRoomAction', 'ReplaceAcquisitionDisposition']],
       ]);
       for (const verb of item.verbs)
@@ -555,7 +557,7 @@ describe('live interactions at a gap', () => {
           roomActionKey(verb.reference) === key,
       );
       expect(standing.map(({ verb }) => [verb.verb, verb.standing])).toEqual([
-        ['pickUp', true],
+        ['collect', true],
         ['goldify', undefined],
       ]);
     }
@@ -602,7 +604,7 @@ describe('live interactions at a gap', () => {
       (item) => item.kind === 'pickup' && roomActionKey(item.reference) === ashesKey,
     );
     expect(offered(ashes)).toEqual([
-      ['pickUp', ['InsertRoomAction']],
+      ['collect', ['InsertRoomAction']],
       ['goldify', ['InsertRoomAction', 'ReplaceAcquisitionDisposition']],
       ['transform', ['InsertRoomAction', 'ReplaceAcquisitionDisposition']],
     ]);
@@ -620,7 +622,7 @@ describe('live interactions at a gap', () => {
         )
         .map(({ verb }) => [verb.verb, verb.standing]),
     ).toEqual([
-      ['pickUp', true],
+      ['collect', true],
       ['goldify', undefined],
       ['transform', undefined],
     ]);
@@ -637,7 +639,7 @@ describe('live interactions at a gap', () => {
       (item) => item.kind === 'pickup' && roomActionKey(item.reference) === roomActionKey(cage2),
     );
     expect(offered(reward)).toEqual([
-      ['pickUp', ['InsertRoomAction']],
+      ['collect', ['InsertRoomAction']],
       ['goldify', ['InsertRoomAction', 'ReplaceAcquisitionDisposition']],
     ]);
     for (const verb of reward!.verbs)
@@ -734,7 +736,7 @@ describe('live interactions at a gap', () => {
         .filter((verb) => verb.canonical === true)
         .map((verb) => ({ gap, verb: verb.verb, value: verb })),
     );
-    expect(canonical.map(({ verb }) => verb)).toEqual(['pickUp', 'goldify']);
+    expect(canonical.map(({ verb }) => verb)).toEqual(['collect', 'goldify']);
     const goldify = canonical.find(({ verb }) => verb === 'goldify')!;
     expect(verbAccepted(converted, fields, goldify.value, goldify.gap)).toBe(true);
   });
@@ -1164,7 +1166,7 @@ describe('live interactions at a gap', () => {
     const untaken = interactions(taken, room);
     expect(untaken.progression).toBeUndefined();
     const pickUp = untaken.gaps[untaken.frontier]!.items.flatMap((item) =>
-      item.kind === 'pickup' ? item.verbs.filter((verb) => verb.verb === 'pickUp') : [],
+      item.kind === 'pickup' ? item.verbs.filter((verb) => verb.verb === 'collect') : [],
     )[0]!;
     const restored = applyProjectCommand(taken, catalog, pickUp.commands![0]!);
     expect(interactions(restored, room).progression).toEqual({ kind: 'leaveRoom' });
@@ -1393,11 +1395,11 @@ describe('live interactions at a gap', () => {
     // Each plan's rooms, taken back to their entry one at a time, show the row's placement
     // with the picker its outcome takes, read where that placement leaves it.
     const expected: readonly (readonly [string, string, LiveVerb['verb']])[] = [
-      ['surface-n-entry-frontier', 'traitOffer', 'pickUp'],
+      ['surface-n-entry-frontier', 'traitOffer', 'collect'],
       ['underworld-fg', 'traitOffer', 'talkTo'],
       ['underworld-gorgon-athena', 'traitOffer', 'talkTo'],
       ['surface-anvil', 'anvilResult', 'buy'],
-      ['surface-ordinary-hex-path', 'hexActivation', 'pickUp'],
+      ['surface-ordinary-hex-path', 'hexActivation', 'collect'],
       ['nemesis-f-trait-trade', 'nemesisEvent', 'talkTo'],
       ['underworld-fg', 'fountainRarity', 'use'],
     ];
@@ -1474,7 +1476,7 @@ describe('live interactions at a gap', () => {
     });
     expect(
       frontierVerbs(observed, switchRoom)
-        .filter((verb) => verb.verb === 'press')
+        .filter((verb) => verb.verb === 'use' && verb.reference?.kind === 'interactChallengeSwitch')
         .map((verb) => [verb.choice?.picker, verb.commands?.map((command) => command.kind)]),
     ).toEqual([['challengeSwitchOutcome', ['InsertRoomAction']]]);
   });

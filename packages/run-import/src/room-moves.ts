@@ -133,10 +133,10 @@ const SEARCHED_OBJECTS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Verbs other record readings own: sales, a Well's or Pool's roll and switch
- * presses. A door, cage or wheel press is the search's own.
+ * Verbs other record readings own: sales and a Well's or Pool's roll, as is a
+ * switch's use. A door, cage or wheel press is the search's own.
  */
-const KEPT_VERBS: ReadonlySet<string> = new Set(['sell', 'reroll', 'press']);
+const KEPT_VERBS: ReadonlySet<string> = new Set(['sell', 'reroll']);
 
 /** The acquisition site of a challenge switch's claim pickups. */
 const CHALLENGE_SWITCH_SITE = 'challengeSwitch';
@@ -595,7 +595,12 @@ function itemMoves(
         moves.push(...pressMoves(context, facts, verb.choice.surface, pressing));
       continue;
     }
-    if (verb.standing === true || KEPT_VERBS.has(verb.verb)) continue;
+    if (
+      verb.standing === true ||
+      KEPT_VERBS.has(verb.verb) ||
+      verb.reference?.kind === 'interactChallengeSwitch'
+    )
+      continue;
     if (
       item.kind === 'object' &&
       !SEARCHED_OBJECTS.has(item.object) &&
@@ -607,7 +612,7 @@ function itemMoves(
       verb.participation === 'required' ||
       (item.kind === 'pickup' && item.participation === 'required');
     const use =
-      item.kind === 'pickup' && verb.verb === 'pickUp' ? pickupName(context, item) : undefined;
+      item.kind === 'pickup' && verb.verb === 'collect' ? pickupName(context, item) : undefined;
     const counted: Pick<
       Move,
       'use' | 'conversion' | 'purchase' | 'pruned' | 'required' | 'row' | 'reference'
@@ -1441,7 +1446,7 @@ export function searchRoomMoves(
         item.reference.entryKey === SEA_STAR_DUPLICATE_ENTRY_KEY,
     );
     const verb = duplicate?.verbs.find(
-      (entry) => entry.verb === 'pickUp' && entry.commands !== undefined,
+      (entry) => entry.verb === 'collect' && entry.commands !== undefined,
     );
     if (verb?.commands === undefined) return undefined;
     const source =
@@ -1458,7 +1463,7 @@ export function searchRoomMoves(
         : verb.commands.map((command) =>
             command.kind === 'InsertRoomAction' ? { ...command, index: source + 1 } : command,
           );
-    return apply(path, `pickUp ${roomActionKey(verb.reference!)}`, commands, path.tally);
+    return apply(path, `collect ${roomActionKey(verb.reference!)}`, commands, path.tally);
   };
 
   /** Authors one value of a question the record leaves open, continuing from it. */

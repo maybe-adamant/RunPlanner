@@ -89,11 +89,11 @@ describe('verbs at a position, settled with their results', () => {
     // The rebuilt live room reads the copy only where the position is asked.
     const rebuilt = liveRoomForProjectEvaluationAssembly(catalog, before, room)!
       .gaps[frontier]!.items.flatMap((item) => item.verbs)
-      .find((verb) => verb.verb === 'pickUp' && verb.acquisition !== undefined);
+      .find((verb) => verb.verb === 'collect' && verb.acquisition !== undefined);
     expect(rebuilt?.choice).toBeUndefined();
     expect(rebuilt?.commands?.map((command) => command.kind)).toEqual(['InsertRoomAction']);
 
-    const verb = verbAt(before, room, frontier, pickup, 'pickUp');
+    const verb = verbAt(before, room, frontier, pickup, 'collect');
     expect(verb.commands).toBeUndefined();
     if (verb.choice?.picker !== 'seaStar' || verb.choice.timing !== 'before')
       throw new Error('expected Sea Star picks');
@@ -133,7 +133,7 @@ describe('verbs at a position, settled with their results', () => {
     });
     const before = evaluate(unplace(pom, room, pickup));
     const frontier = liveRoomForProjectEvaluationAssembly(catalog, before, room)!.frontier;
-    const verb = verbAt(before, room, frontier, pickup, 'pickUp');
+    const verb = verbAt(before, room, frontier, pickup, 'collect');
     if (verb.choice?.picker !== 'seaStar' || verb.choice.timing !== 'before')
       throw new Error('expected Sea Star picks');
     const [plain, copied] = verb.choice.values;
@@ -182,7 +182,7 @@ describe('verbs at a position, settled with their results', () => {
     );
     const before = evaluate(converted);
     const frontier = liveRoomForProjectEvaluationAssembly(catalog, before, room)!.frontier;
-    const verb = verbAt(before, room, frontier, pickup, 'pickUp');
+    const verb = verbAt(before, room, frontier, pickup, 'collect');
     if (verb.choice?.picker !== 'seaStar' || verb.choice.timing !== 'before')
       throw new Error('expected Sea Star picks');
     const copied = verb.choice.values.find((value) => value.procced)!;
