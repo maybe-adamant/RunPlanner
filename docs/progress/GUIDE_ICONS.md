@@ -84,6 +84,15 @@ cannot say, and an outcome appears only when no row of its own carries it.
     door's place in the room's map on a 3×3 grid. The owner accepted the
     labels from the review sheet.
   - **Door rerolls** read `Reroll [reward]`.
+- **Verb styling:** verbs are coloured by group, not one colour per verb, using
+  the game's inline text formats. The module registers its own formats and
+  wraps only the verb word, so ModpackLib needs no change.
+  - **Take** (Collect, Buy, Rush, Unlock) stays white, as today.
+  - **Change** (Reroll, Sell, Transform, Goldify) gets one accent.
+  - **Interact** (Talk to, Use, Equip, the switch outcome words) gets a
+    quieter colour.
+  - **Path** (Go, and Choose for Ship wheels) gets a third colour.
+  - Colours come from the game's own UI palette and are tuned in game.
 - **Header and footer:** the room title line goes. The divider stays,
   shorter. The footer reads `Go to <place>`.
 - **Wide art** is fitted in a box: `scale = min(56 / height, MAX_WIDTH /
