@@ -1971,7 +1971,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
               {
@@ -4339,7 +4339,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
               {
@@ -5816,7 +5816,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
               {
@@ -7677,5 +7677,5 @@
       }
     }
   ],
-  "planFingerprint": "eb60a0ea"
+  "planFingerprint": "285efdcb"
 }

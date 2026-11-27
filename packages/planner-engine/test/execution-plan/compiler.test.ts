@@ -2383,6 +2383,41 @@ describe('execution-plan compiler and codec', () => {
     expect(() => decodeExecutionPlan(currentSchemaWire(wire))).toThrow(/not both/);
   });
 
+  it('marks a door to a miniboss room in every biome and drops a door that shows nothing', () => {
+    const exit = JSON.stringify(['chooseExit']);
+    const exitRows = (plan: ReturnType<typeof decodeExecutionPlan>) =>
+      plan.occurrences.flatMap((occurrence) =>
+        occurrence.roomGuide
+          .filter((row) => row.key === exit)
+          .map((row) => ({ id: occurrence.id, ...row.subject })),
+      );
+    // F_Combat06 leads to an Erebus miniboss room and G_Shop01 to an Oceanus one.
+    expect(exitRows(decodeExecutionPlan(fgFixture)).filter((row) => 'miniboss' in row)).toEqual([
+      { id: 'golden-f-b5-e1', kind: 'door', index: 1, miniboss: true },
+      { id: 'golden-g-b5-e1', kind: 'door', index: 1, miniboss: true },
+    ]);
+    // Q_Intro's single door draws nothing, so the room has no guide row.
+    expect(
+      decodeExecutionPlan(surfaceNOPQFixture).occurrences.find(
+        (occurrence) => occurrence.id === 'surface-q-intro',
+      )?.roomGuide,
+    ).toEqual([]);
+
+    const blank = JSON.parse(JSON.stringify(underworldFGHIFixtureFile)) as {
+      occurrences: {
+        gameName: string;
+        roomGuide: { key: string; subject: Record<string, unknown> }[];
+      }[];
+    };
+    delete blank.occurrences
+      .find((occurrence) => occurrence.gameName === 'I_Intro')!
+      .roomGuide.find((row) => row.key === exit)!.subject.icon;
+    refreshWireFingerprint(blank);
+    expect(() => decodeExecutionPlan(currentSchemaWire(blank))).toThrow(
+      /shows a reward or preview/,
+    );
+  });
+
   it('publishes one reroll row per rerolled screen, before its pick', () => {
     const fixture = currentSchemaWire(underworldFScreenRerollsFixtureFile);
     const plan = decodeExecutionPlan(fixture);

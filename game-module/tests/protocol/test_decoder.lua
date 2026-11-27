@@ -749,7 +749,7 @@ function TestProtocol.testRoomGuideRowsCloseTheirVerbSubjectAndQualifiers()
         row("buy", { kind = "shopItem", itemKey = "HealthRefill", name = "Heal" }, { slot = 1, roll = 2 }, "well"),
         row("talkTo", { kind = "npc", npcKey = "Eris", name = "Eris" }, {}, "eris"),
         row("collect", pom, { origin = { kind = "trait", traitKey = "Trait", name = "Trait" } }, "trait"),
-        row("choose", { kind = "door", additional = "chaos" }, {}, exit),
+        row("choose", { kind = "door", index = 1, miniboss = true }, { rewards = { zeus } }, exit),
     })
     lu.assertEquals(decoded.occurrences[1].roomGuide[3].qualifiers.outcome, "hitless")
 
@@ -766,6 +766,10 @@ function TestProtocol.testRoomGuideRowsCloseTheirVerbSubjectAndQualifiers()
         "switchKind")
     -- The door choice row must choose a door; a room has no Hub slots.
     rejects({ row("collect", pom, {}, exit) }, "must choose a door")
+    -- A door the game draws nothing on has no choice row.
+    rejects({ row("choose", { kind = "door", index = 1 }, {}, exit) }, "shows a reward or preview")
+    rejects({ row("choose", { kind = "door", index = 1, miniboss = false }, { rewards = { zeus } }, exit) },
+        "miniboss must be true")
     rejects({ row("choose", { kind = "door", hubSlotKey = "combat05" }) }, "Hub slot")
     rejects({ row("collect", pom, { place = { kind = "hubSlot", hubSlotKey = "combat05" } }) }, "Hub slot")
     -- Shapes are closed.
@@ -2621,6 +2625,24 @@ function TestProtocol.testDoorSubjectsNameTheirPreviewArt()
     end)
     lu.assertNil(rejected)
     lu.assertStrContains(rejectedError, "must be an identifier")
+    rejected, rejectedError = decodeEdited("underworld-fghi", function(plan)
+        exitOf(plan, intro).subject.icon = nil
+    end)
+    lu.assertNil(rejected)
+    lu.assertStrContains(rejectedError, "shows a reward or preview")
+end
+
+-- A door to a miniboss room marks it in every biome; a door the game draws nothing on has no row.
+function TestProtocol.testDoorChoiceMarksMinibossAndSkipsBlankDoors()
+    local decoded = assert(protocol.decode(decode("fg")))
+    local exit
+    for _, row in ipairs(occurrenceOf(decoded, "golden-f-b5-e1").roomGuide) do
+        if row.key == '["chooseExit"]' then exit = row end
+    end
+    lu.assertEquals(exit.subject, { kind = "door", index = 1, miniboss = true })
+    lu.assertEquals(exit.qualifiers.rewards[1].source, "HeraUpgrade")
+    local surface = assert(protocol.decode(decode("surface-nopq")))
+    lu.assertEquals(occurrenceOf(surface, "surface-q-intro").roomGuide, {})
 end
 
 -- Each rerolled screen is a reroll row joined to its transaction, before the screen's pick.

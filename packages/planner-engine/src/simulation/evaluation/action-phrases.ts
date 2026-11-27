@@ -71,7 +71,8 @@ export type ActionVerb =
 
 /** A door the player chooses, unlocks or rerolls, by its place, never by text. */
 export type ActionDoor =
-  | { readonly index: number }
+  /** A door of the room, marking a miniboss room behind it. */
+  | { readonly index: number; readonly miniboss?: true }
   /** A Hub door, with its combat room's number or its miniboss room's mark. */
   | { readonly hubSlotKey: string; readonly roomNumber?: number; readonly miniboss?: true }
   /** An Ephyra side door of the room, by its side slot. */
@@ -349,6 +350,11 @@ function doorShows(
       .map((reward) => resultSubject(catalog, firstDraw(reward)));
   if (rewards.length > 0) return { rewards: frozen(rewards) };
   return preview.kind === 'story' ? { preview: 'story' } : {};
+}
+
+/** The mark of a door whose room is a miniboss room, in every biome. */
+function minibossMark(catalog: Catalog, room: CanonicalAuthoredRoom): { readonly miniboss?: true } {
+  return catalog.rooms.byKey[room.gameName]?.kind === 'Miniboss' ? { miniboss: true } : {};
 }
 
 /** A chosen door's subject and its rewards qualifier, from what it shows. */
@@ -865,7 +871,7 @@ function roomExitPhrase(
     return phrase('choose', undefined, {});
   const exitIndex = target.exit.index;
   return chosen(
-    { index: exitIndex },
+    { index: exitIndex, ...minibossMark(catalog, target.room) },
     declaration?.exits.find((exit) => exit.index === exitIndex),
     target.room,
     clockworkDoorGoalsRemaining(batch, target),
@@ -950,12 +956,11 @@ export function hubActionPhrases(
             // No Run State is captured where the board draws its doors.
             rewardsHidden: false,
           });
-    const miniboss = catalog.rooms.byKey[visit.target.room.gameName]?.kind === 'Miniboss';
     const { subject, qualifiers } = chosenDoor(
       {
         hubSlotKey: slotKey,
         ...(slot?.roomNumber === undefined ? {} : { roomNumber: slot.roomNumber }),
-        ...(miniboss ? { miniboss: true as const } : {}),
+        ...minibossMark(catalog, visit.target.room),
       },
       shows,
     );

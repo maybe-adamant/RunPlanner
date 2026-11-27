@@ -7104,7 +7104,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
               {
@@ -8337,14 +8337,7 @@
         }
       },
       "timeline": { "transactions": [], "dependencies": [], "obligations": [] },
-      "roomGuide": [
-        {
-          "key": "[\"chooseExit\"]",
-          "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
-        }
-      ],
+      "roomGuide": [],
       "doors": {
         "owner": "[\"exitDecision\",\"Surface\",\"Q\",{\"kind\":\"occurrence\",\"occurrenceId\":\"surface-q-intro\"}]",
         "kind": "batch",
@@ -8470,7 +8463,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
               {
@@ -8827,7 +8820,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
               {
@@ -9769,5 +9762,5 @@
       }
     }
   ],
-  "planFingerprint": "5d77bdad"
+  "planFingerprint": "e29df41d"
 }

@@ -211,8 +211,15 @@ function guideSubject(
           fail(`${label}.localSlotKey must name a generated side slot`);
         return Object.freeze({ kind, localSlotKey, ...icon() });
       }
-      exact(record, ['kind', 'index'], ['icon'], label);
-      return Object.freeze({ kind, index: integer(record.index, `${label}.index`, 1), ...icon() });
+      exact(record, ['kind', 'index'], ['miniboss', 'icon'], label);
+      if (record.miniboss !== undefined && record.miniboss !== true)
+        fail(`${label}.miniboss must be true`);
+      return Object.freeze({
+        kind,
+        index: integer(record.index, `${label}.index`, 1),
+        ...(record.miniboss === undefined ? {} : { miniboss: true as const }),
+        ...icon(),
+      });
     default:
       fail(`${label}.kind is unsupported`);
   }
@@ -437,11 +444,19 @@ export function guideRows(
       if (!verbActsOn(verb, subject)) fail(`${rowLabel}.subject is not one ${verb} acts on`);
       if (key === EXECUTION_GUIDE_EXIT_KEY && (verb !== 'choose' || subject.kind !== 'door'))
         fail(`${rowLabel} must choose a door`);
+      const qualifiers = guideQualifiers(record.qualifiers, context, `${rowLabel}.qualifiers`);
+      // A door the game draws nothing on has no choice row.
+      if (
+        key === EXECUTION_GUIDE_EXIT_KEY &&
+        subject.icon === undefined &&
+        (qualifiers.rewards?.length ?? 0) === 0
+      )
+        fail(`${rowLabel} must choose a door that shows a reward or preview`);
       return Object.freeze({
         key,
         verb,
         subject,
-        qualifiers: guideQualifiers(record.qualifiers, context, `${rowLabel}.qualifiers`),
+        qualifiers,
         ...(transactionOwner === undefined ? {} : { transactionOwner }),
       });
     }),

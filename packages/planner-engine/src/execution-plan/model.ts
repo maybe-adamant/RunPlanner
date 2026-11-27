@@ -1194,12 +1194,17 @@ export type ExecutionGuideSubject =
     }
   /**
    * A door of the room by its one-based index, a Hub door by its slot (with
-   * its combat room's number or its miniboss room's mark), an Ephyra side
-   * door by its side slot, or an additional continuation. `icon` is the
-   * preview art a door shows where it shows no reward, and a Chaos gate's or
-   * Contract door's own art.
+   * its combat room's number), an Ephyra side door by its side slot, or an
+   * additional continuation. A room or Hub door to a miniboss room marks it.
+   * `icon` is the preview art a door shows where it shows no reward, and a
+   * Chaos gate's or Contract door's own art.
    */
-  | { readonly kind: 'door'; readonly index: number; readonly icon?: string }
+  | {
+      readonly kind: 'door';
+      readonly index: number;
+      readonly miniboss?: true;
+      readonly icon?: string;
+    }
   | {
       readonly kind: 'door';
       readonly hubSlotKey: string;

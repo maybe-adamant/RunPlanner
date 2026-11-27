@@ -110,9 +110,10 @@ local function subject(value, doors, label)
                 return p.fail(label .. ".localSlotKey must name a generated side slot")
             end
         else
-            row, rowError = p.exact(record, { "kind", "index" }, { "icon" }, label)
+            row, rowError = p.exact(record, { "kind", "index" }, { "miniboss", "icon" }, label)
             if not row then return nil, rowError end
             if not p.int(row.index, label .. ".index", 1) then return p.fail(label .. ".index must be an integer") end
+            if row.miniboss ~= nil and row.miniboss ~= true then return p.fail(label .. ".miniboss must be true") end
         end
         -- A door's preview art where it shows no reward, or a Chaos gate's or Contract door's own.
         if row.icon ~= nil and not iconKey(row.icon, label .. ".icon") then
@@ -290,8 +291,13 @@ function guide.rows(value, transactionOwners, doors, label)
         if row.key == guide.EXIT_KEY and (row.verb ~= "choose" or subjectRow.kind ~= "door") then
             return p.fail(rowLabel .. " must choose a door")
         end
-        local _, qualifiersError = qualifiers(row.qualifiers, doors, rowLabel .. ".qualifiers")
+        local details, qualifiersError = qualifiers(row.qualifiers, doors, rowLabel .. ".qualifiers")
         if qualifiersError then return nil, qualifiersError end
+        -- A door the game draws nothing on has no choice row.
+        if row.key == guide.EXIT_KEY and subjectRow.icon == nil
+            and (details == nil or details.rewards == nil or #details.rewards == 0) then
+            return p.fail(rowLabel .. " must choose a door that shows a reward or preview")
+        end
     end
     return rows
 end

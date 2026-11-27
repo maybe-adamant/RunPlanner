@@ -222,11 +222,12 @@ naming its god), a required drop, a shop item, a trait, an NPC, an object (the
 fountain, the Keepsake Rack, the Stygian Well, the Pool of Purging, or a
 challenge switch by its kind) or a door (the room's door by index, a Hub door
 by slot, an Ephyra side door by its side slot, or the Chaos or Contract
-continuation; a Hub door also carries its combat room's number or marks its
-miniboss room). A subject the catalog names also carries the catalog's short
-name, else its label, and the key of its catalog icon where the catalog
-declares one; a subject the catalog shows without an icon, such as the
-fountain, names none. The engine resolves each subject to its icon: a boon,
+continuation; a Hub door also carries its combat room's number, and a room or
+Hub door leading to a miniboss room, in any biome, marks it instead). A
+subject the catalog names also carries the catalog's short name, else its
+label, and the key of its catalog icon where the catalog declares one; a
+subject the catalog shows without an icon, such as the fountain, names none.
+The engine resolves each subject to its icon: a boon,
 Trial or Hermes reward shows its god's, and a door choice's `rewards` and an
 action's `result` are subjects like any other. A Keepsake Rack row's keepsake
 qualifier carries its keepsake's icon key the same way, and a reward variant
@@ -234,8 +235,8 @@ drawn with its base item's icon (a Big, Triple or smaller item) carries the
 catalog's short `mark`. A chosen door that shows no reward carries the icon
 of the preview art it shows instead (the Story mark, a post-boss arrow, the
 default arrow its room draws over every door's rewards, the Clockwork
-countdown), a Chaos gate or Contract door its own art, and a hidden
-or Enshrouded door none. The plan carries one icon table, `guideIcons`,
+countdown), a Chaos gate or Contract door its own art, and a hidden door or
+an Ephyra side door none. The plan carries one icon table, `guideIcons`,
 holding each icon its room and Hub guides name exactly once, by that key: the
 icon's texture in the always-loaded GUI package and the height and width of
 its visible part. The module keeps no icon or name table of its own. The
@@ -257,13 +258,16 @@ ordinary collect. A door, cage or wheel-offer reroll names the reward the
 player sees before rerolling; a Well or Pool reroll names the object and the
 roll it opens. A delivered Shrine pickup is an ordinary collect with the
 delivery origin. Every room that chooses a door ends its guide with that
-choice, keyed `chooseExit`. Its `rewards` are the subjects the door's preview
-draws: its room reward, a Trial's chosen then spurned god, a forced drop or a
-Fields door's cages; none where the preview shows a Story mark without a
-reward, an arrow, a Clockwork countdown, or nothing in game (hidden doors,
-Ephyra side doors, Chaos under a curse). A Hub visit's door choice carries
-`rewards` the same way, and the visit's main room ends its guide with one
-choose row per side room it enters, in visit order.
+choice, keyed `chooseExit`, when the door shows a reward or preview art. Its
+`rewards` are the subjects the door's preview draws: its room reward, a
+Trial's chosen then spurned god, a forced drop or a Fields door's cages; none
+where the preview shows a Story mark without a reward, an arrow, a Clockwork
+countdown, or nothing in game. A door the game draws nothing on (Q_Intro's
+single door, a hidden or stand-in door, an Enshrouded door with nothing drawn)
+has no choice row, while one door showing a reward keeps its row. A Hub
+visit's door choice carries `rewards` the same way, and the visit's main room
+ends its guide with one choose row per side room it enters, in visit order,
+whatever its side door shows.
 
 Guide rows neither add transactions nor participate in Timeline dependencies,
 obligations, or conformance. Shrine purchase and rush rows are informational,

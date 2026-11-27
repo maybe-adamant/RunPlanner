@@ -658,12 +658,6 @@
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"Q\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"Q\\\",\\\"Q:start\\\"]\",\"source\"]"
-        },
-        {
-          "key": "[\"chooseExit\"]",
-          "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {}
         }
       ],
       "doors": {
@@ -983,7 +977,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
               {
@@ -1348,7 +1342,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
               {
@@ -2584,7 +2578,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
               {
@@ -7809,5 +7803,5 @@
       }
     }
   ],
-  "planFingerprint": "646e49ca"
+  "planFingerprint": "bf7937fe"
 }

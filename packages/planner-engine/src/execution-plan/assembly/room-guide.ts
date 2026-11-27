@@ -150,7 +150,13 @@ function guideSubject(
     case 'door': {
       // A door that shows no reward shows its preview art, a Chaos gate or Contract door its own.
       const art = subject.preview === undefined ? {} : icon(icons.doorPreviews[subject.preview]);
-      if ('index' in subject) return Object.freeze({ kind: 'door', index: subject.index, ...art });
+      if ('index' in subject)
+        return Object.freeze({
+          kind: 'door',
+          index: subject.index,
+          ...(subject.miniboss === undefined ? {} : { miniboss: subject.miniboss }),
+          ...art,
+        });
       if ('hubSlotKey' in subject)
         return Object.freeze({
           kind: 'door',
@@ -245,11 +251,16 @@ function guideRow(
   });
 }
 
+/** Whether a door choice shows a reward or preview art; the game draws nothing on any other. */
+function doorShows(row: ExecutionGuideRow): boolean {
+  return row.subject.icon !== undefined || (row.qualifiers.rewards?.length ?? 0) > 0;
+}
+
 /**
  * The complete-valid room's actions in Timeline order, each told as a verb,
- * subject and qualifiers, then its door choice, then for a Hub visit's main
- * room each side room it enters; it changes no transaction, dependency,
- * obligation or conformance.
+ * subject and qualifiers, then its door choice where the door shows a reward
+ * or preview art, then for a Hub visit's main room each side room it enters;
+ * it changes no transaction, dependency, obligation or conformance.
  */
 export function assembleExecutionRoomGuide(
   catalog: Catalog,
@@ -307,10 +318,18 @@ export function assembleExecutionRoomGuide(
     );
     return [...rerolls, row];
   });
-  if (phrases.exit !== undefined)
-    rows.push(
-      guideRow(catalog, EXECUTION_GUIDE_EXIT_KEY, phrases.exit, `${room.gameName} exit`, undefined),
-    );
+  const exit =
+    phrases.exit === undefined
+      ? undefined
+      : guideRow(
+          catalog,
+          EXECUTION_GUIDE_EXIT_KEY,
+          phrases.exit,
+          `${room.gameName} exit`,
+          undefined,
+        );
+  // A door the game draws nothing on gets no row.
+  if (exit !== undefined && doorShows(exit)) rows.push(exit);
   for (const { owner, phrase } of hubVisit === undefined
     ? []
     : localVisitPhrases(catalog, hubVisit)) {

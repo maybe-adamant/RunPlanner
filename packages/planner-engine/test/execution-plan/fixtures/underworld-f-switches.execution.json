@@ -1683,7 +1683,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "choose",
-          "subject": { "kind": "door", "index": 1 },
+          "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
               {
@@ -2755,5 +2755,5 @@
       }
     }
   ],
-  "planFingerprint": "c22140f5"
+  "planFingerprint": "94d799ce"
 }
