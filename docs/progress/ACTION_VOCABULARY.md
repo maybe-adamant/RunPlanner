@@ -45,13 +45,10 @@ switches from text to icons by mapping each subject to its icon.
   includes the boss reward, cage unlocks, rerolls, door unlocks, switches and
   Eris.
 
-## Open
+## Settled later (2026-11-27)
 
-1. **Doors and wheels:** one shared verb for choosing between them, `choose`
-   or `pick`.
-
-Settled 2026-11-27: the catalog's short names travel in the plan wire next to
-each subject key.
+- The catalog's short names travel in the plan wire next to each subject key.
+- One verb, `choose`, covers choosing a door and choosing a wheel.
 
 ## Work
 
