@@ -80,6 +80,59 @@ switches from text to icons by mapping each subject to its icon.
 Icons are a later project: a ModpackLib icon column, then a mapping from
 subject to icon.
 
+## Inventory (step 1, for owner confirmation)
+
+Guide text is the short form. The planner keeps its own presentation, but it
+reads the same verb and subject.
+
+| Action                                                             | Verb               | Subject                                                      | Qualifiers                         | Guide reads                |
+| ------------------------------------------------------------------ | ------------------ | ------------------------------------------------------------ | ---------------------------------- | -------------------------- |
+| Room reward (incoming)                                             | `collect`          | reward                                                       |                                    | Collect Pom                |
+| Trial reward                                                       | `collect`          | reward (the god)                                             | Trial side: chosen or spurned      | Collect Zeus               |
+| Mystery Box                                                        | `collect`          | reward (Mystery Box)                                         | hidden god                         | Collect Mystery Box        |
+| Boosted boon                                                       | `collect`          | reward (the god)                                             | quality: boosted                   | Collect Zeus               |
+| Boss reward (required drop)                                        | `collect`          | reward (the drop)                                            |                                    | Collect Cinder             |
+| Fields cage                                                        | `unlock`           | reward                                                       | place: cage N                      | Unlock Boon                |
+| Fields cage or optional reward                                     | `collect`          | reward                                                       | place: cage or optional N          | Collect Boon               |
+| Wheel choice                                                       | `choose`           | reward (the pick)                                            | place: wheel                       | Choose Pom                 |
+| Wheel reward                                                       | `collect`          | reward                                                       | place: wheel                       | Collect Pom                |
+| Door choice (Leave room)                                           | `choose`           | door                                                         |                                    | Choose Door 2              |
+| Shop item                                                          | `buy`              | shop item or reward                                          | slot; quality: boosted             | Buy Zeus                   |
+| Well item                                                          | `buy`              | shop item                                                    | slot or roll                       | Buy Nectar                 |
+| Travel Deal refill                                                 | `buy`              | shop item or reward                                          | origin: Travel Deal                | Buy Pom                    |
+| Shrine purchase                                                    | `buy`              | reward                                                       | slot                               | Buy Hermes                 |
+| Shrine rush                                                        | `rush`             | reward                                                       | slot                               | Rush Hermes                |
+| Shrine delivery                                                    | `collect`          | reward                                                       | origin: Shrine delivery            | Collect Hermes             |
+| Made item (Echo, Sea Star, Nemesis, Eris, Heracles, switch, trait) | `collect`          | reward                                                       | origin: its source                 | Collect Pom                |
+| Contract Pedestal                                                  | `collect`          | reward (the item)                                            |                                    | Collect Pom                |
+| Anvil of Fates                                                     | `buy` or `collect` | reward (Anvil of Fates)                                      |                                    | Buy Anvil of Fates         |
+| Artificer                                                          | `transform`        | reward (the original)                                        | result: the new reward             | Transform Ashes → Health   |
+| Artificer result                                                   | `collect`          | reward (the result)                                          |                                    | Collect Health             |
+| Time Piece                                                         | `goldify`          | reward                                                       |                                    | Goldify Pom                |
+| Pool sale                                                          | `sell`             | trait                                                        | slot; roll                         | Sell Zeus Strike           |
+| Well reroll                                                        | `reroll`           | object: Well                                                 | roll                               | Reroll Well                |
+| Pool reroll                                                        | `reroll`           | object: Pool                                                 | roll                               | Reroll Pool                |
+| Door, cage or wheel-offer reroll                                   | `reroll`           | reward (the one the player sees)                             | place: door, cage or offer; result | Reroll Zeus                |
+| Talk to an NPC (Story, Artemis, Athena, Icarus, Nemesis)           | `talkTo`           | npc                                                          |                                    | Talk to Artemis            |
+| Gorgon (Athena)                                                    | `talkTo`           | npc: Athena                                                  |                                    | Talk to Athena             |
+| Eris                                                               | `talkTo`           | npc: Eris                                                    |                                    | Talk to Eris               |
+| Fountain                                                           | `use`              | object: Fountain                                             | Phial trait                        | Use Fountain               |
+| Keepsake Rack                                                      | `use`              | object: Keepsake Rack                                        | keepsake                           | Use Keepsake Rack          |
+| Challenge switch                                                   | `use`              | object: switch (Unseen Sigil, Infernal Trove, Moon Monument) | outcome                            | Use Unseen Sigil · hitless |
+| Door unlock                                                        | `unlock`           | door                                                         |                                    | Unlock Door 2              |
+| Hub door visit                                                     | `choose`           | door (Hub slot)                                              |                                    | Choose Door 5              |
+| Hub Fountain                                                       | `use`              | object: Fountain                                             | Phial trait                        | Use Fountain               |
+| Hub door reroll                                                    | `reroll`           | reward (the one the player sees)                             | place: Hub slot; result            | Reroll Zeus                |
+
+Points to confirm:
+
+- **The door choice.** "Leave room" is not a guide row today; the guide's
+  footer names the next door. Should the guide keep the footer, or show a
+  "Choose Door 2" row?
+- **Long names.** The guide's short form shows a qualifier only where it
+  helps the player act: the switch outcome and the Artificer result. Slots,
+  rolls, origins and the Trial side stay out of the 24-character line.
+
 ## Tracker
 
 | Step        | State | Notes |
