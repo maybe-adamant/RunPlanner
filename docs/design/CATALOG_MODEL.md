@@ -83,8 +83,8 @@ planner shows, with the height of its visible part. A boon, Trial or Hermes
 reward shows its god's icon, and a reward variant drawn with its base item's
 icon declares a one- or two-character mark that tells it apart. The execution
 plan keys an icon by its texture's name, so no two icons share one. One unique
-Room Declaration per `gameName` may be referenced by many authored occurrences; the catalog does
-not allocate spare maps to simulate repetition.
+Room Declaration per `gameName` may be referenced by many authored
+occurrences; the catalog does not allocate spare maps to simulate repetition.
 
 Global biome identity is not route-qualified. A route owns ordered biome
 references, while a biome owns its declarations. Current routes do not repeat

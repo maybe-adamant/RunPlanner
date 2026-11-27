@@ -118,7 +118,6 @@ export const declarations = {
     challengeSwitchKinds: challengeSwitchKindGuideIcons,
   },
   rewardTypeGuideMarks,
-
   resourceElementTools,
 } as const satisfies RawCatalogInput;
 
