@@ -1,4 +1,4 @@
-import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
+import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { hintProps } from '@planner/ui/controls/hint';
 
 /** A row's NPC as its portrait, with the name as tooltip and accessible name. */
@@ -7,7 +7,7 @@ export function RowNpcName({
   portrait,
 }: {
   readonly name: string;
-  readonly portrait: string;
+  readonly portrait: ArtworkSource;
 }) {
   return (
     <span className="row-reward-name">

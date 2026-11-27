@@ -1300,18 +1300,25 @@ describe('OccurrenceRoomActions', () => {
     act(() => view.application.store.dispatch(semanticOwnerNavigated(action)));
     openRoomTab('Room Timeline');
     const repairs = await screen.findByRole('region', { name: 'Timeline repairs' });
-    const stale = within(repairs).getByText('Talk to Combat').closest('li');
+    // Its phase now holds no NPC, so the row names no one.
+    const stale = within(repairs)
+      .getByRole('button', { name: 'Remove Talk to ? from timeline' })
+      .closest('li');
     if (stale === null) throw new Error('Stale Standard encounter action is missing');
+    expect(within(stale).getByRole('img', { name: '?' })).toBeTruthy();
+    expect(within(repairs).queryByText(/Combat/)).toBeNull();
     expect(within(stale).queryByText('This action no longer belongs to the room.')).toBeNull();
     expect(document.getElementById(semanticOwnerControlElementId(action))).toBe(stale);
     expect(view.application.store.getState().editorSession.focusedSemanticOwner).toEqual(action);
 
     const remove = within(stale).getByRole('button', {
-      name: 'Remove Talk to Combat from timeline',
+      name: 'Remove Talk to ? from timeline',
     });
     expect((remove as HTMLButtonElement).disabled).toBe(false);
     await view.user.click(remove);
-    await waitFor(() => expect(screen.queryByText('Talk to Combat')).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Timeline repairs' })).toBeNull(),
+    );
     expect(
       occurrenceRoomActionOrder(
         view.application.store.getState().projectWorkspace.history!.present,

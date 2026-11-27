@@ -72,6 +72,7 @@ import {
   type RowPending,
 } from './rowFlowContext';
 import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
+import { unknownArtwork } from '@planner/ui/artwork/unknownArtwork';
 import { RoomActionEntryAnchor } from './RoomActionEntryAnchor';
 import { roomActionRemoval, rowRemovalOwned } from './roomActionRemoval';
 import {
@@ -749,7 +750,9 @@ export function RoomActionsWorkbench({
       const proposal = roomActions.proposals.find((candidate) => candidate.key === key);
       return proposal === undefined ? [] : [proposal];
     });
-    const portrait = npcPortrait(row.labelParts?.npcKey);
+    // A Talk row that names no one shows the unknown face for its NPC.
+    const portrait =
+      row.labelParts?.unknown === true ? unknownArtwork : npcPortrait(row.labelParts?.npcKey);
     // A Talk row's portrait names the NPC, so the row leads with no second icon.
     // A used object is named by its own chip after the verb, so it leads with no icon.
     const objectChip =

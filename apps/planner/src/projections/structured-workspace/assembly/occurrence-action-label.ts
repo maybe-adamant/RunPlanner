@@ -153,6 +153,8 @@ export interface OccurrenceActionLabelParts {
   };
   /** The NPC a Talk row names, by NPC key; the row can show the NPC's portrait for the name. */
   readonly npcKey?: string;
+  /** The name is not known: the row shows the unknown `?` face for it. */
+  readonly unknown?: true;
   /** The trait the name stands for, such as a Pool sale's, which the row can show as a chip. */
   readonly traitKey?: string;
   /** The name is the room object used, which the row can show as its icon chip. */

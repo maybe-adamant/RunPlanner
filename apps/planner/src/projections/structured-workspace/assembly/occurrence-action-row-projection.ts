@@ -60,7 +60,11 @@ import type {
 } from '../contracts/timeline';
 import type { WorkspaceRoomFeature } from '../contracts/features';
 import type { WorkspaceMarkerDestinationEmitter } from '../navigation/marker-builder';
-import { occurrenceActionLabel, occurrenceActionLabelParts } from './occurrence-action-label';
+import {
+  occurrenceActionLabel,
+  occurrenceActionLabelParts,
+  type OccurrenceActionLabelParts,
+} from './occurrence-action-label';
 import { assembleFeatureRerollSlots, assemblePurgingPoolSlots } from './feature-roll-assembly';
 import {
   projectRoomLifecycleTimeline,
@@ -619,7 +623,7 @@ function roomActionsForOccurrence(
         return Object.freeze({ slots });
       })();
       const sourceFamily = row.sourceFamily;
-      const labelParts = occurrenceActionLabelParts(
+      const phrasedParts = occurrenceActionLabelParts(
         input.catalog,
         row.reference,
         roomLocal,
@@ -631,6 +635,16 @@ function roomActionsForOccurrence(
         input.rerollTargetLabel,
         input.actionPhrases?.rows.get(row.key),
       );
+      // A stale Talk row whose phase now holds no NPC names no one: its finding says why.
+      const labelParts: OccurrenceActionLabelParts =
+        row.stale && row.reference.kind === 'interactEncounter' && phrasedParts.npcKey === undefined
+          ? Object.freeze({
+              label: `${phrasedParts.verb ?? 'Talk to'} ?`,
+              ...(phrasedParts.verb === undefined ? {} : { verb: phrasedParts.verb }),
+              name: '?',
+              unknown: true as const,
+            })
+          : phrasedParts;
       // A switch's drops carry its kind, which marks them as it marks the switch.
       const challengeSwitchKind =
         row.reference.kind === 'interactChallengeSwitch' || sourceFamily?.kind === 'challengeSwitch'
@@ -661,6 +675,7 @@ function roomActionsForOccurrence(
                 ...(labelParts.place === undefined ? {} : { place: labelParts.place }),
                 ...(labelParts.origin === undefined ? {} : { origin: labelParts.origin }),
                 ...(labelParts.npcKey === undefined ? {} : { npcKey: labelParts.npcKey }),
+                ...(labelParts.unknown === undefined ? {} : { unknown: labelParts.unknown }),
                 ...(labelParts.traitKey === undefined ? {} : { traitKey: labelParts.traitKey }),
                 ...(labelParts.object === undefined ? {} : { object: labelParts.object }),
                 ...(labelParts.reward === undefined ? {} : { reward: labelParts.reward }),

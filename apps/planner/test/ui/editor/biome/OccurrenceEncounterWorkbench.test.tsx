@@ -2608,20 +2608,26 @@ describe('OccurrenceEncounterWorkbench', () => {
     act(() => view.application.store.dispatch(semanticOwnerNavigated(action)));
     const repairs = await screen.findByLabelText('Ship action repairs');
     expect(screen.queryByLabelText('Phase 2 ship phase')).toBeNull();
-    const staleNpc = within(repairs).getByText('Talk to Combat2 encounter').closest('li');
+    // Its phase is gone, so the row names no one.
+    const staleNpc = within(repairs)
+      .getByRole('button', { name: 'Remove Talk to ? from timeline' })
+      .closest('li');
     if (staleNpc === null) throw new Error('Dormant Combat2 NPC action is missing');
-    expect(screen.getAllByText('Talk to Combat2 encounter')).toHaveLength(1);
+    expect(within(staleNpc).getByRole('img', { name: '?' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Remove Talk to ? from timeline' })).toHaveLength(
+      1,
+    );
     expect(within(staleNpc).getByText('stale')).toBeTruthy();
     expect(staleNpc.querySelector('.room-action-issues')).toBeNull();
     expect(document.getElementById(semanticOwnerControlElementId(action))).toBe(staleNpc);
     expect(view.application.store.getState().editorSession.focusedSemanticOwner).toEqual(action);
 
     await view.user.click(
-      within(staleNpc).getByRole('button', {
-        name: 'Remove Talk to Combat2 encounter from timeline',
-      }),
+      within(staleNpc).getByRole('button', { name: 'Remove Talk to ? from timeline' }),
     );
-    await waitFor(() => expect(screen.queryByText('Talk to Combat2 encounter')).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Remove Talk to ? from timeline' })).toBeNull(),
+    );
     expect(
       occurrenceRoomActionOrder(
         view.application.store.getState().projectWorkspace.history!.present,
@@ -2656,11 +2662,20 @@ describe('OccurrenceEncounterWorkbench', () => {
     renderStaticOccurrenceWorkbench(project, 'Surface', 'O', occurrenceById(occurrenceId));
     openRoomTab('Inactive Actions');
     const repairs = screen.getByLabelText('Ship action repairs');
-    expect(within(repairs).getByText('Talk to Ship combat')).toBeTruthy();
-    expect(screen.getAllByText('Talk to Ship combat')).toHaveLength(1);
+    // Its phase now holds no NPC, so the row names no one.
+    const stale = within(repairs)
+      .getByRole('button', { name: 'Remove Talk to ? from timeline' })
+      .closest('li');
+    if (stale === null) throw new Error('Stale NPC action is missing');
+    expect(within(stale).getByRole('img', { name: '?' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Remove Talk to ? from timeline' })).toHaveLength(
+      1,
+    );
     openRoomTab('Phase 1 Timeline');
     const combatOne = screen.getByLabelText('Phase 1 ship phase');
-    expect(within(combatOne).queryByText('Talk to Ship combat')).toBeNull();
+    expect(
+      within(combatOne).queryByRole('button', { name: 'Remove Talk to ? from timeline' }),
+    ).toBeNull();
   });
 
   it('keeps a supported Ship phase count authorable when its dormant rewards need repair', async () => {
