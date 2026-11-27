@@ -117,7 +117,7 @@ function TestRoomGuide.testTheDoorChoiceRowReplacesTheFooter()
     -- A room without a door choice still names where it returns to.
     projection = guide.project(room({ row("a", "collect", reward("Pom")) }, nil,
         { kind = "return", gameName = "N_Hub" }))
-    lu.assertEquals(projection.footer, "Go to Hub")
+    lu.assertEquals(projection.footer, "{#RP_VerbPath}Go{#Prev} to Hub")
 end
 
 function TestRoomGuide.testAShortDividerTopsTheRowsWithoutATitle()
@@ -456,9 +456,9 @@ function TestRoomGuide.testGoToDropsTheCurrentBiome()
             isDone = function() return false end,
             navigation = { kind = "return", gameName = destination } }).footer
     end
-    lu.assertEquals(back("N_Sub02", "N_Combat23"), "Go to Combat 23")
-    lu.assertEquals(back("N_Sub02", "N_Hub"), "Go to Hub")
-    lu.assertEquals(back("F_Combat03", "N_Combat07"), "Go to Ephyra Combat 7")
+    lu.assertEquals(back("N_Sub02", "N_Combat23"), "{#RP_VerbPath}Go{#Prev} to Combat 23")
+    lu.assertEquals(back("N_Sub02", "N_Hub"), "{#RP_VerbPath}Go{#Prev} to Hub")
+    lu.assertEquals(back("F_Combat03", "N_Combat07"), "{#RP_VerbPath}Go{#Prev} to Ephyra Combat 7")
     lu.assertNil(guide.project(nil))
     lu.assertNil(guide.project({ kind = "room", occurrence = { gameName = "F_Combat01" } }))
 end

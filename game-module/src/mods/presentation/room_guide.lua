@@ -189,14 +189,14 @@ local function window(entries)
     return displayed
 end
 
--- Where a side or Hub room returns to; a destination in the current biome omits the biome.
+-- Where a side or Hub room returns to, after the Go verb; a destination in the current biome omits the biome.
 local function returnFooter(navigation, currentGameName)
     if type(navigation) ~= "table" or navigation.kind ~= "return" or navigation.gameName == nil then return nil end
     local destination = navigation.gameName
-    if destination == "N_Hub" then return "Go to Hub" end
+    if destination == "N_Hub" then return " to Hub" end
     local localName = names.localRoom(destination)
-    if localName and names.biome(destination) == names.biome(currentGameName) then return "Go to " .. localName end
-    return "Go to " .. roomName(destination)
+    if localName and names.biome(destination) == names.biome(currentGameName) then return " to " .. localName end
+    return " to " .. roomName(destination)
 end
 
 -- `snapshot.rows` are the published rows the place shows, `snapshot.isDone`
@@ -230,7 +230,8 @@ function guide.project(snapshot)
         end
         rows[index] = { segments = segments }
     end
-    local footer = not chooses and fit(returnFooter(snapshot.navigation, gameName)) or nil
+    local destination = not chooses and returnFooter(snapshot.navigation, gameName) or nil
+    local footer = destination and rowText(VERBS.go, destination) or nil
     return {
         divider = (#rows > 0 or footer ~= nil) and guide.DIVIDER or nil,
         rows = rows,
