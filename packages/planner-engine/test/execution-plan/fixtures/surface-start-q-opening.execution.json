@@ -813,11 +813,11 @@
     "ArmorBoost": { "texture": "Items\\Loot\\ArmorBoost", "visibleHeight": 172 },
     "Circe": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Circe",
-      "visibleHeight": 60
+      "visibleHeight": 71
     },
     "Dionysus": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Dionysus",
-      "visibleHeight": 60
+      "visibleHeight": 71
     },
     "EssenceEarth": { "texture": "Items\\Loot\\EssenceEarth", "visibleHeight": 76 },
     "HealthItem01": { "texture": "Items\\Loot\\HealthItem01", "visibleHeight": 119 },
@@ -10817,5 +10817,5 @@
       }
     }
   ],
-  "planFingerprint": "3c992be0"
+  "planFingerprint": "59677d7c"
 }

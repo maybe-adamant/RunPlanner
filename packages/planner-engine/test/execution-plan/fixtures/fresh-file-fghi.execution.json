@@ -570,7 +570,7 @@
     },
     "Eris": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Eris",
-      "visibleHeight": 59
+      "visibleHeight": 69
     },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
@@ -7501,5 +7501,5 @@
       }
     }
   ],
-  "planFingerprint": "b9f39947"
+  "planFingerprint": "b2151931"
 }

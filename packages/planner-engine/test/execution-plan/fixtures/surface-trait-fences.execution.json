@@ -407,7 +407,7 @@
     },
     "Circe": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Circe",
-      "visibleHeight": 60
+      "visibleHeight": 71
     },
     "EssenceEarth": { "texture": "Items\\Loot\\EssenceEarth", "visibleHeight": 76 },
     "HephaestusIconSpin0032": {
@@ -6328,5 +6328,5 @@
       }
     }
   ],
-  "planFingerprint": "034dc7f6"
+  "planFingerprint": "bc446078"
 }

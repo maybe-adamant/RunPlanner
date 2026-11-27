@@ -19,62 +19,65 @@ export const npcs = [
   { key: 'Nemesis', label: 'Nemesis' },
 ] as const satisfies readonly NpcDeclaration[];
 
+// Portraits fill their frame edge to edge, so they are declared at the padded height of silhouette art.
+const portraitFill = 0.85;
+
 /** The room guide's icon of each NPC: their keepsake portrait; heights count pixels above 25% alpha. */
 export const npcGuideIcons = {
   Arachne: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Arachne',
-    visibleHeight: 59,
+    visibleHeight: Math.round(59 / portraitFill),
   },
   Artemis: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Artemis',
-    visibleHeight: 60,
+    visibleHeight: Math.round(60 / portraitFill),
   },
   Athena: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Athena',
-    visibleHeight: 60,
+    visibleHeight: Math.round(60 / portraitFill),
   },
   Chaos: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Chaos',
-    visibleHeight: 60,
+    visibleHeight: Math.round(60 / portraitFill),
   },
   Circe: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Circe',
-    visibleHeight: 60,
+    visibleHeight: Math.round(60 / portraitFill),
   },
   Dionysus: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Dionysus',
-    visibleHeight: 60,
+    visibleHeight: Math.round(60 / portraitFill),
   },
   Echo: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Echo',
-    visibleHeight: 60,
+    visibleHeight: Math.round(60 / portraitFill),
   },
   Eris: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Eris',
-    visibleHeight: 59,
+    visibleHeight: Math.round(59 / portraitFill),
   },
   Hades: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\HadesPersephone',
-    visibleHeight: 58,
+    visibleHeight: Math.round(58 / portraitFill),
   },
   Heracles: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Heracles',
-    visibleHeight: 60,
+    visibleHeight: Math.round(60 / portraitFill),
   },
   Icarus: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Icarus',
-    visibleHeight: 59,
+    visibleHeight: Math.round(59 / portraitFill),
   },
   Medea: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Medea',
-    visibleHeight: 60,
+    visibleHeight: Math.round(60 / portraitFill),
   },
   Narcissus: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Narcissus',
-    visibleHeight: 60,
+    visibleHeight: Math.round(60 / portraitFill),
   },
   Nemesis: {
     texture: 'GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Nemesis',
-    visibleHeight: 60,
+    visibleHeight: Math.round(60 / portraitFill),
   },
 } as const satisfies GuideIconCatalog['npcs'];

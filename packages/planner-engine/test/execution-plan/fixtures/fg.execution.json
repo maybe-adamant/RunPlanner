@@ -424,7 +424,7 @@
     "MoneyDrop_Preview": { "texture": "Items\\Loot\\MoneyDrop_Preview", "visibleHeight": 200 },
     "Narcissus": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Narcissus",
-      "visibleHeight": 60
+      "visibleHeight": 71
     },
     "Shop": { "texture": "Items\\Loot\\PreviewOnly\\Shop", "visibleHeight": 214 },
     "StackUpgrade": { "texture": "Items\\Loot\\StackUpgrade", "visibleHeight": 130 },
@@ -4983,5 +4983,5 @@
       }
     }
   ],
-  "planFingerprint": "17424e21"
+  "planFingerprint": "ec80226b"
 }

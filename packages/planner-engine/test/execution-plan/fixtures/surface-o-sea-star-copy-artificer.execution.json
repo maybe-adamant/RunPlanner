@@ -411,7 +411,7 @@
     },
     "Circe": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Circe",
-      "visibleHeight": 60
+      "visibleHeight": 71
     },
     "EssenceEarth": { "texture": "Items\\Loot\\EssenceEarth", "visibleHeight": 76 },
     "GiftDrop": { "texture": "Items\\Resources\\Other\\GiftDrop", "visibleHeight": 193 },
@@ -6800,5 +6800,5 @@
       }
     }
   ],
-  "planFingerprint": "32a3ae07"
+  "planFingerprint": "8991a949"
 }
