@@ -334,6 +334,7 @@ export const demeterTraits = [
   {
     key: 'KeepsakeLevelBoon',
     label: 'Cherished Heirloom',
+    shortLabel: 'Heirloom',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
     eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],

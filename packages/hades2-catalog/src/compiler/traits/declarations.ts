@@ -24,6 +24,7 @@ import {
   freezeUniqueStrings,
   requireArray,
   requireBoolean,
+  optionalShortLabel,
   requireNonEmpty,
   requireObject,
   requirePositiveInteger,
@@ -909,6 +910,7 @@ export function normalizeTraits(
     return Object.freeze({
       key: requireNonEmpty(trait.key, `${path}.key`),
       label: requireNonEmpty(trait.label, `${path}.label`),
+      ...optionalShortLabel(trait.shortLabel, trait.label, `${path}.shortLabel`),
       rarityDomain,
       eligibilityRequirements,
       linkedBoonRequirements,

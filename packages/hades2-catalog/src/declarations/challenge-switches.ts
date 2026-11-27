@@ -69,9 +69,15 @@ export const challengeSwitches = {
   // claim rolls one GiftDrop at DropChance 0.05 (EventLogic.lua HandleChallengeLoot).
   bonusReward: { rewardType: 'GiftDrop', dropChance: 0.05 },
   kinds: [
-    { key: 'time', defaultVariantKey: 'TimeChallengeSwitch_Money', goldReward: true },
+    {
+      key: 'time',
+      label: 'Infernal Trove',
+      defaultVariantKey: 'TimeChallengeSwitch_Money',
+      goldReward: true,
+    },
     {
       key: 'perfectClear',
+      label: 'Unseen Sigil',
       defaultVariantKey: 'PerfectClearChallengeSwitch_Pom',
       // HandleChallengeLoot: a PerfectClear hit claims the consolation prize.
       hitRewardType: 'RoomRewardConsolationPrize',
@@ -79,6 +85,7 @@ export const challengeSwitches = {
     },
     {
       key: 'elite',
+      label: 'Moon Monument',
       defaultVariantKey: 'EliteChallengeSwitch_Talent',
       // ObstacleData.lua EliteChallengeSwitch BiomeDepthCache >= 3;
       // RoomData.lua EliteSwitchRequirements TalentLegal.

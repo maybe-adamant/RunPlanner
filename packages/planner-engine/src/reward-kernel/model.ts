@@ -169,6 +169,8 @@ export type SourceResolutionPoint =
 export interface RewardTypeDeclaration {
   readonly gameName: string;
   readonly label: string;
+  /** A shorter name where the label is too long for a compact line; absent, the label serves. */
+  readonly shortLabel?: string;
   readonly payloadDomain?: string;
   readonly sourceSupport?: SourceSupportPolicyKey;
   readonly sourceResolution?: SourceResolutionPoint;

@@ -6,6 +6,8 @@ import type {
   RequiredRewardDropDeclaration,
   ResourceFamily,
   RoomFeatureObjectsDeclaration,
+  RoomObjectDeclaration,
+  NpcDeclaration,
   RoomMapPoints,
   RoomOrientation,
   RoomTemplateKey,
@@ -78,5 +80,7 @@ export interface RawCatalogInput {
   readonly biomeLayouts: readonly RawBiomeLayoutDeclaration[];
   readonly traitCatalog: RawTraitCatalogInput;
   readonly roomFeatureObjects: RoomFeatureObjectsDeclaration;
+  readonly roomObjects: readonly RoomObjectDeclaration[];
+  readonly npcs: readonly NpcDeclaration[];
   readonly resourceElementTools: Readonly<Record<ResourceFamily, string>>;
 }

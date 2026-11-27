@@ -14,7 +14,12 @@ import {
 import type { RewardKernelCatalog } from '@run-planner/engine/reward-kernel';
 
 import type { RawChallengeSwitchInput } from '../declarations/challenge-switches-types';
-import { createCollection, requireNonEmpty, requirePositiveInteger } from './common';
+import {
+  createCollection,
+  optionalShortLabel,
+  requireNonEmpty,
+  requirePositiveInteger,
+} from './common';
 import { fail } from './errors';
 import { normalizeGoldFixedEstimate } from './gold';
 
@@ -172,8 +177,11 @@ export function normalizeChallengeSwitches(
       );
       if (kind.goldReward !== goldVariants.length > 0)
         fail(`${kindPath}.goldReward`, 'must match whether its variants pay gold');
+      const label = requireNonEmpty(kind.label, `${kindPath}.label`);
       return Object.freeze({
         key: kind.key,
+        label,
+        ...optionalShortLabel(kind.shortLabel, label, `${kindPath}.shortLabel`),
         defaultVariantKey: kind.defaultVariantKey,
         goldReward: kind.goldReward,
         ...(kind.minimumBiomeDepth === undefined

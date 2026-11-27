@@ -1,4 +1,7 @@
-import type { RoomFeatureObjectsDeclaration } from '@run-planner/engine/catalog-schema';
+import type {
+  RoomFeatureObjectsDeclaration,
+  RoomObjectDeclaration,
+} from '@run-planner/engine/catalog-schema';
 
 export const roomFeatureObjects = {
   // ObstacleData.lua:3267 WellShop; StoreLogic.lua:1024 keys its rerolls by the screen's name.
@@ -21,3 +24,11 @@ export const roomFeatureObjects = {
     'HealthFountainP',
   ],
 } as const satisfies RoomFeatureObjectsDeclaration;
+
+// The objects a player uses, by their in-game names.
+export const roomObjects = [
+  { key: 'fountain', label: 'Fountain' },
+  { key: 'keepsakeRack', label: 'Keepsake Rack' },
+  { key: 'stygianWell', label: 'Stygian Well', shortLabel: 'Well' },
+  { key: 'purgingPool', label: 'Pool of Purging', shortLabel: 'Pool' },
+] as const satisfies readonly RoomObjectDeclaration[];

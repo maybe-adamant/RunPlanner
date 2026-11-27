@@ -13,6 +13,18 @@ export function requireNonEmpty(value: string, path: string): string {
   return value;
 }
 
+/** An optional shorter name: non-empty, and only where it differs from the label it shortens. */
+export function optionalShortLabel(
+  value: string | undefined,
+  label: string,
+  path: string,
+): { readonly shortLabel?: string } {
+  if (value === undefined) return {};
+  const shortLabel = requireNonEmpty(value, path);
+  if (shortLabel === label) fail(path, 'must differ from the label');
+  return { shortLabel };
+}
+
 export function requireNonNegativeInteger(value: number, path: string): number {
   if (!Number.isInteger(value) || value < 0) {
     fail(path, 'must be a non-negative integer');

@@ -15,6 +15,7 @@ import type {
 export interface RawTraitDeclaration {
   readonly key: string;
   readonly label: string;
+  readonly shortLabel?: string;
   /** Explicit planner disposition for a non-Hammer trait whose source scaling
    * tiers do not participate in player-facing boon rarity. */
   readonly rarityDomain?: 'none';

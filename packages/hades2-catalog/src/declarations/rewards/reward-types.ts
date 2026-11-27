@@ -24,29 +24,59 @@ export const rewardTypes = [
   directReward('ZeusUpgrade', 'Zeus', 'loot'),
   directReward('HermesUpgrade', 'Hermes', 'loot'),
   // Big and Triple inherit StackUpgrade's level screen.
-  { ...directReward('StackUpgrade', 'Pom of Power', 'loot'), screenReroll: true },
-  { ...directReward('StackUpgradeBig', 'Big Pom of Power', 'loot'), screenReroll: true },
-  { ...directReward('StackUpgradeTriple', 'Triple Pom of Power', 'loot'), screenReroll: true },
+  {
+    ...directReward('StackUpgrade', 'Pom of Power', 'loot'),
+    shortLabel: 'Pom',
+    screenReroll: true,
+  },
+  {
+    ...directReward('StackUpgradeBig', 'Big Pom of Power', 'loot'),
+    shortLabel: 'Pom x2',
+    screenReroll: true,
+  },
+  {
+    ...directReward('StackUpgradeTriple', 'Triple Pom of Power', 'loot'),
+    shortLabel: 'Pom x3',
+    screenReroll: true,
+  },
   directReward('WeaponUpgrade', 'Hammer', 'loot'),
-  directReward('SpellDrop', "Selene's Gift", 'loot'),
+  { ...directReward('SpellDrop', "Selene's Gift", 'loot'), shortLabel: 'Hex' },
   directReward('MaxHealthDrop', 'Max Health', 'consumable'),
   directReward('MaxHealthDropBig', 'Big Max Health', 'consumable'),
-  directReward('MaxHealthDropSmall', 'Small Max Health', 'consumable'),
-  directReward('EmptyMaxHealthSmallDrop', 'Empty Small Max Health', 'consumable'),
-  directReward('EmptyMaxHealthDrop', 'Empty Max Health', 'consumable'),
+  {
+    ...directReward('MaxHealthDropSmall', 'Small Max Health', 'consumable'),
+    shortLabel: 'Max Health',
+  },
+  {
+    ...directReward('EmptyMaxHealthSmallDrop', 'Empty Small Max Health', 'consumable'),
+    shortLabel: 'Centaur Soul',
+  },
+  {
+    ...directReward('EmptyMaxHealthDrop', 'Empty Max Health', 'consumable'),
+    shortLabel: 'Centaur Soul',
+  },
   directReward('MaxManaDrop', 'Max Magick', 'consumable'),
   directReward('MaxManaDropBig', 'Big Max Magick', 'consumable'),
-  directReward('MaxManaDropSmall', 'Small Max Magick', 'consumable'),
+  {
+    ...directReward('MaxManaDropSmall', 'Small Max Magick', 'consumable'),
+    shortLabel: 'Max Magick',
+  },
   directReward('Currency', 'Gold', 'consumable'),
   directReward('RoomMoneyDrop', 'Gold', 'consumable'),
-  directReward('RoomMoneySmallDrop', 'Small Gold', 'consumable'),
-  directReward('RoomMoneyTripleDrop', 'Triple Gold', 'consumable'),
-  directReward('RoomMoneyTinyDrop', 'Tiny Gold', 'consumable'),
+  { ...directReward('RoomMoneySmallDrop', 'Small Gold', 'consumable'), shortLabel: 'Gold' },
+  { ...directReward('RoomMoneyTripleDrop', 'Triple Gold', 'consumable'), shortLabel: 'Gold x3' },
+  { ...directReward('RoomMoneyTinyDrop', 'Tiny Gold', 'consumable'), shortLabel: 'Gold' },
   // A Time switch's claim gushes its decayed value as coins (`GushMoney`).
   directReward('Money', 'Gold', 'consumable'),
   directReward('TalentDrop', 'Path of Stars', 'consumable'),
-  directReward('TalentBigDrop', 'Big Path of Stars', 'consumable'),
-  directReward('MinorTalentDrop', 'Minor Path of Stars', 'consumable'),
+  {
+    ...directReward('TalentBigDrop', 'Big Path of Stars', 'consumable'),
+    shortLabel: 'Gleaming Stars',
+  },
+  {
+    ...directReward('MinorTalentDrop', 'Minor Path of Stars', 'consumable'),
+    shortLabel: 'Faint Stars',
+  },
   directReward('RoomRewardHealDrop', 'Heal', 'consumable'),
   directReward('HealDrop', 'Heal', 'consumable'),
   directReward('HealDropMinor', 'Minor Heal', 'consumable'),
@@ -58,15 +88,22 @@ export const rewardTypes = [
   directReward('EarthBoost', 'Earth Essence', 'consumable'),
   directReward('FireBoost', 'Fire Essence', 'consumable'),
   directReward('WaterBoost', 'Water Essence', 'consumable'),
-  directReward('ElementalBoost', 'Elemental Essence', 'consumable'),
+  {
+    ...directReward('ElementalBoost', 'Elemental Essence', 'consumable'),
+    shortLabel: 'All Essences',
+  },
   directReward('StoreRewardRandomStack', 'Pom Slice', 'consumable'),
   directReward('LastStandDrop', 'Death Defiance', 'consumable'),
   directReward('RerollDrop', 'Reroll', 'consumable'),
   directReward('ChaosWeaponUpgrade', 'Anvil of Fates', 'consumable'),
-  directReward('InfernalContractBoon', 'Champion of Elysium', 'loot'),
+  {
+    ...directReward('InfernalContractBoon', 'Champion of Elysium', 'loot'),
+    shortLabel: 'Champion',
+  },
   {
     gameName: 'TrialUpgrade',
     label: 'Chaos Blessing',
+    shortLabel: 'Chaos',
     acquisitionRoles: [
       {
         key: 'self',
@@ -160,6 +197,7 @@ export const rewardTypes = [
   {
     gameName: 'ShopHermesUpgrade',
     label: 'Hermes Boon',
+    shortLabel: 'Hermes',
     acquisitionRoles: [
       {
         key: 'hermes',

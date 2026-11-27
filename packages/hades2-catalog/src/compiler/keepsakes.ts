@@ -8,7 +8,7 @@ import type {
 import type { RewardKernelCatalog } from '@run-planner/engine/reward-kernel';
 
 import type { RawKeepsakeDeclaration } from '../declarations';
-import { createCollection, requireNonEmpty } from './common';
+import { createCollection, optionalShortLabel, requireNonEmpty } from './common';
 import { fail } from './errors';
 
 const keepsakeRanks = ['Common', 'Rare', 'Epic', 'Heroic'] as const;
@@ -528,6 +528,7 @@ export function normalizeKeepsakes(
     return Object.freeze({
       key,
       label,
+      ...optionalShortLabel(keepsake.shortLabel, label, `${path}.shortLabel`),
       rank: 'Epic',
       fatedDisposition,
       ...(goldByRank === undefined ? {} : { goldByRank }),

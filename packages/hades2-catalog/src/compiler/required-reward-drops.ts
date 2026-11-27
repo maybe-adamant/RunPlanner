@@ -6,6 +6,7 @@ import type {
 
 import {
   createCollection,
+  optionalShortLabel,
   requireNonEmpty,
   requireNonNegativeInteger,
   requirePositiveInteger,
@@ -18,9 +19,11 @@ export function normalizeRequiredRewardDrops(
   return createCollection(
     raw.map((drop, index) => {
       const path = `requiredRewardDrops[${index}]`;
+      const label = requireNonEmpty(drop.label, `${path}.label`);
       return Object.freeze({
         key: requireNonEmpty(drop.key, `${path}.key`),
-        label: requireNonEmpty(drop.label, `${path}.label`),
+        label,
+        ...optionalShortLabel(drop.shortLabel, label, `${path}.shortLabel`),
         resourceKey: requireNonEmpty(drop.resourceKey, `${path}.resourceKey`),
         amount: requirePositiveInteger(drop.amount, `${path}.amount`),
         amountPerClearedBiome: requireNonNegativeInteger(

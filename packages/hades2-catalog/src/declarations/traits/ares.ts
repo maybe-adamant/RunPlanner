@@ -170,6 +170,7 @@ export const aresTraits = [
   {
     key: 'MissingHealthCritBoon',
     label: 'Mutual Destruction',
+    shortLabel: 'Mutual Destr.',
     freshOfferRarities: ['Common', 'Rare', 'Epic'],
     equippedRarities: ['Common', 'Rare', 'Epic', 'Heroic'],
     linkedBoonRequirements: [],
@@ -276,6 +277,7 @@ export const aresTraits = [
   {
     key: 'SelfCastBoon',
     label: 'Hostile Environment',
+    shortLabel: 'Hostile Env.',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
     eligibilityRequirements: [

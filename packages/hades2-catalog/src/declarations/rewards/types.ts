@@ -104,6 +104,7 @@ export interface RawAcquisitionRoleDeclaration {
 export interface RawRewardTypeDeclaration {
   readonly gameName: string;
   readonly label: string;
+  readonly shortLabel?: string;
   readonly payloadDomain?: string;
   readonly sourceSupport?: SourceSupportPolicyKey;
   readonly sourceResolution?: SourceResolutionPoint;

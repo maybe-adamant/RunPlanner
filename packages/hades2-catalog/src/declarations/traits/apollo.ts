@@ -255,6 +255,7 @@ export const apolloTraits = [
   {
     key: 'DoubleExManaBoon',
     label: 'Exceptional Talent',
+    shortLabel: 'Exceptional',
     freshOfferRarities: ['Legendary'],
     equippedRarities: ['Legendary'],
     eligibilityRequirements: [],

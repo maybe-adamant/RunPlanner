@@ -7,6 +7,7 @@ import type {
 export interface RawKeepsakeDeclaration {
   readonly key: string;
   readonly label: string;
+  readonly shortLabel?: string;
   readonly rank: 'Epic';
   readonly fatedDisposition: 'neutral' | 'enabling' | 'opposing';
   /** Source `BonusMoney`: gold paid when the keepsake is equipped, by its rank. */

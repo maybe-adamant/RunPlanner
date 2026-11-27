@@ -1,9 +1,12 @@
-import type {
-  ResourceFamily,
-  RoomFeatureObjectsDeclaration,
+import {
+  ROOM_OBJECT_KEYS,
+  type CatalogCollection,
+  type ResourceFamily,
+  type RoomFeatureObjectsDeclaration,
+  type RoomObjectDeclaration,
 } from '@run-planner/engine/catalog-schema';
 
-import { requireNonEmpty } from './common';
+import { createCollection, optionalShortLabel, requireNonEmpty } from './common';
 import { fail } from './errors';
 
 export function normalizeRoomFeatureObjects(
@@ -30,6 +33,30 @@ export function normalizeRoomFeatureObjects(
     }),
     healthFountainObjectNames: Object.freeze(fountains),
   });
+}
+
+/** Every room object the player uses, each named once. */
+export function normalizeRoomObjects(
+  raw: readonly RoomObjectDeclaration[],
+): CatalogCollection<RoomObjectDeclaration> {
+  const objects = createCollection(
+    raw.map((object, index) => {
+      const path = `roomObjects[${index}]`;
+      if (!ROOM_OBJECT_KEYS.includes(object.key))
+        fail(`${path}.key`, `unknown room object ${String(object.key)}`);
+      const label = requireNonEmpty(object.label, `${path}.label`);
+      return Object.freeze({
+        key: object.key,
+        label,
+        ...optionalShortLabel(object.shortLabel, label, `${path}.shortLabel`),
+      });
+    }),
+    'roomObjects',
+    (object) => object.key,
+  );
+  if (objects.values.length !== ROOM_OBJECT_KEYS.length)
+    fail('roomObjects', 'must declare every room object');
+  return objects;
 }
 
 const RESOURCE_FAMILIES: readonly ResourceFamily[] = ['Pickaxe', 'Exorcism', 'Shovel', 'Fishing'];

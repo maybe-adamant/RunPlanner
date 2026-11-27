@@ -135,6 +135,8 @@ describe('summarizeCatalog', () => {
         purgingPool: { objectName: 'FixturePool', screenName: 'FixtureSell' },
         healthFountainObjectNames: ['FixtureFountain'],
       },
+      npcs: { values: [], byKey: {} },
+      roomObjects: { values: [], byKey: {} },
       resourceElementTools: {
         Pickaxe: 'FixturePickaxe',
         Exorcism: 'FixtureBook',

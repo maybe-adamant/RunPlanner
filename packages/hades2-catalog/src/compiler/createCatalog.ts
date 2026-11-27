@@ -38,6 +38,7 @@ import {
 import { validateRoomLayoutClosure } from './rooms/layout-closure';
 import { validateRoomRouteOverlayReferences } from './rooms/collection-closure';
 import { normalizeRooms } from './rooms/normalize';
+import { normalizeNpcs } from './npcs';
 import {
   validateFixedAcquisitionTraitGrants,
   validateResourceRewardBonuses,
@@ -57,7 +58,11 @@ import {
 } from './traits/givers';
 import { createTraitCatalog } from './traits/normalize';
 import { normalizeGold } from './gold';
-import { normalizeResourceElementTools, normalizeRoomFeatureObjects } from './room-feature-objects';
+import {
+  normalizeResourceElementTools,
+  normalizeRoomFeatureObjects,
+  normalizeRoomObjects,
+} from './room-feature-objects';
 import { validateTraitRouteReferences } from './traits/catalog-assembly';
 
 export { CatalogContractError } from './errors';
@@ -247,6 +252,8 @@ export function createCatalog(input: RawCatalogInput): Catalog {
     traitElements: traitCatalog.elements,
     traitBaseElements: traitCatalog.baseElements,
     roomFeatureObjects: normalizeRoomFeatureObjects(input.roomFeatureObjects),
+    npcs: normalizeNpcs(input.npcs, encounterDefinitions),
+    roomObjects: normalizeRoomObjects(input.roomObjects),
     resourceElementTools: normalizeResourceElementTools(input.resourceElementTools),
   });
 }

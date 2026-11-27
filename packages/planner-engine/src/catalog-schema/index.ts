@@ -281,6 +281,8 @@ export interface FamiliarDeclaration {
 export interface KeepsakeDeclaration {
   readonly key: string;
   readonly label: string;
+  /** A shorter name where the label is too long for a compact line; absent, the label serves. */
+  readonly shortLabel?: string;
   readonly rank: 'Epic';
   readonly fatedDisposition: 'neutral' | 'enabling' | 'opposing';
   /** Source `BonusMoney`: gold paid when the keepsake is equipped, by its rank. */
@@ -1273,6 +1275,8 @@ export interface RequiredRewardDropDeclaration {
   /** The consumable's native name, which the room's `ChosenRewardType` holds. */
   readonly key: string;
   readonly label: string;
+  /** A shorter name where the label is too long for a compact line; absent, the label serves. */
+  readonly shortLabel?: string;
   readonly resourceKey: string;
   readonly amount: number;
   readonly amountPerClearedBiome: number;
@@ -1894,6 +1898,10 @@ export interface ChallengeSwitchRequirement {
 /** One switch kind's gates beyond the shared spawn rules. */
 export interface ChallengeSwitchKindDeclaration {
   readonly key: ChallengeSwitchKind;
+  /** The switch's in-game name. */
+  readonly label: string;
+  /** A shorter name where the label is too long for a compact line; absent, the label serves. */
+  readonly shortLabel?: string;
   /** The variant a newly observed switch of this kind starts from. */
   readonly defaultVariantKey: string;
   /** The kind's own `BiomeDepthCache` floor, below the shared one when lower. */
@@ -2064,6 +2072,39 @@ export interface RoomFeatureObjectsDeclaration {
   readonly healthFountainObjectNames: readonly string[];
 }
 
+/**
+ * A character the player talks to, by the key encounters present it under
+ * (`npcPresentationKey`, or the giver of a Story encounter's offer).
+ */
+export interface NpcDeclaration {
+  readonly key: string;
+  readonly label: string;
+  /** A shorter name where the label is too long for a compact line; absent, the label serves. */
+  readonly shortLabel?: string;
+}
+
+/** A room object the player uses, by the planner's closed object key. */
+export type RoomObjectKey = 'fountain' | 'keepsakeRack' | 'stygianWell' | 'purgingPool';
+
+export const ROOM_OBJECT_KEYS: readonly RoomObjectKey[] = Object.freeze([
+  'fountain',
+  'keepsakeRack',
+  'stygianWell',
+  'purgingPool',
+]);
+
+export interface RoomObjectDeclaration {
+  readonly key: RoomObjectKey;
+  readonly label: string;
+  /** A shorter name where the label is too long for a compact line; absent, the label serves. */
+  readonly shortLabel?: string;
+}
+
+/** The NPC an encounter definition presents, when it presents one. */
+export function encounterNpcKey(definition: EncounterDefinition): string | undefined {
+  return definition.npcPresentationKey ?? definition.traitOfferProducer?.giverKey;
+}
+
 export interface Catalog {
   readonly version: string;
   readonly biomes: CatalogCollection<BiomeDeclaration>;
@@ -2118,6 +2159,8 @@ export interface Catalog {
   readonly traitElements: readonly TraitElement[];
   readonly traitBaseElements: readonly ['Earth', 'Air', 'Fire', 'Water'];
   readonly roomFeatureObjects: RoomFeatureObjectsDeclaration;
+  readonly npcs: CatalogCollection<NpcDeclaration>;
+  readonly roomObjects: CatalogCollection<RoomObjectDeclaration>;
   /** The tool each family's points grant their element with (`GrantElementFromTool`). */
   readonly resourceElementTools: Readonly<Record<ResourceFamily, string>>;
 }

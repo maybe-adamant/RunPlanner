@@ -85,6 +85,7 @@ export const aphroditeTraits = [
   {
     key: 'HighHealthOffenseBoon',
     label: 'Shameless Attitude',
+    shortLabel: 'Shameless',
     freshOfferRarities: ['Common', 'Rare', 'Epic'],
     equippedRarities: ['Common', 'Rare', 'Epic', 'Heroic'],
     linkedBoonRequirements: [],
@@ -100,6 +101,7 @@ export const aphroditeTraits = [
   {
     key: 'HealthRewardBonusBoon',
     label: 'Spiritual Affirmation',
+    shortLabel: 'Affirmation',
     // MaxHealthMultiplier and MaxManaMultiplier 1.15, SourceIsMultiplier.
     maxStatEffect: {
       kind: 'multiplier',
@@ -316,6 +318,7 @@ export const aphroditeTraits = [
   {
     key: 'CharmCrowdBoon',
     label: 'Ecstatic Obsession',
+    shortLabel: 'Obsession',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
     eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],

@@ -680,6 +680,8 @@ export interface HammerCompatibility {
 export interface TraitDeclaration {
   readonly key: string;
   readonly label: string;
+  /** A shorter name where the label is too long for a compact line; absent, the label serves. */
+  readonly shortLabel?: string;
   readonly rarityDomain: TraitRarityDomain;
   /** Current-state and offer-context predicates used by every offer source. */
   readonly eligibilityRequirements: readonly TraitRequirementExpression[];

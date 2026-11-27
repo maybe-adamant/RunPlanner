@@ -13,6 +13,7 @@ import { isOrdinarySourcePolicy } from '@run-planner/engine/reward-kernel';
 
 import {
   createCollection,
+  optionalShortLabel,
   requireNonEmpty,
   requireObject,
   requirePositiveInteger,
@@ -548,9 +549,11 @@ export function normalizeRewardTypes(
       `${path}.acquisitionRoles`,
       (role) => role.key,
     );
+    const label = requireNonEmpty(rewardType.label, `${path}.label`);
     return Object.freeze({
       gameName,
-      label: requireNonEmpty(rewardType.label, `${path}.label`),
+      label,
+      ...optionalShortLabel(rewardType.shortLabel, label, `${path}.shortLabel`),
       ...(rewardType.payloadDomain === undefined
         ? {}
         : { payloadDomain: requireNonEmpty(rewardType.payloadDomain, `${path}.payloadDomain`) }),

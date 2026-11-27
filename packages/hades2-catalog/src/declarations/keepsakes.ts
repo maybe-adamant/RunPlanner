@@ -402,6 +402,7 @@ export const keepsakes: readonly RawKeepsakeDeclaration[] = [
   {
     key: 'TempHammerKeepsake',
     label: 'Experimental Hammer',
+    shortLabel: 'Exp. Hammer',
     rank: 'Epic',
     fatedDisposition: 'neutral',
     echoGift: {
@@ -454,6 +455,7 @@ export const keepsakes: readonly RawKeepsakeDeclaration[] = [
   {
     key: 'RandomBlessingKeepsake',
     label: 'Transcendent Embryo',
+    shortLabel: 'Embryo',
     rank: 'Epic',
     fatedDisposition: 'neutral',
     echoGift: {
