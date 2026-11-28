@@ -453,4 +453,11 @@ return {
         RoomMoneyTinyDrop = "-",
         HealDropMinor = "-",
     },
+    -- Screen pixels taken off the gap before an icon whose art reads smaller than its
+    -- measured box, by texture path pattern; the first match applies. Tuned in game.
+    gapTrims = {
+        { pattern = "IconSpin", pixels = 20 },
+        { pattern = "^Items\\Loot\\", pixels = 10 },
+        { pattern = "^GUI\\Screens\\ShopIcons\\", pixels = 10 },
+    },
 }

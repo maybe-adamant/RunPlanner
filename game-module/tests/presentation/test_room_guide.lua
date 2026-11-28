@@ -70,7 +70,7 @@ local function tagged(format, verb, rest) return "{#" .. format .. "}" .. verb .
 local function go(rest) return tagged("RP_VerbPath", "Go", rest) end
 
 -- The blank segment every row ends with.
-local MARGIN = { text = "", width = 40 }
+local MARGIN = { text = "", width = guide.RIGHT_MARGIN }
 
 -- A rendered row: its text, then its icon segments, then the margin.
 local function line(text, ...)
@@ -91,13 +91,15 @@ end
 local function icon(name, suffix)
     local value = sizes[texture(name)]
     local scale = math.min(guide.LINE_TARGET / value.visibleHeight, guide.ICON_MAX_WIDTH / value.visibleWidth)
+    local trim = guide.gapTrim(texture(name))
     if suffix == nil then
-        return { icon = "RP_" .. name, scale = scale, width = math.ceil(value.visibleWidth * scale),
-            offset = math.floor(value.padRight * scale + 0.5) }
+        return { icon = "RP_" .. name, scale = scale,
+            width = math.ceil(value.visibleWidth * scale) - trim,
+            offset = math.min(math.floor(value.padRight * scale + 0.5), guide.RIGHT_MARGIN + guide.SEGMENT_GAP) }
     end
     return { icon = "RP_" .. name, scale = scale, suffix = suffix, offset = 0,
         width = math.ceil((value.visibleWidth + math.max(value.padRight, 0)) * scale)
-            + #suffix * guide.SUFFIX_CHARACTER_WIDTH }
+            + #suffix * guide.SUFFIX_CHARACTER_WIDTH - trim - guide.MARK_GAP_TRIM }
 end
 
 -- One fixture occurrence's room guide as the module renders it.
@@ -365,7 +367,7 @@ function TestRoomGuide.testAnIconSegmentIsScaledToTheLineAndSizedToItsVisibleWid
     })).rows
     lu.assertEquals(rows[1].segments[2], { icon = "RP_Wide", scale = 0.5, width = 70, offset = 0 })
     lu.assertEquals(rows[2].segments[2], { icon = "RP_Wide", scale = 0.5, suffix = "x2", offset = 0,
-        width = 70 + 2 * guide.SUFFIX_CHARACTER_WIDTH })
+        width = 70 + 2 * guide.SUFFIX_CHARACTER_WIDTH - guide.MARK_GAP_TRIM })
 end
 
 -- Each icon's box shifts by its frame's scaled right padding so the visible part
@@ -391,10 +393,10 @@ function TestRoomGuide.testAnIconBoxShiftsItsVisiblePartOntoItsSlot()
     lu.assertEquals(rows[2].segments[2], { icon = "RP_Portrait", scale = 56 / 118, width = 55, offset = -3 })
     -- The drawn frame already ends inside the declared part, so the mark needs no extra room.
     lu.assertEquals(rows[3].segments[2], { icon = "RP_Portrait", scale = 56 / 118, suffix = "x2", offset = 0,
-        width = 55 + 2 * guide.SUFFIX_CHARACTER_WIDTH })
+        width = 55 + 2 * guide.SUFFIX_CHARACTER_WIDTH - guide.MARK_GAP_TRIM })
     -- (159 + 85) px at 0.28 is 68.3 px of art and padding before the mark.
     lu.assertEquals(rows[4].segments[2], { icon = "RP_Drop", scale = 0.28, suffix = "x2", offset = 0,
-        width = 69 + 2 * guide.SUFFIX_CHARACTER_WIDTH })
+        width = 69 + 2 * guide.SUFFIX_CHARACTER_WIDTH - guide.MARK_GAP_TRIM })
 end
 
 -- Wide art is scaled down, uniformly, to fit the width box.
@@ -404,7 +406,8 @@ function TestRoomGuide.testWideArtFitsTheWidthBox()
     local scale = guide.ICON_MAX_WIDTH / arrow.visibleWidth
     lu.assertTrue(scale < guide.LINE_TARGET / arrow.visibleHeight)
     lu.assertEquals(rows[#rows], line(go(), { icon = "RP_PostBossAhead", scale = scale,
-        width = math.ceil(arrow.visibleWidth * scale), offset = math.floor(arrow.padRight * scale + 0.5) }))
+        width = math.ceil(arrow.visibleWidth * scale) - guide.gapTrim(texture("PostBossAhead")),
+        offset = math.min(math.floor(arrow.padRight * scale + 0.5), guide.RIGHT_MARGIN + guide.SEGMENT_GAP) }))
     lu.assertTrue(rows[#rows].segments[2].width <= guide.ICON_MAX_WIDTH)
 end
 
@@ -567,7 +570,7 @@ end
 
 -- Every row, icons or not, ends with the blank margin that keeps shifted frames on screen.
 function TestRoomGuide.testEveryRowEndsWithTheRightMargin()
-    lu.assertEquals(guide.RIGHT_MARGIN, 40)
+    lu.assertEquals(guide.RIGHT_MARGIN, 20)
     for _, value in ipairs(fixtureRows("underworld-fgh.execution.json", "golden-h-miniboss01")) do
         lu.assertEquals(value.segments[#value.segments], MARGIN)
     end

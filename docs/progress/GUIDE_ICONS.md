@@ -52,9 +52,13 @@ first reward's icon.
     `game-module/tools/measure-guide-icons.mjs`. It registers every
     `Icons.RP_<name>` at attach. Calibration is a module-only edit: no plan
     wire, fixture, fingerprint or app change.
-- **Right margin.** Every guide row ends with a 40 px blank segment: the game
-  drops most of a frame shifted past the screen edge (checked in game; the
-  largest shift is about 46 px).
+- **Right margin.** Every guide row ends with a 20 px blank segment: the game
+  drops most of a frame shifted past the screen edge (checked in game), so no
+  icon shifts further than the margin and its gap; the few with wider right
+  padding (Clockwork countdowns, Story, MoneyDrop) end slightly early.
+- **Gap trims.** Art that reads smaller than its measured box gets a per-family
+  trim off the gap before it (spin symbols, floor items, Well items), and a
+  marked icon a fixed trim for its mark's estimated width. Tuned in game.
   The divider and footer are one-row lists ending in the same margin, so they
   share the rows' right edge.
 - **Solid-art threshold.** The size table boxes pixels above alpha 160/255, a

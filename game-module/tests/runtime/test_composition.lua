@@ -181,7 +181,7 @@ function TestRuntimeComposition.testARestoredMainRoomShowsTheSideDoorsItHasYetTo
     -- The plan enters side door 2, then side door 1, from Combat 5.
     local projection = visit("surface-n-combat05-sideDoor2", "N_Sub07")
     lu.assertEquals(projection.rows, { { segments = { { text = "{#RP_VerbPath}Go Top Left{#Prev}" },
-        { text = "", width = 40 } } } })
+        { text = "", width = 20 } } } })
     lu.assertNil(projection.footer)
     projection = visit("surface-n-combat05-sideDoor1", "N_Sub02")
     lu.assertEquals(projection.rows, {})

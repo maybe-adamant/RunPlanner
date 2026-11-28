@@ -19,9 +19,15 @@ local SUFFIX_CHARACTER_WIDTH = 12
 guide.SUFFIX_CHARACTER_WIDTH = SUFFIX_CHARACTER_WIDTH
 -- A door shows at most this many of its rewards' icons; later ones are left out.
 local MAX_DOOR_ICONS = 3
--- Blank pixels every row ends with: the game drops most of an inline icon's frame
--- shifted past the screen edge, and the widest shift is about 46 pixels.
-local RIGHT_MARGIN = 40
+-- Blank pixels every row ends with. The game drops most of an inline icon's frame
+-- shifted past the screen edge, so no icon shifts further than this margin and
+-- the segment gap before it; the few with wider right padding end a little early.
+local RIGHT_MARGIN = 20
+local SEGMENT_GAP = 6
+-- Screen pixels taken off the gap before a marked icon: its mark is estimated wider than it draws.
+local MARK_GAP_TRIM = 15
+guide.MARK_GAP_TRIM = MARK_GAP_TRIM
+guide.SEGMENT_GAP = SEGMENT_GAP
 guide.RIGHT_MARGIN = RIGHT_MARGIN
 local function marginSegment() return { text = "", width = RIGHT_MARGIN } end
 -- The game's Icons table holds the module's icons under these names.
@@ -239,19 +245,28 @@ end
 -- padding so the visible part ends at the slot's edge. A mark follows the frame,
 -- not the visible part, so the box stays put and the slot also holds the right
 -- padding between them; a negative pad is past the drawn frame and takes no room.
+function guide.gapTrim(path)
+    for _, trim in ipairs(art.gapTrims) do
+        if path:find(trim.pattern) then return trim.pixels end
+    end
+    return 0
+end
+
 local function iconSegment(path, suffix)
     local icon = sizes[path]
     local scale = math.min(LINE_TARGET / icon.visibleHeight, ICON_MAX_WIDTH / icon.visibleWidth)
+    local trim = guide.gapTrim(path)
     if suffix == "" then
         return {
-            icon = iconName(path), scale = scale, width = math.ceil(icon.visibleWidth * scale),
-            offset = math.floor(icon.padRight * scale + 0.5),
+            icon = iconName(path), scale = scale,
+            width = math.max(1, math.ceil(icon.visibleWidth * scale) - trim),
+            offset = math.min(math.floor(icon.padRight * scale + 0.5), RIGHT_MARGIN + SEGMENT_GAP),
         }
     end
     return {
         icon = iconName(path), scale = scale, suffix = suffix, offset = 0,
-        width = math.ceil((icon.visibleWidth + math.max(icon.padRight, 0)) * scale)
-            + length(suffix) * SUFFIX_CHARACTER_WIDTH,
+        width = math.max(1, math.ceil((icon.visibleWidth + math.max(icon.padRight, 0)) * scale)
+            + length(suffix) * SUFFIX_CHARACTER_WIDTH - trim - MARK_GAP_TRIM),
     }
 end
 
