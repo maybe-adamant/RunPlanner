@@ -5,7 +5,7 @@ interface LegendEntry {
   readonly key: string;
   readonly text: string;
   /** The in-game colour group the key is drawn in. */
-  readonly group?: 'path' | 'take' | 'change' | 'interact';
+  readonly group?: 'item' | 'commerce' | 'path' | 'interact' | 'reroll';
 }
 
 // In the game window's Guide tab order and wording.
@@ -32,14 +32,15 @@ const SECTIONS: readonly { readonly heading: string; readonly entries: readonly 
     {
       heading: 'Colours',
       entries: [
+        { key: 'Item', text: 'Collect, Transform, Goldify', group: 'item' },
+        { key: 'Commerce', text: 'Buy, Rush, Sell', group: 'commerce' },
         { key: 'Path', text: 'Go, Choose', group: 'path' },
-        { key: 'Take', text: 'Collect, Buy, Rush, Unlock', group: 'take' },
-        { key: 'Change', text: 'Reroll, Sell, Transform, Goldify', group: 'change' },
         {
           key: 'Interact',
-          text: 'Talk to, Use, Equip, challenge switch outcomes',
+          text: 'Talk to, Use, Equip, Unlock, challenge switch outcomes',
           group: 'interact',
         },
+        { key: 'Reroll', text: 'Reroll', group: 'reroll' },
       ],
     },
   ];

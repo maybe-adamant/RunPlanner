@@ -496,7 +496,7 @@ button.home-slot-name {
 
 .room-guide-legend dl > div {
   display: grid;
-  grid-template-columns: 4.5rem 1fr;
+  grid-template-columns: 5rem 1fr;
   gap: 8px;
 }
 
@@ -508,20 +508,24 @@ button.home-slot-name {
   margin: 0;
 }
 
+.room-guide-legend dt[data-guide-group='item'] {
+  color: #fff;
+}
+
+.room-guide-legend dt[data-guide-group='commerce'] {
+  color: rgb(255 240 100);
+}
+
 .room-guide-legend dt[data-guide-group='path'] {
   color: rgb(50 205 50);
 }
 
-.room-guide-legend dt[data-guide-group='take'] {
-  color: #fff;
-}
-
-.room-guide-legend dt[data-guide-group='change'] {
-  color: rgb(255 240 100);
-}
-
 .room-guide-legend dt[data-guide-group='interact'] {
-  color: rgb(65 105 225);
+  color: rgb(147 112 219);
+}
+
+.room-guide-legend dt[data-guide-group='reroll'] {
+  color: rgb(0 191 255);
 }
 
 .game-setting-description {

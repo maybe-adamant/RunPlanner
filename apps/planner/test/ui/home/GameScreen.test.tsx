@@ -761,7 +761,11 @@ describe('Game screen', () => {
     await user.click(within(settings).getByRole('button', { name: 'Room guide legend' }));
     const legend = await screen.findByRole('dialog', { name: 'Room guide' });
     const colours = within(legend).getByRole('region', { name: 'Colours' });
-    expect(within(colours).getByText('Interact').dataset['guideGroup']).toBe('interact');
+    expect(
+      within(colours)
+        .getAllByRole('term')
+        .map((term) => term.dataset['guideGroup']),
+    ).toEqual(['item', 'commerce', 'path', 'interact', 'reroll']);
     expect(within(legend).getByText('Ephyra room number')).toBeTruthy();
     expect(game.host.setGameSetting).not.toHaveBeenCalled();
   });
