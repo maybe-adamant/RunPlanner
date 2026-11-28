@@ -543,8 +543,9 @@ Physical-anchor counts are map evidence from
 `1GameData/Maps/bin/<Room>.thing_bin`, not a runtime probability inference.
 
 The base Well declaration has `WellShopSpawnChance = 0.15`, requires the Well
-upgrade, biome depth at least three, an underworld route, and a depth gap of at
-least four from `LastWellShopDepth` (three intervening rooms). A realized Well
+upgrade, biome depth at least three, and a depth gap of at least four from
+`LastWellShopDepth` (three intervening rooms); every Surface room set (N, O, P,
+Q) sets the chance to 0.0. A realized Well
 also requires an available `ChallengeSwitchBase`. Forced Wells share the
 spacing history.
 

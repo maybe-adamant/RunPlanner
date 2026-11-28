@@ -1260,7 +1260,7 @@ CostResourceMax)`: heart 105-130 / 230-255, Magick 80-105 / 180-205, Pom
 - **Wealth from the Dead** (`MoneyOnDeathCurse`) drops an NPC
   `MedeaMoneyTinyDrop` of 20 / 30 / 40 / 60 gold × Σ at `0.1 × LuckMultiplier`
   per kill, at most two per room (`TraitData_Medea.lua:98-155`,
-  `CombatLogic.lua:4225-4285`, `SessionMapState.LifeOnKillRecord`). Success
+  `CombatLogic.lua:4224-4289`, `SessionMapState.LifeOnKillRecord`). Success
   Rate's `LuckMultiplier` 1.3 is `SourceIsMultiplier` by 1 / 4⁄3 / 5⁄3 / 2
   (`TraitData_Hermes.lua:620-647`). `BlockMoney` stops its coins when they
   are collected (`RoomLogic.lua:2648-2652`).

@@ -23,7 +23,7 @@ export const medeaTraits = [
     label: 'Wealth from the Dead',
     ...raritylessNpcTrait,
     // TraitData_Medea.lua:98-155 DropOnKill Chance 0.1, DropCap 2, DropMoney BaseValue 20 x the
-    // RarityLevels multiplier 1 / 1.5 / 2 / 3; the cap is per room (CombatLogic.lua:4225-4285).
+    // RarityLevels multiplier 1 / 1.5 / 2 / 3; the cap is per room (CombatLogic.lua:4224-4289).
     gold: {
       kind: 'goldOnKill',
       chance: 0.1,

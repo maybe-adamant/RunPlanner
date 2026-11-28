@@ -525,7 +525,7 @@ The three representative biome shapes are therefore:
 
 ### Boss completion, Judgment, and effect-neutral rewards
 
-The evidence was checked on 2026-08-21 against `CombatLogic.lua:3949-3975`
+The evidence was checked on 2026-08-21 against `CombatLogic.lua:3953-3979`
 boss-death postboss effects and `MetaUpgradeLogic.lua:499-575`;
 `EncounterSets.lua:446-452` and
 `RoomLogic.lua:1919-1939, 3080-3129, 3778-3790` for encounter completion,
@@ -534,7 +534,7 @@ Dream reward selection; `ConsumableData.lua:1934-2036, 2147-2165` and
 `InteractLogic.lua:916-946, 1192-1242` for boss drops and their amounts
 (rechecked 2026-11-06); `InteractLogic.lua` for pickup use;
 `DreamRunLogic.lua:63-83`; `TraitData_Hermes.lua:181-201` for Quick Buck;
-`TraitLogic.lua:2871-2893` for the separate timed-resource path;
+`TraitLogic.lua:2881-2903` for the separate timed-resource path;
 `RoomDataAnomaly.lua`, `RoomDataC.lua`, and the F/G/H/I/N/O/P/Q boss
 declarations. The exact Judgment target domain
 remains owned by [Arcana and Fear](../loadout-and-progression/ARCANA_AND_FEAR_GAME_DATA_AUDIT.md), and

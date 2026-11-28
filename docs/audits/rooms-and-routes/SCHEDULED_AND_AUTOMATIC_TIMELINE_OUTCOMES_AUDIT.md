@@ -35,7 +35,7 @@ The native lifecycle was checked against the installed Hades II scripts:
 - `RoomLogic.lua:2870-3020`: encounter-end use reduction,
   `SkipRoomsPerUpgrade`, `CheckChamberTraits`, and ordering before exit
   readiness;
-- `TraitLogic.lua:2870-2965`: `CheckChamberTraits`, timed pickup production,
+- `TraitLogic.lua:2881-2965`: `CheckChamberTraits`, timed pickup production,
   Steady Growth rarity application, and the deferred Embryo transformation;
 - `TraitData_Demeter.lua:1894-1950`: Steady Growth's rarity-scaled
   `RoomsPerUpgrade` declaration;
@@ -49,7 +49,7 @@ The native lifecycle was checked against the installed Hades II scripts:
   `StoreLogic.lua:886-900` and `1206-1225`, `UpgradeChoiceLogic.lua:1128-1140`,
   and `RoomLogic.lua:4860-4890`: Extended duration conversion, Yarn and Hymn
   offer-time consumption, and Ixion's pre-room Chaos forcing;
-- `CombatLogic.lua:3950-3990` and `MetaUpgradeLogic.lua:499-560`: boss-owned
+- `CombatLogic.lua:3953-3979` and `MetaUpgradeLogic.lua:499-560`: boss-owned
   Judgment and Crystal Figurine Arcana application; and
 - the Echo Gift Gift Gift contacts recorded in
   `../loadout-and-progression/ECHO_GIFT_GIFT_GIFT_KEEPSAKE_AUDIT.md`.
