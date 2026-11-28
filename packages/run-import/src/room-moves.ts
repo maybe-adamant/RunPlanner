@@ -652,7 +652,9 @@ function itemMoves(
       });
       continue;
     }
-    if (item.kind === 'object' && item.object === 'contractPedestal') {
+    const pedestal = item.kind === 'object' && item.object === 'contractPedestal';
+    // A Mystery Boon pedestal is collected through its god choice below.
+    if (pedestal && verb.choice === undefined) {
       if (verb.commands === undefined || verb.commands.length === 0) continue;
       moves.push({
         ...counted,
@@ -725,11 +727,13 @@ function itemMoves(
               ...counted,
               label: `${base} => ${god ?? value.offer.rewardType}`,
               commands: value.commands,
-              ...(value.supported === false
-                ? { pruned: 'unsupportedSource' }
-                : !named(god)
-                  ? { pruned: 'unnamedGod' }
-                  : {}),
+              ...(pedestal && !recordedPedestalTaken(context, facts.occurrenceId)
+                ? { pruned: 'untakenPedestal' }
+                : value.supported === false
+                  ? { pruned: 'unsupportedSource' }
+                  : !named(god)
+                    ? { pruned: 'unnamedGod' }
+                    : {}),
             });
           }
           break;
