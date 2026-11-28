@@ -14,7 +14,6 @@ commits, not these checklists.
 - [Oceanus locked doors](OCEANUS_LOCKED_DOORS_LIVE_ACCEPTANCE.md)
 - [Room layout steering](ROOM_LAYOUT_STEERING_LIVE_ACCEPTANCE.md)
 - [Artificer on a Sea Star copy or Shrine delivery](ARTIFICER_COPY_DELIVERY_LIVE_ACCEPTANCE.md)
-- [Room guide icons](ROOM_GUIDE_ICONS_LIVE_ACCEPTANCE.md)
 
 Keep setup, actions and expected observations with each check. Confirm results
 from live testing or explicitly waive them; retire completed items and delete
