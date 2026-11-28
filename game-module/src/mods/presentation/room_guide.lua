@@ -377,17 +377,20 @@ local function fingerprint(projection)
 end
 
 -- Names each art map texture `Icons.RP_<last path segment>` on the game's Icons
--- table, so a text token can draw it.
-function guide.registerIcons()
+-- table, so a text token can draw it, and returns that table. The game replaces
+-- the table as each run starts (SetupRunData), so a table other than
+-- `registered` is named again.
+function guide.registerIcons(registered)
     local game = type(rom) == "table" and rom.game or nil
     local target = type(game) == "table" and game.Icons or nil
-    if type(target) ~= "table" then return false end
+    if type(target) ~= "table" then return nil end
+    if target == registered then return target end
     for _, family in pairs(art.icons) do
         for _, path in pairs(family) do
             if path then target[iconName(path)] = path end
         end
     end
-    return true
+    return target
 end
 
 -- Creates the module's verb formats with the engine's CreateFormatContainer, as
@@ -411,8 +414,8 @@ function guide.attach(module, inspect, shown)
     assert(type(shown) == "function", "guide option is required")
     local visible = { guide = false, divider = false, footer = false }
     local lastFingerprint, registeredFormats = nil, false
-    -- The icons are named once, before any row draws them; refresh retries until the game's table exists.
-    local registeredIcons = guide.registerIcons()
+    -- The icons are named before any row draws them, and again on each new Icons table.
+    local registeredIcons = guide.registerIcons(nil)
     -- The divider and footer are one-row lists, so their text ends at the rows' margin.
     module.overlays.createRows("room-guide-divider", {
         hudVisibility = "independent",
@@ -439,7 +442,7 @@ function guide.attach(module, inspect, shown)
             local ok, value = pcall(function()
                 -- The verb formats exist before any row names them.
                 if not registeredFormats then registeredFormats = guide.registerFormats() end
-                if not registeredIcons then registeredIcons = guide.registerIcons() end
+                registeredIcons = guide.registerIcons(registeredIcons)
                 return guide.project(inspect())
             end)
             if ok then projection = value end

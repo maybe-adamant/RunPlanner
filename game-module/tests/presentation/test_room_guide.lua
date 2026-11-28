@@ -529,15 +529,28 @@ function TestRoomGuide.testATransformShowsItsOriginalAndCollectsTheResultOnTheNe
     lu.assertEquals(rows[4], line("Collect", icon("MaxHealthDrop_Preview")))
 end
 
+-- A new run replaces the game's Icons table; the next registration names the icons on it.
+function TestRoomGuide.testRegistrationNamesTheIconsAgainOnANewIconsTable()
+    local first = {}
+    _G.rom = { game = { Icons = first } }
+    local registered = guide.registerIcons(nil)
+    lu.assertIs(registered, first)
+    lu.assertIs(guide.registerIcons(registered), first)
+    local replaced = {}
+    _G.rom.game.Icons = replaced
+    lu.assertIs(guide.registerIcons(registered), replaced)
+    lu.assertNotNil(next(replaced))
+end
+
 -- Every art map texture is named on the game's Icons table by its last path segment.
 function TestRoomGuide.testRegistrationNamesEachArtMapIconOnTheGamesIconsTable()
     _G.rom = nil
-    lu.assertFalse(guide.registerIcons())
+    lu.assertNil(guide.registerIcons(nil))
     _G.rom = { game = {} }
-    lu.assertFalse(guide.registerIcons())
+    lu.assertNil(guide.registerIcons(nil))
     local gameIcons = { Boss = "GUI\\Boss" }
     _G.rom = { game = { Icons = gameIcons } }
-    lu.assertTrue(guide.registerIcons())
+    lu.assertIs(guide.registerIcons(nil), gameIcons)
     local count = 0
     for _, family in pairs(art.icons) do
         for _, path in pairs(family) do
