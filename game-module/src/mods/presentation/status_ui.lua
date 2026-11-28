@@ -1,5 +1,6 @@
 -- The Run Planner window: a status header, the next run's slot, the current
--- run's progress and, in Debug Mode, the raw session and slot records.
+-- run's progress, the room guide's legend and, in Debug Mode, the raw session
+-- and slot records.
 local presentation = type(import) == "function" and import("mods/presentation/run_presentation.lua")
     or require("mods.presentation.run_presentation")
 local mismatchText = type(import) == "function" and import("mods/presentation/mismatch_text.lua")
@@ -8,6 +9,8 @@ local names = type(import) == "function" and import("mods/presentation/names.lua
     or require("mods.presentation.names")
 local ascii = type(import) == "function" and import("mods/presentation/ascii.lua")
     or require("mods.presentation.ascii")
+local roomGuide = type(import) == "function" and import("mods/presentation/room_guide.lua")
+    or require("mods.presentation.room_guide")
 
 local ui = {}
 -- A draw after a longer pause is the window opening again.
@@ -95,6 +98,21 @@ local function row(drawApi, label, value, style)
     imgui.TextDisabled(label)
     imgui.SameLine(LABEL_COLUMN)
     if style then drawApi.widgets.text(value, style) else imgui.TextWrapped(value) end
+end
+
+-- The room guide's legend: each mark or word, in its verb group's colour, beside what it means.
+local function drawGuideTab(drawApi)
+    local imgui = drawApi.imgui
+    for index, section in ipairs(roomGuide.LEGEND) do
+        if index > 1 then imgui.Spacing() end
+        imgui.TextDisabled(section.heading)
+        for _, entry in ipairs(section.entries) do
+            local color = entry.group and roomGuide.groupColor(entry.group)
+            drawApi.widgets.text(entry.key, color and { color = color } or nil)
+            imgui.SameLine(LABEL_COLUMN)
+            imgui.TextWrapped(entry.text)
+        end
+    end
 end
 
 -- Every text the window hands ImGui passes through the ASCII fold. Built once;
@@ -488,6 +506,8 @@ function ui.bind(inbox, inspectSession, activeSlotFile, settingsFile, slotOvervi
                         and (snapshot.state == "desynchronized" or snapshot.state == "faulted")
                     return stopped and "attention" or nil
                 end },
+            { id = "guide", label = "Guide",
+                draw = tab("guide tab", function(_, drawApi) drawGuideTab(drawApi) end) },
             { id = "diagnostics", label = "Diagnostics",
                 draw = tab("diagnostics tab", function(ctx, drawApi, current)
                     if not debugMode(ctx) then
@@ -501,7 +521,7 @@ function ui.bind(inbox, inspectSession, activeSlotFile, settingsFile, slotOvervi
     }
 end
 
--- Declares the window on the module: the session header and the three tabs.
+-- Declares the window on the module: the session header and its tabs.
 function ui.attach(module, ...)
     local window = ui.bind(...)
     module.ui.header(window.header)

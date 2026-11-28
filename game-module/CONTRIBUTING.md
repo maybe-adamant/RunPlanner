@@ -55,7 +55,9 @@ tab bar of the module's tabs and Lib's **Advanced** tab. **Plan** picks the
 next run's slot and describes it. **Current Run** shows the frozen session's
 room progress, counted from a Practice start's room, and words its first
 mismatch from the record's checkpoint and expected and observed values; an
-unrecognized record is shown only as readable fields. **Diagnostics** is always
+unrecognized record is shown only as readable fields. **Guide** explains the
+room guide's marks, door words and verb colours, each colour taken from the
+format the guide draws it with. **Diagnostics** is always
 listed but shows its contents only in the module's Debug Mode: the raw slot
 status, identities and records. The window draws ASCII only, because its ImGui
 font has no other glyphs: names from the overview, the plan or the game are

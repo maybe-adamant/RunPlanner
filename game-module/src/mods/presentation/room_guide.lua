@@ -86,6 +86,38 @@ local MODULE_FORMATS = {
     RP_VerbInteract = { Graft = true, Color = { 65, 105, 225, 255 } }, -- Color.RoyalBlue, the mana format's
 }
 guide.MODULE_FORMATS = MODULE_FORMATS
+guide.VERB_GROUPS = VERB_GROUPS
+
+-- A verb group's colour as ImGui reads it, from the format its rows are drawn
+-- with; nil for take, which keeps the line's own white.
+function guide.groupColor(group)
+    local format = MODULE_FORMATS[GROUP_FORMATS[group]]
+    if format == nil then return nil end
+    local color = format.Color
+    return { color[1] / 255, color[2] / 255, color[3] / 255, color[4] / 255 }
+end
+
+-- What the guide's marks, door words and verb colours mean.
+guide.LEGEND = {
+    { heading = "Marks after an icon", entries = {
+        { key = "x2", text = "Big variant" },
+        { key = "x3", text = "Triple variant" },
+        { key = "+", text = "Gleaming Stars, or a boosted boon" },
+        { key = "-", text = "Faint Stars, or a Small, Tiny or Minor variant" },
+    } },
+    { heading = "Doors", entries = {
+        { key = "#23", text = "Ephyra room number" },
+        { key = "!", text = "Miniboss" },
+        { key = "Top Left", text = "The door's place in the room, as on the room map" },
+        { key = "Go back", text = "Return to the room you came from" },
+    } },
+    { heading = "Colours", entries = {
+        { group = "path", key = "Path", text = "Go, Choose" },
+        { group = "take", key = "Take", text = "Collect, Buy, Rush, Unlock" },
+        { group = "change", key = "Change", text = "Reroll, Sell, Transform, Goldify" },
+        { group = "interact", key = "Interact", text = "Talk to, Use, Equip, challenge switch outcomes" },
+    } },
+}
 local ADDITIONAL_DOORS = { chaos = "Chaos", zagreusContract = "Contract" }
 
 -- A Hub door without an icon by the plan's room number or miniboss mark, any other by its slot's room name.

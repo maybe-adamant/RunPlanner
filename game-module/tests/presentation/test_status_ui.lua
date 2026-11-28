@@ -120,6 +120,7 @@ local function harness(options)
         TextWrapped = function(text) lines[#lines + 1] = seen(text) end,
         TextDisabled = function(text) lines[#lines + 1] = seen(text) .. ":" end,
         SameLine = function() end,
+        Spacing = function() end,
         BeginTabBar = function() h.open.bar = h.open.bar + 1; return true end,
         EndTabBar = function() h.open.bar = h.open.bar - 1 end,
         BeginTabItem = function(label)
@@ -134,7 +135,11 @@ local function harness(options)
         Unindent = function() h.open.indent = h.open.indent - 1 end,
     }
     local widgets = {
-        text = function(text, style) lines[#lines + 1] = seen(text); h.lastStyle = style end,
+        text = function(text, style)
+            lines[#lines + 1] = seen(text)
+            h.lastStyle = style
+            h.styles[text] = style
+        end,
         separator = function() end,
         dropdown = function(target, opts)
             dropdown = { opts = opts, shown = target:read() }
@@ -169,6 +174,7 @@ local function harness(options)
     }
     function h.draw(pick, press)
         lines, tabs, checkboxes = {}, {}, {}
+        h.styles = {}
         h.open = { bar = 0, tab = 0, id = 0, indent = 0 }
         if pick then h.picks[#h.picks + 1] = pick end
         if press then h.presses[#h.presses + 1] = press end
@@ -673,7 +679,7 @@ function TestStatusUi.testDiagnosticsTabIsMutedUntilDebugMode()
     })
     local h = harness({ snapshot = snapshot, slots = { [1] = { error = "stale-slot" } } })
     h.draw(nil, "run_planner_reload")
-    lu.assertEquals(h.tabs, { "Plan", "Current Run", "Diagnostics" })
+    lu.assertEquals(h.tabs, { "Plan", "Current Run", "Guide", "Diagnostics" })
     lu.assertEquals(h.states, { current_run = "attention", diagnostics = "muted" })
     h.tab = "Diagnostics"
     local hint = h.draw()
@@ -833,6 +839,19 @@ function TestStatusUi:testEveryDrawnTextIsAscii()
     lu.assertStrContains(all, "Melinoe's run - ?? (Slot 2)")
     lu.assertStrContains(all, "Thessaly - Boss")
     lu.assertStrContains(all, "AEroskobing")
+end
+
+function TestStatusUi.testGuideTabShowsTheLegendInTheGuidesVerbColours()
+    local h = harness({ tab = "Guide" })
+    local text = h.draw()
+    lu.assertStrContains(text, "Marks after an icon")
+    lu.assertStrContains(text, "x2\nBig variant")
+    lu.assertStrContains(text, "#23\nEphyra room number")
+    lu.assertStrContains(text, "Interact\nTalk to, Use, Equip, challenge switch outcomes")
+    lu.assertEquals(h.styles.Path, { color = { 50 / 255, 205 / 255, 50 / 255, 1 } })
+    lu.assertEquals(h.styles.Change, { color = { 1, 240 / 255, 100 / 255, 1 } })
+    lu.assertEquals(h.styles.Interact, { color = { 65 / 255, 105 / 255, 225 / 255, 1 } })
+    lu.assertNil(h.styles.Take)
 end
 
 return TestStatusUi

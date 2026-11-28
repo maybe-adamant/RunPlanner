@@ -722,3 +722,19 @@ function TestRoomGuide.testTheOverlayRegistersIconsAndRefreshesWhenARowsSegmentC
     lu.assertEquals(refreshes, 4)
     lu.assertEquals(tables["room-guide-rows"].value[1], line("Collect Pom"))
 end
+
+function TestRoomGuide.testTheLegendNamesEachVerbInItsColourGroup()
+    local legend = {}
+    for _, section in ipairs(guide.LEGEND) do
+        for _, entry in ipairs(section.entries) do
+            if entry.group then legend[entry.group] = entry.text end
+        end
+    end
+    local switchOutcomes = { Quit = true, Fail = true, Finish = true, Succeed = true }
+    for verb, group in pairs(guide.VERB_GROUPS) do
+        local listed = (", " .. legend[group] .. ","):find(", " .. verb .. ",", 1, true) ~= nil
+        if switchOutcomes[verb] then listed = legend[group]:find("challenge switch outcomes", 1, true) ~= nil end
+        lu.assertTrue(listed, verb .. " in the " .. group .. " legend")
+    end
+    lu.assertNil(guide.groupColor("take"))
+end
