@@ -60,8 +60,8 @@ export function assembleExecutionGuideIcons(
   return Object.freeze(
     Object.fromEntries(
       [...icons.keys()].sort().map((key) => {
-        const { texture, visibleHeight, visibleWidth } = icons.get(key)!;
-        return [key, Object.freeze({ texture, visibleHeight, visibleWidth })];
+        const { texture, visibleHeight, visibleWidth, padLeft, padRight } = icons.get(key)!;
+        return [key, Object.freeze({ texture, visibleHeight, visibleWidth, padLeft, padRight })];
       }),
     ),
   );

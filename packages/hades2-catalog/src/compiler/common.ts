@@ -25,6 +25,11 @@ export function optionalShortLabel(
   return { shortLabel };
 }
 
+export function requireInteger(value: number, path: string): number {
+  if (!Number.isInteger(value)) fail(path, 'must be an integer');
+  return value;
+}
+
 export function requireNonNegativeInteger(value: number, path: string): number {
   if (!Number.isInteger(value) || value < 0) {
     fail(path, 'must be a non-negative integer');

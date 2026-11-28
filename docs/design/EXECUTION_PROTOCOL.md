@@ -242,8 +242,10 @@ countdown), a Chaos gate or Contract door its own art, and a hidden or
 stand-in door, an Enshrouded door with nothing drawn, or an Ephyra side door
 none. The plan carries one icon table, `guideIcons`,
 holding each icon its room and Hub guides name exactly once, by that key: the
-icon's texture in the always-loaded GUI package and the height and width of
-its visible part. The module keeps no icon or name table of its own. The
+icon's texture in the always-loaded GUI package, the height and width of its
+visible part, and the frame pixels left and right of that part (`padLeft`,
+`padRight`), so its frame is the sum of the three; padding is below zero
+where the visible part is declared wider than the art. The module keeps no icon or name table of its own. The
 qualifiers carry every other detail the planner
 knows: the inventory slot, a Well or Pool roll, a switch's outcome, a made
 pickup's origin, its place in the room (a cage, an optional reward, a wheel or

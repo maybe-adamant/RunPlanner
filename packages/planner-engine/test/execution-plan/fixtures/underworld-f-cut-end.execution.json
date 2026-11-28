@@ -210,32 +210,44 @@
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
       "visibleHeight": 90,
-      "visibleWidth": 82
+      "visibleWidth": 82,
+      "padLeft": 25,
+      "padRight": 21
     },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
       "visibleHeight": 178,
-      "visibleWidth": 175
+      "visibleWidth": 175,
+      "padLeft": 42,
+      "padRight": 39
     },
     "MetaCardPointsCommon": {
       "texture": "Items\\Resources\\Common\\MetaCardPointsCommon",
       "visibleHeight": 162,
-      "visibleWidth": 161
+      "visibleWidth": 161,
+      "padLeft": 87,
+      "padRight": 82
     },
     "MetaCurrency": {
       "texture": "Items\\Resources\\Common\\MetaCurrency",
       "visibleHeight": 170,
-      "visibleWidth": 176
+      "visibleWidth": 176,
+      "padLeft": 68,
+      "padRight": 86
     },
     "StackUpgrade": {
       "texture": "Items\\Loot\\StackUpgrade",
       "visibleHeight": 130,
-      "visibleWidth": 118
+      "visibleWidth": 118,
+      "padLeft": 13,
+      "padRight": 21
     },
     "ZeusIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
       "visibleHeight": 81,
-      "visibleWidth": 46
+      "visibleWidth": 46,
+      "padLeft": 43,
+      "padRight": 39
     }
   },
   "occurrences": [
@@ -1688,5 +1700,5 @@
       }
     }
   ],
-  "planFingerprint": "808f11de"
+  "planFingerprint": "e526e205"
 }

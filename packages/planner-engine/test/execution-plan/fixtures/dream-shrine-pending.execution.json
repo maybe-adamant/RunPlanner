@@ -240,37 +240,51 @@
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
       "visibleHeight": 90,
-      "visibleWidth": 82
+      "visibleWidth": 82,
+      "padLeft": 25,
+      "padRight": 21
     },
     "AresIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032",
       "visibleHeight": 84,
-      "visibleWidth": 57
+      "visibleWidth": 57,
+      "padLeft": 36,
+      "padRight": 35
     },
     "DreamPoints0005": {
       "texture": "Items\\Resources\\Other\\DreamPoints\\DreamPoints0005",
       "visibleHeight": 102,
-      "visibleWidth": 85
+      "visibleWidth": 85,
+      "padLeft": 27,
+      "padRight": 25
     },
     "HealthItem01": {
       "texture": "Items\\Loot\\HealthItem01",
       "visibleHeight": 119,
-      "visibleWidth": 133
+      "visibleWidth": 133,
+      "padLeft": 2,
+      "padRight": 1
     },
     "PostBossUp": {
       "texture": "Items\\Loot\\PreviewOnly\\PostBossUp",
       "visibleHeight": 365,
-      "visibleWidth": 218
+      "visibleWidth": 218,
+      "padLeft": 0,
+      "padRight": 28
     },
     "Shop": {
       "texture": "Items\\Loot\\PreviewOnly\\Shop",
       "visibleHeight": 214,
-      "visibleWidth": 148
+      "visibleWidth": 148,
+      "padLeft": 50,
+      "padRight": 58
     },
     "WeaponUpgrade_Preview": {
       "texture": "Items\\Loot\\WeaponUpgrade_Preview",
       "visibleHeight": 170,
-      "visibleWidth": 173
+      "visibleWidth": 173,
+      "padLeft": 36,
+      "padRight": 47
     }
   },
   "occurrences": [
@@ -1680,5 +1694,5 @@
       }
     }
   ],
-  "planFingerprint": "510dfe8c"
+  "planFingerprint": "4b3f687e"
 }

@@ -2296,7 +2296,16 @@ describe('execution-plan compiler and codec', () => {
     expect(fountain?.subject).toEqual({ kind: 'object', object: 'fountain', name: 'Fountain' });
 
     interface IconWire {
-      guideIcons?: Record<string, { texture: string; visibleHeight: number; visibleWidth: number }>;
+      guideIcons?: Record<
+        string,
+        {
+          texture: string;
+          visibleHeight: number;
+          visibleWidth: number;
+          padLeft?: number;
+          padRight: number;
+        }
+      >;
       occurrences: { roomGuide: { subject: Record<string, unknown> }[] }[];
       [key: string]: unknown;
     }
@@ -2324,6 +2333,8 @@ describe('execution-plan compiler and codec', () => {
           texture: 'GUI\\Unused',
           visibleHeight: 1,
           visibleWidth: 1,
+          padLeft: 0,
+          padRight: 0,
         }),
       /guideIcons\.Unused is named by no guide subject/,
     );
@@ -2338,6 +2349,18 @@ describe('execution-plan compiler and codec', () => {
     rejects(
       (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.visibleWidth = 0),
       /visibleWidth must be an integer >= 1/,
+    );
+    rejects(
+      (wire) => void delete wire.guideIcons!.ZeusIconSpin0032!.padLeft,
+      /ZeusIconSpin0032\.padLeft is required/,
+    );
+    rejects(
+      (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.padRight = 1.5),
+      /padRight must be an integer/,
+    );
+    rejects(
+      (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.padRight = -89),
+      /ZeusIconSpin0032 must have a frame at least 1 pixel wide/,
     );
   });
 

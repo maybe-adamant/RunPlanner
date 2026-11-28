@@ -7,7 +7,7 @@ import {
   type GuideIconCatalog,
 } from '@run-planner/engine/catalog-schema';
 
-import { requirePositiveInteger } from './common';
+import { requireInteger, requirePositiveInteger } from './common';
 import { fail } from './errors';
 
 // A GUI package texture name: backslash-separated segments, without an extension.
@@ -74,7 +74,9 @@ export function normalizeGuideIcons(raw: GuideIconCatalog, named: GuideNamed): G
         held !== undefined &&
         (held.texture !== icon.texture ||
           held.visibleHeight !== icon.visibleHeight ||
-          held.visibleWidth !== icon.visibleWidth)
+          held.visibleWidth !== icon.visibleWidth ||
+          held.padLeft !== icon.padLeft ||
+          held.padRight !== icon.padRight)
       )
         fail(`guideIcons.${familyKey}.${key}`, `shares texture name ${segment} with another icon`);
       bySegment.set(segment, icon);
@@ -104,10 +106,16 @@ function family<K extends string>(
 function guideIcon(icon: GuideIcon, path: string): GuideIcon {
   if (typeof icon.texture !== 'string' || !TEXTURE_PATH.test(icon.texture))
     fail(`${path}.texture`, 'must be a GUI texture path');
+  const visibleWidth = requirePositiveInteger(icon.visibleWidth, `${path}.visibleWidth`);
+  const padLeft = requireInteger(icon.padLeft, `${path}.padLeft`);
+  const padRight = requireInteger(icon.padRight, `${path}.padRight`);
+  if (padLeft + visibleWidth + padRight < 1) fail(path, 'must have a frame at least 1 pixel wide');
   return Object.freeze({
     texture: icon.texture,
     visibleHeight: requirePositiveInteger(icon.visibleHeight, `${path}.visibleHeight`),
-    visibleWidth: requirePositiveInteger(icon.visibleWidth, `${path}.visibleWidth`),
+    visibleWidth,
+    padLeft,
+    padRight,
   });
 }
 

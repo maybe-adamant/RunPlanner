@@ -2106,13 +2106,18 @@ export interface RoomObjectDeclaration {
 
 /**
  * The art the in-game room guide shows beside a subject: a texture of the
- * always-loaded GUI package by its game path, and the height and width of the
- * art's visible part in that texture's pixels.
+ * always-loaded GUI package by its game path, the height and width of the
+ * art's visible part in that texture's pixels, and the transparent padding
+ * left and right of it, so the frame is `padLeft + visibleWidth + padRight`
+ * wide. Padding is below zero where the visible box is declared wider than
+ * the art.
  */
 export interface GuideIcon {
   readonly texture: string;
   readonly visibleHeight: number;
   readonly visibleWidth: number;
+  readonly padLeft: number;
+  readonly padRight: number;
 }
 
 /**

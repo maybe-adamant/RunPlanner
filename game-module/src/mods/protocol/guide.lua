@@ -383,6 +383,8 @@ end
 
 -- At most the plan's icon table holds; the catalog declares fewer textures.
 local MAX_ICONS = 512
+-- How far past its frame a visible part declared wider than its art may reach.
+local MAX_ICON_PAD = 4096
 
 -- A GUI package texture name: backslash-separated segments, without an extension.
 local function texturePath(value)
@@ -391,7 +393,8 @@ local function texturePath(value)
 end
 
 -- The plan's icon table: each icon its guide subjects name, once, by key: a GUI
--- package texture path and the height and width of its visible part.
+-- package texture path, the height and width of its visible part, and the frame
+-- pixels left and right of that part, below zero where the part is declared wider than the art.
 function guide.icons(value, label)
     local record, recordError = p.obj(value, label)
     if not record then return nil, recordError end
@@ -401,7 +404,8 @@ function guide.icons(value, label)
         if count > MAX_ICONS then return p.fail(label .. " must hold at most " .. MAX_ICONS .. " icons") end
         if not iconKey(key, label .. " key") then return p.fail(label .. " key must be an identifier") end
         local iconLabel = label .. "." .. key
-        local row, rowError = p.exact(icon, { "texture", "visibleHeight", "visibleWidth" }, {}, iconLabel)
+        local row, rowError = p.exact(icon,
+            { "texture", "visibleHeight", "visibleWidth", "padLeft", "padRight" }, {}, iconLabel)
         if not row then return nil, rowError end
         if not p.str(row.texture, iconLabel .. ".texture") or not texturePath(row.texture) then
             return p.fail(iconLabel .. ".texture must be a GUI texture path")
@@ -411,6 +415,15 @@ function guide.icons(value, label)
         end
         if not p.int(row.visibleWidth, iconLabel .. ".visibleWidth", 1) then
             return p.fail(iconLabel .. ".visibleWidth must be a positive integer")
+        end
+        if not p.int(row.padLeft, iconLabel .. ".padLeft", -MAX_ICON_PAD) then
+            return p.fail(iconLabel .. ".padLeft must be an integer")
+        end
+        if not p.int(row.padRight, iconLabel .. ".padRight", -MAX_ICON_PAD) then
+            return p.fail(iconLabel .. ".padRight must be an integer")
+        end
+        if row.padLeft + row.visibleWidth + row.padRight < 1 then
+            return p.fail(iconLabel .. " must have a frame at least 1 pixel wide")
         end
     end
     return record

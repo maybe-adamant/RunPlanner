@@ -238,6 +238,8 @@ const GUIDE_ICON_KEY = /^[A-Za-z0-9_]+$/;
 const GUIDE_ICON_TEXTURE = /^[A-Za-z0-9_]+(\\[A-Za-z0-9_]+)*$/;
 /** At most the plan's guide icon table holds; the catalog declares fewer textures. */
 const MAX_GUIDE_ICONS = 512;
+/** How far past its frame a visible part declared wider than its art may reach. */
+const MAX_GUIDE_ICON_PAD = 4096;
 
 function guideIconKey(value: unknown, label: string): string {
   const key = stringValue(value, label, 128);
@@ -255,16 +257,28 @@ export function guideIcons(value: unknown, label: string): ExecutionGuideIcons {
       keys.map((key) => {
         const iconLabel = `${label}.${guideIconKey(key, `${label} key`)}`;
         const icon = object(record[key], iconLabel);
-        exact(icon, ['texture', 'visibleHeight', 'visibleWidth'], [], iconLabel);
+        exact(
+          icon,
+          ['texture', 'visibleHeight', 'visibleWidth', 'padLeft', 'padRight'],
+          [],
+          iconLabel,
+        );
         const texture = stringValue(icon.texture, `${iconLabel}.texture`);
         if (!GUIDE_ICON_TEXTURE.test(texture))
           fail(`${iconLabel}.texture must be a GUI texture path`);
+        const visibleWidth = integer(icon.visibleWidth, `${iconLabel}.visibleWidth`, 1);
+        const padLeft = integer(icon.padLeft, `${iconLabel}.padLeft`, -MAX_GUIDE_ICON_PAD);
+        const padRight = integer(icon.padRight, `${iconLabel}.padRight`, -MAX_GUIDE_ICON_PAD);
+        if (padLeft + visibleWidth + padRight < 1)
+          fail(`${iconLabel} must have a frame at least 1 pixel wide`);
         return [
           key,
           Object.freeze({
             texture,
             visibleHeight: integer(icon.visibleHeight, `${iconLabel}.visibleHeight`, 1),
-            visibleWidth: integer(icon.visibleWidth, `${iconLabel}.visibleWidth`, 1),
+            visibleWidth,
+            padLeft,
+            padRight,
           }),
         ];
       }),

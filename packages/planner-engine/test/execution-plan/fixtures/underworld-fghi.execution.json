@@ -564,127 +564,177 @@
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
       "visibleHeight": 90,
-      "visibleWidth": 82
+      "visibleWidth": 82,
+      "padLeft": 25,
+      "padRight": 21
     },
     "ClockworkCountdown0": {
       "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown0",
       "visibleHeight": 184,
-      "visibleWidth": 127
+      "visibleWidth": 127,
+      "padLeft": 98,
+      "padRight": 105
     },
     "ClockworkCountdown1": {
       "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown1",
       "visibleHeight": 169,
-      "visibleWidth": 55
+      "visibleWidth": 55,
+      "padLeft": 138,
+      "padRight": 137
     },
     "ClockworkCountdown2": {
       "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown2",
       "visibleHeight": 192,
-      "visibleWidth": 103
+      "visibleWidth": 103,
+      "padLeft": 113,
+      "padRight": 114
     },
     "ClockworkCountdown3": {
       "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown3",
       "visibleHeight": 197,
-      "visibleWidth": 134
+      "visibleWidth": 134,
+      "padLeft": 98,
+      "padRight": 98
     },
     "ClockworkCountdown4": {
       "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown4",
       "visibleHeight": 198,
-      "visibleWidth": 148
+      "visibleWidth": 148,
+      "padLeft": 91,
+      "padRight": 91
     },
     "ClockworkCountdown5": {
       "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown5",
       "visibleHeight": 178,
-      "visibleWidth": 91
+      "visibleWidth": 91,
+      "padLeft": 114,
+      "padRight": 125
     },
     "HeraIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HeraIconSpin\\HeraIconSpin0032",
       "visibleHeight": 77,
-      "visibleWidth": 65
+      "visibleWidth": 65,
+      "padLeft": 33,
+      "padRight": 30
     },
     "HermesIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HermesIconSpin\\HermesIconSpin0032",
       "visibleHeight": 70,
-      "visibleWidth": 61
+      "visibleWidth": 61,
+      "padLeft": 33,
+      "padRight": 34
     },
     "HestiaIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HestiaIconSpin\\HestiaIconSpin0032",
       "visibleHeight": 83,
-      "visibleWidth": 54
+      "visibleWidth": 54,
+      "padLeft": 39,
+      "padRight": 35
     },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
       "visibleHeight": 178,
-      "visibleWidth": 175
+      "visibleWidth": 175,
+      "padLeft": 42,
+      "padRight": 39
     },
     "MaxManaDrop": {
       "texture": "Items\\Loot\\MaxManaDrop",
       "visibleHeight": 200,
-      "visibleWidth": 159
+      "visibleWidth": 159,
+      "padLeft": 86,
+      "padRight": 85
     },
     "MetaCardPointsCommon": {
       "texture": "Items\\Resources\\Common\\MetaCardPointsCommon",
       "visibleHeight": 162,
-      "visibleWidth": 161
+      "visibleWidth": 161,
+      "padLeft": 87,
+      "padRight": 82
     },
     "MetaCurrency": {
       "texture": "Items\\Resources\\Common\\MetaCurrency",
       "visibleHeight": 170,
-      "visibleWidth": 176
+      "visibleWidth": 176,
+      "padLeft": 68,
+      "padRight": 86
     },
     "MixerFBoss": {
       "texture": "Items\\Resources\\Boss\\MixerFBoss",
       "visibleHeight": 193,
-      "visibleWidth": 146
+      "visibleWidth": 146,
+      "padLeft": 59,
+      "padRight": 68
     },
     "MixerGBoss": {
       "texture": "Items\\Resources\\Boss\\MixerGBoss",
       "visibleHeight": 218,
-      "visibleWidth": 200
+      "visibleWidth": 200,
+      "padLeft": 37,
+      "padRight": 36
     },
     "MixerHBoss": {
       "texture": "Items\\Resources\\Boss\\MixerHBoss",
       "visibleHeight": 204,
-      "visibleWidth": 174
+      "visibleWidth": 174,
+      "padLeft": 50,
+      "padRight": 49
     },
     "MixerIBoss": {
       "texture": "Items\\Resources\\Boss\\MixerIBoss",
       "visibleHeight": 198,
-      "visibleWidth": 171
+      "visibleWidth": 171,
+      "padLeft": 52,
+      "padRight": 50
     },
     "MoneyDrop_Preview": {
       "texture": "Items\\Loot\\MoneyDrop_Preview",
       "visibleHeight": 200,
-      "visibleWidth": 159
+      "visibleWidth": 159,
+      "padLeft": 122,
+      "padRight": 119
     },
     "Narcissus": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Narcissus",
       "visibleHeight": 71,
-      "visibleWidth": 69
+      "visibleWidth": 69,
+      "padLeft": -5,
+      "padRight": -4
     },
     "Shop": {
       "texture": "Items\\Loot\\PreviewOnly\\Shop",
       "visibleHeight": 214,
-      "visibleWidth": 148
+      "visibleWidth": 148,
+      "padLeft": 50,
+      "padRight": 58
     },
     "StackUpgrade": {
       "texture": "Items\\Loot\\StackUpgrade",
       "visibleHeight": 130,
-      "visibleWidth": 118
+      "visibleWidth": 118,
+      "padLeft": 13,
+      "padRight": 21
     },
     "Story": {
       "texture": "Items\\Loot\\PreviewOnly\\Story",
       "visibleHeight": 150,
-      "visibleWidth": 111
+      "visibleWidth": 111,
+      "padLeft": 72,
+      "padRight": 82
     },
     "WeaponUpgrade_Preview": {
       "texture": "Items\\Loot\\WeaponUpgrade_Preview",
       "visibleHeight": 170,
-      "visibleWidth": 173
+      "visibleWidth": 173,
+      "padLeft": 36,
+      "padRight": 47
     },
     "ZeusIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
       "visibleHeight": 81,
-      "visibleWidth": 46
+      "visibleWidth": 46,
+      "padLeft": 43,
+      "padRight": 39
     }
   },
   "occurrences": [
@@ -7677,5 +7727,5 @@
       }
     }
   ],
-  "planFingerprint": "6578417b"
+  "planFingerprint": "798d0e75"
 }

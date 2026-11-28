@@ -534,97 +534,135 @@
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
       "visibleHeight": 90,
-      "visibleWidth": 82
+      "visibleWidth": 82,
+      "padLeft": 25,
+      "padRight": 21
     },
     "ChaosGate": {
       "texture": "Items\\Loot\\PreviewOnly\\ChaosGate",
       "visibleHeight": 206,
-      "visibleWidth": 230
+      "visibleWidth": 230,
+      "padLeft": 13,
+      "padRight": 13
     },
     "ChaosIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ChaosIconSpin\\ChaosIconSpin0032",
       "visibleHeight": 76,
-      "visibleWidth": 70
+      "visibleWidth": 70,
+      "padLeft": 29,
+      "padRight": 29
     },
     "HeraIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HeraIconSpin\\HeraIconSpin0032",
       "visibleHeight": 77,
-      "visibleWidth": 65
+      "visibleWidth": 65,
+      "padLeft": 33,
+      "padRight": 30
     },
     "HermesIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HermesIconSpin\\HermesIconSpin0032",
       "visibleHeight": 70,
-      "visibleWidth": 61
+      "visibleWidth": 61,
+      "padLeft": 33,
+      "padRight": 34
     },
     "HestiaIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HestiaIconSpin\\HestiaIconSpin0032",
       "visibleHeight": 83,
-      "visibleWidth": 54
+      "visibleWidth": 54,
+      "padLeft": 39,
+      "padRight": 35
     },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
       "visibleHeight": 178,
-      "visibleWidth": 175
+      "visibleWidth": 175,
+      "padLeft": 42,
+      "padRight": 39
     },
     "MaxManaDrop": {
       "texture": "Items\\Loot\\MaxManaDrop",
       "visibleHeight": 200,
-      "visibleWidth": 159
+      "visibleWidth": 159,
+      "padLeft": 86,
+      "padRight": 85
     },
     "MetaCardPointsCommon": {
       "texture": "Items\\Resources\\Common\\MetaCardPointsCommon",
       "visibleHeight": 162,
-      "visibleWidth": 161
+      "visibleWidth": 161,
+      "padLeft": 87,
+      "padRight": 82
     },
     "MetaCurrency": {
       "texture": "Items\\Resources\\Common\\MetaCurrency",
       "visibleHeight": 170,
-      "visibleWidth": 176
+      "visibleWidth": 176,
+      "padLeft": 68,
+      "padRight": 86
     },
     "MixerFBoss": {
       "texture": "Items\\Resources\\Boss\\MixerFBoss",
       "visibleHeight": 193,
-      "visibleWidth": 146
+      "visibleWidth": 146,
+      "padLeft": 59,
+      "padRight": 68
     },
     "MixerGBoss": {
       "texture": "Items\\Resources\\Boss\\MixerGBoss",
       "visibleHeight": 218,
-      "visibleWidth": 200
+      "visibleWidth": 200,
+      "padLeft": 37,
+      "padRight": 36
     },
     "MoneyDrop_Preview": {
       "texture": "Items\\Loot\\MoneyDrop_Preview",
       "visibleHeight": 200,
-      "visibleWidth": 159
+      "visibleWidth": 159,
+      "padLeft": 122,
+      "padRight": 119
     },
     "Shop": {
       "texture": "Items\\Loot\\PreviewOnly\\Shop",
       "visibleHeight": 214,
-      "visibleWidth": 148
+      "visibleWidth": 148,
+      "padLeft": 50,
+      "padRight": 58
     },
     "Shop_31": {
       "texture": "GUI\\Screens\\ShopIcons\\Shop_31",
       "visibleHeight": 133,
-      "visibleWidth": 132
+      "visibleWidth": 132,
+      "padLeft": 10,
+      "padRight": 8
     },
     "Shop_32": {
       "texture": "GUI\\Screens\\ShopIcons\\Shop_32",
       "visibleHeight": 133,
-      "visibleWidth": 130
+      "visibleWidth": 130,
+      "padLeft": 11,
+      "padRight": 9
     },
     "Shop_43": {
       "texture": "GUI\\Screens\\ShopIcons\\Shop_43",
       "visibleHeight": 133,
-      "visibleWidth": 130
+      "visibleWidth": 130,
+      "padLeft": 11,
+      "padRight": 9
     },
     "StackUpgrade": {
       "texture": "Items\\Loot\\StackUpgrade",
       "visibleHeight": 130,
-      "visibleWidth": 118
+      "visibleWidth": 118,
+      "padLeft": 13,
+      "padRight": 21
     },
     "ZeusIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
       "visibleHeight": 81,
-      "visibleWidth": 46
+      "visibleWidth": 46,
+      "padLeft": 43,
+      "padRight": 39
     }
   },
   "occurrences": [
@@ -5433,5 +5471,5 @@
       }
     }
   ],
-  "planFingerprint": "ccd8d5be"
+  "planFingerprint": "2576127c"
 }

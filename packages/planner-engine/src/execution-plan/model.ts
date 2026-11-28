@@ -1227,13 +1227,16 @@ export type ExecutionGuideSubject =
 
 /**
  * One icon of the plan's guide subjects: a texture of the always-loaded GUI
- * package by its game path, and the height and width of its visible part in
- * that texture's pixels.
+ * package by its game path, the height and width of its visible part in that
+ * texture's pixels, and the frame pixels left and right of that part; padding
+ * is below zero where the visible part is declared wider than the art.
  */
 export interface ExecutionGuideIcon {
   readonly texture: string;
   readonly visibleHeight: number;
   readonly visibleWidth: number;
+  readonly padLeft: number;
+  readonly padRight: number;
 }
 
 /** A reward variant's guide mark: one or two printable ASCII characters. */

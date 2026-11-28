@@ -67,6 +67,17 @@ describe('room guide icons', () => {
       }
   });
 
+  it('places the visible art in its frame by the padding beside it', () => {
+    const frameWidth = (icon: GuideIcon | null | undefined) =>
+      icon ? icon.padLeft + icon.visibleWidth + icon.padRight : null;
+    expect(icons.rewardTypes.ZeusUpgrade).toMatchObject({ padLeft: 43, padRight: 39 });
+    expect(frameWidth(icons.rewardTypes.ZeusUpgrade)).toBe(128);
+    expect(frameWidth(icons.sellableTraits.AphroditeWeaponBoon)).toBe(90);
+    // A portrait's visible box is declared wider than its art, so it reaches past the frame.
+    expect(icons.npcs.Artemis).toMatchObject({ visibleWidth: 69, padLeft: -5, padRight: -4 });
+    expect(frameWidth(icons.npcs.Artemis)).toBe(60);
+  });
+
   it("shows a rewardless door's preview art, the Story mark shared with the Story reward", () => {
     expect(icons.doorPreviews.story).toEqual(icons.rewardTypes.Story);
     expect(icons.doorPreviews.arrowUp?.texture).toBe('Items\\Loot\\PreviewOnly\\PostBossUp');
@@ -157,7 +168,13 @@ describe('room guide icons', () => {
           ...malformed.guideIcons,
           npcs: {
             ...malformed.guideIcons.npcs,
-            Artemis: { texture: 'GUI/Screens/Artemis.png', visibleHeight: 60, visibleWidth: 60 },
+            Artemis: {
+              texture: 'GUI/Screens/Artemis.png',
+              visibleHeight: 60,
+              visibleWidth: 60,
+              padLeft: 0,
+              padRight: 0,
+            },
           },
         },
       }),
@@ -188,5 +205,24 @@ describe('room guide icons', () => {
         },
       }),
     ).toThrow(/guideIcons\.npcs\.Artemis\.visibleWidth/);
+
+    const frameless = cloneCatalogInput();
+    const withArtemis = (artemis: Partial<GuideIcon>) =>
+      createCatalog({
+        ...frameless,
+        guideIcons: {
+          ...frameless.guideIcons,
+          npcs: {
+            ...frameless.guideIcons.npcs,
+            Artemis: { ...frameless.guideIcons.npcs.Artemis!, ...artemis },
+          },
+        },
+      });
+    expect(() => withArtemis({ padLeft: 0.5 })).toThrow(
+      /guideIcons\.npcs\.Artemis\.padLeft: must be an integer/,
+    );
+    expect(() => withArtemis({ padLeft: -40, padRight: -40 })).toThrow(
+      /guideIcons\.npcs\.Artemis: must have a frame at least 1 pixel wide/,
+    );
   });
 });

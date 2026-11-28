@@ -180,27 +180,37 @@
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
       "visibleHeight": 90,
-      "visibleWidth": 82
+      "visibleWidth": 82,
+      "padLeft": 25,
+      "padRight": 21
     },
     "MaxManaDrop": {
       "texture": "Items\\Loot\\MaxManaDrop",
       "visibleHeight": 200,
-      "visibleWidth": 159
+      "visibleWidth": 159,
+      "padLeft": 86,
+      "padRight": 85
     },
     "MetaCurrency": {
       "texture": "Items\\Resources\\Common\\MetaCurrency",
       "visibleHeight": 170,
-      "visibleWidth": 176
+      "visibleWidth": 176,
+      "padLeft": 68,
+      "padRight": 86
     },
     "StackUpgrade": {
       "texture": "Items\\Loot\\StackUpgrade",
       "visibleHeight": 130,
-      "visibleWidth": 118
+      "visibleWidth": 118,
+      "padLeft": 13,
+      "padRight": 21
     },
     "ZeusIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
       "visibleHeight": 81,
-      "visibleWidth": 46
+      "visibleWidth": 46,
+      "padLeft": 43,
+      "padRight": 39
     }
   },
   "occurrences": [
@@ -1076,5 +1086,5 @@
       }
     }
   ],
-  "planFingerprint": "0befe7c7"
+  "planFingerprint": "afabfebb"
 }

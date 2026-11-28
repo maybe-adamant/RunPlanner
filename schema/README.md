@@ -33,7 +33,8 @@ npm run test:schema:migrate
 
 Revision 104.8 carries the room guide's icons on the published plan: a
 `guideIcons` table lists each icon the plan's guides name, once, as a GUI
-texture and its visible height and width, and each guide subject that has an
+texture, its visible height and width and the transparent padding left and
+right of its visible part, and each guide subject that has an
 icon, and a Keepsake Rack row's keepsake, names it by key; a reward variant
 sharing its base item's icon also carries a short mark. A chosen door that
 shows no reward names its preview art (a Chaos gate or Contract door its

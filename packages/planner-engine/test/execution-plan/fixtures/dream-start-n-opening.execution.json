@@ -613,77 +613,107 @@
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
       "visibleHeight": 90,
-      "visibleWidth": 82
+      "visibleWidth": 82,
+      "padLeft": 25,
+      "padRight": 21
     },
     "AresIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032",
       "visibleHeight": 84,
-      "visibleWidth": 57
+      "visibleWidth": 57,
+      "padLeft": 36,
+      "padRight": 35
     },
     "DreamPoints0005": {
       "texture": "Items\\Resources\\Other\\DreamPoints\\DreamPoints0005",
       "visibleHeight": 102,
-      "visibleWidth": 85
+      "visibleWidth": 85,
+      "padLeft": 27,
+      "padRight": 25
     },
     "GiftDrop": {
       "texture": "Items\\Resources\\Other\\GiftDrop",
       "visibleHeight": 193,
-      "visibleWidth": 148
+      "visibleWidth": 148,
+      "padLeft": 63,
+      "padRight": 62
     },
     "HeraIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HeraIconSpin\\HeraIconSpin0032",
       "visibleHeight": 77,
-      "visibleWidth": 65
+      "visibleWidth": 65,
+      "padLeft": 33,
+      "padRight": 30
     },
     "HermesIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HermesIconSpin\\HermesIconSpin0032",
       "visibleHeight": 70,
-      "visibleWidth": 61
+      "visibleWidth": 61,
+      "padLeft": 33,
+      "padRight": 34
     },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
       "visibleHeight": 178,
-      "visibleWidth": 175
+      "visibleWidth": 175,
+      "padLeft": 42,
+      "padRight": 39
     },
     "MaxManaDrop": {
       "texture": "Items\\Loot\\MaxManaDrop",
       "visibleHeight": 200,
-      "visibleWidth": 159
+      "visibleWidth": 159,
+      "padLeft": 86,
+      "padRight": 85
     },
     "MetaCardPointsCommon": {
       "texture": "Items\\Resources\\Common\\MetaCardPointsCommon",
       "visibleHeight": 162,
-      "visibleWidth": 161
+      "visibleWidth": 161,
+      "padLeft": 87,
+      "padRight": 82
     },
     "MetaCurrency": {
       "texture": "Items\\Resources\\Common\\MetaCurrency",
       "visibleHeight": 170,
-      "visibleWidth": 176
+      "visibleWidth": 176,
+      "padLeft": 68,
+      "padRight": 86
     },
     "PostBossUp": {
       "texture": "Items\\Loot\\PreviewOnly\\PostBossUp",
       "visibleHeight": 365,
-      "visibleWidth": 218
+      "visibleWidth": 218,
+      "padLeft": 0,
+      "padRight": 28
     },
     "Shop": {
       "texture": "Items\\Loot\\PreviewOnly\\Shop",
       "visibleHeight": 214,
-      "visibleWidth": 148
+      "visibleWidth": 148,
+      "padLeft": 50,
+      "padRight": 58
     },
     "StackUpgrade": {
       "texture": "Items\\Loot\\StackUpgrade",
       "visibleHeight": 130,
-      "visibleWidth": 118
+      "visibleWidth": 118,
+      "padLeft": 13,
+      "padRight": 21
     },
     "WeaponUpgrade_Preview": {
       "texture": "Items\\Loot\\WeaponUpgrade_Preview",
       "visibleHeight": 170,
-      "visibleWidth": 173
+      "visibleWidth": 173,
+      "padLeft": 36,
+      "padRight": 47
     },
     "ZeusIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
       "visibleHeight": 81,
-      "visibleWidth": 46
+      "visibleWidth": 46,
+      "padLeft": 43,
+      "padRight": 39
     }
   },
   "occurrences": [
@@ -7916,5 +7946,5 @@
       }
     }
   ],
-  "planFingerprint": "78c020be"
+  "planFingerprint": "e6d6f5b3"
 }

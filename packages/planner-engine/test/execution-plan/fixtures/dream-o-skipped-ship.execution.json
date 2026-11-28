@@ -240,47 +240,65 @@
     "ApolloIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
       "visibleHeight": 90,
-      "visibleWidth": 82
+      "visibleWidth": 82,
+      "padLeft": 25,
+      "padRight": 21
     },
     "AresIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032",
       "visibleHeight": 84,
-      "visibleWidth": 57
+      "visibleWidth": 57,
+      "padLeft": 36,
+      "padRight": 35
     },
     "DreamPoints0005": {
       "texture": "Items\\Resources\\Other\\DreamPoints\\DreamPoints0005",
       "visibleHeight": 102,
-      "visibleWidth": 85
+      "visibleWidth": 85,
+      "padLeft": 27,
+      "padRight": 25
     },
     "GemPoints": {
       "texture": "Items\\Resources\\Other\\GemPoints",
       "visibleHeight": 176,
-      "visibleWidth": 172
+      "visibleWidth": 172,
+      "padLeft": 35,
+      "padRight": 49
     },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
       "visibleHeight": 178,
-      "visibleWidth": 175
+      "visibleWidth": 175,
+      "padLeft": 42,
+      "padRight": 39
     },
     "MetaCurrency": {
       "texture": "Items\\Resources\\Common\\MetaCurrency",
       "visibleHeight": 170,
-      "visibleWidth": 176
+      "visibleWidth": 176,
+      "padLeft": 68,
+      "padRight": 86
     },
     "PostBossAhead": {
       "texture": "Items\\Loot\\PreviewOnly\\PostBossAhead",
       "visibleHeight": 183,
-      "visibleWidth": 301
+      "visibleWidth": 301,
+      "padLeft": 74,
+      "padRight": 98
     },
     "Shop": {
       "texture": "Items\\Loot\\PreviewOnly\\Shop",
       "visibleHeight": 214,
-      "visibleWidth": 148
+      "visibleWidth": 148,
+      "padLeft": 50,
+      "padRight": 58
     },
     "ZagContract": {
       "texture": "GUI\\Icons\\ZagContract",
       "visibleHeight": 372,
-      "visibleWidth": 273
+      "visibleWidth": 273,
+      "padLeft": 113,
+      "padRight": 114
     }
   },
   "occurrences": [
@@ -1726,5 +1744,5 @@
       }
     }
   ],
-  "planFingerprint": "c90ba305"
+  "planFingerprint": "c425a960"
 }

@@ -2589,17 +2589,21 @@ function TestProtocol.testGuideSubjectsNameTheirIconsFromThePlanTable()
     lu.assertNotNil(decoded, errorMessage)
     lu.assertEquals(exitOf(decoded).qualifiers.rewards[1].icon, "AresIconSpin0032")
     lu.assertEquals(decoded.guideIcons.AresIconSpin0032,
-        { texture = "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032", visibleHeight = 84, visibleWidth = 57 })
+        { texture = "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032", visibleHeight = 84, visibleWidth = 57,
+            padLeft = 36, padRight = 35 })
     for _, case in ipairs({
         { function(plan) exitOf(plan).qualifiers.rewards[1].icon = "Missing" end, "guide icon Missing is not in" },
         { function(plan) exitOf(plan).qualifiers.rewards[1].icon = "Ares Icon" end, "must be an identifier" },
         { function(plan)
-            plan.guideIcons.Unused = assert(json.decode('{"texture":"GUI\\\\Unused","visibleHeight":1,"visibleWidth":1}'))
+            plan.guideIcons.Unused = assert(json.decode('{"texture":"GUI\\\\Unused","visibleHeight":1,"visibleWidth":1,"padLeft":0,"padRight":0}'))
         end, "guideIcons.Unused is named by no guide subject" },
         { function(plan) plan.guideIcons.AresIconSpin0032.texture = "Ares.png" end, "must be a GUI texture path" },
         { function(plan) plan.guideIcons.AresIconSpin0032.visibleHeight = 0 end, "visibleHeight" },
         { function(plan) plan.guideIcons.AresIconSpin0032.visibleWidth = 0 end, "visibleWidth" },
         { function(plan) plan.guideIcons.AresIconSpin0032.visibleWidth = nil end, "visibleWidth" },
+        { function(plan) plan.guideIcons.AresIconSpin0032.padLeft = nil end, "padLeft" },
+        { function(plan) plan.guideIcons.AresIconSpin0032.padRight = 0.5 end, "padRight must be an integer" },
+        { function(plan) plan.guideIcons.AresIconSpin0032.padRight = -93 end, "must have a frame at least 1 pixel wide" },
     }) do
         local rejected, rejectedError = decodeEdited("surface-n", case[1])
         lu.assertNil(rejected)
@@ -2732,7 +2736,8 @@ function TestProtocol.testRackRowsNameTheirKeepsakeIconFromThePlanTable()
     lu.assertEquals(rackOf(decoded).qualifiers.keepsake,
         { keepsakeKey = "BlockDeathKeepsake", name = "Engraved Pin", icon = "Keepsake_32" })
     lu.assertEquals(decoded.guideIcons.Keepsake_32,
-        { texture = "GUI\\Screens\\AwardMenu\\Keepsake_32", visibleHeight = 145, visibleWidth = 145 })
+        { texture = "GUI\\Screens\\AwardMenu\\Keepsake_32", visibleHeight = 145, visibleWidth = 145,
+            padLeft = 3, padRight = 2 })
     for _, case in ipairs({
         { function(plan) rackOf(plan).qualifiers.keepsake.icon = "Missing" end, "guide icon Missing is not in" },
         { function(plan) rackOf(plan).qualifiers.keepsake.icon = "Engraved Pin" end, "must be an identifier" },
