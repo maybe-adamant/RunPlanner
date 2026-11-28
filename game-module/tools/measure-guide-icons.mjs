@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
  *
  *   npm run game-module:guide-icon-sizes -- <GUI unpack path> [--threshold <alpha>]
  *
- * The GUI unpack path is the unpacked 1080p GUI package: its `manifest/` atlas
- * JSON files and its `textures/` images. Each texture's visible box is the
+ * The GUI unpack path is the unpacked 1080p GUI package: its `textures/` folder
+ * holds each texture as `<name>.png`, untrimmed at its stored size, beside a
+ * `<name>.json` sidecar with its atlas entry. Each texture's visible box is the
  * bounding box of its pixels with alpha above the threshold (0-255, default
  * 160): the solid art, so faint glows and rays around it do not widen the gap
  * between an icon and its text. The box and the transparent padding left and
@@ -79,7 +80,6 @@ function artTextures() {
   return families;
 }
 
-/** The current table's entries, by texture; none where it does not exist yet. */
 /**
  * The current table's notes on entries kept from an earlier table, by texture,
  * and the threshold its header names, which a newly kept entry was measured at.
@@ -93,6 +93,7 @@ function currentNotes() {
   return { notes, threshold: /above alpha (\d+)\/255/.exec(source)?.[1] };
 }
 
+/** The current table's entries, by texture; none where it does not exist yet. */
 function currentSizes() {
   if (!existsSync(outputPath)) return new Map();
   const lines = execFileSync(
@@ -125,40 +126,32 @@ function currentSizes() {
 }
 
 /**
- * Each texture's full-size (not mip) atlas entry: its original size and the
- * size it is stored at, which may be reduced.
+ * A texture's full-size atlas entry, from the sidecar the unpack writes beside
+ * its image: its original size and the size it is stored at, which may be
+ * reduced. None where the unpack lacks the texture.
  */
-function atlasEntries(guiRoot) {
-  const manifest = join(guiRoot, 'manifest');
-  const entries = new Map();
-  for (const file of readdirSync(manifest).filter((name) => name.endsWith('.json'))) {
-    const atlas = JSON.parse(readFileSync(join(manifest, file), 'utf8'));
-    for (const entry of atlas.subAtlases ?? [])
-      if (!entry.isMip)
-        entries.set(entry.name, {
-          original: entry.originalSize,
-          stored: {
-            x: Math.round(entry.originalSize.x / entry.scaleRatio.x),
-            y: Math.round(entry.originalSize.y / entry.scaleRatio.y),
-          },
-        });
-  }
-  return entries;
+function atlasEntry(guiRoot, texture) {
+  const path = `${texturePath(guiRoot, texture)}.json`;
+  if (!existsSync(path)) return undefined;
+  const entry = JSON.parse(readFileSync(path, 'utf8'));
+  if (entry.isMip) throw new Error(`${texture}: the unpacked entry is a mip`);
+  return {
+    original: entry.originalSize,
+    stored: {
+      x: Math.round(entry.originalSize.x / entry.scaleRatio.x),
+      y: Math.round(entry.originalSize.y / entry.scaleRatio.y),
+    },
+  };
 }
 
-/**
- * The unpacked image of a texture's full-size entry: the unpack writes each
- * entry of a texture, mips included, as `<name>.png`, `<name>_1.png` and so on
- * in no fixed order, each untrimmed at its stored size.
- */
+const texturePath = (guiRoot, texture) => join(guiRoot, 'textures', ...texture.split('\\'));
+
+/** The unpacked image of a texture: `<name>.png`, untrimmed at its stored size. */
 function imagePath(guiRoot, texture, stored) {
-  const base = join(guiRoot, 'textures', ...texture.split('\\'));
-  const candidates = [`${base}.png`, `${base}_1.png`, `${base}_2.png`, `${base}_3.png`].filter(
-    (path) => existsSync(path) && imageSize(path).join('x') === `${stored.x}x${stored.y}`,
-  );
-  if (candidates.length === 0)
+  const path = `${texturePath(guiRoot, texture)}.png`;
+  if (!existsSync(path) || imageSize(path).join('x') !== `${stored.x}x${stored.y}`)
     throw new Error(`${texture}: no unpacked image at ${stored.x}x${stored.y}`);
-  return candidates[0];
+  return path;
 }
 
 function imageSize(path) {
@@ -218,12 +211,11 @@ const luaString = (value) => `"${value.replaceAll('\\', '\\\\')}"`;
 function main() {
   const { guiRoot, threshold } = parseArguments(process.argv.slice(2));
   const textures = artTextures();
-  const atlas = atlasEntries(guiRoot);
   const current = currentSizes();
   const previous = currentNotes();
   const kept = [];
   const rows = [...textures.keys()].sort().map((texture) => {
-    const entry = atlas.get(texture);
+    const entry = atlasEntry(guiRoot, texture);
     const families = textures.get(texture);
     const portrait = families.has(PORTRAIT_FAMILY);
     if (portrait && families.size > 1)

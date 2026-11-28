@@ -113,7 +113,8 @@ attaches, the module names every texture on the game's `Icons` table as
 visible box and the frame padding left and right of it, in the pixels the game
 draws (its original size, also where the atlas stores it reduced). Regenerate
 it after editing the art map, from the repository root, against an unpacked
-1080p GUI package (its `manifest/` and `textures/` folders):
+1080p GUI package (its `textures/` folder, each texture's image beside a JSON
+sidecar holding its atlas entry):
 
 ```sh
 npm run game-module:guide-icon-sizes -- /path/to/Packages/1080p/GUI [--threshold 160]
