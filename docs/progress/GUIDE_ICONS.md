@@ -57,8 +57,8 @@ first reward's icon.
   icon shifts further than the margin and its gap; the few with wider right
   padding (Clockwork countdowns, Story, MoneyDrop) end slightly early.
 - **Gap trims.** Art that reads smaller than its measured box gets a per-family
-  trim off the gap before it (spin symbols, floor items, Well items), and a
-  marked icon a fixed trim for its mark's estimated width. Tuned in game.
+  trim off the gap before it (spin symbols, floor items, boss drops, Well
+  items). A mark's width is estimated per character. Tuned in game.
   The divider and footer are one-row lists ending in the same margin, so they
   share the rows' right edge.
 - **Solid-art threshold.** The size table boxes pixels above alpha 160/255, a

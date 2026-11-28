@@ -459,5 +459,6 @@ return {
         { pattern = "IconSpin", pixels = 20 },
         { pattern = "^Items\\Loot\\", pixels = 10 },
         { pattern = "^GUI\\Screens\\ShopIcons\\", pixels = 10 },
+        { pattern = "^Items\\Resources\\Boss\\", pixels = 10 },
     },
 }

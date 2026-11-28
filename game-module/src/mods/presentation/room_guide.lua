@@ -15,7 +15,7 @@ guide.LINE_TARGET = LINE_TARGET
 local ICON_MAX_WIDTH = 70
 guide.ICON_MAX_WIDTH = ICON_MAX_WIDTH
 -- The width one mark character takes after its icon, estimated: Lib does not measure text.
-local SUFFIX_CHARACTER_WIDTH = 12
+local SUFFIX_CHARACTER_WIDTH = 6
 guide.SUFFIX_CHARACTER_WIDTH = SUFFIX_CHARACTER_WIDTH
 -- A door shows at most this many of its rewards' icons; later ones are left out.
 local MAX_DOOR_ICONS = 3
@@ -24,9 +24,6 @@ local MAX_DOOR_ICONS = 3
 -- the segment gap before it; the few with wider right padding end a little early.
 local RIGHT_MARGIN = 20
 local SEGMENT_GAP = 6
--- Screen pixels taken off the gap before a marked icon: its mark is estimated wider than it draws.
-local MARK_GAP_TRIM = 15
-guide.MARK_GAP_TRIM = MARK_GAP_TRIM
 guide.SEGMENT_GAP = SEGMENT_GAP
 guide.RIGHT_MARGIN = RIGHT_MARGIN
 local function marginSegment() return { text = "", width = RIGHT_MARGIN } end
@@ -266,7 +263,7 @@ local function iconSegment(path, suffix)
     return {
         icon = iconName(path), scale = scale, suffix = suffix, offset = 0,
         width = math.max(1, math.ceil((icon.visibleWidth + math.max(icon.padRight, 0)) * scale)
-            + length(suffix) * SUFFIX_CHARACTER_WIDTH - trim - MARK_GAP_TRIM),
+            + length(suffix) * SUFFIX_CHARACTER_WIDTH - trim),
     }
 end
 

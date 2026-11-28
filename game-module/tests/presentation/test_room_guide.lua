@@ -99,7 +99,7 @@ local function icon(name, suffix)
     end
     return { icon = "RP_" .. name, scale = scale, suffix = suffix, offset = 0,
         width = math.ceil((value.visibleWidth + math.max(value.padRight, 0)) * scale)
-            + #suffix * guide.SUFFIX_CHARACTER_WIDTH - trim - guide.MARK_GAP_TRIM }
+            + #suffix * guide.SUFFIX_CHARACTER_WIDTH - trim }
 end
 
 -- One fixture occurrence's room guide as the module renders it.
@@ -367,7 +367,7 @@ function TestRoomGuide.testAnIconSegmentIsScaledToTheLineAndSizedToItsVisibleWid
     })).rows
     lu.assertEquals(rows[1].segments[2], { icon = "RP_Wide", scale = 0.5, width = 70, offset = 0 })
     lu.assertEquals(rows[2].segments[2], { icon = "RP_Wide", scale = 0.5, suffix = "x2", offset = 0,
-        width = 70 + 2 * guide.SUFFIX_CHARACTER_WIDTH - guide.MARK_GAP_TRIM })
+        width = 70 + 2 * guide.SUFFIX_CHARACTER_WIDTH })
 end
 
 -- Each icon's box shifts by its frame's scaled right padding so the visible part
@@ -393,10 +393,10 @@ function TestRoomGuide.testAnIconBoxShiftsItsVisiblePartOntoItsSlot()
     lu.assertEquals(rows[2].segments[2], { icon = "RP_Portrait", scale = 56 / 118, width = 55, offset = -3 })
     -- The drawn frame already ends inside the declared part, so the mark needs no extra room.
     lu.assertEquals(rows[3].segments[2], { icon = "RP_Portrait", scale = 56 / 118, suffix = "x2", offset = 0,
-        width = 55 + 2 * guide.SUFFIX_CHARACTER_WIDTH - guide.MARK_GAP_TRIM })
+        width = 55 + 2 * guide.SUFFIX_CHARACTER_WIDTH })
     -- (159 + 85) px at 0.28 is 68.3 px of art and padding before the mark.
     lu.assertEquals(rows[4].segments[2], { icon = "RP_Drop", scale = 0.28, suffix = "x2", offset = 0,
-        width = 69 + 2 * guide.SUFFIX_CHARACTER_WIDTH - guide.MARK_GAP_TRIM })
+        width = 69 + 2 * guide.SUFFIX_CHARACTER_WIDTH })
 end
 
 -- Wide art is scaled down, uniformly, to fit the width box.
