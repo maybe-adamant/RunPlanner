@@ -152,15 +152,24 @@ local function mark(item, quality)
 end
 
 -- An icon segment. An inline icon is drawn at its texture's frame size times
--- TextSymbolScale; its visible part fits the line height and the width box,
--- and its slot holds the scaled visible width and the mark after it.
+-- TextSymbolScale, right-justified in its box; its visible part fits the line
+-- height and the width box. Without a mark the box shifts by the frame's right
+-- padding so the visible part ends at the slot's edge. A mark follows the frame,
+-- not the visible part, so the box stays put and the slot also holds the right
+-- padding between them; a negative pad is past the drawn frame and takes no room.
 local function iconSegment(key, suffix, icons)
     local icon = icons[key]
     local scale = math.min(LINE_TARGET / icon.visibleHeight, ICON_MAX_WIDTH / icon.visibleWidth)
+    if suffix == "" then
+        return {
+            icon = ICON_PREFIX .. key, scale = scale, width = math.ceil(icon.visibleWidth * scale),
+            offset = math.floor(icon.padRight * scale + 0.5),
+        }
+    end
     return {
-        icon = ICON_PREFIX .. key, scale = scale,
-        width = math.ceil(icon.visibleWidth * scale) + length(suffix) * SUFFIX_CHARACTER_WIDTH,
-        suffix = suffix ~= "" and suffix or nil,
+        icon = ICON_PREFIX .. key, scale = scale, suffix = suffix, offset = 0,
+        width = math.ceil((icon.visibleWidth + math.max(icon.padRight, 0)) * scale)
+            + length(suffix) * SUFFIX_CHARACTER_WIDTH,
     }
 end
 
