@@ -131,7 +131,8 @@ function TestRoomGuide.testARowWithoutAnIconIsItsVerbAndSubjectName()
             { phialTrait = { traitKey = "AresSpecialBoon" } }),
     }))
     lu.assertEquals(projection.rows, {
-        line("Collect Pom"), line("Buy Hera"), line("Rush Zeus"), line(tagged("RP_VerbChange", "Sell", " Heaven Strike")),
+        line("Collect Pom"), line(tagged("RP_VerbCommerce", "Buy", " Hera")),
+        line(tagged("RP_VerbCommerce", "Rush", " Zeus")), line(tagged("RP_VerbCommerce", "Sell", " Heaven Strike")),
         line(tagged("RP_VerbInteract", "Talk to", " Artemis")), line(tagged("RP_VerbInteract", "Use", " Fountain")),
     })
     projection = guide.project(room({
@@ -248,37 +249,41 @@ function TestRoomGuide.testAShipWheelOfferStaysChoose()
     lu.assertEquals(rows[1], line(tagged("RP_VerbPath", "Choose"), icon("MetaCurrency")))
 end
 
--- The whole text takes its verb group's format; take verbs keep the line's own.
+-- The whole text takes its verb group's format; item verbs keep the line's own.
 function TestRoomGuide.testEachVerbGroupWrapsItsWholeText()
     local projection = guide.project(room({
-        row("take", "buy", reward("Pom")),
-        row("change", "goldify", reward("Pom")),
+        row("item", "goldify", reward("Pom")),
+        row("commerce", "buy", reward("Pom")),
         row("interact", "talkTo", { kind = "npc", npcKey = "Unlisted" }),
+        row("unlock", "unlock", { kind = "door", index = 2 }),
         row("path", "go", { kind = "door", hubSlotKey = "a", roomNumber = 23 }),
+        row("reroll", "reroll", reward("Pom")),
     }))
     lu.assertEquals(projection.rows, {
-        line("Buy Pom"),
-        line("{#RP_VerbChange}Goldify Pom{#Prev}"),
+        line("Goldify Pom"),
+        line("{#RP_VerbCommerce}Buy Pom{#Prev}"),
         line("{#RP_VerbInteract}Talk to Unlisted{#Prev}"),
+        line("{#RP_VerbInteract}Unlock Door 2{#Prev}"),
         line("{#RP_VerbPath}Go #23{#Prev}"),
+        line("{#RP_VerbReroll}Reroll Pom{#Prev}"),
     })
     -- A row's icons are separate segments after its tagged text.
     stubArt("PomArt", "Items\\Pom", { visibleHeight = 112, visibleWidth = 112, padLeft = 0, padRight = 0 })
     local pom = { kind = "reward", rewardType = "PomArt" }
     local snapshot = room({
-        row("take", "collect", pom),
-        row("change", "reroll", pom),
+        row("item", "collect", pom),
+        row("reroll", "reroll", pom),
         row("path", "go", { kind = "door", roomNumber = 23 }, { rewards = { pom } }),
         row("miniboss", "go", { kind = "door", index = 1, miniboss = true }, { rewards = { pom } }),
     })
     lu.assertEquals(guide.project(snapshot).rows, {
         line("Collect", icon("Pom")),
-        line("{#RP_VerbChange}Reroll{#Prev}", icon("Pom")),
+        line("{#RP_VerbReroll}Reroll{#Prev}", icon("Pom")),
         line("{#RP_VerbPath}Go #23{#Prev}", icon("Pom")),
         line("{#RP_VerbPath}Go !{#Prev}", icon("Pom")),
     })
-    lu.assertEquals(guide.GROUP_FORMATS,
-        { change = "RP_VerbChange", interact = "RP_VerbInteract", path = "RP_VerbPath" })
+    lu.assertEquals(guide.GROUP_FORMATS, { commerce = "RP_VerbCommerce", path = "RP_VerbPath",
+        interact = "RP_VerbInteract", reroll = "RP_VerbReroll" })
 end
 
 -- The 24-character budget counts what shows; format tags take none of it.
@@ -300,18 +305,21 @@ function TestRoomGuide.testTheBudgetCountsVisibleTextOnly()
     lu.assertEquals(guide.length(text), guide.ROW_LIMIT)
 end
 
-function TestRoomGuide.testFormatRegistrationCreatesTheThreeVerbFormats()
+-- Each format carries its game ColorData colour: LightGold, LimeGreen, MediumPurple and DeepSkyBlue.
+function TestRoomGuide.testFormatRegistrationCreatesTheFourVerbFormats()
     _G.rom = { game = {} }
     lu.assertFalse(guide.registerFormats())
     local created = {}
     _G.rom = { game = { CreateFormatContainer = function(format) created[format.Name] = format end } }
     lu.assertTrue(guide.registerFormats())
+    local function format(name, color)
+        return { Name = name, AutoSetDataProperties = true, Graft = true, Color = color }
+    end
     lu.assertEquals(created, {
-        RP_VerbPath = { Name = "RP_VerbPath", AutoSetDataProperties = true, Graft = true, Color = { 50, 205, 50, 255 } },
-        RP_VerbChange = { Name = "RP_VerbChange", AutoSetDataProperties = true, Graft = true,
-            Color = { 255, 240, 100, 255 } },
-        RP_VerbInteract = { Name = "RP_VerbInteract", AutoSetDataProperties = true, Graft = true,
-            Color = { 65, 105, 225, 255 } },
+        RP_VerbCommerce = format("RP_VerbCommerce", { 255, 240, 100, 255 }),
+        RP_VerbPath = format("RP_VerbPath", { 50, 205, 50, 255 }),
+        RP_VerbInteract = format("RP_VerbInteract", { 147, 112, 219, 255 }),
+        RP_VerbReroll = format("RP_VerbReroll", { 0, 191, 255, 255 }),
     })
 end
 
@@ -408,7 +416,7 @@ function TestRoomGuide.testARowWithAnIconIsItsVerbAndTheSubjectsIcon()
     })
     -- A door reroll shows the reward it rerolls away.
     rows = fixtureRows("underworld-f-cut-end-rerolls.execution.json", "golden-f-b2-e1")
-    lu.assertEquals(rowWithText(rows, "Reroll"), line(tagged("RP_VerbChange", "Reroll"), icon("MaxManaDrop")))
+    lu.assertEquals(rowWithText(rows, "Reroll"), line(tagged("RP_VerbReroll", "Reroll"), icon("MaxManaDrop")))
 end
 
 function TestRoomGuide.testAVariantsMarkFollowsItsBaseIcon()
@@ -480,7 +488,7 @@ function TestRoomGuide.testScreenRerollRowsLeaveAsTheScreenIsRerolled()
         }) }
     local apollo = icon("ApolloIconSpin0032")
     local door = line(go(), icon("MetaCurrency"))
-    local reroll = tagged("RP_VerbChange", "Reroll")
+    local reroll = tagged("RP_VerbReroll", "Reroll")
     lu.assertEquals(guide.project(snapshot).rows,
         { line(reroll, apollo), line(reroll, apollo), line("Collect", apollo), door })
     rerolled = 1
@@ -517,7 +525,7 @@ end
 
 function TestRoomGuide.testATransformShowsItsOriginalAndCollectsTheResultOnTheNextRow()
     local rows = fixtureRows("surface-o-sea-star-copy-artificer.execution.json", "surface-o-combat07")
-    lu.assertEquals(rows[3], line(tagged("RP_VerbChange", "Transform"), icon("MetaCurrency", "x2")))
+    lu.assertEquals(rows[3], line("Transform", icon("MetaCurrency", "x2")))
     lu.assertEquals(rows[4], line("Collect", icon("MaxHealthDrop_Preview")))
 end
 
@@ -562,6 +570,9 @@ function TestRoomGuide.testTheFooterGoesBackOrToTheRoomItEnters()
     lu.assertEquals(footer("N_Combat23", { kind = "return", gameName = "N_Hub" }), "{#RP_VerbPath}Go back{#Prev}")
     lu.assertEquals(footer("N_PreHub01", { kind = "enter", gameName = "N_Hub" }), "{#RP_VerbPath}Go to Hub{#Prev}")
     lu.assertNil(footer("N_Hub", { kind = "hub", hub = {}, visits = 0 }))
+    -- Drawn, the footer ends in the rows' margin.
+    lu.assertEquals(guide.lineRows("{#RP_VerbPath}Go back{#Prev}"), { line("{#RP_VerbPath}Go back{#Prev}") })
+    lu.assertEquals(guide.lineRows(nil), {})
     lu.assertNil(guide.project(nil))
     lu.assertNil(guide.project({ kind = "room", occurrence = { gameName = "F_Combat01" } }))
 end
@@ -682,14 +693,16 @@ function TestRoomGuide.testOverlayRefreshesOnlyOnProjectionChangesAndClearsOnTog
         return snapshot
     end, function() return enabled end)
     lu.assertNil(lines["room-guide-header"])
+    -- The divider and footer are one-row lists like the rows, so they share the rows' right edge.
     for _, name in ipairs({ "room-guide-divider", "room-guide-footer" }) do
-        lu.assertEquals(lines[name].hudVisibility, "independent", name)
+        lu.assertEquals(tables[name].hudVisibility, "independent", name)
+        lu.assertEquals(tables[name].maxRows, 1, name)
     end
     lu.assertEquals(tables["room-guide-rows"].hudVisibility, "independent")
     lu.assertEquals(tables["room-guide-rows"].maxRows, guide.MAX_ROWS)
     -- The divider sits above the rows.
-    lu.assertTrue(lines["room-guide-divider"].order < tables["room-guide-rows"].order)
-    lu.assertTrue(tables["room-guide-rows"].order + guide.MAX_ROWS <= lines["room-guide-footer"].order)
+    lu.assertTrue(tables["room-guide-divider"].order < tables["room-guide-rows"].order)
+    lu.assertTrue(tables["room-guide-rows"].order + guide.MAX_ROWS <= tables["room-guide-footer"].order)
     local overlay = {
         setLine = function(name, value) lines[name].value = value end,
         setRows = function(name, value) tables[name].value = value end,
@@ -701,13 +714,14 @@ function TestRoomGuide.testOverlayRefreshesOnlyOnProjectionChangesAndClearsOnTog
     lu.assertEquals(callbacks.seconds, 0.25)
     lu.assertEquals(refreshes, 1)
     lu.assertEquals(tables["room-guide-rows"].value, { line("Collect Pom") })
-    lu.assertEquals(lines["room-guide-divider"].value, { text = guide.DIVIDER })
-    lu.assertTrue(lines["room-guide-divider"].visible())
+    lu.assertEquals(tables["room-guide-divider"].value, { line(guide.DIVIDER) })
+    lu.assertEquals(tables["room-guide-footer"].value, {})
+    lu.assertTrue(tables["room-guide-divider"].visible())
     enabled = false
     callbacks.interval(nil, runtime, overlay)
     lu.assertEquals(refreshes, 2)
     lu.assertEquals(tables["room-guide-rows"].value, {})
-    lu.assertFalse(lines["room-guide-divider"].visible())
+    lu.assertFalse(tables["room-guide-divider"].visible())
     snapshot = nil
     enabled = true
     callbacks.interval(nil, runtime, overlay)
@@ -790,7 +804,7 @@ function TestRoomGuide.testTheOverlayRegistersIconsAndRefreshesWhenARowsSegmentC
     callbacks.interval(nil, {}, overlay)
     lu.assertEquals(refreshes, 1)
     -- The verb formats are created once, on the first refresh.
-    lu.assertEquals(formats, 3)
+    lu.assertEquals(formats, 4)
     -- Same text, another icon height: the row refreshes with the new scale.
     sizes["Items\\Pom"] = { visibleHeight = 56, visibleWidth = 56, padLeft = 0, padRight = 0 }
     callbacks.interval(nil, {}, overlay)
@@ -821,5 +835,5 @@ function TestRoomGuide.testTheLegendNamesEachVerbInItsColourGroup()
         if switchOutcomes[verb] then listed = legend[group]:find("challenge switch outcomes", 1, true) ~= nil end
         lu.assertTrue(listed, verb .. " in the " .. group .. " legend")
     end
-    lu.assertNil(guide.groupColor("take"))
+    lu.assertNil(guide.groupColor("item"))
 end

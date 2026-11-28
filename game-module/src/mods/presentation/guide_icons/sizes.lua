@@ -350,7 +350,7 @@ return {
     ["Items\\Resources\\Common\\MetaCurrency"] = { visibleHeight = 168, visibleWidth = 174, padLeft = 69, padRight = 87 },
     ["Items\\Resources\\Other\\CardUpgradePoints\\CardUpgradePoints0035"] = { visibleHeight = 96, visibleWidth = 94, padLeft = 23, padRight = 20 },
     ["Items\\Resources\\Other\\CharonPoints"] = { visibleHeight = 192, visibleWidth = 176, padLeft = 48, padRight = 49 },
-    ["Items\\Resources\\Other\\DreamPoints\\DreamPoints0005"] = { visibleHeight = 102, visibleWidth = 85, padLeft = 27, padRight = 25 },
+    ["Items\\Resources\\Other\\DreamPoints\\DreamPoints0005"] = { visibleHeight = 102, visibleWidth = 85, padLeft = 27, padRight = 25 }, -- kept: not in the unpack, alpha 64
     ["Items\\Resources\\Other\\GemPoints"] = { visibleHeight = 176, visibleWidth = 172, padLeft = 35, padRight = 49 },
     ["Items\\Resources\\Other\\GiftDrop"] = { visibleHeight = 193, visibleWidth = 147, padLeft = 63, padRight = 63 },
     ["Items\\Resources\\Other\\WeaponPointsRare\\WeaponPointsRare0005"] = { visibleHeight = 93, visibleWidth = 77, padLeft = 30, padRight = 30 },

@@ -122,7 +122,8 @@ npm run game-module:guide-icon-sizes -- /path/to/Packages/1080p/GUI [--threshold
 `tools/measure-guide-icons.mjs` boxes the pixels above the alpha threshold,
 the solid art, so faint glows do not widen an icon's gap to its text. It
 boxes the keepsake portraits, which fill their frame, as silhouette art, and
-keeps the current entry of a texture the unpack lacks. It needs Lua and
+keeps the current entry of a texture the unpack lacks, marked with the
+threshold it was measured at. It needs Lua and
 ImageMagick. The suite checks that every fixture guide subject has art or is
 listed without it, and that every art texture has a size.
 

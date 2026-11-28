@@ -295,7 +295,8 @@ under its game Id), and shows the identity key itself when the game has none. A 
 boon's icon reads `+`. An icon fits a box: its visible part is scaled
 uniformly to the line height, or smaller so wide art fits the box's width.
 Every row ends with a blank right margin, so no shifted icon frame crosses
-the screen edge, where the game drops most of it. A
+the screen edge, where the game drops most of it; the divider and footer end
+in the same margin, sharing the rows' right edge. A
 door choice reads `Go`, then the door's identity, then the icon of each
 reward its preview shows, in order; a door that shows no reward reads with its
 preview art's icon instead. The identity is an Ephyra Hub combat door's room
@@ -310,11 +311,11 @@ Rack reads `Equip` with its keepsake, and a challenge switch reads as its
 planned outcome's word with the switch. A transform shows its original. No
 other qualifier is rendered. A row's whole text, its verb and whatever
 follows it, is coloured by the verb's group with the game's inline text
-formats; its icons and marks are not text: take verbs (collect, buy, rush,
-unlock) keep the line's colour, change verbs (reroll, sell, transform,
-goldify) take one accent, interact verbs (talk to, use, equip and a switch's
-outcome word) a quieter colour, and path verbs (go, and choose for a wheel
-offer) a third. A main room restored after a side room still shows the side
+formats; its icons and marks are not text: item verbs (collect, transform,
+goldify) keep the line's colour, and commerce (buy, rush, sell), path (go, and
+choose for a wheel offer), interact (talk to, use, equip, unlock and a
+switch's outcome word) and reroll each take a colour of the game's palette. A
+main room restored after a side room still shows the side
 door choices it has yet to make. When the guide has no door choice row, a
 footer in the path colour says where the player goes next: the Hub entrance
 reads `Go to Hub`, and every return, from a side room to its main room or

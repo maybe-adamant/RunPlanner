@@ -117,7 +117,7 @@ function TestLockedDoors.testTheGuideNamesThePressedDoor()
         isDone = function() return false end })
     local found = false
     for _, row in ipairs(projection and projection.rows or {}) do
-        if row.segments[1].text == "Unlock Door 2" then found = true end
+        if guide.visible(row.segments[1].text) == "Unlock Door 2" then found = true end
     end
     lu.assertTrue(found)
 end

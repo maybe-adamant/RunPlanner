@@ -847,11 +847,12 @@ function TestStatusUi.testGuideTabShowsTheLegendInTheGuidesVerbColours()
     lu.assertStrContains(text, "Marks after an icon")
     lu.assertStrContains(text, "x2\nBig variant")
     lu.assertStrContains(text, "#23\nEphyra room number")
-    lu.assertStrContains(text, "Interact\nTalk to, Use, Equip, challenge switch outcomes")
+    lu.assertStrContains(text, "Interact\nTalk to, Use, Equip, Unlock, challenge switch outcomes")
+    lu.assertEquals(h.styles.Commerce, { color = { 1, 240 / 255, 100 / 255, 1 } })
     lu.assertEquals(h.styles.Path, { color = { 50 / 255, 205 / 255, 50 / 255, 1 } })
-    lu.assertEquals(h.styles.Change, { color = { 1, 240 / 255, 100 / 255, 1 } })
-    lu.assertEquals(h.styles.Interact, { color = { 65 / 255, 105 / 255, 225 / 255, 1 } })
-    lu.assertNil(h.styles.Take)
+    lu.assertEquals(h.styles.Interact, { color = { 147 / 255, 112 / 255, 219 / 255, 1 } })
+    lu.assertEquals(h.styles.Reroll, { color = { 0, 191 / 255, 1, 1 } })
+    lu.assertNil(h.styles.Item)
 end
 
 return TestStatusUi

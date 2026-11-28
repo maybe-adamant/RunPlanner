@@ -132,7 +132,7 @@ function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionW
     } }, runtime.roomGuideInspection, function() return true end)
     local overlay = {
         setLine = function() end,
-        setRows = function(_, rows) tables.rows = rows end,
+        setRows = function(name, rows) if name == "room-guide-rows" then tables.rows = rows end end,
         refreshOwned = function() end,
     }
     local overlayRuntime = {}

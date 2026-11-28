@@ -23,6 +23,7 @@ local MAX_DOOR_ICONS = 3
 -- shifted past the screen edge, and the widest shift is about 46 pixels.
 local RIGHT_MARGIN = 40
 guide.RIGHT_MARGIN = RIGHT_MARGIN
+local function marginSegment() return { text = "", width = RIGHT_MARGIN } end
 -- The game's Icons table holds the module's icons under these names.
 local ICON_PREFIX = "RP_"
 
@@ -75,29 +76,33 @@ local VERBS = {
     unlock = "Unlock", reroll = "Reroll", choose = "Choose", go = "Go", goldify = "Goldify", transform = "Transform",
 }
 
--- Each verb word's colour group: take, change, interact or path.
+-- Each verb word's colour group: item, commerce, path, interact or reroll.
 local VERB_GROUPS = {
-    Collect = "take", Buy = "take", Rush = "take", Unlock = "take",
-    Reroll = "change", Sell = "change", Transform = "change", Goldify = "change",
-    ["Talk to"] = "interact", Use = "interact", Equip = "interact",
-    Quit = "interact", Fail = "interact", Finish = "interact", Succeed = "interact",
+    Collect = "item", Transform = "item", Goldify = "item",
+    Buy = "commerce", Rush = "commerce", Sell = "commerce",
     Go = "path", Choose = "path",
+    ["Talk to"] = "interact", Use = "interact", Equip = "interact", Unlock = "interact",
+    Quit = "interact", Fail = "interact", Finish = "interact", Succeed = "interact",
+    Reroll = "reroll",
 }
--- The inline text format each group's row text is drawn with; take keeps the line's own.
+-- The inline text format each group's row text is drawn with; item keeps the line's own.
 -- Any name in the game's TextFormats works here too, such as "UseMoneyFormat".
-local GROUP_FORMATS = { change = "RP_VerbChange", interact = "RP_VerbInteract", path = "RP_VerbPath" }
+local GROUP_FORMATS = {
+    commerce = "RP_VerbCommerce", path = "RP_VerbPath", interact = "RP_VerbInteract", reroll = "RP_VerbReroll",
+}
 guide.GROUP_FORMATS = GROUP_FORMATS
 -- The module's own formats. Graft keeps the line's font, outline and shadow and sets only the colour.
 local MODULE_FORMATS = {
-    RP_VerbPath = { Graft = true, Color = { 50, 205, 50, 255 } }, -- Color.LimeGreen, the healing format's
-    RP_VerbChange = { Graft = true, Color = { 255, 240, 100, 255 } }, -- Color.LightGold, the money format's
-    RP_VerbInteract = { Graft = true, Color = { 65, 105, 225, 255 } }, -- Color.RoyalBlue, the mana format's
+    RP_VerbCommerce = { Graft = true, Color = { 255, 240, 100, 255 } }, -- Color.LightGold
+    RP_VerbPath = { Graft = true, Color = { 50, 205, 50, 255 } }, -- Color.LimeGreen
+    RP_VerbInteract = { Graft = true, Color = { 147, 112, 219, 255 } }, -- Color.MediumPurple
+    RP_VerbReroll = { Graft = true, Color = { 0, 191, 255, 255 } }, -- Color.DeepSkyBlue
 }
 guide.MODULE_FORMATS = MODULE_FORMATS
 guide.VERB_GROUPS = VERB_GROUPS
 
 -- A verb group's colour as ImGui reads it, from the format its rows are drawn
--- with; nil for take, which keeps the line's own white.
+-- with; nil for item, which keeps the line's own white.
 function guide.groupColor(group)
     local format = MODULE_FORMATS[GROUP_FORMATS[group]]
     if format == nil then return nil end
@@ -120,10 +125,11 @@ guide.LEGEND = {
         { key = "Go back", text = "Return to the room you came from" },
     } },
     { heading = "Colours", entries = {
+        { group = "item", key = "Item", text = "Collect, Transform, Goldify" },
+        { group = "commerce", key = "Commerce", text = "Buy, Rush, Sell" },
         { group = "path", key = "Path", text = "Go, Choose" },
-        { group = "take", key = "Take", text = "Collect, Buy, Rush, Unlock" },
-        { group = "change", key = "Change", text = "Reroll, Sell, Transform, Goldify" },
-        { group = "interact", key = "Interact", text = "Talk to, Use, Equip, challenge switch outcomes" },
+        { group = "interact", key = "Interact", text = "Talk to, Use, Equip, Unlock, challenge switch outcomes" },
+        { group = "reroll", key = "Reroll", text = "Reroll" },
     } },
 }
 local ADDITIONAL_DOORS = { chaos = "Chaos", zagreusContract = "Contract" }
@@ -337,7 +343,7 @@ function guide.project(snapshot)
     for index, entry in ipairs(window(entries)) do
         local segments = { { text = entry.verb and rowText(entry.verb, entry.rest) or entry.rest } }
         for _, icon in ipairs(entry.icons) do segments[#segments + 1] = iconSegment(icon.path, icon.mark) end
-        segments[#segments + 1] = { text = "", width = RIGHT_MARGIN }
+        segments[#segments + 1] = marginSegment()
         rows[index] = { segments = segments }
     end
     local destination = not chooses and footerDestination(snapshot.navigation) or nil
@@ -348,6 +354,14 @@ function guide.project(snapshot)
         footer = footer,
     }
 end
+
+-- The divider or footer as a one-row list ending in the rows' margin, so it shares their
+-- right edge; none when the projection has no such line.
+local function lineRows(text)
+    if text == nil then return {} end
+    return { { segments = { { text = text }, marginSegment() } } }
+end
+guide.lineRows = lineRows
 
 local function fingerprint(projection)
     if projection == nil then return "hidden" end
@@ -399,10 +413,11 @@ function guide.attach(module, inspect, shown)
     local lastFingerprint, registeredFormats = nil, false
     -- The icons are named once, before any row draws them; refresh retries until the game's table exists.
     local registeredIcons = guide.registerIcons()
-    module.overlays.createLine("room-guide-divider", {
+    -- The divider and footer are one-row lists, so their text ends at the rows' margin.
+    module.overlays.createRows("room-guide-divider", {
         hudVisibility = "independent",
         region = "middleRightStack", order = module.overlays.order.module + 1,
-        columns = { { key = "text", minWidth = 240 } },
+        maxRows = 1,
         visible = function() return visible.divider end,
     })
     module.overlays.createRows("room-guide-rows", {
@@ -411,10 +426,10 @@ function guide.attach(module, inspect, shown)
         maxRows = MAX_ROWS,
         visible = function() return visible.guide end,
     })
-    module.overlays.createLine("room-guide-footer", {
+    module.overlays.createRows("room-guide-footer", {
         hudVisibility = "independent",
         region = "middleRightStack", order = module.overlays.order.module + MAX_ROWS + 2,
-        columns = { { key = "text", minWidth = 240 } },
+        maxRows = 1,
         visible = function() return visible.footer end,
     })
 
@@ -435,9 +450,9 @@ function guide.attach(module, inspect, shown)
         visible.guide = projection ~= nil
         visible.divider = projection ~= nil and projection.divider ~= nil
         visible.footer = projection ~= nil and projection.footer ~= nil
-        overlay.setLine("room-guide-divider", { text = projection and projection.divider or "" })
+        overlay.setRows("room-guide-divider", lineRows(projection and projection.divider))
         overlay.setRows("room-guide-rows", projection and projection.rows or {})
-        overlay.setLine("room-guide-footer", { text = projection and projection.footer or "" })
+        overlay.setRows("room-guide-footer", lineRows(projection and projection.footer))
         overlay.refreshOwned()
     end
 
