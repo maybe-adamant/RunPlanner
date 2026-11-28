@@ -600,10 +600,12 @@ function TestStatusUi.testMismatchesAreDescribedInPlainWords()
         checkpoint = "room-exit-conformance:traitInventory",
         expected = { present = { { traitKey = "ZeusWeaponBoon", rarity = "Epic" },
             { traitKey = "ZeusSpecialBoon" } }, absent = {} },
-        observed = { present = { { traitKey = "ZeusWeaponBoon", rarity = "Rare" } }, absent = {} },
+        observed = { present = { { traitKey = "ZeusWeaponBoon", rarity = "Rare" },
+            { traitKey = "ZeusSprintBoon" } }, absent = {} },
     })
     lu.assertStrContains(text, "Stopped at Erebus Combat 3 (leaving the room) - room 3 of 25")
-    lu.assertStrContains(text, "What differed: missing Heaven Flourish; Heaven Strike is Rare, planned Epic.")
+    lu.assertStrContains(text,
+        "What differed: missing Heaven Flourish; has Zeus Sprint Boon, not planned; Heaven Strike is Rare, planned Epic.")
     lu.assertStrContains(text, "[More details]")
     lu.assertStrContains(text, "Heaven Strike (Epic)")
     lu.assertNotStrContains(text, "ZeusWeaponBoon")

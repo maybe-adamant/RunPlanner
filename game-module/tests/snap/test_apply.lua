@@ -5,8 +5,12 @@ local nativeGame = require("tests/harness/native_game")
 local admission = require("mods.room.conformance.admission")
 local snap = require("mods.snap.apply")
 local keepsakeConformance = require("mods.keepsakes.conformance")
+local fixtures = require("tests/harness/fixture_loader")
+local decoder = require("mods.protocol.decoder")
 
 TestSnapApply = {}
+
+local realVerifyFrame = admission.verifyFrame
 
 local ELEMENTS = { "Fire", "Air", "Earth", "Water" }
 
@@ -611,6 +615,42 @@ function TestSnapApply.testAnErrorDuringTheWriteIsAFaultWithItsText()
     lu.assertEquals(report.kind, "fault")
     lu.assertStrContains(report.err, "max health exploded")
     lu.assertEquals(#report.before, 2)
+end
+
+-- A fixture room that changes no traits: an unplanned boon and raised rarities
+-- differ from its exit ledger, and the correction restores that ledger.
+function TestSnapApply.testCorrectsTheFullTraitSetToARoomsExitLedger()
+    local plan = assert(decoder.decode(fixtures.decode("fresh-file-fghi.execution.json")))
+    local room
+    for _, occurrence in ipairs(plan.occurrences) do
+        if occurrence.gameName == "F_Combat02" then room = occurrence break end
+    end
+    local value = frame()
+    value.traits.equipped = room.diagnostics.beforeRoomExit.traits.equipped
+    lu.assertTrue(#value.traits.equipped > 0)
+    local live = { { Name = "ElementalRarityUpgradeBoon", Rarity = "Common", StackNum = 1 } }
+    for _, row in ipairs(value.traits.equipped) do
+        live[#live + 1] = { Name = row.traitKey, Rarity = "Rare", StackNum = row.level or 1 }
+    end
+    local hero, _, restore = world(live)
+    admission.verifyFrame = realVerifyFrame
+    local outcome, difference, before = snap.correct(value, {})
+    restore()
+    lu.assertEquals(outcome, "corrected")
+    lu.assertEquals(difference.checkpoint, "snap-exit:traitInventory")
+    lu.assertEquals(before[1].family, "traitInventory")
+    local paths = table.concat(before[1].paths, " ")
+    lu.assertStrContains(paths, "traitInventory.present.ElementalRarityUpgradeBoon=nil->{traitKey=ElementalRarityUpgradeBoon}")
+    lu.assertStrContains(paths, ".rarity=Common->Rare")
+    local planned = {}
+    for _, row in ipairs(value.traits.equipped) do planned[#planned + 1] = row.traitKey end
+    table.sort(planned)
+    lu.assertEquals(names(hero), planned)
+    for _, trait in ipairs(hero.Traits) do
+        for _, row in ipairs(value.traits.equipped) do
+            if row.traitKey == trait.Name then lu.assertEquals(trait.Rarity, row.rarity, trait.Name) end
+        end
+    end
 end
 
 function TestSnapApply.testDifferencesNameEachFamilyAndLeafWithoutWriting()

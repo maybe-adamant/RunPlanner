@@ -44,12 +44,12 @@ local function findTrait(run, key)
     return nil
 end
 
+-- Every live tracked trait with the fields its planned row publishes, and
+-- which named untracked traits are still held.
 local function modeledTraitInventory(run, expected)
-    local wanted, expectedRows = {}, {}
+    local expectedRows, wanted = {}, {}
     for _, row in ipairs(expected and expected.present or {}) do
-        if type(row) == "table" and type(row.traitKey) == "string" then
-            wanted[row.traitKey], expectedRows[row.traitKey] = true, row
-        end
+        if type(row) == "table" and type(row.traitKey) == "string" then expectedRows[row.traitKey] = row end
     end
     for _, key in ipairs(expected and expected.absent or {}) do
         if type(key) == "string" then wanted[key] = true end
@@ -57,7 +57,7 @@ local function modeledTraitInventory(run, expected)
     local present, observed = {}, {}
     for _, trait in pairs(traits(run) or {}) do
         local key = traitKey(trait)
-        if wanted[key] and not observed[key] then
+        if type(key) == "string" and conformance.trackedTrait(key) and not observed[key] then
             local expectedRow = expectedRows[key]
             local row = { traitKey = key }
             if expectedRow and expectedRow.rarity ~= nil then row.rarity = trait.Rarity end
@@ -67,11 +67,12 @@ local function modeledTraitInventory(run, expected)
             if expectedRow and expectedRow.hammerRank ~= nil then
                 row.hammerRank = trait.Rarity == "Legendary" and "RankII" or "RankI"
             end
-            present[#present + 1], observed[key] = row, true
+            present[#present + 1] = row
         end
+        if type(key) == "string" then observed[key] = true end
     end
     local absent = {}
-    for _, key in ipairs(expected and expected.absent or {}) do
+    for key in pairs(wanted) do
         if not observed[key] then absent[#absent + 1] = key end
     end
     table.sort(present, function(left, right) return left.traitKey < right.traitKey end)

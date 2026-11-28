@@ -629,6 +629,17 @@ function snap.apply(frame, context)
     return verify(frame, context)
 end
 
+-- A value in one line: a table's scalar fields in key order, nested ones elided.
+local function brief(value)
+    if type(value) ~= "table" then return tostring(value) end
+    local parts = {}
+    for key, entry in pairs(value) do
+        parts[#parts + 1] = tostring(key) .. "=" .. (type(entry) == "table" and "{...}" or tostring(entry))
+    end
+    table.sort(parts)
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+
 local function leaves(expected, observed, path, out)
     if type(expected) == "table" and type(observed) == "table" then
         local keys = {}
@@ -636,9 +647,17 @@ local function leaves(expected, observed, path, out)
         for key in pairs(observed) do keys[key] = true end
         for key in pairs(keys) do leaves(expected[key], observed[key], path .. "." .. tostring(key), out) end
     elseif expected ~= observed then
-        out[#out + 1] = path .. "=" .. tostring(expected) .. "->" .. tostring(observed)
+        out[#out + 1] = path .. "=" .. brief(expected) .. "->" .. brief(observed)
     end
     return out
+end
+
+-- Trait rows keyed by trait, so an extra or missing trait names itself.
+local function byTrait(value)
+    if type(value) ~= "table" or type(value.present) ~= "table" then return value end
+    local rows = {}
+    for _, row in ipairs(value.present) do rows[row.traitKey] = row end
+    return { present = rows, absent = value.absent }
 end
 
 -- The families and leaf paths where the live hero differs from the frame, and
@@ -651,7 +670,9 @@ function snap.differences(frame, context)
     found[#found + 1] = depthDifference(frame, context and context.encounterDepth, "snap-exit")
     local result = {}
     for _, mismatch in ipairs(found) do
-        local paths = leaves(mismatch.expected, mismatch.observed, mismatch.family, {})
+        local expected, observed = mismatch.expected, mismatch.observed
+        if mismatch.family == "traitInventory" then expected, observed = byTrait(expected), byTrait(observed) end
+        local paths = leaves(expected, observed, mismatch.family, {})
         table.sort(paths)
         result[#result + 1] = { family = mismatch.family, paths = paths }
     end

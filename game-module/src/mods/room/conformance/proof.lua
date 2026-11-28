@@ -50,7 +50,17 @@ function proof.compareKeepsakes(checkpoint, expected, observed, requireActivatio
 end
 
 function proof.prove(occurrence, read)
+    -- The full tracked trait set is proved at every exit with a frame, its
+    -- fact published or not, so an unplanned boon stops the plan where it was taken.
+    local kinds = {}
+    if occurrence.conformanceExpected and occurrence.conformanceExpected.traitInventory ~= nil then
+        kinds[1] = "traitInventory"
+    end
     for _, fact in ipairs((occurrence.roomExitConformance or {}).facts or {}) do
+        if fact.kind ~= "traitInventory" then kinds[#kinds + 1] = fact.kind end
+    end
+    for _, kind in ipairs(kinds) do
+        local fact = { kind = kind }
         local expected = occurrence.conformanceExpected and occurrence.conformanceExpected[fact.kind]
         local observed = type(read) == "function" and read(fact.kind, expected) or nil
         local compare = proof.compare

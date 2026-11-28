@@ -184,8 +184,12 @@ end
 
 local function traitDifference(expected, observed)
     if type(expected) ~= "table" or type(observed) ~= "table" then return nil end
-    local seen, missing, extra, changed = {}, {}, {}, {}
+    local seen, planned, missing, extra, unplanned, changed = {}, {}, {}, {}, {}, {}
     for _, row in ipairs(rowsOf(observed.present)) do seen[row.traitKey] = row end
+    for _, row in ipairs(rowsOf(expected.present)) do planned[row.traitKey] = true end
+    for _, row in ipairs(rowsOf(observed.present)) do
+        if not planned[row.traitKey] then unplanned[#unplanned + 1] = text.name(row.traitKey) end
+    end
     for _, row in ipairs(rowsOf(expected.present)) do
         local found = seen[row.traitKey]
         if found == nil then
@@ -208,6 +212,7 @@ local function traitDifference(expected, observed)
     local parts = {}
     if #missing > 0 then parts[#parts + 1] = "missing " .. list(missing) end
     if #extra > 0 then parts[#parts + 1] = "still has " .. list(extra) .. ", planned gone" end
+    if #unplanned > 0 then parts[#parts + 1] = "has " .. list(unplanned) .. ", not planned" end
     for _, line in ipairs(changed) do parts[#parts + 1] = line end
     return #parts > 0 and table.concat(parts, "; ") or nil
 end

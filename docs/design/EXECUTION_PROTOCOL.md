@@ -638,14 +638,14 @@ room-exit conformance remains responsible for the modeled resulting state.
 
 The conformance surface is bounded to:
 
-| Checkpoint                    | Compared product                                                                                                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Room entered                  | occurrence/room identity, published Overview content, the planned reroll pool, and any obligation due at `roomEntered`                                             |
-| Semantic Timeline transaction | the exact published transaction bound to the native action when it is an explicit obligation; acquisition handles instead express steering and local DAG readiness |
-| Exits ready                   | complete exit count, physical types, target room identities, reward identities, and obligations due at outgoing generation                                         |
-| Room exit                     | obligations due at `exitUsable` and `roomExit`, and only the planner-published named conformance facts that changed in this occurrence, Hex node identity included |
-| Hub departure                 | the full modeled trait inventory published in `hub.departures` for that completed-visit count, on every departure                                                  |
-| Reroll press                  | the press is a planned one for its target; a reroll beyond the published ones, of a door, wheel, cage or screen, is a mismatch                                     |
+| Checkpoint                    | Compared product                                                                                                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Room entered                  | occurrence/room identity, published Overview content, the planned reroll pool, and any obligation due at `roomEntered`                                                                    |
+| Semantic Timeline transaction | the exact published transaction bound to the native action when it is an explicit obligation; acquisition handles instead express steering and local DAG readiness                        |
+| Exits ready                   | complete exit count, physical types, target room identities, reward identities, and obligations due at outgoing generation                                                                |
+| Room exit                     | obligations due at `exitUsable` and `roomExit`, the full tracked trait set, and the planner-published named conformance facts that changed in this occurrence, Hex node identity included |
+| Hub departure                 | the full tracked trait set published in `hub.departures` for that completed-visit count, on every departure                                                                               |
+| Reroll press                  | the press is a planned one for its target; a reroll beyond the published ones, of a door, wheel, cage or screen, is a mismatch                                                            |
 
 The published `exitUsable` deadline is checked at actual room closure, before
 the timeline is discarded. It does not require a separate door-use callback:
@@ -708,7 +708,14 @@ named facts that changed during the room; besides trait inventory, elements,
 Steady Growth, Chaos, keepsake effects, reward priorities, Path of Stars,
 Forfeit and the Well, they are `keepsakes` (held keepsakes by rank and slot),
 `equipment`, `arcana` (cards, Barren holding, Artificer charges), `vows` (ranks,
-disabled vows, Denial bans), `chaosValues` and `hexNodes`. Reward stores are
+disabled vows, Denial bans), `chaosValues` and `hexNodes`. The trait set is
+checked at every exit with a `beforeRoomExit` frame, whether or not its
+`traitInventory` fact is published: the live tracked traits (the engine's
+modeled traits less those removed in combat) must be exactly the frame's
+tracked rows, none extra or missing, each with the frame's published rarity,
+level and Hammer rank, so an unplanned boon stops the plan in the room it was
+taken. Traits outside that set (Arcana, Chaos, keepsakes, aspects, Hex, Well
+and essence traits) are judged by their own families. Reward stores are
 not a sparse fact: the plan publishes `rewardStoreComparison` once, each
 native store with the reward types both sides count alike (a type the store
 also declares for another route is left out, since native keeps such entries
@@ -720,7 +727,8 @@ native store declaration and counts the live entries the same way; a store
 the frame leaves out, differing by planned branch, is not compared, and
 neither is any store at a room with terminal doors, whose own door draws are
 not simulated. A Practice start
-checks every family against its start room's `roomEntered` frame. Only a
+checks every family against its start room's `roomEntered` frame, the trait
+set by the same full-set rule. Only a
 mismatch in one of those named conformance facts, a required Timeline
 obligation, or another explicit structural/transaction comparison stops further
 planner enforcement. The native contact still completes and the executor never
@@ -770,7 +778,7 @@ through the required visit count, including the final handoff. Each frame has
 in the Run State frame's shape, and may carry the complete `beforeRoomExit` Run
 State frame of that departure, which
 [snap mode](RUN_START_INSTALLATION.md#snap-mode) corrects against. The executor
-compares the full modeled inventory on every Hub departure, independently of
+compares the full tracked trait set on every Hub departure, independently of
 whether a fountain use or trait change was planned in that interval. An early
 Phial upgrade therefore fails at the immediate departure even if it matches the
 upgrade planned for later. Fountain use and timing remain diagnostic: only a
@@ -833,14 +841,15 @@ her gift's Ashes would change is trusted. Where she is planned, the curse is in
 the room's `traitInventory` frames, so its absence is a mismatch. At a route
 Eris host whose curse is not held at exit, the `traitInventory` fact carries
 `absentTraitKeys: ["ErisCurseTrait"]`, added to the fact when the room has no
-other trait change; the executor proves those keys absent like the frames'
-removed traits, so an unplanned curse is a mismatch. A route already cursed at
+other trait change; a listed key in the tracked set is already proved absent
+by the exit's full trait set, and any other listed key is proved absent
+directly, so an unplanned curse is a mismatch. A route already cursed at
 that room asserts nothing, and mature routes, which host no Eris, publish no
 `absentTraitKeys`.
 
 A Pool of Purging sale illustrates the boundary. The authored sale does not
 become an execution Timeline transaction: Overview constrains the visible Pool
-inventory and the room-exit `traitInventory` fact proves the expected trait
+inventory and the room exit's trait set check proves the expected trait
 removal. The executor neither reimplements the sale nor requires its individual
 button callback to complete an action handle.
 

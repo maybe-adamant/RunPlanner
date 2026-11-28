@@ -26,7 +26,7 @@ local function admissionFixture()
     local entry = {
         traits = {
             equipped = {
-                { traitKey = "HammerTrait", rarity = "Legendary", level = 2, hammerRank = "RankII" },
+                { traitKey = "StaffDoubleAttackTrait", rarity = "Legendary", level = 2, hammerRank = "RankII" },
             },
             elements = { Aether = 0, Earth = 2, Air = 0, Fire = 0, Water = 0 },
             bannedTraitKeys = {},
@@ -67,7 +67,7 @@ local function admissionFixture()
     _G.CurrentRun = {
         Hero = {
             TraitDictionary = { BaseStaffAspect = true },
-            Traits = { { Name = "HammerTrait", Rarity = "Legendary" } },
+            Traits = { { Name = "StaffDoubleAttackTrait", Rarity = "Legendary" } },
             Elements = { Earth = 2 },
         },
         RewardPriorities = {},
@@ -237,6 +237,59 @@ local function proveInventory(occurrence, fact, extraTrait, dropTrait)
     return ok, mismatch
 end
 
+-- The room's own published conformance over a hero holding its exit ledger;
+-- `change` edits the hero. Families other than the trait set read as planned.
+local function proveOwnExit(occurrence, change)
+    local levels, heroTraits = {}, {}
+    for _, row in ipairs(occurrence.diagnostics.beforeRoomExit.traits.equipped) do
+        heroTraits[#heroTraits + 1] = { Name = row.traitKey,
+            Rarity = row.hammerRank == "RankII" and "Legendary" or row.rarity }
+        levels[row.traitKey] = row.level
+    end
+    if change then change(heroTraits) end
+    local priorRun, priorCount = _G.CurrentRun, _G.GetTraitCount
+    _G.CurrentRun = { Hero = { Traits = heroTraits } }
+    _G.GetTraitCount = function(_, args) return levels[args.Name] or 1 end
+    local ok, mismatch = proof.prove(occurrence, function(kind, expected)
+        if kind == "rewardStores" then return { expected = expected, observed = expected } end
+        if kind ~= "traitInventory" then return expected end
+        return readers.read(kind, _G.CurrentRun, nil, expected)
+    end)
+    _G.CurrentRun, _G.GetTraitCount = priorRun, priorCount
+    return ok, mismatch
+end
+
+function TestConformanceReaders.testAnUnplannedBoonFailsTheExitOfARoomThatChangesNoTraits()
+    local room = freshIntro("F_Combat02")
+    for _, fact in ipairs(room.roomExitConformance.facts) do lu.assertNotEquals(fact.kind, "traitInventory") end
+    lu.assertTrue(#room.diagnostics.beforeRoomExit.traits.equipped > 0)
+    lu.assertTrue(proveOwnExit(room))
+    local ok, mismatch = proveOwnExit(room, function(heroTraits)
+        heroTraits[#heroTraits + 1] = { Name = "ElementalRarityUpgradeBoon", Rarity = "Common" }
+    end)
+    lu.assertNil(ok)
+    lu.assertEquals(mismatch.checkpoint, "room-exit-conformance:traitInventory")
+    lu.assertEquals(#mismatch.observed.present, #mismatch.expected.present + 1)
+    local extra
+    for _, row in ipairs(mismatch.observed.present) do
+        if row.traitKey == "ElementalRarityUpgradeBoon" then extra = row end
+    end
+    lu.assertEquals(extra, { traitKey = "ElementalRarityUpgradeBoon" })
+    ok, mismatch = proveOwnExit(room, function(heroTraits) heroTraits[1].Rarity = "Rare" end)
+    lu.assertNil(ok)
+    lu.assertEquals(mismatch.checkpoint, "room-exit-conformance:traitInventory")
+end
+
+function TestConformanceReaders.testTraitsOutsideTheTrackedSetNeverFailAnExit()
+    local room = freshIntro("F_Combat02")
+    lu.assertTrue(proveOwnExit(room, function(heroTraits)
+        heroTraits[#heroTraits + 1] = { Name = "DiminishingDodgeBoon", Rarity = "Common" }
+        heroTraits[#heroTraits + 1] = { Name = "ChaosHealthCurse", RemainingUses = 2 }
+        heroTraits[#heroTraits + 1] = { Name = "ChamberHealthMetaUpgrade" }
+        heroTraits[#heroTraits + 1] = { Name = "SpellLaserTrait" }
+    end))
+end
+
 function TestConformanceReaders.testErisCurseIsProvedInBothDirectionsAtRoomExit()
     local gIntro = freshIntro("G_Intro")
     local marked = '{"kind":"traitInventory"}'
@@ -254,7 +307,7 @@ function TestConformanceReaders.testErisCurseIsProvedInBothDirectionsAtRoomExit(
     ok, mismatch = proveInventory(hIntro, unmarked, "ErisCurseTrait")
     lu.assertNil(ok)
     lu.assertEquals(mismatch.checkpoint, "room-exit-conformance:traitInventory")
-    lu.assertEquals(mismatch.expected.absent, { "ErisCurseTrait" })
+    lu.assertEquals(mismatch.observed.present, { { traitKey = "ErisCurseTrait" } })
 end
 
 function TestConformanceReaders.testStartRoomSelfCheckDispatchesEveryNamedFamilyToTheOrdinaryReader()
@@ -426,25 +479,19 @@ function TestConformanceReaders.testNonArmorNpcTraitsStillRequireInventoryConfor
     lu.assertEquals(admissionMismatch.checkpoint, "practice-start:traitInventory")
 end
 
-function TestConformanceReaders.testTraitInventoryChecksOneAndThreeRemovalsButIgnoresUnmodeledTraits()
-    local oneRemoval = {
-        present = {
-            { traitKey = "HammerTrait", rarity = "Legendary", hammerRank = "RankII" },
-            { traitKey = "KeptTrait", rarity = "Rare", level = 2 },
-        },
-        absent = { "SoldOne" },
-    }
+function TestConformanceReaders.testTraitInventoryReadsEveryTrackedTraitAndNamedUntrackedRemovals()
     local expected = {
         present = {
-            { traitKey = "HammerTrait", rarity = "Legendary", hammerRank = "RankII" },
-            { traitKey = "KeptTrait", rarity = "Rare", level = 2 },
+            { traitKey = "StaffDoubleAttackTrait", rarity = "Legendary", hammerRank = "RankII" },
+            { traitKey = "ZeusWeaponBoon", rarity = "Rare", level = 2 },
         },
-        absent = { "SoldOne", "SoldThree", "SoldTwo" },
+        absent = { "SpellLaserTrait" },
     }
     local run = { Hero = { Traits = {
-        { Name = "HammerTrait", Rarity = "Legendary" },
-        { Name = "KeptTrait", Rarity = "Rare", StackNum = 2 },
+        { Name = "StaffDoubleAttackTrait", Rarity = "Legendary" },
+        { Name = "ZeusWeaponBoon", Rarity = "Rare", StackNum = 2 },
         { Name = "UnmodeledTrait", Rarity = "Common", StackNum = 9 },
+        { Name = "DiminishingDodgeBoon", Rarity = "Common" },
     } } }
     local priorGetTraitCount = _G.GetTraitCount
     _G.GetTraitCount = function(hero, args)
@@ -453,19 +500,23 @@ function TestConformanceReaders.testTraitInventoryChecksOneAndThreeRemovalsButIg
         end
         return 0
     end
-    lu.assertEquals(readers.read("traitInventory", run, nil, oneRemoval), oneRemoval)
-    local observed = readers.read("traitInventory", run, nil, expected)
-    lu.assertEquals(observed, expected)
     local occurrence = {
         roomExitConformance = { facts = { { kind = "traitInventory" } } },
         conformanceExpected = { traitInventory = expected },
     }
-    lu.assertTrue(proof.prove(occurrence, function() return observed end))
+    local function read() return readers.read("traitInventory", run, nil, expected) end
+    lu.assertEquals(read(), expected)
+    lu.assertTrue(proof.prove(occurrence, read))
 
-    run.Hero.Traits[#run.Hero.Traits + 1] = { Name = "SoldTwo", Rarity = "Common" }
-    local missingRemoval = readers.read("traitInventory", run, nil, expected)
+    -- A tracked extra is read without published fields; a named untracked trait still held fails.
+    run.Hero.Traits[#run.Hero.Traits + 1] = { Name = "ElementalRarityUpgradeBoon", Rarity = "Rare" }
+    lu.assertEquals(read().present[1], { traitKey = "ElementalRarityUpgradeBoon" })
+    lu.assertNil(proof.prove(occurrence, read))
+    table.remove(run.Hero.Traits)
+    run.Hero.Traits[#run.Hero.Traits + 1] = { Name = "SpellLaserTrait" }
+    lu.assertEquals(read().absent, {})
+    lu.assertNil(proof.prove(occurrence, read))
     _G.GetTraitCount = priorGetTraitCount
-    lu.assertNil(proof.prove(occurrence, function() return missingRemoval end))
 end
 
 function TestConformanceReaders.testTraitInventoryReadsTheEquippedNativeStackCountByName()

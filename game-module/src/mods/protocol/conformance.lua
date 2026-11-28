@@ -3,13 +3,20 @@
 -- module owns only the fact-kind-to-state projection.
 local p = type(import) == "function" and import("mods/protocol/primitives.lua")
     or require("mods.protocol.primitives")
-local disposableTraits = (type(import) == "function" and import("modeled_traits.lua")
-    or require("modeled_traits")).removedInCombat
+local modeledTraits = type(import) == "function" and import("modeled_traits.lua") or require("modeled_traits")
 
 local conformance = {}
 
+-- Traits judged as one full set: the modeled universe minus those the game
+-- removes in combat. Every other trait is judged by its own family.
+local tracked = {}
+for _, key in ipairs(modeledTraits.traits) do
+    if not modeledTraits.removedInCombat[key] then tracked[key] = true end
+end
+
+function conformance.trackedTrait(key) return tracked[key] == true end
+
 local function inventoryTrait(row)
-    if disposableTraits[row.traitKey] then return nil end
     local projected = { traitKey = row.traitKey }
     if row.rarity ~= nil then projected.rarity = row.rarity end
     if row.level ~= nil then projected.level = row.level end
@@ -17,38 +24,44 @@ local function inventoryTrait(row)
     return projected
 end
 
-local function traitInventoryExpected(frames)
-    local entry = frames and frames.roomEntered
-    local exit = frames and frames.beforeRoomExit
-    if type(entry) ~= "table" or type(exit) ~= "table"
-        or type(entry.traits) ~= "table" or type(exit.traits) ~= "table" then
-        return nil
+-- The live tracked set must equal the frame's tracked rows; `absent` names only
+-- untracked traits proved gone, as tracked extras already differ in `present`.
+local function heldTraits(equipped, absentKeys)
+    local present, held = {}, {}
+    for _, row in ipairs(equipped) do
+        if type(row) ~= "table" or type(row.traitKey) ~= "string" then return nil end
+        held[row.traitKey] = true
+        if tracked[row.traitKey] then present[#present + 1] = inventoryTrait(row) end
     end
-    local modeled = {}
-    for _, row in ipairs(entry.traits.equipped or {}) do
-        if type(row) == "table" and type(row.traitKey) == "string" then modeled[row.traitKey] = true end
-    end
-    for _, row in ipairs(exit.traits.equipped or {}) do
-        if type(row) == "table" and type(row.traitKey) == "string" then modeled[row.traitKey] = true end
-    end
-    local present, observed = {}, {}
-    for _, row in ipairs(exit.traits.equipped or {}) do
-        if type(row) == "table" and modeled[row.traitKey] then
-            local projected = inventoryTrait(row)
-            if projected ~= nil then present[#present + 1] = projected end
-            observed[row.traitKey] = true
-        end
-    end
-    local absent = {}
-    for _, row in ipairs(entry.traits.equipped or {}) do
-        if type(row) == "table" and modeled[row.traitKey] and not observed[row.traitKey]
-            and not disposableTraits[row.traitKey] then
-            absent[#absent + 1] = row.traitKey
+    local absent, seen = {}, {}
+    for _, key in ipairs(absentKeys or {}) do
+        if not tracked[key] and not held[key] and not seen[key]
+            and not modeledTraits.removedInCombat[key] then
+            absent[#absent + 1], seen[key] = key, true
         end
     end
     table.sort(present, function(left, right) return left.traitKey < right.traitKey end)
     table.sort(absent)
     return { present = present, absent = absent }
+end
+
+local function equippedRows(frame)
+    local traits = type(frame) == "table" and frame.traits or nil
+    return type(traits) == "table" and type(traits.equipped) == "table" and traits.equipped or nil
+end
+
+-- A room exit proves its exit frame's full set; untracked traits its entry held
+-- and its exit does not stay proved gone.
+local function traitInventoryExpected(frames, asserted)
+    local entry = equippedRows(frames and frames.roomEntered)
+    local exit = equippedRows(frames and frames.beforeRoomExit)
+    if exit == nil then return nil end
+    local gone = {}
+    for _, row in ipairs(entry or {}) do
+        if type(row) == "table" then gone[#gone + 1] = row.traitKey end
+    end
+    for _, key in ipairs(asserted or {}) do gone[#gone + 1] = key end
+    return heldTraits(exit, gone)
 end
 
 -- The value at a path of nested frame fields, or nil when any is absent.
@@ -189,16 +202,8 @@ conformance.admissionKinds = {
 }
 
 local function traitInventoryEntryExpected(entry)
-    local traits = entry and entry.traits
-    if type(traits) ~= "table" or type(traits.equipped) ~= "table" then return nil end
-    local present = {}
-    for _, row in ipairs(traits.equipped) do
-        if type(row) ~= "table" or type(row.traitKey) ~= "string" then return nil end
-        local projected = inventoryTrait(row)
-        if projected ~= nil then present[#present + 1] = projected end
-    end
-    table.sort(present, function(left, right) return left.traitKey < right.traitKey end)
-    return { present = present, absent = {} }
+    local equipped = equippedRows(entry)
+    return equipped and heldTraits(equipped) or nil
 end
 
 local function admissionStateValue(entry, kind)
@@ -208,7 +213,7 @@ local function admissionStateValue(entry, kind)
     return readers[kind](entry)
 end
 
--- A Hub departure frame names its modeled traits only; none are proved absent.
+-- A Hub departure proves its frame's full tracked set.
 function conformance.hubDepartureExpected(departure)
     return { traitInventory = traitInventoryEntryExpected(departure) }
 end
@@ -285,41 +290,48 @@ function conformance.rewardStoreCounts(expected, declarations)
     return result
 end
 
+-- Every published fact's expected value. The full tracked trait set is
+-- expected at every exit with a frame, whether or not its fact is published.
 function conformance.resolve(value, state, label)
     local record, errorMessage = p.exact(value, { "facts" }, {}, label)
     if not record then return nil, errorMessage end
     local facts, factsError = p.arr(record.facts, label .. ".facts")
     if not facts then return nil, factsError end
     local exitState = state and state.beforeRoomExit or state
-    local expected = {}
+    local expected, asserted, inventoryLabel = {}, {}, nil
     for index, factValue in ipairs(facts) do
         local factLabel = label .. ".facts[" .. index .. "]"
         local inventory = type(factValue) == "table" and factValue.kind == "traitInventory"
         local fact, factError = p.exact(factValue, { "kind" }, inventory and { "absentTraitKeys" } or {}, factLabel)
         if not fact then return nil, factError end
-        local read = readers[fact.kind]
-        if not read or expected[fact.kind] ~= nil then
+        if not readers[fact.kind] or expected[fact.kind] ~= nil or (inventory and inventoryLabel ~= nil) then
             return p.fail(label .. " has unsupported or duplicate conformance fact")
         end
-        expected[fact.kind] = read(fact.kind == "traitInventory" and state or exitState)
-        if expected[fact.kind] == nil then
-            return p.fail(factLabel .. " requires complete diagnostic frames")
+        if inventory then
+            inventoryLabel = factLabel
+        else
+            expected[fact.kind] = readers[fact.kind](exitState)
+            if expected[fact.kind] == nil then
+                return p.fail(factLabel .. " requires complete diagnostic frames")
+            end
         end
         if fact.absentTraitKeys ~= nil then
             -- Traits asserted absent beyond the frames join the proved absences.
             local keys, keysError = p.strings(fact.absentTraitKeys, factLabel .. ".absentTraitKeys")
             if not keys then return nil, keysError end
             if #keys == 0 then return p.fail(factLabel .. ".absentTraitKeys must be nonempty") end
-            local absent, framed, seen = expected.traitInventory.absent, {}, {}
-            for _, key in ipairs(absent) do framed[key] = true end
+            local seen = {}
             for _, key in ipairs(keys) do
                 if seen[key] then return p.fail(factLabel .. ".absentTraitKeys must be distinct") end
-                seen[key] = true
-                if not framed[key] then absent[#absent + 1] = key end
+                seen[key], asserted[#asserted + 1] = true, key
             end
-            table.sort(absent)
         end
     end
+    local inventory = traitInventoryExpected(state, asserted)
+    if inventory == nil and inventoryLabel ~= nil then
+        return p.fail(inventoryLabel .. " requires complete diagnostic frames")
+    end
+    expected.traitInventory = inventory
     return expected
 end
 

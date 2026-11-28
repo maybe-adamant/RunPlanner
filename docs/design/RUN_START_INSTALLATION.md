@@ -409,7 +409,9 @@ run to its plan at each room exit. Off, a desynchronized run is unchanged.
   `StartRoom` then replay what
   follows the frame: room-counted traits, Echo, Silken Sash, shop completions,
   the Well spark and the Hub board draws. Health is clamped, Death Defiance and
-  armor stay live, and only the engine's modeled traits are restored. The
+  armor stay live, and only the engine's modeled traits are restored: the
+  tracked set is made exactly the frame's, by the same rule the exit checks,
+  so a hero in sync for conformance is in sync for snap. The
   run's interacted gods, the god loots in `LootTypeHistory` that the god cap
   and god-pool eligibility read, are set to the frame's god pool: an unplanned
   god is removed and a missing planned one is recorded once, while other loot
