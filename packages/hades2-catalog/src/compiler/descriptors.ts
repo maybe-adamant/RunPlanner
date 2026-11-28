@@ -1,8 +1,10 @@
-import type {
-  AuthoredFieldDescriptor,
-  AuthoredFieldInitialization,
-  ExitDoorPreview,
-  LocalChildDescriptor,
+import {
+  DOOR_GUIDE_POSITIONS,
+  type AuthoredFieldDescriptor,
+  type AuthoredFieldInitialization,
+  type DoorGuidePosition,
+  type ExitDoorPreview,
+  type LocalChildDescriptor,
 } from '@run-planner/engine/catalog-schema';
 import type { CountedRewardBinding } from '@run-planner/engine/reward-kernel';
 
@@ -15,9 +17,6 @@ import {
   requirePositiveInteger,
 } from './common';
 import { fail } from './errors';
-
-/** The longest side door place name the room guide fits. */
-const MAX_SIDE_DOOR_GUIDE_LABEL = 12;
 
 function normalizeInitialization<T>(
   value: unknown,
@@ -167,7 +166,7 @@ export function normalizeLocalChildren(
         }
         const ranks = new Set<number>();
         const physicalDoorIds = new Set<number>();
-        const guideLabels = new Set<string>();
+        const guidePositions = new Set<DoorGuidePosition>();
         const slots = child.slots.map((slot, slotIndex) => {
           const slotPath = `${childPath}.slots[${slotIndex}]`;
           const physicalDoorId = requirePositiveInteger(
@@ -186,25 +185,21 @@ export function normalizeLocalChildren(
             fail(`${slotPath}.availabilityRank`, `duplicates ${availabilityRank}`);
           }
           ranks.add(availabilityRank);
-          // The room guide names a side door by its place: short words, distinct within its room.
-          const guideLabel = slot.guideLabel;
-          if (
-            typeof guideLabel !== 'string' ||
-            guideLabel.length > MAX_SIDE_DOOR_GUIDE_LABEL ||
-            !/^[A-Za-z]+( [A-Za-z]+)*$/.test(guideLabel)
-          ) {
-            fail(`${slotPath}.guideLabel`, 'must be short ASCII words');
+          // The room guide names a side door by its place, distinct within its room.
+          const guidePosition = slot.guidePosition;
+          if (!DOOR_GUIDE_POSITIONS.includes(guidePosition)) {
+            fail(`${slotPath}.guidePosition`, 'must be a cell of the room map');
           }
-          if (guideLabels.has(guideLabel)) {
-            fail(`${slotPath}.guideLabel`, `duplicates ${guideLabel}`);
+          if (guidePositions.has(guidePosition)) {
+            fail(`${slotPath}.guidePosition`, `duplicates ${guidePosition}`);
           }
-          guideLabels.add(guideLabel);
+          guidePositions.add(guidePosition);
           return Object.freeze({
             slotKey: slotKeys[slotIndex] as string,
             roomGameName: requireNonEmpty(slot.roomGameName, `${slotPath}.roomGameName`),
             physicalDoorId,
             availabilityRank,
-            guideLabel,
+            guidePosition,
           });
         });
         for (let rank = 1; rank <= slots.length; rank += 1) {

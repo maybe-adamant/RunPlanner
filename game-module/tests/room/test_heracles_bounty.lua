@@ -120,7 +120,7 @@ end
 
 function TestHeraclesBounty.testGuideRowCollectsGold()
     local rows = { { key = "bounty", transactionOwner = BOUNTY, verb = "collect",
-        subject = { kind = "reward", rewardType = REWARD.rewardType, name = "Gold" },
+        subject = { kind = "reward", rewardType = REWARD.rewardType },
         qualifiers = { origin = { kind = "heraclesBounty" } } } }
     local completed = false
     local snapshot = {

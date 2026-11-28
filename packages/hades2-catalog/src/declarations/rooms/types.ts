@@ -58,8 +58,8 @@ export type RawLocalChildDescriptor =
         readonly roomGameName: string;
         readonly physicalDoorId: number;
         readonly availabilityRank: number;
-        /** The side door's place in its room as the room guide names it. */
-        readonly guideLabel: string;
+        /** The side door's place in its room's map, a cell of a 3×3 grid. */
+        readonly guidePosition: import('@run-planner/engine/catalog-schema').DoorGuidePosition;
       }[];
       readonly rewardGeneration: 'nativeDoorOrder';
       readonly fields: readonly AuthoredFieldDescriptor[];

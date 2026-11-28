@@ -127,6 +127,13 @@ guide.LEGEND = {
     } },
 }
 local ADDITIONAL_DOORS = { chaos = "Chaos", zagreusContract = "Contract" }
+-- An Ephyra side door's place in its room's map, a cell of a 3x3 grid.
+local DOOR_POSITIONS = {
+    topLeft = "Top Left", top = "Top", topRight = "Top Right",
+    left = "Left", middle = "Middle", right = "Right",
+    bottomLeft = "Bottom Left", bottom = "Bottom", bottomRight = "Bottom Right",
+}
+guide.DOOR_POSITIONS = DOOR_POSITIONS
 
 -- A Hub door without an icon by the plan's room number or miniboss mark, any other by its slot's room name.
 local function hubDoor(subject, hub)
@@ -146,7 +153,7 @@ end
 local function doorName(subject, hub)
     if subject.index ~= nil then return "Door " .. tostring(subject.index) end
     if subject.additional ~= nil then return ADDITIONAL_DOORS[subject.additional] end
-    if subject.localSlotKey ~= nil then return subject.label end
+    if subject.localSlotKey ~= nil then return DOOR_POSITIONS[subject.position] end
     return hubDoor(subject, hub)
 end
 
@@ -173,6 +180,31 @@ function guide.art(item)
         return icons.doorPreviews[item.preview]
     end
     return nil
+end
+
+-- A room object's game Id, where the game names it.
+local OBJECT_IDS = { fountain = "Fountain" }
+
+-- The identity a subject or a rack row's keepsake is named by, and the game text key
+-- its name is looked up under: an NPC's name is `NPC_<key>_01` (bare `Echo` is a boon),
+-- a room object goes by its game Id. Doors are worded by the module.
+function guide.nameKeys(item)
+    if item.kind == nil and item.keepsakeKey ~= nil then return item.keepsakeKey, item.keepsakeKey end
+    local identity
+    if item.kind == "reward" then identity = item.source or item.rewardType
+    elseif item.kind == "requiredDrop" then identity = item.dropKey
+    elseif item.kind == "shopItem" then identity = item.itemKey
+    elseif item.kind == "trait" then identity = item.traitKey
+    elseif item.kind == "npc" then return item.npcKey, "NPC_" .. item.npcKey .. "_01"
+    elseif item.kind == "object" then identity = item.switchKind or OBJECT_IDS[item.object] or item.object
+    end
+    return identity, identity
+end
+
+-- A subject's name, shown only where it has no icon: the game's display name, else its identity.
+function guide.subjectName(item)
+    local identity, textKey = guide.nameKeys(item)
+    return names.display(textKey, identity) or identity or ""
 end
 
 -- The texture a subject's icon draws, nil where it has none or no measured size.
@@ -250,11 +282,11 @@ local function rowEntry(row, hub)
     if keepsake ~= nil then
         local path = texture(keepsake)
         if path ~= nil then return "Equip", "", { { path = path, mark = "" } } end
-        return "Equip", " " .. keepsake.name, {}
+        return "Equip", " " .. guide.subjectName(keepsake), {}
     end
     if subject.object == "challengeSwitch" and details.outcome ~= nil then verb = SWITCH_OUTCOMES[details.outcome] end
     local path = texture(subject)
-    if path == nil then return verb, " " .. subject.name, {} end
+    if path == nil then return verb, " " .. guide.subjectName(subject), {} end
     return verb, "", { { path = path, mark = mark(subject, details.quality) } }
 end
 

@@ -764,7 +764,6 @@ describe('engine-owned F/G execution semantic product', () => {
         subject: {
           kind: 'reward',
           rewardType: 'MaxManaDrop',
-          name: 'Max Magick',
         },
         qualifiers: { place: { kind: 'cage', index: 2 } },
       },
@@ -773,7 +772,6 @@ describe('engine-owned F/G execution semantic product', () => {
         subject: {
           kind: 'reward',
           rewardType: 'MaxHealthDrop',
-          name: 'Max Health',
         },
         qualifiers: { place: { kind: 'cage', index: 1 } },
       },
@@ -813,7 +811,6 @@ describe('engine-owned F/G execution semantic product', () => {
       subject: {
         kind: 'trait',
         traitKey: expect.any(String),
-        name: expect.any(String),
       },
       qualifiers: { slot: expect.any(Number) },
     });
@@ -849,7 +846,6 @@ describe('engine-owned F/G execution semantic product', () => {
         kind: 'reward',
         rewardType: 'Boon',
         source: 'ApolloUpgrade',
-        name: 'Apollo',
       },
       // The native pickup the walk saw the Time Piece destroy.
       qualifiers: { pickupName: 'ApolloUpgrade' },

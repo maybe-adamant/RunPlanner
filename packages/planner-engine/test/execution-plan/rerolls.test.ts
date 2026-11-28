@@ -97,7 +97,7 @@ describe('reroll publication', () => {
       verb: 'reroll',
       qualifiers: {
         place: { kind: 'door', index: 2 },
-        result: { kind: 'reward', rewardType: 'GiftDrop', name: 'Nectar' },
+        result: { kind: 'reward', rewardType: 'GiftDrop' },
       },
     });
     const firstDraw = occurrence(project, 'golden-g-b2-e2', 1).state;
@@ -201,7 +201,6 @@ describe('reroll publication', () => {
           {
             kind: 'reward',
             rewardType: 'HermesUpgrade',
-            name: 'Hermes',
           },
         ],
       },
@@ -538,7 +537,7 @@ describe('Well and Pool roll publication', () => {
     }));
     expect(guide).toContainEqual({
       verb: 'reroll',
-      subject: { kind: 'object', object: 'stygianWell', name: 'Well' },
+      subject: { kind: 'object', object: 'stygianWell' },
       qualifiers: { roll: 2 },
     });
     expect(guide).toContainEqual({
@@ -546,7 +545,6 @@ describe('Well and Pool roll publication', () => {
       subject: {
         kind: 'object',
         object: 'purgingPool',
-        name: 'Pool',
       },
       qualifiers: { roll: 2 },
     });
@@ -562,7 +560,6 @@ describe('Well and Pool roll publication', () => {
       subject: {
         kind: 'trait',
         traitKey: 'HeraCastBoon',
-        name: 'Engagement Ring',
       },
       qualifiers: { slot: 2, roll: 2 },
     });

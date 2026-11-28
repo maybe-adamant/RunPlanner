@@ -1,7 +1,7 @@
 import { semanticAddressKey } from '../../authored-project/addresses';
 import { routeRoomDeclaration } from '../../authored-project/route-profile';
 import { roomActionKey } from '../../authored-project/room-actions/key';
-import { STYGIAN_WELL_SHOP_PROFILE_KEY, type Catalog } from '../../catalog-schema';
+import type { Catalog } from '../../catalog-schema';
 import {
   hubActionPhrases,
   localVisitPhrases,
@@ -28,70 +28,16 @@ import { completeFrontier } from './support';
 import { executionScreenRerollCount, executionScreenRerollKey } from '../graph-validation';
 import { ExecutionCompilerError as CompilerError } from '../assembler-errors';
 
-const named = (
-  declaration: { readonly label: string; readonly shortLabel?: string } | undefined,
-) => (declaration === undefined ? undefined : (declaration.shortLabel ?? declaration.label));
-
-/** A subject as the wire carries it: its keys and, where the catalog names it, its short name. */
-function guideSubject(
-  catalog: Catalog,
-  subject: ActionSubject,
-  where: string,
-): ExecutionGuideSubject {
-  const name = (value: string | undefined): string => {
-    if (value === undefined)
-      throw new CompilerError('executionCoverageMissing', `${where} names an undeclared subject`);
-    return value;
-  };
+/** A subject as the wire carries it: its in-game identity keys. */
+function guideSubject(subject: ActionSubject, where: string): ExecutionGuideSubject {
   switch (subject.kind) {
-    case 'reward': {
-      // A boon, Trial or Hermes reward is named by its god's reward type.
-      const rewardType = subject.source ?? subject.rewardType;
-      return Object.freeze({
-        ...subject,
-        name: name(named(catalog.rewards.rewardTypes.byKey[rewardType])),
-      });
-    }
+    case 'reward':
     case 'requiredDrop':
-      return Object.freeze({
-        ...subject,
-        name: name(named(catalog.requiredRewardDrops.byKey[subject.dropKey])),
-      });
     case 'shopItem':
-      return Object.freeze({
-        ...subject,
-        name: name(
-          named(
-            catalog.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY]?.groups.values
-              .flatMap((group) => group.options.values)
-              .find((option) => option.key === subject.itemKey),
-          ),
-        ),
-      });
     case 'trait':
-      return Object.freeze({
-        ...subject,
-        name: name(named(catalog.traits.byKey[subject.traitKey])),
-      });
     case 'npc':
-      return Object.freeze({
-        ...subject,
-        name: name(named(catalog.npcs.byKey[subject.npcKey])),
-      });
     case 'object':
-      if (subject.object === 'challengeSwitch') {
-        const kind = subject.switchKind;
-        return Object.freeze({
-          ...subject,
-          name: name(
-            named(kind === undefined ? undefined : catalog.challengeSwitches.kinds.byKey[kind]),
-          ),
-        });
-      }
-      return Object.freeze({
-        ...subject,
-        name: name(named(catalog.roomObjects.byKey[subject.object])),
-      });
+      return Object.freeze({ ...subject });
     case 'door': {
       // A door that shows no reward shows its preview, a Chaos gate or Contract door itself.
       const art = subject.preview === undefined ? {} : { preview: subject.preview };
@@ -120,7 +66,7 @@ function guideSubject(
       break;
   }
   // An unset cage or wheel offer only stands in an unpublished plan; a side
-  // door is published by its room's row, which knows its label.
+  // door is published by its room's row, which knows its place.
   throw new CompilerError('executionCoverageMissing', `${where} has no published subject`);
 }
 
@@ -146,68 +92,34 @@ function sideDoorGuideRow(
     subject: Object.freeze({
       kind: 'door',
       localSlotKey: subject.localSlotKey,
-      label: slot.guideLabel,
+      position: slot.guidePosition,
       ...(subject.preview === undefined ? {} : { preview: subject.preview }),
     }),
-    qualifiers: guideQualifiers(catalog, phrase.qualifiers, where),
+    qualifiers: guideQualifiers(phrase.qualifiers, where),
   });
 }
 
-/** Every qualifier, each catalog thing it names carrying its short name as subjects do. */
-function guideQualifiers(
-  catalog: Catalog,
-  qualifiers: ActionQualifiers,
-  where: string,
-): ExecutionGuideQualifiers {
+/** Every qualifier, each catalog thing it names by its identity key as subjects do. */
+function guideQualifiers(qualifiers: ActionQualifiers, where: string): ExecutionGuideQualifiers {
   const { result, rewards, place, origin, hiddenGod, phialTrait, keepsakeKey, ...rest } =
     qualifiers;
-  const name = (declaration: Parameters<typeof named>[0], key: string): string => {
-    const value = named(declaration);
-    if (value === undefined)
-      throw new CompilerError('executionCoverageMissing', `${where} names undeclared ${key}`);
-    return value;
-  };
-  const trait = (traitKey: string) => name(catalog.traits.byKey[traitKey], traitKey);
   return Object.freeze({
     ...rest,
-    ...(origin === undefined
-      ? {}
-      : {
-          origin: Object.freeze(
-            origin.kind === 'trait' ? { ...origin, name: trait(origin.traitKey) } : origin,
-          ),
-        }),
+    ...(origin === undefined ? {} : { origin: Object.freeze({ ...origin }) }),
     ...(place === undefined ? {} : { place }),
-    ...(hiddenGod === undefined
-      ? {}
-      : {
-          hiddenGod: Object.freeze({
-            source: hiddenGod,
-            name: name(catalog.rewards.rewardTypes.byKey[hiddenGod], hiddenGod),
-          }),
-        }),
-    ...(phialTrait === undefined
-      ? {}
-      : { phialTrait: Object.freeze({ traitKey: phialTrait, name: trait(phialTrait) }) }),
-    ...(keepsakeKey === undefined
-      ? {}
-      : {
-          keepsake: Object.freeze({
-            keepsakeKey,
-            name: name(catalog.keepsakes.byKey[keepsakeKey], keepsakeKey),
-          }),
-        }),
-    ...(result === undefined ? {} : { result: guideSubject(catalog, result, where) }),
+    ...(hiddenGod === undefined ? {} : { hiddenGod: Object.freeze({ source: hiddenGod }) }),
+    ...(phialTrait === undefined ? {} : { phialTrait: Object.freeze({ traitKey: phialTrait }) }),
+    ...(keepsakeKey === undefined ? {} : { keepsake: Object.freeze({ keepsakeKey }) }),
+    ...(result === undefined ? {} : { result: guideSubject(result, where) }),
     ...(rewards === undefined
       ? {}
       : {
-          rewards: Object.freeze(rewards.map((reward) => guideSubject(catalog, reward, where))),
+          rewards: Object.freeze(rewards.map((reward) => guideSubject(reward, where))),
         }),
   });
 }
 
 function guideRow(
-  catalog: Catalog,
   key: string,
   phrase: ActionPhrase,
   where: string,
@@ -221,8 +133,8 @@ function guideRow(
   return Object.freeze({
     key,
     verb: phrase.verb,
-    subject: guideSubject(catalog, phrase.subject, where),
-    qualifiers: guideQualifiers(catalog, phrase.qualifiers, where),
+    subject: guideSubject(phrase.subject, where),
+    qualifiers: guideQualifiers(phrase.qualifiers, where),
     ...(transactionOwner === undefined ? {} : { transactionOwner }),
   });
 }
@@ -277,7 +189,6 @@ export function assembleExecutionRoomGuide(
     const owner = semanticAddressKey(entry.action.owner);
     const transaction = transactionsByOwner.get(owner);
     const row = guideRow(
-      catalog,
       key,
       phrase,
       `${room.gameName} ${key}`,
@@ -300,13 +211,7 @@ export function assembleExecutionRoomGuide(
   const exit =
     phrases.exit === undefined
       ? undefined
-      : guideRow(
-          catalog,
-          EXECUTION_GUIDE_EXIT_KEY,
-          phrases.exit,
-          `${room.gameName} exit`,
-          undefined,
-        );
+      : guideRow(EXECUTION_GUIDE_EXIT_KEY, phrases.exit, `${room.gameName} exit`, undefined);
   // A door the game draws nothing on gets no row.
   if (exit !== undefined && doorShows(exit)) rows.push(exit);
   for (const { owner, phrase } of hubVisit === undefined
@@ -329,7 +234,7 @@ export function assembleExecutionHubGuide(
   return Object.freeze(
     hubActionPhrases(catalog, hub).map(({ owner, phrase }) => {
       const key = semanticAddressKey(owner);
-      return guideRow(catalog, key, phrase, `${hub.room.gameName} ${key}`, undefined);
+      return guideRow(key, phrase, `${hub.room.gameName} ${key}`, undefined);
     }),
   );
 }

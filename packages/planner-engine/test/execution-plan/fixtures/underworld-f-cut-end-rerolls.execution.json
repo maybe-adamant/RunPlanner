@@ -253,12 +253,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "ApolloUpgrade",
-            "name": "Apollo"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "ApolloUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-start\\\"]\",\"source\"]"
         },
@@ -266,9 +261,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "MetaCurrencyDrop" }] }
         }
       ],
       "rerollPoolAtEntry": 3,
@@ -609,7 +602,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b1-e1\\\"]\",\"self\"]"
         },
@@ -618,9 +611,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade", "name": "Zeus" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade" }]
           }
         }
       ],
@@ -789,22 +780,17 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "ZeusUpgrade",
-            "name": "Zeus"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b2-e1\\\"]\",\"source\"]"
         },
         {
           "key": "[\"reroll\",\"r1\"]",
           "verb": "reroll",
-          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop" },
           "qualifiers": {
             "place": { "kind": "door", "index": 2 },
-            "result": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }
+            "result": { "kind": "reward", "rewardType": "StackUpgrade" }
           }
         }
       ],
@@ -1019,5 +1005,5 @@
       }
     }
   ],
-  "planFingerprint": "89308f0c"
+  "planFingerprint": "77aa2f52"
 }

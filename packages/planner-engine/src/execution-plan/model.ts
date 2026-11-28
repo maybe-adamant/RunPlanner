@@ -3,7 +3,12 @@ import type { Catalog } from '../catalog-schema';
 import type { RunModifiers } from '../authored-project/run-modifiers';
 import type { StartInstallationUnavailableReason } from '../simulation/start-installation/model';
 import type { ResourceExecutionPolicy, ResourcePointDisposition } from '../simulation/resources';
-import type { DoorGuidePreview, TraitElement, TraitRarity } from '../catalog-schema';
+import type {
+  DoorGuidePosition,
+  DoorGuidePreview,
+  TraitElement,
+  TraitRarity,
+} from '../catalog-schema';
 import type {
   PendingKeepsakeEffects,
   RoomExitConformanceFactKind,
@@ -1148,47 +1153,28 @@ export type ExecutionGuideVerb =
   | 'transform';
 
 /**
- * What a guide row acts on, by stable key: its in-game identity. A subject the
- * catalog names also carries its short name, the catalog's short label or else
- * its label; the module decides what to render, its icons included.
+ * What a guide row acts on, by stable key: its in-game identity. The plan
+ * carries no display text; the module decides what to render.
  */
 export type ExecutionGuideSubject =
-  /** A reward; a boon or Trial names its god as `source`, and `name` is the god's. */
-  | {
-      readonly kind: 'reward';
-      readonly rewardType: string;
-      readonly source?: string;
-      readonly name: string;
-    }
-  | {
-      readonly kind: 'requiredDrop';
-      readonly dropKey: string;
-      readonly name: string;
-    }
-  | {
-      readonly kind: 'shopItem';
-      readonly itemKey: string;
-      readonly name: string;
-    }
-  | {
-      readonly kind: 'trait';
-      readonly traitKey: string;
-      readonly name: string;
-    }
-  | { readonly kind: 'npc'; readonly npcKey: string; readonly name: string }
+  /** A reward; a boon or Trial names its god as `source`. */
+  | { readonly kind: 'reward'; readonly rewardType: string; readonly source?: string }
+  | { readonly kind: 'requiredDrop'; readonly dropKey: string }
+  | { readonly kind: 'shopItem'; readonly itemKey: string }
+  | { readonly kind: 'trait'; readonly traitKey: string }
+  | { readonly kind: 'npc'; readonly npcKey: string }
   | {
       readonly kind: 'object';
       readonly object:
         'fountain' | 'keepsakeRack' | 'stygianWell' | 'purgingPool' | 'challengeSwitch';
       readonly switchKind?: import('../catalog-schema').ChallengeSwitchKind;
-      readonly name: string;
     }
   /**
    * A door of the room by its one-based index, a Hub door by its slot (with
    * its combat room's number), an Ephyra side door by its side slot (with its
-   * place in the room as `label`), or an additional continuation. A room or Hub door to a miniboss room marks it.
-   * `preview` is what a door shows where it shows no reward, and a Chaos
-   * gate's or Contract door's own art.
+   * place in the room's map as `position`), or an additional continuation. A
+   * room or Hub door to a miniboss room marks it. `preview` is what a door
+   * shows where it shows no reward, and a Chaos gate's or Contract door's own art.
    */
   | {
       readonly kind: 'door';
@@ -1206,7 +1192,7 @@ export type ExecutionGuideSubject =
   | {
       readonly kind: 'door';
       readonly localSlotKey: string;
-      readonly label: string;
+      readonly position: DoorGuidePosition;
       readonly preview?: DoorGuidePreview;
     }
   | {
@@ -1215,12 +1201,9 @@ export type ExecutionGuideSubject =
       readonly preview?: DoorGuidePreview;
     };
 
-/** An Ephyra side door's place label: up to 12 characters of ASCII words. */
-export const EXECUTION_GUIDE_DOOR_LABEL = /^(?=.{1,12}$)[!-~]+( [!-~]+)*$/;
-
-/** Where a made pickup comes from; a trait source carries its short name. */
+/** Where a made pickup comes from. */
 export type ExecutionGuideOrigin =
-  | { readonly kind: 'trait'; readonly traitKey: string; readonly name: string }
+  | { readonly kind: 'trait'; readonly traitKey: string }
   | { readonly kind: 'echo'; readonly effect: 'lastReward' | 'doubleShop' }
   | {
       readonly kind:
@@ -1258,12 +1241,12 @@ export interface ExecutionGuideQualifiers {
   readonly place?: ExecutionGuidePlace;
   readonly devotionRole?: 'chosen' | 'spurned';
   readonly quality?: 'boosted';
-  /** The god a Mystery Boon hides, by reward type, with its short name. */
-  readonly hiddenGod?: { readonly source: string; readonly name: string };
-  /** The trait Aromatic Phial raises at a fountain, with its short name. */
-  readonly phialTrait?: { readonly traitKey: string; readonly name: string };
-  /** The keepsake a rack equips, with its short name. */
-  readonly keepsake?: { readonly keepsakeKey: string; readonly name: string };
+  /** The god a Mystery Boon hides, by reward type. */
+  readonly hiddenGod?: { readonly source: string };
+  /** The trait Aromatic Phial raises at a fountain. */
+  readonly phialTrait?: { readonly traitKey: string };
+  /** The keepsake a rack equips. */
+  readonly keepsake?: { readonly keepsakeKey: string };
   /** On every goldify row and only there: the native pickup the Time Piece destroys, by its game name. */
   readonly pickupName?: string;
   /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */

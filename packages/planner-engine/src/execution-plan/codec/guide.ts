@@ -1,10 +1,11 @@
 import {
   CHALLENGE_SWITCH_KINDS,
+  DOOR_GUIDE_POSITIONS,
   DOOR_GUIDE_PREVIEWS,
+  type DoorGuidePosition,
   type DoorGuidePreview,
 } from '../../catalog-schema';
 import {
-  EXECUTION_GUIDE_DOOR_LABEL,
   EXECUTION_GUIDE_EXIT_KEY,
   type ExecutionGuideOrigin,
   type ExecutionGuidePlace,
@@ -109,7 +110,6 @@ function guideSubject(
 ): ExecutionGuideSubject {
   const record = object(value, label);
   const kind = stringValue(record.kind, `${label}.kind`);
-  const name = () => stringValue(record.name, `${label}.name`);
   // What a door shows where it shows no reward, or a Chaos gate's or Contract door's own art.
   const preview = () =>
     record.preview === undefined
@@ -119,45 +119,28 @@ function guideSubject(
         };
   switch (kind) {
     case 'reward':
-      exact(record, ['kind', 'rewardType', 'name'], ['source'], label);
+      exact(record, ['kind', 'rewardType'], ['source'], label);
       return Object.freeze({
         kind,
         rewardType: stringValue(record.rewardType, `${label}.rewardType`),
         ...(record.source === undefined
           ? {}
           : { source: stringValue(record.source, `${label}.source`) }),
-        name: name(),
       });
     case 'requiredDrop':
-      exact(record, ['kind', 'dropKey', 'name'], [], label);
-      return Object.freeze({
-        kind,
-        dropKey: stringValue(record.dropKey, `${label}.dropKey`),
-        name: name(),
-      });
+      exact(record, ['kind', 'dropKey'], [], label);
+      return Object.freeze({ kind, dropKey: stringValue(record.dropKey, `${label}.dropKey`) });
     case 'shopItem':
-      exact(record, ['kind', 'itemKey', 'name'], [], label);
-      return Object.freeze({
-        kind,
-        itemKey: stringValue(record.itemKey, `${label}.itemKey`),
-        name: name(),
-      });
+      exact(record, ['kind', 'itemKey'], [], label);
+      return Object.freeze({ kind, itemKey: stringValue(record.itemKey, `${label}.itemKey`) });
     case 'trait':
-      exact(record, ['kind', 'traitKey', 'name'], [], label);
-      return Object.freeze({
-        kind,
-        traitKey: stringValue(record.traitKey, `${label}.traitKey`),
-        name: name(),
-      });
+      exact(record, ['kind', 'traitKey'], [], label);
+      return Object.freeze({ kind, traitKey: stringValue(record.traitKey, `${label}.traitKey`) });
     case 'npc':
-      exact(record, ['kind', 'npcKey', 'name'], [], label);
-      return Object.freeze({
-        kind,
-        npcKey: stringValue(record.npcKey, `${label}.npcKey`),
-        name: name(),
-      });
+      exact(record, ['kind', 'npcKey'], [], label);
+      return Object.freeze({ kind, npcKey: stringValue(record.npcKey, `${label}.npcKey`) });
     case 'object': {
-      exact(record, ['kind', 'object', 'name'], ['switchKind'], label);
+      exact(record, ['kind', 'object'], ['switchKind'], label);
       const objectKey = oneOf<(typeof GUIDE_OBJECTS)[number]>(
         record.object,
         GUIDE_OBJECTS,
@@ -177,7 +160,6 @@ function guideSubject(
                 `${label}.switchKind`,
               ),
             }),
-        name: name(),
       });
     }
     case 'door':
@@ -210,14 +192,16 @@ function guideSubject(
         });
       }
       if (record.localSlotKey !== undefined) {
-        exact(record, ['kind', 'localSlotKey', 'label'], ['preview'], label);
+        exact(record, ['kind', 'localSlotKey', 'position'], ['preview'], label);
         const localSlotKey = stringValue(record.localSlotKey, `${label}.localSlotKey`);
         if (!context.localSlotKeys.has(localSlotKey))
           fail(`${label}.localSlotKey must name a generated side slot`);
-        const doorLabel = stringValue(record.label, `${label}.label`);
-        if (!EXECUTION_GUIDE_DOOR_LABEL.test(doorLabel))
-          fail(`${label}.label must be up to 12 characters of ASCII words`);
-        return Object.freeze({ kind, localSlotKey, label: doorLabel, ...preview() });
+        const position = oneOf<DoorGuidePosition>(
+          record.position,
+          DOOR_GUIDE_POSITIONS,
+          `${label}.position`,
+        );
+        return Object.freeze({ kind, localSlotKey, position, ...preview() });
       }
       exact(record, ['kind', 'index'], ['miniboss', 'preview'], label);
       if (record.miniboss !== undefined && record.miniboss !== true)
@@ -243,12 +227,8 @@ function guideOrigin(value: unknown, label: string): ExecutionGuideOrigin {
   const record = object(value, label);
   const kind = oneOf<(typeof GUIDE_ORIGINS)[number]>(record.kind, GUIDE_ORIGINS, `${label}.kind`);
   if (kind === 'trait') {
-    exact(record, ['kind', 'traitKey', 'name'], [], label);
-    return Object.freeze({
-      kind,
-      traitKey: stringValue(record.traitKey, `${label}.traitKey`),
-      name: stringValue(record.name, `${label}.name`),
-    });
+    exact(record, ['kind', 'traitKey'], [], label);
+    return Object.freeze({ kind, traitKey: stringValue(record.traitKey, `${label}.traitKey`) });
   }
   if (kind === 'echo') {
     exact(record, ['kind', 'effect'], [], label);
@@ -265,18 +245,17 @@ function guideOrigin(value: unknown, label: string): ExecutionGuideOrigin {
   return Object.freeze({ kind });
 }
 
-/** A qualifier naming one catalog thing: its key under `keyField` and its short name. */
+/** A qualifier naming one catalog thing by its key under `keyField`. */
 function namedKey<const Key extends string>(
   value: unknown,
   keyField: Key,
   label: string,
-): Readonly<Record<Key | 'name', string>> {
+): Readonly<Record<Key, string>> {
   const record = object(value, label);
-  exact(record, [keyField, 'name'], [], label);
+  exact(record, [keyField], [], label);
   return Object.freeze({
     [keyField]: stringValue(record[keyField], `${label}.${keyField}`),
-    name: stringValue(record.name, `${label}.name`),
-  }) as Readonly<Record<Key | 'name', string>>;
+  }) as Readonly<Record<Key, string>>;
 }
 
 function guidePlace(

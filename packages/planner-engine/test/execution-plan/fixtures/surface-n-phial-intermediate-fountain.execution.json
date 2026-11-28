@@ -373,12 +373,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "ApolloUpgrade",
-            "name": "Apollo"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "ApolloUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-opening\\\"]\",\"source\"]"
         },
@@ -387,9 +382,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "Boon", "source": "AresUpgrade", "name": "Ares" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "AresUpgrade" }]
           }
         }
       ],
@@ -2283,9 +2276,7 @@
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",1]",
               "verb": "go",
               "subject": { "kind": "door", "hubSlotKey": "combat05", "roomNumber": 5 },
-              "qualifiers": {
-                "rewards": [{ "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" }]
-              }
+              "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "HermesUpgrade" }] }
             },
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",2]",
@@ -2293,12 +2284,7 @@
               "subject": { "kind": "door", "hubSlotKey": "miniBoss01", "miniboss": true },
               "qualifiers": {
                 "rewards": [
-                  {
-                    "kind": "reward",
-                    "rewardType": "Boon",
-                    "source": "HephaestusUpgrade",
-                    "name": "Hephaestus"
-                  }
+                  { "kind": "reward", "rewardType": "Boon", "source": "HephaestusUpgrade" }
                 ]
               }
             },
@@ -2306,33 +2292,20 @@
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",3]",
               "verb": "go",
               "subject": { "kind": "door", "hubSlotKey": "combat02", "roomNumber": 2 },
-              "qualifiers": {
-                "rewards": [
-                  { "kind": "reward", "rewardType": "MaxManaDropBig", "name": "Big Max Magick" }
-                ]
-              }
+              "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "MaxManaDropBig" }] }
             },
             {
               "key": "[\"hubFountain\",\"Surface\",\"N\",\"hub\"]",
               "verb": "use",
-              "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
-              "qualifiers": {
-                "phialTrait": { "traitKey": "AresSpecialBoon", "name": "Vicious Flourish" }
-              }
+              "subject": { "kind": "object", "object": "fountain" },
+              "qualifiers": { "phialTrait": { "traitKey": "AresSpecialBoon" } }
             },
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",4]",
               "verb": "go",
               "subject": { "kind": "door", "hubSlotKey": "combat11", "roomNumber": 11 },
               "qualifiers": {
-                "rewards": [
-                  {
-                    "kind": "reward",
-                    "rewardType": "Boon",
-                    "source": "AresUpgrade",
-                    "name": "Ares"
-                  }
-                ]
+                "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "AresUpgrade" }]
               }
             },
             {
@@ -2340,23 +2313,14 @@
               "verb": "go",
               "subject": { "kind": "door", "hubSlotKey": "combat23", "roomNumber": 23 },
               "qualifiers": {
-                "rewards": [
-                  {
-                    "kind": "reward",
-                    "rewardType": "Boon",
-                    "source": "ApolloUpgrade",
-                    "name": "Apollo"
-                  }
-                ]
+                "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "ApolloUpgrade" }]
               }
             },
             {
               "key": "[\"hubVisit\",\"Surface\",\"N\",\"hub\",6]",
               "verb": "go",
               "subject": { "kind": "door", "hubSlotKey": "combat09", "roomNumber": 9 },
-              "qualifiers": {
-                "rewards": [{ "kind": "reward", "rewardType": "SpellDrop", "name": "Hex" }]
-              }
+              "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "SpellDrop" }] }
             }
           ]
         }
@@ -2414,12 +2378,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "AresUpgrade",
-            "name": "Ares"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "AresUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-prehub\\\"]\",\"source\"]"
         }
@@ -2608,20 +2567,20 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" },
+          "subject": { "kind": "reward", "rewardType": "HermesUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05\\\"]\",\"self\"]"
         },
         {
           "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat05\",\"sideRooms\",\"sideDoor2\"]",
           "verb": "go",
-          "subject": { "kind": "door", "localSlotKey": "sideDoor2", "label": "Top Right" },
+          "subject": { "kind": "door", "localSlotKey": "sideDoor2", "position": "topRight" },
           "qualifiers": {}
         },
         {
           "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat05\",\"sideRooms\",\"sideDoor1\"]",
           "verb": "go",
-          "subject": { "kind": "door", "localSlotKey": "sideDoor1", "label": "Top Left" },
+          "subject": { "kind": "door", "localSlotKey": "sideDoor1", "position": "topLeft" },
           "qualifiers": {}
         }
       ],
@@ -2819,7 +2778,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MaxHealthDropSmall", "name": "Max Health" },
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDropSmall" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05-sideDoor2\\\"]\",\"self\"]"
         }
@@ -2951,7 +2910,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MaxManaDropSmall", "name": "Max Magick" },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDropSmall" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat05-sideDoor1\\\"]\",\"self\"]"
         }
@@ -3107,12 +3066,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "HephaestusUpgrade",
-            "name": "Hephaestus"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "HephaestusUpgrade" },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-miniBoss01\\\"]\",\"source\"]"
         }
@@ -3278,14 +3232,14 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MaxManaDropBig", "name": "Big Max Magick" },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDropBig" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat02\\\"]\",\"self\"]"
         },
         {
           "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat02\",\"sideRooms\",\"sideDoor1\"]",
           "verb": "go",
-          "subject": { "kind": "door", "localSlotKey": "sideDoor1", "label": "Left" },
+          "subject": { "kind": "door", "localSlotKey": "sideDoor1", "position": "left" },
           "qualifiers": {}
         }
       ],
@@ -3423,7 +3377,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "RoomMoneyTinyDrop", "name": "Gold" },
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyTinyDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat02-sideDoor1\\\"]\",\"self\"]"
         }
@@ -3588,19 +3542,14 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "AresUpgrade",
-            "name": "Ares"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "AresUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat11\\\"]\",\"source\"]"
         },
         {
           "key": "[\"localVisitSlot\",\"Surface\",\"N\",\"surface-n-combat11\",\"sideRooms\",\"sideDoor1\"]",
           "verb": "go",
-          "subject": { "kind": "door", "localSlotKey": "sideDoor1", "label": "Top Left" },
+          "subject": { "kind": "door", "localSlotKey": "sideDoor1", "position": "topLeft" },
           "qualifiers": {}
         }
       ],
@@ -3820,7 +3769,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "EarthBoost", "name": "Earth Essence" },
+          "subject": { "kind": "reward", "rewardType": "EarthBoost" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat11-sideDoor1\\\"]\",\"self\"]"
         }
@@ -3994,12 +3943,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "ApolloUpgrade",
-            "name": "Apollo"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "ApolloUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat23\\\"]\",\"source\"]"
         }
@@ -4160,7 +4104,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "SpellDrop", "name": "Hex" },
+          "subject": { "kind": "reward", "rewardType": "SpellDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"N\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"N\\\",\\\"surface-n-combat09\\\"]\",\"self\"]"
         }
@@ -4366,7 +4310,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": { "kind": "requiredDrop", "dropKey": "MixerNBossDrop", "name": "Wool" },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerNBossDrop" },
           "qualifiers": {}
         }
       ],
@@ -4469,7 +4413,7 @@
         {
           "key": "[\"useFountain\"]",
           "verb": "use",
-          "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+          "subject": { "kind": "object", "object": "fountain" },
           "qualifiers": {},
           "transactionOwner": "[\"roomAction\",\"Surface\",\"N\",\"surface-n-preboss:postboss\",\"[\\\"useFountain\\\"]\"]"
         }
@@ -4630,5 +4574,5 @@
       }
     }
   ],
-  "planFingerprint": "af246402"
+  "planFingerprint": "281f7f4e"
 }

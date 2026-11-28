@@ -1622,8 +1622,8 @@ export type LocalChildDescriptor =
         readonly roomGameName: string;
         readonly physicalDoorId: number;
         readonly availabilityRank: number;
-        /** The side door's place in its room as the room guide names it. */
-        readonly guideLabel: string;
+        /** The side door's place in its room's map, a cell of a 3×3 grid. */
+        readonly guidePosition: DoorGuidePosition;
       }[];
       /** The slots' doors' preview facts. */
       readonly doorPreview: ExitDoorPreview;
@@ -2125,6 +2125,20 @@ export const DOOR_GUIDE_PREVIEWS = [
   'zagreusContract',
 ] as const;
 export type DoorGuidePreview = (typeof DOOR_GUIDE_PREVIEWS)[number];
+
+/** An Ephyra side door's place in its room's map: a cell of a 3×3 grid. */
+export const DOOR_GUIDE_POSITIONS = [
+  'topLeft',
+  'top',
+  'topRight',
+  'left',
+  'middle',
+  'right',
+  'bottomLeft',
+  'bottom',
+  'bottomRight',
+] as const;
+export type DoorGuidePosition = (typeof DOOR_GUIDE_POSITIONS)[number];
 
 /** The NPC an encounter definition presents, when it presents one. */
 export function encounterNpcKey(definition: EncounterDefinition): string | undefined {

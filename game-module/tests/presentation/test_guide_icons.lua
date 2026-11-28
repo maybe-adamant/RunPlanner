@@ -49,6 +49,33 @@ function TestGuideIcons.testEveryFixtureGuideSubjectHasArtOrIsListedWithout()
     lu.assertTrue(drawn > 400)
 end
 
+-- The game text key a subject without art is named by: an NPC's `NPC_<key>_01`, a
+-- Fountain's game Id, a keepsake's or any other subject's identity key.
+local function expectedTextKey(item)
+    if item.kind == nil then return item.keepsakeKey end
+    if item.kind == "reward" then return item.source or item.rewardType end
+    if item.kind == "npc" then return "NPC_" .. item.npcKey .. "_01" end
+    if item.kind == "object" then return item.object == "fountain" and "Fountain" or item.switchKind or item.object end
+    return item.dropKey or item.itemKey or item.traitKey
+end
+
+-- A fixture subject the art map lists without art, a door aside, is named through the
+-- game's localizer by the rule's text key.
+function TestGuideIcons.testEveryFixtureSubjectWithoutArtIsNamedByItsGameTextKey()
+    local priorLocalizer = _G.GetDisplayName
+    _G.GetDisplayName = function(args) return "<" .. args.Text .. ">" end
+    local named = {}
+    local ok, failure = pcall(eachFixtureSubject, function(item, where)
+        if item.kind ~= "door" and guide.art(item) == false then
+            lu.assertEquals(guide.subjectName(item), "<" .. expectedTextKey(item) .. ">", where)
+            named[expectedTextKey(item)] = true
+        end
+    end)
+    _G.GetDisplayName = priorLocalizer
+    if not ok then error(failure, 0) end
+    lu.assertEquals(named, { Fountain = true })
+end
+
 -- Every art map texture has a drawn size, and the table holds no other texture.
 function TestGuideIcons.testEveryArtTextureHasASizeAndNoSizeIsStale()
     local named = {}

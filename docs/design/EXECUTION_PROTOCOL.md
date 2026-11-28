@@ -225,10 +225,11 @@ fountain, the Keepsake Rack, the Stygian Well, the Pool of Purging, or a
 challenge switch by its kind) or a door (the room's door by index, a Hub door
 by slot, an Ephyra side door by its side slot, or the Chaos or Contract
 continuation; a Hub door also carries its combat room's number, an Ephyra side
-door its place in the room as the catalog labels it, such as `Top Left`, and a
-room or Hub door leading to a miniboss room, in any biome, marks it instead). A
-subject the catalog names also carries the catalog's short name, else its
-label. A subject carries its in-game identity and no art: a boon, Trial or
+door its `position`, the cell of a 3×3 grid it occupies in the room's map
+(`topLeft`, `top`, `topRight`, `left`, `middle`, `right`, `bottomLeft`,
+`bottom`, `bottomRight`) as the catalog declares it, and a room or Hub door
+leading to a miniboss room, in any biome, marks it instead). A subject carries
+its in-game identity and no display text or art: a boon, Trial or
 Hermes reward names its god's reward type as `source`, and a door choice's
 `rewards` and an action's `result` are subjects like any other. A chosen door
 that shows no reward names what it shows instead as its `preview`: `story`,
@@ -243,7 +244,8 @@ qualifiers carry every other detail the planner
 knows: the inventory slot, a Well or Pool roll, a switch's outcome, a made
 pickup's origin, its place in the room (a cage, an optional reward, a wheel or
 wheel offer, a door, a door's cage, a Hub slot), the Trial side, Boosted
-quality, a Mystery Boon's hidden god, the Phial trait, the keepsake, an
+quality, a Mystery Boon's hidden god, the Phial trait, the keepsake (each by
+its key alone), an
 action's result (a reroll's draw, the Artificer's or a Twist's result) and a
 door choice's `rewards`. Every goldify row, and only a goldify row, names as
 `pickupName` the native pickup the walk saw the Time Piece destroy, which the
@@ -286,8 +288,10 @@ line renders, so the guide's wording changes without touching the wire. The
 module presents the guide as read-only guidance; unavailable or desynchronized
 room state hides it. There is no title line: a short divider sits above the
 rows whenever a row or footer shows, and each row reads as its verb followed by the icon of what it acts on; the icon
-stands for the name, so a subject keeps its short name only when it has no
-icon (`Use Fountain`). A reward variant's mark follows its icon, and a boosted
+stands for the name, so a subject shows a name only when it has no icon
+(`Use Fountain`). The module takes that name from the game's own display name
+for the subject's identity (an NPC's under `NPC_<key>_01`, a room object's
+under its game Id), and shows the identity key itself when the game has none. A reward variant's mark follows its icon, and a boosted
 boon's icon reads `+`. An icon fits a box: its visible part is scaled
 uniformly to the line height, or smaller so wide art fits the box's width.
 Every row ends with a blank right margin, so no shifted icon frame crosses
@@ -298,8 +302,8 @@ preview art's icon instead. The identity is an Ephyra Hub combat door's room
 number (`Go #N`) or `!` for a door leading to a miniboss room in any
 biome; any other door with icons shows no name, so the Hub's Story door reads
 `Go` with the Story art. A door with neither rewards nor preview art reads
-by its name: `Door N`, an Ephyra side door by its place in the room
-(`Go Top Left`), Chaos or Contract by name, and a Hub door by its room
+by its name: `Door N`, an Ephyra side door by its place in the room, worded
+by the module (`Go Top Left`), Chaos or Contract by name, and a Hub door by its room
 number, `Miniboss` or its room's name. A Ship wheel offer reads `Choose`. A reroll row shows what the press rerolls away,
 and a screen reroll row one rerolled screen of the pick it precedes. A Keepsake
 Rack reads `Equip` with its keepsake, and a challenge switch reads as its
@@ -329,8 +333,8 @@ once used; Eris once talked to; the Hub fountain once used; and a side door
 choice once the route enters that side room. A talk row for any other NPC
 always joins a transaction.
 
-Each row and the footer share one 24-character budget of visible text. The catalog
-keeps every name the guide can show within it, and the module words room names
+Each row and the footer share one 24-character budget of visible text. The module
+words room names
 without separators or zero padding. A name that still exceeds the budget is cut
 with `…` only as a safety net; the module suite fails if any fixture needs it.
 More than six visible rows show five and a final `+N more` row.

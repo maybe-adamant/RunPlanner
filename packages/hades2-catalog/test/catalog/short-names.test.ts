@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { STYGIAN_WELL_SHOP_PROFILE_KEY, encounterNpcKey } from '@run-planner/engine/catalog-schema';
+import {
+  STYGIAN_WELL_SHOP_PROFILE_KEY,
+  encounterNpcKey,
+  type DoorGuidePosition,
+} from '@run-planner/engine/catalog-schema';
 import { catalog, createCatalog } from '@run-planner/hades2-catalog';
 
 import { declarations } from '../../src/declarations';
@@ -56,23 +60,23 @@ describe('short names', () => {
       catalog.rooms.values.flatMap((room) =>
         room.localChildren.flatMap((child) =>
           child.kind === 'fixedRoomSlots'
-            ? [[room.gameName, child.slots.map((slot) => `${slot.slotKey} ${slot.guideLabel}`)]]
+            ? [[room.gameName, child.slots.map((slot) => `${slot.slotKey} ${slot.guidePosition}`)]]
             : [],
         ),
       ),
     );
     expect(Object.keys(labels).every((gameName) => gameName.startsWith('N_Combat'))).toBe(true);
     expect(labels.N_Combat05).toEqual([
-      'sideDoor1 Top Left',
-      'sideDoor2 Top Right',
-      'sideDoor3 Right',
+      'sideDoor1 topLeft',
+      'sideDoor2 topRight',
+      'sideDoor3 right',
     ]);
-    expect(labels.N_Combat12).toEqual(['sideDoor1 Bottom', 'sideDoor2 Middle', 'sideDoor3 Top']);
+    expect(labels.N_Combat12).toEqual(['sideDoor1 bottom', 'sideDoor2 middle', 'sideDoor3 top']);
     expect(Object.keys(labels)).toHaveLength(16);
   });
 
-  it('refuses a side door label repeated in its room or too long', () => {
-    const relabel = (label: string) =>
+  it('refuses a side door place repeated in its room or off the map', () => {
+    const relabel = (position: string) =>
       createCatalog({
         ...declarations,
         rooms: declarations.rooms.map((room) =>
@@ -84,7 +88,9 @@ describe('short names', () => {
                     ? {
                         ...child,
                         slots: child.slots.map((slot) =>
-                          slot.slotKey === 'sideDoor2' ? { ...slot, guideLabel: label } : slot,
+                          slot.slotKey === 'sideDoor2'
+                            ? { ...slot, guidePosition: position as DoorGuidePosition }
+                            : slot,
                         ),
                       }
                     : child,
@@ -93,8 +99,8 @@ describe('short names', () => {
             : room,
         ),
       });
-    expect(() => relabel('Top Left')).toThrow(/guideLabel: duplicates Top Left/);
-    expect(() => relabel('Upper Right Corner')).toThrow(/guideLabel: must be short ASCII words/);
+    expect(() => relabel('topLeft')).toThrow(/guidePosition: duplicates topLeft/);
+    expect(() => relabel('Top Left')).toThrow(/guidePosition: must be a cell of the room map/);
   });
 
   it('names the NPC of every encounter the player talks to', () => {

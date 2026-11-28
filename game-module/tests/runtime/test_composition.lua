@@ -107,9 +107,9 @@ function TestRuntimeComposition.testGuideInspectionProjectsActualRoomCompletionW
         id = "guide-room", gameName = "F_Combat01", overview = {},
         roomGuide = {
             { key = "fountain", transactionOwner = "guide-owner", verb = "use",
-                subject = { kind = "object", object = "fountain", name = "Fountain" }, qualifiers = {} },
+                subject = { kind = "object", object = "fountain" }, qualifiers = {} },
             { key = "drop", verb = "collect",
-                subject = { kind = "requiredDrop", dropKey = "MixerFBossDrop", name = "Cinder" }, qualifiers = {} },
+                subject = { kind = "requiredDrop", dropKey = "MixerFBossDrop" }, qualifiers = {} },
         },
         transactionsByOwner = { ["guide-owner"] = transaction },
         timeline = { transactions = { transaction }, dependencies = {}, obligations = {} },

@@ -225,14 +225,13 @@ describe('surface-shrine-deliveries execution fixture', () => {
     const healBig = {
       kind: 'reward',
       rewardType: 'HealBigDrop',
-      name: 'Big Heal',
     } as const;
     expect(rows?.map(({ verb, subject, qualifiers }) => ({ verb, subject, qualifiers }))).toEqual([
       { verb: 'buy', subject: healBig, qualifiers: { slot: 1 } },
       { verb: 'rush', subject: healBig, qualifiers: { slot: 1 } },
       {
         verb: 'buy',
-        subject: { kind: 'reward', rewardType: 'ArmorBoost', name: 'Armor' },
+        subject: { kind: 'reward', rewardType: 'ArmorBoost' },
         qualifiers: { origin: { kind: 'travelDeal' } },
       },
     ]);

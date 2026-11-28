@@ -499,36 +499,21 @@
         {
           "key": "[\"rerollScreen\",\"[\\\"interactIncomingReward\\\",\\\"roomRewardPickup\\\",\\\"source\\\"]\",2]",
           "verb": "reroll",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "ApolloUpgrade",
-            "name": "Apollo"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "ApolloUpgrade" },
           "qualifiers": { "roll": 2 },
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-start\\\"]\",\"source\"]"
         },
         {
           "key": "[\"rerollScreen\",\"[\\\"interactIncomingReward\\\",\\\"roomRewardPickup\\\",\\\"source\\\"]\",3]",
           "verb": "reroll",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "ApolloUpgrade",
-            "name": "Apollo"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "ApolloUpgrade" },
           "qualifiers": { "roll": 3 },
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-start\\\"]\",\"source\"]"
         },
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "ApolloUpgrade",
-            "name": "Apollo"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "ApolloUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-start\\\"]\",\"source\"]"
         },
@@ -536,9 +521,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "MetaCurrencyDrop" }] }
         }
       ],
       "rerollPoolAtEntry": 3,
@@ -952,7 +935,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b1-e1\\\"]\",\"self\"]"
         },
@@ -961,9 +944,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade", "name": "Zeus" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade" }]
           }
         }
       ],
@@ -1132,12 +1113,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "ZeusUpgrade",
-            "name": "Zeus"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b2-e1\\\"]\",\"source\"]"
         },
@@ -1145,9 +1121,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "MaxHealthDrop" }] }
         }
       ],
       "rerollPoolAtEntry": 0,
@@ -1358,7 +1332,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b3-e1\\\"]\",\"self\"]"
         },
@@ -1366,9 +1340,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "StackUpgrade" }] }
         }
       ],
       "rerollPoolAtEntry": 0,
@@ -1545,7 +1517,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" },
+          "subject": { "kind": "reward", "rewardType": "StackUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b4-e1\\\"]\",\"self\"]"
         },
@@ -1554,9 +1526,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" }]
           }
         }
       ],
@@ -1753,11 +1723,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b5-e1\\\"]\",\"self\"]"
         },
@@ -1766,9 +1732,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "Boon", "source": "HeraUpgrade", "name": "Hera" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "HeraUpgrade" }]
           }
         }
       ],
@@ -1966,12 +1930,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "HeraUpgrade",
-            "name": "Hera"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "HeraUpgrade" },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b6-e1\\\"]\",\"source\"]"
         },
@@ -1979,9 +1938,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop" }] }
         }
       ],
       "rerollPoolAtEntry": 0,
@@ -2179,7 +2136,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b7-e1\\\"]\",\"self\"]"
         },
@@ -2187,9 +2144,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "WeaponUpgrade" }] }
         }
       ],
       "rerollPoolAtEntry": 0,
@@ -2351,7 +2306,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" },
+          "subject": { "kind": "reward", "rewardType": "WeaponUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b8-e1\\\"]\",\"self\"]"
         },
@@ -2360,9 +2315,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" }]
           }
         }
       ],
@@ -2561,11 +2514,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b9-e1\\\"]\",\"self\"]"
         },
@@ -2573,9 +2522,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "RoomMoneyDrop" }] }
         }
       ],
       "rerollPoolAtEntry": 0,
@@ -2751,7 +2698,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b10-e1\\\"]\",\"self\"]"
         },
@@ -2759,7 +2706,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop" }] }
         }
       ],
       "rerollPoolAtEntry": 0,
@@ -3026,7 +2973,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": { "kind": "requiredDrop", "dropKey": "MixerFBossDrop", "name": "Cinder" },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerFBossDrop" },
           "qualifiers": {}
         }
       ],
@@ -3132,7 +3079,7 @@
         {
           "key": "[\"useFountain\"]",
           "verb": "use",
-          "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+          "subject": { "kind": "object", "object": "fountain" },
           "qualifiers": {},
           "transactionOwner": "[\"roomAction\",\"Underworld\",\"F\",\"golden-f-preboss-shop:postboss\",\"[\\\"useFountain\\\"]\"]"
         }
@@ -3196,11 +3143,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "MetaCurrencyBigDrop", "name": "Big Bones" }
-            ]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "MetaCurrencyBigDrop" }] }
         }
       ],
       "rerollPoolAtEntry": 7,
@@ -3348,7 +3291,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MetaCurrencyBigDrop", "name": "Big Bones" },
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyBigDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b1-e1\\\"]\",\"self\"]"
         },
@@ -3356,11 +3299,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "MetaCurrencyBigDrop", "name": "Big Bones" }
-            ]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "MetaCurrencyBigDrop" }] }
         }
       ],
       "rerollPoolAtEntry": 7,
@@ -3508,7 +3447,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MetaCurrencyBigDrop", "name": "Big Bones" },
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyBigDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b2-e1\\\"]\",\"self\"]"
         },
@@ -3516,9 +3455,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Story", "name": "Story" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Story" }] }
         }
       ],
       "rerollPoolAtEntry": 7,
@@ -3704,7 +3641,7 @@
         {
           "key": "[\"interactEncounter\",\"Encounter\"]",
           "verb": "talkTo",
-          "subject": { "kind": "npc", "npcKey": "Narcissus", "name": "Narcissus" },
+          "subject": { "kind": "npc", "npcKey": "Narcissus" },
           "qualifiers": {},
           "transactionOwner": "[\"encounterPhase\",\"Underworld\",\"G\",{\"kind\":\"occurrence\",\"occurrenceId\":\"golden-g-b3-e1\"},\"Encounter\"]"
         },
@@ -3712,9 +3649,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop" }] }
         }
       ],
       "rerollPoolAtEntry": 7,
@@ -3922,7 +3857,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b4-e1\\\"]\",\"self\"]"
         },
@@ -3930,7 +3865,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop" }] }
         }
       ],
       "rerollPoolAtEntry": 7,
@@ -4078,14 +4013,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "HestiaUpgrade",
-                "name": "Hestia"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "HestiaUpgrade" }]
           }
         }
       ],
@@ -4279,12 +4207,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "HestiaUpgrade",
-            "name": "Hestia"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "HestiaUpgrade" },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b6-e1\\\"]\",\"source\"]"
         },
@@ -4293,14 +4216,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "HestiaUpgrade",
-                "name": "Hestia"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "HestiaUpgrade" }]
           }
         }
       ],
@@ -4548,12 +4464,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "HestiaUpgrade",
-            "name": "Hestia"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "HestiaUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"G\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"G\\\",\\\"golden-g-b7-e1\\\"]\",\"source\"]"
         },
@@ -4561,7 +4472,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop" }] }
         }
       ],
       "rerollPoolAtEntry": 7,
@@ -4858,7 +4769,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": { "kind": "requiredDrop", "dropKey": "MixerGBossDrop", "name": "Pearl" },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerGBossDrop" },
           "qualifiers": {}
         }
       ],
@@ -4979,7 +4890,7 @@
         {
           "key": "[\"useFountain\"]",
           "verb": "use",
-          "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+          "subject": { "kind": "object", "object": "fountain" },
           "qualifiers": {},
           "transactionOwner": "[\"roomAction\",\"Underworld\",\"G\",\"golden-g-preboss-shop:postboss\",\"[\\\"useFountain\\\"]\"]"
         }
@@ -5020,5 +4931,5 @@
       }
     }
   ],
-  "planFingerprint": "f80112ef"
+  "planFingerprint": "49d4b2fb"
 }

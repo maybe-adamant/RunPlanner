@@ -293,7 +293,6 @@ it('exports the selected Zagreus Contract return and acquired Preboss Contract i
       subject: {
         kind: 'requiredDrop',
         dropKey: gems.consumableKey,
-        name: 'Gemstones',
       },
     },
   ]);

@@ -588,14 +588,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "ApolloUpgrade",
-                "name": "Apollo"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "ApolloUpgrade" }]
           }
         }
       ],
@@ -860,12 +853,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "ApolloUpgrade",
-            "name": "Apollo"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "ApolloUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-0-0\\\"]\",\"source\"]"
         },
@@ -874,9 +862,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" }]
           }
         }
       ],
@@ -1057,11 +1043,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-1-0\\\"]\",\"self\"]"
         },
@@ -1069,9 +1051,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "RoomMoneyDrop" }] }
         }
       ],
       "doors": {
@@ -1248,7 +1228,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-2-0\\\"]\",\"self\"]"
         },
@@ -1257,14 +1237,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "ApolloUpgrade",
-                "name": "Apollo"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "ApolloUpgrade" }]
           }
         }
       ],
@@ -1473,12 +1446,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "ApolloUpgrade",
-            "name": "Apollo"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "ApolloUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-3-0\\\"]\",\"source\"]"
         },
@@ -1487,9 +1455,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" }]
           }
         }
       ],
@@ -1684,11 +1650,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-4-0\\\"]\",\"self\"]"
         },
@@ -1696,7 +1658,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop" }] }
         }
       ],
       "doors": {
@@ -1865,9 +1827,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" }]
           }
         }
       ],
@@ -2064,11 +2024,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-6-0\\\"]\",\"self\"]"
         },
@@ -2076,9 +2032,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "RoomMoneyDrop" }] }
         }
       ],
       "doors": {
@@ -2274,7 +2228,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-7-0\\\"]\",\"self\"]"
         },
@@ -2282,9 +2236,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "StackUpgrade" }] }
         }
       ],
       "doors": {
@@ -2489,7 +2441,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" },
+          "subject": { "kind": "reward", "rewardType": "StackUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-8-0\\\"]\",\"self\"]"
         },
@@ -2497,9 +2449,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop" }] }
         }
       ],
       "doors": {
@@ -2714,7 +2664,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-9-0\\\"]\",\"self\"]"
         },
@@ -2722,7 +2672,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop" }] }
         }
       ],
       "doors": {
@@ -2965,7 +2915,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": { "kind": "requiredDrop", "dropKey": "MixerFBossDrop", "name": "Cinder" },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerFBossDrop" },
           "qualifiers": {}
         }
       ],
@@ -3041,7 +2991,7 @@
         {
           "key": "[\"useFountain\"]",
           "verb": "use",
-          "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+          "subject": { "kind": "object", "object": "fountain" },
           "qualifiers": {},
           "transactionOwner": "[\"roomAction\",\"FreshFile\",\"F\",\"fresh-preboss-shop:postboss\",\"[\\\"useFountain\\\"]\"]"
         }
@@ -3132,17 +3082,13 @@
         {
           "key": "[\"interactEris\"]",
           "verb": "talkTo",
-          "subject": { "kind": "npc", "npcKey": "Eris", "name": "Eris" },
+          "subject": { "kind": "npc", "npcKey": "Eris" },
           "qualifiers": {}
         },
         {
           "key": "[\"interactAcquisitionEntry\",\"erisGift\",\"gift\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" },
           "qualifiers": { "origin": { "kind": "erisGift" } },
           "transactionOwner": "[\"acquisitionEntry\",\"FreshFile\",\"G\",\"[\\\"acquisitionSite\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"FreshFile\\\\\\\",\\\\\\\"G\\\\\\\",\\\\\\\"golden-g-intro\\\\\\\"]\\\",\\\"erisGift\\\"]\",\"gift\"]"
         },
@@ -3151,9 +3097,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" }]
           }
         }
       ],
@@ -3322,11 +3266,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b1-e1\\\"]\",\"self\"]"
         },
@@ -3335,9 +3275,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" }]
           }
         }
       ],
@@ -3516,11 +3454,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b2-e1\\\"]\",\"self\"]"
         },
@@ -3529,9 +3463,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" }]
           }
         }
       ],
@@ -3754,11 +3686,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b3-e1\\\"]\",\"self\"]"
         },
@@ -3766,9 +3694,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop" }] }
         }
       ],
       "doors": {
@@ -3986,7 +3912,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b4-e1\\\"]\",\"self\"]"
         },
@@ -3994,7 +3920,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop" }] }
         }
       ],
       "doors": {
@@ -4163,14 +4089,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "PoseidonUpgrade",
-                "name": "Poseidon"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "PoseidonUpgrade" }]
           }
         }
       ],
@@ -4365,12 +4284,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "PoseidonUpgrade",
-            "name": "Poseidon"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "PoseidonUpgrade" },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b6-e1\\\"]\",\"source\"]"
         },
@@ -4379,14 +4293,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "PoseidonUpgrade",
-                "name": "Poseidon"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "PoseidonUpgrade" }]
           }
         }
       ],
@@ -4647,12 +4554,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "PoseidonUpgrade",
-            "name": "Poseidon"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "PoseidonUpgrade" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b7-e1\\\"]\",\"source\"]"
         },
@@ -4660,7 +4562,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop" }] }
         }
       ],
       "doors": {
@@ -4927,7 +4829,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": { "kind": "requiredDrop", "dropKey": "MixerGBossDrop", "name": "Pearl" },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerGBossDrop" },
           "qualifiers": {}
         }
       ],
@@ -5003,7 +4905,7 @@
         {
           "key": "[\"useFountain\"]",
           "verb": "use",
-          "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+          "subject": { "kind": "object", "object": "fountain" },
           "qualifiers": {},
           "transactionOwner": "[\"roomAction\",\"FreshFile\",\"G\",\"golden-g-preboss-shop:postboss\",\"[\\\"useFountain\\\"]\"]"
         }
@@ -5064,8 +4966,8 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
-              { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }
+              { "kind": "reward", "rewardType": "MaxHealthDrop" },
+              { "kind": "reward", "rewardType": "MaxManaDrop" }
             ]
           }
         }
@@ -5296,26 +5198,26 @@
         {
           "key": "[\"completeFieldsCage\",\"Cage02\"]",
           "verb": "unlock",
-          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop" },
           "qualifiers": { "place": { "kind": "cage", "index": 2 } }
         },
         {
           "key": "[\"interactLocalReward\",\"cages\",\"cage2\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop" },
           "qualifiers": { "place": { "kind": "cage", "index": 2 } },
           "transactionOwner": "[\"localReward\",\"FreshFile\",\"H\",\"golden-h-combat02\",\"cages\",\"cage2\"]"
         },
         {
           "key": "[\"completeFieldsCage\",\"Cage01\"]",
           "verb": "unlock",
-          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop" },
           "qualifiers": { "place": { "kind": "cage", "index": 1 } }
         },
         {
           "key": "[\"interactLocalReward\",\"cages\",\"cage1\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop" },
           "qualifiers": { "place": { "kind": "cage", "index": 1 } },
           "transactionOwner": "[\"localReward\",\"FreshFile\",\"H\",\"golden-h-combat02\",\"cages\",\"cage1\"]"
         },
@@ -5325,13 +5227,8 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "PoseidonUpgrade",
-                "name": "Poseidon"
-              }
+              { "kind": "reward", "rewardType": "RoomMoneyDrop" },
+              { "kind": "reward", "rewardType": "Boon", "source": "PoseidonUpgrade" }
             ]
           }
         }
@@ -5600,36 +5497,26 @@
         {
           "key": "[\"completeFieldsCage\",\"Cage02\"]",
           "verb": "unlock",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "PoseidonUpgrade",
-            "name": "Poseidon"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "PoseidonUpgrade" },
           "qualifiers": { "place": { "kind": "cage", "index": 2 } }
         },
         {
           "key": "[\"interactLocalReward\",\"cages\",\"cage2\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "PoseidonUpgrade",
-            "name": "Poseidon"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "PoseidonUpgrade" },
           "qualifiers": { "place": { "kind": "cage", "index": 2 } },
           "transactionOwner": "[\"localReward\",\"FreshFile\",\"H\",\"golden-h-combat09\",\"cages\",\"cage2\"]"
         },
         {
           "key": "[\"completeFieldsCage\",\"Cage01\"]",
           "verb": "unlock",
-          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop" },
           "qualifiers": { "place": { "kind": "cage", "index": 1 } }
         },
         {
           "key": "[\"interactLocalReward\",\"cages\",\"cage1\"]",
           "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop" },
           "qualifiers": { "place": { "kind": "cage", "index": 1 } },
           "transactionOwner": "[\"localReward\",\"FreshFile\",\"H\",\"golden-h-combat09\",\"cages\",\"cage1\"]"
         },
@@ -5637,7 +5524,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 2 },
-          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop" }] }
         }
       ],
       "doors": {
@@ -5855,14 +5742,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "PoseidonUpgrade",
-                "name": "Poseidon"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "Boon", "source": "PoseidonUpgrade" }]
           }
         }
       ],
@@ -6051,12 +5931,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"source\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "Boon",
-            "source": "PoseidonUpgrade",
-            "name": "Poseidon"
-          },
+          "subject": { "kind": "reward", "rewardType": "Boon", "source": "PoseidonUpgrade" },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"H\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"H\\\",\\\"golden-h-combat05\\\"]\",\"source\"]"
         },
@@ -6064,7 +5939,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop" }] }
         }
       ],
       "doors": {
@@ -6259,7 +6134,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": { "kind": "requiredDrop", "dropKey": "MixerHBossDrop", "name": "Tears" },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerHBossDrop" },
           "qualifiers": {}
         }
       ],
@@ -6335,7 +6210,7 @@
         {
           "key": "[\"useFountain\"]",
           "verb": "use",
-          "subject": { "kind": "object", "object": "fountain", "name": "Fountain" },
+          "subject": { "kind": "object", "object": "fountain" },
           "qualifiers": {},
           "transactionOwner": "[\"roomAction\",\"FreshFile\",\"H\",\"golden-h-preboss-shop:postboss\",\"[\\\"useFountain\\\"]\"]"
         }
@@ -7252,7 +7127,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": { "kind": "requiredDrop", "dropKey": "MixerIBossDrop", "name": "Zodiac Sand" },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerIBossDrop" },
           "qualifiers": {}
         }
       ],
@@ -7284,5 +7159,5 @@
       }
     }
   ],
-  "planFingerprint": "fe21c031"
+  "planFingerprint": "550b178f"
 }

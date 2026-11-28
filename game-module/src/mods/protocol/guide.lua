@@ -34,9 +34,13 @@ local ORIGINS = { trait = true, echo = true, artificer = true, seaStar = true, n
     erisGift = true, challengeSwitch = true, heraclesBounty = true, hermesShrineDelivery = true,
     travelDeal = true }
 
--- A named subject's kind and the field holding its key.
+-- A keyed subject's kind and the field holding its key.
 local NAMED_SUBJECTS = { reward = "rewardType", requiredDrop = "dropKey", shopItem = "itemKey",
     trait = "traitKey", npc = "npcKey" }
+
+-- An Ephyra side door's place in its room's map: a cell of a 3x3 grid.
+guide.DOOR_POSITIONS = { topLeft = true, top = true, topRight = true, left = true, middle = true,
+    right = true, bottomLeft = true, bottom = true, bottomRight = true }
 
 -- What a door shows where it shows no reward, or a Chaos gate's or Contract door's own art.
 local DOOR_PREVIEWS = { story = true, arrowAhead = true, arrowUp = true, arrowDown = true,
@@ -50,19 +54,19 @@ local function subject(value, doors, label)
     local kind = record.kind
     local keyField = type(kind) == "string" and NAMED_SUBJECTS[kind] or nil
     if keyField ~= nil then
-        local row, rowError = p.exact(record, { "kind", keyField, "name" },
+        local row, rowError = p.exact(record, { "kind", keyField },
             kind == "reward" and { "source" } or {}, label)
         if not row then return nil, rowError end
-        if not p.str(row[keyField], label .. "." .. keyField) or not p.str(row.name, label .. ".name")
+        if not p.str(row[keyField], label .. "." .. keyField)
             or (row.source ~= nil and not p.str(row.source, label .. ".source")) then
             return p.fail(label .. " has an invalid " .. kind .. " subject")
         end
         return row
     end
     if kind == "object" then
-        local row, rowError = p.exact(record, { "kind", "object", "name" }, { "switchKind" }, label)
+        local row, rowError = p.exact(record, { "kind", "object" }, { "switchKind" }, label)
         if not row then return nil, rowError end
-        if not p.one(row.object, OBJECTS, label .. ".object") or not p.str(row.name, label .. ".name") then
+        if not p.one(row.object, OBJECTS, label .. ".object") then
             return p.fail(label .. " has an invalid object subject")
         end
         if (row.object == "challengeSwitch") ~= (row.switchKind ~= nil)
@@ -93,16 +97,13 @@ local function subject(value, doors, label)
                 return p.fail(label .. " names a combat room's number or a miniboss room, not both")
             end
         elseif record.localSlotKey ~= nil then
-            row, rowError = p.exact(record, { "kind", "localSlotKey", "label" }, { "preview" }, label)
+            row, rowError = p.exact(record, { "kind", "localSlotKey", "position" }, { "preview" }, label)
             if not row then return nil, rowError end
             if not p.str(row.localSlotKey, label .. ".localSlotKey") or not doors.localSlotKeys[row.localSlotKey] then
                 return p.fail(label .. ".localSlotKey must name a generated side slot")
             end
-            -- The side door's place in its room: up to 12 characters of ASCII words.
-            local text = row.label
-            if type(text) ~= "string" or #text > 12 or not text:match("^[!-~ ]+$") or text:find("^ ")
-                or text:find(" $") or text:find("  ", 1, true) then
-                return p.fail(label .. ".label must be up to 12 characters of ASCII words")
+            if not p.one(row.position, guide.DOOR_POSITIONS, label .. ".position") then
+                return p.fail(label .. ".position is unsupported")
             end
         else
             row, rowError = p.exact(record, { "kind", "index" }, { "miniboss", "preview" }, label)
@@ -123,9 +124,9 @@ local function origin(value, label)
     if not record then return nil, recordError end
     if not ORIGINS[record.kind] then return p.fail(label .. ".kind is unsupported") end
     if record.kind == "trait" then
-        local row, rowError = p.exact(record, { "kind", "traitKey", "name" }, {}, label)
+        local row, rowError = p.exact(record, { "kind", "traitKey" }, {}, label)
         if not row then return nil, rowError end
-        if not p.str(row.traitKey, label .. ".traitKey") or not p.str(row.name, label .. ".name") then
+        if not p.str(row.traitKey, label .. ".traitKey") then
             return p.fail(label .. " has an invalid trait origin")
         end
         return row
@@ -141,11 +142,11 @@ local function origin(value, label)
     return p.exact(record, { "kind" }, {}, label)
 end
 
--- A qualifier naming one catalog thing: its key under `keyField` and its short name.
+-- A qualifier naming one catalog thing by its key under `keyField`.
 local function namedKey(value, keyField, label)
-    local row, rowError = p.exact(value, { keyField, "name" }, {}, label)
+    local row, rowError = p.exact(value, { keyField }, {}, label)
     if not row then return nil, rowError end
-    if not p.str(row[keyField], label .. "." .. keyField) or not p.str(row.name, label .. ".name") then
+    if not p.str(row[keyField], label .. "." .. keyField) then
         return p.fail(label .. " has an invalid " .. keyField)
     end
     return row

@@ -52,7 +52,6 @@ it("publishes each Dream boss's Shiny Stars, ramped by the biomes entered before
       subject: {
         kind: 'requiredDrop',
         dropKey: room.overview.requiredReward!.consumableKey,
-        name: 'Shiny Stars',
       },
     });
   const wire = JSON.parse(encodeExecutionPlan(plan));
@@ -70,7 +69,7 @@ it("publishes each Dream boss's Shiny Stars, ramped by the biomes entered before
   };
   expect(withDrop(() => undefined)).not.toThrow();
   expect(withDrop((drop) => void delete drop.dropKey)).toThrow(/dropKey/);
-  expect(withDrop((drop) => void delete drop.name)).toThrow(/name/);
+  expect(withDrop((drop) => void (drop.name = 'Shiny Stars'))).toThrow(/name/);
   expect(withDrop((drop) => void (drop.amount = 1))).toThrow(/unknown field amount/);
   expect(withDrop((drop) => void (drop.dropKey = 'MixerFBossDrop'))).toThrow(
     /overview's required reward/,

@@ -40,7 +40,12 @@ local function row(key, verb, subject, qualifiers)
     return { key = key, verb = verb, subject = subject, qualifiers = qualifiers or {} }
 end
 
-local function reward(name) return { kind = "reward", rewardType = name, name = name } end
+local function reward(rewardType) return { kind = "reward", rewardType = rewardType } end
+
+-- The game's display names for one test, by text key; any other key has none.
+local function localize(byKey)
+    _G.GetDisplayName = function(args) return byKey[args.Text] or args.Text end
+end
 
 -- A room snapshot whose rows in `done` read done.
 local function room(rows, done, navigation)
@@ -113,15 +118,17 @@ end
 
 -- A subject without art keeps its name after the verb.
 function TestRoomGuide.testARowWithoutAnIconIsItsVerbAndSubjectName()
+    localize({ HeraUnlisted = "Hera", ZeusUnlisted = "Zeus", UnlistedBoon = "Heaven Strike",
+        NPC_Unlisted_01 = "Artemis", Fountain = "Fountain", UnlistedDrop = "Cinder" })
     local projection = guide.project(room({
         row("a", "collect", reward("Pom")),
-        row("b", "buy", { kind = "reward", rewardType = "Boon", source = "UnlistedUpgrade", name = "Hera" },
+        row("b", "buy", { kind = "reward", rewardType = "Boon", source = "HeraUnlisted" },
             { slot = 2, quality = "boosted" }),
-        row("c", "rush", { kind = "reward", rewardType = "Boon", source = "UnlistedUpgrade", name = "Zeus" }),
-        row("d", "sell", { kind = "trait", traitKey = "UnlistedBoon", name = "Heaven Strike" }),
-        row("e", "talkTo", { kind = "npc", npcKey = "Unlisted", name = "Artemis" }),
-        row("f", "use", { kind = "object", object = "fountain", name = "Fountain" },
-            { phialTrait = { traitKey = "AresSpecialBoon", name = "Vicious Flourish" } }),
+        row("c", "rush", { kind = "reward", rewardType = "Boon", source = "ZeusUnlisted" }),
+        row("d", "sell", { kind = "trait", traitKey = "UnlistedBoon" }),
+        row("e", "talkTo", { kind = "npc", npcKey = "Unlisted" }),
+        row("f", "use", { kind = "object", object = "fountain" },
+            { phialTrait = { traitKey = "AresSpecialBoon" } }),
     }))
     lu.assertEquals(projection.rows, {
         line("Collect Pom"), line("Buy Hera"), line("Rush Zeus"), line(tagged("RP_VerbChange", "Sell", " Heaven Strike")),
@@ -133,7 +140,7 @@ function TestRoomGuide.testARowWithoutAnIconIsItsVerbAndSubjectName()
         row("c", "goldify", reward("Pom")),
         row("d", "transform", reward("Ashes"), { result = reward("Health") }),
         row("e", "unlock", reward("Max Magick"), { place = { kind = "cage", index = 2 } }),
-        row("f", "collect", { kind = "requiredDrop", dropKey = "UnlistedDrop", name = "Cinder" }),
+        row("f", "collect", { kind = "requiredDrop", dropKey = "UnlistedDrop" }),
     }))
     lu.assertEquals(texts(projection), {
         "Unlock Door 2", "Reroll Zeus", "Goldify Pom", "Transform Ashes", "Unlock Max Magick", "Collect Cinder",
@@ -221,7 +228,7 @@ function TestRoomGuide.testAMinibossDoorReadsItsMark()
     lu.assertEquals(rows, { line("Collect", icon("ApolloIconSpin0032")) })
 end
 
--- An Ephyra side door reads by its place in the room, the plan's label.
+-- An Ephyra side door reads by its place in the room's map.
 function TestRoomGuide.testSideDoorsReadByTheirPlaceInTheRoom()
     local rows = fixtureRows("surface-n.execution.json", "surface-n-combat05")
     lu.assertEquals(rows, {
@@ -230,9 +237,9 @@ function TestRoomGuide.testSideDoorsReadByTheirPlaceInTheRoom()
         line(go(" Top Left")),
     })
     -- Back in the restored main room the guide still reads its side doors.
-    local side = row("first", "go", { kind = "door", localSlotKey = "sideDoor1", label = "Top Left" })
+    local side = row("first", "go", { kind = "door", localSlotKey = "sideDoor1", position = "bottomRight" })
     lu.assertEquals(guide.project({ kind = "navigation", nativeRoomName = "N_Combat05", rows = { side },
-        isDone = function() return false end }).rows, { line(go(" Top Left")) })
+        isDone = function() return false end }).rows, { line(go(" Bottom Right")) })
 end
 
 -- A Ship wheel offer is chosen, not gone through.
@@ -246,18 +253,18 @@ function TestRoomGuide.testEachVerbGroupWrapsItsWholeText()
     local projection = guide.project(room({
         row("take", "buy", reward("Pom")),
         row("change", "goldify", reward("Pom")),
-        row("interact", "talkTo", { kind = "npc", npcKey = "Unlisted", name = "Artemis" }),
+        row("interact", "talkTo", { kind = "npc", npcKey = "Unlisted" }),
         row("path", "go", { kind = "door", hubSlotKey = "a", roomNumber = 23 }),
     }))
     lu.assertEquals(projection.rows, {
         line("Buy Pom"),
         line("{#RP_VerbChange}Goldify Pom{#Prev}"),
-        line("{#RP_VerbInteract}Talk to Artemis{#Prev}"),
+        line("{#RP_VerbInteract}Talk to Unlisted{#Prev}"),
         line("{#RP_VerbPath}Go #23{#Prev}"),
     })
     -- A row's icons are separate segments after its tagged text.
     stubArt("PomArt", "Items\\Pom", { visibleHeight = 112, visibleWidth = 112, padLeft = 0, padRight = 0 })
-    local pom = { kind = "reward", rewardType = "PomArt", name = "Pom" }
+    local pom = { kind = "reward", rewardType = "PomArt" }
     local snapshot = room({
         row("take", "collect", pom),
         row("change", "reroll", pom),
@@ -280,12 +287,14 @@ function TestRoomGuide.testTheBudgetCountsVisibleTextOnly()
     lu.assertEquals(guide.visible("{#RP_VerbPath}Go Top Left{#Prev}"), "Go Top Left")
     -- A name filling the budget after its verb is kept whole and still tagged.
     local name = string.rep("a", guide.ROW_LIMIT - #"Use ")
-    local text = guide.project(room({ row("a", "use", { kind = "object", object = "fountain", name = name }) }))
+    localize({ Fountain = name })
+    local text = guide.project(room({ row("a", "use", { kind = "object", object = "fountain" }) }))
         .rows[1].segments[1].text
     lu.assertEquals(text, tagged("RP_VerbInteract", "Use", " " .. name))
     lu.assertEquals(guide.length(text), guide.ROW_LIMIT)
     -- An overlong one is cut on its visible characters.
-    text = guide.project(room({ row("a", "use", { kind = "object", object = "fountain", name = name .. "b" }) }))
+    localize({ Fountain = name .. "b" })
+    text = guide.project(room({ row("a", "use", { kind = "object", object = "fountain" }) }))
         .rows[1].segments[1].text
     lu.assertEquals(text, tagged("RP_VerbInteract", "Use", " " .. name:sub(1, #name - 1) .. "…"))
     lu.assertEquals(guide.length(text), guide.ROW_LIMIT)
@@ -306,15 +315,25 @@ function TestRoomGuide.testFormatRegistrationCreatesTheThreeVerbFormats()
     })
 end
 
-function TestRoomGuide.testSubjectNamesComeFromThePlanNotTheGame()
-    _G.GetDisplayName = function() return "Native Name" end
-    lu.assertEquals(texts(guide.project(room({ row("a", "collect", reward("Nectar")) }))), { "Collect Nectar" })
+-- A subject without art is named by the game's display name for its identity, an NPC
+-- by its `NPC_<key>_01` name; without one it shows the identity key.
+function TestRoomGuide.testSubjectNamesComeFromTheGameByIdentity()
+    localize({ UnlistedDrop = "Nectar", NPC_Unlisted_01 = "Echo", Unlisted = "Blitz" })
+    local projection = guide.project(room({
+        row("a", "collect", reward("UnlistedDrop")),
+        row("b", "talkTo", { kind = "npc", npcKey = "Unlisted" }),
+        row("c", "collect", reward("UnnamedDrop")),
+    }))
+    lu.assertEquals(texts(projection), { "Collect Nectar", "Talk to Echo", "Collect UnnamedDrop" })
+    lu.assertEquals({ guide.nameKeys({ kind = "object", object = "fountain" }) }, { "Fountain", "Fountain" })
+    lu.assertEquals({ guide.nameKeys({ keepsakeKey = "BlockDeathKeepsake" }) },
+        { "BlockDeathKeepsake", "BlockDeathKeepsake" })
 end
 
 function TestRoomGuide.testOverflowSpendsTheLastRowOnTheOmittedCount()
     local rows = {}
     stubArt("PomArt", "Items\\Pom", { visibleHeight = 112, visibleWidth = 100, padLeft = 0, padRight = 0 })
-    local pom = { kind = "reward", rewardType = "PomArt", name = "Pom" }
+    local pom = { kind = "reward", rewardType = "PomArt" }
     for index = 1, 8 do rows[index] = row("row" .. index, "collect", pom) end
     local projection = guide.project(room(rows))
     lu.assertEquals(#projection.rows, guide.MAX_ROWS)
@@ -333,8 +352,8 @@ function TestRoomGuide.testAnIconSegmentIsScaledToTheLineAndSizedToItsVisibleWid
     stubArt("WideBig", "Items\\Wide")
     stub(art.marks, "WideBig", "x2")
     local rows = guide.project(room({
-        row("a", "collect", { kind = "reward", rewardType = "Wide", name = "Wide" }),
-        row("b", "collect", { kind = "reward", rewardType = "WideBig", name = "Big Wide" }),
+        row("a", "collect", { kind = "reward", rewardType = "Wide" }),
+        row("b", "collect", { kind = "reward", rewardType = "WideBig" }),
     })).rows
     lu.assertEquals(rows[1].segments[2], { icon = "RP_Wide", scale = 0.5, width = 70, offset = 0 })
     lu.assertEquals(rows[2].segments[2], { icon = "RP_Wide", scale = 0.5, suffix = "x2", offset = 0,
@@ -353,7 +372,7 @@ function TestRoomGuide.testAnIconBoxShiftsItsVisiblePartOntoItsSlot()
     stub(art.marks, "PortraitBig", "x2")
     stub(art.marks, "DropBig", "x2")
     local function collect(rewardType)
-        return row(rewardType, "collect", { kind = "reward", rewardType = rewardType, name = rewardType })
+        return row(rewardType, "collect", { kind = "reward", rewardType = rewardType })
     end
     local rows = guide.project(room({
         collect("Padded"), collect("Portrait"), collect("PortraitBig"), collect("DropBig"),
@@ -421,7 +440,7 @@ function TestRoomGuide.testADoorShowsEachOfItsRewards()
     lu.assertEquals(rows[3], line(go(), icon("AresIconSpin0032"),
         icon("HephaestusIconSpin0032")))
     -- A reward without art is skipped, and at most three icons show.
-    local hera = { kind = "reward", rewardType = "Boon", source = "HeraUpgrade", name = "Hera" }
+    local hera = { kind = "reward", rewardType = "Boon", source = "HeraUpgrade" }
     local snapshot = room({ row(EXIT, "go", { kind = "door", index = 1 },
         { rewards = { reward("Unlisted"), hera, hera, hera, hera } }) })
     local hasIcon = icon("HeraIconSpin0032")
@@ -490,8 +509,9 @@ function TestRoomGuide.testTheKeepsakeRackEquipsItsKeepsakeAndTheFountainIsUsed(
     lu.assertEquals(rows[1], line(tagged("RP_VerbInteract", "Use", " Fountain")))
     lu.assertEquals(rows[2], line(tagged("RP_VerbInteract", "Equip"), icon("Keepsake_32")))
     -- A keepsake without art keeps its name; the rack's own icon is not shown.
-    local rack = row("rack", "use", { kind = "object", object = "keepsakeRack", name = "Keepsake Rack" },
-        { keepsake = { keepsakeKey = "UnlistedKeepsake", name = "Engraved Pin" } })
+    localize({ UnlistedKeepsake = "Engraved Pin" })
+    local rack = row("rack", "use", { kind = "object", object = "keepsakeRack" },
+        { keepsake = { keepsakeKey = "UnlistedKeepsake" } })
     lu.assertEquals(guide.project(room({ rack })).rows, { line(tagged("RP_VerbInteract", "Equip", " Engraved Pin")) })
 end
 
@@ -751,7 +771,7 @@ function TestRoomGuide.testTheOverlayRegistersIconsAndRefreshesWhenARowsSegmentC
     local gameIcons, formats = {}, 0
     _G.rom = { game = { Icons = gameIcons, CreateFormatContainer = function() formats = formats + 1 end } }
     stubArt("PomArt", "Items\\Pom", { visibleHeight = 112, visibleWidth = 112, padLeft = 0, padRight = 0 })
-    local snapshot = room({ row("a", "collect", { kind = "reward", rewardType = "PomArt", name = "Pom" }) })
+    local snapshot = room({ row("a", "collect", { kind = "reward", rewardType = "PomArt" }) })
     guide.attach({ overlays = {
         order = { module = 30 }, createLine = function() end,
         createRows = function(name, spec) tables[name] = spec end,
@@ -785,7 +805,7 @@ function TestRoomGuide.testTheOverlayRegistersIconsAndRefreshesWhenARowsSegmentC
     art.icons.rewards.PomArt = nil
     callbacks.interval(nil, {}, overlay)
     lu.assertEquals(refreshes, 4)
-    lu.assertEquals(tables["room-guide-rows"].value[1], line("Collect Pom"))
+    lu.assertEquals(tables["room-guide-rows"].value[1], line("Collect PomArt"))
 end
 
 function TestRoomGuide.testTheLegendNamesEachVerbInItsColourGroup()

@@ -1637,8 +1637,8 @@ describe('execution-plan compiler and codec', () => {
         (boss) => boss.roomGuide.find((row) => row.subject.kind === 'requiredDrop')?.subject,
       ),
     ).toEqual([
-      { kind: 'requiredDrop', dropKey: cinder.consumableKey, name: 'Cinder' },
-      { kind: 'requiredDrop', dropKey: pearl.consumableKey, name: 'Pearl' },
+      { kind: 'requiredDrop', dropKey: cinder.consumableKey },
+      { kind: 'requiredDrop', dropKey: pearl.consumableKey },
     ]);
     expect(
       bosses.every((boss) =>
@@ -2206,16 +2206,19 @@ describe('execution-plan compiler and codec', () => {
     rejects((row) => void delete row.qualifiers);
     rejects((row) => void (row.qualifiers = { slot: 0 }));
     rejects((row) => void (row.qualifiers = { origin: { kind: 'shop' } }));
-    // A qualifier naming a catalog thing carries its short name beside its key.
-    rejects((row) => void (row.qualifiers = { origin: { kind: 'trait', traitKey: 'NarcissusA' } }));
+    // A qualifier or subject naming a catalog thing carries only its key, never display text.
+    rejects(
+      (row) =>
+        void (row.qualifiers = { origin: { kind: 'trait', traitKey: 'NarcissusA', name: 'A' } }),
+    );
     rejects((row) => void (row.qualifiers = { phialTrait: 'ApolloWeaponBoon' }));
     rejects((row) => void (row.qualifiers = { keepsakeKey: 'BlockDeathKeepsake' }));
-    rejects((row) => void (row.qualifiers = { hiddenGod: { source: 'ZeusUpgrade' } }));
-    rejects((row) => void (row.subject = { kind: 'cage', index: 1 }));
-    rejects((row) => void (row.subject = { kind: 'reward', rewardType: 'Boon' }));
     rejects(
-      (row) => void (row.subject = { kind: 'object', object: 'challengeSwitch', name: 'Switch' }),
+      (row) => void (row.qualifiers = { hiddenGod: { source: 'ZeusUpgrade', name: 'Zeus' } }),
     );
+    rejects((row) => void (row.subject = { kind: 'cage', index: 1 }));
+    rejects((row) => void (row.subject = { kind: 'reward', rewardType: 'Boon', name: 'Boon' }));
+    rejects((row) => void (row.subject = { kind: 'object', object: 'challengeSwitch' }));
     rejects((row) => void (row.description = { kind: 'interactIncomingReward' }));
     // A goldify row, and only one, names the pickup the Time Piece destroys.
     rejects((row) => void (row.verb = 'goldify'));
@@ -2237,14 +2240,14 @@ describe('execution-plan compiler and codec', () => {
       (row) =>
         void Object.assign(row, {
           verb: 'use',
-          subject: { kind: 'object', object: 'stygianWell', name: 'Well' },
+          subject: { kind: 'object', object: 'stygianWell' },
         }),
     );
     rejects(
       (row) =>
         void Object.assign(row, {
           verb: 'reroll',
-          subject: { kind: 'object', object: 'fountain', name: 'Fountain' },
+          subject: { kind: 'object', object: 'fountain' },
         }),
     );
 
@@ -2279,12 +2282,12 @@ describe('execution-plan compiler and codec', () => {
     // A boon names its god by reward type.
     expect(
       subjects.find((subject) => subject.kind === 'reward' && subject.source === 'ZeusUpgrade'),
-    ).toMatchObject({ kind: 'reward', source: 'ZeusUpgrade', name: 'Zeus' });
+    ).toMatchObject({ kind: 'reward', source: 'ZeusUpgrade' });
     expect(subjects.some((subject) => 'icon' in subject || 'mark' in subject)).toBe(false);
     const fountain = decodeExecutionPlan(surfaceNFixture)
       .occurrences.flatMap((occurrence) => occurrence.overview.hub?.guide ?? [])
       .find((row) => row.subject.kind === 'object' && row.subject.object === 'fountain');
-    expect(fountain?.subject).toEqual({ kind: 'object', object: 'fountain', name: 'Fountain' });
+    expect(fountain?.subject).toEqual({ kind: 'object', object: 'fountain' });
 
     interface SubjectWire {
       occurrences: { roomGuide: { subject: Record<string, unknown> }[] }[];
@@ -2376,11 +2379,11 @@ describe('execution-plan compiler and codec', () => {
     ).toEqual([
       expect.objectContaining({
         verb: 'go',
-        subject: { kind: 'door', localSlotKey: 'sideDoor2', label: 'Top Right' },
+        subject: { kind: 'door', localSlotKey: 'sideDoor2', position: 'topRight' },
       }),
       expect.objectContaining({
         verb: 'go',
-        subject: { kind: 'door', localSlotKey: 'sideDoor1', label: 'Top Left' },
+        subject: { kind: 'door', localSlotKey: 'sideDoor1', position: 'topLeft' },
       }),
     ]);
     // A Ship wheel offer is still chosen.
@@ -2411,9 +2414,9 @@ describe('execution-plan compiler and codec', () => {
       expect(() => decodeExecutionPlan(currentSchemaWire(wire))).toThrow(message);
     };
     rejects((row) => void (row.verb = 'choose'), /is not one choose acts on/);
-    rejects((row) => void delete row.subject.label, /label/);
-    rejects((row) => void (row.subject.label = 'Upper Right Door'), /label must be/);
-    rejects((row) => void (row.subject.label = ' Top'), /label must be/);
+    rejects((row) => void delete row.subject.position, /position/);
+    rejects((row) => void (row.subject.position = 'Top Left'), /position/);
+    rejects((row) => void (row.subject.label = 'Top Left'), /label/);
   });
 
   it('marks a door to a miniboss room in every biome and drops a door that shows nothing', () => {
@@ -2492,7 +2495,6 @@ describe('execution-plan compiler and codec', () => {
       .find((row) => row.qualifiers.keepsake !== undefined);
     expect(rack?.qualifiers.keepsake).toEqual({
       keepsakeKey: 'BlockDeathKeepsake',
-      name: 'Engraved Pin',
     });
 
     const wire = JSON.parse(JSON.stringify(fixture)) as {
