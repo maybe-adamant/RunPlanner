@@ -36,6 +36,8 @@
 
 ## In game
 
-- The room guide now uses the planner's wording ("Collect Pom", "Buy Hera", "Talk to Artemis"), with a divider under the room name and a step naming the door to take, Ephyra side doors included.
-- Guide steps tick off as you do them, including the boss reward, cages, rerolls and unlocked doors.
+- The room guide shows each step as a coloured verb and the game's own icon, such as Collect with the Pom or Go #23 with the door's rewards, and marks Big, Triple and smaller variants.
+- The guide names the door to take: an Ephyra combat room's number, ! for a miniboss, the door's preview where it shows no reward, and a side door's place in the room.
+- Guide steps tick off as you do them, including the boss reward, cages, rerolls, unlocked doors and Time Piece conversions.
+- A reward Vow of Forfeit turned into the Onion shows the Onion in the room.
 - A legend explains the room guide's marks, door words and colours: the Guide tab in the game's Run Planner window, or the i beside Show room guide on the Game page.
