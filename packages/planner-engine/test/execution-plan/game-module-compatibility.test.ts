@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
+import { DOOR_GUIDE_POSITIONS, DOOR_GUIDE_PREVIEWS } from '../../src/catalog-schema';
 import {
   PROJECT_DOCUMENT_SCHEMA_REVISION,
   PROJECT_DOCUMENT_SCHEMA_VERSION,
@@ -17,6 +18,18 @@ function decoderConstant(source: string, name: string): string | number | undefi
   const match = new RegExp(`^ {4}${name} = (?:"([^"]*)"|(\\d+)),$`, 'm').exec(source);
   if (match === null) return undefined;
   return match[1] ?? Number(match[2]);
+}
+
+/** The keys of the flat Lua table literal opened by `opening`, in source order. */
+function luaTableKeys(source: string, opening: string): readonly string[] {
+  const start = source.indexOf(opening);
+  if (start < 0) throw new Error(`no table opened by ${opening}`);
+  const body = source.slice(start + opening.length, source.indexOf('}', start));
+  return [...body.matchAll(/(\w+) = /g)].map((match) => match[1]!);
+}
+
+function moduleFile(path: string): string {
+  return readFileSync(join(moduleSource, path), 'utf8');
 }
 
 describe('game module compatibility', () => {
@@ -38,5 +51,15 @@ describe('game module compatibility', () => {
       schemaVersion: decoderConstant(decoder, 'SCHEMA_VERSION'),
       schemaRevision: decoderConstant(decoder, 'SCHEMA_REVISION'),
     }).toEqual(header);
+  });
+
+  it('decodes, words and draws exactly the door guide positions and previews', () => {
+    const decoder = moduleFile('mods/protocol/guide.lua');
+    const presentation = moduleFile('mods/presentation/room_guide.lua');
+    const art = moduleFile('mods/presentation/guide_icons/art.lua');
+    expect(luaTableKeys(decoder, 'guide.DOOR_POSITIONS = {')).toEqual(DOOR_GUIDE_POSITIONS);
+    expect(luaTableKeys(presentation, 'local DOOR_POSITIONS = {')).toEqual(DOOR_GUIDE_POSITIONS);
+    expect(luaTableKeys(decoder, 'local DOOR_PREVIEWS = {')).toEqual(DOOR_GUIDE_PREVIEWS);
+    expect(luaTableKeys(art, 'doorPreviews = {')).toEqual(DOOR_GUIDE_PREVIEWS);
   });
 });
