@@ -550,7 +550,6 @@ function refreshWireFingerprint(wire: Record<string, unknown>): void {
     selectedOccurrenceIds: expanded.selectedOccurrenceIds,
     resources: expanded.resources,
     rewardStoreComparison: expanded.rewardStoreComparison,
-    guideIcons: expanded.guideIcons,
     occurrences: expanded.occurrences,
   });
 }
@@ -1638,8 +1637,8 @@ describe('execution-plan compiler and codec', () => {
         (boss) => boss.roomGuide.find((row) => row.subject.kind === 'requiredDrop')?.subject,
       ),
     ).toEqual([
-      { kind: 'requiredDrop', dropKey: cinder.consumableKey, name: 'Cinder', icon: 'MixerFBoss' },
-      { kind: 'requiredDrop', dropKey: pearl.consumableKey, name: 'Pearl', icon: 'MixerGBoss' },
+      { kind: 'requiredDrop', dropKey: cinder.consumableKey, name: 'Cinder' },
+      { kind: 'requiredDrop', dropKey: pearl.consumableKey, name: 'Pearl' },
     ]);
     expect(
       bosses.every((boss) =>
@@ -2272,96 +2271,38 @@ describe('execution-plan compiler and codec', () => {
     expect(() => decodeExecutionPlan(wire)).not.toThrow();
   });
 
-  it('carries each guide icon once, in the table its subjects name it from', () => {
+  it('names each guide subject by its in-game identity and carries no art', () => {
     const plan = decodeExecutionPlan(fOpeningFixture);
     const subjects = plan.occurrences.flatMap((occurrence) =>
       occurrence.roomGuide.flatMap((row) => [row.subject, ...(row.qualifiers.rewards ?? [])]),
     );
-    const named = new Set(
-      subjects.flatMap((subject) =>
-        'icon' in subject && subject.icon !== undefined ? [subject.icon] : [],
-      ),
-    );
-    expect(Object.keys(plan.guideIcons).sort()).toEqual([...named].sort());
-    // A boon names its god's icon.
-    const zeus = subjects.find(
-      (subject) => subject.kind === 'reward' && subject.source === 'ZeusUpgrade',
-    );
-    expect(zeus).toMatchObject({ icon: 'ZeusIconSpin0032' });
-    expect(plan.guideIcons.ZeusIconSpin0032).toEqual(catalog.guideIcons.rewardTypes.ZeusUpgrade);
-    // A subject the catalog shows without an icon names none.
+    // A boon names its god by reward type.
+    expect(
+      subjects.find((subject) => subject.kind === 'reward' && subject.source === 'ZeusUpgrade'),
+    ).toMatchObject({ kind: 'reward', source: 'ZeusUpgrade', name: 'Zeus' });
+    expect(subjects.some((subject) => 'icon' in subject || 'mark' in subject)).toBe(false);
     const fountain = decodeExecutionPlan(surfaceNFixture)
       .occurrences.flatMap((occurrence) => occurrence.overview.hub?.guide ?? [])
       .find((row) => row.subject.kind === 'object' && row.subject.object === 'fountain');
     expect(fountain?.subject).toEqual({ kind: 'object', object: 'fountain', name: 'Fountain' });
 
-    interface IconWire {
-      guideIcons?: Record<
-        string,
-        {
-          texture: string;
-          visibleHeight: number;
-          visibleWidth: number;
-          padLeft?: number;
-          padRight: number;
-        }
-      >;
+    interface SubjectWire {
       occurrences: { roomGuide: { subject: Record<string, unknown> }[] }[];
       [key: string]: unknown;
     }
-    const rejects = (edit: (wire: IconWire) => void, message: RegExp) => {
-      const wire = JSON.parse(JSON.stringify(fOpeningFixture)) as IconWire;
+    const rejects = (edit: (wire: SubjectWire) => void, message: RegExp) => {
+      const wire = JSON.parse(JSON.stringify(fOpeningFixture)) as SubjectWire;
       edit(wire);
       refreshWireFingerprint(wire);
       expect(() => decodeExecutionPlan(wire)).toThrow(message);
     };
-    const zeusRow = (wire: IconWire) =>
+    const zeusRow = (wire: SubjectWire) =>
       wire.occurrences
         .flatMap((occurrence) => occurrence.roomGuide)
         .find((row) => row.subject.source === 'ZeusUpgrade')!;
-    rejects(
-      (wire) => void (zeusRow(wire).subject.icon = 'Missing'),
-      /guide icon Missing is not in guideIcons/,
-    );
-    rejects(
-      (wire) => void (zeusRow(wire).subject.icon = 'Zeus Icon'),
-      /icon must be an identifier/,
-    );
-    rejects(
-      (wire) =>
-        void (wire.guideIcons!.Unused = {
-          texture: 'GUI\\Unused',
-          visibleHeight: 1,
-          visibleWidth: 1,
-          padLeft: 0,
-          padRight: 0,
-        }),
-      /guideIcons\.Unused is named by no guide subject/,
-    );
-    rejects(
-      (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.texture = 'Zeus.png'),
-      /texture must be a GUI texture path/,
-    );
-    rejects(
-      (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.visibleHeight = 0),
-      /visibleHeight must be an integer >= 1/,
-    );
-    rejects(
-      (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.visibleWidth = 0),
-      /visibleWidth must be an integer >= 1/,
-    );
-    rejects(
-      (wire) => void delete wire.guideIcons!.ZeusIconSpin0032!.padLeft,
-      /ZeusIconSpin0032\.padLeft is required/,
-    );
-    rejects(
-      (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.padRight = 1.5),
-      /padRight must be an integer/,
-    );
-    rejects(
-      (wire) => void (wire.guideIcons!.ZeusIconSpin0032!.padRight = -89),
-      /ZeusIconSpin0032 must have a frame at least 1 pixel wide/,
-    );
+    rejects((wire) => void (zeusRow(wire).subject.icon = 'ZeusIconSpin0032'), /icon/);
+    rejects((wire) => void (zeusRow(wire).subject.mark = 'x2'), /mark/);
+    rejects((wire) => void (wire.guideIcons = {}), /guideIcons/);
   });
 
   it("shows a rewardless door's preview art and a Hub door's room on its subject", () => {
@@ -2379,20 +2320,17 @@ describe('execution-plan compiler and codec', () => {
       room: 'I_Intro',
       kind: 'door',
       index: 1,
-      icon: 'ClockworkCountdown5',
+      preview: 'countdown5',
     });
-    expect(
-      clockwork.every((door) => (door.icon === undefined) !== (door.rewards === undefined)),
-    ).toBe(true);
-    expect(decodeExecutionPlan(underworldFGHIFixture).guideIcons.ClockworkCountdown5).toEqual(
-      catalog.guideIcons.doorPreviews.countdown5,
+    expect(clockwork.every((door) => !('preview' in door) !== (door.rewards === undefined))).toBe(
+      true,
     );
     // A Chaos gate is its own art.
     expect(doorSubjects(fgIxionChaosFixture)).toContainEqual({
       room: 'G_Intro',
       kind: 'door',
       additional: 'chaos',
-      icon: 'ChaosGate',
+      preview: 'chaosGate',
     });
     // A Hub door names its combat room's number, or marks its miniboss room.
     const hub = doorSubjects(currentSchemaWire(surfaceNPhialFixtureFile)).filter(
@@ -2506,7 +2444,7 @@ describe('execution-plan compiler and codec', () => {
     };
     delete blank.occurrences
       .find((occurrence) => occurrence.gameName === 'I_Intro')!
-      .roomGuide.find((row) => row.key === exit)!.subject.icon;
+      .roomGuide.find((row) => row.key === exit)!.subject.preview;
     refreshWireFingerprint(blank);
     expect(() => decodeExecutionPlan(currentSchemaWire(blank))).toThrow(
       /shows a reward or preview/,
@@ -2547,43 +2485,7 @@ describe('execution-plan compiler and codec', () => {
     rejects((rows) => void rows.push(rows.splice(0, 1)[0]!));
   });
 
-  it("marks a reward variant drawn with its base item's icon", () => {
-    const rewards = decodeExecutionPlan(fgFixture)
-      .occurrences.flatMap((occurrence) => occurrence.roomGuide)
-      .flatMap((row) => [row.subject, ...(row.qualifiers.rewards ?? [])]);
-    expect(
-      rewards.find(
-        (subject) => 'rewardType' in subject && subject.rewardType === 'MetaCurrencyBigDrop',
-      ),
-    ).toMatchObject({
-      icon: 'MetaCurrency',
-      mark: 'x2',
-    });
-    expect(
-      rewards.find(
-        (subject) => 'rewardType' in subject && subject.rewardType === 'MetaCurrencyDrop',
-      ),
-    ).not.toHaveProperty('mark');
-
-    interface MarkWire {
-      occurrences: { roomGuide: { subject: Record<string, unknown> }[] }[];
-      [key: string]: unknown;
-    }
-    for (const [mark, message] of [
-      ['x 2', /guide mark "x 2" must be one or two printable characters/],
-      ['', /subject\.mark/],
-      [2, /subject\.mark/],
-    ] as const) {
-      const wire = JSON.parse(JSON.stringify(fgFixture)) as MarkWire;
-      wire.occurrences
-        .flatMap((occurrence) => occurrence.roomGuide)
-        .find((row) => row.subject.rewardType === 'MetaCurrencyBigDrop')!.subject.mark = mark;
-      refreshWireFingerprint(wire);
-      expect(() => decodeExecutionPlan(wire)).toThrow(message);
-    }
-  });
-
-  it("names a rack row's keepsake icon from the same table", () => {
+  it("names a rack row's keepsake by its key and short name", () => {
     const fixture = currentSchemaWire(surfaceTraitFencesFixtureFile);
     const rack = decodeExecutionPlan(fixture)
       .occurrences.flatMap((occurrence) => occurrence.roomGuide)
@@ -2591,35 +2493,17 @@ describe('execution-plan compiler and codec', () => {
     expect(rack?.qualifiers.keepsake).toEqual({
       keepsakeKey: 'BlockDeathKeepsake',
       name: 'Engraved Pin',
-      icon: 'Keepsake_32',
     });
-    expect(decodeExecutionPlan(fixture).guideIcons.Keepsake_32).toEqual(
-      catalog.guideIcons.keepsakes.BlockDeathKeepsake,
-    );
 
-    interface RackWire {
+    const wire = JSON.parse(JSON.stringify(fixture)) as {
       occurrences: { roomGuide: { qualifiers: { keepsake?: Record<string, unknown> } }[] }[];
-      [key: string]: unknown;
-    }
-    const rejects = (edit: (keepsake: Record<string, unknown>) => void, message: RegExp) => {
-      const wire = JSON.parse(JSON.stringify(fixture)) as RackWire;
-      edit(
-        wire.occurrences
-          .flatMap((occurrence) => occurrence.roomGuide)
-          .find((row) => row.qualifiers.keepsake !== undefined)!.qualifiers.keepsake!,
-      );
-      refreshWireFingerprint(wire);
-      expect(() => decodeExecutionPlan(wire)).toThrow(message);
     };
-    rejects(
-      (keepsake) => void (keepsake.icon = 'Missing'),
-      /guide icon Missing is not in guideIcons/,
-    );
-    rejects((keepsake) => void (keepsake.icon = 'Engraved Pin'), /icon must be an identifier/);
-    rejects(
-      (keepsake) => void delete keepsake.icon,
-      /guideIcons\.Keepsake_32 is named by no guide subject/,
-    );
+    wire.occurrences
+      .flatMap((occurrence) => occurrence.roomGuide)
+      .find((row) => row.qualifiers.keepsake !== undefined)!.qualifiers.keepsake!.icon =
+      'Keepsake_32';
+    refreshWireFingerprint(wire);
+    expect(() => decodeExecutionPlan(wire)).toThrow(/icon/);
   });
 
   it('reaches a complete Surface automatic and scheduled-acquisition lifecycle', () => {
@@ -2999,8 +2883,6 @@ describe('execution-plan compiler and codec', () => {
       resources: {
         occurrences: [{ ...sourceResource, occurrenceId: 'surface-opening' }],
       },
-      // The borrowed room guides nothing, so the plan names no icon.
-      guideIcons: {},
       occurrences: [
         {
           ...surfaceOccurrence,

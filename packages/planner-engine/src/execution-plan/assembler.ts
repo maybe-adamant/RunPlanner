@@ -30,8 +30,6 @@ import { hubBySource, hubExitByRoom } from './assembly/hub';
 import { completeFrontier, executionRoomOwnerKey } from './assembly/support';
 import { executionOccurrence } from './assembly/occurrence';
 import { validateExecutionProduct } from './assembly/validation';
-import { assembleExecutionGuideIcons } from './assembly/room-guide';
-import { executionGuideIconKeys } from './graph-validation';
 import { executionTimelineTransactions } from './assembly/timeline-transactions';
 import { roomTimelineDependencies } from './assembly/timeline-dependencies';
 import { executionStartingLoadout } from './assembly/loadout';
@@ -390,7 +388,6 @@ export function assembleExecutionProduct({
       };
     })(),
     ...(startState === undefined ? {} : { startState }),
-    guideIcons: assembleExecutionGuideIcons(catalog, new Set(executionGuideIconKeys(occurrences))),
     occurrences: Object.freeze(occurrences),
   });
   validateExecutionProduct(product);

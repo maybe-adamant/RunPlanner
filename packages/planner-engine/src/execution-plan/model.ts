@@ -3,7 +3,7 @@ import type { Catalog } from '../catalog-schema';
 import type { RunModifiers } from '../authored-project/run-modifiers';
 import type { StartInstallationUnavailableReason } from '../simulation/start-installation/model';
 import type { ResourceExecutionPolicy, ResourcePointDisposition } from '../simulation/resources';
-import type { TraitElement, TraitRarity } from '../catalog-schema';
+import type { DoorGuidePreview, TraitElement, TraitRarity } from '../catalog-schema';
 import type {
   PendingKeepsakeEffects,
   RoomExitConformanceFactKind,
@@ -1148,105 +1148,75 @@ export type ExecutionGuideVerb =
   | 'transform';
 
 /**
- * What a guide row acts on, by stable key. A subject the catalog names also
- * carries its short name, the catalog's short label or else its label, and,
- * where the catalog declares one, its icon's key in the plan's `guideIcons`;
- * the module decides what to render.
+ * What a guide row acts on, by stable key: its in-game identity. A subject the
+ * catalog names also carries its short name, the catalog's short label or else
+ * its label; the module decides what to render, its icons included.
  */
 export type ExecutionGuideSubject =
-  /**
-   * A reward; a boon or Trial names its god as `source`, and `name` and `icon`
-   * are the god's. A variant sharing its base item's icon carries its `mark`.
-   */
+  /** A reward; a boon or Trial names its god as `source`, and `name` is the god's. */
   | {
       readonly kind: 'reward';
       readonly rewardType: string;
       readonly source?: string;
       readonly name: string;
-      readonly icon?: string;
-      readonly mark?: string;
     }
   | {
       readonly kind: 'requiredDrop';
       readonly dropKey: string;
       readonly name: string;
-      readonly icon?: string;
     }
   | {
       readonly kind: 'shopItem';
       readonly itemKey: string;
       readonly name: string;
-      readonly icon?: string;
     }
   | {
       readonly kind: 'trait';
       readonly traitKey: string;
       readonly name: string;
-      readonly icon?: string;
     }
-  | { readonly kind: 'npc'; readonly npcKey: string; readonly name: string; readonly icon?: string }
+  | { readonly kind: 'npc'; readonly npcKey: string; readonly name: string }
   | {
       readonly kind: 'object';
       readonly object:
         'fountain' | 'keepsakeRack' | 'stygianWell' | 'purgingPool' | 'challengeSwitch';
       readonly switchKind?: import('../catalog-schema').ChallengeSwitchKind;
       readonly name: string;
-      readonly icon?: string;
     }
   /**
    * A door of the room by its one-based index, a Hub door by its slot (with
    * its combat room's number), an Ephyra side door by its side slot (with its
    * place in the room as `label`), or an additional continuation. A room or Hub door to a miniboss room marks it.
-   * `icon` is the preview art a door shows where it shows no reward, and a
-   * Chaos gate's or Contract door's own art.
+   * `preview` is what a door shows where it shows no reward, and a Chaos
+   * gate's or Contract door's own art.
    */
   | {
       readonly kind: 'door';
       readonly index: number;
       readonly miniboss?: true;
-      readonly icon?: string;
+      readonly preview?: DoorGuidePreview;
     }
   | {
       readonly kind: 'door';
       readonly hubSlotKey: string;
       readonly roomNumber?: number;
       readonly miniboss?: true;
-      readonly icon?: string;
+      readonly preview?: DoorGuidePreview;
     }
   | {
       readonly kind: 'door';
       readonly localSlotKey: string;
       readonly label: string;
-      readonly icon?: string;
+      readonly preview?: DoorGuidePreview;
     }
   | {
       readonly kind: 'door';
       readonly additional: 'chaos' | 'zagreusContract';
-      readonly icon?: string;
+      readonly preview?: DoorGuidePreview;
     };
-
-/**
- * One icon of the plan's guide subjects: a texture of the always-loaded GUI
- * package by its game path, the height and width of its visible part in that
- * texture's pixels, and the frame pixels left and right of that part; padding
- * is below zero where the visible part is declared wider than the art.
- */
-export interface ExecutionGuideIcon {
-  readonly texture: string;
-  readonly visibleHeight: number;
-  readonly visibleWidth: number;
-  readonly padLeft: number;
-  readonly padRight: number;
-}
-
-/** A reward variant's guide mark: one or two printable ASCII characters. */
-export const EXECUTION_GUIDE_MARK = /^[!-~]{1,2}$/;
 
 /** An Ephyra side door's place label: up to 12 characters of ASCII words. */
 export const EXECUTION_GUIDE_DOOR_LABEL = /^(?=.{1,12}$)[!-~]+( [!-~]+)*$/;
-
-/** The plan's guide icon table, by icon key. */
-export type ExecutionGuideIcons = Readonly<Record<string, ExecutionGuideIcon>>;
 
 /** Where a made pickup comes from; a trait source carries its short name. */
 export type ExecutionGuideOrigin =
@@ -1292,12 +1262,8 @@ export interface ExecutionGuideQualifiers {
   readonly hiddenGod?: { readonly source: string; readonly name: string };
   /** The trait Aromatic Phial raises at a fountain, with its short name. */
   readonly phialTrait?: { readonly traitKey: string; readonly name: string };
-  /** The keepsake a rack equips, with its short name and, where the catalog declares one, its icon's key. */
-  readonly keepsake?: {
-    readonly keepsakeKey: string;
-    readonly name: string;
-    readonly icon?: string;
-  };
+  /** The keepsake a rack equips, with its short name. */
+  readonly keepsake?: { readonly keepsakeKey: string; readonly name: string };
   /** On every goldify row and only there: the native pickup the Time Piece destroys, by its game name. */
   readonly pickupName?: string;
   /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
@@ -1728,8 +1694,6 @@ export interface ExecutionPlan {
   readonly olympusAetos?: ExecutionOlympusAetos;
   /** Present exactly when the run starts mid-run (Practice mode). */
   readonly startState?: ExecutionStartState;
-  /** Each icon the guide subjects name, once, by the key they name it with. */
-  readonly guideIcons: ExecutionGuideIcons;
   readonly occurrences: readonly ExecutionOccurrence[];
 }
 
@@ -1747,7 +1711,6 @@ export interface ExecutionSemanticProduct {
   readonly rewardStoreComparison: ExecutionRewardStoreComparison;
   readonly olympusAetos?: ExecutionOlympusAetos;
   readonly startState?: ExecutionStartState;
-  readonly guideIcons: ExecutionGuideIcons;
   readonly occurrences: readonly ExecutionOccurrence[];
 }
 

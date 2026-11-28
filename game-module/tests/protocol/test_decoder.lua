@@ -509,7 +509,7 @@ local function refreshFingerprint(plan)
         startingKeepsake = plan.startingKeepsake, extent = plan.extent,
         selectedOccurrenceIds = plan.selectedOccurrenceIds, resources = plan.resources,
         rewardStoreComparison = plan.rewardStoreComparison, olympusAetos = plan.olympusAetos,
-        guideIcons = plan.guideIcons, occurrences = plan.occurrences,
+        occurrences = plan.occurrences,
     })
 end
 
@@ -641,7 +641,6 @@ local function minimalPlan(transactions)
         extent = { kind = "configuredPrefix", biomeKeys = { "F" }, terminalBiomeKey = "F" },
         selectedOccurrenceIds = { "opening" },
         rewardStoreComparison = { { name = "RunProgress", rewardTypes = { "Boon" } } },
-        guideIcons = {},
         resources = { occurrences = { {
             occurrenceId = "opening",
             pointDispositions = {
@@ -2537,7 +2536,7 @@ function TestProtocol.testRequiredRewardDropIsClosedAndMatchesItsGuideRow()
         { consumableKey = "MixerFBossDrop", resourceKey = "MixerFBoss", amount = 1 })
     lu.assertEquals(row.verb, "collect")
     lu.assertEquals(row.subject,
-        { kind = "requiredDrop", dropKey = "MixerFBossDrop", name = "Cinder", icon = "MixerFBoss" })
+        { kind = "requiredDrop", dropKey = "MixerFBossDrop", name = "Cinder" })
     for _, edit in ipairs({
         function(drop) drop.amount = 0 end,
         function(drop) drop.amount = 1.5 end,
@@ -2568,7 +2567,7 @@ function TestProtocol.testDoorChoicesCarryTheRewardsTheyShow()
     local decoded, errorMessage = protocol.decode(decode("surface-n"))
     lu.assertNotNil(decoded, errorMessage)
     lu.assertEquals(exitOf(decoded).qualifiers.rewards,
-        { { kind = "reward", rewardType = "Boon", source = "AresUpgrade", name = "Ares", icon = "AresIconSpin0032" } })
+        { { kind = "reward", rewardType = "Boon", source = "AresUpgrade", name = "Ares" } })
     for _, rewards in ipairs({ "[]", '[{"kind":"door","index":1}]' }) do
         local rejected, rejectedError = decodeEdited("surface-n", function(plan)
             exitOf(plan).qualifiers.rewards = assert(json.decode(rewards))
@@ -2578,32 +2577,17 @@ function TestProtocol.testDoorChoicesCarryTheRewardsTheyShow()
     end
 end
 
--- A guide subject names its icon by key in the plan's table, which holds exactly the named icons.
-function TestProtocol.testGuideSubjectsNameTheirIconsFromThePlanTable()
+-- A guide subject carries its in-game identity only; the module owns its art and marks.
+function TestProtocol.testGuideSubjectsCarryNoArt()
     local function exitOf(plan)
         for _, row in ipairs(occurrenceOf(plan, "surface-n-opening").roomGuide) do
             if row.key == '["chooseExit"]' then return row end
         end
     end
-    local decoded, errorMessage = protocol.decode(decode("surface-n"))
-    lu.assertNotNil(decoded, errorMessage)
-    lu.assertEquals(exitOf(decoded).qualifiers.rewards[1].icon, "AresIconSpin0032")
-    lu.assertEquals(decoded.guideIcons.AresIconSpin0032,
-        { texture = "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032", visibleHeight = 84, visibleWidth = 57,
-            padLeft = 36, padRight = 35 })
     for _, case in ipairs({
-        { function(plan) exitOf(plan).qualifiers.rewards[1].icon = "Missing" end, "guide icon Missing is not in" },
-        { function(plan) exitOf(plan).qualifiers.rewards[1].icon = "Ares Icon" end, "must be an identifier" },
-        { function(plan)
-            plan.guideIcons.Unused = assert(json.decode('{"texture":"GUI\\\\Unused","visibleHeight":1,"visibleWidth":1,"padLeft":0,"padRight":0}'))
-        end, "guideIcons.Unused is named by no guide subject" },
-        { function(plan) plan.guideIcons.AresIconSpin0032.texture = "Ares.png" end, "must be a GUI texture path" },
-        { function(plan) plan.guideIcons.AresIconSpin0032.visibleHeight = 0 end, "visibleHeight" },
-        { function(plan) plan.guideIcons.AresIconSpin0032.visibleWidth = 0 end, "visibleWidth" },
-        { function(plan) plan.guideIcons.AresIconSpin0032.visibleWidth = nil end, "visibleWidth" },
-        { function(plan) plan.guideIcons.AresIconSpin0032.padLeft = nil end, "padLeft" },
-        { function(plan) plan.guideIcons.AresIconSpin0032.padRight = 0.5 end, "padRight must be an integer" },
-        { function(plan) plan.guideIcons.AresIconSpin0032.padRight = -93 end, "must have a frame at least 1 pixel wide" },
+        { function(plan) exitOf(plan).qualifiers.rewards[1].icon = "AresIconSpin0032" end, "has unknown field icon" },
+        { function(plan) exitOf(plan).qualifiers.rewards[1].mark = "x2" end, "has unknown field mark" },
+        { function(plan) plan.guideIcons = {} end, "has unknown field guideIcons" },
     }) do
         local rejected, rejectedError = decodeEdited("surface-n", case[1])
         lu.assertNil(rejected)
@@ -2611,8 +2595,8 @@ function TestProtocol.testGuideSubjectsNameTheirIconsFromThePlanTable()
     end
 end
 
--- A door that shows no reward names its preview art; a Chaos gate its own.
-function TestProtocol.testDoorSubjectsNameTheirPreviewArt()
+-- A door that shows no reward names its preview; a Chaos gate its own.
+function TestProtocol.testDoorSubjectsNameTheirPreview()
     local function exitOf(plan, id)
         for _, row in ipairs(occurrenceOf(plan, id).roomGuide) do
             if row.key == '["chooseExit"]' then return row end
@@ -2624,17 +2608,16 @@ function TestProtocol.testDoorSubjectsNameTheirPreviewArt()
     for _, occurrence in ipairs(decoded.occurrences) do
         if occurrence.gameName == "I_Intro" then intro = occurrence.id end
     end
-    lu.assertEquals(exitOf(decoded, intro).subject, { kind = "door", index = 1, icon = "ClockworkCountdown5" })
-    lu.assertEquals(decoded.guideIcons.ClockworkCountdown5.texture, "Items\\Loot\\PreviewOnly\\ClockworkCountdown5")
+    lu.assertEquals(exitOf(decoded, intro).subject, { kind = "door", index = 1, preview = "countdown5" })
     local chaos = assert(protocol.decode(decode("fg-ixion-chaos")))
-    lu.assertEquals(exitOf(chaos, "golden-g-intro").subject, { kind = "door", additional = "chaos", icon = "ChaosGate" })
+    lu.assertEquals(exitOf(chaos, "golden-g-intro").subject, { kind = "door", additional = "chaos", preview = "chaosGate" })
     local rejected, rejectedError = decodeEdited("fg-ixion-chaos", function(plan)
-        exitOf(plan, "golden-g-intro").subject.icon = "Chaos Gate"
+        exitOf(plan, "golden-g-intro").subject.preview = "ChaosGate"
     end)
     lu.assertNil(rejected)
-    lu.assertStrContains(rejectedError, "must be an identifier")
+    lu.assertStrContains(rejectedError, ".preview is unsupported")
     rejected, rejectedError = decodeEdited("underworld-fghi", function(plan)
-        exitOf(plan, intro).subject.icon = nil
+        exitOf(plan, intro).subject.preview = nil
     end)
     lu.assertNil(rejected)
     lu.assertStrContains(rejectedError, "shows a reward or preview")
@@ -2667,7 +2650,7 @@ function TestProtocol.testScreenRerollRowsPrecedeTheirPick()
         { function(guide) guide[2].qualifiers.roll = 4 end, "next screen" },
         { function(guide) guide[2].qualifiers.slot = 1 end, "next screen" },
         { function(guide) guide[2].key = guide[1].key .. "x" end, "one reroll row per rerolled screen" },
-        { function(guide) guide[2].subject.icon = "ZeusIconSpin0032" end, "one reroll row per rerolled screen" },
+        { function(guide) guide[2].subject.name = "Changed" end, "one reroll row per rerolled screen" },
         { function(guide) table.insert(guide, table.remove(guide, 1)) end, "screen reroll" },
     }) do
         local rejected, rejectedError = decodeEdited("underworld-f-screen-rerolls", function(plan)
@@ -2675,25 +2658,6 @@ function TestProtocol.testScreenRerollRowsPrecedeTheirPick()
         end)
         lu.assertNil(rejected)
         lu.assertStrContains(rejectedError, case[2])
-    end
-end
-
--- A reward variant drawn with its base item's icon carries a short mark.
-function TestProtocol.testRewardVariantsCarryAShortMark()
-    local function bigBones(plan)
-        for _, occurrence in ipairs(plan.occurrences) do
-            for _, row in ipairs(occurrence.roomGuide) do
-                if row.subject.rewardType == "MetaCurrencyBigDrop" then return row.subject end
-            end
-        end
-    end
-    local decoded, errorMessage = protocol.decode(decode("fg"))
-    lu.assertNotNil(decoded, errorMessage)
-    lu.assertEquals({ bigBones(decoded).icon, bigBones(decoded).mark }, { "MetaCurrency", "x2" })
-    for _, mark in ipairs({ "x 2", "", "x22", 2 }) do
-        local rejected, rejectedError = decodeEdited("fg", function(plan) bigBones(plan).mark = mark end)
-        lu.assertNil(rejected)
-        lu.assertStrContains(rejectedError, ".mark must be one or two printable characters")
     end
 end
 
@@ -2722,8 +2686,8 @@ function TestProtocol.testOnlyGoldifyRowsNameTheirPickup()
     end
 end
 
--- A Keepsake Rack row names its keepsake's icon from the same table, checked like a subject's.
-function TestProtocol.testRackRowsNameTheirKeepsakeIconFromThePlanTable()
+-- A Keepsake Rack row names its keepsake by key and short name.
+function TestProtocol.testRackRowsNameTheirKeepsake()
     local function rackOf(plan)
         for _, occurrence in ipairs(plan.occurrences) do
             for _, row in ipairs(occurrence.roomGuide) do
@@ -2733,21 +2697,12 @@ function TestProtocol.testRackRowsNameTheirKeepsakeIconFromThePlanTable()
     end
     local decoded, errorMessage = protocol.decode(decode("surface-trait-fences"))
     lu.assertNotNil(decoded, errorMessage)
-    lu.assertEquals(rackOf(decoded).qualifiers.keepsake,
-        { keepsakeKey = "BlockDeathKeepsake", name = "Engraved Pin", icon = "Keepsake_32" })
-    lu.assertEquals(decoded.guideIcons.Keepsake_32,
-        { texture = "GUI\\Screens\\AwardMenu\\Keepsake_32", visibleHeight = 145, visibleWidth = 145,
-            padLeft = 3, padRight = 2 })
-    for _, case in ipairs({
-        { function(plan) rackOf(plan).qualifiers.keepsake.icon = "Missing" end, "guide icon Missing is not in" },
-        { function(plan) rackOf(plan).qualifiers.keepsake.icon = "Engraved Pin" end, "must be an identifier" },
-        { function(plan) rackOf(plan).qualifiers.keepsake.icon = nil end,
-            "guideIcons.Keepsake_32 is named by no guide subject" },
-    }) do
-        local rejected, rejectedError = decodeEdited("surface-trait-fences", case[1])
-        lu.assertNil(rejected)
-        lu.assertStrContains(rejectedError, case[2])
-    end
+    lu.assertEquals(rackOf(decoded).qualifiers.keepsake, { keepsakeKey = "BlockDeathKeepsake", name = "Engraved Pin" })
+    local rejected, rejectedError = decodeEdited("surface-trait-fences", function(plan)
+        rackOf(plan).qualifiers.keepsake.icon = "Keepsake_32"
+    end)
+    lu.assertNil(rejected)
+    lu.assertStrContains(rejectedError, "has unknown field icon")
 end
 
 -- A main room's side door choice names one of its generated side slots and its place in the room.

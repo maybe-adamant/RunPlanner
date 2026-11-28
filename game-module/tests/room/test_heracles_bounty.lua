@@ -127,7 +127,9 @@ function TestHeraclesBounty.testGuideRowCollectsGold()
         kind = "room", occurrence = { gameName = "N_Combat05", roomGuide = rows }, rows = rows,
         isDone = function(row) return row.transactionOwner == BOUNTY and completed end,
     }
-    lu.assertEquals(guide.project(snapshot).rows, { { segments = { { text = "Collect Gold" } } } })
+    local segments = guide.project(snapshot).rows[1].segments
+    lu.assertEquals({ segments[1].text, #segments }, { "Collect", 3 })
+    lu.assertNotNil(segments[2].icon)
     completed = true
     lu.assertEquals(guide.project(snapshot).rows, {})
 end

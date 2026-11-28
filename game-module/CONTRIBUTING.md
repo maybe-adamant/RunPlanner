@@ -93,14 +93,38 @@ lint, format and tests skip `external/`. Before changing ModpackLib-facing code
 and `CHANGELOG.md`.
 
 Room guide rows are ModpackLib segment rows: the row's text, then one icon
-segment per icon, each an inline `{!Icons.RP_<key>}` token with its mark as
-the segment's suffix. The module names each plan icon on the game's `Icons`
-table as `RP_<key>`, pointing at a texture of the GUI package, which the game
-always loads. The game draws an inline icon at its texture's frame size times
-the text box's `TextSymbolScale`, read only when the box is created, so each
-icon segment carries its own scale, and its width is the icon's scaled visible
-width plus room for its mark; Lib recreates a segment's box when its scale
-changes.
+segment per icon, each an inline `{!Icons.RP_<name>}` token with its mark as
+the segment's suffix, then a blank right margin. The game draws an inline icon
+at its texture's frame size times the text box's `TextSymbolScale`, read only
+when the box is created, so each icon segment carries its own scale, and its
+width is the icon's scaled visible width plus room for its mark; Lib recreates
+a segment's box when its scale changes.
+
+## Room guide art
+
+The plan names each guide subject by its in-game identity; the module owns
+the art. `src/mods/presentation/guide_icons/art.lua` is hand-authored: the GUI
+package texture each identity draws, by family, `false` for one shown by its
+name, and the mark after a variant sharing its base item's art. When the guide
+attaches, the module names every texture on the game's `Icons` table as
+`RP_<last path segment>`, so one segment names one texture.
+
+`src/mods/presentation/guide_icons/sizes.lua` is generated: each texture's
+visible box and the frame padding left and right of it, in the pixels the game
+draws (its original size, also where the atlas stores it reduced). Regenerate
+it after editing the art map, from the repository root, against an unpacked
+1080p GUI package (its `manifest/` and `textures/` folders):
+
+```sh
+npm run game-module:guide-icon-sizes -- /path/to/Packages/1080p/GUI [--threshold 160]
+```
+
+`tools/measure-guide-icons.mjs` boxes the pixels above the alpha threshold,
+the solid art, so faint glows do not widen an icon's gap to its text. It
+boxes the keepsake portraits, which fill their frame, as silhouette art, and
+keeps the current entry of a texture the unpack lacks. It needs Lua and
+ImageMagick. The suite checks that every fixture guide subject has art or is
+listed without it, and that every art texture has a size.
 
 ## Checks
 

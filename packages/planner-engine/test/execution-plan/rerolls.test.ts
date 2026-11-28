@@ -202,7 +202,6 @@ describe('reroll publication', () => {
             kind: 'reward',
             rewardType: 'HermesUpgrade',
             name: 'Hermes',
-            icon: 'HermesIconSpin0032',
           },
         ],
       },
@@ -539,7 +538,7 @@ describe('Well and Pool roll publication', () => {
     }));
     expect(guide).toContainEqual({
       verb: 'reroll',
-      subject: { kind: 'object', object: 'stygianWell', name: 'Well', icon: 'cauldron_well' },
+      subject: { kind: 'object', object: 'stygianWell', name: 'Well' },
       qualifiers: { roll: 2 },
     });
     expect(guide).toContainEqual({
@@ -548,7 +547,6 @@ describe('Well and Pool roll publication', () => {
         kind: 'object',
         object: 'purgingPool',
         name: 'Pool',
-        icon: 'cauldron_selltrait',
       },
       qualifiers: { roll: 2 },
     });
@@ -565,7 +563,6 @@ describe('Well and Pool roll publication', () => {
         kind: 'trait',
         traitKey: 'HeraCastBoon',
         name: 'Engagement Ring',
-        icon: 'Hera_29',
       },
       qualifiers: { slot: 2, roll: 2 },
     });

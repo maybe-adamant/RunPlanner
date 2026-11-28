@@ -609,113 +609,6 @@
       { "name": "TyphonBossRewards", "remainingEntryCounts": [0, 0, 1, 0, 0, 1] }
     ]
   },
-  "guideIcons": {
-    "ApolloIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90,
-      "visibleWidth": 82,
-      "padLeft": 25,
-      "padRight": 21
-    },
-    "AresIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032",
-      "visibleHeight": 84,
-      "visibleWidth": 57,
-      "padLeft": 36,
-      "padRight": 35
-    },
-    "DreamPoints0005": {
-      "texture": "Items\\Resources\\Other\\DreamPoints\\DreamPoints0005",
-      "visibleHeight": 102,
-      "visibleWidth": 85,
-      "padLeft": 27,
-      "padRight": 25
-    },
-    "GiftDrop": {
-      "texture": "Items\\Resources\\Other\\GiftDrop",
-      "visibleHeight": 193,
-      "visibleWidth": 148,
-      "padLeft": 63,
-      "padRight": 62
-    },
-    "HeraIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\HeraIconSpin\\HeraIconSpin0032",
-      "visibleHeight": 77,
-      "visibleWidth": 65,
-      "padLeft": 33,
-      "padRight": 30
-    },
-    "HermesIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\HermesIconSpin\\HermesIconSpin0032",
-      "visibleHeight": 70,
-      "visibleWidth": 61,
-      "padLeft": 33,
-      "padRight": 34
-    },
-    "MaxHealthDrop_Preview": {
-      "texture": "Items\\Loot\\MaxHealthDrop_Preview",
-      "visibleHeight": 178,
-      "visibleWidth": 175,
-      "padLeft": 42,
-      "padRight": 39
-    },
-    "MaxManaDrop": {
-      "texture": "Items\\Loot\\MaxManaDrop",
-      "visibleHeight": 200,
-      "visibleWidth": 159,
-      "padLeft": 86,
-      "padRight": 85
-    },
-    "MetaCardPointsCommon": {
-      "texture": "Items\\Resources\\Common\\MetaCardPointsCommon",
-      "visibleHeight": 162,
-      "visibleWidth": 161,
-      "padLeft": 87,
-      "padRight": 82
-    },
-    "MetaCurrency": {
-      "texture": "Items\\Resources\\Common\\MetaCurrency",
-      "visibleHeight": 170,
-      "visibleWidth": 176,
-      "padLeft": 68,
-      "padRight": 86
-    },
-    "PostBossUp": {
-      "texture": "Items\\Loot\\PreviewOnly\\PostBossUp",
-      "visibleHeight": 365,
-      "visibleWidth": 218,
-      "padLeft": 0,
-      "padRight": 28
-    },
-    "Shop": {
-      "texture": "Items\\Loot\\PreviewOnly\\Shop",
-      "visibleHeight": 214,
-      "visibleWidth": 148,
-      "padLeft": 50,
-      "padRight": 58
-    },
-    "StackUpgrade": {
-      "texture": "Items\\Loot\\StackUpgrade",
-      "visibleHeight": 130,
-      "visibleWidth": 118,
-      "padLeft": 13,
-      "padRight": 21
-    },
-    "WeaponUpgrade_Preview": {
-      "texture": "Items\\Loot\\WeaponUpgrade_Preview",
-      "visibleHeight": 170,
-      "visibleWidth": 173,
-      "padLeft": 36,
-      "padRight": 47
-    },
-    "ZeusIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
-      "visibleHeight": 81,
-      "visibleWidth": 46,
-      "padLeft": 43,
-      "padRight": 39
-    }
-  },
   "occurrences": [
     {
       "id": "Q:start",
@@ -796,8 +689,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ApolloUpgrade",
-            "name": "Apollo",
-            "icon": "ApolloIconSpin0032"
+            "name": "Apollo"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"Q\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"Q\\\",\\\"Q:start\\\"]\",\"source\"]"
@@ -1059,7 +951,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
+          "subject": { "kind": "door", "index": 1, "preview": "arrowUp" },
           "qualifiers": {}
         }
       ],
@@ -1123,13 +1015,7 @@
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "AresUpgrade",
-                "name": "Ares",
-                "icon": "AresIconSpin0032"
-              }
+              { "kind": "reward", "rewardType": "Boon", "source": "AresUpgrade", "name": "Ares" }
             ]
           }
         }
@@ -1322,8 +1208,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "AresUpgrade",
-            "name": "Ares",
-            "icon": "AresIconSpin0032"
+            "name": "Ares"
           },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"Q\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"Q\\\",\\\"dream-q-first-miniboss\\\"]\",\"source\"]"
@@ -1331,7 +1216,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
+          "subject": { "kind": "door", "index": 1, "preview": "arrowUp" },
           "qualifiers": {}
         }
       ],
@@ -1424,7 +1309,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
+          "subject": { "kind": "door", "index": 1, "preview": "arrowUp" },
           "qualifiers": {}
         }
       ],
@@ -1487,14 +1372,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "WeaponUpgrade",
-                "name": "Hammer",
-                "icon": "WeaponUpgrade_Preview"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" }]
           }
         }
       ],
@@ -1664,12 +1542,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "WeaponUpgrade",
-            "name": "Hammer",
-            "icon": "WeaponUpgrade_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"Q\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"Q\\\",\\\"dream-q-second-miniboss\\\"]\",\"self\"]"
         },
@@ -1677,9 +1550,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -1860,8 +1731,7 @@
           "subject": {
             "kind": "requiredDrop",
             "dropKey": "DreamPointsDrop",
-            "name": "Shiny Stars",
-            "icon": "DreamPoints0005"
+            "name": "Shiny Stars"
           },
           "qualifiers": {}
         }
@@ -2013,13 +1883,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCurrencyBigDrop",
-                "name": "Big Bones",
-                "icon": "MetaCurrency",
-                "mark": "x2"
-              }
+              { "kind": "reward", "rewardType": "MetaCurrencyBigDrop", "name": "Big Bones" }
             ]
           }
         }
@@ -2168,13 +2032,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCurrencyBigDrop",
-            "name": "Big Bones",
-            "icon": "MetaCurrency",
-            "mark": "x2"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyBigDrop", "name": "Big Bones" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-1-1\\\"]\",\"self\"]"
         },
@@ -2183,9 +2041,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              { "kind": "reward", "rewardType": "GiftDrop", "name": "Nectar", "icon": "GiftDrop" }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "GiftDrop", "name": "Nectar" }]
           }
         }
       ],
@@ -2338,12 +2194,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "GiftDrop",
-            "name": "Nectar",
-            "icon": "GiftDrop"
-          },
+          "subject": { "kind": "reward", "rewardType": "GiftDrop", "name": "Nectar" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-2-1\\\"]\",\"self\"]"
         },
@@ -2352,14 +2203,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MaxHealthDrop",
-                "name": "Max Health",
-                "icon": "MaxHealthDrop_Preview"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" }]
           }
         }
       ],
@@ -2531,12 +2375,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxHealthDrop",
-            "name": "Max Health",
-            "icon": "MaxHealthDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-3-1\\\"]\",\"self\"]"
         },
@@ -2545,14 +2384,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "StackUpgrade",
-                "name": "Pom",
-                "icon": "StackUpgrade"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }]
           }
         }
       ],
@@ -2709,12 +2541,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "StackUpgrade",
-            "name": "Pom",
-            "icon": "StackUpgrade"
-          },
+          "subject": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-4-1\\\"]\",\"self\"]"
         },
@@ -2724,13 +2551,7 @@
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "HeraUpgrade",
-                "name": "Hera",
-                "icon": "HeraIconSpin0032"
-              }
+              { "kind": "reward", "rewardType": "Boon", "source": "HeraUpgrade", "name": "Hera" }
             ]
           }
         }
@@ -2939,8 +2760,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "HeraUpgrade",
-            "name": "Hera",
-            "icon": "HeraIconSpin0032"
+            "name": "Hera"
           },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-5-1\\\"]\",\"source\"]"
@@ -2951,13 +2771,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCardPointsCommonBigDrop",
-                "name": "Big Ashes",
-                "icon": "MetaCardPointsCommon",
-                "mark": "x2"
-              }
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonBigDrop", "name": "Big Ashes" }
             ]
           }
         }
@@ -3137,9 +2951,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonBigDrop",
-            "name": "Big Ashes",
-            "icon": "MetaCardPointsCommon",
-            "mark": "x2"
+            "name": "Big Ashes"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-6-1\\\"]\",\"self\"]"
@@ -3149,14 +2961,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 2 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MaxManaDrop",
-                "name": "Max Magick",
-                "icon": "MaxManaDrop"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }]
           }
         }
       ],
@@ -3304,12 +3109,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxManaDrop",
-            "name": "Max Magick",
-            "icon": "MaxManaDrop"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-7-2\\\"]\",\"self\"]"
         },
@@ -3318,14 +3118,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "HermesUpgrade",
-                "name": "Hermes",
-                "icon": "HermesIconSpin0032"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" }]
           }
         }
       ],
@@ -3494,12 +3287,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "HermesUpgrade",
-            "name": "Hermes",
-            "icon": "HermesIconSpin0032"
-          },
+          "subject": { "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-8-1\\\"]\",\"self\"]"
         },
@@ -3509,13 +3297,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCardPointsCommonBigDrop",
-                "name": "Big Ashes",
-                "icon": "MetaCardPointsCommon",
-                "mark": "x2"
-              }
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonBigDrop", "name": "Big Ashes" }
             ]
           }
         }
@@ -3692,9 +3474,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonBigDrop",
-            "name": "Big Ashes",
-            "icon": "MetaCardPointsCommon",
-            "mark": "x2"
+            "name": "Big Ashes"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-9-1\\\"]\",\"self\"]"
@@ -3705,13 +3485,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "ZeusUpgrade",
-                "name": "Zeus",
-                "icon": "ZeusIconSpin0032"
-              }
+              { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade", "name": "Zeus" }
             ]
           }
         }
@@ -3895,8 +3669,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ZeusUpgrade",
-            "name": "Zeus",
-            "icon": "ZeusIconSpin0032"
+            "name": "Zeus"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-10-1\\\"]\",\"source\"]"
@@ -3906,14 +3679,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 2 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MaxHealthDrop",
-                "name": "Max Health",
-                "icon": "MaxHealthDrop_Preview"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" }]
           }
         }
       ],
@@ -4091,12 +3857,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxHealthDrop",
-            "name": "Max Health",
-            "icon": "MaxHealthDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"F\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"F\\\",\\\"dream-f-free\\\"]\",\"self\"]"
         }
@@ -4160,8 +3921,7 @@
           "subject": {
             "kind": "requiredDrop",
             "dropKey": "DreamPointsDrop",
-            "name": "Shiny Stars",
-            "icon": "DreamPoints0005"
+            "name": "Shiny Stars"
           },
           "qualifiers": {}
         }
@@ -4312,14 +4072,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "WeaponUpgrade",
-                "name": "Hammer",
-                "icon": "WeaponUpgrade_Preview"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" }]
           }
         }
       ],
@@ -5988,14 +5741,7 @@
               "verb": "go",
               "subject": { "kind": "door", "hubSlotKey": "combat05", "roomNumber": 5 },
               "qualifiers": {
-                "rewards": [
-                  {
-                    "kind": "reward",
-                    "rewardType": "HermesUpgrade",
-                    "name": "Hermes",
-                    "icon": "HermesIconSpin0032"
-                  }
-                ]
+                "rewards": [{ "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" }]
               }
             },
             {
@@ -6008,8 +5754,7 @@
                     "kind": "reward",
                     "rewardType": "Boon",
                     "source": "HeraUpgrade",
-                    "name": "Hera",
-                    "icon": "HeraIconSpin0032"
+                    "name": "Hera"
                   }
                 ]
               }
@@ -6020,13 +5765,7 @@
               "subject": { "kind": "door", "hubSlotKey": "combat02", "roomNumber": 2 },
               "qualifiers": {
                 "rewards": [
-                  {
-                    "kind": "reward",
-                    "rewardType": "MaxManaDropBig",
-                    "name": "Big Max Magick",
-                    "icon": "MaxManaDrop",
-                    "mark": "x2"
-                  }
+                  { "kind": "reward", "rewardType": "MaxManaDropBig", "name": "Big Max Magick" }
                 ]
               }
             },
@@ -6040,8 +5779,7 @@
                     "kind": "reward",
                     "rewardType": "Boon",
                     "source": "AresUpgrade",
-                    "name": "Ares",
-                    "icon": "AresIconSpin0032"
+                    "name": "Ares"
                   }
                 ]
               }
@@ -6056,8 +5794,7 @@
                     "kind": "reward",
                     "rewardType": "Boon",
                     "source": "ApolloUpgrade",
-                    "name": "Apollo",
-                    "icon": "ApolloIconSpin0032"
+                    "name": "Apollo"
                   }
                 ]
               }
@@ -6068,13 +5805,7 @@
               "subject": { "kind": "door", "hubSlotKey": "combat01", "roomNumber": 1 },
               "qualifiers": {
                 "rewards": [
-                  {
-                    "kind": "reward",
-                    "rewardType": "MaxHealthDropBig",
-                    "name": "Big Max Health",
-                    "icon": "MaxHealthDrop_Preview",
-                    "mark": "x2"
-                  }
+                  { "kind": "reward", "rewardType": "MaxHealthDropBig", "name": "Big Max Health" }
                 ]
               }
             }
@@ -6126,12 +5857,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "WeaponUpgrade",
-            "name": "Hammer",
-            "icon": "WeaponUpgrade_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"N\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"N\\\",\\\"dream-n-prehub\\\"]\",\"self\"]"
         }
@@ -6307,12 +6033,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "HermesUpgrade",
-            "name": "Hermes",
-            "icon": "HermesIconSpin0032"
-          },
+          "subject": { "kind": "reward", "rewardType": "HermesUpgrade", "name": "Hermes" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"N\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"N\\\",\\\"surface-n-combat05\\\"]\",\"self\"]"
         }
@@ -6534,8 +6255,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "HeraUpgrade",
-            "name": "Hera",
-            "icon": "HeraIconSpin0032"
+            "name": "Hera"
           },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"N\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"N\\\",\\\"surface-n-miniBoss01\\\"]\",\"source\"]"
@@ -6689,13 +6409,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxManaDropBig",
-            "name": "Big Max Magick",
-            "icon": "MaxManaDrop",
-            "mark": "x2"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDropBig", "name": "Big Max Magick" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"N\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"N\\\",\\\"surface-n-combat02\\\"]\",\"self\"]"
         }
@@ -6882,8 +6596,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "AresUpgrade",
-            "name": "Ares",
-            "icon": "AresIconSpin0032"
+            "name": "Ares"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"N\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"N\\\",\\\"surface-n-combat11\\\"]\",\"source\"]"
@@ -7083,8 +6796,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ApolloUpgrade",
-            "name": "Apollo",
-            "icon": "ApolloIconSpin0032"
+            "name": "Apollo"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"N\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"N\\\",\\\"surface-n-combat23\\\"]\",\"source\"]"
@@ -7210,9 +6922,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MaxHealthDropBig",
-            "name": "Big Max Health",
-            "icon": "MaxHealthDrop_Preview",
-            "mark": "x2"
+            "name": "Big Max Health"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"N\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"N\\\",\\\"surface-n-combat01\\\"]\",\"self\"]"
@@ -7362,8 +7072,7 @@
           "subject": {
             "kind": "requiredDrop",
             "dropKey": "DreamPointsDrop",
-            "name": "Shiny Stars",
-            "icon": "DreamPoints0005"
+            "name": "Shiny Stars"
           },
           "qualifiers": {}
         }
@@ -7946,5 +7655,5 @@
       }
     }
   ],
-  "planFingerprint": "e6d6f5b3"
+  "planFingerprint": "d5e8e3e8"
 }

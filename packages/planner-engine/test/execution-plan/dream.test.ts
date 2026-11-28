@@ -53,7 +53,6 @@ it("publishes each Dream boss's Shiny Stars, ramped by the biomes entered before
         kind: 'requiredDrop',
         dropKey: room.overview.requiredReward!.consumableKey,
         name: 'Shiny Stars',
-        icon: 'DreamPoints0005',
       },
     });
   const wire = JSON.parse(encodeExecutionPlan(plan));

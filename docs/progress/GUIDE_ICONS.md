@@ -39,16 +39,26 @@ first reward's icon.
   - **Traits:** included, from the game's trait icons.
   - **Big and Triple variants:** the base item's art.
   - **Fountain:** no icon.
-- **Catalog → plan → module.**
-  - The catalog declares, per subject, the icon's texture path (or game
-    token) and its visible height.
-  - The plan carries everything, as it already does for short names. It has
-    one icon table holding each icon the plan uses once (texture or token,
-    plus visible height). A guide subject references its icon by key, beside
-    its short name. The module keeps no icon or name table of its own. This
-    is a minor schema revision.
-  - The module registers the names, fills the icon cells and computes the
-    scale.
+- **Identities on the plan, art in the module** (owner, 2026-11-27, replacing
+  "the plan carries every icon").
+  - The catalog and plan carry only game identities and semantics: a reward
+    type and its god `source`, a required drop, Well item, trait, NPC,
+    keepsake, room object or switch kind, a door's `preview` kind, the
+    engine's `boosted` quality and the side-door labels. No textures, sizes
+    or marks.
+  - The module owns a hand-authored art map (identity → GUI texture, `false`
+    for none; the variant marks) and a generated size table (each texture's
+    visible box and frame padding in drawn pixels), measured by
+    `game-module/tools/measure-guide-icons.mjs`. It registers every
+    `Icons.RP_<name>` at attach. Calibration is a module-only edit: no plan
+    wire, fixture, fingerprint or app change.
+- **Right margin.** Every guide row ends with a 40 px blank segment: the game
+  drops most of a frame shifted past the screen edge (checked in game; the
+  largest shift is about 46 px).
+- **Solid-art threshold.** The size table boxes pixels above alpha 160/255, a
+  script parameter. Against the earlier 64/255 it moves the problem icons by
+  at most about 1 px on screen: the art is hard-edged, so the uneven
+  text-to-icon gaps do not come from glows.
 
 ## Row copy (settled, owner, 2026-11-27)
 
@@ -110,7 +120,7 @@ cannot say, and an outcome appears only when no row of its own carries it.
   colour, not only the verb word, so `#23`, `!` and labels match it. Icons
   and their marks are separate segments.
 - **Wide art** is fitted in a box: `scale = min(56 / height, MAX_WIDTH /
-  width)`. It is never squeezed.
+width)`. It is never squeezed.
 - **Boon screen rerolls (settled):** one `Reroll [god]` row per planned
   reroll, before that boon's collect row.
 - **Fallback:** a subject with no icon keeps its name.
@@ -122,14 +132,15 @@ cannot say, and an outcome appears only when no row of its own carries it.
 
 ## Slices
 
-| # | Slice | Lane | State |
-|---|---|---|---|
-| 1 | Segment rows (per-cell args b88eea0 superseded, kept as a patch) | ModpackLib | Built on `feat/overlay-segment-rows` (f1cee2f); waits for the in-game check and the owner's release |
-| 2 | Icon declarations per guide subject: texture or token, visible height | Catalog | Done (a696a226c) |
-| 3 | Plan wire: subject icon beside its short name; revision bump; fixtures | Engine | Done (aaded0324, 104.8); reviewed |
-| 4 | Icon cells, registration and scale; ModpackLib dependency raised | Game module | Done (e7fa86f4c); checked in game |
-| 5 | Brief row copy, marks, door copy, reroll rows, segment rows, go verb, side-door labels, verb colours | Catalog, engine, game module | Done (engine passes reviewed); checked in game |
-| 6 | In-game tuning of the line target, cell width and gap; acceptance checklist; What's new | Owner + docs | |
+| #   | Slice                                                                                                                        | Lane                         | State                                                                                               |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| 1   | Segment rows (per-cell args b88eea0 superseded, kept as a patch)                                                             | ModpackLib                   | Built on `feat/overlay-segment-rows` (f1cee2f); waits for the in-game check and the owner's release |
+| 2   | Icon declarations per guide subject: texture or token, visible height                                                        | Catalog                      | Done (a696a226c)                                                                                    |
+| 3   | Plan wire: subject icon beside its short name; revision bump; fixtures                                                       | Engine                       | Done (aaded0324, 104.8); reviewed                                                                   |
+| 4   | Icon cells, registration and scale; ModpackLib dependency raised                                                             | Game module                  | Done (e7fa86f4c); checked in game                                                                   |
+| 5   | Brief row copy, marks, door copy, reroll rows, segment rows, go verb, side-door labels, verb colours                         | Catalog, engine, game module | Done (engine passes reviewed); checked in game                                                      |
+| 6   | In-game tuning of the line target, cell width and gap; acceptance checklist; What's new                                      | Owner + docs                 |                                                                                                     |
+| 7   | Module-owned art map, marks and generated sizes; plan carries identities (door `preview`); right margin; solid-art threshold | Catalog, engine, game module |                                                                                                     |
 
 ## Open
 

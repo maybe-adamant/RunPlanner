@@ -287,92 +287,6 @@
       "rewardTypes": ["Boon", "StackUpgradeTriple", "TalentBigDrop", "WeaponUpgrade"]
     }
   ],
-  "guideIcons": {
-    "ApolloIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90,
-      "visibleWidth": 82,
-      "padLeft": 25,
-      "padRight": 21
-    },
-    "HeraIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\HeraIconSpin\\HeraIconSpin0032",
-      "visibleHeight": 77,
-      "visibleWidth": 65,
-      "padLeft": 33,
-      "padRight": 30
-    },
-    "MaxHealthDrop_Preview": {
-      "texture": "Items\\Loot\\MaxHealthDrop_Preview",
-      "visibleHeight": 178,
-      "visibleWidth": 175,
-      "padLeft": 42,
-      "padRight": 39
-    },
-    "MaxManaDrop": {
-      "texture": "Items\\Loot\\MaxManaDrop",
-      "visibleHeight": 200,
-      "visibleWidth": 159,
-      "padLeft": 86,
-      "padRight": 85
-    },
-    "MetaCardPointsCommon": {
-      "texture": "Items\\Resources\\Common\\MetaCardPointsCommon",
-      "visibleHeight": 162,
-      "visibleWidth": 161,
-      "padLeft": 87,
-      "padRight": 82
-    },
-    "MetaCurrency": {
-      "texture": "Items\\Resources\\Common\\MetaCurrency",
-      "visibleHeight": 170,
-      "visibleWidth": 176,
-      "padLeft": 68,
-      "padRight": 86
-    },
-    "MixerFBoss": {
-      "texture": "Items\\Resources\\Boss\\MixerFBoss",
-      "visibleHeight": 193,
-      "visibleWidth": 146,
-      "padLeft": 59,
-      "padRight": 68
-    },
-    "MoneyDrop_Preview": {
-      "texture": "Items\\Loot\\MoneyDrop_Preview",
-      "visibleHeight": 200,
-      "visibleWidth": 159,
-      "padLeft": 122,
-      "padRight": 119
-    },
-    "Shop": {
-      "texture": "Items\\Loot\\PreviewOnly\\Shop",
-      "visibleHeight": 214,
-      "visibleWidth": 148,
-      "padLeft": 50,
-      "padRight": 58
-    },
-    "StackUpgrade": {
-      "texture": "Items\\Loot\\StackUpgrade",
-      "visibleHeight": 130,
-      "visibleWidth": 118,
-      "padLeft": 13,
-      "padRight": 21
-    },
-    "WeaponUpgrade_Preview": {
-      "texture": "Items\\Loot\\WeaponUpgrade_Preview",
-      "visibleHeight": 170,
-      "visibleWidth": 173,
-      "padLeft": 36,
-      "padRight": 47
-    },
-    "ZeusIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
-      "visibleHeight": 81,
-      "visibleWidth": 46,
-      "padLeft": 43,
-      "padRight": 39
-    }
-  },
   "occurrences": [
     {
       "id": "golden-f-start",
@@ -454,8 +368,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ApolloUpgrade",
-            "name": "Apollo",
-            "icon": "ApolloIconSpin0032"
+            "name": "Apollo"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-start\\\"]\",\"source\"]"
@@ -465,14 +378,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCurrencyDrop",
-                "name": "Bones",
-                "icon": "MetaCurrency"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" }]
           }
         }
       ],
@@ -807,12 +713,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCurrencyDrop",
-            "name": "Bones",
-            "icon": "MetaCurrency"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b1-e1\\\"]\",\"self\"]"
         },
@@ -822,13 +723,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "ZeusUpgrade",
-                "name": "Zeus",
-                "icon": "ZeusIconSpin0032"
-              }
+              { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade", "name": "Zeus" }
             ]
           }
         }
@@ -1001,8 +896,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ZeusUpgrade",
-            "name": "Zeus",
-            "icon": "ZeusIconSpin0032"
+            "name": "Zeus"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b2-e1\\\"]\",\"source\"]"
@@ -1012,14 +906,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MaxHealthDrop",
-                "name": "Max Health",
-                "icon": "MaxHealthDrop_Preview"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" }]
           }
         }
       ],
@@ -1230,12 +1117,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxHealthDrop",
-            "name": "Max Health",
-            "icon": "MaxHealthDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b3-e1\\\"]\",\"self\"]"
         },
@@ -1244,14 +1126,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "StackUpgrade",
-                "name": "Pom",
-                "icon": "StackUpgrade"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }]
           }
         }
       ],
@@ -1428,12 +1303,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "StackUpgrade",
-            "name": "Pom",
-            "icon": "StackUpgrade"
-          },
+          "subject": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b4-e1\\\"]\",\"self\"]"
         },
@@ -1443,12 +1313,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCardPointsCommonDrop",
-                "name": "Ashes",
-                "icon": "MetaCardPointsCommon"
-              }
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
             ]
           }
         }
@@ -1648,8 +1513,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes",
-            "icon": "MetaCardPointsCommon"
+            "name": "Ashes"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b5-e1\\\"]\",\"self\"]"
@@ -1660,13 +1524,7 @@
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "HeraUpgrade",
-                "name": "Hera",
-                "icon": "HeraIconSpin0032"
-              }
+              { "kind": "reward", "rewardType": "Boon", "source": "HeraUpgrade", "name": "Hera" }
             ]
           }
         }
@@ -1868,8 +1726,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "HeraUpgrade",
-            "name": "Hera",
-            "icon": "HeraIconSpin0032"
+            "name": "Hera"
           },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b6-e1\\\"]\",\"source\"]"
@@ -1879,14 +1736,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MaxManaDrop",
-                "name": "Max Magick",
-                "icon": "MaxManaDrop"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }]
           }
         }
       ],
@@ -2084,12 +1934,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxManaDrop",
-            "name": "Max Magick",
-            "icon": "MaxManaDrop"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b7-e1\\\"]\",\"self\"]"
         },
@@ -2098,14 +1943,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "WeaponUpgrade",
-                "name": "Hammer",
-                "icon": "WeaponUpgrade_Preview"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" }]
           }
         }
       ],
@@ -2267,12 +2105,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "WeaponUpgrade",
-            "name": "Hammer",
-            "icon": "WeaponUpgrade_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b8-e1\\\"]\",\"self\"]"
         },
@@ -2282,12 +2115,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCardPointsCommonDrop",
-                "name": "Ashes",
-                "icon": "MetaCardPointsCommon"
-              }
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
             ]
           }
         }
@@ -2489,8 +2317,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes",
-            "icon": "MetaCardPointsCommon"
+            "name": "Ashes"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b9-e1\\\"]\",\"self\"]"
@@ -2500,14 +2327,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "RoomMoneyDrop",
-                "name": "Gold",
-                "icon": "MoneyDrop_Preview"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" }]
           }
         }
       ],
@@ -2683,12 +2503,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "RoomMoneyDrop",
-            "name": "Gold",
-            "icon": "MoneyDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b10-e1\\\"]\",\"self\"]"
         },
@@ -2696,9 +2511,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -2944,12 +2757,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "requiredDrop",
-            "dropKey": "MixerFBossDrop",
-            "name": "Cinder",
-            "icon": "MixerFBoss"
-          },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerFBossDrop", "name": "Cinder" },
           "qualifiers": {}
         }
       ],
@@ -3082,5 +2890,5 @@
       }
     }
   ],
-  "planFingerprint": "3c22f6f5"
+  "planFingerprint": "2722f149"
 }

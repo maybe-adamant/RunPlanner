@@ -1,8 +1,11 @@
-import { CHALLENGE_SWITCH_KINDS } from '../../catalog-schema';
+import {
+  CHALLENGE_SWITCH_KINDS,
+  DOOR_GUIDE_PREVIEWS,
+  type DoorGuidePreview,
+} from '../../catalog-schema';
 import {
   EXECUTION_GUIDE_DOOR_LABEL,
   EXECUTION_GUIDE_EXIT_KEY,
-  type ExecutionGuideIcons,
   type ExecutionGuideOrigin,
   type ExecutionGuidePlace,
   type ExecutionGuideQualifiers,
@@ -107,11 +110,16 @@ function guideSubject(
   const record = object(value, label);
   const kind = stringValue(record.kind, `${label}.kind`);
   const name = () => stringValue(record.name, `${label}.name`);
-  const icon = () =>
-    record.icon === undefined ? {} : { icon: guideIconKey(record.icon, `${label}.icon`) };
+  // What a door shows where it shows no reward, or a Chaos gate's or Contract door's own art.
+  const preview = () =>
+    record.preview === undefined
+      ? {}
+      : {
+          preview: oneOf<DoorGuidePreview>(record.preview, DOOR_GUIDE_PREVIEWS, `${label}.preview`),
+        };
   switch (kind) {
     case 'reward':
-      exact(record, ['kind', 'rewardType', 'name'], ['source', 'icon', 'mark'], label);
+      exact(record, ['kind', 'rewardType', 'name'], ['source'], label);
       return Object.freeze({
         kind,
         rewardType: stringValue(record.rewardType, `${label}.rewardType`),
@@ -119,43 +127,37 @@ function guideSubject(
           ? {}
           : { source: stringValue(record.source, `${label}.source`) }),
         name: name(),
-        ...icon(),
-        ...(record.mark === undefined ? {} : { mark: stringValue(record.mark, `${label}.mark`) }),
       });
     case 'requiredDrop':
-      exact(record, ['kind', 'dropKey', 'name'], ['icon'], label);
+      exact(record, ['kind', 'dropKey', 'name'], [], label);
       return Object.freeze({
         kind,
         dropKey: stringValue(record.dropKey, `${label}.dropKey`),
         name: name(),
-        ...icon(),
       });
     case 'shopItem':
-      exact(record, ['kind', 'itemKey', 'name'], ['icon'], label);
+      exact(record, ['kind', 'itemKey', 'name'], [], label);
       return Object.freeze({
         kind,
         itemKey: stringValue(record.itemKey, `${label}.itemKey`),
         name: name(),
-        ...icon(),
       });
     case 'trait':
-      exact(record, ['kind', 'traitKey', 'name'], ['icon'], label);
+      exact(record, ['kind', 'traitKey', 'name'], [], label);
       return Object.freeze({
         kind,
         traitKey: stringValue(record.traitKey, `${label}.traitKey`),
         name: name(),
-        ...icon(),
       });
     case 'npc':
-      exact(record, ['kind', 'npcKey', 'name'], ['icon'], label);
+      exact(record, ['kind', 'npcKey', 'name'], [], label);
       return Object.freeze({
         kind,
         npcKey: stringValue(record.npcKey, `${label}.npcKey`),
         name: name(),
-        ...icon(),
       });
     case 'object': {
-      exact(record, ['kind', 'object', 'name'], ['switchKind', 'icon'], label);
+      exact(record, ['kind', 'object', 'name'], ['switchKind'], label);
       const objectKey = oneOf<(typeof GUIDE_OBJECTS)[number]>(
         record.object,
         GUIDE_OBJECTS,
@@ -176,12 +178,11 @@ function guideSubject(
               ),
             }),
         name: name(),
-        ...icon(),
       });
     }
     case 'door':
       if (record.additional !== undefined) {
-        exact(record, ['kind', 'additional'], ['icon'], label);
+        exact(record, ['kind', 'additional'], ['preview'], label);
         return Object.freeze({
           kind,
           additional: oneOf<'chaos' | 'zagreusContract'>(
@@ -189,11 +190,11 @@ function guideSubject(
             ['chaos', 'zagreusContract'],
             `${label}.additional`,
           ),
-          ...icon(),
+          ...preview(),
         });
       }
       if (record.hubSlotKey !== undefined) {
-        exact(record, ['kind', 'hubSlotKey'], ['roomNumber', 'miniboss', 'icon'], label);
+        exact(record, ['kind', 'hubSlotKey'], ['roomNumber', 'miniboss', 'preview'], label);
         if (record.roomNumber !== undefined && record.miniboss !== undefined)
           fail(`${label} names a combat room's number or a miniboss room, not both`);
         if (record.miniboss !== undefined && record.miniboss !== true)
@@ -205,85 +206,31 @@ function guideSubject(
             ? {}
             : { roomNumber: integer(record.roomNumber, `${label}.roomNumber`, 1) }),
           ...(record.miniboss === undefined ? {} : { miniboss: true as const }),
-          ...icon(),
+          ...preview(),
         });
       }
       if (record.localSlotKey !== undefined) {
-        exact(record, ['kind', 'localSlotKey', 'label'], ['icon'], label);
+        exact(record, ['kind', 'localSlotKey', 'label'], ['preview'], label);
         const localSlotKey = stringValue(record.localSlotKey, `${label}.localSlotKey`);
         if (!context.localSlotKeys.has(localSlotKey))
           fail(`${label}.localSlotKey must name a generated side slot`);
         const doorLabel = stringValue(record.label, `${label}.label`);
         if (!EXECUTION_GUIDE_DOOR_LABEL.test(doorLabel))
           fail(`${label}.label must be up to 12 characters of ASCII words`);
-        return Object.freeze({ kind, localSlotKey, label: doorLabel, ...icon() });
+        return Object.freeze({ kind, localSlotKey, label: doorLabel, ...preview() });
       }
-      exact(record, ['kind', 'index'], ['miniboss', 'icon'], label);
+      exact(record, ['kind', 'index'], ['miniboss', 'preview'], label);
       if (record.miniboss !== undefined && record.miniboss !== true)
         fail(`${label}.miniboss must be true`);
       return Object.freeze({
         kind,
         index: integer(record.index, `${label}.index`, 1),
         ...(record.miniboss === undefined ? {} : { miniboss: true as const }),
-        ...icon(),
+        ...preview(),
       });
     default:
       fail(`${label}.kind is unsupported`);
   }
-}
-
-// An icon key names a game icon token, so it is a bare identifier.
-const GUIDE_ICON_KEY = /^[A-Za-z0-9_]+$/;
-// A GUI package texture name: backslash-separated segments, without an extension.
-const GUIDE_ICON_TEXTURE = /^[A-Za-z0-9_]+(\\[A-Za-z0-9_]+)*$/;
-/** At most the plan's guide icon table holds; the catalog declares fewer textures. */
-const MAX_GUIDE_ICONS = 512;
-/** How far past its frame a visible part declared wider than its art may reach. */
-const MAX_GUIDE_ICON_PAD = 4096;
-
-function guideIconKey(value: unknown, label: string): string {
-  const key = stringValue(value, label, 128);
-  if (!GUIDE_ICON_KEY.test(key)) fail(`${label} must be an identifier`);
-  return key;
-}
-
-/** The plan's icon table; that its subjects name exactly its keys is a reference check. */
-export function guideIcons(value: unknown, label: string): ExecutionGuideIcons {
-  const record = object(value, label);
-  const keys = Object.keys(record);
-  if (keys.length > MAX_GUIDE_ICONS) fail(`${label} must hold at most ${MAX_GUIDE_ICONS} icons`);
-  return Object.freeze(
-    Object.fromEntries(
-      keys.map((key) => {
-        const iconLabel = `${label}.${guideIconKey(key, `${label} key`)}`;
-        const icon = object(record[key], iconLabel);
-        exact(
-          icon,
-          ['texture', 'visibleHeight', 'visibleWidth', 'padLeft', 'padRight'],
-          [],
-          iconLabel,
-        );
-        const texture = stringValue(icon.texture, `${iconLabel}.texture`);
-        if (!GUIDE_ICON_TEXTURE.test(texture))
-          fail(`${iconLabel}.texture must be a GUI texture path`);
-        const visibleWidth = integer(icon.visibleWidth, `${iconLabel}.visibleWidth`, 1);
-        const padLeft = integer(icon.padLeft, `${iconLabel}.padLeft`, -MAX_GUIDE_ICON_PAD);
-        const padRight = integer(icon.padRight, `${iconLabel}.padRight`, -MAX_GUIDE_ICON_PAD);
-        if (padLeft + visibleWidth + padRight < 1)
-          fail(`${iconLabel} must have a frame at least 1 pixel wide`);
-        return [
-          key,
-          Object.freeze({
-            texture,
-            visibleHeight: integer(icon.visibleHeight, `${iconLabel}.visibleHeight`, 1),
-            visibleWidth,
-            padLeft,
-            padRight,
-          }),
-        ];
-      }),
-    ),
-  );
 }
 
 function hubSlotKey(value: unknown, hubSlotKeys: ReadonlySet<string>, label: string): string {
@@ -416,14 +363,7 @@ function guideQualifiers(
     ...optional('quality', (value, path) => oneOf<'boosted'>(value, ['boosted'], path)),
     ...optional('hiddenGod', (value, path) => namedKey(value, 'source', path)),
     ...optional('phialTrait', (value, path) => namedKey(value, 'traitKey', path)),
-    ...optional('keepsake', (value, path) => {
-      const record = object(value, path);
-      const { icon, ...keepsake } = record;
-      const named = namedKey(keepsake, 'keepsakeKey', path);
-      return icon === undefined
-        ? named
-        : Object.freeze({ ...named, icon: guideIconKey(icon, `${path}.icon`) });
-    }),
+    ...optional('keepsake', (value, path) => namedKey(value, 'keepsakeKey', path)),
     ...optional('pickupName', (value, path) => stringValue(value, path)),
     ...optional('result', (value, path) => guideSubject(value, context, path)),
     ...optional('rewards', (value, path) => {
@@ -473,7 +413,7 @@ export function guideRows(
       // A door the game draws nothing on has no choice row.
       if (
         key === EXECUTION_GUIDE_EXIT_KEY &&
-        subject.icon === undefined &&
+        (subject.kind !== 'door' || subject.preview === undefined) &&
         (qualifiers.rewards?.length ?? 0) === 0
       )
         fail(`${rowLabel} must go through a door that shows a reward or preview`);

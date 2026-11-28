@@ -38,13 +38,10 @@ local ORIGINS = { trait = true, echo = true, artificer = true, seaStar = true, n
 local NAMED_SUBJECTS = { reward = "rewardType", requiredDrop = "dropKey", shopItem = "itemKey",
     trait = "traitKey", npc = "npcKey" }
 
--- An icon key names a game icon token, so it is a bare identifier.
-local function iconKey(value, label)
-    if not p.str(value, label, 128) or not value:match("^[A-Za-z0-9_]+$") then
-        return p.fail(label .. " must be an identifier")
-    end
-    return value
-end
+-- What a door shows where it shows no reward, or a Chaos gate's or Contract door's own art.
+local DOOR_PREVIEWS = { story = true, arrowAhead = true, arrowUp = true, arrowDown = true,
+    countdown0 = true, countdown1 = true, countdown2 = true, countdown3 = true, countdown4 = true,
+    countdown5 = true, countdown6 = true, chaosGate = true, zagreusContract = true }
 
 -- `doors` holds the slots a door subject may name: `hubSlotKeys` and `localSlotKeys`.
 local function subject(value, doors, label)
@@ -54,29 +51,19 @@ local function subject(value, doors, label)
     local keyField = type(kind) == "string" and NAMED_SUBJECTS[kind] or nil
     if keyField ~= nil then
         local row, rowError = p.exact(record, { "kind", keyField, "name" },
-            kind == "reward" and { "source", "icon", "mark" } or { "icon" }, label)
+            kind == "reward" and { "source" } or {}, label)
         if not row then return nil, rowError end
         if not p.str(row[keyField], label .. "." .. keyField) or not p.str(row.name, label .. ".name")
             or (row.source ~= nil and not p.str(row.source, label .. ".source")) then
             return p.fail(label .. " has an invalid " .. kind .. " subject")
         end
-        if row.icon ~= nil and not iconKey(row.icon, label .. ".icon") then
-            return p.fail(label .. ".icon must be an identifier")
-        end
-        -- A reward variant's mark: one or two printable ASCII characters.
-        if row.mark ~= nil and (type(row.mark) ~= "string" or not row.mark:match("^[!-~][!-~]?$")) then
-            return p.fail(label .. ".mark must be one or two printable characters")
-        end
         return row
     end
     if kind == "object" then
-        local row, rowError = p.exact(record, { "kind", "object", "name" }, { "switchKind", "icon" }, label)
+        local row, rowError = p.exact(record, { "kind", "object", "name" }, { "switchKind" }, label)
         if not row then return nil, rowError end
         if not p.one(row.object, OBJECTS, label .. ".object") or not p.str(row.name, label .. ".name") then
             return p.fail(label .. " has an invalid object subject")
-        end
-        if row.icon ~= nil and not iconKey(row.icon, label .. ".icon") then
-            return p.fail(label .. ".icon must be an identifier")
         end
         if (row.object == "challengeSwitch") ~= (row.switchKind ~= nil)
             or (row.switchKind ~= nil and not SWITCH_KINDS[row.switchKind]) then
@@ -87,13 +74,13 @@ local function subject(value, doors, label)
     if kind == "door" then
         local row, rowError
         if record.additional ~= nil then
-            row, rowError = p.exact(record, { "kind", "additional" }, { "icon" }, label)
+            row, rowError = p.exact(record, { "kind", "additional" }, { "preview" }, label)
             if not row then return nil, rowError end
             if row.additional ~= "chaos" and row.additional ~= "zagreusContract" then
                 return p.fail(label .. ".additional is unsupported")
             end
         elseif record.hubSlotKey ~= nil then
-            row, rowError = p.exact(record, { "kind", "hubSlotKey" }, { "roomNumber", "miniboss", "icon" }, label)
+            row, rowError = p.exact(record, { "kind", "hubSlotKey" }, { "roomNumber", "miniboss", "preview" }, label)
             if not row then return nil, rowError end
             if not p.str(row.hubSlotKey, label .. ".hubSlotKey") or not doors.hubSlotKeys[row.hubSlotKey] then
                 return p.fail(label .. ".hubSlotKey must name a Hub slot")
@@ -106,7 +93,7 @@ local function subject(value, doors, label)
                 return p.fail(label .. " names a combat room's number or a miniboss room, not both")
             end
         elseif record.localSlotKey ~= nil then
-            row, rowError = p.exact(record, { "kind", "localSlotKey", "label" }, { "icon" }, label)
+            row, rowError = p.exact(record, { "kind", "localSlotKey", "label" }, { "preview" }, label)
             if not row then return nil, rowError end
             if not p.str(row.localSlotKey, label .. ".localSlotKey") or not doors.localSlotKeys[row.localSlotKey] then
                 return p.fail(label .. ".localSlotKey must name a generated side slot")
@@ -118,14 +105,13 @@ local function subject(value, doors, label)
                 return p.fail(label .. ".label must be up to 12 characters of ASCII words")
             end
         else
-            row, rowError = p.exact(record, { "kind", "index" }, { "miniboss", "icon" }, label)
+            row, rowError = p.exact(record, { "kind", "index" }, { "miniboss", "preview" }, label)
             if not row then return nil, rowError end
             if not p.int(row.index, label .. ".index", 1) then return p.fail(label .. ".index must be an integer") end
             if row.miniboss ~= nil and row.miniboss ~= true then return p.fail(label .. ".miniboss must be true") end
         end
-        -- A door's preview art where it shows no reward, or a Chaos gate's or Contract door's own.
-        if row.icon ~= nil and not iconKey(row.icon, label .. ".icon") then
-            return p.fail(label .. ".icon must be an identifier")
+        if row.preview ~= nil and not p.one(row.preview, DOOR_PREVIEWS, label .. ".preview") then
+            return p.fail(label .. ".preview is unsupported")
         end
         return row
     end
@@ -165,18 +151,6 @@ local function namedKey(value, keyField, label)
     return row
 end
 
--- The keepsake a rack row equips, with its short name and, where it has one, its icon's key.
-local function keepsake(value, label)
-    local row, rowError = p.exact(value, { "keepsakeKey", "name" }, { "icon" }, label)
-    if not row then return nil, rowError end
-    if not p.str(row.keepsakeKey, label .. ".keepsakeKey") or not p.str(row.name, label .. ".name") then
-        return p.fail(label .. " has an invalid keepsakeKey")
-    end
-    if row.icon ~= nil and not iconKey(row.icon, label .. ".icon") then
-        return p.fail(label .. ".icon must be an identifier")
-    end
-    return row
-end
 
 local function place(value, doors, label)
     local record, recordError = p.obj(value, label)
@@ -252,7 +226,7 @@ local function qualifiers(value, doors, label)
         { "place", function(item, path) return place(item, doors, path) end },
         { "hiddenGod", function(item, path) return namedKey(item, "source", path) end },
         { "phialTrait", function(item, path) return namedKey(item, "traitKey", path) end },
-        { "keepsake", function(item, path) return keepsake(item, path) end },
+        { "keepsake", function(item, path) return namedKey(item, "keepsakeKey", path) end },
         { "result", function(item, path) return subject(item, doors, path) end },
         { "rewards", function(item, path) return shownRewards(item, doors, path) end },
     }
@@ -308,7 +282,7 @@ function guide.rows(value, transactionOwners, doors, label)
             return p.fail(rowLabel .. " must name its pickup exactly when it goldifies")
         end
         -- A door the game draws nothing on has no choice row.
-        if row.key == guide.EXIT_KEY and subjectRow.icon == nil
+        if row.key == guide.EXIT_KEY and subjectRow.preview == nil
             and (details == nil or details.rewards == nil or #details.rewards == 0) then
             return p.fail(rowLabel .. " must go through a door that shows a reward or preview")
         end
@@ -378,85 +352,6 @@ function guide.checkScreenRerolls(rows, transactionsByOwner, label)
         end
     end
     if #pending > 0 then return p.fail(label .. " ends with a screen reroll") end
-    return true
-end
-
--- At most the plan's icon table holds; the catalog declares fewer textures.
-local MAX_ICONS = 512
--- How far past its frame a visible part declared wider than its art may reach.
-local MAX_ICON_PAD = 4096
-
--- A GUI package texture name: backslash-separated segments, without an extension.
-local function texturePath(value)
-    return value:match("^[A-Za-z0-9_\\]+$") ~= nil and value:find("\\\\") == nil
-        and value:sub(1, 1) ~= "\\" and value:sub(-1) ~= "\\"
-end
-
--- The plan's icon table: each icon its guide subjects name, once, by key: a GUI
--- package texture path, the height and width of its visible part, and the frame
--- pixels left and right of that part, below zero where the part is declared wider than the art.
-function guide.icons(value, label)
-    local record, recordError = p.obj(value, label)
-    if not record then return nil, recordError end
-    local count = 0
-    for key, icon in pairs(record) do
-        count = count + 1
-        if count > MAX_ICONS then return p.fail(label .. " must hold at most " .. MAX_ICONS .. " icons") end
-        if not iconKey(key, label .. " key") then return p.fail(label .. " key must be an identifier") end
-        local iconLabel = label .. "." .. key
-        local row, rowError = p.exact(icon,
-            { "texture", "visibleHeight", "visibleWidth", "padLeft", "padRight" }, {}, iconLabel)
-        if not row then return nil, rowError end
-        if not p.str(row.texture, iconLabel .. ".texture") or not texturePath(row.texture) then
-            return p.fail(iconLabel .. ".texture must be a GUI texture path")
-        end
-        if not p.int(row.visibleHeight, iconLabel .. ".visibleHeight", 1) then
-            return p.fail(iconLabel .. ".visibleHeight must be a positive integer")
-        end
-        if not p.int(row.visibleWidth, iconLabel .. ".visibleWidth", 1) then
-            return p.fail(iconLabel .. ".visibleWidth must be a positive integer")
-        end
-        if not p.int(row.padLeft, iconLabel .. ".padLeft", -MAX_ICON_PAD) then
-            return p.fail(iconLabel .. ".padLeft must be an integer")
-        end
-        if not p.int(row.padRight, iconLabel .. ".padRight", -MAX_ICON_PAD) then
-            return p.fail(iconLabel .. ".padRight must be an integer")
-        end
-        if row.padLeft + row.visibleWidth + row.padRight < 1 then
-            return p.fail(iconLabel .. " must have a frame at least 1 pixel wide")
-        end
-    end
-    return record
-end
-
-local function eachSubject(rows, visit)
-    for _, row in ipairs(rows or {}) do
-        visit(row.subject)
-        local details = row.qualifiers
-        if details.result ~= nil then visit(details.result) end
-        for _, reward in ipairs(details.rewards or {}) do visit(reward) end
-        if details.keepsake ~= nil then visit(details.keepsake) end
-    end
-end
-
--- The icon table holds exactly the icons the room and Hub guides name: their
--- subjects' and each rack row's keepsake's.
-function guide.checkIcons(icons, occurrences, label)
-    local named = {}
-    local missing
-    local function visit(item)
-        if item.icon == nil then return end
-        if icons[item.icon] == nil then missing = missing or item.icon end
-        named[item.icon] = true
-    end
-    for _, occurrence in ipairs(occurrences) do
-        eachSubject(occurrence.roomGuide, visit)
-        eachSubject(occurrence.overview.hub and occurrence.overview.hub.guide, visit)
-    end
-    if missing ~= nil then return p.fail("guide icon " .. missing .. " is not in " .. label) end
-    for key in pairs(icons) do
-        if not named[key] then return p.fail(label .. "." .. key .. " is named by no guide subject") end
-    end
     return true
 end
 

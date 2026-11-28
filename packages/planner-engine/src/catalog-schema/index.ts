@@ -2105,28 +2105,11 @@ export interface RoomObjectDeclaration {
 }
 
 /**
- * The art the in-game room guide shows beside a subject: a texture of the
- * always-loaded GUI package by its game path, the height and width of the
- * art's visible part and the transparent padding left and right of it, so the
- * frame is `padLeft + visibleWidth + padRight` wide. All four count the pixels
- * the game draws: the texture's original size, even where its atlas stores it
- * reduced. Padding is below zero where the visible box is declared wider than
- * the art.
+ * The preview a chosen door shows when it shows no reward, as the room guide
+ * names it: the Story mark, a post-boss arrow, a Clockwork countdown by goals
+ * remaining, or the Chaos gate and Contract door themselves.
  */
-export interface GuideIcon {
-  readonly texture: string;
-  readonly visibleHeight: number;
-  readonly visibleWidth: number;
-  readonly padLeft: number;
-  readonly padRight: number;
-}
-
-/**
- * The door preview art a door shows when it shows no reward: the Story mark,
- * a post-boss arrow, a Clockwork countdown by goals remaining, or the Chaos
- * gate and Contract door themselves.
- */
-export const DOOR_PREVIEW_GUIDE_ICON_KEYS = [
+export const DOOR_GUIDE_PREVIEWS = [
   'story',
   'arrowAhead',
   'arrowUp',
@@ -2141,28 +2124,7 @@ export const DOOR_PREVIEW_GUIDE_ICON_KEYS = [
   'chaosGate',
   'zagreusContract',
 ] as const;
-export type DoorPreviewGuideIconKey = (typeof DOOR_PREVIEW_GUIDE_ICON_KEYS)[number];
-
-/**
- * The icon of every subject the room guide can name, by family and key; `null`
- * where the guide shows the subject without one. A reward with a god names the
- * god's reward type. A texture's last path segment names one icon, since the
- * execution plan keys its icons by it.
- */
-export interface GuideIconCatalog {
-  readonly rewardTypes: Readonly<Record<string, GuideIcon | null>>;
-  readonly requiredRewardDrops: Readonly<Record<string, GuideIcon | null>>;
-  /** By Stygian Well shop option. */
-  readonly stygianWellItems: Readonly<Record<string, GuideIcon | null>>;
-  /** The traits a Pool of Purging can sell. */
-  readonly sellableTraits: Readonly<Record<string, GuideIcon | null>>;
-  readonly npcs: Readonly<Record<string, GuideIcon | null>>;
-  /** The keepsakes a Keepsake Rack can equip. */
-  readonly keepsakes: Readonly<Record<string, GuideIcon | null>>;
-  readonly roomObjects: Readonly<Record<RoomObjectKey, GuideIcon | null>>;
-  readonly challengeSwitchKinds: Readonly<Record<ChallengeSwitchKind, GuideIcon | null>>;
-  readonly doorPreviews: Readonly<Record<DoorPreviewGuideIconKey, GuideIcon | null>>;
-}
+export type DoorGuidePreview = (typeof DOOR_GUIDE_PREVIEWS)[number];
 
 /** The NPC an encounter definition presents, when it presents one. */
 export function encounterNpcKey(definition: EncounterDefinition): string | undefined {
@@ -2225,12 +2187,6 @@ export interface Catalog {
   readonly roomFeatureObjects: RoomFeatureObjectsDeclaration;
   readonly npcs: CatalogCollection<NpcDeclaration>;
   readonly roomObjects: CatalogCollection<RoomObjectDeclaration>;
-  readonly guideIcons: GuideIconCatalog;
-  /**
-   * The mark the room guide shows after a reward type's icon where a variant
-   * shares its base item's icon: one or two printable ASCII characters.
-   */
-  readonly rewardTypeGuideMarks: Readonly<Record<string, string>>;
   /** The tool each family's points grant their element with (`GrantElementFromTool`). */
   readonly resourceElementTools: Readonly<Record<ResourceFamily, string>>;
 }

@@ -35,7 +35,6 @@ import { resources } from './codec/resources';
 import { fingerprint } from './fingerprint';
 import { olympusAetos } from './codec/aetos';
 import { startState } from './codec/start-state';
-import { guideIcons } from './codec/guide';
 
 export { ExecutionPlanCodecError };
 
@@ -132,7 +131,6 @@ export function decodeExecutionPlan(value: unknown): ExecutionPlan {
       'selectedOccurrenceIds',
       'resources',
       'rewardStoreComparison',
-      'guideIcons',
       'occurrences',
     ],
     ['displayName', 'olympusAetos', 'runModifiers', 'startState'],
@@ -250,7 +248,6 @@ export function decodeExecutionPlan(value: unknown): ExecutionPlan {
     resources: resources(record.resources, 'execution plan.resources'),
     rewardStoreComparison: rewardStoreComparison(record.rewardStoreComparison),
     ...(record.startState === undefined ? {} : { startState: startState(record.startState) }),
-    guideIcons: guideIcons(record.guideIcons, 'execution plan.guideIcons'),
     occurrences,
   });
   validateExecutionReferences(plan);
@@ -270,7 +267,6 @@ export function decodeExecutionPlan(value: unknown): ExecutionPlan {
     rewardStoreComparison: plan.rewardStoreComparison,
     ...(plan.olympusAetos === undefined ? {} : { olympusAetos: plan.olympusAetos }),
     ...(plan.startState === undefined ? {} : { startState: plan.startState }),
-    guideIcons: plan.guideIcons,
     occurrences: plan.occurrences,
   });
   if (fingerprint(body) !== plan.planFingerprint)

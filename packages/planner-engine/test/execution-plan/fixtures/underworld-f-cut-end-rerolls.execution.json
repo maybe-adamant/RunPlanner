@@ -176,43 +176,6 @@
       "rewardTypes": ["Boon", "StackUpgradeTriple", "TalentBigDrop", "WeaponUpgrade"]
     }
   ],
-  "guideIcons": {
-    "ApolloIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90,
-      "visibleWidth": 82,
-      "padLeft": 25,
-      "padRight": 21
-    },
-    "MaxManaDrop": {
-      "texture": "Items\\Loot\\MaxManaDrop",
-      "visibleHeight": 200,
-      "visibleWidth": 159,
-      "padLeft": 86,
-      "padRight": 85
-    },
-    "MetaCurrency": {
-      "texture": "Items\\Resources\\Common\\MetaCurrency",
-      "visibleHeight": 170,
-      "visibleWidth": 176,
-      "padLeft": 68,
-      "padRight": 86
-    },
-    "StackUpgrade": {
-      "texture": "Items\\Loot\\StackUpgrade",
-      "visibleHeight": 130,
-      "visibleWidth": 118,
-      "padLeft": 13,
-      "padRight": 21
-    },
-    "ZeusIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\ZeusIconSpin\\ZeusIconSpin0032",
-      "visibleHeight": 81,
-      "visibleWidth": 46,
-      "padLeft": 43,
-      "padRight": 39
-    }
-  },
   "occurrences": [
     {
       "id": "golden-f-start",
@@ -294,8 +257,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ApolloUpgrade",
-            "name": "Apollo",
-            "icon": "ApolloIconSpin0032"
+            "name": "Apollo"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-start\\\"]\",\"source\"]"
@@ -305,14 +267,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCurrencyDrop",
-                "name": "Bones",
-                "icon": "MetaCurrency"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" }]
           }
         }
       ],
@@ -654,12 +609,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCurrencyDrop",
-            "name": "Bones",
-            "icon": "MetaCurrency"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b1-e1\\\"]\",\"self\"]"
         },
@@ -669,13 +619,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "ZeusUpgrade",
-                "name": "Zeus",
-                "icon": "ZeusIconSpin0032"
-              }
+              { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade", "name": "Zeus" }
             ]
           }
         }
@@ -849,8 +793,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ZeusUpgrade",
-            "name": "Zeus",
-            "icon": "ZeusIconSpin0032"
+            "name": "Zeus"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Underworld\",\"F\",\"[\\\"incomingReward\\\",\\\"Underworld\\\",\\\"F\\\",\\\"golden-f-b2-e1\\\"]\",\"source\"]"
@@ -858,20 +801,10 @@
         {
           "key": "[\"reroll\",\"r1\"]",
           "verb": "reroll",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxManaDrop",
-            "name": "Max Magick",
-            "icon": "MaxManaDrop"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
           "qualifiers": {
             "place": { "kind": "door", "index": 2 },
-            "result": {
-              "kind": "reward",
-              "rewardType": "StackUpgrade",
-              "name": "Pom",
-              "icon": "StackUpgrade"
-            }
+            "result": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }
           }
         }
       ],
@@ -1086,5 +1019,5 @@
       }
     }
   ],
-  "planFingerprint": "afabfebb"
+  "planFingerprint": "89308f0c"
 }

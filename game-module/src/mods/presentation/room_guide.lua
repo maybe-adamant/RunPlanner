@@ -19,7 +19,11 @@ local SUFFIX_CHARACTER_WIDTH = 12
 guide.SUFFIX_CHARACTER_WIDTH = SUFFIX_CHARACTER_WIDTH
 -- A door shows at most this many of its rewards' icons; later ones are left out.
 local MAX_DOOR_ICONS = 3
--- The game's Icons table holds the plan's icons under these names.
+-- Blank pixels every row ends with: the game drops most of an inline icon's frame
+-- shifted past the screen edge, and the widest shift is about 46 pixels.
+local RIGHT_MARGIN = 40
+guide.RIGHT_MARGIN = RIGHT_MARGIN
+-- The game's Icons table holds the module's icons under these names.
 local ICON_PREFIX = "RP_"
 
 local safeHooks = type(import) == "function" and import("mods/host/presentation_hooks.lua")
@@ -28,6 +32,10 @@ local names = type(import) == "function" and import("mods/presentation/names.lua
     or require("mods.presentation.names")
 local guideRows = type(import) == "function" and import("mods/protocol/guide.lua")
     or require("mods.protocol.guide")
+local art = type(import) == "function" and import("mods/presentation/guide_icons/art.lua")
+    or require("mods.presentation.guide_icons.art")
+local sizes = type(import) == "function" and import("mods/presentation/guide_icons/sizes.lua")
+    or require("mods.presentation.guide_icons.sizes")
 local roomName = names.room
 
 -- The line above the rows. ASCII is safe in the HUD font; "─" (U+2500) reads
@@ -145,9 +153,45 @@ end
 -- A challenge switch row reads as how its planned fight ends, the Timeline's words.
 local SWITCH_OUTCOMES = { left = "Quit", failed = "Fail", finished = "Finish", hitless = "Succeed" }
 
+-- The art map's entry for a guide subject or a rack row's keepsake, by the identity the
+-- plan names it with: a texture, `false` where it is shown by name, nil where unlisted.
+-- A door names its art only where it shows a preview.
+function guide.art(item)
+    local icons = art.icons
+    if item.kind == nil and item.keepsakeKey ~= nil then return icons.keepsakes[item.keepsakeKey] end
+    if item.kind == "reward" then return icons.rewards[item.source or item.rewardType] end
+    if item.kind == "requiredDrop" then return icons.requiredDrops[item.dropKey] end
+    if item.kind == "shopItem" then return icons.wellItems[item.itemKey] end
+    if item.kind == "trait" then return icons.traits[item.traitKey] end
+    if item.kind == "npc" then return icons.npcs[item.npcKey] end
+    if item.kind == "object" then
+        if item.switchKind ~= nil then return icons.challengeSwitches[item.switchKind] end
+        return icons.objects[item.object]
+    end
+    if item.kind == "door" then
+        if item.preview == nil then return false end
+        return icons.doorPreviews[item.preview]
+    end
+    return nil
+end
+
+-- The texture a subject's icon draws, nil where it has none or no measured size.
+local function texture(item)
+    local value = item ~= nil and guide.art(item) or nil
+    if type(value) ~= "string" or sizes[value] == nil then return nil end
+    return value
+end
+
+-- A texture's name on the game's Icons table: its last path segment, after the prefix.
+local function iconName(path)
+    return ICON_PREFIX .. path:match("([^\\]+)$")
+end
+guide.iconName = iconName
+
 -- The characters after an icon: a reward variant's mark, or `+` for a boosted god boon.
 local function mark(item, quality)
-    if item.mark ~= nil then return item.mark end
+    local variant = item.rewardType ~= nil and art.marks[item.rewardType] or nil
+    if variant ~= nil then return variant end
     return quality == "boosted" and "+" or ""
 end
 
@@ -157,17 +201,17 @@ end
 -- padding so the visible part ends at the slot's edge. A mark follows the frame,
 -- not the visible part, so the box stays put and the slot also holds the right
 -- padding between them; a negative pad is past the drawn frame and takes no room.
-local function iconSegment(key, suffix, icons)
-    local icon = icons[key]
+local function iconSegment(path, suffix)
+    local icon = sizes[path]
     local scale = math.min(LINE_TARGET / icon.visibleHeight, ICON_MAX_WIDTH / icon.visibleWidth)
     if suffix == "" then
         return {
-            icon = ICON_PREFIX .. key, scale = scale, width = math.ceil(icon.visibleWidth * scale),
+            icon = iconName(path), scale = scale, width = math.ceil(icon.visibleWidth * scale),
             offset = math.floor(icon.padRight * scale + 0.5),
         }
     end
     return {
-        icon = ICON_PREFIX .. key, scale = scale, suffix = suffix, offset = 0,
+        icon = iconName(path), scale = scale, suffix = suffix, offset = 0,
         width = math.ceil((icon.visibleWidth + math.max(icon.padRight, 0)) * scale)
             + length(suffix) * SUFFIX_CHARACTER_WIDTH,
     }
@@ -182,35 +226,36 @@ end
 
 -- A door row: its verb and identity with each shown reward's icon, or the door's
 -- own preview icon where it shows none; a door with neither keeps its name.
-local function doorEntry(verb, subject, details, hub, drawable)
+local function doorEntry(verb, subject, details, hub)
     local icons = {}
     for _, reward in ipairs(details.rewards or {}) do
-        if drawable(reward.icon) and #icons < MAX_DOOR_ICONS then
-            icons[#icons + 1] = { key = reward.icon, mark = mark(reward) }
-        end
+        local path = texture(reward)
+        if path ~= nil and #icons < MAX_DOOR_ICONS then icons[#icons + 1] = { path = path, mark = mark(reward) } end
     end
-    if #icons == 0 and drawable(subject.icon) then icons[1] = { key = subject.icon, mark = "" } end
+    local preview = texture(subject)
+    if #icons == 0 and preview ~= nil then icons[1] = { path = preview, mark = "" } end
     if #icons == 0 then return verb, " " .. doorName(subject, hub), icons end
     local identity = doorIdentity(subject)
     return verb, identity and " " .. identity or "", icons
 end
 
 -- The row's verb word, the text after it and the icons it shows, each
--- `{ key, mark }`. A row with an icon reads as its verb alone; the icon stands
+-- `{ path, mark }`. A row with an icon reads as its verb alone; the icon stands
 -- for the subject's name.
-local function rowEntry(row, hub, icons)
+local function rowEntry(row, hub)
     local subject, details = row.subject, row.qualifiers or {}
     local verb = VERBS[row.verb]
-    local function drawable(key) return key ~= nil and icons ~= nil and icons[key] ~= nil end
-    if subject.kind == "door" then return doorEntry(verb, subject, details, hub, drawable) end
+    if subject.kind == "door" then return doorEntry(verb, subject, details, hub) end
     local keepsake = subject.object == "keepsakeRack" and details.keepsake or nil
     if keepsake ~= nil then
-        if drawable(keepsake.icon) then return "Equip", "", { { key = keepsake.icon, mark = "" } } end
+        local path = texture(keepsake)
+        if path ~= nil then return "Equip", "", { { path = path, mark = "" } } end
         return "Equip", " " .. keepsake.name, {}
     end
     if subject.object == "challengeSwitch" and details.outcome ~= nil then verb = SWITCH_OUTCOMES[details.outcome] end
-    if not drawable(subject.icon) then return verb, " " .. subject.name, {} end
-    return verb, "", { { key = subject.icon, mark = mark(subject, details.quality) } }
+    local path = texture(subject)
+    if path == nil then return verb, " " .. subject.name, {} end
+    return verb, "", { { path = path, mark = mark(subject, details.quality) } }
 end
 
 -- The row's text, fitted on its visible characters, wrapped whole in its verb group's format.
@@ -238,8 +283,8 @@ local function footerDestination(navigation)
     return " to " .. (names.localRoom(navigation.gameName) or roomName(navigation.gameName))
 end
 
--- `snapshot.rows` are the published rows the place shows, `snapshot.isDone`
--- reads whether a row's action is done and `snapshot.icons` is the plan's icon table.
+-- `snapshot.rows` are the published rows the place shows and `snapshot.isDone`
+-- reads whether a row's action is done.
 function guide.project(snapshot)
     if type(snapshot) ~= "table" or type(snapshot.isDone) ~= "function" then return nil end
     local inRoom = snapshot.kind == "room" and type(snapshot.occurrence) == "table"
@@ -250,17 +295,17 @@ function guide.project(snapshot)
         -- The door choice replaces where the room returns to.
         if row.key == guideRows.EXIT_KEY then chooses = true end
         if snapshot.isDone(row) ~= true then
-            local verb, rest, icons = rowEntry(row, hub, snapshot.icons)
+            local verb, rest, icons = rowEntry(row, hub)
             entries[#entries + 1] = { verb = verb, rest = rest, icons = icons }
         end
     end
-    -- A row's segments read left to right: its text, then its icons toward the screen edge.
+    -- A row's segments read left to right: its text, its icons toward the screen edge,
+    -- then the blank margin.
     local rows = {}
     for index, entry in ipairs(window(entries)) do
         local segments = { { text = entry.verb and rowText(entry.verb, entry.rest) or entry.rest } }
-        for _, icon in ipairs(entry.icons) do
-            segments[#segments + 1] = iconSegment(icon.key, icon.mark, snapshot.icons)
-        end
+        for _, icon in ipairs(entry.icons) do segments[#segments + 1] = iconSegment(icon.path, icon.mark) end
+        segments[#segments + 1] = { text = "", width = RIGHT_MARGIN }
         rows[index] = { segments = segments }
     end
     local destination = not chooses and footerDestination(snapshot.navigation) or nil
@@ -285,13 +330,17 @@ local function fingerprint(projection)
     return table.concat(values, "\30")
 end
 
--- Names each plan icon `Icons.RP_<key>` on the game's Icons table, so a text
--- token can draw its GUI texture; a plan's keys are stable per texture.
-function guide.registerIcons(icons)
+-- Names each art map texture `Icons.RP_<last path segment>` on the game's Icons
+-- table, so a text token can draw it.
+function guide.registerIcons()
     local game = type(rom) == "table" and rom.game or nil
     local target = type(game) == "table" and game.Icons or nil
-    if type(target) ~= "table" or type(icons) ~= "table" then return false end
-    for key, icon in pairs(icons) do target[ICON_PREFIX .. key] = icon.texture end
+    if type(target) ~= "table" then return false end
+    for _, family in pairs(art.icons) do
+        for _, path in pairs(family) do
+            if path then target[iconName(path)] = path end
+        end
+    end
     return true
 end
 
@@ -315,7 +364,9 @@ function guide.attach(module, inspect, shown)
     assert(type(inspect) == "function", "guide inspection is required")
     assert(type(shown) == "function", "guide option is required")
     local visible = { guide = false, divider = false, footer = false }
-    local lastFingerprint, registeredIcons, registeredFormats = nil, nil, false
+    local lastFingerprint, registeredFormats = nil, false
+    -- The icons are named once, before any row draws them; refresh retries until the game's table exists.
+    local registeredIcons = guide.registerIcons()
     module.overlays.createLine("room-guide-divider", {
         hudVisibility = "independent",
         region = "middleRightStack", order = module.overlays.order.module + 1,
@@ -341,13 +392,8 @@ function guide.attach(module, inspect, shown)
             local ok, value = pcall(function()
                 -- The verb formats exist before any row names them.
                 if not registeredFormats then registeredFormats = guide.registerFormats() end
-                local snapshot = inspect()
-                local icons = type(snapshot) == "table" and snapshot.icons or nil
-                -- Each new plan's icons are named before any row draws them.
-                if icons ~= nil and icons ~= registeredIcons and guide.registerIcons(icons) then
-                    registeredIcons = icons
-                end
-                return guide.project(snapshot)
+                if not registeredIcons then registeredIcons = guide.registerIcons() end
+                return guide.project(inspect())
             end)
             if ok then projection = value end
         end

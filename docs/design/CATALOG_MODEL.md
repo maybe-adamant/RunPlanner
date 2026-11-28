@@ -76,21 +76,10 @@ not derived from an internal identifier. A reward, required drop, trait,
 keepsake, NPC, room object or challenge-switch kind whose label would not fit
 the room guide's 24-character line also declares a short label, which must
 differ from its label; the NPCs and room objects a player acts on are declared
-with their in-game names. Every subject the room guide can name, and every
-keepsake a Keepsake Rack can equip, also declares its guide icon, or explicitly
-none: a texture of the always-loaded GUI package, the same game art the
-planner shows, with the height and width of its visible part and the
-transparent padding left and right of that part in the texture's frame, all
-at the size the game draws it: its original size, also where the GUI atlas
-stores it reduced. A boon, Trial or Hermes
-reward shows its god's icon, and a reward variant drawn with its base item's
-icon declares a one- or two-character mark that tells it apart. A door that
-shows no reward shows the game's door preview art (the Story mark, the
-post-boss arrows, the Clockwork countdown, the Chaos gate and the Contract
-door), declared the same way, each Ephyra Hub combat slot declares its
-room's number, and each Ephyra side door declares its place in its room as
-short ASCII words, distinct within the room. The execution
-plan keys an icon by its texture's name, so no two icons share one. One unique
+with their in-game names. The catalog declares no guide art or marks; the
+game module draws them by the identities the plan names. Each Ephyra Hub
+combat slot declares its room's number, and each Ephyra side door declares
+its place in its room as short ASCII words, distinct within the room. One unique
 Room Declaration per `gameName` may be referenced by many authored
 occurrences; the catalog does not allocate spare maps to simulate repetition.
 

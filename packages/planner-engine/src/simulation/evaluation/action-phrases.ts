@@ -25,11 +25,11 @@ import {
 } from '../../authored-project/model';
 import { TRAVEL_DEAL_REFILL_ENTRY_KEY } from '../../authored-project/shop';
 import {
-  DOOR_PREVIEW_GUIDE_ICON_KEYS,
+  DOOR_GUIDE_PREVIEWS,
   encounterNpcKey,
   type Catalog,
   type ChallengeSwitchKind,
-  type DoorPreviewGuideIconKey,
+  type DoorGuidePreview,
   type RoomObjectKey,
 } from '../../catalog-schema';
 import type { ResolvedRewardOffer } from '../../reward-kernel';
@@ -89,7 +89,7 @@ export type ActionDoor =
  * gate or Contract door itself.
  */
 export interface ActionDoorShows {
-  readonly preview?: DoorPreviewGuideIconKey;
+  readonly preview?: DoorGuidePreview;
 }
 
 /** What the verb acts on, as stable catalog or room keys. */
@@ -316,7 +316,7 @@ const ARROW_PREVIEWS = { ahead: 'arrowAhead', up: 'arrowUp', down: 'arrowDown' }
 function doorShows(
   catalog: Catalog,
   chosen: ChosenDoor,
-): { readonly rewards?: readonly ActionSubject[]; readonly preview?: DoorPreviewGuideIconKey } {
+): { readonly rewards?: readonly ActionSubject[]; readonly preview?: DoorGuidePreview } {
   const input = {
     routeKey: chosen.routeKey,
     sourceGameName: chosen.sourceGameName,
@@ -336,8 +336,8 @@ function doorShows(
   if (preview.kind === 'arrow') return { preview: ARROW_PREVIEWS[preview.direction] };
   if (preview.kind === 'countdown') {
     const key = `countdown${preview.remaining}`;
-    return (DOOR_PREVIEW_GUIDE_ICON_KEYS as readonly string[]).includes(key)
-      ? { preview: key as DoorPreviewGuideIconKey }
+    return (DOOR_GUIDE_PREVIEWS as readonly string[]).includes(key)
+      ? { preview: key as DoorGuidePreview }
       : {};
   }
   if (preview.kind !== 'rewards' && preview.kind !== 'story') return {};
@@ -864,7 +864,7 @@ function roomExitPhrase(
     physical: ChosenDoor['door'] | undefined,
     destination: CanonicalAuthoredRoom,
     clockworkGoalsRemaining?: number,
-    art?: DoorPreviewGuideIconKey,
+    art?: DoorGuidePreview,
   ): ActionPhrase => {
     const drawn =
       physical === undefined

@@ -304,11 +304,13 @@ function TestChallengeSwitch.testTheGuideRowCarriesHowThePlannedFightEnds()
         lu.assertEquals(row.verb, "use", case[1].id)
         lu.assertEquals(row.qualifiers.outcome, case[2], case[1].id)
         lu.assertEquals(switch.plannedOutcome(case[1]), case[2], case[1].id)
-        -- Without its icon the switch keeps its name after the outcome's word.
+        -- The outcome's word, then the switch's icon in place of its name, then the margin.
         local projection = guide.project({ kind = "room", occurrence = case[1], rows = { row },
             isDone = function() return false end })
-        lu.assertEquals(#projection.rows[1].segments, 1)
-        lu.assertStrMatches(guide.visible(projection.rows[1].segments[1].text), "^%a+ " .. row.subject.name .. "$")
+        local segments = projection.rows[1].segments
+        lu.assertEquals(#segments, 3)
+        lu.assertStrMatches(guide.visible(segments[1].text), "^%a+$")
+        lu.assertStrMatches(segments[2].icon, "^RP_cauldron_%a+$")
     end
 end
 

@@ -38,7 +38,6 @@ import {
 import { validateRoomLayoutClosure } from './rooms/layout-closure';
 import { validateRoomRouteOverlayReferences } from './rooms/collection-closure';
 import { normalizeRooms } from './rooms/normalize';
-import { normalizeGuideIcons, normalizeRewardTypeGuideMarks } from './guide-icons';
 import { normalizeNpcs } from './npcs';
 import {
   validateFixedAcquisitionTraitGrants,
@@ -209,14 +208,6 @@ export function createCatalog(input: RawCatalogInput): Catalog {
   validateFirstRunOfferRules(rooms, routes, traitCatalog.givers, traitGiverByAcquisitionGameName);
   validateErisHosts(rooms, routes, traitCatalog.traits, rewards);
   const npcs = normalizeNpcs(input.npcs, encounterDefinitions);
-  const guideIcons = normalizeGuideIcons(input.guideIcons, {
-    rewards,
-    requiredRewardDrops,
-    traitGivers: traitCatalog.givers,
-    npcs,
-    keepsakes,
-    challengeSwitches,
-  });
 
   return Object.freeze({
     version: input.version,
@@ -264,8 +255,6 @@ export function createCatalog(input: RawCatalogInput): Catalog {
     roomFeatureObjects: normalizeRoomFeatureObjects(input.roomFeatureObjects),
     npcs,
     roomObjects: normalizeRoomObjects(input.roomObjects),
-    guideIcons,
-    rewardTypeGuideMarks: normalizeRewardTypeGuideMarks(input.rewardTypeGuideMarks, rewards),
     resourceElementTools: normalizeResourceElementTools(input.resourceElementTools),
   });
 }

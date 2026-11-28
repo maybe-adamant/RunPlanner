@@ -236,57 +236,6 @@
       "rewardTypes": ["Boon", "StackUpgradeTriple", "TalentBigDrop", "WeaponUpgrade"]
     }
   ],
-  "guideIcons": {
-    "ApolloIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90,
-      "visibleWidth": 82,
-      "padLeft": 25,
-      "padRight": 21
-    },
-    "AresIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032",
-      "visibleHeight": 84,
-      "visibleWidth": 57,
-      "padLeft": 36,
-      "padRight": 35
-    },
-    "DreamPoints0005": {
-      "texture": "Items\\Resources\\Other\\DreamPoints\\DreamPoints0005",
-      "visibleHeight": 102,
-      "visibleWidth": 85,
-      "padLeft": 27,
-      "padRight": 25
-    },
-    "HealthItem01": {
-      "texture": "Items\\Loot\\HealthItem01",
-      "visibleHeight": 119,
-      "visibleWidth": 133,
-      "padLeft": 2,
-      "padRight": 1
-    },
-    "PostBossUp": {
-      "texture": "Items\\Loot\\PreviewOnly\\PostBossUp",
-      "visibleHeight": 365,
-      "visibleWidth": 218,
-      "padLeft": 0,
-      "padRight": 28
-    },
-    "Shop": {
-      "texture": "Items\\Loot\\PreviewOnly\\Shop",
-      "visibleHeight": 214,
-      "visibleWidth": 148,
-      "padLeft": 50,
-      "padRight": 58
-    },
-    "WeaponUpgrade_Preview": {
-      "texture": "Items\\Loot\\WeaponUpgrade_Preview",
-      "visibleHeight": 170,
-      "visibleWidth": 173,
-      "padLeft": 36,
-      "padRight": 47
-    }
-  },
   "occurrences": [
     {
       "id": "Q:start",
@@ -367,8 +316,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ApolloUpgrade",
-            "name": "Apollo",
-            "icon": "ApolloIconSpin0032"
+            "name": "Apollo"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"Q\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"Q\\\",\\\"Q:start\\\"]\",\"source\"]"
@@ -630,7 +578,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
+          "subject": { "kind": "door", "index": 1, "preview": "arrowUp" },
           "qualifiers": {}
         }
       ],
@@ -694,13 +642,7 @@
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "AresUpgrade",
-                "name": "Ares",
-                "icon": "AresIconSpin0032"
-              }
+              { "kind": "reward", "rewardType": "Boon", "source": "AresUpgrade", "name": "Ares" }
             ]
           }
         }
@@ -893,8 +835,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "AresUpgrade",
-            "name": "Ares",
-            "icon": "AresIconSpin0032"
+            "name": "Ares"
           },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"Q\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"Q\\\",\\\"dream-q-first-miniboss\\\"]\",\"source\"]"
@@ -902,7 +843,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
+          "subject": { "kind": "door", "index": 1, "preview": "arrowUp" },
           "qualifiers": {}
         }
       ],
@@ -1048,19 +989,13 @@
         {
           "key": "[\"purchaseHermesShrineOffer\",\"initial:first\"]",
           "verb": "buy",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "HealBigDrop",
-            "name": "Big Heal",
-            "icon": "HealthItem01",
-            "mark": "x2"
-          },
+          "subject": { "kind": "reward", "rewardType": "HealBigDrop", "name": "Big Heal" },
           "qualifiers": { "slot": 1 }
         },
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "PostBossUp" },
+          "subject": { "kind": "door", "index": 1, "preview": "arrowUp" },
           "qualifiers": {}
         }
       ],
@@ -1158,14 +1093,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "WeaponUpgrade",
-                "name": "Hammer",
-                "icon": "WeaponUpgrade_Preview"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" }]
           }
         }
       ],
@@ -1370,12 +1298,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "WeaponUpgrade",
-            "name": "Hammer",
-            "icon": "WeaponUpgrade_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "WeaponUpgrade", "name": "Hammer" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"Q\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"Q\\\",\\\"dream-q-second-miniboss\\\"]\",\"self\"]"
         },
@@ -1383,9 +1306,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -1625,8 +1546,7 @@
           "subject": {
             "kind": "requiredDrop",
             "dropKey": "DreamPointsDrop",
-            "name": "Shiny Stars",
-            "icon": "DreamPoints0005"
+            "name": "Shiny Stars"
           },
           "qualifiers": {}
         }
@@ -1694,5 +1614,5 @@
       }
     }
   ],
-  "planFingerprint": "4b3f687e"
+  "planFingerprint": "6241f93d"
 }

@@ -1,12 +1,7 @@
 import { semanticAddressKey } from '../../authored-project/addresses';
 import { routeRoomDeclaration } from '../../authored-project/route-profile';
 import { roomActionKey } from '../../authored-project/room-actions/key';
-import {
-  STYGIAN_WELL_SHOP_PROFILE_KEY,
-  type Catalog,
-  type GuideIcon,
-  type GuideIconCatalog,
-} from '../../catalog-schema';
+import { STYGIAN_WELL_SHOP_PROFILE_KEY, type Catalog } from '../../catalog-schema';
 import {
   hubActionPhrases,
   localVisitPhrases,
@@ -24,7 +19,6 @@ import type {
 } from '../../simulation/materialization';
 import {
   EXECUTION_GUIDE_EXIT_KEY,
-  type ExecutionGuideIcons,
   type ExecutionGuideQualifiers,
   type ExecutionGuideSubject,
   type ExecutionGuideRow,
@@ -38,46 +32,7 @@ const named = (
   declaration: { readonly label: string; readonly shortLabel?: string } | undefined,
 ) => (declaration === undefined ? undefined : (declaration.shortLabel ?? declaration.label));
 
-/** The key the plan's icon table holds an icon under: its texture's last path segment. */
-function guideIconKey(icon: GuideIcon): string {
-  return icon.texture.slice(icon.texture.lastIndexOf('\\') + 1);
-}
-
-/**
- * The plan's icon table: each icon its guide subjects name, once by key. The
- * catalog keeps each texture's last segment to one icon.
- */
-export function assembleExecutionGuideIcons(
-  catalog: Catalog,
-  usedKeys: ReadonlySet<string>,
-): ExecutionGuideIcons {
-  const icons = new Map<string, GuideIcon>();
-  for (const family of Object.values(
-    catalog.guideIcons,
-  ) as GuideIconCatalog[keyof GuideIconCatalog][])
-    for (const icon of Object.values(family))
-      if (icon !== null && usedKeys.has(guideIconKey(icon))) icons.set(guideIconKey(icon), icon);
-  return Object.freeze(
-    Object.fromEntries(
-      [...icons.keys()].sort().map((key) => {
-        const { texture, visibleHeight, visibleWidth, padLeft, padRight } = icons.get(key)!;
-        return [key, Object.freeze({ texture, visibleHeight, visibleWidth, padLeft, padRight })];
-      }),
-    ),
-  );
-}
-
-/** The plan's key of a catalog icon, none where the catalog declares none. */
-function guideIconOf(
-  value: GuideIcon | null | undefined,
-  where: string,
-): { readonly icon?: string } {
-  if (value === undefined)
-    throw new CompilerError('executionCoverageMissing', `${where} names a subject without icon`);
-  return value === null ? {} : { icon: guideIconKey(value) };
-}
-
-/** A subject as the wire carries it: its keys and, where the catalog names it, its short name and icon. */
+/** A subject as the wire carries it: its keys and, where the catalog names it, its short name. */
 function guideSubject(
   catalog: Catalog,
   subject: ActionSubject,
@@ -88,25 +43,19 @@ function guideSubject(
       throw new CompilerError('executionCoverageMissing', `${where} names an undeclared subject`);
     return value;
   };
-  const icon = (value: GuideIcon | null | undefined) => guideIconOf(value, where);
-  const icons = catalog.guideIcons;
   switch (subject.kind) {
     case 'reward': {
-      // A boon, Trial or Hermes reward names its god, whose reward type holds the icon.
+      // A boon, Trial or Hermes reward is named by its god's reward type.
       const rewardType = subject.source ?? subject.rewardType;
-      const mark = catalog.rewardTypeGuideMarks[subject.rewardType];
       return Object.freeze({
         ...subject,
         name: name(named(catalog.rewards.rewardTypes.byKey[rewardType])),
-        ...icon(icons.rewardTypes[rewardType]),
-        ...(mark === undefined ? {} : { mark }),
       });
     }
     case 'requiredDrop':
       return Object.freeze({
         ...subject,
         name: name(named(catalog.requiredRewardDrops.byKey[subject.dropKey])),
-        ...icon(icons.requiredRewardDrops[subject.dropKey]),
       });
     case 'shopItem':
       return Object.freeze({
@@ -118,19 +67,16 @@ function guideSubject(
               .find((option) => option.key === subject.itemKey),
           ),
         ),
-        ...icon(icons.stygianWellItems[subject.itemKey]),
       });
     case 'trait':
       return Object.freeze({
         ...subject,
         name: name(named(catalog.traits.byKey[subject.traitKey])),
-        ...icon(icons.sellableTraits[subject.traitKey]),
       });
     case 'npc':
       return Object.freeze({
         ...subject,
         name: name(named(catalog.npcs.byKey[subject.npcKey])),
-        ...icon(icons.npcs[subject.npcKey]),
       });
     case 'object':
       if (subject.object === 'challengeSwitch') {
@@ -140,17 +86,15 @@ function guideSubject(
           name: name(
             named(kind === undefined ? undefined : catalog.challengeSwitches.kinds.byKey[kind]),
           ),
-          ...icon(kind === undefined ? undefined : icons.challengeSwitchKinds[kind]),
         });
       }
       return Object.freeze({
         ...subject,
         name: name(named(catalog.roomObjects.byKey[subject.object])),
-        ...icon(icons.roomObjects[subject.object]),
       });
     case 'door': {
-      // A door that shows no reward shows its preview art, a Chaos gate or Contract door its own.
-      const art = subject.preview === undefined ? {} : icon(icons.doorPreviews[subject.preview]);
+      // A door that shows no reward shows its preview, a Chaos gate or Contract door itself.
+      const art = subject.preview === undefined ? {} : { preview: subject.preview };
       if ('index' in subject)
         return Object.freeze({
           kind: 'door',
@@ -203,9 +147,7 @@ function sideDoorGuideRow(
       kind: 'door',
       localSlotKey: subject.localSlotKey,
       label: slot.guideLabel,
-      ...(subject.preview === undefined
-        ? {}
-        : guideIconOf(catalog.guideIcons.doorPreviews[subject.preview], where)),
+      ...(subject.preview === undefined ? {} : { preview: subject.preview }),
     }),
     qualifiers: guideQualifiers(catalog, phrase.qualifiers, where),
   });
@@ -253,7 +195,6 @@ function guideQualifiers(
           keepsake: Object.freeze({
             keepsakeKey,
             name: name(catalog.keepsakes.byKey[keepsakeKey], keepsakeKey),
-            ...guideIconOf(catalog.guideIcons.keepsakes[keepsakeKey], where),
           }),
         }),
     ...(result === undefined ? {} : { result: guideSubject(catalog, result, where) }),
@@ -288,7 +229,10 @@ function guideRow(
 
 /** Whether a door choice shows a reward or preview art; the game draws nothing on any other. */
 function doorShows(row: ExecutionGuideRow): boolean {
-  return row.subject.icon !== undefined || (row.qualifiers.rewards?.length ?? 0) > 0;
+  return (
+    (row.subject.kind === 'door' && row.subject.preview !== undefined) ||
+    (row.qualifiers.rewards?.length ?? 0) > 0
+  );
 }
 
 /**

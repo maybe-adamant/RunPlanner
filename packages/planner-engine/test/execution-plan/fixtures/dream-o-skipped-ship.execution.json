@@ -236,71 +236,6 @@
       "rewardTypes": ["Boon", "StackUpgradeTriple", "TalentBigDrop", "WeaponUpgrade"]
     }
   ],
-  "guideIcons": {
-    "ApolloIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90,
-      "visibleWidth": 82,
-      "padLeft": 25,
-      "padRight": 21
-    },
-    "AresIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\AresIconSpin\\AresIconSpin0032",
-      "visibleHeight": 84,
-      "visibleWidth": 57,
-      "padLeft": 36,
-      "padRight": 35
-    },
-    "DreamPoints0005": {
-      "texture": "Items\\Resources\\Other\\DreamPoints\\DreamPoints0005",
-      "visibleHeight": 102,
-      "visibleWidth": 85,
-      "padLeft": 27,
-      "padRight": 25
-    },
-    "GemPoints": {
-      "texture": "Items\\Resources\\Other\\GemPoints",
-      "visibleHeight": 176,
-      "visibleWidth": 172,
-      "padLeft": 35,
-      "padRight": 49
-    },
-    "MaxHealthDrop_Preview": {
-      "texture": "Items\\Loot\\MaxHealthDrop_Preview",
-      "visibleHeight": 178,
-      "visibleWidth": 175,
-      "padLeft": 42,
-      "padRight": 39
-    },
-    "MetaCurrency": {
-      "texture": "Items\\Resources\\Common\\MetaCurrency",
-      "visibleHeight": 170,
-      "visibleWidth": 176,
-      "padLeft": 68,
-      "padRight": 86
-    },
-    "PostBossAhead": {
-      "texture": "Items\\Loot\\PreviewOnly\\PostBossAhead",
-      "visibleHeight": 183,
-      "visibleWidth": 301,
-      "padLeft": 74,
-      "padRight": 98
-    },
-    "Shop": {
-      "texture": "Items\\Loot\\PreviewOnly\\Shop",
-      "visibleHeight": 214,
-      "visibleWidth": 148,
-      "padLeft": 50,
-      "padRight": 58
-    },
-    "ZagContract": {
-      "texture": "GUI\\Icons\\ZagContract",
-      "visibleHeight": 372,
-      "visibleWidth": 273,
-      "padLeft": 113,
-      "padRight": 114
-    }
-  },
   "occurrences": [
     {
       "id": "O:start",
@@ -381,8 +316,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ApolloUpgrade",
-            "name": "Apollo",
-            "icon": "ApolloIconSpin0032"
+            "name": "Apollo"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"O\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"O\\\",\\\"O:start\\\"]\",\"source\"]"
@@ -390,7 +324,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "PostBossAhead" },
+          "subject": { "kind": "door", "index": 1, "preview": "arrowAhead" },
           "qualifiers": {}
         }
       ],
@@ -719,31 +653,21 @@
         {
           "key": "[\"chooseRewardWheel\",\"wheel1\"]",
           "verb": "choose",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCurrencyDrop",
-            "name": "Bones",
-            "icon": "MetaCurrency"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
           "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheel\",\"Dream\",\"O\",\"dream-o-first-ship\",\"wheel1\"]"
         },
         {
           "key": "[\"interactWheelReward\",\"wheel1\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCurrencyDrop",
-            "name": "Bones",
-            "icon": "MetaCurrency"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
           "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheelOffer\",\"Dream\",\"O\",\"dream-o-first-ship\",\"wheel1\",\"offer1\"]"
         },
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "PostBossAhead" },
+          "subject": { "kind": "door", "index": 1, "preview": "arrowAhead" },
           "qualifiers": {}
         }
       ],
@@ -906,24 +830,14 @@
         {
           "key": "[\"chooseRewardWheel\",\"wheel1\"]",
           "verb": "choose",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxHealthDrop",
-            "name": "Max Health",
-            "icon": "MaxHealthDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
           "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheel\",\"Dream\",\"O\",\"dream-o-second-ship\",\"wheel1\"]"
         },
         {
           "key": "[\"interactWheelReward\",\"wheel1\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxHealthDrop",
-            "name": "Max Health",
-            "icon": "MaxHealthDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
           "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheelOffer\",\"Dream\",\"O\",\"dream-o-second-ship\",\"wheel1\",\"offer1\"]"
         },
@@ -933,13 +847,7 @@
           "subject": { "kind": "door", "index": 1, "miniboss": true },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "Boon",
-                "source": "AresUpgrade",
-                "name": "Ares",
-                "icon": "AresIconSpin0032"
-              }
+              { "kind": "reward", "rewardType": "Boon", "source": "AresUpgrade", "name": "Ares" }
             ]
           }
         }
@@ -1110,8 +1018,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "AresUpgrade",
-            "name": "Ares",
-            "icon": "AresIconSpin0032"
+            "name": "Ares"
           },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"Dream\",\"O\",\"[\\\"incomingReward\\\",\\\"Dream\\\",\\\"O\\\",\\\"dream-o-miniboss\\\"]\",\"source\"]"
@@ -1120,9 +1027,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -1256,7 +1161,11 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "additional": "zagreusContract", "icon": "ZagContract" },
+          "subject": {
+            "kind": "door",
+            "additional": "zagreusContract",
+            "preview": "zagreusContract"
+          },
           "qualifiers": {}
         }
       ],
@@ -1347,12 +1256,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "requiredDrop",
-            "dropKey": "GemPointsBigDrop",
-            "name": "Gemstones",
-            "icon": "GemPoints"
-          },
+          "subject": { "kind": "requiredDrop", "dropKey": "GemPointsBigDrop", "name": "Gemstones" },
           "qualifiers": {}
         }
       ],
@@ -1495,24 +1399,14 @@
         {
           "key": "[\"chooseRewardWheel\",\"wheel1\"]",
           "verb": "choose",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCurrencyDrop",
-            "name": "Bones",
-            "icon": "MetaCurrency"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
           "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheel\",\"Dream\",\"O\",\"dream-o-return-ship\",\"wheel1\"]"
         },
         {
           "key": "[\"interactWheelReward\",\"wheel1\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MetaCurrencyDrop",
-            "name": "Bones",
-            "icon": "MetaCurrency"
-          },
+          "subject": { "kind": "reward", "rewardType": "MetaCurrencyDrop", "name": "Bones" },
           "qualifiers": { "place": { "kind": "wheel", "wheelKey": "wheel1" } },
           "transactionOwner": "[\"rewardWheelOffer\",\"Dream\",\"O\",\"dream-o-return-ship\",\"wheel1\",\"offer1\"]"
         },
@@ -1520,9 +1414,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -1710,8 +1602,7 @@
           "subject": {
             "kind": "requiredDrop",
             "dropKey": "DreamPointsDrop",
-            "name": "Shiny Stars",
-            "icon": "DreamPoints0005"
+            "name": "Shiny Stars"
           },
           "qualifiers": {}
         }
@@ -1744,5 +1635,5 @@
       }
     }
   ],
-  "planFingerprint": "c425a960"
+  "planFingerprint": "30741e94"
 }

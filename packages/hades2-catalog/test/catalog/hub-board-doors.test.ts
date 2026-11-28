@@ -80,4 +80,17 @@ describe('Hub board door declarations', () => {
     (n.progression.slots[0] as { roomGameName: string }).roomGameName = 'N_Sub01';
     expect(() => createCatalog(input)).toThrow(/N_Sub01 declares no Hub-target lifecycle/);
   });
+  it('numbers each Ephyra combat slot by its room and no other slot', () => {
+    const progression = catalog.biomeLayouts.byKey.N!.progression;
+    if (progression.kind !== 'hub') throw new Error('N has no Hub');
+    const numbered = progression.slots.flatMap((slot) =>
+      slot.roomNumber === undefined ? [] : [[slot.roomGameName, slot.roomNumber]],
+    );
+    expect(numbered).toHaveLength(23);
+    expect(numbered).toContainEqual(['N_Combat07', 7]);
+    expect(numbered).toContainEqual(['N_Combat23', 23]);
+    expect(
+      progression.slots.filter((slot) => slot.roomNumber === undefined).map((slot) => slot.slotKey),
+    ).toEqual(['miniBoss01', 'miniBoss02', 'story']);
+  });
 });

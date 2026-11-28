@@ -16,8 +16,6 @@ local conformance = type(import) == "function" and import("mods/protocol/conform
     or require("mods.protocol.conformance")
 local startState = type(import) == "function" and import("mods/protocol/start_state.lua")
     or require("mods.protocol.start_state")
-local guide = type(import) == "function" and import("mods/protocol/guide.lua")
-    or require("mods.protocol.guide")
 
 local protocol = {
     FORMAT = "run-planner-execution",
@@ -139,7 +137,6 @@ local function fingerprintBody(plan, decodedOccurrences)
         rewardStoreComparison = plan.rewardStoreComparison,
         olympusAetos = plan.olympusAetos,
         startState = plan.startState,
-        guideIcons = plan.guideIcons,
         occurrences = decodedOccurrences,
     }
 end
@@ -183,7 +180,7 @@ function protocol.decode(value)
         {
             "format", "catalogVersion", "schemaVersion", "schemaRevision", "projectId", "planFingerprint",
             "routeKey", "startingLoadout", "startingKeepsake", "extent", "selectedOccurrenceIds", "resources",
-            "rewardStoreComparison", "guideIcons", "occurrences",
+            "rewardStoreComparison", "occurrences",
         },
         { "displayName", "olympusAetos", "runModifiers", "startState" },
         "execution plan"
@@ -244,10 +241,6 @@ function protocol.decode(value)
         "execution plan.occurrences"
     )
     if not decoded then return nil, idsOrError end
-    local icons, iconsError = guide.icons(plan.guideIcons, "execution plan.guideIcons")
-    if not icons then return nil, iconsError end
-    local iconsNamed, iconsNamedError = guide.checkIcons(icons, decoded, "execution plan.guideIcons")
-    if not iconsNamed then return nil, iconsNamedError end
     for _, occurrence in ipairs(decoded) do
         local included = false
         for _, biomeKey in ipairs(plan.extent.biomeKeys) do

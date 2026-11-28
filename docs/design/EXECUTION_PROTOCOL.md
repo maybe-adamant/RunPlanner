@@ -228,25 +228,17 @@ continuation; a Hub door also carries its combat room's number, an Ephyra side
 door its place in the room as the catalog labels it, such as `Top Left`, and a
 room or Hub door leading to a miniboss room, in any biome, marks it instead). A
 subject the catalog names also carries the catalog's short name, else its
-label, and the key of its catalog icon where the catalog declares one; a
-subject the catalog shows without an icon, such as the fountain, names none.
-The engine resolves each subject to its icon: a boon,
-Trial or Hermes reward shows its god's, and a door choice's `rewards` and an
-action's `result` are subjects like any other. A Keepsake Rack row's keepsake
-qualifier carries its keepsake's icon key the same way, and a reward variant
-drawn with its base item's icon (a Big, Triple or smaller item) carries the
-catalog's short `mark`. A chosen door that shows no reward carries the icon
-of the preview art it shows instead (the Story mark, a post-boss arrow, the
-default arrow its room draws over every door's rewards, the Clockwork
-countdown), a Chaos gate or Contract door its own art, and a hidden or
-stand-in door, an Enshrouded door with nothing drawn, or an Ephyra side door
-none. The plan carries one icon table, `guideIcons`,
-holding each icon its room and Hub guides name exactly once, by that key: the
-icon's texture in the always-loaded GUI package, the height and width of its
-visible part, and the frame pixels left and right of that part (`padLeft`,
-`padRight`), so its frame is the sum of the three, all in the pixels the
-game draws it at; padding is below zero
-where the visible part is declared wider than the art. The module keeps no icon or name table of its own. The
+label. A subject carries its in-game identity and no art: a boon, Trial or
+Hermes reward names its god's reward type as `source`, and a door choice's
+`rewards` and an action's `result` are subjects like any other. A chosen door
+that shows no reward names what it shows instead as its `preview`: `story`,
+a post-boss arrow (`arrowAhead`, `arrowUp`, `arrowDown`, also the default
+arrow its room draws over every door's rewards), the Clockwork countdown by
+goals left (`countdown0` to `countdown6`), and `chaosGate` or
+`zagreusContract` for a Chaos gate or Contract door; a hidden or stand-in
+door, an Enshrouded door with nothing drawn, or an Ephyra side door names
+none. The plan carries no art: the module keeps its own
+[icon catalog](#room-guide-art), keyed by these identities. The
 qualifiers carry every other detail the planner
 knows: the inventory slot, a Well or Pool roll, a switch's outcome, a made
 pickup's origin, its place in the room (a cage, an optional reward, a wheel or
@@ -297,7 +289,9 @@ rows whenever a row or footer shows, and each row reads as its verb followed by 
 stands for the name, so a subject keeps its short name only when it has no
 icon (`Use Fountain`). A reward variant's mark follows its icon, and a boosted
 boon's icon reads `+`. An icon fits a box: its visible part is scaled
-uniformly to the line height, or smaller so wide art fits the box's width. A
+uniformly to the line height, or smaller so wide art fits the box's width.
+Every row ends with a blank right margin, so no shifted icon frame crosses
+the screen edge, where the game drops most of it. A
 door choice reads `Go`, then the door's identity, then the icon of each
 reward its preview shows, in order; a door that shows no reward reads with its
 preview art's icon instead. The identity is an Ephyra Hub combat door's room
@@ -340,6 +334,24 @@ keeps every name the guide can show within it, and the module words room names
 without separators or zero padding. A name that still exceeds the budget is cut
 with `…` only as a safety net; the module suite fails if any fixture needs it.
 More than six visible rows show five and a final `+N more` row.
+
+#### Room guide art
+
+The module owns the guide's art; the plan names identities only. Its art map
+says which texture of the always-loaded GUI package draws each identity, by
+family: a reward type (a boon, Trial or Hermes reward by its god's reward
+type; a Big or Triple variant by its base item's art), a required drop, a
+Stygian Well item, a trait, an NPC (the keepsake portraits), a keepsake, a
+room object or challenge switch kind (the Cauldron icons), and a door's
+preview. An identity listed without art, such as the fountain or the Trial
+carrier, is shown by its name, as is one the map does not list. The map also
+gives the mark after a variant that shares its base item's art: `x2` Big, `x3`
+Triple, `+` Gleaming Stars, `-` Faint Stars and every Small, Tiny or Minor
+variant; the plan's `boosted` quality reads `+` too. A generated size table
+gives each texture's visible box and the frame padding beside it, in the
+pixels the game draws, measured from the GUI package's art at a solid-art
+alpha threshold. The module names each texture on the game's `Icons` table
+when the guide attaches. Calibrating art is a module-only change.
 
 Planned-choice markers on a Well, Hermes Shrine or Purging Pool screen mark
 only its next planned purchase, rush or sale in authored order, since a room's

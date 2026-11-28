@@ -563,141 +563,6 @@
       "rewardTypes": ["Boon", "StackUpgradeTriple", "TalentBigDrop", "WeaponUpgrade"]
     }
   ],
-  "guideIcons": {
-    "ApolloIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\ApolloIconSpin\\ApolloIconSpin0032",
-      "visibleHeight": 90,
-      "visibleWidth": 82,
-      "padLeft": 25,
-      "padRight": 21
-    },
-    "ClockworkCountdown0": {
-      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown0",
-      "visibleHeight": 184,
-      "visibleWidth": 127,
-      "padLeft": 98,
-      "padRight": 105
-    },
-    "ClockworkCountdown1": {
-      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown1",
-      "visibleHeight": 169,
-      "visibleWidth": 55,
-      "padLeft": 138,
-      "padRight": 137
-    },
-    "ClockworkCountdown2": {
-      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown2",
-      "visibleHeight": 192,
-      "visibleWidth": 103,
-      "padLeft": 113,
-      "padRight": 114
-    },
-    "ClockworkCountdown3": {
-      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown3",
-      "visibleHeight": 197,
-      "visibleWidth": 134,
-      "padLeft": 98,
-      "padRight": 98
-    },
-    "ClockworkCountdown4": {
-      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown4",
-      "visibleHeight": 198,
-      "visibleWidth": 148,
-      "padLeft": 91,
-      "padRight": 91
-    },
-    "ClockworkCountdown5": {
-      "texture": "Items\\Loot\\PreviewOnly\\ClockworkCountdown5",
-      "visibleHeight": 178,
-      "visibleWidth": 91,
-      "padLeft": 114,
-      "padRight": 125
-    },
-    "Eris": {
-      "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Eris",
-      "visibleHeight": 115,
-      "visibleWidth": 115,
-      "padLeft": -8,
-      "padRight": -7
-    },
-    "MaxHealthDrop_Preview": {
-      "texture": "Items\\Loot\\MaxHealthDrop_Preview",
-      "visibleHeight": 178,
-      "visibleWidth": 175,
-      "padLeft": 42,
-      "padRight": 39
-    },
-    "MaxManaDrop": {
-      "texture": "Items\\Loot\\MaxManaDrop",
-      "visibleHeight": 200,
-      "visibleWidth": 159,
-      "padLeft": 86,
-      "padRight": 85
-    },
-    "MetaCardPointsCommon": {
-      "texture": "Items\\Resources\\Common\\MetaCardPointsCommon",
-      "visibleHeight": 162,
-      "visibleWidth": 161,
-      "padLeft": 87,
-      "padRight": 82
-    },
-    "MixerFBoss": {
-      "texture": "Items\\Resources\\Boss\\MixerFBoss",
-      "visibleHeight": 193,
-      "visibleWidth": 146,
-      "padLeft": 59,
-      "padRight": 68
-    },
-    "MixerGBoss": {
-      "texture": "Items\\Resources\\Boss\\MixerGBoss",
-      "visibleHeight": 218,
-      "visibleWidth": 200,
-      "padLeft": 37,
-      "padRight": 36
-    },
-    "MixerHBoss": {
-      "texture": "Items\\Resources\\Boss\\MixerHBoss",
-      "visibleHeight": 204,
-      "visibleWidth": 174,
-      "padLeft": 50,
-      "padRight": 49
-    },
-    "MixerIBoss": {
-      "texture": "Items\\Resources\\Boss\\MixerIBoss",
-      "visibleHeight": 198,
-      "visibleWidth": 171,
-      "padLeft": 52,
-      "padRight": 50
-    },
-    "MoneyDrop_Preview": {
-      "texture": "Items\\Loot\\MoneyDrop_Preview",
-      "visibleHeight": 200,
-      "visibleWidth": 159,
-      "padLeft": 122,
-      "padRight": 119
-    },
-    "PoseidonIconSpin0032": {
-      "texture": "Items\\Loot\\Boon\\PoseidonIconSpin\\PoseidonIconSpin0032",
-      "visibleHeight": 77,
-      "visibleWidth": 49,
-      "padLeft": 40,
-      "padRight": 39
-    },
-    "Shop": {
-      "texture": "Items\\Loot\\PreviewOnly\\Shop",
-      "visibleHeight": 214,
-      "visibleWidth": 148,
-      "padLeft": 50,
-      "padRight": 58
-    },
-    "StackUpgrade": {
-      "texture": "Items\\Loot\\StackUpgrade",
-      "visibleHeight": 130,
-      "visibleWidth": 118,
-      "padLeft": 13,
-      "padRight": 21
-    }
-  },
   "occurrences": [
     {
       "id": "F:start",
@@ -728,8 +593,7 @@
                 "kind": "reward",
                 "rewardType": "Boon",
                 "source": "ApolloUpgrade",
-                "name": "Apollo",
-                "icon": "ApolloIconSpin0032"
+                "name": "Apollo"
               }
             ]
           }
@@ -1000,8 +864,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ApolloUpgrade",
-            "name": "Apollo",
-            "icon": "ApolloIconSpin0032"
+            "name": "Apollo"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-0-0\\\"]\",\"source\"]"
@@ -1012,12 +875,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCardPointsCommonDrop",
-                "name": "Ashes",
-                "icon": "MetaCardPointsCommon"
-              }
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
             ]
           }
         }
@@ -1202,8 +1060,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes",
-            "icon": "MetaCardPointsCommon"
+            "name": "Ashes"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-1-0\\\"]\",\"self\"]"
@@ -1213,14 +1070,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "RoomMoneyDrop",
-                "name": "Gold",
-                "icon": "MoneyDrop_Preview"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" }]
           }
         }
       ],
@@ -1398,12 +1248,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "RoomMoneyDrop",
-            "name": "Gold",
-            "icon": "MoneyDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-2-0\\\"]\",\"self\"]"
         },
@@ -1417,8 +1262,7 @@
                 "kind": "reward",
                 "rewardType": "Boon",
                 "source": "ApolloUpgrade",
-                "name": "Apollo",
-                "icon": "ApolloIconSpin0032"
+                "name": "Apollo"
               }
             ]
           }
@@ -1633,8 +1477,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "ApolloUpgrade",
-            "name": "Apollo",
-            "icon": "ApolloIconSpin0032"
+            "name": "Apollo"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-3-0\\\"]\",\"source\"]"
@@ -1645,12 +1488,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCardPointsCommonDrop",
-                "name": "Ashes",
-                "icon": "MetaCardPointsCommon"
-              }
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
             ]
           }
         }
@@ -1849,8 +1687,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes",
-            "icon": "MetaCardPointsCommon"
+            "name": "Ashes"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-4-0\\\"]\",\"self\"]"
@@ -1859,9 +1696,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -2031,12 +1866,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCardPointsCommonDrop",
-                "name": "Ashes",
-                "icon": "MetaCardPointsCommon"
-              }
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
             ]
           }
         }
@@ -2237,8 +2067,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes",
-            "icon": "MetaCardPointsCommon"
+            "name": "Ashes"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-6-0\\\"]\",\"self\"]"
@@ -2248,14 +2077,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "RoomMoneyDrop",
-                "name": "Gold",
-                "icon": "MoneyDrop_Preview"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" }]
           }
         }
       ],
@@ -2452,12 +2274,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "RoomMoneyDrop",
-            "name": "Gold",
-            "icon": "MoneyDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-7-0\\\"]\",\"self\"]"
         },
@@ -2466,14 +2283,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "StackUpgrade",
-                "name": "Pom",
-                "icon": "StackUpgrade"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" }]
           }
         }
       ],
@@ -2679,12 +2489,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "StackUpgrade",
-            "name": "Pom",
-            "icon": "StackUpgrade"
-          },
+          "subject": { "kind": "reward", "rewardType": "StackUpgrade", "name": "Pom" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-8-0\\\"]\",\"self\"]"
         },
@@ -2693,14 +2498,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MaxManaDrop",
-                "name": "Max Magick",
-                "icon": "MaxManaDrop"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }]
           }
         }
       ],
@@ -2916,12 +2714,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxManaDrop",
-            "name": "Max Magick",
-            "icon": "MaxManaDrop"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"F\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"F\\\",\\\"fresh-9-0\\\"]\",\"self\"]"
         },
@@ -2929,9 +2722,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -3174,12 +2965,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "requiredDrop",
-            "dropKey": "MixerFBossDrop",
-            "name": "Cinder",
-            "icon": "MixerFBoss"
-          },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerFBossDrop", "name": "Cinder" },
           "qualifiers": {}
         }
       ],
@@ -3346,7 +3132,7 @@
         {
           "key": "[\"interactEris\"]",
           "verb": "talkTo",
-          "subject": { "kind": "npc", "npcKey": "Eris", "name": "Eris", "icon": "Eris" },
+          "subject": { "kind": "npc", "npcKey": "Eris", "name": "Eris" },
           "qualifiers": {}
         },
         {
@@ -3355,8 +3141,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes",
-            "icon": "MetaCardPointsCommon"
+            "name": "Ashes"
           },
           "qualifiers": { "origin": { "kind": "erisGift" } },
           "transactionOwner": "[\"acquisitionEntry\",\"FreshFile\",\"G\",\"[\\\"acquisitionSite\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"FreshFile\\\\\\\",\\\\\\\"G\\\\\\\",\\\\\\\"golden-g-intro\\\\\\\"]\\\",\\\"erisGift\\\"]\",\"gift\"]"
@@ -3367,12 +3152,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCardPointsCommonDrop",
-                "name": "Ashes",
-                "icon": "MetaCardPointsCommon"
-              }
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
             ]
           }
         }
@@ -3545,8 +3325,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes",
-            "icon": "MetaCardPointsCommon"
+            "name": "Ashes"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b1-e1\\\"]\",\"self\"]"
@@ -3557,12 +3336,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCardPointsCommonDrop",
-                "name": "Ashes",
-                "icon": "MetaCardPointsCommon"
-              }
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
             ]
           }
         }
@@ -3745,8 +3519,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes",
-            "icon": "MetaCardPointsCommon"
+            "name": "Ashes"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b2-e1\\\"]\",\"self\"]"
@@ -3757,12 +3530,7 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MetaCardPointsCommonDrop",
-                "name": "Ashes",
-                "icon": "MetaCardPointsCommon"
-              }
+              { "kind": "reward", "rewardType": "MetaCardPointsCommonDrop", "name": "Ashes" }
             ]
           }
         }
@@ -3989,8 +3757,7 @@
           "subject": {
             "kind": "reward",
             "rewardType": "MetaCardPointsCommonDrop",
-            "name": "Ashes",
-            "icon": "MetaCardPointsCommon"
+            "name": "Ashes"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b3-e1\\\"]\",\"self\"]"
@@ -4000,14 +3767,7 @@
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
-            "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MaxManaDrop",
-                "name": "Max Magick",
-                "icon": "MaxManaDrop"
-              }
-            ]
+            "rewards": [{ "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }]
           }
         }
       ],
@@ -4226,12 +3986,7 @@
         {
           "key": "[\"interactIncomingReward\",\"roomRewardPickup\",\"self\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxManaDrop",
-            "name": "Max Magick",
-            "icon": "MaxManaDrop"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b4-e1\\\"]\",\"self\"]"
         },
@@ -4239,9 +3994,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -4415,8 +4168,7 @@
                 "kind": "reward",
                 "rewardType": "Boon",
                 "source": "PoseidonUpgrade",
-                "name": "Poseidon",
-                "icon": "PoseidonIconSpin0032"
+                "name": "Poseidon"
               }
             ]
           }
@@ -4617,8 +4369,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "PoseidonUpgrade",
-            "name": "Poseidon",
-            "icon": "PoseidonIconSpin0032"
+            "name": "Poseidon"
           },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b6-e1\\\"]\",\"source\"]"
@@ -4633,8 +4384,7 @@
                 "kind": "reward",
                 "rewardType": "Boon",
                 "source": "PoseidonUpgrade",
-                "name": "Poseidon",
-                "icon": "PoseidonIconSpin0032"
+                "name": "Poseidon"
               }
             ]
           }
@@ -4901,8 +4651,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "PoseidonUpgrade",
-            "name": "Poseidon",
-            "icon": "PoseidonIconSpin0032"
+            "name": "Poseidon"
           },
           "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"G\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"G\\\",\\\"golden-g-b7-e1\\\"]\",\"source\"]"
@@ -4911,9 +4660,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -5180,12 +4927,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "requiredDrop",
-            "dropKey": "MixerGBossDrop",
-            "name": "Pearl",
-            "icon": "MixerGBoss"
-          },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerGBossDrop", "name": "Pearl" },
           "qualifiers": {}
         }
       ],
@@ -5322,18 +5064,8 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "MaxHealthDrop",
-                "name": "Max Health",
-                "icon": "MaxHealthDrop_Preview"
-              },
-              {
-                "kind": "reward",
-                "rewardType": "MaxManaDrop",
-                "name": "Max Magick",
-                "icon": "MaxManaDrop"
-              }
+              { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
+              { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" }
             ]
           }
         }
@@ -5564,46 +5296,26 @@
         {
           "key": "[\"completeFieldsCage\",\"Cage02\"]",
           "verb": "unlock",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxManaDrop",
-            "name": "Max Magick",
-            "icon": "MaxManaDrop"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
           "qualifiers": { "place": { "kind": "cage", "index": 2 } }
         },
         {
           "key": "[\"interactLocalReward\",\"cages\",\"cage2\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxManaDrop",
-            "name": "Max Magick",
-            "icon": "MaxManaDrop"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxManaDrop", "name": "Max Magick" },
           "qualifiers": { "place": { "kind": "cage", "index": 2 } },
           "transactionOwner": "[\"localReward\",\"FreshFile\",\"H\",\"golden-h-combat02\",\"cages\",\"cage2\"]"
         },
         {
           "key": "[\"completeFieldsCage\",\"Cage01\"]",
           "verb": "unlock",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxHealthDrop",
-            "name": "Max Health",
-            "icon": "MaxHealthDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
           "qualifiers": { "place": { "kind": "cage", "index": 1 } }
         },
         {
           "key": "[\"interactLocalReward\",\"cages\",\"cage1\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "MaxHealthDrop",
-            "name": "Max Health",
-            "icon": "MaxHealthDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "MaxHealthDrop", "name": "Max Health" },
           "qualifiers": { "place": { "kind": "cage", "index": 1 } },
           "transactionOwner": "[\"localReward\",\"FreshFile\",\"H\",\"golden-h-combat02\",\"cages\",\"cage1\"]"
         },
@@ -5613,18 +5325,12 @@
           "subject": { "kind": "door", "index": 1 },
           "qualifiers": {
             "rewards": [
-              {
-                "kind": "reward",
-                "rewardType": "RoomMoneyDrop",
-                "name": "Gold",
-                "icon": "MoneyDrop_Preview"
-              },
+              { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
               {
                 "kind": "reward",
                 "rewardType": "Boon",
                 "source": "PoseidonUpgrade",
-                "name": "Poseidon",
-                "icon": "PoseidonIconSpin0032"
+                "name": "Poseidon"
               }
             ]
           }
@@ -5898,8 +5604,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "PoseidonUpgrade",
-            "name": "Poseidon",
-            "icon": "PoseidonIconSpin0032"
+            "name": "Poseidon"
           },
           "qualifiers": { "place": { "kind": "cage", "index": 2 } }
         },
@@ -5910,8 +5615,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "PoseidonUpgrade",
-            "name": "Poseidon",
-            "icon": "PoseidonIconSpin0032"
+            "name": "Poseidon"
           },
           "qualifiers": { "place": { "kind": "cage", "index": 2 } },
           "transactionOwner": "[\"localReward\",\"FreshFile\",\"H\",\"golden-h-combat09\",\"cages\",\"cage2\"]"
@@ -5919,23 +5623,13 @@
         {
           "key": "[\"completeFieldsCage\",\"Cage01\"]",
           "verb": "unlock",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "RoomMoneyDrop",
-            "name": "Gold",
-            "icon": "MoneyDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
           "qualifiers": { "place": { "kind": "cage", "index": 1 } }
         },
         {
           "key": "[\"interactLocalReward\",\"cages\",\"cage1\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "reward",
-            "rewardType": "RoomMoneyDrop",
-            "name": "Gold",
-            "icon": "MoneyDrop_Preview"
-          },
+          "subject": { "kind": "reward", "rewardType": "RoomMoneyDrop", "name": "Gold" },
           "qualifiers": { "place": { "kind": "cage", "index": 1 } },
           "transactionOwner": "[\"localReward\",\"FreshFile\",\"H\",\"golden-h-combat09\",\"cages\",\"cage1\"]"
         },
@@ -5943,9 +5637,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 2 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -6168,8 +5860,7 @@
                 "kind": "reward",
                 "rewardType": "Boon",
                 "source": "PoseidonUpgrade",
-                "name": "Poseidon",
-                "icon": "PoseidonIconSpin0032"
+                "name": "Poseidon"
               }
             ]
           }
@@ -6364,8 +6055,7 @@
             "kind": "reward",
             "rewardType": "Boon",
             "source": "PoseidonUpgrade",
-            "name": "Poseidon",
-            "icon": "PoseidonIconSpin0032"
+            "name": "Poseidon"
           },
           "qualifiers": { "quality": "boosted" },
           "transactionOwner": "[\"acquisitionRole\",\"FreshFile\",\"H\",\"[\\\"incomingReward\\\",\\\"FreshFile\\\",\\\"H\\\",\\\"golden-h-combat05\\\"]\",\"source\"]"
@@ -6374,9 +6064,7 @@
           "key": "[\"chooseExit\"]",
           "verb": "go",
           "subject": { "kind": "door", "index": 1 },
-          "qualifiers": {
-            "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop", "icon": "Shop" }]
-          }
+          "qualifiers": { "rewards": [{ "kind": "reward", "rewardType": "Shop", "name": "Shop" }] }
         }
       ],
       "doors": {
@@ -6571,12 +6259,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "requiredDrop",
-            "dropKey": "MixerHBossDrop",
-            "name": "Tears",
-            "icon": "MixerHBoss"
-          },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerHBossDrop", "name": "Tears" },
           "qualifiers": {}
         }
       ],
@@ -6714,7 +6397,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown5" },
+          "subject": { "kind": "door", "index": 1, "preview": "countdown5" },
           "qualifiers": {}
         }
       ],
@@ -6788,7 +6471,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown4" },
+          "subject": { "kind": "door", "index": 1, "preview": "countdown4" },
           "qualifiers": {}
         }
       ],
@@ -6948,7 +6631,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown3" },
+          "subject": { "kind": "door", "index": 1, "preview": "countdown3" },
           "qualifiers": {}
         }
       ],
@@ -7126,7 +6809,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown2" },
+          "subject": { "kind": "door", "index": 1, "preview": "countdown2" },
           "qualifiers": {}
         }
       ],
@@ -7246,7 +6929,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown1" },
+          "subject": { "kind": "door", "index": 1, "preview": "countdown1" },
           "qualifiers": {}
         }
       ],
@@ -7344,7 +7027,7 @@
         {
           "key": "[\"chooseExit\"]",
           "verb": "go",
-          "subject": { "kind": "door", "index": 1, "icon": "ClockworkCountdown0" },
+          "subject": { "kind": "door", "index": 1, "preview": "countdown0" },
           "qualifiers": {}
         }
       ],
@@ -7569,12 +7252,7 @@
         {
           "key": "[\"collectRequiredReward\"]",
           "verb": "collect",
-          "subject": {
-            "kind": "requiredDrop",
-            "dropKey": "MixerIBossDrop",
-            "name": "Zodiac Sand",
-            "icon": "MixerIBoss"
-          },
+          "subject": { "kind": "requiredDrop", "dropKey": "MixerIBossDrop", "name": "Zodiac Sand" },
           "qualifiers": {}
         }
       ],
@@ -7606,5 +7284,5 @@
       }
     }
   ],
-  "planFingerprint": "70d2ce35"
+  "planFingerprint": "fe21c031"
 }
