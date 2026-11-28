@@ -286,8 +286,7 @@ purchase; a rush removes the option).
 The wire publishes every qualifier and the module alone decides what its short
 line renders, so the guide's wording changes without touching the wire. The
 module presents the guide as read-only guidance; unavailable or desynchronized
-room state hides it. There is no title line: a short divider sits above the
-rows whenever a row or footer shows, and each row reads as its verb followed by the icon of what it acts on; the icon
+room state hides it. There is no title or divider line, and each row reads as its verb followed by the icon of what it acts on; the icon
 stands for the name, so a subject shows a name only when it has no icon
 (`Use Fountain`). The module takes that name from the game's own display name
 for the subject's identity (an NPC's under `NPC_<key>_01`, a room object's
@@ -295,7 +294,7 @@ under its game Id), and shows the identity key itself when the game has none. A 
 boon's icon reads `+`. An icon fits a box: its visible part is scaled
 uniformly to the line height, or smaller so wide art fits the box's width.
 Every row ends with a blank right margin, so no shifted icon frame crosses
-the screen edge, where the game drops most of it; the divider and footer end
+the screen edge, where the game drops most of it; the footer ends
 in the same margin, sharing the rows' right edge. A
 door choice reads `Go`, then the door's identity, then the icon of each
 reward its preview shows, in order; a door that shows no reward reads with its

@@ -42,11 +42,6 @@ local sizes = type(import) == "function" and import("mods/presentation/guide_ico
     or require("mods.presentation.guide_icons.sizes")
 local roomName = names.room
 
--- The line above the rows. ASCII is safe in the HUD font; "─" (U+2500) reads
--- better if the font draws it.
-local DIVIDER = "-"
-local DIVIDER_LENGTH = 12
-guide.DIVIDER = string.rep(DIVIDER, DIVIDER_LENGTH)
 
 -- A text's visible characters: its inline format tags `{#Format}` draw nothing.
 local function visibleText(text)
@@ -361,13 +356,12 @@ function guide.project(snapshot)
     local destination = not chooses and footerDestination(snapshot.navigation) or nil
     local footer = destination and rowText(VERBS.go, destination) or nil
     return {
-        divider = (#rows > 0 or footer ~= nil) and guide.DIVIDER or nil,
         rows = rows,
         footer = footer,
     }
 end
 
--- The divider or footer as a one-row list ending in the rows' margin, so it shares their
+-- The footer as a one-row list ending in the rows' margin, so it shares their
 -- right edge; none when the projection has no such line.
 local function lineRows(text)
     if text == nil then return {} end
@@ -377,7 +371,7 @@ guide.lineRows = lineRows
 
 local function fingerprint(projection)
     if projection == nil then return "hidden" end
-    local values = { projection.divider or "", projection.footer or "" }
+    local values = { projection.footer or "" }
     for _, row in ipairs(projection.rows or {}) do
         for _, segment in ipairs(row.segments) do
             values[#values + 1] = table.concat({ segment.text or "", segment.icon or "", tostring(segment.scale),
@@ -424,26 +418,20 @@ function guide.attach(module, inspect, shown)
     assert(type(module) == "table" and type(module.overlays) == "table", "guide overlay module is required")
     assert(type(inspect) == "function", "guide inspection is required")
     assert(type(shown) == "function", "guide option is required")
-    local visible = { guide = false, divider = false, footer = false }
+    local visible = { guide = false, footer = false }
     local lastFingerprint, registeredFormats = nil, false
     -- The icons are named before any row draws them, and again on each new Icons table.
     local registeredIcons = guide.registerIcons(nil)
-    -- The divider and footer are one-row lists, so their text ends at the rows' margin.
-    module.overlays.createRows("room-guide-divider", {
-        hudVisibility = "independent",
-        region = "middleRightStack", order = module.overlays.order.module + 1,
-        maxRows = 1,
-        visible = function() return visible.divider end,
-    })
     module.overlays.createRows("room-guide-rows", {
         hudVisibility = "independent",
-        region = "middleRightStack", order = module.overlays.order.module + 2,
+        region = "middleRightStack", order = module.overlays.order.module + 1,
         maxRows = MAX_ROWS,
         visible = function() return visible.guide end,
     })
+    -- The footer is a one-row list, so its text ends at the rows' margin.
     module.overlays.createRows("room-guide-footer", {
         hudVisibility = "independent",
-        region = "middleRightStack", order = module.overlays.order.module + MAX_ROWS + 2,
+        region = "middleRightStack", order = module.overlays.order.module + MAX_ROWS + 1,
         maxRows = 1,
         visible = function() return visible.footer end,
     })
@@ -463,9 +451,7 @@ function guide.attach(module, inspect, shown)
         if value == lastFingerprint then return end
         lastFingerprint = value
         visible.guide = projection ~= nil
-        visible.divider = projection ~= nil and projection.divider ~= nil
         visible.footer = projection ~= nil and projection.footer ~= nil
-        overlay.setRows("room-guide-divider", lineRows(projection and projection.divider))
         overlay.setRows("room-guide-rows", projection and projection.rows or {})
         overlay.setRows("room-guide-footer", lineRows(projection and projection.footer))
         overlay.refreshOwned()

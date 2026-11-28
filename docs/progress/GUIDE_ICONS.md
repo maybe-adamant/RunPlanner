@@ -59,8 +59,8 @@ first reward's icon.
 - **Gap trims.** Art that reads smaller than its measured box gets a per-family
   trim off the gap before it (spin symbols, floor items, boss drops, Well
   items). A mark's width is estimated per character. Tuned in game.
-  The divider and footer are one-row lists ending in the same margin, so they
-  share the rows' right edge.
+  The footer is a one-row list ending in the same margin, so it shares the
+  rows' right edge.
 - **Solid-art threshold.** The size table boxes pixels above alpha 160/255, a
   script parameter. Against the earlier 64/255 it moves the problem icons by
   at most about 1 px on screen: the art is hard-edged, so the uneven
@@ -116,8 +116,9 @@ cannot say, and an outcome appears only when no row of its own carries it.
   - **Interact** (Talk to, Use, Equip, the switch outcome words, Unlock):
     MediumPurple.
   - **Reroll:** DeepSkyBlue.
-- **Header and footer:** the room title line goes, and the divider stays,
-  shorter.
+- **Header and footer:** the room title line and the divider go; ModpackLib's
+  in-run "Modded" stamp sits at the victory stamp's place, so the rows start
+  the right-hand stack.
   - **Footer, first entry:** a first entry reads like the door that leads
     there. The Hub is `Go to Hub`; a main room is its door row
     (`Go #23 [reward]`); a side room is its side-door row (`Go Top Left`).

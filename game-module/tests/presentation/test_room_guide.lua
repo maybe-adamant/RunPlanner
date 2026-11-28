@@ -169,18 +169,14 @@ function TestRoomGuide.testTheDoorChoiceRowReplacesTheFooter()
     lu.assertEquals(projection.footer, "{#RP_VerbPath}Go back{#Prev}")
 end
 
-function TestRoomGuide.testAShortDividerTopsTheRowsWithoutATitle()
+-- The rows start the guide: no title or divider line above them.
+function TestRoomGuide.testTheRowsStartTheGuide()
     local projection = guide.project(room({ row("a", "collect", reward("Pom")) }))
     lu.assertNil(projection.header)
-    lu.assertEquals(projection.divider, guide.DIVIDER)
-    lu.assertEquals(guide.length(guide.DIVIDER), 12)
+    lu.assertNil(projection.divider)
     -- A room with nothing left to do shows nothing.
     projection = guide.project(room({ row("a", "collect", reward("Pom")) }, { a = true }))
     lu.assertEquals(projection.rows, {})
-    lu.assertNil(projection.divider)
-    lu.assertEquals(guide.project({ kind = "navigation", nativeRoomName = "N_Sub02", rows = {},
-        isDone = function() return false end,
-        navigation = { kind = "return", gameName = "N_Hub" } }).divider, guide.DIVIDER)
 end
 
 function TestRoomGuide.testDoneRowsLeaveInAnyOrder()
@@ -709,15 +705,12 @@ function TestRoomGuide.testOverlayRefreshesOnlyOnProjectionChangesAndClearsOnTog
         return snapshot
     end, function() return enabled end)
     lu.assertNil(lines["room-guide-header"])
-    -- The divider and footer are one-row lists like the rows, so they share the rows' right edge.
-    for _, name in ipairs({ "room-guide-divider", "room-guide-footer" }) do
-        lu.assertEquals(tables[name].hudVisibility, "independent", name)
-        lu.assertEquals(tables[name].maxRows, 1, name)
-    end
+    lu.assertNil(tables["room-guide-divider"])
+    -- The footer is a one-row list like the rows, so it shares the rows' right edge.
+    lu.assertEquals(tables["room-guide-footer"].hudVisibility, "independent")
+    lu.assertEquals(tables["room-guide-footer"].maxRows, 1)
     lu.assertEquals(tables["room-guide-rows"].hudVisibility, "independent")
     lu.assertEquals(tables["room-guide-rows"].maxRows, guide.MAX_ROWS)
-    -- The divider sits above the rows.
-    lu.assertTrue(tables["room-guide-divider"].order < tables["room-guide-rows"].order)
     lu.assertTrue(tables["room-guide-rows"].order + guide.MAX_ROWS <= tables["room-guide-footer"].order)
     local overlay = {
         setLine = function(name, value) lines[name].value = value end,
@@ -730,14 +723,13 @@ function TestRoomGuide.testOverlayRefreshesOnlyOnProjectionChangesAndClearsOnTog
     lu.assertEquals(callbacks.seconds, 0.25)
     lu.assertEquals(refreshes, 1)
     lu.assertEquals(tables["room-guide-rows"].value, { line("Collect Pom") })
-    lu.assertEquals(tables["room-guide-divider"].value, { line(guide.DIVIDER) })
     lu.assertEquals(tables["room-guide-footer"].value, {})
-    lu.assertTrue(tables["room-guide-divider"].visible())
+    lu.assertTrue(tables["room-guide-rows"].visible())
     enabled = false
     callbacks.interval(nil, runtime, overlay)
     lu.assertEquals(refreshes, 2)
     lu.assertEquals(tables["room-guide-rows"].value, {})
-    lu.assertFalse(tables["room-guide-divider"].visible())
+    lu.assertFalse(tables["room-guide-rows"].visible())
     snapshot = nil
     enabled = true
     callbacks.interval(nil, runtime, overlay)
