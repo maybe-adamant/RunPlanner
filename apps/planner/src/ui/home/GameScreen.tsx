@@ -48,6 +48,7 @@ import type { SlotRebuildController } from '@planner/workspace/slotRebuild';
 import { CommunityEventCard } from '../shell/NoticeArea';
 import { HomeContext } from './HomeContext';
 import { HomeToast } from './HomeToast';
+import { RoomGuideLegend } from './RoomGuideLegend';
 import type { LibrarySlotIndex } from './useLibrarySlotLinks';
 import { TextGlyph } from '@planner/ui/controls/TextGlyph';
 
@@ -427,15 +428,18 @@ function SettingsCard({
       <ul aria-labelledby="game-settings-title" className="game-settings">
         {settings.rows.map((row) => (
           <li key={row.option}>
-            <label className="game-setting">
-              <input
-                aria-describedby={`game-setting-${row.option}`}
-                checked={saving?.option === row.option ? saving.enabled : row.enabled}
-                onChange={(event) => onChange(row.option, event.target.checked)}
-                type="checkbox"
-              />
-              <span className="game-setting-label">{row.label}</span>
-            </label>
+            <div className="game-setting-line">
+              <label className="game-setting">
+                <input
+                  aria-describedby={`game-setting-${row.option}`}
+                  checked={saving?.option === row.option ? saving.enabled : row.enabled}
+                  onChange={(event) => onChange(row.option, event.target.checked)}
+                  type="checkbox"
+                />
+                <span className="game-setting-label">{row.label}</span>
+              </label>
+              {row.option === 'showRoomGuide' ? <RoomGuideLegend /> : null}
+            </div>
             <p className="game-setting-description" id={`game-setting-${row.option}`}>
               {row.description}
             </p>

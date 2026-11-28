@@ -469,6 +469,61 @@ button.home-slot-name {
   gap: 8px;
 }
 
+.game-setting-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The in-game room guide's legend, in the game's verb colours. */
+.room-guide-legend section {
+  display: grid;
+  gap: 4px;
+}
+
+.room-guide-legend h4 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.room-guide-legend dl {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+}
+
+.room-guide-legend dl > div {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 8px;
+}
+
+.room-guide-legend dt {
+  font-weight: 700;
+}
+
+.room-guide-legend dd {
+  margin: 0;
+}
+
+.room-guide-legend dt[data-guide-group='path'] {
+  color: rgb(50 205 50);
+}
+
+.room-guide-legend dt[data-guide-group='take'] {
+  color: #fff;
+}
+
+.room-guide-legend dt[data-guide-group='change'] {
+  color: rgb(255 240 100);
+}
+
+.room-guide-legend dt[data-guide-group='interact'] {
+  color: rgb(65 105 225);
+}
+
 .game-setting-description {
   margin: 2px 0 0 24px;
   color: var(--muted);

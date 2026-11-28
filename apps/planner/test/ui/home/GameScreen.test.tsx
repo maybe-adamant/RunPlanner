@@ -745,6 +745,27 @@ describe('Game screen', () => {
     expect(option('Show room guide').checked).toBe(false);
   });
 
+  it('opens the room guide legend from its option', async () => {
+    const game = createFakeGameModuleHost(
+      gameModuleStatus({
+        inspection: {
+          settings: {
+            state: 'present',
+            settings: { showRoomGuide: true, highlightPlannedChoices: false, snapMode: false },
+          },
+        },
+      }),
+    );
+    const { dialog, user } = await openGame(game.host);
+    const settings = within(dialog).getByRole('region', { name: 'In-game options' });
+    await user.click(within(settings).getByRole('button', { name: 'Room guide legend' }));
+    const legend = await screen.findByRole('dialog', { name: 'Room guide' });
+    const colours = within(legend).getByRole('region', { name: 'Colours' });
+    expect(within(colours).getByText('Interact').dataset['guideGroup']).toBe('interact');
+    expect(within(legend).getByText('Ephyra room number')).toBeTruthy();
+    expect(game.host.setGameSetting).not.toHaveBeenCalled();
+  });
+
   it('offers no options until the game location can be read', async () => {
     const { dialog } = await openGame(createFakeGameModuleHost(unset()).host);
     expect(within(dialog).queryByRole('region', { name: 'In-game options' })).toBeNull();
