@@ -471,11 +471,10 @@ export function RecentRunsScreen({
       )}
 
       <div className="home-panel library-panel">
-        <div className="catalog-heading">
-          <h3 className="home-panel-title">
-            Recent runs
-            <HomeContext parts={view.context} />
-          </h3>
+        <div className="library-toolbar">
+          <h3 className="home-panel-title">Recent runs</h3>
+          <HomeContext parts={view.context} />
+          <span className="library-toolbar-spacer" />
           <div className="recent-runs-folder">
             <span className="home-muted">Save folder</span>
             <span className="recent-runs-folder-path">
