@@ -80,7 +80,9 @@ with their in-game names. Every subject the room guide can name, and every
 keepsake a Keepsake Rack can equip, also declares its guide icon, or explicitly
 none: a texture of the always-loaded GUI package, the same game art the
 planner shows, with the height and width of its visible part and the
-transparent padding left and right of that part in the texture's frame. A boon, Trial or Hermes
+transparent padding left and right of that part in the texture's frame, all
+at the size the game draws it: its original size, also where the GUI atlas
+stores it reduced. A boon, Trial or Hermes
 reward shows its god's icon, and a reward variant drawn with its base item's
 icon declares a one- or two-character mark that tells it apart. A door that
 shows no reward shows the game's door preview art (the Story mark, the

@@ -473,7 +473,7 @@ export const keepsakes: readonly RawKeepsakeDeclaration[] = [
   },
 ];
 
-/** The room guide's icon of each keepsake: its rack art; the visible box and its padding in the frame count pixels above 25% alpha. */
+/** The room guide's icon of each keepsake: its rack art; the visible box and its padding in the frame count drawn pixels above 25% alpha. */
 export const keepsakeGuideIcons = {
   ManaOverTimeRefundKeepsake: {
     texture: 'GUI\\Screens\\AwardMenu\\Keepsake_27',

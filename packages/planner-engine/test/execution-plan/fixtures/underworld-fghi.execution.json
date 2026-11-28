@@ -696,10 +696,10 @@
     },
     "Narcissus": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Narcissus",
-      "visibleHeight": 71,
-      "visibleWidth": 69,
-      "padLeft": -5,
-      "padRight": -4
+      "visibleHeight": 118,
+      "visibleWidth": 115,
+      "padLeft": -8,
+      "padRight": -7
     },
     "Shop": {
       "texture": "Items\\Loot\\PreviewOnly\\Shop",
@@ -7727,5 +7727,5 @@
       }
     }
   ],
-  "planFingerprint": "798d0e75"
+  "planFingerprint": "5d495ac2"
 }

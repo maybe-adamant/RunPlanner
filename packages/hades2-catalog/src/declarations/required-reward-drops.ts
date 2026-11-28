@@ -31,7 +31,7 @@ function drop(
   return { key, label, resourceKey, amount, amountPerClearedBiome };
 }
 
-/** The room guide's icon of each drop: its resource art; the visible box and its padding in the frame count pixels above 25% alpha. */
+/** The room guide's icon of each drop: its resource art; the visible box and its padding in the frame count drawn pixels above 25% alpha. */
 export const requiredRewardDropGuideIcons = {
   MixerFBossDrop: {
     texture: 'Items\\Resources\\Boss\\MixerFBoss',

@@ -195,7 +195,7 @@ export const challengeSwitches = {
   ],
 } as const satisfies RawChallengeSwitchInput;
 
-/** The room guide's icon of each switch kind: its Cauldron icon, badge included; the visible box and its padding in the frame count pixels above 25% alpha. */
+/** The room guide's icon of each switch kind: its Cauldron icon, badge included; the visible box and its padding in the frame count drawn pixels above 25% alpha. */
 export const challengeSwitchKindGuideIcons = {
   time: {
     texture: 'GUI\\Screens\\CriticalItemShop\\Icons\\cauldron_trove',

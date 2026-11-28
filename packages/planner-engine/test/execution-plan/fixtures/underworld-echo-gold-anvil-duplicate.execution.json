@@ -619,10 +619,10 @@
     },
     "Echo": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Echo",
-      "visibleHeight": 71,
-      "visibleWidth": 69,
-      "padLeft": -5,
-      "padRight": -4
+      "visibleHeight": 118,
+      "visibleWidth": 115,
+      "padLeft": -8,
+      "padRight": -7
     },
     "HeraIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\HeraIconSpin\\HeraIconSpin0032",
@@ -710,10 +710,10 @@
     },
     "Narcissus": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Narcissus",
-      "visibleHeight": 71,
-      "visibleWidth": 69,
-      "padLeft": -5,
-      "padRight": -4
+      "visibleHeight": 118,
+      "visibleWidth": 115,
+      "padLeft": -8,
+      "padRight": -7
     },
     "Shop": {
       "texture": "Items\\Loot\\PreviewOnly\\Shop",
@@ -7589,5 +7589,5 @@
       }
     }
   ],
-  "planFingerprint": "0b8e6849"
+  "planFingerprint": "6712269d"
 }

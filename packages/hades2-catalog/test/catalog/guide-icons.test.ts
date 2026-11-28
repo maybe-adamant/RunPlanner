@@ -72,10 +72,11 @@ describe('room guide icons', () => {
       icon ? icon.padLeft + icon.visibleWidth + icon.padRight : null;
     expect(icons.rewardTypes.ZeusUpgrade).toMatchObject({ padLeft: 43, padRight: 39 });
     expect(frameWidth(icons.rewardTypes.ZeusUpgrade)).toBe(128);
-    expect(frameWidth(icons.sellableTraits.AphroditeWeaponBoon)).toBe(90);
+    // A texture the atlas stores reduced is declared at the original size the game draws.
+    expect(frameWidth(icons.sellableTraits.AphroditeWeaponBoon)).toBe(150);
     // A portrait's visible box is declared wider than its art, so it reaches past the frame.
-    expect(icons.npcs.Artemis).toMatchObject({ visibleWidth: 69, padLeft: -5, padRight: -4 });
-    expect(frameWidth(icons.npcs.Artemis)).toBe(60);
+    expect(icons.npcs.Artemis).toMatchObject({ visibleWidth: 115, padLeft: -8, padRight: -7 });
+    expect(frameWidth(icons.npcs.Artemis)).toBe(100);
   });
 
   it("shows a rewardless door's preview art, the Story mark shared with the Story reward", () => {
@@ -221,7 +222,7 @@ describe('room guide icons', () => {
     expect(() => withArtemis({ padLeft: 0.5 })).toThrow(
       /guideIcons\.npcs\.Artemis\.padLeft: must be an integer/,
     );
-    expect(() => withArtemis({ padLeft: -40, padRight: -40 })).toThrow(
+    expect(() => withArtemis({ padLeft: -60, padRight: -60 })).toThrow(
       /guideIcons\.npcs\.Artemis: must have a frame at least 1 pixel wide/,
     );
   });

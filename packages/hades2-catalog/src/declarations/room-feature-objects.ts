@@ -36,7 +36,7 @@ export const roomObjects = [
 
 /**
  * The room guide's icon of each object: its Cauldron icon, badge included;
- * the visible box and its padding in the frame count pixels above 25% alpha. A Fountain shows none.
+ * the visible box and its padding in the frame count drawn pixels above 25% alpha. A Fountain shows none.
  */
 export const roomObjectGuideIcons = {
   fountain: null,

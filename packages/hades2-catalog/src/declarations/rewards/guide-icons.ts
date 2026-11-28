@@ -343,10 +343,10 @@ export const rewardTypeGuideIcons = {
   },
   InfernalContractBoon: {
     texture: 'GUI\\Screens\\BoonIcons\\Trait_InfernalContract',
-    visibleHeight: 86,
-    visibleWidth: 87,
-    padLeft: 2,
-    padRight: 1,
+    visibleHeight: 143,
+    visibleWidth: 145,
+    padLeft: 3,
+    padRight: 2,
   },
   TrialUpgrade: {
     texture: 'Items\\Loot\\Boon\\ChaosIconSpin\\ChaosIconSpin0032',
@@ -436,10 +436,10 @@ export const rewardTypeGuideIcons = {
   },
   BlindBoxLoot: {
     texture: 'Items\\Loot\\WrappedBoon',
-    visibleHeight: 91,
-    visibleWidth: 68,
-    padLeft: 22,
-    padRight: 16,
+    visibleHeight: 130,
+    visibleWidth: 97,
+    padLeft: 32,
+    padRight: 23,
   },
   WeaponUpgradeDrop: {
     texture: 'Items\\Loot\\WeaponUpgrade_Preview',

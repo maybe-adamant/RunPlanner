@@ -637,10 +637,10 @@
     },
     "Circe": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Circe",
-      "visibleHeight": 71,
-      "visibleWidth": 69,
-      "padLeft": -5,
-      "padRight": -4
+      "visibleHeight": 118,
+      "visibleWidth": 115,
+      "padLeft": -8,
+      "padRight": -7
     },
     "DemeterIconSpin0032": {
       "texture": "Items\\Loot\\Boon\\DemeterIconSpin\\DemeterIconSpin0032",
@@ -651,10 +651,10 @@
     },
     "Dionysus": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Dionysus",
-      "visibleHeight": 71,
-      "visibleWidth": 69,
-      "padLeft": -5,
-      "padRight": -4
+      "visibleHeight": 118,
+      "visibleWidth": 115,
+      "padLeft": -8,
+      "padRight": -7
     },
     "EssenceEarth": {
       "texture": "Items\\Loot\\EssenceEarth",
@@ -686,10 +686,10 @@
     },
     "Icarus": {
       "texture": "GUI\\Screens\\AwardMenu\\KeepsakeMaxGift\\KeepsakeMaxGift_small\\Icarus",
-      "visibleHeight": 69,
-      "visibleWidth": 71,
-      "padLeft": -5,
-      "padRight": -6
+      "visibleHeight": 115,
+      "visibleWidth": 118,
+      "padLeft": -9,
+      "padRight": -9
     },
     "MaxHealthDrop_Preview": {
       "texture": "Items\\Loot\\MaxHealthDrop_Preview",
@@ -12232,5 +12232,5 @@
       }
     }
   ],
-  "planFingerprint": "438df31d"
+  "planFingerprint": "717933a0"
 }

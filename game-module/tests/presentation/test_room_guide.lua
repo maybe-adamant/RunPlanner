@@ -334,7 +334,7 @@ function TestRoomGuide.testAnIconBoxShiftsItsVisiblePartOntoItsSlot()
             .guideIcons.MaxManaDrop,
     }
     lu.assertEquals({ icons.AresIconSpin0032.padRight, icons.Dionysus.padRight, icons.MaxManaDrop.padRight },
-        { 35, -4, 85 })
+        { 35, -7, 85 })
     local function collect(key, mark)
         return row(key .. (mark or ""), "collect", { kind = "reward", rewardType = key, name = key, icon = key, mark = mark })
     end
@@ -345,10 +345,10 @@ function TestRoomGuide.testAnIconBoxShiftsItsVisiblePartOntoItsSlot()
     local rows = guide.project(snapshot).rows
     -- 84 px tall at 56: 35 px of right padding is 23.3 px on screen.
     lu.assertEquals(rows[1].segments[2], { icon = "RP_AresIconSpin0032", scale = 56 / 84, width = 38, offset = 23 })
-    -- Declared 4 px past the frame: the box moves left.
-    lu.assertEquals(rows[2].segments[2], { icon = "RP_Dionysus", scale = 56 / 71, width = 55, offset = -3 })
+    -- Declared 7 px past the frame: the box moves left.
+    lu.assertEquals(rows[2].segments[2], { icon = "RP_Dionysus", scale = 56 / 118, width = 55, offset = -3 })
     -- The drawn frame already ends inside the declared part, so the mark needs no extra room.
-    lu.assertEquals(rows[3].segments[2], { icon = "RP_Dionysus", scale = 56 / 71, suffix = "x2", offset = 0,
+    lu.assertEquals(rows[3].segments[2], { icon = "RP_Dionysus", scale = 56 / 118, suffix = "x2", offset = 0,
         width = 55 + 2 * guide.SUFFIX_CHARACTER_WIDTH })
     -- (159 + 85) px at 0.28 is 68.3 px of art and padding before the mark.
     lu.assertEquals(rows[4].segments[2], { icon = "RP_MaxManaDrop", scale = 0.28, suffix = "x2", offset = 0,
