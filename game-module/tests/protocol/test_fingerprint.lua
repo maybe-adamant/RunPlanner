@@ -70,11 +70,14 @@ local CORPUS = {
     ["surface-n-phial-intermediate-fountain.execution.json"] = "ae3bb7ce",
     ["surface-n.execution.json"] = "c262b601",
     ["surface-nopq.execution.json"] = "ec0d6c46",
+    ["surface-o-sea-star-copy-artificer.execution.json"] = "640dae29",
+    ["surface-o-shrine-delivery-artificer.execution.json"] = "20d50c18",
     ["surface-p-elite-switch.execution.json"] = "594763f6",
     ["surface-q-shop-correlation.execution.json"] = "5099fd7a",
     ["surface-scheduled-lifecycle.execution.json"] = "9da4175e",
     ["surface-selene-hex-path.execution.json"] = "7833ecfc",
     ["surface-shrine-deliveries.execution.json"] = "11670a79",
+    ["surface-shrine-none.execution.json"] = "b2b19f12",
     ["surface-shrine-rushed-unranked.execution.json"] = "509ea477",
     ["surface-start-q-opening.execution.json"] = "1e4a3ac6",
     ["surface-trait-fences.execution.json"] = "a01eaea5",
@@ -103,7 +106,7 @@ function TestFingerprint.testEveryExecutionFixtureKeepsItsFingerprint()
         lu.assertEquals(p.fingerprint(assert(p.json.decode(source))), expected, name)
         count = count + 1
     end
-    lu.assertEquals(count, 41)
+    lu.assertEquals(count, 44)
 end
 
 function TestFingerprint.testAsciiAndMultibyteStringsHashTheirBytes()
