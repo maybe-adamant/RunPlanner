@@ -44,7 +44,7 @@ first reward's icon.
   - The catalog and plan carry only game identities and semantics: a reward
     type and its god `source`, a required drop, Well item, trait, NPC,
     keepsake, room object or switch kind, a door's `preview` kind, the
-    engine's `boosted` quality and the side-door labels. No textures, sizes
+    engine's `boosted` quality and the side-door positions. No textures, sizes
     or marks.
   - The module owns a hand-authored art map (identity → GUI texture, `false`
     for none; the variant marks) and a generated size table (each texture's
@@ -55,6 +55,8 @@ first reward's icon.
 - **Right margin.** Every guide row ends with a 40 px blank segment: the game
   drops most of a frame shifted past the screen edge (checked in game; the
   largest shift is about 46 px).
+  The divider and footer are one-row lists ending in the same margin, so they
+  share the rows' right edge.
 - **Solid-art threshold.** The size table boxes pixels above alpha 160/255, a
   script parameter. Against the earlier 64/255 it moves the problem icons by
   at most about 1 px on screen: the art is hard-edged, so the uneven
@@ -96,19 +98,20 @@ cannot say, and an outcome appears only when no row of its own carries it.
     countdown, Chaos gate and Contract.
   - **A door that shows no preview in game publishes no row.** A one-door
     room that shows a reward keeps its row.
-  - **Ephyra combat-room side doors** read `Go <label>`. The label is the
-    door's place in the room's map on a 3×3 grid. The owner accepted the
-    labels from the review sheet.
+  - **Ephyra combat-room side doors** read `Go <place>`. The plan names the
+    door's cell of a 3×3 grid on the room's map as `position` (`topLeft` …
+    `bottomRight`), declared by the catalog; the module words it (`Top Left`).
+    The owner accepted the places from the review sheet.
   - **Door rerolls** read `Reroll [reward]`.
-- **Verb styling:** verbs are coloured by group, not one colour per verb, using
-  the game's inline text formats. The module registers its own formats and
-  wraps only the verb word, so ModpackLib needs no change.
-  - **Take** (Collect, Buy, Rush, Unlock) stays white, as today.
-  - **Change** (Reroll, Sell, Transform, Goldify) gets one accent.
-  - **Interact** (Talk to, Use, Equip, the switch outcome words) gets a
-    quieter colour.
-  - **Path** (Go, and Choose for Ship wheels) gets a third colour.
-  - Colours come from the game's own UI palette and are tuned in game.
+- **Verb styling (owner, 2026-11-28):** verbs are coloured by group, not one
+  colour per verb, with module-registered inline text formats in colours of
+  the game's `ColorData`.
+  - **Item** (Collect, Transform, Goldify) stays white.
+  - **Commerce** (Buy, Rush, Sell): LightGold.
+  - **Path** (Go, and Choose for Ship wheels): LimeGreen.
+  - **Interact** (Talk to, Use, Equip, the switch outcome words, Unlock):
+    MediumPurple.
+  - **Reroll:** DeepSkyBlue.
 - **Header and footer:** the room title line goes, and the divider stays,
   shorter.
   - **Footer, first entry:** a first entry reads like the door that leads
@@ -123,7 +126,12 @@ cannot say, and an outcome appears only when no row of its own carries it.
 width)`. It is never squeezed.
 - **Boon screen rerolls (settled):** one `Reroll [god]` row per planned
   reroll, before that boon's collect row.
-- **Fallback:** a subject with no icon keeps its name.
+- **Fallback (owner, 2026-11-28):** a subject with no icon shows a name. The
+  plan carries no display names; the module asks the game's localizer for the
+  subject's identity (an NPC under `NPC_<key>_01`, since bare `Echo` is the
+  Blitz boon; the Fountain under its game Id `Fountain`) and shows the
+  identity key when the game has none. In the fixtures only the Fountain
+  relies on it.
 - **Variant marks:** a character or two after the icon, for variants that
   share the base icon. `x2` marks a Big variant, which the game draws as two
   copies. `x3` marks Triple. `+` marks Gleaming Stars and a boosted god boon.
@@ -132,15 +140,16 @@ width)`. It is never squeezed.
 
 ## Slices
 
-| #   | Slice                                                                                                                        | Lane                         | State                                                                                               |
-| --- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| 1   | Segment rows (per-cell args b88eea0 superseded, kept as a patch)                                                             | ModpackLib                   | Built on `feat/overlay-segment-rows` (f1cee2f); waits for the in-game check and the owner's release |
-| 2   | Icon declarations per guide subject: texture or token, visible height                                                        | Catalog                      | Done (a696a226c)                                                                                    |
-| 3   | Plan wire: subject icon beside its short name; revision bump; fixtures                                                       | Engine                       | Done (aaded0324, 104.8); reviewed                                                                   |
-| 4   | Icon cells, registration and scale; ModpackLib dependency raised                                                             | Game module                  | Done (e7fa86f4c); checked in game                                                                   |
-| 5   | Brief row copy, marks, door copy, reroll rows, segment rows, go verb, side-door labels, verb colours                         | Catalog, engine, game module | Done (engine passes reviewed); checked in game                                                      |
-| 6   | In-game tuning of the line target, cell width and gap; acceptance checklist; What's new                                      | Owner + docs                 |                                                                                                     |
-| 7   | Module-owned art map, marks and generated sizes; plan carries identities (door `preview`); right margin; solid-art threshold | Catalog, engine, game module |                                                                                                     |
+| #   | Slice                                                                                                                        | Lane                                  | State                                                                                               |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 1   | Segment rows (per-cell args b88eea0 superseded, kept as a patch)                                                             | ModpackLib                            | Built on `feat/overlay-segment-rows` (f1cee2f); waits for the in-game check and the owner's release |
+| 2   | Icon declarations per guide subject: texture or token, visible height                                                        | Catalog                               | Done (a696a226c)                                                                                    |
+| 3   | Plan wire: subject icon beside its short name; revision bump; fixtures                                                       | Engine                                | Done (aaded0324, 104.8); reviewed                                                                   |
+| 4   | Icon cells, registration and scale; ModpackLib dependency raised                                                             | Game module                           | Done (e7fa86f4c); checked in game                                                                   |
+| 5   | Brief row copy, marks, door copy, reroll rows, segment rows, go verb, side-door labels, verb colours                         | Catalog, engine, game module          | Done (engine passes reviewed); checked in game                                                      |
+| 6   | In-game tuning of the line target, cell width and gap; acceptance checklist; What's new                                      | Owner + docs                          |                                                                                                     |
+| 7   | Module-owned art map, marks and generated sizes; plan carries identities (door `preview`); right margin; solid-art threshold | Catalog, engine, game module          |                                                                                                     |
+| 8   | Names fold (identity-only subjects, side-door positions), verb colour groups, divider and footer margin                      | Catalog, engine, game module, planner | Done; awaits an in-game look                                                                        |
 
 ## Open
 
