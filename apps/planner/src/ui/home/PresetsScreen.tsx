@@ -219,56 +219,54 @@ export function PresetsScreen({ catalog }: { readonly catalog: Catalog }) {
   };
   return (
     <section aria-label="Presets" className="home-page">
-      <div className="home-settings">
-        <div className="home-panel home-card">
-          {snapshot.dropped === 0 ? null : (
-            <p className="home-problem" role="status">
-              Some presets had unknown cards or Vows; those were removed.
-            </p>
-          )}
-          <PresetList
-            kind="arcana"
-            onAdd={() => setEditing({ kind: 'arcana', preset: null })}
-            onDelete={(id) => {
-              const preset = snapshot.arcana.find((entry) => entry.id === id);
-              if (preset !== undefined) remove({ kind: 'arcana', preset });
-            }}
-            onEdit={(id) =>
-              setEditing({
-                kind: 'arcana',
-                preset: snapshot.arcana.find((entry) => entry.id === id) ?? null,
-              })
-            }
-            onRename={(id, name) => setRenaming({ kind: 'arcana', id, name })}
-            rows={snapshot.arcana.map((preset) => ({
-              id: preset.id,
-              name: preset.name,
-              summary: describeArcanaPreset(catalog, preset),
-            }))}
-            title="Arcana"
-          />
-          <PresetList
-            kind="vows"
-            onAdd={() => setEditing({ kind: 'vows', preset: null })}
-            onDelete={(id) => {
-              const preset = snapshot.vows.find((entry) => entry.id === id);
-              if (preset !== undefined) remove({ kind: 'vows', preset });
-            }}
-            onEdit={(id) =>
-              setEditing({
-                kind: 'vows',
-                preset: snapshot.vows.find((entry) => entry.id === id) ?? null,
-              })
-            }
-            onRename={(id, name) => setRenaming({ kind: 'vows', id, name })}
-            rows={snapshot.vows.map((preset) => ({
-              id: preset.id,
-              name: preset.name,
-              summary: describeVowPreset(catalog, preset),
-            }))}
-            title="Vows"
-          />
-        </div>
+      <div className="home-panel home-card">
+        {snapshot.dropped === 0 ? null : (
+          <p className="home-problem" role="status">
+            Some presets had unknown cards or Vows; those were removed.
+          </p>
+        )}
+        <PresetList
+          kind="arcana"
+          onAdd={() => setEditing({ kind: 'arcana', preset: null })}
+          onDelete={(id) => {
+            const preset = snapshot.arcana.find((entry) => entry.id === id);
+            if (preset !== undefined) remove({ kind: 'arcana', preset });
+          }}
+          onEdit={(id) =>
+            setEditing({
+              kind: 'arcana',
+              preset: snapshot.arcana.find((entry) => entry.id === id) ?? null,
+            })
+          }
+          onRename={(id, name) => setRenaming({ kind: 'arcana', id, name })}
+          rows={snapshot.arcana.map((preset) => ({
+            id: preset.id,
+            name: preset.name,
+            summary: describeArcanaPreset(catalog, preset),
+          }))}
+          title="Arcana"
+        />
+        <PresetList
+          kind="vows"
+          onAdd={() => setEditing({ kind: 'vows', preset: null })}
+          onDelete={(id) => {
+            const preset = snapshot.vows.find((entry) => entry.id === id);
+            if (preset !== undefined) remove({ kind: 'vows', preset });
+          }}
+          onEdit={(id) =>
+            setEditing({
+              kind: 'vows',
+              preset: snapshot.vows.find((entry) => entry.id === id) ?? null,
+            })
+          }
+          onRename={(id, name) => setRenaming({ kind: 'vows', id, name })}
+          rows={snapshot.vows.map((preset) => ({
+            id: preset.id,
+            name: preset.name,
+            summary: describeVowPreset(catalog, preset),
+          }))}
+          title="Vows"
+        />
       </div>
       {editing === null ? null : (
         <PresetEditorDialog

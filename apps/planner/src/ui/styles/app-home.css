@@ -179,7 +179,7 @@
 .home-card {
   display: grid;
   gap: 8px;
-  padding: 14px 16px;
+  padding: 12px;
 }
 
 .home-section-title {
@@ -242,6 +242,7 @@
 
 .library-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
@@ -396,17 +397,28 @@ button.home-slot-name {
 }
 
 /* Game */
+/*
+ * The cards beside the slots while both fit; narrower, the cards take their own row above the
+ * slots and sit side by side there. The slots take nearly all of any width left over.
+ */
 .home-game-layout {
-  display: grid;
-  grid-template-columns: 380px minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 22px;
-  align-items: start;
+  align-items: flex-start;
 }
 
 .home-game-side {
   display: grid;
+  flex: 1 1 380px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 14px;
-  align-content: start;
+  align-items: start;
+}
+
+.home-game-layout > .home-slots-panel {
+  min-width: 0;
+  flex: 1000 1 720px;
 }
 
 .home-status-line {
@@ -574,7 +586,7 @@ button.home-slot-name {
 }
 
 .home-slots-panel {
-  padding: 14px 16px 12px;
+  padding: 12px;
 }
 
 .home-slots-heading {
@@ -755,12 +767,6 @@ button.home-slot-name {
 }
 
 /* Settings */
-.home-settings {
-  display: grid;
-  width: min(620px, 100%);
-  gap: 14px;
-}
-
 .home-setting-row {
   display: flex;
   align-items: center;
@@ -1159,6 +1165,7 @@ button.home-slot-name {
 
 .library-chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -1504,35 +1511,35 @@ button.home-slot-name {
 }
 
 /*
- * Each column is sized to what it holds; a wider panel widens them all in proportion rather
- * than opening one gap.
+ * Each column's share of the panel, in proportion to what it holds, so every column shows at
+ * any width.
  */
 .recent-runs-identity-column {
-  width: 17rem;
+  width: 24.5%;
 }
 
 .recent-runs-played-column {
-  width: 10rem;
+  width: 14.5%;
 }
 
 .recent-runs-aspect-column {
-  width: 4.5rem;
+  width: 6.5%;
 }
 
 .recent-runs-biomes-column {
-  width: 8.5rem;
+  width: 12.5%;
 }
 
 .recent-runs-outcome-column {
-  width: 10.5rem;
+  width: 15%;
 }
 
 .recent-runs-status-column {
-  width: 13rem;
+  width: 19%;
 }
 
 .recent-runs-actions-column {
-  width: 5.5rem;
+  width: 8%;
 }
 
 .recent-runs-table th:first-child {
