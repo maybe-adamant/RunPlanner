@@ -122,10 +122,9 @@ function nHub(project: ReturnType<typeof currentProject>) {
 
 /** Home's Library action, not a plan row the listing may already show under the same name. */
 function libraryAction(name: string): HTMLElement {
-  const library = screen.getByRole('region', { name: 'Library' });
   const [action] = screen
     .getAllByRole('button', { name })
-    .filter((button) => !library.contains(button));
+    .filter((button) => button.closest('table') === null);
   if (action === undefined) throw new Error(`Library action ${name} is missing`);
   return action;
 }
