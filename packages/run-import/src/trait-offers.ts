@@ -13,6 +13,7 @@ import {
   derivedAcquisitionEntriesForProjectEvaluationAssembly,
   encounterPhaseSequenceStatusForProjectEvaluationAssembly,
   levelResolutionCandidateForProjectEvaluationAssembly,
+  snapshotTraitInventory,
 } from '@run-planner/engine/simulation';
 import type { RunRecordRoom, RunRecordTraitScreen } from './run-record/model';
 import type { RunImportContext } from './import';
@@ -22,11 +23,11 @@ import {
   deliveredIncomingReward,
   occurrenceIdOf,
 } from './occurrences';
-import { recordedEntryStates } from './conformance';
+import { occurrenceSnapshot, recordedEntryStates } from './conformance';
+import { searchRoom } from './room-search';
 import { chaosOffer, chaosPick, chaosUnpickedCurses, type ChaosPick } from './features';
 import { applyScreenRerolls, reportAuthoredScreenRerolls, traitScreenRerollCount } from './rerolls';
 import { rarifyRerolledScreens, takeRarifyCharges, withRarifyAndHover } from './rarify';
-import { fountainRarityRise } from './vocabulary';
 import {
   awaitMaxHealthRolls,
   completeRecordedCarrierChildren,
@@ -107,23 +108,53 @@ function withoutIllegalRows(
 }
 
 /**
- * Each trait's rarity as the room's next save records it, for the traits the
- * room acquired or upgraded: an upgrade follows the acquisition it raises.
+ * Each held trait's rarity as the record observes it as room `roomIndex` is
+ * left: its next entry save, or else its trait changes folded from the start.
  */
-function savedRarities(room: RunRecordRoom): ReadonlyMap<string, string> {
+function recordedRarities(
+  context: RunImportContext,
+  roomIndex: number,
+): ReadonlyMap<string, string> {
+  const saved = recordedEntryStates(context.record)[roomIndex + 1];
+  if (saved !== undefined)
+    return new Map(
+      [...saved.traits].flatMap(([name, row]) =>
+        row.rarity === undefined ? [] : [[name, row.rarity] as const],
+      ),
+    );
   const rarities = new Map<string, string>();
-  for (const trait of room.traits.acquired)
-    if (trait.rarity !== undefined) rarities.set(trait.name, trait.rarity);
-  for (const upgrade of room.traits.upgraded)
-    if (upgrade.to.rarity !== undefined) rarities.set(upgrade.name, upgrade.to.rarity);
+  for (const room of context.record.rooms.slice(0, roomIndex + 1)) {
+    for (const trait of room.traits.acquired)
+      if (trait.rarity !== undefined) rarities.set(trait.name, trait.rarity);
+    // An upgrade follows the acquisition it raises.
+    for (const upgrade of room.traits.upgraded)
+      if (upgrade.to.rarity !== undefined) rarities.set(upgrade.name, upgrade.to.rarity);
+    for (const name of room.traits.removed) rarities.delete(name);
+  }
   return rarities;
 }
 
 /**
- * Answers a Steady Growth cycle from the engine's targets where it procs: the
- * one whose rarity at the room's next save reaches what promoting it there
- * gives. A later cycle of the room sees the earlier ones' promotions, so a
- * boon promoted twice needs two steps; a room's fountain rise is not its.
+ * The rarity rises the record observed in one room, by trait: the first
+ * rarity each held and the last it reached there.
+ */
+function recordedRises(
+  room: RunRecordRoom,
+): ReadonlyMap<string, { readonly from: string; readonly to: string }> {
+  const rises = new Map<string, { readonly from: string; readonly to: string }>();
+  for (const { name, from, to } of room.traits.upgraded)
+    if (from.rarity !== undefined && to.rarity !== undefined && from.rarity !== to.rarity)
+      rises.set(name, { from: rises.get(name)?.from ?? from.rarity, to: to.rarity });
+  return rises;
+}
+
+/**
+ * Answers a Steady Growth cycle with the engine's targets whose promotion,
+ * the rest of the room played out by the engine, leaves every target's
+ * rarity as the record observes it when the room is left. A room's later
+ * cycles are answered within that play, each on the earlier ones' answers.
+ * Where the record cannot carry the play to the room's exit, the room's
+ * recorded rises on the targets must be exactly the one the engine promotes.
  */
 export function answerSteadyGrowth(context: RunImportContext, reason: SemanticFinding): boolean {
   if (reason.code !== 'steadyGrowthOutcomeMissing' || reason.origin.kind !== 'steadyGrowthOutcome')
@@ -135,45 +166,63 @@ export function answerSteadyGrowth(context: RunImportContext, reason: SemanticFi
     .candidates()
     .evaluate({ kind: 'steadyGrowthOutcome', outcome, targetTraitKey: undefined });
   if (evaluation.kind !== 'steadyGrowthOutcome') return false;
-  const room = context.record.rooms[location.roomIndex]!;
-  const saved = savedRarities(room);
-  const order = context.catalog.traitRarityOrder as readonly string[];
-  const fountain = fountainRarityRise(context.catalog, room)?.name;
+  const { roomIndex } = location;
+  const targets = evaluation.result.eligibleTargetKeys;
+  const recorded = recordedRarities(context, roomIndex);
+  const rises = [...recordedRises(context.record.rooms[roomIndex]!)].filter(([name]) =>
+    targets.includes(name),
+  );
+  const room = {
+    biomeKey: context.occurrences.biomeOfRoom[roomIndex]!,
+    occurrenceId: context.occurrences.occurrenceOf(roomIndex),
+  };
   const key = semanticAddressKey(outcome);
   const command = (targetTraitKey: string) =>
     ({ kind: 'ReplaceSteadyGrowthTarget', outcome, targetTraitKey }) as const;
-  const risen = evaluation.result.eligibleTargetKeys.filter((name) => {
-    const recorded = saved.get(name);
-    if (recorded === undefined) return false;
-    const promoted = context.probe(() =>
-      context.apply(command(name))
-        ? context
-            .assembly()
-            .evaluation.route.biomes.flatMap((biome) =>
-              'rewards' in biome ? biome.rewards.steadyGrowthOutcomes : [],
-            )
-            .find((landing) => semanticAddressKey(landing.address) === key)?.rarityAfter
-        : undefined,
-    );
+  const fits = (): boolean => {
+    const assembly = context.assembly();
+    const snapshot = occurrenceSnapshot(assembly, room, 'beforeRoomExit');
+    if (snapshot !== undefined) {
+      const played = new Map(
+        snapshotTraitInventory(snapshot).map((row) => [row.traitKey, row.rarity] as const),
+      );
+      return targets.every((name) => played.get(name) === recorded.get(name));
+    }
+    const landing = assembly.evaluation.route.biomes
+      .flatMap((biome) => ('rewards' in biome ? biome.rewards.steadyGrowthOutcomes : []))
+      .find((candidate) => semanticAddressKey(candidate.address) === key);
+    const [rise] = rises;
     return (
-      promoted !== undefined &&
-      order.indexOf(recorded) - (name === fountain ? 1 : 0) >= order.indexOf(promoted)
+      rises.length === 1 &&
+      rise![0] === landing?.targetTraitKey &&
+      rise![1].from === landing.rarityBefore &&
+      rise![1].to === landing.rarityAfter
     );
+  };
+  const search = searchRoom(context, {
+    roomIndex,
+    candidates: targets,
+    author: (target: string) => (context.apply(command(target)) ? target : undefined),
+    fits,
+    settles: 'all',
+    sweep: true,
+    limit: targets.length,
   });
-  const target = risen[0];
+  const fitting = search.fits.map((fit) => fit.choice);
+  const target = fitting[0];
   if (target === undefined) return false;
   if (!context.applyValid(command(target))) {
     context.refuse();
     return false;
   }
-  // Several risen boons leave the order of the room's cycles to the plan.
-  if (risen.length > 1)
+  // Several fitting boons leave the order of the room's cycles to the plan.
+  if (fitting.length > 1)
     context.note({
       area: 'traitOffer',
       reason: 'assumption',
       address: outcome,
       applied: command(target),
-      alternatives: risen.slice(1).map(command),
+      alternatives: fitting.slice(1).map(command),
       record: location,
     });
   return true;
