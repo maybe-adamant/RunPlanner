@@ -625,6 +625,16 @@ on a marked profile keep it, and a profile written with ModpackLib running
 stayed `0x0000`. No save field reliably records mod activity. The payload
 format is the same under either value.
 
+Mod activity shows outside the save instead (observed in game): while a
+modded game runs, Hell2Modding rewrites `ReturnOfModding/LogOutput.log` about
+every five seconds, at the main menu too, and each modded launch first
+rotates the previous log to `ReturnOfModding/backup/MM-DD-YYYY-HH-MM-SS_LogOutput.log`.
+An unmodded launch, from r2modman's Start vanilla or from Steam, writes no
+log, backup or other file under the game or profile folders. The loader's
+folder is the launching r2modman profile's or the game folder's
+`Ship/ReturnOfModding`. A fresh log therefore proves a modded session; a
+stale or missing one proves nothing.
+
 ## Uncertainties
 
 - Header fields after the Fear total, and the leading zero field, are

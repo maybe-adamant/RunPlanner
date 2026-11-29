@@ -4,12 +4,13 @@ import {
   createBrowserRecordingPreference,
   createTauriRecordHost,
   readSaveFrame,
-  type SaveFileDelivery,
+  type WatchedSave,
 } from '@planner/persistence/recordHost';
 
-function frame(name: string, bytes: readonly number[]): ArrayBuffer {
+function frame(name: string, bytes: readonly number[], flags = 0): ArrayBuffer {
   const encoded = new TextEncoder().encode(name);
-  return Uint8Array.from([encoded.length & 255, encoded.length >> 8, ...encoded, ...bytes]).buffer;
+  return Uint8Array.from([flags, encoded.length & 255, encoded.length >> 8, ...encoded, ...bytes])
+    .buffer;
 }
 
 describe('record host adapters', () => {
@@ -20,7 +21,7 @@ describe('record host adapters', () => {
       channels.push(onMessage);
       return 'channel';
     });
-    const delivered: SaveFileDelivery[] = [];
+    const delivered: WatchedSave[] = [];
     const problems: string[] = [];
     await host.discoverFolder();
     await host.start(
@@ -45,10 +46,12 @@ describe('record host adapters', () => {
       ['recent_runs_delete', { id: 'p1-1-2' }],
     ]);
     channels[0]!(frame('Profile1_Temp.sav', [0x53, 0x47]));
-    channels[0]!(Uint8Array.of(9).buffer);
+    channels[0]!(frame('Profile1.sav', [0x53], 1));
+    channels[0]!(Uint8Array.of(0, 9).buffer);
     expect(problems).toEqual(['save frame is too short']);
     expect(delivered).toEqual([
-      { fileName: 'Profile1_Temp.sav', bytes: Uint8Array.of(0x53, 0x47) },
+      { fileName: 'Profile1_Temp.sav', bytes: Uint8Array.of(0x53, 0x47), modsRunning: false },
+      { fileName: 'Profile1.sav', bytes: Uint8Array.of(0x53), modsRunning: true },
     ]);
   });
 
@@ -97,8 +100,8 @@ describe('record host adapters', () => {
   });
 
   it('reject a cut save frame', () => {
-    expect(() => readSaveFrame(Uint8Array.of(1).buffer)).toThrow('too short');
-    expect(() => readSaveFrame(Uint8Array.of(9, 0, 65).buffer)).toThrow('cut short');
+    expect(() => readSaveFrame(Uint8Array.of(0, 1).buffer)).toThrow('too short');
+    expect(() => readSaveFrame(Uint8Array.of(0, 9, 0, 65).buffer)).toThrow('cut short');
   });
 
   it('remember recording and its folder, in memory when storage is blocked', () => {

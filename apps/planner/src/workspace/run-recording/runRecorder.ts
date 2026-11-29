@@ -69,6 +69,8 @@ export interface OpenRun {
   /** The Nth recorded start of this profile's run count; a reset repeats the run count. */
   readonly attempt: number;
   readonly checkpoints: readonly SaveCheckpoint[];
+  /** Mods were seen running as one of its saves arrived. */
+  readonly modded?: true;
 }
 
 /** A profile's latest recorded run start, which numbers the next attempt. */
@@ -133,6 +135,8 @@ export interface ClosedRun {
   readonly gap: boolean;
   /** The game was closed during the run, so its recording stopped at the last save before. */
   readonly gameClosed: boolean;
+  /** Mods were seen running as one of its saves, its end save included, arrived. */
+  readonly modded?: true;
 }
 
 export interface RecorderStep {
@@ -217,6 +221,7 @@ function close(
             : 'death',
     gap: gapAt !== undefined,
     gameClosed: ending === 'gameClosed',
+    ...(run.modded === true ? { modded: true as const } : {}),
   });
 }
 
@@ -243,8 +248,37 @@ function extend(run: OpenRun, checkpoint: SaveCheckpoint): OpenRun | undefined {
   return { ...run, checkpoints: Object.freeze([...checkpoints, checkpoint]) };
 }
 
-/** Folds one observation into the recorder, in arrival order. */
-export function advanceRecorder(state: RecorderState, observation: SaveObservation): RecorderStep {
+/**
+ * Folds one observation into the recorder, in arrival order. A save that arrived while mods
+ * were running marks the run it belongs to: the open run it extends or starts, or the run
+ * it ends.
+ */
+export function advanceRecorder(
+  state: RecorderState,
+  observation: SaveObservation,
+  modsRunning = false,
+): RecorderStep {
+  const step = advance(state, observation);
+  if (!modsRunning || observation.kind !== 'checkpoint') return step;
+  const { profile, checkpoint } = observation;
+  // Only a hub save of the run's own count, in the same session, ends it.
+  const endedHere = (run: ClosedRun) =>
+    checkpoint.kind === 'hub' && run.runCount === checkpoint.runCount && !run.gameClosed;
+  const closed = step.closed.map((run) =>
+    endedHere(run) && run.modded !== true ? Object.freeze({ ...run, modded: true as const }) : run,
+  );
+  const open = step.state.runs.get(profile);
+  if (open === undefined || open.modded === true) return { state: step.state, closed };
+  return {
+    state: {
+      ...step.state,
+      runs: new Map(step.state.runs).set(profile, { ...open, modded: true }),
+    },
+    closed,
+  };
+}
+
+function advance(state: RecorderState, observation: SaveObservation): RecorderStep {
   if (observation.kind === 'unsupportedVersion') {
     const { profile, version } = observation;
     const open = state.runs.get(profile);

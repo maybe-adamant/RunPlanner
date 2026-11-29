@@ -80,6 +80,10 @@ export interface RecentRunRow {
   readonly outcome: { readonly text: string; readonly tone: 'ok' | 'error' | 'attention' | null };
   readonly guesses: number;
   readonly status: RecentRunStatus;
+  /** Mods were seen running while the run was recorded. */
+  readonly modded: boolean;
+  /** Why mods may explain where the plan stops or fails, for a modded run that did. */
+  readonly moddedNote: string | null;
   readonly action: RecentRunRowAction;
   /**
    * The run holds an import its library copy was not taken from, or one not known for a copy
@@ -211,6 +215,8 @@ function status(catalog: Catalog, summary: RecentRunSummary, importing: boolean)
   };
 }
 
+const MODDED_NOTE = 'Mods were running, and changes they made can’t be reconstructed.';
+
 function retry(summary: RecentRunSummary): RecentRunRetry {
   // The status names what a refused run's profile needs.
   if (summary.unmetGates !== undefined) return { kind: 'unavailable', reason: null };
@@ -251,6 +257,7 @@ export function projectRecentRunsView(
       : undefined;
     const stamp = Object.hasOwn(library.stamps, copyKey) ? library.stamps[copyKey] : undefined;
     const importing = activity?.id === summary.id;
+    const shownStatus = status(catalog, summary, importing);
     const identity = `Profile ${summary.profile} · Run ${summary.runCount} · Attempt ${summary.attempt}`;
     return {
       id: summary.id,
@@ -262,7 +269,12 @@ export function projectRecentRunsView(
       rooms: `${summary.route.rooms} ${summary.route.rooms === 1 ? 'room' : 'rooms'}`,
       outcome: { text: OUTCOME_TEXT[summary.outcome], tone: OUTCOME_TONE[summary.outcome] },
       guesses: summary.reportCount,
-      status: status(catalog, summary, importing),
+      status: shownStatus,
+      modded: summary.modded,
+      moddedNote:
+        summary.modded && (shownStatus.kind === 'partial' || shownStatus.kind === 'notImported')
+          ? MODDED_NOTE
+          : null,
       action:
         copy !== undefined
           ? { kind: 'inLibrary', key: copy }

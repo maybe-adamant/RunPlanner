@@ -230,10 +230,14 @@ interface RoomSaves {
   readonly departure?: SavedRoom;
 }
 
-/** Folds the ordered checkpoints of one run, and its hub save when it ended, into a run record. */
+/**
+ * Folds the ordered checkpoints of one run, and its hub save when it ended, into a run record,
+ * marked when mods were seen running while it was recorded.
+ */
 export function buildRunRecord(
   checkpoints: readonly SaveCheckpoint[],
   end?: SaveCheckpoint,
+  moddedSession = false,
 ): RunRecord {
   const first = checkpoints[0];
   if (first === undefined || first.kind !== 'entry' || first.history.length !== 0)
@@ -298,6 +302,7 @@ export function buildRunRecord(
     loadout: loadout(first),
     rooms,
     ...optional('history', first.profile.progression?.history),
+    ...optional('moddedSession', moddedSession ? (true as const) : undefined),
   });
 }
 

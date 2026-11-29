@@ -275,6 +275,34 @@ describe('run recorder', () => {
     expect(closed[0]!.checkpoints.at(-1)?.history).toHaveLength(2);
   });
 
+  it('marks a run any of whose saves arrived while mods were running, its end save included', () => {
+    const modded = (observations: readonly SaveObservation[], at: number) => {
+      let state = EMPTY_RECORDER;
+      const closed: ClosedRun[] = [];
+      observations.forEach((observation, index) => {
+        const step = advanceRecorder(state, observation, index === at);
+        state = step.state;
+        closed.push(...step.closed);
+      });
+      return { state, closed };
+    };
+    expect(modded(through(2), 2).state.runs.get(1)!.modded).toBe(true);
+    // A save the run already holds still marks it.
+    const unmarked = feed(through(2)).state;
+    expect(advanceRecorder(unmarked, seen({ depth: 2 }), true).state.runs.get(1)!.modded).toBe(
+      true,
+    );
+    const ended = [...through(2), seen({ kind: 'hub', depth: 3, heroDead: true, worldTime: 30 })];
+    expect(modded(ended, ended.length - 1).closed[0]!.modded).toBe(true);
+    expect(modded(ended, 0).closed[0]!.modded).toBe(true);
+    expect(feed(ended).closed[0]).not.toHaveProperty('modded');
+    // A later run's start marks that run, not the one it ends unseen.
+    const next = [...through(2), seen({ depth: 0, runCount: 8 })];
+    const later = modded(next, next.length - 1);
+    expect(later.closed[0]).not.toHaveProperty('modded');
+    expect(later.state.runs.get(1)!.modded).toBe(true);
+  });
+
   it('ignores a save delivered again', () => {
     const once = feed(through(2)).state;
     const again = advanceRecorder(once, seen({ depth: 2 }));

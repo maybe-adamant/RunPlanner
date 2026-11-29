@@ -8,6 +8,7 @@ import type {
   RecordHost,
   RecordingPreference,
   SaveFileDelivery,
+  WatchedSave,
 } from '@planner/persistence/recordHost';
 import {
   recentRunsLoaded,
@@ -349,8 +350,13 @@ export function createRecordingController(options: {
     closed.push(...abandonOpenRuns(state).closed);
     const found = closed.find((run) => recentRunId(run) === entry.id);
     if (found === undefined) throw new Error('its raw saves do not hold this run');
-    // The saves alone cannot show the attempt number or how a reset run ended.
-    const run: ClosedRun = { ...found, attempt: entry.attempt, outcome: entry.outcome };
+    // The saves alone cannot show the attempt number, how a reset run ended or whether mods ran.
+    const run: ClosedRun = {
+      ...found,
+      attempt: entry.attempt,
+      outcome: entry.outcome,
+      ...(entry.record?.moddedSession === true ? { modded: true as const } : {}),
+    };
     const budget = RUN_IMPORT_BUDGETS[searchLevel]!;
     return recentRunEntry(run, await importer.importRun(run, budget, onProgress), searchLevel);
   };
@@ -408,7 +414,7 @@ export function createRecordingController(options: {
       : 'before';
   };
 
-  const deliver = (watch: number) => (delivery: SaveFileDelivery) => {
+  const deliver = (watch: number) => (delivery: WatchedSave) => {
     void enqueue(async () => {
       if (watch !== generation) return;
       let observation: SaveObservation | undefined;
@@ -420,7 +426,7 @@ export function createRecordingController(options: {
         return;
       }
       if (observation === undefined || watch !== generation) return;
-      const step = advanceRecorder(recorder, observation);
+      const step = advanceRecorder(recorder, observation, delivery.modsRunning);
       const placement = rawPlacement(observation, step);
       const { profile } = observation;
       const kept = { fileName: delivery.fileName, bytes };

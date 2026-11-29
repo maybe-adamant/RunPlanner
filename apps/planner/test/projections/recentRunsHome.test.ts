@@ -63,6 +63,7 @@ function summary(values: Partial<RecentRunSummary> = {}): RecentRunSummary {
     hasRawSaves: false,
     gap: false,
     gameClosed: false,
+    modded: false,
     cappedRooms: [],
     searchLevel: 0,
     ...values,
@@ -161,6 +162,17 @@ describe('recent runs view', () => {
       'add',
       'none',
     ]);
+  });
+
+  it('marks a modded run, noting what mods may explain only where its import stops or fails', () => {
+    const rows = view([
+      summary(),
+      summary({ modded: true }),
+      summary({ modded: true, importKind: 'stopped' }),
+      summary({ modded: true, failure: 'no entry save' }),
+    ]).rows;
+    expect(rows.map((row) => row.modded)).toEqual([false, true, true, true]);
+    expect(rows.map((row) => row.moddedNote !== null)).toEqual([false, false, true, true]);
   });
 
   it("marks a run its profile's gates refused with what it needs, offering nothing", () => {

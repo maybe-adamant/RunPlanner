@@ -65,24 +65,56 @@ pub fn library_folders_from_vdf(text: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Proton save-folder candidates: each Steam root, then every library its
-/// `libraryfolders.vdf` names, without repeats.
-pub fn proton_save_candidates(steam_roots: &[PathBuf]) -> Vec<PathBuf> {
+/// Each Steam root, then every library its `libraryfolders.vdf` names, without repeats.
+pub fn steam_libraries(steam_roots: &[PathBuf]) -> Vec<PathBuf> {
     let mut libraries: Vec<PathBuf> = Vec::new();
     for root in steam_roots {
-        libraries.push(root.clone());
+        let mut found = vec![root.clone()];
         if let Ok(text) = fs::read_to_string(root.join("steamapps/libraryfolders.vdf")) {
-            libraries.extend(library_folders_from_vdf(&text));
+            found.extend(library_folders_from_vdf(&text));
+        }
+        for library in found {
+            if !libraries.contains(&library) {
+                libraries.push(library);
+            }
         }
     }
+    libraries
+}
+
+/// Proton save-folder candidates: one per Steam library.
+pub fn proton_save_candidates(steam_roots: &[PathBuf]) -> Vec<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
-    for library in libraries {
+    for library in steam_libraries(steam_roots) {
         let candidate = proton_save_folder(&library);
         if !candidates.contains(&candidate) {
             candidates.push(candidate);
         }
     }
     candidates
+}
+
+/// Steam roots for this platform: Linux's in preference order, or the Windows
+/// default install folders. A Windows Steam installed elsewhere is not found.
+pub fn steam_roots() -> Vec<PathBuf> {
+    #[cfg(target_os = "windows")]
+    {
+        ["ProgramFiles(x86)", "ProgramFiles"]
+            .iter()
+            .filter_map(|key| std::env::var_os(key))
+            .map(|folder| PathBuf::from(folder).join("Steam"))
+            .collect()
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let xdg_data_home = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from);
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        linux_steam_roots(xdg_data_home.as_deref(), home.as_deref())
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    {
+        Vec::new()
+    }
 }
 
 /// Save-folder candidates for this platform in preference order.
@@ -95,12 +127,7 @@ pub fn save_folder_candidates() -> Vec<PathBuf> {
     }
     #[cfg(target_os = "linux")]
     {
-        let xdg_data_home = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from);
-        let home = std::env::var_os("HOME").map(PathBuf::from);
-        proton_save_candidates(&linux_steam_roots(
-            xdg_data_home.as_deref(),
-            home.as_deref(),
-        ))
+        proton_save_candidates(&steam_roots())
     }
     #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     {
@@ -235,11 +262,13 @@ fn read_limited(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
     fs::read(path).map_err(|error| format!("Could not read {}: {error}", path.display()))
 }
 
-/// One save as a single binary message: the file name's UTF-8 length as a
-/// little-endian `u16`, the name, then the file's bytes.
-pub fn frame_save(name: &str, bytes: &[u8]) -> Vec<u8> {
+/// One save as a single binary message: a flags byte (bit 0: mods were running
+/// when the save was seen), the file name's UTF-8 length as a little-endian
+/// `u16`, the name, then the file's bytes.
+pub fn frame_save(name: &str, bytes: &[u8], mods_running: bool) -> Vec<u8> {
     let name = name.as_bytes();
-    let mut frame = Vec::with_capacity(2 + name.len() + bytes.len());
+    let mut frame = Vec::with_capacity(3 + name.len() + bytes.len());
+    frame.push(u8::from(mods_running));
     frame.extend_from_slice(&(name.len() as u16).to_le_bytes());
     frame.extend_from_slice(name);
     frame.extend_from_slice(bytes);
@@ -634,9 +663,10 @@ mod tests {
     #[test]
     fn frames_a_save_with_its_name() {
         assert_eq!(
-            frame_save("Profile1.sav", b"SGB1"),
-            [&[12u8, 0][..], b"Profile1.sav", b"SGB1"].concat()
+            frame_save("Profile1.sav", b"SGB1", false),
+            [&[0u8, 12, 0][..], b"Profile1.sav", b"SGB1"].concat()
         );
+        assert_eq!(frame_save("Profile1.sav", b"SGB1", true)[0], 1);
     }
 
     #[test]

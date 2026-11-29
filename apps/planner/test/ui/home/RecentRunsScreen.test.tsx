@@ -241,6 +241,28 @@ describe('Recent runs screen', () => {
     expect(chipOf(VICTORY).tagName).toBe('SPAN');
   });
 
+  it('marks a run recorded while mods were running, and notes it where the import stops', async () => {
+    const modded = { ...record, moddedSession: true as const };
+    const stopped: RecentRunEntry = {
+      ...victory,
+      id: `p2-${NOW_SECONDS - 4_000}-1005`,
+      runCount: 1005,
+      record: modded,
+      importKind: 'stopped',
+    };
+    const { user } = await renderRecentRuns({
+      entries: [{ ...victory, record: modded }, stopped, reset],
+    });
+    const STOPPED = 'Profile 2 · Run 1005 · Attempt 1';
+    expect(within(rowOf(VICTORY).cells[0]!).getByText('Modded')).toBeTruthy();
+    expect(within(rowOf(STOPPED).cells[0]!).getByText('Modded')).toBeTruthy();
+    expect(within(rowOf(RESET).cells[0]!).queryByText('Modded')).toBeNull();
+    const note = /changes they made can’t be reconstructed/;
+    expect(within(await openDetails(user, STOPPED)).getByText(note)).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(within(await openDetails(user, VICTORY)).queryByText(note)).toBeNull();
+  });
+
   it('starts and stops recording from the header control, waiting or recording', async () => {
     const { application, host, user } = await renderRecentRuns({
       startOnRuns: false,

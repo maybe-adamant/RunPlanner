@@ -1558,6 +1558,29 @@ button.home-slot-name {
   font-weight: 600;
 }
 
+/* The Modded mark stays whole; the run's name gives way first. */
+.recent-run-identity-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.recent-run-identity-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-run-modded {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid #3d3e48;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
 .recent-run-played {
   color: var(--muted);
 }

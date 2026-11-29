@@ -65,6 +65,7 @@ const request = (id: number, from: RunImportSource, budget: RunImportBudget): Ru
         source: 'saves',
         checkpoints: from.run.checkpoints,
         ...(from.run.end === undefined ? {} : { end: from.run.end }),
+        ...(from.run.modded === true ? { moddedSession: true as const } : {}),
         roomNodes: budget.roomNodes,
       };
 

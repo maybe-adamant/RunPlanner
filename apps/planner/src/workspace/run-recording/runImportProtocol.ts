@@ -20,6 +20,7 @@ export type RunImportRequest = (
       readonly source: 'saves';
       readonly checkpoints: readonly SaveCheckpoint[];
       readonly end?: SaveCheckpoint;
+      readonly moddedSession?: true;
     }
   | { readonly id: number; readonly source: 'record'; readonly recordJson: string }
 ) & {
@@ -82,7 +83,7 @@ export function answerRunImportRequest(
   try {
     record =
       request.source === 'saves'
-        ? buildRunRecord(request.checkpoints, request.end)
+        ? buildRunRecord(request.checkpoints, request.end, request.moddedSession === true)
         : decodeRunRecord(JSON.parse(request.recordJson));
     recordJson = encodeRunRecord(record);
   } catch (error) {

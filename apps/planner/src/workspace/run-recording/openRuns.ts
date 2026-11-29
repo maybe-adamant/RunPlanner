@@ -60,6 +60,7 @@ export function encodeOpenRun(run: OpenRun): string {
     runCount: run.runCount,
     attempt: run.attempt,
     checkpoints: run.checkpoints,
+    ...(run.modded === true ? { modded: true } : {}),
   });
 }
 
@@ -81,6 +82,8 @@ export function decodeOpenRun(json: string, profile: number): OpenRun {
     !checkpoints.every((checkpoint) => isCheckpoint(checkpoint, runCount))
   )
     throw new OpenRunDocumentError('the open run checkpoints are malformed');
+  if (value.modded !== undefined && value.modded !== true)
+    throw new OpenRunDocumentError('the open run mods mark is malformed');
   const start = checkpoints[0] as SaveCheckpoint;
   if (start.kind !== 'entry' || start.history.length !== 0)
     throw new OpenRunDocumentError('the open run does not begin with its start save');
@@ -89,6 +92,7 @@ export function decodeOpenRun(json: string, profile: number): OpenRun {
     runCount,
     attempt,
     checkpoints: Object.freeze(checkpoints as SaveCheckpoint[]),
+    ...(value.modded === true ? { modded: true as const } : {}),
   };
 }
 

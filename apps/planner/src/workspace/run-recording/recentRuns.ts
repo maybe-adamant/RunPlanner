@@ -79,6 +79,8 @@ export interface RecentRunSummary {
   readonly hasRawSaves: boolean;
   readonly gap: boolean;
   readonly gameClosed: boolean;
+  /** The record says mods were seen running while the run was recorded. */
+  readonly modded: boolean;
   readonly failure?: string;
   /** Why the import was stopped; a stall names the room being searched when the record says it. */
   readonly halt?:
@@ -237,6 +239,7 @@ export function summarizeRecentRun(entry: RecentRunEntry, hasRawSaves = false): 
     hasRawSaves,
     gap: entry.gap === true,
     gameClosed: entry.gameClosed === true,
+    modded: entry.record?.moddedSession === true,
     ...(entry.failure === undefined ? {} : { failure: entry.failure }),
     ...(entry.halt === undefined ? {} : { halt: summaryHalt(entry.halt, entry) }),
     cappedRooms: cappedRooms(entry),

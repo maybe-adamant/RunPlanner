@@ -3,6 +3,7 @@ import type {
   RecentRunsHost,
   RecordHost,
   SaveFileDelivery,
+  WatchedSave,
 } from '@planner/persistence/recordHost';
 
 /** A record host whose save folder the test drives and whose recent runs live in memory. */
@@ -17,8 +18,8 @@ export interface MemoryRecordHost extends RecordHost {
   /** Files a re-read returns, by name; a read of any other name fails. */
   readonly folder: Map<string, Uint8Array>;
   readonly watched: () => string | null;
-  /** Delivers a save to the current watch, as the host's poller would. */
-  deliver(delivery: SaveFileDelivery): void;
+  /** Delivers a save to the current watch, as the host's poller would; no mods by default. */
+  deliver(delivery: SaveFileDelivery & { readonly modsRunning?: boolean }): void;
   startFailure: string | null;
   /** What the folder picker returns. */
   chosenFolder: string | null;
@@ -32,13 +33,13 @@ export function createMemoryRecordHost(
   const folder = new Map<string, Uint8Array>();
   const raw = new Map<string, Map<string, Uint8Array>>();
   let reveals = 0;
-  let watch: { folder: string; onSave: (delivery: SaveFileDelivery) => void } | null = null;
+  let watch: { folder: string; onSave: (delivery: WatchedSave) => void } | null = null;
   const host: MemoryRecordHost = {
     folder,
     startFailure: null,
     chosenFolder: null,
     watched: () => watch?.folder ?? null,
-    deliver: (delivery) => watch?.onSave(delivery),
+    deliver: (delivery) => watch?.onSave({ modsRunning: false, ...delivery }),
     discoverFolder: () => Promise.resolve(discovered),
     start(chosen, onSave) {
       if (host.startFailure !== null) return Promise.reject(new Error(host.startFailure));

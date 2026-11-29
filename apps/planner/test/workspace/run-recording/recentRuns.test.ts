@@ -92,6 +92,7 @@ describe('recent runs store', () => {
       hasRawSaves: false,
       gap: true,
       gameClosed: true,
+      modded: false,
       cappedRooms: [],
       searchLevel: 0,
       importStamp: recentRunImportStamp(gapped),

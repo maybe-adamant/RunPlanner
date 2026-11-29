@@ -8,6 +8,11 @@ export interface SaveFileDelivery {
   readonly bytes: Uint8Array;
 }
 
+/** A watched save, with whether a modded game was seen running as it arrived. */
+export interface WatchedSave extends SaveFileDelivery {
+  readonly modsRunning: boolean;
+}
+
 /** The recent-runs documents, by id; their meaning and limit are the planner's. */
 export interface RecentRunsHost {
   list(): Promise<readonly string[]>;
@@ -47,7 +52,7 @@ export interface RecordHost {
    */
   start(
     folder: string | null,
-    onSave: (delivery: SaveFileDelivery) => void,
+    onSave: (delivery: WatchedSave) => void,
     onProblem: (problem: string) => void,
   ): Promise<string>;
   stop(): Promise<void>;
@@ -69,15 +74,19 @@ type Invoke = <T>(
 
 const utf8 = new TextDecoder('utf-8');
 
-/** Reads the host's save frame: a `u16` name length, the UTF-8 name, then the file. */
-export function readSaveFrame(frame: ArrayBuffer): SaveFileDelivery {
+/**
+ * Reads the host's save frame: a flags byte (bit 0: mods running), a `u16` name length, the
+ * UTF-8 name, then the file.
+ */
+export function readSaveFrame(frame: ArrayBuffer): WatchedSave {
   const bytes = new Uint8Array(frame);
-  if (bytes.length < 2) throw new Error('save frame is too short');
-  const nameLength = bytes[0]! | (bytes[1]! << 8);
-  if (bytes.length < 2 + nameLength) throw new Error('save frame name is cut short');
+  if (bytes.length < 3) throw new Error('save frame is too short');
+  const nameLength = bytes[1]! | (bytes[2]! << 8);
+  if (bytes.length < 3 + nameLength) throw new Error('save frame name is cut short');
   return {
-    fileName: utf8.decode(bytes.subarray(2, 2 + nameLength)),
-    bytes: bytes.subarray(2 + nameLength),
+    fileName: utf8.decode(bytes.subarray(3, 3 + nameLength)),
+    bytes: bytes.subarray(3 + nameLength),
+    modsRunning: (bytes[0]! & 1) === 1,
   };
 }
 
@@ -105,13 +114,13 @@ export function createTauriRecordHost(
     discoverFolder: () => invoke<string | null>('record_save_folder_discover'),
     start: (
       folder: string | null,
-      onSave: (delivery: SaveFileDelivery) => void,
+      onSave: (delivery: WatchedSave) => void,
       onProblem: (problem: string) => void,
     ) =>
       invoke<string>('record_watch_start', {
         folder,
         onSave: createChannel((frame) => {
-          let delivery: SaveFileDelivery;
+          let delivery: WatchedSave;
           try {
             delivery = readSaveFrame(frame);
           } catch (error) {

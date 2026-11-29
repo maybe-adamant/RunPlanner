@@ -58,8 +58,8 @@ function setup(
     controller,
     state: () => state,
     saved: () => saved,
-    deliver: async (fileName: string, bytes: Uint8Array) => {
-      host.deliver({ fileName, bytes });
+    deliver: async (fileName: string, bytes: Uint8Array, modsRunning = false) => {
+      host.deliver({ fileName, bytes, modsRunning });
       await controller.idle();
     },
   };
@@ -72,6 +72,28 @@ async function playSurfaceOpening(context: ReturnType<typeof setup>) {
 }
 
 describe('recording controller', () => {
+  it('labels a run one of whose saves arrived while mods were running, across a restart', async () => {
+    const kept = new Map([['N', new Set(['N_Hub'])]]);
+    const first = setup({ prebossRooms: kept });
+    await first.controller.setEnabled(true);
+    await first.deliver('Profile1_Temp.sav', sampleSaveBytes('surface-002'));
+    await first.deliver('Profile1_Temp.sav', sampleSaveBytes('surface-004'), true);
+    first.controller.dispose();
+    const second = setup({ prebossRooms: kept, host: first.host, recordOnOpen: true });
+    await second.controller.start();
+    for (const id of ['006', '009', '011'])
+      await second.deliver('Profile1_Temp.sav', sampleSaveBytes(`surface-${id}`));
+    await second.deliver('Profile1_Temp.sav', sampleSaveBytes('surface-002', { runCount: 1003 }));
+    const [summary] = second.state().recentRuns!;
+    expect(summary).toMatchObject({ runCount: 1002, modded: true });
+    expect((await second.controller.readRun(summary!.id)).record?.moddedSession).toBe(true);
+    // Run 1003 has seen no save while mods ran.
+    expect(JSON.parse(second.host.recentRuns.files.get('open-p1')!)).not.toHaveProperty('modded');
+    // A rebuild keeps the label.
+    await second.controller.rebuildRun(summary!.id);
+    expect(second.state().recentRuns![0]).toMatchObject({ modded: true });
+  });
+
   it('records a run from its saves and drops it below the Preboss threshold', async () => {
     const context = setup();
     await context.controller.start();
@@ -120,6 +142,7 @@ describe('recording controller', () => {
       route: { biomes: ['N'], dream: false, rooms: 3, endingRoom: 'N_Hub' },
       gap: false,
       gameClosed: false,
+      modded: false,
     });
     expect(summary).not.toHaveProperty('failure');
     const stored = await context.controller.readRun(summary!.id);

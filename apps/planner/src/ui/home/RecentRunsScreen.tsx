@@ -229,6 +229,9 @@ function RunStatus({
           {status.reason === null ? null : (
             <p className="recent-run-details-reason">{status.reason}</p>
           )}
+          {row.moddedNote === null ? null : (
+            <p className="recent-run-details-reason">{row.moddedNote}</p>
+          )}
           {row.guesses === 0 ? null : details === null || details === undefined ? (
             <p className="home-muted recent-run-guesses-empty">Loading…</p>
           ) : (
@@ -542,7 +545,19 @@ export function RecentRunsScreen({
             ) : null}
             {view.rows.map((row) => (
               <tr aria-label={row.identity} className="recent-run-row" key={row.id}>
-                <td className="recent-run-identity">{row.identity}</td>
+                <td className="recent-run-identity">
+                  <span className="recent-run-identity-line">
+                    <span className="recent-run-identity-text">{row.identity}</span>
+                    {row.modded ? (
+                      <span
+                        className="recent-run-modded"
+                        data-hint="Recorded while mods were running"
+                      >
+                        Modded
+                      </span>
+                    ) : null}
+                  </span>
+                </td>
                 <td className="recent-run-played">
                   <time dateTime={row.played.iso}>{row.played.text}</time>
                 </td>

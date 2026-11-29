@@ -2,11 +2,13 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use tauri::ipc::{Channel, InvokeBody, Request, Response};
 use tauri::{Manager, State};
 
+use run_planner_game_host::game_target::{self, remembered_target, resolve_target};
+use run_planner_game_host::mod_activity;
 use run_planner_game_host::run_recording::{self, SaveFolderWatch};
 
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
@@ -48,16 +50,33 @@ fn recent_runs_folder(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .map_err(|error| format!("could not resolve application data directory: {error}"))
 }
 
-/// Each changed save is read as soon as its change is seen and sent as one raw framed message.
-fn poll(folder: &Path, stop: &AtomicBool, channel: &Channel<Response>) {
+/// Whether a modded game is running now, by the logs of every place it may run from.
+fn mods_running(config_dir: Option<&Path>) -> bool {
+    let target = config_dir
+        .and_then(|directory| remembered_target(directory).ok().flatten())
+        .and_then(|record| resolve_target(&record.path, record.kind).ok())
+        .map(|target| target.rom);
+    let folders = mod_activity::mod_log_folders(
+        game_target::r2modman_profiles_root().as_deref(),
+        target.as_deref(),
+        mod_activity::game_folder_mod_folders(&run_recording::steam_roots()),
+    );
+    mod_activity::mods_running(&folders, SystemTime::now())
+}
+
+/// Each changed save is read as soon as its change is seen and sent as one raw framed message,
+/// marked with whether mods were running when it was seen.
+fn poll(folder: &Path, config_dir: Option<&Path>, stop: &AtomicBool, channel: &Channel<Response>) {
     let mut watch = SaveFolderWatch::default();
     while !stop.load(Ordering::Relaxed) {
         // An unreadable folder is retried on the next poll; the game may be recreating it.
-        for (file_name, bytes) in watch.read_changes(folder).unwrap_or_default() {
+        let changes = watch.read_changes(folder).unwrap_or_default();
+        let modded = !changes.is_empty() && mods_running(config_dir);
+        for (file_name, bytes) in changes {
             if stop.load(Ordering::Relaxed) {
                 return;
             }
-            let message = run_recording::frame_save(&file_name, &bytes);
+            let message = run_recording::frame_save(&file_name, &bytes, modded);
             if channel.send(Response::new(message)).is_err() {
                 return;
             }
@@ -77,6 +96,7 @@ pub(crate) fn record_save_folder_discover() -> Option<String> {
 /// starting with the saves already there. Replaces an earlier watch.
 #[tauri::command(async)]
 pub(crate) fn record_watch_start(
+    app: tauri::AppHandle,
     watch: State<'_, SaveWatch>,
     folder: Option<String>,
     on_save: Channel<Response>,
@@ -95,10 +115,11 @@ pub(crate) fn record_watch_start(
     }
     let stop = Arc::new(AtomicBool::new(false));
     let polled = folder.clone();
+    let config_dir = crate::game_module_commands::config_dir(&app).ok();
     let flag = stop.clone();
     let poller = thread::Builder::new()
         .name("save-watch".to_owned())
-        .spawn(move || poll(&polled, &flag, &on_save))
+        .spawn(move || poll(&polled, config_dir.as_deref(), &flag, &on_save))
         .map_err(|error| format!("Could not start watching the save folder: {error}"))?;
     *active = Some(ActiveWatch {
         folder: folder.clone(),

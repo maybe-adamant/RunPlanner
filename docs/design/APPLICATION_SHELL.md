@@ -113,6 +113,16 @@ its first biome's Preboss; one whose profile fails the
 is listed with the gates it failed and no plan. The plan is built when the
 run ends, never while it is open.
 
+Recording keeps every run whether or not mods are running; it is never gated
+on them and the import reads a modded run by the same rules. A run is labelled
+a modded session when the mod loader's log was being written, within a short
+liveness window, as any of the run's saves arrived (the
+[mod-activity evidence](../audits/rooms-and-routes/SAVE_FILE_RUN_RECORD_GAME_DATA_AUDIT.md#header-flag)).
+The label proves mods ran; its absence means none was detected, not that the
+run was unmodded. The record carries it, its row shows Modded, and a labelled
+run whose import stopped or failed notes that changes mods made can't be
+reconstructed.
+
 The screen lists the latest recorded runs, a fixed number kept, one line per
 run with fixed columns, so no state changes a row's size. Each run keeps its
 run record beside its plan and the import's report of guesses, which is

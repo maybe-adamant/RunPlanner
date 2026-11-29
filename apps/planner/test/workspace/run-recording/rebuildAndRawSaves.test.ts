@@ -94,8 +94,8 @@ function setup(options: {
     primaryWeapons: new Set(),
     delay: () => Promise.resolve(),
   });
-  const deliver = async (bytes: Uint8Array) => {
-    host.deliver({ fileName: SAVE, bytes });
+  const deliver = async (bytes: Uint8Array, modsRunning = false) => {
+    host.deliver({ fileName: SAVE, bytes, modsRunning });
     await controller.idle();
   };
   return {
@@ -107,9 +107,9 @@ function setup(options: {
     settings: () => settings,
     rawFiles: (folder: string) => [...(host.rawSaves.folderFiles.get(folder)?.keys() ?? [])],
     /** Plays run 1002's opening, then starts run 1003, which closes it. */
-    async playRun() {
+    async playRun(modsRunning = false) {
       await controller.start();
-      for (const id of OPENING) await deliver(sampleSaveBytes(`surface-${id}`));
+      for (const id of OPENING) await deliver(sampleSaveBytes(`surface-${id}`), modsRunning);
       await deliver(sampleSaveBytes('surface-002', { runCount: 1003 }));
     },
   };
@@ -167,6 +167,18 @@ describe('rebuilding a stored run', () => {
       RUN_ID,
       JSON.stringify({ ...bare, failure: 'an older importer failed' }),
     );
+
+    await context.controller.rebuildRun(RUN_ID);
+
+    expect(context.stored()).toEqual(recorded);
+  });
+
+  it('keeps the modded label of a run rebuilt from its raw saves', async () => {
+    const context = setup({ rawSaves: true });
+    await context.playRun(true);
+    const recorded = context.stored();
+    expect(recorded.record?.moddedSession).toBe(true);
+    context.host.recentRuns.files.set(RUN_ID, JSON.stringify({ ...recorded, project: '{}' }));
 
     await context.controller.rebuildRun(RUN_ID);
 

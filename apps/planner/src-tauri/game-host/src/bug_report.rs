@@ -20,7 +20,8 @@ use crate::slot_overview::{MAX_SLOT_OVERVIEW_BYTES, SLOT_OVERVIEW_FILE};
 pub const REPORT_FORMAT: &str = "run-planner-bug-report";
 pub const LOG_OUTPUT_TAIL_BYTES: u64 = 2 * 1024 * 1024;
 pub const LOVELY_TAIL_BYTES: u64 = 1024 * 1024;
-const LOG_OUTPUT_FILE: &str = "LogOutput.log";
+/// The log Hell2Modding keeps in its `ReturnOfModding` folder.
+pub const LOG_OUTPUT_FILE: &str = "LogOutput.log";
 const LOVELY_FILE: &str = "lovely.log";
 const BACKUP_DIRECTORY: &str = "backup";
 const BACKUP_SUFFIX: &str = "_LogOutput.log";

@@ -32,6 +32,8 @@ describe('open run documents', () => {
 
   it('round-trip the decoded checkpoint views of a run', () => {
     expect(decodeOpenRun(encodeOpenRun(run), 1)).toEqual(run);
+    const modded: OpenRun = { ...run, modded: true };
+    expect(decodeOpenRun(encodeOpenRun(modded), 1)).toEqual(modded);
   });
 
   it('reject a document of another profile, run or shape', () => {
@@ -48,6 +50,7 @@ describe('open run documents', () => {
     bad({ checkpoints: [] });
     bad({ checkpoints: [run.checkpoints[1]] });
     bad({ checkpoints: [{ ...run.checkpoints[0], currentRoom: {} }] });
+    bad({ modded: false });
   });
 
   it('restore each profile attempt memory beside the open runs', async () => {
