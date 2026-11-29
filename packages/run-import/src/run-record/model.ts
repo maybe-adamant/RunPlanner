@@ -15,6 +15,11 @@ export interface RunRecord {
   readonly rooms: readonly RunRecordRoom[];
   /** What the game kept of earlier runs at this run's start; absent on a record from before it was kept. */
   readonly history?: RunRecordHistory;
+  /**
+   * A mod loader was seen running while the run was recorded. Absent means none was
+   * detected, not that the game was unmodded; the import reads the run the same either way.
+   */
+  readonly moddedSession?: true;
 }
 
 /** The earlier runs a history rule reads, from the run's first save. */

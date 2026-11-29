@@ -852,7 +852,7 @@ export function decodeRunRecord(value: unknown): RunRecord {
   exact(
     record,
     ['recordVersion', 'run', 'route', 'outcome', 'loadout', 'rooms'],
-    ['history'],
+    ['history', 'moddedSession'],
     'run record',
   );
   if (record.recordVersion !== RUN_RECORD_VERSION) fail('run record.recordVersion is unsupported');
@@ -891,6 +891,7 @@ export function decodeRunRecord(value: unknown): RunRecord {
     loadout: loadout(record.loadout),
     rooms,
     ...optional(record, 'history', 'run record', history),
+    ...optional(record, 'moddedSession', 'run record', flag),
   });
 }
 

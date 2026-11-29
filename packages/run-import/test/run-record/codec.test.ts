@@ -223,6 +223,16 @@ describe('run record codec', () => {
     rejects(acquire({ name: 'BoonDecayBoon', upgradedTrait: '' }), /upgradedTrait/);
   });
 
+  it('keeps a modded-session mark, and decodes an older record without one', () => {
+    const modded = minimal();
+    modded.moddedSession = true;
+    const decoded = decodeRunRecord(modded);
+    expect(decoded.moddedSession).toBe(true);
+    expect(decodeRunRecord(JSON.parse(encodeRunRecord(decoded)))).toEqual(decoded);
+    expect(decodeRunRecord(minimal())).not.toHaveProperty('moddedSession');
+    rejects((record) => (record.moddedSession = false), /moddedSession/);
+  });
+
   it("keeps a room's spoken conversation sets, and decodes an older record without them", () => {
     const saved = minimal();
     room(saved, 1).textLines = ['MelinoeAboutNemesis01', 'NemesisGetFreeItem03'];
