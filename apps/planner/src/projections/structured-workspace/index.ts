@@ -239,6 +239,8 @@ export type {
   WorkspaceChaosOfferInteraction,
   WorkspaceChaosOfferOptionDomain,
   WorkspaceLevelResolutionInteraction,
+  WorkspaceRandomLevelTargetDomain,
+  WorkspaceRandomLevelTargetInteraction,
   WorkspaceTraitOptionDomainInteraction,
   WorkspaceHexColumnDeal,
   WorkspaceHexColumnRow,

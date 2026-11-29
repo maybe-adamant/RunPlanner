@@ -1,14 +1,11 @@
 import type { ReactNode } from 'react';
 import type { TraitRarity } from '@run-planner/engine/catalog-schema';
 import type { ContextualPickerModel } from '@planner/projections/contextual/contextualPicker';
-import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
-import { traitIcon } from '@planner/ui/artwork/traitArtwork';
-import { ContextualPickerPopover } from '@planner/ui/controls/ContextualPicker';
-import { hintProps } from '@planner/ui/controls/hint';
+import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import type { SemanticAddress } from '@run-planner/engine/authored-project';
-import { useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { ArtworkChip, SourceBadgedChip, TimelineChip } from '../rewards/TimelineChip';
+import { TraitTargetPicker } from '../rewards/TraitTargetPicker';
 
 /** The target an automatic effect settled, as its rarity before and after or one chip. */
 export interface AutomaticEffectTargetValue {
@@ -58,50 +55,24 @@ export function AutomaticEffectTarget({
   readonly sourceName: string;
   readonly target: AutomaticEffectTargetValue | undefined;
 }) {
-  const { 'aria-description': findings, ...findingTarget } = useFindingTarget()(owner);
   const before = target?.rarity?.before;
   const after = target?.rarity?.after;
-  const interactionDisabled =
-    disabledHint !== undefined || findingTarget['data-authoring-locked'] === true;
   const grew = before !== undefined && after !== undefined && before !== after;
   // In a row the chosen target shows at its rarity before; on the rail it stands as the result.
   const triggerRarity = presentation === 'chip' || !grew ? (after ?? before) : before;
-  const targetLabel = target === undefined ? undefined : `${name}: ${target.label}`;
   const trigger = (
-    <ContextualPickerPopover
-      choiceLabel={name}
-      heading={name}
-      itemIcon={(item) => traitIcon(item.value)}
+    <TraitTargetPicker
+      disabledHint={disabledHint}
+      emptyIcon={presentation === 'chip' ? sourceIcon : undefined}
       model={model}
-      onOpenChange={(next) => onOpenChange(next && !interactionDisabled)}
+      name={name}
+      onOpenChange={onOpenChange}
       onSelect={onSelect}
-      open={open && !interactionDisabled}
-      searchable
-    >
-      <button
-        aria-expanded={open && !interactionDisabled}
-        aria-haspopup="listbox"
-        aria-invalid={model.selected?.state === 'impossible' || undefined}
-        aria-label={targetLabel ?? `Choose ${name}`}
-        className="contextual-picker-trigger timeline-chip"
-        data-candidate-state={model.selected?.state ?? 'unspecified'}
-        data-chip-state={target === undefined ? 'unset' : 'shown'}
-        {...(triggerRarity === undefined ? {} : { 'data-rarity': triggerRarity })}
-        disabled={interactionDisabled}
-        {...findingTarget}
-        {...hintProps(
-          disabledHint ?? targetLabel ?? name,
-          findings ?? model.selected?.explanations?.join(' '),
-        )}
-        type="button"
-      >
-        {target !== undefined ? (
-          <ArtworkIcon className="artwork-label-icon" source={traitIcon(target.key)} />
-        ) : presentation === 'chip' ? (
-          <ArtworkIcon className="artwork-label-icon" source={sourceIcon} />
-        ) : null}
-      </button>
-    </ContextualPickerPopover>
+      open={open}
+      owner={owner}
+      rarity={triggerRarity}
+      target={target}
+    />
   );
   // A reached target is the outcome, badged with the effect that produced it.
   if (presentation === 'chip')

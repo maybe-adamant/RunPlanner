@@ -87,7 +87,6 @@ it.each([
     /^Edit Trait · Natural Selection/,
   ],
   ['Pom', loadNemesisPomSeaStarCheckpoint, 'Underworld', 'F', /^Edit Pom/],
-  ['Pom Slice', loadUnderworldFMidshopPomFrontierCheckpoint, 'Underworld', 'F', /^Edit Pom/],
 ] as const satisfies readonly (readonly [string, () => ProjectDocument, string, string, RegExp])[])(
   'marks and focuses the %s launcher inside its navigated Timeline row',
   async (_family, load, routeKey, biomeKey, launcherName) => {
@@ -104,6 +103,19 @@ it.each([
     await waitFor(() => expect(document.activeElement).toBe(landing));
   },
 );
+
+it('opens a Pom Slice’s target picker when its finding is chosen', async () => {
+  const view = renderWorkspace(loadUnderworldFMidshopPomFrontierCheckpoint(), 'Underworld', 'F');
+  const row = await openFirstFinding(view);
+  const picker = within(row).getByRole('button', { name: /Pom target/ });
+  expect(picker.dataset.hasFindings).toBe('true');
+  // The target is picked on its row: no Pom dialog opens.
+  expect(view.application.store.getState().editorSession.levelResolutionDialogTarget ?? null).toBe(
+    null,
+  );
+  expect(picker.getAttribute('aria-expanded')).toBe('true');
+  expect(await screen.findByRole('listbox')).toBeTruthy();
+});
 
 it('marks a Hub door row’s reward picker while navigation keeps the Hub board', async () => {
   const view = renderWorkspace(loadSurfaceNTenOpenInvalidCheckpoint(), 'Surface', 'N');

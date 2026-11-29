@@ -10,6 +10,7 @@ import type { ControlPresentation } from '@planner/ui/editor/controlPresentation
 import { AnvilResultLauncher } from '../rewards/AnvilResultEditor';
 import { HexActivationLauncher } from '../rewards/HexActivationEditor';
 import { PomResolutionLauncher } from '../rewards/PomResolutionEditor';
+import { PomTargetPicker } from '../rewards/PomTargetPicker';
 import { TraitOfferLauncher } from '../rewards/TraitOfferEditor';
 import { FigurineArcanaControl, JudgmentArcanaControl } from './ArcanaDrawControls';
 import { ChallengeSwitchOutcomeControls } from './ChallengeSwitchOutcomeControls';
@@ -138,7 +139,15 @@ export function MomentControlView({
         />
       );
     case 'levelResolution':
-      return (
+      return control.control.value.kind === 'random' ? (
+        <RowFlowField field="target">
+          <PomTargetPicker
+            control={control.control}
+            interactions={interactions}
+            presentation={presentation}
+          />
+        </RowFlowField>
+      ) : (
         <PomResolutionLauncher
           control={control.control}
           interactions={interactions}

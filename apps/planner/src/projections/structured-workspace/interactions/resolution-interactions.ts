@@ -22,6 +22,7 @@ import {
 } from '@planner/projections/evaluationProjection';
 import type { CandidateProjectionSession } from '@planner/projections/candidates/candidateProjection';
 import { projectDirectTraitOutcomePicker } from '@planner/projections/contextual/directTraitOutcomeProjection';
+import { projectRandomLevelTarget } from '@planner/projections/contextual/levelResolutionTargetPicker';
 import {
   keepsakeTraitResultLauncherPresentation,
   levelResolutionLauncherPresentation,
@@ -423,10 +424,36 @@ export function bindResolutionInteractions(input: {
   } = input;
   const levelResolutions = new Map<string, WorkspaceLevelResolutionInteraction>();
   for (const [key, control] of effectiveLevelResolutionControls) {
+    const traitLabel = (traitKey: string) => catalog.traits.byKey[traitKey]?.label ?? traitKey;
+    const { value } = control;
+    const randomTarget =
+      value.kind === 'random'
+        ? Object.freeze({
+            targetTraitKey: value.targetTraitKey,
+            load: () => {
+              const candidate = candidates.levelResolution(control.address, value);
+              return candidate === undefined
+                ? undefined
+                : projectRandomLevelTarget({
+                    candidate,
+                    current: value.targetTraitKey,
+                    traitLabel,
+                  });
+            },
+            intentFor: (targetTraitKey: string | null) =>
+              Object.freeze({
+                command: levelResolutionCommandFor(control.address, {
+                  kind: 'random',
+                  targetTraitKey,
+                }),
+              }),
+          })
+        : undefined;
     levelResolutions.set(
       key,
       Object.freeze({
         acquisitionRoleLabel: control.acquisitionRoleLabel,
+        ...(randomTarget === undefined ? {} : { randomTarget }),
         ...(control.screenRerolls === undefined ? {} : { screenRerolls: control.screenRerolls }),
         launcher: levelResolutionLauncherPresentation(
           catalog,
@@ -441,7 +468,7 @@ export function bindResolutionInteractions(input: {
         contextReached: candidates.levelResolutionReached(control.address),
         load: (value = control.value) => candidates.levelResolution(control.address, value),
         owner: control.address,
-        traitLabel: (traitKey: string) => catalog.traits.byKey[traitKey]?.label ?? traitKey,
+        traitLabel,
         value: control.value,
       }),
     );

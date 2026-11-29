@@ -74,3 +74,24 @@ export function projectLevelResolutionTargetPicker(input: {
     ]),
   });
 }
+
+/** A random Pom's one target: its picker, and whether a recorded target needs clearing. */
+export function projectRandomLevelTarget(input: {
+  readonly candidate: LevelResolutionCandidateProjection;
+  readonly current: string | null;
+  readonly traitLabel: (traitKey: string) => string;
+}): {
+  readonly picker: ContextualPickerModel<string>;
+  readonly noEligibleTarget: boolean;
+  readonly clearable: boolean;
+} {
+  const noEligibleTarget = input.candidate.surface.eligibleTargetTraitKeys.length === 0;
+  return Object.freeze({
+    picker: projectLevelResolutionTargetPicker(input),
+    noEligibleTarget,
+    clearable:
+      noEligibleTarget &&
+      input.candidate.surface.emptyTargetAllowed === true &&
+      input.current !== null,
+  });
+}

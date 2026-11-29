@@ -1027,11 +1027,11 @@ describe('OccurrenceRoomActions', () => {
     // The pickup outcome is the row's verb, so it precedes every decision it enables.
     const disposition = screen.getByRole('button', { name: /^How to take .+: Collect$/ });
     expect(disposition.textContent).toBe('Collect');
-    const pomLauncher = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole(
+    const pomTarget = within(screen.getByRole('region', { name: 'Room Timeline' })).getByRole(
       'button',
-      { name: 'Edit Pom · No eligible traits' },
+      { name: 'Choose Pom target' },
     );
-    const pickupRow = pomLauncher.closest<HTMLElement>('[data-room-action-key]');
+    const pickupRow = pomTarget.closest<HTMLElement>('[data-room-action-key]');
     if (pickupRow === null) throw new Error('Nectar pickup row is missing');
     expect(
       pickupRow
@@ -1041,9 +1041,9 @@ describe('OccurrenceRoomActions', () => {
     expect(
       pickupRow
         .querySelector(':scope > [data-timeline-cell="sentence"] > [data-timeline-cell="editors"]')
-        ?.contains(pomLauncher),
+        ?.contains(pomTarget),
     ).toBe(true);
-    expectBefore(disposition, pomLauncher);
+    expectBefore(disposition, pomTarget);
 
     await view.user.click(disposition);
     // Transforming it takes its replacement reward in the same pick.
@@ -1065,7 +1065,7 @@ describe('OccurrenceRoomActions', () => {
       if (sourceAction === null) throw new Error('Artificer source action is missing');
       expect(
         within(sourceAction).queryByRole('button', {
-          name: 'Edit Pom · No eligible traits',
+          name: 'Choose Pom target',
         }),
       ).toBeNull();
       // The transformed pickup reads as its Artificer result after it.

@@ -1686,20 +1686,18 @@ describe('OccurrenceEncounterWorkbench', () => {
     // The untaken pickup has no Pom editor: it waits as a spawn chip.
     expect(queryTimelineRow('Collect Pom Slice')).toBeNull();
     expect(optionalActionNames()).toContain('Verdure Sampler: Pom Slice');
-    // Collecting it opens its Pom on the staged collect; Save takes both as one edit.
+    // Collecting it continues to its target on the staged collect; the pick takes both as one edit.
     const before = view.application.store.getState().projectWorkspace.history!.past.length;
     await addOptionalAction(view.user, 'Pom Slice');
-    await view.user.click(
-      await screen.findByRole('button', { name: 'Recorded random Pom target' }),
-    );
     const options = within(await screen.findByRole('listbox')).getAllByRole('option');
     const target = options.find((option) => option.getAttribute('aria-disabled') !== 'true');
     if (target === undefined) throw new Error('Narcissus Pom has no available target');
+    expect(view.application.store.getState().editorSession.stagedEdit ?? null).toBeNull();
     await view.user.click(target);
-    expect(queryTimelineRow('Collect Pom Slice')).toBeNull();
-    await view.user.click(screen.getByRole('button', { name: 'Save Pom' }));
-    expect(view.application.store.getState().projectWorkspace.history!.past).toHaveLength(
-      before + 1,
+    await waitFor(() =>
+      expect(view.application.store.getState().projectWorkspace.history!.past).toHaveLength(
+        before + 1,
+      ),
     );
     expect(pickupRow()).toBeTruthy();
     const authored = view.application.store.getState().projectWorkspace.history!.present;
@@ -1713,10 +1711,10 @@ describe('OccurrenceEncounterWorkbench', () => {
       }),
     );
     expect(queryTimelineRow('Collect Pom Slice')).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Edit Pom/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Pom target: / })).toBeNull();
     act(() => view.application.store.dispatch(authoredProjectUndoRequested()));
     expect(view.application.store.getState().projectWorkspace.history!.present).toBe(authored);
-    expect(within(pickupRow()).getByRole('button', { name: /^Edit Pom · / })).toBeTruthy();
+    expect(within(pickupRow()).getByRole('button', { name: /^Pom target: / })).toBeTruthy();
   });
 
   it('picks up and Time Piece-converts Psyche as one undoable Narcissus row edit', async () => {

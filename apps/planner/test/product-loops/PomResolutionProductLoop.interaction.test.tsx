@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -20,7 +20,7 @@ import { loadSurfaceNOPProject, pBiome, pOccurrenceIds } from '@run-planner/test
 
 import { createApplication } from '@planner/composition/createApplication';
 import { authoredProjectReplaced } from '@planner/state/projectWorkspaceSlice';
-import { PomResolutionDialog } from '@planner/ui/editor/rewards/PomResolutionEditor';
+import { PomTargetPicker } from '@planner/ui/editor/rewards/PomTargetPicker';
 
 afterEach(cleanup);
 
@@ -40,7 +40,7 @@ describe('Pom resolution product loop', () => {
     application.dispose();
   });
 
-  it('publishes and saves a purchased random Shop Pom only at its exact offer', async () => {
+  it('publishes and picks a purchased random Shop Pom’s target only at its exact offer', async () => {
     const application = createApplication();
     let project = loadSurfaceNOPProject();
     const offer = createShopOfferAddress(pBiome, pOccurrenceIds.prebossShop, 'Minor');
@@ -66,24 +66,35 @@ describe('Pom resolution product loop', () => {
     if (interaction?.value.kind !== 'random') {
       throw new Error('purchased random Shop Pom is not projected');
     }
+    const control = workspace.route.biomes
+      .flatMap((biome) => biome.nodes)
+      .flatMap((node) =>
+        node.kind === 'occurrenceWorkbench'
+          ? [node.room]
+          : node.kind === 'ordinaryBatch' ||
+              node.kind === 'mixedBatch' ||
+              node.kind === 'takeoverBatch'
+            ? node.targets.map((target) => target.room)
+            : [],
+      )
+      .flatMap((room) => room.rewardControls)
+      .flatMap((reward) => reward.levelResolutions ?? [])
+      .find((resolution) => resolution.address === interaction.owner);
+    if (control === undefined) throw new Error('random Shop Pom has no control');
     render(
       <Provider store={application.store}>
-        <PomResolutionDialog interactions={workspace.interactions} target={interaction.owner} />
+        <PomTargetPicker control={control} interactions={workspace.interactions} />
       </Provider>,
     );
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Recorded random Pom target' }));
-    const target = screen
-      .getAllByRole('option')
-      .find((candidate) => candidate.getAttribute('aria-disabled') !== 'true');
-    if (target === undefined) throw new Error('random Shop Pom has no eligible target');
-    await user.click(target);
-    await waitFor(() =>
-      expect((screen.getByRole('button', { name: 'Save Pom' }) as HTMLButtonElement).disabled).toBe(
-        false,
-      ),
+    await user.click(await screen.findByRole('button', { name: 'Choose Pom target' }));
+    const target = (await screen.findAllByRole('option')).find(
+      (candidate) => candidate.getAttribute('aria-disabled') !== 'true',
     );
-    await user.click(screen.getByRole('button', { name: 'Save Pom' }));
+    if (target === undefined) throw new Error('random Shop Pom has no eligible target');
+    // A pick commits at once: no dialog and no Save.
+    await user.click(target);
+    expect(screen.queryByRole('dialog')).toBeNull();
     const saved = application
       .selectStructuredWorkspace(application.store.getState())!
       .interactions.levelResolutions.get(interaction.key)?.value;

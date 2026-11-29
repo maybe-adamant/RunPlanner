@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { createGoldenFGHIProject } from '@run-planner/test-fixtures/underworld';
 import type { LevelResolutionCandidateProjection } from '@planner/projections/candidates/candidateProjection';
-import { projectLevelResolutionTargetPicker } from '@planner/projections/contextual/levelResolutionTargetPicker';
+import {
+  projectLevelResolutionTargetPicker,
+  projectRandomLevelTarget,
+} from '@planner/projections/contextual/levelResolutionTargetPicker';
 import { projectStructuredWorkspaceFixture } from '@planner-test/fixtures/structuredWorkspace';
 
 function candidate(
@@ -82,5 +85,38 @@ describe('Pom target picker projection', () => {
     const available = started?.evaluation.availableTargetTraitKeys;
     expect(available).toBeDefined();
     expect(start.offeredTraitKeys.some((key) => available?.includes(key))).toBe(false);
+  });
+
+  it('lets a random Pom clear its recorded target only where none is eligible and none is allowed', () => {
+    const random = (eligible: readonly string[], emptyTargetAllowed: boolean) =>
+      ({
+        surface: {
+          effectKind: 'random',
+          levelCount: 1,
+          eligibleTargetTraitKeys: eligible,
+          ...(emptyTargetAllowed ? { emptyTargetAllowed } : {}),
+        },
+        evaluation: {
+          supported: false,
+          findings: ['targetUnavailable'],
+          rerolledScreenFindings: [],
+          availableTargetTraitKeys: eligible,
+        },
+      }) satisfies LevelResolutionCandidateProjection;
+    const target = (candidate: LevelResolutionCandidateProjection, current: string | null) =>
+      projectRandomLevelTarget({ candidate, current, traitLabel: (key) => `Trait ${key}` });
+    expect(target(random([], true), 'Stale')).toMatchObject({
+      noEligibleTarget: true,
+      clearable: true,
+    });
+    expect(target(random([], true), null)).toMatchObject({
+      noEligibleTarget: true,
+      clearable: false,
+    });
+    expect(target(random([], false), 'Stale').clearable).toBe(false);
+    expect(target(random(['A'], true), 'Stale')).toMatchObject({
+      noEligibleTarget: false,
+      clearable: false,
+    });
   });
 });

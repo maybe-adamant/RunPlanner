@@ -112,6 +112,14 @@ type Step =
       readonly said: string;
     }
   | {
+      /** A taken Pom's result: a random Pom's target here, a chosen Pom's level in its dialog. */
+      readonly kind: 'pomTarget';
+      readonly commands: readonly ProjectCommand[];
+      readonly owner: LevelResolutionAddress;
+      readonly rowKey?: string;
+      readonly said: string;
+    }
+  | {
       readonly kind: 'rerollTarget';
       readonly interactionKey: string;
       /** The staged press's row; a press that names none is taken with its result unpicked. */
@@ -281,6 +289,7 @@ function stageOf(step: Step): string | undefined {
     case 'entries':
       return step.choiceLabel;
     case 'fountain':
+    case 'pomTarget':
       return 'Target';
     case 'rerollTarget':
       return 'Reroll';
@@ -307,6 +316,7 @@ function fieldOf(step: Step): string | undefined {
     case 'entries':
       return 'result';
     case 'fountain':
+    case 'pomTarget':
     case 'rerollTarget':
       return 'target';
     case 'rerollResult':
@@ -496,8 +506,20 @@ function EntriesStep({
         return;
       case 'staged':
         switch (take.picker) {
-          case 'traitOffer':
           case 'levelResolution':
+            flow.go(
+              {
+                kind: 'pomTarget',
+                commands: take.commands,
+                owner: take.owner as LevelResolutionAddress,
+                ...(take.rowKey === undefined ? {} : { rowKey: take.rowKey }),
+                said,
+              },
+              stagesOf(take).slice(1),
+              entry.label,
+            );
+            return;
+          case 'traitOffer':
           case 'anvilResult':
           case 'hexActivation':
           case 'keepsake':
@@ -623,6 +645,53 @@ function FountainStep({
       onSelect={(target) => {
         if (fountain !== undefined)
           flow.finish([...step.commands, fountain.intentFor(target).command], step.said);
+      }}
+    />
+  );
+}
+
+/**
+ * A taken Pom's result, read where taking it leaves it: a random Pom's target is picked here; a
+ * chosen Pom's level opens its dialog; a Pom whose context the edit does not reach, or with no
+ * target to pick, is taken as is.
+ */
+function PomTargetStep({
+  flow,
+  step,
+}: {
+  readonly flow: Flow;
+  readonly step: Extract<Step, { readonly kind: 'pomTarget' }>;
+}) {
+  const staged = useStaged(step.commands);
+  const pom = staged?.workspace.interactions.levelResolutions.get(
+    workspaceInteractionKey(step.owner),
+  );
+  const random = pom?.contextReached === true ? pom.randomTarget : undefined;
+  const domain = useOptionalWorkspaceInteraction(random);
+  useEffect(() => {
+    domain.activate();
+    // Loads once per staged Pom.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [random]);
+  const settled = staged !== undefined;
+  const opensDialog = settled && pom !== undefined && pom.randomTarget === undefined;
+  const takenAsIs =
+    settled && !opensDialog && (random === undefined || domain.result?.noEligibleTarget === true);
+  useEffect(() => {
+    if (opensDialog)
+      flow.dialog(stagedEdit('levelResolution', step.owner, step.commands, step.rowKey));
+    else if (takenAsIs) flow.finish(step.commands, step.said);
+    // Settles once per staged Pom.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opensDialog, takenAsIs]);
+  return (
+    <StepList
+      choiceLabel="Target"
+      itemIcon={(key) => traitIcon(key)}
+      model={opensDialog || takenAsIs ? undefined : domain.result?.picker}
+      onSelect={(target) => {
+        if (random !== undefined)
+          flow.finish([...step.commands, random.intentFor(target).command], step.said);
       }}
     />
   );
@@ -1633,6 +1702,8 @@ export function VerbPicker({
         return <EntriesStep artRoom={artRoom} flow={flow} step={step} />;
       case 'fountain':
         return <FountainStep flow={flow} step={step} />;
+      case 'pomTarget':
+        return <PomTargetStep flow={flow} step={step} />;
       case 'rerollTarget':
         return <RerollTargetStep flow={flow} interactions={interactions} step={step} />;
       case 'rerollResult':
@@ -1797,6 +1868,7 @@ function useDraftStage(
   const placing = useMemo(() => {
     switch (step?.kind) {
       case 'fountain':
+      case 'pomTarget':
       case 'rerollResult':
       case 'roll':
       case 'rowResult':

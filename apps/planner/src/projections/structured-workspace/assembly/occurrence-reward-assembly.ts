@@ -283,6 +283,9 @@ function levelResolutionControls(
       if (assessment === undefined) return [];
       const levelCount = assessment.assessment.levelCount;
       const marker = input.markerDestinations.marker(address);
+      // A random Pom's target is picked on its own control, which opens no dialog.
+      if (value.kind === 'random')
+        input.markerDestinations.redirectToContext(marker, marker, semanticAddressKey(address));
       const settledEmptyNoOp =
         value.kind === 'random' &&
         value.targetTraitKey === null &&

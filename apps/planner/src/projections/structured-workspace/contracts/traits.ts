@@ -785,8 +785,28 @@ export interface WorkspaceChaosOfferInteraction {
   readonly startingDraft: () => AuthoredChaosTraitOffer | undefined;
 }
 
+/** A random Pom's single target, as its picker and its repair read it. */
+export interface WorkspaceRandomLevelTargetDomain {
+  readonly picker: ContextualPickerModel<string>;
+  /** No trait is eligible here. */
+  readonly noEligibleTarget: boolean;
+  /** The recorded target can be cleared: none is eligible and the Pom may level nothing. */
+  readonly clearable: boolean;
+}
+
+/** A random Pom's target, picked directly; each pick is one complete edit. */
+export interface WorkspaceRandomLevelTargetInteraction {
+  readonly targetTraitKey: string | null;
+  readonly load: () => WorkspaceRandomLevelTargetDomain | undefined;
+  readonly intentFor: (
+    targetTraitKey: string | null,
+  ) => ReturnType<WorkspaceLevelResolutionInteraction['intentFor']>;
+}
+
 export interface WorkspaceLevelResolutionInteraction {
   readonly acquisitionRoleLabel: string;
+  /** Present where the Pom levels a random target, picked on its control rather than a dialog. */
+  readonly randomTarget?: WorkspaceRandomLevelTargetInteraction;
   /** Present where the screen can be or was rerolled. */
   readonly screenRerolls?: WorkspaceScreenRerolls;
   readonly launcher: WorkspaceLauncherPresentation;

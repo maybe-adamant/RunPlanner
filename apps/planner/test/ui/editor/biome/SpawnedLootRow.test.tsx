@@ -78,19 +78,36 @@ describe('spawn notice items', () => {
     expect(document.activeElement?.getAttribute('data-room-action-key')).toBe(reward.key);
   });
 
-  it('opens a placed Pom Slice’s Pom choice at once', async () => {
+  it('picks a placed Pom Slice’s target in the same picker and takes both as one edit', async () => {
     const view = render();
     expect(
       within(screen.getByRole('listitem', { name: 'Spawned' })).getByRole('group', {
         name: 'Supply Chain',
       }),
     ).toBeTruthy();
+    const before = view.application.store.getState().projectWorkspace.history!.past.length;
     await takeLive(view.user, /^Pom Slice/, 'Collect');
+    // The target continues in the picker; no Pom dialog opens.
+    const target = (await screen.findAllByRole('option')).find(
+      (option) => option.getAttribute('aria-disabled') !== 'true',
+    );
+    if (target === undefined) throw new Error('the Pom Slice has no target to pick');
+    expect(view.application.store.getState().editorSession.levelResolutionDialogTarget).toBeNull();
+    await view.user.click(target);
     await waitFor(() =>
-      expect(view.application.store.getState().editorSession.levelResolutionDialogTarget).toEqual(
-        expect.objectContaining({ kind: 'levelResolution' }),
+      expect(view.application.store.getState().projectWorkspace.history!.past).toHaveLength(
+        before + 1,
       ),
     );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const poms = [
+      ...view.application
+        .selectStructuredWorkspace(view.application.store.getState())!
+        .interactions.levelResolutions.values(),
+    ];
+    expect(
+      poms.some((pom) => pom.value.kind === 'random' && pom.value.targetTraitKey !== null),
+    ).toBe(true);
   });
 });
 

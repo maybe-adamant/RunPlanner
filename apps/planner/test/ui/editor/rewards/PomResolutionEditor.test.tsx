@@ -190,7 +190,7 @@ describe('Pom resolution editor', () => {
     'selected',
   );
   const candidate = (
-    effectKind: 'choice' | 'random',
+    effectKind: 'choice',
     targets: readonly string[],
     supported: boolean,
     findings: readonly string[] = [],
@@ -489,21 +489,22 @@ describe('Pom resolution editor', () => {
   it('saves only a draft that differs from the saved resolution', async () => {
     const user = userEvent.setup();
     const editorInteraction = interaction({
-      value: { kind: 'random', targetTraitKey: 'A' },
-      load: () => candidate('random', ['A', 'B'], true),
+      value: choice(['A', 'B']),
+      load: () => candidate('choice', ['A', 'B'], true, [], 2),
     });
     const view = renderInHeaderDialog(
       <PomResolutionEditor interaction={editorInteraction} onCommit={vi.fn()} />,
     );
     const save = () => screen.getByRole('button', { name: 'Save Pom' }) as HTMLButtonElement;
-    const pick = async (name: string) => {
-      await user.click(screen.getByRole('button', { name: 'Recorded random Pom target' }));
-      await user.click(await screen.findByRole('option', { name }));
+    const pick = async (index: number) => {
+      const radio = (await screen.findAllByLabelText('Selected'))[index];
+      if (radio === undefined) throw new Error(`Pom target ${index + 1} is missing`);
+      await user.click(radio);
     };
     expect(save().disabled).toBe(true);
-    await pick('Trait B');
+    await pick(1);
     await waitFor(() => expect(save().disabled).toBe(false));
-    await pick('Trait A');
+    await pick(0);
     await waitFor(() => expect(save().disabled).toBe(true));
     view.application.dispose();
   });
@@ -569,111 +570,5 @@ describe('Pom resolution editor', () => {
     expect(screen.getByRole('button', { name: 'Pom target 2' }).textContent).toContain(
       'Choose a trait',
     );
-  });
-
-  it('pins a stale random target until the author selects an eligible replacement', async () => {
-    const user = userEvent.setup();
-    const onCommit = vi.fn();
-    const editorInteraction = interaction({
-      value: { kind: 'random', targetTraitKey: 'Stale' },
-      load: (value) => {
-        const supported = value.kind === 'random' && value.targetTraitKey === 'A';
-        return candidate('random', ['A'], supported, supported ? [] : ['targetUnavailable']);
-      },
-    });
-
-    const view = renderInHeaderDialog(
-      <PomResolutionEditor interaction={editorInteraction} onCommit={onCommit} />,
-    );
-    // The header uses the shared Pom finding copy.
-    await waitFor(() => expect(dialogFinding(document.body)).toContain('Pom target unavailable'));
-    await user.click(screen.getByRole('button', { name: 'Recorded random Pom target' }));
-    expect(screen.getByRole('option', { name: /Trait Stale/ })).not.toBeNull();
-    await user.click(screen.getByRole('option', { name: 'Trait A' }));
-    await waitFor(() =>
-      expect((screen.getByRole('button', { name: 'Save Pom' }) as HTMLButtonElement).disabled).toBe(
-        false,
-      ),
-    );
-    await user.click(screen.getByRole('button', { name: 'Save Pom' }));
-    expect(onCommit).toHaveBeenCalledWith({ kind: 'random', targetTraitKey: 'A' });
-    view.application.dispose();
-  });
-
-  it('keeps its draft and rebinds evaluation when only the context changes', async () => {
-    const user = userEvent.setup();
-    const onCommit = vi.fn();
-    const loads = vi.fn();
-    // A new interaction object with the same authored value is a changed context.
-    const contextInteraction = (context: string) =>
-      interaction({
-        value: { kind: 'random', targetTraitKey: 'A' },
-        load: (value) => {
-          loads(context, value);
-          return candidate('random', ['A', 'B'], true);
-        },
-      });
-    const view = render(
-      <PomResolutionEditor interaction={contextInteraction('first')} onCommit={onCommit} />,
-    );
-    await user.click(screen.getByRole('button', { name: 'Recorded random Pom target' }));
-    await user.click(await screen.findByRole('option', { name: 'Trait B' }));
-    view.rerender(
-      <PomResolutionEditor interaction={contextInteraction('second')} onCommit={onCommit} />,
-    );
-    await waitFor(() =>
-      expect(loads).toHaveBeenCalledWith('second', { kind: 'random', targetTraitKey: 'B' }),
-    );
-    expect(
-      screen.getByRole('button', { name: 'Recorded random Pom target' }).textContent,
-    ).toContain('Trait B');
-    await user.click(screen.getByRole('button', { name: 'Save Pom' }));
-    expect(onCommit).toHaveBeenLastCalledWith({ kind: 'random', targetTraitKey: 'B' });
-  });
-
-  it('presents a supported empty random domain as a no-op without a picker', () => {
-    const editorInteraction = interaction({
-      value: { kind: 'random', targetTraitKey: null },
-      load: () => candidate('random', [], true, [], undefined, true),
-    });
-    render(<PomResolutionEditor interaction={editorInteraction} onCommit={vi.fn()} />);
-    // The message occupies the picker's control slot rather than collapsing the dialog body.
-    const placeholder = screen
-      .getByText('No eligible traits; no level is gained.')
-      .closest('.control-placeholder');
-    expect(placeholder?.classList.contains('field-control-inline')).toBe(true);
-    expect(placeholder?.textContent).toContain('Recorded target');
-    expect(screen.queryByRole('button', { name: 'Recorded random Pom target' })).toBeNull();
-    // The saved no-op is unchanged, so there is nothing to save.
-    expect((screen.getByRole('button', { name: 'Save Pom' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-  });
-
-  it('lets an unavailable random target be cleared for a supported empty domain', async () => {
-    const user = userEvent.setup();
-    const onCommit = vi.fn();
-    const editorInteraction = interaction({
-      value: { kind: 'random', targetTraitKey: 'Stale' },
-      load: (value) =>
-        candidate(
-          'random',
-          [],
-          value.kind === 'random' && value.targetTraitKey === null,
-          ['targetUnavailable'],
-          undefined,
-          true,
-        ),
-    });
-    render(<PomResolutionEditor interaction={editorInteraction} onCommit={onCommit} />);
-    const placeholder = screen
-      .getByText(/No eligible traits; clear the recorded target\./)
-      .closest('.control-placeholder');
-    expect(placeholder).not.toBeNull();
-    const clear = screen.getByRole('button', { name: 'Clear recorded target' });
-    expect(placeholder?.contains(clear)).toBe(true);
-    await user.click(clear);
-    await user.click(screen.getByRole('button', { name: 'Save Pom' }));
-    expect(onCommit).toHaveBeenCalledWith({ kind: 'random', targetTraitKey: null });
   });
 });

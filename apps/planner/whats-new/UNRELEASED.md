@@ -22,6 +22,7 @@
 - A pickup made by something else, such as an Echo trait, names what made it; one not yet known shows as ?.
 - A Hermes Shrine with nowhere to stand in a Surface room is planned as hidden in game.
 - Rooms without an encounter no longer show an Encounter section, and the Ship wheel appears only where the encounter offers one.
+- A Pom Slice's or Nectar's boon is picked directly on its row instead of in a popup.
 
 ## Home and Library
 

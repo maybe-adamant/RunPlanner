@@ -48,11 +48,7 @@ import { useScreenTab } from './useScreenTab';
 import { draftValueIdentity } from '@planner/ui/controls/draftValueIdentity';
 import { useCommandIntent, useStaged } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteractionController } from '@planner/ui/controls/useWorkspaceInteraction';
-import {
-  useFindingAnchor,
-  useFindingTarget,
-  type FindingTargetProps,
-} from '@planner/ui/feedback/useFindingTarget';
+import { useFindingAnchor, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { ChipLauncher } from './LauncherButton';
 
 function launcherId(address: LevelResolutionAddress): string {
@@ -92,66 +88,6 @@ function levelResolutionLoadable(
 ): { readonly load: () => ReturnType<WorkspaceLevelResolutionInteraction['load']> } {
   const load = interaction.load;
   return Object.freeze({ load: () => load(value) });
-}
-
-/** Shared single-target presentation leaf for random Pom-like effects. */
-export function RandomTraitTargetPicker({
-  findingTarget,
-  disabled = false,
-  disabledHint,
-  placeholder = 'Choose a trait',
-  ariaLabel,
-  id,
-  interaction,
-  label = 'Recorded target',
-  layout,
-  model,
-  onOpenChange,
-  onSelect,
-  open,
-  selected,
-  triggerRarity,
-  triggerSize,
-}: {
-  readonly ariaLabel: string;
-  readonly disabled?: boolean;
-  readonly disabledHint?: string;
-  readonly placeholder?: string;
-  readonly findingTarget?: FindingTargetProps;
-  readonly id: string;
-  readonly interaction: { readonly traitLabel: (traitKey: string) => string };
-  readonly label?: string;
-  readonly layout?: 'inline' | 'stacked';
-  readonly model: ContextualPickerModel<string>;
-  readonly onOpenChange?: (open: boolean) => void;
-  readonly onSelect: (targetTraitKey: string) => void;
-  readonly open?: boolean;
-  readonly selected: string | null;
-  readonly triggerRarity?: string | undefined;
-  readonly triggerSize?: 'field' | 'icon';
-}) {
-  return (
-    <ContextualPicker
-      {...(findingTarget === undefined ? {} : { findingTarget })}
-      ariaLabel={ariaLabel}
-      id={id}
-      label={label}
-      {...(layout === undefined ? {} : { layout })}
-      model={model}
-      onSelect={onSelect}
-      {...(onOpenChange === undefined ? {} : { onOpenChange })}
-      {...(open === undefined ? {} : { open })}
-      disabled={disabled}
-      {...(disabledHint === undefined ? {} : { disabledHint })}
-      placeholder={placeholder}
-      itemIcon={(item) => traitIcon(item.value)}
-      {...(triggerSize === undefined ? {} : { triggerSize })}
-      triggerRarity={triggerRarity}
-      {...(selected === null
-        ? {}
-        : { triggerLabel: interaction.traitLabel(selected), triggerIcon: traitIcon(selected) })}
-    />
-  );
 }
 
 export function PomResolutionLauncher({
@@ -198,9 +134,6 @@ export function PomResolutionEditor({
   const [selectedChoice, setSelectedChoice] = useState<string | null>(
     initialChoice?.selectedTraitKey ?? null,
   );
-  const [randomTarget, setRandomTarget] = useState<string | null>(
-    interaction.value.kind === 'random' ? interaction.value.targetTraitKey : null,
-  );
   const [rerolledScreens, setRerolledScreens] = useState(initialChoice?.rerolledScreens);
   const earlierCount = rerolledScreens?.length ?? 0;
   const screenTab = useScreenTab(interaction.owner, earlierCount);
@@ -210,19 +143,16 @@ export function PomResolutionEditor({
     Readonly<Record<number, readonly (string | null)[]>>
   >({});
   const [seeded, setSeeded] = useState(false);
-  const draft: AuthoredLevelResolution =
-    interaction.value.kind === 'choice'
-      ? Object.freeze({
-          kind: 'choice' as const,
-          offeredTraitKeys: Object.freeze(
-            choiceSlots.filter((target): target is string => target !== null),
-          ),
-          selectedTraitKey: selectedChoice,
-          ...(interaction.screenRerolls === undefined || rerolledScreens === undefined
-            ? {}
-            : { rerolledScreens }),
-        })
-      : Object.freeze({ kind: 'random' as const, targetTraitKey: randomTarget });
+  const draft = Object.freeze({
+    kind: 'choice' as const,
+    offeredTraitKeys: Object.freeze(
+      choiceSlots.filter((target): target is string => target !== null),
+    ),
+    selectedTraitKey: selectedChoice,
+    ...(interaction.screenRerolls === undefined || rerolledScreens === undefined
+      ? {}
+      : { rerolledScreens }),
+  });
   const controller =
     useWorkspaceInteractionController<ReturnType<WorkspaceLevelResolutionInteraction['load']>>();
   // The evaluated draft rebinds to a changed context; a changed authored value
@@ -263,12 +193,7 @@ export function PomResolutionEditor({
   const findings = candidate?.evaluation.findings ?? [];
   const supported = candidate?.evaluation.supported ?? false;
   const requiredCount = candidate?.surface.requiredOfferCount;
-  const emptyNoOp =
-    candidate?.surface.emptyTargetAllowed === true &&
-    candidate.surface.eligibleTargetTraitKeys.length === 0 &&
-    randomTarget === null &&
-    supported;
-  const count = interaction.value.kind === 'choice' ? (requiredCount ?? choiceSlots.length) : 1;
+  const count = requiredCount ?? choiceSlots.length;
   const rows = Array.from({ length: count }, (_, index) => index);
   const domKey = pomDomKey(interaction.owner);
   const authoredChoice = interaction.value.kind === 'choice' ? interaction.value : undefined;
@@ -416,13 +341,10 @@ export function PomResolutionEditor({
     candidate !== undefined &&
     draftValueIdentity(withScreens(draft)) === draftValueIdentity(evaluated);
   const incomplete =
-    draft.kind === 'choice'
-      ? requiredCount === undefined ||
-        draft.offeredTraitKeys.length < requiredCount ||
-        draft.selectedTraitKey === null ||
-        (draft.rerolledScreens ?? []).some((screen) => screen === null)
-      : draft.targetTraitKey === null &&
-        (candidate?.surface.eligibleTargetTraitKeys.length ?? 1) > 0;
+    requiredCount === undefined ||
+    draft.offeredTraitKeys.length < requiredCount ||
+    draft.selectedTraitKey === null ||
+    (draft.rerolledScreens ?? []).some((screen) => screen === null);
   const introduced = introducesIssue(
     candidateIssueKeys(candidate),
     candidateIssueKeys(savedCandidate),
@@ -486,90 +408,52 @@ export function PomResolutionEditor({
     );
   return (
     <div className="trait-offer-editor pom-resolution-editor">
-      {interaction.value.kind === 'choice' ? (
-        withScreenTabs(
-          earlierIndex === undefined ? (
-            finalChoiceRows
-          ) : earlierScreen === null ? (
-            <UnsetScreen
-              onCopy={() => {
-                replaceScreen(earlierIndex, finalScreen());
-                setEditingScreen(earlierIndex);
-              }}
-            />
-          ) : (
-            <div className="trait-offer-options">
-              {rows.map((index) => {
-                const current = earlierSlots(earlierIndex)[index] ?? null;
-                return (
-                  <fieldset
-                    className={`trait-offer-option${earlierReadOnly ? ' trait-offer-readonly' : ''}`}
-                    key={index}
-                  >
-                    <legend>Target {index + 1}</legend>
-                    <ContextualPicker
-                      ariaLabel={`Pom target ${index + 1}`}
-                      id={`${domKey}-pom-target-${index}`}
-                      label="Trait"
-                      locked={earlierReadOnly}
-                      model={targetPicker(current)}
-                      onSelect={(target) => updateEarlierSlot(earlierIndex, index, target)}
-                      placeholder="Choose a trait"
-                      itemIcon={(item) => traitIcon(item.value)}
-                      {...(current === null
-                        ? {}
-                        : {
-                            triggerLabel: interaction.traitLabel(current),
-                            triggerIcon: traitIcon(current),
-                          })}
-                    />
-                    {/* A rerolled-away screen shows the pick disabled, with none chosen. */}
-                    <label className="trait-option-selected">
-                      <input checked={false} disabled readOnly type="radio" />
-                      Selected
-                    </label>
-                  </fieldset>
-                );
-              })}
-            </div>
-          ),
-        )
-      ) : emptyNoOp ? (
-        <div className="field-control field-control-inline control-placeholder">
-          <span>Recorded target</span>
-          <span className="fixed-room-state">No eligible traits; no level is gained.</span>
-        </div>
-      ) : interaction.value.kind === 'random' &&
-        candidate?.surface.emptyTargetAllowed === true &&
-        candidate.surface.eligibleTargetTraitKeys.length === 0 ? (
-        <div className="field-control field-control-inline control-placeholder">
-          <span>Recorded target</span>
-          <span className="fixed-room-state">
-            No eligible traits; clear the recorded target.
-            <button
-              className="quiet-action action-compact"
-              onClick={() => {
-                setRandomTarget(null);
-                evaluateDraft(Object.freeze({ kind: 'random', targetTraitKey: null }));
-              }}
-              type="button"
-            >
-              Clear recorded target
-            </button>
-          </span>
-        </div>
-      ) : (
-        <RandomTraitTargetPicker
-          ariaLabel="Recorded random Pom target"
-          id={`${domKey}-pom-target`}
-          interaction={interaction}
-          model={targetPicker(randomTarget)}
-          onSelect={(target) => {
-            setRandomTarget(target);
-            evaluateDraft(Object.freeze({ kind: 'random', targetTraitKey: target }));
-          }}
-          selected={randomTarget}
-        />
+      {withScreenTabs(
+        earlierIndex === undefined ? (
+          finalChoiceRows
+        ) : earlierScreen === null ? (
+          <UnsetScreen
+            onCopy={() => {
+              replaceScreen(earlierIndex, finalScreen());
+              setEditingScreen(earlierIndex);
+            }}
+          />
+        ) : (
+          <div className="trait-offer-options">
+            {rows.map((index) => {
+              const current = earlierSlots(earlierIndex)[index] ?? null;
+              return (
+                <fieldset
+                  className={`trait-offer-option${earlierReadOnly ? ' trait-offer-readonly' : ''}`}
+                  key={index}
+                >
+                  <legend>Target {index + 1}</legend>
+                  <ContextualPicker
+                    ariaLabel={`Pom target ${index + 1}`}
+                    id={`${domKey}-pom-target-${index}`}
+                    label="Trait"
+                    locked={earlierReadOnly}
+                    model={targetPicker(current)}
+                    onSelect={(target) => updateEarlierSlot(earlierIndex, index, target)}
+                    placeholder="Choose a trait"
+                    itemIcon={(item) => traitIcon(item.value)}
+                    {...(current === null
+                      ? {}
+                      : {
+                          triggerLabel: interaction.traitLabel(current),
+                          triggerIcon: traitIcon(current),
+                        })}
+                  />
+                  {/* A rerolled-away screen shows the pick disabled, with none chosen. */}
+                  <label className="trait-option-selected">
+                    <input checked={false} disabled readOnly type="radio" />
+                    Selected
+                  </label>
+                </fieldset>
+              );
+            })}
+          </div>
+        ),
       )}
       <EditorDialogDraftActions
         issues={(() => {
@@ -612,7 +496,11 @@ export function PomResolutionDialog({
     dispatch(levelResolutionDialogClosed());
   }, [dispatch]);
   // The system closes a dialog whose context is lost; a later reach needs an explicit reopen.
-  const unavailable = interaction === undefined || !interaction.contextReached;
+  // A random Pom has no dialog: its target is picked on its own control.
+  const unavailable =
+    interaction === undefined ||
+    !interaction.contextReached ||
+    interaction.randomTarget !== undefined;
   useEffect(() => {
     if (unavailable) dispatch(levelResolutionDialogClosed());
   }, [dispatch, unavailable]);
@@ -621,17 +509,10 @@ export function PomResolutionDialog({
     <EditorDialog
       // The feedback region lists the dialog's findings; its launcher carries the mark.
       anchorProps={{ ...findingAnchor(target), tabIndex: -1 }}
-      icon={
-        <ArtworkIcon
-          className="artwork-label-icon"
-          source={rewardIcon(
-            interaction.value.kind === 'random' ? 'StoreRewardRandomStack' : 'StackUpgrade',
-          )}
-        />
-      }
+      icon={<ArtworkIcon className="artwork-label-icon" source={rewardIcon('StackUpgrade')} />}
       model={{ kind: 'draft', onCancel: close }}
       returnFocusId={launcherId(target)}
-      title={interaction.value.kind === 'random' ? 'Random Pom' : 'Pom of Power'}
+      title="Pom of Power"
     >
       <PomResolutionEditor
         interaction={interaction}
