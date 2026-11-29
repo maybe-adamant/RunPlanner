@@ -393,14 +393,15 @@ The raw 19-entry store (`LootData.lua` `RewardStoreData.MetaProgress`) combines
 early resources, late resources for the low lifetime-resource tier, and late
 large resources for the high tier:
 
-| Entries                                                       | Raw requirement                                                                           |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| one `GiftDrop`                                                | `GiftDropLootRequirements` (a completed run)                                              |
-| two `MetaCurrencyDrop`                                        | `EnteredBiomes <= 1`; lifetime Ashes `>= 5`                                               |
-| four `MetaCardPointsCommonDrop`                               | `EnteredBiomes <= 1`                                                                      |
-| two `MetaCurrencyDrop`                                        | `EnteredBiomes > 1`; lifetime Ashes `>= 5`; lifetime Bones `< 500` or Ashes `< 100`       |
-| four `MetaCardPointsCommonDrop`                               | `EnteredBiomes > 1`; lifetime Bones `< 500` or Ashes `< 100`                              |
-| two `MetaCurrencyBigDrop`, four `MetaCardPointsCommonBigDrop` | `EnteredBiomes > 1`; lifetime Bones `>= 500` and Ashes `>= 100` (Bones also Ashes `>= 5`) |
+| Entries (in store order)           | Raw requirement                                                                     |
+| ---------------------------------- | ----------------------------------------------------------------------------------- |
+| one `GiftDrop`                     | `GiftDropLootRequirements` (a completed run)                                        |
+| two `MetaCurrencyDrop`             | `EnteredBiomes <= 1`; lifetime Ashes `>= 5`                                         |
+| two `MetaCurrencyDrop`             | `EnteredBiomes > 1`; lifetime Ashes `>= 5`; lifetime Bones `< 500` or Ashes `< 100` |
+| two `MetaCurrencyBigDrop`          | `EnteredBiomes > 1`; lifetime Ashes `>= 5`, Bones `>= 500` and Ashes `>= 100`       |
+| four `MetaCardPointsCommonDrop`    | `EnteredBiomes <= 1`                                                                |
+| four `MetaCardPointsCommonDrop`    | `EnteredBiomes > 1`; lifetime Bones `< 500` or Ashes `< 100`                        |
+| four `MetaCardPointsCommonBigDrop` | `EnteredBiomes > 1`; lifetime Bones `>= 500` and Ashes `>= 100`                     |
 
 The planner declares all nineteen entries with these thresholds over
 `resourceGains`. A mature save is past every threshold, so the threshold terms

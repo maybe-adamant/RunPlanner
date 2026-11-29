@@ -51,3 +51,4 @@
 ## Fixes
 
 - Buried Treasure and King Tide show their own icons.
+- A planned run no longer stops on a false reward check after a Bones or Ash door refill, and snap no longer sets the wrong upcoming rewards.

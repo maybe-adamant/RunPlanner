@@ -265,35 +265,12 @@ describe('reward compiler acquisition, reward-type, and store normalizers', () =
       Secrets: 1,
     });
 
-    expect(
-      rewardKernelCatalog.stores.byKey.MetaProgress?.entries.map((entry) => entry.rewardType),
-    ).toEqual([
-      'GiftDrop',
-      'MetaCurrencyDrop',
-      'MetaCurrencyDrop',
-      'MetaCardPointsCommonDrop',
-      'MetaCardPointsCommonDrop',
-      'MetaCardPointsCommonDrop',
-      'MetaCardPointsCommonDrop',
-      'MetaCurrencyDrop',
-      'MetaCurrencyDrop',
-      'MetaCardPointsCommonDrop',
-      'MetaCardPointsCommonDrop',
-      'MetaCardPointsCommonDrop',
-      'MetaCardPointsCommonDrop',
-      'MetaCurrencyBigDrop',
-      'MetaCurrencyBigDrop',
-      'MetaCardPointsCommonBigDrop',
-      'MetaCardPointsCommonBigDrop',
-      'MetaCardPointsCommonBigDrop',
-      'MetaCardPointsCommonBigDrop',
-    ]);
     // The low tier's late entries fill only a fresh profile's bag.
     expect(
       rewardKernelCatalog.stores.byKey.MetaProgress?.entries.flatMap((entry) =>
         entry.routeKeys === undefined ? [] : [[entry.index, entry.routeKeys]],
       ),
-    ).toEqual([7, 8, 9, 10, 11, 12].map((index) => [index, ['FreshFile']]));
+    ).toEqual([3, 4, 11, 12, 13, 14].map((index) => [index, ['FreshFile']]));
     expect(
       rewardKernelCatalog.stores.values.flatMap((store) =>
         store.key === 'MetaProgress'
@@ -328,6 +305,8 @@ describe('reward compiler acquisition, reward-type, and store normalizers', () =
       'MaxHealthDrop',
     );
 
+    // The game's entry order per store (LootData.lua RewardStoreData); the game
+    // module pairs the plan's remaining counts with these entries by index.
     const expectedEntries = {
       RunProgress: [
         'MaxHealthDrop',
@@ -348,6 +327,27 @@ describe('reward compiler acquisition, reward-type, and store normalizers', () =
         'Boon',
         'Boon',
         'Boon',
+      ],
+      MetaProgress: [
+        'GiftDrop',
+        'MetaCurrencyDrop',
+        'MetaCurrencyDrop',
+        'MetaCurrencyDrop',
+        'MetaCurrencyDrop',
+        'MetaCurrencyBigDrop',
+        'MetaCurrencyBigDrop',
+        'MetaCardPointsCommonDrop',
+        'MetaCardPointsCommonDrop',
+        'MetaCardPointsCommonDrop',
+        'MetaCardPointsCommonDrop',
+        'MetaCardPointsCommonDrop',
+        'MetaCardPointsCommonDrop',
+        'MetaCardPointsCommonDrop',
+        'MetaCardPointsCommonDrop',
+        'MetaCardPointsCommonBigDrop',
+        'MetaCardPointsCommonBigDrop',
+        'MetaCardPointsCommonBigDrop',
+        'MetaCardPointsCommonBigDrop',
       ],
       HubRewards: [
         'MaxHealthDropBig',
@@ -436,6 +436,7 @@ describe('reward compiler acquisition, reward-type, and store normalizers', () =
         'WeaponUpgrade',
         'WeaponUpgrade',
       ],
+      Secrets: ['TrialUpgrade'],
     } as const;
     for (const [storeKey, entries] of Object.entries(expectedEntries)) {
       expect(

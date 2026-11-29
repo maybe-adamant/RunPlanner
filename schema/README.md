@@ -31,6 +31,11 @@ npm run test:schema:migrate
 
 ## History
 
+Revision 104.9 lists the `MetaProgress` store's entries in the game's own
+order, so each published `remainingEntryCounts` index names the same entry as
+the game's store. Draws do not change. Saved plans do not change, so there is
+no load step; an earlier game module refuses the published plan.
+
 Revision 104.8 names what a chosen door that shows no reward shows instead
 as its `preview` (a Chaos gate or Contract door its own), a Hub door its
 combat room's number, any door to a miniboss room its miniboss mark, and each planned trait, Chaos or Pom screen reroll is a reroll
