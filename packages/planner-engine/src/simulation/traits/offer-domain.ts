@@ -4,7 +4,11 @@ import type { SimulationState } from '../state/model';
 import type { BoonRarityFacts } from './rarity';
 import type { TraitFindingCode } from '../model';
 import type { TraitReplacementTransition } from './history/model';
-import { optionIndex, traitOfferSupportsExhaustion } from '../../authored-project/traits/state';
+import {
+  optionIndex,
+  traitOfferSupportsShortScreen,
+  traitScreenFallsBackToGold,
+} from '../../authored-project/traits/state';
 import { routeRoomDeclaration } from '../../authored-project/route-profile';
 import { checkRequirement, targetedAcquisitionTargetKeys } from './level-effects';
 import { resolveTraitOfferOptionLevel } from './offer-levels';
@@ -239,11 +243,14 @@ export function assessTraitOfferComposition(
   offer: AuthoredTraitOffer,
 ): TraitOfferCompositionAssessment {
   const giver = catalog.traitGivers.byKey[offer.giverKey];
-  const fixedSize = giver !== undefined && !traitOfferSupportsExhaustion(giver);
-  if (
-    fixedSize &&
-    (offer.kind === 'fallbackGold' || (offer.kind === 'traits' && offer.options.length !== 3))
-  )
+  const unsupportedShape =
+    giver !== undefined &&
+    (offer.kind === 'fallbackGold'
+      ? !traitScreenFallsBackToGold(giver)
+      : offer.kind === 'traits' &&
+        offer.options.length !== 3 &&
+        !traitOfferSupportsShortScreen(giver));
+  if (unsupportedShape)
     return Object.freeze({
       applies: true,
       legal: false,

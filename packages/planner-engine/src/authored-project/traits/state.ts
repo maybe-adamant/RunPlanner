@@ -578,10 +578,22 @@ export function normalizeAuthoredChaosTraitOffer(
   });
 }
 
-export function traitOfferSupportsExhaustion(giver: {
+/** Whether the giver's screen may show fewer than three rows: its staged draws can run short. */
+export function traitOfferSupportsShortScreen(giver: {
   readonly providerKind: TraitProviderKind;
 }): boolean {
   return giver.providerKind === 'olympian' || giver.providerKind === 'hermes';
+}
+
+/**
+ * Whether the giver's screen shows Fallback Gold when nothing is left to offer.
+ * Every upgrade-choice screen does (`CreateBoonLootButtons`); Selene's Spell
+ * Drop opens its own screen, and Chaos's unrestricted blessings never run out.
+ */
+export function traitScreenFallsBackToGold(giver: {
+  readonly providerKind: TraitProviderKind;
+}): boolean {
+  return giver.providerKind !== 'spell' && giver.providerKind !== 'chaos';
 }
 
 function requirementUsesContext(

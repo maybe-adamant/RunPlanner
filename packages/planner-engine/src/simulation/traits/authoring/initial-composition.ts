@@ -667,6 +667,17 @@ function support(legal: boolean, cause?: TraitOfferGenerationCause): InitialOffe
   });
 }
 
+/**
+ * A Fallback Gold screen of a giver without staged generation: the game shows
+ * Gold only when none of its traits can be offered, so any offerable trait
+ * would fill the screen instead.
+ */
+export function emptyScreenSupport(offerableTraitKey: string | undefined): InitialOfferSupport {
+  return offerableTraitKey === undefined
+    ? support(true)
+    : support(false, { reason: 'screenSize', traitKey: offerableTraitKey });
+}
+
 /** Unshowable only through rows whose own findings already report them. */
 function reportedOnly(): InitialOfferSupport {
   return Object.freeze({ applies: true, legal: false, findings: Object.freeze([]) });

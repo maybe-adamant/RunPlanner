@@ -4,10 +4,13 @@ import {
   retainTestAcquisitionDisposition,
 } from '@run-planner/test-fixtures/shared';
 import { describe, expect, it } from 'vitest';
+import { loadSurfaceNOPQCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
+import { simulateProject } from '@run-planner/engine/simulation';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
+  createBiomeAddress,
   applyProjectHistoryCommand,
   assembleRoomActionDomain,
   createDefaultAuthoredHexTree,
@@ -771,6 +774,43 @@ describe('authored-project incoming reward commands', () => {
     expect(
       applyProjectCommand(project, catalog, { kind: 'ReplaceIncomingReward', reward, value }),
     ).toBe(project);
+  });
+
+  it('keeps Fallback Gold on a Hammer screen, which the walk refuses while a Hammer is offerable', () => {
+    const reward = createIncomingRewardAddress(
+      createBiomeAddress('Surface', 'Q'),
+      createOccurrenceId('surface-q-second-miniboss-1'),
+    );
+    const gold = applyProjectCommand(loadSurfaceNOPQCheckpoint(), catalog, {
+      kind: 'ReplaceTraitOffer',
+      trait: createTraitOfferAddress(reward, 'self'),
+      value: Object.freeze({ kind: 'fallbackGold', giverKey: 'WeaponUpgrade' }),
+    });
+    const read = decodeProjectDocument(JSON.parse(encodeProjectDocument(gold)), catalog);
+    expect(read).toEqual(gold);
+    const refused = simulateProject(catalog, read).findings.find(
+      (finding) => finding.code === 'traitOfferGenerationUnavailable',
+    );
+    expect(refused?.evidence).toMatchObject({ reason: 'screenSize' });
+    expect(catalog.traitGivers.byKey.WeaponUpgrade?.traitKeys).toContain(
+      (refused?.evidence as { readonly traitKey?: string }).traitKey,
+    );
+  });
+
+  it('refuses Fallback Gold on a Spell Drop, whose own screen never shows it', () => {
+    const reward = createIncomingRewardAddress(goldenFBiome, goldenFOccurrenceId(1, 1));
+    const project = applyProjectCommand(createGoldenFGHProject(), catalog, {
+      kind: 'ReplaceIncomingReward',
+      reward,
+      value: { rewardType: 'SpellDrop' },
+    });
+    expect(() =>
+      applyProjectCommand(project, catalog, {
+        kind: 'ReplaceTraitOffer',
+        trait: createTraitOfferAddress(reward, 'self'),
+        value: Object.freeze({ kind: 'fallbackGold', giverKey: 'SpellDrop' }),
+      }),
+    ).toThrow('Fallback Gold is not supported by SpellDrop');
   });
 
   it('rejects selecting an unmaterialized sparse trait option', () => {

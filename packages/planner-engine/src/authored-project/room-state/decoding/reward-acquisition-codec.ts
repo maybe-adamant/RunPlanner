@@ -32,7 +32,8 @@ import {
   failProjectDocument,
 } from '../../validation';
 import {
-  traitOfferSupportsExhaustion,
+  traitScreenFallsBackToGold,
+  traitOfferSupportsShortScreen,
   traitGiverForAcquisitionRole,
   normalizeAuthoredChaosTraitOffer,
   createUnresolvedLevelResolutions,
@@ -254,7 +255,7 @@ function decodeTraitOffers(
         ],
         rolePath,
       );
-      if (!traitOfferSupportsExhaustion(giver))
+      if (!traitScreenFallsBackToGold(giver))
         failProjectDocument(rolePath, 'Fallback Gold is not supported by this giver');
       const goldScreens = decodeRerolledScreens(
         record,
@@ -298,7 +299,7 @@ function decodeTraitOffers(
         `${rolePath}.options`,
         `must contain one to ${TRAIT_OPTION_KEYS.length} options`,
       );
-    if (!traitOfferSupportsExhaustion(giver) && optionsRaw.length !== TRAIT_OPTION_KEYS.length)
+    if (!traitOfferSupportsShortScreen(giver) && optionsRaw.length !== TRAIT_OPTION_KEYS.length)
       failProjectDocument(`${rolePath}.options`, 'this giver requires exactly three options');
     const options: AuthoredTraitOption[] = [];
     const traitKeys = new Set<string>();

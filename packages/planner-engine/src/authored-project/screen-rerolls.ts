@@ -3,7 +3,8 @@ import {
   normalizeChaosCurseOptions,
   optionIndex,
   TRAIT_OPTION_KEYS,
-  traitOfferSupportsExhaustion,
+  traitOfferSupportsShortScreen,
+  traitScreenFallsBackToGold,
   type AuthoredChaosTraitOffer,
   type AuthoredRerolledChaosScreen,
   type AuthoredRerolledLevelScreen,
@@ -60,8 +61,9 @@ export function screenRerollCost(count: number): number {
 /**
  * Validates one authored earlier trait screen: up to three distinct rows of the
  * giver at a supported rarity; fewer than three only where the giver's pool
- * can run out; the Rejected row names a shown row. Rarify clicks name row keys
- * only; whether a click was possible is the simulation's judgment.
+ * can run short, none where its screen falls back to Gold; the Rejected row
+ * names a shown row. Rarify clicks name row keys only; whether a click was
+ * possible is the simulation's judgment.
  */
 export function normalizeRerolledTraitScreen(
   catalog: Catalog,
@@ -72,8 +74,12 @@ export function normalizeRerolledTraitScreen(
   if (giver === undefined) throw new Error(`unknown trait giver ${giverKey}`);
   if (!Array.isArray(screen.options) || screen.options.length > TRAIT_OPTION_KEYS.length)
     throw new Error('a rerolled screen shows at most three options');
-  if (!traitOfferSupportsExhaustion(giver) && screen.options.length !== TRAIT_OPTION_KEYS.length)
-    throw new Error('this trait giver shows exactly three options');
+  if (
+    screen.options.length !== TRAIT_OPTION_KEYS.length &&
+    !traitOfferSupportsShortScreen(giver) &&
+    !(screen.options.length === 0 && traitScreenFallsBackToGold(giver))
+  )
+    throw new Error('this trait giver shows exactly three options or Fallback Gold');
   if (new Set(screen.options.map((option) => option.traitKey)).size !== screen.options.length)
     throw new Error('rerolled screen trait keys must be distinct');
   const options = screen.options.map((option, index) => {

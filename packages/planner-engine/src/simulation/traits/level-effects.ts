@@ -107,6 +107,22 @@ export interface SelectedLevelResolutionAssessment {
   readonly chronologicalIndex: number;
 }
 
+/** Whether a settled Pom screen had no boon to level, so its pick was Fallback Gold. */
+export function levelScreenFallsBackToGold(
+  evaluation: Pick<
+    ReachedLevelResolutionEvaluation,
+    'effectKind' | 'value' | 'before' | 'findings'
+  >,
+): boolean {
+  return (
+    evaluation.effectKind === 'choice' &&
+    evaluation.value.kind === 'choice' &&
+    evaluation.value.selectedTraitKey === null &&
+    evaluation.before.upgradableTraitCount === 0 &&
+    evaluation.findings.length === 0
+  );
+}
+
 export function pomEligibleTargetKeys(
   catalog: Catalog,
   history: TraitHistoryState,
@@ -130,8 +146,10 @@ export function evaluateReachedLevelResolution(
   const target = value.kind === 'choice' ? value.selectedTraitKey : value.targetTraitKey;
   const findings: LevelResolutionFindingCode[] = [];
   if (value.kind !== effectKind) findings.push('kindMismatch');
-  if (target === null && !(emptyTargetAllowed && before.upgradableTraitCount === 0))
-    findings.push('missingTarget');
+  // A Pom screen with no boon to level shows Fallback Gold instead.
+  const noTarget =
+    before.upgradableTraitCount === 0 && (emptyTargetAllowed || effectKind === 'choice');
+  if (target === null && !noTarget) findings.push('missingTarget');
   if (value.kind === 'choice') {
     if (value.offeredTraitKeys.length !== Math.min(3, before.upgradableTraitCount))
       findings.push('wrongOfferCount');

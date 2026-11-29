@@ -9,7 +9,8 @@ import type {
 import {
   optionIndex,
   TRAIT_OPTION_KEYS,
-  traitOfferSupportsExhaustion,
+  traitOfferSupportsShortScreen,
+  traitScreenFallsBackToGold,
 } from '../../../authored-project/traits/state';
 import { createDefaultAuthoredHexTree } from '../../../authored-project/traits/hex-tree';
 import { targetedAcquisitionTargetKeys } from '../level-effects';
@@ -115,9 +116,10 @@ export function traitOfferStartingOutcome(
 }
 
 /**
- * Without a valid start, a repairable draft. A giver that may exhaust keeps its
- * available rows (up to three, an actionable row first) or the empty Gold
- * outcome. Any other giver always offers three rows: its available rows, then
+ * Without a valid start, a repairable draft. A giver whose screen may run short
+ * keeps its available rows (up to three, an actionable row first) or the empty
+ * Gold outcome. Any other giver shows Gold when nothing is available and its
+ * screen falls back to it, and otherwise three rows: its available rows, then
  * unavailable declared ones to repair; with fewer than three declared rows it
  * has no representable offer.
  */
@@ -136,7 +138,7 @@ function repairableStartingDraft(
     selfContainedDraftCandidates(catalog, available, state.traitHistory)[0] ??
     available[0] ??
     declared[0];
-  if (traitOfferSupportsExhaustion(giver)) {
+  if (traitOfferSupportsShortScreen(giver)) {
     if (first === undefined || available.length === 0)
       return Object.freeze({ kind: 'fallbackGold' as const, giverKey });
     return traitDraft(giverKey, [
@@ -144,6 +146,8 @@ function repairableStartingDraft(
       ...available.filter((candidate) => candidate.traitKey !== first.traitKey).slice(0, 2),
     ]);
   }
+  if (traitScreenFallsBackToGold(giver) && !candidates.some((candidate) => candidate.available))
+    return Object.freeze({ kind: 'fallbackGold' as const, giverKey });
   if (first === undefined) return undefined;
   const rows = [
     first,

@@ -22,9 +22,15 @@ Every reward- or encounter-owned trait role persists one closed
 one-to-three tuple of distinct options and a selected key that addresses a
 materialized position. A `fallbackGold` outcome owns only its giver; it has no
 selected key, rarity, target, Circe resolution, or Death Defiance condition.
-Only Olympian and Hermes givers support sparse or fallback outcomes. Defaults
-for every giver remain complete three-option trait outcomes, and an upstream
-edit may retain a context-invalid outcome for explicit repair. A rerolled
+Every upgrade-choice screen shows Fallback Gold when it has nothing to offer,
+so every giver but Selene's Spell Drop (its own screen) and Chaos (whose
+blessings never run out) may hold one: an Olympian or Hermes screen when its
+staged generation can end empty, any other when none of the giver's traits is
+offerable. Only Olympian and Hermes screens may show one or two rows. A Pom
+screen with no boon to level is the same Gold screen, authored as no rows and
+no pick; it levels nothing and pays the fallback gold. Defaults for every giver
+remain complete three-option trait outcomes, and an upstream edit may retain a
+context-invalid outcome for explicit repair. A rerolled
 trait or Chaos outcome, like a Pom level resolution, also holds the screens
 its rerolls replaced, oldest first, without a pick
 ([Ordinary initial-screen support](#ordinary-initial-screen-support)).

@@ -14,7 +14,8 @@ import { locateReward, replaceOccurrenceReward } from './acquisition/reward-sour
 import type { Catalog } from '../../catalog-schema';
 import {
   traitGiverForAcquisitionRole,
-  traitOfferSupportsExhaustion,
+  traitScreenFallsBackToGold,
+  traitOfferSupportsShortScreen,
   traitOfferOption,
   optionIndex,
   normalizeAuthoredEchoLastRunBoon,
@@ -305,7 +306,7 @@ function validateOffer(
   const giver = catalog.traitGivers.byKey[value.giverKey];
   if (giver === undefined) failCommand(command, `unknown trait giver ${value.giverKey}`);
   if (value.kind === 'fallbackGold') {
-    if (!traitOfferSupportsExhaustion(giver))
+    if (!traitScreenFallsBackToGold(giver))
       failCommand(command, `Fallback Gold is not supported by ${value.giverKey}`);
     return Object.freeze({ kind: 'fallbackGold', giverKey: value.giverKey });
   }
@@ -318,7 +319,7 @@ function validateOffer(
   }
   if (value.options.length < 1 || value.options.length > 3)
     failCommand(command, 'trait offers require one to three options');
-  if (!traitOfferSupportsExhaustion(giver) && value.options.length !== 3)
+  if (!traitOfferSupportsShortScreen(giver) && value.options.length !== 3)
     failCommand(command, 'this trait giver requires exactly three options');
   if (new Set(value.options.map((option) => option.traitKey)).size !== value.options.length)
     failCommand(command, 'trait option keys must be distinct');

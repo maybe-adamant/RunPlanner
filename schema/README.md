@@ -31,6 +31,11 @@ npm run test:schema:migrate
 
 ## History
 
+Revision 104.11 publishes Fallback Gold wherever the game shows it: a Hammer
+or NPC screen with nothing left to offer, and a Pom screen with no boon to
+level, published as no rows and no pick. Saved plans do not change, so there is
+no load step; an earlier game module refuses the published plan.
+
 Revision 104.10 publishes the cage-count roll of every exit whose source room
 rolls one, not only of exits into Fields rooms, and checks the run's max-door
 counter, carried in a Fields biome's frames, at each such room's exit. Saved

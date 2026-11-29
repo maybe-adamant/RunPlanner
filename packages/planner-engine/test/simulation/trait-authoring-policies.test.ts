@@ -1049,12 +1049,33 @@ describe('reached trait offer starting outcome', () => {
     icarusOfferAccepts(draft);
   });
 
-  it('starts an exhausted fixed giver from three unavailable rows, never Gold', () => {
-    const draft = traitOfferStartingOutcome(catalog, 'Icarus', icarusAfterOwning(5), {});
-    if (draft?.kind !== 'traits') throw new Error('an exhausted fixed giver must keep three rows');
-    expect(draft.options).toHaveLength(3);
-    expect(new Set(draft.options.map((option) => option.traitKey)).size).toBe(3);
-    icarusOfferAccepts(draft);
+  it('starts an exhausted NPC giver at Fallback Gold, which its screen shows only then', () => {
+    const gold = traitOfferStartingOutcome(catalog, 'Icarus', icarusAfterOwning(5), {});
+    expect(gold).toEqual({ kind: 'fallbackGold', giverKey: 'Icarus' });
+    icarusOfferAccepts(gold!);
+    const judged = (count: number) =>
+      evaluateReachedTraitOffer(
+        catalog,
+        owner,
+        'selection',
+        gold!,
+        icarusAfterOwning(count),
+        Object.freeze({}),
+        count,
+      ).generation;
+    expect(judged(5)).toEqual({ applies: true, legal: true, findings: [] });
+    // With an Icarus upgrade left to offer, the screen shows it instead of Gold.
+    expect(judged(3)).toEqual({
+      applies: true,
+      legal: false,
+      findings: [
+        {
+          code: 'traitOfferGenerationUnavailable',
+          reason: 'screenSize',
+          traitKey: 'BreakExplosiveArmorBoon',
+        },
+      ],
+    });
   });
 
   it('keeps an exhaustion giver on its native start', () => {

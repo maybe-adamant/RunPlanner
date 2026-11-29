@@ -6,7 +6,8 @@ import {
 } from '../../screen-rerolls';
 import type { Catalog, EncounterSlotBinding } from '../../../catalog-schema';
 import {
-  traitOfferSupportsExhaustion,
+  traitScreenFallsBackToGold,
+  traitOfferSupportsShortScreen,
   type AuthoredGorgonAthenaOffer,
   type AuthoredTraitOffer,
   type AuthoredTraitOfferTraits,
@@ -54,7 +55,7 @@ export function decodeEncounterTraitOffer(
       ],
       path,
     );
-    if (!traitOfferSupportsExhaustion(giver))
+    if (!traitScreenFallsBackToGold(giver))
       failProjectDocument(path, 'Fallback Gold is not supported by this giver');
     const goldScreens = decodeRerolledScreens(
       record,
@@ -88,7 +89,7 @@ export function decodeEncounterTraitOffer(
   const rawOptions = expectArray(record.options, `${path}.options`);
   if (rawOptions.length < 1 || rawOptions.length > TRAIT_OPTION_KEYS.length)
     failProjectDocument(`${path}.options`, 'must contain one to three options');
-  if (!traitOfferSupportsExhaustion(giver) && rawOptions.length !== TRAIT_OPTION_KEYS.length)
+  if (!traitOfferSupportsShortScreen(giver) && rawOptions.length !== TRAIT_OPTION_KEYS.length)
     failProjectDocument(`${path}.options`, 'this giver requires exactly three options');
   const options: AuthoredTraitOption[] = [];
   const seen = new Set<string>();

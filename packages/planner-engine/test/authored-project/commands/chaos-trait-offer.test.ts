@@ -100,6 +100,16 @@ function pair(values: Partial<AuthoredChaosTraitOffer> = {}): AuthoredChaosTrait
 }
 
 describe('Chaos TrialUpgrade authored child', () => {
+  it('refuses Fallback Gold: Chaos always has a blessing to offer', () => {
+    expect(() =>
+      applyProjectCommand(unresolvedProject(), catalog, {
+        kind: 'ReplaceTraitOffer',
+        trait: chaosTrait,
+        value: Object.freeze({ kind: 'fallbackGold', giverKey: 'Chaos' }),
+      }),
+    ).toThrow('Fallback Gold is not supported by Chaos');
+  });
+
   it('round-trips its unresolved default and atomically replaces the whole selected pair', () => {
     const unresolved = unresolvedProject();
     const serializedUnresolved = JSON.parse(encodeProjectDocument(unresolved)) as {

@@ -32,6 +32,10 @@ import {
 } from '@run-planner/engine/reward-kernel';
 import { createLevelResolutionCandidateArtifacts } from '../../src/simulation/candidates/trait-offer/capability';
 import { initializeTestRewardBranch } from '../support/arcana-fear';
+import { settleReachedLevelResolution } from '../../src/simulation/rewards/level-resolution-settlement';
+import { replaceSimulationTraitHistory } from '../../src/simulation/state/transitions';
+import { levelScreenFallsBackToGold } from '../../src/simulation/traits/level-effects';
+import type { AuthoredLevelResolution } from '../../src/authored-project/traits/state';
 import { settleOwnedAcquisitionSite } from '../../src/simulation/rewards/acquisition/site-settlement';
 import { mergeRewardFindingEmissions } from '../../src/simulation/rewards/findings';
 import { applyProjectCommand } from '@run-planner/engine/authored-project';
@@ -408,6 +412,107 @@ describe('Pom level resolutions', () => {
       'choice',
     );
     expect(triple.history.equippedTraits.ApolloWeaponBoon?.level).toBe(6);
+  });
+
+  it('gives a Pom copy Fallback Gold once its source Pom levelled the last boon past its cap', () => {
+    // Hephaestus Attack is the run's one levellable boon, at 9, the last level
+    // its Common Pom cap allows.
+    const pick = (sequence: number, giverKey: string, traitKey: string): TraitOfferEvent => ({
+      kind: 'traitOffer',
+      owner,
+      acquisitionRole: `seed${sequence}`,
+      sequence,
+      giverKey,
+      options: Object.freeze([{ traitKey, rarity: 'Common' }]) as TraitOfferEvent['options'],
+      selectedOptionKey: 'option1',
+      acquisitionPoint: 'seed',
+    });
+    let held = foldTraitHistoryEvents(catalog, [pick(1, 'Hephaestus', 'HephaestusWeaponBoon')]);
+    const attack = { kind: 'choice', offeredTraitKeys: ['HephaestusWeaponBoon'] } as const;
+    for (const [sequence, levels] of [
+      [3, 3],
+      [4, 3],
+      [5, 2],
+    ] as const)
+      held = recordReachedLevelResolution(
+        catalog,
+        levelAddress,
+        { ...attack, selectedTraitKey: 'HephaestusWeaponBoon' },
+        levels,
+        held,
+        sequence,
+        'Pom',
+      ).history;
+    expect(held.equippedTraits.HephaestusWeaponBoon?.level).toBe(9);
+    expect(held.upgradableTraitCount).toBe(1);
+
+    const branch = Object.freeze({
+      ...initializeTestRewardBranch(),
+      state: replaceSimulationTraitHistory(initializeTestRewardBranch().state, held),
+    });
+    const settle = (
+      from: typeof branch,
+      origin: Parameters<typeof createLevelResolutionAddress>[0],
+      value: AuthoredLevelResolution,
+      sequence: number,
+    ) =>
+      settleReachedLevelResolution({
+        catalog,
+        branch: from,
+        reward: {
+          offer: { rewardType: 'StackUpgrade' },
+          producerKind: 'countedChoice',
+          producerLifecycleKey: 'RoomReward',
+        },
+        generation: from.state.traitHistory,
+        owner: origin,
+        role: 'self',
+        authoredLevelResolution: value,
+        lifecyclePoint: 'roomRewardPickup',
+        sequence,
+      })!;
+    const source = settle(
+      branch,
+      levelAddress.owner,
+      { ...attack, selectedTraitKey: 'HephaestusWeaponBoon' },
+      6,
+    );
+    expect(source.findingEntries).toEqual([]);
+    expect(source.branch.state.traitHistory.equippedTraits.HephaestusWeaponBoon?.level).toBe(10);
+    expect(source.branch.state.traitHistory.upgradableTraitCount).toBe(0);
+
+    // A copy's screen (Gold Gold Gold's) is rebuilt as its source's closes: nothing is left to level.
+    const copyOwner = createIncomingRewardAddress(
+      createBiomeAddress('Underworld', 'F'),
+      createOccurrenceId('pom-test-copy'),
+    );
+    const copy = settle(
+      source.branch,
+      copyOwner,
+      { kind: 'choice', offeredTraitKeys: [], selectedTraitKey: null },
+      7,
+    );
+    expect(copy.findingEntries).toEqual([]);
+    expect(copy.branch.state.traitHistory).toBe(source.branch.state.traitHistory);
+    const evaluation = copy.branch.levelResolutionEvaluations!.at(-1)!;
+    expect(evaluation.findings).toEqual([]);
+    expect(levelScreenFallsBackToGold(evaluation)).toBe(true);
+    expect(levelScreenFallsBackToGold(source.branch.levelResolutionEvaluations!.at(-1)!)).toBe(
+      false,
+    );
+    // A Gold screen is still the one the game shows: naming a boon there is refused.
+    expect(
+      settle(
+        source.branch,
+        copyOwner,
+        {
+          kind: 'choice',
+          offeredTraitKeys: ['HephaestusWeaponBoon'],
+          selectedTraitKey: 'HephaestusWeaponBoon',
+        },
+        7,
+      ).findingEntries.map((entry) => entry.finding.code),
+    ).toEqual(['pomWrongOfferCount', 'pomTargetUnavailable']);
   });
 
   it('publishes one Pom surface and evaluates choices against it', () => {

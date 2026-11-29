@@ -31,7 +31,7 @@ import {
   temporaryBoonRarityUses,
 } from './offer-domain';
 import { deriveBoonRarityLedger, type BoonRarityFacts } from './rarity';
-import { optionIndex } from '../../authored-project/traits/state';
+import { optionIndex, traitScreenFallsBackToGold } from '../../authored-project/traits/state';
 import { assessRansom } from './history/transitions';
 import { foldTraitHistoryEvents } from './history/fold';
 import { isPomUpgradeTarget } from './history/upgrades';
@@ -40,11 +40,13 @@ import {
   assessSelectedTargetedAcquisition,
   assessTraitOffer,
   assessTraitOptionAgainstRarityDomain,
+  traitCandidates,
   traitOfferGenerationInput,
 } from './authoring/assessment';
 import {
   assessInitialOfferSupport,
   assessRerolledScreensSupport,
+  emptyScreenSupport,
   firstScreenRerollRefused,
   reportedRowTraitKeys,
   stagedTraitGeneration,
@@ -818,23 +820,37 @@ function evaluateReachedTraitOfferWithAssessments(
             assessChaosPairRarity(catalog, generationState, legalityOffer, effectiveSource),
           ])
         : assessTraitOffer(catalog, legalityOffer, generationState, effectiveSource)));
+  const giver = catalog.traitGivers.byKey[legalityOffer.giverKey];
   const generation =
-    directAcquisition || frozenAcquisition || !staged
+    directAcquisition || frozenAcquisition
       ? undefined
-      : assessInitialOfferSupport({
-          ...traitOfferGenerationInput(
-            catalog,
-            legalityOffer.giverKey,
-            generationState,
-            effectiveSource,
-          ),
-          offer: legalityOffer,
-          explainFailure: true,
-          reportedTraitKeys: reportedRowTraitKeys(
-            legalityOffer.kind === 'traits' ? legalityOffer.options : [],
-            rawAssessments,
-          ),
-        });
+      : !staged
+        ? legalityOffer.kind === 'fallbackGold' &&
+          giver !== undefined &&
+          traitScreenFallsBackToGold(giver)
+          ? emptyScreenSupport(
+              traitCandidates(
+                catalog,
+                legalityOffer.giverKey,
+                generationState,
+                effectiveSource,
+              ).find((candidate) => candidate.available)?.traitKey,
+            )
+          : undefined
+        : assessInitialOfferSupport({
+            ...traitOfferGenerationInput(
+              catalog,
+              legalityOffer.giverKey,
+              generationState,
+              effectiveSource,
+            ),
+            offer: legalityOffer,
+            explainFailure: true,
+            reportedTraitKeys: reportedRowTraitKeys(
+              legalityOffer.kind === 'traits' ? legalityOffer.options : [],
+              rawAssessments,
+            ),
+          });
   const levelResolutions =
     frozenLevelResolutions ??
     (offer.kind !== 'traits'

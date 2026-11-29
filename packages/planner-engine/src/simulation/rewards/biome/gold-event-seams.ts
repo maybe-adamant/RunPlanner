@@ -51,6 +51,7 @@ import type {
 import { wellOccurrenceView } from './encounter-acquisition/well-purchase';
 import { routeInitialProfile } from '../../../authored-project/route-profile';
 import { roomBoostsLoot } from '../../traits/offer-domain';
+import { levelScreenFallsBackToGold } from '../../traits/level-effects';
 
 /** One gold contact a branch settled, or why it has no gold reading. */
 type Detection =
@@ -948,6 +949,15 @@ export function withGoldEvents(
       detect(`fallbackGold:${semanticAddressKey(evaluation.address)}`, evaluation.address, {
         gain: { kind: 'fallbackGold', gold: catalog.gold.fallbackGold },
         multipliers: goldMultipliers(catalog, evaluation.state),
+      });
+    }
+    const receivedLevelEvaluations = new Set(received.branch.levelResolutionEvaluations ?? []);
+    for (const evaluation of branch.levelResolutionEvaluations ?? []) {
+      if (receivedLevelEvaluations.has(evaluation) || !levelScreenFallsBackToGold(evaluation))
+        continue;
+      detect(`fallbackGold:${semanticAddressKey(evaluation.address)}`, evaluation.address, {
+        gain: { kind: 'fallbackGold', gold: catalog.gold.fallbackGold },
+        multipliers: goldMultipliers(catalog, prior),
       });
     }
     const loans = heldLoans(catalog, after);

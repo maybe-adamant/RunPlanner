@@ -785,7 +785,7 @@ describe('schema-54 occurrence-owned encounter persistence', () => {
     );
   });
 
-  it('rejects Fallback Gold for a fixed Story encounter offer', () => {
+  it('reads Fallback Gold on a Story screen and refuses it while a costume is still offerable', () => {
     const document = encoded(arachneStoryProject());
     const state = occurrence(document, 'F', goldenFOccurrenceId(7, 1)).encounters as JsonRecord;
     const offer = ((state.traitOffersByPhase as JsonRecord).Encounter as JsonRecord)
@@ -793,8 +793,15 @@ describe('schema-54 occurrence-owned encounter persistence', () => {
     for (const key of Object.keys(offer)) delete offer[key];
     offer.kind = 'fallbackGold';
     offer.giverKey = 'Arachne';
-    expect(() => decodeProjectDocument(document, catalog)).toThrow(
-      'Fallback Gold is not supported by this giver',
+    const decoded = decodeProjectDocument(document, catalog);
+    expect(encoded(decoded)).toEqual(document);
+    // Arachne's screen shows Gold only once no costume can be offered.
+    const gold = simulateProject(catalog, decoded).findings.find(
+      (finding) => finding.code === 'traitOfferGenerationUnavailable',
+    );
+    expect(gold?.evidence).toMatchObject({ reason: 'screenSize' });
+    expect(catalog.traitGivers.byKey.Arachne?.traitKeys).toContain(
+      (gold?.evidence as { readonly traitKey?: string }).traitKey,
     );
   });
 
