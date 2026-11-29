@@ -81,8 +81,9 @@ edit kind (`engine-corpus/sample.ts`).
 (`packages/run-import/test/heavy/`): the Surface victory imported whole and as
 its altered records (twin doors, trait drops, mixed-side ships, two Shrine
 boxes in one room), the Nemesis bet and random event records cut at their
-rooms, the room bucket ratchet over the capture fixtures, and each capture
-fixture imported with and without stamp order (four shards by fixture index).
+rooms, a steered run imported under its plan's previous-run flags, the room
+bucket ratchet over the capture fixtures, and each capture fixture imported
+with and without stamp order (four shards by fixture index).
 Run it whenever the import's walk, room search, stamp ordering or acceptance
 changes; the everyday `test:run-import` keeps the shorter records and runs none
 of these.

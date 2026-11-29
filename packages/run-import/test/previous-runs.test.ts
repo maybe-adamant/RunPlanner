@@ -99,4 +99,45 @@ describe('previous-run flags read from a record', () => {
       { reason: 'notInRecord' },
     ]);
   });
+
+  it("takes the caller's flags over the record's history, validated by the engine", () => {
+    const { history: _history, ...record } = throughRoom(fixture('underworld-933'), 1);
+    void _history;
+    const given = projectFromRunRecord(catalog, record, {
+      previousRuns: { forcedStoryRooms: ['G_Story01'] },
+    });
+    expect(given.project.route.previousRuns).toEqual({ forcedStoryRooms: ['G_Story01'] });
+    expect(given.report.entries.filter((entry) => entry.area === 'previousRuns')).toEqual([]);
+    // A flag the route cannot hold is refused like any other loadout command.
+    const refused = projectFromRunRecord(catalog, record, {
+      previousRuns: { forcedStoryRooms: ['N_Story01'] },
+    });
+    expect(refused.project.route).not.toHaveProperty('previousRuns');
+    expect(refused.report.entries).toContainEqual(
+      expect.objectContaining({
+        area: 'loadout',
+        reason: 'refused',
+        applied: expect.objectContaining({ kind: 'ReplacePreviousRuns' }),
+      }),
+    );
+  });
+
+  // Run 1069 was played under a plan with every flag off, though its history forces both
+  // Underworld Story rooms; F_Combat04's played doors offer neither.
+  it("imports a steered run's doors under the flags its plan set", () => {
+    const record = throughRoom(fixture('underworld-1069'), 5);
+    const fromHistory = projectFromRunRecord(catalog, record);
+    expect(fromHistory.project.route.previousRuns?.forcedStoryRooms).toEqual([
+      'F_Story01',
+      'G_Story01',
+    ]);
+    expect(fromHistory).toMatchObject({
+      kind: 'stopped',
+      stop: { area: 'doors', code: 'targetMissing', record: { roomIndex: 4 } },
+    });
+    const asPlanned = projectFromRunRecord(catalog, record, { previousRuns: {} });
+    expect(asPlanned.project.route).not.toHaveProperty('previousRuns');
+    expect(asPlanned.report.rooms?.find((room) => room.roomIndex === 4)?.verdict).toBe('accepted');
+    expect(asPlanned.kind === 'stopped' ? asPlanned.stop.record?.roomIndex : undefined).not.toBe(4);
+  });
 });

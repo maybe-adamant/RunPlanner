@@ -1,0 +1,3264 @@
+{
+  "recordVersion": 1,
+  "run": { "runCount": 1069, "startedAt": 1795939563 },
+  "route": { "biomes": ["F", "G", "H", "I"], "dream": false, "maxClockworkNonGoalRewards": 6 },
+  "outcome": { "kind": "victory", "endingRoom": "I_Boss01", "runResult": 1 },
+  "loadout": {
+    "weapon": "WeaponLob",
+    "aspect": { "name": "LobImpulseAspect", "rarity": "Legendary" },
+    "familiar": { "name": "FrogFamiliar", "trait": "HealthFamiliar", "level": 4 },
+    "keepsake": { "name": "TempHammerKeepsake", "rarity": "Epic" },
+    "arcana": [
+      { "name": "BonusDodge", "level": 3 },
+      { "name": "BonusHealth", "level": 3 },
+      { "name": "CastBuff", "level": 3 },
+      { "name": "ChanneledBlock", "level": 3 },
+      { "name": "ChanneledCast", "level": 3 },
+      { "name": "EpicRarityBoost", "level": 3 },
+      { "name": "HealthRegen", "level": 3 },
+      { "name": "LowHealthBonus", "level": 3 },
+      { "name": "LowManaDamageBonus", "level": 3 },
+      { "name": "MaxHealthPerRoom", "level": 3 },
+      { "name": "MetaToRunUpgrade", "level": 3 },
+      { "name": "SprintShield", "level": 3 },
+      { "name": "StartingGold", "level": 3 },
+      { "name": "StatusVulnerability", "level": 3 }
+    ],
+    "vows": {
+      "BiomeSpeedShrineUpgrade": 0,
+      "EnemyCountShrineUpgrade": 0,
+      "LimitGraspShrineUpgrade": 0,
+      "HealingReductionShrineUpgrade": 0,
+      "ShopPricesShrineUpgrade": 0,
+      "MinibossCountShrineUpgrade": 1,
+      "EnemyRespawnShrineUpgrade": 0,
+      "BanUnpickedBoonsShrineUpgrade": 0,
+      "EnemyShieldShrineUpgrade": 0,
+      "BoonSkipShrineUpgrade": 0,
+      "BoonManaReserveShrineUpgrade": 0,
+      "EnemyEliteShrineUpgrade": 0,
+      "BossDifficultyShrineUpgrade": 0,
+      "EnemySpeedShrineUpgrade": 2,
+      "EnemyDamageShrineUpgrade": 0,
+      "EnemyHealthShrineUpgrade": 0,
+      "NextBiomeEnemyShrineUpgrade": 0
+    },
+    "startingGold": 300,
+    "startingTraits": [
+      { "name": "UnusedWeaponBonusTrait2", "worldTime": 6.3500003311783 },
+      { "name": "LobSpreadShotTrait", "worldTime": 6.3500003311783 }
+    ]
+  },
+  "rooms": [
+    {
+      "name": "F_Opening01",
+      "reward": { "type": "WeaponUpgrade", "store": "RunProgress" },
+      "doors": [
+        { "door": 560571, "room": "F_Combat02", "reward": { "type": "MetaCurrencyDrop" } },
+        { "door": 2000040, "room": "Chaos_02", "reward": { "type": "TrialUpgrade" } }
+      ],
+      "exit": "Chaos_02",
+      "encounters": [
+        {
+          "name": "OpeningGeneratedF",
+          "difficulty": 35,
+          "waves": [
+            {
+              "difficulty": 35,
+              "spawns": [
+                { "enemy": "Brawler", "count": 1, "generated": true },
+                { "enemy": "SiegeVine", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Brawler_Elite", "SiegeVine_Elite"]
+        }
+      ],
+      "uses": { "WeaponUpgrade": 1, "SecretDoor": 1, "LobAmmoPack": 8 },
+      "kills": { "SiegeVine": 1, "Brawler": 1 },
+      "traitScreens": [
+        {
+          "giver": "WeaponUpgrade",
+          "options": [
+            { "name": "LobPulseAmmoCollectTrait", "rarity": "nil", "chosen": true },
+            { "name": "LobAmmoMagnetismTrait", "rarity": "nil", "chosen": false },
+            { "name": "LobRushArmorTrait", "rarity": "nil", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "VanillaState" },
+          { "name": "LobPulseAmmoCollectTrait", "worldTime": 13.600000709295 }
+        ],
+        "removed": ["VanillaState"],
+        "upgraded": []
+      },
+      "entry": {
+        "traits": {
+          "UnusedWeaponBonusTrait2": {},
+          "TempHammerKeepsake": { "rarity": "Epic" },
+          "LobSpreadShotTrait": { "remainingUses": 20 },
+          "HealthFamiliar": { "level": 4 },
+          "FamiliarFrogResourceBonus": { "level": 4 },
+          "FamiliarFrogDamage": { "level": 4 },
+          "LobImpulseAspect": { "rarity": "Legendary" },
+          "DodgeBonusMetaUpgrade": { "rarity": "Epic" },
+          "DoorHealMetaUpgrade": { "rarity": "Epic" },
+          "ChannelSlowMetaUpgrade": { "rarity": "Epic" },
+          "MetaToRunMetaUpgrade": { "rarity": "Epic" },
+          "BossShieldMetaUpgrade": { "rarity": "Epic" },
+          "EffectVulnerabilityMetaUpgrade": { "rarity": "Epic" },
+          "ChamberHealthMetaUpgrade": { "rarity": "Epic" },
+          "InsideCastBuffMetaUpgrade": { "rarity": "Epic" },
+          "StartingGoldMetaUpgrade": { "rarity": "Epic" },
+          "EpicRarityBoostMetaUpgrade": { "rarity": "Epic" },
+          "HealthManaBonusMetaUpgrade": { "rarity": "Epic" },
+          "LowHealthBuffMetaUpgrade": { "rarity": "Epic" },
+          "SprintShieldMetaUpgrade": { "rarity": "Epic" },
+          "LowManaDamageMetaupgrade": { "rarity": "Epic" }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "maxHealth": 110,
+        "rewardStores": {
+          "MinorRunProgress": {
+            "MaxManaDropSmall": 3,
+            "MaxHealthDropSmall": 3,
+            "EmptyMaxHealthSmallDrop": 2,
+            "MinorTalentDrop": 2,
+            "StoreRewardRandomStack": 1,
+            "ElementalBoost": 1,
+            "ArmorBoost": 1
+          },
+          "RunProgress": {
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 2,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 1,
+            "HermesUpgrade": 1,
+            "Devotion": 1,
+            "SpellDrop": 1,
+            "TalentDrop": 1,
+            "Boon": 4
+          },
+          "InvalidOverrides": {},
+          "Secrets": { "TrialUpgrade": 1 },
+          "FieldsOptionalRewards": {
+            "MaxManaDropSmall": 3,
+            "MaxHealthDropSmall": 3,
+            "RoomMoneyTinyDrop": 3,
+            "RoomRewardHealDrop": 1,
+            "ArmorBoost": 1,
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 1,
+            "MetaCardPointsCommonDrop": 4,
+            "MinorTalentDrop": 2
+          },
+          "TyphonBossRewards": {
+            "Boon": 2,
+            "TalentBigDrop": 1,
+            "StackUpgradeTriple": 1,
+            "WeaponUpgrade": 2
+          },
+          "SubRoomRewards": {
+            "MaxManaDropSmall": 1,
+            "MaxHealthDropSmall": 1,
+            "EmptyMaxHealthSmallDrop": 1,
+            "RoomMoneyTinyDrop": 1,
+            "AirBoost": 1,
+            "EarthBoost": 1,
+            "FireBoost": 1,
+            "WaterBoost": 1,
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 2,
+            "MetaCardPointsCommonDrop": 2,
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "StackUpgrade": 2,
+            "RoomMoneyDrop": 2,
+            "MinorTalentDrop": 2
+          },
+          "MetaProgress": {
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 4,
+            "MetaCurrencyBigDrop": 2,
+            "MetaCardPointsCommonDrop": 8,
+            "MetaCardPointsCommonBigDrop": 4
+          },
+          "PreHubRewards": {},
+          "HubRewards": {
+            "MaxHealthDropBig": 1,
+            "MaxManaDropBig": 1,
+            "WeaponUpgrade": 1,
+            "HermesUpgrade": 1,
+            "SpellDrop": 1,
+            "Boon": 5
+          },
+          "FieldsCombatRewards": {},
+          "SubRoomRewardsHard": {
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "StackUpgrade": 2,
+            "RoomMoneyDrop": 2
+          },
+          "TartarusRewards": {
+            "RoomMoneyTripleDrop": 1,
+            "StackUpgradeTriple": 1,
+            "WeaponUpgrade": 2,
+            "Devotion": 1,
+            "TalentBigDrop": 1,
+            "Boon": 3
+          }
+        },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "Chaos_02",
+      "reward": { "type": "TrialUpgrade", "store": "Secrets" },
+      "doors": [
+        { "door": 561966, "room": "F_Combat07", "reward": { "type": "MetaCurrencyDrop" } },
+        { "door": 621976, "room": "F_Combat03", "reward": { "type": "GiftDrop" } }
+      ],
+      "exit": "F_Combat07",
+      "encounters": [{ "name": "Empty_Chaos" }],
+      "uses": { "TrialUpgrade": 1, "SecretExitDoor": 4 },
+      "traitScreens": [
+        {
+          "giver": "TrialUpgrade",
+          "options": [
+            { "name": "ChaosSpeedBlessing", "rarity": "Epic", "chosen": true },
+            { "name": "ChaosHarvestBlessing", "rarity": "Epic", "chosen": false },
+            { "name": "ChaosExSpeedBlessing", "rarity": "Rare", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "ChaosTimeCurse",
+            "worldTime": 25.681787066162,
+            "remainingUses": 2,
+            "savedValues": { "OnExpire.TraitData.PropertyChanges.1.ChangeValue": 495 },
+            "pendingBlessing": { "name": "ChaosSpeedBlessing", "rarity": "Epic" }
+          },
+          { "name": "VanillaState", "worldTime": 27.165120476857 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "npcInteractions": { "TrialUpgrade": 1 },
+      "textLines": ["ChaosChat21"],
+      "entry": {
+        "traits": { "LobSpreadShotTrait": { "remainingUses": 19 }, "LobPulseAmmoCollectTrait": {} },
+        "keepsake": "TempHammerKeepsake",
+        "maxHealth": 110,
+        "rewardStores": {
+          "Secrets": {},
+          "MetaProgress": {
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 3,
+            "MetaCurrencyBigDrop": 2,
+            "MetaCardPointsCommonDrop": 8,
+            "MetaCardPointsCommonBigDrop": 4
+          }
+        },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "F_Combat07",
+      "reward": { "type": "MetaCurrencyDrop", "lootName": "ApolloUpgrade", "store": "RunProgress" },
+      "doors": [
+        {
+          "door": 560574,
+          "room": "F_Combat09",
+          "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+        },
+        { "door": 560575, "room": "F_Combat06", "reward": { "type": "MaxHealthDrop" } }
+      ],
+      "exit": "F_Combat09",
+      "encounters": [
+        {
+          "name": "GeneratedF",
+          "difficulty": 85,
+          "waves": [
+            {
+              "difficulty": 85,
+              "spawns": [
+                { "enemy": "Mage", "count": 6, "generated": true },
+                { "enemy": "SiegeVine", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Mage_Elite", "SiegeVine_Elite"]
+        }
+      ],
+      "uses": { "ApolloUpgrade": 1, "ErebusExitDoor": 1, "LobAmmoPack": 15 },
+      "kills": { "Mage": 6, "Breakable_F": 17, "SiegeVine": 1 },
+      "traitScreens": [
+        {
+          "giver": "ApolloUpgrade",
+          "options": [
+            { "name": "ApolloWeaponBoon", "rarity": "Epic", "chosen": true },
+            { "name": "ApolloSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "ApolloCastBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "ApolloWeaponBoon", "rarity": "Epic", "level": 6, "worldTime": 40.081047094893 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "conversions": { "artificer": 1 },
+      "npcInteractions": { "ApolloUpgrade": 1 },
+      "textLines": ["ApolloChat06"],
+      "entry": {
+        "traits": { "ChaosTimeCurse": { "remainingUses": 2 }, "VanillaState": {} },
+        "keepsake": "TempHammerKeepsake",
+        "maxHealth": 110,
+        "rewardStores": {
+          "MetaProgress": {
+            "MetaCurrencyDrop": 2,
+            "MetaCurrencyBigDrop": 2,
+            "MetaCardPointsCommonDrop": 8,
+            "MetaCardPointsCommonBigDrop": 4
+          }
+        },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "F_Combat09",
+      "reward": { "type": "Boon", "lootName": "HeraUpgrade", "store": "RunProgress" },
+      "doors": [{ "door": 561392, "room": "F_Combat04", "reward": { "type": "RoomMoneyDrop" } }],
+      "exit": "F_Combat04",
+      "encounters": [
+        {
+          "name": "GeneratedF",
+          "difficulty": 100,
+          "waves": [
+            {
+              "difficulty": 100,
+              "spawns": [
+                { "enemy": "SiegeVine_Elite", "count": 2, "generated": true },
+                { "enemy": "Brawler", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Brawler_Elite", "SiegeVine"]
+        }
+      ],
+      "uses": {
+        "HeraUpgrade": 1,
+        "ErebusExitDoor": 1,
+        "DamageSelfDrop": 1,
+        "WellShop": 1,
+        "LobAmmoPack": 6
+      },
+      "kills": { "Breakable_F": 5, "Brawler": 1, "SiegeVine_Elite": 2 },
+      "traitScreens": [
+        {
+          "giver": "HeraUpgrade",
+          "options": [
+            { "name": "HeraWeaponBoon", "rarity": "Heroic", "chosen": false },
+            { "name": "HeraSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "HeraManaBoon", "rarity": "Epic", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "HeraManaBoon", "rarity": "Epic", "level": 6, "worldTime": 49.961857143091 },
+          {
+            "name": "TemporaryForcedSecretDoorTrait",
+            "worldTime": 77.478525244864,
+            "remainingUses": 1
+          }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "well",
+        "stock": [
+          { "slot": 1, "name": "DamageSelfDrop", "type": "Consumable" },
+          { "slot": 2, "name": "TemporaryForcedSecretDoorTrait", "type": "Trait" },
+          { "slot": 3, "name": "SeedMysteryRange", "type": "Consumable" }
+        ],
+        "purchases": [{ "slot": 1 }, { "slot": 2 }],
+        "spawned": true
+      },
+      "npcInteractions": { "HeraUpgrade": 1 },
+      "textLines": ["HeraChat36"],
+      "moneySpent": 55,
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": { "remainingUses": 18 },
+          "ChaosTimeCurse": { "remainingUses": 1 },
+          "ApolloWeaponBoon": { "rarity": "Epic", "level": 6 }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 1 },
+        "maxHealth": 110,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxHealthDrop": 1,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 2,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 1,
+            "HermesUpgrade": 1,
+            "Devotion": 1,
+            "SpellDrop": 1,
+            "TalentDrop": 1,
+            "Boon": 2
+          }
+        },
+        "metaConversionUses": 1,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "F_Combat04",
+      "reward": { "type": "RoomMoneyDrop", "store": "RunProgress" },
+      "doors": [
+        { "door": 560572, "room": "F_Combat21", "reward": { "type": "GiftDrop" } },
+        { "door": 560573, "room": "F_Combat06", "reward": { "type": "MetaCardPointsCommonDrop" } },
+        { "door": 2000052, "room": "Chaos_04", "reward": { "type": "TrialUpgrade" } }
+      ],
+      "exit": "Chaos_04",
+      "encounters": [{ "name": "ArachneCombatF" }],
+      "uses": { "RoomMoneyDrop": 1, "SecretDoor": 1, "LobAmmoPack": 4 },
+      "kills": {
+        "Brawler": 1,
+        "ArachneCocoonLarge": 1,
+        "Breakable_F": 4,
+        "ArachneCocoonMedium": 3
+      },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 81.128525435226 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 81.128525435226 }
+        ],
+        "removed": ["VanillaState", "TemporaryForcedSecretDoorTrait"],
+        "upgraded": []
+      },
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": { "remainingUses": 17 },
+          "ChaosSpeedBlessing": { "rarity": "Epic" },
+          "HeraManaBoon": { "rarity": "Epic", "level": 6 },
+          "TemporaryForcedSecretDoorTrait": { "remainingUses": 1 }
+        },
+        "lostTraits": ["ChaosTimeCurse"],
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 1, "Water": 1 },
+        "maxHealth": 110,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxHealthDrop": 1,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 1,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 1,
+            "HermesUpgrade": 1,
+            "Devotion": 1,
+            "SpellDrop": 1,
+            "TalentDrop": 1,
+            "Boon": 2
+          }
+        },
+        "metaConversionUses": 1,
+        "wellShopPurchases": { "DamageSelfDrop": 1, "TemporaryForcedSecretDoorTrait": 1 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "Chaos_04",
+      "reward": { "type": "TrialUpgrade", "store": "Secrets" },
+      "doors": [
+        { "door": 622073, "room": "F_Shop01", "reward": { "type": "Shop" } },
+        {
+          "door": 622123,
+          "room": "F_MiniBoss02",
+          "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+        }
+      ],
+      "exit": "F_Shop01",
+      "encounters": [{ "name": "Empty_Chaos" }],
+      "uses": { "TrialUpgrade": 1, "SecretExitDoor": 1 },
+      "kills": { "Breakable_Chaos": 2 },
+      "traitScreens": [
+        {
+          "giver": "TrialUpgrade",
+          "options": [
+            { "name": "ChaosSpeedBlessing", "rarity": "Epic", "chosen": true },
+            { "name": "ChaosMoneyBlessing", "rarity": "Epic", "chosen": false },
+            { "name": "ChaosCastBlessing", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "ChaosTimeCurse",
+            "worldTime": 93.945192770334,
+            "remainingUses": 2,
+            "savedValues": { "OnExpire.TraitData.PropertyChanges.1.ChangeValue": 495 },
+            "pendingBlessing": { "name": "ChaosSpeedBlessing", "rarity": "Epic" }
+          },
+          { "name": "VanillaState", "worldTime": 95.645192858996 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": { "remainingUses": 16 },
+          "RoomRewardMaxManaTrait": {},
+          "RoomRewardMaxHealthTrait": {}
+        },
+        "lostTraits": ["TemporaryForcedSecretDoorTrait", "VanillaState"],
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 1, "Water": 1 },
+        "maxHealth": 115,
+        "rewardStores": {
+          "MetaProgress": {
+            "MetaCurrencyDrop": 6,
+            "MetaCurrencyBigDrop": 4,
+            "MetaCardPointsCommonDrop": 15,
+            "MetaCardPointsCommonBigDrop": 8
+          }
+        },
+        "metaConversionUses": 1,
+        "wellShopPurchases": { "DamageSelfDrop": 1, "TemporaryForcedSecretDoorTrait": 1 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "F_Shop01",
+      "reward": { "type": "Shop", "store": "RunProgress" },
+      "doors": [
+        {
+          "door": 561481,
+          "room": "F_MiniBoss01",
+          "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+        },
+        {
+          "door": 561482,
+          "room": "F_MiniBoss03",
+          "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+        },
+        { "door": 2000055, "room": "C_Boss01", "reward": { "type": "GemPointsBigDrop" } }
+      ],
+      "exit": "F_MiniBoss03",
+      "encounters": [{ "name": "Shop" }],
+      "uses": { "ErebusExitDoor": 1, "HeraUpgrade": 1 },
+      "kills": { "Breakable_F": 2 },
+      "traitScreens": [
+        {
+          "giver": "HeraUpgrade",
+          "options": [
+            { "name": "HeraWeaponBoon", "rarity": "Heroic", "chosen": false },
+            { "name": "HeraSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "HeraCastBoon", "rarity": "Epic", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "HeraCastBoon", "rarity": "Epic", "level": 6, "worldTime": 102.3785265435 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "worldShop",
+        "stock": [
+          {
+            "slot": 1,
+            "name": "RandomLoot",
+            "type": "Boon",
+            "lootName": "HeraUpgrade",
+            "baseCost": 150
+          },
+          { "slot": 2, "name": "MetaCurrencyDrop", "type": "Consumable" },
+          { "slot": 3, "name": "StoreRewardRandomStack", "type": "Consumable", "baseCost": 50 }
+        ],
+        "purchases": [{ "slot": 1 }],
+        "spawned": true
+      },
+      "moneySpent": 150,
+      "entry": {
+        "traits": { "ChaosTimeCurse": { "remainingUses": 2 }, "VanillaState": {} },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 1, "Water": 1 },
+        "maxHealth": 115,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxHealthDrop": 1,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 1,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 1,
+            "HermesUpgrade": 1,
+            "Devotion": 1,
+            "SpellDrop": 1,
+            "TalentDrop": 1,
+            "Boon": 1
+          }
+        },
+        "metaConversionUses": 1,
+        "wellShopPurchases": { "DamageSelfDrop": 1, "TemporaryForcedSecretDoorTrait": 1 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "F_MiniBoss03",
+      "reward": { "type": "Boon", "lootName": "HeraUpgrade", "store": "RunProgress" },
+      "doors": [
+        { "door": 578482, "room": "F_Reprieve01", "reward": { "type": "MetaCurrencyDrop" } }
+      ],
+      "exit": "F_Reprieve01",
+      "encounters": [
+        {
+          "name": "MiniBossAssassin",
+          "difficulty": 160,
+          "waves": [
+            {
+              "difficulty": 160,
+              "spawns": [
+                { "enemy": "ZombieAssassin_Miniboss", "count": 1 },
+                { "enemy": "ZombieAssassin_Shadow", "count": 2, "miniBossShrine": true }
+              ]
+            }
+          ]
+        }
+      ],
+      "uses": { "HeraUpgrade": 1, "ErebusExitDoor": 1, "LobAmmoPack": 8 },
+      "kills": { "ZombieAssassin_Shadow": 2, "ZombieAssassin_Miniboss": 1, "Breakable_F": 10 },
+      "traitScreens": [
+        {
+          "giver": "HeraUpgrade",
+          "options": [
+            { "name": "HeraSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "HeraSprintBoon", "rarity": "Common", "chosen": false },
+            { "name": "SpawnCastDamageBoon", "rarity": "Epic", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "SpawnCastDamageBoon",
+            "rarity": "Epic",
+            "level": 6,
+            "worldTime": 112.62400327739
+          }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "entry": {
+        "traits": { "HeraCastBoon": { "rarity": "Epic", "level": 6 } },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 2, "Water": 1 },
+        "maxHealth": 115,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxHealthDrop": 3,
+            "MaxManaDrop": 4,
+            "RoomMoneyDrop": 3,
+            "StackUpgrade": 4,
+            "WeaponUpgrade": 3,
+            "HermesUpgrade": 2,
+            "Devotion": 2,
+            "SpellDrop": 2,
+            "TalentDrop": 2,
+            "Boon": 3
+          }
+        },
+        "metaConversionUses": 1,
+        "wellShopPurchases": { "DamageSelfDrop": 1, "TemporaryForcedSecretDoorTrait": 1 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "F_Reprieve01",
+      "reward": { "type": "MetaCurrencyDrop", "lootName": "ApolloUpgrade", "store": "RunProgress" },
+      "doors": [
+        { "door": 560573, "room": "F_Story01", "reward": { "type": "Story" } },
+        { "door": 560575, "room": "F_Combat20", "reward": { "type": "MetaCurrencyDrop" } }
+      ],
+      "exit": "F_Story01",
+      "encounters": [{ "name": "HealthRestore" }],
+      "uses": { "HealthFountainF": 1, "ErebusExitDoor": 1, "ApolloUpgrade": 1 },
+      "traitScreens": [
+        {
+          "giver": "ApolloUpgrade",
+          "options": [
+            { "name": "ApolloSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "ApolloCastBoon", "rarity": "Heroic", "chosen": false },
+            { "name": "ApolloSprintBoon", "rarity": "Epic", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "ApolloSprintBoon",
+            "rarity": "Epic",
+            "level": 6,
+            "worldTime": 121.85733709228
+          },
+          { "name": "AirEssence", "worldTime": 124.70733724092 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "conversions": { "artificer": 1 },
+      "toolElements": ["ToolExorcismBook2"],
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": { "remainingUses": 15 },
+          "ChaosTimeCurse": { "remainingUses": 1 },
+          "SpawnCastDamageBoon": { "rarity": "Epic", "level": 6 }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 3, "Water": 1 },
+        "maxHealth": 115,
+        "rewardStores": {
+          "MetaProgress": {
+            "MetaCurrencyDrop": 5,
+            "MetaCurrencyBigDrop": 4,
+            "MetaCardPointsCommonDrop": 15,
+            "MetaCardPointsCommonBigDrop": 8
+          }
+        },
+        "metaConversionUses": 1,
+        "wellShopPurchases": { "DamageSelfDrop": 1, "TemporaryForcedSecretDoorTrait": 1 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "F_Story01",
+      "reward": { "type": "Story", "store": "MetaProgress" },
+      "doors": [
+        { "door": 560571, "room": "F_Combat17", "reward": { "type": "MaxHealthDrop" } },
+        { "door": 560572, "room": "F_Combat15", "reward": { "type": "StackUpgrade" } }
+      ],
+      "exit": "F_Combat15",
+      "encounters": [{ "name": "Story_Arachne_01" }],
+      "uses": { "ErebusExitDoor": 1, "NPC_Arachne_01": 1 },
+      "kills": { "Breakable_F": 2 },
+      "traitScreens": [
+        {
+          "giver": "NPC_Arachne_01",
+          "options": [
+            { "name": "IncomeCostume", "rarity": "Common", "chosen": true },
+            { "name": "ManaCostume", "rarity": "Common", "chosen": false },
+            { "name": "VitalityCostume", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 126.29067065683 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 126.29067065683 },
+          { "name": "IncomeCostume", "rarity": "Common", "worldTime": 131.24067091499 },
+          { "name": "FireEssence", "worldTime": 134.24067107146 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "npcInteractions": { "NPC_Arachne_01": 1 },
+      "textLines": ["ArachneChat30"],
+      "toolElements": ["ToolPickaxe2"],
+      "entry": {
+        "traits": { "ApolloSprintBoon": { "rarity": "Epic", "level": 6 }, "AirEssence": {} },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Fire": 1 },
+        "maxHealth": 115,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxHealthDrop": 3,
+            "MaxManaDrop": 4,
+            "RoomMoneyDrop": 3,
+            "StackUpgrade": 4,
+            "WeaponUpgrade": 3,
+            "HermesUpgrade": 2,
+            "Devotion": 2,
+            "SpellDrop": 2,
+            "TalentDrop": 2,
+            "Boon": 2
+          },
+          "MetaProgress": {
+            "MetaCurrencyDrop": 4,
+            "MetaCurrencyBigDrop": 4,
+            "MetaCardPointsCommonDrop": 15,
+            "MetaCardPointsCommonBigDrop": 8
+          }
+        },
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 1, "TemporaryForcedSecretDoorTrait": 1 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "F_Combat15",
+      "reward": { "type": "StackUpgrade", "store": "RunProgress" },
+      "doors": [
+        { "door": 560915, "room": "F_PreBoss01", "reward": { "type": "StackUpgrade" } },
+        { "door": 566345, "room": "F_PreBoss01", "reward": { "type": "Shop" } }
+      ],
+      "exit": "F_PreBoss01",
+      "encounters": [
+        {
+          "name": "ArtemisCombatF",
+          "difficulty": 265,
+          "waves": [
+            {
+              "difficulty": 79.5,
+              "spawns": [{ "enemy": "Radiator", "count": 12, "generated": true }]
+            },
+            {
+              "difficulty": 26.5,
+              "spawns": [
+                { "enemy": "Radiator", "count": 2, "generated": true },
+                { "enemy": "Brawler_Elite", "count": 1, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 53,
+              "spawns": [
+                { "enemy": "Radiator", "count": 6, "generated": true },
+                { "enemy": "Mage_Elite", "count": 1, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 106,
+              "spawns": [
+                { "enemy": "Radiator", "count": 10, "generated": true },
+                { "enemy": "Screamer_Elite", "count": 2, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Brawler", "Mage", "Radiator", "Screamer"]
+        }
+      ],
+      "uses": {
+        "StackUpgrade": 1,
+        "NPC_Artemis_Field_01": 1,
+        "ErebusExitDoor": 1,
+        "LobAmmoPack": 16
+      },
+      "kills": {
+        "Screamer_Elite": 2,
+        "Breakable_F": 7,
+        "Radiator": 30,
+        "Mage_Elite": 1,
+        "Brawler_Elite": 1
+      },
+      "traitScreens": [
+        {
+          "giver": "StackUpgrade",
+          "options": [
+            { "name": "ApolloWeaponBoon", "rarity": "Epic", "chosen": true },
+            { "name": "HeraCastBoon", "rarity": "Epic", "chosen": false },
+            { "name": "HeraManaBoon", "rarity": "Epic", "chosen": false }
+          ]
+        },
+        {
+          "giver": "NPC_Artemis_Field_01",
+          "options": [
+            { "name": "HighHealthCritBoon", "rarity": "Epic", "chosen": true },
+            { "name": "CritBonusBoon", "rarity": "Common", "chosen": false },
+            { "name": "DashOmegaBuffBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "HighHealthCritBoon", "rarity": "Epic", "worldTime": 169.29757768626 }
+        ],
+        "removed": [],
+        "upgraded": [
+          {
+            "name": "ApolloWeaponBoon",
+            "from": { "rarity": "Epic", "level": 6 },
+            "to": { "rarity": "Epic", "level": 7 },
+            "worldTime": 164.997577462
+          }
+        ]
+      },
+      "npcInteractions": { "NPC_Artemis_Field_01": 1 },
+      "textLines": ["ArtemisChat29"],
+      "entry": {
+        "traits": { "IncomeCostume": { "rarity": "Common" }, "FireEssence": {} },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Fire": 2 },
+        "maxHealth": 120,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxManaDrop": 4,
+            "RoomMoneyDrop": 3,
+            "StackUpgrade": 3,
+            "WeaponUpgrade": 3,
+            "HermesUpgrade": 2,
+            "Devotion": 2,
+            "SpellDrop": 2,
+            "TalentDrop": 2,
+            "MaxHealthDrop": 2,
+            "Boon": 2
+          }
+        },
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 1, "TemporaryForcedSecretDoorTrait": 1 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "F_PreBoss01",
+      "reward": { "type": "Shop", "store": "RunProgress" },
+      "doors": [{ "door": 560574, "room": "F_Boss01", "reward": { "type": "MixerFBossDrop" } }],
+      "exit": "F_Boss01",
+      "encounters": [{ "name": "Shop" }],
+      "uses": { "HeraUpgrade": 1, "BlindBoxLoot": 1, "ErebusExitDoor": 1, "ArmorBoost": 1 },
+      "traitScreens": [
+        {
+          "giver": "HeraUpgrade",
+          "options": [
+            { "name": "HeraSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "OmegaHeraProjectileBoon", "rarity": "Epic", "chosen": true },
+            { "name": "DamageShareRetaliateBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "OmegaHeraProjectileBoon",
+            "rarity": "Epic",
+            "level": 6,
+            "worldTime": 178.39757816086
+          },
+          { "name": "MinorArmorBoon", "worldTime": 182.91424506309 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "worldShop",
+        "stock": [
+          { "slot": 1, "name": "BlindBoxLoot", "type": "Consumable" },
+          { "slot": 2, "name": "ArmorBoost", "type": "Consumable" },
+          { "slot": 3, "name": "StoreRewardRandomStack", "type": "Consumable", "baseCost": 50 }
+        ],
+        "purchases": [{ "slot": 1 }, { "slot": 2 }],
+        "spawned": true
+      },
+      "moneySpent": 165,
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": { "remainingUses": 14 },
+          "ApolloWeaponBoon": { "rarity": "Epic", "level": 7 },
+          "HighHealthCritBoon": { "rarity": "Epic" }
+        },
+        "lostTraits": ["ChaosTimeCurse"],
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Earth": 1, "Fire": 2 },
+        "maxHealth": 120,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxManaDrop": 4,
+            "RoomMoneyDrop": 3,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 3,
+            "HermesUpgrade": 2,
+            "Devotion": 2,
+            "SpellDrop": 2,
+            "TalentDrop": 2,
+            "MaxHealthDrop": 2,
+            "Boon": 2
+          }
+        },
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 1, "TemporaryForcedSecretDoorTrait": 1 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "F_Boss01",
+      "reward": { "type": "MixerFBossDrop", "store": "MetaProgress" },
+      "doors": [{ "door": 560572, "room": "F_PostBoss01" }],
+      "exit": "F_PostBoss01",
+      "encounters": [{ "name": "BossHecate01" }],
+      "uses": {
+        "MixerFBossDrop": 1,
+        "GemPointsDrop": 1,
+        "ErebusExitDoor_FBoss": 2,
+        "LobAmmoPack": 25
+      },
+      "kills": { "Hecate": 1, "LightRanged": 12, "Breakable_F": 12, "HecateCopy": 2 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "npcInteractions": { "Hecate": 2 },
+      "textLines": ["HecateBossMiscOutro29", "HecateBossMiscStart25"],
+      "entry": {
+        "traits": {
+          "OmegaHeraProjectileBoon": { "rarity": "Epic", "level": 6 },
+          "MinorArmorBoon": {}
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Earth": 2, "Fire": 2 },
+        "maxHealth": 120,
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 1, "TemporaryForcedSecretDoorTrait": 1 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "F_PostBoss01",
+      "reward": { "store": "MetaProgress" },
+      "doors": [{ "door": 593581, "room": "G_Intro" }],
+      "exit": "G_Intro",
+      "encounters": [{ "name": "Story_Chronos_01" }],
+      "uses": {
+        "HealthFountainF": 1,
+        "DamageSelfDrop": 1,
+        "PostBossDoor": 1,
+        "WellShop": 1,
+        "GiftRack": 1
+      },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "SkipEncounterKeepsake", "rarity": "Epic", "worldTime": 237.48389076965 },
+          {
+            "name": "PersistentDionysusSkipKeepsake",
+            "rarity": "Epic",
+            "worldTime": 237.48389076965,
+            "remainingUses": 3
+          },
+          {
+            "name": "TemporaryForcedSecretDoorTrait",
+            "worldTime": 239.90055756236,
+            "remainingUses": 1
+          }
+        ],
+        "removed": ["TempHammerKeepsake", "VanillaState"],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "well",
+        "stock": [
+          { "slot": 1, "name": "DamageSelfDrop", "type": "Consumable" },
+          { "slot": 2, "name": "TemporaryForcedSecretDoorTrait", "type": "Trait" },
+          { "slot": 3, "name": "SeedMysteryRange", "type": "Consumable" }
+        ],
+        "purchases": [{ "slot": 1 }, { "slot": 2 }],
+        "spawned": true
+      },
+      "pool": {
+        "slots": [
+          { "slot": 1, "name": "ApolloSprintBoon", "rarity": "Epic", "value": 245 },
+          { "slot": 2, "name": "SpawnCastDamageBoon", "rarity": "Epic", "value": 245 },
+          { "slot": 3, "name": "HighHealthCritBoon", "rarity": "Epic", "value": 140 }
+        ],
+        "soldSlots": [],
+        "sales": 0
+      },
+      "keepsakeSwap": { "from": "TempHammerKeepsake", "to": "SkipEncounterKeepsake" },
+      "moneySpent": 55,
+      "entry": {
+        "traits": { "LobSpreadShotTrait": { "remainingUses": 13 } },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Earth": 2, "Fire": 2 },
+        "maxHealth": 120,
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 1, "TemporaryForcedSecretDoorTrait": 1 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "G_Intro",
+      "reward": { "store": "RunProgress" },
+      "doors": [
+        {
+          "door": 558528,
+          "room": "G_Combat06",
+          "reward": { "type": "MetaCardPointsCommonBigDrop" }
+        },
+        { "door": 2000052, "room": "Chaos_05", "reward": { "type": "TrialUpgrade" } }
+      ],
+      "exit": "Chaos_05",
+      "encounters": [{ "name": "Empty" }],
+      "uses": { "SecretDoor": 1 },
+      "kills": { "Breakable_G": 5 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 249.23389138246 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 249.23389138246 }
+        ],
+        "removed": ["TemporaryForcedSecretDoorTrait"],
+        "upgraded": []
+      },
+      "entry": {
+        "traits": {
+          "SkipEncounterKeepsake": { "rarity": "Epic" },
+          "PersistentDionysusSkipKeepsake": { "rarity": "Epic", "remainingUses": 3 },
+          "TemporaryForcedSecretDoorTrait": { "remainingUses": 1 }
+        },
+        "lostTraits": ["TempHammerKeepsake", "VanillaState"],
+        "keepsake": "SkipEncounterKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Earth": 2, "Fire": 2 },
+        "maxHealth": 120,
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "Chaos_05",
+      "reward": { "type": "TrialUpgrade", "store": "Secrets" },
+      "doors": [
+        { "door": 622204, "room": "G_Combat19", "reward": { "type": "MetaCurrencyBigDrop" } },
+        {
+          "door": 622250,
+          "room": "G_Combat05",
+          "reward": { "type": "MetaCardPointsCommonBigDrop" }
+        },
+        { "door": 622252, "room": "G_Combat18", "reward": { "type": "GiftDrop" } }
+      ],
+      "exit": "G_Combat05",
+      "encounters": [{ "name": "Empty_Chaos" }],
+      "uses": { "TrialUpgrade": 1, "SecretExitDoor": 1 },
+      "traitScreens": [
+        {
+          "giver": "TrialUpgrade",
+          "options": [
+            { "name": "ChaosSpeedBlessing", "rarity": "Epic", "chosen": true },
+            { "name": "ChaosManaBlessing", "rarity": "Common", "chosen": false },
+            { "name": "ChaosHealthBlessing", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "ChaosTimeCurse",
+            "worldTime": 260.38389196398,
+            "remainingUses": 2,
+            "savedValues": { "OnExpire.TraitData.PropertyChanges.1.ChangeValue": 495 },
+            "pendingBlessing": { "name": "ChaosSpeedBlessing", "rarity": "Epic" }
+          }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "entry": {
+        "lostTraits": ["TemporaryForcedSecretDoorTrait"],
+        "keepsake": "SkipEncounterKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Earth": 2, "Fire": 2 },
+        "maxHealth": 125,
+        "rewardStores": {
+          "MetaProgress": {
+            "MetaCurrencyDrop": 4,
+            "MetaCurrencyBigDrop": 4,
+            "MetaCardPointsCommonDrop": 15,
+            "MetaCardPointsCommonBigDrop": 7
+          }
+        },
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "G_Combat05",
+      "reward": { "type": "MetaCardPointsCommonBigDrop", "store": "MetaProgress" },
+      "doors": [
+        { "door": 558528, "room": "G_Combat08", "reward": { "type": "RoomMoneyDrop" } },
+        { "door": 568653, "room": "G_Combat19", "reward": { "type": "MaxManaDrop" } },
+        {
+          "door": 568792,
+          "room": "G_Combat01",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        }
+      ],
+      "exit": "G_Combat01",
+      "encounters": [{ "name": "ArachneCombatG" }],
+      "uses": { "OceanusExitDoor": 2, "MetaCardPointsCommonBigDrop": 1, "LobAmmoPack": 5 },
+      "kills": {
+        "ArachneCocoonLarge_G": 1,
+        "ArachneCocoon_G": 4,
+        "Turtle": 2,
+        "FishSwarmer": 1,
+        "Breakable_G": 7,
+        "ArachneCocoonMedium_G": 3,
+        "FishmanRanged_Elite": 1
+      },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [{ "name": "RoomRewardMaxHealthTrait", "worldTime": 267.99936855293 }],
+        "removed": [],
+        "upgraded": []
+      },
+      "lockedDoorFights": 0,
+      "entry": {
+        "traits": { "ChaosTimeCurse": { "remainingUses": 2 } },
+        "keepsake": "SkipEncounterKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Earth": 2, "Fire": 2 },
+        "maxHealth": 125,
+        "rewardStores": {
+          "MetaProgress": {
+            "MetaCurrencyDrop": 8,
+            "MetaCurrencyBigDrop": 5,
+            "MetaCardPointsCommonDrop": 23,
+            "MetaCardPointsCommonBigDrop": 10
+          }
+        },
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "G_Combat01",
+      "reward": { "type": "Boon", "lootName": "ApolloUpgrade", "store": "RunProgress" },
+      "doors": [
+        { "door": 558233, "room": "G_Shop01", "reward": { "type": "Shop" } },
+        {
+          "door": 568429,
+          "room": "G_Combat02",
+          "reward": { "type": "MetaCardPointsCommonBigDrop" }
+        }
+      ],
+      "exit": "G_Shop01",
+      "encounters": [
+        {
+          "name": "GeneratedG",
+          "difficulty": 300,
+          "waves": [
+            {
+              "difficulty": 300,
+              "spawns": [{ "enemy": "FishmanMelee_Elite", "count": 3, "generated": true }]
+            }
+          ],
+          "blacklist": ["FishmanMelee"]
+        }
+      ],
+      "uses": { "OceanusExitDoor": 1, "ApolloUpgrade": 1, "LobAmmoPack": 8 },
+      "kills": { "FishmanMelee_Elite": 3 },
+      "traitScreens": [
+        {
+          "giver": "ApolloUpgrade",
+          "options": [
+            { "name": "ApolloSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "ApolloBlindBoon", "rarity": "Epic", "chosen": true },
+            { "name": "ApolloRetaliateBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "ApolloBlindBoon", "rarity": "Epic", "level": 6, "worldTime": 275.98115469597 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "lockedDoorFights": 0,
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": { "remainingUses": 12 },
+          "ChaosTimeCurse": { "remainingUses": 1 }
+        },
+        "keepsake": "SkipEncounterKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Earth": 2, "Fire": 2 },
+        "maxHealth": 130,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxManaDrop": 3,
+            "RoomMoneyDrop": 2,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 3,
+            "HermesUpgrade": 2,
+            "Devotion": 2,
+            "SpellDrop": 2,
+            "TalentDrop": 2,
+            "MaxHealthDrop": 2,
+            "Boon": 1
+          }
+        },
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "G_Shop01",
+      "reward": { "type": "Shop", "store": "MetaProgress" },
+      "doors": [
+        {
+          "door": 561365,
+          "room": "G_MiniBoss02",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        },
+        {
+          "door": 561374,
+          "room": "G_MiniBoss03",
+          "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+        },
+        { "door": 2000055, "room": "C_Boss01", "reward": { "type": "GemPointsBigDrop" } }
+      ],
+      "exit": "C_Boss01",
+      "encounters": [{ "name": "Shop" }],
+      "uses": { "ZagContract": 1, "ApolloUpgrade": 1 },
+      "traitScreens": [
+        {
+          "giver": "ApolloUpgrade",
+          "options": [
+            { "name": "ApolloSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "DoubleExManaBoon", "rarity": "Legendary", "chosen": true },
+            { "name": "ApolloRetaliateBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "DoubleExManaBoon", "rarity": "Legendary", "worldTime": 285.09782183811 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "worldShop",
+        "stock": [
+          {
+            "slot": 1,
+            "name": "RandomLoot",
+            "type": "Boon",
+            "lootName": "ApolloUpgrade",
+            "baseCost": 150
+          },
+          { "slot": 2, "name": "MetaCardPointsCommonDrop", "type": "Consumable" },
+          { "slot": 3, "name": "SpellDrop", "type": "Consumable" }
+        ],
+        "purchases": [{ "slot": 1 }],
+        "spawned": true
+      },
+      "moneySpent": 150,
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": { "remainingUses": 11 },
+          "ApolloBlindBoon": { "rarity": "Epic", "level": 6 }
+        },
+        "lostTraits": ["ChaosTimeCurse"],
+        "keepsake": "SkipEncounterKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Earth": 2, "Fire": 3 },
+        "maxHealth": 130,
+        "rewardStores": {
+          "MetaProgress": {
+            "MetaCurrencyDrop": 8,
+            "MetaCurrencyBigDrop": 5,
+            "MetaCardPointsCommonDrop": 23,
+            "MetaCardPointsCommonBigDrop": 9
+          }
+        },
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "C_Boss01",
+      "reward": { "type": "GemPointsBigDrop", "store": "RunProgress" },
+      "doors": [
+        {
+          "door": 554468,
+          "room": "G_MiniBoss01",
+          "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+        }
+      ],
+      "exit": "G_MiniBoss01",
+      "encounters": [{ "name": "BossZagreus01" }],
+      "uses": { "GemPointsBigDrop": 1, "LobAmmoPack": 20 },
+      "kills": { "Zagreus": 1 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 291.34782216407 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 291.34782216407 },
+          { "name": "InfernalContractBoon", "worldTime": 323.70735959476 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "npcInteractions": { "Zagreus": 2 },
+      "textLines": ["ZagreusBossAboutGigaros01", "ZagreusBossMiscDefeat12"],
+      "entry": {
+        "traits": { "DoubleExManaBoon": { "rarity": "Legendary" } },
+        "keepsake": "SkipEncounterKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Earth": 2, "Fire": 4 },
+        "maxHealth": 130,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxManaDrop": 5,
+            "RoomMoneyDrop": 4,
+            "StackUpgrade": 4,
+            "WeaponUpgrade": 5,
+            "HermesUpgrade": 3,
+            "Devotion": 3,
+            "SpellDrop": 3,
+            "TalentDrop": 3,
+            "MaxHealthDrop": 4,
+            "Boon": 3
+          }
+        },
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "G_MiniBoss01",
+      "reward": { "type": "Boon", "lootName": "HeraUpgrade", "store": "RunProgress" },
+      "doors": [
+        { "door": 558528, "room": "G_Combat09", "reward": { "type": "MetaCurrencyBigDrop" } },
+        {
+          "door": 568792,
+          "room": "G_Combat07",
+          "reward": { "type": "MetaCardPointsCommonBigDrop" }
+        }
+      ],
+      "exit": "G_Combat07",
+      "encounters": [
+        {
+          "name": "MiniBossWaterUnit",
+          "difficulty": 420,
+          "waves": [
+            {
+              "difficulty": 420,
+              "spawns": [
+                { "enemy": "WaterUnitMiniboss", "count": 1 },
+                { "enemy": "WaterUnitMiniboss_Shadow", "count": 1, "miniBossShrine": true },
+                { "enemy": "Radiator2_Elite", "count": 4 }
+              ]
+            }
+          ]
+        }
+      ],
+      "uses": { "OceanusExitDoor": 1, "HeraUpgrade": 1, "LobAmmoPack": 8 },
+      "kills": {
+        "WaterUnitMiniboss_Shadow": 1,
+        "Breakable_G": 7,
+        "WaterUnitMiniboss": 1,
+        "Radiator2_Elite": 2
+      },
+      "traitScreens": [
+        {
+          "giver": "HeraUpgrade",
+          "options": [
+            { "name": "HeraSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "BoonDecayBoon", "rarity": "Epic", "chosen": true },
+            { "name": "DamageShareRetaliateBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "BoonDecayBoon",
+            "rarity": "Epic",
+            "worldTime": 335.69652690226,
+            "upgradedTrait": "ApolloSprintBoon"
+          }
+        ],
+        "removed": [],
+        "upgraded": [
+          {
+            "name": "ApolloSprintBoon",
+            "from": { "rarity": "Epic", "level": 6 },
+            "to": { "rarity": "Heroic", "level": 9 },
+            "worldTime": 335.69652690226
+          }
+        ]
+      },
+      "entry": {
+        "traits": { "LobSpreadShotTrait": { "remainingUses": 10 }, "InfernalContractBoon": {} },
+        "keepsake": "SkipEncounterKeepsake",
+        "elements": { "Air": 4, "Water": 1, "Earth": 2, "Fire": 4 },
+        "maxHealth": 135,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxManaDrop": 5,
+            "RoomMoneyDrop": 4,
+            "StackUpgrade": 4,
+            "WeaponUpgrade": 5,
+            "HermesUpgrade": 3,
+            "Devotion": 3,
+            "SpellDrop": 3,
+            "TalentDrop": 3,
+            "MaxHealthDrop": 4,
+            "Boon": 2
+          }
+        },
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "G_Combat07",
+      "reward": { "type": "MetaCardPointsCommonBigDrop", "store": "RunProgress" },
+      "doors": [
+        { "door": 569053, "room": "G_PreBoss01", "reward": { "type": "Shop" } },
+        { "door": 569070, "room": "G_PreBoss01", "reward": { "type": "MaxManaDrop" } }
+      ],
+      "exit": "G_PreBoss01",
+      "encounters": [
+        {
+          "name": "GeneratedG",
+          "difficulty": 460,
+          "waves": [
+            {
+              "difficulty": 460,
+              "spawns": [{ "enemy": "Turtle_Elite", "count": 6, "generated": true }]
+            }
+          ],
+          "blacklist": ["Turtle"]
+        }
+      ],
+      "uses": { "RoomMoneyDrop": 1, "OceanusExitDoor": 1, "LobAmmoPack": 11 },
+      "kills": { "Turtle_Elite": 6, "Breakable_G": 12, "SteamWallTrap": 1, "SteamCubeFused": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "conversions": { "artificer": 1 },
+      "lockedDoorFights": 0,
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": { "remainingUses": 9 },
+          "BoonDecayBoon": { "rarity": "Epic" },
+          "ApolloSprintBoon": { "rarity": "Heroic", "level": 9 }
+        },
+        "keepsake": "SkipEncounterKeepsake",
+        "elements": { "Air": 4, "Water": 2, "Earth": 2, "Fire": 4 },
+        "maxHealth": 135,
+        "rewardStores": {
+          "MetaProgress": {
+            "MetaCurrencyDrop": 8,
+            "MetaCurrencyBigDrop": 4,
+            "MetaCardPointsCommonDrop": 23,
+            "MetaCardPointsCommonBigDrop": 8
+          }
+        },
+        "metaConversionUses": 2,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "G_PreBoss01",
+      "reward": { "type": "Shop", "store": "RunProgress" },
+      "doors": [{ "door": 558528, "room": "G_Boss01", "reward": { "type": "MixerGBossDrop" } }],
+      "exit": "G_Boss01",
+      "encounters": [{ "name": "Shop" }],
+      "uses": { "PoseidonUpgrade": 1, "BlindBoxLoot": 1, "OceanusExitDoor": 1 },
+      "traitScreens": [
+        {
+          "giver": "PoseidonUpgrade",
+          "options": [
+            { "name": "PoseidonWeaponBoon", "rarity": "Heroic", "chosen": false },
+            { "name": "PoseidonSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "EncounterStartOffenseBuffBoon", "rarity": "Epic", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "EncounterStartOffenseBuffBoon",
+            "rarity": "Epic",
+            "level": 6,
+            "worldTime": 356.49914706266
+          }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "worldShop",
+        "stock": [
+          {
+            "slot": 1,
+            "name": "RandomLoot",
+            "type": "Boon",
+            "lootName": "ApolloUpgrade",
+            "baseCost": 150
+          },
+          { "slot": 2, "name": "MetaCardPointsCommonDrop", "type": "Consumable" },
+          { "slot": 3, "name": "StoreRewardRandomStack", "type": "Consumable", "baseCost": 50 }
+        ],
+        "purchases": [],
+        "spawned": true
+      },
+      "entry": {
+        "traits": { "LobSpreadShotTrait": { "remainingUses": 8 } },
+        "keepsake": "SkipEncounterKeepsake",
+        "elements": { "Air": 4, "Water": 2, "Earth": 2, "Fire": 4 },
+        "maxHealth": 135,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxManaDrop": 4,
+            "StackUpgrade": 4,
+            "WeaponUpgrade": 5,
+            "HermesUpgrade": 3,
+            "Devotion": 3,
+            "SpellDrop": 3,
+            "TalentDrop": 3,
+            "MaxHealthDrop": 4,
+            "RoomMoneyDrop": 3,
+            "Boon": 2
+          }
+        },
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "G_Boss01",
+      "reward": { "type": "MixerGBossDrop", "store": "MetaProgress" },
+      "doors": [{ "door": 616877, "room": "G_PostBoss01" }],
+      "exit": "G_PostBoss01",
+      "encounters": [{ "name": "BossScylla01" }],
+      "uses": { "OceanusExitDoor": 1, "GemPointsDrop": 1, "MixerGBossDrop": 1, "LobAmmoPack": 22 },
+      "kills": {
+        "SirenDrummer": 1,
+        "SirenKeytarist": 1,
+        "Scylla": 1,
+        "Breakable_G": 8,
+        "SteamCubeFused": 1
+      },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "npcInteractions": { "Scylla": 1 },
+      "textLines": ["ScyllaMiscStart18"],
+      "entry": {
+        "traits": { "EncounterStartOffenseBuffBoon": { "rarity": "Epic", "level": 6 } },
+        "keepsake": "SkipEncounterKeepsake",
+        "elements": { "Air": 4, "Water": 3, "Earth": 2, "Fire": 4 },
+        "maxHealth": 135,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "G_PostBoss01",
+      "reward": { "store": "MetaProgress" },
+      "doors": [{ "door": 609670, "room": "H_Intro" }],
+      "exit": "H_Intro",
+      "encounters": [{ "name": "Empty" }],
+      "uses": { "OceanusExitDoor": 1, "HealthFountainG": 1, "SellTraitShop": 1, "GiftRack": 1 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 386.7461300923 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 386.7461300923 },
+          { "name": "UnpickedBoonKeepsake", "rarity": "Epic", "worldTime": 394.3127971536 }
+        ],
+        "removed": ["SkipEncounterKeepsake"],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "well",
+        "stock": [
+          { "slot": 1, "name": "EmptyMaxHealthShopItem", "type": "Consumable" },
+          { "slot": 2, "name": "TemporaryMoveSpeedTrait", "type": "Trait" },
+          { "slot": 3, "name": "RandomStoreItem", "type": "Consumable" }
+        ],
+        "purchases": [],
+        "spawned": true
+      },
+      "pool": {
+        "slots": [
+          { "slot": 1, "name": "ApolloWeaponBoon", "rarity": "Epic", "value": 275 },
+          { "slot": 2, "name": "HeraCastBoon", "rarity": "Epic", "value": 240 },
+          { "slot": 3, "name": "BoonDecayBoon", "rarity": "Epic", "value": 140 }
+        ],
+        "soldSlots": [],
+        "sales": 0
+      },
+      "keepsakeSwap": { "from": "SkipEncounterKeepsake", "to": "UnpickedBoonKeepsake" },
+      "entry": {
+        "traits": { "LobSpreadShotTrait": { "remainingUses": 7 } },
+        "keepsake": "SkipEncounterKeepsake",
+        "elements": { "Air": 4, "Water": 3, "Earth": 2, "Fire": 4 },
+        "maxHealth": 135,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "H_Intro",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 564300, "room": "H_Combat15" }],
+      "exit": "H_Combat15",
+      "encounters": [{ "name": "Empty" }],
+      "uses": { "FieldsExitDoor": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": { "UnpickedBoonKeepsake": { "rarity": "Epic" } },
+        "lostTraits": ["SkipEncounterKeepsake"],
+        "keepsake": "UnpickedBoonKeepsake",
+        "elements": { "Air": 4, "Water": 3, "Earth": 2, "Fire": 4 },
+        "maxHealth": 140,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "H_Combat15",
+      "reward": { "store": "RunProgress" },
+      "doors": [
+        {
+          "door": 621199,
+          "room": "H_MiniBoss02",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        },
+        { "door": 621470, "room": "H_Combat09", "cageRewards": ["MaxManaDrop", "SpellDrop"] }
+      ],
+      "exit": "H_MiniBoss02",
+      "encounters": [
+        {
+          "name": "GeneratedH_PassiveSmall",
+          "difficulty": 90,
+          "waves": [
+            {
+              "difficulty": 90,
+              "spawns": [
+                { "enemy": "CorruptedShadeSmall", "count": 5, "generated": true },
+                { "enemy": "CorruptedShadeMedium", "count": 2, "generated": true },
+                { "enemy": "DespairElemental_Elite", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": [
+            "CorruptedShadeMedium_Elite",
+            "CorruptedShadeSmall_Elite",
+            "DespairElemental"
+          ]
+        }
+      ],
+      "uses": {
+        "FieldsRewardCage": 8,
+        "FieldsExitDoor": 1,
+        "RoomMoneyDrop": 1,
+        "StackUpgrade": 1,
+        "LobAmmoPack": 31
+      },
+      "kills": {
+        "BrokenHearted": 6,
+        "CorruptedShadeMedium": 2,
+        "Lycanthrope": 1,
+        "Lovesick": 2,
+        "LycanSwarmer": 1,
+        "Lamia": 2,
+        "CorruptedShadeSmall": 5,
+        "DespairElemental_Elite": 1
+      },
+      "traitScreens": [
+        {
+          "giver": "StackUpgrade",
+          "options": [
+            { "name": "ApolloWeaponBoon", "rarity": "Epic", "chosen": true },
+            { "name": "HeraCastBoon", "rarity": "Epic", "chosen": false },
+            { "name": "HeraManaBoon", "rarity": "Epic", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [{ "name": "EarthEssence", "worldTime": 449.02319685393 }],
+        "removed": [],
+        "upgraded": [
+          {
+            "name": "ApolloWeaponBoon",
+            "from": { "rarity": "Epic", "level": 7 },
+            "to": { "rarity": "Epic", "level": 8 },
+            "worldTime": 447.3398634328
+          }
+        ]
+      },
+      "fields": {
+        "entryPoint": 760471,
+        "cageOrder": "opening",
+        "cages": [
+          {
+            "reward": { "type": "RoomMoneyDrop" },
+            "encounter": {
+              "name": "GeneratedH",
+              "difficulty": 372,
+              "waves": [
+                {
+                  "difficulty": 372,
+                  "spawns": [
+                    { "enemy": "BrokenHearted", "count": 6, "generated": true },
+                    { "enemy": "Lovesick", "count": 3, "generated": true }
+                  ]
+                }
+              ],
+              "blacklist": ["BrokenHearted_Elite", "Lovesick_Elite"],
+              "skipped": true
+            },
+            "openedAt": 105.20396059833001,
+            "spawnPointIds": [
+              738030, 738042, 738013, 738002, 738025, 738001, 738003, 738029, 738048, 738022,
+              738028, 738018, 738045, 738020, 738038, 738046, 621276, 738033, 738015, 737978,
+              738023, 738011, 737971, 738032, 738017, 737974, 737973, 738041, 738010, 738009,
+              738031, 738016, 738014, 738043, 738026, 738004, 737976, 737999, 738027, 738000,
+              738024, 737972, 738037, 737977, 738012, 738035, 738006, 738036, 738040, 738047,
+              738008, 737975, 738019, 738039, 738021, 738034, 738007, 738005, 738044
+            ]
+          },
+          {
+            "reward": { "type": "StackUpgrade" },
+            "encounter": {
+              "name": "NemesisCombatH",
+              "difficulty": 432,
+              "waves": [
+                {
+                  "difficulty": 129.6,
+                  "spawns": [
+                    { "enemy": "BrokenHearted", "count": 2, "generated": true },
+                    { "enemy": "Lycanthrope", "count": 1, "generated": true }
+                  ]
+                },
+                {
+                  "difficulty": 43.2,
+                  "spawns": [
+                    { "enemy": "BrokenHearted", "count": 1, "generated": true },
+                    { "enemy": "Lamia", "count": 1, "generated": true }
+                  ]
+                },
+                {
+                  "difficulty": 86.4,
+                  "spawns": [
+                    { "enemy": "BrokenHearted", "count": 1, "generated": true },
+                    { "enemy": "Lamia", "count": 1, "generated": true }
+                  ]
+                },
+                {
+                  "difficulty": 172.8,
+                  "spawns": [
+                    { "enemy": "BrokenHearted", "count": 2, "generated": true },
+                    { "enemy": "Lovesick", "count": 2, "generated": true }
+                  ]
+                }
+              ],
+              "blacklist": [
+                "BrokenHearted",
+                "Lamia_Elite",
+                "Lamia_Miniboss",
+                "Lovesick_Elite",
+                "Lycanthrope_Elite"
+              ]
+            },
+            "openedAt": 108.46312744065654,
+            "spawnPointIds": [
+              738071, 738050, 738065, 738097, 738085, 737969, 738084, 738063, 738080, 738076,
+              738102, 738069, 737979, 737985, 738073, 738091, 738079, 738081, 737984, 738062,
+              738060, 738096, 738054, 738089, 738058, 737980, 738059, 738055, 738082, 738103,
+              738061, 738052, 738074, 738094, 738051, 738078, 737986, 737981, 738087, 738100,
+              738099, 738064, 738070, 738053, 738093, 738068, 737983, 738104, 738098, 738057,
+              738088, 738092, 738072, 738083, 738066, 738049, 738086, 737982, 738075, 738095,
+              738077, 738067, 738101, 738090, 738056, 737987
+            ]
+          }
+        ],
+        "optionalRewards": []
+      },
+      "npcInteractions": { "NPC_Nemesis_01": 1 },
+      "textLines": ["NemesisCombatMiscStart18"],
+      "objectivesCompleted": { "PlayerKills": 1, "NemesisBet": 1 },
+      "nemesisBetWinnings": 100,
+      "toolElements": ["ToolShovel2"],
+      "entry": {
+        "keepsake": "UnpickedBoonKeepsake",
+        "elements": { "Air": 4, "Water": 3, "Earth": 2, "Fire": 4 },
+        "maxHealth": 140,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxManaDrop": 4,
+            "StackUpgrade": 3,
+            "WeaponUpgrade": 5,
+            "HermesUpgrade": 3,
+            "Devotion": 3,
+            "SpellDrop": 3,
+            "TalentDrop": 3,
+            "MaxHealthDrop": 4,
+            "RoomMoneyDrop": 2,
+            "Boon": 2
+          }
+        },
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "H_MiniBoss02",
+      "reward": { "type": "Boon", "lootName": "ApolloUpgrade", "store": "RunProgress" },
+      "doors": [{ "door": 621470, "room": "H_Bridge01", "reward": { "type": "Story" } }],
+      "exit": "H_Bridge01",
+      "encounters": [
+        {
+          "name": "MiniBossLamia",
+          "difficulty": 536,
+          "waves": [
+            {
+              "difficulty": 536,
+              "spawns": [
+                { "enemy": "Lamia_Miniboss", "count": 1 },
+                { "enemy": "Lovesick_Shadow", "count": 1, "miniBossShrine": true },
+                { "enemy": "Lamia_Support", "count": 4 }
+              ]
+            }
+          ]
+        }
+      ],
+      "uses": { "FieldsExitDoor": 1, "ApolloUpgrade": 1, "LobAmmoPack": 8 },
+      "kills": { "Lamia_Miniboss": 1, "Lamia_Support": 4, "Lovesick_Shadow": 1 },
+      "traitScreens": [
+        {
+          "giver": "ApolloUpgrade",
+          "options": [
+            { "name": "ApolloSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "DoubleStrikeChanceBoon", "rarity": "Epic", "chosen": true },
+            { "name": "ApolloRetaliateBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "DoubleStrikeChanceBoon",
+            "rarity": "Epic",
+            "level": 6,
+            "worldTime": 457.93811796629
+          }
+        ],
+        "removed": ["MinorArmorBoon"],
+        "upgraded": []
+      },
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": { "remainingUses": 5 },
+          "PersistentDionysusSkipKeepsake": { "rarity": "Epic", "remainingUses": 2 },
+          "ApolloWeaponBoon": { "rarity": "Epic", "level": 8 },
+          "EarthEssence": {}
+        },
+        "keepsake": "UnpickedBoonKeepsake",
+        "elements": { "Air": 4, "Water": 3, "Earth": 3, "Fire": 4 },
+        "maxHealth": 140,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxManaDrop": 3,
+            "StackUpgrade": 3,
+            "WeaponUpgrade": 5,
+            "HermesUpgrade": 3,
+            "Devotion": 3,
+            "SpellDrop": 2,
+            "TalentDrop": 3,
+            "MaxHealthDrop": 4,
+            "RoomMoneyDrop": 2,
+            "Boon": 1
+          }
+        },
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 1,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "H_Bridge01",
+      "reward": { "type": "Story", "store": "RunProgress" },
+      "doors": [
+        { "door": 564300, "room": "H_Combat07" },
+        { "door": 565616, "room": "H_Combat07" }
+      ],
+      "exit": "H_Combat07",
+      "encounters": [{ "name": "Story_Echo_01" }],
+      "uses": { "FieldsExitDoor": 1, "NPC_Echo_01": 1 },
+      "traitScreens": [
+        {
+          "giver": "NPC_Echo_01",
+          "options": [
+            { "name": "EchoLastReward", "rarity": "Epic", "chosen": false },
+            { "name": "EchoDoubleLevelBoon", "rarity": "Epic", "chosen": false },
+            { "name": "EchoDoubleShop", "rarity": "Epic", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "EchoDoubleShop",
+            "rarity": "Epic",
+            "worldTime": 467.13811844611,
+            "remainingUses": 1
+          }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "npcInteractions": { "NPC_Echo_01": 1 },
+      "textLines": ["NarcissusWithEchoChat02"],
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": { "remainingUses": 4 },
+          "DoubleStrikeChanceBoon": { "rarity": "Epic", "level": 6 }
+        },
+        "lostTraits": ["MinorArmorBoon"],
+        "keepsake": "UnpickedBoonKeepsake",
+        "elements": { "Air": 5, "Water": 3, "Earth": 3, "Fire": 4 },
+        "maxHealth": 140,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 1,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "H_Combat07",
+      "reward": { "store": "RunProgress" },
+      "doors": [
+        { "door": 564448, "room": "H_PreBoss01", "reward": { "type": "MaxManaDrop" } },
+        { "door": 621199, "room": "H_PreBoss01", "reward": { "type": "Shop" } }
+      ],
+      "exit": "H_PreBoss01",
+      "encounters": [
+        {
+          "name": "GeneratedH_Passive",
+          "difficulty": 480,
+          "waves": [
+            {
+              "difficulty": 480,
+              "spawns": [
+                { "enemy": "CorruptedShadeSmall", "count": 14, "generated": true },
+                { "enemy": "CorruptedShadeMedium", "count": 23, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["CorruptedShadeMedium_Elite", "CorruptedShadeSmall_Elite"]
+        }
+      ],
+      "uses": {
+        "FieldsRewardCage": 3,
+        "HermesUpgrade": 1,
+        "DemeterUpgrade": 1,
+        "FieldsExitDoor": 1,
+        "LobAmmoPack": 40
+      },
+      "kills": {
+        "BrokenHearted": 17,
+        "Lycanthrope": 2,
+        "Lamia_Elite": 1,
+        "FogEmitter2": 1,
+        "Lovesick": 4
+      },
+      "traitScreens": [
+        {
+          "giver": "HermesUpgrade",
+          "options": [
+            { "name": "LuckyBoon", "rarity": "Epic", "chosen": true },
+            { "name": "TimedKillBuffBoon", "rarity": "Epic", "chosen": false },
+            { "name": "HermesCastDiscountBoon", "rarity": "Common", "chosen": false }
+          ]
+        },
+        {
+          "giver": "DemeterUpgrade",
+          "options": [
+            { "name": "DemeterSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "SlowExAttackBoon", "rarity": "Epic", "chosen": true },
+            { "name": "CastNovaBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 473.1714520941 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 473.1714520941 },
+          { "name": "LuckyBoon", "rarity": "Epic", "worldTime": 494.43859606958 },
+          { "name": "TimedKillBuffBoon", "rarity": "Epic", "worldTime": 498.08859625994 },
+          { "name": "SlowExAttackBoon", "rarity": "Epic", "level": 6, "worldTime": 520.43966093275 }
+        ],
+        "removed": ["IncomeCostume"],
+        "upgraded": []
+      },
+      "fields": {
+        "entryPoint": 755829,
+        "cageOrder": "opening",
+        "cages": [
+          {
+            "reward": { "type": "HermesUpgrade" },
+            "encounter": {
+              "name": "GeneratedH",
+              "difficulty": 618,
+              "waves": [
+                {
+                  "difficulty": 618,
+                  "spawns": [
+                    { "enemy": "BrokenHearted", "count": 8, "generated": true },
+                    { "enemy": "Lycanthrope", "count": 2, "generated": true },
+                    { "enemy": "Lamia_Elite", "count": 1, "generated": true }
+                  ]
+                }
+              ],
+              "blacklist": ["BrokenHearted_Elite", "Lamia", "Lamia_Miniboss", "Lycanthrope_Elite"]
+            },
+            "openedAt": 120.52054872259032,
+            "spawnPointIds": [
+              625117, 625113, 624900, 625152, 625109, 625129, 625114, 625148, 625119, 625137,
+              625122, 625110, 625121, 625112, 625127, 625136, 625116, 625150, 625134, 625108,
+              736800, 625143, 625128, 625138, 625124, 625156, 625140, 736799, 625135, 625125,
+              625146, 625115, 625123, 625139, 625130, 625149, 625118, 625153, 625111, 736801,
+              625131, 625151, 625107, 625147, 625142, 625133, 625132, 625120, 625126, 625141
+            ]
+          },
+          {
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" },
+            "encounter": {
+              "name": "GeneratedH",
+              "difficulty": 618,
+              "waves": [
+                {
+                  "difficulty": 618,
+                  "spawns": [
+                    { "enemy": "FogEmitter2", "count": 1, "generated": true },
+                    { "enemy": "Lovesick", "count": 4, "generated": true },
+                    { "enemy": "BrokenHearted", "count": 9, "generated": true }
+                  ]
+                }
+              ],
+              "blacklist": ["BrokenHearted_Elite", "FogEmitter", "Lovesick_Elite"]
+            },
+            "openedAt": 137.4876924738055,
+            "spawnPointIds": [
+              625100, 625071, 625083, 625082, 625099, 625096, 625067, 625091, 625081, 625069,
+              625086, 625074, 625072, 625080, 625092, 625078, 625095, 736794, 736797, 625075,
+              736793, 625098, 625077, 625090, 736796, 736798, 736791, 625093, 625076, 625079,
+              625073, 624766, 625085, 625106, 625097, 736789, 625101, 625084, 736790, 736792,
+              625087, 736788, 625105, 625066, 625094, 625070, 736795, 625089, 625068, 625088
+            ]
+          }
+        ],
+        "optionalRewards": [
+          { "reward": "MaxManaDropSmall", "point": 621565, "collected": false },
+          { "reward": "MaxManaDropSmall", "point": 621561, "collected": false }
+        ]
+      },
+      "npcInteractions": { "HermesUpgrade": 1, "DemeterUpgrade": 1 },
+      "textLines": ["DemeterChat02", "HermesChat01"],
+      "entry": {
+        "traits": { "EchoDoubleShop": { "rarity": "Epic", "remainingUses": 1 } },
+        "keepsake": "UnpickedBoonKeepsake",
+        "elements": { "Air": 5, "Water": 3, "Earth": 3, "Fire": 4 },
+        "maxHealth": 140,
+        "rewardStores": {
+          "RunProgress": {
+            "StackUpgrade": 3,
+            "WeaponUpgrade": 5,
+            "Devotion": 3,
+            "SpellDrop": 2,
+            "TalentDrop": 3,
+            "MaxHealthDrop": 4,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 1,
+            "HermesUpgrade": 2
+          }
+        },
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 1,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "H_PreBoss01",
+      "reward": { "type": "Shop", "store": "RunProgress" },
+      "doors": [{ "door": 564446, "room": "H_Boss01", "reward": { "type": "MixerHBossDrop" } }],
+      "exit": "H_Boss01",
+      "encounters": [{ "name": "Shop" }],
+      "uses": {
+        "WeaponUpgrade": 2,
+        "ApolloUpgrade": 1,
+        "PoseidonUpgrade": 1,
+        "FieldsExitDoor": 1,
+        "BlindBoxLoot": 1
+      },
+      "kills": { "HouseVase05": 1 },
+      "traitScreens": [
+        {
+          "giver": "PoseidonUpgrade",
+          "options": [
+            { "name": "PoseidonWeaponBoon", "rarity": "Heroic", "chosen": false },
+            { "name": "PoseidonSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "OmegaPoseidonProjectileBoon", "rarity": "Epic", "chosen": true }
+          ]
+        },
+        {
+          "giver": "WeaponUpgrade",
+          "options": [
+            { "name": "LobAmmoTrait", "rarity": "nil", "chosen": true },
+            { "name": "LobAmmoMagnetismTrait", "rarity": "nil", "chosen": false },
+            { "name": "LobRushArmorTrait", "rarity": "nil", "chosen": false }
+          ]
+        },
+        {
+          "giver": "WeaponUpgrade",
+          "options": [
+            { "name": "LobAmmoMagnetismTrait", "rarity": "nil", "chosen": true },
+            { "name": "LobRushArmorTrait", "rarity": "nil", "chosen": false },
+            { "name": "LobSpecialSpeedTrait", "rarity": "nil", "chosen": false }
+          ]
+        },
+        {
+          "giver": "ApolloUpgrade",
+          "options": [
+            { "name": "ApolloSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "PerfectDamageBonusBoon", "rarity": "Epic", "chosen": true },
+            { "name": "ApolloRetaliateBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "OmegaPoseidonProjectileBoon",
+            "rarity": "Epic",
+            "level": 6,
+            "worldTime": 532.07299487281
+          },
+          { "name": "LobAmmoTrait", "worldTime": 538.73966188717 },
+          { "name": "LobAmmoMagnetismTrait", "worldTime": 543.03966211143 },
+          {
+            "name": "PerfectDamageBonusBoon",
+            "rarity": "Epic",
+            "level": 6,
+            "worldTime": 548.02299570467
+          }
+        ],
+        "removed": ["EchoDoubleShop"],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "worldShop",
+        "stock": [
+          {
+            "slot": 1,
+            "name": "RandomLoot",
+            "type": "Boon",
+            "lootName": "ApolloUpgrade",
+            "baseCost": 150
+          },
+          { "slot": 2, "name": "WeaponUpgradeDrop", "type": "Consumable" },
+          { "slot": 3, "name": "StackUpgrade", "type": "Consumable", "baseCost": 100 }
+        ],
+        "purchases": [{ "slot": 1 }, { "slot": 2 }],
+        "spawned": true
+      },
+      "moneySpent": 350,
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": { "remainingUses": 2 },
+          "LuckyBoon": { "rarity": "Epic" },
+          "TimedKillBuffBoon": { "rarity": "Epic" },
+          "SlowExAttackBoon": { "rarity": "Epic", "level": 6 }
+        },
+        "lostTraits": ["IncomeCostume"],
+        "keepsake": "UnpickedBoonKeepsake",
+        "elements": { "Air": 6, "Water": 4, "Earth": 4, "Fire": 4 },
+        "maxHealth": 145,
+        "rewardStores": {
+          "RunProgress": {
+            "StackUpgrade": 3,
+            "WeaponUpgrade": 5,
+            "Devotion": 3,
+            "SpellDrop": 2,
+            "TalentDrop": 3,
+            "MaxHealthDrop": 4,
+            "RoomMoneyDrop": 1,
+            "HermesUpgrade": 2,
+            "MaxManaDrop": 1
+          },
+          "FieldsOptionalRewards": {
+            "MaxManaDropSmall": 1,
+            "MaxHealthDropSmall": 3,
+            "RoomMoneyTinyDrop": 3,
+            "RoomRewardHealDrop": 1,
+            "ArmorBoost": 1,
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 1,
+            "MetaCardPointsCommonDrop": 4,
+            "MinorTalentDrop": 2
+          }
+        },
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "H_Boss01",
+      "reward": { "type": "MixerHBossDrop", "store": "RunProgress" },
+      "doors": [{ "door": 625989, "room": "H_PostBoss01" }],
+      "exit": "H_PostBoss01",
+      "encounters": [{ "name": "BossInfestedCerberus01" }],
+      "uses": {
+        "FieldsBossExitDoor": 1,
+        "MixerHBossDrop": 1,
+        "GemPointsDrop": 1,
+        "LobAmmoPack": 24
+      },
+      "kills": { "InfestedCerberus": 1, "Lycanthrope_Elite": 2 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "npcInteractions": { "InfestedCerberus": 1 },
+      "textLines": ["CerberusBossMiscOutro16"],
+      "entry": {
+        "traits": {
+          "OmegaPoseidonProjectileBoon": { "rarity": "Epic", "level": 6 },
+          "LobAmmoTrait": {},
+          "LobAmmoMagnetismTrait": {},
+          "PerfectDamageBonusBoon": { "rarity": "Epic", "level": 6 }
+        },
+        "lostTraits": ["EchoDoubleShop"],
+        "keepsake": "UnpickedBoonKeepsake",
+        "elements": { "Air": 7, "Water": 5, "Earth": 4, "Fire": 4 },
+        "maxHealth": 145,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "H_PostBoss01",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 637436, "room": "I_Intro" }],
+      "exit": "I_Intro",
+      "encounters": [{ "name": "Empty" }],
+      "uses": { "HealthFountain": 1, "H_PostBossDoor": 1, "SellTraitShop": 1, "GiftRack": 1 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "LowHealthCritKeepsake", "rarity": "Epic", "worldTime": 592.76033932704 }
+        ],
+        "removed": ["UnpickedBoonKeepsake"],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "well",
+        "stock": [
+          { "slot": 1, "name": "FirstHitHealTrait", "type": "Trait" },
+          { "slot": 2, "name": "MemPointsCommonRange", "type": "Consumable" },
+          { "slot": 3, "name": "TemporaryForcedSecretDoorTrait", "type": "Trait" }
+        ],
+        "purchases": [],
+        "spawned": true
+      },
+      "pool": {
+        "slots": [
+          { "slot": 1, "name": "ApolloSprintBoon", "rarity": "Heroic", "value": 375 },
+          { "slot": 2, "name": "HighHealthCritBoon", "rarity": "Epic", "value": 155 },
+          { "slot": 3, "name": "SpawnCastDamageBoon", "rarity": "Epic", "value": 255 }
+        ],
+        "soldSlots": [],
+        "sales": 0
+      },
+      "keepsakeSwap": { "from": "UnpickedBoonKeepsake", "to": "LowHealthCritKeepsake" },
+      "entry": {
+        "traits": { "LobSpreadShotTrait": { "remainingUses": 1 } },
+        "keepsake": "UnpickedBoonKeepsake",
+        "elements": { "Air": 7, "Water": 5, "Earth": 4, "Fire": 4 },
+        "maxHealth": 145,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "I_Intro",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 565632, "room": "I_Combat20", "reward": { "type": "ClockworkGoal" } }],
+      "exit": "I_Combat20",
+      "encounters": [{ "name": "Empty" }],
+      "uses": { "CWTartarusExitDoor": 1 },
+      "kills": { "Breakable_I": 3 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": { "LowHealthCritKeepsake": { "rarity": "Epic" } },
+        "lostTraits": ["UnpickedBoonKeepsake"],
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 7, "Water": 5, "Earth": 4, "Fire": 4 },
+        "maxHealth": 30,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "I_Combat20",
+      "reward": { "type": "ClockworkGoal", "store": "TartarusRewards" },
+      "doors": [{ "door": 626009, "room": "I_Combat24", "reward": { "type": "ClockworkGoal" } }],
+      "exit": "I_Combat24",
+      "encounters": [
+        {
+          "name": "GeneratedI_SmallChronosIntro",
+          "difficulty": 454.75,
+          "waves": [
+            {
+              "difficulty": 227.375,
+              "spawns": [{ "enemy": "GoldElemental", "count": 6, "generated": true }]
+            },
+            {
+              "difficulty": 227.375,
+              "spawns": [
+                { "enemy": "GoldElemental", "count": 3, "generated": true },
+                { "enemy": "TimeElemental", "count": 2, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["GoldElemental", "TimeElemental_Elite"],
+          "skipped": true
+        }
+      ],
+      "uses": { "CWTartarusExitDoor": 7 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 610.34367357742 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 610.34367357742 }
+        ],
+        "removed": ["LobSpreadShotTrait"],
+        "upgraded": []
+      },
+      "entry": {
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 7, "Water": 5, "Earth": 4, "Fire": 4 },
+        "maxHealth": 30,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "I_Combat24",
+      "reward": { "type": "ClockworkGoal", "store": "TartarusRewards" },
+      "doors": [{ "door": 625944, "room": "I_Combat06", "reward": { "type": "ClockworkGoal" } }],
+      "exit": "I_Combat06",
+      "encounters": [
+        {
+          "name": "GeneratedI_GoalReward",
+          "difficulty": 565,
+          "waves": [
+            {
+              "difficulty": 565,
+              "spawns": [
+                { "enemy": "ClockworkHeavyMelee_Elite", "count": 1, "generated": true },
+                { "enemy": "SatyrRatCatcher_Elite", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["ClockworkHeavyMelee", "SatyrRatCatcher"]
+        }
+      ],
+      "uses": { "CWTartarusExitDoor": 1, "LobAmmoPack": 5 },
+      "kills": {
+        "ClockworkHeavyMelee_Elite": 1,
+        "SatyrRatCatcher_Elite": 1,
+        "Breakable_I": 15,
+        "Crawler_Elite": 4
+      },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": { "PersistentDionysusSkipKeepsake": { "rarity": "Epic", "remainingUses": 1 } },
+        "lostTraits": ["LobSpreadShotTrait"],
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 7, "Water": 5, "Earth": 4, "Fire": 4 },
+        "maxHealth": 30,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "I_Combat06",
+      "reward": { "type": "ClockworkGoal", "store": "TartarusRewards" },
+      "doors": [{ "door": 562241, "room": "I_Combat15", "reward": { "type": "ClockworkGoal" } }],
+      "exit": "I_Combat15",
+      "encounters": [
+        {
+          "name": "GeneratedI_GoalReward",
+          "difficulty": 670,
+          "waves": [
+            {
+              "difficulty": 670,
+              "spawns": [
+                { "enemy": "ClockworkHeavyMelee_Elite", "count": 2, "generated": true },
+                { "enemy": "SatyrRatCatcher_Elite", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["ClockworkHeavyMelee", "SatyrRatCatcher"]
+        }
+      ],
+      "uses": { "CWTartarusExitDoor": 1, "LobAmmoPack": 6 },
+      "kills": {
+        "SatyrRatCatcher_Elite": 1,
+        "ClockworkHeavyMelee_Elite": 2,
+        "CWTartarusRubble01": 2,
+        "Breakable_I": 18,
+        "CWTartarusRubble02": 1
+      },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 7, "Water": 5, "Earth": 4, "Fire": 4 },
+        "maxHealth": 30,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "I_Combat15",
+      "reward": { "type": "ClockworkGoal", "store": "TartarusRewards" },
+      "doors": [
+        { "door": 626022, "room": "I_Combat16", "reward": { "type": "ClockworkGoal" } },
+        {
+          "door": 626024,
+          "room": "I_MiniBoss01",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        }
+      ],
+      "exit": "I_Combat16",
+      "encounters": [
+        {
+          "name": "GeneratedI_GoalReward",
+          "difficulty": 775,
+          "waves": [
+            {
+              "difficulty": 775,
+              "spawns": [
+                { "enemy": "ClockworkHeavyMelee_Elite", "count": 2, "generated": true },
+                { "enemy": "SatyrRatCatcher_Elite", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["ClockworkHeavyMelee", "SatyrRatCatcher"]
+        }
+      ],
+      "uses": { "CWTartarusExitDoor": 1, "LobAmmoPack": 4 },
+      "kills": {
+        "SatyrRatCatcher_Elite": 1,
+        "ClockworkHeavyMelee_Elite": 2,
+        "CWTartarusRubble01": 3,
+        "Breakable_I": 17,
+        "CWTartarusRubble02": 1
+      },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 7, "Water": 5, "Earth": 4, "Fire": 4 },
+        "maxHealth": 30,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "I_Combat16",
+      "reward": { "type": "ClockworkGoal", "store": "TartarusRewards" },
+      "doors": [{ "door": 699964, "room": "I_PreBoss02", "reward": { "type": "ClockworkGoal" } }],
+      "exit": "I_PreBoss02",
+      "encounters": [
+        {
+          "name": "GeneratedI_GoalReward",
+          "difficulty": 880,
+          "waves": [
+            {
+              "difficulty": 880,
+              "spawns": [
+                { "enemy": "ClockworkHeavyMelee_Elite", "count": 2, "generated": true },
+                { "enemy": "SatyrRatCatcher_Elite", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["ClockworkHeavyMelee", "SatyrRatCatcher"]
+        }
+      ],
+      "uses": { "CWTartarusExitDoor": 1, "LobAmmoPack": 4 },
+      "kills": { "ClockworkHeavyMelee_Elite": 2, "Breakable_I": 17, "SatyrRatCatcher_Elite": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 7, "Water": 5, "Earth": 4, "Fire": 4 },
+        "maxHealth": 30,
+        "rewardStores": {
+          "TartarusRewards": {
+            "RoomMoneyTripleDrop": 1,
+            "StackUpgradeTriple": 1,
+            "WeaponUpgrade": 2,
+            "Devotion": 1,
+            "TalentBigDrop": 1,
+            "Boon": 2
+          }
+        },
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "I_PreBoss02",
+      "reward": { "type": "ClockworkGoal", "store": "TartarusRewards" },
+      "doors": [{ "door": 609284, "room": "I_Boss01", "reward": { "type": "MixerIBossDrop" } }],
+      "exit": "I_Boss01",
+      "encounters": [{ "name": "Empty" }],
+      "uses": {
+        "ChaosWeaponUpgrade": 1,
+        "BlindBoxLoot": 1,
+        "ChronosBossDoor": 1,
+        "SpellDrop": 1,
+        "ArmorBigBoost": 1,
+        "DemeterUpgrade": 1
+      },
+      "traitScreens": [
+        {
+          "giver": "DemeterUpgrade",
+          "options": [
+            { "name": "DemeterSpecialBoon", "rarity": "Common", "chosen": true },
+            { "name": "CastAttachBoon", "rarity": "Common", "chosen": false },
+            { "name": "ReserveManaHitShieldBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 652.74877111282 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 652.74877111282 },
+          { "name": "LobSpreadShotTrait", "worldTime": 656.43210463825 },
+          { "name": "LobOneSideTrait", "worldTime": 656.43210463825 },
+          { "name": "SpellMeteorTrait", "worldTime": 666.09877180908 },
+          { "name": "MinorArmorBoon", "worldTime": 668.34877192642 },
+          { "name": "DemeterSpecialBoon", "rarity": "Common", "worldTime": 678.8321058065 }
+        ],
+        "removed": ["LobAmmoTrait"],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "worldShop",
+        "stock": [
+          { "slot": 1, "name": "StackUpgradeBig", "type": "Consumable", "baseCost": 300 },
+          { "slot": 2, "name": "SpellDrop", "type": "Consumable" },
+          { "slot": 3, "name": "ArmorBigBoost", "type": "Consumable" },
+          { "slot": 4, "name": "ChaosWeaponUpgrade", "type": "Consumable", "baseCost": 650 },
+          { "slot": 5, "name": "WeaponPointsRareDrop", "type": "Consumable", "baseCost": 1300 }
+        ],
+        "purchases": [{ "slot": 2 }, { "slot": 3 }, { "slot": 4 }],
+        "spawned": true
+      },
+      "npcInteractions": { "SpellDrop": 1 },
+      "textLines": ["SeleneChat17"],
+      "moneySpent": 830,
+      "spell": {
+        "name": "Meteor",
+        "layout": "Lung",
+        "talents": {
+          "1:2": { "name": "CooldownDamageTalent", "invested": false },
+          "1:4": { "name": "PreChargeTalent", "invested": false },
+          "2:2": { "name": "MeteorSizeTalent", "invested": false },
+          "2:4": { "name": "MeteorDamageTalent", "invested": false },
+          "3:1": { "name": "CooldownDamageTalent", "invested": false },
+          "3:2": { "name": "PreChargeTalent", "invested": false },
+          "3:3": { "name": "MeteorSizeTalent", "invested": false },
+          "3:4": { "name": "MeteorDamageTalent", "invested": false },
+          "3:5": { "name": "CooldownDamageTalent", "invested": false },
+          "3:6": { "name": "MeteorSizeTalent", "invested": false },
+          "4:1": { "name": "MeteorVulnerabilityDecalTalent", "invested": false },
+          "4:3": { "name": "MeteorDamageTalent", "invested": false },
+          "4:5": { "name": "MeteorSlowDecalTalent", "invested": false },
+          "5:2": { "name": "CooldownDamageTalent", "invested": false },
+          "5:4": { "name": "MeteorSizeTalent", "invested": false },
+          "6:3": { "name": "MeteorInvulnerableChargeTalent", "invested": false }
+        }
+      },
+      "entry": {
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 7, "Water": 5, "Earth": 4, "Fire": 4 },
+        "maxHealth": 30,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
+      }
+    },
+    {
+      "name": "I_Boss01",
+      "reward": { "type": "MixerIBossDrop", "store": "TartarusRewards" },
+      "doors": [{ "door": 625868, "room": "I_PostBoss01" }],
+      "encounters": [{ "name": "BossChronos01" }],
+      "uses": {
+        "ChronosBossExitDoor": 1,
+        "MixerIBossDrop": 1,
+        "GemPointsDrop": 1,
+        "LobAmmoPack": 62
+      },
+      "kills": {
+        "Chronos": 1,
+        "SatyrLancer_Elite": 2,
+        "TimeElemental2": 5,
+        "SatyrCultist": 6,
+        "Default": 1
+      },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "npcInteractions": { "Chronos": 2 },
+      "textLines": ["ChronosBossMiscDefeat15", "ChronosBossMiscStart02"],
+      "entry": {
+        "traits": {
+          "LobSpreadShotTrait": {},
+          "LobOneSideTrait": {},
+          "SpellMeteorTrait": {},
+          "MinorArmorBoon": {},
+          "DemeterSpecialBoon": { "rarity": "Common" }
+        },
+        "lostTraits": ["LobAmmoTrait"],
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 7, "Water": 6, "Earth": 4, "Fire": 4 },
+        "maxHealth": 30,
+        "metaConversionUses": 3,
+        "wellShopPurchases": { "DamageSelfDrop": 2, "TemporaryForcedSecretDoorTrait": 2 },
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 1,
+        "investedTalentPoints": 0
+      }
+    }
+  ],
+  "history": {
+    "recentRuns": [
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat05",
+          "N_Combat06",
+          "N_Combat15",
+          "N_Combat20",
+          "N_Combat21",
+          "N_Combat22",
+          "N_Hub",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Sub03",
+          "O_Boss02",
+          "O_Combat06",
+          "O_Combat09",
+          "O_Combat14",
+          "O_Combat15",
+          "O_Intro",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Reprieve01",
+          "O_Story01",
+          "P_Boss01",
+          "P_Combat02",
+          "P_Combat03",
+          "P_Combat05",
+          "P_Combat07",
+          "P_Combat17",
+          "P_Intro",
+          "P_MiniBoss02",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "P_Shop01",
+          "P_Story01",
+          "Q_Boss02",
+          "Q_Combat04",
+          "Q_Combat05",
+          "Q_Combat10",
+          "Q_Combat12",
+          "Q_Intro",
+          "Q_MiniBoss02",
+          "Q_MiniBoss03",
+          "Q_PreBoss01"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat01",
+          "N_Combat04",
+          "N_Combat05",
+          "N_Combat06",
+          "N_Combat08",
+          "N_Combat15",
+          "N_Hub",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Sub03",
+          "O_Boss02",
+          "O_Combat02",
+          "O_Combat03",
+          "O_Combat08",
+          "O_Combat11",
+          "O_Intro",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Reprieve01",
+          "O_Story01",
+          "P_Boss01",
+          "P_Combat05",
+          "P_Combat06",
+          "P_Combat09",
+          "P_Combat10",
+          "P_Combat11",
+          "P_Combat15",
+          "P_Combat18",
+          "P_Intro",
+          "P_MiniBoss02",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "Q_Boss02",
+          "Q_Combat01",
+          "Q_Combat03",
+          "Q_Combat11",
+          "Q_Combat13",
+          "Q_Intro",
+          "Q_MiniBoss02",
+          "Q_MiniBoss04",
+          "Q_PreBoss01"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat03",
+          "N_Combat05",
+          "N_Combat14",
+          "N_Combat19",
+          "N_Combat23",
+          "N_Hub",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Story01",
+          "N_Sub02",
+          "N_Sub04",
+          "N_Sub07",
+          "N_Sub13",
+          "N_Sub15",
+          "O_Boss02",
+          "O_Combat01",
+          "O_Combat02",
+          "O_Combat08",
+          "O_Combat09",
+          "O_Combat12",
+          "O_Intro",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Shop01",
+          "P_Boss01",
+          "P_Combat01",
+          "P_Combat07",
+          "P_Combat11",
+          "P_Combat14",
+          "P_Combat15",
+          "P_Combat18",
+          "P_Intro",
+          "P_MiniBoss01",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "P_Reprieve01",
+          "Q_Boss02",
+          "Q_Combat08",
+          "Q_Combat10",
+          "Q_Combat12",
+          "Q_Combat15",
+          "Q_Intro",
+          "Q_MiniBoss03",
+          "Q_MiniBoss05",
+          "Q_PreBoss01"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat04",
+          "N_Combat11",
+          "N_Combat16",
+          "N_Combat18",
+          "N_Hub",
+          "N_MiniBoss01",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Story01",
+          "N_Sub02",
+          "N_Sub06",
+          "N_Sub12",
+          "O_Boss02",
+          "O_Combat03",
+          "O_Combat09",
+          "O_Combat14",
+          "O_Intro",
+          "O_MiniBoss01",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Reprieve01",
+          "O_Shop01",
+          "P_Boss01",
+          "P_Combat02",
+          "P_Combat08",
+          "P_Combat11",
+          "P_Combat15",
+          "P_Combat17",
+          "P_Intro",
+          "P_MiniBoss02",
+          "P_PreBoss01",
+          "P_Reprieve01",
+          "P_Story01"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat09",
+          "N_Combat16",
+          "N_Combat19",
+          "N_Combat21",
+          "N_Combat23",
+          "N_Hub",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Story01",
+          "N_Sub04",
+          "N_Sub12",
+          "N_Sub13",
+          "O_Boss02",
+          "O_Combat02",
+          "O_Combat03",
+          "O_Combat10",
+          "O_Devotion01",
+          "O_Intro",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Reprieve01",
+          "O_Shop01",
+          "P_Boss01",
+          "P_Combat04",
+          "P_Combat09",
+          "P_Combat12",
+          "P_Combat15",
+          "P_Combat19",
+          "P_Intro",
+          "P_MiniBoss01",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "P_Shop01",
+          "P_Story01",
+          "Q_Combat10",
+          "Q_Combat15",
+          "Q_Intro",
+          "Q_MiniBoss02"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat03",
+          "N_Combat06",
+          "N_Combat10",
+          "N_Combat14",
+          "N_Combat20",
+          "N_Combat22",
+          "N_Hub",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Sub05",
+          "N_Sub06",
+          "O_Boss02",
+          "O_Combat04",
+          "O_Combat07",
+          "O_Combat10",
+          "O_Combat11",
+          "O_Intro",
+          "O_MiniBoss01",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Story01",
+          "P_Boss01",
+          "P_Combat05",
+          "P_Combat06",
+          "P_Combat10",
+          "P_Combat11",
+          "P_Combat13",
+          "P_Combat14",
+          "P_Intro",
+          "P_MiniBoss01",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "P_Story01",
+          "Q_Boss02",
+          "Q_Combat04",
+          "Q_Combat10",
+          "Q_Combat13",
+          "Q_Combat15",
+          "Q_Intro",
+          "Q_MiniBoss04",
+          "Q_MiniBoss05",
+          "Q_PreBoss01"
+        ]
+      }
+    ],
+    "lastUnderworldRun": {
+      "roomsEntered": [
+        "Chaos_01",
+        "Chaos_03",
+        "F_Boss01",
+        "F_Combat01",
+        "F_Combat02",
+        "F_Combat07",
+        "F_Combat08",
+        "F_Combat11",
+        "F_Combat12",
+        "F_Combat18",
+        "F_Combat19",
+        "F_MiniBoss02",
+        "F_Opening03",
+        "F_PostBoss01",
+        "F_PreBoss01",
+        "G_Boss01",
+        "G_Combat04",
+        "G_Combat05",
+        "G_Combat16",
+        "G_Intro",
+        "G_MiniBoss03",
+        "G_PostBoss01",
+        "G_PreBoss01",
+        "G_Reprieve01",
+        "G_Shop01",
+        "H_Boss01",
+        "H_Bridge01",
+        "H_Combat07",
+        "H_Combat10",
+        "H_Intro",
+        "H_MiniBoss01",
+        "H_PostBoss01",
+        "H_PreBoss01",
+        "I_Boss01",
+        "I_Combat04",
+        "I_Combat06",
+        "I_Combat08",
+        "I_Combat09",
+        "I_Combat20",
+        "I_Intro",
+        "I_MiniBoss02",
+        "I_PreBoss02"
+      ],
+      "resourcesGained": [
+        "CharonPoints",
+        "FishChaosCommon",
+        "FishFRare",
+        "MemPointsCommon",
+        "MetaCardPointsCommon",
+        "MetaCurrency",
+        "Mixer6Common",
+        "MixerFBoss",
+        "MixerGBoss",
+        "MixerHBoss",
+        "MixerIBoss",
+        "Money",
+        "OreChaosProtoplasm",
+        "OreGLime",
+        "OreIMarble",
+        "PlantFMoly",
+        "PlantFNightshadeSeed",
+        "PlantGLotus",
+        "PlantHMyrtle",
+        "PlantHWheatSeed",
+        "PlantIPoppySeed",
+        "PlantIShaderot"
+      ]
+    },
+    "lastSurfaceRun": {
+      "roomsEntered": [
+        "N_Boss02",
+        "N_Combat05",
+        "N_Combat06",
+        "N_Combat15",
+        "N_Combat20",
+        "N_Combat21",
+        "N_Combat22",
+        "N_Hub",
+        "N_Opening01",
+        "N_PostBoss01",
+        "N_PreBoss01",
+        "N_PreHub01",
+        "N_Sub03",
+        "O_Boss02",
+        "O_Combat06",
+        "O_Combat09",
+        "O_Combat14",
+        "O_Combat15",
+        "O_Intro",
+        "O_PostBoss01",
+        "O_PreBoss01",
+        "O_Reprieve01",
+        "O_Story01",
+        "P_Boss01",
+        "P_Combat02",
+        "P_Combat03",
+        "P_Combat05",
+        "P_Combat07",
+        "P_Combat17",
+        "P_Intro",
+        "P_MiniBoss02",
+        "P_PostBoss01",
+        "P_PreBoss01",
+        "P_Shop01",
+        "P_Story01",
+        "Q_Boss02",
+        "Q_Combat04",
+        "Q_Combat05",
+        "Q_Combat10",
+        "Q_Combat12",
+        "Q_Intro",
+        "Q_MiniBoss02",
+        "Q_MiniBoss03",
+        "Q_PreBoss01"
+      ],
+      "resourcesGained": [
+        "CharonPoints",
+        "FishORare",
+        "MemPointsCommon",
+        "MixerNBoss",
+        "MixerOBoss",
+        "MixerPBoss",
+        "Money",
+        "OreNBronze",
+        "OreOIron",
+        "OrePAdamant",
+        "OreQScales",
+        "PlantNGarlicSeed",
+        "PlantNMoss",
+        "PlantODriftwood",
+        "PlantPIris",
+        "PlantPOliveSeed",
+        "PlantQFang"
+      ]
+    }
+  }
+}
