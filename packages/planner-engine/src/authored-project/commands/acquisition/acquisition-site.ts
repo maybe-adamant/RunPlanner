@@ -30,6 +30,7 @@ import {
 } from '../../acquisition/artificer';
 import {
   defaultHermesShrineDeliveryReward,
+  HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
   hermesShrineDeliverySourceAddress,
   isSameRoomDelivery,
   parseHermesShrineDeliveryEntryKey,
@@ -482,7 +483,7 @@ export function applyAcquisitionSiteCommand(
                 command.value,
                 {
                   kind: 'producerLifecycle',
-                  key: 'HermesShrineDelivery',
+                  key: HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
                 },
                 located.routePosition.routeKey,
               ),

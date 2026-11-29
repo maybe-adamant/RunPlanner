@@ -4,6 +4,7 @@ import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
   createBiomeAddress,
+  createInfernalContractPedestalAddress,
   createLocalRewardAddress,
   createOccurrenceAddress,
   createOccurrenceId,
@@ -68,6 +69,13 @@ import {
   withRoomOrder,
 } from '../support/live-room';
 import { supportedRerollRewards, withArcana, withJudgment } from '../support/rerolls';
+import {
+  commit,
+  fieldsArtificerProject,
+  settleEdit,
+  shipRoomSeaStarShrineProject,
+  unplace,
+} from '../support/live-verbs';
 import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const fBiome = createBiomeAddress('Underworld', 'F');
@@ -1495,5 +1503,162 @@ describe('live interactions at a gap', () => {
           }
     expect(failures).toEqual([]);
     expect(locked).toBeGreaterThan(0);
+  });
+});
+
+/** Time Piece in the route's starting keepsake slot. */
+const withRouteTimePiece = (project: ProjectDocument) =>
+  applyProjectCommand(project, catalog, {
+    kind: 'ReplaceStartingKeepsake',
+    selection: createRouteStartKeepsakeSelectionAddress(project.route.routeKey),
+    keepsakeKey: 'GoldifyKeepsake',
+  });
+
+const checkpoint = (id: string) => checkpointRegistry.find(({ entry }) => entry.id === id)!.load();
+
+/** A row's verbs at each gap of its room, in gap order. */
+function rowVerbsByGap(live: LiveRoom, reference: RoomActionReference) {
+  const key = roomActionKey(reference);
+  return live.gaps.flatMap((gap) => {
+    const verbs = gap.items.flatMap((item) =>
+      item.verbs.filter(
+        (verb) => verb.reference !== undefined && roomActionKey(verb.reference) === key,
+      ),
+    );
+    return verbs.length === 0 ? [] : [{ gap: gap.index, verbs }];
+  });
+}
+
+describe('placing an item offers the ways its standing row offers', () => {
+  const summary = (verb: LiveVerb) => [verb.verb, verb.commands?.map((command) => command.kind)];
+
+  it("offers a due Hermes delivery's conversions with its placement, at the frontier and earlier", () => {
+    // The P room a countdown delivery falls due in, after its room reward, with Time Piece held.
+    const plan = withRouteTimePiece(checkpoint('surface-scheduled-lifecycle'));
+    const room = createOccurrenceAddress(
+      createBiomeAddress('Surface', 'P'),
+      createOccurrenceId('surface-p-1-1-p_combat03'),
+    );
+    const delivery = roomOrder(plan, room).find(
+      (reference) =>
+        reference.kind === 'interactAcquisitionEntry' &&
+        reference.siteKey === 'hermesShrineDelivery',
+    )!;
+    // Placed, it stands picked up or goldified.
+    expect(
+      rowVerbsByGap(interactions(plan, room), delivery)
+        .filter(({ verbs }) => verbs.some((verb) => verb.standing === true))
+        .map(({ verbs }) => verbs.map((verb) => verb.verb)),
+    ).toEqual([['collect', 'goldify']]);
+
+    const unplaced = unplace(plan, room, delivery);
+    const live = interactions(unplaced, room);
+    const offered = rowVerbsByGap(live, delivery);
+    expect(offered.map(({ gap }) => gap)).toEqual([0, live.frontier]);
+    expect(live.frontier).toBeGreaterThan(0);
+    for (const { gap, verbs } of offered) {
+      expect(verbs.map(summary)).toEqual([
+        ['collect', ['PlaceHermesShrineDelivery']],
+        ['goldify', ['PlaceHermesShrineDelivery', 'ReplaceAcquisitionDisposition']],
+      ]);
+      for (const verb of verbs)
+        expect(verbAccepted(unplaced, room, verb, gap), verb.verb).toBe(true);
+      // Taken goldified, its row stands goldified where it was placed.
+      const goldified = commit(simulateProjectAssembly(catalog, unplaced), verbs[1]!.commands!);
+      const standing = rowVerbsByGap(interactions(goldified.project, room), delivery).flatMap(
+        ({ gap: at, verbs: all }) =>
+          all.flatMap((verb) => (verb.standing === true ? [[at, verb.verb]] : [])),
+      );
+      expect(standing).toEqual([[gap, 'goldify']]);
+    }
+  });
+
+  it("offers a Contract pedestal's conversions with its collection", () => {
+    const plan = withRouteTimePiece(checkpoint('underworld-zagreus-contract'));
+    const room = createOccurrenceAddress(
+      createBiomeAddress('Underworld', 'G'),
+      createOccurrenceId('zagreus-contract-preboss-shop'),
+    );
+    const pedestal: RoomActionReference = { kind: 'interactInfernalContractPedestal' };
+    expect(
+      rowVerbsByGap(interactions(plan, room), pedestal).flatMap(({ verbs }) =>
+        verbs.map((verb) => verb.verb),
+      ),
+    ).toEqual(['collect', 'goldify']);
+    const uncollected = applyProjectCommand(plan, catalog, {
+      kind: 'SetInfernalContractPedestalCollected',
+      pedestal: createInfernalContractPedestalAddress(
+        createBiomeAddress('Underworld', 'G'),
+        room.occurrenceId,
+      ),
+      collected: false,
+    });
+    const offered = rowVerbsByGap(interactions(uncollected, room), pedestal);
+    expect(offered.flatMap(({ verbs }) => verbs.map(summary))).toEqual([
+      ['collect', ['SetInfernalContractPedestalCollected']],
+      ['goldify', ['SetInfernalContractPedestalCollected', 'ReplaceAcquisitionDisposition']],
+    ]);
+    const goldify = offered[0]!.verbs[1]!;
+    expect(verbAccepted(uncollected, room, goldify, offered[0]!.gap)).toBe(true);
+  });
+
+  it('offers each placement exactly the ways its row stands with once placed there', () => {
+    // Plans holding Time Piece or the Artificer: a countdown delivery, a matured drop and loose
+    // rewards; Fields cages and optional rewards; a ship's wheel reward, its Sea Star copy and a
+    // rushed delivery. Each placed pickup is taken back, then placed at each gap that offers it.
+    const plans = [
+      ['scheduled', withRouteTimePiece(checkpoint('surface-scheduled-lifecycle'))],
+      ['fields', fieldsArtificerProject()],
+      ['ship', shipRoomSeaStarShrineProject()],
+    ] as const;
+    const failures: string[] = [];
+    const placements = new Set<string>();
+    let converted = 0;
+    for (const [id, plan] of plans) {
+      const assembly = simulateProjectAssembly(catalog, plan);
+      for (const { address, live } of reachedRooms(plan, assembly)) {
+        // Only a room where something converts can tell a placement from its row.
+        if (
+          !roomVerbs(live).some(({ verb }) => verb.verb === 'goldify' || verb.verb === 'transform')
+        )
+          continue;
+        const loot = spawnedLootForProjectEvaluationAssembly(catalog, assembly, address)!;
+        const placed = [
+          ...loot.moments.flatMap((moment) => moment.items),
+          ...loot.actionSpawns.flatMap((spawn) => spawn.items),
+        ].filter((item) => item.placement.kind === 'placed');
+        for (const { reference } of placed) {
+          const taken = unplace(plan, address, reference);
+          const before = simulateProjectAssembly(catalog, taken, assembly);
+          for (const { gap, verbs } of rowVerbsByGap(
+            interactions(taken, address, before),
+            reference,
+          )) {
+            const place = verbs.find((verb) => verb.commands?.length === 1);
+            if (place === undefined) continue;
+            const after = settleEdit(before, place.commands!).assembly;
+            const standing = rowVerbsByGap(interactions(after.project, address, after), reference)
+              .map(({ verbs: all }) => all)
+              .find((all) => all.some((verb) => verb.standing === true));
+            // A placement the walk does not reach once made has no row to compare with.
+            if (standing === undefined) continue;
+            placements.add(place.commands![0]!.kind);
+            if (standing.length > 1) converted += 1;
+            const kinds = (all: readonly LiveVerb[]) => all.map((verb) => verb.verb).sort();
+            if (JSON.stringify(kinds(verbs)) !== JSON.stringify(kinds(standing)))
+              failures.push(
+                `${id} ${address.occurrenceId} ${roomActionKey(reference)} @${gap}: ${kinds(verbs)} / ${kinds(standing)}`,
+              );
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+    expect([...placements].sort()).toEqual([
+      'InsertRoomAction',
+      'PlaceClockedTraitPickup',
+      'PlaceHermesShrineDelivery',
+    ]);
+    expect(converted).toBeGreaterThan(0);
   });
 });

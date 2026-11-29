@@ -35,7 +35,10 @@ import {
   artificerReplacementOffers,
   parseArtificerReplacementEntryKey,
 } from '../../authored-project/acquisition/artificer';
-import { positionedCommandInsertionIndexes } from '../../authored-project/commands/dispatch';
+import {
+  applyProjectCommand,
+  positionedCommandInsertionIndexes,
+} from '../../authored-project/commands/dispatch';
 import type {
   DerivedPickupPlacementCommand,
   ProjectCommand,
@@ -74,6 +77,7 @@ import {
 } from '../../authored-project/room-actions/required-object-gate';
 import { composeStartingReward } from '../../authored-project/room-state/starting-reward';
 import {
+  HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
   HERMES_SHRINE_DELIVERY_SITE_KEY,
   hermesShrineDeliverySourceAddress,
   offerFor,
@@ -83,21 +87,33 @@ import {
   INFERNAL_CONTRACT_ENTRY_KEY,
   INFERNAL_CONTRACT_PEDESTAL_SITE_KEY,
 } from '../../authored-project/infernal-contract-pedestal';
-import { TRAVEL_DEAL_REFILL_ENTRY_KEY } from '../../authored-project/shop';
+import {
+  ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY,
+  TRAVEL_DEAL_REFILL_ENTRY_KEY,
+} from '../../authored-project/shop';
 import type { Catalog } from '../../catalog-schema';
 import type { ResolvedRewardOffer } from '../../reward-kernel/model';
 import { locallyValidRewardOffers, sameRewardOffer } from '../../reward-kernel';
 import {
   SEA_STAR_DUPLICATE_ENTRY_KEY,
+  parseSeaStarDuplicateSiteKey,
   seaStarDuplicateSiteKey,
+  seaStarDuplicateUsesFreshObject,
 } from '../../authored-project/acquisition/sea-star';
 import { createPreparedProjectCandidateSession } from '../candidates/session';
 import { settleProjectEdits } from '../edit-sequence';
 import type { RewardOfferExclusionReason } from '../rewards/offer-exclusions';
 import { simulateProjectAssembly } from './project';
 import type { CanonicalAuthoredRoom } from '../materialization';
-import { placedPickupProperties } from '../../authored-project/acquisition/pickup-properties';
-import { canonicalPickupProperties } from '../rewards/biome/reward-sources';
+import {
+  authoredPickupProperties,
+  placedPickupProperties,
+  storeSpawnPickupProperties,
+} from '../../authored-project/acquisition/pickup-properties';
+import {
+  canonicalArtificerSource,
+  canonicalPickupProperties,
+} from '../rewards/biome/reward-sources';
 import {
   asUnplacedWhenReplaced,
   type RoomActionBounds,
@@ -111,6 +127,7 @@ import { roomActionVerb, type ActionVerb } from './action-phrases';
 import type { ProjectEvaluationAssembly } from './evaluation-products';
 import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
+  derivedAcquisitionEntriesForProjectEvaluationAssembly,
   encounterPhaseSequenceStatusForProjectEvaluationAssembly,
   placementAcquisitionConversionForProjectEvaluationAssembly,
   purgingPoolCandidateForProjectEvaluationAssembly,
@@ -689,15 +706,11 @@ function standingDispositionVerbs(
   settled: boolean,
 ): readonly LiveVerb[] | undefined {
   const authored = authoredOccurrence(assembly.project, occurrence);
-  if (authored === undefined) return undefined;
-  const key = roomActionKey(reference);
-  const sources = authoredAcquisitionSources(
-    createBiomeAddress(occurrence.routeKey, occurrence.biomeKey),
-    authored,
-    routeStartIncoming(assembly.project, occurrence, authored),
-  ).filter((source) => source.action !== undefined && roomActionKey(source.action) === key);
-  const [source] = sources;
-  if (source === undefined || sources.length > 1) return undefined;
+  const source =
+    authored === undefined
+      ? undefined
+      : rowAcquisitionSource(assembly.project, occurrence, authored, reference);
+  if (authored === undefined || source === undefined) return undefined;
   const acquisition = source.acquisition;
   const capability = acquisitionConversionCandidateForProjectEvaluationAssembly(
     assembly,
@@ -886,11 +899,29 @@ function observedSeaStar(authored: RoomOccurrence, acquisition: AcquisitionRoleA
   );
 }
 
-/** Where an unplaced loose pickup came from, as the room that spawned it holds it. */
+/** A room as a placement leaves it, with the one role the placed row takes. */
+interface PlacedRow {
+  readonly project: ProjectDocument;
+  readonly authored: RoomOccurrence;
+  readonly source: AuthoredAcquisitionSource;
+}
+
+/**
+ * Where an unplaced pickup came from, as the walk settles it once placed: the
+ * producer it is picked up under, its reward and its properties. A room
+ * reward, cage, optional reward or wheel offer is read from the room that
+ * spawned it, a producer's pickup or the Artificer's replacement from the
+ * entry the room holds; any other entry (a delivery, a matured drop, Gold
+ * Gold Gold's duplicate, Sea Star's copy) from the room as its placement
+ * leaves it, which `placed` gives. Undefined where the walk names no producer.
+ */
 function unsettledPickupSource(
   catalog: Catalog,
+  assembly: ProjectEvaluationAssembly,
   room: CanonicalAuthoredRoom,
+  occurrence: OccurrenceAddress,
   reference: RoomActionReference,
+  placed: () => PlacedRow | undefined,
 ): UnsettledPickupSource | undefined {
   switch (reference.kind) {
     case 'interactIncomingReward': {
@@ -931,7 +962,7 @@ function unsettledPickupSource(
     }
     case 'interactAcquisitionEntry': {
       // A producer's generated pickup, or the Artificer's replacement, which
-      // spawns as a free room reward; a delivery or a Shop's own entries have none.
+      // spawns as a free room reward.
       const producerLifecycleKey =
         parseArtificerReplacementEntryKey(reference.entryKey) !== undefined
           ? 'RoomReward'
@@ -939,24 +970,158 @@ function unsettledPickupSource(
               ?.producerLifecycleKey;
       const site = room.acquisitionSites[reference.siteKey];
       const entry = site?.entries[reference.entryKey];
-      return producerLifecycleKey === undefined ||
-        site === undefined ||
-        entry === undefined ||
-        entry === null
+      if (producerLifecycleKey !== undefined && site !== undefined && entry !== undefined)
+        return entry === null
+          ? undefined
+          : {
+              offer: entry.offer,
+              producerLifecycleKey,
+              properties: canonicalPickupProperties(
+                catalog,
+                room,
+                createAcquisitionEntryAddress(site.address, reference.entryKey),
+              ),
+            };
+      return placedEntrySource(catalog, assembly, room, occurrence, reference, placed());
+    }
+    case 'interactInfernalContractPedestal': {
+      // Its roles are the pedestal producer's, as the walk binds them.
+      const pedestal = room.infernalContractPedestal;
+      const producerLifecycleKey =
+        catalog.rooms.byKey[room.gameName]?.infernalContractReward?.producerLifecycleKey;
+      return pedestal === undefined || pedestal === null || producerLifecycleKey === undefined
         ? undefined
         : {
-            offer: entry.offer,
+            offer: pedestal.offer,
             producerLifecycleKey,
-            properties: canonicalPickupProperties(
-              catalog,
-              room,
-              createAcquisitionEntryAddress(site.address, reference.entryKey),
-            ),
+            properties: storeSpawnPickupProperties(),
           };
     }
     default:
       return undefined;
   }
+}
+
+/**
+ * An entry no producer of the room places, read from the room as its
+ * placement leaves it: a delivery under the Shrine's delivery producer, Sea
+ * Star's copy under its source's (a fresh object's under the room reward's),
+ * Gold Gold Gold's duplicate under its Shop's and a matured drop under the
+ * producer its clock names, each with the properties its entry carries.
+ */
+function placedEntrySource(
+  catalog: Catalog,
+  assembly: ProjectEvaluationAssembly,
+  room: CanonicalAuthoredRoom,
+  occurrence: OccurrenceAddress,
+  reference: Extract<RoomActionReference, { readonly kind: 'interactAcquisitionEntry' }>,
+  placed: PlacedRow | undefined,
+): UnsettledPickupSource | undefined {
+  const entry = placed?.source.acquisition.owner;
+  if (placed === undefined || entry?.kind !== 'acquisitionEntry') return undefined;
+  const seaStar = parseSeaStarDuplicateSiteKey(reference.siteKey);
+  const parent =
+    seaStar === undefined || reference.entryKey !== SEA_STAR_DUPLICATE_ENTRY_KEY
+      ? undefined
+      : canonicalArtificerSource(room, seaStar.sourceKey);
+  const producerLifecycleKey =
+    reference.siteKey === HERMES_SHRINE_DELIVERY_SITE_KEY
+      ? HERMES_SHRINE_DELIVERY_PRODUCER_KEY
+      : seaStar !== undefined
+        ? // A paid Shop offer's copy is never settled.
+          parent === undefined || parent.owner.kind === 'shopOffer'
+          ? undefined
+          : seaStarDuplicateUsesFreshObject(catalog, parent.reward, seaStar.acquisitionRole)
+            ? 'RoomReward'
+            : parent.producerLifecycleKey
+        : reference.siteKey === 'roomExit' &&
+            reference.entryKey === ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY
+          ? room.entryState?.kind === 'shop'
+            ? room.entryState.profileKey
+            : undefined
+          : derivedAcquisitionEntriesForProjectEvaluationAssembly(assembly, entry.site).find(
+              (candidate) => semanticAddressKey(candidate.address) === semanticAddressKey(entry),
+            )?.producerLifecycleKey;
+  if (producerLifecycleKey === undefined) return undefined;
+  return frozen({
+    offer: placed.source.reward.offer,
+    producerLifecycleKey,
+    properties: authoredPickupProperties(
+      catalog,
+      createBiomeAddress(occurrence.routeKey, occurrence.biomeKey),
+      placed.authored,
+      room.pickupProducers ?? [],
+      entry,
+      routeStartIncoming(placed.project, occurrence, placed.authored),
+    ),
+  });
+}
+
+/** The one acquisition role a placement takes, and where the walk settles its source from. */
+interface PlacedPickupSource {
+  readonly source: AuthoredAcquisitionSource;
+  readonly pickup: UnsettledPickupSource;
+}
+
+/**
+ * The role a pickup's placement takes, as its row takes it once placed: the
+ * one its row's own action names, as a standing row's does, in the room with
+ * that row in its order; a derived pickup's entry exists only once its
+ * placement command applies. Undefined where that names no single role.
+ */
+function placedPickupSource(
+  catalog: Catalog,
+  assembly: ProjectEvaluationAssembly,
+  room: CanonicalAuthoredRoom,
+  occurrence: OccurrenceAddress,
+  reference: RoomActionReference,
+  command: ProjectCommand,
+): PlacedPickupSource | undefined {
+  let placed: PlacedRow | null | undefined;
+  const placedRow = (): PlacedRow | undefined => {
+    if (placed === undefined) {
+      const derived = isDerivedPlacement(command);
+      const project = derived
+        ? applyProjectCommand(assembly.project, catalog, command)
+        : assembly.project;
+      const current = authoredOccurrence(project, occurrence);
+      const authored =
+        current === undefined || derived
+          ? current
+          : frozen({
+              ...current,
+              roomActions: frozen({ order: frozen([...current.roomActions.order, reference]) }),
+            });
+      const source =
+        authored === undefined
+          ? undefined
+          : rowAcquisitionSource(project, occurrence, authored, reference);
+      placed =
+        authored === undefined || source === undefined
+          ? null
+          : frozen({ project, authored, source });
+    }
+    return placed ?? undefined;
+  };
+  const pickup = unsettledPickupSource(catalog, assembly, room, occurrence, reference, placedRow);
+  const source = pickup === undefined ? undefined : placedRow()?.source;
+  return source === undefined || pickup === undefined ? undefined : frozen({ source, pickup });
+}
+
+/** The one authored acquisition a row's own action takes; undefined for none or several. */
+function rowAcquisitionSource(
+  project: ProjectDocument,
+  occurrence: OccurrenceAddress,
+  authored: RoomOccurrence,
+  reference: RoomActionReference,
+): AuthoredAcquisitionSource | undefined {
+  const key = roomActionKey(reference);
+  const sources = authoredAcquisitionSources(
+    createBiomeAddress(occurrence.routeKey, occurrence.biomeKey),
+    authored,
+    routeStartIncoming(project, occurrence, authored),
+  ).filter((source) => source.action !== undefined && roomActionKey(source.action) === key);
+  return sources.length === 1 ? sources[0] : undefined;
 }
 
 /**
@@ -983,14 +1148,15 @@ function pickupAcquisitionSource(
 }
 
 /**
- * The ways an unplaced loose pickup can be taken by the edit that places it
- * at a gap: placed as its disposition stands, or placed and converted where
- * the state its row would meet there supports that conversion, which a paid
- * item never does: the state the reached row `before` it meets, else the one
- * its row would append to. The same alternatives a standing row offers from
- * its contact, each one edit. A plain pickup keeps its own outcome picker,
- * else Sea Star's copy where it applies. Undefined when its owner is no
- * single acquisition role whose source the room holds. `settled`: Sea Star's
+ * The ways an unplaced pickup can be taken by the edit that places it at a
+ * gap, a loose one's, a derived one's or a collected Pedestal's: placed as
+ * its disposition stands, or placed and converted where the state its row
+ * would meet there supports that conversion, which a paid item never does:
+ * the state the reached row `before` it meets, else the one its row would
+ * append to. The same alternatives a standing row offers from its contact,
+ * each one edit. A plain pickup keeps its own outcome picker, else Sea Star's
+ * copy where it applies. Undefined when its placement takes no single
+ * acquisition role whose source the room or walk names. `settled`: Sea Star's
  * copy and the Artificer's replacement are offered as the results the verb
  * settles with, each its whole edit; elsewhere they are read only where their
  * position is asked.
@@ -998,9 +1164,8 @@ function pickupAcquisitionSource(
 function placementDispositionVerbs(
   catalog: Catalog,
   assembly: ProjectEvaluationAssembly,
-  room: CanonicalAuthoredRoom,
   occurrence: OccurrenceAddress,
-  owner: SemanticAddress,
+  { source, pickup }: PlacedPickupSource,
   reference: RoomActionReference,
   obligation: Obligation,
   place: Extract<GapStep, { readonly kind: 'place' }>,
@@ -1009,12 +1174,7 @@ function placementDispositionVerbs(
   settled: boolean,
 ): readonly LiveVerb[] | undefined {
   const authored = authoredOccurrence(assembly.project, occurrence);
-  const pickup = unsettledPickupSource(catalog, room, reference);
-  if (authored === undefined || pickup === undefined) return undefined;
-  // An unplaced row's source names no action yet: the pickup's owner is its
-  // role, or the reward owner (a cage, optional reward, wheel offer or entry) holding it.
-  const source = pickupAcquisitionSource(assembly.project, occurrence, authored, owner);
-  if (source === undefined) return undefined;
+  if (authored === undefined) return undefined;
   const dispositions = source.reward.dispositionByAcquisitionRole;
   const capability = placementAcquisitionConversionForProjectEvaluationAssembly(
     assembly,
@@ -1889,10 +2049,40 @@ function buildLiveRoom(
     const gaps = [...(rowGaps.get(row.key)?.keys() ?? [])].filter(legal);
     return row.participation !== 'required' || gaps.length === 0 ? undefined : Math.max(...gaps);
   };
+  // A required object on the ground holds back every row that waits for it.
+  const ordered = roster.rows
+    .filter((row) => row.rank !== null)
+    .sort((left, right) => left.rank! - right.rank!);
+  const waits = waitsForRequiredObjects(roster.eventGraph);
   /**
-   * A row's verbs at a gap: a standing row acquiring one reached role offers
-   * each way of taking it the walk's capability there supports; any other
-   * step performs its one verb.
+   * Where a row placed at a gap would settle: before the next row the walk
+   * executes, as stale rows never are, where the walk reached that row, else
+   * where the room's reached actions end. Undefined before a row on a
+   * replaced item, which is never executed either and stops the walk, so no
+   * state there answers.
+   */
+  const placementPoint = (gap: number): { readonly before?: string } | undefined => {
+    const next = ordered.find((row) => row.rank! > gap && rowByKey.has(row.key));
+    if (next === undefined || next.rank! > frontier) return {};
+    return rowByKey.get(next.key)!.rank === null ? undefined : { before: next.key };
+  };
+  /** A placement's acquisition role and its source, resolved once per row. */
+  const placedSources = new Map<string, PlacedPickupSource | undefined>();
+  const placedSourceOf = (reference: RoomActionReference, command: ProjectCommand) => {
+    const key = roomActionKey(reference);
+    if (!placedSources.has(key))
+      placedSources.set(
+        key,
+        placedPickupSource(catalog, assembly, room, occurrence, reference, command),
+      );
+    return placedSources.get(key);
+  };
+  /**
+   * A row's verbs at a gap. A step taking one acquisition role offers each
+   * way of taking it the walk's capability there supports, from the one
+   * builder whether the row stands or is placed: a standing row's from its
+   * contact, a placement's where its row would settle. Any other step
+   * performs its one verb.
    */
   const rowVerbs = (
     gap: number,
@@ -1900,31 +2090,58 @@ function buildLiveRoom(
     obligation: Obligation,
     step: GapStep,
     placeChoice?: LiveVerbChoice,
-  ): readonly LiveVerb[] =>
-    (interactions && step.kind === 'standing'
-      ? standingDispositionVerbs(
-          catalog,
-          assembly,
-          occurrence,
+  ): readonly LiveVerb[] => {
+    const placing = (place: Extract<GapStep, { readonly kind: 'place' }>) => {
+      const point = placementPoint(gap);
+      if (point === undefined) return undefined;
+      const placed = placedSourceOf(reference, place.command);
+      return placed === undefined
+        ? undefined
+        : placementDispositionVerbs(
+            catalog,
+            assembly,
+            occurrence,
+            placed,
+            reference,
+            obligation,
+            place,
+            pickerOf(reference, placeChoice),
+            point.before,
+            settledAt(gap, reference),
+          );
+    };
+    const ways = !interactions
+      ? undefined
+      : step.kind === 'standing'
+        ? standingDispositionVerbs(
+            catalog,
+            assembly,
+            occurrence,
+            reference,
+            obligation.participation,
+            obligation.deadline,
+            pickerOf(reference, placeChoice),
+            settledAt(gap, reference),
+          )
+        : step.kind === 'place'
+          ? placing(step)
+          : undefined;
+    return (
+      ways ?? [
+        stepVerb(
           reference,
-          obligation.participation,
-          obligation.deadline,
-          pickerOf(reference, placeChoice),
-          settledAt(gap, reference),
-        )
-      : undefined) ?? [
-      stepVerb(
-        reference,
-        obligation,
-        step,
-        // A moved row keeps its outcome; a wheel's choice is placed with the offer it takes.
-        step.kind === 'move'
-          ? undefined
-          : interactions && step.kind === 'place' && reference.kind === 'chooseRewardWheel'
-            ? wheelPickChoice(assembly, room, occurrence, reference.wheelKey, step.command)
-            : pickerOf(reference, step.kind === 'place' ? placeChoice : undefined),
-      ),
-    ];
+          obligation,
+          step,
+          // A moved row keeps its outcome; a wheel's choice is placed with the offer it takes.
+          step.kind === 'move'
+            ? undefined
+            : interactions && step.kind === 'place' && reference.kind === 'chooseRewardWheel'
+              ? wheelPickChoice(assembly, room, occurrence, reference.wheelKey, step.command)
+              : pickerOf(reference, step.kind === 'place' ? placeChoice : undefined),
+        ),
+      ]
+    );
+  };
 
   // Pickups, from the spawned loot, each with the gap it spawned at.
   interface PickupSpawn {
@@ -1964,24 +2181,6 @@ function buildLiveRoom(
       return gap === undefined ? [] : [[unlock.key, gap] as const];
     }),
   );
-  // A required object on the ground holds back every row that waits for it.
-  const ordered = roster.rows
-    .filter((row) => row.rank !== null)
-    .sort((left, right) => left.rank! - right.rank!);
-  const waits = waitsForRequiredObjects(roster.eventGraph);
-  /**
-   * Where a row placed at a gap would settle: at the frontier where the room's
-   * reached actions end, else before the next row the walk executes, as stale
-   * rows never are. Undefined before a row on a replaced item, which is never
-   * executed either and stops the walk, so no state there answers.
-   */
-  const placementPoint = (gap: number): { readonly before?: string } | undefined => {
-    if (gap >= frontier) return {};
-    const next = ordered.find((row) => row.rank! > gap && rowByKey.has(row.key));
-    return next === undefined || rowByKey.get(next.key)!.rank === null
-      ? undefined
-      : { before: next.key };
-  };
   const required = ({ item }: PickupSpawn) => item.participation === 'required';
   /** Whether a required pickup at this gap stands past its deadline. */
   const gatedPast = (spawn: PickupSpawn, gap: number) => {
@@ -2014,27 +2213,6 @@ function buildLiveRoom(
       );
     return pickupAcquisitions.get(key);
   };
-  /** A pickup's outcome where the edit placing it leaves its acquisition role. */
-  const placedOutcome = (
-    outcome: PickupOutcomeChoice,
-    owner: SemanticAddress,
-    placing: ProjectCommand,
-  ): LiveStagedChoice | undefined => {
-    const settled = settleProjectEdits({
-      catalog,
-      before: assembly,
-      commands: [placing],
-      evaluate: (project, previous) => simulateProjectAssembly(catalog, project, previous),
-    });
-    if (settled.kind !== 'settled') return undefined;
-    const project = settled.assembly.project;
-    const authored = authoredOccurrence(project, occurrence);
-    const role =
-      authored === undefined
-        ? undefined
-        : pickupAcquisitionSource(project, occurrence, authored, owner)?.acquisition;
-    return role === undefined ? undefined : pickupOutcome(outcome, role);
-  };
   const pickupAt = (spawn: PickupSpawn, gap: number): LivePickup | undefined => {
     const { item } = spawn;
     if (gap < spawn.gap) return undefined;
@@ -2047,35 +2225,23 @@ function buildLiveRoom(
     const unlockGap = item.lockedUntil === undefined ? undefined : unlockGaps.get(item.lockedUntil);
     // A caged pickup cannot be taken until its cage unlocks; a row already there stands.
     const locked = item.lockedUntil !== undefined && (unlockGap === undefined || unlockGap > gap);
-    const role = item.needsChoice === undefined ? undefined : pickupAcquisition(item.owner);
-    const placeChoice =
-      item.needsChoice === undefined || role === undefined
-        ? undefined
-        : pickupOutcome(item.needsChoice, role);
+    /** The outcome its collection settles, at the role it takes once `placing` lands. */
+    const placeChoice = (placing?: ProjectCommand) => {
+      if (item.needsChoice === undefined) return undefined;
+      // A derived pickup's role exists once placed: its outcome is read there.
+      const role =
+        pickupAcquisition(item.owner) ??
+        (interactions && placing !== undefined && isDerivedPlacement(placing)
+          ? placedSourceOf(item.reference, placing)?.source.acquisition
+          : undefined);
+      return role === undefined ? undefined : pickupOutcome(item.needsChoice, role);
+    };
+    const obligation = (): Obligation => ({ participation: item.participation, deadline });
     if (row !== undefined && (row.rank !== null || item.placement.kind === 'unplaced')) {
       deadline = rowDeadline(row, (at) => !gatedPast(spawn, at));
       const step = gatedPast(spawn, gap) ? undefined : rowStep(row, gap);
-      const obligation = { participation: item.participation, deadline };
-      const point = placementPoint(gap);
       if (step !== undefined && (!locked || step.kind === 'standing'))
-        verbs.push(
-          // The edit placing it can also convert it.
-          ...((interactions && step.kind === 'place' && point !== undefined
-            ? placementDispositionVerbs(
-                catalog,
-                assembly,
-                room,
-                occurrence,
-                item.owner,
-                item.reference,
-                obligation,
-                step,
-                pickerOf(item.reference, placeChoice),
-                point.before,
-                settledAt(gap, item.reference),
-              )
-            : undefined) ?? rowVerbs(gap, item.reference, obligation, step, placeChoice)),
-        );
+        verbs.push(...rowVerbs(gap, item.reference, obligation(), step, placeChoice()));
     } else if (item.placement.kind === 'unplaced' && item.placement.command !== undefined) {
       const command = item.placement.command;
       let indexes = derivedIndexes.get(key);
@@ -2092,18 +2258,12 @@ function buildLiveRoom(
       if (!locked && indexes.includes(gap)) {
         const placing = atIndex(command, gap);
         verbs.push(
-          stepVerb(
+          ...rowVerbs(
+            gap,
             item.reference,
-            { participation: item.participation, deadline },
+            obligation(),
             { kind: 'place', command: placing },
-            pickerOf(
-              item.reference,
-              placeChoice ??
-                // A derived pickup's role exists once placed: its outcome is read there.
-                (interactions && item.needsChoice !== undefined && settledAt(gap, item.reference)
-                  ? placedOutcome(item.needsChoice, item.owner, placing)
-                  : undefined),
-            ),
+            placeChoice(placing),
           ),
         );
       }
@@ -2179,15 +2339,17 @@ function buildLiveRoom(
       );
     }
     for (const purchase of bought)
-      add(purchase.object, purchase.owner, [
-        stepVerb(
+      add(
+        purchase.object,
+        purchase.owner,
+        // A purchase ends at the bought item's own result.
+        rowVerbs(
+          gap,
           purchase.reference,
           { participation: 'optional' },
           { kind: 'place', command: atIndex(purchase.command, gap) },
-          // A purchase ends at the bought item's own result.
-          pickerOf(purchase.reference),
         ),
-      ]);
+      );
     for (const { object, owner, gap: verbGap, verb } of choiceVerbs)
       if (verbGap === gap) add(object, owner, [verb]);
     return [...byObject.values()].map((entry) =>

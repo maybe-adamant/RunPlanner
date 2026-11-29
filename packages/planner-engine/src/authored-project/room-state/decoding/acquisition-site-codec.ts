@@ -1,6 +1,9 @@
 import type { Catalog } from '../../../catalog-schema';
 import type { AuthoredRewardState } from '../../model';
-import { parseHermesShrineDeliveryEntryKey } from '../../hermes-shrine-delivery';
+import {
+  HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
+  parseHermesShrineDeliveryEntryKey,
+} from '../../hermes-shrine-delivery';
 import {
   parseSeaStarDuplicateSiteKey,
   seaStarDuplicateUsesFreshObject,
@@ -178,7 +181,7 @@ export function decodeAcquisitionSites(
       artificerSite
         ? { kind: 'producerLifecycle', key: 'RoomReward' }
         : hermesDeliveryEntry(key)
-          ? { kind: 'producerLifecycle', key: 'HermesShrineDelivery' }
+          ? { kind: 'producerLifecycle', key: HERMES_SHRINE_DELIVERY_PRODUCER_KEY }
           : pedestalSite
             ? {
                 kind: 'shopProfile',

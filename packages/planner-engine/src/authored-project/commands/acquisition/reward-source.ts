@@ -23,7 +23,10 @@ import {
   INFERNAL_CONTRACT_PEDESTAL_SITE_KEY,
   infernalContractPedestalProfile,
 } from '../../infernal-contract-pedestal';
-import { parseHermesShrineDeliveryEntryKey } from '../../hermes-shrine-delivery';
+import {
+  HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
+  parseHermesShrineDeliveryEntryKey,
+} from '../../hermes-shrine-delivery';
 import {
   parseSeaStarDuplicateSiteKey,
   SEA_STAR_DUPLICATE_ENTRY_KEY,
@@ -113,7 +116,7 @@ function pickupEntrySource(
   )
     return Object.freeze({
       reward: entry,
-      levelEffectSource: { kind: 'producerLifecycle' as const, key: 'HermesShrineDelivery' },
+      levelEffectSource: { kind: 'producerLifecycle' as const, key: HERMES_SHRINE_DELIVERY_PRODUCER_KEY },
     });
   if (
     owner.site.pointKey === 'roomExit' &&

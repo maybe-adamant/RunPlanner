@@ -24,6 +24,7 @@ import {
 } from '../../../../authored-project/addresses';
 import { parseArtificerReplacementEntryKey } from '../../../../authored-project/acquisition/artificer';
 import {
+  HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
   hermesShrineDeliveryEntryKey,
   isSameRoomDelivery,
   parseHermesShrineDeliveryEntryKey,
@@ -251,7 +252,7 @@ export function applyAcquisitionPointReachedTransition(
             [input.address.entryKey]: createUnresolvedPickupRewardState(
               catalog,
               offer,
-              'HermesShrineDelivery',
+              HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
               input.address.routeKey,
             ),
           }),
@@ -259,7 +260,7 @@ export function applyAcquisitionPointReachedTransition(
           // A frontier probe has no materialized screen of its own.
           presentsMaterializedScreen: false,
           requiredEntryKeys: new Set([input.address.entryKey]),
-          producerLifecycleKey: 'HermesShrineDelivery',
+          producerLifecycleKey: HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
           entryProperties: hermesDeliveryPickupProperties,
           ...input.traitContext,
           historySequence: event.sequence,
@@ -580,7 +581,7 @@ export function applyAcquisitionPointReachedTransition(
         order: Object.freeze([event.entryKey]),
         ...(deliveryActionOwner === undefined ? {} : { timelineOwner: deliveryActionOwner }),
         requiredEntryKeys: new Set([event.entryKey]),
-        producerLifecycleKey: 'HermesShrineDelivery',
+        producerLifecycleKey: HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
         entryProperties: hermesDeliveryPickupProperties,
         ...traitContext,
         historySequence: event.sequence,

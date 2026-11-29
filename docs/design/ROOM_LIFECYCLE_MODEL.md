@@ -1081,11 +1081,13 @@ capability captured at its contact supports, so a paid item is never
 goldified or transformed, and Time Piece needs a charge and the Fated state.
 That capability counts only the conversions before the contact, so taking an
 earlier row's offer can starve a later conversion, which then raises its
-finding. An unplaced loose pickup acquiring one role offers the same
-alternatives at each gap that can place it, each placing it and setting its
-disposition in one edit, judged at the state its row would meet there: at the
-frontier where the room's reached actions end, where its row appends, and at
-an earlier gap the state the next reached row meets before it settles. Verbs
+finding. An unplaced pickup whose row would acquire one role, a loose one, a
+derived one (a due delivery, a matured drop, Gold Gold Gold's duplicate), Sea
+Star's copy or the Contract pedestal's item, offers the same alternatives at
+each gap that can place it, each placing it and setting its disposition in one
+edit, judged at the state its row would meet there: where the room's reached
+actions end, where its row appends, and at an earlier gap the state the next
+reached row meets before it settles. Verbs
 whose row a choice creates are offered where the engine already reads them: a door, cage
 or wheel reroll press at its surface's append point, and a Well or Pool
 reroll where the room's reached actions end, each only while a held card

@@ -33,6 +33,9 @@ const GENERATION_KEYS = [
 
 export const HERMES_SHRINE_DELIVERY_SITE_KEY = 'hermesShrineDelivery' as const;
 
+/** The producer lifecycle a delivered Shrine item is picked up under. */
+export const HERMES_SHRINE_DELIVERY_PRODUCER_KEY = 'HermesShrineDelivery';
+
 /** Where and how one Shrine of Hermes purchase arrives; `due` is absent while it counts down. */
 export interface HermesDeliveryObligation {
   readonly entryKey: string;
@@ -171,7 +174,7 @@ export function defaultHermesShrineDeliveryReward(
   return createUnresolvedAcquisitionRewardState(
     catalog,
     offers[0]!,
-    { kind: 'producerLifecycle', key: 'HermesShrineDelivery' },
+    { kind: 'producerLifecycle', key: HERMES_SHRINE_DELIVERY_PRODUCER_KEY },
     routeKey,
   );
 }
