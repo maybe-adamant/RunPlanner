@@ -74,7 +74,7 @@ describe('run import protocol', () => {
     });
   });
 
-  it('imports a stored record again, and reports one the codec refuses', () => {
+  it('imports a stored record again, under given previous-run flags, and reports one the codec refuses', () => {
     const built = answerRunImportRequest(catalog, {
       id: 1,
       source: 'saves',
@@ -89,6 +89,17 @@ describe('run import protocol', () => {
       roomNodes: ROOM_NODES,
     });
     expect(result).toEqual(built);
+    const flagged = answerRunImportRequest(catalog, {
+      id: 4,
+      source: 'record',
+      recordJson: built.recordJson,
+      roomNodes: ROOM_NODES,
+      previousRuns: { forcedToolPoints: { N: ['Shovel'] } },
+    }).result;
+    if (flagged.kind !== 'imported') throw new Error(flagged.message);
+    expect(parseProjectDocument(flagged.projectJson, catalog).route.previousRuns).toEqual({
+      forcedToolPoints: { N: ['Shovel'] },
+    });
     expect(
       answerRunImportRequest(catalog, {
         id: 3,

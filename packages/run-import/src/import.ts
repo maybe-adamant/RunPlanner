@@ -9,6 +9,7 @@ import {
   createRouteStartKeepsakeSelectionAddress,
   semanticAddressKey,
   type OccurrenceAddress,
+  type PreviousRuns,
   type ProjectCommand,
   type ProjectDocument,
   type SemanticAddress,
@@ -219,8 +220,12 @@ export interface RunImportContext {
   ) => void;
 }
 
-/** How an import runs: its room searches' options, and who hears of each search pass. */
-export type RunImportOptions = RoomSearchOptions;
+/**
+ * How an import runs: its room searches' options, who hears of each search pass, and the
+ * route's previous-run flags when the caller knows them better than the record's history,
+ * such as a steered run whose plan set them. The engine's command validates them as given.
+ */
+export type RunImportOptions = RoomSearchOptions & { readonly previousRuns?: PreviousRuns };
 
 /**
  * Imports an observed run as an ordinary plan. The walk follows the route's
@@ -1026,17 +1031,14 @@ export class RunImportWalk {
       if (rank !== (this.assembly.project.route.loadout.fearRanks[vowKey] ?? 0))
         tryApply({ kind: 'ReplaceFearVowRank', route, vowKey, rank });
     // A record from before history was kept leaves every previous-run flag off.
-    if (this.view.run.history === undefined) this.report('previousRuns', 'notInRecord', route);
-    else
-      tryApply({
-        kind: 'ReplacePreviousRuns',
-        route,
-        previousRuns: recordedPreviousRuns(
-          this.catalog,
-          this.assembly.project.route,
-          this.view.run.history,
-        ),
-      });
+    const { history } = this.view.run;
+    const previousRuns =
+      this.options.previousRuns ??
+      (history === undefined
+        ? undefined
+        : recordedPreviousRuns(this.catalog, this.assembly.project.route, history));
+    if (previousRuns === undefined) this.report('previousRuns', 'notInRecord', route);
+    else tryApply({ kind: 'ReplacePreviousRuns', route, previousRuns });
   }
 
   /**

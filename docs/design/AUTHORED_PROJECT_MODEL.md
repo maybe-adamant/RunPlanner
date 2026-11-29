@@ -231,7 +231,10 @@ edit, keeps identity on a no-op and removes it when every flag is off.
 `ReplaceRoute` keeps it; `ReplaceDreamItinerary` drops the flags of biomes
 that leave the itinerary. The flags are planning inputs: the plan wire does
 not carry them. A run import fills them from the record's history
-([save audit](../audits/rooms-and-routes/SAVE_FILE_RUN_RECORD_GAME_DATA_AUDIT.md#profile-progression)).
+([save audit](../audits/rooms-and-routes/SAVE_FILE_RUN_RECORD_GAME_DATA_AUDIT.md#profile-progression))
+unless its caller gives them: a run played under a plan, such as a steered
+run, holds the plan's flags, which the history need not match. Given flags
+are settled as given and refused like any other loadout edit.
 
 The route optionally owns `planEnd`, the room after which the plan stops:
 its biome and occurrence. Decoding is strict (a configured biome, an existing

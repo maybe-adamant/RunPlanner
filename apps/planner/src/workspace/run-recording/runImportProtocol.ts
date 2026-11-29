@@ -1,4 +1,4 @@
-import { encodeProjectDocument } from '@run-planner/engine/authored-project';
+import { encodeProjectDocument, type PreviousRuns } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import {
   decodeRunRecord,
@@ -26,6 +26,8 @@ export type RunImportRequest = (
 ) & {
   /** Nodes each room's search expands at most. */
   readonly roomNodes: number;
+  /** The route's previous-run flags as the player set them, in place of the record's history. */
+  readonly previousRuns?: PreviousRuns;
 };
 
 /** Why an import was stopped before it answered. */
@@ -94,6 +96,7 @@ export function answerRunImportRequest(
     const imported = projectFromRunRecord(catalog, record, {
       limit: request.roomNodes,
       onRoomSearch: (roomIndex) => update({ kind: 'room', roomIndex }),
+      ...(request.previousRuns === undefined ? {} : { previousRuns: request.previousRuns }),
     });
     return {
       id: request.id,
