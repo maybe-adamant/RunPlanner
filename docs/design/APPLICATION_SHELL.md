@@ -154,7 +154,10 @@ failed import never loses it. A room whose search reached its cap is named in
 the details and the import goes on past it. After a failure, a stop or a capped
 room, the details offer a longer search, each retry taking the next larger
 budget up to the longest, naming how long it can take; after a cancel they
-offer a retry. A run that cannot be imported again, a refused run or one with
+offer a retry. A retry can also set the route's previous-run flags, prefilled
+from the run's plan, or return to the ones its record reads; a run played under
+a plan holds that plan's flags, which its history need not match. The run keeps
+the flags it was last imported with. A run that cannot be imported again, a refused run or one with
 no record and no kept saves, says why and offers nothing. An import underway,
 of a new run or an earlier one, shows its progress and Cancel only in the
 recording control; its row shows only that it is importing.
