@@ -4,7 +4,8 @@ import { catalog } from '@run-planner/hades2-catalog';
 import { roomActionKey, type RoomActionReference } from '@run-planner/engine/authored-project';
 import { shrinePendingMarker, skeletonGaps, stampInversions } from '../src/action-order';
 import type { RunImportContext } from '../src/import';
-import type { RunRecordRoom, RunRecordTraitUpgrade } from '../src/run-record';
+import type { RunRecord, RunRecordRoom, RunRecordTraitUpgrade } from '../src/run-record';
+import { RecordView } from '../src/room-view';
 import { fixture } from './support/run-import';
 
 const fountain: RoomActionReference = { kind: 'useFountain' } as RoomActionReference;
@@ -66,6 +67,8 @@ function postbossContext(order: readonly RoomActionReference[]): RunImportContex
   return {
     catalog,
     wholeRecord: { rooms: [room] },
+    roomOf: (index: number) =>
+      new RecordView({ rooms: [room] } as unknown as RunRecord).room(index),
     assembly: () => ({ project }),
     occurrences: { visitsOf: () => [0] },
   } as unknown as RunImportContext;
@@ -144,6 +147,8 @@ function shopContext(boxGod: 'Apollo' | 'Zeus'): RunImportContext {
   return {
     catalog,
     wholeRecord: { rooms: [room] },
+    roomOf: (index: number) =>
+      new RecordView({ rooms: [room] } as unknown as RunRecord).room(index),
     assembly: () => ({
       project: {
         route: {
@@ -205,6 +210,8 @@ function shrineContext(order: readonly RoomActionReference[]): RunImportContext 
   return {
     catalog,
     wholeRecord: { rooms: [room] },
+    roomOf: (index: number) =>
+      new RecordView({ rooms: [room] } as unknown as RunRecord).room(index),
     assembly: () => ({
       project: {
         route: {
