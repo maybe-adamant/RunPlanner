@@ -72,14 +72,14 @@ describe('launcher presentation', () => {
 
   it('values a Pom launcher by its target and levels', () => {
     const random = (targetTraitKey: string | null) => ({ kind: 'random', targetTraitKey }) as const;
-    expect(levelResolutionLauncherPresentation(catalog, random(null), 1, false)).toEqual({
+    expect(levelResolutionLauncherPresentation(catalog, random(null), 1, undefined)).toEqual({
       label: 'Edit Pom · Pick target +1',
       value: 'Pick +1',
       chips: [],
       slotBadge: '+1',
     });
     expect(
-      levelResolutionLauncherPresentation(catalog, random('ApolloWeaponBoon'), 2, false),
+      levelResolutionLauncherPresentation(catalog, random('ApolloWeaponBoon'), 2, undefined),
     ).toEqual({
       label: 'Edit Pom · Nova Strike +2',
       value: 'Nova Strike +2',
@@ -94,9 +94,18 @@ describe('launcher presentation', () => {
         },
       ],
     });
-    expect(levelResolutionLauncherPresentation(catalog, random(null), 1, true).label).toBe(
-      'Edit Pom · No eligible traits',
-    );
+    expect(
+      levelResolutionLauncherPresentation(catalog, random(null), 1, 'noEligibleTraits').label,
+    ).toBe('Edit Pom · No eligible traits');
+    // A chosen Pom the engine settled as Fallback Gold invites no target pick.
+    expect(
+      levelResolutionLauncherPresentation(
+        catalog,
+        { kind: 'choice', offeredTraitKeys: [], selectedTraitKey: null },
+        1,
+        'fallbackGold',
+      ),
+    ).toEqual({ label: 'Edit Pom · Fallback Gold', value: 'Fallback Gold' });
   });
 
   it('values the Anvil launcher by its result', () => {

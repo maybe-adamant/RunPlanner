@@ -195,6 +195,8 @@ export interface WorkspaceLevelResolutionControl {
   readonly address: LevelResolutionAddress;
   readonly levelCount: number;
   readonly settledEmptyNoOp: boolean;
+  /** The engine settled this chosen Pom's screen as Fallback Gold: no boon was left to level. */
+  readonly fallsBackToGold: boolean;
   readonly marker: WorkspaceMarker;
   readonly rewardOwner: SemanticAddress;
   readonly value: AuthoredLevelResolution;
@@ -826,6 +828,8 @@ export interface WorkspaceLevelResolutionInteraction {
   readonly key: string;
   /** Declaration-owned increment displayed beside the exact Pom control. */
   readonly levelCount?: number;
+  /** The saved screen settled as Fallback Gold; the editor shows it and offers no pick. */
+  readonly fallsBackToGold?: true;
   readonly load: (
     value?: AuthoredLevelResolution,
   ) => LevelResolutionCandidateProjection | undefined;

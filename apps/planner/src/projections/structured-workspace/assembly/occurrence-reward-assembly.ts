@@ -307,6 +307,7 @@ function levelResolutionControls(
           address,
           levelCount,
           settledEmptyNoOp,
+          fallsBackToGold: assessment.assessment.fallsBackToGold,
           marker,
           rewardOwner: owner.address,
           value,

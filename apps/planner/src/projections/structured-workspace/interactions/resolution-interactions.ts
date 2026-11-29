@@ -455,12 +455,17 @@ export function bindResolutionInteractions(input: {
           catalog,
           control.value,
           control.levelCount,
-          control.settledEmptyNoOp,
+          control.fallsBackToGold
+            ? 'fallbackGold'
+            : control.settledEmptyNoOp
+              ? 'noEligibleTraits'
+              : undefined,
         ),
         intentFor: (value: AuthoredLevelResolution) =>
           Object.freeze({ command: levelResolutionCommandFor(control.address, value) }),
         key,
         levelCount: control.levelCount,
+        ...(control.fallsBackToGold ? { fallsBackToGold: true as const } : {}),
         contextReached: candidates.levelResolutionReached(control.address),
         load: (value = control.value) => candidates.levelResolution(control.address, value),
         owner: control.address,

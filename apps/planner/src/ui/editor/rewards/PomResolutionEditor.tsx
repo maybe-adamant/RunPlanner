@@ -197,7 +197,10 @@ export function PomResolutionEditor({
   const rows = Array.from({ length: count }, (_, index) => index);
   const domKey = pomDomKey(interaction.owner);
   const authoredChoice = interaction.value.kind === 'choice' ? interaction.value : undefined;
+  // The engine settled the saved screen as Fallback Gold: there is no boon to pick.
+  const fallbackGold = interaction.fallsBackToGold === true;
   const authoredChoiceUnresolved =
+    !fallbackGold &&
     authoredChoice !== undefined &&
     authoredChoice.offeredTraitKeys.length === 0 &&
     authoredChoice.selectedTraitKey === null;
@@ -239,7 +242,11 @@ export function PomResolutionEditor({
       }),
     );
   };
-  const finalChoiceRows = (
+  const finalChoiceRows = fallbackGold ? (
+    <section className="trait-offer-fallback">
+      <p>Fallback Gold</p>
+    </section>
+  ) : (
     <div className="trait-offer-options">
       {rows.map((index) => {
         const current = choiceSlots[index] ?? null;
@@ -341,9 +348,10 @@ export function PomResolutionEditor({
     candidate !== undefined &&
     draftValueIdentity(withScreens(draft)) === draftValueIdentity(evaluated);
   const incomplete =
-    requiredCount === undefined ||
-    draft.offeredTraitKeys.length < requiredCount ||
-    draft.selectedTraitKey === null ||
+    (!fallbackGold &&
+      (requiredCount === undefined ||
+        draft.offeredTraitKeys.length < requiredCount ||
+        draft.selectedTraitKey === null)) ||
     (draft.rerolledScreens ?? []).some((screen) => screen === null);
   const introduced = introducesIssue(
     candidateIssueKeys(candidate),

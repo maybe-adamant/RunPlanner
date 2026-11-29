@@ -95,6 +95,7 @@ function pom(input: {
     address,
     levelCount: 1,
     settledEmptyNoOp: input.settledEmptyNoOp ?? false,
+    fallsBackToGold: false,
     marker: undefined as never,
     rewardOwner: address.owner,
     value,

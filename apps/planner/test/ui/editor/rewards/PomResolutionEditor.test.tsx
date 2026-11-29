@@ -267,6 +267,7 @@ describe('Pom resolution editor', () => {
             address,
             levelCount: 1,
             settledEmptyNoOp: false,
+            fallsBackToGold: false,
             marker: undefined as never,
             rewardOwner: address.owner,
             value,
@@ -554,6 +555,32 @@ describe('Pom resolution editor', () => {
       selectedTraitKey: 'B',
       rerolledScreens: [{ offeredTraitKeys: ['A', 'D'] }],
     });
+    view.application.dispose();
+  });
+
+  it('shows a Pom with no boon left to level as Fallback Gold with nothing to pick or save', async () => {
+    const onCommit = vi.fn();
+    const editorInteraction: WorkspaceLevelResolutionInteraction = {
+      ...interaction({
+        value: { kind: 'choice', offeredTraitKeys: [], selectedTraitKey: null },
+        load: () =>
+          candidate('choice', [], true, [], 0, false, {
+            start: { kind: 'choice', offeredTraitKeys: [], selectedTraitKey: null },
+          }),
+      }),
+      fallsBackToGold: true,
+    };
+    const view = renderInHeaderDialog(
+      <PomResolutionEditor interaction={editorInteraction} onCommit={onCommit} />,
+    );
+    expect(await screen.findByText('Fallback Gold')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Pom target/ })).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    await waitFor(() => expect(dialogFinding(document.body) ?? '').not.toContain('Choose'));
+    expect((screen.getByRole('button', { name: 'Save Pom' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(onCommit).not.toHaveBeenCalled();
     view.application.dispose();
   });
 

@@ -86,14 +86,18 @@ export function traitOfferLauncherPresentation(
   );
 }
 
-/** `Edit Pom`, valued by its target and the levels it grants. */
+/**
+ * `Edit Pom`, valued by its target and the levels it grants, or by how the engine settled a
+ * screen with nothing to level.
+ */
 export function levelResolutionLauncherPresentation(
   catalog: Catalog,
   value: AuthoredLevelResolution,
   levelCount: number | undefined,
-  settledEmptyNoOp: boolean,
+  settledEmpty: 'noEligibleTraits' | 'fallbackGold' | undefined,
 ): WorkspaceLauncherPresentation {
-  if (settledEmptyNoOp) return presentation('Edit Pom · No eligible traits');
+  if (settledEmpty === 'fallbackGold') return presentation('Edit Pom · Fallback Gold');
+  if (settledEmpty === 'noEligibleTraits') return presentation('Edit Pom · No eligible traits');
   const target = value.kind === 'choice' ? value.selectedTraitKey : value.targetTraitKey;
   const levels = levelCount === undefined ? '' : ` +${levelCount}`;
   if (target === null) {
