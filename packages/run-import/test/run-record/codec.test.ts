@@ -159,6 +159,8 @@ describe('run record codec', () => {
       numRerolls: 3,
       fieldsMaxDoorsRolled: 0,
       investedTalents: ['1:1', '2:1'],
+      numTalentPoints: 0,
+      investedTalentPoints: 2,
     };
     room(withEntries, 1).entry = {};
     expect(decodeRunRecord(withEntries).rooms.map((entry) => entry.entry)).toEqual([
@@ -176,6 +178,8 @@ describe('run record codec', () => {
     rejects(entry({ numRerolls: 0 }), /numRerolls must be an integer >= 1/);
     rejects(entry({ fieldsMaxDoorsRolled: -1 }), /fieldsMaxDoorsRolled must be an integer >= 0/);
     rejects(entry({ maxHealth: 0 }), /maxHealth must be an integer >= 1/);
+    rejects(entry({ numTalentPoints: -1 }), /numTalentPoints must be an integer >= 0/);
+    rejects(entry({ investedTalentPoints: 1.5 }), /investedTalentPoints must be an integer >= 0/);
     rejects(entry({ lostTraits: [] }), /lostTraits must not be empty/);
     rejects(entry({ traits: { ZeusWeaponBoon: { level: 0 } } }), /level must be an integer >= 1/);
     rejects(entry({ elements: { Air: 0 } }), /elements.Air must be an integer >= 1/);
@@ -221,6 +225,46 @@ describe('run record codec', () => {
       worldTime: 20.5,
     });
     rejects(acquire({ name: 'BoonDecayBoon', upgradedTrait: '' }), /upgradedTrait/);
+  });
+
+  it("keeps a Chaos curse's pending blessing, and decodes an older record without one", () => {
+    const acquire = (row: Record<string, unknown>) => (record: Record<string, unknown>) =>
+      ((room(record, 1).traits as Record<string, unknown>).acquired = [row]);
+    const curse = { name: 'ChaosPrimaryAttackCurse', worldTime: 20.5, remainingUses: 4 };
+    const saved = minimal();
+    acquire({ ...curse, pendingBlessing: { name: 'ChaosSpecialBlessing', rarity: 'Common' } })(
+      saved,
+    );
+    const decoded = decodeRunRecord(saved);
+    expect(decoded.rooms[1]?.traits.acquired[0]?.pendingBlessing).toEqual({
+      name: 'ChaosSpecialBlessing',
+      rarity: 'Common',
+    });
+    expect(decodeRunRecord(JSON.parse(encodeRunRecord(decoded)))).toEqual(decoded);
+    const older = minimal();
+    acquire(curse)(older);
+    expect(decodeRunRecord(older).rooms[1]?.traits.acquired[0]).toEqual(curse);
+    rejects(acquire({ ...curse, pendingBlessing: 'ChaosSpecialBlessing' }), /must be an object/);
+    rejects(acquire({ ...curse, pendingBlessing: { rarity: 'Common' } }), /pendingBlessing.name/);
+    rejects(
+      acquire({ ...curse, pendingBlessing: { name: 'ChaosSpecialBlessing', level: 1 } }),
+      /unknown field level/,
+    );
+  });
+
+  it("keeps a Transcendent Embryo blessing's mark, and decodes an older record without one", () => {
+    const acquire = (row: Record<string, unknown>) => (record: Record<string, unknown>) =>
+      ((room(record, 1).traits as Record<string, unknown>).acquired = [row]);
+    const blessing = { name: 'ChaosSpecialBlessing', rarity: 'Rare', worldTime: 20.5 };
+    const saved = minimal();
+    acquire({ ...blessing, fromChaosKeepsake: true })(saved);
+    const decoded = decodeRunRecord(saved);
+    expect(decoded.rooms[1]?.traits.acquired[0]?.fromChaosKeepsake).toBe(true);
+    expect(decodeRunRecord(JSON.parse(encodeRunRecord(decoded)))).toEqual(decoded);
+    const older = minimal();
+    acquire(blessing)(older);
+    expect(decodeRunRecord(older).rooms[1]?.traits.acquired[0]).toEqual(blessing);
+    rejects(acquire({ ...blessing, fromChaosKeepsake: false }), /fromChaosKeepsake must be true/);
   });
 
   it('keeps a modded-session mark, and decodes an older record without one', () => {

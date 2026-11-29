@@ -339,6 +339,76 @@ describe('save checkpoint extraction', () => {
     );
   });
 
+  it("reads a Chaos curse's pending blessing from OnExpire.TraitData", () => {
+    const save = sample('underworld-062');
+    const run = save.globals.CurrentRun as LuaTable;
+    const hero = run.Hero as LuaTable;
+    const curse: LuaTable = {
+      Name: 'ChaosPrimaryAttackCurse',
+      Id: '4016382.919750304080.80000641569495',
+      RemainingUses: 4,
+      OnExpire: { TraitData: { Name: 'ChaosSpecialBlessing', Rarity: 'Common' } },
+    };
+    const withCurse: DecodedSave = {
+      ...save,
+      globals: {
+        ...save.globals,
+        CurrentRun: { ...run, Hero: { ...hero, Traits: [...(hero.Traits as LuaTable[]), curse] } },
+      },
+    };
+    const traits = extractSaveCheckpoint(withCurse, true, NO_SAVED_VALUES, NO_WEAPONS).hero!.traits;
+    expect(
+      traits.find((trait) => trait.name === 'ChaosPrimaryAttackCurse')?.pendingBlessing,
+    ).toEqual({ name: 'ChaosSpecialBlessing', rarity: 'Common' });
+    expect(traits.filter((trait) => 'pendingBlessing' in trait)).toHaveLength(1);
+  });
+
+  it('marks a Chaos blessing the Transcendent Embryo granted', () => {
+    const save = sample('underworld-062');
+    const run = save.globals.CurrentRun as LuaTable;
+    const hero = run.Hero as LuaTable;
+    const blessing: LuaTable = {
+      Name: 'ChaosSpecialBlessing',
+      Id: '4016382.919750304080.80000641569495',
+      Rarity: 'Rare',
+      FromChaosKeepsake: true,
+    };
+    const withBlessing: DecodedSave = {
+      ...save,
+      globals: {
+        ...save.globals,
+        CurrentRun: {
+          ...run,
+          Hero: { ...hero, Traits: [...(hero.Traits as LuaTable[]), blessing] },
+        },
+      },
+    };
+    const traits = extractSaveCheckpoint(withBlessing, true, NO_SAVED_VALUES, NO_WEAPONS).hero!
+      .traits;
+    expect(traits.filter((trait) => trait.fromChaosKeepsake === true).map((t) => t.name)).toEqual([
+      'ChaosSpecialBlessing',
+    ]);
+  });
+
+  it('reads the Path of Stars points left and invested, invested zero when unsaved', () => {
+    const save = sample('underworld-062');
+    const run = save.globals.CurrentRun as LuaTable;
+    const withPoints = (values: LuaTable): DecodedSave => ({
+      ...save,
+      globals: { ...save.globals, CurrentRun: { ...run, ...values } },
+    });
+    const read = (values: LuaTable) =>
+      extractSaveCheckpoint(withPoints(values), true, NO_SAVED_VALUES, NO_WEAPONS).run;
+    expect(read({ NumTalentPoints: 2 })).toMatchObject({
+      numTalentPoints: 2,
+      investedTalentPoints: 0,
+    });
+    expect(read({ NumTalentPoints: 0, InvestedTalentPoints: 3 })).toMatchObject({
+      numTalentPoints: 0,
+      investedTalentPoints: 3,
+    });
+  });
+
   it('reads the trait a promoting pick upgraded from its UpgradedTraitName', () => {
     const save = sample('underworld-062');
     const run = save.globals.CurrentRun as LuaTable;

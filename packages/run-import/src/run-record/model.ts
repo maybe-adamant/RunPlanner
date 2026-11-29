@@ -263,6 +263,16 @@ export interface RunRecordRoomEntry {
   readonly fieldsMaxDoorsRolled?: number;
   /** Invested Path of Stars nodes by `depth:slot`, sorted. */
   readonly investedTalents?: readonly string[];
+  /**
+   * `NumTalentPoints`: Path of Stars points not yet invested, zero included; a
+   * Spell pick adds its slot's bonus. Absent in records made before it was read.
+   */
+  readonly numTalentPoints?: number;
+  /**
+   * `InvestedTalentPoints`: Path of Stars points invested this run, zero
+   * included; absent in records made before it was read.
+   */
+  readonly investedTalentPoints?: number;
 }
 
 export interface RunRecordHeldTrait {
@@ -390,6 +400,16 @@ export interface RunRecordTraitAcquisition {
   readonly savedValues?: Readonly<Record<string, number>>;
   /** `UpgradedTraitName`: the trait a promoting pick such as Bridal Glow upgraded. */
   readonly upgradedTrait?: string;
+  /**
+   * `OnExpire.TraitData`: the blessing a Chaos curse grants when it expires.
+   * Absent for other traits, and in records made before it was read.
+   */
+  readonly pendingBlessing?: RunRecordRankedTrait;
+  /**
+   * `FromChaosKeepsake`: the Transcendent Embryo granted this Chaos blessing,
+   * not a curse maturing. Absent otherwise, and in records made before it was read.
+   */
+  readonly fromChaosKeepsake?: true;
 }
 
 export type RunRecordStoreKind = 'worldShop' | 'hermesShrine' | 'well';

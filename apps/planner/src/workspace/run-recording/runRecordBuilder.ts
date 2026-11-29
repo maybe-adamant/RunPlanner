@@ -454,6 +454,8 @@ function traitChanges(saves: readonly RoomSaves[], roomCount: number): readonly 
         ...optional('remainingUses', whole(trait.remainingUses)),
         ...optional('savedValues', trait.savedValues),
         ...optional('upgradedTrait', trait.upgradedTrait),
+        ...optional('pendingBlessing', trait.pendingBlessing),
+        ...optional('fromChaosKeepsake', trait.fromChaosKeepsake),
       });
     }
     for (const trait of lost) target.removed.push(trait.name);
@@ -740,6 +742,8 @@ function roomEntry(save: SaveCheckpoint, previous: SaveCheckpoint | undefined): 
     ...optional('numRerolls', whole(save.run.numRerolls, 1)),
     ...optional('fieldsMaxDoorsRolled', whole(save.run.fieldsMaxDoorsRolled)),
     ...optional('investedTalents', invested.length > 0 ? invested : undefined),
+    ...optional('numTalentPoints', whole(save.run.numTalentPoints)),
+    ...optional('investedTalentPoints', whole(save.run.investedTalentPoints)),
   };
 }
 

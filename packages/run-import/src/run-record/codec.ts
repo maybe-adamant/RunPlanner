@@ -369,7 +369,16 @@ function traitChanges(value: unknown, label: string): RunRecordTraitChanges {
       exact(
         row,
         ['name'],
-        ['rarity', 'level', 'worldTime', 'remainingUses', 'savedValues', 'upgradedTrait'],
+        [
+          'rarity',
+          'level',
+          'worldTime',
+          'remainingUses',
+          'savedValues',
+          'upgradedTrait',
+          'pendingBlessing',
+          'fromChaosKeepsake',
+        ],
         path,
       );
       return Object.freeze({
@@ -380,6 +389,8 @@ function traitChanges(value: unknown, label: string): RunRecordTraitChanges {
         ...optional(row, 'remainingUses', path, (item, at) => integer(item, at, 0)),
         ...optional(row, 'savedValues', path, savedValues),
         ...optional(row, 'upgradedTrait', path, text),
+        ...optional(row, 'pendingBlessing', path, rankedTrait),
+        ...optional(row, 'fromChaosKeepsake', path, flag),
       });
     }),
     removed: list(record.removed, `${label}.removed`, text),
@@ -703,6 +714,8 @@ function roomEntry(value: unknown, label: string): RunRecordRoomEntry {
       'numRerolls',
       'fieldsMaxDoorsRolled',
       'investedTalents',
+      'numTalentPoints',
+      'investedTalentPoints',
     ],
     label,
   );
@@ -748,6 +761,8 @@ function roomEntry(value: unknown, label: string): RunRecordRoomEntry {
         return node;
       }),
     ),
+    ...optional(record, 'numTalentPoints', label, (entry, path) => integer(entry, path)),
+    ...optional(record, 'investedTalentPoints', label, (entry, path) => integer(entry, path)),
   }) as RunRecordRoomEntry;
 }
 

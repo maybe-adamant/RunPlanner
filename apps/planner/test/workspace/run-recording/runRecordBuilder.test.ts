@@ -945,6 +945,8 @@ describe('run record builder', () => {
           metaConversionUses: 1,
           wellShopPurchases: { TemporaryMoveSpeedTrait: 1 },
           biomeBoonSkipCount: 1,
+          numTalentPoints: 0,
+          investedTalentPoints: 2,
         },
       }),
       save({
@@ -982,6 +984,8 @@ describe('run record builder', () => {
         wellShopPurchases: { TemporaryMoveSpeedTrait: 1 },
         biomeBoonSkipCount: 1,
         investedTalents: ['1:1', '2:1'],
+        numTalentPoints: 0,
+        investedTalentPoints: 2,
       },
       { lostTraits: ['ChaosDashCurse'], keepsake: 'GoldifyKeepsake' },
     ]);
@@ -1455,35 +1459,54 @@ describe('run record builder', () => {
     }
   });
 
-  it("carries an acquired trait's kept saved values as first saved", () => {
+  it("carries an acquired trait's kept saved values, pending blessing and Embryo mark as first saved", () => {
     const savedValues = {
       'OnWeaponFiredFunctions.FunctionArgs.Cost': 19,
       'OnExpire.TraitData.WeaponSpeedMultiplier.Value': 0.72,
+    };
+    const pendingBlessing = { name: 'ChaosExSpeedBlessing', rarity: 'Common' };
+    const embryoBlessing: SavedTrait = {
+      name: 'ChaosSpecialBlessing',
+      id: '1248.330.76',
+      rarity: 'Rare',
+      fromChaosKeepsake: true,
     };
     const curse: SavedTrait = {
       name: 'ChaosDashCurse',
       id: '1248.330.75',
       remainingUses: 5,
       savedValues,
+      pendingBlessing,
     };
     const first = save({ history: [], current: room('F_Opening01'), worldTime: 20 });
     const second = save({
       history: ['F_Opening01'],
       current: room('F_Combat01'),
       departure: room('F_Opening01'),
-      traits: [...startTraits, curse],
+      traits: [...startTraits, curse, embryoBlessing],
       worldTime: 50,
     });
     const third = save({
       history: ['F_Opening01', 'F_Combat01'],
       current: room('F_Combat02'),
       departure: room('F_Combat01'),
-      traits: [...startTraits, { ...curse, remainingUses: 4, savedValues: { other: 1 } }],
+      traits: [
+        ...startTraits,
+        { ...curse, remainingUses: 4, savedValues: { other: 1 } },
+        embryoBlessing,
+      ],
       worldTime: 60,
     });
     const record = buildRunRecord([first, second, third]);
     expect(record.rooms[0]!.traits.acquired).toEqual([
-      { name: 'ChaosDashCurse', worldTime: 48.33, remainingUses: 5, savedValues },
+      {
+        name: 'ChaosDashCurse',
+        worldTime: 48.33,
+        remainingUses: 5,
+        savedValues,
+        pendingBlessing,
+      },
+      { name: 'ChaosSpecialBlessing', rarity: 'Rare', worldTime: 48.33, fromChaosKeepsake: true },
     ]);
     expect(record.rooms[1]!.traits.acquired).toEqual([]);
   });

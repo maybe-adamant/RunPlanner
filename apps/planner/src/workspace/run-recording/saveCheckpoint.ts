@@ -75,6 +75,10 @@ export interface SavedRunState {
   readonly poseidonDoubleRewardCount: number;
   /** `FieldsMaxDoorsRolled`: Fields door-cage rolls that came up Max; nil reads 0. */
   readonly fieldsMaxDoorsRolled?: number;
+  /** `NumTalentPoints`: Path of Stars points not yet invested. */
+  readonly numTalentPoints?: number;
+  /** `InvestedTalentPoints`: Path of Stars points invested this run; nil reads 0. */
+  readonly investedTalentPoints?: number;
   /** `EncountersCompletedCache`: completions this run by encounter name; absent when none. */
   readonly encountersCompleted?: Readonly<Record<string, number>>;
 }
@@ -107,6 +111,10 @@ export interface SavedTrait {
   readonly savedValues?: Readonly<Record<string, number>>;
   /** `UpgradedTraitName`: the trait a promoting pick such as Bridal Glow upgraded. */
   readonly upgradedTrait?: string;
+  /** `OnExpire.TraitData` `Name` and `Rarity`: a Chaos curse's pending blessing. */
+  readonly pendingBlessing?: { readonly name: string; readonly rarity?: string };
+  /** `FromChaosKeepsake`: a Chaos blessing the Transcendent Embryo granted (`PowersLogic.lua:4890`). */
+  readonly fromChaosKeepsake?: true;
 }
 
 export interface SavedHero {
@@ -560,6 +568,14 @@ function savedValues(
   return Object.keys(values).length === 0 ? undefined : values;
 }
 
+/** The blessing a Chaos pick set on its curse to grant on expiry (`UpgradeChoiceLogic.lua:351`). */
+function pendingBlessing(entry: LuaTable): SavedTrait['pendingBlessing'] {
+  const blessing = atPath(entry, 'OnExpire.TraitData');
+  if (!isTable(blessing)) return undefined;
+  const name = text(blessing.Name);
+  return name === undefined ? undefined : { name, ...optional('rarity', text(blessing.Rarity)) };
+}
+
 function hero(
   value: LuaValue | undefined,
   savedValuePaths: RunRecordSavedValuePaths,
@@ -588,6 +604,11 @@ function hero(
         ...optional('sourceName', text(entry.SourceName)),
         ...optional('savedValues', savedValues(entry, savedValuePaths.get(name))),
         ...optional('upgradedTrait', text(entry.UpgradedTraitName)),
+        ...optional('pendingBlessing', pendingBlessing(entry)),
+        ...optional(
+          'fromChaosKeepsake',
+          entry.FromChaosKeepsake === true ? (true as const) : undefined,
+        ),
       },
     ];
   });
@@ -724,6 +745,8 @@ export function extractSaveCheckpoint(
       ...optional('numRerolls', number(run.NumRerolls)),
       poseidonDoubleRewardCount: number(run.PoseidonDoubleRewardCount) ?? 0,
       fieldsMaxDoorsRolled: number(run.FieldsMaxDoorsRolled) ?? 0,
+      ...optional('numTalentPoints', number(run.NumTalentPoints)),
+      investedTalentPoints: number(run.InvestedTalentPoints) ?? 0,
       ...optional(
         'encountersCompleted',
         Object.keys(counts(run.EncountersCompletedCache)).length === 0
