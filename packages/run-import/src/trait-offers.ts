@@ -14,7 +14,7 @@ import {
   encounterPhaseSequenceStatusForProjectEvaluationAssembly,
   levelResolutionCandidateForProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
-import type { RunRecordTraitScreen } from './run-record/model';
+import type { RunRecordRoom, RunRecordTraitScreen } from './run-record/model';
 import type { RunImportContext } from './import';
 import {
   authoredOccurrence,
@@ -107,72 +107,76 @@ function withoutIllegalRows(
 }
 
 /**
- * The record's rarity changes no screen, acquisition or fountain explains, in
- * order: each changes one trait's rarity alone, at a time no trait was acquired.
+ * Each trait's rarity as the room's next save records it, for the traits the
+ * room acquired or upgraded: an upgrade follows the acquisition it raises.
  */
-function unexplainedRarityUpgrades(
-  context: RunImportContext,
-  fromRoom: number,
-): readonly { readonly name: string; readonly roomIndex: number; readonly key: string }[] {
-  return context.record.rooms.slice(fromRoom).flatMap((room, offset) => {
-    const roomIndex = fromRoom + offset;
-    const acquiredAt = new Set(room.traits.acquired.map((trait) => trait.worldTime));
-    const fountain = fountainRarityRise(context.catalog, room);
-    return room.traits.upgraded.flatMap((upgrade, position) => {
-      const shared = room.traits.upgraded.filter(
-        (other) => other.worldTime === upgrade.worldTime,
-      ).length;
-      return upgrade.from.rarity === upgrade.to.rarity ||
-        upgrade === fountain ||
-        upgrade.worldTime === undefined ||
-        acquiredAt.has(upgrade.worldTime) ||
-        shared > 1
-        ? []
-        : [{ name: upgrade.name, roomIndex, key: `upgrade:${roomIndex}:${position}` }];
-    });
-  });
+function savedRarities(room: RunRecordRoom): ReadonlyMap<string, string> {
+  const rarities = new Map<string, string>();
+  for (const trait of room.traits.acquired)
+    if (trait.rarity !== undefined) rarities.set(trait.name, trait.rarity);
+  for (const upgrade of room.traits.upgraded)
+    if (upgrade.to.rarity !== undefined) rarities.set(upgrade.name, upgrade.to.rarity);
+  return rarities;
 }
 
 /**
- * Answers a Steady Growth cycle with the record's next unexplained rarity
- * change from the room whose turn asks it, after the room that installed it.
+ * Answers a Steady Growth cycle from the engine's targets where it procs: the
+ * one whose rarity at the room's next save reaches what promoting it there
+ * gives. A later cycle of the room sees the earlier ones' promotions, so a
+ * boon promoted twice needs two steps; a room's fountain rise is not its.
  */
 export function answerSteadyGrowth(context: RunImportContext, reason: SemanticFinding): boolean {
   if (reason.code !== 'steadyGrowthOutcomeMissing' || reason.origin.kind !== 'steadyGrowthOutcome')
     return false;
   const outcome = reason.origin;
+  const location = context.occurrences.locationOf(outcome);
+  if (location === undefined) return false;
+  const evaluation = context
+    .candidates()
+    .evaluate({ kind: 'steadyGrowthOutcome', outcome, targetTraitKey: undefined });
+  if (evaluation.kind !== 'steadyGrowthOutcome') return false;
+  const room = context.record.rooms[location.roomIndex]!;
+  const saved = savedRarities(room);
+  const order = context.catalog.traitRarityOrder as readonly string[];
+  const fountain = fountainRarityRise(context.catalog, room)?.name;
   const key = semanticAddressKey(outcome);
-  const source = context
-    .assembly()
-    .evaluation.route.biomes.flatMap((biome) =>
-      'rewards' in biome ? biome.rewards.steadyGrowthOutcomes : [],
-    )
-    .find((candidate) => semanticAddressKey(candidate.address) === key)?.source;
-  if (source === undefined) return false;
-  const occurrenceId = occurrenceIdOf(source.owner);
-  const installed =
-    occurrenceId === undefined ? undefined : context.occurrences.visitsOf(occurrenceId)[0];
-  if (installed === undefined) return false;
-  // The cycle ends in the turn that asks it; its rise is no earlier room's.
-  for (const upgrade of unexplainedRarityUpgrades(
-    context,
-    Math.max(installed + 1, context.turn()),
-  )) {
-    if (context.used.has(upgrade.key)) continue;
-    if (
-      context.applyValid({
-        kind: 'ReplaceSteadyGrowthTarget',
-        outcome,
-        targetTraitKey: upgrade.name,
-      })
-    ) {
-      context.used.add(upgrade.key);
-      return true;
-    }
+  const command = (targetTraitKey: string) =>
+    ({ kind: 'ReplaceSteadyGrowthTarget', outcome, targetTraitKey }) as const;
+  const risen = evaluation.result.eligibleTargetKeys.filter((name) => {
+    const recorded = saved.get(name);
+    if (recorded === undefined) return false;
+    const promoted = context.probe(() =>
+      context.apply(command(name))
+        ? context
+            .assembly()
+            .evaluation.route.biomes.flatMap((biome) =>
+              'rewards' in biome ? biome.rewards.steadyGrowthOutcomes : [],
+            )
+            .find((landing) => semanticAddressKey(landing.address) === key)?.rarityAfter
+        : undefined,
+    );
+    return (
+      promoted !== undefined &&
+      order.indexOf(recorded) - (name === fountain ? 1 : 0) >= order.indexOf(promoted)
+    );
+  });
+  const target = risen[0];
+  if (target === undefined) return false;
+  if (!context.applyValid(command(target))) {
     context.refuse();
     return false;
   }
-  return false;
+  // Several risen boons leave the order of the room's cycles to the plan.
+  if (risen.length > 1)
+    context.note({
+      area: 'traitOffer',
+      reason: 'assumption',
+      address: outcome,
+      applied: command(target),
+      alternatives: risen.slice(1).map(command),
+      record: location,
+    });
+  return true;
 }
 
 /** Answers a Pom's level-up from the next unconsumed level-up screen of its room. */

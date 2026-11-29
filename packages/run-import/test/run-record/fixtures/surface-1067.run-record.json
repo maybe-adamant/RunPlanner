@@ -1,0 +1,5168 @@
+{
+  "recordVersion": 1,
+  "run": { "runCount": 1067, "startedAt": 1795913542 },
+  "route": { "biomes": ["N", "O", "P", "Q"], "dream": false },
+  "outcome": { "kind": "victory", "endingRoom": "Q_Boss02", "runResult": 3 },
+  "loadout": {
+    "weapon": "WeaponStaffSwing",
+    "aspect": { "name": "StaffClearCastAspect", "rarity": "Legendary" },
+    "familiar": { "name": "PolecatFamiliar", "trait": "DodgeFamiliar", "level": 4 },
+    "keepsake": { "name": "HadesAndPersephoneKeepsake", "rarity": "Epic" },
+    "arcana": [
+      { "name": "BonusHealth", "level": 3 },
+      { "name": "CastBuff", "level": 3 },
+      { "name": "ChanneledBlock", "level": 3 },
+      { "name": "ChanneledCast", "level": 3 },
+      { "name": "EpicRarityBoost", "level": 3 },
+      { "name": "LastStand", "level": 3 },
+      { "name": "LowManaDamageBonus", "level": 3 },
+      { "name": "MagicCrit", "level": 3 },
+      { "name": "MaxHealthPerRoom", "level": 3 },
+      { "name": "MetaToRunUpgrade", "level": 3 },
+      { "name": "SorceryRegenUpgrade", "level": 3 },
+      { "name": "SprintShield", "level": 3 },
+      { "name": "StartingGold", "level": 3 },
+      { "name": "StatusVulnerability", "level": 3 }
+    ],
+    "vows": {
+      "BoonManaReserveShrineUpgrade": 2,
+      "EnemyShieldShrineUpgrade": 2,
+      "EnemyRespawnShrineUpgrade": 2,
+      "EnemyHealthShrineUpgrade": 3,
+      "NextBiomeEnemyShrineUpgrade": 2,
+      "EnemySpeedShrineUpgrade": 2,
+      "BanUnpickedBoonsShrineUpgrade": 1,
+      "BoonSkipShrineUpgrade": 1,
+      "EnemyEliteShrineUpgrade": 2,
+      "EnemyDamageShrineUpgrade": 3,
+      "HealingReductionShrineUpgrade": 3,
+      "LimitGraspShrineUpgrade": 0,
+      "BossDifficultyShrineUpgrade": 4,
+      "EnemyCountShrineUpgrade": 3,
+      "BiomeSpeedShrineUpgrade": 3,
+      "ShopPricesShrineUpgrade": 2,
+      "MinibossCountShrineUpgrade": 1
+    },
+    "startingGold": 300,
+    "startingTraits": [{ "name": "HadesChronosDebuffBoon", "worldTime": 6.2500003259629 }]
+  },
+  "rooms": [
+    {
+      "name": "N_Opening01",
+      "reward": { "type": "Boon", "lootName": "AresUpgrade", "store": "RunProgress" },
+      "doors": [
+        {
+          "door": 593753,
+          "room": "N_PreHub01",
+          "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+        }
+      ],
+      "exit": "N_PreHub01",
+      "encounters": [
+        {
+          "name": "OpeningGeneratedN",
+          "difficulty": 96,
+          "waves": [
+            {
+              "difficulty": 96,
+              "spawns": [
+                { "enemy": "ZombieAssassin", "count": 2, "generated": true },
+                { "enemy": "Zombie", "count": 6, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["ZombieAssassin_Elite", "Zombie_Elite"]
+        }
+      ],
+      "uses": { "RespawnEgg": 3, "RoomRewardConsolationPrize": 1, "N_OpeningDoor": 1 },
+      "kills": { "Zombie": 5, "Breakable_N": 9, "ZombieAssassin": 2, "WaterElemental": 1 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [{ "name": "WaterEssence", "worldTime": 30.724930210272 }],
+        "removed": [],
+        "upgraded": []
+      },
+      "forfeitSkips": 1,
+      "toolElements": ["ToolFishingRod2"],
+      "entry": {
+        "traits": {
+          "HadesAndPersephoneKeepsake": { "rarity": "Epic" },
+          "HadesChronosDebuffBoon": {},
+          "DodgeFamiliar": { "level": 4 },
+          "FamiliarPolecatResourceBonus": { "level": 4 },
+          "FamiliarPolecatDamage": { "level": 4 },
+          "StaffClearCastAspect": { "rarity": "Legendary" },
+          "HealthManaBonusMetaUpgrade": { "rarity": "Epic" },
+          "LowManaDamageMetaupgrade": { "rarity": "Epic" },
+          "StartingGoldMetaUpgrade": { "rarity": "Epic" },
+          "SorceryRegenMetaUpgrade": { "rarity": "Epic" },
+          "InsideCastBuffMetaUpgrade": { "rarity": "Epic" },
+          "ChamberHealthMetaUpgrade": { "rarity": "Epic" },
+          "MetaToRunMetaUpgrade": { "rarity": "Epic" },
+          "MagicCritMetaUpgrade": { "rarity": "Epic" },
+          "BossShieldMetaUpgrade": { "rarity": "Epic" },
+          "ChannelSlowMetaUpgrade": { "rarity": "Epic" },
+          "EpicRarityBoostMetaUpgrade": { "rarity": "Epic" },
+          "SprintShieldMetaUpgrade": { "rarity": "Epic" },
+          "EffectVulnerabilityMetaUpgrade": { "rarity": "Epic" },
+          "LastStandSlowTimeMetaUpgrade": { "rarity": "Epic" }
+        },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "maxHealth": 70,
+        "rewardStores": {
+          "TyphonBossRewards": {
+            "Boon": 2,
+            "TalentBigDrop": 1,
+            "StackUpgradeTriple": 1,
+            "WeaponUpgrade": 2
+          },
+          "PreHubRewards": {},
+          "SubRoomRewardsHard": {
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "StackUpgrade": 2,
+            "RoomMoneyDrop": 2
+          },
+          "MetaProgress": {
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 4,
+            "MetaCurrencyBigDrop": 2,
+            "MetaCardPointsCommonDrop": 8,
+            "MetaCardPointsCommonBigDrop": 4
+          },
+          "InvalidOverrides": {},
+          "Secrets": { "TrialUpgrade": 1 },
+          "HubRewards": {
+            "MaxHealthDropBig": 1,
+            "MaxManaDropBig": 1,
+            "WeaponUpgrade": 1,
+            "HermesUpgrade": 1,
+            "SpellDrop": 1,
+            "Boon": 5
+          },
+          "RunProgress": {
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 2,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 2,
+            "HermesUpgrade": 1,
+            "Devotion": 1,
+            "SpellDrop": 1,
+            "TalentDrop": 1,
+            "Boon": 3
+          },
+          "SubRoomRewards": {
+            "MaxManaDropSmall": 1,
+            "MaxHealthDropSmall": 1,
+            "EmptyMaxHealthSmallDrop": 1,
+            "RoomMoneyTinyDrop": 1,
+            "AirBoost": 1,
+            "EarthBoost": 1,
+            "FireBoost": 1,
+            "WaterBoost": 1,
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 2,
+            "MetaCardPointsCommonDrop": 2,
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "StackUpgrade": 2,
+            "RoomMoneyDrop": 2,
+            "MinorTalentDrop": 2
+          },
+          "MinorRunProgress": {
+            "MaxManaDropSmall": 3,
+            "MaxHealthDropSmall": 3,
+            "EmptyMaxHealthSmallDrop": 2,
+            "MinorTalentDrop": 2,
+            "StoreRewardRandomStack": 1,
+            "ElementalBoost": 1,
+            "ArmorBoost": 1
+          },
+          "FieldsCombatRewards": {},
+          "FieldsOptionalRewards": {
+            "MaxManaDropSmall": 3,
+            "MaxHealthDropSmall": 3,
+            "RoomMoneyTinyDrop": 3,
+            "RoomRewardHealDrop": 1,
+            "ArmorBoost": 1,
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 1,
+            "MetaCardPointsCommonDrop": 4,
+            "MinorTalentDrop": 2
+          },
+          "TartarusRewards": {
+            "RoomMoneyTripleDrop": 1,
+            "StackUpgradeTriple": 1,
+            "WeaponUpgrade": 2,
+            "Devotion": 1,
+            "TalentBigDrop": 1,
+            "Boon": 3
+          }
+        },
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_PreHub01",
+      "reward": { "type": "Boon", "lootName": "PoseidonUpgrade", "store": "RunProgress" },
+      "doors": [{ "door": 658853, "room": "N_Hub" }],
+      "exit": "N_Hub",
+      "encounters": [
+        {
+          "name": "PreHubGeneratedN",
+          "difficulty": 160,
+          "waves": [
+            {
+              "difficulty": 160,
+              "spawns": [
+                { "enemy": "Carrion", "count": 10, "generated": true },
+                { "enemy": "Mudman", "count": 2, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Carrion_Elite", "Mudman_Elite"]
+        }
+      ],
+      "uses": { "RespawnEgg": 9, "EphyraExitDoorReturnNE": 2, "PoseidonUpgrade": 1 },
+      "kills": { "Carrion": 9, "Mudman": 2, "MudmanEye": 1, "Scimiterror": 1, "Breakable_N": 10 },
+      "traitScreens": [
+        {
+          "giver": "PoseidonUpgrade",
+          "options": [
+            { "name": "PoseidonWeaponBoon", "rarity": "Epic", "chosen": true },
+            { "name": "PoseidonSprintBoon", "rarity": "Common", "chosen": false },
+            { "name": "PoseidonManaBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "PoseidonWeaponBoon",
+            "rarity": "Epic",
+            "level": 4,
+            "worldTime": 52.027150928043
+          }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "npcInteractions": { "PoseidonUpgrade": 1 },
+      "textLines": ["PoseidonChat27"],
+      "bannedTraits": ["PoseidonManaBoon", "PoseidonSprintBoon"],
+      "entry": {
+        "traits": { "WaterEssence": {} },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Water": 1 },
+        "maxHealth": 70,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 2,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 2,
+            "HermesUpgrade": 1,
+            "Devotion": 1,
+            "SpellDrop": 1,
+            "TalentDrop": 1,
+            "Boon": 2
+          }
+        },
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Hub",
+      "reward": { "store": "RunProgress" },
+      "doors": [
+        { "door": 560699, "room": "N_Combat08", "reward": { "type": "HermesUpgrade" } },
+        { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+        {
+          "door": 560705,
+          "room": "N_Combat15",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        {
+          "door": 560707,
+          "room": "N_Combat04",
+          "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+        },
+        {
+          "door": 560708,
+          "room": "N_Combat06",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        },
+        { "door": 560776, "room": "N_Combat22", "reward": { "type": "SpellDrop" } },
+        {
+          "door": 561337,
+          "room": "N_Combat05",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        { "door": 561418, "room": "N_Combat20", "reward": { "type": "WeaponUpgrade" } },
+        {
+          "door": 617113,
+          "room": "N_Combat01",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        },
+        { "door": 617151, "room": "N_Combat10", "reward": { "type": "MaxHealthDropBig" } }
+      ],
+      "predeterminedDoors": [
+        { "door": 560620, "room": "N_Combat19" },
+        { "door": 560699, "room": "N_Combat08" },
+        { "door": 560702, "room": "N_Combat03" },
+        { "door": 560705, "room": "N_Combat15" },
+        { "door": 560707, "room": "N_Combat04" },
+        { "door": 560708, "room": "N_Combat06" },
+        { "door": 560713, "room": "N_Combat21" },
+        { "door": 560725, "room": "N_Combat02" },
+        { "door": 560776, "room": "N_Combat22" },
+        { "door": 560848, "room": "N_Story01" },
+        { "door": 560889, "room": "N_MiniBoss02" },
+        { "door": 561337, "room": "N_Combat05" },
+        { "door": 561354, "room": "N_Combat16" },
+        { "door": 561368, "room": "N_Combat23" },
+        { "door": 561374, "room": "N_Combat18" },
+        { "door": 561389, "room": "N_Combat12" },
+        { "door": 561403, "room": "N_Combat14" },
+        { "door": 561418, "room": "N_Combat20" },
+        { "door": 561424, "room": "N_Combat17" },
+        { "door": 561449, "room": "N_Combat11" },
+        { "door": 616992, "room": "N_Combat13" },
+        { "door": 617012, "room": "N_Combat09" },
+        { "door": 617043, "room": "N_MiniBoss01" },
+        { "door": 617113, "room": "N_Combat01" },
+        { "door": 617138, "room": "N_Combat07" },
+        { "door": 617151, "room": "N_Combat10" }
+      ],
+      "exit": "N_Combat05",
+      "encounters": [{ "name": "Empty" }],
+      "uses": { "EphyraExitDoor": 1, "EphyraZoomObject": 1 },
+      "kills": { "Breakable_N": 4 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": { "PoseidonWeaponBoon": { "rarity": "Epic", "level": 4 } },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Water": 2 },
+        "maxHealth": 70,
+        "bannedTraits": ["PoseidonManaBoon", "PoseidonSprintBoon"],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Combat05",
+      "reward": { "type": "Boon", "lootName": "ZeusUpgrade", "store": "HubRewards" },
+      "doors": [
+        { "door": 558379, "room": "N_Sub03", "reward": { "type": "MaxHealthDropSmall" } },
+        {
+          "door": 560755,
+          "room": "N_Combat06",
+          "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+        }
+      ],
+      "predeterminedDoors": [
+        { "door": 558354, "room": "N_Sub02" },
+        { "door": 558378, "room": "N_Sub07" },
+        { "door": 558379, "room": "N_Sub03" }
+      ],
+      "exit": "N_Sub03",
+      "encounters": [
+        {
+          "name": "GeneratedN",
+          "difficulty": 256,
+          "waves": [
+            {
+              "difficulty": 128,
+              "spawns": [
+                { "enemy": "ZombieAssassin", "count": 3, "generated": true },
+                { "enemy": "ZombieSpawner", "count": 1, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 128,
+              "spawns": [
+                { "enemy": "ZombieAssassin", "count": 3, "generated": true },
+                { "enemy": "Zombie", "count": 7, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["ZombieAssassin", "ZombieSpawner_Elite", "Zombie_Elite"]
+        }
+      ],
+      "uses": { "RespawnEgg": 7, "ZeusUpgrade": 1, "N_SubRoomDoor": 1 },
+      "kills": {
+        "Zombie": 5,
+        "Swab": 1,
+        "ZombieAssassin": 2,
+        "EphyraBarrelShelf01": 1,
+        "SoulPylon": 1,
+        "Breakable_N": 14,
+        "WaterElemental": 2,
+        "Drunk": 4
+      },
+      "traitScreens": [
+        {
+          "giver": "ZeusUpgrade",
+          "options": [
+            { "name": "ZeusCastBoon", "rarity": "Common", "chosen": true },
+            { "name": "BoltRetaliateBoon", "rarity": "Epic", "chosen": false },
+            { "name": "ZeusManaBoltBoon", "rarity": "Epic", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "ZeusCastBoon", "rarity": "Common", "level": 4, "worldTime": 108.56679680478 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "npcInteractions": { "ZeusUpgrade": 1 },
+      "textLines": ["ZeusChat40"],
+      "bannedTraits": ["BoltRetaliateBoon", "ZeusManaBoltBoon"],
+      "entry": {
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Water": 2 },
+        "maxHealth": 70,
+        "rewardStores": { "HubRewards": {} },
+        "bannedTraits": ["PoseidonManaBoon", "PoseidonSprintBoon"],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Sub03",
+      "reward": { "type": "MaxHealthDropSmall", "store": "SubRoomRewards" },
+      "doors": [{ "door": 566338, "room": "N_Sub05", "reward": { "type": "RoomMoneyDrop" } }],
+      "exit": "N_Combat05",
+      "encounters": [
+        {
+          "name": "GeneratedNSubRoom",
+          "difficulty": 56,
+          "waves": [
+            {
+              "difficulty": 56,
+              "spawns": [
+                { "enemy": "Mudman", "count": 1, "generated": true },
+                { "enemy": "Zombie_Elite", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Mudman_Elite", "Zombie", "ZombieSpawner", "ZombieSpawner_Elite"],
+          "fangs": { "Zombie_Elite": ["SpreadHitShields", "Orbit"] }
+        }
+      ],
+      "uses": { "MaxHealthDropSmall": 1, "N_SubRoomDoorReturn": 1 },
+      "kills": { "Breakable_N": 6, "Mudman": 1, "WaterElemental_Elite": 1 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 111.58346362878 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 111.58346362878 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 115.85453529097 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "entry": {
+        "traits": { "ZeusCastBoon": { "rarity": "Common", "level": 4 } },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 1, "Water": 2 },
+        "maxHealth": 70,
+        "rewardStores": {
+          "HubRewards": {
+            "MaxHealthDropBig": 1,
+            "MaxManaDropBig": 1,
+            "WeaponUpgrade": 1,
+            "HermesUpgrade": 1,
+            "SpellDrop": 1,
+            "Boon": 4
+          },
+          "SubRoomRewards": {
+            "MaxManaDropSmall": 1,
+            "EmptyMaxHealthSmallDrop": 1,
+            "RoomMoneyTinyDrop": 1,
+            "AirBoost": 1,
+            "EarthBoost": 1,
+            "FireBoost": 1,
+            "WaterBoost": 1,
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 2,
+            "MetaCardPointsCommonDrop": 2,
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "StackUpgrade": 2,
+            "RoomMoneyDrop": 2,
+            "MinorTalentDrop": 2
+          }
+        },
+        "bannedTraits": [
+          "BoltRetaliateBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "ZeusManaBoltBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Combat05",
+      "doors": [
+        { "door": 558379, "room": "N_Sub03", "reward": { "type": "MaxHealthDropSmall" } },
+        {
+          "door": 560755,
+          "room": "N_Combat06",
+          "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+        }
+      ],
+      "predeterminedDoors": [
+        { "door": 558354, "room": "N_Sub02" },
+        { "door": 558378, "room": "N_Sub07" },
+        { "door": 558379, "room": "N_Sub03" }
+      ],
+      "exit": "N_Hub",
+      "encounters": [],
+      "uses": { "EphyraExitDoorReturnNE": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": { "RoomRewardMaxManaTrait": {}, "RoomRewardMaxHealthTrait": {} },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 1, "Water": 2 },
+        "maxHealth": 80,
+        "rewardStores": {
+          "SubRoomRewards": {
+            "MaxManaDropSmall": 1,
+            "EmptyMaxHealthSmallDrop": 1,
+            "RoomMoneyTinyDrop": 1,
+            "AirBoost": 1,
+            "EarthBoost": 1,
+            "FireBoost": 1,
+            "WaterBoost": 1,
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 2,
+            "MetaCardPointsCommonDrop": 2,
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "StackUpgrade": 2,
+            "RoomMoneyDrop": 1,
+            "MinorTalentDrop": 2
+          }
+        },
+        "bannedTraits": [
+          "BoltRetaliateBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "ZeusManaBoltBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Hub",
+      "doors": [
+        { "door": 560699, "room": "N_Combat08", "reward": { "type": "HermesUpgrade" } },
+        { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+        {
+          "door": 560705,
+          "room": "N_Combat15",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        {
+          "door": 560707,
+          "room": "N_Combat04",
+          "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+        },
+        {
+          "door": 560708,
+          "room": "N_Combat06",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        },
+        { "door": 560776, "room": "N_Combat22", "reward": { "type": "SpellDrop" } },
+        {
+          "door": 561337,
+          "room": "N_Combat05",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        { "door": 561418, "room": "N_Combat20", "reward": { "type": "WeaponUpgrade" } },
+        {
+          "door": 617113,
+          "room": "N_Combat01",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        },
+        { "door": 617151, "room": "N_Combat10", "reward": { "type": "MaxHealthDropBig" } }
+      ],
+      "predeterminedDoors": [
+        { "door": 560620, "room": "N_Combat19" },
+        { "door": 560699, "room": "N_Combat08" },
+        { "door": 560702, "room": "N_Combat03" },
+        { "door": 560705, "room": "N_Combat15" },
+        { "door": 560707, "room": "N_Combat04" },
+        { "door": 560708, "room": "N_Combat06" },
+        { "door": 560713, "room": "N_Combat21" },
+        { "door": 560725, "room": "N_Combat02" },
+        { "door": 560776, "room": "N_Combat22" },
+        { "door": 560848, "room": "N_Story01" },
+        { "door": 560889, "room": "N_MiniBoss02" },
+        { "door": 561337, "room": "N_Combat05" },
+        { "door": 561354, "room": "N_Combat16" },
+        { "door": 561368, "room": "N_Combat23" },
+        { "door": 561374, "room": "N_Combat18" },
+        { "door": 561389, "room": "N_Combat12" },
+        { "door": 561403, "room": "N_Combat14" },
+        { "door": 561418, "room": "N_Combat20" },
+        { "door": 561424, "room": "N_Combat17" },
+        { "door": 561449, "room": "N_Combat11" },
+        { "door": 616992, "room": "N_Combat13" },
+        { "door": 617012, "room": "N_Combat09" },
+        { "door": 617043, "room": "N_MiniBoss01" },
+        { "door": 617113, "room": "N_Combat01" },
+        { "door": 617138, "room": "N_Combat07" },
+        { "door": 617151, "room": "N_Combat10" }
+      ],
+      "exit": "N_Combat06",
+      "encounters": [],
+      "uses": { "EphyraExitDoor": 1, "EphyraZoomObject": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 1, "Water": 2 },
+        "maxHealth": 80,
+        "bannedTraits": [
+          "BoltRetaliateBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "ZeusManaBoltBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Combat06",
+      "reward": { "type": "Boon", "lootName": "ApolloUpgrade", "store": "HubRewards" },
+      "doors": [{ "door": 560756, "room": "N_Combat12", "reward": { "type": "MaxHealthDropBig" } }],
+      "predeterminedDoors": [
+        { "door": 558378, "room": "N_Sub10" },
+        { "door": 560794, "room": "N_Sub05" }
+      ],
+      "exit": "N_Hub",
+      "encounters": [
+        {
+          "name": "GeneratedN",
+          "difficulty": 296,
+          "waves": [
+            {
+              "difficulty": 148,
+              "spawns": [
+                { "enemy": "ZombieAssassin_Elite", "count": 2, "generated": true },
+                { "enemy": "Mudman_Elite", "count": 1, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 148,
+              "spawns": [
+                { "enemy": "ZombieAssassin_Elite", "count": 2, "generated": true },
+                { "enemy": "ZombieSpawner", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Mudman", "ZombieAssassin_Elite", "ZombieSpawner_Elite"],
+          "fangs": { "Mudman_Elite": ["Blink", "Hex"] }
+        }
+      ],
+      "uses": { "RespawnEgg": 5, "EphyraExitDoorReturnNE": 1, "ApolloUpgrade": 1 },
+      "kills": {
+        "Mudman_Elite": 1,
+        "Swab": 1,
+        "Drunk_Elite": 1,
+        "FireBarrel": 6,
+        "SoulPylon": 1,
+        "Breakable_N": 14,
+        "MudmanEye_Elite": 2,
+        "ZombieAssassin_Elite": 3
+      },
+      "traitScreens": [
+        {
+          "giver": "ApolloUpgrade",
+          "options": [
+            { "name": "ApolloSpecialBoon", "rarity": "Common", "chosen": false },
+            { "name": "ApolloManaBoon", "rarity": "Common", "chosen": true },
+            { "name": "ApolloCastAreaBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "ApolloManaBoon", "rarity": "Common", "level": 4, "worldTime": 178.27506238749 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "npcInteractions": { "ApolloUpgrade": 1 },
+      "textLines": ["ApolloChat13"],
+      "bannedTraits": ["ApolloCastAreaBoon", "ApolloSpecialBoon"],
+      "entry": {
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 1, "Water": 2 },
+        "maxHealth": 80,
+        "bannedTraits": [
+          "BoltRetaliateBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "ZeusManaBoltBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Hub",
+      "doors": [
+        { "door": 560699, "room": "N_Combat08", "reward": { "type": "HermesUpgrade" } },
+        { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+        {
+          "door": 560705,
+          "room": "N_Combat15",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        {
+          "door": 560707,
+          "room": "N_Combat04",
+          "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+        },
+        {
+          "door": 560708,
+          "room": "N_Combat06",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        },
+        { "door": 560776, "room": "N_Combat22", "reward": { "type": "SpellDrop" } },
+        {
+          "door": 561337,
+          "room": "N_Combat05",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        { "door": 561418, "room": "N_Combat20", "reward": { "type": "WeaponUpgrade" } },
+        {
+          "door": 617113,
+          "room": "N_Combat01",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        },
+        { "door": 617151, "room": "N_Combat10", "reward": { "type": "MaxHealthDropBig" } }
+      ],
+      "predeterminedDoors": [
+        { "door": 560620, "room": "N_Combat19" },
+        { "door": 560699, "room": "N_Combat08" },
+        { "door": 560702, "room": "N_Combat03" },
+        { "door": 560705, "room": "N_Combat15" },
+        { "door": 560707, "room": "N_Combat04" },
+        { "door": 560708, "room": "N_Combat06" },
+        { "door": 560713, "room": "N_Combat21" },
+        { "door": 560725, "room": "N_Combat02" },
+        { "door": 560776, "room": "N_Combat22" },
+        { "door": 560848, "room": "N_Story01" },
+        { "door": 560889, "room": "N_MiniBoss02" },
+        { "door": 561337, "room": "N_Combat05" },
+        { "door": 561354, "room": "N_Combat16" },
+        { "door": 561368, "room": "N_Combat23" },
+        { "door": 561374, "room": "N_Combat18" },
+        { "door": 561389, "room": "N_Combat12" },
+        { "door": 561403, "room": "N_Combat14" },
+        { "door": 561418, "room": "N_Combat20" },
+        { "door": 561424, "room": "N_Combat17" },
+        { "door": 561449, "room": "N_Combat11" },
+        { "door": 616992, "room": "N_Combat13" },
+        { "door": 617012, "room": "N_Combat09" },
+        { "door": 617043, "room": "N_MiniBoss01" },
+        { "door": 617113, "room": "N_Combat01" },
+        { "door": 617138, "room": "N_Combat07" },
+        { "door": 617151, "room": "N_Combat10" }
+      ],
+      "exit": "N_Combat15",
+      "encounters": [],
+      "uses": { "HealthFountainN": 1, "EphyraExitDoor": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": { "ApolloManaBoon": { "rarity": "Common", "level": 4 } },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 2, "Water": 2 },
+        "maxHealth": 80,
+        "rewardStores": {
+          "HubRewards": {
+            "MaxManaDropBig": 1,
+            "WeaponUpgrade": 1,
+            "HermesUpgrade": 1,
+            "SpellDrop": 1,
+            "Boon": 4
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "ZeusManaBoltBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Combat15",
+      "reward": { "type": "Boon", "lootName": "ZeusUpgrade", "store": "HubRewards" },
+      "doors": [
+        {
+          "door": 560755,
+          "room": "N_Combat03",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        },
+        { "door": 657623, "room": "N_Sub03", "reward": { "type": "MaxManaDropSmall" } }
+      ],
+      "predeterminedDoors": [{ "door": 657623, "room": "N_Sub03" }],
+      "exit": "N_Sub03",
+      "encounters": [
+        {
+          "name": "GeneratedN_Bigger",
+          "difficulty": 376,
+          "waves": [
+            {
+              "difficulty": 112.8,
+              "spawns": [
+                { "enemy": "ZombieSpawner_Elite", "count": 1, "generated": true },
+                { "enemy": "Mudman", "count": 1, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 56.4,
+              "spawns": [
+                { "enemy": "ZombieSpawner_Elite", "count": 1, "generated": true },
+                { "enemy": "ZombieAssassin", "count": 1, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 206.8,
+              "spawns": [
+                { "enemy": "ZombieSpawner_Elite", "count": 1, "generated": true },
+                { "enemy": "ZombieHeavyRanged", "count": 3, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": [
+            "Mudman_Elite",
+            "ZombieAssassin_Elite",
+            "ZombieHeavyRanged_Elite",
+            "ZombieSpawner_Elite"
+          ],
+          "fangs": { "ZombieSpawner_Elite": ["HeavyArmor", "Radial"] }
+        }
+      ],
+      "uses": { "RespawnEgg": 9, "ZeusUpgrade": 1, "N_SubRoomDoor": 1 },
+      "kills": {
+        "Zombie_Elite": 9,
+        "Breakable_N": 14,
+        "Mudman": 1,
+        "HarpyCutter": 1,
+        "ZombieAssassin": 2,
+        "SoulPylon": 1,
+        "ZombieSpawner_Elite": 2,
+        "ZombieHeavyRanged": 2,
+        "Swab_Elite": 1
+      },
+      "traitScreens": [
+        {
+          "giver": "ZeusUpgrade",
+          "options": [
+            { "name": "ZeusSpecialBoon", "rarity": "Common", "chosen": true },
+            { "name": "ZeusSprintBoon", "rarity": "Epic", "chosen": false },
+            { "name": "CastAnywhereBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "ZeusSpecialBoon",
+            "rarity": "Common",
+            "level": 4,
+            "worldTime": 236.23711310732
+          }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "bannedTraits": ["CastAnywhereBoon", "ZeusSprintBoon"],
+      "entry": {
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 2, "Water": 2 },
+        "maxHealth": 80,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "ZeusManaBoltBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Sub03",
+      "reward": { "type": "MaxManaDropSmall", "store": "SubRoomRewards" },
+      "doors": [{ "door": 566338, "room": "N_Sub12", "reward": { "type": "GiftDrop" } }],
+      "exit": "N_Combat15",
+      "encounters": [
+        {
+          "name": "GeneratedNSubRoom",
+          "difficulty": 72,
+          "waves": [
+            {
+              "difficulty": 72,
+              "spawns": [
+                { "enemy": "ZombieHeavyRanged", "count": 1, "generated": true },
+                { "enemy": "ZombieAssassin_Elite", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": [
+            "ZombieAssassin",
+            "ZombieHeavyRanged_Elite",
+            "ZombieSpawner",
+            "ZombieSpawner_Elite"
+          ]
+        }
+      ],
+      "uses": { "RespawnEgg": 1, "MaxManaDropSmall": 1, "N_SubRoomDoorReturn": 1 },
+      "kills": { "ZombieHeavyRanged": 1, "Breakable_N": 11, "Drunk_Elite": 1 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 245.84008981482 },
+          { "name": "AirEssence", "worldTime": 247.10675654755 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "toolElements": ["ToolExorcismBook2"],
+      "entry": {
+        "traits": { "ZeusSpecialBoon": { "rarity": "Common", "level": 4 } },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 3, "Water": 2 },
+        "maxHealth": 80,
+        "rewardStores": {
+          "HubRewards": {
+            "MaxManaDropBig": 1,
+            "WeaponUpgrade": 1,
+            "HermesUpgrade": 1,
+            "SpellDrop": 1,
+            "Boon": 3
+          },
+          "SubRoomRewards": {
+            "EmptyMaxHealthSmallDrop": 1,
+            "RoomMoneyTinyDrop": 1,
+            "AirBoost": 1,
+            "EarthBoost": 1,
+            "FireBoost": 1,
+            "WaterBoost": 1,
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 2,
+            "MetaCardPointsCommonDrop": 2,
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "StackUpgrade": 2,
+            "RoomMoneyDrop": 1,
+            "MinorTalentDrop": 2
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Combat15",
+      "doors": [
+        {
+          "door": 560755,
+          "room": "N_Combat03",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        },
+        { "door": 657623, "room": "N_Sub03", "reward": { "type": "MaxManaDropSmall" } }
+      ],
+      "predeterminedDoors": [{ "door": 657623, "room": "N_Sub03" }],
+      "exit": "N_Hub",
+      "encounters": [],
+      "uses": { "EphyraExitDoorReturn": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": { "AirEssence": {} },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 4, "Water": 2 },
+        "maxHealth": 80,
+        "rewardStores": {
+          "SubRoomRewards": {
+            "EmptyMaxHealthSmallDrop": 1,
+            "RoomMoneyTinyDrop": 1,
+            "AirBoost": 1,
+            "EarthBoost": 1,
+            "FireBoost": 1,
+            "WaterBoost": 1,
+            "MetaCurrencyDrop": 2,
+            "MetaCardPointsCommonDrop": 2,
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "StackUpgrade": 2,
+            "RoomMoneyDrop": 1,
+            "MinorTalentDrop": 2
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Hub",
+      "doors": [
+        { "door": 560699, "room": "N_Combat08", "reward": { "type": "HermesUpgrade" } },
+        { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+        {
+          "door": 560705,
+          "room": "N_Combat15",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        {
+          "door": 560707,
+          "room": "N_Combat04",
+          "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+        },
+        {
+          "door": 560708,
+          "room": "N_Combat06",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        },
+        { "door": 560776, "room": "N_Combat22", "reward": { "type": "SpellDrop" } },
+        {
+          "door": 561337,
+          "room": "N_Combat05",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        { "door": 561418, "room": "N_Combat20", "reward": { "type": "WeaponUpgrade" } },
+        {
+          "door": 617113,
+          "room": "N_Combat01",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        },
+        { "door": 617151, "room": "N_Combat10", "reward": { "type": "MaxHealthDropBig" } }
+      ],
+      "predeterminedDoors": [
+        { "door": 560620, "room": "N_Combat19" },
+        { "door": 560699, "room": "N_Combat08" },
+        { "door": 560702, "room": "N_Combat03" },
+        { "door": 560705, "room": "N_Combat15" },
+        { "door": 560707, "room": "N_Combat04" },
+        { "door": 560708, "room": "N_Combat06" },
+        { "door": 560713, "room": "N_Combat21" },
+        { "door": 560725, "room": "N_Combat02" },
+        { "door": 560776, "room": "N_Combat22" },
+        { "door": 560848, "room": "N_Story01" },
+        { "door": 560889, "room": "N_MiniBoss02" },
+        { "door": 561337, "room": "N_Combat05" },
+        { "door": 561354, "room": "N_Combat16" },
+        { "door": 561368, "room": "N_Combat23" },
+        { "door": 561374, "room": "N_Combat18" },
+        { "door": 561389, "room": "N_Combat12" },
+        { "door": 561403, "room": "N_Combat14" },
+        { "door": 561418, "room": "N_Combat20" },
+        { "door": 561424, "room": "N_Combat17" },
+        { "door": 561449, "room": "N_Combat11" },
+        { "door": 616992, "room": "N_Combat13" },
+        { "door": 617012, "room": "N_Combat09" },
+        { "door": 617043, "room": "N_MiniBoss01" },
+        { "door": 617113, "room": "N_Combat01" },
+        { "door": 617138, "room": "N_Combat07" },
+        { "door": 617151, "room": "N_Combat10" }
+      ],
+      "exit": "N_Combat01",
+      "encounters": [],
+      "uses": { "EphyraExitDoor": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 4, "Water": 2 },
+        "maxHealth": 80,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Combat01",
+      "reward": { "type": "Boon", "lootName": "DemeterUpgrade", "store": "HubRewards" },
+      "doors": [
+        {
+          "door": 560754,
+          "room": "N_Combat12",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        }
+      ],
+      "exit": "N_Hub",
+      "encounters": [
+        {
+          "name": "GeneratedN_Bigger",
+          "difficulty": 416,
+          "waves": [
+            {
+              "difficulty": 208,
+              "spawns": [
+                { "enemy": "Carrion_Elite", "count": 5, "generated": true },
+                { "enemy": "ZombieAssassin", "count": 3, "generated": true },
+                { "enemy": "ZombieHeavyRanged", "count": 1, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 208,
+              "spawns": [
+                { "enemy": "Carrion_Elite", "count": 4, "generated": true },
+                { "enemy": "Zombie", "count": 11, "generated": true },
+                { "enemy": "ZombieAssassin", "count": 2, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": [
+            "Carrion_Elite",
+            "ZombieAssassin_Elite",
+            "ZombieHeavyRanged_Elite",
+            "Zombie_Elite"
+          ],
+          "fangs": { "Carrion_Elite": ["Massive", "ExtraDamage"] }
+        }
+      ],
+      "uses": { "DemeterUpgrade": 1, "RespawnEgg": 11, "EphyraExitDoorReturnNE": 1 },
+      "kills": {
+        "Zombie": 4,
+        "ZombieHeavyRanged": 1,
+        "Scimiterror_Elite": 2,
+        "ZombieAssassin": 4,
+        "Carrion_Elite": 7,
+        "SoulPylon": 1,
+        "Drunk": 1,
+        "WaterElemental": 8,
+        "Breakable_N": 6
+      },
+      "traitScreens": [
+        {
+          "giver": "DemeterUpgrade",
+          "options": [
+            { "name": "DemeterSprintBoon", "rarity": "Common", "chosen": false },
+            { "name": "SlowExAttackBoon", "rarity": "Common", "chosen": false },
+            { "name": "BoonGrowthBoon", "rarity": "Epic", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [{ "name": "BoonGrowthBoon", "rarity": "Epic", "worldTime": 295.23532259543 }],
+        "removed": [],
+        "upgraded": []
+      },
+      "npcInteractions": { "DemeterUpgrade": 1 },
+      "textLines": ["DemeterChat07"],
+      "bannedTraits": ["DemeterSprintBoon", "SlowExAttackBoon"],
+      "entry": {
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 4, "Water": 2 },
+        "maxHealth": 80,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Hub",
+      "doors": [
+        { "door": 560699, "room": "N_Combat08", "reward": { "type": "HermesUpgrade" } },
+        { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+        {
+          "door": 560705,
+          "room": "N_Combat15",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        {
+          "door": 560707,
+          "room": "N_Combat04",
+          "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+        },
+        {
+          "door": 560708,
+          "room": "N_Combat06",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        },
+        { "door": 560776, "room": "N_Combat22", "reward": { "type": "SpellDrop" } },
+        {
+          "door": 561337,
+          "room": "N_Combat05",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        { "door": 561418, "room": "N_Combat20", "reward": { "type": "WeaponUpgrade" } },
+        {
+          "door": 617113,
+          "room": "N_Combat01",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        },
+        { "door": 617151, "room": "N_Combat10", "reward": { "type": "MaxHealthDropBig" } }
+      ],
+      "predeterminedDoors": [
+        { "door": 560620, "room": "N_Combat19" },
+        { "door": 560699, "room": "N_Combat08" },
+        { "door": 560702, "room": "N_Combat03" },
+        { "door": 560705, "room": "N_Combat15" },
+        { "door": 560707, "room": "N_Combat04" },
+        { "door": 560708, "room": "N_Combat06" },
+        { "door": 560713, "room": "N_Combat21" },
+        { "door": 560725, "room": "N_Combat02" },
+        { "door": 560776, "room": "N_Combat22" },
+        { "door": 560848, "room": "N_Story01" },
+        { "door": 560889, "room": "N_MiniBoss02" },
+        { "door": 561337, "room": "N_Combat05" },
+        { "door": 561354, "room": "N_Combat16" },
+        { "door": 561368, "room": "N_Combat23" },
+        { "door": 561374, "room": "N_Combat18" },
+        { "door": 561389, "room": "N_Combat12" },
+        { "door": 561403, "room": "N_Combat14" },
+        { "door": 561418, "room": "N_Combat20" },
+        { "door": 561424, "room": "N_Combat17" },
+        { "door": 561449, "room": "N_Combat11" },
+        { "door": 616992, "room": "N_Combat13" },
+        { "door": 617012, "room": "N_Combat09" },
+        { "door": 617043, "room": "N_MiniBoss01" },
+        { "door": 617113, "room": "N_Combat01" },
+        { "door": 617138, "room": "N_Combat07" },
+        { "door": 617151, "room": "N_Combat10" }
+      ],
+      "exit": "N_Combat08",
+      "encounters": [],
+      "uses": { "EphyraZoomObject": 1, "EphyraExitDoor": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": { "BoonGrowthBoon": { "rarity": "Epic" } },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 4, "Water": 2, "Earth": 1 },
+        "maxHealth": 80,
+        "rewardStores": {
+          "HubRewards": {
+            "MaxManaDropBig": 1,
+            "WeaponUpgrade": 1,
+            "HermesUpgrade": 1,
+            "SpellDrop": 1,
+            "Boon": 2
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Combat08",
+      "reward": { "type": "HermesUpgrade", "store": "HubRewards" },
+      "doors": [
+        {
+          "door": 560756,
+          "room": "N_MiniBoss01",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        }
+      ],
+      "exit": "N_Hub",
+      "encounters": [
+        {
+          "name": "GeneratedN",
+          "difficulty": 416,
+          "waves": [
+            {
+              "difficulty": 416,
+              "spawns": [
+                { "enemy": "ZombieHeavyRanged", "count": 3, "generated": true },
+                { "enemy": "Mudman", "count": 3, "generated": true },
+                { "enemy": "ZombieAssassin", "count": 6, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Mudman_Elite", "ZombieAssassin_Elite", "ZombieHeavyRanged_Elite"]
+        }
+      ],
+      "uses": { "RespawnEgg": 5, "EphyraExitDoorReturnNE": 1, "HermesUpgrade": 1 },
+      "kills": {
+        "Stickler": 2,
+        "EphyraBarrelShelf01": 1,
+        "ZombieHeavyRanged": 2,
+        "Drunk": 2,
+        "Mudman": 1,
+        "HarpyCutter": 1,
+        "ZombieAssassin": 4,
+        "SoulPylon": 1,
+        "Breakable_N": 11
+      },
+      "traitScreens": [
+        {
+          "giver": "HermesUpgrade",
+          "options": [
+            { "name": "TimedKillBuffBoon", "rarity": "Epic", "chosen": true },
+            { "name": "DodgeChanceBoon", "rarity": "Common", "chosen": false },
+            { "name": "HermesSpecialBoon", "rarity": "Epic", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 312.01865680408 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 312.01865680408 },
+          { "name": "TimedKillBuffBoon", "rarity": "Epic", "worldTime": 337.60263041427 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "npcInteractions": { "HermesUpgrade": 1 },
+      "textLines": ["HermesChat06"],
+      "bannedTraits": ["DodgeChanceBoon", "HermesSpecialBoon"],
+      "entry": {
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 4, "Water": 2, "Earth": 1 },
+        "maxHealth": 80,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Hub",
+      "doors": [
+        { "door": 560699, "room": "N_Combat08", "reward": { "type": "HermesUpgrade" } },
+        { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+        {
+          "door": 560705,
+          "room": "N_Combat15",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        {
+          "door": 560707,
+          "room": "N_Combat04",
+          "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+        },
+        {
+          "door": 560708,
+          "room": "N_Combat06",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        },
+        { "door": 560776, "room": "N_Combat22", "reward": { "type": "SpellDrop" } },
+        {
+          "door": 561337,
+          "room": "N_Combat05",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        { "door": 561418, "room": "N_Combat20", "reward": { "type": "WeaponUpgrade" } },
+        {
+          "door": 617113,
+          "room": "N_Combat01",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        },
+        { "door": 617151, "room": "N_Combat10", "reward": { "type": "MaxHealthDropBig" } }
+      ],
+      "predeterminedDoors": [
+        { "door": 560620, "room": "N_Combat19" },
+        { "door": 560699, "room": "N_Combat08" },
+        { "door": 560702, "room": "N_Combat03" },
+        { "door": 560705, "room": "N_Combat15" },
+        { "door": 560707, "room": "N_Combat04" },
+        { "door": 560708, "room": "N_Combat06" },
+        { "door": 560713, "room": "N_Combat21" },
+        { "door": 560725, "room": "N_Combat02" },
+        { "door": 560776, "room": "N_Combat22" },
+        { "door": 560848, "room": "N_Story01" },
+        { "door": 560889, "room": "N_MiniBoss02" },
+        { "door": 561337, "room": "N_Combat05" },
+        { "door": 561354, "room": "N_Combat16" },
+        { "door": 561368, "room": "N_Combat23" },
+        { "door": 561374, "room": "N_Combat18" },
+        { "door": 561389, "room": "N_Combat12" },
+        { "door": 561403, "room": "N_Combat14" },
+        { "door": 561418, "room": "N_Combat20" },
+        { "door": 561424, "room": "N_Combat17" },
+        { "door": 561449, "room": "N_Combat11" },
+        { "door": 616992, "room": "N_Combat13" },
+        { "door": 617012, "room": "N_Combat09" },
+        { "door": 617043, "room": "N_MiniBoss01" },
+        { "door": 617113, "room": "N_Combat01" },
+        { "door": 617138, "room": "N_Combat07" },
+        { "door": 617151, "room": "N_Combat10" }
+      ],
+      "exit": "N_Combat04",
+      "encounters": [],
+      "uses": { "EphyraExitDoor": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": { "TimedKillBuffBoon": { "rarity": "Epic" } },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 5, "Water": 2, "Earth": 1 },
+        "maxHealth": 85,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 2,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 2,
+            "HermesUpgrade": 1,
+            "Devotion": 1,
+            "SpellDrop": 1,
+            "TalentDrop": 1,
+            "Boon": 1
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Combat04",
+      "reward": { "type": "Boon", "lootName": "PoseidonUpgrade", "store": "HubRewards" },
+      "doors": [
+        { "door": 558410, "room": "N_Sub06", "reward": { "type": "EmptyMaxHealthSmallDrop" } },
+        { "door": 560755, "room": "N_Combat18", "reward": { "type": "WeaponUpgrade" } }
+      ],
+      "predeterminedDoors": [
+        { "door": 558410, "room": "N_Sub06" },
+        { "door": 558834, "room": "N_Sub02" }
+      ],
+      "exit": "N_Hub",
+      "encounters": [
+        {
+          "name": "GeneratedN",
+          "difficulty": 456,
+          "waves": [
+            {
+              "difficulty": 456,
+              "spawns": [
+                { "enemy": "ZombieSpawner_Elite", "count": 2, "generated": true },
+                { "enemy": "ZombieHeavyRanged", "count": 3, "generated": true },
+                { "enemy": "Zombie", "count": 26, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["ZombieHeavyRanged_Elite", "ZombieSpawner", "Zombie_Elite"],
+          "fangs": { "ZombieSpawner_Elite": ["Fog", "Radial"] }
+        }
+      ],
+      "uses": { "RespawnEgg": 15, "EphyraExitDoorReturn": 1, "PoseidonUpgrade": 1 },
+      "kills": {
+        "Zombie": 25,
+        "SoulPylon": 1,
+        "EphyraVase02": 5,
+        "ZombieSpawner_Elite": 2,
+        "ZombieHeavyRanged": 3,
+        "Breakable_N": 5,
+        "WaterElemental": 3,
+        "PolyphemusBoulder": 1
+      },
+      "traitScreens": [
+        {
+          "giver": "PoseidonUpgrade",
+          "options": [
+            { "name": "PoseidonStatusBoon", "rarity": "Epic", "chosen": true },
+            { "name": "ElementalHealthBoon", "rarity": "Common", "chosen": false },
+            { "name": "EncounterStartOffenseBuffBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "PoseidonStatusBoon",
+            "rarity": "Epic",
+            "level": 4,
+            "worldTime": 376.27078328092
+          }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "objectivesCompleted": { "BiomeNPylons": 1 },
+      "bannedTraits": ["ElementalHealthBoon", "EncounterStartOffenseBuffBoon"],
+      "entry": {
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 5, "Water": 2, "Earth": 1 },
+        "maxHealth": 85,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Hub",
+      "doors": [
+        { "door": 560699, "room": "N_Combat08", "reward": { "type": "HermesUpgrade" } },
+        { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+        {
+          "door": 560705,
+          "room": "N_Combat15",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        {
+          "door": 560707,
+          "room": "N_Combat04",
+          "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+        },
+        {
+          "door": 560708,
+          "room": "N_Combat06",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        },
+        { "door": 560776, "room": "N_Combat22", "reward": { "type": "SpellDrop" } },
+        {
+          "door": 561337,
+          "room": "N_Combat05",
+          "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+        },
+        { "door": 561418, "room": "N_Combat20", "reward": { "type": "WeaponUpgrade" } },
+        {
+          "door": 617113,
+          "room": "N_Combat01",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        },
+        { "door": 617151, "room": "N_Combat10", "reward": { "type": "MaxHealthDropBig" } },
+        { "door": 662586, "room": "N_PreBoss01", "reward": { "type": "Shop" } }
+      ],
+      "predeterminedDoors": [
+        { "door": 560620, "room": "N_Combat19" },
+        { "door": 560699, "room": "N_Combat08" },
+        { "door": 560702, "room": "N_Combat03" },
+        { "door": 560705, "room": "N_Combat15" },
+        { "door": 560707, "room": "N_Combat04" },
+        { "door": 560708, "room": "N_Combat06" },
+        { "door": 560713, "room": "N_Combat21" },
+        { "door": 560725, "room": "N_Combat02" },
+        { "door": 560776, "room": "N_Combat22" },
+        { "door": 560848, "room": "N_Story01" },
+        { "door": 560889, "room": "N_MiniBoss02" },
+        { "door": 561337, "room": "N_Combat05" },
+        { "door": 561354, "room": "N_Combat16" },
+        { "door": 561368, "room": "N_Combat23" },
+        { "door": 561374, "room": "N_Combat18" },
+        { "door": 561389, "room": "N_Combat12" },
+        { "door": 561403, "room": "N_Combat14" },
+        { "door": 561418, "room": "N_Combat20" },
+        { "door": 561424, "room": "N_Combat17" },
+        { "door": 561449, "room": "N_Combat11" },
+        { "door": 616992, "room": "N_Combat13" },
+        { "door": 617012, "room": "N_Combat09" },
+        { "door": 617043, "room": "N_MiniBoss01" },
+        { "door": 617113, "room": "N_Combat01" },
+        { "door": 617138, "room": "N_Combat07" },
+        { "door": 617151, "room": "N_Combat10" }
+      ],
+      "exit": "N_PreBoss01",
+      "encounters": [],
+      "uses": { "EphyraExitBossDoor": 1 },
+      "kills": { "Breakable_N": 3 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "objectivesCompleted": { "BiomeNPylons": 1 },
+      "entry": {
+        "traits": { "PoseidonStatusBoon": { "rarity": "Epic", "level": 4 } },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 5, "Water": 3, "Earth": 1 },
+        "maxHealth": 85,
+        "rewardStores": {
+          "HubRewards": { "MaxManaDropBig": 1, "HermesUpgrade": 1, "SpellDrop": 1, "Boon": 2 },
+          "SubRoomRewards": {
+            "RoomMoneyTinyDrop": 1,
+            "AirBoost": 1,
+            "EarthBoost": 1,
+            "FireBoost": 1,
+            "WaterBoost": 1,
+            "MetaCurrencyDrop": 2,
+            "MetaCardPointsCommonDrop": 2,
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "StackUpgrade": 2,
+            "RoomMoneyDrop": 1,
+            "MinorTalentDrop": 2
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_PreBoss01",
+      "reward": { "type": "Shop", "store": "RunProgress" },
+      "doors": [{ "door": 560620, "room": "N_Boss02", "reward": { "type": "MixerNBossDrop" } }],
+      "exit": "N_Boss02",
+      "encounters": [{ "name": "Shop" }],
+      "uses": { "ZeusUpgrade": 1, "N_OpeningDoor": 1 },
+      "kills": { "Breakable_N": 8 },
+      "traitScreens": [
+        {
+          "giver": "ZeusUpgrade",
+          "options": [
+            { "name": "ZeusWeaponBoon", "rarity": "Heroic", "chosen": false },
+            { "name": "EchoExpirationBoon", "rarity": "Common", "chosen": false },
+            { "name": "DoubleBoltBoon", "rarity": "Rare", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "DoubleBoltBoon", "rarity": "Rare", "level": 4, "worldTime": 394.57078423534 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "worldShop",
+        "stock": [
+          {
+            "slot": 1,
+            "name": "RandomLoot",
+            "type": "Boon",
+            "lootName": "ZeusUpgrade",
+            "baseCost": 150
+          },
+          { "slot": 2, "name": "MaxHealthDrop", "type": "Consumable" },
+          { "slot": 3, "name": "StackUpgrade", "type": "Consumable", "baseCost": 100 }
+        ],
+        "purchases": [{ "slot": 1 }],
+        "spawned": true
+      },
+      "moneySpent": 270,
+      "bannedTraits": ["EchoExpirationBoon", "ZeusWeaponBoon"],
+      "entry": {
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 5, "Water": 3, "Earth": 1 },
+        "maxHealth": 85,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_Boss02",
+      "reward": { "type": "MixerNBossDrop", "store": "RunProgress" },
+      "doors": [{ "door": 675038, "room": "N_PostBoss01" }],
+      "exit": "N_PostBoss01",
+      "encounters": [{ "name": "BossPolyphemus02" }],
+      "uses": { "MixerNBossDrop": 1, "N_OpeningDoor": 1 },
+      "kills": { "ZombieHeavyRanged_EM": 4, "Medea": 1, "Polyphemus": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "npcInteractions": { "Polyphemus": 1 },
+      "textLines": ["PolyphemusMiscStart30"],
+      "entry": {
+        "traits": { "DoubleBoltBoon": { "rarity": "Rare", "level": 4 } },
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 6, "Water": 3, "Earth": 1 },
+        "maxHealth": 85,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "N_PostBoss01",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 698368, "room": "O_Intro" }],
+      "exit": "O_Intro",
+      "encounters": [{ "name": "Empty" }],
+      "uses": { "N_OpeningDoor": 1, "HealthFountainN": 1, "GiftRack": 2, "SurfaceShop": 1 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "GoldifyKeepsake", "rarity": "Epic", "worldTime": 447.08572750489 },
+          { "name": "StorePendingDeliveryItem", "worldTime": 448.48572757791, "remainingUses": 8 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "hermesShrine",
+        "stock": [
+          { "slot": 1, "name": "HealBigDrop", "type": "Consumable" },
+          { "slot": 2, "name": "BlindBoxLoot", "type": "Consumable" },
+          { "slot": 3, "name": "MaxHealthDrop", "type": "Consumable" }
+        ],
+        "purchases": [{ "slot": 2, "delivery": "delayed", "delay": 8 }],
+        "purchaseCount": 1,
+        "spawned": true
+      },
+      "keepsakeSwap": { "from": "HadesAndPersephoneKeepsake", "to": "GoldifyKeepsake" },
+      "moneySpent": 135,
+      "entry": {
+        "keepsake": "HadesAndPersephoneKeepsake",
+        "elements": { "Air": 6, "Water": 3, "Earth": 1 },
+        "maxHealth": 85,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "O_Intro",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 691310, "room": "O_Combat08" }],
+      "exit": "O_Combat08",
+      "encounters": [{ "name": "Empty" }],
+      "uses": { "ShipFirstExit": 1 },
+      "kills": { "Breakable_N": 5 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 457.83572806555 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 457.83572806555 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "entry": {
+        "traits": {
+          "GoldifyKeepsake": { "rarity": "Epic", "boonConversionUses": 4 },
+          "StorePendingDeliveryItem": { "remainingUses": 8 }
+        },
+        "keepsake": "GoldifyKeepsake",
+        "elements": { "Air": 6, "Water": 3, "Earth": 1 },
+        "maxHealth": 85,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "O_Combat08",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 691504, "room": "O_Combat03" }],
+      "exit": "O_Combat03",
+      "encounters": [
+        {
+          "name": "GeneratedO_Intro01",
+          "difficulty": 152,
+          "waves": [
+            {
+              "difficulty": 152,
+              "spawns": [
+                { "enemy": "ZombieCrewman", "count": 4, "generated": true },
+                { "enemy": "Drunk", "count": 2, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Drunk_Elite", "ZombieCrewman_Elite"]
+        },
+        {
+          "name": "GeneratedO",
+          "difficulty": 272,
+          "waves": [
+            {
+              "difficulty": 136,
+              "spawns": [
+                { "enemy": "WaterElemental", "count": 7, "generated": true },
+                { "enemy": "HarpyCutter", "count": 1, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 136,
+              "spawns": [
+                { "enemy": "WaterElemental", "count": 5, "generated": true },
+                { "enemy": "HarpyCutter", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["HarpyCutter_Elite", "WaterElemental"]
+        }
+      ],
+      "uses": { "ShipsExitDoor": 1, "RespawnEgg": 9, "ShipsSteeringWheelLeft": 1 },
+      "kills": {
+        "HarpyDropper": 1,
+        "SentryBot": 2,
+        "HarpyCutter": 1,
+        "Breakable_O": 5,
+        "WaterElemental": 10,
+        "Drunk": 1,
+        "ZombieCrewman": 5,
+        "AutomatonEnforcer": 1
+      },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [],
+        "removed": [],
+        "upgraded": [
+          {
+            "name": "PoseidonWeaponBoon",
+            "from": { "rarity": "Epic", "level": 4 },
+            "to": { "rarity": "Heroic", "level": 4 },
+            "worldTime": 474.5247765707
+          }
+        ]
+      },
+      "wheels": [
+        {
+          "store": "MetaProgress",
+          "picked": { "type": "MetaCardPointsCommonBigDrop" },
+          "offers": 2,
+          "side": "left"
+        }
+      ],
+      "conversions": { "artificer": 1, "timePiece": 1 },
+      "entry": {
+        "keepsake": "GoldifyKeepsake",
+        "elements": { "Air": 6, "Water": 3, "Earth": 1 },
+        "maxHealth": 90,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "O_Combat03",
+      "reward": { "store": "MetaProgress" },
+      "doors": [{ "door": 690877, "room": "O_Combat11" }],
+      "exit": "O_Combat11",
+      "encounters": [
+        {
+          "name": "GeneratedO_Intro01",
+          "difficulty": 224,
+          "waves": [
+            {
+              "difficulty": 224,
+              "spawns": [
+                { "enemy": "ZombieCrewman_Elite", "count": 5, "generated": true },
+                { "enemy": "Drunk", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Drunk_Elite", "ZombieCrewman"]
+        },
+        {
+          "name": "GeneratedO",
+          "difficulty": 360,
+          "waves": [
+            {
+              "difficulty": 180,
+              "spawns": [
+                { "enemy": "Drunk", "count": 2, "generated": true },
+                { "enemy": "Swab", "count": 2, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 180,
+              "spawns": [
+                { "enemy": "Drunk", "count": 2, "generated": true },
+                { "enemy": "Scimiterror", "count": 3, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Drunk", "Scimiterror_Elite", "Swab_Elite"]
+        },
+        {
+          "name": "GeneratedO",
+          "difficulty": 360,
+          "waves": [
+            {
+              "difficulty": 180,
+              "spawns": [
+                { "enemy": "Drunk_Elite", "count": 1, "generated": true },
+                { "enemy": "Scimiterror_Elite", "count": 2, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 180,
+              "spawns": [
+                { "enemy": "Drunk_Elite", "count": 2, "generated": true },
+                { "enemy": "Stickler_Elite", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Drunk_Elite", "Scimiterror", "Stickler"],
+          "fangs": { "Drunk_Elite": ["Rifts", "Massive"] }
+        }
+      ],
+      "uses": {
+        "WeaponUpgrade": 1,
+        "ShipsExitDoor": 1,
+        "ShipsSteeringWheelRight": 1,
+        "RespawnEgg": 7,
+        "ShipsSteeringWheelLeft": 1,
+        "RoomRewardConsolationPrize": 1
+      },
+      "kills": {
+        "ZombieCrewman_Elite": 5,
+        "Swab": 2,
+        "FireBarrelShips": 1,
+        "Breakable_O": 12,
+        "Drunk": 3,
+        "ZombieCrewman": 1,
+        "Stickler_Elite": 1,
+        "Drunk_Elite": 2,
+        "AutomatonEnforcer_Elite": 1,
+        "SatyrSapper_Elite": 1,
+        "Scimiterror_Elite": 1,
+        "Scimiterror": 3,
+        "AutomatonEnforcer": 3
+      },
+      "traitScreens": [
+        {
+          "giver": "WeaponUpgrade",
+          "options": [
+            { "name": "StaffAttackRecoveryTrait", "rarity": "Common", "chosen": false },
+            { "name": "StaffLongAttackTrait", "rarity": "Common", "chosen": false },
+            { "name": "StaffDashAttackTrait", "rarity": "Common", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [{ "name": "StaffDashAttackTrait", "worldTime": 567.74326565093 }],
+        "removed": [],
+        "upgraded": [
+          {
+            "name": "ApolloManaBoon",
+            "from": { "rarity": "Common", "level": 4 },
+            "to": { "rarity": "Rare", "level": 4 },
+            "worldTime": 568.25993234455
+          }
+        ]
+      },
+      "wheels": [
+        { "store": "RunProgress", "picked": { "type": "HermesUpgrade" }, "offers": 2 },
+        { "store": "RunProgress", "picked": { "type": "WeaponUpgrade" }, "offers": 2 }
+      ],
+      "forfeitSkips": 1,
+      "entry": {
+        "traits": {
+          "GoldifyKeepsake": { "rarity": "Epic", "boonConversionUses": 3 },
+          "StorePendingDeliveryItem": { "remainingUses": 6 },
+          "PoseidonWeaponBoon": { "rarity": "Heroic", "level": 4 }
+        },
+        "keepsake": "GoldifyKeepsake",
+        "elements": { "Air": 6, "Water": 3, "Earth": 1 },
+        "maxHealth": 90,
+        "rewardStores": {
+          "MetaProgress": {
+            "GiftDrop": 1,
+            "MetaCurrencyDrop": 4,
+            "MetaCurrencyBigDrop": 1,
+            "MetaCardPointsCommonDrop": 8,
+            "MetaCardPointsCommonBigDrop": 3
+          },
+          "RunProgress": {
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 1,
+            "RoomMoneyDrop": 2,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 2,
+            "HermesUpgrade": 1,
+            "Devotion": 1,
+            "SpellDrop": 1,
+            "TalentDrop": 1,
+            "Boon": 1
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "O_Combat11",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 558038, "room": "O_Reprieve01", "reward": { "type": "RoomMoneyDrop" } }],
+      "exit": "O_Reprieve01",
+      "encounters": [
+        {
+          "name": "GeneratedO_Intro01",
+          "difficulty": 368,
+          "waves": [
+            {
+              "difficulty": 368,
+              "spawns": [
+                { "enemy": "Stickler", "count": 4, "generated": true },
+                { "enemy": "Drunk", "count": 4, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Drunk_Elite", "Stickler_Elite"]
+        },
+        {
+          "name": "GeneratedO",
+          "difficulty": 536,
+          "waves": [
+            {
+              "difficulty": 536,
+              "spawns": [
+                { "enemy": "Stickler", "count": 6, "generated": true },
+                { "enemy": "Swab", "count": 4, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Stickler_Elite", "Swab_Elite"]
+        }
+      ],
+      "uses": {
+        "MaxHealthDrop": 1,
+        "ShipsExitDoor": 1,
+        "RespawnEgg": 9,
+        "ShipsSteeringWheelLeft": 1,
+        "SurfaceShop": 1
+      },
+      "kills": {
+        "Stickler": 9,
+        "Swab": 3,
+        "EphyraVase02": 1,
+        "Breakable_O": 8,
+        "Dragon": 1,
+        "Drunk": 4,
+        "ZombieCrewman": 1,
+        "AutomatonBeamer": 1
+      },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 611.56308547116 },
+          { "name": "StorePendingDeliveryItem", "worldTime": 614.46308562241, "remainingUses": 6 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "hermesShrine",
+        "stock": [
+          { "slot": 1, "name": "RoomRewardHealDrop", "type": "Consumable" },
+          { "slot": 2, "name": "MaxManaDrop", "type": "Consumable" },
+          { "slot": 3, "name": "ShopHermesUpgrade", "type": "Consumable" }
+        ],
+        "purchases": [{ "slot": 3, "delivery": "delayed", "delay": 6 }],
+        "purchaseCount": 1,
+        "spawned": true
+      },
+      "wheels": [
+        {
+          "store": "RunProgress",
+          "picked": { "type": "MaxHealthDrop" },
+          "offers": 2,
+          "side": "left"
+        }
+      ],
+      "moneySpent": 216,
+      "entry": {
+        "traits": {
+          "StorePendingDeliveryItem": { "remainingUses": 3 },
+          "StaffDashAttackTrait": {},
+          "ApolloManaBoon": { "rarity": "Rare", "level": 4 }
+        },
+        "keepsake": "GoldifyKeepsake",
+        "elements": { "Air": 6, "Water": 3, "Earth": 1 },
+        "maxHealth": 90,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 1,
+            "RoomMoneyDrop": 2,
+            "StackUpgrade": 1,
+            "WeaponUpgrade": 1,
+            "Devotion": 1,
+            "TalentDrop": 1,
+            "Boon": 1
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "O_Reprieve01",
+      "reward": { "type": "RoomMoneyDrop", "store": "RunProgress" },
+      "doors": [{ "door": 691310, "room": "O_Story01", "reward": { "type": "Story" } }],
+      "exit": "O_Story01",
+      "encounters": [{ "name": "HealthRestore" }],
+      "uses": { "ShipsExitDoor": 1, "RoomMoneyDrop": 1, "HealthFountainO": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": { "StorePendingDeliveryItem": { "remainingUses": 1 } },
+        "keepsake": "GoldifyKeepsake",
+        "elements": { "Air": 6, "Water": 3, "Earth": 1 },
+        "maxHealth": 115,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxHealthDrop": 1,
+            "MaxManaDrop": 1,
+            "RoomMoneyDrop": 1,
+            "WeaponUpgrade": 1,
+            "Devotion": 1,
+            "TalentDrop": 1,
+            "Boon": 1
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "O_Story01",
+      "reward": { "type": "Story", "store": "MetaProgress" },
+      "doors": [{ "door": 691310, "room": "O_Combat02" }],
+      "exit": "O_Combat02",
+      "encounters": [{ "name": "Story_Circe_01" }],
+      "uses": { "NPC_Circe_01": 1, "ShipsExitDoor": 1 },
+      "traitScreens": [
+        {
+          "giver": "NPC_Circe_01",
+          "options": [
+            { "name": "RandomArcanaTrait", "rarity": "Common", "chosen": false },
+            { "name": "ExPolymorphBoon", "rarity": "Common", "chosen": false },
+            { "name": "CirceShrinkTrait", "rarity": "Common", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 626.64641959115 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 626.64641959115 },
+          { "name": "CirceShrinkTrait", "rarity": "Common", "worldTime": 635.24642003968 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "npcInteractions": { "NPC_Circe_01": 1 },
+      "textLines": ["CirceChat22"],
+      "entry": {
+        "keepsake": "GoldifyKeepsake",
+        "elements": { "Air": 6, "Water": 3, "Earth": 1 },
+        "maxHealth": 115,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "O_Combat02",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 558038, "room": "O_PreBoss01", "reward": { "type": "Shop" } }],
+      "exit": "O_PreBoss01",
+      "encounters": [
+        {
+          "name": "GeneratedO_Intro01",
+          "difficulty": 440,
+          "waves": [
+            {
+              "difficulty": 440,
+              "spawns": [
+                { "enemy": "Swab", "count": 2, "generated": true },
+                { "enemy": "Stickler", "count": 7, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Stickler_Elite", "Swab_Elite"]
+        },
+        {
+          "name": "GeneratedO",
+          "difficulty": 624,
+          "waves": [
+            {
+              "difficulty": 312,
+              "spawns": [
+                { "enemy": "Drunk_Elite", "count": 1, "generated": true },
+                { "enemy": "Stickler_Elite", "count": 2, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 312,
+              "spawns": [
+                { "enemy": "Drunk_Elite", "count": 1, "generated": true },
+                { "enemy": "Scimiterror_Elite", "count": 4, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Drunk_Elite", "Scimiterror", "Stickler"],
+          "fangs": { "Scimiterror_Elite": ["StasisDeath", "Unflinching"] }
+        },
+        {
+          "name": "GeneratedO",
+          "difficulty": 624,
+          "waves": [
+            {
+              "difficulty": 624,
+              "spawns": [
+                { "enemy": "Drunk", "count": 7, "generated": true },
+                { "enemy": "HarpyCutter", "count": 4, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Drunk_Elite", "HarpyCutter_Elite"]
+        }
+      ],
+      "uses": {
+        "RoomMoneyDrop": 1,
+        "ShipsSteeringWheel": 2,
+        "ShipsExitDoor": 1,
+        "BlindBoxLoot": 1,
+        "RespawnEgg": 6,
+        "ApolloUpgrade": 1
+      },
+      "kills": {
+        "Stickler": 6,
+        "Swab": 2,
+        "Stickler_Elite": 2,
+        "Breakable_O": 25,
+        "Scimiterror_Elite": 3,
+        "ZombieCrewman": 1,
+        "AutomatonBeamer": 1,
+        "Drunk_Elite": 2,
+        "SatyrSapper_Elite": 1,
+        "HarpyCutter": 4,
+        "Drunk": 7
+      },
+      "traitScreens": [
+        {
+          "giver": "ApolloUpgrade",
+          "options": [
+            { "name": "ApolloSprintBoon", "rarity": "Common", "chosen": true },
+            { "name": "PerfectDamageBonusBoon", "rarity": "Common", "chosen": false },
+            { "name": "ApolloExCastBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "ApolloSprintBoon", "rarity": "Rare", "level": 4, "worldTime": 688.6088196832 }
+        ],
+        "removed": ["StorePendingDeliveryItem"],
+        "upgraded": []
+      },
+      "wheels": [
+        { "store": "RunProgress", "picked": { "type": "RoomMoneyDrop" }, "offers": 1 },
+        { "store": "RunProgress", "picked": { "type": "MaxManaDrop" }, "offers": 1 }
+      ],
+      "conversions": { "timePiece": 1 },
+      "bannedTraits": ["ApolloExCastBoon", "PerfectDamageBonusBoon"],
+      "entry": {
+        "traits": { "CirceShrinkTrait": { "rarity": "Common" } },
+        "keepsake": "GoldifyKeepsake",
+        "elements": { "Air": 6, "Water": 3, "Earth": 1 },
+        "maxHealth": 120,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "O_PreBoss01",
+      "reward": { "type": "Shop", "store": "RunProgress" },
+      "doors": [{ "door": 558019, "room": "O_Boss02", "reward": { "type": "MixerOBossDrop" } }],
+      "exit": "O_Boss02",
+      "encounters": [{ "name": "Shop" }],
+      "uses": { "StoreRewardRandomStack": 1, "PoseidonUpgrade": 1, "ShipsExitDoor": 1 },
+      "traitScreens": [
+        {
+          "giver": "PoseidonUpgrade",
+          "options": [
+            { "name": "PoseidonSplashSprintBoon", "rarity": "Duo", "chosen": true },
+            { "name": "RoomRewardBonusBoon", "rarity": "Common", "chosen": false },
+            { "name": "DoubleRewardBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "PoseidonSplashSprintBoon", "rarity": "Duo", "worldTime": 719.26370226475 }
+        ],
+        "removed": [],
+        "upgraded": [
+          {
+            "name": "ApolloManaBoon",
+            "from": { "rarity": "Rare", "level": 4 },
+            "to": { "rarity": "Rare", "level": 5 },
+            "worldTime": 720.98036902095
+          }
+        ]
+      },
+      "store": {
+        "kind": "worldShop",
+        "stock": [
+          {
+            "slot": 1,
+            "name": "RandomLoot",
+            "type": "Boon",
+            "lootName": "PoseidonUpgrade",
+            "baseCost": 150
+          },
+          { "slot": 2, "name": "RoomRewardHealDrop", "type": "Consumable" },
+          { "slot": 3, "name": "StoreRewardRandomStack", "type": "Consumable", "baseCost": 50 }
+        ],
+        "purchases": [{ "slot": 1 }, { "slot": 3 }],
+        "spawned": true
+      },
+      "moneySpent": 360,
+      "bannedTraits": ["DoubleRewardBoon", "RoomRewardBonusBoon"],
+      "entry": {
+        "traits": {
+          "GoldifyKeepsake": { "rarity": "Epic", "boonConversionUses": 2 },
+          "StorePendingDeliveryItem": { "remainingUses": 3 },
+          "ApolloSprintBoon": { "rarity": "Rare", "level": 4 }
+        },
+        "keepsake": "GoldifyKeepsake",
+        "elements": { "Air": 6, "Fire": 1, "Water": 3, "Earth": 1 },
+        "maxHealth": 120,
+        "rewardStores": {
+          "RunProgress": {
+            "MaxHealthDrop": 1,
+            "WeaponUpgrade": 1,
+            "Devotion": 1,
+            "TalentDrop": 1,
+            "Boon": 1
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PerfectDamageBonusBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "O_Boss02",
+      "reward": { "type": "MixerOBossDrop", "store": "MetaProgress" },
+      "doors": [{ "door": 737427, "room": "O_PostBoss01" }],
+      "exit": "O_PostBoss01",
+      "encounters": [{ "name": "BossEris02" }],
+      "uses": { "ShipsPostBossDoor": 1, "MixerOBossDrop": 1 },
+      "kills": {
+        "ShipsJerkyhoard01": 2,
+        "GunBombUnit": 26,
+        "FireBarrelShips": 5,
+        "Breakable_O": 16,
+        "HarpyCutter_Elite": 2,
+        "AutomatonBeamer_Elite": 2,
+        "Eris": 1
+      },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [{ "name": "FireEssence", "worldTime": 809.84923086324 }],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "hermesShrine",
+        "stock": [
+          { "slot": 1, "name": "LastStandDrop", "type": "Consumable" },
+          { "slot": 2, "name": "BlindBoxLoot", "type": "Consumable" },
+          { "slot": 3, "name": "MaxHealthDrop", "type": "Consumable" }
+        ],
+        "purchases": [],
+        "purchaseCount": 0,
+        "spawned": false
+      },
+      "npcInteractions": { "Eris": 1 },
+      "textLines": ["ErisBossMiscStart04"],
+      "toolElements": ["ToolPickaxe2"],
+      "entry": {
+        "traits": {
+          "PoseidonSplashSprintBoon": { "rarity": "Duo" },
+          "ApolloManaBoon": { "rarity": "Rare", "level": 5 }
+        },
+        "keepsake": "GoldifyKeepsake",
+        "elements": { "Air": 6, "Fire": 1, "Water": 3, "Earth": 1, "Aether": 1 },
+        "maxHealth": 120,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PerfectDamageBonusBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "O_PostBoss01",
+      "reward": { "store": "MetaProgress" },
+      "doors": [{ "door": 723018, "room": "P_Intro" }],
+      "exit": "P_Intro",
+      "encounters": [{ "name": "Empty" }],
+      "uses": {
+        "N_OpeningDoor": 1,
+        "HealthFountainO": 1,
+        "DemeterUpgrade": 1,
+        "BlindBoxLoot": 1,
+        "GiftRack": 6,
+        "SurfaceShop": 2
+      },
+      "traitScreens": [
+        {
+          "giver": "DemeterUpgrade",
+          "options": [
+            { "name": "CastAttachBoon", "rarity": "Common", "chosen": false },
+            { "name": "PlantHealthBoon", "rarity": "Rare", "chosen": false },
+            { "name": "CastNovaBoon", "rarity": "Common", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "CastNovaBoon", "rarity": "Common", "level": 4, "worldTime": 829.54923189068 },
+          { "name": "StorePendingDeliveryItem", "worldTime": 831.83256534309, "remainingUses": 6 },
+          { "name": "TempHammerKeepsake", "rarity": "Epic", "worldTime": 882.38256797948 },
+          { "name": "StaffExAoETrait", "worldTime": 882.38256797948, "remainingUses": 20 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "hermesShrine",
+        "stock": [
+          { "slot": 1, "name": "ArmorBoost", "type": "Consumable" },
+          { "slot": 2, "name": "MaxManaDrop", "type": "Consumable" },
+          { "slot": 3, "name": "BlindBoxLoot", "type": "Consumable" }
+        ],
+        "purchases": [
+          { "slot": 1, "delivery": "delayed", "delay": 6 },
+          { "slot": 3, "delivery": "rushed" }
+        ],
+        "purchaseCount": 3,
+        "spawned": true
+      },
+      "keepsakeSwap": { "from": "GoldifyKeepsake", "to": "TempHammerKeepsake" },
+      "moneySpent": 396,
+      "bannedTraits": ["CastAttachBoon", "PlantHealthBoon"],
+      "entry": {
+        "traits": { "StorePendingDeliveryItem": { "remainingUses": 2 }, "FireEssence": {} },
+        "keepsake": "GoldifyKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 3, "Earth": 1, "Aether": 1 },
+        "maxHealth": 120,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PerfectDamageBonusBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_Intro",
+      "reward": { "store": "RunProgress" },
+      "doors": [
+        { "door": 561088, "room": "P_Combat05", "reward": { "type": "WeaponUpgrade" } },
+        {
+          "door": 744481,
+          "room": "P_Combat03",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        }
+      ],
+      "exit": "P_Combat05",
+      "encounters": [
+        {
+          "name": "PIntroCombat_SapperGate",
+          "waves": [{ "spawns": [{ "enemy": "SatyrSapper", "count": 3 }] }]
+        }
+      ],
+      "uses": { "OlympusOutdoorExitDoor": 1, "RespawnEgg": 1 },
+      "kills": { "Breakable_P": 13, "SatyrSapper": 3 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 885.59923481391 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 885.59923481391 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "entry": {
+        "traits": {
+          "CastNovaBoon": { "rarity": "Common", "level": 4 },
+          "TempHammerKeepsake": { "rarity": "Epic" },
+          "StaffExAoETrait": { "remainingUses": 20 }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 1, "Aether": 1 },
+        "maxHealth": 120,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_Combat05",
+      "reward": { "type": "WeaponUpgrade", "store": "RunProgress" },
+      "doors": [
+        {
+          "door": 560834,
+          "room": "P_Combat15",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        },
+        { "door": 723012, "room": "P_Combat12", "reward": { "type": "MaxHealthDrop" } }
+      ],
+      "exit": "P_Combat15",
+      "encounters": [
+        {
+          "name": "P_Combat05_PreCombat01",
+          "difficulty": 552,
+          "waves": [{ "difficulty": 552, "spawns": [{ "enemy": "SatyrCrossbow2", "count": 3 }] }]
+        },
+        {
+          "name": "GeneratedP",
+          "difficulty": 960,
+          "waves": [
+            {
+              "difficulty": 480,
+              "spawns": [{ "enemy": "HarpyDropper", "count": 6, "generated": true }]
+            },
+            {
+              "difficulty": 480,
+              "spawns": [
+                { "enemy": "HarpyDropper", "count": 1, "generated": true },
+                { "enemy": "AutomatonEnforcer", "count": 3, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["AutomatonEnforcer_Elite", "HarpyDropper"]
+        }
+      ],
+      "uses": {
+        "WeaponUpgrade": 1,
+        "RespawnEgg": 2,
+        "OlympusOutdoorExitDoor": 1,
+        "HermesUpgrade": 1
+      },
+      "kills": {
+        "HarpyDropper": 6,
+        "Breakable_P": 18,
+        "Stalker": 1,
+        "AutomatonEnforcer": 3,
+        "Eagle": 1,
+        "SatyrCrossbow2": 3
+      },
+      "traitScreens": [
+        {
+          "giver": "WeaponUpgrade",
+          "options": [
+            { "name": "StaffPowershotTrait", "rarity": "Common", "chosen": false },
+            { "name": "StaffJumpSpecialTrait", "rarity": "Common", "chosen": true },
+            { "name": "StaffLongAttackTrait", "rarity": "Common", "chosen": false }
+          ]
+        },
+        {
+          "giver": "HermesUpgrade",
+          "options": [
+            { "name": "SlowProjectileBoon", "rarity": "Rare", "chosen": true },
+            { "name": "MoneyMultiplierBoon", "rarity": "Common", "chosen": false },
+            { "name": "SorcerySpeedBoon", "rarity": "Epic", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "StaffJumpSpecialTrait", "rarity": "Common", "worldTime": 957.80234974468 },
+          { "name": "SlowProjectileBoon", "rarity": "Rare", "worldTime": 963.5190167095 }
+        ],
+        "removed": ["StorePendingDeliveryItem"],
+        "upgraded": [
+          {
+            "name": "ApolloSprintBoon",
+            "from": { "rarity": "Rare", "level": 4 },
+            "to": { "rarity": "Epic", "level": 4 },
+            "worldTime": 951.73901608525
+          }
+        ]
+      },
+      "bannedTraits": ["MoneyMultiplierBoon", "SorcerySpeedBoon"],
+      "olympusEagleSpawn": true,
+      "entry": {
+        "traits": {
+          "StorePendingDeliveryItem": { "remainingUses": 1 },
+          "StaffExAoETrait": { "remainingUses": 19 }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 1, "Aether": 1 },
+        "maxHealth": 125,
+        "rewardStores": { "RunProgress": { "MaxHealthDrop": 1, "Devotion": 1, "TalentDrop": 1 } },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_Combat15",
+      "reward": { "type": "Boon", "lootName": "ApolloUpgrade", "store": "RunProgress" },
+      "doors": [
+        { "door": 738613, "room": "P_Combat09", "reward": { "type": "MaxHealthDrop" } },
+        { "door": 770558, "room": "P_Combat12", "reward": { "type": "RoomMoneyDrop" } }
+      ],
+      "exit": "P_Combat09",
+      "encounters": [
+        {
+          "name": "GeneratedP_PreCombat",
+          "difficulty": 737.6,
+          "waves": [
+            {
+              "difficulty": 737.6,
+              "spawns": [
+                { "enemy": "HarpyDropper_Elite", "count": 2, "generated": true },
+                { "enemy": "AutomatonEnforcer", "count": 3, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["AutomatonEnforcer_Elite", "HarpyDropper"],
+          "fangs": { "HarpyDropper_Elite": ["HeavyArmor", "Miasma"] }
+        },
+        {
+          "name": "GeneratedP",
+          "difficulty": 1096,
+          "waves": [
+            {
+              "difficulty": 548,
+              "spawns": [{ "enemy": "AutomatonEnforcer", "count": 4, "generated": true }]
+            },
+            {
+              "difficulty": 548,
+              "spawns": [
+                { "enemy": "AutomatonEnforcer", "count": 3, "generated": true },
+                { "enemy": "Dragon", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["AutomatonEnforcer", "Dragon_Elite"]
+        }
+      ],
+      "uses": { "RespawnEgg": 6, "RoomRewardConsolationPrize": 1, "OlympusIndoorExitDoor": 1 },
+      "kills": {
+        "OlympusRubble01": 10,
+        "Breakable_P": 20,
+        "HarpyDropper_Elite": 2,
+        "OlympusIcicle01": 4,
+        "Dragon": 1,
+        "AutomatonEnforcer": 10
+      },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "forfeitSkips": 1,
+      "entry": {
+        "traits": {
+          "StorePendingDeliveryItem": { "remainingUses": 4 },
+          "StaffExAoETrait": { "remainingUses": 18 },
+          "ApolloSprintBoon": { "rarity": "Epic", "level": 4 },
+          "StaffJumpSpecialTrait": { "rarity": "Common" },
+          "SlowProjectileBoon": { "rarity": "Rare" }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 7, "Fire": 2, "Water": 4, "Earth": 1, "Aether": 1 },
+        "maxHealth": 125,
+        "rewardStores": {
+          "RunProgress": {
+            "Devotion": 2,
+            "TalentDrop": 2,
+            "MaxHealthDrop": 2,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 2,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 2,
+            "HermesUpgrade": 1,
+            "SpellDrop": 1,
+            "Boon": 3
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_Combat09",
+      "reward": { "type": "MaxHealthDrop", "store": "RunProgress" },
+      "doors": [
+        {
+          "door": 560830,
+          "room": "P_MiniBoss02",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        },
+        {
+          "door": 738462,
+          "room": "P_MiniBoss01",
+          "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+        }
+      ],
+      "exit": "P_MiniBoss02",
+      "encounters": [
+        {
+          "name": "P_Combat09_PreCombat02",
+          "difficulty": 716.8000000000001,
+          "waves": [
+            {
+              "difficulty": 716.8000000000001,
+              "spawns": [{ "enemy": "SatyrSapper_Elite", "count": 2 }]
+            }
+          ],
+          "fangs": { "SatyrSapper_Elite": ["Fog", "SpreadHitShields"] }
+        },
+        {
+          "name": "GeneratedP",
+          "difficulty": 1232,
+          "waves": [
+            {
+              "difficulty": 1232,
+              "spawns": [
+                { "enemy": "SatyrSapper", "count": 6, "generated": true },
+                { "enemy": "AutomatonEnforcer", "count": 4, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["AutomatonEnforcer_Elite", "SatyrSapper_Elite"]
+        }
+      ],
+      "uses": { "OlympusIndoorExitDoor": 1, "RespawnEgg": 4 },
+      "kills": {
+        "OlympusRubble01": 10,
+        "Breakable_P": 11,
+        "SatyrSapper": 6,
+        "SatyrSapper_Elite": 2,
+        "AutomatonEnforcer": 4
+      },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "conversions": { "timePiece": 1 },
+      "entry": {
+        "traits": {
+          "StorePendingDeliveryItem": { "remainingUses": 3 },
+          "StaffExAoETrait": { "remainingUses": 17 }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 7, "Fire": 2, "Water": 4, "Earth": 1, "Aether": 1 },
+        "maxHealth": 125,
+        "rewardStores": {
+          "RunProgress": {
+            "Devotion": 2,
+            "TalentDrop": 2,
+            "MaxHealthDrop": 1,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 1,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 2,
+            "HermesUpgrade": 1,
+            "SpellDrop": 1,
+            "Boon": 3
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_MiniBoss02",
+      "reward": { "type": "Boon", "lootName": "DemeterUpgrade", "store": "RunProgress" },
+      "doors": [{ "door": 744647, "room": "P_Combat06", "reward": { "type": "SpellDrop" } }],
+      "exit": "P_Combat06",
+      "encounters": [
+        {
+          "name": "MiniBossDragon",
+          "difficulty": 1368,
+          "waves": [
+            {
+              "difficulty": 1368,
+              "spawns": [{ "enemy": "Dragon_Shadow", "count": 1, "miniBossShrine": true }]
+            }
+          ]
+        }
+      ],
+      "uses": { "DemeterUpgrade": 1, "OlympusOutdoorExitDoor": 1 },
+      "kills": { "Breakable_P": 17, "Dragon_Shadow": 1, "Dragon_MiniBoss": 1 },
+      "traitScreens": [
+        {
+          "giver": "DemeterUpgrade",
+          "options": [
+            { "name": "DemeterSpecialBoon", "rarity": "Rare", "chosen": false },
+            { "name": "ReserveManaHitShieldBoon", "rarity": "Rare", "chosen": true },
+            { "name": "ElementalDamageCapBoon", "rarity": "Rare", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "ReserveManaHitShieldBoon", "rarity": "Rare", "worldTime": 1053.0625691133 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "hermesShrine",
+        "stock": [
+          { "slot": 1, "name": "LastStandDrop", "type": "Consumable" },
+          { "slot": 2, "name": "MaxHealthDrop", "type": "Consumable" },
+          { "slot": 3, "name": "MaxManaDrop", "type": "Consumable" }
+        ],
+        "purchases": [],
+        "purchaseCount": 0,
+        "spawned": false
+      },
+      "bannedTraits": ["DemeterSpecialBoon", "ElementalDamageCapBoon"],
+      "entry": {
+        "traits": {
+          "GoldifyKeepsake": { "rarity": "Epic", "boonConversionUses": 1 },
+          "StorePendingDeliveryItem": { "remainingUses": 2 },
+          "StaffExAoETrait": { "remainingUses": 16 }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 7, "Fire": 2, "Water": 4, "Earth": 1, "Aether": 1 },
+        "maxHealth": 125,
+        "rewardStores": {
+          "RunProgress": {
+            "Devotion": 2,
+            "TalentDrop": 2,
+            "MaxHealthDrop": 1,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 1,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 2,
+            "HermesUpgrade": 1,
+            "SpellDrop": 1,
+            "Boon": 1
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_Combat06",
+      "reward": { "type": "SpellDrop", "store": "RunProgress" },
+      "doors": [
+        { "door": 723130, "room": "P_Combat01", "reward": { "type": "RoomMoneyDrop" } },
+        {
+          "door": 723131,
+          "room": "P_Combat10",
+          "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+        }
+      ],
+      "exit": "P_Combat10",
+      "encounters": [
+        {
+          "name": "P_Combat06_PreCombat04",
+          "difficulty": 664,
+          "waves": [
+            {
+              "difficulty": 664,
+              "spawns": [
+                { "enemy": "AutomatonEnforcer_Elite", "count": 2 },
+                { "enemy": "SatyrLancer2", "count": 3 }
+              ]
+            }
+          ],
+          "fangs": { "AutomatonEnforcer_Elite": ["ManaDrain", "Blink"] }
+        },
+        {
+          "name": "GeneratedP",
+          "difficulty": 1504,
+          "waves": [
+            {
+              "difficulty": 752,
+              "spawns": [{ "enemy": "ZombieOlympus", "count": 22, "generated": true }]
+            },
+            {
+              "difficulty": 752,
+              "spawns": [
+                { "enemy": "ZombieOlympus", "count": 13, "generated": true },
+                { "enemy": "HarpyDropper", "count": 4, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["HarpyDropper_Elite", "ZombieOlympus"]
+        }
+      ],
+      "uses": {
+        "OlympusIndoorExitDoor": 1,
+        "RespawnEgg": 19,
+        "StatueTrap_Demeter": 2,
+        "ArmorBoost": 1
+      },
+      "kills": {
+        "HarpyDropper": 4,
+        "Simple": 9,
+        "Breakable_P": 23,
+        "AutomatonEnforcer_Elite": 2,
+        "ZombieOlympus": 29,
+        "OlympusIcicle01": 5,
+        "SatyrLancer2": 3
+      },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 1056.1959026101 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 1056.1959026101 },
+          { "name": "MinorArmorBoon", "worldTime": 1101.8423098137 }
+        ],
+        "removed": ["GoldifyKeepsake", "StorePendingDeliveryItem"],
+        "upgraded": [
+          {
+            "name": "ApolloManaBoon",
+            "from": { "rarity": "Rare", "level": 5 },
+            "to": { "rarity": "Epic", "level": 5 },
+            "worldTime": 1099.9123097032
+          }
+        ]
+      },
+      "conversions": { "timePiece": 1 },
+      "entry": {
+        "traits": {
+          "StorePendingDeliveryItem": { "remainingUses": 1 },
+          "StaffExAoETrait": { "remainingUses": 15 },
+          "ReserveManaHitShieldBoon": { "rarity": "Rare" }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 7, "Fire": 2, "Water": 4, "Earth": 2, "Aether": 1 },
+        "maxHealth": 125,
+        "rewardStores": {
+          "RunProgress": {
+            "Devotion": 2,
+            "TalentDrop": 2,
+            "MaxHealthDrop": 1,
+            "MaxManaDrop": 2,
+            "RoomMoneyDrop": 1,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 2,
+            "HermesUpgrade": 1,
+            "Boon": 1
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_Combat10",
+      "reward": { "type": "Boon", "lootName": "DemeterUpgrade", "store": "RunProgress" },
+      "doors": [
+        { "door": 560830, "room": "P_Combat16", "reward": { "type": "MaxManaDrop" } },
+        { "door": 722956, "room": "P_Combat11", "reward": { "type": "StackUpgrade" } }
+      ],
+      "exit": "P_Combat11",
+      "encounters": [
+        {
+          "name": "P_Combat10_PreCombat01",
+          "difficulty": 793.6,
+          "waves": [
+            {
+              "difficulty": 793.6,
+              "spawns": [
+                { "enemy": "HarpyDropper", "count": 2 },
+                { "enemy": "SatyrSapper", "count": 1 }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "GeneratedP",
+          "difficulty": 1640,
+          "waves": [
+            {
+              "difficulty": 820,
+              "spawns": [{ "enemy": "SatyrSapper", "count": 8, "generated": true }]
+            },
+            {
+              "difficulty": 820,
+              "spawns": [
+                { "enemy": "SatyrSapper", "count": 4, "generated": true },
+                { "enemy": "HarpyDropper_Elite", "count": 2, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["HarpyDropper", "SatyrSapper"],
+          "fangs": { "HarpyDropper_Elite": ["Massive", "Miasma"] }
+        }
+      ],
+      "uses": {
+        "DemeterUpgrade": 1,
+        "RespawnEgg": 9,
+        "OlympusIndoorExitDoor": 1,
+        "StatueTrap_Poseidon": 1
+      },
+      "kills": { "HarpyDropper": 2, "Stalker_Elite": 2, "Breakable_P": 24, "SatyrSapper": 13 },
+      "traitScreens": [
+        {
+          "giver": "DemeterUpgrade",
+          "options": [
+            { "name": "DemeterCastBoon", "rarity": "Rare", "chosen": false },
+            { "name": "DemeterManaBoon", "rarity": "Heroic", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "DemeterManaBoon",
+            "rarity": "Heroic",
+            "level": 5,
+            "worldTime": 1160.5438287989
+          }
+        ],
+        "removed": ["ApolloManaBoon"],
+        "upgraded": []
+      },
+      "bannedTraits": ["DemeterCastBoon"],
+      "entry": {
+        "traits": {
+          "StaffExAoETrait": { "remainingUses": 14 },
+          "ApolloManaBoon": { "rarity": "Epic", "level": 5 },
+          "MinorArmorBoon": {}
+        },
+        "lostTraits": ["GoldifyKeepsake", "StorePendingDeliveryItem"],
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 7, "Fire": 2, "Water": 4, "Earth": 2, "Aether": 1 },
+        "maxHealth": 130,
+        "rewardStores": {
+          "RunProgress": {
+            "Devotion": 2,
+            "TalentDrop": 2,
+            "MaxHealthDrop": 1,
+            "MaxManaDrop": 2,
+            "StackUpgrade": 2,
+            "WeaponUpgrade": 2,
+            "HermesUpgrade": 1
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_Combat11",
+      "reward": { "type": "StackUpgrade", "store": "RunProgress" },
+      "doors": [
+        { "door": 560834, "room": "P_Combat13", "reward": { "type": "GiftDrop" } },
+        {
+          "door": 722942,
+          "room": "P_Combat18",
+          "reward": { "type": "MetaCardPointsCommonBigDrop" }
+        }
+      ],
+      "exit": "P_Combat18",
+      "encounters": [
+        {
+          "name": "P_Combat11_PreCombat02",
+          "difficulty": 584,
+          "waves": [{ "difficulty": 584, "spawns": [{ "enemy": "SatyrSapper", "count": 1 }] }]
+        },
+        {
+          "name": "GeneratedP",
+          "difficulty": 1776,
+          "waves": [
+            {
+              "difficulty": 888,
+              "spawns": [{ "enemy": "SatyrCrossbow2", "count": 4, "generated": true }]
+            },
+            {
+              "difficulty": 888,
+              "spawns": [
+                { "enemy": "SatyrCrossbow2", "count": 3, "generated": true },
+                { "enemy": "ZombieOlympus", "count": 5, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["SatyrCrossbow2", "ZombieOlympus_Elite"]
+        }
+      ],
+      "uses": { "StackUpgrade": 1, "RespawnEgg": 5, "OlympusIndoorExitDoor": 1 },
+      "kills": {
+        "OlympusRubble01": 7,
+        "OlympusIcicle01": 5,
+        "SatyrSapper": 1,
+        "DragonBurrower": 1,
+        "ZombieOlympus": 5,
+        "Breakable_P": 33,
+        "SatyrCrossbow2": 6
+      },
+      "traitScreens": [
+        {
+          "giver": "StackUpgrade",
+          "options": [
+            { "name": "ApolloSprintBoon", "rarity": "Epic", "chosen": true },
+            { "name": "PoseidonStatusBoon", "rarity": "Epic", "chosen": false },
+            { "name": "DoubleBoltBoon", "rarity": "Rare", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [],
+        "removed": [],
+        "upgraded": [
+          {
+            "name": "ApolloSprintBoon",
+            "from": { "rarity": "Epic", "level": 4 },
+            "to": { "rarity": "Epic", "level": 5 },
+            "worldTime": 1205.6018073645
+          }
+        ]
+      },
+      "entry": {
+        "traits": {
+          "StaffExAoETrait": { "remainingUses": 13 },
+          "DemeterManaBoon": { "rarity": "Heroic", "level": 5 }
+        },
+        "lostTraits": ["ApolloManaBoon"],
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 1 },
+        "maxHealth": 130,
+        "rewardStores": {
+          "RunProgress": {
+            "Devotion": 2,
+            "TalentDrop": 2,
+            "MaxHealthDrop": 1,
+            "MaxManaDrop": 1,
+            "StackUpgrade": 1,
+            "WeaponUpgrade": 2,
+            "HermesUpgrade": 1
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_Combat18",
+      "reward": { "type": "MetaCardPointsCommonBigDrop", "store": "MetaProgress" },
+      "doors": [
+        { "door": 777109, "room": "P_PreBoss01", "reward": { "type": "MaxManaDrop" } },
+        { "door": 780124, "room": "P_PreBoss01", "reward": { "type": "Shop" } }
+      ],
+      "exit": "P_PreBoss01",
+      "encounters": [
+        {
+          "name": "HeraclesCombatP",
+          "difficulty": 1680,
+          "waves": [
+            {
+              "difficulty": 504,
+              "spawns": [{ "enemy": "ZombieOlympus", "count": 15, "generated": true }]
+            },
+            {
+              "difficulty": 252,
+              "spawns": [
+                { "enemy": "ZombieOlympus", "count": 5, "generated": true },
+                { "enemy": "AutomatonEnforcer", "count": 1, "generated": true }
+              ]
+            },
+            {
+              "difficulty": 924.0000000000001,
+              "spawns": [
+                { "enemy": "ZombieOlympus", "count": 10, "generated": true },
+                { "enemy": "SentryBot", "count": 6, "generated": true },
+                { "enemy": "HarpyDropper", "count": 3, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": [
+            "AutomatonEnforcer_Elite",
+            "HarpyDropper_Elite",
+            "SentryBot_Elite",
+            "ZombieOlympus"
+          ]
+        }
+      ],
+      "uses": {
+        "StackUpgrade": 1,
+        "RespawnEgg": 9,
+        "RoomMoneyDrop": 1,
+        "OlympusIndoorExitDoor": 1
+      },
+      "kills": {
+        "OlympusRubble01": 18,
+        "Simple": 7,
+        "ZombieOlympus": 26,
+        "Breakable_P": 15,
+        "SatyrSapper_Elite": 1,
+        "HarpyDropper": 3,
+        "SentryBot": 8,
+        "AutomatonEnforcer": 1
+      },
+      "traitScreens": [
+        {
+          "giver": "StackUpgrade",
+          "options": [
+            { "name": "PoseidonWeaponBoon", "rarity": "Heroic", "chosen": true },
+            { "name": "ApolloSprintBoon", "rarity": "Epic", "chosen": false },
+            { "name": "DoubleBoltBoon", "rarity": "Rare", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [],
+        "removed": [],
+        "upgraded": [
+          {
+            "name": "PoseidonWeaponBoon",
+            "from": { "rarity": "Heroic", "level": 4 },
+            "to": { "rarity": "Heroic", "level": 5 },
+            "worldTime": 1276.6435809715
+          }
+        ]
+      },
+      "conversions": { "artificer": 1 },
+      "npcInteractions": { "NPC_Heracles_01": 1 },
+      "textLines": ["HeraclesMiscStart03"],
+      "objectivesCompleted": { "PlayerMoney": 1 },
+      "entry": {
+        "traits": {
+          "StaffExAoETrait": { "remainingUses": 12 },
+          "ApolloSprintBoon": { "rarity": "Epic", "level": 5 }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 1 },
+        "maxHealth": 130,
+        "rewardStores": {
+          "MetaProgress": {
+            "MetaCurrencyDrop": 4,
+            "MetaCurrencyBigDrop": 1,
+            "MetaCardPointsCommonDrop": 8,
+            "MetaCardPointsCommonBigDrop": 2
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 1,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_PreBoss01",
+      "reward": { "type": "Shop", "store": "RunProgress" },
+      "doors": [{ "door": 744826, "room": "P_Boss01", "reward": { "type": "MixerPBossDrop" } }],
+      "exit": "P_Boss01",
+      "encounters": [{ "name": "Shop" }],
+      "uses": { "StoreRewardRandomStack": 1, "OlympusIndoorExitDoor": 1, "ZeusUpgrade": 1 },
+      "kills": { "Breakable_P": 14 },
+      "traitScreens": [
+        {
+          "giver": "ZeusUpgrade",
+          "options": [
+            { "name": "ElementalDamageFloorBoon", "rarity": "Common", "chosen": true },
+            { "name": "FocusLightningBoon", "rarity": "Common", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "ElementalDamageFloorBoon", "rarity": "Common", "worldTime": 1290.2935816834 }
+        ],
+        "removed": [],
+        "upgraded": [
+          {
+            "name": "ZeusSpecialBoon",
+            "from": { "rarity": "Common", "level": 4 },
+            "to": { "rarity": "Common", "level": 5 },
+            "worldTime": 1292.6102484709
+          }
+        ]
+      },
+      "store": {
+        "kind": "worldShop",
+        "stock": [
+          {
+            "slot": 1,
+            "name": "RandomLoot",
+            "type": "Boon",
+            "lootName": "ZeusUpgrade",
+            "baseCost": 150
+          },
+          { "slot": 2, "name": "MetaCardPointsCommonDrop", "type": "Consumable" },
+          { "slot": 3, "name": "StoreRewardRandomStack", "type": "Consumable", "baseCost": 50 }
+        ],
+        "purchases": [{ "slot": 1 }, { "slot": 3 }],
+        "spawned": true
+      },
+      "moneySpent": 360,
+      "bannedTraits": ["FocusLightningBoon"],
+      "entry": {
+        "traits": {
+          "StaffExAoETrait": { "remainingUses": 11 },
+          "PoseidonWeaponBoon": { "rarity": "Heroic", "level": 5 }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 1 },
+        "maxHealth": 130,
+        "rewardStores": {
+          "RunProgress": {
+            "Devotion": 2,
+            "TalentDrop": 2,
+            "MaxHealthDrop": 1,
+            "WeaponUpgrade": 2,
+            "HermesUpgrade": 1
+          }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_Boss01",
+      "reward": { "type": "MixerPBossDrop", "store": "RunProgress" },
+      "doors": [{ "door": 744827, "room": "P_PostBoss01" }],
+      "exit": "P_PostBoss01",
+      "encounters": [{ "name": "BossPrometheus02" }],
+      "uses": { "OlympusIndoorExitDoor": 1, "MixerPBossDrop": 1 },
+      "kills": {
+        "Eagle": 1,
+        "SatyrSapper_Prometheus": 3,
+        "Breakable_P": 13,
+        "Heracles": 1,
+        "Prometheus": 1
+      },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 1295.8102486378 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 1295.8102486378 }
+        ],
+        "removed": ["MinorArmorBoon"],
+        "upgraded": [
+          {
+            "name": "TimedKillBuffBoon",
+            "from": { "rarity": "Epic" },
+            "to": { "rarity": "Heroic", "level": 1 },
+            "worldTime": 1440.2421808717
+          }
+        ]
+      },
+      "npcInteractions": { "Prometheus": 2 },
+      "textLines": ["HeraclesFightMiscStart02", "PrometheusBossMiscDefeat02"],
+      "entry": {
+        "traits": {
+          "ElementalDamageFloorBoon": { "rarity": "Common" },
+          "ZeusSpecialBoon": { "rarity": "Common", "level": 5 }
+        },
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 1 },
+        "maxHealth": 130,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "FocusLightningBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "P_PostBoss01",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 765210, "room": "Q_Intro" }],
+      "exit": "Q_Intro",
+      "encounters": [{ "name": "Empty" }],
+      "uses": {
+        "HealthFountainP": 1,
+        "OlympusOutdoorExitDoor": 1,
+        "DemeterUpgrade": 1,
+        "BlindBoxLoot": 1,
+        "GiftRack": 1,
+        "SurfaceShop": 3
+      },
+      "traitScreens": [
+        {
+          "giver": "DemeterUpgrade",
+          "options": [{ "name": "StormSpawnBoon", "rarity": "Duo", "chosen": true }]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "LowHealthCritKeepsake", "rarity": "Epic", "worldTime": 1450.1221813969 },
+          { "name": "StormSpawnBoon", "rarity": "Duo", "worldTime": 1493.1221836395 }
+        ],
+        "removed": ["TempHammerKeepsake"],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "hermesShrine",
+        "stock": [
+          { "slot": 1, "name": "RoomRewardHealDrop", "type": "Consumable" },
+          { "slot": 2, "name": "BlindBoxLoot", "type": "Consumable" },
+          { "slot": 3, "name": "MaxHealthDrop", "type": "Consumable" }
+        ],
+        "purchases": [{ "slot": 2, "delivery": "rushed" }],
+        "purchaseCount": 2,
+        "spawned": true
+      },
+      "keepsakeSwap": { "from": "TempHammerKeepsake", "to": "LowHealthCritKeepsake" },
+      "moneySpent": 338,
+      "entry": {
+        "traits": {
+          "StaffExAoETrait": { "remainingUses": 10 },
+          "TimedKillBuffBoon": { "rarity": "Heroic", "level": 1 }
+        },
+        "lostTraits": ["MinorArmorBoon"],
+        "keepsake": "TempHammerKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 1 },
+        "maxHealth": 135,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "FocusLightningBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "Q_Intro",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 768665, "room": "Q_Combat11" }],
+      "exit": "Q_Combat11",
+      "encounters": [{ "name": "Empty" }],
+      "uses": { "FortressMainDoor": 1 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": {
+          "LowHealthCritKeepsake": { "rarity": "Epic" },
+          "StormSpawnBoon": { "rarity": "Duo" }
+        },
+        "lostTraits": ["TempHammerKeepsake"],
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 2 },
+        "maxHealth": 30,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "FocusLightningBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "Q_Combat11",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 774957, "room": "Q_Combat03" }],
+      "exit": "Q_Combat03",
+      "encounters": [
+        {
+          "name": "GeneratedQ_Large",
+          "difficulty": 880,
+          "waves": [
+            {
+              "difficulty": 880,
+              "spawns": [
+                { "enemy": "DragonBurrower", "count": 7, "generated": true },
+                { "enemy": "Mati", "count": 6, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["DragonBurrower_Elite", "Mati_Elite"]
+        }
+      ],
+      "uses": { "TyphonExitDoor": 1, "RespawnEgg": 4 },
+      "kills": { "DragonBurrower": 8, "Mati": 6, "Breakable_Q": 21 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 2 },
+        "maxHealth": 30,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "FocusLightningBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "Q_Combat03",
+      "reward": { "store": "RunProgress" },
+      "doors": [
+        { "door": 768119, "room": "Q_MiniBoss05", "reward": { "type": "StackUpgradeTriple" } },
+        {
+          "door": 789293,
+          "room": "Q_MiniBoss02",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        }
+      ],
+      "exit": "Q_MiniBoss02",
+      "encounters": [
+        {
+          "name": "GeneratedQ_Islands",
+          "difficulty": 320,
+          "waves": [
+            {
+              "difficulty": 320,
+              "spawns": [
+                { "enemy": "SimpleSquad_Elite", "count": 2, "generated": true },
+                { "enemy": "Mati_Elite", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Mati", "SimpleSquad"],
+          "fangs": { "Mati_Elite": ["Blink", "HeavyArmor"] }
+        }
+      ],
+      "uses": { "TyphonExitDoor": 1, "RespawnEgg": 3 },
+      "kills": { "Mati_Elite": 1, "Simple_Elite": 4, "Breakable_Q": 8 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": { "StaffExAoETrait": { "remainingUses": 9 } },
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 2 },
+        "maxHealth": 30,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "FocusLightningBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "Q_MiniBoss02",
+      "reward": { "type": "Boon", "lootName": "ApolloUpgrade", "store": "TyphonBossRewards" },
+      "doors": [{ "door": 768572, "room": "Q_Combat01" }],
+      "exit": "Q_Combat01",
+      "encounters": [
+        {
+          "name": "MiniBossBrute",
+          "difficulty": 360,
+          "waves": [
+            {
+              "difficulty": 360,
+              "spawns": [{ "enemy": "Brute_Shadow", "count": 1, "miniBossShrine": true }]
+            }
+          ]
+        }
+      ],
+      "uses": { "RoomRewardConsolationPrize": 1, "TyphonExitDoor": 1 },
+      "kills": { "Brute_Shadow": 1, "Brute_Miniboss": 1, "Breakable_Q": 9 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 1554.1921868777 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 1554.1921868777 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "forfeitSkips": 1,
+      "entry": {
+        "traits": { "StaffExAoETrait": { "remainingUses": 8 } },
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 2 },
+        "maxHealth": 30,
+        "rewardStores": {
+          "TyphonBossRewards": { "Boon": 1, "TalentBigDrop": 1, "WeaponUpgrade": 2 }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "FocusLightningBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "Q_Combat01",
+      "reward": { "store": "RunProgress" },
+      "doors": [{ "door": 768119, "room": "Q_Combat13" }],
+      "exit": "Q_Combat13",
+      "encounters": [
+        {
+          "name": "GeneratedQ",
+          "difficulty": 400,
+          "waves": [
+            {
+              "difficulty": 400,
+              "spawns": [
+                { "enemy": "Mati_Elite", "count": 2, "generated": true },
+                { "enemy": "SimpleSquad_Elite", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Mati", "SimpleSquad"],
+          "fangs": { "SimpleSquad_Elite": ["ManaDrain", "Frenzy"] }
+        }
+      ],
+      "uses": { "TyphonExitDoor": 1, "RespawnEgg": 4 },
+      "kills": { "Mati_Elite": 2, "Simple_Elite": 2, "Breakable_Q": 8 },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [],
+        "removed": [],
+        "upgraded": [
+          {
+            "name": "DoubleBoltBoon",
+            "from": { "rarity": "Rare", "level": 4 },
+            "to": { "rarity": "Epic", "level": 4 },
+            "worldTime": 1600.7596179052
+          }
+        ]
+      },
+      "entry": {
+        "traits": { "StaffExAoETrait": { "remainingUses": 7 } },
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 2 },
+        "maxHealth": 30,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "FocusLightningBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "Q_Combat13",
+      "reward": { "store": "RunProgress" },
+      "doors": [
+        { "door": 768716, "room": "Q_MiniBoss03", "reward": { "type": "StackUpgradeTriple" } },
+        {
+          "door": 774745,
+          "room": "Q_MiniBoss04",
+          "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+        }
+      ],
+      "exit": "Q_MiniBoss04",
+      "encounters": [
+        {
+          "name": "GeneratedQ",
+          "difficulty": 440,
+          "waves": [
+            {
+              "difficulty": 440,
+              "spawns": [
+                { "enemy": "Brute_Elite", "count": 1, "generated": true },
+                { "enemy": "Stalker_Elite", "count": 1, "generated": true }
+              ]
+            }
+          ],
+          "blacklist": ["Brute", "Stalker"],
+          "fangs": { "Stalker_Elite": ["ManaDrain", "Massive"] }
+        }
+      ],
+      "uses": { "TyphonExitDoor": 1, "RespawnEgg": 2 },
+      "kills": { "Stalker_Elite": 1, "Brute_Elite": 1, "TyphonEgg": 3 },
+      "traitScreens": [],
+      "traits": { "acquired": [], "removed": [], "upgraded": [] },
+      "entry": {
+        "traits": {
+          "StaffExAoETrait": { "remainingUses": 6 },
+          "DoubleBoltBoon": { "rarity": "Epic", "level": 4 }
+        },
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 2 },
+        "maxHealth": 30,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "FocusLightningBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "Q_MiniBoss04",
+      "reward": { "type": "Boon", "lootName": "ApolloUpgrade", "store": "TyphonBossRewards" },
+      "doors": [{ "door": 792286, "room": "Q_PreBoss01", "reward": { "type": "Shop" } }],
+      "exit": "Q_PreBoss01",
+      "encounters": [{ "name": "BossTyphonEye01" }],
+      "uses": { "TyphonExitDoor": 2, "ApolloUpgrade": 1 },
+      "kills": {
+        "Eyeball": 1,
+        "Breakable_Q": 2,
+        "TyphonEye": 1,
+        "TyphonEggLarge": 22,
+        "MudmanEye_Elite": 2,
+        "Mudman_Shadow": 3
+      },
+      "traitScreens": [
+        {
+          "giver": "ApolloUpgrade",
+          "options": [
+            { "name": "ApolloRetaliateBoon", "rarity": "Epic", "chosen": false },
+            { "name": "DoubleStrikeChanceBoon", "rarity": "Epic", "chosen": true },
+            { "name": "ElementalRallyBoon", "rarity": "Epic", "chosen": false }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          {
+            "name": "DoubleStrikeChanceBoon",
+            "rarity": "Epic",
+            "level": 4,
+            "worldTime": 1651.5955729778
+          }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "bannedTraits": ["ApolloRetaliateBoon", "ElementalRallyBoon"],
+      "entry": {
+        "traits": { "StaffExAoETrait": { "remainingUses": 5 } },
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 6, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 2 },
+        "maxHealth": 30,
+        "rewardStores": {
+          "TyphonBossRewards": { "TalentBigDrop": 2, "WeaponUpgrade": 4, "Boon": 2 }
+        },
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "EncounterStartOffenseBuffBoon",
+          "FocusLightningBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "Q_PreBoss01",
+      "reward": { "type": "Shop", "store": "RunProgress" },
+      "doors": [{ "door": 769356, "room": "Q_Boss02", "reward": { "type": "MixerQBossDrop" } }],
+      "exit": "Q_Boss02",
+      "encounters": [{ "name": "TyphonShop" }],
+      "uses": { "ArmorBigBoost": 2, "FortressMainDoor": 1, "ApolloUpgrade": 1 },
+      "kills": { "Breakable_Q": 16 },
+      "traitScreens": [
+        {
+          "giver": "ApolloUpgrade",
+          "options": [
+            { "name": "ApolloCastBoon", "rarity": "Rare", "chosen": false },
+            { "name": "ApolloBlindBoon", "rarity": "Epic", "chosen": true }
+          ]
+        }
+      ],
+      "traits": {
+        "acquired": [
+          { "name": "MinorArmorBoon", "worldTime": 1662.2289068657 },
+          { "name": "ApolloBlindBoon", "rarity": "Epic", "level": 4, "worldTime": 1668.0289071682 },
+          { "name": "EarthEssence", "worldTime": 1669.9955739374 }
+        ],
+        "removed": [],
+        "upgraded": []
+      },
+      "store": {
+        "kind": "worldShop",
+        "stock": [
+          { "slot": 1, "name": "StackUpgradeBig", "type": "Consumable", "baseCost": 300 },
+          {
+            "slot": 2,
+            "name": "RandomLoot",
+            "type": "Boon",
+            "lootName": "DemeterUpgrade",
+            "baseCost": 450,
+            "boosted": true
+          },
+          { "slot": 3, "name": "ArmorBigBoost", "type": "Consumable" },
+          { "slot": 4, "name": "ArmorBigBoost", "type": "Consumable" },
+          {
+            "slot": 5,
+            "name": "RandomLoot",
+            "type": "Boon",
+            "lootName": "ApolloUpgrade",
+            "baseCost": 450,
+            "boosted": true
+          },
+          { "slot": 6, "name": "WeaponPointsRareDrop", "type": "Consumable", "baseCost": 1300 }
+        ],
+        "purchases": [{ "slot": 3 }, { "slot": 4 }, { "slot": 5 }],
+        "spawned": true
+      },
+      "moneySpent": 1098,
+      "bannedTraits": ["ApolloCastBoon"],
+      "toolElements": ["ToolShovel2"],
+      "entry": {
+        "traits": {
+          "StaffExAoETrait": { "remainingUses": 4 },
+          "DoubleStrikeChanceBoon": { "rarity": "Epic", "level": 4 }
+        },
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 7, "Fire": 2, "Water": 4, "Earth": 3, "Aether": 2 },
+        "maxHealth": 30,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloExCastBoon",
+          "ApolloRetaliateBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "ElementalRallyBoon",
+          "EncounterStartOffenseBuffBoon",
+          "FocusLightningBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    },
+    {
+      "name": "Q_Boss02",
+      "reward": { "type": "MixerQBossDrop", "store": "RunProgress" },
+      "doors": [{ "door": 768210, "room": "Q_PostBoss01" }],
+      "encounters": [{ "name": "BossTyphonHead02" }],
+      "uses": { "MixerQBossDrop": 1, "TyphonExitDoor": 1 },
+      "kills": {
+        "Chronos_TyphonFight": 1,
+        "TyphonHeadEggDragon": 1,
+        "Default": 1,
+        "TyphonHead": 1,
+        "BattleStandardChronos": 8,
+        "TyphonHeadEggCaptain": 1
+      },
+      "traitScreens": [],
+      "traits": {
+        "acquired": [
+          { "name": "RoomRewardMaxManaTrait", "worldTime": 1674.4455741695 },
+          { "name": "RoomRewardMaxHealthTrait", "worldTime": 1674.4455741695 }
+        ],
+        "removed": ["MinorArmorBoon"],
+        "upgraded": []
+      },
+      "npcInteractions": { "TyphonHead": 1 },
+      "textLines": ["TyphonAltFightRoundShort05"],
+      "objectivesCompleted": { "CapturePointProgress": 1 },
+      "entry": {
+        "traits": {
+          "MinorArmorBoon": {},
+          "ApolloBlindBoon": { "rarity": "Epic", "level": 4 },
+          "EarthEssence": {}
+        },
+        "keepsake": "LowHealthCritKeepsake",
+        "elements": { "Air": 7, "Fire": 3, "Water": 4, "Earth": 4, "Aether": 2 },
+        "maxHealth": 30,
+        "bannedTraits": [
+          "ApolloCastAreaBoon",
+          "ApolloCastBoon",
+          "ApolloExCastBoon",
+          "ApolloRetaliateBoon",
+          "ApolloSpecialBoon",
+          "BoltRetaliateBoon",
+          "CastAnywhereBoon",
+          "CastAttachBoon",
+          "DemeterCastBoon",
+          "DemeterSpecialBoon",
+          "DemeterSprintBoon",
+          "DodgeChanceBoon",
+          "DoubleRewardBoon",
+          "EchoExpirationBoon",
+          "ElementalDamageCapBoon",
+          "ElementalHealthBoon",
+          "ElementalRallyBoon",
+          "EncounterStartOffenseBuffBoon",
+          "FocusLightningBoon",
+          "HermesSpecialBoon",
+          "MoneyMultiplierBoon",
+          "PerfectDamageBonusBoon",
+          "PlantHealthBoon",
+          "PoseidonManaBoon",
+          "PoseidonSprintBoon",
+          "RoomRewardBonusBoon",
+          "SlowExAttackBoon",
+          "SorcerySpeedBoon",
+          "ZeusManaBoltBoon",
+          "ZeusSprintBoon",
+          "ZeusWeaponBoon"
+        ],
+        "metaConversionUses": 2,
+        "biomeBoonSkipCount": 1,
+        "fieldsMaxDoorsRolled": 0
+      }
+    }
+  ],
+  "history": {
+    "recentRuns": [
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat03",
+          "N_Combat05",
+          "N_Combat14",
+          "N_Combat19",
+          "N_Combat23",
+          "N_Hub",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Story01",
+          "N_Sub02",
+          "N_Sub04",
+          "N_Sub07",
+          "N_Sub13",
+          "N_Sub15",
+          "O_Boss02",
+          "O_Combat01",
+          "O_Combat02",
+          "O_Combat08",
+          "O_Combat09",
+          "O_Combat12",
+          "O_Intro",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Shop01",
+          "P_Boss01",
+          "P_Combat01",
+          "P_Combat07",
+          "P_Combat11",
+          "P_Combat14",
+          "P_Combat15",
+          "P_Combat18",
+          "P_Intro",
+          "P_MiniBoss01",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "P_Reprieve01",
+          "Q_Boss02",
+          "Q_Combat08",
+          "Q_Combat10",
+          "Q_Combat12",
+          "Q_Combat15",
+          "Q_Intro",
+          "Q_MiniBoss03",
+          "Q_MiniBoss05",
+          "Q_PreBoss01"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat04",
+          "N_Combat11",
+          "N_Combat16",
+          "N_Combat18",
+          "N_Hub",
+          "N_MiniBoss01",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Story01",
+          "N_Sub02",
+          "N_Sub06",
+          "N_Sub12",
+          "O_Boss02",
+          "O_Combat03",
+          "O_Combat09",
+          "O_Combat14",
+          "O_Intro",
+          "O_MiniBoss01",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Reprieve01",
+          "O_Shop01",
+          "P_Boss01",
+          "P_Combat02",
+          "P_Combat08",
+          "P_Combat11",
+          "P_Combat15",
+          "P_Combat17",
+          "P_Intro",
+          "P_MiniBoss02",
+          "P_PreBoss01",
+          "P_Reprieve01",
+          "P_Story01"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat09",
+          "N_Combat16",
+          "N_Combat19",
+          "N_Combat21",
+          "N_Combat23",
+          "N_Hub",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Story01",
+          "N_Sub04",
+          "N_Sub12",
+          "N_Sub13",
+          "O_Boss02",
+          "O_Combat02",
+          "O_Combat03",
+          "O_Combat10",
+          "O_Devotion01",
+          "O_Intro",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Reprieve01",
+          "O_Shop01",
+          "P_Boss01",
+          "P_Combat04",
+          "P_Combat09",
+          "P_Combat12",
+          "P_Combat15",
+          "P_Combat19",
+          "P_Intro",
+          "P_MiniBoss01",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "P_Shop01",
+          "P_Story01",
+          "Q_Combat10",
+          "Q_Combat15",
+          "Q_Intro",
+          "Q_MiniBoss02"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat03",
+          "N_Combat06",
+          "N_Combat10",
+          "N_Combat14",
+          "N_Combat20",
+          "N_Combat22",
+          "N_Hub",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Sub05",
+          "N_Sub06",
+          "O_Boss02",
+          "O_Combat04",
+          "O_Combat07",
+          "O_Combat10",
+          "O_Combat11",
+          "O_Intro",
+          "O_MiniBoss01",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Story01",
+          "P_Boss01",
+          "P_Combat05",
+          "P_Combat06",
+          "P_Combat10",
+          "P_Combat11",
+          "P_Combat13",
+          "P_Combat14",
+          "P_Intro",
+          "P_MiniBoss01",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "P_Story01",
+          "Q_Boss02",
+          "Q_Combat04",
+          "Q_Combat10",
+          "Q_Combat13",
+          "Q_Combat15",
+          "Q_Intro",
+          "Q_MiniBoss04",
+          "Q_MiniBoss05",
+          "Q_PreBoss01"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat02",
+          "N_Combat03",
+          "N_Combat12",
+          "N_Combat14",
+          "N_Combat15",
+          "N_Hub",
+          "N_MiniBoss01",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Sub09",
+          "N_Sub10",
+          "O_Boss02",
+          "O_Combat03",
+          "O_Combat06",
+          "O_Combat09",
+          "O_Combat11",
+          "O_Devotion01",
+          "O_Intro",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Story01",
+          "P_Boss01",
+          "P_Combat03",
+          "P_Combat12",
+          "P_Combat14",
+          "P_Combat15",
+          "P_Combat16",
+          "P_Combat18",
+          "P_Intro",
+          "P_MiniBoss01",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "P_Story01",
+          "Q_Boss02",
+          "Q_Combat06",
+          "Q_Combat11",
+          "Q_Combat14",
+          "Q_Combat15",
+          "Q_Intro",
+          "Q_MiniBoss04",
+          "Q_MiniBoss05",
+          "Q_PreBoss01"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "Chaos_06",
+          "N_Boss02",
+          "N_Combat04",
+          "N_Combat09",
+          "N_Combat13",
+          "N_Combat17",
+          "N_Combat21",
+          "N_Hub",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_Story01",
+          "N_Sub11",
+          "O_Boss02",
+          "O_Combat03",
+          "O_Combat04",
+          "O_Combat06",
+          "O_Combat09",
+          "O_Intro",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Reprieve01",
+          "O_Shop01",
+          "P_Boss01",
+          "P_Combat01",
+          "P_Combat03",
+          "P_Combat04",
+          "P_Combat12",
+          "P_Combat13",
+          "P_Combat17",
+          "P_Intro",
+          "P_MiniBoss01",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "P_Story01",
+          "Q_Boss02",
+          "Q_Combat03",
+          "Q_Combat04",
+          "Q_Combat11",
+          "Q_Combat13",
+          "Q_Intro",
+          "Q_MiniBoss02",
+          "Q_MiniBoss03",
+          "Q_PreBoss01"
+        ]
+      }
+    ],
+    "lastUnderworldRun": {
+      "roomsEntered": [
+        "Chaos_01",
+        "Chaos_03",
+        "F_Boss01",
+        "F_Combat01",
+        "F_Combat02",
+        "F_Combat07",
+        "F_Combat08",
+        "F_Combat11",
+        "F_Combat12",
+        "F_Combat18",
+        "F_Combat19",
+        "F_MiniBoss02",
+        "F_Opening03",
+        "F_PostBoss01",
+        "F_PreBoss01",
+        "G_Boss01",
+        "G_Combat04",
+        "G_Combat05",
+        "G_Combat16",
+        "G_Intro",
+        "G_MiniBoss03",
+        "G_PostBoss01",
+        "G_PreBoss01",
+        "G_Reprieve01",
+        "G_Shop01",
+        "H_Boss01",
+        "H_Bridge01",
+        "H_Combat07",
+        "H_Combat10",
+        "H_Intro",
+        "H_MiniBoss01",
+        "H_PostBoss01",
+        "H_PreBoss01",
+        "I_Boss01",
+        "I_Combat04",
+        "I_Combat06",
+        "I_Combat08",
+        "I_Combat09",
+        "I_Combat20",
+        "I_Intro",
+        "I_MiniBoss02",
+        "I_PreBoss02"
+      ],
+      "resourcesGained": [
+        "CharonPoints",
+        "FishChaosCommon",
+        "FishFRare",
+        "MemPointsCommon",
+        "MetaCardPointsCommon",
+        "MetaCurrency",
+        "Mixer6Common",
+        "MixerFBoss",
+        "MixerGBoss",
+        "MixerHBoss",
+        "MixerIBoss",
+        "Money",
+        "OreChaosProtoplasm",
+        "OreGLime",
+        "OreIMarble",
+        "PlantFMoly",
+        "PlantFNightshadeSeed",
+        "PlantGLotus",
+        "PlantHMyrtle",
+        "PlantHWheatSeed",
+        "PlantIPoppySeed",
+        "PlantIShaderot"
+      ]
+    },
+    "lastSurfaceRun": {
+      "roomsEntered": [
+        "N_Boss02",
+        "N_Combat03",
+        "N_Combat05",
+        "N_Combat14",
+        "N_Combat19",
+        "N_Combat23",
+        "N_Hub",
+        "N_Opening01",
+        "N_PostBoss01",
+        "N_PreBoss01",
+        "N_PreHub01",
+        "N_Story01",
+        "N_Sub02",
+        "N_Sub04",
+        "N_Sub07",
+        "N_Sub13",
+        "N_Sub15",
+        "O_Boss02",
+        "O_Combat01",
+        "O_Combat02",
+        "O_Combat08",
+        "O_Combat09",
+        "O_Combat12",
+        "O_Intro",
+        "O_PostBoss01",
+        "O_PreBoss01",
+        "O_Shop01",
+        "P_Boss01",
+        "P_Combat01",
+        "P_Combat07",
+        "P_Combat11",
+        "P_Combat14",
+        "P_Combat15",
+        "P_Combat18",
+        "P_Intro",
+        "P_MiniBoss01",
+        "P_PostBoss01",
+        "P_PreBoss01",
+        "P_Reprieve01",
+        "Q_Boss02",
+        "Q_Combat08",
+        "Q_Combat10",
+        "Q_Combat12",
+        "Q_Combat15",
+        "Q_Intro",
+        "Q_MiniBoss03",
+        "Q_MiniBoss05",
+        "Q_PreBoss01"
+      ],
+      "resourcesGained": [
+        "CharonPoints",
+        "FishNCommon",
+        "FishPCommon",
+        "FishPLegendary",
+        "GiftPoints",
+        "MemPointsCommon",
+        "MixerNBoss",
+        "MixerOBoss",
+        "MixerPBoss",
+        "MixerQBoss",
+        "Money",
+        "OreNBronze",
+        "OreQScales",
+        "PlantNMoss",
+        "PlantODriftwood",
+        "PlantPIris",
+        "PlantPOliveSeed",
+        "PlantQFang"
+      ]
+    }
+  }
+}
