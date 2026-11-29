@@ -789,8 +789,7 @@ function answerTraitOfferScreens(context: RunImportContext, trait: TraitOfferAdd
 /**
  * A Chaos screen's pair offer. Its unpicked curses take the first pair the
  * engine admits; the other admitted orders of Denial's banned pair leave the
- * same state and are reported as alternatives. Chosen buttons the record never
- * tells apart are tried in button order, the first that fits an assumption.
+ * same state and are reported as alternatives.
  */
 function answerChaosScreen(
   context: RunImportContext,
@@ -802,6 +801,8 @@ function answerChaosScreen(
 ): boolean {
   const record = { roomIndex, visit: 0 };
   const picked = chaosPick(context, screen, roomIndex);
+  // A record without the curse's pending blessing leaves the pick unanswered.
+  if (picked === undefined) return false;
   const available =
     context.candidates().chaosOfferDomain(trait)?.curseOptions[0].availableCurseKeys ?? [];
   const admitted = (pick: ChaosPick, pair: readonly [string, string]) => {
@@ -821,12 +822,10 @@ function answerChaosScreen(
     const unpicked = chaosUnpickedCurses(context, screen, pick, roomIndex, available);
     return unpicked === undefined ? undefined : { ...unpicked, pairs: unpicked.pairs.slice(0, 8) };
   };
-  const picks = picked === undefined ? [] : [picked.pick, ...picked.others];
-  for (const pick of picks) {
-    const unpicked = candidates(pick);
-    if (unpicked === undefined) continue;
+  const unpicked = candidates(picked);
+  if (unpicked !== undefined) {
     for (const [index, pair] of unpicked.pairs.entries()) {
-      const built = admitted(pick, pair);
+      const built = admitted(picked, pair);
       const command = built && ({ kind: 'ReplaceTraitOffer', trait, value: built.value } as const);
       if (built === undefined || command === undefined || !context.applyValid(command)) continue;
       context.used.add(key);
@@ -835,7 +834,7 @@ function answerChaosScreen(
       // Denial every legal pair is inert, so none is listed.
       const alternatives = unpicked.denial
         ? unpicked.pairs.slice(index + 1).flatMap((other): ProjectCommand[] => {
-            const value = admitted(pick, other)?.value;
+            const value = admitted(picked, other)?.value;
             return value === undefined ? [] : [{ kind: 'ReplaceTraitOffer', trait, value }];
           })
         : [];
@@ -848,24 +847,6 @@ function answerChaosScreen(
         ...(alternatives.length === 0 ? {} : { alternatives }),
         record,
       });
-      // The other chosen buttons, each with its first admitted pair.
-      const others = picks
-        .filter((other) => other !== pick)
-        .flatMap((other): ProjectCommand[] => {
-          const value = candidates(other)
-            ?.pairs.map((otherPair) => admitted(other, otherPair)?.value)
-            .find((found) => found !== undefined);
-          return value === undefined ? [] : [{ kind: 'ReplaceTraitOffer', trait, value }];
-        });
-      if (picked!.others.length > 0)
-        context.note({
-          area: 'traitOffer',
-          reason: 'assumption',
-          address: trait,
-          applied: command,
-          ...(others.length === 0 ? {} : { alternatives: others }),
-          record,
-        });
       if (built.read === 'refused')
         context.note({
           area: 'traitOffer',

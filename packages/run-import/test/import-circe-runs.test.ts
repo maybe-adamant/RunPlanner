@@ -8,6 +8,7 @@ import {
   fixture,
   mismatchLines,
   occurrence,
+  reward,
   withNemesisBet,
 } from './support/run-import';
 
@@ -24,6 +25,16 @@ describe('run import of the 6-fear Surface victory with Circe', () => {
     expect(enteredRooms(imported.project)).toEqual(record.rooms.map((room) => room.name));
     expect(mismatchLines(imported.report)).toEqual([]);
     expect(late).toEqual([]);
+  });
+
+  // The pick room's Path points rose by two, the third slot's bonus.
+  it("takes the Spell's slot from the Path points its pick added", () => {
+    const spell = reward(imported.project, 'N-r7').traitOffersByAcquisitionRole['self'];
+    expect(spell).toMatchObject({
+      giverKey: 'SpellDrop',
+      selectedOptionKey: 'option3',
+      options: [{}, {}, { traitKey: 'SpellPotionTrait' }],
+    });
   });
 
   it("buys Q_PreBoss01's Mystery Boon from its first slot", () => {

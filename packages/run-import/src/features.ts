@@ -18,7 +18,6 @@ import {
   roomActionDomainForOccurrence,
   type AcquisitionEntrySourceFamily,
   isTraitGeneratedPickupSiteKey,
-  semanticAddressKey,
 } from '@run-planner/engine/authored-project';
 import type {
   Catalog,
@@ -38,13 +37,11 @@ import {
 import type {
   RunRecordSpell,
   RunRecordTraitAcquisition,
-  RunRecordTraitOption,
   RunRecordTraitScreen,
 } from './run-record/model';
 import { insertRoomAction, removeRoomAction } from './actions';
 import type { RunImportContext } from './import';
 import { occurrenceIdOf } from './occurrences';
-import { recordedEntryStates } from './conformance';
 import { collectedSources, pickupUseNameOf, unexplainedRoomUses } from './room-uses';
 import { isQuestionFinding } from './areas';
 import { fountainRarityRise, usedFountain as usedRoomFountain } from './vocabulary';
@@ -52,6 +49,13 @@ import { fountainRarityRise, usedFountain as usedRoomFountain } from './vocabula
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
 
 const OPTION_KEYS = ['option1', 'option2', 'option3'] as const;
+const CHAOS_RARITIES: readonly AuthoredChaosTraitOffer['rarity'][] = [
+  'Common',
+  'Rare',
+  'Epic',
+  'Heroic',
+  'Legendary',
+];
 const record = (roomIndex: number) => ({ roomIndex, visit: 0 });
 
 /**
@@ -214,11 +218,12 @@ function answerSpellOffer(context: RunImportContext, trait: Origin<'traitOffer'>
     visit.roomIndex,
     giver.selectedOptionPathPointBonuses,
   );
+  if (position === undefined) return false;
   const others = giver.traitKeys.filter((key) => key !== chosen);
   for (let first = 0; first < others.length; first += 1)
     for (let second = first + 1; second < others.length; second += 1) {
       const keys = [others[first]!, others[second]!];
-      keys.splice(position ?? 0, 0, chosen);
+      keys.splice(position, 0, chosen);
       const options = keys.map((traitKey): AuthoredTraitOption => ({
         traitKey,
       })) as unknown as readonly [AuthoredTraitOption, AuthoredTraitOption, AuthoredTraitOption];
@@ -226,7 +231,7 @@ function answerSpellOffer(context: RunImportContext, trait: Origin<'traitOffer'>
         kind: 'traits',
         giverKey: 'SpellDrop',
         options,
-        selectedOptionKey: OPTION_KEYS[position ?? 0]!,
+        selectedOptionKey: OPTION_KEYS[position]!,
         hexTree,
       };
       const evaluation = context.candidates().evaluate({ kind: 'traitOffer', trait, value });
@@ -239,14 +244,6 @@ function answerSpellOffer(context: RunImportContext, trait: Origin<'traitOffer'>
       const command: ProjectCommand = { kind: 'ReplaceTraitOffer', trait, value };
       if (!context.applyValid(command)) continue;
       // The Spell screen's unpicked options are never saved.
-      if (position === undefined)
-        context.note({
-          area: 'pathOfStars',
-          reason: 'assumption',
-          address: trait,
-          applied: command,
-          record: record(visit.roomIndex),
-        });
       context.note({
         area: 'pathOfStars',
         reason: 'notInRecord',
@@ -261,28 +258,29 @@ function answerSpellOffer(context: RunImportContext, trait: Origin<'traitOffer'>
 }
 
 /**
- * A Spell screen's position banks its bonus Path points, so the pick's
- * position is the one whose bonus explains how many nodes the first investing
- * room shows beyond the points every drop since the pick granted.
+ * The Spell pick's slot banks its bonus Path points (`SpellScreenLogic.lua:381-383`),
+ * so the slot is the one whose bonus explains the pick room's rise in Path points,
+ * held and invested, from its entry save to the next, beyond its Path drops' grants.
+ * Undefined in a record without the counters.
  */
 function spellPickPosition(
   context: RunImportContext,
   pickIndex: number,
   bonuses: readonly number[] | undefined,
 ): number | undefined {
-  if (bonuses === undefined) return undefined;
-  let points = 0;
-  for (let index = pickIndex; index < context.wholeRecord.rooms.length; index += 1) {
-    const room = context.wholeRecord.rooms[index]!;
-    for (const [name, count] of Object.entries(room.uses))
-      points += (context.catalog.rewards.acquisitions.byKey[name]?.pathPointGrant ?? 0) * count;
-    if (index === pickIndex || room.spell === undefined) continue;
-    const invested = Object.values(room.spell.talents).filter((talent) => talent.invested).length;
-    if (invested === 0) continue;
-    const position = bonuses.indexOf(invested - points);
-    return position < 0 ? undefined : position;
-  }
-  return undefined;
+  const { room, exit } = context.roomOf(pickIndex);
+  const points = (entry: typeof room.entry) =>
+    entry?.numTalentPoints === undefined || entry.investedTalentPoints === undefined
+      ? undefined
+      : entry.numTalentPoints + entry.investedTalentPoints;
+  const before = points(room.entry);
+  const after = points(exit?.entry);
+  if (bonuses === undefined || before === undefined || after === undefined) return undefined;
+  let granted = 0;
+  for (const [name, count] of Object.entries(room.uses))
+    granted += (context.catalog.rewards.acquisitions.byKey[name]?.pathPointGrant ?? 0) * count;
+  const position = bonuses.indexOf(after - before - granted);
+  return position < 0 ? undefined : position;
 }
 
 /**
@@ -551,33 +549,23 @@ function answerGrantedTrait(
 }
 
 /**
- * The Embryo's nth transformation is the nth later room that loses one Chaos
- * blessing and gains another outside a Chaos screen.
+ * An Embryo transformation lands in its owner occurrence: the Chaos blessing
+ * that room gained marked `FromChaosKeepsake`. Unanswered in a record without
+ * the mark.
  */
 function answerEmbryoTransformation(
   context: RunImportContext,
   outcome: Origin<'transcendentEmbryoOutcome'>,
 ): boolean {
-  const key = semanticAddressKey(outcome);
-  const landing = context
-    .assembly()
-    .evaluation.route.biomes.flatMap((biome) =>
-      'rewards' in biome ? biome.rewards.transcendentEmbryoOutcomes : [],
-    )
-    .find((candidate) => semanticAddressKey(candidate.address) === key);
-  if (landing === undefined) return false;
-  const start = selectionRoom(context, landing.source);
-  if (start === undefined) return false;
-  const swaps = context.wholeRecord.rooms.flatMap((room, index) => {
-    if (index <= start || room.traitScreens.some((screen) => screen.giver === 'TrialUpgrade'))
-      return [];
-    const gained = room.traits.acquired.filter((trait) => isBlessing(context, trait.name));
-    const lost = room.traits.removed.filter((name) => isBlessing(context, name));
-    return gained.length === 1 && lost.length === 1
-      ? [{ index, blessing: gained[0]!.name, acquisition: gained[0]! }]
-      : [];
-  });
-  const swap = swaps[landing.cycle - 1];
+  const swaps = context.occurrences.visitsOf(outcome.owner.occurrenceId).flatMap((index) =>
+    context
+      .roomOf(index)
+      .room.traits.acquired.filter(
+        (trait) => trait.fromChaosKeepsake === true && isBlessing(context, trait.name),
+      )
+      .map((acquisition) => ({ index, blessing: acquisition.name, acquisition })),
+  );
+  const swap = swaps.length === 1 ? swaps[0] : undefined;
   if (swap === undefined) return false;
   const evaluation = context
     .candidates()
@@ -608,72 +596,39 @@ function answerEmbryoTransformation(
   return true;
 }
 
-/** One button a Chaos screen's pick may have been, with the one curse its room gained. */
+/** A Chaos screen's picked button, with the one curse its room gained and its blessing's rarity. */
 export interface ChaosPick {
   readonly selected: number;
-  readonly chosen: RunRecordTraitOption;
   readonly blessing: Catalog['chaos']['blessings']['values'][number];
+  readonly rarity: AuthoredChaosTraitOffer['rarity'];
   readonly gained: RunRecordTraitAcquisition;
 }
 
 /**
- * A Chaos screen's pick. The game marks chosen every button that carried the
- * picked curse, so several buttons can be; the picked one is then the button
- * whose blessing the record holds first after the room. `others` are the
- * chosen buttons the record never tells apart from `pick`, which is then the
- * first.
+ * A Chaos screen's pick: the button whose blessing the room's one gained curse
+ * holds pending, at the rarity it holds. The game marks chosen every button
+ * that carried the picked curse, so several buttons can be. Undefined in a
+ * record without the pending blessing.
  */
 export function chaosPick(
   context: RunImportContext,
   screen: RunRecordTraitScreen,
   roomIndex: number,
-): { readonly pick: ChaosPick; readonly others: readonly ChaosPick[] } | undefined {
+): ChaosPick | undefined {
   const { room } = context.roomOf(roomIndex);
   const gained = room.traits.acquired.filter(
     (trait) => context.catalog.chaos.curses.byKey[trait.name] !== undefined,
   );
-  if (gained.length !== 1) return undefined;
-  const picks = screen.options.flatMap((chosen, selected): ChaosPick[] => {
-    const blessing = context.catalog.chaos.blessings.byKey[chosen.name];
-    return chosen.chosen && selected < OPTION_KEYS.length && blessing !== undefined
-      ? [{ selected, chosen, blessing, gained: gained[0]! }]
-      : [];
-  });
-  if (picks.length !== screen.options.filter((option) => option.chosen).length) return undefined;
-  if (picks.length <= 1) return picks[0] && { pick: picks[0], others: [] };
-  const held = laterHeldBlessing(
-    context,
-    roomIndex,
-    picks.map((pick) => pick.blessing.key),
+  const pending = gained.length === 1 ? gained[0]!.pendingBlessing : undefined;
+  const rarity = CHAOS_RARITIES.find((known) => known === pending?.rarity);
+  const blessing = context.catalog.chaos.blessings.byKey[pending?.name ?? ''];
+  if (rarity === undefined || blessing === undefined) return undefined;
+  const selected = screen.options.findIndex(
+    (option) => option.chosen && option.name === blessing.key,
   );
-  const pick = picks.find((candidate) => candidate.blessing.key === held);
-  return pick === undefined ? { pick: picks[0]!, others: picks.slice(1) } : { pick, others: [] };
-}
-
-/**
- * The first of `names` the record holds after `roomIndex` that it did not hold
- * before, from the later entry saves and acquisitions; undefined when none, or
- * several at once, appear.
- */
-function laterHeldBlessing(
-  context: RunImportContext,
-  roomIndex: number,
-  names: readonly string[],
-): string | undefined {
-  const states = recordedEntryStates(context.wholeRecord);
-  const before = states[roomIndex]?.traits;
-  const fresh = (found: readonly string[]) =>
-    names.filter((name) => found.includes(name) && before?.has(name) !== true);
-  for (let index = roomIndex + 1; index < context.wholeRecord.rooms.length; index += 1) {
-    for (const found of [
-      [...(states[index]?.traits.keys() ?? [])],
-      context.wholeRecord.rooms[index]!.traits.acquired.map((trait) => trait.name),
-    ]) {
-      const appeared = fresh(found);
-      if (appeared.length > 0) return appeared.length === 1 ? appeared[0] : undefined;
-    }
-  }
-  return undefined;
+  return selected < 0 || selected >= OPTION_KEYS.length
+    ? undefined
+    : { selected, blessing, rarity, gained: gained[0]! };
 }
 
 /**
@@ -690,7 +645,7 @@ export function chaosOffer(
   readonly value: AuthoredChaosTraitOffer;
   readonly read: SavedChaosValues['read'];
 } {
-  const { selected, chosen, blessing, gained } = picked;
+  const { selected, blessing, rarity, gained } = picked;
   const curses = context.catalog.chaos.curses;
   const curse = curses.byKey[gained.name]!;
   const others = [...unpicked];
@@ -707,14 +662,6 @@ export function chaosOffer(
           : duration.authoringDefault,
     };
   }) as unknown as AuthoredChaosTraitOffer['curseOptions'];
-  const rarity =
-    blessing.fixedRarity === 'Legendary'
-      ? 'Legendary'
-      : curse.semanticTag === 'Barren'
-        ? 'Heroic'
-        : chosen.rarity === 'Rare' || chosen.rarity === 'Epic'
-          ? chosen.rarity
-          : 'Common';
   const curseValues = savedChaosValues(curse.operands, undefined, gained);
   const blessingValues = savedChaosValues(
     blessing.operands,
