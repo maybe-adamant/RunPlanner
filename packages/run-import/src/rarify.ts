@@ -60,7 +60,7 @@ export function recordedRarifySpends(
   const spent = new Map<string, number>();
   const { room, entryState: before, exit } = context.roomOf(roomIndex);
   const after = exit?.entryState;
-  if (before === undefined || after === undefined) return spent;
+  if (after === undefined) return spent;
   const gains = rarifyGains(context, roomIndex);
   if (gains === undefined) return spent;
   const callingCard = catalog.keepsakes.values.find(

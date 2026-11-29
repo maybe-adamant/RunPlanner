@@ -191,6 +191,14 @@ function status(catalog: Catalog, summary: RecentRunSummary, importing: boolean)
     };
   if (summary.failure !== undefined)
     return { kind: 'notImported', label: label('Not imported'), reason: summary.failure };
+  if (summary.olderRecord === true)
+    return {
+      kind: 'notImported',
+      label: label('Not imported'),
+      reason: summary.hasRawSaves
+        ? 'Recorded by an older version; rebuild it from its saves.'
+        : 'Recorded by an older version.',
+    };
   const partial = (reason: string): RecentRunStatus => ({
     kind: 'partial',
     label: label('Partial', summary.reportCount),
@@ -220,7 +228,7 @@ const MODDED_NOTE = 'Mods were running; changes they made can’t be reconstruct
 function retry(summary: RecentRunSummary): RecentRunRetry {
   // The status names what a refused run's profile needs.
   if (summary.unmetGates !== undefined) return { kind: 'unavailable', reason: null };
-  if (!summary.hasRecord && !summary.hasRawSaves)
+  if ((!summary.hasRecord || summary.olderRecord === true) && !summary.hasRawSaves)
     return { kind: 'unavailable', reason: 'No saves were kept, so this run can’t be imported.' };
   const searchLevel = retryLevel(summary, RUN_IMPORT_BUDGETS.length);
   if (summary.halt?.kind === 'cancelled') return { kind: 'retry', searchLevel };
@@ -273,7 +281,9 @@ export function projectRecentRunsView(
       action:
         copy !== undefined
           ? { kind: 'inLibrary', key: copy }
-          : summary.failure === undefined && summary.unmetGates === undefined
+          : summary.failure === undefined &&
+              summary.unmetGates === undefined &&
+              summary.olderRecord !== true
             ? { kind: 'add' }
             : { kind: 'none' },
       replaceable:
@@ -407,6 +417,7 @@ const REASON_TEXT: Readonly<Record<RunImportReason, string>> = {
   stopped: 'Plan ends here',
   mismatch: 'Differs',
   engineFault: 'Planner error',
+  recordPredatesEntrySaves: 'Recorded by an older version',
 };
 
 /** The trait a trait offer selected, when it offers traits. */

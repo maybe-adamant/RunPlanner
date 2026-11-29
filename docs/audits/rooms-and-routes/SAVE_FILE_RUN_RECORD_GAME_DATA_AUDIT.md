@@ -669,6 +669,8 @@ stale or missing one proves nothing.
   rewards, encounters and waves, boon screens, purchases, and feature uses are
   saved or inferable, read from the entry save, PostReward save, and departure
   record of each room plus the first and last `_Temp`.
+- A record an older recorder wrote without entry saves is refused whole:
+  nothing is imported until the run's saves rebuild it.
 - The import walks the plan room by room and judges each room at the next
   room's entry save (below). A question the record answers takes the record's
   value where the engine admits it. One it does not answer, or whose recorded
@@ -678,7 +680,7 @@ stale or missing one proves nothing.
   at most 32 candidates per search (a capped search is reported). Other
   accepted answers that leave another run state are reported as alternatives.
   Without an accepted answer, or without a next entry save to judge it (the
-  last room, a record without entry saves), the question stays open and the
+  last room), the question stays open and the
   plan stops before it. Choices that leave no trace in the run state take the
   first legal value silently. The owner decided these lost facts instead:
   - an unpicked ship-wheel Boon takes the first god the wheel admits for the
@@ -836,8 +838,8 @@ stale or missing one proves nothing.
   reported, otherwise each offer whose value differs is reported as not in
   the record with the other groups' values as alternatives. The provisional
   values cannot be withdrawn, so when no fit is accepted, no draws explain the
-  saved stores, or the window never closes (the last room, one past a stop, a
-  record without entry saves), each wheel store's loss is reported as a
+  saved stores, or the window never closes (the last room, one past a stop),
+  each wheel store's loss is reported as a
   mismatch where known and the plan stops at the ship room. Unpicked offers
   of wheels whose side is unknown stay open. A picked offer whose god the
   save does not name takes the one god the room's screens or uses name, else

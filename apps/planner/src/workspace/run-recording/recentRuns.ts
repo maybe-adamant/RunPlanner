@@ -89,6 +89,8 @@ export interface RecentRunSummary {
     { readonly kind: 'stalled'; readonly room?: RecordedRoom } | { readonly kind: 'cancelled' };
   /** Rooms whose search reached its node budget, in run order. */
   readonly cappedRooms: readonly RecordedRoom[];
+  /** An older recorder wrote the record, so only the run's saves can rebuild an import. */
+  readonly olderRecord?: true;
   readonly searchLevel: number;
   readonly unmetGates?: readonly ProfileGate[];
   /** Names the imported plan, so a library copy can tell a newer import; absent without one. */
@@ -246,6 +248,9 @@ export function summarizeRecentRun(entry: RecentRunEntry, hasRawSaves = false): 
     ...(entry.failure === undefined ? {} : { failure: entry.failure }),
     ...(entry.halt === undefined ? {} : { halt: summaryHalt(entry.halt, entry) }),
     cappedRooms: cappedRooms(entry),
+    ...(entry.report?.entries.some((reported) => reported.reason === 'recordPredatesEntrySaves')
+      ? { olderRecord: true as const }
+      : {}),
     searchLevel: entry.searchLevel ?? 0,
     ...(entry.unmetGates === undefined ? {} : { unmetGates: entry.unmetGates }),
     ...(importStamp === undefined ? {} : { importStamp }),

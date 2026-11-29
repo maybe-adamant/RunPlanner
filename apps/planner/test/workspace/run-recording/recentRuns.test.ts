@@ -141,6 +141,15 @@ describe('recent runs store', () => {
     });
   });
 
+  it('marks a run whose record an older version wrote, which the importer refused', () => {
+    const refused = entry(10, {
+      importKind: 'stopped',
+      report: { entries: [{ area: 'route', reason: 'recordPredatesEntrySaves' }] },
+    });
+    expect(summarizeRecentRun(refused)).toMatchObject({ olderRecord: true });
+    expect(summarizeRecentRun(entry(11))).not.toHaveProperty('olderRecord');
+  });
+
   it('rejects a malformed entry', () => {
     expect(() => decodeRecentRunEntry(JSON.stringify({ ...entry(1), outcome: 'won' }))).toThrow(
       RecentRunEntryError,

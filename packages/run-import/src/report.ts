@@ -24,7 +24,12 @@ export type RunImportReason =
   /** The plan's run state differs from the state the game saved on entering the room. */
   | 'mismatch'
   /** The engine's settlement faulted at this owner while applying an answer; the answer is kept. */
-  | 'engineFault';
+  | 'engineFault'
+  /**
+   * An older recorder wrote the record without entry saves; nothing is imported until the
+   * run's saves rebuild it.
+   */
+  | 'recordPredatesEntrySaves';
 
 export type RunImportArea =
   | 'loadout'
@@ -141,8 +146,6 @@ export type RunImportRoomAcceptance =
     };
 
 export type RunImportRoomUncheckedReason =
-  /** The record carries no entry saves. */
-  | 'noEntrySaves'
   /** The run's last room has no next entry save. */
   | 'lastRoom'
   /** The plan ends before the room. */

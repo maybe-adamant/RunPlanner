@@ -121,7 +121,7 @@ function contextFor(traits: RunRecordTraitChanges): RunImportContext {
       },
     };
   };
-  const record = { rooms: [{ traitScreens: [], traits }] } as unknown as RunRecord;
+  const record = { rooms: [{ traitScreens: [], traits, entry: {} }] } as unknown as RunRecord;
   return contextOf(record, evaluate);
 }
 
@@ -186,7 +186,7 @@ describe("run import of Pom Pom Pom's target", () => {
               emptyNoOpAllowed: true,
             },
           };
-    const record = { rooms: [{ traitScreens: [], traits }] } as unknown as RunRecord;
+    const record = { rooms: [{ traitScreens: [], traits, entry: {} }] } as unknown as RunRecord;
     return contextOf(record, evaluate);
   }
 

@@ -755,18 +755,13 @@ describe('run import of a death in an Ephyra side room', () => {
 describe('run import of Ephyra side rooms', () => {
   type Room = RunRecord['rooms'][number];
   const record = fixture('surface');
-  /** Ephyra's first board visits, without entry saves, whose stores these side rooms would shift. */
-  const ephyra = (rooms: readonly Room[]): RunRecord =>
-    ({
-      ...record,
-      route: { biomes: ['N'], dream: false },
-      outcome: { kind: 'abandoned', endingRoom: rooms.at(-1)!.name },
-      rooms: rooms.map((room) => {
-        const { entry: _entry, ...rest } = room;
-        void _entry;
-        return rest;
-      }),
-    }) as RunRecord;
+  /** Ephyra's first board visits, abandoned in the last of `rooms`. */
+  const ephyra = (rooms: readonly Room[]): RunRecord => ({
+    ...record,
+    route: { biomes: ['N'], dream: false },
+    outcome: { kind: 'abandoned', endingRoom: rooms.at(-1)!.name },
+    rooms,
+  });
   /** A main room's visit that enters a side room through `door` and returns. */
   const withSideRoom = (main: Room, door: number, side: string): Room[] => {
     const doors = [...main.doors, { door, room: side, reward: { type: 'RoomMoneyDrop' } }];

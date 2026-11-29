@@ -220,6 +220,19 @@ describe('recent runs view', () => {
     expect(rows[2]!.retry).toMatchObject({ reason: expect.stringContaining('No saves') });
   });
 
+  it('offers a run an older version recorded only a rebuild from its saves, and nothing to add', () => {
+    const rows = view([
+      summary({ importKind: 'stopped', reportCount: 1, olderRecord: true, hasRawSaves: true }),
+      summary({ importKind: 'stopped', reportCount: 1, olderRecord: true }),
+    ]).rows;
+    expect(rows.map((row) => [row.status.label, row.status.reason, row.retry.kind])).toEqual([
+      ['Not imported', 'Recorded by an older version; rebuild it from its saves.', 'rebuild'],
+      ['Not imported', 'Recorded by an older version.', 'unavailable'],
+    ]);
+    expect(rows[1]!.retry).toMatchObject({ reason: expect.stringContaining('No saves') });
+    expect(rows.map((row) => row.action.kind)).toEqual(['none', 'none']);
+  });
+
   it('escalates the search after a failure, a stall or a capped room, up to the longest budget', () => {
     const last = RUN_IMPORT_BUDGETS.length - 1;
     const rows = view([

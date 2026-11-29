@@ -227,7 +227,8 @@ export type RunImportOptions = RoomSearchOptions;
  * assessment issue: each question is answered from the record and validated
  * by the engine; what the record cannot answer, or the engine refuses, takes
  * the engine-legal answer the room's next entry save accepts and is reported,
- * and without one the plan stops before it.
+ * and without one the plan stops before it. A record without entry saves is
+ * refused whole.
  */
 export function projectFromRunRecord(
   catalog: Catalog,
@@ -259,6 +260,27 @@ export function projectFromRunRecord(
         : { kind: 'stopped' as const, project, report, stop: Object.freeze(stop) },
     );
   };
+  // An older recorder wrote no entry saves, and only they judge a room: such a record imports
+  // nothing until the run's saves rebuild it.
+  if (record.rooms.some((room) => room.entry === undefined)) {
+    entries.push({ area: 'route', reason: 'recordPredatesEntrySaves' });
+    return Object.freeze({
+      kind: 'stopped' as const,
+      project: createProjectDocument(catalog, {
+        projectId: `run-${record.run.runCount}`,
+        routeKey: catalog.routes.values[0]!.key,
+      }),
+      report: Object.freeze({
+        entries: Object.freeze(entries.map((entry) => Object.freeze(entry))),
+        rooms: Object.freeze(
+          record.rooms.map((_, roomIndex) =>
+            Object.freeze({ roomIndex, verdict: 'unchecked' as const, reason: 'stopped' as const }),
+          ),
+        ),
+      }),
+      stop: Object.freeze({ area: 'route' as const, code: 'recordPredatesEntrySaves' }),
+    });
+  }
   const routeKey = routeKeyForRecord(catalog, record);
   const itinerary = routeKey === undefined ? undefined : recordItinerary(catalog, routeKey, record);
   if (routeKey === undefined || itinerary === undefined)

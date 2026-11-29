@@ -40,14 +40,14 @@ export interface RecordedEntryState {
   readonly investedTalents: readonly string[];
 }
 
-/** Each room's full entry state; empty when the record carries no entry saves. */
+/** Each room's full entry state, of a record whose every room carries its entry save. */
 export function recordedEntryStates(record: RunRecord): readonly RecordedEntryState[] {
   const states: RecordedEntryState[] = [];
   let traits = new Map<string, RunRecordHeldTrait>();
   let stores = new Map<string, Readonly<Record<string, number>>>();
-  for (const room of record.rooms) {
+  for (const [index, room] of record.rooms.entries()) {
     const entry = room.entry;
-    if (entry === undefined) return [];
+    if (entry === undefined) throw new RangeError(`record room ${index} has no entry save`);
     traits = new Map(traits);
     for (const name of entry.lostTraits ?? []) traits.delete(name);
     for (const [name, row] of Object.entries(entry.traits ?? {})) traits.set(name, row);
@@ -102,8 +102,6 @@ export type EntrySource =
 
 /** Why a record room's entry save is not compared at all. */
 export type EntryUncheckedReason =
-  /** The record carries no entry saves. */
-  | 'noEntrySaves'
   /** The plan's evaluation did not reach the save's moment. */
   | 'unreached'
   /** A restored room's later departure replays no lifecycle, so no state is captured there. */
@@ -519,8 +517,7 @@ export function compareEntrySave(
 ): EntryComparison | EntryUnchecked {
   const checkpoint = entryCheckpoint(occurrences, assembly.project, roomIndex);
   const { visit } = checkpoint;
-  const saved = saves.states[roomIndex];
-  if (saved === undefined) return { kind: 'unchecked', roomIndex, visit, reason: 'noEntrySaves' };
+  const saved = saves.states[roomIndex]!;
   if (checkpoint.kind === 'unchecked')
     return { kind: 'unchecked', roomIndex, visit, reason: checkpoint.reason };
   const snapshot = sourceSnapshot(assembly, checkpoint.source);

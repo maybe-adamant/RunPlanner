@@ -28,20 +28,13 @@ type Comparison = EntryComparison | EntryUnchecked;
  */
 function judge(
   record: RunRecord,
-  saves: EntrySaves,
   roomIndex: number,
   comparisonAt: (roomIndex: number) => Comparison,
 ): RunImportRoomAcceptance {
-  if (saves.states.length === 0) return { roomIndex, verdict: 'unchecked', reason: 'noEntrySaves' };
   if (roomIndex >= record.rooms.length - 1)
     return { roomIndex, verdict: 'unchecked', reason: 'lastRoom' };
   const next = comparisonAt(roomIndex + 1);
-  if (next.kind === 'unchecked')
-    return {
-      roomIndex,
-      verdict: 'unchecked',
-      reason: next.reason === 'noEntrySaves' ? 'unreached' : next.reason,
-    };
+  if (next.kind === 'unchecked') return { roomIndex, verdict: 'unchecked', reason: next.reason };
   let before: EntryComparison | undefined;
   for (let index = roomIndex; index >= 0 && before === undefined; index -= 1) {
     const comparison = comparisonAt(index);
@@ -82,7 +75,7 @@ export function judgeRoom(
   roomIndex: number,
 ): RunImportRoomAcceptance {
   const comparisons = new Map<number, Comparison>();
-  return judge(record, saves, roomIndex, (index) => {
+  return judge(record, roomIndex, (index) => {
     let comparison = comparisons.get(index);
     if (comparison === undefined) {
       comparison = compareEntrySave(catalog, record, saves, occurrences, assembly, index);
@@ -105,9 +98,9 @@ export function judgeRooms(
     compareEntrySave(catalog, record, saves, occurrences, assembly, index),
   );
   return record.rooms.map((_, roomIndex) =>
-    roomIndex >= throughRoom && saves.states.length > 0
+    roomIndex >= throughRoom
       ? { roomIndex, verdict: 'unchecked', reason: 'stopped' }
-      : judge(record, saves, roomIndex, (index) => comparisons[index]!),
+      : judge(record, roomIndex, (index) => comparisons[index]!),
   );
 }
 

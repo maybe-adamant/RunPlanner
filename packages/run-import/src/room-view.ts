@@ -19,7 +19,7 @@ export interface RoomExit {
   readonly fields: RunRecordRoom['fields'];
   readonly entry: RunRecordRoom['entry'];
   /** The next room's entry save with the record's deltas folded in. */
-  readonly entryState: RecordedEntryState | undefined;
+  readonly entryState: RecordedEntryState;
 }
 
 /**
@@ -30,7 +30,7 @@ export interface RoomView {
   readonly index: number;
   readonly room: RunRecordRoom;
   /** The room's own entry save with the record's deltas folded in. */
-  readonly entryState: RecordedEntryState | undefined;
+  readonly entryState: RecordedEntryState;
   /** Absent for the record's last room. */
   readonly exit: RoomExit | undefined;
   /** An earlier record room; undefined before the first, and no room at or after this one. */
@@ -75,7 +75,7 @@ export class RecordView {
     const facts: RoomView = Object.freeze({
       index,
       room,
-      entryState: this.entryStates[index],
+      entryState: this.entryStates[index]!,
       exit:
         next === undefined
           ? undefined
@@ -84,7 +84,7 @@ export class RecordView {
               reward: next.reward,
               fields: next.fields,
               entry: next.entry,
-              entryState: this.entryStates[index + 1],
+              entryState: this.entryStates[index + 1]!,
             }),
       earlier: (earlier: number) => {
         if (earlier >= index) throw new RangeError(`record room ${earlier} is not before ${index}`);

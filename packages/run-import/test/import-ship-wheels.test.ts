@@ -8,24 +8,6 @@ describe('run import of unpicked ship-wheel offers the saved stores cannot settl
   const wheelLines = (imported: RunImport) =>
     imported.report.entries.filter((entry) => entry.area === 'wheel').map(describeEntry);
 
-  it('stops at the first ship of a record without entry saves, whose unpicked offers no save judges', () => {
-    const record = fixture('surface');
-    const imported = projectFromRunRecord(catalog, {
-      ...record,
-      rooms: record.rooms.map((room) => {
-        const { entry: _entry, ...rest } = room;
-        void _entry;
-        return rest;
-      }),
-    });
-    // No save judges an unpicked offer, so none is authored: the plan stops at its question.
-    expect(imported).toMatchObject({
-      kind: 'stopped',
-      stop: { area: 'wheel', code: 'rewardMissing', record: { roomIndex: 21 } },
-    });
-    expect(wheelLines(imported)).toEqual(['stopped wheel r21 rewardWheelOffer@O-r21']);
-  });
-
   it('authors no unpicked offer of a ship that is the last room, where the plan ends', () => {
     const record = fixture('surface');
     const rooms = record.rooms.slice(0, 26);

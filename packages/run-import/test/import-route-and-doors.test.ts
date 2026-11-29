@@ -154,6 +154,23 @@ describe('run import route support', () => {
     expect(postboss!.stygianWell).toBeUndefined();
   });
 
+  it('refuses a record an older recorder wrote without entry saves, importing nothing', () => {
+    const record = fixture('underworld-933');
+    const result = projectFromRunRecord(catalog, {
+      ...record,
+      rooms: record.rooms.map(({ entry: _entry, ...room }) => {
+        void _entry;
+        return room;
+      }),
+    });
+    expect(result.kind === 'stopped' && result.stop).toEqual({
+      area: 'route',
+      code: 'recordPredatesEntrySaves',
+    });
+    expect(result.report.entries).toEqual([{ area: 'route', reason: 'recordPredatesEntrySaves' }]);
+    expect(result.project.route.biomes.every((biome) => biome.topology == null)).toBe(true);
+  });
+
   it('stops a run on a route the catalog does not declare', () => {
     const record = fixture('surface');
     const result = projectFromRunRecord(catalog, {
