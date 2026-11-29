@@ -16,20 +16,6 @@ import { searchRoomMoves } from '../src/room-moves';
 import type { RunRecord } from '../src/run-record';
 import { fixture, occurrence, throughRoom, withoutShrinePlay } from './support/run-import';
 
-/** The Underworld capture through H_Combat15, abandoned there: G_PreBoss01 and its Fields room. */
-function throughCombat15(): RunRecord {
-  const record = fixture('underworld');
-  const rooms = record.rooms.slice(0, 27);
-  const { exit: _exit, ...last } = rooms[26]!;
-  void _exit;
-  return {
-    ...record,
-    route: { biomes: ['F', 'G', 'H'], dream: false },
-    outcome: { kind: 'abandoned', endingRoom: last.name },
-    rooms: [...rooms.slice(0, 26), last],
-  };
-}
-
 /** A walk standing on `project`, its record's occurrences bound as the import binds them. */
 function walkOn(record: RunRecord, project: ProjectDocument): RunImportWalk {
   const walk = new RunImportWalk(catalog, record, simulateProjectAssembly(catalog, project), []);
@@ -62,20 +48,21 @@ function without(
 }
 
 describe('the room search over a real room', () => {
-  const record = throughCombat15();
+  // The abandoned Underworld capture through H_PostBoss01, judged by I_Intro's entry save.
+  const record = throughRoom(fixture('underworld-933-abandoned'), 32);
   let project: ProjectDocument;
   beforeAll(() => {
     project = projectFromRunRecord(catalog, record).project;
   });
 
   it('drops a state another order of the same moves reached', () => {
-    // G_PostBoss01 (room 24) before its fountain and rack uses: without stamps to order them,
+    // H_PostBoss01 (room 32) before its fountain and rack uses: without stamps to order them,
     // both orders reach one state, and the second is dropped.
-    const entered = without(project, 'G', postbossOf(project), [
+    const entered = without(project, 'H', postbossOf(project), [
       'useFountain',
       'interactKeepsakeRack',
     ]);
-    const search = searchRoomMoves(walkOn(record, entered).context, 24, { stampOrder: false });
+    const search = searchRoomMoves(walkOn(record, entered).context, 32, { stampOrder: false });
     expect(search.repeated).toBeGreaterThan(0);
     expect(search.reordered.size).toBeGreaterThan(0);
     expect(search.leaves.some((leaf) => leaf.accepted && leaf.counted)).toBe(true);
@@ -83,11 +70,11 @@ describe('the room search over a real room', () => {
 
   it('judges each order of the same moves when repeated states are kept', () => {
     // The second pass of a room no first order fits: the later order is judged too.
-    const entered = without(project, 'G', postbossOf(project), [
+    const entered = without(project, 'H', postbossOf(project), [
       'useFountain',
       'interactKeepsakeRack',
     ]);
-    const search = searchRoomMoves(walkOn(record, entered).context, 24, {
+    const search = searchRoomMoves(walkOn(record, entered).context, 32, {
       stampOrder: false,
       dedupe: false,
     });
@@ -99,11 +86,11 @@ describe('the room search over a real room', () => {
   });
 
   it('stops at its node guard and says so', () => {
-    const entered = without(project, 'G', postbossOf(project), [
+    const entered = without(project, 'H', postbossOf(project), [
       'useFountain',
       'interactKeepsakeRack',
     ]);
-    expect(searchRoomMoves(walkOn(record, entered).context, 24, { limit: 1 })).toMatchObject({
+    expect(searchRoomMoves(walkOn(record, entered).context, 32, { limit: 1 })).toMatchObject({
       nodes: 1,
       capped: true,
     });
@@ -111,17 +98,17 @@ describe('the room search over a real room', () => {
 
   it('reports a room whose search reached the budget, and the import goes on past it', () => {
     const searched: number[] = [];
-    const imported = projectFromRunRecord(catalog, throughRoom(fixture('underworld'), 12), {
+    const imported = projectFromRunRecord(catalog, throughRoom(fixture('underworld-1049'), 12), {
       limit: 6,
       onRoomSearch: (roomIndex) => searched.push(roomIndex),
     });
     const capped = imported.report.entries.filter((entry) => entry.reason === 'searchCapped');
     expect(capped.map((entry) => [entry.area, entry.record?.roomIndex])).toEqual([
-      ['roomActionOrder', 4],
+      ['roomActionOrder', 8],
     ]);
     expect(imported.kind).toBe('complete');
     expect(searched).toEqual([...Array(14).keys()]);
-    expect(imported.report.rooms?.[4]).toMatchObject({ verdict: 'accepted' });
+    expect(imported.report.rooms?.[8]).toMatchObject({ verdict: 'accepted' });
   });
 
   it("judges the pickups a sequence takes against the room's recorded uses", () => {
@@ -137,9 +124,7 @@ describe('the room search over a real room', () => {
           ? {
               ...room,
               uses: Object.fromEntries(
-                Object.entries(room.uses).filter(
-                  ([name]) => name !== 'MetaCardPointsCommonBigDrop',
-                ),
+                Object.entries(room.uses).filter(([name]) => name !== 'MaxManaDrop'),
               ),
             }
           : room,
@@ -151,11 +136,11 @@ describe('the room search over a real room', () => {
   });
 });
 
-/** The Postboss occurrence G's Boss links to. */
+/** The Postboss occurrence H's Boss links to. */
 function postbossOf(project: ProjectDocument): string {
-  const biome = project.route.biomes.find((entry) => entry.biomeKey === 'G');
-  const found = biome?.topology?.occurrences.find((entry) => entry.gameName === 'G_PostBoss01');
-  if (found === undefined) throw new Error('missing G_PostBoss01');
+  const biome = project.route.biomes.find((entry) => entry.biomeKey === 'H');
+  const found = biome?.topology?.occurrences.find((entry) => entry.gameName === 'H_PostBoss01');
+  if (found === undefined) throw new Error('missing H_PostBoss01');
   return found.occurrenceId;
 }
 

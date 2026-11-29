@@ -28,7 +28,7 @@ describe('run import route support', () => {
 
   it('stops before the first room when the recorded weapon and aspect are refused', () => {
     // The Hub weapon beside an installed aspect of another weapon: no default kit stands in.
-    const record = fixture('underworld');
+    const record = fixture('underworld-933');
     const result = projectFromRunRecord(catalog, {
       ...record,
       loadout: { ...record.loadout, weapon: 'WeaponTorch' },
@@ -49,7 +49,7 @@ describe('run import route support', () => {
           kind: 'ReplaceRouteLoadout',
           route,
           weaponKey: 'WeaponTorch',
-          aspectKey: 'StaffClearCastAspect',
+          aspectKey: 'AxePerfectCriticalAspect',
         },
       },
       { area: 'loadout', reason: 'stopped', address: route, record: { roomIndex: 0, visit: 0 } },
@@ -61,7 +61,7 @@ describe('run import route support', () => {
 
   it("imports a recorded loadout equal to the route's default as satisfied", () => {
     // Each loadout command changes nothing: the plan already holds the recorded kit.
-    const record = fixture('underworld');
+    const record = fixture('underworld-933');
     const result = projectFromRunRecord(catalog, {
       ...throughRoom(record, 1),
       loadout: {
@@ -88,7 +88,7 @@ describe('run import route support', () => {
   });
 
   it("routes a profile's first attempt, whose run count is zero, to the Fresh File route", () => {
-    const record = fixture('underworld');
+    const record = fixture('underworld-933');
     const result = projectFromRunRecord(catalog, {
       ...record,
       run: { ...record.run, runCount: 0 },
@@ -166,9 +166,9 @@ describe('run import route support', () => {
 });
 
 describe('run import door assignment', () => {
-  /** Erebus through its PostBoss, the Preboss's recorded Shop door renumbered below its other door. */
-  function erebusWithLowShopDoor(): RunRecord {
-    const record = fixture('underworld');
+  /** Erebus through its PostBoss, the Preboss's recorded Shop door renumbered above its other door. */
+  function erebusWithHighShopDoor(): RunRecord {
+    const record = fixture('underworld-933');
     return {
       ...record,
       route: { biomes: ['F'], dream: false },
@@ -177,7 +177,7 @@ describe('run import door assignment', () => {
           ? {
               ...room,
               doors: room.doors.map((door) =>
-                door.reward?.type === 'Shop' ? { ...door, door: 560900 } : door,
+                door.reward?.type === 'Shop' ? { ...door, door: 593390 } : door,
               ),
             }
           : room,
@@ -186,28 +186,27 @@ describe('run import door assignment', () => {
   }
 
   it("takes the twin door whose god the next room's reward names", () => {
-    // F_Combat13's two doors both lead to F_Combat02; the Zeus door, listed second, was taken.
-    const record = fixture('underworld-live');
+    // F_Combat06's two doors both lead to F_Combat04; here both are god doors, and the
+    // Poseidon door, listed second, was taken.
+    const record = fixture('underworld-930');
     const rooms = record.rooms.slice(0, 14).map((room, index) =>
-      index === 2
+      index === 1
         ? {
             ...room,
             doors: [
               {
-                door: 561217,
-                room: 'F_Combat02',
+                door: 560571,
+                room: 'F_Combat04',
                 reward: { type: 'Boon', lootName: 'AresUpgrade' },
               },
               {
-                door: 566353,
-                room: 'F_Combat02',
-                reward: { type: 'Boon', lootName: 'ZeusUpgrade' },
+                door: 560573,
+                room: 'F_Combat04',
+                reward: { type: 'Boon', lootName: 'PoseidonUpgrade' },
               },
             ],
           }
-        : index === 3
-          ? { ...room, reward: { type: 'Boon', lootName: 'ZeusUpgrade', store: 'RunProgress' } }
-          : room,
+        : room,
     );
     const { exit: _exit, ...last } = rooms[13]!;
     void _exit;
@@ -217,84 +216,76 @@ describe('run import door assignment', () => {
       outcome: { kind: 'abandoned', endingRoom: last.name },
       rooms: [...rooms.slice(0, 13), last],
     });
-    expect(reward(imported.project, 'F-r3').offer).toMatchObject({
-      payload: { source: 'ZeusUpgrade' },
+    expect(reward(imported.project, 'F-r2').offer).toMatchObject({
+      payload: { source: 'PoseidonUpgrade' },
     });
-    expect(reward(imported.project, 'F-r2-d561217').offer).toMatchObject({
+    expect(reward(imported.project, 'F-r1-d560571').offer).toMatchObject({
       payload: { source: 'AresUpgrade' },
     });
   });
 
   it('maps the recorded Shop door to the takeover Shop target whatever its id', () => {
-    const imported = projectFromRunRecord(catalog, erebusWithLowShopDoor());
+    const imported = projectFromRunRecord(catalog, erebusWithHighShopDoor());
     expect(imported.kind).toBe('complete');
     expect(occurrence(imported.project, 'F-r11').state.kind).toBe('shop');
-    expect(reward(imported.project, 'F-r10-d560915').offer).toEqual({
-      rewardType: 'MaxHealthDrop',
+    expect(reward(imported.project, 'F-r10-d593382').offer).toEqual({
+      rewardType: 'MaxManaDrop',
     });
   });
 
   /**
-   * Oceanus through its Preboss, G_MiniBoss01's doors swapped for two Anomaly
-   * maps and the entered one returning to the Preboss.
+   * The Circe capture's Oceanus through its Preboss: G_Combat03's doors offered two Anomaly
+   * maps to B_Combat05 and one to B_Combat06, and its Gift door's map was entered and left
+   * without its reward. `collected` picks the reward up there; `boon` makes it a Zeus boon.
    */
-  function oceanusWithAnomalyDoors(collected: boolean, boon = false): RunRecord {
-    const reward = boon
-      ? { type: 'Boon', lootName: 'ZeusUpgrade' }
-      : { type: 'MetaCardPointsCommonBigDrop' };
-    const use = boon ? 'ZeusUpgrade' : 'MetaCardPointsCommonBigDrop';
-    const record = fixture('underworld');
-    const rooms = record.rooms.slice(0, 23).map((room, index) =>
-      index === 20
-        ? {
-            ...room,
-            doors: [
-              { door: 558528, room: 'B_Combat05', reward: { type: 'MetaCurrencyBigDrop' } },
-              { door: 568792, room: 'B_Combat06', reward },
-            ],
-            exit: 'B_Combat06',
-          }
-        : index === 21
-          ? {
-              ...room,
-              name: 'B_Combat06',
-              doors: [{ door: 569281, room: 'G_PreBoss01', reward: { type: 'Shop' } }],
-              encounters: [{ name: 'GeneratedAnomalyB' }],
-              ...(boon ? { reward: { ...reward, store: 'RunProgress' } } : {}),
-              uses: collected ? { [use]: 1 } : { CapturePointSwitch: 1 },
-              traits: { acquired: [], removed: [], upgraded: [] },
-            }
-          : room,
-    );
-    const { exit: _exit, ...last } = rooms[22]!;
-    void _exit;
+  function oceanusWithAnomalyDoors(collected = false, boon = false): RunRecord {
+    const record = throughRoom(fixture('underworld-circe'), ANOMALY);
+    const reward = boon ? { type: 'Boon', lootName: 'ZeusUpgrade' } : { type: 'GiftDrop' };
+    const use = boon ? 'ZeusUpgrade' : 'GiftDrop';
     return {
       ...record,
-      route: { biomes: ['F', 'G'], dream: false },
-      outcome: { kind: 'abandoned', endingRoom: last.name },
-      rooms: [...rooms.slice(0, 22), last],
+      rooms: record.rooms.map((room, index) =>
+        index === ANOMALY - 1 && boon
+          ? {
+              ...room,
+              doors: room.doors.map((door) => (door.door === 560617 ? { ...door, reward } : door)),
+            }
+          : index === ANOMALY
+            ? {
+                ...room,
+                ...(boon ? { reward: { ...reward, store: 'RunProgress' } } : {}),
+                ...(collected ? { uses: { [use]: 1 } } : {}),
+              }
+            : room,
+      ),
     };
   }
+  const ANOMALY = 21;
 
   it('authors Anomaly doors as displaced G targets switched to their recorded maps', () => {
-    const imported = projectFromRunRecord(catalog, oceanusWithAnomalyDoors(true));
-    // The saves after the swapped doors are the original run's, so the entered map's next one differs.
-    expect(imported).toMatchObject({
-      kind: 'stopped',
-      stop: { code: 'entryMismatch', record: { roomIndex: 21 } },
-    });
-    expect(imported.report.rooms?.[20]).toMatchObject({ verdict: 'accepted' });
+    const imported = projectFromRunRecord(catalog, oceanusWithAnomalyDoors());
+    expect(imported.kind).toBe('complete');
+    expect(imported.report.rooms?.slice(20, 22).map((room) => room.verdict)).toEqual([
+      'accepted',
+      'accepted',
+    ]);
+    // Its reward was left behind, so the entered map's challenge failed.
     const entered = occurrence(imported.project, 'G-r21');
-    expect(entered.gameName).toBe('B_Combat06');
-    expect(entered.state).toMatchObject({ kind: 'anomaly', success: true });
-    expect(occurrence(imported.project, 'G-r20-d558528').gameName).toBe('B_Combat05');
+    expect(entered.gameName).toBe('B_Combat05');
+    expect(entered.state).toMatchObject({ kind: 'anomaly', success: false });
     // An Anomaly only offered was never fought: its outcome stays unanswered.
-    expect(occurrence(imported.project, 'G-r20-d558528').state).toMatchObject({
-      kind: 'anomaly',
-      success: null,
-    });
+    for (const [door, map] of [
+      ['G-r20-d558528', 'B_Combat05'],
+      ['G-r20-d568708', 'B_Combat06'],
+    ] as const) {
+      expect(occurrence(imported.project, door).gameName).toBe(map);
+      expect(occurrence(imported.project, door).state).toMatchObject({
+        kind: 'anomaly',
+        success: null,
+      });
+    }
     expect(occurrence(imported.project, 'G-r22').gameName).toBe('G_PreBoss01');
-    // The displaced G room is never created and leaves no trace, so it goes unreported.
+    // The displaced G rooms are never created and leave no trace, so they go unreported.
     expect(
       imported.report.entries.filter(
         (entry) => entry.area === 'doors' && entry.record?.roomIndex === 20,
@@ -310,11 +301,11 @@ describe('run import door assignment', () => {
     });
   });
 
-  it("fails the entered Anomaly's challenge when its reward was not picked up", () => {
-    const imported = projectFromRunRecord(catalog, oceanusWithAnomalyDoors(false));
+  it("succeeds the entered Anomaly's challenge when its reward was picked up", () => {
+    const imported = projectFromRunRecord(catalog, oceanusWithAnomalyDoors(true));
     expect(occurrence(imported.project, 'G-r21').state).toMatchObject({
       kind: 'anomaly',
-      success: false,
+      success: true,
     });
   });
 });

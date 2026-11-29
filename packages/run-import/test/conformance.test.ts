@@ -250,7 +250,7 @@ describe('import conformance field groups', () => {
   let erebus: Imported;
   let base: readonly string[];
   beforeAll(() => {
-    const record = fixture('underworld');
+    const record = fixture('underworld-1049');
     erebus = imported({
       ...record,
       route: { ...record.route, biomes: ['F'] },
@@ -300,9 +300,9 @@ describe('import conformance field groups', () => {
   });
 
   it('compares held traits the trait ledger models, levels as the game reads them', () => {
-    const hera = saved().traits.get('HeraSpecialBoon')!;
-    expect(added({ traits: { HeraSpecialBoon: { ...hera, level: 9 } } })).toEqual([
-      `traits r5 HeraSpecialBoon: ${hera.rarity} level 9 | ${hera.rarity} level ${hera.level ?? 1}`,
+    const poseidon = saved().traits.get('PoseidonCastBoon')!;
+    expect(added({ traits: { PoseidonCastBoon: { ...poseidon, level: 9 } } })).toEqual([
+      `traits r5 PoseidonCastBoon: ${poseidon.rarity} level 9 | ${poseidon.rarity} level ${poseidon.level ?? 1}`,
     ]);
     expect(added({ traits: { ZeusWeaponBoon: { rarity: 'Rare' } } })).toEqual([
       'traits r5 ZeusWeaponBoon: Rare | absent',

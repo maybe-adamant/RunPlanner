@@ -66,7 +66,7 @@ describe('previous-run flags read from a record', () => {
 
   it('round-trips a record with history and refuses an unsorted one', () => {
     const record = {
-      ...fixture('underworld'),
+      ...fixture('underworld-933'),
       history: { recentRuns: [run('F_Story01')], lastSurfaceRun: run() },
     };
     expect(() => decodeRunRecord(record)).toThrow(/resourcesGained/);
@@ -84,7 +84,9 @@ describe('previous-run flags read from a record', () => {
   });
 
   it('authors the flags on import and reports a record that kept no history', () => {
-    const record = throughRoom(fixture('underworld'), 1);
+    // The run as a record made before the recorder kept the history.
+    const { history: _history, ...record } = throughRoom(fixture('underworld-933'), 1);
+    void _history;
     const imported = projectFromRunRecord(catalog, {
       ...record,
       history: { recentRuns: [run(), run(), run(), run('G_Story01')] },

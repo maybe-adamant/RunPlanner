@@ -37,7 +37,7 @@ const record = decodeRunRecord(
   JSON.parse(
     readFileSync(
       new URL(
-        '../../../../packages/run-import/test/run-record/fixtures/underworld.run-record.json',
+        '../../../../packages/run-import/test/run-record/fixtures/underworld-933.run-record.json',
         import.meta.url,
       ),
       'utf8',
@@ -493,9 +493,9 @@ describe('applied values', () => {
 describe('run guesses', () => {
   const entry = (entries: readonly RunImportReportEntry[]): RecentRunEntry => ({
     entryVersion: 1,
-    id: 'p2-1-1003',
+    id: 'p2-1-933',
     profile: 2,
-    runCount: 1003,
+    runCount: 933,
     attempt: 1,
     startedAt: 1,
     outcome: 'victory',
@@ -562,11 +562,11 @@ describe('run guesses', () => {
     expect(
       groups.flatMap((group) => group.lines.map((line) => [line.order, line.room, line.text])),
     ).toEqual([
-      [4, `Erebus · ${room('F_Combat22')}`, `Replaced ${room('F_Combat21')}`],
-      [3, `Erebus · ${room('F_Combat08')}`, 'Assumed Pom of Power'],
-      [2, room('Chaos_03'), 'Guessed'],
+      [4, `Erebus · ${room('F_Combat10')}`, `Replaced ${room('F_Combat21')}`],
+      [3, `Erebus · ${room('F_Combat03')}`, 'Assumed Pom of Power'],
+      [2, `Erebus · ${room('F_Combat09')}`, 'Guessed'],
       [6, `Erebus · ${room('F_Story01')}`, 'Not supported'],
-      [5, `Erebus · ${room('F_Combat21')}`, 'Default foes'],
+      [5, `Erebus · ${room('F_Combat19')}`, 'Default foes'],
       [
         6,
         `Erebus · ${room('F_Story01')}`,

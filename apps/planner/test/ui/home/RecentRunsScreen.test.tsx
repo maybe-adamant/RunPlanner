@@ -40,7 +40,7 @@ const record = decodeRunRecord(
     readFileSync(
       resolve(
         import.meta.dirname,
-        '../../../../../packages/run-import/test/run-record/fixtures/underworld.run-record.json',
+        '../../../../../packages/run-import/test/run-record/fixtures/underworld-933.run-record.json',
       ),
       'utf8',
     ),
@@ -51,13 +51,13 @@ const NOW_SECONDS = Math.floor(Date.now() / 1000);
 
 const victory: RecentRunEntry = {
   entryVersion: 1,
-  id: `p2-${NOW_SECONDS - 3_600}-1003`,
+  id: `p2-${NOW_SECONDS - 3_600}-933`,
   profile: 2,
-  runCount: 1003,
+  runCount: 933,
   attempt: 1,
   startedAt: NOW_SECONDS - 3_600,
   outcome: 'victory',
-  route: { biomes: ['F', 'G', 'H', 'I'], dream: false, rooms: 42, endingRoom: 'I_Boss01' },
+  route: { biomes: ['F', 'G', 'H', 'I'], dream: false, rooms: 41, endingRoom: 'I_Boss01' },
   record,
   project: encodeProjectDocument(createGoldenFGHProject()),
   report: {
@@ -130,7 +130,7 @@ const rowOf = (identity: string) =>
   within(page()).getByRole('row', { name: identity }) as HTMLTableRowElement;
 /** The row's status chip, a button unless the run is importing. */
 const chipOf = (identity: string) => rowOf(identity).querySelector('.recent-run-status')!;
-const VICTORY = 'Profile 2 · Run 1003 · Attempt 1';
+const VICTORY = 'Profile 2 · Run 933 · Attempt 1';
 const RESET = 'Profile 2 · Run 1002 · Attempt 2';
 
 /** Opens a row's status details, the popover holding its guesses, reason and retry. */
@@ -165,7 +165,7 @@ describe('Recent runs screen', () => {
     expect(within(first).getByText('Victory').dataset.tone).toBe('ok');
     expect(within(rowOf(RESET)).getByText('Reset').dataset.tone).toBe('attention');
     // The aspect and each biome walked show as icons named for what they are.
-    expect(within(first).getByRole('img', { name: 'Aspect of Circe' })).toBeTruthy();
+    expect(within(first).getByRole('img', { name: 'Aspect of Thanatos' })).toBeTruthy();
     expect(
       within(first.cells[3]!)
         .getAllByRole('img')
@@ -230,7 +230,7 @@ describe('Recent runs screen', () => {
     application.store.dispatch(
       runImportProgressed({
         id: victory.id,
-        runCount: 1003,
+        runCount: 933,
         searchLevel: 0,
         rooms: 9,
         roomIndex: 2,
@@ -330,7 +330,7 @@ describe('Recent runs screen', () => {
       expect(application.store.getState().librarySession.view).toEqual({ kind: 'editor' }),
     );
     expect((await library.plans(catalog)).map((plan) => plan.name)).toEqual([
-      'Profile 2 · Run 1003 · Attempt 1 (Victory)',
+      'Profile 2 · Run 933 · Attempt 1 (Victory)',
     ]);
     application.store.dispatch(viewChanged({ kind: 'home', tab: 'runs' }));
     const row = await screen.findByRole('row', { name: VICTORY });
@@ -453,7 +453,7 @@ describe('Recent runs screen', () => {
     await waitFor(() => expect(chipOf(VICTORY).textContent).toBe('Importing…'));
     settle({ kind: 'failed', message: 'the importer broke' });
     expect((await within(page()).findByRole('alert')).textContent).toContain(
-      'Run 1003 could not be rebuilt: the importer broke',
+      'Run 933 could not be rebuilt: the importer broke',
     );
     expect(host.recentRuns.files.get(victory.id)).toBe(before);
     expect(chipOf(VICTORY).textContent).toBe('Imported · 2 guesses');
@@ -552,11 +552,11 @@ describe('Recent runs screen', () => {
 
   it('keeps the Undo of each deleted run until its notice is dismissed', async () => {
     const { host, user } = await renderRecentRuns();
-    for (const identity of ['Profile 2 · Run 1003 · Attempt 1', 'Profile 2 · Run 1002 · Attempt 2'])
+    for (const identity of ['Profile 2 · Run 933 · Attempt 1', 'Profile 2 · Run 1002 · Attempt 2'])
       await user.click(within(rowOf(identity)).getByRole('button', { name: `Delete ${identity}` }));
     await waitFor(() => expect(host.recentRuns.files.has(reset.id)).toBe(false));
     const first = await screen.findByRole('status');
-    expect(within(first).getByText('Deleted Profile 2 · Run 1003 · Attempt 1')).toBeTruthy();
+    expect(within(first).getByText('Deleted Profile 2 · Run 933 · Attempt 1')).toBeTruthy();
     await user.click(within(first).getByRole('button', { name: 'Undo' }));
     const second = await screen.findByText('Deleted Profile 2 · Run 1002 · Attempt 2');
     await user.click(
@@ -613,7 +613,7 @@ describe('Recent runs screen', () => {
   describe('replacing the library copy', () => {
     const rebuiltProject = encodeProjectDocument(
       createProjectDocument(catalog, {
-        projectId: 'run-1003',
+        projectId: 'run-933',
         routeKey: 'Underworld',
         configuredBiomeCount: 2,
       }),

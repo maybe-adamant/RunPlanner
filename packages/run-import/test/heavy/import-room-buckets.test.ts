@@ -30,17 +30,19 @@ vi.mock('../../src/room-moves', async (original) =>
  */
 const BASELINE = {
   surface: { rooms: 29, settled: 15, mismatch: 0, unchecked: 2 },
-  'surface-victory': { rooms: 51, settled: 30, mismatch: 0, unchecked: 2 },
-  underworld: { rooms: 42, settled: 23, mismatch: 0, unchecked: 1 },
-  'underworld-1010': { rooms: 30, settled: 17, mismatch: 0, unchecked: 1 },
+  'surface-victory': { rooms: 51, settled: 38, mismatch: 0, unchecked: 2 },
+  // An Underworld victory, a death, an abandoned run and a victory with Chaos and a Nemesis bet.
+  'underworld-933': { rooms: 41, settled: 33, mismatch: 0, unchecked: 1 },
+  'underworld-930': { rooms: 41, settled: 29, mismatch: 0, unchecked: 1 },
+  'underworld-933-abandoned': { rooms: 41, settled: 31, mismatch: 0, unchecked: 1 },
+  'underworld-1049': { rooms: 41, settled: 29, mismatch: 0, unchecked: 1 },
+  'underworld-1010': { rooms: 30, settled: 21, mismatch: 0, unchecked: 1 },
   // A cleared Dream run (Q, P, O, H).
-  dream: { rooms: 40, settled: 20, mismatch: 0, unchecked: 1 },
+  dream: { rooms: 40, settled: 25, mismatch: 0, unchecked: 1 },
   // A fresh profile's first attempt.
   fresh: { rooms: 13, settled: 10, mismatch: 0, unchecked: 1 },
   // A fresh profile's attempt into Oceanus, its Shops untouched.
   'fresh-oceanus': { rooms: 22, settled: 17, mismatch: 0, unchecked: 1 },
-  // The live recording carries no entry saves.
-  'underworld-live': { rooms: 42, settled: 0, mismatch: 0, unchecked: 42 },
 } as const;
 
 describe('import room buckets over the capture fixtures', () => {

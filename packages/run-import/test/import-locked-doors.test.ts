@@ -7,7 +7,14 @@ import type { RunRecord } from '../src/run-record';
 import { searchRoomMoves, type RoomMoves } from '../src/room-moves';
 import type { BeforeComposing, ComposedRoom } from './support/composed-rooms';
 import { importObservingLateEdits } from './support/late-edits';
-import { describeEntry, fixture, oceanus1010, occurrence, withReroll } from './support/run-import';
+import {
+  describeEntry,
+  fixture,
+  oceanus1010,
+  occurrence,
+  throughRoom,
+  withReroll,
+} from './support/run-import';
 
 const observed = vi.hoisted(() => ({
   rooms: [] as ComposedRoom[],
@@ -251,7 +258,15 @@ describe('run import of Oceanus locked doors', () => {
   });
 
   it('reports once that a record made before the count was kept leaves it unread', () => {
-    const imported = projectFromRunRecord(catalog, fixture('underworld'));
+    // Oceanus as if recorded before the count: its lock hosts carry none.
+    const record = throughRoom(fixture('underworld-933'), 23);
+    const imported = projectFromRunRecord(catalog, {
+      ...record,
+      rooms: record.rooms.map(({ lockedDoorFights: _fights, ...room }) => {
+        void _fights;
+        return room;
+      }),
+    });
     expect(lockEntries(imported)).toEqual([{ area: 'lockedDoors', reason: 'notInRecord' }]);
   });
 

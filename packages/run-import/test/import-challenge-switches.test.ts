@@ -62,13 +62,13 @@ const switchActions = (imported: RunImport, occurrenceId: string) =>
     });
 
 describe('run import of used challenge switches', () => {
-  const PRESS = 8;
-  const POM = 21;
+  const PRESS = 10;
+  const POM = 20;
   const ELITE = 37;
   const EARLY = 3;
   let imported: RunImport;
   beforeAll(() => {
-    const record = fixture('underworld');
+    const record = fixture('underworld-933');
     imported = projectFromRunRecord(
       catalog,
       withRooms(record, {
@@ -86,9 +86,9 @@ describe('run import of used challenge switches', () => {
               {
                 giver: 'StackUpgrade',
                 options: [
-                  { name: 'HeraSpecialBoon', rarity: 'Heroic', chosen: false },
-                  { name: 'AresCastBoon', rarity: 'Epic', chosen: false },
-                  { name: 'AphroditeManaBoon', rarity: 'Common', chosen: true },
+                  { name: 'PoseidonWeaponBoon', rarity: 'Epic', chosen: false },
+                  { name: 'AresManaBoon', rarity: 'Common', chosen: false },
+                  { name: 'PoseidonCastBoon', rarity: 'Common', chosen: true },
                 ],
               },
             ],
@@ -96,10 +96,10 @@ describe('run import of used challenge switches', () => {
               ...room.traits,
               upgraded: [
                 {
-                  name: 'AphroditeManaBoon',
+                  name: 'PoseidonCastBoon',
                   from: { rarity: 'Common', level: 4 },
                   to: { rarity: 'Common', level: 5 },
-                  worldTime: 530,
+                  worldTime: 330,
                 },
               ],
             },
@@ -111,7 +111,7 @@ describe('run import of used challenge switches', () => {
             ...room,
             entry: {
               ...room.entry,
-              traits: { ...room.entry?.traits, AphroditeManaBoon: { rarity: 'Common', level: 5 } },
+              traits: { ...room.entry?.traits, PoseidonCastBoon: { rarity: 'Common', level: 5 } },
             },
           }),
         },
@@ -128,38 +128,38 @@ describe('run import of used challenge switches', () => {
   });
 
   it('chooses an unclaimed press by its next entry save and names the fits it cannot tell apart', () => {
-    expect(occurrence(imported.project, 'F-r8').challengeSwitch).toEqual({
+    expect(occurrence(imported.project, 'F-r10').challengeSwitch).toEqual({
       anchorId: expect.any(Number),
       variantKey: 'TimeChallengeSwitch_Money',
       outcome: 'left',
       nectarDropped: false,
     });
-    expect(switchActions(imported, 'F-r8')).toEqual([{ kind: 'interactChallengeSwitch' }]);
+    expect(switchActions(imported, 'F-r10')).toEqual([{ kind: 'interactChallengeSwitch' }]);
     // Leaving mid-fight leaves the room: the press is its last action.
-    expect(occurrence(imported.project, 'F-r8').roomActions.order.at(-1)).toEqual({
+    expect(occurrence(imported.project, 'F-r10').roomActions.order.at(-1)).toEqual({
       kind: 'interactChallengeSwitch',
     });
     // A finished Time fight gushes gold no save holds; a refused press starts nothing.
     expect(switchLines(imported)).toContain(
-      'notInRecord challengeSwitch r8 roomFeature@F-r8 -> ReplaceChallengeSwitchOutcome(F-r8) | finished unpressed',
+      'notInRecord challengeSwitch r10 roomFeature@F-r10 -> ReplaceChallengeSwitchOutcome(F-r10) | finished unpressed',
     );
   });
 
   it("claims a hitless Perfect Clear's Pom on the trait the record levelled", () => {
-    expect(occurrence(imported.project, 'G-r21').challengeSwitch).toEqual({
+    expect(occurrence(imported.project, 'G-r20').challengeSwitch).toEqual({
       anchorId: expect.any(Number),
       variantKey: 'PerfectClearChallengeSwitch_Pom',
       outcome: 'hitless',
       nectarDropped: false,
     });
-    expect(switchActions(imported, 'G-r21')).toEqual([
+    expect(switchActions(imported, 'G-r20')).toEqual([
       { kind: 'interactChallengeSwitch' },
       { kind: 'interactAcquisitionEntry', siteKey: 'challengeSwitch', entryKey: 'reward' },
     ]);
-    const claim = occurrence(imported.project, 'G-r21').acquisitionSites?.['challengeSwitch']
+    const claim = occurrence(imported.project, 'G-r20').acquisitionSites?.['challengeSwitch']
       ?.pickupEntries?.['reward'];
     expect(claim?.levelResolutionsByAcquisitionRole?.['self']).toMatchObject({
-      selectedTraitKey: 'AphroditeManaBoon',
+      selectedTraitKey: 'PoseidonCastBoon',
     });
     expect(imported.report.rooms![POM]).toMatchObject({ verdict: 'accepted', introduced: [] });
   });
@@ -189,11 +189,11 @@ describe('run import of a claimed Time switch and a hit Perfect Clear', () => {
   beforeAll(() => {
     imported = projectFromRunRecord(
       catalog,
-      withRooms(fixture('underworld'), {
+      withRooms(fixture('underworld-933'), {
         // The bonus Nectar drops only at a claim, so it pins a finished fight.
         10: { uses: { TimeChallengeSwitch_Money: 2, GiftDrop: 1 } },
         // The Onion is a Perfect Clear's claim once hit.
-        21: { uses: { PerfectClearChallengeSwitch_MaxHealth: 2, RoomRewardConsolationPrize: 1 } },
+        20: { uses: { PerfectClearChallengeSwitch_MaxHealth: 2, RoomRewardConsolationPrize: 1 } },
       }),
     );
   });
@@ -215,17 +215,17 @@ describe('run import of a claimed Time switch and a hit Perfect Clear', () => {
   });
 
   it('claims the Onion of a hit Perfect Clear', () => {
-    expect(occurrence(imported.project, 'G-r21').challengeSwitch).toEqual({
+    expect(occurrence(imported.project, 'G-r20').challengeSwitch).toEqual({
       anchorId: expect.any(Number),
       variantKey: 'PerfectClearChallengeSwitch_MaxHealth',
       outcome: 'failed',
       nectarDropped: false,
     });
-    expect(switchActions(imported, 'G-r21')).toEqual([
+    expect(switchActions(imported, 'G-r20')).toEqual([
       { kind: 'interactChallengeSwitch' },
       { kind: 'interactAcquisitionEntry', siteKey: 'challengeSwitch', entryKey: 'reward' },
     ]);
-    expect(imported.report.rooms![21]).toMatchObject({ verdict: 'accepted', introduced: [] });
+    expect(imported.report.rooms![20]).toMatchObject({ verdict: 'accepted', introduced: [] });
   });
 });
 
@@ -234,13 +234,13 @@ describe('run import of a switch in a Fields room', () => {
 
   /** The Underworld capture through the room after the Fields room, whose entry save judges it. */
   function throughFields(): RunRecord {
-    const record = fixture('underworld');
+    const record = fixture('underworld-933');
     return { ...record, rooms: record.rooms.slice(0, FIELDS + 2) };
   }
 
   it("claims an Infernal Trove after the cages and leaves its Nectar out of the room's optional rewards", () => {
     const base = projectFromRunRecord(catalog, throughFields());
-    // Fields' own floor admits a switch at H_Combat15, biome depth two.
+    // Fields' own floor admits a switch at H_Combat12, biome depth two.
     const imported = projectFromRunRecord(
       catalog,
       withRooms(throughFields(), {

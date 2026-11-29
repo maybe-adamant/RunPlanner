@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { decodeRunRecord, encodeRunRecord, RunRecordCodecError } from '../../src/run-record';
 
-const fixtures = ['surface', 'underworld', 'underworld-1010', 'surface-victory'].map((name) => {
+const fixtures = ['surface', 'underworld-933', 'underworld-1010', 'surface-victory'].map((name) => {
   const url = new URL(`./fixtures/${name}.run-record.json`, import.meta.url);
   return { name, path: url.pathname, bytes: readFileSync(url, 'utf8') };
 });

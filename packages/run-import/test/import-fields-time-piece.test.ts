@@ -13,25 +13,23 @@ import {
 
 describe('run import of a Time Piece in a Fields room', () => {
   /**
-   * The Underworld capture as if F's rack had taken the Time Piece, held through its first
-   * Fields room, H_Combat15, which `edit` changes.
+   * The abandoned Underworld capture as if G's rack had taken the Time Piece, held through its
+   * first Fields room, H_Combat10, which `edit` changes.
    */
   function timePieceFields(edit: (room: RunRecordRoom) => RunRecordRoom): RunRecord {
-    const record = fixture('underworld');
+    const record = fixture('underworld-933-abandoned');
     return {
       ...record,
       rooms: record.rooms.map((room, index) => {
-        if (index === F_POSTBOSS)
+        if (index === G_POSTBOSS)
           return { ...room, keepsakeSwap: { ...room.keepsakeSwap!, to: 'GoldifyKeepsake' } };
         const held =
-          index > F_POSTBOSS
-            ? withKeepsake(room, 'RandomBlessingKeepsake', 'GoldifyKeepsake')
-            : room;
+          index > G_POSTBOSS ? withKeepsake(room, 'TimedBuffKeepsake', 'GoldifyKeepsake') : room;
         return index === CAPTURE_FIELDS ? edit(held) : held;
       }),
     };
   }
-  const F_POSTBOSS = 13;
+  const G_POSTBOSS = 24;
   const CAPTURE_FIELDS = 26;
   /** Each Fields reward's conversion, cages then optional rewards by slot. */
   const fieldsDispositions = (imported: RunImport) => {
@@ -55,13 +53,13 @@ describe('run import of a Time Piece in a Fields room', () => {
       .map(describeEntry);
 
   it('reports a Time Piece on a Fields cage refused where the next entry save still holds its boon', () => {
-    // H_Combat15's Hermes cage as if turned to Gold: no use shows it, but the saves still hold
-    // its Hermes boon, so the save accepts the cage taken and the Time Piece is reported.
+    // H_Combat10's Aphrodite cage as if turned to Gold: no use shows it, but the saves still hold
+    // its Aphrodite boon, so the save accepts the cage taken and the Time Piece is reported.
     const imported = projectFromRunRecord(
       catalog,
       throughRoom(
         timePieceFields((room) => {
-          const { HermesUpgrade: _goldified, ...uses } = room.uses;
+          const { AphroditeUpgrade: _goldified, ...uses } = room.uses;
           void _goldified;
           return { ...room, conversions: { timePiece: 1 }, uses };
         }),
@@ -69,10 +67,10 @@ describe('run import of a Time Piece in a Fields room', () => {
       ),
     );
     expect(fieldsDispositions(imported)).toEqual([
-      'WeaponUpgrade normal',
-      'HermesUpgrade normal',
-      'MaxManaDropSmall normal',
-      'MetaCardPointsCommonDrop normal',
+      'MaxManaDrop normal',
+      'Boon normal',
+      'MetaCurrencyDrop normal',
+      'RoomMoneyTinyDrop normal',
     ]);
     expect(fieldsConversionEntries(imported)).toEqual(['refused conversion r26 occurrence@H-r26']);
   });
@@ -88,10 +86,10 @@ describe('run import of a Time Piece in a Fields room', () => {
       ),
     );
     expect(fieldsDispositions(imported)).toEqual([
-      'WeaponUpgrade normal',
-      'HermesUpgrade normal',
-      'MaxManaDropSmall normal',
-      'MetaCardPointsCommonDrop normal',
+      'MaxManaDrop normal',
+      'Boon normal',
+      'MetaCurrencyDrop normal',
+      'RoomMoneyTinyDrop normal',
     ]);
     expect(fieldsConversionEntries(imported)).toEqual(['refused conversion r26 occurrence@H-r26']);
   });

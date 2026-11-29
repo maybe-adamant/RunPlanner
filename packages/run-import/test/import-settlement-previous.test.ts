@@ -20,7 +20,7 @@ vi.mock('@run-planner/engine/simulation', async (importOriginal) => {
 
 describe('run import evaluations', () => {
   it('hands the engine its previous assembly for every evaluation after the starting one', () => {
-    const record = fixture('underworld');
+    const record = fixture('underworld-933');
     projectFromRunRecord(catalog, {
       ...record,
       route: { biomes: ['F'], dream: false },

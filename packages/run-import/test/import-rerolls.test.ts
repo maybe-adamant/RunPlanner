@@ -254,7 +254,7 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
   });
 
   it('authors recorded Well and Pool rerolls unpinned, placing purchases and sales on the last', () => {
-    const record = fixture('underworld');
+    const record = fixture('underworld-933-abandoned');
     const rooms = record.rooms.slice(0, 14);
     const { exit: _exit, ...last } = rooms[13]!;
     void _exit;
@@ -267,7 +267,7 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
     const postboss = occurrence(imported.project, 'F-r11:postboss');
     // The opening stock stays the initial roll; the record keeps no later roll's content.
     expect(postboss.stygianWell?.offerKeyBySlot.secondRight).toBe('TemporaryForcedSecretDoorTrait');
-    expect(postboss.roomActions.order.slice(2)).toEqual([
+    expect(postboss.roomActions.order.slice(-4)).toEqual([
       { kind: 'rerollStygianWell', rerollId: 'r1' },
       { kind: 'rerollPurgingPool', rerollId: 'r1' },
       // Placed rows record the item content they act on.
@@ -276,12 +276,12 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
         generationKey: 'r1:secondRight',
         content: ['TemporaryForcedSecretDoorTrait'],
       },
-      { kind: 'sellPurgingPoolTrait', slotKey: 'left', rollKey: 'r1', content: ['BoonDecayBoon'] },
+      { kind: 'sellPurgingPoolTrait', slotKey: 'middle', rollKey: 'r1', content: ['CastNovaBoon'] },
     ]);
     expect(postboss.stygianWell?.rerollOfferKeyBySlot).toEqual({
       r1: { secondRight: 'TemporaryForcedSecretDoorTrait' },
     });
-    expect(postboss.purgingPool?.rerollTraitKeyBySlot).toEqual({ r1: { left: 'BoonDecayBoon' } });
+    expect(postboss.purgingPool?.rerollTraitKeyBySlot).toEqual({ r1: { middle: 'CastNovaBoon' } });
     expect(
       imported.report.entries
         .filter((entry) => entry.reason === 'assumption' && entry.record?.roomIndex === 13)
@@ -666,70 +666,31 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
     expect(mismatchLines(imported.report)).toEqual([]);
   });
 
-  it("authors a bought boon's rerolled final rows no first screen shows after a guessed earlier screen", () => {
-    // The live Underworld recording through F_PreBoss01 with The Champions held
-    // in Strength's place, and the World Shop's bought Apollo boon rerolled once
-    // to rows without Apollo's unheld core boons, Vow of Denial banning the rest.
-    const record = throughRoom(fixture('underworld-live'), 11);
-    const row = (name: string, rarity: string, chosen = false) => ({ name, rarity, chosen });
-    const imported = projectFromRunRecord(catalog, {
-      ...record,
-      loadout: {
-        ...record.loadout,
-        arcana: record.loadout.arcana.map((card) =>
-          card.name === 'LowHealthBonus' ? { name: 'ScreenReroll', level: 3 } : card,
-        ),
-      },
-      rooms: record.rooms.map((room, index) =>
-        index !== 11
-          ? room
-          : {
-              ...room,
-              spentRerolls: { '1': 1 },
-              bannedTraits: ['PerfectDamageBonusBoon', 'ElementalRallyBoon'],
-              traitScreens: [
-                {
-                  giver: 'ApolloUpgrade',
-                  options: [
-                    row('ApolloExCastBoon', 'Common', true),
-                    row('PerfectDamageBonusBoon', 'Common'),
-                    row('ElementalRallyBoon', 'Epic'),
-                  ],
-                },
-              ],
-              traits: {
-                ...room.traits,
-                acquired: room.traits.acquired.map((trait) =>
-                  trait.name === 'ApolloSprintBoon'
-                    ? { ...trait, name: 'ApolloExCastBoon', rarity: 'Common' }
-                    : trait,
-                ),
-              },
-            },
-      ),
-    });
+  it("authors a bought boon's rerolled final rows after a guessed earlier screen", () => {
+    // The Dream run's O_PreBoss01 sold an Ares boon whose screen The Champions rerolled once.
+    const imported = projectFromRunRecord(catalog, throughRoom(fixture('dream'), 30));
     expect(imported.kind).toBe('complete');
-    const state = occurrence(imported.project, 'F-r11').state;
+    const state = occurrence(imported.project, 'O-r30').state;
     expect(
       'shop' in state
         ? state.shop?.offers['Boon']?.reward?.traitOffersByAcquisitionRole['source']
         : undefined,
     ).toMatchObject({
       options: [
-        { traitKey: 'ApolloExCastBoon', rarity: 'Common' },
-        { traitKey: 'PerfectDamageBonusBoon', rarity: 'Common' },
-        { traitKey: 'ElementalRallyBoon', rarity: 'Epic' },
+        { traitKey: 'AresSprintBoon', rarity: 'Common' },
+        { traitKey: 'BloodDropRevengeBoon', rarity: 'Epic' },
+        { traitKey: 'MissingHealthCritBoon', rarity: 'Common' },
       ],
       selectedOptionKey: 'option1',
       rerolledScreens: [expect.anything()],
     });
     expect(
       imported.report.entries
-        .filter((entry) => entry.record?.roomIndex === 11)
+        .filter((entry) => entry.record?.roomIndex === 30)
         .filter((entry) => entry.area === 'traitOffer' || entry.area === 'reroll')
         .map(describeEntry),
     ).toEqual([
-      'notInRecord reroll r11 traitOffer@F-r11:source -> ReplaceTraitOffer(F-r11 ApolloExCastBoon|PerfectDamageBonusBoon|ElementalRallyBoon#option1)',
+      'notInRecord reroll r30 traitOffer@O-r30:source -> ReplaceTraitOffer(O-r30 AresSprintBoon|BloodDropRevengeBoon|MissingHealthCritBoon#option1)',
     ]);
   });
 });

@@ -14,81 +14,93 @@ import {
   mismatchLines,
   enteredRooms,
   generatedCustomizations,
-  timedOutcomesBySource,
+  throughRoom,
 } from './support/run-import';
 
-describe('run import of the Underworld capture', () => {
-  const record = fixture('underworld');
+describe('run import of the Underworld victory', () => {
+  const record = fixture('underworld-933');
   let imported: RunImport;
   beforeAll(() => {
     imported = projectFromRunRecord(catalog, record);
   });
 
-  it('completes as a valid plan entering every recorded room, the Ixion Chaos detours included', () => {
+  it('completes as a valid plan entering every recorded room', () => {
     expect(imported.kind).toBe('complete');
     expect(enteredRooms(imported.project)).toEqual(record.rooms.map((room) => room.name));
+    expect(imported.report.rooms!.slice(0, -1).every((room) => room.verdict === 'accepted')).toBe(
+      true,
+    );
   });
 
   it('imports the loadout', () => {
     expect(imported.project.route.loadout).toMatchObject({
-      weaponKey: 'WeaponStaffSwing',
-      aspectKey: 'StaffClearCastAspect',
+      weaponKey: 'WeaponAxe',
+      aspectKey: 'AxePerfectCriticalAspect',
       familiarKey: record.loadout.familiar!.name,
       startingKeepsakeKey: 'HadesAndPersephoneKeepsake',
-      keepsakeEquipResults: { jeweledPom: { traitKey: 'HadesInvisibilityRetaliateBoon' } },
+      keepsakeEquipResults: { jeweledPom: { traitKey: 'HadesChronosDebuffBoon' } },
       startingReward: {
         rewardType: 'Boon',
-        payload: { kind: 'BoonSource', source: 'HeraUpgrade' },
+        payload: { kind: 'BoonSource', source: 'ApolloUpgrade' },
       },
       fearRanks: record.loadout.vows,
     });
   });
 
-  it('imports doors, the Preboss takeover and Chaos', () => {
-    expect(occurrence(imported.project, 'F-r0-d565889').gameName).toBe('F_Combat07');
-    expect(reward(imported.project, 'F-r0-d565889').offer).toEqual({
-      rewardType: 'MetaCardPointsCommonDrop',
+  it('imports doors and the Preboss takeover', () => {
+    expect(occurrence(imported.project, 'F-r2-d560572').gameName).toBe('F_Combat06');
+    expect(reward(imported.project, 'F-r2-d560572').offer).toEqual({
+      rewardType: 'MaxHealthDrop',
     });
-    expect(occurrence(imported.project, 'F-r1').gameName).toBe('Chaos_03');
     // The recorded Shop door is the takeover's Shop; the other door keeps its offer.
     expect(occurrence(imported.project, 'F-r11').state.kind).toBe('shop');
-    expect(reward(imported.project, 'F-r10-d560915').offer).toEqual({
-      rewardType: 'MaxHealthDrop',
+    expect(reward(imported.project, 'F-r10-d593382').offer).toEqual({
+      rewardType: 'MaxManaDrop',
     });
   });
 
   it('imports trait offers, Pom level-ups and Artificer conversions', () => {
-    expect(reward(imported.project, 'F-r7').traitOffersByAcquisitionRole['source']).toEqual({
+    expect(reward(imported.project, 'F-r6').traitOffersByAcquisitionRole['source']).toEqual({
       kind: 'traits',
-      giverKey: 'Ares',
+      giverKey: 'Poseidon',
       options: [
-        { traitKey: 'AresCastBoon', rarity: 'Epic' },
-        { traitKey: 'LowHealthLifestealBoon', rarity: 'Rare' },
-        { traitKey: 'BloodDropRevengeBoon', rarity: 'Rare' },
+        { traitKey: 'PoseidonWeaponBoon', rarity: 'Epic' },
+        { traitKey: 'PoseidonSprintBoon', rarity: 'Rare' },
+        { traitKey: 'OmegaPoseidonProjectileBoon', rarity: 'Rare' },
       ],
       selectedOptionKey: 'option1',
       rarificationActions: [],
     });
-    expect(reward(imported.project, 'F-r9').levelResolutionsByAcquisitionRole?.['self']).toEqual({
-      kind: 'random',
-      targetTraitKey: 'AresCastBoon',
+    const preboss = occurrence(imported.project, 'F-r11').state;
+    expect(
+      preboss.kind === 'shop' &&
+        preboss.shop?.offers['Minor']?.reward?.levelResolutionsByAcquisitionRole?.['self'],
+    ).toEqual({
+      kind: 'choice',
+      offeredTraitKeys: ['PoseidonWeaponBoon', 'ApolloRetaliateBoon', 'PoseidonStatusBoon'],
+      selectedTraitKey: 'PoseidonWeaponBoon',
     });
-    expect(reward(imported.project, 'F-r2').dispositionByAcquisitionRole['self']).toEqual({
+    // F_Combat09's Bones became the Pom the Artificer drew.
+    expect(reward(imported.project, 'F-r1').dispositionByAcquisitionRole['self']).toEqual({
       kind: 'artificer',
     });
+    const [replacement] = Object.values(
+      occurrence(imported.project, 'F-r1').acquisitionSites ?? {},
+    ).flatMap((site) => Object.values(site.pickupEntries ?? {}));
+    expect(replacement?.offer).toEqual({ rewardType: 'StackUpgrade' });
   });
 
   it('refuses a Time Piece on an unseen Artificer replacement while no Time Piece is held', () => {
-    // F_Combat08 as if its replacement had been turned to Gold: no use, screen or level-up shows
+    // F_Combat09 as if its replacement had been turned to Gold: no use, screen or level-up shows
     // it. The stores name the replacement, but Jeweled Pom is held, so no Time Piece can take it.
     const chained = {
       ...record,
       rooms: record.rooms.map((room, index) =>
-        index === 2
+        index === 1
           ? {
               ...room,
               conversions: { artificer: 1, timePiece: 1 },
-              uses: { ErebusExitDoor: 1 },
+              uses: { ErebusExitDoor: 4 },
               traitScreens: [],
               traits: { ...room.traits, upgraded: [] },
             }
@@ -96,218 +108,202 @@ describe('run import of the Underworld capture', () => {
       ),
     };
     const result = projectFromRunRecord(catalog, chained);
-    // No play spends the Time Piece: the room takes the play doing the most the record counts,
-    // the Artificer's, and its next entry save, which shows the charge spent, stops the plan.
-    // That stand-in is assumed, named by the conversion it leaves undone.
-    expect(reward(result.project, 'F-r2').dispositionByAcquisitionRole['self']).toEqual({
-      kind: 'artificer',
+    // No play spends the Time Piece: the room takes a stand-in play, and its next entry save,
+    // which shows the charge spent, stops the plan. That stand-in is assumed, named by the
+    // conversion it leaves undone.
+    expect(result).toMatchObject({
+      kind: 'stopped',
+      stop: { code: 'entryMismatch', record: { roomIndex: 1 } },
     });
-    expect(result).toMatchObject({ kind: 'stopped', stop: { code: 'entryMismatch' } });
     expect(
       result.report.entries
-        .filter((entry) => entry.record?.roomIndex === 2 && entry.area === 'conversion')
+        .filter((entry) => entry.record?.roomIndex === 1 && entry.area === 'conversion')
         .map(describeEntry),
-    ).toEqual(['assumption conversion r2 occurrence@F-r2', 'notInRecord conversion r2 -']);
+    ).toEqual(['assumption conversion r1 occurrence@F-r1', 'notInRecord conversion r1 -']);
   });
 
   it('customizes every generated encounter, Fields cages included, from its inverse', () => {
-    expect(generatedCustomizations(imported.project)).toBe(22);
+    expect(generatedCustomizations(imported.project)).toBe(25);
   });
 
-  it('imports World Shop, Well and Pool purchases and the Anvil of Fates', () => {
-    const shop = occurrence(imported.project, 'F-r6');
+  it('imports World Shop and Well purchases', () => {
+    const shop = occurrence(imported.project, 'G-r17');
     expect(shop.roomActions.order).toContainEqual(
       expect.objectContaining({ kind: 'interactShopOffer', offerKey: 'Boon' }),
     );
-    expect(occurrence(imported.project, 'F-r3').stygianWell).toMatchObject({
-      offerKeyBySlot: {
-        healing: 'TemporaryDoorHealTrait',
-        secondLeft: 'TemporaryEmptySlotDamageTrait',
-        secondRight: 'TemporaryMoveSpeedTrait',
-      },
+    // Its random Pom raised the only boon whose level rose before the next room.
+    expect(
+      shop.state.kind === 'shop' &&
+        shop.state.shop?.offers['Minor']?.reward?.levelResolutionsByAcquisitionRole?.['self'],
+    ).toEqual({ kind: 'random', targetTraitKey: 'PoseidonWeaponBoon' });
+    expect(imported.report.rooms![17]).toMatchObject({ roomIndex: 17, verdict: 'accepted' });
+    expect(occurrence(imported.project, 'F-r4').stygianWell).toMatchObject({
+      offerKeyBySlot: { secondRight: 'TemporaryEmptySlotDamageTrait' },
     });
     expect(
-      stygianWellPurchasedGenerationKeys(occurrence(imported.project, 'F-r3').roomActions.order),
+      stygianWellPurchasedGenerationKeys(occurrence(imported.project, 'F-r4').roomActions.order),
+    ).toEqual(['initial:secondRight']);
+    expect(
+      stygianWellPurchasedGenerationKeys(
+        occurrence(imported.project, 'F-r11:postboss').roomActions.order,
+      ),
     ).toEqual(['initial:secondLeft', 'initial:secondRight']);
-    // Travel Deal restocked the H Postboss Well with the item bought unstocked.
-    const restocked = occurrence(imported.project, 'H-r30:postboss');
-    expect(restocked.stygianWell).toMatchObject({ travelDealRefillKey: 'TemporaryMoveSpeedTrait' });
-    expect(stygianWellPurchasedGenerationKeys(restocked.roomActions.order)).toEqual([
-      'initial:secondRight',
-      'travelDealRefill',
-    ]);
-    const pool = occurrence(imported.project, 'F-r11:postboss');
-    expect(pool.purgingPool).toEqual({
-      anchorId: expect.any(Number),
-      traitKeyBySlot: {
-        left: 'BoonDecayBoon',
-        middle: 'AphroditeManaBoon',
-        right: 'AresCastBoon',
-      },
-    });
-    expect(pool.roomActions.order).toContainEqual(
-      expect.objectContaining({ kind: 'sellPurgingPoolTrait', slotKey: 'left' }),
-    );
-    const anvil = occurrence(imported.project, 'I-r40');
-    expect(
-      anvil.state.kind === 'shop' &&
-        anvil.state.shop?.offers['PremiumProgress']?.reward?.anvilResultsByAcquisitionRole?.[
-          'self'
-        ],
-    ).toEqual({
-      kind: 'anvilOfFates',
-      removedTraitKey: 'StaffAttackRecoveryTrait',
-      addedTraitKeys: ['StaffLongAttackTrait', 'StaffOneWayAttackTrait'],
-    });
   });
 
-  it('judges a World Shop with purchases once its own turn authored them', () => {
-    // Record room 6 is the Shop F-r6; its purchases are optional, so nothing asks for them
-    // before the Shop's own turn.
+  it('imports keepsake racks, the Spell and Echo Pom', () => {
     expect(
-      occurrence(imported.project, 'F-r6').roomActions.order.some(
-        (action) => action.kind === 'interactShopOffer',
+      ['F-r11:postboss', 'G-r22:postboss', 'H-r30:postboss'].map(
+        (id) => occurrence(imported.project, id).keepsakeRack?.keepsakeKey,
       ),
-    ).toBe(true);
-    expect(imported.report.rooms![6]).toMatchObject({ roomIndex: 6, verdict: 'accepted' });
-    expect(imported.report.rooms![6]).not.toHaveProperty('whenReached');
-  });
-
-  it('imports keepsake racks, the Embryo, the Spell and its Path of Stars', () => {
-    expect(occurrence(imported.project, 'H-r30:postboss').keepsakeRack?.keepsakeKey).toBe(
-      'LowHealthCritKeepsake',
-    );
-    // Each Embryo blessing keeps its saved roll; Celerity's values follow from its rarity.
-    expect(occurrence(imported.project, 'F-r11:postboss').keepsakeRack?.equipResults).toEqual({
-      transcendentEmbryo: {
-        blessingKey: 'ChaosManaCostBlessing',
-        blessingValues: { costReduction: 0.5 },
-      },
+    ).toEqual(['SkipEncounterKeepsake', 'AthenaEncounterKeepsake', 'LowHealthCritKeepsake']);
+    // The pick room's Path points rose by two, the third slot's bonus.
+    expect(reward(imported.project, 'G-r15').traitOffersByAcquisitionRole['self']).toMatchObject({
+      giverKey: 'SpellDrop',
+      options: [{}, {}, { traitKey: 'SpellTransformTrait' }],
+      selectedOptionKey: 'option3',
+      hexTree: { layoutKey: 'Maze' },
     });
+    // The Bridge's Echo doubled the level of the Poseidon attack boon.
     expect(
-      Object.values(
-        timedOutcomesBySource(imported.project, 'transcendentEmbryoOutcomes', (key) =>
-          key.includes('F-r11:postboss'),
-        ),
-      ),
-    ).toEqual([{ blessingKey: 'ChaosCastBlessing', blessingValues: { damageBonus: 0.74 } }]);
-    const spell = reward(imported.project, 'F-r10').traitOffersByAcquisitionRole['self'];
-    // The Spell sat in the middle: its bank point explains the fourth node of the first Path screen.
-    expect(spell).toMatchObject({
-      selectedOptionKey: 'option2',
-      hexTree: { layoutKey: 'Pyramid' },
-    });
-    expect(reward(imported.project, 'G-r19').hexActivationsByAcquisitionRole?.['self']).toEqual({
-      selectedNodeKeys: ['1:2', '2:1', '3:2', '4:2'],
-    });
-  });
-
-  it('imports Chaos pairs, Fields cages and points, and the Nemesis event', () => {
-    // The picked pair's rolls are its saved curse fields and pending blessing.
-    expect(reward(imported.project, 'F-r1').traitOffersByAcquisitionRole['self']).toMatchObject({
-      kind: 'chaos',
+      occurrence(imported.project, 'H-r28').encounters.traitOffersByPhase?.['Encounter']?.[
+        'Story_Echo_01'
+      ],
+    ).toMatchObject({
+      options: [{ traitKey: 'EchoDoubleLevelBoon', echoPomTarget: 'PoseidonWeaponBoon' }, {}, {}],
       selectedOptionKey: 'option1',
-      blessingKey: 'ChaosExSpeedBlessing',
-      curseOptions: [{ curseKey: 'ChaosDashCurse', requirementCount: 5 }, {}, {}],
-      selectedCurseValues: { magickLoss: 19 },
-      rarity: 'Epic',
-      blessingValues: { weaponSpeed: 0.72, propertySpeed: 0.77 },
     });
+  });
+
+  it('imports Fields cages and points, Athena and the Nemesis bet', () => {
+    const fields = occurrence(imported.project, 'H-r26');
     expect(
-      reward(imported.project, 'G:start:chaos').traitOffersByAcquisitionRole['self'],
-    ).toMatchObject({
-      blessingKey: 'ChaosWeaponBlessing',
-      selectedCurseValues: { magickLoss: 10 },
-      blessingValues: { damageBonus: 0.4 },
+      fields.state.kind === 'fieldsCombat' &&
+        Object.values(fields.state.cages).map((cage) => cage?.offer.rewardType ?? null),
+    ).toEqual(['RoomMoneyDrop', 'MaxManaDrop', null]);
+    expect(fields.state.kind === 'fieldsCombat' && fields.state.spatial).toMatchObject({
+      optionalPointIdBySlot: { optional1: 627062, optional2: 627063 },
     });
-    expect(
-      reward(imported.project, 'I-r38:chaos').traitOffersByAcquisitionRole['self'],
-    ).toMatchObject({
-      blessingKey: 'ChaosLastStandBlessing',
-      selectedCurseValues: { magickLoss: 15 },
-      blessingValues: {},
-    });
-    const fields = occurrence(imported.project, 'H-r26').state;
-    expect(fields.kind === 'fieldsCombat' && fields.cages['cage1']?.offer).toEqual({
-      rewardType: 'WeaponUpgrade',
-    });
-    expect(fields.kind === 'fieldsCombat' && fields.spatial).toMatchObject({
-      optionalPointIdBySlot: { optional1: 572849, optional2: 737955 },
+    // The Athena keepsake brought her to the first cage.
+    expect(fields.encounters.gorgonResultByPhase['Cage01']).toMatchObject({
+      athenaTriggerConditionMet: true,
+      athenaOffer: { selectedOptionKey: 'option1' },
     });
     // The recorded entry is the one the previous door leaves, so nothing is authored.
     const entered = simulateProject(catalog, imported.project)
       .route.biomes.flatMap((biome) => ('rewards' in biome ? biome.rewards.roomLayouts : []))
-      .find(
-        (layout) =>
-          layout.owner.occurrenceId === occurrence(imported.project, 'H-r26').occurrenceId,
-      );
-    expect(entered?.entry).toMatchObject({ point: { startPointId: 760471 } });
-    expect(occurrence(imported.project, 'G-r18').encounters.nemesisRandomEventByPhase).toEqual({
-      Encounter: { kind: 'freeItem' },
+      .find((layout) => layout.owner.occurrenceId === fields.occurrenceId);
+    expect(entered?.entry).toMatchObject({ point: { startPointId: 756053 } });
+    // H_Combat07's Nemesis cage won her kill race.
+    expect(occurrence(imported.project, 'H-r29').encounters.nemesisBetOutcomeByPhase).toEqual({
+      Cage01: null,
+      Cage02: 'win',
+      Cage03: null,
     });
   });
 
-  it("picks up H_Combat07's optional rewards its uses show collected in combat", () => {
-    const pickups = occurrence(imported.project, 'H-r29').roomActions.order.flatMap((action) =>
-      action.kind === 'interactLocalReward' && action.groupKey === 'optionalRewards'
-        ? [action.slotKey]
-        : [],
-    );
-    expect(pickups).toEqual(['optional1', 'optional2']);
-    // H_Combat15's two listed rewards were left behind.
+  it('imports each marked Fig Leaf skip exactly and infers none beside it', () => {
+    // The Fig Leaf, racked at F_PostBoss01, skipped G_Combat06, H_Combat12's second cage and
+    // I_Combat01.
+    expect(occurrence(imported.project, 'G-r15').encounters.figLeafSkipByPhase).toEqual({
+      Encounter: true,
+    });
+    expect(occurrence(imported.project, 'H-r26').encounters.figLeafSkipByPhase).toEqual({
+      Passive: false,
+      Cage01: false,
+      Cage02: true,
+      Cage03: false,
+    });
+    expect(occurrence(imported.project, 'I-r34').encounters.figLeafSkipByPhase).toEqual({
+      Encounter: true,
+    });
+    expect(imported.report.entries.filter((entry) => entry.area === 'encounter')).toEqual([]);
+  });
+
+  it("places each gathering tool's element in its room and reads Tartarus's non-goal cap", () => {
+    expect(imported.project.route.resourcePlacements).toEqual({
+      Pickaxe: { biomeKey: 'F', occurrenceId: 'F-r4' },
+      Exorcism: { biomeKey: 'F', occurrenceId: 'F-r11:boss' },
+      Shovel: null,
+      Fishing: null,
+    });
+    expect(imported.project.route.biomes.find((biome) => biome.biomeKey === 'I')?.state).toEqual({
+      maxNonGoalRewards: 5,
+    });
+  });
+
+  it('reports every value the record did not answer exactly', () => {
+    expect(grouped(imported.report)).toEqual({
+      // The stamps and the one play their chains allow fix all but four rooms' action order.
+      assumption: { fields: 2, roomActionOrder: 4, traitOffer: 1 },
+      // The Spell screen's unpicked options are never saved.
+      notInRecord: { pathOfStars: 1 },
+    });
+    expect(entryLines(imported.report)).toEqual([
+      'assumption roomActionOrder r8 occurrence@F-r8',
+      'assumption roomActionOrder r17 occurrence@G-r17',
+      'assumption fields r26 localReward@H-r26-d627866:cage1 -> ReplaceLocalReward(H-r26-d627866 RoomMoneyDrop)',
+      'assumption fields r28 localReward@H-r28-d564300:cage1 -> ReplaceLocalReward(H-r28-d564300 MaxManaDrop)',
+      'assumption roomActionOrder r29 occurrence@H-r29',
+      // Which of its two bought boons' screens came first is not saved.
+      'assumption traitOffer r39 traitOffer@I-r39:source -> ReplaceTraitOffer(I-r39 OmegaPoseidonProjectileBoon|AmplifyConeBoon|ElementalHealthBoon#option2)',
+      'assumption roomActionOrder r39 occurrence@I-r39',
+    ]);
+    expect(mismatchLines(imported.report)).toEqual([]);
+  });
+});
+
+describe('run import of the Underworld death with a starting Spell', () => {
+  // Through H_Combat02, whose cage Talent bought five Path of Stars nodes.
+  const record = throughRoom(fixture('underworld-930'), 26);
+  let imported: RunImport;
+  beforeAll(() => {
+    imported = projectFromRunRecord(catalog, record);
+  });
+
+  it('takes the starting Spell slot from the Path points its pick added', () => {
+    expect(imported.kind).toBe('complete');
+    // The opening's Path points rose by two, the third slot's bonus.
     expect(
-      occurrence(imported.project, 'H-r26').roomActions.order.some(
-        (action) => action.kind === 'interactLocalReward' && action.groupKey === 'optionalRewards',
-      ),
-    ).toBe(false);
+      occurrence(imported.project, 'F-r0').startingRewardAcquisition?.traitOffersByAcquisitionRole[
+        'self'
+      ],
+    ).toMatchObject({
+      giverKey: 'SpellDrop',
+      options: [{}, {}, { traitKey: 'SpellMeteorTrait' }],
+      selectedOptionKey: 'option3',
+      hexTree: { layoutKey: 'Lung' },
+    });
+  });
+
+  it('imports the Path of Stars nodes a Fields Talent bought', () => {
+    const fields = occurrence(imported.project, 'H-r26').state;
+    expect(
+      fields.kind === 'fieldsCombat' &&
+        fields.cages['cage3']?.hexActivationsByAcquisitionRole?.['self'],
+    ).toEqual({ selectedNodeKeys: ['1:2', '2:2', '3:2', '4:3', '5:4'] });
+    expect(imported.report.rooms![26]).toMatchObject({ verdict: 'accepted' });
+  });
+});
+
+describe('run import of the abandoned Underworld run', () => {
+  const record = fixture('underworld-933-abandoned');
+
+  it("picks Chaos's button from the blessing its curse holds pending, with its saved rolls", () => {
+    const imported = projectFromRunRecord(catalog, throughRoom(record, 2));
+    expect(reward(imported.project, 'F-r2').traitOffersByAcquisitionRole['self']).toMatchObject({
+      kind: 'chaos',
+      selectedOptionKey: 'option1',
+      blessingKey: 'ChaosManaBlessing',
+      rarity: 'Epic',
+      curseOptions: [{ curseKey: 'ChaosNoMoneyCurse', requirementCount: 4 }, {}, {}],
+      blessingValues: { magick: 68 },
+    });
+    expect(imported.report.rooms![2]).toMatchObject({ verdict: 'accepted' });
   });
 
   it("opens Narcissus's Mystery Boon on the god whose screen its room recorded", () => {
-    // G_Story01 as if Narcissus had given Mixed Blessings and its box opened on Apollo.
-    const story = record.rooms[17]!;
-    const mixed = projectFromRunRecord(catalog, {
-      ...record,
-      rooms: [
-        ...record.rooms.slice(0, 17),
-        {
-          ...story,
-          uses: {
-            OceanusExitDoor: 1,
-            NPC_Narcissus_01: 1,
-            BlindBoxLoot: 1,
-            ApolloUpgrade: 1,
-            Mixer5CommonDrop: 1,
-          },
-          traitScreens: [
-            {
-              giver: 'NPC_Narcissus_01',
-              options: story.traitScreens[0]!.options.map((option) =>
-                option.name === 'NarcissusG'
-                  ? { ...option, name: 'NarcissusI', chosen: true }
-                  : { ...option, chosen: false },
-              ),
-            },
-            {
-              giver: 'ApolloUpgrade',
-              options: [
-                { name: 'ApolloManaBoon', rarity: 'Common', chosen: true },
-                { name: 'ApolloExCastBoon', rarity: 'Common', chosen: false },
-                { name: 'ApolloCastBoon', rarity: 'Common', chosen: false },
-              ],
-            },
-          ],
-          traits: {
-            ...story.traits,
-            acquired: [
-              { name: 'NarcissusI', rarity: 'Common', worldTime: 406.45391821291 },
-              { name: 'ApolloManaBoon', rarity: 'Common', worldTime: 408.38725164707 },
-            ],
-          },
-        },
-        record.rooms[18]!,
-      ],
-    });
-    const room = occurrence(mixed.project, 'G-r17');
+    const imported = projectFromRunRecord(catalog, throughRoom(record, 17));
+    const room = occurrence(imported.project, 'G-r17');
     const box = room.roomActions.order.find(
       (action) => action.kind === 'interactAcquisitionEntry' && action.entryKey === 'mysteryBoon',
     );
@@ -319,79 +315,6 @@ describe('run import of the Underworld capture', () => {
       rewardType: 'BlindBoxLoot',
       payload: { kind: 'BoonSource', source: 'ApolloUpgrade' },
     });
-  });
-
-  it("collects Narcissus's gifts and aims G_PreBoss01's random Pom at the boon it raised", () => {
-    // Heavenly Splendor drops two Elemental Essences; the room's uses picked up both.
-    expect(
-      occurrence(imported.project, 'G-r17')
-        .roomActions.order.filter(
-          (action) =>
-            action.kind === 'interactAcquisitionEntry' &&
-            action.siteKey.startsWith('traitGenerated:'),
-        )
-        .map((action) => action.kind === 'interactAcquisitionEntry' && action.entryKey),
-    ).toEqual(['elementalBoost1', 'elementalBoost2']);
-    // The Aphrodite boon bought there is the only trait whose level rose before G_Boss01.
-    const preboss = occurrence(imported.project, 'G-r22').state;
-    expect(
-      preboss.kind === 'shop' &&
-        preboss.shop?.offers['Minor']?.reward?.levelResolutionsByAcquisitionRole?.['self'],
-    ).toEqual({ kind: 'random', targetTraitKey: 'HighHealthOffenseBoon' });
-  });
-
-  it("places each gathering tool's element in its room and reads Tartarus's non-goal cap", () => {
-    expect(imported.project.route.resourcePlacements).toEqual({
-      Pickaxe: { biomeKey: 'F', occurrenceId: 'F-r1' },
-      Exorcism: { biomeKey: 'I', occurrenceId: 'I-r36' },
-      Shovel: { biomeKey: 'F', occurrenceId: 'F-r0' },
-      Fishing: { biomeKey: 'H', occurrenceId: 'H-r26' },
-    });
-    expect(imported.project.route.biomes.find((biome) => biome.biomeKey === 'I')?.state).toEqual({
-      maxNonGoalRewards: 5,
-    });
-  });
-
-  it('reports every value the record did not answer exactly', () => {
-    expect(grouped(imported.report)).toEqual({
-      // The room search judges each Artificer replacement by the saved stores and the next
-      // entry save, which leave one exit state, so none is an assumption. The stamps and the
-      // one play their reward-then-replacement chains allow fix six rooms' action order.
-      assumption: {
-        encounter: 1,
-        fields: 5,
-        npc: 1,
-        roomActionOrder: 4,
-      },
-      // The three Chaos screens stay: their unpicked curses' durations are never saved.
-      // The H and I Preboss Travel Deal refills were never bought.
-      // The record predates the locked-door fight count.
-      notInRecord: {
-        fields: 1,
-        lockedDoors: 1,
-        pathOfStars: 1,
-        // The record predates the previous-run history.
-        previousRuns: 1,
-        shop: 2,
-        traitOffer: 3,
-      },
-    });
-    // The Bridge's taken twin door is the one whose sibling's cages the saved stores explain.
-    expect(entryLines(imported.report)).toEqual([
-      'assumption encounter r4 encounterPhase@F-r4:Encounter -> SelectEncounter(F-r4 ArtemisCombatF)',
-      'assumption roomActionOrder r4 occurrence@F-r4',
-      'assumption npc r18 nemesisRandomEvent@G-r18 -> ReplaceNemesisRandomEventInteraction(G-r18 freeItem)',
-      'assumption roomActionOrder r24 occurrence@G-r22:postboss',
-      'assumption fields r26 localReward@H-r26-d621199:cage1 -> ReplaceLocalReward(H-r26-d621199 MaxHealthDrop)',
-      'assumption roomActionOrder r26 occurrence@H-r26',
-      'assumption fields r27 exitDecision@H-r27 -> InitializeExitDecision(H-r27)',
-      'assumption fields r27 localReward@H-r27-d621470:cage1 -> ReplaceLocalReward(H-r27-d621470 RoomMoneyDrop)',
-      // Two optional rewards collected in combat have no saved point.
-      'assumption fields r29 fieldsSpatial@H-r29 -> ReplaceFieldsSpatialPoint(H-r29)',
-      'assumption fields r29 fieldsSpatial@H-r29 -> ReplaceFieldsSpatialPoint(H-r29)',
-      'assumption roomActionOrder r29 occurrence@H-r29',
-    ]);
-    // H_Combat07's Minor Talent, collected in combat, buys its Path of Stars node.
-    expect(mismatchLines(imported.report)).toEqual([]);
+    expect(imported.report.rooms![17]).toMatchObject({ verdict: 'accepted' });
   });
 });

@@ -145,13 +145,24 @@ function withoutHerArmor(
   };
 }
 
-const BET_ROOM = 20;
+const BET_ROOM = 36;
 
 describe('run import of a Nemesis combat bet', () => {
-  // Run 1020's G_Combat14 fought her kill race; its capture predates the recorded objectives.
-  const record = throughRoom(fixture('underworld-1020'), BET_ROOM);
+  // Run 1049's I_Combat07 fought her kill race and won it; here without the objectives and
+  // winnings the room marked.
+  const won = throughRoom(fixture('underworld-1049'), BET_ROOM);
+  const record: RunRecord = {
+    ...won,
+    rooms: won.rooms.map((room, index) => {
+      if (index !== BET_ROOM) return room;
+      const { objectivesCompleted: _objectives, nemesisBetWinnings: _winnings, ...unmarked } = room;
+      void _objectives;
+      void _winnings;
+      return unmarked;
+    }),
+  };
   const betOf = (imported: RunImport) =>
-    occurrence(imported.project, `G-r${BET_ROOM}`).encounters.nemesisBetOutcomeByPhase;
+    occurrence(imported.project, `I-r${BET_ROOM}`).encounters.nemesisBetOutcomeByPhase;
 
   it.each(['win', 'tie', 'loss'] as const)(
     'writes a %s from the objectives the room marked',
@@ -161,6 +172,12 @@ describe('run import of a Nemesis combat bet', () => {
       expect(Object.values(betOf(imported))).toEqual([outcome]);
     },
   );
+
+  it('writes the win the room marked, beside her winnings', () => {
+    const imported = projectFromRunRecord(catalog, won);
+    expect(imported.kind).toBe('complete');
+    expect(Object.values(betOf(imported))).toEqual(['win']);
+  });
 
   it('writes a win from her winnings when the room marked no objective', () => {
     const imported = projectFromRunRecord(catalog, {
@@ -323,19 +340,18 @@ describe('run import of Nemesis random events', () => {
     expect(unmarked.outcomes).not.toContain('answered');
   });
 
-  it('reads the family of an event outside the Fields from the set she spoke', () => {
-    const record = throughRoom(fixture('underworld'), 18);
-    const imported = projectFromRunRecord(catalog, {
-      ...record,
-      rooms: record.rooms.map((room, index) =>
-        index === 18 ? { ...room, textLines: ['NemesisGetFreeItem07'] } : room,
+  it('writes a declined gold trade outside the Fields from the set she spoke and her opened screen', () => {
+    // G_Combat17's Nemesis offered an item for gold; her screen opened and the room paid nothing.
+    const imported = projectFromRunRecord(catalog, throughRoom(fixture('underworld-930'), 21));
+    expect(imported.kind).toBe('complete');
+    expect(occurrence(imported.project, 'G-r21').encounters.nemesisRandomEventByPhase).toEqual({
+      Encounter: expect.objectContaining({ kind: 'goldTrade', response: 'decline' }),
+    });
+    // What she offered is not saved: the next entry save's accepted offer is reported as such.
+    expect(
+      imported.report.entries.filter(
+        (entry) => entry.area === 'npc' && entry.record?.roomIndex === 21,
       ),
-    });
-    const room = occurrence(imported.project, 'G-r18');
-    expect(room.encounters.nemesisRandomEventByPhase).toEqual({
-      Encounter: { kind: 'freeItem' },
-    });
-    expect(freeItem(room, 'Encounter')).toBe('HealDrop');
-    expect(npcLines(imported, 18)).toEqual([]);
+    ).toEqual([expect.objectContaining({ reason: 'notInRecord' })]);
   });
 });

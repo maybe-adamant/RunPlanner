@@ -5,7 +5,6 @@ import {
   applyProjectCommand,
   createBiomeAddress,
   createEncounterPhaseAddress,
-  createExitDecisionAddress,
   createTraitOfferAddress,
   type OccurrenceId,
 } from '@run-planner/engine/authored-project';
@@ -15,34 +14,15 @@ import type { RunImportReportEntry } from '../src/report';
 import type { RunRecord } from '../src/run-record';
 import { answerCarrierChild } from '../src/carrier-children';
 import { RunImportWalk } from '../src/import';
-import { fixture, describeEntry, occurrence, authoredOptions } from './support/run-import';
+import {
+  fixture,
+  describeEntry,
+  occurrence,
+  authoredOptions,
+  throughRoom,
+} from './support/run-import';
 
 describe('run import of selected-outcome children', () => {
-  /**
-   * The live recording imported past H_Combat07, whose cage roll no save shows: the test
-   * authors it as the Minimum, as the plan would need, and the walk continues from there.
-   */
-  function livePastUnseenRoll(record: RunRecord) {
-    const first = projectFromRunRecord(catalog, record);
-    const project = applyProjectCommand(first.project, catalog, {
-      kind: 'InitializeExitDecision',
-      decision: createExitDecisionAddress(createBiomeAddress(first.project.route.routeKey, 'H'), {
-        kind: 'occurrence',
-        occurrenceId: 'H-r27' as OccurrenceId,
-      }),
-      edit: { kind: 'fieldsCageOutcome', cageOutcome: 'min' },
-    });
-    const entries: RunImportReportEntry[] = [];
-    const walk = new RunImportWalk(
-      catalog,
-      record,
-      simulateProjectAssembly(catalog, project),
-      entries,
-    );
-    const stop = walk.run();
-    return { project: walk.assembly.project, entries, stop };
-  }
-
   /** A record with one room's trait rows edited. */
   function withRoomTraits(
     record: RunRecord,
@@ -57,25 +37,29 @@ describe('run import of selected-outcome children', () => {
     };
   }
 
+  // F_Combat22's Hera screen gave Bridal Glow, which raised Apollo's attack boon to Heroic.
+  const BRIDAL_GLOW = 3;
+  const throughBridalGlow = () => throughRoom(fixture('underworld-circe'), BRIDAL_GLOW);
+
   it("takes Bridal Glow's saved target when its room shows no upgrade, as for a target already Heroic", () => {
-    const record = withRoomTraits(fixture('underworld'), 6, (traits) => ({
+    const record = withRoomTraits(throughBridalGlow(), BRIDAL_GLOW, (traits) => ({
       ...traits,
       upgraded: [],
     }));
     const imported = projectFromRunRecord(catalog, record);
     expect(imported.kind).toBe('complete');
-    expect(authoredOptions(occurrence(imported.project, 'F-r6'), 'BoonDecayBoon')).toEqual([
-      expect.objectContaining({ targetTraitKey: 'HeraSpecialBoon' }),
+    expect(authoredOptions(occurrence(imported.project, 'F-r3'), 'BoonDecayBoon')).toEqual([
+      expect.objectContaining({ targetTraitKey: 'ApolloWeaponBoon' }),
     ]);
     expect(
       imported.report.entries.filter(
-        (entry) => entry.area === 'traitOffer' && entry.record?.roomIndex === 6,
+        (entry) => entry.area === 'traitOffer' && entry.record?.roomIndex === BRIDAL_GLOW,
       ),
     ).toEqual([]);
   });
 
   it("takes the Bridal Glow target the next entry save accepts when an older record shows no upgrade at the pick's time", () => {
-    const record = withRoomTraits(fixture('underworld'), 6, (traits) => ({
+    const record = withRoomTraits(throughBridalGlow(), BRIDAL_GLOW, (traits) => ({
       ...traits,
       acquired: traits.acquired.map((trait) => {
         const legacy = { ...trait };
@@ -88,73 +72,57 @@ describe('run import of selected-outcome children', () => {
     expect(imported.kind).toBe('complete');
     expect(
       imported.report.entries
-        .filter((entry) => entry.area === 'traitOffer' && entry.record?.roomIndex === 6)
+        .filter((entry) => entry.area === 'traitOffer' && entry.record?.roomIndex === BRIDAL_GLOW)
         .map(describeEntry),
     ).toEqual([
-      'notInRecord traitOffer r6 traitAcquisitionTarget@F-r6 -> ReplaceTraitOffer(F-r6 HeraSprintBoon|HeraManaBoon|BoonDecayBoon#option3)',
+      'notInRecord traitOffer r3 traitAcquisitionTarget@F-r3 -> ReplaceTraitOffer(F-r3 HeraCastBoon|OmegaHeraProjectileBoon|BoonDecayBoon#option3)',
     ]);
   });
 
-  it('leaves the Echo Pom target open when no level doubled at the pick and no entry save judges it', () => {
-    const record = withRoomTraits(fixture('underworld-live'), 28, (traits) => ({
-      ...traits,
-      upgraded: [],
-    }));
-    const imported = livePastUnseenRoll(record);
-    expect(imported.stop).toMatchObject({
-      code: 'echoPomTargetMissing',
-      address: { kind: 'echoPomTarget' },
-      record: { roomIndex: 28 },
-    });
-  });
+  // The Bridge's Echo gave Echo Pom, which doubled the Poseidon attack boon's level.
+  const BRIDGE = 28;
 
-  it("reports Concave Stone's extra pick as assumed when two unpicked rows were acquired after the pick", () => {
-    const record = withRoomTraits(fixture('underworld-live'), 27, (traits) => ({
-      ...traits,
-      acquired: [
-        ...traits.acquired,
-        { name: 'CastProjectileBoon', rarity: 'Common', level: 1, worldTime: 3853 },
-      ],
-    }));
+  it('takes the Echo Pom target the next entry save accepts when its room shows no level doubled', () => {
+    const record = withRoomTraits(
+      throughRoom(fixture('underworld-933'), BRIDGE),
+      BRIDGE,
+      (traits) => ({
+        ...traits,
+        upgraded: [],
+      }),
+    );
     const imported = projectFromRunRecord(catalog, record);
-    const cage = occurrence(imported.project, 'H-r27').state;
-    const offer =
-      cage.kind === 'fieldsCombat'
-        ? cage.cages['cage2']?.traitOffersByAcquisitionRole['source']
-        : undefined;
-    expect(offer?.kind === 'traits' && offer.concaveStoneResult).toEqual({
-      kind: 'proc',
-      optionKey: 'option1',
-    });
+    expect(imported.kind).toBe('complete');
+    expect(
+      occurrence(imported.project, `H-r${BRIDGE}`).encounters.traitOffersByPhase?.['Encounter']?.[
+        'Story_Echo_01'
+      ],
+    ).toMatchObject({ options: [{ echoPomTarget: 'PoseidonWeaponBoon' }, {}, {}] });
     expect(
       imported.report.entries
-        .filter(
-          (entry) =>
-            entry.area === 'traitOffer' &&
-            entry.record?.roomIndex === 27 &&
-            entry.reason !== 'mismatch',
-        )
+        .filter((entry) => entry.area === 'traitOffer' && entry.record?.roomIndex === BRIDGE)
         .map(describeEntry),
     ).toEqual([
-      'assumption traitOffer r27 traitOffer@H-r27:source -> ReplaceTraitOffer(H-r27 HestiaManaBoon|CastProjectileBoon|BurnStackBoon#option3)',
+      'notInRecord traitOffer r28 echoPomTarget@H-r28 -> ReplaceTraitOffer(H-r28 EchoDoubleLevelBoon|EchoLastReward|EchoDoubleShop#option1)',
     ]);
+    expect(imported.report.rooms?.[BRIDGE]).toMatchObject({ verdict: 'accepted' });
   });
 
   it('answers a child an earlier change left unavailable from the record again', () => {
-    const record = fixture('underworld-live');
-    const imported = livePastUnseenRoll(record);
+    const record = throughRoom(fixture('underworld-933'), BRIDGE);
+    const imported = projectFromRunRecord(catalog, record);
     const trait = createTraitOfferAddress(
       createEncounterPhaseAddress(
         createBiomeAddress(imported.project.route.routeKey, 'H'),
-        { kind: 'occurrence', occurrenceId: 'H-r28' as OccurrenceId },
+        { kind: 'occurrence', occurrenceId: `H-r${BRIDGE}` as OccurrenceId },
         'Encounter',
       ),
       'selection',
     );
-    const echo = occurrence(imported.project, 'H-r28').encounters.traitOffersByPhase?.[
+    const echo = occurrence(imported.project, `H-r${BRIDGE}`).encounters.traitOffersByPhase?.[
       'Encounter'
     ]?.['Story_Echo_01'];
-    if (echo?.kind !== 'traits') throw new Error('H-r28 has no Echo offer');
+    if (echo?.kind !== 'traits') throw new Error('the Bridge has no Echo offer');
     const stale = applyProjectCommand(imported.project, catalog, {
       kind: 'ReplaceTraitOffer',
       trait,
@@ -177,11 +145,10 @@ describe('run import of selected-outcome children', () => {
     const reason = walk.assembly.evaluation.issue?.reasons[0];
     expect(reason).toMatchObject({ code: 'echoPomTargetUnavailable' });
     expect(answerCarrierChild(walk.context, reason!)).toBe(true);
-    const repaired = occurrence(walk.assembly.project, 'H-r28').encounters.traitOffersByPhase?.[
-      'Encounter'
-    ]?.['Story_Echo_01'];
-    expect(repaired?.kind === 'traits' && repaired.options[1]?.echoPomTarget).toBe(
-      'HestiaCastBoon',
+    const repaired = occurrence(walk.assembly.project, `H-r${BRIDGE}`).encounters
+      .traitOffersByPhase?.['Encounter']?.['Story_Echo_01'];
+    expect(repaired?.kind === 'traits' && repaired.options[0]?.echoPomTarget).toBe(
+      'PoseidonWeaponBoon',
     );
     expect(entries).toEqual([]);
   });

@@ -35,7 +35,7 @@ vi.mock('@run-planner/engine/authoring', async (importOriginal) => {
 
 /** Erebus through its PostBoss. */
 function erebus(): RunRecord {
-  const record = fixture('underworld');
+  const record = fixture('underworld-933');
   return { ...record, route: { biomes: ['F'], dream: false }, rooms: record.rooms.slice(0, 14) };
 }
 

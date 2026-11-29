@@ -5,20 +5,6 @@ import type { RunRecord } from '../src/run-record';
 import { projectFromRunRecord, type RunImport } from '../src/import';
 import { fixture, describeEntry, entryLines, authoredOptions } from './support/run-import';
 
-/** Every authored trait offer, at any depth, showing `traitKey` on one of its final rows. */
-function offersShowing(value: unknown, traitKey: string): readonly Record<string, unknown>[] {
-  if (typeof value !== 'object' || value === null) return [];
-  const record = value as Record<string, unknown>;
-  const shows =
-    record['kind'] === 'traits' &&
-    Array.isArray(record['options']) &&
-    (record['options'] as { traitKey: string }[]).some((option) => option.traitKey === traitKey);
-  return [
-    ...(shows ? [record] : []),
-    ...Object.values(record).flatMap((nested) => offersShowing(nested, traitKey)),
-  ];
-}
-
 describe('run import of rolls a screen keeps unsaved', () => {
   /**
    * The Surface victory through P_Combat14 with P_Story01's Dionysus pick made
@@ -84,11 +70,11 @@ describe('run import of rolls a screen keeps unsaved', () => {
   });
 
   /**
-   * Erebus with Aspect of Persephone, F_Opening02's Hera pick acquired at
+   * Erebus with Aspect of Persephone, F_Opening02's Apollo pick acquired at
    * `level`, the Jeweled Pom's Fated bonus held or replaced by the Phial.
    */
   function persephone(keepsake: string, level: number): RunRecord {
-    const record = fixture('underworld');
+    const record = fixture('underworld-933');
     return {
       ...record,
       route: { biomes: ['F'], dream: false },
@@ -106,7 +92,7 @@ describe('run import of rolls a screen keeps unsaved', () => {
               traits: {
                 ...room.traits,
                 acquired: room.traits.acquired.map((trait) =>
-                  trait.name === 'HeraSpecialBoon' ? { ...trait, level } : trait,
+                  trait.name === 'ApolloSprintBoon' ? { ...trait, level } : trait,
                 ),
               },
             },
@@ -123,8 +109,8 @@ describe('run import of rolls a screen keeps unsaved', () => {
     "takes Persephone's bonus that installs the picked level, %s at level %i",
     (keepsake, level, bonus) => {
       const imported = projectFromRunRecord(catalog, persephone(keepsake, level));
-      expect(authoredOptions(imported.project, 'HeraSpecialBoon')).toEqual([
-        { traitKey: 'HeraSpecialBoon', rarity: 'Common', ...bonus },
+      expect(authoredOptions(imported.project, 'ApolloSprintBoon')).toEqual([
+        { traitKey: 'ApolloSprintBoon', rarity: 'Common', ...bonus },
       ]);
       expect(
         imported.report.entries.filter(
@@ -136,97 +122,13 @@ describe('run import of rolls a screen keeps unsaved', () => {
 
   it('refuses a picked level no Persephone bonus installs and keeps roll 0', () => {
     const imported = projectFromRunRecord(catalog, persephone('FountainRarityKeepsake', 30));
-    expect(authoredOptions(imported.project, 'HeraSpecialBoon')).toEqual([
-      { traitKey: 'HeraSpecialBoon', rarity: 'Common' },
+    expect(authoredOptions(imported.project, 'ApolloSprintBoon')).toEqual([
+      { traitKey: 'ApolloSprintBoon', rarity: 'Common' },
     ]);
     // The save refuses every play of the room, so the one standing in is assumed.
     expect(entryLines(imported.report).filter((line) => line.includes(' r0 '))).toEqual([
-      'refused traitOffer r0 traitOffer@F-r0:source -> ReplaceTraitOffer(F-r0 HeraSpecialBoon|HeraCastBoon|HeraSprintBoon#option1)',
+      'refused traitOffer r0 traitOffer@F-r0:source -> ReplaceTraitOffer(F-r0 ApolloSpecialBoon|ApolloSprintBoon|ApolloManaBoon#option2)',
       'assumption roomActionOrder r0 occurrence@F-r0',
-    ]);
-  });
-
-  /**
-   * The live Underworld recording through G_Boss01 with Chaos_04's curse made
-   * Rejected for two god screens, G_Shop01's and G_MiniBoss01's, each logging
-   * two rows; Vow of Denial still bans the blocked row, and G_MiniBoss01's
-   * screen is rerolled once with The Champions held in Strength's place.
-   */
-  function rejected(): RunRecord {
-    const record = fixture('underworld-live');
-    const blocked = new Set(['LinkedDeathDamageBoon', 'ApolloBlindBoon']);
-    return {
-      ...record,
-      route: { biomes: ['F', 'G'], dream: false },
-      loadout: {
-        ...record.loadout,
-        arcana: record.loadout.arcana.map((card) =>
-          card.name === 'LowHealthBonus' ? { name: 'ScreenReroll', level: 3 } : card,
-        ),
-      },
-      rooms: record.rooms.slice(0, 24).map((room, index) =>
-        index === 15
-          ? {
-              ...room,
-              traits: {
-                ...room.traits,
-                acquired: room.traits.acquired.map((trait) =>
-                  trait.name === 'ChaosStunCurse'
-                    ? { ...trait, name: 'ChaosRestrictBoonCurse', remainingUses: 2 }
-                    : trait,
-                ),
-              },
-            }
-          : index === 17 || index === 19
-            ? {
-                ...room,
-                ...(index === 19 ? { spentRerolls: { '1': 1 } } : {}),
-                traitScreens: room.traitScreens.map((screen) => ({
-                  ...screen,
-                  options: screen.options.filter((option) => !blocked.has(option.name)),
-                })),
-              }
-            : room,
-      ),
-    };
-  }
-
-  it("authors Rejected's blocked row the screen's log omits, on picked and rerolled screens", () => {
-    const imported = projectFromRunRecord(catalog, rejected());
-    expect(offersShowing(imported.project, 'BoonDecayBoon')).toEqual([
-      expect.objectContaining({
-        options: [
-          { traitKey: 'HeraManaBoon', rarity: 'Epic' },
-          expect.objectContaining({ traitKey: 'BoonDecayBoon' }),
-          { traitKey: 'LinkedDeathDamageBoon', rarity: 'Common' },
-        ],
-        selectedOptionKey: 'option2',
-        rejectedOptionKey: 'option3',
-      }),
-    ]);
-    const apollo = offersShowing(imported.project, 'ApolloExCastBoon');
-    expect(apollo).toEqual([
-      expect.objectContaining({
-        options: [
-          { traitKey: 'ApolloExCastBoon', rarity: 'Rare' },
-          { traitKey: 'PerfectDamageBonusBoon', rarity: 'Epic' },
-          { traitKey: 'ApolloBlindBoon', rarity: 'Common' },
-        ],
-        selectedOptionKey: 'option2',
-        rejectedOptionKey: 'option3',
-      }),
-    ]);
-    // The rerolled-away screen, guessed whole, blocks a row of its own.
-    expect(apollo[0]!['rerolledScreens']).toEqual([
-      expect.objectContaining({ rejectedOptionKey: 'option1' }),
-    ]);
-    expect(
-      imported.report.entries
-        .filter((entry) => entry.record?.roomIndex === 17 || entry.record?.roomIndex === 19)
-        .filter((entry) => entry.area === 'traitOffer' || entry.area === 'reroll')
-        .map(describeEntry),
-    ).toEqual([
-      'notInRecord reroll r19 traitOffer@G-r19:source -> ReplaceTraitOffer(G-r19 ApolloExCastBoon|PerfectDamageBonusBoon|ApolloBlindBoon#option2)',
     ]);
   });
 });

@@ -122,40 +122,44 @@ describe('run record capture fixtures', () => {
   });
 
   it('records the Underworld victory', () => {
-    const record = fixture('underworld');
-    expect(record.rooms).toHaveLength(42);
+    const record = fixture('underworld-933');
+    expect(record.rooms).toHaveLength(41);
     expect(record.outcome).toEqual({ kind: 'victory', endingRoom: 'I_Boss01', runResult: 1 });
     const room = (index: number) => record.rooms[index]!;
     expect(room(13)).toMatchObject({
       name: 'F_PostBoss01',
       reward: { store: 'MetaProgress' },
-      store: { kind: 'well', purchases: [{ slot: 3 }] },
-      pool: { soldSlots: [1], sales: 1 },
-      keepsakeSwap: { from: 'HadesAndPersephoneKeepsake', to: 'RandomBlessingKeepsake' },
+      store: { kind: 'well', purchases: [{ slot: 2 }, { slot: 3 }] },
+      pool: { soldSlots: [], sales: 0 },
+      keepsakeSwap: { from: 'HadesAndPersephoneKeepsake', to: 'SkipEncounterKeepsake' },
     });
-    expect(room(13).traits.removed).toEqual(['WetState', 'BoonDecayBoon']);
+    // The Spell pick banks its slot's bonus Path points by the next entry save.
+    expect(room(15).spell?.name).toBe('Transform');
+    expect([room(15).entry?.numTalentPoints, room(16).entry?.numTalentPoints]).toEqual([0, 2]);
     const fields = room(29).fields!;
     expect(room(29).name).toBe('H_Combat07');
     expect(fields.cageOrder).toBe('opening');
-    expect(fields.entryPoint).toBe(755826);
+    expect(fields.entryPoint).toBe(755817);
     expect(fields.cages.map((cage) => cage.reward)).toEqual([
       { type: 'MaxHealthDrop' },
-      { type: 'Boon', lootName: 'ZeusUpgrade' },
-      { type: 'Boon', lootName: 'HeraUpgrade' },
+      { type: 'WeaponUpgrade' },
+      { type: 'Boon', lootName: 'PoseidonUpgrade' },
     ]);
-    // Every optional reward was picked up before the room's combat ended.
-    expect(fields.optionalRewards).toEqual([]);
-    expect(room(32).store).toMatchObject({
-      purchases: [{ slot: 3 }],
-      unstockedPurchases: ['TemporaryMoveSpeedTrait'],
-    });
+    // The room's three optional rewards were left behind.
+    expect(fields.optionalRewards.map((optional) => optional.collected)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    // Its Nemesis cage won her kill race.
+    expect(room(29).objectivesCompleted).toEqual({ PlayerKills: 1, NemesisBet: 1 });
     expect(record.route.maxClockworkNonGoalRewards).toBe(5);
     // Each gathering tool's element, in the room that granted it.
     expect(
       record.rooms.flatMap((entry, index) =>
         (entry.toolElements ?? []).map((tool) => `${index}:${tool}`),
       ),
-    ).toEqual(['0:ToolShovel2', '1:ToolPickaxe2', '26:ToolFishingRod2', '36:ToolExorcismBook2']);
+    ).toEqual(['4:ToolPickaxe2', '12:ToolExorcismBook2']);
   });
 
   it('records the Underworld attempt reset at H_Combat04', () => {

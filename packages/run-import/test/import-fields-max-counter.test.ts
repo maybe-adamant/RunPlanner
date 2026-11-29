@@ -10,9 +10,9 @@ import { projectFromRunRecord } from '../src/import';
 import type { RunRecord } from '../src/run-record';
 import { entryLines, fixture } from './support/run-import';
 
-/** Erebus through H's Preboss, each H entry save carrying the Fields Max counter. */
-function withMaxCounter(counters: Readonly<Record<number, number>>): RunRecord {
-  const record = fixture('underworld');
+/** Erebus through H's Preboss, `counters` replacing the Fields Max counter of the H entry saves. */
+function withMaxCounter(counters: Readonly<Record<number, number>> = {}): RunRecord {
+  const record = fixture('underworld-933');
   return {
     ...record,
     route: { biomes: ['F', 'G', 'H'], dream: false },
@@ -41,12 +41,8 @@ describe('run import of Fields cage rolls by the Max counter', () => {
   // SelectFieldsDoorCageCount counts each Max roll, so the counter's gain across a
   // source room pins its roll even where its doors show no cage count.
   it("pins each source's roll from the counter, untaken doors included", () => {
-    // H_Combat15 Max; H_MiniBoss01 Min (its doors to the Bridge and H_Combat14 show two
-    // cages either way); the Bridge, whose doors both lead to H_Combat07, Max.
-    const imported = projectFromRunRecord(
-      catalog,
-      withMaxCounter({ 25: 0, 26: 0, 27: 1, 28: 1, 29: 2, 30: 2 }),
-    );
+    // The saved counter: H_Combat12 Max, H_MiniBoss02 Min, the Bridge Max.
+    const imported = projectFromRunRecord(catalog, withMaxCounter());
     expect(['H-r26', 'H-r27', 'H-r28'].map((id) => cageOutcome(imported.project, id))).toEqual([
       'max',
       'min',
@@ -58,7 +54,7 @@ describe('run import of Fields cage rolls by the Max counter', () => {
   });
 
   it("believes the entered room's cages over a counter that contradicts them, and reports it", () => {
-    // The counter gains at H_Intro, yet H_Combat15 holds the minimum of a larger capacity: a game
+    // The counter gains at H_Intro, yet H_Combat12 holds the minimum of a larger capacity: a game
     // module that sets cage counts itself leaves the counter on the native roll.
     const imported = projectFromRunRecord(
       catalog,

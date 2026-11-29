@@ -48,7 +48,7 @@ function importAnswering(answer: (walk: Walk, reason: SemanticFinding) => boolea
     return answer(this as unknown as Walk, reason);
   };
   try {
-    return projectFromRunRecord(catalog, throughRoom(fixture('underworld'), 3));
+    return projectFromRunRecord(catalog, throughRoom(fixture('underworld-1049'), 4));
   } finally {
     proto.answer = recordAnswer;
   }
@@ -94,10 +94,10 @@ function searchScripted(
 }
 
 /*
- * The Underworld capture through F_Combat22. In Chaos's room (turn 1) the walk
- * asks its door's reward as two questions of F_Combat08 (F-r2): the pickup to
+ * The Underworld capture through F_Story01. In Chaos's room (turn 3) the walk
+ * asks its door's reward as two questions of F_Combat06 (F-r4): the pickup to
  * place and the reward itself. The opening room (turn 0) is settled once the
- * search passes it, F_Combat08's door store among its questions.
+ * search passes it, its door's store among its questions.
  */
 describe('a question whose answer waits on the walk', () => {
   const placement = 'roomActionPlacementRequired';
@@ -120,7 +120,7 @@ describe('a question whose answer waits on the walk', () => {
     let doorState = false;
     importAnswering((walk, reason) => {
       const reasons = walk.assembly.evaluation.issue?.reasons ?? [];
-      if (!searched.has(walk.turn) && walk.turn < 2) {
+      if (!searched.has(walk.turn) && (walk.turn === 0 || walk.turn === 3)) {
         searched.add(walk.turn);
         const scripts = walk.turn === 0 ? settle : visit;
         scripts.record = searchScripted(walk, store, (_, walkAnswer) => walkAnswer());
@@ -130,11 +130,11 @@ describe('a question whose answer waits on the walk', () => {
           asked === 1 ? 'another' : walkAnswer(),
         );
       }
-      if (!doorState && walk.turn === 1 && reasons.length === 2) {
+      if (!doorState && walk.turn === 3 && reasons.length === 2) {
         doorState = true;
         doorQuestions = reasons.map(code);
         const [waiting, other] = reasons as [SemanticFinding, SemanticFinding];
-        const owns = (id: string) => id === 'F-r2';
+        const owns = (id: string) => id === 'F-r4';
         // The pickup waits on the walk; its room's reward is answered.
         for (const [name, answers] of [
           ['another', (asked: SemanticFinding) => asked.code !== placement],
@@ -258,7 +258,7 @@ describe('a question whose answer waits on the walk', () => {
 
 describe('two questions of a room that both wait', () => {
   it('fall back as a refusal does, at the same stop', () => {
-    const door = '["incomingReward","Underworld","F","F-r2"]';
+    const door = '["incomingReward","Underworld","F","F-r4"]';
     const stopping = (decline: (walk: Walk) => void) =>
       importAnswering((walk, reason) => {
         const reasons = walk.assembly.evaluation.issue?.reasons ?? [];
@@ -276,7 +276,7 @@ describe('two questions of a room that both wait', () => {
     expect(waited.kind).toBe('stopped');
     expect(waited.kind === 'stopped' && waited.stop).toMatchObject({
       code: 'roomActionPlacementRequired',
-      record: { roomIndex: 2 },
+      record: { roomIndex: 4 },
     });
     expect(waited.kind === 'stopped' && waited.stop).toEqual(
       refused.kind === 'stopped' && refused.stop,
