@@ -80,11 +80,12 @@ edit kind (`engine-corpus/sample.ts`).
 `npm run test:run-import-heavy` runs the run import's whole-run witnesses
 (`packages/run-import/test/heavy/`): the Surface victory imported whole and as
 its altered records (twin doors, trait drops, mixed-side ships, two Shrine
-boxes in one room), the room bucket ratchet over the capture fixtures, and
-each capture fixture imported with and without stamp order (four shards by
-fixture index). Run it whenever the import's walk, room search, stamp ordering
-or acceptance changes; the everyday `test:run-import` keeps the shorter and
-truncated records and runs none of these.
+boxes in one room), the Nemesis bet and random event records cut at their
+rooms, the room bucket ratchet over the capture fixtures, and each capture
+fixture imported with and without stamp order (four shards by fixture index).
+Run it whenever the import's walk, room search, stamp ordering or acceptance
+changes; the everyday `test:run-import` keeps the shorter records and runs none
+of these.
 `RUN_IMPORT_MEASURE=1` prints the bucket table, `=rooms` each room.
 
 This lane alone replaces the shared 120-second test and hook watchdogs with
@@ -92,8 +93,8 @@ This lane alone replaces the shared 120-second test and hook watchdogs with
 longest test (a Surface victory whose altered room is searched again without
 stamp order) takes 180 s alone and 220 s beside the lane's other files, and a
 whole Surface victory import up to 180 s, all past the shared watchdog; 600 s
-leaves about 2.7 times the longest for a loaded machine. The lane takes about five
-and a half minutes. Its zero retries and worker count stay shared.
+leaves about 2.7 times the longest for a loaded machine. The lane takes about six
+minutes. Its zero retries and worker count stay shared.
 
 ## Lifecycle snapshots
 

@@ -6,8 +6,8 @@ import {
 } from '@run-planner/engine/authored-project';
 import { catalog } from '@run-planner/hades2-catalog';
 import type { SemanticFinding } from '@run-planner/engine/simulation';
-import { projectFromRunRecord, RunImportWalk, type RunImport } from '../src/import';
-import type { RunRecord, RunRecordRoom } from '../src/run-record';
+import { projectFromRunRecord, RunImportWalk, type RunImport } from '../../src/import';
+import type { RunRecord, RunRecordRoom } from '../../src/run-record';
 import {
   describeEntry,
   entryLines,
@@ -15,7 +15,7 @@ import {
   occurrence,
   throughRoom,
   withNemesisBet,
-} from './support/run-import';
+} from '../support/run-import';
 
 /** The free item Nemesis's event left, as the plan holds it. */
 const freeItem = (room: RoomOccurrence, phaseKey: string) =>
