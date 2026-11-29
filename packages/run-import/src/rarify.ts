@@ -9,7 +9,7 @@ import {
   type EvaluatedTraitOfferCandidate,
   keepsakesAfterCurrentKeepsakeAdvance,
 } from '@run-planner/engine/simulation';
-import { entrySnapshot, rarifyCharges, recordedEntryStates } from './conformance';
+import { entrySnapshot, rarifyCharges } from './conformance';
 import type { RunImportContext } from './import';
 
 const OPTION_KEYS = ['option1', 'option2', 'option3'] as const;
@@ -25,9 +25,10 @@ function rarifyGains(
   roomIndex: number,
 ): ReadonlyMap<string, number> | undefined {
   const { catalog } = context;
-  const advance = context.record.rooms[roomIndex]!.traits.acquired.map(
-    (entry) => catalog.traits.byKey[entry.name]?.selectedDisposition,
-  ).find((disposition) => disposition?.kind === 'advanceCurrentKeepsake');
+  const advance = context
+    .roomOf(roomIndex)
+    .room.traits.acquired.map((entry) => catalog.traits.byKey[entry.name]?.selectedDisposition)
+    .find((disposition) => disposition?.kind === 'advanceCurrentKeepsake');
   if (advance === undefined) return new Map();
   const keepsakes = entrySnapshot(context.assembly(), context.occurrences, roomIndex)?.keepsakes;
   if (keepsakes === undefined) return undefined;
@@ -55,18 +56,16 @@ export function recordedRarifySpends(
   context: RunImportContext,
   roomIndex: number,
 ): ReadonlyMap<string, number> {
-  const { catalog, record } = context;
+  const { catalog } = context;
   const spent = new Map<string, number>();
-  const states = recordedEntryStates(record);
-  const before = states[roomIndex];
-  const after = states[roomIndex + 1];
+  const { room, entryState: before, exit } = context.roomOf(roomIndex);
+  const after = exit?.entryState;
   if (before === undefined || after === undefined) return spent;
   const gains = rarifyGains(context, roomIndex);
   if (gains === undefined) return spent;
   const callingCard = catalog.keepsakes.values.find(
     (keepsake) => keepsake.effect?.kind === 'callingCard',
   )?.key;
-  const room = record.rooms[roomIndex]!;
   for (const [name, row] of before.traits) {
     if (row.rarityUpgradeUses === undefined) continue;
     const held = row.rarityUpgradeUses + (gains.get(name) ?? 0);
@@ -213,9 +212,9 @@ function withRarifyClicks(
   const clicked = new Set<number>();
   const selected = OPTION_KEYS.indexOf(value.selectedOptionKey);
   const pick = value.options[selected];
-  const grants = context.record.rooms[roomIndex]!.traits.acquired.filter(
-    (entry) => entry.name === pick?.traitKey,
-  );
+  const grants = context
+    .roomOf(roomIndex)
+    .room.traits.acquired.filter((entry) => entry.name === pick?.traitKey);
   const acquired = grants.length === 1 ? level(grants[0]!.rarity) : -1;
   // A hovered pick logs one step above its acquired rarity.
   const pickLogged = level(logged.get(pick?.traitKey ?? ''));
@@ -287,9 +286,9 @@ export function withRarifyAndHover(
   const lower = (rarity: TraitRarity | undefined): TraitRarity | undefined =>
     rarity === undefined ? undefined : order[order.indexOf(rarity) - 1];
   const selected = OPTION_KEYS.indexOf(value.selectedOptionKey);
-  const grants = context.record.rooms[roomIndex]!.traits.acquired.filter(
-    (entry) => entry.name === value.options[selected]?.traitKey,
-  );
+  const grants = context
+    .roomOf(roomIndex)
+    .room.traits.acquired.filter((entry) => entry.name === value.options[selected]?.traitKey);
   const acquired = grants.length === 1 ? grants[0]!.rarity : undefined;
   // Each row a hover may have raised, with the rarity one step below its logged one.
   const hoverable = value.options.flatMap((option, index) => {

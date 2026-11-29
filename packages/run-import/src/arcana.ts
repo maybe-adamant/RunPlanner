@@ -17,7 +17,7 @@ export function answerArcanaGrant(context: RunImportContext, reason: SemanticFin
     return false;
   const roomIndex = context.occurrences.visitsOf(origin.occurrenceId)[0];
   const granted =
-    roomIndex === undefined ? undefined : context.record.rooms[roomIndex]!.grantedArcana;
+    roomIndex === undefined ? undefined : context.roomOf(roomIndex).room.grantedArcana;
   if (granted === undefined) return false;
   const assess = (arcanaKeys: readonly string[]) => {
     const evaluation =

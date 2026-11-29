@@ -61,7 +61,7 @@ function recordedFamily(
     encounterKey === undefined
       ? undefined
       : context.catalog.encounterDefinitions.byKey[encounterKey]?.nemesisRandomEvent;
-  const spoken = context.record.rooms[roomIndex]?.textLines ?? [];
+  const spoken = context.roomOf(roomIndex).room.textLines ?? [];
   if (event === undefined) return undefined;
   return NEMESIS_RANDOM_EVENT_FAMILIES.find((family) =>
     event[family].textLines.some((line) => spoken.includes(line)),
@@ -152,7 +152,7 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
   const event = nemesisEventOf(context, reason.origin);
   if (event === undefined) return false;
   const roomIndex = context.occurrences.visitsOf(event.encounter.owner.occurrenceId)[0];
-  const room = roomIndex === undefined ? undefined : context.record.rooms[roomIndex];
+  const room = roomIndex === undefined ? undefined : context.roomOf(roomIndex).room;
   if (room === undefined || (room.uses['NPC_Nemesis_01'] ?? 0) === 0) return false;
   // The room's own reward is the one the event suppresses, not its result.
   const used = (type: string) => type !== room.reward?.type && (room.uses[type] ?? 0) > 0;
@@ -310,7 +310,7 @@ export function answerNemesisBet(context: RunImportContext, reason: SemanticFind
   if (reason.origin.kind !== 'nemesisBetPhase') return false;
   const phase = reason.origin.encounter;
   const roomIndex = context.occurrences.locationOf(reason.origin)?.roomIndex;
-  const room = roomIndex === undefined ? undefined : context.record.rooms[roomIndex];
+  const room = roomIndex === undefined ? undefined : context.roomOf(roomIndex).room;
   const marked = room?.objectivesCompleted;
   const player = (marked?.['PlayerKills'] ?? 0) > 0;
   const nemesis = (marked?.['NemesisKills'] ?? 0) > 0;

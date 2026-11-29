@@ -247,7 +247,7 @@ function screenInversions(
 ): ReadonlySet<string> {
   const givers = context.catalog.traitGiverByAcquisitionGameName;
   const recorded = visits.flatMap((index) =>
-    context.record.rooms[index]!.traitScreens.map((screen) => givers[screen.giver]),
+    context.wholeRecord.rooms[index]!.traitScreens.map((screen) => givers[screen.giver]),
   );
   const opening = occurrence.roomActions.order.map((reference) => ({
     key: roomActionKey(reference),
@@ -312,7 +312,7 @@ export function skeletonGaps(
   });
   const marker = shrinePendingMarker(context.catalog, 0)?.name;
   for (const index of visits) {
-    const room = context.record.rooms[index]!;
+    const room = context.wholeRecord.rooms[index]!;
     const picks = new Set(
       room.traitScreens.flatMap((screen) =>
         screen.options.filter((option) => option.chosen).map((option) => option.name),
@@ -362,15 +362,15 @@ function timedActions(
     ...occurrence.roomActions.order,
     ...(appended === undefined ? [] : [appended.reference]),
   ];
-  const gained = visits.flatMap((index) => context.record.rooms[index]!.traits.acquired);
-  const upgraded = visits.flatMap((index) => context.record.rooms[index]!.traits.upgraded);
+  const gained = visits.flatMap((index) => context.wholeRecord.rooms[index]!.traits.acquired);
+  const upgraded = visits.flatMap((index) => context.wholeRecord.rooms[index]!.traits.upgraded);
   const claimed = new Set<object>();
   const times = new Map<string, number>();
   const spell = recordedSpellAt(context, visits[0]!);
   // A fountain grants nothing itself; with the Phial it raises a boon's rarity. That rise is the
   // fountain's alone: a Pom of the same boon in the room never claims its stamp.
   const rise = visits
-    .map((index) => fountainRarityRise(context.catalog, context.record.rooms[index]!))
+    .map((index) => fountainRarityRise(context.catalog, context.wholeRecord.rooms[index]!))
     .find((upgrade) => upgrade !== undefined);
   const reserved: object | undefined = rise;
   for (const reference of order) {

@@ -7,7 +7,7 @@ export function recordedConversions(
   context: RunImportContext,
   roomIndex: number,
 ): readonly ConversionKind[] {
-  const conversions = context.record.rooms[roomIndex]!.conversions;
+  const conversions = context.roomOf(roomIndex).room.conversions;
   return [
     ...Array<ConversionKind>(conversions?.artificer ?? 0).fill('artificer'),
     ...Array<ConversionKind>(conversions?.timePiece ?? 0).fill('timePiece'),
@@ -21,9 +21,9 @@ export function recordedConversions(
  */
 export function reportUnplacedDispositions(
   context: RunImportContext,
-  throughRoom = context.record.rooms.length - 1,
+  throughRoom = context.runFacts.roomCount - 1,
 ): void {
-  for (const roomIndex of context.record.rooms.keys()) {
+  for (let roomIndex = 0; roomIndex < context.runFacts.roomCount; roomIndex += 1) {
     if (roomIndex > throughRoom) break;
     const kinds = recordedConversions(context, roomIndex);
     if (kinds.length === 0 || context.used.has(`conversion:${roomIndex}`)) continue;

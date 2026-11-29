@@ -108,7 +108,7 @@ export function completeRecordedCarrierChildren(
   stoneFromRecord = true,
 ): RecordedCarrierChildren {
   if (value.kind !== 'traits') return { value, reports: [], open: [] };
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   let current = value;
   const settled = new Set<string>();
   const reports: RecordedCarrierChildReport[] = [];
@@ -547,8 +547,10 @@ function keepsakeHeldAt(
   roomIndex: number,
   worldTime: number,
 ): string | undefined {
-  let held = context.record.loadout.keepsake?.name;
-  for (const [index, room] of context.record.rooms.slice(0, roomIndex + 1).entries()) {
+  let held = context.runFacts.loadout.keepsake?.name;
+  const facts = context.roomOf(roomIndex);
+  for (let index = 0; index <= roomIndex; index += 1) {
+    const room = index === roomIndex ? facts.room : facts.earlier(index)!;
     const swap = room.keepsakeSwap;
     if (swap === undefined) continue;
     const swappedAt = room.traits.acquired.find((trait) => trait.name === swap.to)?.worldTime;
@@ -594,7 +596,7 @@ function childQuestion(
   const picked = offer.options[optionIndex(offer.selectedOptionKey)]?.traitKey;
   const visits = context.occurrences.visitsOf(occurrenceId);
   const roomIndex =
-    visits.find((index) => acquiredAt(context.record.rooms[index]!, picked) !== undefined) ??
+    visits.find((index) => acquiredAt(context.wholeRecord.rooms[index]!, picked) !== undefined) ??
     visits[0];
   return roomIndex === undefined ? undefined : { trait, offer, roomIndex };
 }
@@ -646,7 +648,7 @@ export function* carrierChildAnswers(
   const { trait, offer, roomIndex } = question;
   const key = semanticAddressKey(reason.origin);
   // Boon Boon Boon's replayed boon is acquired with its pick: rows the room acquired then.
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   const picked = offer.options[optionIndex(offer.selectedOptionKey)]?.traitKey;
   const at = acquiredAt(room, picked);
   const rarityWithPick = new Map(
@@ -812,7 +814,7 @@ export function awaitMaxHealthRolls(
  * then holds the saved max health. A room with two rolls cannot split its gain.
  */
 export function importMaxHealthRolls(context: RunImportContext): void {
-  const { record, occurrences } = context;
+  const { occurrences } = context;
   const byRoom = new Map<number, number>();
   for (const question of context.maxHealthRolls.values())
     byRoom.set(question.roomIndex, (byRoom.get(question.roomIndex) ?? 0) + 1);
@@ -823,8 +825,9 @@ export function importMaxHealthRolls(context: RunImportContext): void {
       context.maxHealthRolls.delete(key);
       context.note({ area: 'traitOffer', reason, address: trait, record: { roomIndex, visit: 0 } });
     };
-    const before = record.rooms[roomIndex]?.entry?.maxHealth;
-    const after = record.rooms[roomIndex + 1]?.entry?.maxHealth;
+    const recorded = context.roomOf(roomIndex);
+    const before = recorded.room.entry?.maxHealth;
+    const after = recorded.exit?.entry?.maxHealth;
     // The last room has no next entry save, and an older record keeps no max health.
     if (before === undefined || after === undefined || byRoom.get(roomIndex)! > 1) {
       note('notInRecord');

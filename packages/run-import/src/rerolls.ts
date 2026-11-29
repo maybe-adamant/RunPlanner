@@ -19,7 +19,7 @@ import {
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
 import { hubStaysForProjectEvaluationAssembly } from '@run-planner/engine/simulation';
-import type { RunRecord, RunRecordTraitScreen } from './run-record/model';
+import type { RunRecord, RunRecordRoom, RunRecordTraitScreen } from './run-record/model';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, recordHubStay } from './occurrences';
 import type { RunImportReportEntry } from './report';
@@ -58,15 +58,11 @@ function rerollableScreen(catalog: Catalog, screen: RunRecordTraitScreen): boole
  * rerollable screen is exact, otherwise the ids in ascending order take the
  * rerollable screens in record order.
  */
-function roomScreenRerolls(
-  context: { readonly catalog: Catalog; readonly record: RunRecord },
-  roomIndex: number,
-): RoomScreenRerolls {
-  const room = context.record.rooms[roomIndex]!;
+function roomScreenRerolls(catalog: Catalog, room: RunRecordRoom): RoomScreenRerolls {
   const counts = new Map<RerolledScreen, number>();
   let unsupported = 0;
   const loot: { readonly id: number; readonly count: number }[] = [];
-  const objects = context.catalog.roomFeatureObjects;
+  const objects = catalog.roomFeatureObjects;
   for (const [id, count] of Object.entries(room.spentRerolls ?? {})) {
     if (id === objects.stygianWell.screenName) counts.set('well', count);
     else if (id === objects.purgingPool.screenName) counts.set('pool', count);
@@ -74,7 +70,7 @@ function roomScreenRerolls(
     else unsupported += 1;
   }
   const screens = room.traitScreens.flatMap((screen, position) =>
-    rerollableScreen(context.catalog, screen) ? [position] : [],
+    rerollableScreen(catalog, screen) ? [position] : [],
   );
   loot.sort((left, right) => left.id - right.id);
   for (const [index, { count }] of loot.entries()) {
@@ -104,7 +100,7 @@ export function applyScreenRerolls(
   address: SemanticAddress,
   command: (count: number) => ProjectCommand | undefined,
 ): boolean {
-  const rerolls = roomScreenRerolls(context, roomIndex);
+  const rerolls = roomScreenRerolls(context.catalog, context.roomOf(roomIndex).room);
   const count = rerolls.counts.get(screen);
   if (count === undefined) return false;
   context.used.add(`screenRerolls:${roomIndex}:${screen}`);
@@ -130,7 +126,7 @@ export function traitScreenRerollCount(
   roomIndex: number,
   position: number,
 ): number | undefined {
-  return roomScreenRerolls(context, roomIndex).counts.get(position);
+  return roomScreenRerolls(context.catalog, context.roomOf(roomIndex).room).counts.get(position);
 }
 
 /**
@@ -145,7 +141,13 @@ export function reportAuthoredScreenRerolls(
   applied: ProjectCommand,
 ): void {
   context.used.add(`screenRerolls:${roomIndex}:${position}`);
-  noteGuessedScreens(context, roomScreenRerolls(context, roomIndex), roomIndex, address, applied);
+  noteGuessedScreens(
+    context,
+    roomScreenRerolls(context.catalog, context.roomOf(roomIndex).room),
+    roomIndex,
+    address,
+    applied,
+  );
 }
 
 /** The rerolled-away screens are guessed; a count placed by id order is an assumption too. */
@@ -174,7 +176,9 @@ export function applyFeatureRerolls(
   address: SemanticAddress,
   insert: () => ProjectCommand,
 ): number {
-  const count = roomScreenRerolls(context, roomIndex).counts.get(screen);
+  const count = roomScreenRerolls(context.catalog, context.roomOf(roomIndex).room).counts.get(
+    screen,
+  );
   if (count === undefined) return 0;
   context.used.add(`screenRerolls:${roomIndex}:${screen}`);
   for (let inserted = 0; inserted < count; inserted += 1) {
@@ -198,9 +202,9 @@ export function unsupportedScreenRerolls(
   catalog: Catalog,
   record: RunRecord,
 ): readonly RunImportReportEntry[] {
-  return record.rooms.flatMap((_room, roomIndex) =>
+  return record.rooms.flatMap((room, roomIndex) =>
     Array.from(
-      { length: roomScreenRerolls({ catalog, record }, roomIndex).unsupported },
+      { length: roomScreenRerolls(catalog, room).unsupported },
       (): RunImportReportEntry => ({
         area: 'reroll',
         reason: 'unsupportedArea',
@@ -440,7 +444,7 @@ function placeRestoredHubPress(
   const offerAt = (roomIndex: number, door: number) =>
     recordedOffer(
       context.catalog,
-      context.record.rooms[roomIndex]?.doors.find((candidate) => candidate.door === door)?.reward,
+      context.roomOf(roomIndex).room.doors.find((candidate) => candidate.door === door)?.reward,
     );
   const same = (left: ResolvedRewardOffer, right: ResolvedRewardOffer) =>
     JSON.stringify(left) === JSON.stringify(right);
@@ -482,9 +486,9 @@ function placeRestoredHubPress(
  */
 export function importRerolls(context: RunImportContext): void {
   const roomIndex = context.turn();
-  const room = context.record.rooms[roomIndex];
+  const { room } = context.turnRoom();
   const used = `rerolls:${roomIndex}`;
-  if (room === undefined || context.used.has(used)) return;
+  if (context.used.has(used)) return;
   const hubStay = recordHubStay(context.assembly().project, context.occurrences, roomIndex);
   if (hubStay === undefined || !bracketClosed(context, roomIndex)) return;
   const recorded = room.rerolls ?? 0;
@@ -611,9 +615,9 @@ export function importRerolls(context: RunImportContext): void {
 export function unplacedStoreScreenRerolls(
   context: RunImportContext,
 ): readonly RunImportReportEntry[] {
-  return context.record.rooms.flatMap((_room, roomIndex) =>
+  return context.wholeRecord.rooms.flatMap((room, roomIndex) =>
     (['well', 'pool'] as const).flatMap((screen): RunImportReportEntry[] =>
-      roomScreenRerolls(context, roomIndex).counts.has(screen) &&
+      roomScreenRerolls(context.catalog, room).counts.has(screen) &&
       !context.used.has(`screenRerolls:${roomIndex}:${screen}`)
         ? [{ area: 'reroll', reason: 'unsupportedArea', record: { roomIndex, visit: 0 } }]
         : [],
@@ -626,7 +630,7 @@ export function unplacedStoreScreenRerolls(
  * room or one past a stop; the plan holds none of them.
  */
 export function unreachedRerolls(context: RunImportContext): readonly RunImportReportEntry[] {
-  return context.record.rooms.flatMap((room, roomIndex) =>
+  return context.wholeRecord.rooms.flatMap((room, roomIndex) =>
     context.used.has(`rerolls:${roomIndex}`)
       ? []
       : Array.from({ length: room.rerolls ?? 0 }, (): RunImportReportEntry => ({

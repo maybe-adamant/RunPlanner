@@ -19,7 +19,6 @@ import { nativeExitDoorOrder } from '@run-planner/engine/catalog-schema';
 import type { SemanticFinding } from '@run-planner/engine/simulation';
 import type { RunRecordDoor } from './run-record/model';
 import type { RunImportContext } from './import';
-import { recordedEntryStates } from './conformance';
 import type { RunImportReportEntry } from './report';
 import { roomRewardUseCount } from './vocabulary';
 
@@ -58,7 +57,7 @@ export function answerTopology(context: RunImportContext, reason: SemanticFindin
 function biomeField(context: RunImportContext, field: Origin<'biomeField'>): boolean {
   const value =
     field.fieldKey === 'maxNonGoalRewards'
-      ? context.record.route.maxClockworkNonGoalRewards
+      ? context.runFacts.route.maxClockworkNonGoalRewards
       : undefined;
   if (value === undefined) return false;
   if (context.apply({ kind: 'ReplaceBiomeField', field, value })) return true;
@@ -73,21 +72,23 @@ function createStart(context: RunImportContext, biome: Origin<'biome'>): boolean
     kind: 'CreateStart',
     biome,
     occurrenceId: context.occurrences.occurrenceOf(roomIndex),
-    gameName: context.record.rooms[roomIndex]!.name,
+    gameName: context.roomOf(roomIndex).room.name,
   });
 }
 
 /** The record visit whose doors an occurrence source offered: its first visit that recorded doors. */
 function sourceVisit(context: RunImportContext, occurrenceId: string): number | undefined {
   const visits = context.occurrences.visitsOf(occurrenceId);
-  return visits.find((index) => context.record.rooms[index]!.doors.length > 0) ?? visits[0];
+  return visits.find((index) => context.wholeRecord.rooms[index]!.doors.length > 0) ?? visits[0];
 }
 
 /** The source visit's ordinary doors, before any order is applied. */
 const unorderedDoors = (context: RunImportContext, roomIndex: number) =>
-  context.record.rooms[roomIndex]!.doors.filter(
-    (door) => !chaosRoom(context, door.room) && !contractRoom(context, door.room),
-  );
+  context
+    .roomOf(roomIndex)
+    .room.doors.filter(
+      (door) => !chaosRoom(context, door.room) && !contractRoom(context, door.room),
+    );
 
 /**
  * Every door the visit offered in the game's processing order, when the
@@ -97,7 +98,7 @@ function nativeDoorOrder(
   context: RunImportContext,
   roomIndex: number,
 ): readonly number[] | undefined {
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   return nativeExitDoorOrder(
     context.catalog,
     room.name,
@@ -130,11 +131,11 @@ function doorOccurrence(
   doors: readonly RunRecordDoor[],
   door: RunRecordDoor,
 ): OccurrenceId {
-  const next = context.record.rooms[roomIndex + 1];
+  const { exit } = context.roomOf(roomIndex);
   const tied = tiedTwins(context, roomIndex, doors);
   const taken =
     tied.find((candidate) => context.used.has(twinPin(roomIndex, candidate))) ?? tied[0];
-  return taken === door && next !== undefined
+  return taken === door && exit !== undefined
     ? context.occurrences.occurrenceOf(roomIndex + 1)
     : context.occurrences.offeredOccurrence(roomIndex, door.door);
 }
@@ -143,8 +144,8 @@ const twinPin = (roomIndex: number, door: RunRecordDoor) => `twinTaken:${roomInd
 
 /** The source visit's door the entered room was taken through, once known. */
 export function takenDoor(context: RunImportContext, roomIndex: number): RunRecordDoor | undefined {
-  const entered = context.record.rooms[roomIndex + 1]?.name;
-  const named = context.record.rooms[roomIndex]!.doors.filter((door) => door.room === entered);
+  const { room, exit } = context.roomOf(roomIndex);
+  const named = room.doors.filter((door) => door.room === exit?.name);
   if (named.length <= 1) return named[0];
   const tied = tiedTwins(context, roomIndex, ordinaryDoors(context, roomIndex));
   return tied.length === 1
@@ -162,13 +163,12 @@ function tiedTwins(
   roomIndex: number,
   doors: readonly RunRecordDoor[],
 ): readonly RunRecordDoor[] {
-  const room = context.record.rooms[roomIndex]!;
-  const next = context.record.rooms[roomIndex + 1];
+  const { room, exit } = context.roomOf(roomIndex);
   const sameRoom = doors.filter((candidate) => candidate.room === room.exit);
   if (sameRoom.length <= 1) return sameRoom;
-  const sameType = sameRoom.filter((candidate) => candidate.reward?.type === next?.reward?.type);
+  const sameType = sameRoom.filter((candidate) => candidate.reward?.type === exit?.reward?.type);
   const sameGod = sameType.filter(
-    (candidate) => candidate.reward?.lootName === next?.reward?.lootName,
+    (candidate) => candidate.reward?.lootName === exit?.reward?.lootName,
   );
   return sameGod.length > 0 ? sameGod : sameType.length > 0 ? sameType : sameRoom;
 }
@@ -180,7 +180,7 @@ const alikeTwins = (
   tied: readonly RunRecordDoor[],
 ): boolean =>
   tied.every((door) => door.reward === undefined && door.cageRewards === undefined) &&
-  (context.record.rooms[sourceIndex + 1]?.fields?.cages.length ?? 0) === 0;
+  (context.roomOf(sourceIndex).exit?.fields?.cages.length ?? 0) === 0;
 
 /**
  * The taken door among tied twins, once known. Twins that leave one state
@@ -219,7 +219,7 @@ export function undecidedTwins(
     tied.length < 2 ||
     tied.some((door) => context.used.has(twinPin(sourceIndex, door))) ||
     alikeTwins(context, sourceIndex, tied) ||
-    recordedEntryStates(context.record)[sourceIndex + 1] === undefined
+    context.roomOf(sourceIndex).exit?.entryState === undefined
   )
     return undefined;
   return tied.map((door) => ({ key: twinPin(sourceIndex, door), door: door.door }));
@@ -252,9 +252,9 @@ const topologyOccurrence = (context: RunImportContext, biomeKey: string, occurre
     ?.topology?.occurrences.find((candidate) => candidate.occurrenceId === occurrenceId);
 
 function ensureChaos(context: RunImportContext, biomeKey: string, sourceIndex: number): void {
-  const door = context.record.rooms[sourceIndex]!.doors.find((candidate) =>
-    chaosRoom(context, candidate.room),
-  );
+  const door = context
+    .roomOf(sourceIndex)
+    .room.doors.find((candidate) => chaosRoom(context, candidate.room));
   if (door === undefined) return;
   const project = context.assembly().project;
   const source = context.occurrences.occurrenceOf(sourceIndex);
@@ -282,7 +282,7 @@ function ensureChaos(context: RunImportContext, biomeKey: string, sourceIndex: n
     return;
   }
   const chaosId =
-    context.record.rooms[sourceIndex]!.exit === door.room
+    context.roomOf(sourceIndex).room.exit === door.room
       ? context.occurrences.occurrenceOf(sourceIndex + 1)
       : context.occurrences.offeredOccurrence(sourceIndex, door.door);
   const additional = createAdditionalExitAddress(biome, source, 'chaos');
@@ -311,9 +311,9 @@ function ensureChaos(context: RunImportContext, biomeKey: string, sourceIndex: n
 
 /** Adds the source's Zagreus contract door when the record offered one. */
 function ensureZagreusContract(context: RunImportContext, biomeKey: string, sourceIndex: number) {
-  const door = context.record.rooms[sourceIndex]!.doors.find((candidate) =>
-    contractRoom(context, candidate.room),
-  );
+  const door = context
+    .roomOf(sourceIndex)
+    .room.doors.find((candidate) => contractRoom(context, candidate.room));
   if (door === undefined) return;
   const source = context.occurrences.occurrenceOf(sourceIndex);
   const occurrence = topologyOccurrence(context, biomeKey, source);
@@ -326,7 +326,7 @@ function ensureZagreusContract(context: RunImportContext, biomeKey: string, sour
     'zagreusContract',
   );
   const occurrenceId =
-    context.record.rooms[sourceIndex]!.exit === door.room
+    context.roomOf(sourceIndex).room.exit === door.room
       ? context.occurrences.occurrenceOf(sourceIndex + 1)
       : context.occurrences.offeredOccurrence(sourceIndex, door.door);
   if (!context.apply({ kind: 'AddZagreusContract', additional, occurrenceId }))
@@ -442,7 +442,7 @@ function switchAnomaly(
   );
   const entered =
     occurrenceId === context.occurrences.occurrenceOf(sourceIndex + 1)
-      ? context.record.rooms[sourceIndex + 1]
+      ? context.wholeRecord.rooms[sourceIndex + 1]
       : undefined;
   const switched = context.transaction(() => {
     if (!context.apply({ kind: 'SwitchTargetToAnomaly', target })) return false;
@@ -738,9 +738,9 @@ function selectExit(context: RunImportContext, selection: Origin<'exitSelection'
   if (decision === undefined) return false;
   for (const roomIndex of visits) {
     const next = roomIndex + 1;
-    if (next >= context.record.rooms.length) continue;
+    if (next >= context.wholeRecord.rooms.length) continue;
     const nextId = context.occurrences.occurrenceOf(next);
-    if (chaosRoom(context, context.record.rooms[next]!.name)) {
+    if (chaosRoom(context, context.wholeRecord.rooms[next]!.name)) {
       ensureChaos(context, selection.biomeKey, roomIndex);
       if (
         context.apply({
@@ -751,7 +751,7 @@ function selectExit(context: RunImportContext, selection: Origin<'exitSelection'
       )
         return true;
     }
-    if (contractRoom(context, context.record.rooms[next]!.name)) {
+    if (contractRoom(context, context.wholeRecord.rooms[next]!.name)) {
       ensureZagreusContract(context, selection.biomeKey, roomIndex);
       if (
         context.apply({
@@ -792,7 +792,7 @@ function batchRewardStore(context: RunImportContext, store: Origin<'batchRewardS
     .evaluate({ kind: 'batchRewardStore', rewardStore: store, storeKey: '' });
   if (evaluation.kind !== 'batchRewardStore') return false;
   const supported = evaluation.result.supportStoreKeys;
-  const next = context.record.rooms[sourceIndex + 1];
+  const next = context.roomOf(sourceIndex).exit;
   const entered =
     next !== undefined && !chaosRoom(context, next.name) && !contractRoom(context, next.name)
       ? next.reward?.store

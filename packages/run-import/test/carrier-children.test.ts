@@ -12,6 +12,7 @@ import type { TraitCarrierChildDomainQuery } from '@run-planner/engine/simulatio
 import type { RunRecord, RunRecordTraitChanges } from '../src/run-record';
 import { completeRecordedCarrierChildren } from '../src/carrier-children';
 import type { RunImportContext } from '../src/import';
+import { RecordView } from '../src/room-view';
 
 const HAMMERS = ['StaffDashAttackTrait', 'StaffOneWayAttackTrait', 'StaffExAoETrait'] as const;
 const [DASH, ONE_WAY, EX_AOE] = HAMMERS;
@@ -84,6 +85,16 @@ const offer: AuthoredTraitOfferTraits = {
   selectedOptionKey: 'option1',
 };
 
+/** An import context over `record` whose engine answers through `evaluate`. */
+function contextOf(record: RunRecord, evaluate: (query: never) => unknown): RunImportContext {
+  const view = new RecordView(record);
+  return {
+    catalog,
+    roomOf: (roomIndex: number) => view.room(roomIndex),
+    candidates: () => ({ evaluate }),
+  } as unknown as RunImportContext;
+}
+
 /**
  * An import context whose engine admits every Hammer and requires two, so the
  * record's answer is judged alone; no other engine product is read.
@@ -111,7 +122,7 @@ function contextFor(traits: RunRecordTraitChanges): RunImportContext {
     };
   };
   const record = { rooms: [{ traitScreens: [], traits }] } as unknown as RunRecord;
-  return { catalog, record, candidates: () => ({ evaluate }) } as unknown as RunImportContext;
+  return contextOf(record, evaluate);
 }
 
 describe("run import of Latest Model's Hammers", () => {
@@ -176,7 +187,7 @@ describe("run import of Pom Pom Pom's target", () => {
             },
           };
     const record = { rooms: [{ traitScreens: [], traits }] } as unknown as RunRecord;
-    return { catalog, record, candidates: () => ({ evaluate }) } as unknown as RunImportContext;
+    return contextOf(record, evaluate);
   }
 
   it('takes no target when its room doubled no level and the engine allows none', () => {

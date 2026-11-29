@@ -65,7 +65,7 @@ function postbossContext(order: readonly RoomActionReference[]): RunImportContex
   };
   return {
     catalog,
-    record: { rooms: [room] },
+    wholeRecord: { rooms: [room] },
     assembly: () => ({ project }),
     occurrences: { visitsOf: () => [0] },
   } as unknown as RunImportContext;
@@ -143,7 +143,7 @@ function shopContext(boxGod: 'Apollo' | 'Zeus'): RunImportContext {
   };
   return {
     catalog,
-    record: { rooms: [room] },
+    wholeRecord: { rooms: [room] },
     assembly: () => ({
       project: {
         route: {
@@ -204,7 +204,7 @@ function shrineContext(order: readonly RoomActionReference[]): RunImportContext 
   };
   return {
     catalog,
-    record: { rooms: [room] },
+    wholeRecord: { rooms: [room] },
     assembly: () => ({
       project: {
         route: {

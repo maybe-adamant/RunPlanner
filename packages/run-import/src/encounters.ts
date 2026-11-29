@@ -20,7 +20,7 @@ import {
   infiniteRosterSupportForProjectEvaluationAssembly,
   reachedEncounterPhasesForProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
-import type { RunRecordEncounter } from './run-record/model';
+import type { RunRecordEncounter, RunRecordRoom } from './run-record/model';
 import type { RunImportContext } from './import';
 import { recordedCageEncounter } from './fields';
 import { authoredOccurrence } from './occurrences';
@@ -45,7 +45,7 @@ function recordedEncounter(
   const position = slots?.findIndex((slot) => slot.key === phase.phaseKey) ?? -1;
   if (position < 0) return undefined;
   for (const roomIndex of context.occurrences.visitsOf(phase.owner.occurrenceId)) {
-    const encounter = context.record.rooms[roomIndex]!.encounters[position];
+    const encounter = context.wholeRecord.rooms[roomIndex]!.encounters[position];
     if (encounter !== undefined) return { encounter, roomIndex };
   }
   return undefined;
@@ -55,33 +55,32 @@ function recordedEncounter(
 function importShipEncounterCounts(context: RunImportContext): void {
   const project = context.assembly().project;
   const roomIndex = context.turn();
-  for (const room of context.record.rooms.slice(roomIndex, roomIndex + 1)) {
-    const used = `shipCount:${roomIndex}`;
-    if (context.used.has(used)) continue;
-    const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
-    const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
-    const state = project.route.biomes
-      .find((biome) => biome.biomeKey === biomeKey)
-      ?.topology?.occurrences.find((entry) => entry.occurrenceId === occurrenceId)?.state;
-    if (state?.kind !== 'shipCombat') continue;
-    context.used.add(used);
-    const encounterCount = room.encounters.length;
-    if (encounterCount === state.encounterCount) continue;
-    const occurrence = createOccurrenceAddress(
-      createBiomeAddress(project.route.routeKey, biomeKey),
-      occurrenceId,
-    );
-    if (
-      (encounterCount !== 2 && encounterCount !== 3) ||
-      !context.apply({ kind: 'ReplaceShipEncounterCount', occurrence, encounterCount })
-    )
-      context.note({
-        area: 'encounter',
-        reason: 'refused',
-        address: occurrence,
-        record: { roomIndex, visit: 0 },
-      });
-  }
+  const { room } = context.turnRoom();
+  const used = `shipCount:${roomIndex}`;
+  if (context.used.has(used)) return;
+  const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
+  const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
+  const state = project.route.biomes
+    .find((biome) => biome.biomeKey === biomeKey)
+    ?.topology?.occurrences.find((entry) => entry.occurrenceId === occurrenceId)?.state;
+  if (state?.kind !== 'shipCombat') return;
+  context.used.add(used);
+  const encounterCount = room.encounters.length;
+  if (encounterCount === state.encounterCount) return;
+  const occurrence = createOccurrenceAddress(
+    createBiomeAddress(project.route.routeKey, biomeKey),
+    occurrenceId,
+  );
+  if (
+    (encounterCount !== 2 && encounterCount !== 3) ||
+    !context.apply({ kind: 'ReplaceShipEncounterCount', occurrence, encounterCount })
+  )
+    context.note({
+      area: 'encounter',
+      reason: 'refused',
+      address: occurrence,
+      record: { roomIndex, visit: 0 },
+    });
 }
 
 /** The reached encounter phases of the turn's room. */
@@ -193,7 +192,7 @@ function importAetos(
   roomIndex: number,
 ): void {
   const key = `aetos:${roomIndex}`;
-  if (context.record.rooms[roomIndex]!.olympusEagleSpawn !== true || context.used.has(key)) return;
+  if (context.roomOf(roomIndex).room.olympusEagleSpawn !== true || context.used.has(key)) return;
   const definition = resolvedDefinition(context, phase);
   const declared =
     definition === undefined
@@ -239,7 +238,7 @@ function importGorgonAthena(
   if (effect?.kind !== 'gorgonAmulet') return;
   const giver = context.catalog.traitGivers.byKey[effect.providerKey];
   if (giver === undefined) return;
-  const screens = context.record.rooms[roomIndex]!.traitScreens;
+  const screens = context.roomOf(roomIndex).room.traitScreens;
   for (const [position, screen] of screens.entries()) {
     const key = `screen:${roomIndex}:${position}`;
     const selected = screen.options.findIndex((option) => option.chosen);
@@ -297,10 +296,10 @@ function importGorgonAthena(
 }
 
 /** Every encounter a record room saved: its phases, then its Fields cages. */
-const roomEncounters = (context: RunImportContext, roomIndex: number) => {
-  const room = context.record.rooms[roomIndex]!;
-  return [...room.encounters, ...(room.fields?.cages.map((cage) => cage.encounter) ?? [])];
-};
+const roomEncounters = (room: RunRecordRoom) => [
+  ...room.encounters,
+  ...(room.fields?.cages.map((cage) => cage.encounter) ?? []),
+];
 
 /** Whether the record carries Fig Leaf skips at all; a record that predates the field has none. */
 const recordsSkips = new WeakMap<RunImportContext, boolean>();
@@ -316,9 +315,10 @@ function rolledWithoutKills(
 ): boolean {
   const spawns = (encounter.waves ?? []).flatMap((wave) => wave.spawns);
   if (!spawns.some((spawn) => (spawn.count ?? 0) > 0)) return false;
-  const kills = context.record.rooms[roomIndex]!.kills ?? {};
+  const { room } = context.roomOf(roomIndex);
+  const kills = room.kills ?? {};
   const rolledElsewhere = new Map<string, number>();
-  for (const other of roomEncounters(context, roomIndex))
+  for (const other of roomEncounters(room))
     if (other !== encounter)
       for (const wave of other.waves ?? [])
         for (const spawn of wave.spawns)
@@ -353,8 +353,8 @@ function importFigLeafSkip(
   context.used.add(key);
   let marked = recordsSkips.get(context);
   if (marked === undefined) {
-    marked = context.record.rooms.some((_room, index) =>
-      roomEncounters(context, index).some((entry) => entry.skipped === true),
+    marked = context.wholeRecord.rooms.some((room) =>
+      roomEncounters(room).some((entry) => entry.skipped === true),
     );
     recordsSkips.set(context, marked);
   }
@@ -365,7 +365,7 @@ function importFigLeafSkip(
   )
     return;
   // A skip at a room's first phase marks every later phase too; the first phase owns it.
-  const phases = context.record.rooms[roomIndex]!.encounters;
+  const phases = context.roomOf(roomIndex).room.encounters;
   if (exact && phases.slice(0, phases.indexOf(encounter)).some((entry) => entry.skipped === true))
     return;
   const command: ProjectCommand = { kind: 'ReplaceFigLeafSkip', phase, value: true };
@@ -542,7 +542,7 @@ function importMenace(
     context.assembly(),
     phase,
   );
-  const room = context.record.rooms[record.roomIndex]!;
+  const { room } = context.roomOf(record.roomIndex);
   const kills = room.kills ?? {};
   const assessed = generated?.assess(customization);
   if (generated === undefined || assessed === undefined) return;

@@ -115,7 +115,8 @@ function recordedRarities(
   context: RunImportContext,
   roomIndex: number,
 ): ReadonlyMap<string, string> {
-  const saved = recordedEntryStates(context.record)[roomIndex + 1];
+  const facts = context.roomOf(roomIndex);
+  const saved = facts.exit?.entryState;
   if (saved !== undefined)
     return new Map(
       [...saved.traits].flatMap(([name, row]) =>
@@ -123,7 +124,8 @@ function recordedRarities(
       ),
     );
   const rarities = new Map<string, string>();
-  for (const room of context.record.rooms.slice(0, roomIndex + 1)) {
+  for (let index = 0; index <= roomIndex; index += 1) {
+    const room = index === roomIndex ? facts.room : facts.earlier(index)!;
     for (const trait of room.traits.acquired)
       if (trait.rarity !== undefined) rarities.set(trait.name, trait.rarity);
     // An upgrade follows the acquisition it raises.
@@ -169,7 +171,7 @@ export function answerSteadyGrowth(context: RunImportContext, reason: SemanticFi
   const { roomIndex } = location;
   const targets = evaluation.result.eligibleTargetKeys;
   const recorded = recordedRarities(context, roomIndex);
-  const rises = [...recordedRises(context.record.rooms[roomIndex]!)].filter(([name]) =>
+  const rises = [...recordedRises(context.roomOf(roomIndex).room)].filter(([name]) =>
     targets.includes(name),
   );
   const room = {
@@ -248,7 +250,7 @@ export function answerLevelResolution(context: RunImportContext, reason: Semanti
   );
   if (occurrenceId === undefined || capability === undefined) return false;
   for (const roomIndex of context.occurrences.visitsOf(occurrenceId))
-    for (const [position, screen] of context.record.rooms[roomIndex]!.traitScreens.entries()) {
+    for (const [position, screen] of context.wholeRecord.rooms[roomIndex]!.traitScreens.entries()) {
       const key = `screen:${roomIndex}:${position}`;
       const chosen = screen.options.find((option) => option.chosen)?.name;
       if (
@@ -284,7 +286,9 @@ export function answerLevelResolution(context: RunImportContext, reason: Semanti
     }
   // A random level-up without a screen leaves only its upgraded trait in the record.
   for (const roomIndex of context.occurrences.visitsOf(occurrenceId))
-    for (const [position, upgrade] of context.record.rooms[roomIndex]!.traits.upgraded.entries()) {
+    for (const [position, upgrade] of context.wholeRecord.rooms[
+      roomIndex
+    ]!.traits.upgraded.entries()) {
       const key = `upgrade:${roomIndex}:${position}`;
       if (context.used.has(key)) continue;
       const value = { kind: 'random', targetTraitKey: upgrade.name } as const;
@@ -297,7 +301,7 @@ export function answerLevelResolution(context: RunImportContext, reason: Semanti
     }
   // A trait acquired and raised in one room shows only as a level rise between entry saves.
   if (capability.surface.effectKind !== 'random') return false;
-  const states = recordedEntryStates(context.record);
+  const states = recordedEntryStates(context.wholeRecord);
   for (const roomIndex of context.occurrences.visitsOf(occurrenceId)) {
     const before = states[roomIndex];
     const after = states[roomIndex + 1];
@@ -396,7 +400,7 @@ function withRejectedRow(
   roomIndex: number,
 ): AuthoredTraitOffer {
   if (value.kind !== 'traits' || value.options.length !== 2) return value;
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   const shown = new Set([
     ...value.options.map((option) => option.traitKey),
     ...room.traits.acquired.map((entry) => entry.name),
@@ -448,9 +452,9 @@ function withPersephoneLevel(
   if (value.kind !== 'traits') return { value };
   const selected = OPTION_KEYS.indexOf(value.selectedOptionKey);
   const picked = value.options[selected]!;
-  const acquired = context.record.rooms[roomIndex]!.traits.acquired.find(
-    (entry) => entry.name === picked.traitKey,
-  );
+  const acquired = context
+    .roomOf(roomIndex)
+    .room.traits.acquired.find((entry) => entry.name === picked.traitKey);
   if (acquired === undefined) return { value };
   // The game reads a trait's level as its `StackNum`, one when unset.
   const level = acquired.level ?? 1;
@@ -739,7 +743,7 @@ function answerTraitOfferScreens(context: RunImportContext, trait: TraitOfferAdd
   if (occurrenceId === undefined) return false;
   const giver = ownerGiver(context, trait);
   const screens = context.occurrences.visitsOf(occurrenceId).flatMap((roomIndex) =>
-    context.record.rooms[roomIndex]!.traitScreens.flatMap((screen, position) => {
+    context.wholeRecord.rooms[roomIndex]!.traitScreens.flatMap((screen, position) => {
       const key = `screen:${roomIndex}:${position}`;
       return context.used.has(key) ||
         opensLevelChoiceScreen(context.catalog.rewards, screen.giver) ||

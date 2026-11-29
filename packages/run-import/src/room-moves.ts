@@ -413,7 +413,7 @@ function predictedTraits(
       return { reference, gained: [] };
     case 'interactKeepsakeRack': {
       const swap = facts.visits
-        .map((index) => context.record.rooms[index]!.keepsakeSwap)
+        .map((index) => context.wholeRecord.rooms[index]!.keepsakeSwap)
         .find((entry) => entry !== undefined);
       return swap === undefined ? undefined : { reference, gained: [swap.to] };
     }
@@ -472,7 +472,7 @@ function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
   let copies = 0;
   let presses = 0;
   for (const index of visits) {
-    const room = context.record.rooms[index]!;
+    const room = context.wholeRecord.rooms[index]!;
     for (const [name, count] of Object.entries(room.uses)) {
       namedGods.add(name);
       if (!isChallengeSwitch(context.catalog, name)) uses.set(name, (uses.get(name) ?? 0) + count);
@@ -1083,9 +1083,10 @@ function untakenCageValues(
   cage: LocalRewardAddress,
 ): readonly Branch[] | undefined {
   const offered = context.occurrences.offeredDoor(cage.occurrenceId);
-  const door = context.record.rooms[offered?.roomIndex ?? -1]?.doors.find(
-    (entry) => entry.door === offered?.door,
-  );
+  const door =
+    offered === undefined
+      ? undefined
+      : context.roomOf(offered.roomIndex).room.doors.find((entry) => entry.door === offered.door);
   if (door === undefined) return undefined;
   const branch = (value: ResolvedRewardOffer, recorded: boolean, storeKey: string): Branch => {
     const command = { kind: 'ReplaceLocalReward' as const, reward: cage, value };
@@ -1980,7 +1981,7 @@ function shipSides(
   facts: RoomFacts,
 ): { readonly wheels: readonly string[]; readonly left: number } | undefined {
   for (const index of facts.visits) {
-    const room = context.record.rooms[index]!;
+    const room = context.wholeRecord.rooms[index]!;
     if (room.wheels === undefined) continue;
     const left = mixedLeftUses(room);
     return left === undefined
@@ -2003,7 +2004,7 @@ function owns(context: RunImportContext, facts: RoomFacts, reason: SemanticFindi
 function nextEntered(context: RunImportContext, facts: RoomFacts): boolean {
   const next = facts.roomIndex + 1;
   return (
-    next >= context.record.rooms.length ||
+    next >= context.runFacts.roomCount ||
     entrySnapshot(context.assembly(), context.occurrences, next) !== undefined
   );
 }

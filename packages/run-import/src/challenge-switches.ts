@@ -43,13 +43,10 @@ function settledSwitch(
       readonly address: OccurrenceAddress;
     }
   | undefined {
-  const room = context.record.rooms[roomIndex];
-  const variantKey =
-    room === undefined
-      ? undefined
-      : Object.keys(room.uses).find(
-          (name) => context.catalog.challengeSwitches.variants.byKey[name] !== undefined,
-        );
+  const { room } = context.roomOf(roomIndex);
+  const variantKey = Object.keys(room.uses).find(
+    (name) => context.catalog.challengeSwitches.variants.byKey[name] !== undefined,
+  );
   if (variantKey === undefined || context.used.has(`challengeSwitch:${roomIndex}`))
     return undefined;
   const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
@@ -87,8 +84,6 @@ function settledSwitch(
  */
 export function importChallengeSwitches(context: RunImportContext): void {
   const roomIndex = context.turn();
-  const room = context.record.rooms[roomIndex];
-  if (room === undefined) return;
   const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
   // A claim's pickups lie live only once the walk passes the fight, after the doors open.
   if (context.used.has(`challengeSwitch:${roomIndex}`)) {
@@ -163,8 +158,8 @@ export function challengeSwitchChoices(
  */
 export function reportUndecidedSwitch(context: RunImportContext, roomIndex: number): void {
   const used = `challengeSwitch:${roomIndex}`;
-  const room = context.record.rooms[roomIndex];
-  const variantKey = Object.keys(room?.uses ?? {}).find(
+  const { room } = context.roomOf(roomIndex);
+  const variantKey = Object.keys(room.uses).find(
     (name) => context.catalog.challengeSwitches.variants.byKey[name] !== undefined,
   );
   if (variantKey === undefined || context.used.has(used)) return;
@@ -197,8 +192,8 @@ export function challengeSwitchEntry(
   chosen: SwitchCandidate,
   others: readonly SwitchCandidate[],
 ): RunImportReportEntry | undefined {
-  const settled = context.record.rooms[roomIndex];
-  const variantKey = Object.keys(settled?.uses ?? {}).find(
+  const settled = context.roomOf(roomIndex).room;
+  const variantKey = Object.keys(settled.uses).find(
     (name) => context.catalog.challengeSwitches.variants.byKey[name] !== undefined,
   );
   if (variantKey === undefined) return undefined;
@@ -355,7 +350,7 @@ function unclaimedCandidates(
   roomIndex: number,
   address: OccurrenceAddress,
 ): readonly SwitchCandidate[] {
-  const uses = context.record.rooms[roomIndex]!.uses;
+  const { uses } = context.roomOf(roomIndex).room;
   const variantKey = Object.keys(uses).find(
     (name) => context.catalog.challengeSwitches.variants.byKey[name] !== undefined,
   );

@@ -95,7 +95,7 @@ function fountainRooms(
   outcome: Origin<'fountainRarityOutcome'>,
 ): readonly number[] {
   const usedFountain = (index: number) =>
-    usedRoomFountain(context.catalog, context.record.rooms[index]!);
+    usedRoomFountain(context.catalog, context.wholeRecord.rooms[index]!);
   const action = outcome.action;
   if (action.kind !== 'hubFountain')
     return context.occurrences.visitsOf(action.occurrenceId).filter(usedFountain);
@@ -103,7 +103,7 @@ function fountainRooms(
   if (progression?.kind !== 'hub') return [];
   return context.occurrences.biomeOfRoom.flatMap((biomeKey, index) =>
     biomeKey === outcome.biomeKey &&
-    context.record.rooms[index]!.name === progression.restoreRoomGameName &&
+    context.wholeRecord.rooms[index]!.name === progression.restoreRoomGameName &&
     usedFountain(index)
       ? [index]
       : [],
@@ -120,10 +120,7 @@ function answerFountainRarity(
 ): boolean {
   const roomIndex = fountainRooms(context, outcome)[0];
   if (roomIndex === undefined) return false;
-  const targetTraitKey = fountainRarityRise(
-    context.catalog,
-    context.record.rooms[roomIndex]!,
-  )?.name;
+  const targetTraitKey = fountainRarityRise(context.catalog, context.roomOf(roomIndex).room)?.name;
   if (targetTraitKey === undefined) return false;
   const evaluation = context
     .candidates()
@@ -144,7 +141,7 @@ function spellVisit(
   occurrenceId: string,
 ): { readonly roomIndex: number; readonly spell: RunRecordSpell } | undefined {
   for (const roomIndex of context.occurrences.visitsOf(occurrenceId)) {
-    const spell = context.record.rooms[roomIndex]!.spell;
+    const spell = context.wholeRecord.rooms[roomIndex]!.spell;
     if (spell !== undefined) return { roomIndex, spell };
   }
   return undefined;
@@ -181,13 +178,14 @@ export function recordedSpellAt(
   context: RunImportContext,
   roomIndex: number,
 ): RunRecordSpell | undefined {
-  return context.record.rooms[roomIndex]?.spell ?? spellBefore(context, roomIndex);
+  return context.roomOf(roomIndex).room.spell ?? spellBefore(context, roomIndex);
 }
 
 /** The Spell snapshot in force before a room: the latest earlier one. */
 function spellBefore(context: RunImportContext, roomIndex: number): RunRecordSpell | undefined {
+  const facts = context.roomOf(roomIndex);
   for (let index = roomIndex - 1; index >= 0; index -= 1) {
-    const spell = context.record.rooms[index]!.spell;
+    const spell = facts.earlier(index)!.spell;
     if (spell !== undefined) return spell;
   }
   return undefined;
@@ -274,8 +272,8 @@ function spellPickPosition(
 ): number | undefined {
   if (bonuses === undefined) return undefined;
   let points = 0;
-  for (let index = pickIndex; index < context.record.rooms.length; index += 1) {
-    const room = context.record.rooms[index]!;
+  for (let index = pickIndex; index < context.wholeRecord.rooms.length; index += 1) {
+    const room = context.wholeRecord.rooms[index]!;
     for (const [name, count] of Object.entries(room.uses))
       points += (context.catalog.rewards.acquisitions.byKey[name]?.pathPointGrant ?? 0) * count;
     if (index === pickIndex || room.spell === undefined) continue;
@@ -314,7 +312,7 @@ function answerHexActivation(
       .map(([node]) => node)
       .filter(fresh);
   } else {
-    const names = context.record.rooms[roomIndex]!.traits.acquired.map((trait) => trait.name);
+    const names = context.roomOf(roomIndex).room.traits.acquired.map((trait) => trait.name);
     wanted = Object.entries(capability.tree.nodes)
       .filter(([node, talent]) => names.includes(talent) && fresh(node))
       .map(([node]) => node);
@@ -448,7 +446,7 @@ function answerEmbryoEquip(
 ): boolean {
   const roomIndex = selectionRoom(context, result.selection);
   if (roomIndex === undefined) return false;
-  const acquired = context.record.rooms[roomIndex]!.traits.acquired;
+  const acquired = context.roomOf(roomIndex).room.traits.acquired;
   const keepsakeAt = acquired.find(
     (trait) => context.catalog.keepsakes.byKey[trait.name] !== undefined,
   )?.worldTime;
@@ -506,10 +504,10 @@ function answerGrantedTrait(
   const atStart = 'owner' in result.selection && result.selection.owner === 'routeStart';
   const roomIndex = atStart ? undefined : selectionRoom(context, result.selection);
   const acquired = atStart
-    ? context.record.loadout.startingTraits
+    ? context.runFacts.loadout.startingTraits
     : roomIndex === undefined
       ? undefined
-      : context.record.rooms[roomIndex]!.traits.acquired;
+      : context.roomOf(roomIndex).room.traits.acquired;
   if (acquired === undefined) return false;
   const evaluation = context.candidates().evaluate({ kind: 'keepsakeEquipResult', result });
   if (evaluation.kind !== 'keepsakeEquipResult') return false;
@@ -570,7 +568,7 @@ function answerEmbryoTransformation(
   if (landing === undefined) return false;
   const start = selectionRoom(context, landing.source);
   if (start === undefined) return false;
-  const swaps = context.record.rooms.flatMap((room, index) => {
+  const swaps = context.wholeRecord.rooms.flatMap((room, index) => {
     if (index <= start || room.traitScreens.some((screen) => screen.giver === 'TrialUpgrade'))
       return [];
     const gained = room.traits.acquired.filter((trait) => isBlessing(context, trait.name));
@@ -630,7 +628,7 @@ export function chaosPick(
   screen: RunRecordTraitScreen,
   roomIndex: number,
 ): { readonly pick: ChaosPick; readonly others: readonly ChaosPick[] } | undefined {
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   const gained = room.traits.acquired.filter(
     (trait) => context.catalog.chaos.curses.byKey[trait.name] !== undefined,
   );
@@ -662,14 +660,14 @@ function laterHeldBlessing(
   roomIndex: number,
   names: readonly string[],
 ): string | undefined {
-  const states = recordedEntryStates(context.record);
+  const states = recordedEntryStates(context.wholeRecord);
   const before = states[roomIndex]?.traits;
   const fresh = (found: readonly string[]) =>
     names.filter((name) => found.includes(name) && before?.has(name) !== true);
-  for (let index = roomIndex + 1; index < context.record.rooms.length; index += 1) {
+  for (let index = roomIndex + 1; index < context.wholeRecord.rooms.length; index += 1) {
     for (const found of [
       [...(states[index]?.traits.keys() ?? [])],
-      context.record.rooms[index]!.traits.acquired.map((trait) => trait.name),
+      context.wholeRecord.rooms[index]!.traits.acquired.map((trait) => trait.name),
     ]) {
       const appeared = fresh(found);
       if (appeared.length > 0) return appeared.length === 1 ? appeared[0] : undefined;
@@ -766,7 +764,7 @@ export function chaosUnpickedCurses(
   const denial = context.catalog.fearVows.byKey['BanUnpickedBoonsShrineUpgrade'];
   const numBans =
     denial?.effect?.kind === 'banUnselectedTraits' &&
-    (context.record.loadout.vows[denial.key] ?? 0) > 0
+    (context.runFacts.loadout.vows[denial.key] ?? 0) > 0
       ? denial.effect.count
       : 0;
   const order = (key: string) => curses.values.findIndex((entry) => entry.key === key);
@@ -780,7 +778,7 @@ export function chaosUnpickedCurses(
       .filter((pair) => fits(pair.filter((_key, position) => free[position])));
   };
   if (numBans > 0) {
-    const banned = (context.record.rooms[roomIndex]!.bannedTraits ?? [])
+    const banned = (context.roomOf(roomIndex).room.bannedTraits ?? [])
       .filter((name) => curses.byKey[name] !== undefined && name !== picked.gained.name)
       .sort((left, right) => order(left) - order(right));
     if (numBans < free.filter(Boolean).length) return undefined;
@@ -806,7 +804,7 @@ export function recordedObjectUses(
   object: 'fountain' | 'keepsakeRack',
 ): number {
   return visits.some((index) => {
-    const room = context.record.rooms[index]!;
+    const room = context.wholeRecord.rooms[index]!;
     return object === 'fountain'
       ? usedRoomFountain(context.catalog, room)
       : room.keepsakeSwap !== undefined || (room.uses['GiftRack'] ?? 0) > 0;
@@ -964,7 +962,7 @@ function answerTraitPickupOffer(
       : undefined;
   const roomIndex = context.occurrences.visitsOf(occurrenceId)[0];
   if (rewardType === undefined || roomIndex === undefined) return false;
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   const givers = new Set(
     room.traitScreens.flatMap((screen, position) =>
       context.used.has(`screen:${roomIndex}:${position}`) || (room.uses[screen.giver] ?? 0) === 0
@@ -1084,7 +1082,7 @@ function importRack(
   // A used rack's keepsake is chosen once its interaction is placed.
   if (!present && recordedObjectUses(context, [roomIndex], 'keepsakeRack') > 0) return;
   context.used.add(used);
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   const address = createOccurrenceAddress(
     createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
     occurrence.occurrenceId,
@@ -1135,7 +1133,7 @@ function importFountain(
   );
   if (offered !== true) return;
   context.used.add(used);
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   const present = occurrence.roomActions.order.some((entry) => entry.kind === 'useFountain');
   // A used fountain's use is the room search's move; an unused one has none.
   if (usedRoomFountain(context.catalog, room) || !present) return;
@@ -1157,7 +1155,7 @@ function importFountain(
  */
 export function reportDenialBans(context: RunImportContext): void {
   const recorded = new Map<string, number>();
-  context.record.rooms.forEach((room, index) => {
+  context.wholeRecord.rooms.forEach((room, index) => {
     for (const name of room.bannedTraits ?? []) recorded.set(name, index);
   });
   const evaluation = context.assembly().evaluation;

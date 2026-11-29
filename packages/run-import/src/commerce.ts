@@ -84,7 +84,7 @@ function storeVisit(
   kind: RunRecordStoreKind,
 ): StoreVisit | undefined {
   for (const roomIndex of context.occurrences.visitsOf(occurrenceId)) {
-    const room = context.record.rooms[roomIndex]!;
+    const room = context.wholeRecord.rooms[roomIndex]!;
     if (room.store?.kind !== kind) continue;
     return offeredStore(context, room, room.store, roomIndex)
       ? { roomIndex, room, store: room.store }
@@ -401,7 +401,7 @@ function recordedPedestalItem(
   );
   const roomIndex = context.occurrences.visitsOf(pedestal.occurrenceId)[0];
   if (occurrence === undefined || roomIndex === undefined) return undefined;
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   const bought = new Map<string, number>();
   if (room.store?.kind === 'worldShop')
     for (const purchase of room.store.purchases ?? []) {
@@ -622,7 +622,7 @@ function unclaimedScreenGivers(
   const answered = new Map<string, number>();
   const bought = new Map<string, number>();
   for (const roomIndex of visits) {
-    const room = context.record.rooms[roomIndex]!;
+    const room = context.wholeRecord.rooms[roomIndex]!;
     for (const [position, screen] of room.traitScreens.entries()) {
       const tally = context.used.has(`screen:${roomIndex}:${position}`) ? answered : counts;
       tally.set(screen.giver, (tally.get(screen.giver) ?? 0) + 1);
@@ -671,7 +671,7 @@ function answerAcquisitionEntry(
   const rewardTypes = derived?.rewardTypes ?? shrineDeliveryRewardTypes(context, entry);
   if (rewardTypes === undefined || hostId === undefined) return false;
   const visits = context.occurrences.visitsOf(hostId);
-  const rooms = visits.map((index) => context.record.rooms[index]!);
+  const rooms = visits.map((index) => context.wholeRecord.rooms[index]!);
   const named = (source: string) =>
     rooms.some(
       (room) =>
@@ -757,7 +757,7 @@ function answerAnvil(context: RunImportContext, acquisition: Origin<'acquisition
   const occurrenceId = occurrenceIdOf(acquisition);
   if (occurrenceId === undefined) return false;
   for (const roomIndex of context.occurrences.visitsOf(occurrenceId)) {
-    const traits = context.record.rooms[roomIndex]!.traits;
+    const traits = context.wholeRecord.rooms[roomIndex]!.traits;
     const added = traits.acquired
       .map((trait) => trait.name)
       .filter((name) => isHammer(context, name));
@@ -1435,9 +1435,9 @@ function importPool(context: RunImportContext, biomeKey: string, occurrence: Roo
   if (context.used.has(`${used}:slots`) || occurrence.purgingPool === undefined) return;
   const roomIndex = context.occurrences
     .visitsOf(occurrence.occurrenceId)
-    .find((index) => context.record.rooms[index]!.pool !== undefined);
+    .find((index) => context.wholeRecord.rooms[index]!.pool !== undefined);
   if (roomIndex === undefined) return;
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   const pool = room.pool!;
   const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
   const address = createOccurrenceAddress(biome, occurrence.occurrenceId);

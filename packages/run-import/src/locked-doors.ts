@@ -59,9 +59,8 @@ function fightSets(
   context: RunImportContext,
   roomIndex: number,
 ): { readonly sets: readonly (readonly string[])[]; readonly exit: ExitDecision } | undefined {
-  const room = context.record.rooms[roomIndex];
-  if (room === undefined || context.catalog.extraExitLocks.hosts.byKey[room.name] === undefined)
-    return undefined;
+  const { room } = context.roomOf(roomIndex);
+  if (context.catalog.extraExitLocks.hosts.byKey[room.name] === undefined) return undefined;
   const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
   const fights = room.lockedDoorFights;
   if (
@@ -118,9 +117,8 @@ export function lockedDoorChoices(
  */
 export function importLockedDoors(context: RunImportContext): void {
   const roomIndex = context.turn();
-  const room = context.record.rooms[roomIndex];
-  if (room === undefined || context.catalog.extraExitLocks.hosts.byKey[room.name] === undefined)
-    return;
+  const { room } = context.roomOf(roomIndex);
+  if (context.catalog.extraExitLocks.hosts.byKey[room.name] === undefined) return;
   const used = `lockedDoors:${roomIndex}`;
   if (context.used.has(used) || !context.entered(context.occurrences.occurrenceOf(roomIndex)))
     return;
@@ -257,7 +255,7 @@ function recordedDoor(
 ): number | undefined {
   const target = exit.normal.targets.find((entry) => entry.exitKey === exitKey);
   if (target === undefined) return undefined;
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   const taken = exit.selection.kind === 'normal' && exit.selection.exitKey === exitKey;
   const doors = room.doors.filter((door) =>
     taken

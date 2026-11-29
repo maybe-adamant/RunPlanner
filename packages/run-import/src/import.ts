@@ -26,6 +26,7 @@ import {
   type SettlementFault,
 } from '@run-planner/engine/simulation';
 import type { RunRecord } from './run-record/model';
+import { RecordView, type RoomView, type RunFacts } from './room-view';
 import { answerNemesis, answerNemesisBet } from './nemesis';
 import { answerByAcceptance } from './open-questions';
 import { occurrenceIdOf, RecordOccurrences } from './occurrences';
@@ -128,7 +129,17 @@ export type RunImportAnswer = false | 'answered' | 'another' | 'waits';
 /** What each area's answerer borrows from the import walk. */
 export interface RunImportContext {
   readonly catalog: Catalog;
-  readonly record: RunRecord;
+  /** The run-level facts every room may read. */
+  readonly runFacts: RunFacts;
+  /** The facts one record room is solved from: its own room, its exit observation and earlier rooms. */
+  readonly roomOf: (roomIndex: number) => RoomView;
+  /** The facts of the record room whose turn it is. */
+  readonly turnRoom: () => RoomView;
+  /**
+   * The whole record, for the reads that still look past a room's own facts:
+   * temporary — removed by the room fence steps 3–5.
+   */
+  readonly wholeRecord: RunRecord;
   readonly occurrences: RecordOccurrences;
   readonly assembly: () => ProjectEvaluationAssembly;
   readonly candidates: () => ProjectCandidateSession;
@@ -379,6 +390,7 @@ export class RunImportWalk {
   readonly occurrences: RecordOccurrences;
   readonly context: RunImportContext;
   private readonly saves: EntrySaves;
+  private readonly view: RecordView;
   /** Each room's verdict when the walk first reached its next entry save, in room order. */
   private readonly reached: RunImportRoomAcceptance[] = [];
 
@@ -392,9 +404,13 @@ export class RunImportWalk {
     this.authoring = createAuthoringSession(catalog, start);
     this.occurrences = new RecordOccurrences(catalog, record);
     this.saves = entrySaves(record);
+    this.view = new RecordView(record);
     this.context = {
       catalog,
-      record,
+      runFacts: this.view.run,
+      roomOf: (roomIndex) => this.view.room(roomIndex),
+      turnRoom: () => this.view.room(this.turnRoom),
+      wholeRecord: record,
       occurrences: this.occurrences,
       assembly: () => this.assembly,
       candidates: () => this.authoring.candidates(),
@@ -458,7 +474,7 @@ export class RunImportWalk {
   private acceptReachedRooms(): void {
     for (
       let roomIndex = this.reached.length;
-      roomIndex <= this.turnRoom && roomIndex < this.record.rooms.length;
+      roomIndex <= this.turnRoom && roomIndex < this.view.run.roomCount;
       roomIndex += 1
     ) {
       const acceptance = this.judge(roomIndex);
@@ -704,7 +720,7 @@ export class RunImportWalk {
   private nextReached(): boolean {
     const next = this.turnRoom + 1;
     return (
-      next >= this.record.rooms.length ||
+      next >= this.view.run.roomCount ||
       this.enteredOccurrences().has(this.occurrences.occurrenceOf(next)) ||
       entrySnapshot(this.assembly, this.occurrences, next) !== undefined
     );
@@ -912,12 +928,9 @@ export class RunImportWalk {
    * plan holds none of their picks.
    */
   reportUnusedScreens(stop: RunImportStop | undefined): void {
-    const end =
-      stop === undefined
-        ? this.record.rooms.length
-        : (stop.record?.roomIndex ?? this.record.rooms.length);
-    for (const [roomIndex, room] of this.record.rooms.slice(0, end).entries())
-      for (const position of room.traitScreens.keys())
+    const end = Math.min(stop?.record?.roomIndex ?? Infinity, this.view.run.roomCount);
+    for (let roomIndex = 0; roomIndex < end; roomIndex += 1)
+      for (const position of this.view.room(roomIndex).room.traitScreens.keys())
         if (!this.context.used.has(`screen:${roomIndex}:${position}`))
           this.entries.push({
             area: 'traitOffer',
@@ -940,7 +953,7 @@ export class RunImportWalk {
    * aspect stops the plan before its first room: no room is played on the route's default kit.
    */
   importLoadout(): void {
-    const { loadout } = this.record;
+    const { loadout } = this.view.run;
     const route = createRouteAddress(this.assembly.project.route.routeKey);
     if (this.catalog.routes.byKey[route.routeKey]!.initialProfile.kind === 'freshFile') return;
     // A command the plan already satisfies, such as the route's default kit, changes nothing.
@@ -964,7 +977,7 @@ export class RunImportWalk {
     }
     // Aspect of Selene's rolled Hex tree is the run's first Spell snapshot; its talents never change.
     if (this.assembly.project.route.loadout.aspectHexTree !== undefined) {
-      const spell = this.record.rooms.find((room) => room.spell !== undefined)?.spell;
+      const spell = this.context.wholeRecord.rooms.find((room) => room.spell !== undefined)?.spell;
       const value =
         spell === undefined
           ? undefined
@@ -991,7 +1004,7 @@ export class RunImportWalk {
       if (rank !== (this.assembly.project.route.loadout.fearRanks[vowKey] ?? 0))
         tryApply({ kind: 'ReplaceFearVowRank', route, vowKey, rank });
     // A record from before history was kept leaves every previous-run flag off.
-    if (this.record.history === undefined) this.report('previousRuns', 'notInRecord', route);
+    if (this.view.run.history === undefined) this.report('previousRuns', 'notInRecord', route);
     else
       tryApply({
         kind: 'ReplacePreviousRuns',
@@ -999,7 +1012,7 @@ export class RunImportWalk {
         previousRuns: recordedPreviousRuns(
           this.catalog,
           this.assembly.project.route,
-          this.record.history,
+          this.view.run.history,
         ),
       });
   }
@@ -1016,7 +1029,7 @@ export class RunImportWalk {
     const answered = new Set<string>();
     const refused = new Set<string>();
     const choiceCounts = new Map<string, number>();
-    const last = this.record.rooms.length - 1;
+    const last = this.view.run.roomCount - 1;
     this.turnRoom = 0;
     for (;;) {
       this.sweep();

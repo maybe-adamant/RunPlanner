@@ -27,7 +27,7 @@ function shipVisit(
   occurrenceId: string,
 ): { readonly roomIndex: number; readonly room: RunRecordRoom } | undefined {
   for (const roomIndex of context.occurrences.visitsOf(occurrenceId)) {
-    const room = context.record.rooms[roomIndex]!;
+    const room = context.wholeRecord.rooms[roomIndex]!;
     if (room.wheels !== undefined) return { roomIndex, room };
   }
   return undefined;

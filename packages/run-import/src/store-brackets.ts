@@ -1,6 +1,6 @@
 import { countedStoreProfile, type CountedStoreProfile } from '@run-planner/engine/reward-kernel';
 import { runStateStores } from '@run-planner/engine/simulation';
-import { entrySnapshot, recordedEntryStates } from './conformance';
+import { entrySnapshot, recordedEntryStates, type RecordedEntryState } from './conformance';
 import type { RunImportContext } from './import';
 
 /*
@@ -14,7 +14,7 @@ export type Counts = Readonly<Record<string, number>>;
 /** Whether a record room's window has closed: the plan entered the next room and holds its entry save. */
 export function bracketClosed(context: RunImportContext, roomIndex: number): boolean {
   return (
-    roomIndex + 1 < context.record.rooms.length &&
+    roomIndex + 1 < context.runFacts.roomCount &&
     context.entered(context.occurrences.occurrenceOf(roomIndex + 1)) &&
     entrySnapshot(context.assembly(), context.occurrences, roomIndex + 1) !== undefined
   );
@@ -24,8 +24,8 @@ export function bracketClosed(context: RunImportContext, roomIndex: number): boo
 function storeOffsets(
   context: RunImportContext,
   roomIndex: number,
+  saved: RecordedEntryState | undefined,
 ): ReadonlyMap<string, Counts> | undefined {
-  const saved = recordedEntryStates(context.record)[roomIndex];
   const snapshot = entrySnapshot(context.assembly(), context.occurrences, roomIndex);
   if (saved === undefined || snapshot === undefined) return undefined;
   const offsets = new Map<string, Counts>();
@@ -59,8 +59,9 @@ export function bracketStoresMatch(
   roomIndex: number,
   storeKeys?: ReadonlySet<string>,
 ): boolean {
-  const before = storeOffsets(context, roomIndex);
-  const after = storeOffsets(context, roomIndex + 1);
+  const facts = context.roomOf(roomIndex);
+  const before = storeOffsets(context, roomIndex, facts.entryState);
+  const after = storeOffsets(context, roomIndex + 1, facts.exit?.entryState);
   if (before === undefined || after === undefined) return false;
   return [...after].every(([storeKey, offset]) => {
     if (storeKeys !== undefined && !storeKeys.has(storeKey)) return true;
@@ -183,8 +184,9 @@ function drawsOf(
 
 /** A record room's bracket, or undefined when either entry save has no plan state. */
 function bracketInput(context: RunImportContext, roomIndex: number): BracketInput | undefined {
-  const before = storeOffsets(context, roomIndex);
-  const after = storeOffsets(context, roomIndex + 1);
+  const facts = context.roomOf(roomIndex);
+  const before = storeOffsets(context, roomIndex, facts.entryState);
+  const after = storeOffsets(context, roomIndex + 1, facts.exit?.entryState);
   if (before === undefined || after === undefined) return undefined;
   return { before, after, profile: (storeKey) => profileOf(context, storeKey) };
 }
@@ -247,7 +249,7 @@ export function savedLosses(
   context: RunImportContext,
   visits: readonly number[],
 ): ReadonlyMap<string, Counts> {
-  const saved = recordedEntryStates(context.record);
+  const saved = recordedEntryStates(context.wholeRecord);
   const windows: StoreWindow[] = [];
   for (const roomIndex of visits) {
     const before = saved[roomIndex]?.rewardStores;
@@ -282,15 +284,14 @@ export function withinSavedLosses(
  * save has no plan state to compare; an empty saved pool is absent.
  */
 export function poolSpends(context: RunImportContext, roomIndex: number): number | undefined {
-  const saved = recordedEntryStates(context.record);
-  const offset = (index: number) => {
+  const facts = context.roomOf(roomIndex);
+  const offset = (index: number, state: RecordedEntryState | undefined) => {
     const snapshot = entrySnapshot(context.assembly(), context.occurrences, index);
-    const state = saved[index];
     return snapshot === undefined || state === undefined
       ? undefined
       : snapshot.rerolls.remaining - state.numRerolls;
   };
-  const before = offset(roomIndex);
-  const after = offset(roomIndex + 1);
+  const before = offset(roomIndex, facts.entryState);
+  const after = offset(roomIndex + 1, facts.exit?.entryState);
   return before === undefined || after === undefined ? undefined : after - before;
 }

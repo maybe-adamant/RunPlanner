@@ -59,7 +59,7 @@ export function usesLeftByPlan(
   occurrence: RoomOccurrence,
   roomIndex: number,
 ): Map<string, number> {
-  const room = context.record.rooms[roomIndex]!;
+  const { room } = context.roomOf(roomIndex);
   const left = new Map(
     Object.entries(room.uses).filter(([name]) => !isChallengeSwitch(context.catalog, name)),
   );
@@ -87,7 +87,7 @@ export function unexplainedRoomUses(
   if (occurrence.challengeSwitch !== undefined) return unexplained;
   for (const [name, count] of challengeSwitchPickups(
     context.catalog,
-    context.record.rooms[roomIndex]!,
+    context.roomOf(roomIndex).room,
   )) {
     const left = unexplained.get(name);
     if (left !== undefined && left > 0) unexplained.set(name, Math.max(0, left - count));
