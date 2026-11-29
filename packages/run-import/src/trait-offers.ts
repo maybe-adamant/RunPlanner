@@ -259,14 +259,19 @@ export function answerLevelResolution(context: RunImportContext, reason: Semanti
         chosen === undefined
       )
         continue;
+      // A Pom screen with no boon to level shows only the game's Fallback Gold row.
+      const fallbackGold =
+        screen.options.length === 1 && chosen === context.catalog.gold.fallbackGoldTraitName;
       const value =
         capability.surface.effectKind === 'random'
           ? ({ kind: 'random', targetTraitKey: chosen } as const)
-          : ({
-              kind: 'choice',
-              offeredTraitKeys: screen.options.map((option) => option.name),
-              selectedTraitKey: chosen,
-            } as const);
+          : fallbackGold
+            ? ({ kind: 'choice', offeredTraitKeys: [], selectedTraitKey: null } as const)
+            : ({
+                kind: 'choice',
+                offeredTraitKeys: screen.options.map((option) => option.name),
+                selectedTraitKey: chosen,
+              } as const);
       if (!capability.evaluate(value).supported) continue;
       if (context.apply({ kind: 'ReplaceLevelResolution', levelResolution, value })) {
         context.used.add(key);
