@@ -704,55 +704,99 @@ function standingDispositionVerbs(
     acquisition,
   );
   if (capability?.timePieceAssessment === undefined) return undefined;
-  const supported: Readonly<Record<AcquisitionDisposition['kind'], boolean>> = {
-    normal: true,
-    timePiece: capability.timePieceAssessment.supported,
-    artificer: capability.artificerAssessment?.supported === true,
-  };
   const current =
     source.reward.dispositionByAcquisitionRole[acquisition.acquisitionRole]?.kind ?? 'normal';
-  const verbs = DISPOSITION_VERBS.flatMap(([kind, verb]): LiveVerb[] => {
-    const standing = current === kind;
-    if (!standing && !supported[kind]) return [];
-    const commands: readonly ProjectCommand[] = standing
-      ? frozen([])
-      : frozen([
-          frozen({
-            kind: 'ReplaceAcquisitionDisposition' as const,
-            acquisition,
-            value: frozen({ kind }),
-          }),
-        ]);
-    const choice: LiveVerbChoice | undefined = !settled
-      ? undefined
-      : kind === 'artificer'
-        ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
-        : kind === 'normal'
-          ? standingSeaStarPicks(
-              catalog,
-              assembly,
-              authored,
-              acquisition,
-              commands,
-              standing,
-              outcome,
-            )
-          : undefined;
-    return [
-      frozen({
-        verb: verb ?? roomActionVerb(reference),
-        participation,
-        ...(deadline === undefined ? {} : { deadline }),
-        reference,
-        acquisition,
-        ...(standing ? { standing: true as const } : {}),
-        // A result chosen before the verb supplies its commands.
-        ...(choice?.timing === 'before' ? {} : { commands }),
-        ...(choice === undefined ? {} : { choice }),
-      }),
-    ];
+  return dispositionVerbs({
+    reference,
+    obligation: { participation, deadline },
+    acquisition,
+    current,
+    supported: {
+      normal: true,
+      timePiece: capability.timePieceAssessment.supported,
+      artificer: capability.artificerAssessment?.supported === true,
+    },
+    choice: (kind, commands) =>
+      !settled
+        ? undefined
+        : kind === 'artificer'
+          ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
+          : kind === 'normal'
+            ? standingSeaStarPicks(
+                catalog,
+                assembly,
+                authored,
+                acquisition,
+                commands,
+                kind === current,
+                outcome,
+              )
+            : undefined,
   });
-  return frozen(verbs);
+}
+
+/**
+ * The one builder of an acquisition role's ways of being taken, standing or
+ * placed: its own verb as its disposition stands, and each other disposition
+ * the capability at its point supports, each one edit. `place` is the step
+ * placing its row there, whose command every way's edit starts with; without
+ * it the row stands, its own way needs nothing and each other replaces its
+ * disposition in place. `choice` gives each way's picker from its commands.
+ */
+function dispositionVerbs({
+  reference,
+  obligation,
+  acquisition,
+  current,
+  supported,
+  place,
+  choice: choiceOf,
+}: {
+  readonly reference: RoomActionReference;
+  readonly obligation: Obligation;
+  readonly acquisition: AcquisitionRoleAddress;
+  readonly current: AcquisitionDisposition['kind'];
+  readonly supported: Readonly<Record<AcquisitionDisposition['kind'], boolean>>;
+  readonly place?: Extract<GapStep, { readonly kind: 'place' }>;
+  readonly choice: (
+    kind: AcquisitionDisposition['kind'],
+    commands: readonly ProjectCommand[],
+  ) => LiveVerbChoice | undefined;
+}): readonly LiveVerb[] {
+  const prefix: readonly ProjectCommand[] = place === undefined ? [] : [place.command];
+  return frozen(
+    DISPOSITION_VERBS.flatMap(([kind, verb]): LiveVerb[] => {
+      const own = kind === current;
+      if (!own && !supported[kind]) return [];
+      const commands: readonly ProjectCommand[] = frozen(
+        own
+          ? prefix
+          : [
+              ...prefix,
+              frozen({
+                kind: 'ReplaceAcquisitionDisposition' as const,
+                acquisition,
+                value: frozen({ kind }),
+              }),
+            ],
+      );
+      const choice = choiceOf(kind, commands);
+      return [
+        frozen({
+          verb: verb ?? roomActionVerb(reference),
+          participation: obligation.participation,
+          ...(obligation.deadline === undefined ? {} : { deadline: obligation.deadline }),
+          reference,
+          acquisition,
+          ...(own && place === undefined ? { standing: true as const } : {}),
+          // A result chosen before the verb supplies its commands.
+          ...(choice?.timing === 'before' ? {} : { commands }),
+          ...(place?.canonical === true ? { canonical: true as const } : {}),
+          ...(choice === undefined ? {} : { choice }),
+        }),
+      ];
+    }),
+  );
 }
 
 /**
@@ -998,64 +1042,39 @@ function placementDispositionVerbs(
           },
           before,
         )?.seaStarAssessment;
-  const supported: Readonly<Record<AcquisitionDisposition['kind'], boolean>> = {
-    normal: true,
-    timePiece: capability.timePieceAssessment.supported,
-    artificer: capability.artificerAssessment.supported,
-  };
   const acquisition = source.acquisition;
-  return frozen(
-    DISPOSITION_VERBS.flatMap(([kind, verb]): LiveVerb[] => {
-      if (kind !== current && !supported[kind]) return [];
-      const commands: readonly ProjectCommand[] = frozen(
-        kind === current
-          ? [place.command]
-          : [
-              place.command,
-              frozen({
-                kind: 'ReplaceAcquisitionDisposition' as const,
+  // A pickup with its own outcome (a Pom) offers the copy with that outcome staged.
+  const result = outcome === undefined ? undefined : pickupOutcome(outcome, acquisition);
+  const seaStar =
+    (outcome === undefined || result !== undefined) && normalSeaStar?.supported === true;
+  return dispositionVerbs({
+    reference,
+    obligation,
+    acquisition,
+    current,
+    supported: {
+      normal: true,
+      timePiece: capability.timePieceAssessment.supported,
+      artificer: capability.artificerAssessment.supported,
+    },
+    place,
+    choice: (kind, commands) =>
+      kind === 'artificer'
+        ? settled
+          ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
+          : undefined
+        : kind === 'normal'
+          ? seaStar && settled
+            ? seaStarPicks({
                 acquisition,
-                value: frozen({ kind }),
-              }),
-            ],
-      );
-      // A pickup with its own outcome (a Pom) offers the copy with that outcome staged.
-      const result = outcome === undefined ? undefined : pickupOutcome(outcome, acquisition);
-      const seaStar =
-        kind === 'normal' &&
-        (outcome === undefined || result !== undefined) &&
-        normalSeaStar?.supported === true;
-      const choice: LiveVerbChoice | undefined =
-        kind === 'artificer'
-          ? settled
-            ? artificerPicks(catalog, assembly, occurrence, acquisition, commands, authored)
-            : undefined
-          : kind === 'normal'
-            ? seaStar && settled
-              ? seaStarPicks({
-                  acquisition,
-                  commands,
-                  observed: observedSeaStar(authored, acquisition),
-                  standing: false,
-                  ...(result === undefined ? {} : { result }),
-                })
-              : outcome
-            : undefined;
-      return [
-        frozen({
-          verb: verb ?? roomActionVerb(reference),
-          participation: obligation.participation,
-          ...(obligation.deadline === undefined ? {} : { deadline: obligation.deadline }),
-          reference,
-          acquisition,
-          // A result chosen before the verb supplies its commands.
-          ...(choice?.timing === 'before' ? {} : { commands }),
-          ...(place.canonical === true ? { canonical: true as const } : {}),
-          ...(choice === undefined ? {} : { choice }),
-        }),
-      ];
-    }),
-  );
+                commands,
+                observed: observedSeaStar(authored, acquisition),
+                standing: false,
+                ...(result === undefined ? {} : { result }),
+              })
+            : outcome
+          : undefined,
+  });
 }
 
 /** Taking a plain pickup as is, or with Sea Star's copy, each as the whole edit. */
