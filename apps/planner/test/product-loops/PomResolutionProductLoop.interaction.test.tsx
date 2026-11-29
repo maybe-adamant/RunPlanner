@@ -37,6 +37,12 @@ describe('Pom resolution product loop', () => {
         (interaction) => semanticAddressKey(interaction.owner.owner) === semanticAddressKey(offer),
       ),
     ).toMatchObject({ value: { kind: 'random', targetTraitKey: null } });
+    // Its navigation names no Pom dialog: the target is picked on its own control.
+    const random = [...workspace.interactions.levelResolutions.values()].find(
+      (interaction) => interaction.value.kind === 'random',
+    )!;
+    expect(workspace.focusByOwner.get(random.key)?.ownerAddress).toEqual(random.owner);
+    expect(workspace.focusByOwner.get(random.key)?.levelResolutionDialogTarget).toBeUndefined();
     application.dispose();
   });
 

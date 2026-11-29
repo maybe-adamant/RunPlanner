@@ -103,8 +103,10 @@ describe('Pom target picker projection', () => {
           availableTargetTraitKeys: eligible,
         },
       }) satisfies LevelResolutionCandidateProjection;
-    const target = (candidate: LevelResolutionCandidateProjection, current: string | null) =>
-      projectRandomLevelTarget({ candidate, current, traitLabel: (key) => `Trait ${key}` });
+    const target = (
+      candidate: LevelResolutionCandidateProjection | undefined,
+      current: string | null,
+    ) => projectRandomLevelTarget({ candidate, current, traitLabel: (key) => `Trait ${key}` });
     expect(target(random([], true), 'Stale')).toMatchObject({
       noEligibleTarget: true,
       clearable: true,
@@ -114,6 +116,11 @@ describe('Pom target picker projection', () => {
       clearable: false,
     });
     expect(target(random([], false), 'Stale').clearable).toBe(false);
+    expect(target(undefined, 'Stale')).toMatchObject({
+      assessed: false,
+      picker: { sections: [] },
+      clearable: false,
+    });
     expect(target(random(['A'], true), 'Stale')).toMatchObject({
       noEligibleTarget: false,
       clearable: false,

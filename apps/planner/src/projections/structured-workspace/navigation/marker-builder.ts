@@ -1,6 +1,7 @@
 import {
   semanticAddressKey,
   type BiomeAddress,
+  type LevelResolutionAddress,
   type SemanticAddress,
 } from '@run-planner/engine/authored-project';
 
@@ -19,7 +20,12 @@ import type {
  * family or occurrence.
  */
 export interface WorkspaceMarkerDestinationEmitter {
-  marker(address: SemanticAddress, nodeKey?: string): WorkspaceMarker;
+  /** `pomDialog` names a Pom whose choice is edited in the Pom dialog, which navigation opens. */
+  marker(
+    address: SemanticAddress,
+    nodeKey?: string,
+    pomDialog?: LevelResolutionAddress,
+  ): WorkspaceMarker;
   redirect(markers: Iterable<WorkspaceMarker>, nodeKey: string): void;
   /**
    * `mark` names the nested owner that carries the finding inside the focus;
@@ -84,7 +90,11 @@ export function createWorkspaceBiomeMarkerDestinationBuilder(
   };
 
   const emitter: WorkspaceMarkerDestinationEmitter = Object.freeze({
-    marker(address: SemanticAddress, nodeKey = semanticAddressKey(address)): WorkspaceMarker {
+    marker(
+      address: SemanticAddress,
+      nodeKey = semanticAddressKey(address),
+      pomDialog?: LevelResolutionAddress,
+    ): WorkspaceMarker {
       const focusKey = semanticAddressKey(address);
       const marker = Object.freeze({
         address,
@@ -114,7 +124,7 @@ export function createWorkspaceBiomeMarkerDestinationBuilder(
             ...(address.kind === 'naturalSelectionResult'
               ? { traitDialogTarget: address.trait }
               : {}),
-            ...(address.kind === 'levelResolution' ? { levelResolutionDialogTarget: address } : {}),
+            ...(pomDialog === undefined ? {} : { levelResolutionDialogTarget: pomDialog }),
           }),
         );
       }

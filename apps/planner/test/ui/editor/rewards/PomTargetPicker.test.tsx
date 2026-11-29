@@ -21,6 +21,7 @@ import type {
   WorkspaceLevelResolutionInteraction,
 } from '@planner/projections/structured-workspace';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
+import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
 import { PomTargetPicker } from '@planner/ui/editor/rewards/PomTargetPicker';
 import { hintOf } from '@planner-test/support/hints';
 
@@ -104,12 +105,16 @@ function pom(input: {
   return { control, interactions, intentFor };
 }
 
-function renderPicker(view: ReturnType<typeof pom>) {
+function renderPicker(view: ReturnType<typeof pom>, presentation?: ControlPresentation) {
   const application = createApplication();
   const dispatch = vi.spyOn(application.store, 'dispatch');
   const result = render(
     <Provider store={application.store}>
-      <PomTargetPicker control={view.control} interactions={view.interactions} />
+      <PomTargetPicker
+        control={view.control}
+        interactions={view.interactions}
+        {...(presentation === undefined ? {} : { presentation })}
+      />
     </Provider>,
   );
   return { application, dispatch, result };
@@ -140,19 +145,27 @@ describe('Pom target picker', () => {
     const { application } = renderPicker(view);
     const trigger = screen.getByRole('button', { name: 'Choose Pom target' }) as HTMLButtonElement;
     expect(trigger.disabled).toBe(true);
-    expect(hintOf(trigger)).toBe('No eligible boon');
+    expect(hintOf(trigger)).toBe('No eligible trait');
     expect(screen.queryByRole('button', { name: 'Clear Pom target' })).toBeNull();
     application.dispose();
   });
 
-  it('clears a recorded target where no target is eligible and none is allowed', async () => {
-    const view = pom({ target: 'Stale', candidate: candidate([], ['targetUnavailable'], true) });
-    const { application } = renderPicker(view);
-    const clear = await screen.findByRole('button', { name: 'Clear Pom target' });
-    await act(async () => clear.click());
-    expect(view.intentFor).toHaveBeenCalledWith(null);
-    application.dispose();
-  });
+  it.each(['row', 'mark', 'chip'] as const)(
+    'clears a recorded target nothing can replace from its %s',
+    async (presentation) => {
+      const view = pom({ target: 'Stale', candidate: candidate([], ['targetUnavailable'], true) });
+      const { application } = renderPicker(view, presentation);
+      // The recorded target stays open to inspect beside its repair.
+      const trigger = screen.getByRole('button', {
+        name: 'Pom target: Trait Stale',
+      }) as HTMLButtonElement;
+      expect(trigger.disabled).toBe(false);
+      const clear = await screen.findByRole('button', { name: 'Clear Pom target' });
+      await act(async () => clear.click());
+      expect(view.intentFor).toHaveBeenCalledWith(null);
+      application.dispose();
+    },
+  );
 
   it('waits as a disabled empty slot while its context is unreached', () => {
     const load = vi.fn(() => candidate(['A']));

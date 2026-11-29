@@ -47,10 +47,9 @@ export function PomTargetPicker({
   );
   const random = interaction.randomTarget;
   const reached = interaction.contextReached;
-  const controller = useWorkspaceInteractionController<
-    WorkspaceRandomLevelTargetDomain | undefined
-  >();
+  const controller = useWorkspaceInteractionController<WorkspaceRandomLevelTargetDomain>();
   const loadable = reached ? random : undefined;
+  // Absent only while loading.
   const domain = controller.observe(loadable).result;
   useEffect(() => {
     if (loadable !== undefined) controller.activate(loadable);
@@ -72,13 +71,17 @@ export function PomTargetPicker({
   // Before its context is reached the target waits as an empty slot.
   const selected = reached ? random.targetTraitKey : null;
   const noEligibleTarget = control.settledEmptyNoOp || domain?.noEligibleTarget === true;
+  // A recorded target stays open to inspect and clear even when nothing else is eligible.
+  const disabledHint = !reached
+    ? candidateWaitingHint
+    : noEligibleTarget && selected === null
+      ? 'No eligible trait'
+      : undefined;
   const picker = (
     <TraitTargetPicker
       badge={`+${control.levelCount}`}
-      disabledHint={
-        !reached ? candidateWaitingHint : noEligibleTarget ? 'No eligible boon' : undefined
-      }
-      model={domain?.picker ?? { sections: Object.freeze([]) }}
+      disabledHint={disabledHint}
+      model={domain?.picker}
       name={pomTargetName}
       onOpenChange={onOpenChange}
       onSelect={(key) => executeIntent(random.intentFor(key))}
@@ -89,21 +92,23 @@ export function PomTargetPicker({
       }
     />
   );
-  if (presentation === 'chip') return picker;
+  // The repair goes wherever the control does: row, map mark and rail chip alike.
+  const clear =
+    domain?.clearable === true ? (
+      <button
+        aria-label={`Clear ${pomTargetName}`}
+        className="quiet-action action-compact effect-repair-action"
+        onClick={() => executeIntent(random.intentFor(null))}
+        type="button"
+      >
+        Clear
+      </button>
+    ) : null;
   return (
     <span className="timeline-chip-group">
-      <SourceOptionsRule />
+      {presentation === 'chip' ? null : <SourceOptionsRule />}
       {picker}
-      {domain?.clearable === true ? (
-        <button
-          aria-label={`Clear ${pomTargetName}`}
-          className="quiet-action action-compact effect-repair-action"
-          onClick={() => executeIntent(random.intentFor(null))}
-          type="button"
-        >
-          Clear
-        </button>
-      ) : null}
+      {clear}
     </span>
   );
 }

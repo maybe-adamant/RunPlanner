@@ -76,7 +76,7 @@ export interface WorkspaceInspectorDestination {
    * row, or the terminal row that picks the exit.
    */
   readonly timelineDoors?: 'doorsOpen' | 'leave';
-  /** Present for exact Pom owners that must open the transient Pom dialog. */
+  /** Present for a chosen Pom, whose choice the transient Pom dialog edits. */
   readonly levelResolutionDialogTarget?: LevelResolutionAddress;
   /**
    * Final presentation binding for an exact semantic owner. Omitted only when

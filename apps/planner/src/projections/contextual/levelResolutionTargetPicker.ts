@@ -75,18 +75,30 @@ export function projectLevelResolutionTargetPicker(input: {
   });
 }
 
-/** A random Pom's one target: its picker, and whether a recorded target needs clearing. */
+/**
+ * A random Pom's one target: its picker, and whether a recorded target needs clearing. Without a
+ * candidate nothing is assessed and nothing is offered.
+ */
 export function projectRandomLevelTarget(input: {
-  readonly candidate: LevelResolutionCandidateProjection;
+  readonly candidate: LevelResolutionCandidateProjection | undefined;
   readonly current: string | null;
   readonly traitLabel: (traitKey: string) => string;
 }): {
+  readonly assessed: boolean;
   readonly picker: ContextualPickerModel<string>;
   readonly noEligibleTarget: boolean;
   readonly clearable: boolean;
 } {
+  if (input.candidate === undefined)
+    return Object.freeze({
+      assessed: false,
+      picker: Object.freeze({ sections: Object.freeze([]) }),
+      noEligibleTarget: false,
+      clearable: false,
+    });
   const noEligibleTarget = input.candidate.surface.eligibleTargetTraitKeys.length === 0;
   return Object.freeze({
+    assessed: true,
     picker: projectLevelResolutionTargetPicker(input),
     noEligibleTarget,
     clearable:

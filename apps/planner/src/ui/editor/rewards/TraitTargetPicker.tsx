@@ -29,7 +29,8 @@ export function TraitTargetPicker({
   readonly disabledHint: string | undefined;
   /** The art an empty slot shows, where it has any. */
   readonly emptyIcon?: ArtworkSource | undefined;
-  readonly model: ContextualPickerModel<string>;
+  /** Absent while the options load. */
+  readonly model: ContextualPickerModel<string> | undefined;
   /** What the chip chooses; it names the trigger and heads the picker. */
   readonly name: string;
   readonly onOpenChange: (open: boolean) => void;
@@ -49,7 +50,8 @@ export function TraitTargetPicker({
       choiceLabel={name}
       heading={name}
       itemIcon={(item) => traitIcon(item.value)}
-      model={model}
+      loading={model === undefined}
+      model={model ?? { sections: [] }}
       onOpenChange={(next) => onOpenChange(next && !interactionDisabled)}
       onSelect={onSelect}
       open={open && !interactionDisabled}
@@ -58,17 +60,17 @@ export function TraitTargetPicker({
       <button
         aria-expanded={open && !interactionDisabled}
         aria-haspopup="listbox"
-        aria-invalid={model.selected?.state === 'impossible' || undefined}
+        aria-invalid={model?.selected?.state === 'impossible' || undefined}
         aria-label={targetLabel ?? `Choose ${name}`}
         className="contextual-picker-trigger timeline-chip"
-        data-candidate-state={model.selected?.state ?? 'unspecified'}
+        data-candidate-state={model?.selected?.state ?? 'unspecified'}
         data-chip-state={target === undefined ? 'unset' : 'shown'}
         {...(rarity === undefined ? {} : { 'data-rarity': rarity })}
         disabled={interactionDisabled}
         {...findingTarget}
         {...hintProps(
           disabledHint ?? targetLabel ?? name,
-          findings ?? model.selected?.explanations?.join(' '),
+          findings ?? model?.selected?.explanations?.join(' '),
         )}
         type="button"
       >

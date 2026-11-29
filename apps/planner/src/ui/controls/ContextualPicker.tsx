@@ -696,6 +696,7 @@ export function ContextualPickerPopover<T>({
   itemFace,
   itemHint,
   itemIcon,
+  loading = false,
   model,
   onActiveChange,
   onCloseAutoFocus,
@@ -715,6 +716,8 @@ export function ContextualPickerPopover<T>({
   readonly itemFace?: (item: ContextualPickerItem<T>) => ReactNode;
   readonly itemHint?: (item: ContextualPickerItem<T>) => string | undefined;
   readonly itemIcon?: (item: ContextualPickerItem<T>) => ArtworkSource | undefined;
+  /** Whether the options are still loading. */
+  readonly loading?: boolean;
   readonly model: ContextualPickerModel<T>;
   readonly onActiveChange?: (item: ContextualPickerItem<T> | undefined) => void;
   /** Runs once the closed list hands focus back; preventing it keeps focus where it moved. */
@@ -754,7 +757,7 @@ export function ContextualPickerPopover<T>({
             itemFace={itemFace}
             itemHint={itemHint}
             itemIcon={itemIcon}
-            loading={false}
+            loading={loading}
             model={model}
             {...(onActiveChange === undefined ? {} : { onActiveChange })}
             onCancel={() => onOpenChange(false)}

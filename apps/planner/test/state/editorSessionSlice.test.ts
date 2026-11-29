@@ -198,6 +198,31 @@ describe('editor session navigation', () => {
     expect(opened.selectedFinding).toBeNull();
   });
 
+  it('opens a Pom dialog only where the projection names one', () => {
+    const level = createLevelResolutionAddress(
+      createEncounterPhaseAddress(
+        createBiomeAddress('Underworld', 'F'),
+        { kind: 'occurrence', occurrenceId: createOccurrenceId('pom-finding') },
+        'Encounter',
+      ),
+      'self',
+    );
+    // A random Pom's finding or navigation names no dialog; its picker opens on its row.
+    expect(
+      reducer(undefined, findingSelected({ key: 'pom-finding', origin: level }))
+        .levelResolutionDialogTarget,
+    ).toBeNull();
+    expect(
+      reducer(undefined, semanticOwnerNavigated(level)).levelResolutionDialogTarget,
+    ).toBeNull();
+    expect(
+      reducer(
+        undefined,
+        findingSelected({ key: 'pom-finding', origin: level, levelResolutionDialogTarget: level }),
+      ).levelResolutionDialogTarget,
+    ).toEqual(level);
+  });
+
   it('keeps an exact finding selected while focusing its visible timeline action', () => {
     const occurrence = createOccurrenceAddress(
       createBiomeAddress('Underworld', 'F'),

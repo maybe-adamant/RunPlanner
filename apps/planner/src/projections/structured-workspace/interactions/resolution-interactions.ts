@@ -430,16 +430,12 @@ export function bindResolutionInteractions(input: {
       value.kind === 'random'
         ? Object.freeze({
             targetTraitKey: value.targetTraitKey,
-            load: () => {
-              const candidate = candidates.levelResolution(control.address, value);
-              return candidate === undefined
-                ? undefined
-                : projectRandomLevelTarget({
-                    candidate,
-                    current: value.targetTraitKey,
-                    traitLabel,
-                  });
-            },
+            load: () =>
+              projectRandomLevelTarget({
+                candidate: candidates.levelResolution(control.address, value),
+                current: value.targetTraitKey,
+                traitLabel,
+              }),
             intentFor: (targetTraitKey: string | null) =>
               Object.freeze({
                 command: levelResolutionCommandFor(control.address, {

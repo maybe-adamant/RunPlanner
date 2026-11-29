@@ -787,6 +787,8 @@ export interface WorkspaceChaosOfferInteraction {
 
 /** A random Pom's single target, as its picker and its repair read it. */
 export interface WorkspaceRandomLevelTargetDomain {
+  /** False where the Pom has no candidate context to judge targets in; nothing is offered. */
+  readonly assessed: boolean;
   readonly picker: ContextualPickerModel<string>;
   /** No trait is eligible here. */
   readonly noEligibleTarget: boolean;
@@ -797,7 +799,7 @@ export interface WorkspaceRandomLevelTargetDomain {
 /** A random Pom's target, picked directly; each pick is one complete edit. */
 export interface WorkspaceRandomLevelTargetInteraction {
   readonly targetTraitKey: string | null;
-  readonly load: () => WorkspaceRandomLevelTargetDomain | undefined;
+  readonly load: () => WorkspaceRandomLevelTargetDomain;
   readonly intentFor: (
     targetTraitKey: string | null,
   ) => ReturnType<WorkspaceLevelResolutionInteraction['intentFor']>;

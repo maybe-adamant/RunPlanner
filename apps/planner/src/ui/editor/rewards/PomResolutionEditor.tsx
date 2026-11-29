@@ -496,11 +496,7 @@ export function PomResolutionDialog({
     dispatch(levelResolutionDialogClosed());
   }, [dispatch]);
   // The system closes a dialog whose context is lost; a later reach needs an explicit reopen.
-  // A random Pom has no dialog: its target is picked on its own control.
-  const unavailable =
-    interaction === undefined ||
-    !interaction.contextReached ||
-    interaction.randomTarget !== undefined;
+  const unavailable = interaction === undefined || !interaction.contextReached;
   useEffect(() => {
     if (unavailable) dispatch(levelResolutionDialogClosed());
   }, [dispatch, unavailable]);

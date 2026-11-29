@@ -676,7 +676,11 @@ function PomTargetStep({
   const settled = staged !== undefined;
   const opensDialog = settled && pom !== undefined && pom.randomTarget === undefined;
   const takenAsIs =
-    settled && !opensDialog && (random === undefined || domain.result?.noEligibleTarget === true);
+    settled &&
+    !opensDialog &&
+    (random === undefined ||
+      domain.result?.assessed === false ||
+      domain.result?.noEligibleTarget === true);
   useEffect(() => {
     if (opensDialog)
       flow.dialog(stagedEdit('levelResolution', step.owner, step.commands, step.rowKey));

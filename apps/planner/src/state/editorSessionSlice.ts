@@ -264,8 +264,8 @@ const editorSessionSlice = createSlice({
       state.semanticNavigationRevision += 1;
       closeDialogs(state);
       state.traitDialogTarget = action.payload.kind === 'traitOffer' ? action.payload : null;
-      state.levelResolutionDialogTarget =
-        action.payload.kind === 'levelResolution' ? action.payload : null;
+      // Only a chosen Pom has a dialog, which its launcher opens explicitly.
+      state.levelResolutionDialogTarget = null;
       const route = routeKey(action.payload);
       if (route === null) {
         return;
@@ -296,12 +296,8 @@ const editorSessionSlice = createSlice({
             ? action.payload.origin
             : null
           : action.payload.traitDialogTarget;
-      state.levelResolutionDialogTarget =
-        action.payload.levelResolutionDialogTarget === undefined
-          ? action.payload.origin.kind === 'levelResolution'
-            ? action.payload.origin
-            : null
-          : action.payload.levelResolutionDialogTarget;
+      // The projection names the Pom dialog only for a chosen Pom.
+      state.levelResolutionDialogTarget = action.payload.levelResolutionDialogTarget ?? null;
       const route = routeKey(action.payload.origin);
       if (route === null) {
         return;
