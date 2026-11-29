@@ -1,6 +1,5 @@
 import {
   createBiomeAddress,
-  createExitDecisionAddress,
   createOccurrenceAddress,
   createRoomFeatureAddress,
   createFieldsSpatialAddress,
@@ -403,59 +402,6 @@ const fieldsOutcomeSupported = (
 };
 
 /**
- * An earlier source of the biome whose doors show no cage count holds a
- * provisional roll; when a later recorded roll is supported only after that
- * roll is the other outcome (each Max roll counts toward the biome's ceiling),
- * the earlier roll is switched, latest first, and reported. Returns whether
- * `cageOutcome` became supported at `decision`.
- */
-function switchUnseenRoll(
-  context: RunImportContext,
-  decision: Origin<'exitDecision'>,
-  cageOutcome: 'min' | 'max',
-): boolean {
-  if (decision.source.kind !== 'occurrence') return false;
-  const first = context.occurrences.visitsOf(decision.source.occurrenceId)[0];
-  if (first === undefined) return false;
-  const biome = createBiomeAddress(decision.routeKey, decision.biomeKey);
-  const topology = context
-    .assembly()
-    .project.route.biomes.find((entry) => entry.biomeKey === decision.biomeKey)?.topology;
-  for (let index = first - 1; index >= 0; index--) {
-    if (context.occurrences.biomeOfRoom[index] !== decision.biomeKey) break;
-    const occurrenceId = context.occurrences.occurrenceOf(index);
-    if (observedCageCount(context, occurrenceId) !== undefined) continue;
-    const source = { kind: 'occurrence' as const, occurrenceId: occurrenceId as OccurrenceId };
-    const state =
-      topology === undefined || topology === null
-        ? undefined
-        : exitDecisionForSource(topology, source)?.normal;
-    const held = state?.kind === 'batch' ? state.batchState : undefined;
-    if (held === undefined || held === null) continue;
-    const command: ProjectCommand = {
-      kind: 'ReplaceFieldsCageOutcome',
-      decision: createExitDecisionAddress(biome, source),
-      cageOutcome: held.cageOutcome === 'min' ? 'max' : 'min',
-    };
-    if (
-      context.transaction(
-        () => context.apply(command) && fieldsOutcomeSupported(context, decision, cageOutcome),
-      )
-    ) {
-      context.note({
-        area: 'fields',
-        reason: 'assumption',
-        address: createExitDecisionAddress(biome, source),
-        applied: command,
-        record: record(index),
-      });
-      return true;
-    }
-  }
-  return false;
-}
-
-/**
  * The roll the source's door unlock made: `SelectFieldsDoorCageCount` counts
  * each Max roll in `FieldsMaxDoorsRolled` (EventLogic.lua:475-503), so the
  * counter's gain from the source's entry save to the next room's is the roll.
@@ -567,8 +513,7 @@ function answerCageOutcome(context: RunImportContext, decision: Origin<'exitDeci
     cageGroup.maxActiveSlots === count;
   const ordered = outcome === undefined ? [] : [outcome];
   for (const cageOutcome of ordered) {
-    if (!supported.includes(cageOutcome) && !switchUnseenRoll(context, decision, cageOutcome))
-      continue;
+    if (!supported.includes(cageOutcome)) continue;
     const command = cageOutcomeCommand(context, decision, cageOutcome);
     if (!context.applyValid(command)) continue;
     if (ambiguous)
