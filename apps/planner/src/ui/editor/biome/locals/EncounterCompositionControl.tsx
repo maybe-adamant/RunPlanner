@@ -13,6 +13,7 @@ import type { ContextualPickerModel } from '@planner/projections/contextual/cont
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import { NavigationStatusMarker } from '@planner/ui/feedback/EvaluationFeedback';
 import { hintProps } from '@planner/ui/controls/hint';
+import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { enemyIcon, fangsPerkIcon } from '@planner/ui/artwork/encounterArtwork';
 
@@ -262,7 +263,8 @@ function GeneratedFangsPicker({
         cancelLabel="Cancel"
         choiceLabel={perkProduct?.stepLabel ?? 'Fangs perks'}
         closeOnSelect={false}
-        disabled={value.fangs === undefined || draft.generatedFangsDraftFor === undefined}
+        disabled={value.fangs !== undefined && draft.generatedFangsDraftFor === undefined}
+        {...(value.fangs === undefined ? { disabledHint: candidateWaitingHint } : {})}
         id={`generated-fangs-perks-${idKey}`}
         itemIcon={(item) =>
           item.value.kind === 'perk'
@@ -285,13 +287,16 @@ function GeneratedFangsPicker({
         }}
         open={perkDraft !== undefined}
         placeholder="Select perks"
-        triggerLabel={
-          value.fangs === undefined
-            ? 'Select target first'
-            : value.fangs.perkKeys.length === 0
-              ? 'No perks'
-              : value.fangs.perkKeys.map((key) => presentation.perks[key]?.label ?? key).join(' · ')
-        }
+        {...(value.fangs === undefined
+          ? {}
+          : {
+              triggerLabel:
+                value.fangs.perkKeys.length === 0
+                  ? 'No perks'
+                  : value.fangs.perkKeys
+                      .map((key) => presentation.perks[key]?.label ?? key)
+                      .join(' · '),
+            })}
         {...(value.fangs === undefined
           ? {}
           : {

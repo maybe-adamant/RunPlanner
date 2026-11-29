@@ -343,12 +343,20 @@ export function DoorNumber({
   );
 }
 
-/** A message standing where a picker will appear once its prerequisite is chosen. */
-function DoorRowWaiting({ children }: { readonly children: string }) {
+/** A door's room before an earlier choice opens it: the empty room chip, disabled. */
+function DoorRoomWaiting({ index }: { readonly index: number }) {
+  const label = `Door ${index} room`;
   return (
-    <span aria-live="polite" className="door-row-waiting">
-      {children}
-    </span>
+    <div className="field-control contextual-picker field-control-inline" data-trigger-size="icon">
+      <button
+        aria-label={label}
+        className="contextual-picker-trigger timeline-chip"
+        data-empty=""
+        disabled
+        type="button"
+        {...hintProps(candidateWaitingHint, undefined, label)}
+      />
+    </div>
   );
 }
 
@@ -492,13 +500,6 @@ function BatchExitRow({
   );
 }
 
-/** What a door without a room waits on before its room can be chosen. */
-const missingTargetWaits = {
-  awaitingPriorExit: "Select the earlier door's room first",
-  awaitingBatchRewardStore: 'Select the reward pool first',
-  awaitingFieldsCageOutcome: 'Select the door roll first',
-} as const;
-
 function BatchExitCells({
   exit,
   interactions,
@@ -627,7 +628,7 @@ function BatchExitCells({
             />
           ) : door === undefined ? (
             exit.kind === 'missing' && exit.target.authoring.kind !== 'ready' ? (
-              <DoorRowWaiting>{missingTargetWaits[exit.target.authoring.kind]}</DoorRowWaiting>
+              <DoorRoomWaiting index={target.index} />
             ) : null
           ) : door.room.anomaly !== undefined ? (
             <AnomalyRoomControl ariaLabel={`Door ${target.index} room`} room={door.room} />

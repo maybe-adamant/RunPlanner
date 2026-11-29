@@ -937,11 +937,12 @@ describe('DecisionWorkbench', () => {
       'disabled',
       true,
     );
-    expect(screen.queryByLabelText(/^Door 2 room\b/)).toBeNull();
     const blockedDoor = screen.getByRole('article', {
       name: 'Door 2 unspecified room offer',
     });
-    expect(within(blockedDoor).getByText("Select the earlier door's room first")).toBeTruthy();
+    const waitingRoom = within(blockedDoor).getByRole('button', { name: 'Door 2 room' });
+    expect(waitingRoom).toHaveProperty('disabled', true);
+    expect(waitingRoom.getAttribute('data-hint')).toBe('Waits on an earlier choice.');
     expect(within(blockedDoor).queryByText('Reward')).toBeNull();
 
     await view.user.click(screen.getByRole('button', { name: /^Door 1 room\b/ }));
@@ -987,7 +988,7 @@ describe('DecisionWorkbench', () => {
         within(expandDoors()).getByRole('article', { name: 'Door 1 unspecified room offer' }),
       ).toBeTruthy(),
     );
-    expect(screen.queryByLabelText(/^Door 2 room\b/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Door 2 room' })).toHaveProperty('disabled', true);
   });
 
   it('shows P physical door types before and after choosing a room with its exit summary', async () => {

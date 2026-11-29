@@ -1250,12 +1250,6 @@ select {
   font-weight: 500;
 }
 
-.door-row-waiting {
-  color: var(--muted);
-  font-size: 0.86rem;
-  white-space: nowrap;
-}
-
 /* Pickers in door, pool and reroll rows read inline: each trigger sizes to its choice. */
 :is(
     .door-row,

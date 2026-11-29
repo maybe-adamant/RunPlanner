@@ -125,13 +125,11 @@ export function PhantomExitDoor({
             id={rewardId}
             label=""
             layout="inline"
-            {...(rewardLocked === 'unreached'
+            {...(rewardLocked === 'unreached' || rewardLocked === 'autoRoom'
               ? { disabledHint: candidateWaitingHint }
-              : rewardLocked === 'autoRoom'
-                ? { disabledHint: 'Choose the room first.' }
-                : rewardLocked === 'noDraw' || rewardLocked === 'pastEnd'
-                  ? { locked: true }
-                  : {})}
+              : rewardLocked === 'noDraw' || rewardLocked === 'pastEnd'
+                ? { locked: true }
+                : {})}
             loading={rewards.pending}
             model={rewards.result ?? emptyModel}
             onOpenChange={(open) => {
