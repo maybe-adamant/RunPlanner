@@ -38,6 +38,7 @@
 - Recent runs notes runs recorded while mods were running.
 - Importing reads the Spell's place on its screen, the Chaos blessing picked and each Transcendent Embryo blessing from the run's saves.
 - Recent runs shows a run an older version recorded as not imported, with a rebuild from its saves when they were kept.
+- Retrying a recorded run's import lets you set the previous-run conditions your plan used.
 
 ## In game
 

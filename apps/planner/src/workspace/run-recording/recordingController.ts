@@ -26,6 +26,7 @@ import {
   refusedRunEntry,
   summarizeRecentRun,
   type RecentRunEntry,
+  type RecentRunPreviousRuns,
 } from './recentRuns';
 import { createOpenRunStore } from './openRuns';
 import { unmetProfileGates } from './profileGates';
@@ -81,9 +82,15 @@ export interface RecordingController {
    * Imports a stored run again with the current importer, within the import budget at
    * `searchLevel`, from its raw saves when they were captured, else from its record. A run
    * with a plan keeps it unless the import succeeds, and rejects with the reason unless it
-   * was cancelled; a run without one keeps the new failure and the record it built.
+   * was cancelled; a run without one keeps the new failure and the record it built. The
+   * route takes `previousRuns` when given, the record's history after `'recorded'`, else the
+   * flags the run was last imported with; the run keeps them with its new plan.
    */
-  rebuildRun(id: string, searchLevel?: number): Promise<void>;
+  rebuildRun(
+    id: string,
+    searchLevel?: number,
+    previousRuns?: RecentRunPreviousRuns | 'recorded',
+  ): Promise<void>;
   /** Stops the import underway, which keeps the record it built. */
   cancelImport(): void;
   /** Whether each run started from now on keeps every save it was recorded from. */
@@ -334,6 +341,7 @@ export function createRecordingController(options: {
   const rebuildFromSaves = async (
     entry: RecentRunEntry,
     searchLevel: number,
+    previousRuns: RecentRunPreviousRuns | undefined,
     onProgress: (shown: RunImportProgress) => void,
   ): Promise<RecentRunEntry | undefined> => {
     const saves = await capture.read(entry.id);
@@ -358,17 +366,28 @@ export function createRecordingController(options: {
       ...(entry.modded === true ? { modded: true as const } : {}),
     };
     const budget = RUN_IMPORT_BUDGETS[searchLevel]!;
-    return recentRunEntry(run, await importer.importRun(run, budget, onProgress), searchLevel);
+    return recentRunEntry(
+      run,
+      await importer.importRun(run, budget, onProgress, previousRuns?.set),
+      searchLevel,
+      previousRuns,
+    );
   };
 
   const rebuildFromRecord = async (
     entry: RecentRunEntry,
     searchLevel: number,
+    previousRuns: RecentRunPreviousRuns | undefined,
     onProgress: (shown: RunImportProgress) => void,
   ): Promise<RecentRunEntry> => {
     if (entry.record === undefined) throw new Error('it has no record');
     const budget = RUN_IMPORT_BUDGETS[searchLevel]!;
-    const result = await importer.importRecord(encodeRunRecord(entry.record), budget, onProgress);
+    const result = await importer.importRecord(
+      encodeRunRecord(entry.record),
+      budget,
+      onProgress,
+      previousRuns?.set,
+    );
     const {
       project: _project,
       report: _report,
@@ -376,9 +395,10 @@ export function createRecordingController(options: {
       failure: _failure,
       halt: _halt,
       searchLevel: _searchLevel,
+      previousRuns: _previousRuns,
       ...kept
     } = entry;
-    void [_project, _report, _importKind, _failure, _halt, _searchLevel];
+    void [_project, _report, _importKind, _failure, _halt, _searchLevel, _previousRuns];
     return {
       ...kept,
       ...(result.recordJson === undefined
@@ -388,6 +408,7 @@ export function createRecordingController(options: {
         ? { project: result.projectJson, report: result.report, importKind: result.importKind }
         : { failure: result.message, ...(result.halt === undefined ? {} : { halt: result.halt }) }),
       ...(searchLevel === 0 ? {} : { searchLevel }),
+      ...(previousRuns === undefined ? {} : { previousRuns }),
     };
   };
 
@@ -543,18 +564,20 @@ export function createRecordingController(options: {
       await write(entry);
       await reloadRuns();
     },
-    rebuildRun: (id: string, searchLevel = 0) =>
+    rebuildRun: (id: string, searchLevel = 0, previousRuns?: RecentRunPreviousRuns | 'recorded') =>
       exclusive(async () => {
         const level = Math.min(Math.max(searchLevel, 0), RUN_IMPORT_BUDGETS.length - 1);
         const entry = await recentRuns.read(id);
+        const flags =
+          previousRuns === 'recorded' ? undefined : (previousRuns ?? entry.previousRuns);
         const failed = (reason: string, cause?: unknown) =>
           new Error(`Run ${entry.runCount} could not be rebuilt: ${reason}`, { cause });
         const onProgress = progress(entry.id, entry.runCount, level);
         let rebuilt: RecentRunEntry;
         try {
           rebuilt =
-            (await rebuildFromSaves(entry, level, onProgress)) ??
-            (await rebuildFromRecord(entry, level, onProgress));
+            (await rebuildFromSaves(entry, level, flags, onProgress)) ??
+            (await rebuildFromRecord(entry, level, flags, onProgress));
         } catch (error) {
           throw failed(message(error), error);
         } finally {

@@ -1,3 +1,8 @@
+import {
+  parseProjectDocument,
+  previousRunsDomain,
+  type PreviousRuns,
+} from '@run-planner/engine/authored-project';
 import { catalog } from '@run-planner/hades2-catalog';
 import { describe, expect, it } from 'vitest';
 
@@ -11,7 +16,10 @@ import {
 } from '@planner/state/recordingSessionSlice';
 import type { PlannerStore } from '@planner/state/store';
 import { createRecordingController } from '@planner/workspace/run-recording/recordingController';
-import { decodeRecentRunEntry } from '@planner/workspace/run-recording/recentRuns';
+import {
+  decodeRecentRunEntry,
+  type RecentRunEntry,
+} from '@planner/workspace/run-recording/recentRuns';
 import {
   createInProcessRunImporter,
   RUN_IMPORT_BUDGETS,
@@ -312,6 +320,58 @@ describe('rebuilding a stored run', () => {
 
     expect(context.stored().project).toBe(recorded.project);
   });
+});
+
+describe('rebuilding with set previous-run flags', () => {
+  /** The real importer, noting the previous-run flags each import was given. */
+  function flagsImporter() {
+    const real = createInProcessRunImporter(catalog);
+    const given: (PreviousRuns | undefined)[] = [];
+    const importer: RunImporter = {
+      importRun: (run, budget, onProgress, previousRuns) => {
+        given.push(previousRuns);
+        return real.importRun(run, budget, onProgress, previousRuns);
+      },
+      importRecord: (json, budget, onProgress, previousRuns) => {
+        given.push(previousRuns);
+        return real.importRecord(json, budget, onProgress, previousRuns);
+      },
+      cancel: () => undefined,
+    };
+    return { importer, given };
+  }
+  const plannedFlags = (entry: RecentRunEntry) =>
+    parseProjectDocument(entry.project!, catalog).route.previousRuns;
+
+  it.each([false, true])(
+    'imports with the set flags, keeps them for the next retry and returns to the record’s on request (raw saves %s)',
+    async (rawSaves) => {
+      const { importer, given } = flagsImporter();
+      const context = setup({ rawSaves, importer });
+      await context.playRun();
+      const recorded = context.stored();
+      const recordedFlags = plannedFlags(recorded) ?? {};
+      const route = parseProjectDocument(recorded.project!, catalog).route;
+      const [point] = previousRunsDomain(catalog, route).toolPoints;
+      const set: PreviousRuns = { forcedToolPoints: { [point!.biomeKey]: ['Pickaxe'] } };
+      expect(recordedFlags).not.toEqual(set);
+      const choice = { set, recorded: recordedFlags };
+
+      await context.controller.rebuildRun(RUN_ID, 0, choice);
+      expect(given.at(-1)).toEqual(set);
+      expect(context.stored().previousRuns).toEqual(choice);
+      expect(plannedFlags(context.stored())).toEqual(set);
+
+      // A retry without a choice takes the flags the run was last imported with.
+      await context.controller.rebuildRun(RUN_ID);
+      expect(given.at(-1)).toEqual(set);
+      expect(context.stored().previousRuns).toEqual(choice);
+
+      await context.controller.rebuildRun(RUN_ID, 0, 'recorded');
+      expect(given.at(-1)).toBeUndefined();
+      expect(context.stored()).toEqual(recorded);
+    },
+  );
 });
 
 describe('raw save capture', () => {

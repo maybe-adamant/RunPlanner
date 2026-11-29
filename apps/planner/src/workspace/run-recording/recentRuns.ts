@@ -1,3 +1,4 @@
+import type { PreviousRuns } from '@run-planner/engine/authored-project';
 import { decodeRunRecord, type RunRecord } from '@run-planner/run-import/run-record';
 import type { RunImportReport } from '@run-planner/run-import';
 
@@ -19,6 +20,15 @@ export interface RecentRunRoute {
   /** Rooms entered in the stored record. */
   readonly rooms: number;
   readonly endingRoom: string;
+}
+
+/**
+ * The previous-run flags a run was imported with in place of its record's history, beside the
+ * flags the history gave, so the choice can return to them.
+ */
+export interface RecentRunPreviousRuns {
+  readonly set: PreviousRuns;
+  readonly recorded: PreviousRuns;
 }
 
 /** One recorded run as stored: its record beside the imported plan and report. */
@@ -54,6 +64,8 @@ export interface RecentRunEntry {
   readonly searchLevel?: number;
   /** The profile gates the run failed, so it was not recorded; it has no record or plan. */
   readonly unmetGates?: readonly ProfileGate[];
+  /** The flags the last import was given; absent when it read them from the record's history. */
+  readonly previousRuns?: RecentRunPreviousRuns;
 }
 
 /** A record room by its place in the run, from 1, and its game name. */
@@ -151,11 +163,15 @@ export function refusedRunEntry(run: ClosedRun, gates: readonly ProfileGate[]): 
   };
 }
 
-/** The stored entry for a closed run and its import, run within the budget at `searchLevel`. */
+/**
+ * The stored entry for a closed run and its import, run within the budget at `searchLevel`
+ * and given `previousRuns` when it was.
+ */
 export function recentRunEntry(
   run: ClosedRun,
   result: RunImportResult,
   searchLevel = 0,
+  previousRuns?: RecentRunPreviousRuns,
 ): RecentRunEntry {
   const recordJson = result.recordJson;
   return {
@@ -170,6 +186,7 @@ export function recentRunEntry(
     ...(searchLevel === 0 ? {} : { searchLevel }),
     ...(run.gap ? { gap: true as const } : {}),
     ...(run.gameClosed ? { gameClosed: true as const } : {}),
+    ...(previousRuns === undefined ? {} : { previousRuns }),
   };
 }
 
@@ -269,6 +286,25 @@ type Fields = Record<string, unknown>;
 const isObject = (value: unknown): value is Fields =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isWhole = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 0;
+const isStrings = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+/** Previous-run flags in their stored shape; the engine checks them against the route on import. */
+function isPreviousRuns(value: unknown): value is PreviousRuns {
+  if (!isObject(value)) return false;
+  const { forcedStoryRooms, forcedToolPoints, ...rest } = value;
+  return (
+    Object.keys(rest).length === 0 &&
+    (forcedStoryRooms === undefined || isStrings(forcedStoryRooms)) &&
+    (forcedToolPoints === undefined ||
+      (isObject(forcedToolPoints) &&
+        Object.values(forcedToolPoints).every(
+          (families) =>
+            isStrings(families) &&
+            families.every((family) => family === 'Shovel' || family === 'Pickaxe'),
+        )))
+  );
+}
 
 /** Reads a stored entry; the record goes through the engine's strict codec. */
 export function decodeRecentRunEntry(json: string): RecentRunEntry {
@@ -336,6 +372,17 @@ export function decodeRecentRunEntry(json: string): RecentRunEntry {
       !unmetGates.every((gate) => PROFILE_GATES.includes(gate as ProfileGate)))
   )
     return fail('unmetGates');
+  const { previousRuns } = value;
+  if (
+    previousRuns !== undefined &&
+    !(
+      isObject(previousRuns) &&
+      Object.keys(previousRuns).length === 2 &&
+      isPreviousRuns(previousRuns.set) &&
+      isPreviousRuns(previousRuns.recorded)
+    )
+  )
+    return fail('previousRuns');
   return {
     entryVersion: ENTRY_VERSION,
     id,
@@ -371,6 +418,14 @@ export function decodeRecentRunEntry(json: string): RecentRunEntry {
         }),
     ...(searchLevel === undefined ? {} : { searchLevel }),
     ...(unmetGates === undefined ? {} : { unmetGates: unmetGates as ProfileGate[] }),
+    ...(previousRuns === undefined
+      ? {}
+      : {
+          previousRuns: {
+            set: previousRuns.set as PreviousRuns,
+            recorded: previousRuns.recorded as PreviousRuns,
+          },
+        }),
   };
 }
 

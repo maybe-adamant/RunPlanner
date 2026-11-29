@@ -1,7 +1,16 @@
 import {
+  NO_PREVIOUS_RUNS,
+  normalizePreviousRuns,
+  parseProjectDocument,
+  previousRunsDomain,
+  routePreviousRuns,
+  storyRoomForcedByPreviousRuns,
+  toolPointForcedByPreviousRuns,
   TRAIT_OPTION_KEYS,
   type AuthoredTraitOffer,
   type AuthoredTraitOption,
+  type PreviousRuns,
+  type PreviousRunsDomain,
   type ProjectCommand,
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
@@ -17,6 +26,7 @@ import type { ProfileGate } from '@planner/workspace/run-recording/profileGates'
 import {
   retryLevel,
   type RecentRunEntry,
+  type RecentRunPreviousRuns,
   type RecentRunSummary,
   type RecordedRoom,
 } from '@planner/workspace/run-recording/recentRuns';
@@ -630,5 +640,127 @@ export function projectRunGuesses(
             : `${noun} assumed in ${rooms} ${rooms === 1 ? 'room' : 'rooms'}`,
       lines: group.lines,
     };
+  });
+}
+
+/** One previous-run flag a run's route can hold. */
+type PreviousRunFlag =
+  | { readonly kind: 'storyRoom'; readonly gameName: string }
+  | {
+      readonly kind: 'toolPoint';
+      readonly biomeKey: string;
+      readonly family: 'Shovel' | 'Pickaxe';
+    };
+
+/** A run's previous-run flags as read from its stored import, before any choice. */
+export interface RunPreviousRuns {
+  readonly domain: PreviousRunsDomain;
+  readonly flags: readonly {
+    readonly key: string;
+    readonly label: string;
+    readonly flag: PreviousRunFlag;
+  }[];
+  /** The flags the run's plan holds. */
+  readonly current: PreviousRuns;
+  /** The flags the record's history gives. */
+  readonly recorded: PreviousRuns;
+}
+
+/**
+ * The previous-run flags a retry of the run can set: each one its route can hold, the ones its
+ * plan holds and the record's. Null without a readable plan or for a route that holds none.
+ */
+export function readRunPreviousRuns(
+  catalog: Catalog,
+  entry: RecentRunEntry,
+): RunPreviousRuns | null {
+  if (entry.project === undefined) return null;
+  let route;
+  try {
+    route = parseProjectDocument(entry.project, catalog).route;
+  } catch {
+    return null;
+  }
+  const domain = previousRunsDomain(catalog, route);
+  const flags = [
+    ...domain.storyRooms.map((room) => ({
+      key: `story:${room.gameName}`,
+      label: `${ownEntry(catalog.rooms.byKey, room.gameName)?.label ?? room.gameName} forced`,
+      flag: { kind: 'storyRoom' as const, gameName: room.gameName },
+    })),
+    ...domain.toolPoints.flatMap((point) =>
+      point.families.map((family) => ({
+        key: `tool:${point.biomeKey}:${family}`,
+        label: `${biomeLabel(catalog, point.biomeKey) ?? point.biomeKey} ${family} point forced`,
+        flag: { kind: 'toolPoint' as const, biomeKey: point.biomeKey, family },
+      })),
+    ),
+  ];
+  if (flags.length === 0) return null;
+  const current = routePreviousRuns(route);
+  return Object.freeze({
+    domain,
+    flags,
+    current,
+    recorded: entry.previousRuns?.recorded ?? current,
+  });
+}
+
+/** What a retry's previous-run flags offer, given the flags chosen since the details opened. */
+export interface RunPreviousRunsSetting {
+  readonly options: readonly {
+    readonly key: string;
+    readonly label: string;
+    readonly on: boolean;
+    /** The chosen flags once this one is switched. */
+    readonly toggled: PreviousRuns;
+  }[];
+  /** The shown flags are the record's. */
+  readonly asRecorded: boolean;
+  /** The record's flags, which `Use recorded` chooses. */
+  readonly recorded: PreviousRuns;
+  /** What the retry takes: the shown flags, the record's, or, untouched, the ones last used. */
+  readonly choice: RecentRunPreviousRuns | 'recorded' | undefined;
+}
+
+const flagOn = (previousRuns: PreviousRuns, flag: PreviousRunFlag) =>
+  flag.kind === 'storyRoom'
+    ? storyRoomForcedByPreviousRuns(previousRuns, flag.gameName)
+    : toolPointForcedByPreviousRuns(previousRuns, flag.biomeKey, flag.family);
+
+function toggledFlag(previousRuns: PreviousRuns, flag: PreviousRunFlag, on: boolean): PreviousRuns {
+  if (flag.kind === 'storyRoom') {
+    const others = (previousRuns.forcedStoryRooms ?? []).filter((name) => name !== flag.gameName);
+    return { ...previousRuns, forcedStoryRooms: on ? others : [...others, flag.gameName] };
+  }
+  const held = previousRuns.forcedToolPoints?.[flag.biomeKey] ?? [];
+  return {
+    ...previousRuns,
+    forcedToolPoints: {
+      ...previousRuns.forcedToolPoints,
+      [flag.biomeKey]: on
+        ? held.filter((family) => family !== flag.family)
+        : [...held, flag.family],
+    },
+  };
+}
+
+export function projectRunPreviousRuns(
+  read: RunPreviousRuns,
+  chosen: PreviousRuns | undefined,
+): RunPreviousRunsSetting {
+  const canonical = (value: PreviousRuns) =>
+    normalizePreviousRuns(value, read.domain) ?? NO_PREVIOUS_RUNS;
+  const shown = canonical(chosen ?? read.current);
+  const recorded = canonical(read.recorded);
+  const asRecorded = JSON.stringify(shown) === JSON.stringify(recorded);
+  return Object.freeze({
+    options: read.flags.map(({ key, label, flag }) => {
+      const on = flagOn(shown, flag);
+      return { key, label, on, toggled: canonical(toggledFlag(shown, flag, on)) };
+    }),
+    asRecorded,
+    recorded,
+    choice: chosen === undefined ? undefined : asRecorded ? 'recorded' : { set: shown, recorded },
   });
 }

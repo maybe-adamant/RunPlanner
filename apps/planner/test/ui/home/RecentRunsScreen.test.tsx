@@ -8,6 +8,7 @@ import {
   createProjectAddress,
   createProjectDocument,
   encodeProjectDocument,
+  type PreviousRuns,
 } from '@run-planner/engine/authored-project';
 import { decodeRunRecord, encodeRunRecord } from '@run-planner/run-import/run-record';
 import { catalog } from '@run-planner/hades2-catalog';
@@ -381,11 +382,13 @@ describe('Recent runs screen', () => {
   function heldImporter() {
     const held: ((result: RunImportResult) => void)[] = [];
     const budgets: RunImportBudget[] = [];
+    const flags: (PreviousRuns | undefined)[] = [];
     let tell: ((progress: RunImportProgress) => void) | undefined;
     const importer: RunImporter = {
       importRun: () => Promise.resolve({ kind: 'failed', message: 'not used' }),
-      importRecord: (recordJson, budget, onProgress) => {
+      importRecord: (recordJson, budget, onProgress, previousRuns) => {
         budgets.push(budget);
+        flags.push(previousRuns);
         tell = onProgress;
         return new Promise((resolve) => held.push(resolve));
       },
@@ -397,6 +400,7 @@ describe('Recent runs screen', () => {
     return {
       importer,
       budgets,
+      flags,
       progress: (shown: RunImportProgress) => tell!(shown),
       settle: (result: RunImportResult) => held.shift()!(result),
     };
@@ -442,6 +446,59 @@ describe('Recent runs screen', () => {
     expect(stored.importKind).toBe('stopped');
     // Library copies are separate plans.
     expect(await library.plans(catalog)).toEqual([]);
+  });
+
+  it('rebuilds with the previous-run flags set in its details, and returns to the record’s', async () => {
+    const { importer, flags, settle } = heldImporter();
+    const { host, user } = await renderRecentRuns({ runImporter: importer });
+    const golden = createGoldenFGHProject();
+    const imported = (previousRuns: PreviousRuns | undefined) =>
+      settle({
+        kind: 'imported',
+        recordJson: encodeRunRecord(record),
+        projectJson: encodeProjectDocument({
+          ...golden,
+          route: { ...golden.route, ...(previousRuns === undefined ? {} : { previousRuns }) },
+        }),
+        report: victory.report!,
+        importKind: 'complete',
+      });
+    const stored = () => JSON.parse(host.recentRuns.files.get(victory.id)!) as RecentRunEntry;
+    /** Opens the run's details and its previous-run flags, collapsed until then. */
+    const openFlags = async () => {
+      const details = await openDetails(user, VICTORY);
+      const section = await waitFor(() => {
+        const found = details.querySelector('details');
+        expect(found).not.toBeNull();
+        return found!;
+      });
+      expect(section.open).toBe(false);
+      await user.click(section.querySelector('summary')!);
+      return { details, boxes: within(section).getAllByRole('checkbox') as HTMLInputElement[] };
+    };
+
+    // Prefilled from the plan the record gave: none on.
+    const first = await openFlags();
+    expect(first.boxes.map((box) => box.checked).every((on) => !on)).toBe(true);
+    await user.click(first.boxes[0]!);
+    await user.click(within(first.details).getByRole('button', { name: 'Rebuild' }));
+    const set = { forcedStoryRooms: ['F_Story01'] };
+    expect(flags).toEqual([set]);
+    imported(set);
+    await waitFor(() => expect(stored().previousRuns).toEqual({ set, recorded: {} }));
+
+    // The next retry starts from the flags the run was last imported with.
+    const second = await openFlags();
+    expect(second.boxes.map((box) => box.checked)).toEqual(
+      first.boxes.map((_, index) => index === 0),
+    );
+    await user.click(within(second.details).getByRole('button', { name: 'Use recorded' }));
+    expect(second.boxes.every((box) => !box.checked)).toBe(true);
+    await user.click(within(second.details).getByRole('button', { name: 'Rebuild' }));
+    expect(flags).toEqual([set, undefined]);
+    imported(undefined);
+    await waitFor(() => expect(stored().previousRuns).toBeUndefined());
+    expect(stored().project).toBe(encodeProjectDocument(golden));
   });
 
   it('keeps the plan and reports a rebuild that fails', async () => {

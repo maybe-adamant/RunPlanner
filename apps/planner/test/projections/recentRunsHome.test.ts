@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { catalog } from '@run-planner/hades2-catalog';
 import { decodeRunRecord } from '@run-planner/run-import/run-record';
 import type { RunImportReportEntry } from '@run-planner/run-import';
+import { createGoldenFGHProject } from '@run-planner/test-fixtures/underworld';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -17,12 +18,16 @@ import {
   createRewardWheelOfferAddress,
   createTargetAddress,
   createTraitOfferAddress,
+  encodeProjectDocument,
+  type PreviousRuns,
   type ProjectCommand,
 } from '@run-planner/engine/authored-project';
 import {
   appliedValue,
   projectRecentRunsView,
   projectRunGuesses,
+  projectRunPreviousRuns,
+  readRunPreviousRuns,
   recentRunCopyKey,
   recordedRoomLabel,
   recordingIndicator,
@@ -748,5 +753,82 @@ describe('run guesses', () => {
     ]);
     expect(shownSaveFolder('/home/melinoe/saves', null)).toBe('/home/melinoe/saves');
     expect(shownSaveFolder('/saves', '/')).toBe('/saves');
+  });
+});
+
+describe('retry previous runs', () => {
+  const planless: RecentRunEntry = {
+    entryVersion: 1,
+    id: 'p2-1793000000-933',
+    profile: 2,
+    runCount: 933,
+    attempt: 1,
+    startedAt: 1793000000,
+    outcome: 'victory',
+    route: { biomes: ['F', 'G', 'H', 'I'], dream: false, rooms: 41, endingRoom: 'I_Boss01' },
+    record,
+  };
+  /** A stored run whose plan holds `planned`, imported with `override` when given. */
+  function storedRun(planned: PreviousRuns | undefined, override?: RecentRunEntry['previousRuns']) {
+    const project = createGoldenFGHProject();
+    const entry: RecentRunEntry = {
+      ...planless,
+      project: encodeProjectDocument({
+        ...project,
+        route: {
+          ...project.route,
+          ...(planned === undefined ? {} : { previousRuns: planned }),
+        },
+      }),
+      ...(override === undefined ? {} : { previousRuns: override }),
+    };
+    return readRunPreviousRuns(catalog, entry)!;
+  }
+  const shown = (setting: ReturnType<typeof projectRunPreviousRuns>) =>
+    setting.options.filter((option) => option.on).map((option) => option.key);
+
+  it('offers each flag the route holds, prefilled from the plan the record gave', () => {
+    const read = storedRun({ forcedStoryRooms: ['G_Story01'] });
+    const setting = projectRunPreviousRuns(read, undefined);
+    // The engine's domain for the route, in its order.
+    expect(setting.options.map((option) => option.key)).toEqual([
+      'story:F_Story01',
+      'story:G_Story01',
+      ...['F', 'G', 'H', 'I'].flatMap((biome) => [`tool:${biome}:Shovel`, `tool:${biome}:Pickaxe`]),
+    ]);
+    expect(shown(setting)).toEqual(['story:G_Story01']);
+    expect(setting.asRecorded).toBe(true);
+    // Untouched, a retry keeps the flags the run was last imported with.
+    expect(setting.choice).toBeUndefined();
+  });
+
+  it('sets the switched flags for the retry, keeping the record’s beside them', () => {
+    const read = storedRun({ forcedStoryRooms: ['G_Story01'] });
+    const story = projectRunPreviousRuns(read, undefined).options[0]!;
+    const switched = projectRunPreviousRuns(read, story.toggled);
+    const shovel = switched.options.find((option) => option.key === 'tool:F:Shovel')!;
+    const both = projectRunPreviousRuns(read, shovel.toggled);
+    expect(both.asRecorded).toBe(false);
+    expect(both.choice).toEqual({
+      set: { forcedStoryRooms: ['F_Story01', 'G_Story01'], forcedToolPoints: { F: ['Shovel'] } },
+      recorded: { forcedStoryRooms: ['G_Story01'] },
+    });
+  });
+
+  it('prefills a run imported with set flags from them, and Use recorded returns to the record’s', () => {
+    const set = { forcedStoryRooms: ['F_Story01'] };
+    const read = storedRun(set, { set, recorded: {} });
+    const setting = projectRunPreviousRuns(read, undefined);
+    expect(shown(setting)).toEqual(['story:F_Story01']);
+    expect(setting.asRecorded).toBe(false);
+    expect(setting.recorded).toEqual({});
+    const recorded = projectRunPreviousRuns(read, setting.recorded);
+    expect(shown(recorded)).toEqual([]);
+    expect(recorded.asRecorded).toBe(true);
+    expect(recorded.choice).toBe('recorded');
+  });
+
+  it('offers nothing without a plan', () => {
+    expect(readRunPreviousRuns(catalog, planless)).toBeNull();
   });
 });

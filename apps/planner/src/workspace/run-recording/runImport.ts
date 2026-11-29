@@ -1,3 +1,4 @@
+import type { PreviousRuns } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import { ROOM_MOVES_LIMIT } from '@run-planner/run-import';
 
@@ -34,32 +35,47 @@ export interface RunImportProgress {
   readonly roomIndex: number | null;
 }
 
-/** Builds a closed run's record and imports it as a plan, away from the caller; never rejects. */
+/**
+ * Builds a closed run's record and imports it as a plan, away from the caller; never rejects.
+ * Given `previousRuns`, the route takes those flags in place of the record's history.
+ */
 export interface RunImporter {
   importRun(
     run: ClosedRun,
     budget: RunImportBudget,
     onProgress?: (progress: RunImportProgress) => void,
+    previousRuns?: PreviousRuns,
   ): Promise<RunImportResult>;
   /** Imports a stored run's record, as canonical JSON, again. */
   importRecord(
     recordJson: string,
     budget: RunImportBudget,
     onProgress?: (progress: RunImportProgress) => void,
+    previousRuns?: PreviousRuns,
   ): Promise<RunImportResult>;
   /** Stops every import underway; each settles as cancelled, with its record when it was built. */
   cancel(): void;
 }
 
-type RunImportSource =
+type RunImportSource = (
   | { readonly source: 'saves'; readonly run: ClosedRun }
-  | { readonly source: 'record'; readonly recordJson: string };
+  | { readonly source: 'record'; readonly recordJson: string }
+) & { readonly previousRuns?: PreviousRuns | undefined };
+
+const withFlags = (previousRuns: PreviousRuns | undefined) =>
+  previousRuns === undefined ? {} : { previousRuns };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 const request = (id: number, from: RunImportSource, budget: RunImportBudget): RunImportRequest =>
   from.source === 'record'
-    ? { id, source: 'record', recordJson: from.recordJson, roomNodes: budget.roomNodes }
+    ? {
+        id,
+        source: 'record',
+        recordJson: from.recordJson,
+        roomNodes: budget.roomNodes,
+        ...withFlags(from.previousRuns),
+      }
     : {
         id,
         source: 'saves',
@@ -67,6 +83,7 @@ const request = (id: number, from: RunImportSource, budget: RunImportBudget): Ru
         ...(from.run.end === undefined ? {} : { end: from.run.end }),
         ...(from.run.modded === true ? { moddedSession: true as const } : {}),
         roomNodes: budget.roomNodes,
+        ...withFlags(from.previousRuns),
       };
 
 const HALT_MESSAGES: Readonly<Record<RunImportHalt['kind'], string>> = {
@@ -108,9 +125,10 @@ export function createInProcessRunImporter(catalog: Catalog): RunImporter {
       waiting.add(cancel);
     });
   return {
-    importRun: (run, budget, onProgress) => answer({ source: 'saves', run }, budget, onProgress),
-    importRecord: (recordJson, budget, onProgress) =>
-      answer({ source: 'record', recordJson }, budget, onProgress),
+    importRun: (run, budget, onProgress, previousRuns) =>
+      answer({ source: 'saves', run, previousRuns }, budget, onProgress),
+    importRecord: (recordJson, budget, onProgress, previousRuns) =>
+      answer({ source: 'record', recordJson, previousRuns }, budget, onProgress),
     cancel() {
       for (const cancel of waiting) cancel();
       waiting.clear();
@@ -244,9 +262,10 @@ export function createWorkerRunImporter(createWorker: () => Worker): RunImporter
     });
   };
   return {
-    importRun: (run, budget, onProgress) => post({ source: 'saves', run }, budget, onProgress),
-    importRecord: (recordJson, budget, onProgress) =>
-      post({ source: 'record', recordJson }, budget, onProgress),
+    importRun: (run, budget, onProgress, previousRuns) =>
+      post({ source: 'saves', run, previousRuns }, budget, onProgress),
+    importRecord: (recordJson, budget, onProgress, previousRuns) =>
+      post({ source: 'record', recordJson, previousRuns }, budget, onProgress),
     cancel() {
       if (pending.size > 0) discard(() => [HALT_MESSAGES.cancelled, { kind: 'cancelled' }]);
     },
