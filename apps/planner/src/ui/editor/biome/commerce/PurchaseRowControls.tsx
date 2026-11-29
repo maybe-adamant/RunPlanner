@@ -7,7 +7,7 @@ import {
 } from '@planner/projections/structured-workspace';
 import { RewardControlEditor } from '@planner/ui/editor/rewards/RewardControlEditor';
 import { TriggeredEffectLine } from '../TriggeredEffectLine';
-import { HermesShrineSlotEditor, StygianWellSlotEditor } from './RoomInventoryPanel';
+import { HermesShrineSlotEditor, StygianWellSlotPicker } from './RoomInventoryPanel';
 import { ArtworkChip, SourceBadgedChip } from '@planner/ui/editor/rewards/TimelineChip';
 import { OfferConditionMark } from '@planner/ui/feedback/OfferConditionMark';
 import type { ControlPresentation } from '@planner/ui/editor/controlPresentation';
@@ -107,7 +107,7 @@ function travelDealLineEditor(
         />
       );
     case 'stygianWell':
-      return <StygianWellSlotEditor fieldLabel="" interactions={interactions} slot={line.refill} />;
+      return <StygianWellSlotPicker fieldLabel="" interactions={interactions} slot={line.refill} />;
     case 'worldShop':
       return (
         <RewardControlEditor

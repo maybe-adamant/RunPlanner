@@ -54,3 +54,4 @@
 - Buried Treasure and King Tide show their own icons.
 - A planned run no longer stops on a false reward check after a Bones or Ash door refill, and snap no longer sets the wrong upcoming rewards.
 - Planned runs now steer every Fields cage roll, including from rooms that lead out of the Fields, and a roll that differs from the plan is a deviation in the room it was made.
+- A Travel Deal Well restock no longer stretches its moment across the strip under a room's map.

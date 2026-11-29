@@ -239,28 +239,6 @@ function PurgingPoolTraitPicker({
   );
 }
 
-/** One Well inventory slot's item, on a line that needs it chosen. */
-export function StygianWellSlotEditor({
-  fieldLabel,
-  slot,
-  interactions,
-}: {
-  /** The visible label where the line already names the slot; the accessible name keeps it. */
-  readonly fieldLabel?: string;
-  readonly slot: Omit<StygianWellFeature['slots'][number], 'key'>;
-  readonly interactions: WorkspaceInteractionCatalog;
-}) {
-  return (
-    <div className="shop-family-offer-row room-purging-pool-slot">
-      <StygianWellSlotPicker
-        {...(fieldLabel === undefined ? {} : { fieldLabel })}
-        interactions={interactions}
-        slot={slot}
-      />
-    </div>
-  );
-}
-
 /** One Well inventory slot's item as its icon chip, which opens the slot's item list. */
 export function StygianWellSlotPicker({
   fieldLabel,

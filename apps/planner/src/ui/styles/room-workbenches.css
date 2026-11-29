@@ -154,10 +154,6 @@
   min-width: 0;
 }
 
-.room-purging-pool-slot > .field-control:last-child {
-  grid-column: 1 / -1;
-}
-
 .hermes-shrine-slot {
   display: flex;
   flex-wrap: wrap;
