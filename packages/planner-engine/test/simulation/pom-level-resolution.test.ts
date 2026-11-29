@@ -35,6 +35,7 @@ import { initializeTestRewardBranch } from '../support/arcana-fear';
 import { settleReachedLevelResolution } from '../../src/simulation/rewards/level-resolution-settlement';
 import { replaceSimulationTraitHistory } from '../../src/simulation/state/transitions';
 import { levelScreenFallsBackToGold } from '../../src/simulation/traits/level-effects';
+import { selectedTraitOfferProducts } from '../../src/simulation/rewards/biome/selected-trait-products';
 import type { AuthoredLevelResolution } from '../../src/authored-project/traits/state';
 import { settleOwnedAcquisitionSite } from '../../src/simulation/rewards/acquisition/site-settlement';
 import { mergeRewardFindingEmissions } from '../../src/simulation/rewards/findings';
@@ -500,6 +501,16 @@ describe('Pom level resolutions', () => {
     expect(levelScreenFallsBackToGold(source.branch.levelResolutionEvaluations!.at(-1)!)).toBe(
       false,
     );
+    // The selected products publish which screen fell back to gold.
+    expect(
+      selectedTraitOfferProducts(copy.branch).selectedLevelResolutions.map((resolution) => [
+        semanticAddressKey(resolution.address),
+        resolution.assessment.fallsBackToGold,
+      ]),
+    ).toEqual([
+      [semanticAddressKey(levelAddress), false],
+      [semanticAddressKey(createLevelResolutionAddress(copyOwner, 'self')), true],
+    ]);
     // A Gold screen is still the one the game shows: naming a boon there is refused.
     expect(
       settle(

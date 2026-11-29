@@ -16,7 +16,11 @@ import type {
   SelectedTraitOfferAssessment,
   TraitOfferCandidateContext,
 } from '../../traits';
-import { echoLastRunBoonOutcomes, traitOfferAssessmentIdentity } from '../../traits';
+import {
+  echoLastRunBoonOutcomes,
+  levelScreenFallsBackToGold,
+  traitOfferAssessmentIdentity,
+} from '../../traits';
 import { orderRandomArcanaSelection } from '../../arcana-fear';
 import { traitScreenExpectation } from '../trait-settlement/screen-expectation';
 import type { LevelResolutionCandidateContext } from '../../candidates/trait-offer/capability';
@@ -253,6 +257,7 @@ export function selectedTraitOfferProducts(
             levelCount: entry.trace.levelCount,
             emptyTargetAllowed: entry.trace.emptyTargetAllowed,
             eligibleTargetCount: entry.trace.before.upgradableTraitCount,
+            fallsBackToGold: levelScreenFallsBackToGold(entry.trace),
           }),
           reached: true as const,
           chronologicalIndex: entry.chronologicalIndex,

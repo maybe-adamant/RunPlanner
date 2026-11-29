@@ -951,14 +951,19 @@ export function withGoldEvents(
         multipliers: goldMultipliers(catalog, evaluation.state),
       });
     }
-    const receivedLevelEvaluations = new Set(received.branch.levelResolutionEvaluations ?? []);
-    for (const evaluation of branch.levelResolutionEvaluations ?? []) {
-      if (receivedLevelEvaluations.has(evaluation) || !levelScreenFallsBackToGold(evaluation))
-        continue;
-      detect(`fallbackGold:${semanticAddressKey(evaluation.address)}`, evaluation.address, {
-        gain: { kind: 'fallbackGold', gold: catalog.gold.fallbackGold },
-        multipliers: goldMultipliers(catalog, prior),
-      });
+    // Level evaluations only grow by a new array, so an unchanged one holds nothing new.
+    const levelEvaluations = branch.levelResolutionEvaluations ?? [];
+    const receivedLevels = received.branch.levelResolutionEvaluations ?? [];
+    if (levelEvaluations !== receivedLevels) {
+      const receivedLevelEvaluations = new Set(receivedLevels);
+      for (const evaluation of levelEvaluations) {
+        if (receivedLevelEvaluations.has(evaluation) || !levelScreenFallsBackToGold(evaluation))
+          continue;
+        detect(`fallbackGold:${semanticAddressKey(evaluation.address)}`, evaluation.address, {
+          gain: { kind: 'fallbackGold', gold: catalog.gold.fallbackGold },
+          multipliers: goldMultipliers(catalog, prior),
+        });
+      }
     }
     const loans = heldLoans(catalog, after);
     {

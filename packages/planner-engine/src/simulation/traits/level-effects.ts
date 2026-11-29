@@ -102,7 +102,11 @@ export interface SelectedLevelResolutionAssessment {
   readonly assessment: Pick<
     ReachedLevelResolutionEvaluation,
     'findings' | 'levelCount' | 'emptyTargetAllowed'
-  > & { readonly eligibleTargetCount: number };
+  > & {
+    readonly eligibleTargetCount: number;
+    /** The screen had no boon to level, so it settled as Fallback Gold. */
+    readonly fallsBackToGold: boolean;
+  };
   readonly reached: true;
   readonly chronologicalIndex: number;
 }
