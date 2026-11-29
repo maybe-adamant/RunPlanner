@@ -116,7 +116,10 @@ function pickupEntrySource(
   )
     return Object.freeze({
       reward: entry,
-      levelEffectSource: { kind: 'producerLifecycle' as const, key: HERMES_SHRINE_DELIVERY_PRODUCER_KEY },
+      levelEffectSource: {
+        kind: 'producerLifecycle' as const,
+        key: HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
+      },
     });
   if (
     owner.site.pointKey === 'roomExit' &&
