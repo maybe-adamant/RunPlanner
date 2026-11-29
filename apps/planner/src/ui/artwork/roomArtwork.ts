@@ -7,7 +7,7 @@ import type { ChallengeSwitchKind, ResourceFamily } from '@run-planner/engine/ca
 import { biomeArtwork } from './biomes/biomeArtwork';
 import { doorArtwork } from './doors/doorArtwork';
 import { elementArtwork } from './elements/elementArtwork';
-import { fountainArtwork } from './fountains/fountainArtwork';
+import { fountainArtwork, roomFountainArtwork } from './fountains/fountainArtwork';
 import { hubFountainArtwork } from './hub-fountains/hubFountainArtwork';
 import { rewardIcon } from './rewardIcon';
 import { traitIcon } from './traitArtwork';
@@ -49,6 +49,17 @@ export function fountainIcon(biomeKey: string): string | undefined {
   return fountainArtwork[biomeKey] ?? hubFountainArtwork[biomeKey] ?? undefined;
 }
 
+/** The room a thing's art stands in: its biome, and its game room where that has its own art. */
+export interface ArtRoom {
+  readonly biomeKey: string;
+  readonly gameName: string;
+}
+
+/** A room's fountain icon: its own fountain where it places one, else its biome's. */
+export function roomFountainIcon(artRoom: ArtRoom): string | undefined {
+  return roomFountainArtwork[artRoom.gameName] ?? fountainIcon(artRoom.biomeKey);
+}
+
 /** Each biome's ordinary exit door. */
 const biomeExitDoors: Readonly<Record<string, string>> = Object.freeze({
   F: 'ErebusExitDoor',
@@ -88,7 +99,7 @@ export const erisIcon: string | undefined = npcArtwork.Eris ?? undefined;
 /** The object or NPC a room action uses; undefined for actions without one. */
 export function roomActionIcon(
   reference: RoomActionReference,
-  biomeKey: string,
+  artRoom: ArtRoom,
   sourceFamily?: AcquisitionEntrySourceFamily,
   challengeSwitchKind?: ChallengeSwitchKind,
 ): string | undefined {
@@ -116,13 +127,13 @@ export function roomActionIcon(
         ? undefined
         : challengeSwitchIcon(challengeSwitchKind);
     case 'useFountain':
-      return fountainIcon(biomeKey);
+      return roomFountainIcon(artRoom);
     case 'interactEris':
       return erisIcon;
     case 'chooseRewardWheel':
       return roomObjectIcon('rewardWheel');
     case 'unlockExit':
-      return exitDoorIcon(biomeKey);
+      return exitDoorIcon(artRoom.biomeKey);
     default:
       return undefined;
   }

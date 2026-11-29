@@ -98,7 +98,7 @@ import { FightGoldAmount, GoldAmount, PurchaseCost } from './commerce/GoldAmount
 import { hintProps } from '@planner/ui/controls/hint';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
-import { roomActionIcon } from '@planner/ui/artwork/roomArtwork';
+import { roomActionIcon, type ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import { pickupSourceBadgeIcon } from '@planner/ui/artwork/sourceBadgeArtwork';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { DoorsOpenBanner, LeaveRow, type TimelineDoors } from './TimelineDoors';
@@ -266,6 +266,7 @@ export function RoomActionsWorkbench({
       };
 }) {
   const executeIntent = useCommandIntent();
+  const artRoom: ArtRoom = { biomeKey: room.address.biomeKey, gameName: room.gameName };
   const findingAnchor = useFindingAnchor();
   const findingMark = useFindingMark();
   const reorder = useTimelineReorder();
@@ -432,7 +433,7 @@ export function RoomActionsWorkbench({
     actions?.live === undefined ? null : (
       <LiveRow
         announce={setAnnouncement}
-        biomeKey={actions.owner.biomeKey}
+        artRoom={artRoom}
         interactions={interactions}
         live={actions.live}
       />
@@ -704,6 +705,7 @@ export function RoomActionsWorkbench({
     entry: Extract<WorkspaceRoomLifecycleTimelineEntry, { readonly kind: 'spawned' }>,
   ) => (
     <SpawnedLootRow
+      artRoom={artRoom}
       groups={entry.groups}
       key={`spawned:${entry.key}`}
       label={entry.label}
@@ -717,7 +719,7 @@ export function RoomActionsWorkbench({
     rank === null || actions?.live === undefined ? undefined : (
       <TimelineGapControl
         announce={setAnnouncement}
-        biomeKey={actions.owner.biomeKey}
+        artRoom={artRoom}
         gap={actions.live.gaps.find((gap) => gap.index === rank - 1)}
         interactions={interactions}
         live={actions.live}
@@ -757,21 +759,11 @@ export function RoomActionsWorkbench({
     // A used object is named by its own chip after the verb, so it leads with no icon.
     const objectChip =
       row.labelParts?.object === true
-        ? roomActionIcon(
-            row.reference,
-            row.address.biomeKey,
-            row.sourceFamily,
-            row.challengeSwitchKind,
-          )
+        ? roomActionIcon(row.reference, artRoom, row.sourceFamily, row.challengeSwitchKind)
         : undefined;
     const icon =
       portrait === undefined && objectChip === undefined
-        ? roomActionIcon(
-            row.reference,
-            row.address.biomeKey,
-            row.sourceFamily,
-            row.challengeSwitchKind,
-          )
+        ? roomActionIcon(row.reference, artRoom, row.sourceFamily, row.challengeSwitchKind)
         : undefined;
     const mysteryGod = row.labelParts === undefined ? undefined : row.rewardPayload?.mysteryGod;
     // A press on a door reads as its verb, then the door and its new reward as chips.
@@ -854,7 +846,7 @@ export function RoomActionsWorkbench({
                     madeBy: {
                       madeBy: row.madeBy,
                       announce: setAnnouncement,
-                      biomeKey: actions.owner.biomeKey,
+                      artRoom,
                       interactions,
                       live: actions.live,
                     },
@@ -965,7 +957,7 @@ export function RoomActionsWorkbench({
                         {row.labelParts.verb === undefined ? null : (
                           <RoomActionVerb
                             announce={setAnnouncement}
-                            biomeKey={actions.owner.biomeKey}
+                            artRoom={artRoom}
                             interactions={interactions}
                             {...(actions.live === undefined ? {} : { live: actions.live })}
                             row={row}
@@ -991,7 +983,7 @@ export function RoomActionsWorkbench({
                             />
                             <RoomActionMysteryGod
                               announce={setAnnouncement}
-                              biomeKey={actions.owner.biomeKey}
+                              artRoom={artRoom}
                               interactions={interactions}
                               {...(actions.live === undefined ? {} : { live: actions.live })}
                               row={row}
@@ -1033,7 +1025,7 @@ export function RoomActionsWorkbench({
                     )}
                     <RoomActionArtificerOutput
                       announce={setAnnouncement}
-                      biomeKey={actions.owner.biomeKey}
+                      artRoom={artRoom}
                       interactions={interactions}
                       {...(actions.live === undefined ? {} : { live: actions.live })}
                       row={row}
@@ -1093,6 +1085,7 @@ export function RoomActionsWorkbench({
                       {eventAsked ? null : renderSupplement(supplement, interactions)}
                       {/* Sea Star's copy follows the pickup and its decisions. */}
                       <SpawnCopyChips
+                        artRoom={artRoom}
                         copies={
                           roomActions.spawnCopies?.filter(
                             (copy) => copy.sourceActionKey === row.key,
@@ -1153,6 +1146,7 @@ export function RoomActionsWorkbench({
               ?.filter((spawn) => spawn.sourceActionKey === row.key)
               .map((spawn) => (
                 <SpawnedLootRow
+                  artRoom={artRoom}
                   groups={spawn.groups}
                   key={spawn.key}
                   label={spawn.label}

@@ -59,6 +59,7 @@ import {
   type StagedEdit,
 } from '@planner/state/editorSessionSlice';
 import { useAppDispatch } from '@planner/state/store';
+import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { offerIcon, rewardIcon, shopItemIcon } from '@planner/ui/artwork/rewardIcon';
@@ -431,12 +432,12 @@ function useStaged(
 
 /** Picks among a position's verbs, or the values one of them continues with. */
 function EntriesStep({
-  biomeKey,
+  artRoom,
   flow,
   step,
   takeOnly = false,
 }: {
-  readonly biomeKey: string;
+  readonly artRoom: ArtRoom;
   readonly flow: Flow;
   readonly step: Extract<Step, { readonly kind: 'entries' }>;
   /** Takes a lone pick at once, its trigger already naming it. */
@@ -588,7 +589,7 @@ function EntriesStep({
       itemIcon={(key) => {
         const entry = byKey.get(key);
         if (entry === undefined) return undefined;
-        return entry.offer !== undefined ? offerIcon(entry.offer) : faceIcon(entry, biomeKey);
+        return entry.offer !== undefined ? offerIcon(entry.offer) : faceIcon(entry, artRoom);
       }}
       model={model}
       onSelect={select}
@@ -1386,7 +1387,7 @@ export function VerbPicker({
   acts,
   announce,
   applied = (label) => `${label} added to the timeline.`,
-  biomeKey,
+  artRoom,
   children,
   current,
   footer,
@@ -1408,7 +1409,7 @@ export function VerbPicker({
   readonly announce: (message: string) => void;
   /** What applying a verb of this label announces. */
   readonly applied?: (label: string) => string;
-  readonly biomeKey: string;
+  readonly artRoom: ArtRoom;
   /** The trigger, which keeps its own name and marks. */
   readonly children: ReactElement;
   /** A placed row's own way, listed alone where its position offers no other. */
@@ -1596,7 +1597,7 @@ export function VerbPicker({
           return <RestockStep flow={flow} restock={restock} />;
         const entries = (
           <EntriesStep
-            biomeKey={biomeKey}
+            artRoom={artRoom}
             flow={flow}
             step={
               way?.take.kind === 'next'
@@ -1629,7 +1630,7 @@ export function VerbPicker({
         );
       }
       case 'entries':
-        return <EntriesStep biomeKey={biomeKey} flow={flow} step={step} />;
+        return <EntriesStep artRoom={artRoom} flow={flow} step={step} />;
       case 'fountain':
         return <FountainStep flow={flow} step={step} />;
       case 'rerollTarget':

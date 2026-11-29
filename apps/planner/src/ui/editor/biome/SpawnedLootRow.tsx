@@ -8,7 +8,7 @@ import type {
   WorkspaceSpawnedItem,
 } from '@planner/projections/structured-workspace';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
-import { roomActionIcon, sourceFamilyIcon } from '@planner/ui/artwork/roomArtwork';
+import { roomActionIcon, sourceFamilyIcon, type ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { pickupSourceBadgeIcon } from '@planner/ui/artwork/sourceBadgeArtwork';
 import { IconToggleLock } from '@planner/ui/controls/IconToggle';
@@ -16,12 +16,14 @@ import { TimelineRow } from './TimelineRow';
 import { actionRowElement, focusActionRow } from './placedRow';
 
 function SpawnedItemChip({
+  artRoom,
   copy,
   item,
   row,
   source,
   unknown = false,
 }: {
+  readonly artRoom: ArtRoom;
   /** A copy's chip shows its source and the doubled count instead of the item. */
   readonly copy?: WorkspaceSpawnSource;
   readonly item: WorkspaceSpawnedItem;
@@ -59,12 +61,7 @@ function SpawnedItemChip({
         ? offerIcon(item.reward.offer)
         : row === undefined
           ? undefined
-          : roomActionIcon(
-              row.reference,
-              row.address.biomeKey,
-              row.sourceFamily,
-              row.challengeSwitchKind,
-            );
+          : roomActionIcon(row.reference, artRoom, row.sourceFamily, row.challengeSwitchKind);
   const face = (
     <>
       {icon === undefined ? (
@@ -128,16 +125,19 @@ function SpawnedItemChip({
 }
 
 function SpawnGroup({
+  artRoom,
   group,
   rows,
   unknown,
 }: {
+  readonly artRoom: ArtRoom;
   readonly group: WorkspaceSpawnGroup;
   readonly rows: readonly WorkspaceRoomActionRow[];
   readonly unknown: boolean;
 }) {
   const items = group.items.map((item) => (
     <SpawnedItemChip
+      artRoom={artRoom}
       item={item}
       key={item.key}
       row={rows.find((candidate) => candidate.key === item.actionKey)}
@@ -156,6 +156,7 @@ function SpawnGroup({
 
 /** What the game spawned, grouped by what spawned it, its items as chips in spawn order. */
 export function SpawnedLootRow({
+  artRoom,
   groups,
   label,
   rows,
@@ -164,6 +165,8 @@ export function SpawnedLootRow({
   unknown = false,
   unlocks,
 }: {
+  /** The room the loot spawned in. */
+  readonly artRoom: ArtRoom;
   readonly groups: readonly WorkspaceSpawnGroup[];
   readonly label: string;
   readonly rows: readonly WorkspaceRoomActionRow[];
@@ -191,7 +194,7 @@ export function SpawnedLootRow({
                   ·
                 </span>
               )}
-              <SpawnGroup group={group} rows={rows} unknown={unknown} />
+              <SpawnGroup artRoom={artRoom} group={group} rows={rows} unknown={unknown} />
             </Fragment>
           ))}
         </span>
@@ -204,9 +207,11 @@ export function SpawnedLootRow({
 
 /** Sea Star's copies of a row's pickup, each a chip that leads to the copy's collect. */
 export function SpawnCopyChips({
+  artRoom,
   copies,
   rows,
 }: {
+  readonly artRoom: ArtRoom;
   readonly copies: readonly WorkspaceSpawnCopy[];
   readonly rows: readonly WorkspaceRoomActionRow[];
 }) {
@@ -215,6 +220,7 @@ export function SpawnCopyChips({
     <span className="spawn-copies">
       {copies.map((copy) => (
         <SpawnedItemChip
+          artRoom={artRoom}
           copy={copy.source}
           item={copy.item}
           key={copy.key}

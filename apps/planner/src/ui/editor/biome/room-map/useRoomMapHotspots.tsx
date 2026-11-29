@@ -7,6 +7,7 @@ import {
   type WorkspaceRoomActions,
   type WorkspaceRoomLive,
 } from '@planner/projections/structured-workspace';
+import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { roomActionRemoval } from '../roomActionRemoval';
 import { VerbPicker, type TravelDealRestock } from '../VerbPicker';
@@ -22,7 +23,7 @@ import type { TimelineEditPosition } from './momentAfterEdit';
  */
 export function useRoomMapHotspots({
   actions,
-  biomeKey,
+  artRoom,
   interactions,
   live,
   moment,
@@ -30,7 +31,7 @@ export function useRoomMapHotspots({
 }: {
   /** The room's rows, which a placed thing's mark removes and a restock reads. */
   readonly actions: WorkspaceRoomActions | undefined;
-  readonly biomeKey: string;
+  readonly artRoom: ArtRoom;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly live: WorkspaceRoomLive | undefined;
   /** The selected moment; none is the room as it stands now. */
@@ -150,7 +151,7 @@ export function useRoomMapHotspots({
         {...(verbs.acts === undefined ? {} : { acts: verbs.acts })}
         {...(footer === undefined ? {} : { footer })}
         announce={setAnnouncement}
-        biomeKey={biomeKey}
+        artRoom={artRoom}
         interactions={interactions}
         sentence
         itemKey={verbs.item}
@@ -181,7 +182,7 @@ export function useRoomMapHotspots({
               {...(unlockedFooter === undefined ? {} : { footer: unlockedFooter })}
               announce={setAnnouncement}
               applied={(label) => `${unlocked.label}: ${label}.`}
-              biomeKey={biomeKey}
+              artRoom={artRoom}
               current={unlocked.shownLabel ?? unlocked.label}
               interactions={interactions}
               sentence
@@ -203,7 +204,7 @@ export function useRoomMapHotspots({
     ) => (
       <VerbPicker
         announce={setAnnouncement}
-        biomeKey={biomeKey}
+        artRoom={artRoom}
         interactions={interactions}
         sentence
         itemKey={itemKey}

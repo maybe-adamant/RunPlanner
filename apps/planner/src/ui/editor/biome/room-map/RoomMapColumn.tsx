@@ -314,7 +314,7 @@ export function RoomMapColumn({
             )}
             {live?.things.map((thing) => {
               const label = thing.locked === true ? `${thing.label}, locked` : thing.label;
-              const icon = liveThingIcon(thing, live.biomeKey, 'world');
+              const icon = liveThingIcon(thing, { biomeKey: live.biomeKey, gameName }, 'world');
               const face = liveFace(thing, icon);
               const point = {
                 'data-occupied': true,

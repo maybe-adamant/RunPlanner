@@ -7,6 +7,7 @@ import type {
 } from '@planner/projections/structured-workspace';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { useAppDispatch } from '@planner/state/store';
+import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import { hintProps } from '@planner/ui/controls/hint';
 import { actionRowElement, focusActionRow } from './placedRow';
 import { useTimelineVerbApplied } from './timelineMapStage';
@@ -16,7 +17,7 @@ import { VerbPicker } from './VerbPicker';
 export interface MadeBy {
   readonly madeBy: NonNullable<WorkspaceRoomActionRow['madeBy']>;
   readonly announce: (message: string) => void;
-  readonly biomeKey: string;
+  readonly artRoom: ArtRoom;
   readonly interactions: WorkspaceInteractionCatalog;
   /** The room's live product, absent where the walk does not reach it. */
   readonly live?: WorkspaceRoomLive | undefined;
@@ -30,7 +31,7 @@ export interface MadeBy {
  */
 export function MadeByChip({
   announce,
-  biomeKey,
+  artRoom,
   children,
   className,
   interactions,
@@ -71,7 +72,7 @@ export function MadeByChip({
     <VerbPicker
       announce={announce}
       applied={(applied) => `${madeBy.label}: ${applied}.`}
-      biomeKey={biomeKey}
+      artRoom={artRoom}
       interactions={interactions}
       label={madeBy.label}
       menu={live.menuAt({ kind: 'row', rowKey })}

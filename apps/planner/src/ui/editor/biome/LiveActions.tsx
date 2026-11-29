@@ -9,6 +9,7 @@ import {
   type WorkspaceRoomLive,
   type WorkspaceVerbMenus,
 } from '@planner/projections/structured-workspace';
+import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { pickupSourceBadgeIcon } from '@planner/ui/artwork/sourceBadgeArtwork';
 import { ActionIcon } from '@planner/ui/controls/ActionIcon';
@@ -49,14 +50,14 @@ const groupNames: Readonly<Record<WorkspaceLiveItem['group'], string>> = {
 /** One live thing: its chip opens the list of its verbs. */
 function LiveItemChip({
   announce,
-  biomeKey,
+  artRoom,
   interactions,
   item,
   menu,
   onApplied,
 }: {
   readonly announce: (message: string) => void;
-  readonly biomeKey: string;
+  readonly artRoom: ArtRoom;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly item: WorkspaceLiveItem;
   readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
@@ -66,7 +67,7 @@ function LiveItemChip({
   const findingMark = useFindingMark();
   const findingAnchor = useFindingAnchor();
   const mark = combinedMark(item.findingOwners.map((owner) => findingMark(owner, 'place')));
-  const icon = liveThingIcon(item, biomeKey);
+  const icon = liveThingIcon(item, artRoom);
   const name = item.locked ? `${item.label}, locked` : item.label;
   const badge =
     item.object === undefined
@@ -104,7 +105,7 @@ function LiveItemChip({
   return anchored(
     <VerbPicker
       announce={announce}
-      biomeKey={biomeKey}
+      artRoom={artRoom}
       interactions={interactions}
       itemKey={item.key}
       label={item.label}
@@ -127,7 +128,7 @@ function LiveItemChip({
 /** The live things of one point, by group: Required, Optional, then Objects, named but unlabelled. */
 function LiveGroups({
   announce,
-  biomeKey,
+  artRoom,
   gap,
   interactions,
   items,
@@ -136,7 +137,7 @@ function LiveGroups({
   onApplied,
 }: {
   readonly announce: (message: string) => void;
-  readonly biomeKey: string;
+  readonly artRoom: ArtRoom;
   /** The gap its picks insert at, where a decision being filled is drawn. */
   readonly gap: number;
   readonly interactions: WorkspaceInteractionCatalog;
@@ -167,7 +168,7 @@ function LiveGroups({
             {grouped.map((item) => (
               <LiveItemChip
                 announce={announce}
-                biomeKey={biomeKey}
+                artRoom={artRoom}
                 interactions={interactions}
                 item={item}
                 key={item.key}
@@ -188,12 +189,12 @@ function LiveGroups({
  */
 export function LiveRow({
   announce,
-  biomeKey,
+  artRoom,
   interactions,
   live,
 }: {
   readonly announce: (message: string) => void;
-  readonly biomeKey: string;
+  readonly artRoom: ArtRoom;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly live: WorkspaceRoomLive;
 }) {
@@ -211,7 +212,7 @@ export function LiveRow({
           </span>
           <LiveGroups
             announce={announce}
-            biomeKey={biomeKey}
+            artRoom={artRoom}
             gap={live.frontier}
             interactions={interactions}
             items={live.items}
@@ -231,13 +232,13 @@ export function LiveRow({
  */
 export function TimelineGapControl({
   announce,
-  biomeKey,
+  artRoom,
   gap,
   interactions,
   live,
 }: {
   readonly announce: (message: string) => void;
-  readonly biomeKey: string;
+  readonly artRoom: ArtRoom;
   readonly gap: WorkspaceLiveGap | undefined;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly live: WorkspaceRoomLive;
@@ -273,7 +274,7 @@ export function TimelineGapControl({
           {gap.items.length === 0 ? null : (
             <LiveGroups
               announce={announce}
-              biomeKey={biomeKey}
+              artRoom={artRoom}
               gap={gap.index}
               interactions={interactions}
               items={gap.items}

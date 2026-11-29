@@ -12,6 +12,7 @@ import type {
   WorkspaceRoomSummary,
 } from '@planner/projections/structured-workspace';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
+import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { IconToggleLock } from '@planner/ui/controls/IconToggle';
 import { CopiedControlsScope } from '@planner/ui/feedback/useFindingTarget';
@@ -21,10 +22,10 @@ import { TimelineEventIcon } from '../TimelineEventIcon';
 
 /** A moment's face: the room event it marks, or the thing its action takes or uses. */
 function MomentTickFace({
-  biomeKey,
+  artRoom,
   moment,
 }: {
-  readonly biomeKey: string;
+  readonly artRoom: ArtRoom;
   readonly moment: RoomMoment;
 }) {
   if (moment.event !== undefined)
@@ -36,10 +37,10 @@ function MomentTickFace({
   if (moment.end === true) return <span className="moment-rail-end" />;
   const icon =
     moment.wheel !== undefined
-      ? liveThingIcon({ object: 'rewardWheel' }, biomeKey)
+      ? liveThingIcon({ object: 'rewardWheel' }, artRoom)
       : moment.face === undefined
         ? undefined
-        : liveThingIcon(moment.face, biomeKey);
+        : liveThingIcon(moment.face, artRoom);
   const badge = moment.face?.place?.badge;
   return (
     <span className="moment-rail-face-art">
@@ -242,7 +243,10 @@ export function RoomMomentRail({
                     tabIndex={-1}
                     type="button"
                   >
-                    <MomentTickFace biomeKey={room.address.biomeKey} moment={moment} />
+                    <MomentTickFace
+                      artRoom={{ biomeKey: room.address.biomeKey, gameName: room.gameName }}
+                      moment={moment}
+                    />
                   </button>
                   <span aria-hidden="true" className="moment-rail-node" />
                   {moment.controls.length === 0 ? null : (

@@ -9,10 +9,11 @@ import { offerIcon, rewardIcon, type RewardLook } from '@planner/ui/artwork/rewa
 import {
   challengeSwitchIcon,
   erisIcon,
-  fountainIcon,
   roomActionIcon,
+  roomFountainIcon,
   roomObjectIcon,
   wellItemIcon,
+  type ArtRoom,
 } from '@planner/ui/artwork/roomArtwork';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { unknownArtwork } from '@planner/ui/artwork/unknownArtwork';
@@ -25,7 +26,7 @@ type Face = Omit<WorkspaceLiveVerb, 'key' | 'label' | 'action'>;
  */
 export function faceIcon(
   face: Face,
-  biomeKey: string,
+  artRoom: ArtRoom,
   look: RewardLook = 'symbol',
 ): ArtworkSource | undefined {
   if (face.reward !== undefined)
@@ -40,7 +41,7 @@ export function faceIcon(
   if (face.reference === undefined) return undefined;
   // A made pickup whose reward is not known yet is unknown, never its source's picture.
   return (
-    roomActionIcon(face.reference, biomeKey, face.sourceFamily, face.challengeSwitchKind) ??
+    roomActionIcon(face.reference, artRoom, face.sourceFamily, face.challengeSwitchKind) ??
     (face.sourceFamily === undefined ? undefined : unknownArtwork)
   );
 }
@@ -48,19 +49,19 @@ export function faceIcon(
 /** A live thing's icon, on its chip or its map spot: a pickup's own, or its object's. */
 export function liveThingIcon(
   item: Face & { readonly object?: WorkspaceLiveObjectKind | undefined },
-  biomeKey: string,
+  artRoom: ArtRoom,
   look: RewardLook = 'symbol',
 ): ArtworkSource | undefined {
   switch (item.object) {
     case undefined:
-      return faceIcon(item, biomeKey, look);
+      return faceIcon(item, artRoom, look);
     case 'worldShop':
       return rewardIcon('Shop');
     case 'contractPedestal':
       // Its map mark carries the item standing on it; its live chip is the pedestal itself.
       return item.reward === undefined
         ? traitIcon('InfernalContractBoon')
-        : faceIcon(item, biomeKey, look);
+        : faceIcon(item, artRoom, look);
     case 'hermesShrine':
     case 'stygianWell':
     case 'purgingPool':
@@ -68,7 +69,7 @@ export function liveThingIcon(
     case 'lockedDoors':
       return roomObjectIcon(item.object);
     case 'fountain':
-      return fountainIcon(biomeKey);
+      return roomFountainIcon(artRoom);
     case 'eris':
       return erisIcon;
     case 'challengeSwitch':
@@ -83,6 +84,6 @@ export function liveThingIcon(
       return roomObjectIcon('rewardWheel');
     case 'encounterContact':
     case 'gorgon':
-      return faceIcon(item, biomeKey, look);
+      return faceIcon(item, artRoom, look);
   }
 }

@@ -478,7 +478,7 @@ export function OccurrenceWorkbench({
   };
   const mapHotspots = useRoomMapHotspots({
     actions: roomActions,
-    biomeKey: room.address.biomeKey,
+    artRoom: { biomeKey: room.address.biomeKey, gameName: room.gameName },
     interactions,
     live: liveMap === undefined ? undefined : roomActions?.live,
     moment: selectedMoment,

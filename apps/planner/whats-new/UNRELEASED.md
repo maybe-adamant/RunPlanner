@@ -56,3 +56,4 @@
 - Planned runs now steer every Fields cage roll, including from rooms that lead out of the Fields, and a roll that differs from the plan is a deviation in the room it was made.
 - A Travel Deal restock from the Well or a Hermes Shrine keeps to its own width on the Timeline and the strip under a room's map.
 - Doors waiting on an earlier choice show an empty room chip instead of a sentence.
+- Dream Dive post-boss rooms show their own fountains.
