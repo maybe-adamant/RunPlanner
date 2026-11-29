@@ -228,7 +228,7 @@ function levels.attach(module, session, getState, report, room, seaStar, highlig
             return base(screen, loot, reroll, args)
         end)
         if not installing then return result end
-        local effect = resolution(payload)
+        local effect = resolution(payload) or {}
         local selected = effect.selectedTarget
         -- With no boon to level the screen shows only native Fallback Gold.
         if type(selected) ~= "string" and #(effect.offeredTargets or {}) == 0 then selected = "FallbackGold" end
