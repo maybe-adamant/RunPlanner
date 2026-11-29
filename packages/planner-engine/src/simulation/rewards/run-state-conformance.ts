@@ -63,7 +63,8 @@ export type RoomExitConformanceFactKind =
   | 'arcana'
   | 'vows'
   | 'chaosValues'
-  | 'hexNodes';
+  | 'hexNodes'
+  | 'fieldsMaxDoorsRolled';
 
 export interface RoomExitConformanceDelta {
   readonly occurrenceId: string;

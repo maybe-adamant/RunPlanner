@@ -100,7 +100,9 @@ local function nativeUnlock(callbacks, offered)
             door.Room = callbacks.CreateRoom and callbacks.CreateRoom(nil, {}, copy, data, {}) or copy(data)
             door.Room.NeedsReward = true
             -- The smallest door capacity clamps the max.
-            room.MaxDoorCageRewards = math.min(room.MaxDoorCageRewards, door.Room.MaxCageRewards)
+            if door.Room.MaxCageRewards ~= nil then
+                room.MaxDoorCageRewards = math.min(room.MaxDoorCageRewards, door.Room.MaxCageRewards)
+            end
         end
         -- The native roll here always misses the max chance.
         room.NumDoorCageRewards = callbacks.SelectFieldsDoorCageCount(nil, {}, function(currentRun)
@@ -230,4 +232,55 @@ function TestFieldsCages.testACageDrawThatCannotYieldItsPlannedRewardFailsTheDoo
     lu.assertNil(result.proved)
     lu.assertEquals(result.errorValue,
         { kind = "cageReward", index = 1, cageIndex = 1, expected = "RoomMoneyDrop", observed = "RoomRewardHealDrop" })
+end
+
+-- Run 1069: H_MiniBoss02's one door leads to H_Bridge01, which has no cages, yet
+-- its exit rolls; the plan's max advances the counter the Bridge's own roll reads.
+local function minibossExit(outcome)
+    local source = {
+        id = "miniboss", gameName = "H_MiniBoss02", biomeKey = "H", overview = {},
+        doors = { kind = "batch", owner = "batch", resolvedSharedRewardStoreKey = "RunProgress",
+            cageCountOutcome = outcome, targets = {
+            { exitKey = "exit1", index = 1, room = { id = "bridge", biomeKey = "H", gameName = "H_Bridge01" },
+                reward = { rewardType = "Story", producerLifecycleKey = "RoomReward" } },
+        } },
+    }
+    local bridge = { id = "bridge", gameName = "H_Bridge01", biomeKey = "H", overview = {} }
+    local planValue = { selectedOccurrenceIds = { "miniboss", "bridge" },
+        occurrencesById = { miniboss = source, bridge = bridge } }
+    local module, _, callbacks = capture()
+    local cursor = routeSession.new(planValue)
+    assert(routeSession.enter(cursor, "miniboss", "H_MiniBoss02"))
+    local state = { state = "synchronized", plan = planValue, route = cursor }
+    local mismatches = {}
+    local session = stub()
+    session.mismatch = function(_, errorValue) mismatches[#mismatches + 1] = errorValue end
+    navigation.attach(module, session, function() return state end, function() end,
+        routeSession, { checkpoint = function() return true end, window = function() return true end })
+    local run = { RewardStores = { RunProgress = { { Name = "Story" } } }, BiomeDepthCache = 3,
+        FieldsMaxDoorsRolled = 1 }
+    local nativeRoom = {
+        Name = "H_MiniBoss02", MinDoorCageRewards = 2, MaxDoorCageRewards = 3, MaxDoorCageCeiling = 2,
+        MaxDoorDepthChanceTable = { [3] = { MaxDoorChance = 0.40 } },
+    }
+    run.CurrentRoom = nativeRoom
+    local offered = { { ObjectId = 1 } }
+    withGlobals({
+        CurrentRun = run, MapState = { OfferedExitDoors = offered },
+        CollapseTableOrdered = function(values) return values end,
+        game = { RoomData = { H_Bridge01 = {} } },
+    }, function()
+        callbacks.DoUnlockRoomExits(nil, {}, nativeUnlock(callbacks, offered), run, nativeRoom)
+    end)
+    return run, nativeRoom, mismatches
+end
+
+function TestFieldsCages.testAPlannedMaxIsSteeredWhereNoDoorLeadsIntoTheFields()
+    local run, nativeRoom, mismatches = minibossExit("max")
+    lu.assertEquals(mismatches, {})
+    lu.assertEquals(nativeRoom.NumDoorCageRewards, 3)
+    lu.assertEquals(run.FieldsMaxDoorsRolled, 2)
+    -- Unpublished, the native roll stands.
+    local native = minibossExit(nil)
+    lu.assertEquals(native.FieldsMaxDoorsRolled, 1)
 end

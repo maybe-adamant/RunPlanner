@@ -74,6 +74,8 @@ export interface ExecutionRunStateDiagnostic {
     readonly biomeEncounterDepth?: number;
     readonly routeEncounterDepth: number;
     readonly roomHistoryOrdinal: number;
+    /** The run's native `FieldsMaxDoorsRolled`, present inside a Fields biome. */
+    readonly fieldsMaxDoorsRolled?: number;
   };
   readonly bags: readonly {
     readonly storeKey: string;
@@ -1299,9 +1301,10 @@ export type ExecutionDoors =
       readonly owner: string;
       readonly targets: readonly ExecutionDoorTarget[];
       /**
-       * The batch's native Fields cage-count roll outcome, present when its
-       * targets carry cages: `max` advances `FieldsMaxDoorsRolled`, `min` does
-       * not, even where a door's capacity clamps the max to the min.
+       * The batch's native Fields cage-count roll outcome, present whenever its
+       * source room rolls one, with or without a Fields target: `max` advances
+       * `FieldsMaxDoorsRolled`, `min` does not, even where a door's capacity
+       * clamps the max to the min.
        */
       readonly cageCountOutcome?: 'min' | 'max';
       readonly resolvedSharedRewardStoreKey?: string;

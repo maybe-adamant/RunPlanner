@@ -360,6 +360,7 @@ export function occurrence(value: unknown, index: number): ExecutionOccurrence {
     'vows',
     'chaosValues',
     'hexNodes',
+    'fieldsMaxDoorsRolled',
   ]);
   const conformanceFacts =
     conformance === undefined

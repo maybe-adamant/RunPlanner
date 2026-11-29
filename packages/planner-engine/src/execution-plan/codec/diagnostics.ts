@@ -65,7 +65,7 @@ export function runState(value: unknown, label: string): ExecutionRunStateDiagno
   exact(
     counters,
     ['biomeDepthCache', 'routeEncounterDepth', 'roomHistoryOrdinal'],
-    ['biomeEncounterDepth'],
+    ['biomeEncounterDepth', 'fieldsMaxDoorsRolled'],
     `${label}.counters`,
   );
   const bags = array(record.bags, `${label}.bags`).map((entry, index) => {
@@ -525,6 +525,14 @@ export function runState(value: unknown, label: string): ExecutionRunStateDiagno
         counters.roomHistoryOrdinal,
         `${label}.counters.roomHistoryOrdinal`,
       ),
+      ...(counters.fieldsMaxDoorsRolled === undefined
+        ? {}
+        : {
+            fieldsMaxDoorsRolled: integer(
+              counters.fieldsMaxDoorsRolled,
+              `${label}.counters.fieldsMaxDoorsRolled`,
+            ),
+          }),
     }),
     bags: Object.freeze(bags),
     godPool: Object.freeze({

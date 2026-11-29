@@ -2,7 +2,7 @@
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
   "schemaVersion": 104,
-  "schemaRevision": 9,
+  "schemaRevision": 10,
   "projectId": "golden-fg",
   "routeKey": "Underworld",
   "startingLoadout": {
@@ -5017,7 +5017,9 @@
         ],
         "cageCountOutcome": "min"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [{ "kind": "elementCounts" }, { "kind": "fieldsMaxDoorsRolled" }]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 50,
@@ -5028,7 +5030,8 @@
               "biomeDepthCache": 1,
               "biomeEncounterDepth": 1,
               "routeEncounterDepth": 17,
-              "roomHistoryOrdinal": 25
+              "roomHistoryOrdinal": 25,
+              "fieldsMaxDoorsRolled": 0
             }
           }
         },
@@ -5041,7 +5044,8 @@
               "biomeDepthCache": 2,
               "biomeEncounterDepth": 1,
               "routeEncounterDepth": 17,
-              "roomHistoryOrdinal": 26
+              "roomHistoryOrdinal": 26,
+              "fieldsMaxDoorsRolled": 0
             },
             "bags": [
               { "storeKey": "RunProgress", "remaining": { "kind": "exact", "count": 12 } },
@@ -5275,7 +5279,9 @@
         ],
         "cageCountOutcome": "min"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [{ "kind": "elementCounts" }, { "kind": "fieldsMaxDoorsRolled" }]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 52,
@@ -5292,7 +5298,8 @@
               "biomeDepthCache": 3,
               "biomeEncounterDepth": 3,
               "routeEncounterDepth": 19,
-              "roomHistoryOrdinal": 27
+              "roomHistoryOrdinal": 27,
+              "fieldsMaxDoorsRolled": 0
             },
             "bags": [
               { "storeKey": "RunProgress", "remaining": { "kind": "exact", "count": 8 } },
@@ -5539,10 +5546,15 @@
             }
           }
         ],
+        "cageCountOutcome": "max",
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "traitInventory" },
+          { "kind": "fieldsMaxDoorsRolled" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -5560,7 +5572,8 @@
               "biomeDepthCache": 4,
               "biomeEncounterDepth": 5,
               "routeEncounterDepth": 21,
-              "roomHistoryOrdinal": 28
+              "roomHistoryOrdinal": 28,
+              "fieldsMaxDoorsRolled": 1
             },
             "bags": [
               { "storeKey": "RunProgress", "remaining": { "kind": "exact", "count": 7 } },
@@ -5810,7 +5823,11 @@
         "cageCountOutcome": "max"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "traitInventory" },
+          { "kind": "fieldsMaxDoorsRolled" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -5828,7 +5845,8 @@
               "biomeDepthCache": 5,
               "biomeEncounterDepth": 6,
               "routeEncounterDepth": 22,
-              "roomHistoryOrdinal": 29
+              "roomHistoryOrdinal": 29,
+              "fieldsMaxDoorsRolled": 2
             },
             "bags": [
               { "storeKey": "RunProgress", "remaining": { "kind": "exact", "count": 19 } },
@@ -6229,7 +6247,8 @@
               "biomeDepthCache": 6,
               "biomeEncounterDepth": 9,
               "routeEncounterDepth": 25,
-              "roomHistoryOrdinal": 30
+              "roomHistoryOrdinal": 30,
+              "fieldsMaxDoorsRolled": 2
             },
             "bags": [
               { "storeKey": "RunProgress", "remaining": { "kind": "exact", "count": 18 } },
@@ -6392,7 +6411,8 @@
               "biomeDepthCache": 7,
               "biomeEncounterDepth": 9,
               "routeEncounterDepth": 25,
-              "roomHistoryOrdinal": 31
+              "roomHistoryOrdinal": 31,
+              "fieldsMaxDoorsRolled": 2
             }
           }
         }
@@ -6480,7 +6500,8 @@
               "biomeDepthCache": 8,
               "biomeEncounterDepth": 9,
               "routeEncounterDepth": 25,
-              "roomHistoryOrdinal": 32
+              "roomHistoryOrdinal": 32,
+              "fieldsMaxDoorsRolled": 2
             }
           }
         }
@@ -6564,7 +6585,8 @@
               "biomeDepthCache": 1,
               "biomeEncounterDepth": 9,
               "routeEncounterDepth": 25,
-              "roomHistoryOrdinal": 32
+              "roomHistoryOrdinal": 32,
+              "fieldsMaxDoorsRolled": 2
             }
           }
         },
@@ -6577,7 +6599,8 @@
               "biomeDepthCache": 1,
               "biomeEncounterDepth": 9,
               "routeEncounterDepth": 25,
-              "roomHistoryOrdinal": 33
+              "roomHistoryOrdinal": 33,
+              "fieldsMaxDoorsRolled": 2
             }
           }
         }
@@ -7320,5 +7343,5 @@
       }
     }
   ],
-  "planFingerprint": "11782e48"
+  "planFingerprint": "6a15bc9c"
 }

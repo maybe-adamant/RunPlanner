@@ -16,6 +16,7 @@ local supported = {
     steadyGrowth = true, chaos = true, keepsakeEffects = true,
     rewardPriorities = true, pathOfStars = true, forfeit = true, stygianWell = true,
     keepsakes = true, equipment = true, arcana = true, vows = true, chaosValues = true, hexNodes = true,
+    fieldsMaxDoorsRolled = true,
 }
 
 local function traitKey(value)
@@ -426,6 +427,8 @@ function readers.read(kind, run, gameState, expected)
     if kind == "vows" then return vows(run, gameState, expected) end
     if kind == "chaosValues" then return chaosValues(run) end
     if kind == "hexNodes" then return hexNodes(run) end
+    -- SelectFieldsDoorCageCount sets the counter at the run's first roll.
+    if kind == "fieldsMaxDoorsRolled" then return type(run) == "table" and (run.FieldsMaxDoorsRolled or 0) or nil end
     if kind == "hermesDeliveries" then return hermesDeliveries(run) end
     if kind == "interactedGods" then return interactedGods(run) end
     return nil

@@ -380,10 +380,11 @@ local function doors(value, ids, label)
                 end
             end
         end
-        -- The batch's native cage-count roll outcome travels exactly with its Fields targets.
-        if (batch.cageCountOutcome ~= nil) ~= intoFields
+        -- The batch's native cage-count roll outcome travels with every Fields target,
+        -- and with any other batch whose source room rolls one.
+        if (intoFields and batch.cageCountOutcome == nil)
             or (batch.cageCountOutcome ~= nil and batch.cageCountOutcome ~= "min" and batch.cageCountOutcome ~= "max") then
-            return p.fail(label .. ".cageCountOutcome is required exactly when a target is a Fields room")
+            return p.fail(label .. ".cageCountOutcome is required when a target is a Fields room")
         end
         return batch, continuations
     end

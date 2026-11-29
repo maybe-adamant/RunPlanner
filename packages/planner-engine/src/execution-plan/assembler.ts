@@ -240,6 +240,7 @@ export function assembleExecutionProduct({
         room,
         roomExitConformance.get(room.occurrenceId),
         snapshots,
+        batches.get(executionRoomOwnerKey(room)),
       ),
       hubsBySource.get(executionRoomOwnerKey(room)),
       hubExitsBySource.get(executionRoomOwnerKey(room)),

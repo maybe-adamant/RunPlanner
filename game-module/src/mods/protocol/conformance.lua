@@ -191,6 +191,7 @@ local readers = {
     vows = vows,
     chaosValues = chaosValues,
     hexNodes = hexNodes,
+    fieldsMaxDoorsRolled = function(state) return field(state, "counters", "fieldsMaxDoorsRolled") end,
     traitInventory = traitInventoryExpected,
 }
 

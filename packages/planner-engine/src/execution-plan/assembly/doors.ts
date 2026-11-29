@@ -87,11 +87,9 @@ export function assembleExecutionDoors({
         zagreusContractPresent: targets[0]!.zagreusContractPresent,
       });
     }
+    // Every exit the walk rolls a cage count for publishes it, whatever its targets.
     const cageCountOutcome =
-      batch.batchState.kind === 'fields' &&
-      targets.some((target) => target.cageRewards !== undefined)
-        ? batch.batchState.cageOutcome
-        : undefined;
+      batch.batchState.kind === 'fields' ? batch.batchState.cageOutcome : undefined;
     return Object.freeze({
       owner: semanticAddressKey(batch.origin),
       kind: 'batch',

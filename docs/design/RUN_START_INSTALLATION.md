@@ -400,7 +400,9 @@ run to its plan at each room exit. Off, a desynchronized run is unchanged.
   by its completed main-room visits. An occurrence's own frame also compares
   the plan's reward stores, as its exit does, and, in a challenge switch
   room, the encounter depth the press counts (`BiomeEncounterDepth` and
-  `EncounterDepth`), which later rooms' encounter requirements read.
+  `EncounterDepth`), which later rooms' encounter requirements read, and in a
+  room whose doors roll a Fields cage count, the run's
+  `FieldsMaxDoorsRolled`, which later rolls read.
   Differences are written through the Practice writers before native
   `LeaveRoom` runs, and the hero is verified against the same frame. A keepsake swap, and a frame whose Jeweled Pom is
   spent, also get the Keepsake Rack close's Fated effects: the Pom's granted

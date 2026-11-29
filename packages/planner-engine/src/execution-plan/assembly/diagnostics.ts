@@ -2,7 +2,7 @@ import {
   createRoomRunStateCheckpointAddress,
   semanticAddressKey,
 } from '../../authored-project/addresses';
-import type { CanonicalAuthoredRoom } from '../../simulation/materialization';
+import type { CanonicalAuthoredRoom, CanonicalBatch } from '../../simulation/materialization';
 import type { RunStateSnapshot } from '../../simulation/rewards/run-state';
 import type { Catalog, TraitRarity } from '../../catalog-schema';
 import { routeErisHost } from '../../authored-project/route-profile';
@@ -86,6 +86,9 @@ export function assembleRunStateDiagnostic(
         : { biomeEncounterDepth: snapshot.counters.biomeEncounterDepth }),
       routeEncounterDepth: snapshot.counters.routeEncounterDepth,
       roomHistoryOrdinal: snapshot.counters.roomHistoryOrdinal,
+      ...(snapshot.counters.fieldsMaxDoorsRolled === undefined
+        ? {}
+        : { fieldsMaxDoorsRolled: snapshot.counters.fieldsMaxDoorsRolled }),
     }),
     bags: Object.freeze(
       snapshot.bags.map((bag) =>
@@ -297,6 +300,8 @@ export function assembleOccurrenceDiagnostics(
 /**
  * The published room-exit facts. An Eris host on the route whose curse is not
  * held at exit asserts it absent, so Eris present but unplanned mismatches here.
+ * A room whose doors roll a Fields cage count checks the run's max-door counter,
+ * so a missed or diverging roll stops the plan in that room.
  */
 export function assembleRoomExitConformance(
   catalog: Catalog,
@@ -304,8 +309,26 @@ export function assembleRoomExitConformance(
   room: CanonicalAuthoredRoom,
   delta: RoomExitConformanceDelta | undefined,
   snapshots: ReadonlyMap<string, RunStateSnapshot>,
+  batch: CanonicalBatch | undefined,
 ): ExecutionRoomExitConformance | undefined {
   if (delta === undefined) return undefined;
+  const conformance = erisConformance(catalog, routeKey, room, delta, snapshots);
+  if (batch?.batchState.kind !== 'fields') return conformance;
+  return Object.freeze({
+    facts: Object.freeze([
+      ...conformance.facts,
+      Object.freeze({ kind: 'fieldsMaxDoorsRolled' as const }),
+    ]),
+  });
+}
+
+function erisConformance(
+  catalog: Catalog,
+  routeKey: string,
+  room: CanonicalAuthoredRoom,
+  delta: RoomExitConformanceDelta,
+  snapshots: ReadonlyMap<string, RunStateSnapshot>,
+): ExecutionRoomExitConformance {
   const host = routeErisHost(catalog.rooms.byKey[room.gameName], routeKey);
   const exit = snapshots.get(
     semanticAddressKey(

@@ -31,6 +31,12 @@ npm run test:schema:migrate
 
 ## History
 
+Revision 104.10 publishes the cage-count roll of every exit whose source room
+rolls one, not only of exits into Fields rooms, and checks the run's max-door
+counter, carried in a Fields biome's frames, at each such room's exit. Saved
+plans do not change, so there is no load step; an earlier game module refuses
+the published plan.
+
 Revision 104.9 lists the `MetaProgress` store's entries in the game's own
 order, so each published `remainingEntryCounts` index names the same entry as
 the game's store. Draws do not change. Saved plans do not change, so there is

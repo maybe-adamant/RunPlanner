@@ -200,10 +200,8 @@ export function validateExecutionGraph(
       const cages = entry.doors.targets.some(
         (target) => occurrences.get(target.room.id)?.kind === 'FieldsEncounter',
       );
-      if ((entry.doors.cageCountOutcome !== undefined) !== cages)
-        invalid(
-          `${entry.id} doors.cageCountOutcome is required exactly when a target is a Fields room`,
-        );
+      if (cages && entry.doors.cageCountOutcome === undefined)
+        invalid(`${entry.id} doors.cageCountOutcome is required when a target is a Fields room`);
     } else if (entry.doors.kind === 'fixed') {
       assertRoomReference(entry.doors.target, `${entry.id} fixed target`);
       validateZagreusContractPresence(
@@ -402,6 +400,11 @@ export function validateExecutionGraph(
         invalid(`${entry.id} room-exit conformance has duplicate facts`);
       if (entry.diagnostics?.beforeRoomExit !== undefined && !kinds.includes('elementCounts'))
         invalid(`${entry.id} room-exit conformance is missing elementCounts`);
+      if (
+        kinds.includes('fieldsMaxDoorsRolled') &&
+        entry.diagnostics?.beforeRoomExit?.counters.fieldsMaxDoorsRolled === undefined
+      )
+        invalid(`${entry.id} fieldsMaxDoorsRolled conformance has no counter in its frame`);
     } else if (entry.diagnostics?.beforeRoomExit !== undefined) {
       invalid(`${entry.id} beforeRoomExit Run State is missing room-exit conformance`);
     }

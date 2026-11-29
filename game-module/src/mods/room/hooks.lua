@@ -56,6 +56,7 @@ function hooks.attach(module, session, getState, report, route, room, featureSco
             hexTree = snapScope.hexTree,
             rewardStores = own and own.rewardStores,
             encounterDepth = own and own.encounterDepth,
+            fieldsMaxDoorsRolled = own and own.fieldsMaxDoorsRolled,
             diagnostic = function(checkpoint, expected, observed)
                 session.diagnostic(state, checkpoint, { expected = expected, observed = observed })
             end,
@@ -130,7 +131,8 @@ function hooks.attach(module, session, getState, report, route, room, featureSco
         local leaving = decision.leaving
         local frame = snapMode.frame(state, nativeRoom, leaving, decision.index)
         -- A room's own frame also compares the plan's stores, as its exit does, and,
-        -- with a challenge switch or locked doors, its encounter depth; a Hub departure neither.
+        -- with a challenge switch or locked doors, its encounter depth, and where its
+        -- doors roll Fields cages, the max-door counter; a Hub departure none.
         local own
         if frame ~= nil and leaving ~= nil and leaving.diagnostics ~= nil
             and frame == leaving.diagnostics.beforeRoomExit then
@@ -138,6 +140,8 @@ function hooks.attach(module, session, getState, report, route, room, featureSco
                 rewardStores = leaving.rewardStoresExpected,
                 encounterDepth = leaving.overview ~= nil
                     and (leaving.overview.challengeSwitch ~= nil or leaving.overview.lockedExits ~= nil),
+                fieldsMaxDoorsRolled = leaving.conformanceExpected ~= nil
+                    and leaving.conformanceExpected.fieldsMaxDoorsRolled ~= nil,
             }
         end
         if state.state == "synchronized" then

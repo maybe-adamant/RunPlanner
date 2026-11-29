@@ -279,6 +279,10 @@ local CONFORMANCE = {
     steadyGrowth = function() return "Steady Growth differs from the plan" end,
     rewardPriorities = function() return "upcoming reward order differs from the plan" end,
     rewardStores = function() return "the rewards left to draw differ from the plan" end,
+    fieldsMaxDoorsRolled = function(expected, observed)
+        return plannedFound("", expected, observed) and ("planned " .. scalar(expected)
+            .. " max Fields cage rolls, found " .. scalar(observed)) or nil
+    end,
 }
 
 local SWITCH_OUTCOMES = {

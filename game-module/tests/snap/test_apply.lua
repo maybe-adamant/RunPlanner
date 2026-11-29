@@ -516,6 +516,22 @@ function TestSnapApply.testASwitchRoomCorrectsItsEncounterDepth()
     lu.assertEquals({ run.BiomeEncounterDepth, run.EncounterDepth }, { 6, 10 })
 end
 
+-- A room whose doors roll Fields cages corrects the max-door counter later rolls read.
+function TestSnapApply.testAFieldsRollRoomCorrectsTheMaxDoorCounter()
+    local _, _, restore = world({})
+    local run = _G.CurrentRun
+    run.FieldsMaxDoorsRolled = 1
+    run.RewardPriorities = {}
+    local value = frame()
+    value.counters = { fieldsMaxDoorsRolled = 2 }
+    lu.assertEquals(snap.correct(value, {}), "in-sync")
+    local outcome, difference = snap.correct(value, { fieldsMaxDoorsRolled = true })
+    restore()
+    lu.assertEquals(outcome, "corrected")
+    lu.assertEquals(difference.family, "fieldsMaxDoorsRolled")
+    lu.assertEquals(run.FieldsMaxDoorsRolled, 2)
+end
+
 function TestSnapApply.testReslotsASpellWhoseRealisedTreeDiffers()
     local hero, _, restore = world({ { Name = "SpellPotionTrait" }, { Name = "TalentA", StackNum = 1 } })
     hero.SlottedSpell = { TraitName = "SpellPotionTrait", Talents = { { { Name = "TalentA", Invested = true } } } }

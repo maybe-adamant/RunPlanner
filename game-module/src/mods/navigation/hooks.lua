@@ -481,9 +481,11 @@ function hooks.attach(module, session, getState, report, routeSession, room, tra
         local rows = doors.realize(occurrence, normal, _G.game or game,
             state.plan.occurrencesById) or nil
         if rows ~= nil and expected and expected.kind ~= "terminal" then doorScope = { rows = rows, index = 1 } end
+        -- A published roll is steered whatever the doors lead to; draws only where they carry cages.
         local cageDraws = doors.cageDraws(occurrence, state.plan.occurrencesById)
-        if cageDraws ~= nil then
-            cageScope = { byRoomId = cageDraws, outcome = occurrence.doors and occurrence.doors.cageCountOutcome }
+        local cageOutcome = occurrence and occurrence.doors and occurrence.doors.cageCountOutcome
+        if cageDraws ~= nil or cageOutcome ~= nil then
+            cageScope = { byRoomId = cageDraws or {}, outcome = cageOutcome }
         end
         local ok, result = pcall(base, currentRun, nativeRoom)
         doorScope = nil

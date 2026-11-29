@@ -44,19 +44,23 @@ local function validateIntegerList(value, label, minimum)
     return true
 end
 
+local OPTIONAL_COUNTERS = { biomeEncounterDepth = true, fieldsMaxDoorsRolled = true }
+
 local function validateCounters(value, label)
-    -- An absent biomeEncounterDepth is native BiomeEncounterDepth unset.
+    -- An absent biomeEncounterDepth is native BiomeEncounterDepth unset;
+    -- fieldsMaxDoorsRolled is present only inside a Fields biome.
     local record, errorMessage = p.exact(
         value,
         { "biomeDepthCache", "routeEncounterDepth", "roomHistoryOrdinal" },
-        { "biomeEncounterDepth" },
+        { "biomeEncounterDepth", "fieldsMaxDoorsRolled" },
         label
     )
     if not record then return nil, errorMessage end
     for _, key in ipairs({
         "biomeDepthCache", "biomeEncounterDepth", "routeEncounterDepth", "roomHistoryOrdinal",
+        "fieldsMaxDoorsRolled",
     }) do
-        if (key ~= "biomeEncounterDepth" or record[key] ~= nil) and not p.int(record[key], label .. "." .. key, 0) then
+        if (not OPTIONAL_COUNTERS[key] or record[key] ~= nil) and not p.int(record[key], label .. "." .. key, 0) then
             return p.fail(label .. " has invalid counter")
         end
     end

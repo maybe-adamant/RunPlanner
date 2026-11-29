@@ -695,7 +695,8 @@ exclusion of armor-related boons, keepsakes, or other NPC traits.
 Complete Run State snapshots are published at the room-entered and
 before-room-exit checkpoints. Besides counters, ranged reward-bag counts and
 retained effects (an absent `biomeEncounterDepth` counter is native
-`BiomeEncounterDepth` unset), each frame carries every hero fact a check reads,
+`BiomeEncounterDepth` unset; `fieldsMaxDoorsRolled`, the run's native max-door
+counter, is present inside a Fields biome), each frame carries every hero fact a check reads,
 exactly: the traits; every held keepsake with its rank, slot and charge counters
 (not the Bell, Fang or Sash values); the aspect rarity and familiar stack
 multiplier; each active Arcana card with rarity, origin and whether Barren
@@ -708,7 +709,10 @@ named facts that changed during the room; besides trait inventory, elements,
 Steady Growth, Chaos, keepsake effects, reward priorities, Path of Stars,
 Forfeit and the Well, they are `keepsakes` (held keepsakes by rank and slot),
 `equipment`, `arcana` (cards, Barren holding, Artificer charges), `vows` (ranks,
-disabled vows, Denial bans), `chaosValues` and `hexNodes`. The trait set is
+disabled vows, Denial bans), `chaosValues` and `hexNodes`. A room whose doors
+roll a Fields cage count also publishes `fieldsMaxDoorsRolled` at its exit,
+changed or not, so a roll that missed or diverged from the plan stops it in
+that room. The trait set is
 checked at every exit with a `beforeRoomExit` frame, whether or not its
 `traitInventory` fact is published: the live tracked traits (the engine's
 modeled traits less those removed in combat) must be exactly the frame's

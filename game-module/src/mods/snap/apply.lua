@@ -580,8 +580,19 @@ local function depthDifference(frame, compared, label)
     return mismatch
 end
 
+-- A room whose doors roll Fields cages compares the run's max-door counter,
+-- which later rolls read, with the frame.
+local function cageRollDifference(frame, compared, label)
+    if not compared then return nil end
+    local ok, mismatch = proof.compare(label .. ":fieldsMaxDoorsRolled", frame.counters.fieldsMaxDoorsRolled,
+        readers.read("fieldsMaxDoorsRolled", run()))
+    if ok then return nil end
+    mismatch.family = "fieldsMaxDoorsRolled"
+    return mismatch
+end
+
 -- Every admission family, then the room's compared stores and, in a switch
--- room, its encounter depth, against the frame.
+-- room, its encounter depth, and in a Fields roll's room its counter, against the frame.
 local function verify(frame, context)
     local ok, failure = admission.verifyFrame(frame, "snap-exit")
     if not ok then return nil, failure end
@@ -589,6 +600,8 @@ local function verify(frame, context)
     if stored ~= nil then return nil, stored end
     local depth = depthDifference(frame, context and context.encounterDepth, "snap-exit")
     if depth ~= nil then return nil, depth end
+    local rolls = cageRollDifference(frame, context and context.fieldsMaxDoorsRolled, "snap-exit")
+    if rolls ~= nil then return nil, rolls end
     return true
 end
 
@@ -618,6 +631,9 @@ function snap.apply(frame, context)
         if context and context.encounterDepth then
             run().BiomeEncounterDepth, run().EncounterDepth =
                 frame.counters.biomeEncounterDepth, frame.counters.routeEncounterDepth
+        end
+        if context and context.fieldsMaxDoorsRolled then
+            run().FieldsMaxDoorsRolled = frame.counters.fieldsMaxDoorsRolled
         end
         essences(frame)
         _G.ValidateMaxHealth(true)
@@ -661,13 +677,14 @@ local function byTrait(value)
 end
 
 -- The families and leaf paths where the live hero differs from the frame, and
--- the room's compared stores and switch encounter depth from theirs, read
--- only; empty when they agree.
+-- the room's compared stores, switch encounter depth and Fields roll counter
+-- from theirs, read only; empty when they agree.
 function snap.differences(frame, context)
     local found, problem = admission.differences(frame, "snap-exit")
     if not found then return { { family = "frame", paths = { tostring(problem) } } } end
     found[#found + 1] = storeDifference(context and context.rewardStores, "snap-exit")
     found[#found + 1] = depthDifference(frame, context and context.encounterDepth, "snap-exit")
+    found[#found + 1] = cageRollDifference(frame, context and context.fieldsMaxDoorsRolled, "snap-exit")
     local result = {}
     for _, mismatch in ipairs(found) do
         local expected, observed = mismatch.expected, mismatch.observed

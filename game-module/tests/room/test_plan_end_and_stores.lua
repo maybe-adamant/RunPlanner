@@ -281,4 +281,32 @@ function TestPlanEndAndStores.testAFieldsBatchMustCarryItsCageRollOutcome()
     lu.assertStrContains(reason, "cageCountOutcome is required")
 end
 
+-- The exit into H_MiniBoss01 and H_Bridge01 rolls at depth 4 with no Fields
+-- target, as run 1069's H_MiniBoss02 exit did: the plan publishes its max, and
+-- the room's exit checks the counter it advanced.
+function TestPlanEndAndStores.testAnExitRollWithoutAFieldsTargetChecksTheMaxDoorCounter()
+    local plan = loadPlan("underworld-fgh")
+    local exit
+    for _, occurrence in ipairs(plan.occurrences) do
+        if occurrence.id == "golden-h-combat09" then exit = occurrence end
+    end
+    lu.assertEquals(exit.doors.cageCountOutcome, "max")
+    for _, target in ipairs(exit.doors.targets) do lu.assertNil(target.cageRewards) end
+    lu.assertEquals(exit.conformanceExpected.fieldsMaxDoorsRolled, 1)
+    -- Only the published facts; every other family reads as planned.
+    local facts = { roomExitConformance = exit.roomExitConformance, conformanceExpected = exit.conformanceExpected }
+    local run = { FieldsMaxDoorsRolled = 1 }
+    local function read(kind, expected)
+        if kind ~= "fieldsMaxDoorsRolled" then return expected end
+        return readers.read(kind, run)
+    end
+    lu.assertTrue(proof.prove(facts, read))
+    -- A roll the game made Min leaves the counter behind the plan.
+    run.FieldsMaxDoorsRolled = 0
+    local ok, mismatch = proof.prove(facts, read)
+    lu.assertNil(ok)
+    lu.assertEquals(mismatch, { checkpoint = "room-exit-conformance:fieldsMaxDoorsRolled", expected = 1, observed = 0 })
+    lu.assertEquals(text.difference(mismatch), "planned 1 max Fields cage rolls, found 0")
+end
+
 return TestPlanEndAndStores

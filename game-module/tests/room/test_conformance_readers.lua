@@ -96,6 +96,7 @@ function TestConformanceReaders.testSupportBoundaryIsExactlyTheReachedFGFactSet(
         vows = true,
         chaosValues = true,
         hexNodes = true,
+        fieldsMaxDoorsRolled = true,
     }
     for kind in pairs(active) do lu.assertTrue(readers.supports(kind), kind) end
     for _, kind in ipairs({ "echoShopDuplicate", "hermesShrineDeliveries" }) do

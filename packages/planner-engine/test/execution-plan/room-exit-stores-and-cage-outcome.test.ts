@@ -67,14 +67,9 @@ describe('reward store comparison', () => {
 });
 
 describe('Fields cage count outcome', () => {
-  it('publishes each Fields batch’s authored roll outcome beside its cages, and none elsewhere', () => {
+  it('publishes every Fields batch’s authored roll outcome, with or without a Fields target', () => {
     const project = loadUnderworldFGHCheckpoint();
     const plan = publish(project);
-    const fieldsIds = new Set(
-      plan.occurrences
-        .filter((occurrence) => occurrence.kind === 'FieldsEncounter')
-        .map((occurrence) => occurrence.id),
-    );
     const authored = new Map(
       project.route.biomes.flatMap((biome) =>
         (biome.topology?.decisions ?? []).flatMap((decision) =>
@@ -94,8 +89,7 @@ describe('Fields cage count outcome', () => {
     let fieldsBatches = 0;
     for (const occurrence of plan.occurrences) {
       if (occurrence.doors.kind !== 'batch') continue;
-      const intoFields = occurrence.doors.targets.some((target) => fieldsIds.has(target.room.id));
-      if (!intoFields) {
+      if (!authored.has(occurrence.id)) {
         expect(occurrence.doors).not.toHaveProperty('cageCountOutcome');
         continue;
       }
@@ -103,5 +97,36 @@ describe('Fields cage count outcome', () => {
       expect(occurrence.doors.cageCountOutcome).toBe(authored.get(occurrence.id));
     }
     expect(fieldsBatches).toBeGreaterThan(0);
+  });
+
+  it('publishes the roll of an exit into a miniboss and the Bridge, and checks its counter there', () => {
+    // As in run 1069: at depth 4 a Max is required while the counter is under the
+    // ceiling, so the exit rolls Max although no door carries cages.
+    const plan = publish(loadUnderworldFGHCheckpoint());
+    const exit = plan.occurrences.find((occurrence) => occurrence.id === 'golden-h-combat09')!;
+    expect(exit.doors.kind === 'batch' && exit.doors.targets.map((t) => t.room.gameName)).toEqual([
+      'H_MiniBoss01',
+      'H_Bridge01',
+    ]);
+    expect(exit.doors).toMatchObject({ cageCountOutcome: 'max' });
+    expect(exit.diagnostics?.roomEntered?.counters.fieldsMaxDoorsRolled).toBe(0);
+    expect(exit.diagnostics?.beforeRoomExit?.counters.fieldsMaxDoorsRolled).toBe(1);
+    expect(exit.roomExitConformance?.facts).toContainEqual({ kind: 'fieldsMaxDoorsRolled' });
+  });
+
+  it('checks the counter only where the room’s own doors roll it', () => {
+    const plan = publish(loadUnderworldFGHCheckpoint());
+    for (const occurrence of plan.occurrences) {
+      const rolls =
+        occurrence.doors.kind === 'batch' && occurrence.doors.cageCountOutcome !== undefined;
+      const checked =
+        occurrence.roomExitConformance?.facts.some(
+          (fact) => fact.kind === 'fieldsMaxDoorsRolled',
+        ) ?? false;
+      expect(checked, occurrence.id).toBe(rolls && occurrence.roomExitConformance !== undefined);
+    }
+    // A Preboss takeover's doors roll no planned count, so its exit checks none.
+    const takeover = plan.occurrences.find((occurrence) => occurrence.id === 'golden-h-combat05')!;
+    expect(takeover.doors).not.toHaveProperty('cageCountOutcome');
   });
 });

@@ -88,9 +88,11 @@ with two contacts over the [native Fields setup](../biomes/H_GAME_RULES.md#nativ
    active `Cage03`, then leave starts, completions, acquisitions, and side
    effects to the existing encounter and timeline adapters.
 
-Each door batch into Fields publishes its cage-count roll outcome, `min` or
-`max`, beside the cage counts its targets carry; the native chance table and
-clamp are not execution facts. The executor returns that outcome through its
+Each door batch whose source room rolls a cage count publishes the roll's
+outcome, `min` or `max`, whether or not a target is a Fields room, beside the
+cage counts its Fields targets carry; the native chance table and clamp are not
+execution facts. That room's exit compares the run's max-door counter with its
+frame, so a missed or diverging roll stops the plan where it was made. The executor returns that outcome through its
 native branch: `max` advances the native max-door counter and `min` leaves it,
 even where a door's capacity clamps the max to the min, so the counter follows
 the plan's exactly. A `max` past the native ceiling is a mismatch and rolls
