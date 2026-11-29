@@ -122,8 +122,8 @@ The label proves mods ran; its absence means none was detected, not that the
 run was unmodded. It is a fact of the recorded session, so the stored run
 keeps it whatever became of its import, even when no record was built, and a
 rebuild from the run's saves keeps it; a record built for a labelled run also
-carries it. The run's status shows it beside every outcome, and its details
-note that changes mods made can't be reconstructed.
+carries it. Whatever the outcome, the run's status details note that mods
+were running and that changes they made can't be reconstructed.
 
 The screen lists the latest recorded runs, a fixed number kept, one line per
 run with fixed columns, so no state changes a row's size. Each run keeps its

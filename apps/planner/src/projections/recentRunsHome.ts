@@ -49,7 +49,7 @@ export type RecentRunStatusKind =
 /** The row's status chip and the reason its details give. */
 export interface RecentRunStatus {
   readonly kind: RecentRunStatusKind;
-  /** Such as "Imported · 2 guesses", "Partial · modded" or "Importing…". */
+  /** Such as "Imported · 2 guesses", "Partial" or "Importing…". */
   readonly label: string;
   /** Why the import stopped or the plan ends early, when it did. */
   readonly reason: string | null;
@@ -170,13 +170,8 @@ const guessCount = (count: number) => `${count} ${count === 1 ? 'guess' : 'guess
 
 function status(catalog: Catalog, summary: RecentRunSummary, importing: boolean): RecentRunStatus {
   if (importing) return { kind: 'importing', label: 'Importing…', reason: null };
-  // The mark follows the status word, so a narrow chip cuts the guess count first.
   const label = (word: string, guesses = 0) =>
-    [
-      word,
-      ...(summary.modded ? ['modded'] : []),
-      ...(guesses === 0 ? [] : [guessCount(guesses)]),
-    ].join(' · ');
+    [word, ...(guesses === 0 ? [] : [guessCount(guesses)])].join(' · ');
   if (summary.unmetGates !== undefined)
     return {
       kind: 'notRecorded',

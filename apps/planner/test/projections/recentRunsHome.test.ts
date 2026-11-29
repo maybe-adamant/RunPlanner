@@ -164,7 +164,7 @@ describe('recent runs view', () => {
     ]);
   });
 
-  it('marks a modded run in its status and details whatever the outcome', () => {
+  it('notes a modded run in its details, not its status, whatever the outcome', () => {
     const rows = view([
       summary({ reportCount: 0 }),
       summary({ modded: true, reportCount: 2 }),
@@ -174,13 +174,13 @@ describe('recent runs view', () => {
     ]).rows;
     expect(rows.map((row) => row.status.label)).toEqual([
       'Imported',
-      'Imported · modded · 2 guesses',
-      'Partial · modded',
-      'Not imported · modded',
-      'Not recorded · modded',
+      'Imported · 2 guesses',
+      'Partial',
+      'Not imported',
+      'Not recorded',
     ]);
     expect(rows.map((row) => row.moddedNote !== null)).toEqual([false, true, true, true, true]);
-    // The mark adds to the status; its reason is unchanged.
+    // The note sits beside the status reason, which is unchanged.
     expect(rows.slice(2).map((row) => row.status.reason)).toEqual([
       'The plan ends early.',
       'no entry save',

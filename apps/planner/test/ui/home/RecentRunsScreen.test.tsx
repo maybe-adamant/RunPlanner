@@ -252,8 +252,8 @@ describe('Recent runs screen', () => {
       entries: [{ ...victory, modded: true }, stopped, { ...reset, modded: true }],
     });
     const STOPPED = 'Profile 2 · Run 1005 · Attempt 1';
-    expect(chipOf(VICTORY).textContent).toBe('Imported · modded · 2 guesses');
-    expect(chipOf(RESET).textContent).toBe('Not imported · modded');
+    expect(chipOf(VICTORY).textContent).toBe('Imported · 2 guesses');
+    expect(chipOf(RESET).textContent).toBe('Not imported');
     expect(chipOf(STOPPED).textContent).toBe('Partial · 2 guesses');
     const note = /changes they made can’t be reconstructed/;
     expect(within(await openDetails(user, VICTORY)).getByText(note)).toBeTruthy();
