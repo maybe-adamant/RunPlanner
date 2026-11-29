@@ -173,11 +173,11 @@ describe('rebuilding a stored run', () => {
     expect(context.stored()).toEqual(recorded);
   });
 
-  it('keeps the modded label of a run rebuilt from its raw saves', async () => {
+  it('keeps the modded mark of a run rebuilt from its raw saves', async () => {
     const context = setup({ rawSaves: true });
     await context.playRun(true);
     const recorded = context.stored();
-    expect(recorded.record?.moddedSession).toBe(true);
+    expect(recorded).toMatchObject({ modded: true, record: { moddedSession: true } });
     context.host.recentRuns.files.set(RUN_ID, JSON.stringify({ ...recorded, project: '{}' }));
 
     await context.controller.rebuildRun(RUN_ID);

@@ -44,6 +44,8 @@ export interface RecentRunEntry {
   readonly gap?: true;
   /** The game was closed during the run, so its recording stopped there. */
   readonly gameClosed?: true;
+  /** Mods were seen running while the run was recorded; absent when none were detected. */
+  readonly modded?: true;
   /** Why the record or plan could not be built. */
   readonly failure?: string;
   /** Why the import was stopped before it answered, beside its `failure`. */
@@ -79,7 +81,7 @@ export interface RecentRunSummary {
   readonly hasRawSaves: boolean;
   readonly gap: boolean;
   readonly gameClosed: boolean;
-  /** The record says mods were seen running while the run was recorded. */
+  /** Mods were seen running while the run was recorded. */
   readonly modded: boolean;
   readonly failure?: string;
   /** Why the import was stopped; a stall names the room being searched when the record says it. */
@@ -133,6 +135,7 @@ function closedRunEntry(run: ClosedRun) {
       rooms: entries.length,
       endingRoom: entries[entries.length - 1]!.currentRoom.name,
     },
+    ...(run.modded === true ? { modded: true as const } : {}),
   } as const;
 }
 
@@ -239,7 +242,7 @@ export function summarizeRecentRun(entry: RecentRunEntry, hasRawSaves = false): 
     hasRawSaves,
     gap: entry.gap === true,
     gameClosed: entry.gameClosed === true,
-    modded: entry.record?.moddedSession === true,
+    modded: entry.modded === true,
     ...(entry.failure === undefined ? {} : { failure: entry.failure }),
     ...(entry.halt === undefined ? {} : { halt: summaryHalt(entry.halt, entry) }),
     cappedRooms: cappedRooms(entry),
@@ -305,6 +308,7 @@ export function decodeRecentRunEntry(json: string): RecentRunEntry {
     return fail('importKind');
   if (value.gap !== undefined && value.gap !== true) return fail('gap');
   if (value.gameClosed !== undefined && value.gameClosed !== true) return fail('gameClosed');
+  if (value.modded !== undefined && value.modded !== true) return fail('modded');
   if (value.failure !== undefined && typeof value.failure !== 'string') return fail('failure');
   const { halt, searchLevel } = value;
   if (
@@ -347,6 +351,7 @@ export function decodeRecentRunEntry(json: string): RecentRunEntry {
     ...(value.importKind === undefined ? {} : { importKind: value.importKind }),
     ...(value.gap === undefined ? {} : { gap: true as const }),
     ...(value.gameClosed === undefined ? {} : { gameClosed: true as const }),
+    ...(value.modded === undefined ? {} : { modded: true as const }),
     ...(value.failure === undefined ? {} : { failure: value.failure }),
     ...(halt === undefined
       ? {}

@@ -164,15 +164,28 @@ describe('recent runs view', () => {
     ]);
   });
 
-  it('marks a modded run, noting what mods may explain only where its import stops or fails', () => {
+  it('marks a modded run in its status and details whatever the outcome', () => {
     const rows = view([
-      summary(),
-      summary({ modded: true }),
-      summary({ modded: true, importKind: 'stopped' }),
+      summary({ reportCount: 0 }),
+      summary({ modded: true, reportCount: 2 }),
+      summary({ modded: true, reportCount: 0, importKind: 'stopped' }),
       summary({ modded: true, failure: 'no entry save' }),
+      summary({ modded: true, hasRecord: false, unmetGates: ['trueEnding'] }),
     ]).rows;
-    expect(rows.map((row) => row.modded)).toEqual([false, true, true, true]);
-    expect(rows.map((row) => row.moddedNote !== null)).toEqual([false, false, true, true]);
+    expect(rows.map((row) => row.status.label)).toEqual([
+      'Imported',
+      'Imported · modded · 2 guesses',
+      'Partial · modded',
+      'Not imported · modded',
+      'Not recorded · modded',
+    ]);
+    expect(rows.map((row) => row.moddedNote !== null)).toEqual([false, true, true, true, true]);
+    // The mark adds to the status; its reason is unchanged.
+    expect(rows.slice(2).map((row) => row.status.reason)).toEqual([
+      'The plan ends early.',
+      'no entry save',
+      'This profile needs the true ending.',
+    ]);
   });
 
   it("marks a run its profile's gates refused with what it needs, offering nothing", () => {

@@ -86,7 +86,10 @@ describe('recording controller', () => {
     await second.deliver('Profile1_Temp.sav', sampleSaveBytes('surface-002', { runCount: 1003 }));
     const [summary] = second.state().recentRuns!;
     expect(summary).toMatchObject({ runCount: 1002, modded: true });
-    expect((await second.controller.readRun(summary!.id)).record?.moddedSession).toBe(true);
+    expect(await second.controller.readRun(summary!.id)).toMatchObject({
+      modded: true,
+      record: { moddedSession: true },
+    });
     // Run 1003 has seen no save while mods ran.
     expect(JSON.parse(second.host.recentRuns.files.get('open-p1')!)).not.toHaveProperty('modded');
     // A rebuild keeps the label.
@@ -187,6 +190,42 @@ describe('recording controller', () => {
     const stored = await context.controller.readRun(summary!.id);
     expect(stored).not.toHaveProperty('record');
     expect(stored).not.toHaveProperty('project');
+  });
+
+  it('keeps the modded mark of a run whose profile is refused or whose import fails', async () => {
+    const real = createInProcessRunImporter(catalog);
+    const importer: RunImporter = {
+      importRun: () => Promise.reject(new Error('worker lost')),
+      importRecord: (json, budget) => real.importRecord(json, budget),
+      cancel: () => real.cancel(),
+    };
+    const context = setup({ prebossRooms: new Map([['N', new Set(['N_Hub'])]]), importer });
+    await context.controller.setEnabled(true);
+    const unfinishedStory = (globals: Record<string, LuaValue>) => ({
+      ...globals,
+      GameState: {
+        ...(globals['GameState'] as Record<string, LuaValue>),
+        ReachedTrueEnding: false,
+      },
+    });
+    // Run 1002 is refused by its gates; run 1003's import fails.
+    await context.deliver('Profile1_Temp.sav', sampleSaveBytes('surface-002', {}, unfinishedStory));
+    for (const id of ['004', '006', '009', '011'])
+      await context.deliver('Profile1_Temp.sav', sampleSaveBytes(`surface-${id}`), id === '004');
+    for (const id of ['002', '004', '006', '009', '011'])
+      await context.deliver(
+        'Profile1_Temp.sav',
+        sampleSaveBytes(`surface-${id}`, { runCount: 1003 }),
+        id === '009',
+      );
+    await context.deliver('Profile1_Temp.sav', sampleSaveBytes('surface-002', { runCount: 1004 }));
+    const runs = context.state().recentRuns!;
+    expect(runs).toMatchObject([
+      { runCount: 1003, failure: 'worker lost', hasRecord: false, modded: true },
+      { runCount: 1002, unmetGates: ['trueEnding'], hasRecord: false, modded: true },
+    ]);
+    for (const { id } of runs)
+      expect(await context.controller.readRun(id)).toMatchObject({ modded: true });
   });
 
   it('reads a save again when the first read raced the write', async () => {

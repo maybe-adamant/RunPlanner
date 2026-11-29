@@ -49,7 +49,7 @@ export type RecentRunStatusKind =
 /** The row's status chip and the reason its details give. */
 export interface RecentRunStatus {
   readonly kind: RecentRunStatusKind;
-  /** Such as "Imported · 2 guesses" or "Importing…". */
+  /** Such as "Imported · 2 guesses", "Partial · modded" or "Importing…". */
   readonly label: string;
   /** Why the import stopped or the plan ends early, when it did. */
   readonly reason: string | null;
@@ -80,9 +80,7 @@ export interface RecentRunRow {
   readonly outcome: { readonly text: string; readonly tone: 'ok' | 'error' | 'attention' | null };
   readonly guesses: number;
   readonly status: RecentRunStatus;
-  /** Mods were seen running while the run was recorded. */
-  readonly modded: boolean;
-  /** Why mods may explain where the plan stops or fails, for a modded run that did. */
+  /** What mods running while the run was recorded mean for its plan, for a run they marked. */
   readonly moddedNote: string | null;
   readonly action: RecentRunRowAction;
   /**
@@ -172,28 +170,35 @@ const guessCount = (count: number) => `${count} ${count === 1 ? 'guess' : 'guess
 
 function status(catalog: Catalog, summary: RecentRunSummary, importing: boolean): RecentRunStatus {
   if (importing) return { kind: 'importing', label: 'Importing…', reason: null };
+  // The mark follows the status word, so a narrow chip cuts the guess count first.
+  const label = (word: string, guesses = 0) =>
+    [
+      word,
+      ...(summary.modded ? ['modded'] : []),
+      ...(guesses === 0 ? [] : [guessCount(guesses)]),
+    ].join(' · ');
   if (summary.unmetGates !== undefined)
     return {
       kind: 'notRecorded',
-      label: 'Not recorded',
+      label: label('Not recorded'),
       reason: `This profile needs ${gatesText(summary.unmetGates)}.`,
     };
   if (summary.halt?.kind === 'cancelled')
-    return { kind: 'cancelled', label: 'Cancelled', reason: null };
+    return { kind: 'cancelled', label: label('Cancelled'), reason: null };
   if (summary.halt?.kind === 'stalled')
     return {
       kind: 'notImported',
-      label: 'Not imported',
+      label: label('Not imported'),
       reason:
         summary.halt.room === undefined
           ? 'The search took too long.'
           : `${roomText(catalog, summary.halt.room)} took too long to search.`,
     };
   if (summary.failure !== undefined)
-    return { kind: 'notImported', label: 'Not imported', reason: summary.failure };
+    return { kind: 'notImported', label: label('Not imported'), reason: summary.failure };
   const partial = (reason: string): RecentRunStatus => ({
     kind: 'partial',
-    label: summary.reportCount === 0 ? 'Partial' : `Partial · ${guessCount(summary.reportCount)}`,
+    label: label('Partial', summary.reportCount),
     reason,
   });
   const [capped, ...moreCapped] = summary.cappedRooms;
@@ -210,12 +215,12 @@ function status(catalog: Catalog, summary: RecentRunSummary, importing: boolean)
   if (summary.importKind === 'stopped') return partial('The plan ends early.');
   return {
     kind: 'imported',
-    label: summary.reportCount === 0 ? 'Imported' : `Imported · ${guessCount(summary.reportCount)}`,
+    label: label('Imported', summary.reportCount),
     reason: null,
   };
 }
 
-const MODDED_NOTE = 'Mods were running, and changes they made can’t be reconstructed.';
+const MODDED_NOTE = 'Mods were running; changes they made can’t be reconstructed.';
 
 function retry(summary: RecentRunSummary): RecentRunRetry {
   // The status names what a refused run's profile needs.
@@ -257,7 +262,6 @@ export function projectRecentRunsView(
       : undefined;
     const stamp = Object.hasOwn(library.stamps, copyKey) ? library.stamps[copyKey] : undefined;
     const importing = activity?.id === summary.id;
-    const shownStatus = status(catalog, summary, importing);
     const identity = `Profile ${summary.profile} · Run ${summary.runCount} · Attempt ${summary.attempt}`;
     return {
       id: summary.id,
@@ -269,12 +273,8 @@ export function projectRecentRunsView(
       rooms: `${summary.route.rooms} ${summary.route.rooms === 1 ? 'room' : 'rooms'}`,
       outcome: { text: OUTCOME_TEXT[summary.outcome], tone: OUTCOME_TONE[summary.outcome] },
       guesses: summary.reportCount,
-      status: shownStatus,
-      modded: summary.modded,
-      moddedNote:
-        summary.modded && (shownStatus.kind === 'partial' || shownStatus.kind === 'notImported')
-          ? MODDED_NOTE
-          : null,
+      status: status(catalog, summary, importing),
+      moddedNote: summary.modded ? MODDED_NOTE : null,
       action:
         copy !== undefined
           ? { kind: 'inLibrary', key: copy }

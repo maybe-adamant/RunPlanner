@@ -34,7 +34,7 @@
 - A Hermes Shrine, Well or Pool the game forces into a room is recorded correctly.
 - Importing accepts a loadout the route already starts with, and reads an unspawned Hermes Shrine as none.
 - Importing collects a Mystery Boon taken from the Contract pedestal.
-- Runs recorded while mods were running are marked Modded.
+- Recent runs notes runs recorded while mods were running.
 
 ## In game
 

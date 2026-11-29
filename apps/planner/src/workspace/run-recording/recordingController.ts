@@ -355,7 +355,7 @@ export function createRecordingController(options: {
       ...found,
       attempt: entry.attempt,
       outcome: entry.outcome,
-      ...(entry.record?.moddedSession === true ? { modded: true as const } : {}),
+      ...(entry.modded === true ? { modded: true as const } : {}),
     };
     const budget = RUN_IMPORT_BUDGETS[searchLevel]!;
     return recentRunEntry(run, await importer.importRun(run, budget, onProgress), searchLevel);
