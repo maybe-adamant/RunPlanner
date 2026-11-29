@@ -223,7 +223,9 @@
             "Boon": 4
           }
         },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -285,7 +287,9 @@
             "Boon": 3
           }
         },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -366,7 +370,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Earth": 1 },
         "maxHealth": 70,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -414,7 +420,9 @@
             "Boon": 2
           }
         },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -494,7 +502,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Earth": 1 },
         "maxHealth": 70,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -552,7 +562,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Earth": 1 },
         "maxHealth": 70,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -635,7 +647,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Earth": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -696,7 +710,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Earth": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -776,7 +792,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Water": 1, "Earth": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -867,7 +885,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Water": 1, "Earth": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -971,7 +991,9 @@
             "MinorTalentDrop": 2
           }
         },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1035,7 +1057,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Water": 1, "Air": 1, "Earth": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1114,7 +1138,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Fire": 1, "Water": 1, "Air": 1, "Earth": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1162,7 +1188,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Fire": 1, "Water": 1, "Air": 1, "Earth": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1243,7 +1271,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Fire": 1, "Water": 2, "Air": 1, "Earth": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1314,7 +1344,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Fire": 1, "Water": 2, "Air": 1, "Earth": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1346,7 +1378,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Fire": 1, "Water": 3, "Air": 1, "Earth": 2 },
         "maxHealth": 80,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1387,7 +1421,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Fire": 1, "Water": 3, "Air": 1, "Earth": 2 },
         "maxHealth": 80,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1408,7 +1444,9 @@
         "keepsake": "SkipEncounterKeepsake",
         "elements": { "Fire": 1, "Water": 3, "Air": 1, "Earth": 2 },
         "maxHealth": 80,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1472,7 +1510,9 @@
         "keepsake": "SkipEncounterKeepsake",
         "elements": { "Fire": 1, "Water": 3, "Air": 1, "Earth": 2 },
         "maxHealth": 80,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1639,7 +1679,9 @@
           }
         },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1747,7 +1789,9 @@
           }
         },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1812,7 +1856,9 @@
           }
         },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1857,7 +1903,9 @@
         "elements": { "Fire": 1, "Water": 3, "Air": 1, "Earth": 4 },
         "maxHealth": 110,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1943,7 +1991,9 @@
         "elements": { "Fire": 1, "Water": 3, "Air": 1, "Earth": 4 },
         "maxHealth": 110,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2009,7 +2059,9 @@
           }
         },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2037,7 +2089,9 @@
         "elements": { "Fire": 4, "Water": 3, "Air": 1, "Earth": 4 },
         "maxHealth": 115,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2078,7 +2132,9 @@
         "elements": { "Fire": 4, "Water": 3, "Air": 1, "Earth": 4 },
         "maxHealth": 115,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2117,7 +2173,9 @@
         "elements": { "Fire": 4, "Water": 3, "Air": 1, "Earth": 4 },
         "maxHealth": 115,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2176,7 +2234,9 @@
           }
         },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2265,7 +2325,9 @@
         "maxHealth": 115,
         "rewardStores": { "RunProgress": { "StackUpgrade": 1, "WeaponUpgrade": 2, "Devotion": 1 } },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2362,7 +2424,9 @@
         "maxHealth": 120,
         "rewardStores": { "RunProgress": { "WeaponUpgrade": 1, "Devotion": 1 } },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2422,7 +2486,9 @@
           }
         },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2489,7 +2555,9 @@
         "elements": { "Fire": 6, "Water": 3, "Air": 2, "Earth": 4 },
         "maxHealth": 120,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2536,7 +2604,9 @@
           }
         },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2581,7 +2651,9 @@
         "elements": { "Fire": 6, "Water": 5, "Air": 2, "Earth": 5 },
         "maxHealth": 120,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2688,7 +2760,9 @@
           }
         },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2736,7 +2810,9 @@
           }
         },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2765,7 +2841,9 @@
         "elements": { "Fire": 6, "Water": 6, "Air": 2, "Earth": 5 },
         "maxHealth": 125,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2807,7 +2885,9 @@
         "elements": { "Fire": 6, "Water": 6, "Air": 2, "Earth": 5 },
         "maxHealth": 125,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2833,7 +2913,9 @@
         "elements": { "Fire": 6, "Water": 6, "Air": 2, "Earth": 5 },
         "maxHealth": 30,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2871,7 +2953,9 @@
         "elements": { "Fire": 6, "Water": 6, "Air": 2, "Earth": 5 },
         "maxHealth": 30,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2916,7 +3000,9 @@
         "elements": { "Fire": 6, "Water": 6, "Air": 2, "Earth": 5 },
         "maxHealth": 30,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2968,7 +3054,9 @@
           "TyphonBossRewards": { "Boon": 1, "TalentBigDrop": 1, "WeaponUpgrade": 2 }
         },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3006,7 +3094,9 @@
         "elements": { "Fire": 6, "Water": 6, "Air": 2, "Earth": 5 },
         "maxHealth": 30,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3054,7 +3144,9 @@
         "elements": { "Fire": 6, "Water": 6, "Air": 2, "Earth": 5 },
         "maxHealth": 30,
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3117,7 +3209,9 @@
         "maxHealth": 30,
         "rewardStores": { "TyphonBossRewards": { "WeaponUpgrade": 2 } },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3181,7 +3275,9 @@
         "maxHealth": 30,
         "metaConversionUses": 1,
         "fieldsMaxDoorsRolled": 0,
-        "investedTalents": ["1:1", "2:1", "3:2", "4:2", "5:3"]
+        "investedTalents": ["1:1", "2:1", "3:2", "4:2", "5:3"],
+        "numTalentPoints": 0,
+        "investedTalentPoints": 5
       }
     },
     {
@@ -3199,7 +3295,9 @@
         "maxHealth": 30,
         "metaConversionUses": 1,
         "fieldsMaxDoorsRolled": 0,
-        "investedTalents": ["1:1", "2:1", "3:2", "4:2", "5:3"]
+        "investedTalents": ["1:1", "2:1", "3:2", "4:2", "5:3"],
+        "numTalentPoints": 0,
+        "investedTalentPoints": 5
       }
     }
   ],

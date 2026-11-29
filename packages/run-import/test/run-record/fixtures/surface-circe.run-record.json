@@ -99,6 +99,7 @@
         "upgraded": []
       },
       "npcInteractions": { "ApolloUpgrade": 1 },
+      "textLines": ["ApolloChat07"],
       "entry": {
         "traits": {
           "HadesAndPersephoneKeepsake": { "rarity": "Epic" },
@@ -215,7 +216,9 @@
             "MinorTalentDrop": 2
           }
         },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -265,6 +268,7 @@
         "upgraded": []
       },
       "npcInteractions": { "AphroditeUpgrade": 1 },
+      "textLines": ["AphroditeChat31"],
       "toolElements": ["ToolShovel2"],
       "entry": {
         "traits": { "ApolloWeaponBoon": { "rarity": "Common", "level": 4 } },
@@ -285,7 +289,9 @@
             "Boon": 2
           }
         },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -365,7 +371,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 2, "Earth": 1 },
         "maxHealth": 70,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -414,7 +422,9 @@
         "elements": { "Air": 2, "Earth": 1 },
         "maxHealth": 70,
         "rewardStores": { "HubRewards": { "MaxHealthDropBig": 1 } },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -491,7 +501,9 @@
         "elements": { "Air": 3, "Earth": 1 },
         "maxHealth": 70,
         "rewardStores": { "HubRewards": {} },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -564,7 +576,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1 },
         "maxHealth": 70,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -672,7 +686,9 @@
             "MinorTalentDrop": 2
           }
         },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -734,6 +750,7 @@
         "upgraded": []
       },
       "npcInteractions": { "SpellDrop": 1 },
+      "textLines": ["SeleneChat28"],
       "spell": {
         "name": "Potion",
         "layout": "Pyramid",
@@ -762,7 +779,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -864,7 +883,9 @@
             "MinorTalentDrop": 2
           }
         },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -894,12 +915,15 @@
         "upgraded": []
       },
       "npcInteractions": { "NPC_Medea_01": 1 },
+      "textLines": ["MedeaAboutTimePassing01"],
       "toolElements": ["ToolPickaxe2"],
       "entry": {
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -974,7 +998,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1, "Fire": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1033,7 +1059,9 @@
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1, "Fire": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1118,7 +1146,9 @@
             "Boon": 2
           }
         },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1193,11 +1223,15 @@
         "upgraded": []
       },
       "npcInteractions": { "HephaestusUpgrade": 1 },
+      "textLines": ["HephaestusAboutApollo01"],
+      "objectivesCompleted": { "BiomeNPylons": 1 },
       "entry": {
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1, "Fire": 1 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1299,7 +1333,9 @@
             "MinorTalentDrop": 2
           }
         },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1351,11 +1387,14 @@
         "purchases": [{ "slot": 1 }, { "slot": 3 }],
         "spawned": true
       },
+      "moneySpent": 250,
       "entry": {
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1, "Fire": 2 },
         "maxHealth": 75,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1373,12 +1412,15 @@
         "upgraded": []
       },
       "npcInteractions": { "Polyphemus": 1 },
+      "textLines": ["PolyphemusMiscStart25"],
       "entry": {
         "traits": { "PerfectDamageBonusBoon": { "rarity": "Common", "level": 4 } },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 4, "Earth": 1, "Fire": 2 },
         "maxHealth": 80,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1417,12 +1459,15 @@
         "spawned": true
       },
       "keepsakeSwap": { "from": "HadesAndPersephoneKeepsake", "to": "SkipEncounterKeepsake" },
+      "moneySpent": 100,
       "toolElements": ["ToolExorcismBook2"],
       "entry": {
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 4, "Earth": 1, "Fire": 2 },
         "maxHealth": 80,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1445,7 +1490,9 @@
         "keepsake": "SkipEncounterKeepsake",
         "elements": { "Air": 5, "Earth": 1, "Fire": 2 },
         "maxHealth": 80,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1508,7 +1555,9 @@
         "keepsake": "SkipEncounterKeepsake",
         "elements": { "Air": 5, "Earth": 1, "Fire": 2 },
         "maxHealth": 80,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1656,6 +1705,7 @@
       ],
       "conversions": { "artificer": 1 },
       "npcInteractions": { "NPC_Icarus_01": 1 },
+      "textLines": ["IcarusChat05"],
       "entry": {
         "traits": {
           "PersistentDionysusSkipKeepsake": { "rarity": "Epic", "remainingUses": 2 },
@@ -1678,7 +1728,9 @@
             "Boon": 1
           }
         },
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1814,6 +1866,8 @@
       ],
       "conversions": { "artificer": 1 },
       "npcInteractions": { "DemeterUpgrade": 1 },
+      "textLines": ["DemeterChat25"],
+      "moneySpent": 188,
       "entry": {
         "traits": {
           "StorePendingDeliveryItem": { "remainingUses": 1 },
@@ -1844,7 +1898,9 @@
           }
         },
         "metaConversionUses": 1,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1934,6 +1990,7 @@
         "upgraded": []
       },
       "npcInteractions": { "ApolloUpgrade": 2 },
+      "textLines": ["ApolloMakeUp03", "ApolloRejection07"],
       "entry": {
         "traits": {
           "SlowExAttackBoon": { "rarity": "Epic", "level": 4 },
@@ -1960,7 +2017,9 @@
           }
         },
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2009,6 +2068,7 @@
         "purchases": [{ "slot": 1 }],
         "spawned": true
       },
+      "moneySpent": 150,
       "entry": {
         "traits": {
           "PlantHealthBoon": { "rarity": "Common", "level": 4 },
@@ -2018,7 +2078,9 @@
         "elements": { "Air": 5, "Earth": 4, "Fire": 4 },
         "maxHealth": 135,
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2105,13 +2167,16 @@
         }
       ],
       "npcInteractions": { "HermesUpgrade": 1 },
+      "textLines": ["HermesChat13"],
       "entry": {
         "traits": { "HephaestusSpecialBoon": { "rarity": "Epic", "level": 4 } },
         "keepsake": "SkipEncounterKeepsake",
         "elements": { "Air": 5, "Earth": 4, "Fire": 5 },
         "maxHealth": 135,
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2147,6 +2212,7 @@
         "purchases": [{ "slot": 3 }],
         "spawned": true
       },
+      "moneySpent": 100,
       "entry": {
         "traits": { "TimedKillBuffBoon": { "rarity": "Epic" } },
         "keepsake": "SkipEncounterKeepsake",
@@ -2162,7 +2228,9 @@
           }
         },
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2180,12 +2248,15 @@
         "upgraded": []
       },
       "npcInteractions": { "Eris": 1 },
+      "textLines": ["ErisBossMiscStart10"],
       "entry": {
         "keepsake": "SkipEncounterKeepsake",
         "elements": { "Air": 6, "Earth": 4, "Fire": 5 },
         "maxHealth": 140,
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2225,7 +2296,9 @@
         "elements": { "Air": 6, "Earth": 4, "Fire": 5 },
         "maxHealth": 140,
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2264,7 +2337,9 @@
         "elements": { "Air": 6, "Earth": 4, "Fire": 5 },
         "maxHealth": 140,
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2356,13 +2431,16 @@
         ]
       },
       "npcInteractions": { "NPC_Athena_01": 1 },
+      "textLines": ["AthenaChat37"],
       "entry": {
         "keepsake": "AthenaEncounterKeepsake",
         "elements": { "Air": 6, "Earth": 4, "Fire": 5 },
         "maxHealth": 140,
         "rewardStores": { "RunProgress": { "WeaponUpgrade": 2, "Devotion": 1, "SpellDrop": 1 } },
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2466,7 +2544,9 @@
           }
         },
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2567,7 +2647,9 @@
           }
         },
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2618,7 +2700,9 @@
           }
         },
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2702,7 +2786,9 @@
           }
         },
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2788,7 +2874,9 @@
           }
         },
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2864,7 +2952,9 @@
           }
         },
         "metaConversionUses": 2,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2939,7 +3029,9 @@
           }
         },
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3003,6 +3095,7 @@
         "purchases": [{ "slot": 1 }, { "slot": 2 }, { "slot": 3 }],
         "spawned": true
       },
+      "moneySpent": 300,
       "entry": {
         "keepsake": "AthenaEncounterKeepsake",
         "elements": { "Air": 8, "Earth": 5, "Fire": 6 },
@@ -3011,7 +3104,9 @@
           "RunProgress": { "WeaponUpgrade": 3, "Devotion": 2, "SpellDrop": 2, "StackUpgrade": 1 }
         },
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3029,6 +3124,7 @@
         "upgraded": []
       },
       "npcInteractions": { "Prometheus": 2 },
+      "textLines": ["PrometheusBossMiscDefeat07", "PrometheusMiscStart19"],
       "entry": {
         "traits": {
           "FocusRawDamageBoon": { "rarity": "Common" },
@@ -3038,7 +3134,9 @@
         "elements": { "Air": 9, "Earth": 5, "Fire": 6 },
         "maxHealth": 175,
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3071,15 +3169,20 @@
           { "slot": 2, "name": "TalentDrop", "type": "Consumable" },
           { "slot": 3, "name": "MaxHealthDrop", "type": "Consumable" }
         ],
+        "purchases": [{ "slot": 1, "delivery": "rushed" }],
+        "purchaseCount": 2,
         "spawned": true
       },
       "keepsakeSwap": { "from": "AthenaEncounterKeepsake", "to": "LowHealthCritKeepsake" },
+      "moneySpent": 60,
       "entry": {
         "keepsake": "AthenaEncounterKeepsake",
         "elements": { "Air": 9, "Earth": 5, "Fire": 6 },
         "maxHealth": 175,
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3105,7 +3208,9 @@
         "elements": { "Air": 9, "Earth": 5, "Fire": 6 },
         "maxHealth": 30,
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3142,7 +3247,9 @@
         "elements": { "Air": 9, "Earth": 5, "Fire": 6 },
         "maxHealth": 30,
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3187,7 +3294,9 @@
         "elements": { "Air": 9, "Earth": 5, "Fire": 6 },
         "maxHealth": 30,
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3248,7 +3357,9 @@
           "TyphonBossRewards": { "Boon": 1, "TalentBigDrop": 1, "WeaponUpgrade": 2 }
         },
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3290,7 +3401,9 @@
         "elements": { "Air": 9, "Earth": 5, "Water": 1, "Fire": 6 },
         "maxHealth": 30,
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3338,7 +3451,9 @@
         "elements": { "Air": 9, "Earth": 5, "Water": 1, "Fire": 6 },
         "maxHealth": 30,
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3379,7 +3494,9 @@
         "maxHealth": 30,
         "rewardStores": { "TyphonBossRewards": { "WeaponUpgrade": 2 } },
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3427,6 +3544,7 @@
         "purchases": [{ "slot": 1 }],
         "spawned": true
       },
+      "moneySpent": 125,
       "toolElements": ["ToolFishingRod2"],
       "entry": {
         "traits": { "ArmorBoon": { "rarity": "Epic" } },
@@ -3434,7 +3552,9 @@
         "elements": { "Air": 9, "Earth": 6, "Water": 1, "Fire": 6 },
         "maxHealth": 30,
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -3465,8 +3585,242 @@
         "elements": { "Air": 9, "Earth": 6, "Water": 2, "Fire": 7 },
         "maxHealth": 30,
         "metaConversionUses": 3,
-        "fieldsMaxDoorsRolled": 0
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     }
-  ]
+  ],
+  "history": {
+    "recentRuns": [
+      {
+        "roomsEntered": [
+          "B_Combat05",
+          "F_Boss01",
+          "F_Combat05",
+          "F_Combat08",
+          "F_Combat10",
+          "F_Combat11",
+          "F_Combat14",
+          "F_Combat22",
+          "F_MiniBoss03",
+          "F_Opening01",
+          "F_PostBoss01",
+          "F_PreBoss01",
+          "F_Reprieve01",
+          "F_Shop01",
+          "F_Story01",
+          "G_Boss01",
+          "G_Combat03",
+          "G_Combat16",
+          "G_Combat18",
+          "G_Combat19",
+          "G_Intro",
+          "G_MiniBoss02",
+          "G_PostBoss01",
+          "G_PreBoss01",
+          "G_Shop01",
+          "H_Boss01",
+          "H_Bridge01",
+          "H_Combat03",
+          "H_Combat10",
+          "H_Intro",
+          "H_MiniBoss02",
+          "H_PostBoss01",
+          "H_PreBoss01",
+          "I_Boss01",
+          "I_Combat03",
+          "I_Combat08",
+          "I_Combat09",
+          "I_Combat12",
+          "I_Combat23",
+          "I_Intro",
+          "I_PreBoss02"
+        ]
+      },
+      { "roomsEntered": ["F_Opening02"] },
+      { "roomsEntered": ["F_Opening02"] },
+      { "roomsEntered": ["F_Opening03"] },
+      {
+        "roomsEntered": [
+          "Chaos_04",
+          "F_Boss01",
+          "F_Combat01",
+          "F_Combat02",
+          "F_Combat10",
+          "F_Combat11",
+          "F_Combat15",
+          "F_Combat19",
+          "F_Combat20",
+          "F_MiniBoss02",
+          "F_Opening01",
+          "F_PostBoss01",
+          "F_PreBoss01",
+          "F_Shop01",
+          "F_Story01",
+          "G_Boss01",
+          "G_Combat02",
+          "G_Combat15",
+          "G_Combat16",
+          "G_Intro",
+          "G_MiniBoss03",
+          "G_PostBoss01",
+          "G_PreBoss01",
+          "G_Shop01",
+          "G_Story01",
+          "H_Boss01",
+          "H_Bridge01",
+          "H_Combat12",
+          "H_Combat15",
+          "H_Intro",
+          "H_MiniBoss02",
+          "H_PostBoss01",
+          "H_PreBoss01",
+          "I_Boss01",
+          "I_Combat03",
+          "I_Combat04",
+          "I_Combat12",
+          "I_Combat17",
+          "I_Combat22",
+          "I_Intro",
+          "I_PreBoss02"
+        ]
+      },
+      { "roomsEntered": ["F_Opening02"] }
+    ],
+    "lastUnderworldRun": {
+      "roomsEntered": [
+        "B_Combat05",
+        "F_Boss01",
+        "F_Combat05",
+        "F_Combat08",
+        "F_Combat10",
+        "F_Combat11",
+        "F_Combat14",
+        "F_Combat22",
+        "F_MiniBoss03",
+        "F_Opening01",
+        "F_PostBoss01",
+        "F_PreBoss01",
+        "F_Reprieve01",
+        "F_Shop01",
+        "F_Story01",
+        "G_Boss01",
+        "G_Combat03",
+        "G_Combat16",
+        "G_Combat18",
+        "G_Combat19",
+        "G_Intro",
+        "G_MiniBoss02",
+        "G_PostBoss01",
+        "G_PreBoss01",
+        "G_Shop01",
+        "H_Boss01",
+        "H_Bridge01",
+        "H_Combat03",
+        "H_Combat10",
+        "H_Intro",
+        "H_MiniBoss02",
+        "H_PostBoss01",
+        "H_PreBoss01",
+        "I_Boss01",
+        "I_Combat03",
+        "I_Combat08",
+        "I_Combat09",
+        "I_Combat12",
+        "I_Combat23",
+        "I_Intro",
+        "I_PreBoss02"
+      ],
+      "resourcesGained": [
+        "CharonPoints",
+        "FishFLegendary",
+        "FishGCommon",
+        "GiftPoints",
+        "MemPointsCommon",
+        "MetaCardPointsCommon",
+        "MetaCurrency",
+        "MixerFBoss",
+        "MixerGBoss",
+        "MixerHBoss",
+        "MixerIBoss",
+        "Money",
+        "OreFSilver",
+        "OreGLime",
+        "OreHGlassrock",
+        "OreIMarble",
+        "PlantFNightshadeSeed",
+        "PlantGLotus",
+        "PlantHMyrtle",
+        "PlantHWheatSeed",
+        "PlantIPoppySeed",
+        "PlantIShaderot"
+      ]
+    },
+    "lastSurfaceRun": {
+      "roomsEntered": [
+        "N_Boss01",
+        "N_Combat03",
+        "N_Combat05",
+        "N_Combat06",
+        "N_Combat09",
+        "N_Combat14",
+        "N_Hub",
+        "N_Opening01",
+        "N_PostBoss01",
+        "N_PreBoss01",
+        "N_PreHub01",
+        "N_Story01",
+        "O_Boss01",
+        "O_Combat05",
+        "O_Combat08",
+        "O_Combat10",
+        "O_Combat14",
+        "O_Devotion01",
+        "O_Intro",
+        "O_PostBoss01",
+        "O_PreBoss01",
+        "O_Shop01",
+        "P_Boss01",
+        "P_Combat07",
+        "P_Combat08",
+        "P_Combat09",
+        "P_Combat12",
+        "P_Combat13",
+        "P_Combat14",
+        "P_Combat19",
+        "P_Intro",
+        "P_MiniBoss02",
+        "P_PostBoss01",
+        "P_PreBoss01",
+        "Q_Boss01",
+        "Q_Combat03",
+        "Q_Combat09",
+        "Q_Combat11",
+        "Q_Combat12",
+        "Q_Intro",
+        "Q_MiniBoss04",
+        "Q_MiniBoss05",
+        "Q_PreBoss01"
+      ],
+      "resourcesGained": [
+        "CharonPoints",
+        "FishPRare",
+        "MemPointsCommon",
+        "MixerNBoss",
+        "MixerOBoss",
+        "MixerPBoss",
+        "MixerQBoss",
+        "Money",
+        "OreNBronze",
+        "OreOIron",
+        "OrePAdamant",
+        "OreQScales",
+        "PlantOMandrakeSeed",
+        "PlantPIris",
+        "PlantPOliveSeed",
+        "PlantQFang"
+      ]
+    }
+  }
 }

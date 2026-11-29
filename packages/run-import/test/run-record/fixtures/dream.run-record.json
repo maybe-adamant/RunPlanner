@@ -56,6 +56,7 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "npcInteractions": { "NPC_Hypnos_DreamRun": 1 },
+      "textLines": ["HypnosDreamRunStartChat15"],
       "entry": {
         "traits": {
           "ForceHeraBoonKeepsake": { "rarity": "Epic", "rarityUpgradeUses": 1 },
@@ -170,7 +171,10 @@
           },
           "Secrets": { "TrialUpgrade": 1 }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -212,7 +216,10 @@
             "Boon": 3
           }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -248,7 +255,10 @@
         "keepsake": "ForceHeraBoonKeepsake",
         "elements": { "Earth": 1 },
         "maxHealth": 70,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -287,7 +297,10 @@
         "keepsake": "ForceHeraBoonKeepsake",
         "elements": { "Earth": 1 },
         "maxHealth": 70,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -341,7 +354,10 @@
             "WeaponUpgrade": 1
           }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -378,7 +394,10 @@
         "keepsake": "ForceHeraBoonKeepsake",
         "elements": { "Earth": 1 },
         "maxHealth": 75,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -417,7 +436,10 @@
         "keepsake": "ForceHeraBoonKeepsake",
         "elements": { "Earth": 1 },
         "maxHealth": 75,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -462,7 +484,10 @@
         "elements": { "Earth": 1 },
         "maxHealth": 75,
         "rewardStores": { "TyphonBossRewards": { "TalentBigDrop": 1, "WeaponUpgrade": 1 } },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -544,14 +569,19 @@
           },
           { "slot": 6, "name": "ElementalBoost", "type": "Consumable" }
         ],
-        "purchases": [{ "slot": 1 }, { "slot": 2 }, { "slot": 3 }, { "slot": 5 }]
+        "purchases": [{ "slot": 1 }, { "slot": 2 }, { "slot": 3 }, { "slot": 5 }],
+        "spawned": true
       },
+      "moneySpent": 575,
       "entry": {
         "traits": { "HeraWeaponBoon": { "rarity": "Rare", "level": 4 } },
         "keepsake": "ForceHeraBoonKeepsake",
         "elements": { "Earth": 1 },
         "maxHealth": 75,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -587,7 +617,10 @@
         "keepsake": "ForceHeraBoonKeepsake",
         "elements": { "Water": 3, "Air": 1, "Earth": 1 },
         "maxHealth": 75,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -618,14 +651,18 @@
           { "slot": 2, "name": "MemPointsCommonRange", "type": "Consumable" },
           { "slot": 3, "name": "TemporaryBoonRarityTrait", "type": "Trait" }
         ],
-        "purchases": []
+        "purchases": [],
+        "spawned": true
       },
       "keepsakeSwap": { "from": "ForceHeraBoonKeepsake", "to": "SkipEncounterKeepsake" },
       "entry": {
         "keepsake": "ForceHeraBoonKeepsake",
         "elements": { "Water": 3, "Air": 1, "Earth": 1 },
         "maxHealth": 80,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -654,7 +691,10 @@
         "keepsake": "SkipEncounterKeepsake",
         "elements": { "Water": 3, "Air": 1, "Earth": 1 },
         "maxHealth": 80,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -728,7 +768,10 @@
             "Boon": 3
           }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -763,7 +806,8 @@
             "remainingUses": 5,
             "savedValues": {
               "OnExpire.TraitData.AddOutgoingDamageModifiers.ValidWeaponMultiplier": 1.48
-            }
+            },
+            "pendingBlessing": { "name": "ChaosSpecialBlessing", "rarity": "Rare" }
           }
         ],
         "removed": [],
@@ -788,7 +832,10 @@
           },
           "Secrets": {}
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -866,7 +913,10 @@
             "MetaCardPointsCommonBigDrop": 3
           }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -915,7 +965,10 @@
             "Boon": 2
           }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -996,7 +1049,10 @@
             "Boon": 2
           }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1034,7 +1090,8 @@
           { "slot": 3, "name": "SpellDrop", "type": "Consumable" }
         ],
         "purchases": [],
-        "purchaseCount": 0
+        "purchaseCount": 0,
+        "spawned": false
       },
       "entry": {
         "traits": { "ChaosDeathWeaponCurse": { "remainingUses": 2 } },
@@ -1049,7 +1106,10 @@
             "MetaCardPointsCommonBigDrop": 2
           }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1135,7 +1195,10 @@
             "Boon": 1
           }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1240,7 +1303,10 @@
         "rewardStores": {
           "RunProgress": { "RoomMoneyDrop": 1, "WeaponUpgrade": 2, "Devotion": 1, "TalentDrop": 1 }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1273,8 +1339,10 @@
           { "slot": 2, "name": "RoomRewardHealDrop", "type": "Consumable" },
           { "slot": 3, "name": "SpellDrop", "type": "Consumable" }
         ],
-        "purchases": [{ "slot": 1 }]
+        "purchases": [{ "slot": 1 }],
+        "spawned": true
       },
+      "moneySpent": 125,
       "entry": {
         "traits": {
           "ChaosSpecialBlessing": { "rarity": "Rare" },
@@ -1297,7 +1365,10 @@
             "Boon": 4
           }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1318,14 +1389,18 @@
           { "slot": 3, "name": "MaxManaDrop", "type": "Consumable" }
         ],
         "purchases": [],
-        "purchaseCount": 0
+        "purchaseCount": 0,
+        "spawned": false
       },
       "entry": {
         "traits": { "CharmCrowdBoon": { "rarity": "Duo" } },
         "keepsake": "SkipEncounterKeepsake",
         "elements": { "Aether": 1, "Water": 4, "Air": 2, "Earth": 2 },
         "maxHealth": 108,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1356,14 +1431,18 @@
           { "slot": 2, "name": "TemporaryDiscountTrait", "type": "Trait" },
           { "slot": 3, "name": "TemporaryImprovedCastTrait", "type": "Trait" }
         ],
-        "purchases": []
+        "purchases": [],
+        "spawned": true
       },
       "keepsakeSwap": { "from": "SkipEncounterKeepsake", "to": "AthenaEncounterKeepsake" },
       "entry": {
         "keepsake": "SkipEncounterKeepsake",
         "elements": { "Aether": 1, "Water": 4, "Air": 2, "Earth": 2 },
         "maxHealth": 108,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1381,7 +1460,10 @@
         "keepsake": "AthenaEncounterKeepsake",
         "elements": { "Aether": 1, "Water": 4, "Air": 2, "Earth": 2 },
         "maxHealth": 108,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1478,7 +1560,10 @@
         "keepsake": "AthenaEncounterKeepsake",
         "elements": { "Aether": 1, "Water": 4, "Air": 2, "Earth": 2 },
         "maxHealth": 108,
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1616,6 +1701,7 @@
           "offers": 2
         }
       ],
+      "objectivesCompleted": { "PlayerMoney": 1 },
       "rerolls": 1,
       "entry": {
         "traits": {
@@ -1632,7 +1718,10 @@
             "MetaCardPointsCommonBigDrop": 1
           }
         },
-        "numRerolls": 10
+        "numRerolls": 10,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1678,8 +1767,10 @@
           { "slot": 2, "delivery": "delayed", "delay": 4 },
           { "slot": 3, "delivery": "delayed", "delay": 7 }
         ],
-        "purchaseCount": 2
+        "purchaseCount": 2,
+        "spawned": true
       },
+      "moneySpent": 230,
       "spentRerolls": { "2000056": 1 },
       "entry": {
         "traits": {
@@ -1709,7 +1800,10 @@
             "Boon": 1
           }
         },
-        "numRerolls": 9
+        "numRerolls": 9,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1803,7 +1897,10 @@
         "keepsake": "AthenaEncounterKeepsake",
         "elements": { "Aether": 2, "Water": 5, "Fire": 1, "Air": 2, "Earth": 2 },
         "maxHealth": 126,
-        "numRerolls": 8
+        "numRerolls": 8,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1838,6 +1935,7 @@
         ]
       },
       "npcInteractions": { "NPC_Circe_01": 1 },
+      "textLines": ["CirceDreamRun"],
       "entry": {
         "traits": {
           "StorePendingDeliveryItem": { "remainingUses": 3 },
@@ -1847,7 +1945,10 @@
         "keepsake": "AthenaEncounterKeepsake",
         "elements": { "Aether": 2, "Water": 6, "Fire": 1, "Air": 2, "Earth": 3 },
         "maxHealth": 126,
-        "numRerolls": 4
+        "numRerolls": 4,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1919,7 +2020,8 @@
           { "slot": 3, "name": "MaxManaDrop", "type": "Consumable" }
         ],
         "purchases": [],
-        "purchaseCount": 0
+        "purchaseCount": 0,
+        "spawned": true
       },
       "wheels": [
         {
@@ -1934,7 +2036,10 @@
         "keepsake": "AthenaEncounterKeepsake",
         "elements": { "Aether": 2, "Water": 6, "Fire": 1, "Air": 2, "Earth": 3 },
         "maxHealth": 126,
-        "numRerolls": 4
+        "numRerolls": 4,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -1975,8 +2080,10 @@
           { "slot": 2, "name": "RoomRewardHealDrop", "type": "Consumable" },
           { "slot": 3, "name": "StackUpgrade", "type": "Consumable", "baseCost": 100 }
         ],
-        "purchases": [{ "slot": 1 }]
+        "purchases": [{ "slot": 1 }],
+        "spawned": true
       },
+      "moneySpent": 150,
       "spentRerolls": { "2000056": 1 },
       "entry": {
         "traits": { "StorePendingDeliveryItem": { "remainingUses": 1 } },
@@ -1991,7 +2098,10 @@
             "MetaCardPointsCommonBigDrop": 3
           }
         },
-        "numRerolls": 4
+        "numRerolls": 4,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2028,7 +2138,10 @@
         "keepsake": "AthenaEncounterKeepsake",
         "elements": { "Aether": 2, "Water": 6, "Fire": 1, "Air": 2, "Earth": 4 },
         "maxHealth": 132,
-        "numRerolls": 3
+        "numRerolls": 3,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2058,9 +2171,11 @@
           { "slot": 2, "name": "MetaCardPointsCommonRange", "type": "Consumable" },
           { "slot": 3, "name": "TemporaryImprovedSecondaryTrait", "type": "Trait" }
         ],
-        "purchases": [{ "slot": 3 }]
+        "purchases": [{ "slot": 3 }],
+        "spawned": true
       },
       "keepsakeSwap": { "from": "AthenaEncounterKeepsake", "to": "DecayingBoostKeepsake" },
+      "moneySpent": 35,
       "entry": {
         "traits": {
           "StorePendingDeliveryItem": { "remainingUses": 3 },
@@ -2069,7 +2184,10 @@
         "keepsake": "AthenaEncounterKeepsake",
         "elements": { "Aether": 2, "Water": 7, "Fire": 1, "Air": 2, "Earth": 4 },
         "maxHealth": 132,
-        "numRerolls": 3
+        "numRerolls": 3,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2090,7 +2208,10 @@
         "elements": { "Aether": 2, "Water": 7, "Fire": 1, "Air": 2, "Earth": 4 },
         "maxHealth": 132,
         "wellShopPurchases": { "TemporaryImprovedSecondaryTrait": 1 },
-        "numRerolls": 3
+        "numRerolls": 3,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2239,7 +2360,10 @@
           }
         },
         "wellShopPurchases": { "TemporaryImprovedSecondaryTrait": 1 },
-        "numRerolls": 3
+        "numRerolls": 3,
+        "fieldsMaxDoorsRolled": 0,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2328,7 +2452,10 @@
           }
         },
         "wellShopPurchases": { "TemporaryImprovedSecondaryTrait": 1 },
-        "numRerolls": 3
+        "numRerolls": 3,
+        "fieldsMaxDoorsRolled": 1,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2359,6 +2486,7 @@
         "upgraded": []
       },
       "npcInteractions": { "NPC_Echo_01": 1 },
+      "textLines": ["EchoDreamRun"],
       "entry": {
         "traits": {
           "TemporaryImprovedSecondaryTrait": { "remainingUses": 2 },
@@ -2379,7 +2507,10 @@
           }
         },
         "wellShopPurchases": { "TemporaryImprovedSecondaryTrait": 1 },
-        "numRerolls": 3
+        "numRerolls": 3,
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2448,7 +2579,8 @@
           { "slot": 2, "name": "LimitedSwapTraitDrop", "type": "Consumable" },
           { "slot": 3, "name": "TemporaryDiscountTrait", "type": "Trait" }
         ],
-        "purchases": []
+        "purchases": [],
+        "spawned": true
       },
       "fields": {
         "entryPoint": 755857,
@@ -2561,7 +2693,10 @@
           }
         },
         "wellShopPurchases": { "TemporaryImprovedSecondaryTrait": 1 },
-        "numRerolls": 3
+        "numRerolls": 3,
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 0,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2603,8 +2738,10 @@
           { "slot": 2, "name": "AirBoost", "type": "Consumable" },
           { "slot": 3, "name": "MaxManaDrop", "type": "Consumable" }
         ],
-        "purchases": [{ "slot": 1 }, { "slot": 3 }]
+        "purchases": [{ "slot": 1 }, { "slot": 3 }],
+        "spawned": true
       },
+      "moneySpent": 250,
       "entry": {
         "traits": { "SpellPolymorphTrait": {}, "LobAmmoMagnetismTrait": { "rarity": "Common" } },
         "lostTraits": ["TemporaryImprovedSecondaryTrait"],
@@ -2635,7 +2772,10 @@
           }
         },
         "wellShopPurchases": { "TemporaryImprovedSecondaryTrait": 1 },
-        "numRerolls": 3
+        "numRerolls": 3,
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     },
     {
@@ -2653,8 +2793,422 @@
         "elements": { "Aether": 2, "Water": 7, "Fire": 2, "Air": 2, "Earth": 5 },
         "maxHealth": 264,
         "wellShopPurchases": { "TemporaryImprovedSecondaryTrait": 1 },
-        "numRerolls": 3
+        "numRerolls": 3,
+        "fieldsMaxDoorsRolled": 2,
+        "numTalentPoints": 2,
+        "investedTalentPoints": 0
       }
     }
-  ]
+  ],
+  "history": {
+    "recentRuns": [
+      {
+        "roomsEntered": [
+          "N_Boss01",
+          "N_Combat05",
+          "N_Combat07",
+          "N_Combat14",
+          "N_Combat17",
+          "N_Combat22",
+          "N_Hub",
+          "N_MiniBoss01",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "O_Boss01",
+          "O_Combat01",
+          "O_Combat02",
+          "O_Combat04",
+          "O_Combat06",
+          "O_Intro",
+          "O_MiniBoss01",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Story01",
+          "P_Boss01",
+          "P_Combat03",
+          "P_Combat05",
+          "P_Combat14",
+          "P_Combat15",
+          "P_Combat18",
+          "P_Intro",
+          "P_MiniBoss01",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "P_Reprieve01",
+          "P_Story01",
+          "Q_Boss01",
+          "Q_Combat03",
+          "Q_Combat04",
+          "Q_Combat11",
+          "Q_Combat12",
+          "Q_Intro",
+          "Q_MiniBoss03",
+          "Q_MiniBoss05",
+          "Q_PreBoss01"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "F_Boss01",
+          "F_Combat04",
+          "F_Combat05",
+          "F_Combat06",
+          "F_Combat07",
+          "F_Combat10",
+          "F_Combat13",
+          "F_Combat15",
+          "F_Combat20",
+          "F_MiniBoss02",
+          "F_Opening03",
+          "F_PostBoss01",
+          "F_PreBoss01",
+          "F_Shop01",
+          "G_Boss01",
+          "G_Combat01",
+          "G_Combat02",
+          "G_Combat10",
+          "G_Combat16",
+          "G_Combat17",
+          "G_Intro",
+          "G_MiniBoss02",
+          "G_PostBoss01",
+          "G_PreBoss01",
+          "G_Shop01",
+          "H_Boss01",
+          "H_Bridge01",
+          "H_Combat02",
+          "H_Combat11",
+          "H_Intro",
+          "H_MiniBoss01",
+          "H_PostBoss01",
+          "H_PreBoss01",
+          "I_Combat02",
+          "I_Combat11",
+          "I_Combat16",
+          "I_Combat19",
+          "I_Combat22",
+          "I_Intro",
+          "I_MiniBoss02",
+          "I_Story01"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "N_Boss02",
+          "N_Combat01",
+          "N_Combat02",
+          "N_Combat07",
+          "N_Combat10",
+          "N_Combat13",
+          "N_Hub",
+          "N_Opening01",
+          "N_PostBoss01",
+          "N_PreBoss01",
+          "N_PreHub01",
+          "N_Story01",
+          "O_Boss02",
+          "O_Combat02",
+          "O_Combat07",
+          "O_Combat08",
+          "O_Combat11",
+          "O_Intro",
+          "O_MiniBoss02",
+          "O_PostBoss01",
+          "O_PreBoss01",
+          "O_Shop01",
+          "P_Boss01",
+          "P_Combat03",
+          "P_Combat09",
+          "P_Combat12",
+          "P_Combat16",
+          "P_Combat17",
+          "P_Combat18",
+          "P_Intro",
+          "P_MiniBoss01",
+          "P_PostBoss01",
+          "P_PreBoss01",
+          "P_Story01",
+          "Q_Boss02",
+          "Q_Combat03",
+          "Q_Combat04",
+          "Q_Combat10",
+          "Q_Combat13",
+          "Q_Intro",
+          "Q_MiniBoss02",
+          "Q_MiniBoss04",
+          "Q_PreBoss01"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "Chaos_05",
+          "Chaos_06",
+          "F_Boss01",
+          "F_Combat01",
+          "F_Combat05",
+          "F_Combat13",
+          "F_Combat17",
+          "F_Combat19",
+          "F_MiniBoss01",
+          "F_Opening01",
+          "F_PostBoss01",
+          "F_PreBoss01",
+          "F_Reprieve01",
+          "F_Shop01",
+          "F_Story01",
+          "G_Boss01",
+          "G_Combat01",
+          "G_Combat02",
+          "G_Combat03",
+          "G_Combat14",
+          "G_Combat16",
+          "G_Intro",
+          "G_MiniBoss03",
+          "G_PostBoss01",
+          "G_PreBoss01",
+          "H_Boss01",
+          "H_Bridge01",
+          "H_Combat02",
+          "H_Combat12",
+          "H_Intro",
+          "H_MiniBoss01",
+          "H_PostBoss01",
+          "H_PreBoss01",
+          "I_Boss01",
+          "I_Combat03",
+          "I_Combat10",
+          "I_Combat17",
+          "I_Combat18",
+          "I_Combat22",
+          "I_Intro",
+          "I_PreBoss02"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "Chaos_01",
+          "Chaos_03",
+          "F_Boss01",
+          "F_Combat03",
+          "F_Combat06",
+          "F_Combat07",
+          "F_Combat09",
+          "F_Combat10",
+          "F_Combat11",
+          "F_MiniBoss02",
+          "F_Opening01",
+          "F_PostBoss01",
+          "F_PreBoss01",
+          "F_Shop01",
+          "F_Story01",
+          "G_Boss01",
+          "G_Combat06",
+          "G_Combat11",
+          "G_Combat13",
+          "G_Combat18",
+          "G_Intro",
+          "G_MiniBoss01",
+          "G_PostBoss01",
+          "G_PreBoss01",
+          "G_Shop01",
+          "H_Boss01",
+          "H_Bridge01",
+          "H_Combat05",
+          "H_Combat10",
+          "H_Intro",
+          "H_MiniBoss02",
+          "H_PostBoss01",
+          "H_PreBoss01",
+          "I_Boss01",
+          "I_Combat06",
+          "I_Combat10",
+          "I_Combat14",
+          "I_Combat15",
+          "I_Combat22",
+          "I_Intro",
+          "I_PreBoss02"
+        ]
+      },
+      {
+        "roomsEntered": [
+          "Chaos_01",
+          "Chaos_05",
+          "F_Boss01",
+          "F_Combat02",
+          "F_Combat03",
+          "F_Combat06",
+          "F_Combat11",
+          "F_Combat13",
+          "F_Combat21",
+          "F_MiniBoss01",
+          "F_Opening02",
+          "F_PostBoss01",
+          "F_PreBoss01",
+          "F_Shop01",
+          "F_Story01",
+          "G_Boss01",
+          "G_Combat08",
+          "G_Combat13",
+          "G_Combat19",
+          "G_Combat20",
+          "G_Intro",
+          "G_MiniBoss02",
+          "G_PostBoss01",
+          "G_PreBoss01",
+          "G_Shop01",
+          "H_Boss01",
+          "H_Bridge01",
+          "H_Combat01",
+          "H_Combat11",
+          "H_Intro",
+          "H_MiniBoss01",
+          "H_PostBoss01",
+          "H_PreBoss01",
+          "I_Boss01",
+          "I_Combat01",
+          "I_Combat07",
+          "I_Combat11",
+          "I_Combat13",
+          "I_Combat20",
+          "I_Intro",
+          "I_PreBoss02"
+        ]
+      }
+    ],
+    "lastUnderworldRun": {
+      "roomsEntered": [
+        "F_Boss01",
+        "F_Combat04",
+        "F_Combat05",
+        "F_Combat06",
+        "F_Combat07",
+        "F_Combat10",
+        "F_Combat13",
+        "F_Combat15",
+        "F_Combat20",
+        "F_MiniBoss02",
+        "F_Opening03",
+        "F_PostBoss01",
+        "F_PreBoss01",
+        "F_Shop01",
+        "G_Boss01",
+        "G_Combat01",
+        "G_Combat02",
+        "G_Combat10",
+        "G_Combat16",
+        "G_Combat17",
+        "G_Intro",
+        "G_MiniBoss02",
+        "G_PostBoss01",
+        "G_PreBoss01",
+        "G_Shop01",
+        "H_Boss01",
+        "H_Bridge01",
+        "H_Combat02",
+        "H_Combat11",
+        "H_Intro",
+        "H_MiniBoss01",
+        "H_PostBoss01",
+        "H_PreBoss01",
+        "I_Combat02",
+        "I_Combat11",
+        "I_Combat16",
+        "I_Combat19",
+        "I_Combat22",
+        "I_Intro",
+        "I_MiniBoss02",
+        "I_Story01"
+      ],
+      "resourcesGained": [
+        "CharonPoints",
+        "FishFCommon",
+        "FishGRare",
+        "FishHRare",
+        "GiftPoints",
+        "MemPointsCommon",
+        "MetaCardPointsCommon",
+        "MetaCurrency",
+        "MixerFBoss",
+        "MixerGBoss",
+        "MixerHBoss",
+        "Money",
+        "OreFSilver",
+        "OreGLime",
+        "OreHGlassrock",
+        "OreIMarble",
+        "PlantGCattailSeed",
+        "PlantGLotus",
+        "PlantHMyrtle",
+        "PlantHWheatSeed",
+        "PlantIPoppySeed"
+      ]
+    },
+    "lastSurfaceRun": {
+      "roomsEntered": [
+        "N_Boss01",
+        "N_Combat05",
+        "N_Combat07",
+        "N_Combat14",
+        "N_Combat17",
+        "N_Combat22",
+        "N_Hub",
+        "N_MiniBoss01",
+        "N_Opening01",
+        "N_PostBoss01",
+        "N_PreBoss01",
+        "N_PreHub01",
+        "O_Boss01",
+        "O_Combat01",
+        "O_Combat02",
+        "O_Combat04",
+        "O_Combat06",
+        "O_Intro",
+        "O_MiniBoss01",
+        "O_PostBoss01",
+        "O_PreBoss01",
+        "O_Story01",
+        "P_Boss01",
+        "P_Combat03",
+        "P_Combat05",
+        "P_Combat14",
+        "P_Combat15",
+        "P_Combat18",
+        "P_Intro",
+        "P_MiniBoss01",
+        "P_PostBoss01",
+        "P_PreBoss01",
+        "P_Reprieve01",
+        "P_Story01",
+        "Q_Boss01",
+        "Q_Combat03",
+        "Q_Combat04",
+        "Q_Combat11",
+        "Q_Combat12",
+        "Q_Intro",
+        "Q_MiniBoss03",
+        "Q_MiniBoss05",
+        "Q_PreBoss01"
+      ],
+      "resourcesGained": [
+        "CharonPoints",
+        "FishNRare",
+        "FishOLegendary",
+        "GiftPoints",
+        "MemPointsCommon",
+        "MixerNBoss",
+        "MixerOBoss",
+        "MixerPBoss",
+        "MixerQBoss",
+        "Money",
+        "OreOIron",
+        "OrePAdamant",
+        "OreQScales",
+        "PlantPIris",
+        "PlantPOliveSeed",
+        "PlantQFang"
+      ]
+    }
+  }
 }
