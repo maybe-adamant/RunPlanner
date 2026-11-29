@@ -1602,14 +1602,52 @@ describe('placing an item offers the ways its standing row offers', () => {
     expect(verbAccepted(uncollected, room, goldify, offered[0]!.gap)).toBe(true);
   });
 
+  it('takes each role of a two-role reward by its own row, placed as it stands', () => {
+    // A G room reward acquired as its source and its self roles, each its own row; Time Piece
+    // held. Its source row is stale, so both gaps share one stretch of the Timeline.
+    const plan = withRouteTimePiece(checkpoint('underworld-fg'));
+    const room = createOccurrenceAddress(
+      createBiomeAddress('Underworld', 'G'),
+      createOccurrenceId('golden-g-b1-e1'),
+    );
+    const self = roomOrder(plan, room).find(
+      (reference) =>
+        reference.kind === 'interactIncomingReward' && reference.acquisitionRole === 'self',
+    )!;
+    expect(
+      roomOrder(plan, room).filter((reference) => reference.kind === 'interactIncomingReward')
+        .length,
+    ).toBe(2);
+    const standing = rowVerbsByGap(interactions(plan, room), self).find(({ verbs }) =>
+      verbs.some((verb) => verb.standing === true),
+    )!;
+    expect(standing.verbs.map(summary)).toEqual([
+      ['collect', []],
+      ['goldify', ['ReplaceAcquisitionDisposition']],
+    ]);
+    const offered = rowVerbsByGap(interactions(unplace(plan, room, self), room), self);
+    expect(offered.map(({ gap, verbs }) => [gap, verbs.map(summary)])).toEqual(
+      [0, 1].map((gap) => [
+        gap,
+        [
+          ['collect', ['InsertRoomAction']],
+          ['goldify', ['InsertRoomAction', 'ReplaceAcquisitionDisposition']],
+        ],
+      ]),
+    );
+    expect(offered[0]!.verbs[1]!.acquisition).toEqual(standing.verbs[1]!.acquisition);
+  });
+
   it('offers each placement exactly the ways its row stands with once placed there', () => {
     // Plans holding Time Piece or the Artificer: a countdown delivery, a matured drop and loose
     // rewards; Fields cages and optional rewards; a ship's wheel reward, its Sea Star copy and a
-    // rushed delivery. Each placed pickup is taken back, then placed at each gap that offers it.
+    // rushed delivery; a Contract pedestal. Each placed pickup, and the collected pedestal, is
+    // taken back, then placed at each gap that offers it.
     const plans = [
       ['scheduled', withRouteTimePiece(checkpoint('surface-scheduled-lifecycle'))],
       ['fields', fieldsArtificerProject()],
       ['ship', shipRoomSeaStarShrineProject()],
+      ['contract', withRouteTimePiece(checkpoint('underworld-zagreus-contract'))],
     ] as const;
     const failures: string[] = [];
     const placements = new Set<string>();
@@ -1627,8 +1665,29 @@ describe('placing an item offers the ways its standing row offers', () => {
           ...loot.moments.flatMap((moment) => moment.items),
           ...loot.actionSpawns.flatMap((spawn) => spawn.items),
         ].filter((item) => item.placement.kind === 'placed');
-        for (const { reference } of placed) {
-          const taken = unplace(plan, address, reference);
+        const pedestal: RoomActionReference = { kind: 'interactInfernalContractPedestal' };
+        const takenBack = [
+          ...placed.map(({ reference }) => ({
+            reference,
+            taken: unplace(plan, address, reference),
+          })),
+          ...(roomOrder(plan, address).some((row) => row.kind === pedestal.kind)
+            ? [
+                {
+                  reference: pedestal,
+                  taken: applyProjectCommand(plan, catalog, {
+                    kind: 'SetInfernalContractPedestalCollected',
+                    pedestal: createInfernalContractPedestalAddress(
+                      createBiomeAddress(address.routeKey, address.biomeKey),
+                      address.occurrenceId,
+                    ),
+                    collected: false,
+                  }),
+                },
+              ]
+            : []),
+        ];
+        for (const { reference, taken } of takenBack) {
           const before = simulateProjectAssembly(catalog, taken, assembly);
           for (const { gap, verbs } of rowVerbsByGap(
             interactions(taken, address, before),
@@ -1644,10 +1703,19 @@ describe('placing an item offers the ways its standing row offers', () => {
             if (standing === undefined) continue;
             placements.add(place.commands![0]!.kind);
             if (standing.length > 1) converted += 1;
-            const kinds = (all: readonly LiveVerb[]) => all.map((verb) => verb.verb).sort();
-            if (JSON.stringify(kinds(verbs)) !== JSON.stringify(kinds(standing)))
+            // Each way is the placement and then what its standing row's way does in place.
+            const ways = (all: readonly LiveVerb[], placing: boolean) =>
+              all
+                .map((verb) =>
+                  [
+                    verb.verb,
+                    ...(verb.commands ?? []).slice(placing ? 1 : 0).map((command) => command.kind),
+                  ].join(' '),
+                )
+                .sort();
+            if (JSON.stringify(ways(verbs, true)) !== JSON.stringify(ways(standing, false)))
               failures.push(
-                `${id} ${address.occurrenceId} ${roomActionKey(reference)} @${gap}: ${kinds(verbs)} / ${kinds(standing)}`,
+                `${id} ${address.occurrenceId} ${roomActionKey(reference)} @${gap}: ${ways(verbs, true)} / ${ways(standing, false)}`,
               );
           }
         }
@@ -1658,6 +1726,7 @@ describe('placing an item offers the ways its standing row offers', () => {
       'InsertRoomAction',
       'PlaceClockedTraitPickup',
       'PlaceHermesShrineDelivery',
+      'SetInfernalContractPedestalCollected',
     ]);
     expect(converted).toBeGreaterThan(0);
   });
