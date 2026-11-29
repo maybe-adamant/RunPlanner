@@ -49,6 +49,7 @@
 - A reward Vow of Forfeit turned into the Onion shows the Onion in the room.
 - A legend explains the room guide's marks, door words and colours: the Guide tab in the game's Run Planner window, or the i beside Show room guide on the Game page.
 - Leaving a room with a boon the plan doesn't have, or a boon at a different rarity or level, is a deviation in that room, and snap mode puts your boons back to the plan's.
+- Planned runs steer Fallback Gold on Hammer and NPC screens and on a Pom with no boon left to level.
 
 ## Fixes
 

@@ -127,7 +127,7 @@ local function attachEncounterOffer(giver, keys)
     local module = { hooks = { wrap = function(name, _, callback) callbacks[name] = callback end } }
     local state = { state = "synchronized" }
     local active = { occurrence = { overview = {} } }
-    local offer = {
+    local offer = keys == nil and { kind = "fallbackGold", giver = giver } or {
         kind = "traits", giver = giver, selected = "option2",
         options = {
             { key = keys[1], rarity = "Common" },
@@ -201,6 +201,20 @@ end
 function TestOrdinaryTraits.testUnboundAthenaUsesTheOrdinaryOfferLifecycle()
     encounterLootUsesTheOrdinaryOfferLifecycle("Athena", "NPC_Athena_01",
         { "InvulnerabilityCastBoon", "RetaliateInvulnerabilityBoon", "FocusLastStandBoon" })
+end
+
+function TestOrdinaryTraits.testEncounterGodGoldIsInstalledAndItsPickCompletes()
+    local callbacks, completed, mismatches = attachEncounterOffer("Athena")
+    local loot = { Name = "NPC_Athena_01", UpgradeOptions = { { Type = "Trait", ItemName = "Native" } } }
+    callbacks.HandleLootPickup(nil, {}, function(_, nativeLoot)
+        callbacks.CreateBoonLootButtons(nil, {}, function(_, installed)
+            lu.assertEquals(installed.UpgradeOptions, { { Type = "Trait", ItemName = "FallbackGold", Rarity = "Common" } })
+        end, {}, nativeLoot, false, {})
+        return callbacks.HandleUpgradeChoiceSelection(nil, {}, function() return true end,
+            {}, { LootData = nativeLoot, Data = { Name = "FallbackGold" } }, {})
+    end, {}, loot, {})
+    lu.assertEquals(completed(), 1)
+    lu.assertEquals(mismatches, {})
 end
 
 -- TraitLogic.SetTraitsOnLoot's sticky loot flags (Ordinary curse via IsRarityForcedCommon).
@@ -957,6 +971,14 @@ end
 
 function TestOrdinaryTraits.testCursedFallbackGoldHasNoBlockedRow()
     local loot, completed, mismatches = openCursedScreen({ kind = "fallbackGold", giver = "Apollo" }, cursedChoices)
+    lu.assertEquals(mismatches, {})
+    lu.assertEquals(loot.UpgradeOptions, { { Type = "Trait", ItemName = "FallbackGold", Rarity = "Common" } })
+    lu.assertEquals(completed, 1)
+end
+
+function TestOrdinaryTraits.testHammerGoldIsInstalledAndCompletesTheAcquisition()
+    local loot, completed, mismatches = openCursedScreen({ kind = "fallbackGold", giver = "WeaponUpgrade" }, 3,
+        { Name = "WeaponUpgrade" })
     lu.assertEquals(mismatches, {})
     lu.assertEquals(loot.UpgradeOptions, { { Type = "Trait", ItemName = "FallbackGold", Rarity = "Common" } })
     lu.assertEquals(completed, 1)

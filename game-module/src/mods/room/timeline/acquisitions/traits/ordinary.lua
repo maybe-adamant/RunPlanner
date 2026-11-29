@@ -70,7 +70,6 @@ end
 
 function ordinary.isCarrier(loot, offer)
     if type(loot) ~= "table" or type(offer) ~= "table" then return false end
-    if offer.kind == "fallbackGold" then return loot.GodLoot == true or loot.Name == "HermesUpgrade" end
     local encounterGiver = encounterTraitOfferCarriers[nativeName(loot)]
     return loot.GodLoot == true or loot.Name == "HermesUpgrade" or loot.Name == "WeaponUpgrade"
         or encounterGiver ~= nil and encounterGiver == offer.giver

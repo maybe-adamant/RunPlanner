@@ -190,6 +190,21 @@ function TestNpcAcquisitions.testSharedCarrierHandlesMedeaArachneAndNarcissus()
     end
 end
 
+function TestNpcAcquisitions.testNpcGoldReplacesEveryNativeRowAndCompletesItsPick()
+    local callbacks, source, _, _, _, _, _, _, mismatches, completions, finish = harness(
+        "Arachne", "FallbackGold", { offer = { kind = "fallbackGold", giver = "Arachne" } })
+    local args = { UpgradeOptions = { { ItemName = "ArachneOne", GameStateRequirements = { "native" } } } }
+    local shown
+    runMenu(callbacks, "ArachneCostumeChoice", source, args, "FallbackGold", function(nativeSource)
+        shown = nativeSource.UpgradeOptions
+    end)
+    finish()
+    lu.assertEquals(shown, { { ItemName = "FallbackGold", Rarity = "Common" } })
+    lu.assertEquals(args.UpgradeOptions, { { ItemName = "ArachneOne", GameStateRequirements = { "native" } } })
+    lu.assertEquals(mismatches, {})
+    lu.assertEquals(#completions, 1)
+end
+
 function TestNpcAcquisitions.testNpcInvocationDoesNotConsumeSharedNativeOptionPool()
     local selected = "NarcissusTwo"
     local callbacks, source, _, row, _, _, _, _, _, completions, finish = harness(

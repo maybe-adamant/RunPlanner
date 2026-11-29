@@ -62,10 +62,10 @@ end
 
 function timeline.applyNpcTraitOffer(row, args, rowOptions)
     local _, offer = timeline.expectedTrait(row)
-    if offer == nil or offer.kind ~= "traits" or type(args) ~= "table"
-        or type(args.UpgradeOptions) ~= "table" then
-        return false
-    end
+    if offer == nil or type(args) ~= "table" then return false end
+    -- With none of its traits offerable the menu shows only native Fallback Gold.
+    if offer.kind == "fallbackGold" then return timeline.applyTraitOffer(row, args, rowOptions) end
+    if offer.kind ~= "traits" or type(args.UpgradeOptions) ~= "table" then return false end
     local candidates = {}
     for _, candidate in ipairs(args.UpgradeOptions) do
         if type(candidate) == "table" and candidate.ItemName ~= nil then

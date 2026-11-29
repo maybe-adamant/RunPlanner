@@ -288,6 +288,7 @@ function TestConformanceReaders.testTraitsOutsideTheTrackedSetNeverFailAnExit()
         heroTraits[#heroTraits + 1] = { Name = "ChaosHealthCurse", RemainingUses = 2 }
         heroTraits[#heroTraits + 1] = { Name = "ChamberHealthMetaUpgrade" }
         heroTraits[#heroTraits + 1] = { Name = "SpellLaserTrait" }
+        heroTraits[#heroTraits + 1] = { Name = "FallbackGold", Rarity = "Common" }
     end))
 end
 

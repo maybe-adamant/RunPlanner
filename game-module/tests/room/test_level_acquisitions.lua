@@ -1,5 +1,6 @@
 -- luacheck: globals TestLevelAcquisitions
 local lu = require("luaunit")
+local json = require("mods.protocol.json")
 local binding = require("mods.room.timeline.acquisitions.binding")
 local seaStar = require("mods.room.timeline.acquisitions.sea_star").create()
 local levels = require("mods.room.timeline.acquisitions.levels.hooks")
@@ -253,6 +254,38 @@ function TestLevelAcquisitions.testVisibleOfferCompletionDoesNotCompareTheLaterP
     lu.assertEquals(#completions, 1)
     lu.assertEquals(mismatches, {})
     _G.CurrentRun = priorRun
+end
+
+-- CreateBoonLootButtons shows Fallback Gold for an empty row list (UpgradeChoiceLogic.lua:149-151).
+local function nativeGoldScreen(_, loot)
+    if next(loot.UpgradeOptions) == nil then
+        table.insert(loot.UpgradeOptions, { ItemName = "FallbackGold", Rarity = "Common" })
+    end
+end
+
+function TestLevelAcquisitions.testPomWithNoBoonToLevelShowsAndAcceptsFallbackGold()
+    local row = levelRow("StackUpgrade", 1, json.null)
+    local loot = { Name = "StackUpgrade", UpgradeOptions = { { ItemName = "NativeRow" } }, StackNum = 1 }
+    local highlighted = {}
+    local adapter = { attach = function(module, session, getState, report, room, star)
+        return levels.attach(module, session, getState, report, room, star, {
+            screen = function(_, _, _, key) highlighted[#highlighted + 1] = key end,
+        })
+    end }
+    local callbacks, _, _, _, _, completions, mismatches = harness(row, loot, nil, nil, adapter)
+    local priorFate = _G.IsFateValid
+    _G.IsFateValid = function() return false end
+    callbacks.HandleLootPickup(nil, {}, function() end, {}, loot, {})
+    callbacks.CreateBoonLootButtons(nil, {}, nativeGoldScreen, {}, loot, false, {})
+    local picked = false
+    callbacks.HandleUpgradeChoiceSelection(nil, {}, function() picked = true end, {},
+        { LootData = loot, Data = { Name = "FallbackGold" } }, {})
+    _G.IsFateValid = priorFate
+    lu.assertEquals(loot.UpgradeOptions, { { ItemName = "FallbackGold", Rarity = "Common" } })
+    lu.assertEquals(highlighted, { "FallbackGold" })
+    lu.assertTrue(picked)
+    lu.assertEquals(mismatches, {})
+    lu.assertEquals(#completions, 1)
 end
 
 function TestLevelAcquisitions.testFreshImportedLevelCarrierUsesProvidedSeaStarBeforeCompletion()
