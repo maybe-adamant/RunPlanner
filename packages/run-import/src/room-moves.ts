@@ -541,6 +541,19 @@ function keptPickup(item: LivePickup): boolean {
   );
 }
 
+/**
+ * A selected trait's drop its record reading left in the room: one the room's
+ * uses do not explain, which a Time Piece the record counts may have goldified.
+ */
+function untakenTraitDrop(item: LivePickup): boolean {
+  return (
+    item.lockedUntil === undefined &&
+    item.reference.kind === 'interactAcquisitionEntry' &&
+    isTraitGeneratedPickupSiteKey(item.reference.siteKey) &&
+    !item.verbs.some((verb) => verb.standing === true)
+  );
+}
+
 /** The record key of a purchase verb's stock item, and whether it rushes it. */
 function purchaseKey(
   reference: RoomActionReference | undefined,
@@ -585,11 +598,14 @@ function itemMoves(
   /** Whether the record leaves a press to make, and what it is checked against. */
   pressing: PressCheck | undefined,
 ): readonly Move[] {
-  if (item.kind === 'pickup' && keptPickup(item)) return [];
+  // Another reading's pickup is the search's only to goldify, where it is a trait's untaken drop.
+  const goldifyOnly = item.kind === 'pickup' && keptPickup(item);
+  if (item.kind === 'pickup' && goldifyOnly && !untakenTraitDrop(item)) return [];
   const moves: Move[] = [];
   const named = (god: string | undefined) => god === undefined || facts.namedGods.has(god);
   const artificerStore = context.catalog.rewards.artificerRedraw.storeKey;
   for (const verb of item.verbs) {
+    if (goldifyOnly && verb.verb !== 'goldify') continue;
     if (verb.choice?.picker === 'rerollPress' && verb.standing !== true) {
       if (pressing !== undefined)
         moves.push(...pressMoves(context, facts, verb.choice.surface, pressing));
