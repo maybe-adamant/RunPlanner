@@ -1118,6 +1118,38 @@
   white-space: nowrap;
 }
 
+/* On a picker's option the price and chance share its trailing figures. */
+.purchase-cost[data-presentation='option'] {
+  gap: 6px;
+}
+
+/* Beside a map mark: price and chance on one small dark label, letting clicks through to the
+   marks around it, since a Shop's items stand close together. */
+.purchase-cost[data-presentation='mark'] {
+  position: absolute;
+  top: 50%;
+  left: calc(100% - 2px);
+  translate: 0 -50%;
+  gap: 3px;
+  padding: 0 3px;
+  border-radius: 6px;
+  background: rgb(17 25 35 / 90%);
+  font-size: 0.58rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.purchase-cost[data-presentation='mark'] .artwork-label-icon-small {
+  display: none;
+}
+
+.purchase-cost[data-presentation='mark'] > .purchase-affordability {
+  min-width: 0;
+  padding: 0 3px;
+  border: none;
+  font-size: inherit;
+}
+
 .timeline-cell-money > .secondary-action {
   width: 100%;
   white-space: nowrap;

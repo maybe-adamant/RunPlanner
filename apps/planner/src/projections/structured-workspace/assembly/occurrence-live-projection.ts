@@ -18,6 +18,7 @@ import type {
   LivePosition,
   LiveRoom,
   LiveRoomMap,
+  LivePurchaseQuote,
   LiveVerb,
 } from '@run-planner/engine/simulation';
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
@@ -39,6 +40,7 @@ import type {
   WorkspaceLiveObjectKind,
   WorkspaceLiveVerb,
   WorkspaceLiveVerbAction,
+  WorkspacePurchaseCost,
   WorkspaceRoomActionRow,
   WorkspaceRoomLive,
   WorkspaceVerbMenuEntry,
@@ -48,6 +50,7 @@ import type { WorkspaceLoadable } from '../contracts/structure';
 import type { OccurrenceActionLabelParts } from './occurrence-action-label';
 import { spawnedRewardFace } from './occurrence-spawned-loot-projection';
 import { liveMapFoeIcon } from '../presentation/room-icon';
+import { purchaseCost } from './occurrence-action-row-projection';
 
 type EngineGap = LiveRoom['gaps'][number];
 type EngineItem = EngineGap['items'][number];
@@ -72,6 +75,16 @@ const objectNames: Readonly<Record<WorkspaceLiveObjectKind, string>> = {
   doorRerolls: 'Doors',
 };
 
+/** The actions that pay gold: a Shop item, a Shrine order or rush, a Well item. */
+const paidPurchaseKinds: ReadonlySet<RoomActionReference['kind']> = new Set([
+  'interactShopOffer',
+  // A Travel Deal refill or an Echo duplicate; the engine quotes nothing for another entry.
+  'interactAcquisitionEntry',
+  'purchaseHermesShrineOffer',
+  'rushHermesShrineOffer',
+  'purchaseStygianWellOffer',
+]);
+
 /**
  * Adapts the engine's live room to the Timeline: the live row at its frontier and the menu of
  * each gap before it, each thing live there with the verbs it offers, named and pictured as
@@ -93,6 +106,11 @@ export function projectRoomLive(input: {
   readonly liveAt?: (position: LivePosition) => LiveGap | undefined;
   /** Names a reference that is not a Timeline row yet, such as an unbought item. */
   readonly labelParts: (reference: RoomActionReference) => OccurrenceActionLabelParts;
+  /** What a purchase not yet made would cost at a gap, asked only for a shown price. */
+  readonly purchaseQuote?: (
+    gap: number,
+    reference: RoomActionReference,
+  ) => LivePurchaseQuote | undefined;
 }): WorkspaceRoomLive | undefined {
   const { live, owner } = input;
   const frontier = live.gaps.find((candidate) => candidate.index === live.frontier);
@@ -140,10 +158,35 @@ export function projectRoomLive(input: {
     };
   };
 
+  // Each price is read once per projection, only where a menu or mark shows it.
+  const costs = new Map<string, WorkspacePurchaseCost | null>();
+  const costAt = (
+    gap: number,
+    reference: RoomActionReference | undefined,
+  ): WorkspacePurchaseCost | undefined => {
+    if (
+      input.purchaseQuote === undefined ||
+      reference === undefined ||
+      !paidPurchaseKinds.has(reference.kind)
+    )
+      return undefined;
+    const key = `${gap}:${roomActionKey(reference)}`;
+    if (!costs.has(key)) {
+      const quote = input.purchaseQuote(gap, reference);
+      costs.set(key, quote === undefined ? null : purchaseCost(quote));
+    }
+    return costs.get(key) ?? undefined;
+  };
+
   /** The reward a pick makes, named; a reward with several picks names its payload alone. */
   const offerLabel = (offer: ResolvedRewardOffer) => summarizeRewardOffer(input.catalog, offer);
   /** A verb's picks as the engine settles them at the position, each its whole edit. */
-  const menuEntries = (item: EngineItem, pickup: boolean): WorkspaceVerbMenuEntry[] =>
+  const menuEntries = (
+    item: EngineItem,
+    pickup: boolean,
+    /** The gap the menu inserts at; absent for a placed row's own menu. */
+    gap: number | undefined,
+  ): WorkspaceVerbMenuEntry[] =>
     item.verbs.flatMap((verb, index): WorkspaceVerbMenuEntry[] => {
       const subject = verb.reference === undefined ? undefined : named(verb.reference);
       const word = actionVerbWord(verb.verb);
@@ -335,12 +378,17 @@ export function projectRoomLive(input: {
             ];
         }
       }
+      // A placed purchase's price stands on its row.
+      const cost =
+        gap === undefined || verb.standing === true ? undefined : costAt(gap, verb.reference);
+      const priced = cost === undefined ? {} : { cost };
       // A standing row's staged result is read on the plan as it stands.
       if (choice?.timing === 'staged' && verb.commands !== undefined)
         return [
           entry({
             key,
             label,
+            ...priced,
             ...(verb.standing === true ? { current: true as const } : {}),
             take: Object.freeze({
               kind: 'staged' as const,
@@ -355,7 +403,7 @@ export function projectRoomLive(input: {
       if (verb.standing === true)
         return [entry({ key, label, current: true, take: { kind: 'current' } })];
       if (verb.commands === undefined || verb.commands.length === 0) return [];
-      return [entry({ key, label, take: commit(verb.commands) })];
+      return [entry({ key, label, ...priced, take: commit(verb.commands) })];
     });
   // A Fields cage and the reward it holds are one thing, keyed as the reward: the caged pickup's
   // source names the phase whose cage frees it, which owns the cage object.
@@ -445,7 +493,11 @@ export function projectRoomLive(input: {
         for (const item of gap.items) {
           const key = itemKey(item);
           const caged = cagedRewardKey(item) !== undefined;
-          const entries = menuEntries(item, item.kind === 'pickup' || caged);
+          const entries = menuEntries(
+            item,
+            item.kind === 'pickup' || caged,
+            position.kind === 'gap' ? position.index : undefined,
+          );
           const joined = items.get(key) ?? [];
           // A cage's verbs lead its reward's.
           items.set(key, Object.freeze(caged ? [...entries, ...joined] : [...joined, ...entries]));
@@ -873,6 +925,7 @@ export function projectRoomLive(input: {
   return Object.freeze({
     menuAt,
     frontier: live.frontier,
+    frontierCost: (reference: RoomActionReference) => costAt(live.frontier, reference),
     items: Object.freeze(stopped ? [] : itemsAt(liveGap(), true)),
     gaps: Object.freeze(gaps),
     map: Object.freeze({ load: loadMap }),

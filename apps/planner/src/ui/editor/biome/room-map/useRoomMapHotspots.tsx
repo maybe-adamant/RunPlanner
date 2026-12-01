@@ -4,6 +4,7 @@ import {
   requireWorkspaceInteraction,
   type WorkspaceInteractionCatalog,
   type WorkspaceLiveMapThing,
+  type WorkspacePurchaseCost,
   type WorkspaceRoomActions,
   type WorkspaceRoomLive,
 } from '@planner/projections/structured-workspace';
@@ -48,6 +49,8 @@ export function useRoomMapHotspots({
    * never count.
    */
   readonly interactable: (thing: WorkspaceLiveMapThing) => boolean;
+  /** What buying the item a mark sells costs, where the live row offers it now. */
+  readonly cost: (thing: WorkspaceLiveMapThing) => WorkspacePurchaseCost | undefined;
   /** What the moment lets one door do from its mark: unlock it, or press a reroll of it. */
   readonly doorActions: (door: { readonly exitKey: string; readonly label: string }) => ReactNode[];
   readonly announcement: string;
@@ -250,5 +253,15 @@ export function useRoomMapHotspots({
   const interactable = (thing: WorkspaceLiveMapThing) =>
     thing.ownMark !== true &&
     (offers(thing) || (standing !== undefined && thing.verbs?.rows.includes(standing) === true));
-  return { hotspot, interactable, doorActions, announcement };
+  // An item one mark sells, offered at the frontier, is priced there.
+  const cost = (thing: WorkspaceLiveMapThing) =>
+    live === undefined ||
+    position === undefined ||
+    position.gap !== position.frontier ||
+    thing.verbs?.acts === undefined ||
+    thing.reference === undefined ||
+    !offers(thing)
+      ? undefined
+      : live.frontierCost(thing.reference);
+  return { hotspot, interactable, cost, doorActions, announcement };
 }

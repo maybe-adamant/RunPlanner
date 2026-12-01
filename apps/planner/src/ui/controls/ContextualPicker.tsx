@@ -109,6 +109,12 @@ interface ContextualPickerProps<T> {
   readonly hasIssues?: boolean;
 }
 
+/** Figures an option shows after its name, said as its description. */
+export interface ContextualPickerTrail {
+  readonly node: ReactNode;
+  readonly description: string;
+}
+
 function itemValue<T>(item: ContextualPickerItem<T>): string {
   return `${item.label} ${item.key}`;
 }
@@ -122,12 +128,15 @@ function PickerSection<T>({
   itemFace,
   itemHint,
   itemIcon,
+  itemTrail,
   itemTrailIcon,
   onSelect,
   section,
 }: {
   readonly itemFace?: ((item: ContextualPickerItem<T>) => ReactNode) | undefined;
   readonly itemHint?: ((item: ContextualPickerItem<T>) => string | undefined) | undefined;
+  readonly itemTrail?:
+    ((item: ContextualPickerItem<T>) => ContextualPickerTrail | undefined) | undefined;
   readonly itemTrailIcon?:
     ((item: ContextualPickerItem<T>) => ArtworkSource | undefined) | undefined;
   /** Whether this section's heading explains the options' bag counts. */
@@ -158,11 +167,21 @@ function PickerSection<T>({
       {section.items.map((item) => {
         const icon = itemIcon?.(item);
         const face = itemFace?.(item);
+        const trail = itemTrail?.(item);
         return (
           <Command.Item
             {...hintProps(itemHint?.(item), undefined, item.ariaLabel ?? item.label)}
-            aria-description={item.count === undefined ? undefined : `${item.count} left in bag`}
-            aria-label={item.ariaLabel}
+            aria-description={
+              item.count === undefined && trail === undefined
+                ? undefined
+                : [
+                    item.count === undefined ? undefined : `${item.count} left in bag`,
+                    trail?.description,
+                  ]
+                    .filter((text) => text !== undefined)
+                    .join(' ')
+            }
+            aria-label={item.ariaLabel ?? (trail === undefined ? undefined : item.label)}
             data-candidate-state={item.state}
             data-has-icon={itemIcon === undefined ? undefined : true}
             data-insertion={insertion || undefined}
@@ -196,9 +215,11 @@ function PickerSection<T>({
             {(item.count !== undefined ||
               item.status !== undefined ||
               item.onion === true ||
+              trail !== undefined ||
               itemTrailIcon?.(item) !== undefined) && (
               <span className="contextual-picker-item-trail">
                 {item.onion === true ? <OnionMark named /> : null}
+                {trail?.node}
                 {itemTrailIcon?.(item) === undefined ? null : (
                   <ArtworkIcon
                     className="contextual-picker-item-trail-icon"
@@ -230,6 +251,7 @@ export function ContextualPickerList<T>({
   itemFace,
   itemHint,
   itemIcon,
+  itemTrail,
   itemTrailIcon,
   loading,
   model,
@@ -247,6 +269,9 @@ export function ContextualPickerList<T>({
   /** An option's hover hint, such as why it cannot be picked. */
   readonly itemHint?: ((item: ContextualPickerItem<T>) => string | undefined) | undefined;
   readonly itemIcon?: ((item: ContextualPickerItem<T>) => ArtworkSource | undefined) | undefined;
+  /** What an option shows at the start of its trailing figures, such as its price. */
+  readonly itemTrail?:
+    ((item: ContextualPickerItem<T>) => ContextualPickerTrail | undefined) | undefined;
   readonly itemTrailIcon?:
     ((item: ContextualPickerItem<T>) => ArtworkSource | undefined) | undefined;
   readonly loading: boolean;
@@ -352,6 +377,7 @@ export function ContextualPickerList<T>({
                 itemFace={itemFace}
                 itemHint={itemHint}
                 itemIcon={itemIcon}
+                itemTrail={itemTrail}
                 itemTrailIcon={itemTrailIcon}
                 key={section.key}
                 onSelect={select}
@@ -366,6 +392,7 @@ export function ContextualPickerList<T>({
                 itemFace={itemFace}
                 itemHint={itemHint}
                 itemIcon={itemIcon}
+                itemTrail={itemTrail}
                 itemTrailIcon={itemTrailIcon}
                 onSelect={select}
                 section={collapsible}

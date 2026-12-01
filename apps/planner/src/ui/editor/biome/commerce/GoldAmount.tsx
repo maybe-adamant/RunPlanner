@@ -48,24 +48,34 @@ export function FightGoldAmount({ gold }: { readonly gold: WorkspaceFightGold })
   );
 }
 
-/** A purchase's price and the chance the gold held covers it, at the end of its row. */
+/**
+ * A purchase's price and the chance the gold held covers it: at the end of its row, or on a
+ * picker's option or under a map mark, whose host says them as its description, so the chance
+ * there takes no focus of its own.
+ */
 export function PurchaseCost({
   affordability,
+  presentation = 'row',
   price,
 }: {
   readonly affordability?: WorkspacePurchaseAffordability;
+  readonly presentation?: 'row' | 'option' | 'mark';
   readonly price?: WorkspaceGoldAmount;
 }) {
   if (affordability === undefined && price === undefined) return null;
   return (
-    <span className="purchase-cost">
+    <span
+      aria-hidden={presentation === 'row' ? undefined : true}
+      className="purchase-cost"
+      data-presentation={presentation}
+    >
       {price === undefined ? null : <GoldAmount amount={price} className="purchase-cost-price" />}
       {affordability === undefined ? null : (
         <span
           className="purchase-affordability"
           data-tone={affordability.tone}
           {...hintProps(`${affordability.balanceBefore.label} gold before this purchase`)}
-          tabIndex={0}
+          {...(presentation === 'row' ? { tabIndex: 0 } : {})}
         >
           {affordability.label}
           <span className="visually-hidden"> chance to afford</span>

@@ -46,6 +46,8 @@ import {
   roomObjectAnchorSlotsForProjectEvaluationAssembly,
   roomLayoutAuthoringForProjectEvaluationAssembly,
   goldLedgerForProjectEvaluationAssembly,
+  GoldLedgerContractError,
+  livePurchaseQuoteForProjectEvaluationAssembly,
   planEndAvailability,
   rerollSurfaceForProjectEvaluationAssembly,
   hubStaysForProjectEvaluationAssembly,
@@ -511,6 +513,26 @@ export function createStructuredWorkspaceProjection(
           }
         },
         (hub) => hubActionPhrasesForProjectEvaluationAssembly(catalog, assembly, hub),
+        (occurrence, gap, reference) => {
+          try {
+            return livePurchaseQuoteForProjectEvaluationAssembly(
+              catalog,
+              assembly,
+              occurrence,
+              gap,
+              reference,
+            );
+          } catch (error) {
+            // Gold is guidance: a quote that cannot be made shows no price.
+            if (
+              error instanceof GoldLedgerContractError ||
+              (error instanceof Error && error.name === 'ProjectSimulationContractError')
+            ) {
+              return undefined;
+            }
+            throw error;
+          }
+        },
       );
       const routeSource = sources.route;
       const authoredRoute =

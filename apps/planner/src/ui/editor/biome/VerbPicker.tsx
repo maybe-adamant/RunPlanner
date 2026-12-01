@@ -65,7 +65,10 @@ import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { offerIcon, rewardIcon, shopItemIcon } from '@planner/ui/artwork/rewardIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { wellArtwork } from '@planner/ui/artwork/well/wellArtwork';
-import { ContextualPickerList } from '@planner/ui/controls/ContextualPicker';
+import {
+  ContextualPickerList,
+  type ContextualPickerTrail,
+} from '@planner/ui/controls/ContextualPicker';
 import { useCommandsIntent } from '@planner/ui/controls/useCommandIntent';
 import {
   sharedWorkspaceInteraction,
@@ -74,6 +77,8 @@ import {
   useWorkspaceInteractionController,
 } from '@planner/ui/controls/useWorkspaceInteraction';
 import { pickerRowIcon, rewardPickerNext } from '../rewards/rewardPickerSteps';
+import { PurchaseCost } from './commerce/GoldAmount';
+import { purchaseCostDescription } from './commerce/purchaseCostDescription';
 import { rollIcon } from './commerce/rollIcon';
 import { WorkspaceStageContext } from '../workspaceStage';
 import { InlinePickerList } from './InlinePickerLayer';
@@ -378,11 +383,13 @@ function SentenceHeader({
 function StepList<T>({
   choiceLabel,
   itemIcon,
+  itemTrail,
   model,
   onSelect,
 }: {
   readonly choiceLabel: string;
   readonly itemIcon?: (value: T) => ArtworkSource | undefined;
+  readonly itemTrail?: (value: T) => ContextualPickerTrail | undefined;
   /** Absent while the step's options load. */
   readonly model: ContextualPickerModel<T> | undefined;
   readonly onSelect: (value: T) => void;
@@ -404,6 +411,7 @@ function StepList<T>({
       <ContextualPickerList<T>
         choicesLabel={choiceLabel}
         {...(itemIcon === undefined ? {} : { itemIcon: (item) => itemIcon(item.value) })}
+        {...(itemTrail === undefined ? {} : { itemTrail: (item) => itemTrail(item.value) })}
         loading={shown === undefined}
         model={shown ?? { sections: [] }}
         onCancel={() => undefined}
@@ -612,6 +620,23 @@ function EntriesStep({
         const entry = byKey.get(key);
         if (entry === undefined) return undefined;
         return entry.offer !== undefined ? offerIcon(entry.offer) : faceIcon(entry, artRoom);
+      }}
+      itemTrail={(key) => {
+        const cost = byKey.get(key)?.cost;
+        return cost === undefined
+          ? undefined
+          : {
+              node: (
+                <PurchaseCost
+                  {...(cost.affordability === undefined
+                    ? {}
+                    : { affordability: cost.affordability })}
+                  presentation="option"
+                  price={cost.price}
+                />
+              ),
+              description: purchaseCostDescription(cost),
+            };
       }}
       model={model}
       onSelect={select}

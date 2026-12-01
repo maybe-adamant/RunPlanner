@@ -102,6 +102,12 @@ export interface WorkspacePurchaseAffordability {
   readonly balanceBefore: WorkspaceGoldAmount;
 }
 
+/** What a purchase costs and, while the gold held before it is known, the chance to afford it. */
+export interface WorkspacePurchaseCost {
+  readonly price: WorkspaceGoldAmount;
+  readonly affordability?: WorkspacePurchaseAffordability;
+}
+
 export interface WorkspaceRoomActionRow {
   readonly address: import('@run-planner/engine/authored-project').RoomActionSemanticAddress;
   readonly key: string;
@@ -441,6 +447,8 @@ export interface WorkspaceVerbMenuEntry extends WorkspaceLiveFace {
   readonly take: WorkspaceVerbMenuTake;
   /** The row the pick acts on, which names one part of an object. */
   readonly acts?: string;
+  /** What the purchase it makes costs there. */
+  readonly cost?: WorkspacePurchaseCost;
 }
 
 /** A position's verb menus, by live thing key. */
@@ -462,6 +470,11 @@ export interface WorkspaceRoomLive {
   ) => import('./structure').WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
   /** The gap the walk stands at. */
   readonly frontier: number;
+  /**
+   * What buying the thing a map mark sells costs at the frontier, asked for a shown mark; absent
+   * where it buys nothing or its price is unknown.
+   */
+  readonly frontierCost: (reference: RoomActionReference) => WorkspacePurchaseCost | undefined;
   readonly items: readonly WorkspaceLiveItem[];
   /** Each gap before the frontier, in order. */
   readonly gaps: readonly WorkspaceLiveGap[];

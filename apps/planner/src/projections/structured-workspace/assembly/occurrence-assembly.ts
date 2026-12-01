@@ -356,6 +356,8 @@ export interface WorkspaceOccurrenceAssemblyInput {
   readonly roomLiveMap?: import('../source-index').WorkspaceBiomeSource['roomLiveMap'];
   /** What is live at one position, with its verbs' results; asked when a verb menu opens. */
   readonly roomLiveAt?: import('../source-index').WorkspaceBiomeSource['roomLiveAt'];
+  /** What a purchase not yet made would cost at one gap; asked for a shown price. */
+  readonly roomPurchaseQuote?: import('../source-index').WorkspaceBiomeSource['roomPurchaseQuote'];
   /** Reset from here for each entry of the room's lifecycle Timeline. */
   readonly roomActionResets?: import('../source-index').WorkspaceBiomeSource['roomActionResets'];
   /** Whether a new Well or Pool reroll fits the run's reroll pool. */
@@ -720,6 +722,14 @@ export function assembleWorkspaceOccurrence(
           resets: input.roomActionResets?.(address) ?? [],
           ...(input.roomLiveMap === undefined ? {} : { liveMap: input.roomLiveMap }),
           ...(input.roomLiveAt === undefined ? {} : { liveAt: input.roomLiveAt }),
+          ...(input.roomPurchaseQuote === undefined
+            ? {}
+            : {
+                purchaseQuote: (
+                  gap: number,
+                  reference: import('@run-planner/engine/authored-project').RoomActionReference,
+                ) => input.roomPurchaseQuote!(address, gap, reference),
+              }),
           rows: assembledRoomActions.rows,
           labelParts: (reference) =>
             occurrenceActionLabelParts(

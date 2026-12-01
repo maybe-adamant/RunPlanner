@@ -39,6 +39,7 @@ import {
 } from '@run-planner/engine/simulation';
 import type {
   GoldAmount,
+  GoldBalance,
   GoldEstimate,
   GoldFightSummary,
   GoldRowSummary,
@@ -53,6 +54,7 @@ import type {
   WorkspaceFightGold,
   WorkspaceGoldAmount,
   WorkspacePurchaseAffordability,
+  WorkspacePurchaseCost,
   WorkspaceRoomActionRow,
   WorkspaceRoomActions,
   WorkspaceFountainRarityControl,
@@ -1237,8 +1239,17 @@ function purchaseGold(
 ): Pick<WorkspaceRoomActionRow, 'price' | 'affordability'> {
   const priced = gold?.purchaseAt(owner);
   if (priced?.availability !== 'available' || priced.purchase.venue === 'free') return {};
-  const { affordableProbability, balanceBefore, price } = priced.purchase;
-  return {
+  return purchaseCost(priced.purchase);
+}
+
+/** A purchase's price and, while the gold held before it is known, the chance it covers it. */
+export function purchaseCost(purchase: {
+  readonly price: GoldAmount;
+  readonly balanceBefore: GoldBalance;
+  readonly affordableProbability?: number;
+}): WorkspacePurchaseCost {
+  const { affordableProbability, balanceBefore, price } = purchase;
+  return Object.freeze({
     price: goldAmount(price),
     ...(affordableProbability === undefined || balanceBefore.availability !== 'available'
       ? {}
@@ -1251,7 +1262,7 @@ function purchaseGold(
             balanceBefore: goldBalanceLabel(balanceBefore.balance),
           }),
         }),
-  };
+  });
 }
 
 /** The gold each timeline row in the room gains or loses outside its fight, by its row's key. */

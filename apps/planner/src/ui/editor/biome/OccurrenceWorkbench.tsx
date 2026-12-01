@@ -600,7 +600,9 @@ export function OccurrenceWorkbench({
               })}
               gameName={room.gameName}
               hotspot={mapHotspots.hotspot}
-              {...(timelineTab ? { interactable: mapHotspots.interactable } : {})}
+              {...(timelineTab
+                ? { interactable: mapHotspots.interactable, cost: mapHotspots.cost }
+                : {})}
               markHotspot={markHotspot}
               {...(mapStageShown && mapStage.heroDoor !== undefined
                 ? { heroSideDoor: mapStage.heroDoor }

@@ -3,6 +3,7 @@ import type { RoomMapSpot } from '@run-planner/engine/simulation';
 import type {
   WorkspaceLiveMapFoe,
   WorkspaceLiveMapThing,
+  WorkspacePurchaseCost,
   WorkspaceRoomMap,
 } from '@planner/projections/structured-workspace';
 import {
@@ -32,6 +33,8 @@ import {
   type RoomMapPlacements,
   type RoomMapSideDoor,
 } from './RoomMapPoints';
+import { PurchaseCost } from '../commerce/GoldAmount';
+import { purchaseCostDescription } from '../commerce/purchaseCostDescription';
 import { DoorMarkFace } from './DoorMark';
 import { useRoomMapHighlight, useRoomMapPointers } from './roomMapHighlight';
 import { position } from './roomMapPosition';
@@ -50,8 +53,12 @@ export type RoomMapStage = 'closed' | 'open' | 'left' | 'summary' | 'overview';
 export type RoomMapMarkPart =
   TimelineDoorPart | { readonly kind: 'wheelOffer'; readonly offerKey: string };
 
-/** A live thing's face on its mark: its icon (or initial), its lock and its place badge. */
-function liveFace(thing: WorkspaceLiveMapThing, icon: ArtworkSource | undefined): ReactNode {
+/** A live thing's face on its mark: its icon (or initial), its lock, its place badge and price. */
+function liveFace(
+  thing: WorkspaceLiveMapThing,
+  icon: ArtworkSource | undefined,
+  cost: WorkspacePurchaseCost | undefined,
+): ReactNode {
   return (
     <>
       {icon === undefined ? (
@@ -70,6 +77,13 @@ function liveFace(thing: WorkspaceLiveMapThing, icon: ArtworkSource | undefined)
           {thing.place.badge}
         </span>
       )}
+      {cost === undefined ? null : (
+        <PurchaseCost
+          {...(cost.affordability === undefined ? {} : { affordability: cost.affordability })}
+          presentation="mark"
+          price={cost.price}
+        />
+      )}
     </>
   );
 }
@@ -81,6 +95,7 @@ function liveFace(thing: WorkspaceLiveMapThing, icon: ArtworkSource | undefined)
  */
 export function RoomMapColumn({
   chips = [],
+  cost,
   flipped = false,
   wheelChips,
   foeHotspot,
@@ -142,6 +157,8 @@ export function RoomMapColumn({
   ) => ((trigger: ReactElement) => ReactNode) | undefined;
   /** Whether the player can interact with a live thing at the moment shown: it wears a ring. */
   readonly interactable?: ((thing: WorkspaceLiveMapThing) => boolean) | undefined;
+  /** What buying the item a live thing's mark sells costs at the moment shown. */
+  readonly cost?: ((thing: WorkspaceLiveMapThing) => WorkspacePurchaseCost | undefined) | undefined;
   /** The wheel's active offers, shown instead of the doors: one on the wheel, two on its sides. */
   readonly wheelChips?: readonly DoorChip[] | undefined;
   readonly gameName: string;
@@ -315,8 +332,12 @@ export function RoomMapColumn({
             {live?.things.map((thing) => {
               const label = thing.locked === true ? `${thing.label}, locked` : thing.label;
               const icon = liveThingIcon(thing, { biomeKey: live.biomeKey, gameName }, 'world');
-              const face = liveFace(thing, icon);
+              const priced = cost?.(thing);
+              const face = liveFace(thing, icon, priced);
               const point = {
+                ...(priced === undefined
+                  ? {}
+                  : { 'aria-description': purchaseCostDescription(priced) }),
                 'data-occupied': true,
                 'data-interactable': interactable?.(thing) === true || undefined,
                 'data-point': 'live',

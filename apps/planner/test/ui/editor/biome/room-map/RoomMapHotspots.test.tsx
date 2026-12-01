@@ -124,7 +124,7 @@ describe('room map hotspots', () => {
     expect(
       within(picker)
         .getAllByRole('option')
-        .map((option) => option.textContent),
+        .map((option) => option.querySelector('.contextual-picker-item-label')?.textContent),
     ).toEqual(['Buy Max Health']);
     await view.user.click(within(picker).getByRole('option', { name: 'Buy Max Health' }));
     // The purchase is the whole edit: the restock is its own decision. It selects its row.
@@ -176,7 +176,7 @@ describe('room map hotspots', () => {
     expect(
       within(picker)
         .getAllByRole('option')
-        .map((option) => option.textContent),
+        .map((option) => option.querySelector('.contextual-picker-item-label')?.textContent),
     ).toEqual(['Buy Apollo']);
   });
 

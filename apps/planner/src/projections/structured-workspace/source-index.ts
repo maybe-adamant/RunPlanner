@@ -252,6 +252,15 @@ export interface WorkspaceBiomeSource {
   readonly roomLiveAt: (
     position: import('@run-planner/engine/simulation').LivePosition,
   ) => import('@run-planner/engine/simulation').LiveGap | undefined;
+  /**
+   * What a purchase not yet made would cost at one gap of a room, with the gold held there;
+   * undefined where it buys nothing, its price is unknown or its quote fails.
+   */
+  readonly roomPurchaseQuote: (
+    occurrence: OccurrenceAddress,
+    gap: number,
+    reference: import('@run-planner/engine/authored-project').RoomActionReference,
+  ) => import('@run-planner/engine/simulation').LivePurchaseQuote | undefined;
   /** Reset from here for each entry of a room's lifecycle Timeline; undefined while unentered. */
   readonly roomActionResets: (
     occurrence: OccurrenceAddress,
@@ -888,6 +897,7 @@ function createWorkspaceBiomeSource(
   roomLiveAt: WorkspaceBiomeSource['roomLiveAt'],
   roomActionPhrases: WorkspaceBiomeSource['roomActionPhrases'],
   hubActionPhrases: WorkspaceBiomeSource['hubActionPhrases'],
+  roomPurchaseQuote: WorkspaceBiomeSource['roomPurchaseQuote'],
 ): WorkspaceBiomeSource {
   const biome = createBiomeAddress(routeKey, plan.biomeKey);
   const layout = catalog.biomeLayouts.byKey[plan.biomeKey];
@@ -1219,6 +1229,7 @@ function createWorkspaceBiomeSource(
     roomActionResets,
     roomLiveMap,
     roomLiveAt,
+    roomPurchaseQuote,
     roomActionPhrases,
     hubActionPhrases,
     levelResolutionAssessment: (owner: LevelResolutionAddress) =>
@@ -1330,6 +1341,7 @@ export function createWorkspaceProjectSourceIndex(
   roomLiveAt: WorkspaceBiomeSource['roomLiveAt'] = () => undefined,
   roomActionPhrases: WorkspaceBiomeSource['roomActionPhrases'] = () => undefined,
   hubActionPhrases: WorkspaceBiomeSource['hubActionPhrases'] = () => undefined,
+  roomPurchaseQuote: WorkspaceBiomeSource['roomPurchaseQuote'] = () => undefined,
 ): WorkspaceProjectSourceIndex {
   const ixionGeneratedChaos = ixionGeneratedChaosOccurrenceKeys(project);
   const route = project.route;
@@ -1452,6 +1464,7 @@ export function createWorkspaceProjectSourceIndex(
             roomLiveAt,
             roomActionPhrases,
             hubActionPhrases,
+            roomPurchaseQuote,
           ),
         ),
       ),
