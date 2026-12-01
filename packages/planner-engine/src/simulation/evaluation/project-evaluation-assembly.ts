@@ -261,8 +261,8 @@ export function forfeitOnionCandidateForProjectEvaluationAssembly(
 
 /**
  * The conversions a role whose pickup the walk spawned and did not take could
- * make where its row would be placed: just before the reached row `before`,
- * or, without one, where its room's reached actions end; undefined once it settled.
+ * make where its row would be placed: just before the row `before` where the
+ * walk reached it, or, else, where its room's reached actions end; undefined once it settled.
  */
 export function placementAcquisitionConversionForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,

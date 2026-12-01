@@ -220,8 +220,8 @@ export interface AcquisitionConversionCandidateArtifacts {
   /**
    * For a role whose pickup the walk spawned and did not take: the same
    * conversion questions its contact would ask where its row would be
-   * placed, at the state the reached row `before` meets, or, without one,
-   * where the room's reached actions end and its row would append. Undefined
+   * placed, at the state the row `before` meets where the walk reached it,
+   * or, else, where the room's reached actions end and its row would append. Undefined
    * once the role settled, or where that point was not reached.
    */
   readonly atPlacement: (
@@ -359,9 +359,8 @@ export function createAcquisitionConversionCandidateArtifacts(
     if (privateContexts.has(semanticAddressKey(address))) return undefined;
     const roomKey = semanticAddressKey(room);
     const branch =
-      before === undefined
-        ? roomFrontiers.get(roomKey)
-        : roomActionContacts.get(roomKey)?.get(before)?.branch;
+      (before === undefined ? undefined : roomActionContacts.get(roomKey)?.get(before)?.branch) ??
+      roomFrontiers.get(roomKey);
     const binding = catalog.rewards.producerLifecycles.byKey[
       pickup.producerLifecycleKey
     ]?.rewardTypes.byKey[pickup.offer.rewardType]?.acquisitionLifecycle.find(

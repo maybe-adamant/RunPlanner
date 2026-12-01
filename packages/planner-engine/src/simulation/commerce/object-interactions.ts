@@ -263,8 +263,8 @@ export interface RoomObjectInteractionArtifacts {
   readonly at: (occurrence: OccurrenceAddress) => RoomObjectInteractions | undefined;
   /**
    * The price context a purchase action not yet in the plan would read placed
-   * just before the reached row `before`, or, without one, where the room's
-   * reached actions end. Undefined for an action that buys nothing, or where
+   * just before the row `before` where the walk reached it, or, else, where
+   * the room's reached actions end. Undefined for an action that buys nothing, or where
    * that point was not reached.
    */
   readonly candidatePurchasePriceAt: (

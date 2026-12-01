@@ -420,7 +420,11 @@ export function candidatePurchasePriceContext(
       return at(hermesShrineOrderVenue(catalog, room, reference.generationKey), true);
     case 'rushHermesShrineOffer': {
       const rush = hermesShrineRush(room, reference.generationKey, contexts);
-      return rush.context ?? (rush.resolution as PurchasePriceUnpriced);
+      if (rush.context !== undefined) return rush.context;
+      // Without a context the rush resolves only unpriced.
+      return rush.resolution.kind === 'priced'
+        ? { kind: 'contractFailure', detail: 'a priced Shrine rush has no price context' }
+        : rush.resolution;
     }
     case 'interactShopOffer': {
       const offerKey = reference.offerKey;

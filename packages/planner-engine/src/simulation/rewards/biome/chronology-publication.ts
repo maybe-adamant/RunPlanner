@@ -466,9 +466,8 @@ function candidatePurchasePrices(
     const roomKey = semanticAddressKey(occurrence);
     const room = rooms.get(roomKey);
     const point =
-      before === undefined
-        ? roomActionEnds.get(roomKey)
-        : roomActionContacts.get(roomKey)?.get(before);
+      (before === undefined ? undefined : roomActionContacts.get(roomKey)?.get(before)) ??
+      roomActionEnds.get(roomKey);
     if (room?.kind !== 'authored' || point === undefined) return undefined;
     const price = candidatePurchasePriceContext(
       catalog,

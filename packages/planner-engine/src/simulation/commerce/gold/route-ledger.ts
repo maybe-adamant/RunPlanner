@@ -456,8 +456,12 @@ export function routeGoldLedger(
   const runStartGains: GoldGainEntry[] = [];
   const loans: GoldLoanStored[] = [];
   const balances: GoldBalancePoint[] = [];
-  const record = (sequence: number) =>
+  // `goldBalanceThrough` searches the trail by sequence, so it must never step back.
+  const record = (sequence: number) => {
+    if (sequence < (balances.at(-1)?.sequence ?? Number.NEGATIVE_INFINITY))
+      throw new GoldLedgerContractError(`gold at sequence ${sequence} follows a later entry`);
     balances.push(Object.freeze({ sequence, balance: walk.balance }));
+  };
   let runStartBalance: GoldBalance | undefined;
   let runStartFault: GoldLedgerContractError | undefined;
   const roomFor = (room: OccurrenceAddress) => {

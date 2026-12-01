@@ -1932,10 +1932,10 @@ interface LiveRoomLayout {
   readonly ordered: readonly RoomActionRow[];
   /**
    * Where a row placed at a gap would settle: before the next row the walk
-   * executes, as stale rows never are, where the walk reached that row, else
-   * where the room's reached actions end. Undefined before a row on a
-   * replaced item, which is never executed either and stops the walk, so no
-   * state there answers.
+   * executes, as stale rows never are (its contact, where the walk reached
+   * it), else where the room's reached actions end. Undefined before a row
+   * on a replaced item within the frontier, which is never executed either
+   * and stops the walk, so no state there answers.
    */
   readonly placementPoint: (gap: number) => { readonly before?: string } | undefined;
 }
@@ -1971,8 +1971,10 @@ function liveRoomLayout(
     .sort((left, right) => left.rank! - right.rank!);
   const placementPoint = (gap: number): { readonly before?: string } | undefined => {
     const next = ordered.find((row) => row.rank! > gap && rowByKey.has(row.key));
-    if (next === undefined || next.rank! > frontier) return {};
-    return rowByKey.get(next.key)!.rank === null ? undefined : { before: next.key };
+    if (next === undefined) return {};
+    if (rowByKey.get(next.key)!.rank === null) return next.rank! > frontier ? {} : undefined;
+    // A row the walk stopped on may have walked its own events: its contact precedes them.
+    return { before: next.key };
   };
   return {
     room,
@@ -1993,8 +1995,8 @@ function liveRoomLayout(
 
 /**
  * Where a new action placed at a gap of a room would settle, as the live
- * room reads it: before the reached row `before`, or, without one, where the
- * room's reached actions end. Undefined past the walk's frontier, for a room
+ * room reads it: before the row `before` where the walk reached it, or, else,
+ * where the room's reached actions end. Undefined past the walk's frontier, for a room
  * the live room does not cover, and before a row on a replaced item.
  */
 export function livePlacementPointForProjectEvaluationAssembly(

@@ -326,6 +326,14 @@ describe('gold ledger query', () => {
       const published = assembly.evaluation.route.biomes.flatMap((biome) =>
         'rewards' in biome ? [biome.rewards] : [],
       );
+      // The Twist fold and the balance search read both in route order.
+      for (const sequences of [
+        published.flatMap((rewards) =>
+          rewards.purchasePriceContexts.map((publication) => publication.sequence),
+        ),
+        published.flatMap((rewards) => rewards.goldEvents.map((event) => event.sequence)),
+      ])
+        expect(sequences).toEqual([...sequences].sort((left, right) => left - right));
       // Run-start gold settles at sequence 0, before the first history event.
       expect(gold.balanceAt(0)).toEqual(gold.runStart().balance);
       // A purchase settles before any other gold at its own history event.
@@ -445,21 +453,13 @@ describe('live purchase quote', () => {
             const row = room?.roomActionRoster.rows.find((candidate) => candidate.key === key);
             const placed = row === undefined ? undefined : gold.purchaseAt(row.owner);
             if (placed?.availability !== 'available') return;
-            // Where later rows wait on the purchase, the room is planned only up to it.
-            let removed = simulateProjectAssembly(
+            // Later rows that waited on the purchase stay, and may stop the walk.
+            const removed = simulateProjectAssembly(
               catalog,
               applyProjectCommand(project, catalog, takeOut(owner, reference)),
             );
-            const before = liveRoomForProjectEvaluationAssembly(catalog, removed, owner);
-            if (before?.blocked !== undefined)
-              removed = simulateProjectAssembly(
-                catalog,
-                applyProjectCommand(project, catalog, {
-                  kind: 'ResetRoomActionsAfter',
-                  occurrence: owner,
-                  afterActionKey: index === 0 ? null : roomActionKey(order[index - 1]!),
-                }),
-              );
+            const stopped =
+              liveRoomForProjectEvaluationAssembly(catalog, removed, owner)?.blocked !== undefined;
             const { price, balanceBefore, affordableProbability } = placed.purchase;
             expect({
               key,
@@ -496,7 +496,7 @@ describe('live purchase quote', () => {
                   ? 'travelDeal'
                   : '',
                 venue?.kind === 'stygianWell' && venue.twistResultKey !== undefined ? 'twist' : '',
-                before?.blocked === undefined ? 'before a row' : 'where actions end',
+                stopped ? 'stopped' : '',
               ]
                 .filter((part) => part !== '')
                 .join(' '),
@@ -506,18 +506,49 @@ describe('live purchase quote', () => {
       }
     }
     expect([...covered].sort()).toEqual([
-      'free where actions end',
-      'hermesShrine order before a row',
-      'hermesShrine order travelDeal before a row',
-      'hermesShrine order travelDeal where actions end',
-      'hermesShrine rush where actions end',
-      'stygianWell before a row',
-      'stygianWell travelDeal before a row',
-      'stygianWell travelDeal where actions end',
-      'stygianWell twist before a row',
-      'worldShop before a row',
-      'worldShop travelDeal where actions end',
+      'free stopped',
+      'hermesShrine order',
+      'hermesShrine order travelDeal',
+      'hermesShrine order travelDeal stopped',
+      'hermesShrine rush stopped',
+      'stygianWell',
+      'stygianWell travelDeal',
+      'stygianWell travelDeal stopped',
+      'stygianWell twist',
+      'worldShop',
+      'worldShop travelDeal stopped',
     ]);
+  });
+
+  it('quotes a gap before the row a stopped walk walked as the state before that row', () => {
+    const project = surfaceShrineTravelDealProject();
+    const room = createOccurrenceAddress(n, shrineRoomId);
+    const reference: RoomActionReference = {
+      kind: 'purchaseHermesShrineOffer',
+      generationKey: 'initial:first',
+    };
+    const placed = goldLedgerForProjectEvaluationAssembly(
+      catalog,
+      simulateProjectAssembly(catalog, project),
+    ).purchaseAt(createRoomActionAddress(n, shrineRoomId, roomActionKey(reference)));
+    if (placed.availability !== 'available') throw new Error('the first order is unpriced');
+    // Its Travel Deal refill stays, bought before any restock: the walk stops on it.
+    const removed = simulateProjectAssembly(
+      catalog,
+      applyProjectCommand(project, catalog, {
+        kind: 'SetHermesShrinePurchase',
+        occurrence: room,
+        generationKey: 'initial:first',
+        purchased: false,
+      }),
+    );
+    expect(liveRoomForProjectEvaluationAssembly(catalog, removed, room)?.blocked).toBeDefined();
+    const { price, balanceBefore, affordableProbability } = placed.purchase;
+    // Epic Travel Deal on the first paid purchase: 92, from the gold held before the refill.
+    expect(price.mean).toBe(92);
+    expect(
+      livePurchaseQuoteForProjectEvaluationAssembly(catalog, removed, room, 2, reference),
+    ).toEqual({ price, balanceBefore, affordableProbability });
   });
 
   it('quotes an earlier gap as the room first paid purchase, before the gold it would have spent', () => {
