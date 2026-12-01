@@ -15,10 +15,10 @@
   --legend-pickup: #e8e4da;
   /* What can be interacted with at the moment shown, whatever its kind. */
   --legend-interactable: #c9b6ff;
-  /* How fast a Hub combat room's fight clears, apart from the exit ring and the white numbers. */
-  --rating-fast: #4bb36f;
-  --rating-average: #8f8c99;
-  --rating-slow: #d0465a;
+  /* A Hub combat room's encounter size; the amber is yellower than the exit ring and the selection gold. */
+  --rating-small: #4bb36f;
+  --rating-normal: #f2d00c;
+  --rating-large: #d0465a;
   /* A door's corner badges, one size per kind on every door: room, number, modifier. */
   --door-room-badge-size: 15px;
   --door-number-badge-size: 15px;
@@ -1044,8 +1044,8 @@ button.room-map-door[aria-disabled='true'] {
   object-fit: contain;
 }
 
-/* A Hub combat room's rating: a solid dot, on its door's corner and in the key. */
-.community-rating-dot {
+/* A Hub combat room's encounter size: a solid dot, on its door's corner and in the key. */
+.hub-combat-rating-dot {
   display: block;
   width: 11px;
   height: 11px;
@@ -1053,16 +1053,16 @@ button.room-map-door[aria-disabled='true'] {
   border-radius: 50%;
 }
 
-.community-rating-dot[data-rating='fast'] {
-  background: var(--rating-fast);
+.hub-combat-rating-dot[data-rating='small'] {
+  background: var(--rating-small);
 }
 
-.community-rating-dot[data-rating='average'] {
-  background: var(--rating-average);
+.hub-combat-rating-dot[data-rating='normal'] {
+  background: var(--rating-normal);
 }
 
-.community-rating-dot[data-rating='slow'] {
-  background: var(--rating-slow);
+.hub-combat-rating-dot[data-rating='large'] {
+  background: var(--rating-large);
 }
 
 .room-map-legend-entry {

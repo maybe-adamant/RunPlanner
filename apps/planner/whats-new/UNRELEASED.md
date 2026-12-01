@@ -9,7 +9,7 @@
 ## Doors
 
 - Every door shows the reward the game would preview, Hub and hidden return doors included; a boss door shows its forced drop.
-- Hub combat doors show a Fast, Average or Slow dot, and the doors table adds lock, Enshrouded and Anomaly columns.
+- Ephyra's combat rooms are rated Small, Normal or Large with their number of waves, and the doors table adds lock, Enshrouded and Anomaly columns.
 - A Clockwork Goal door shows its countdown.
 
 ## Vow of Forfeit

@@ -49,6 +49,7 @@ import {
   type DoorChip,
 } from './doorSummary';
 import { HubBoardMap, HubDoorMark, type HubMapDoor } from './hub-map/HubBoardMap';
+import { hubCombatRatingLabel } from './hub-map/hubCombatRating';
 import { useRoomMapHighlightActions, type RoomMapHighlight } from './room-map/roomMapHighlight';
 import { RoomActionPlacementPicker } from './RoomActionPlacementPicker';
 import { RoomRerolls } from './RoomRerolls';
@@ -489,7 +490,7 @@ function TimelineDoor({
       role="img"
       tabIndex={0}
       taken={visited}
-      {...hintProps(door.presses.length === 0 ? undefined : chain, spot.rating, name)}
+      {...hintProps(door.presses.length === 0 ? undefined : chain, spot.rating && hubCombatRatingLabel(spot.rating), name)}
     />
   );
 }

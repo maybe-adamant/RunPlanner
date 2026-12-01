@@ -5,30 +5,28 @@ import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { doorChipArt, type DoorChip } from '../doorSummary';
 import { DoorModifierMark } from '../DoorModifierMark';
 import { DoorPreviewIcons } from '../DoorPreviewIcons';
-import type { CommunityCombatRating } from '../hub-map/communityCombatRating';
+import type { HubCombatRating } from '../hub-map/hubCombatRating';
 import { roomKindIcon } from '../roomIcon';
 
-/** A Hub combat room's community rating as a solid dot, its colour alone. */
-export function CommunityRatingDot({ rating }: { readonly rating: CommunityCombatRating }) {
-  return (
-    <span aria-hidden="true" className="community-rating-dot" data-rating={rating.toLowerCase()} />
-  );
+/** A Hub combat room's encounter size as a solid dot, its colour alone. */
+export function HubCombatRatingDot({ rating }: { readonly rating: HubCombatRating }) {
+  return <span aria-hidden="true" className="hub-combat-rating-dot" data-rating={rating} />;
 }
 
-/** What a door's mark wears on its top left corner: its room's kind or its fight's rating. */
+/** What a door's mark wears on its top left corner: its room's kind or its encounter size. */
 type DoorCorner =
   | { readonly kind: 'room'; readonly icon: WorkspaceRoomIcon }
-  | { readonly kind: 'rating'; readonly rating: CommunityCombatRating };
+  | { readonly kind: 'rating'; readonly rating: HubCombatRating };
 
 /**
  * A door's top left corner. A rated door is a Hub combat room, told apart by
- * its fight's rating; any other door by its room's kind, unless that room
+ * its encounter size; any other door by its room's kind, unless that room
  * already stands in its ring.
  */
 function doorCorner(
   chip: DoorChip | undefined,
   roomInRing: boolean,
-  rating: CommunityCombatRating | undefined,
+  rating: HubCombatRating | undefined,
 ): DoorCorner | undefined {
   if (rating !== undefined) return { kind: 'rating', rating };
   return chip?.roomIcon === undefined || roomInRing
@@ -40,7 +38,7 @@ function DoorCornerBadge({ corner }: { readonly corner: DoorCorner }) {
   return (
     <span aria-hidden="true" className="room-map-door-room">
       {corner.kind === 'rating' ? (
-        <CommunityRatingDot rating={corner.rating} />
+        <HubCombatRatingDot rating={corner.rating} />
       ) : (
         <ArtworkIcon className="room-map-door-room-icon" source={roomKindIcon(corner.icon)} />
       )}
@@ -67,8 +65,8 @@ export function DoorMarkFace({
   /** The door's number, or on Ephyra's doors, which stand for their rooms, its room's. */
   readonly number?: number | string | undefined;
   readonly open: boolean;
-  /** The community rating of the Hub combat room the door leads into. */
-  readonly rating?: CommunityCombatRating | undefined;
+  /** The encounter size of the Hub combat room the door leads into. */
+  readonly rating?: HubCombatRating | undefined;
   readonly shutBadge?: ReactNode;
 }) {
   const art = open && chip !== undefined ? doorChipArt(chip) : undefined;

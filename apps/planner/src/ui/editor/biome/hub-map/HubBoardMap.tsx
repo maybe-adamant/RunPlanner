@@ -6,20 +6,21 @@ import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
 import { RoomMapViewport } from '@planner/ui/room-maps/RoomMapViewport';
 import { roomMapAssetFor } from '@planner/ui/room-maps/roomMapAssets';
 import type { DoorChip } from '../doorSummary';
-import { CommunityRatingDot, DoorMarkFace } from '../room-map/DoorMark';
+import { DoorMarkFace, HubCombatRatingDot } from '../room-map/DoorMark';
 import { RoomMapKey } from '../room-map/RoomMapPoints';
 import { RoomMapPointedChannel, useRoomMapHighlight } from '../room-map/roomMapHighlight';
 import { position } from '../room-map/roomMapPosition';
 import {
-  communityCombatRating,
-  communityCombatRatings,
-  type CommunityCombatRating,
-} from './communityCombatRating';
+  hubCombatRating,
+  hubCombatRatingLabel,
+  hubCombatRatings,
+  type HubCombatRating,
+} from './hubCombatRating';
 
 /** One Hub slot's door on the board map: where it stands, its combat room's rating and its shut face. */
 export interface HubMapDoor {
   readonly hubSlotKey: string;
-  readonly rating: CommunityCombatRating | undefined;
+  readonly rating: HubCombatRating | undefined;
   /** The door shut: its fixed room on the ring's corner, no reward. */
   readonly shut: DoorChip;
   readonly marker: RoomMapMarkerPosition;
@@ -76,10 +77,10 @@ export function HubBoardMap({
         key={hubIdentity}
         legend={
           <RoomMapKey
-            entries={communityCombatRatings.map((rating) => ({
-              kind: rating.toLowerCase(),
-              name: rating,
-              swatch: <CommunityRatingDot rating={rating} />,
+            entries={hubCombatRatings.map((rating) => ({
+              kind: rating,
+              name: hubCombatRatingLabel(rating),
+              swatch: <HubCombatRatingDot rating={rating} />,
             }))}
           />
         }
@@ -91,7 +92,7 @@ export function HubBoardMap({
                   if (slot.mapDoor === undefined) return null;
                   return door({
                     hubSlotKey: slot.hubSlotKey,
-                    rating: communityCombatRating(slot.hubSlotKey),
+                    rating: hubCombatRating(slot.hubSlotKey),
                     shut: {
                       key: slot.hubSlotKey,
                       label: slot.label,

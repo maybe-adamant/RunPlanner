@@ -13,6 +13,7 @@ import { DoorRewardEditor, NoRewardChip } from './DoorRewardEditor';
 import { FixedRoomChip } from './RoomNumberIcon';
 import { boardDoorOnion, doorPreviewOf, roomNumberOf, type DoorChip } from './doorSummary';
 import { HubBoardMap, HubDoorMark, type HubMapDoor } from './hub-map/HubBoardMap';
+import { hubCombatRatingLabel } from './hub-map/hubCombatRating';
 import { useHubSlotMembership } from './hub-map/useHubSlotMembership';
 import { useMapMarkerActivation } from './hub-map/useMapMarkerActivation';
 import { useRoomMapLinks } from './room-map/roomMapHighlight';
@@ -91,7 +92,7 @@ function OverviewDoor({
         if (slot.open) membership.prepare();
       }}
       {...pointer}
-      {...hintProps(reason, door.rating, name)}
+      {...hintProps(reason, door.rating && hubCombatRatingLabel(door.rating), name)}
       type="button"
     />
   );
