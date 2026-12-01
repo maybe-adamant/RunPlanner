@@ -15,11 +15,16 @@ import {
 } from '../../../authored-project/addresses';
 import {
   hermesShrineInitialSlotKey,
+  type HermesShrineGenerationKey,
   type RoomActionReference,
+  type StygianWellGenerationKey,
 } from '../../../authored-project/model';
-import { featureRollWalkKey } from '../../commerce/feature-rolls';
+import type { Catalog } from '../../../catalog-schema';
+import { featureRollWalkKey, type FeatureRollWalk } from '../../commerce/feature-rolls';
 import {
   purchasePriceContextPublication,
+  type PurchasePriceContext,
+  type PurchasePriceContextPublication,
   type PurchasePriceUnpriced,
   type PurchasePriceVenue,
 } from '../../commerce/gold/price-context';
@@ -104,6 +109,39 @@ function authoredRoom(
   return room?.kind === 'authored' ? room : undefined;
 }
 
+/**
+ * What a Well generation buys, at the Well's roll state where it settles. A
+ * missing Well, an unpinned slot or an absent roll is the purchase's own finding.
+ */
+function stygianWellVenue(
+  room: CanonicalAuthoredRoom,
+  generationKey: StygianWellGenerationKey,
+  roll: FeatureRollWalk | undefined,
+): PurchaseResolution {
+  if (room.stygianWell === undefined) return unresolvedItem;
+  const view = wellOccurrenceView(room);
+  const itemKey = stygianWellGenerationItemKey(view, generationKey);
+  if (itemKey === undefined || itemKey === null) return unresolvedItem;
+  const rollKey =
+    generationKey === 'travelDealRefill'
+      ? roll?.feature === 'stygianWell'
+        ? roll.refill?.rollKey
+        : undefined
+      : parseStygianWellGenerationKey(generationKey)?.rollKey;
+  // A refill bought before any restock is refused with its own finding.
+  if (rollKey === undefined) return unresolvedItem;
+  const twistResultKey =
+    itemKey === 'RandomStoreItem'
+      ? stygianWellGenerationTwistResultKey(view, generationKey)
+      : undefined;
+  return priced({
+    kind: 'stygianWell',
+    itemKey,
+    rollKey,
+    ...(twistResultKey === undefined || twistResultKey === null ? {} : { twistResultKey }),
+  });
+}
+
 /** A Well purchase's price context, read before it settles. */
 export function withWellPurchasePrice(
   context: ChronologyWalkContext,
@@ -125,41 +163,39 @@ export function withWellPurchasePrice(
       reference.kind === 'purchaseStygianWellOffer' &&
       reference.generationKey === event.generationKey,
   );
-  const resolution = ((): PurchaseResolution => {
-    // A missing Well, an unpinned slot or an absent roll is the purchase's own finding.
-    if (room.stygianWell === undefined) return unresolvedItem;
-    const view = wellOccurrenceView(room);
-    const itemKey = stygianWellGenerationItemKey(view, event.generationKey);
-    if (itemKey === undefined || itemKey === null) return unresolvedItem;
-    const walk = state.featureRolls.get(
-      featureRollWalkKey(semanticAddressKey(room.origin), 'stygianWell'),
-    );
-    const rollKey =
-      event.generationKey === 'travelDealRefill'
-        ? walk?.feature === 'stygianWell'
-          ? walk.refill?.rollKey
-          : undefined
-        : parseStygianWellGenerationKey(event.generationKey)?.rollKey;
-    // A refill bought before any restock is refused with its own finding.
-    if (rollKey === undefined) return unresolvedItem;
-    const twistResultKey =
-      itemKey === 'RandomStoreItem'
-        ? stygianWellGenerationTwistResultKey(view, event.generationKey)
-        : undefined;
-    return priced({
-      kind: 'stygianWell',
-      itemKey,
-      rollKey,
-      ...(twistResultKey === undefined || twistResultKey === null ? {} : { twistResultKey }),
-    });
-  })();
   return withPurchasePrice(context, state, {
     sequence: event.sequence,
     room: room.origin,
     paid: true,
     owner,
-    resolution,
+    resolution: stygianWellVenue(
+      room,
+      event.generationKey,
+      state.featureRolls.get(featureRollWalkKey(semanticAddressKey(room.origin), 'stygianWell')),
+    ),
   });
+}
+
+/** What a Shrine order buys: its authored item at its delivery delay. */
+function hermesShrineOrderVenue(
+  catalog: Catalog,
+  room: CanonicalAuthoredRoom,
+  generationKey: HermesShrineGenerationKey,
+): PurchaseResolution {
+  const shrine = room.hermesShrine;
+  if (shrine === undefined) return unresolvedItem;
+  const slotKey = hermesShrineInitialSlotKey(generationKey);
+  if (generationKey !== 'travelDealRefill' && slotKey === undefined)
+    return contractFailure(`Shrine generation ${generationKey} names no slot`);
+  const offer =
+    slotKey === undefined ? shrine.travelDealRefill?.offer : shrine.offerBySlot[slotKey];
+  if (offer === undefined || offer === null) return unresolvedItem;
+  const itemKey = catalog.rewards.shops.byKey.SurfaceShop?.groups.values
+    .flatMap((group) => group.options.values)
+    .find((option) => option.rewardType === offer.rewardType)?.key;
+  return itemKey === undefined
+    ? contractFailure(`the Shrine declares no option for ${offer.rewardType}`)
+    : priced({ kind: 'hermesShrine', itemKey, delay: offer.delay, stage: 'order' });
 }
 
 /** A Hermes Shrine purchase's price context, read before it settles. */
@@ -177,22 +213,7 @@ export function withHermesShrinePurchasePrice(
       owner: undefined,
       resolution: contractFailure('a Shrine purchase has no authored room'),
     });
-  const resolution = ((): PurchaseResolution => {
-    const shrine = room.hermesShrine;
-    if (shrine === undefined) return unresolvedItem;
-    const slotKey = hermesShrineInitialSlotKey(event.generationKey);
-    if (event.generationKey !== 'travelDealRefill' && slotKey === undefined)
-      return contractFailure(`Shrine generation ${event.generationKey} names no slot`);
-    const offer =
-      slotKey === undefined ? shrine.travelDealRefill?.offer : shrine.offerBySlot[slotKey];
-    if (offer === undefined || offer === null) return unresolvedItem;
-    const itemKey = context.catalog.rewards.shops.byKey.SurfaceShop?.groups.values
-      .flatMap((group) => group.options.values)
-      .find((option) => option.rewardType === offer.rewardType)?.key;
-    return itemKey === undefined
-      ? contractFailure(`the Shrine declares no option for ${offer.rewardType}`)
-      : priced({ kind: 'hermesShrine', itemKey, delay: offer.delay, stage: 'order' });
-  })();
+  const resolution = hermesShrineOrderVenue(context.catalog, room, event.generationKey);
   return withPurchasePrice(context, state, {
     sequence: event.sequence,
     room: room.origin,
@@ -207,11 +228,7 @@ export function withHermesShrinePurchasePrice(
   });
 }
 
-/**
- * A Shrine rush's price context: the one its purchase read, since the rush
- * price is fixed with the offer and only the room's first purchase, always
- * earlier, reprices it; the rush pays it at its own row.
- */
+/** A Shrine rush's price context, paid at its own row. */
 export function withHermesShrineRushPrice(
   context: ChronologyWalkContext,
   state: ChronologyWalkState,
@@ -228,19 +245,49 @@ export function withHermesShrineRushPrice(
             reference.kind === 'rushHermesShrineOffer' &&
             reference.generationKey === event.generationKey,
         );
-  const purchaseOwner =
+  const rush: HermesShrineRush =
     room === undefined
-      ? undefined
-      : rankedRow(
-          room,
-          (reference) =>
-            reference.kind === 'purchaseHermesShrineOffer' &&
-            reference.generationKey === event.generationKey,
-        );
+      ? Object.freeze({ resolution: contractFailure('a Shrine rush has no priced purchase') })
+      : hermesShrineRush(room, event.generationKey, state.purchasePriceContexts);
+  if (rush.context === undefined || owner === undefined || state.branch === undefined)
+    return withPurchasePrice(context, state, {
+      sequence: event.sequence,
+      room: roomAddress,
+      paid: true,
+      owner,
+      resolution: rush.resolution,
+    });
+  return Object.freeze({
+    ...state,
+    purchasePriceContexts: new Map(state.purchasePriceContexts).set(
+      semanticAddressKey(owner),
+      Object.freeze({ sequence: event.sequence, owner, room: roomAddress, context: rush.context }),
+    ),
+  });
+}
+
+interface HermesShrineRush {
+  readonly resolution: PurchaseResolution;
+  readonly context?: PurchasePriceContext;
+}
+
+/**
+ * A Shrine rush's price context: the one its purchase read, since the rush
+ * price is fixed with the offer and only the room's first purchase, always
+ * earlier, reprices it. The purchase already made the room's first paid purchase.
+ */
+function hermesShrineRush(
+  room: CanonicalAuthoredRoom,
+  generationKey: HermesShrineGenerationKey,
+  contexts: ReadonlyMap<string, PurchasePriceContextPublication>,
+): HermesShrineRush {
+  const purchaseOwner = rankedRow(
+    room,
+    (reference) =>
+      reference.kind === 'purchaseHermesShrineOffer' && reference.generationKey === generationKey,
+  );
   const purchase =
-    purchaseOwner === undefined
-      ? undefined
-      : state.purchasePriceContexts.get(semanticAddressKey(purchaseOwner));
+    purchaseOwner === undefined ? undefined : contexts.get(semanticAddressKey(purchaseOwner));
   const ordered = purchase?.context;
   const resolution: PurchaseResolution =
     purchase === undefined
@@ -250,37 +297,30 @@ export function withHermesShrineRushPrice(
         : ordered.venue.kind !== 'hermesShrine'
           ? contractFailure('a Shrine rush follows a purchase of another venue')
           : priced({ ...ordered.venue, stage: 'rush' });
-  if (
-    resolution.kind !== 'priced' ||
-    ordered === undefined ||
-    owner === undefined ||
-    state.branch === undefined
-  )
-    return withPurchasePrice(context, state, {
-      sequence: event.sequence,
-      room: roomAddress,
-      paid: true,
-      owner,
-      resolution,
-    });
-  // The purchase already made this room's first paid purchase.
-  return Object.freeze({
-    ...state,
-    purchasePriceContexts: new Map(state.purchasePriceContexts).set(
-      semanticAddressKey(owner),
-      Object.freeze({
-        sequence: event.sequence,
-        owner,
-        room: roomAddress,
+  return resolution.kind !== 'priced' || ordered === undefined
+    ? Object.freeze({ resolution })
+    : Object.freeze({
+        resolution,
         context: Object.freeze({
           venue: resolution.venue,
           firstPaidPurchase: false,
           vowRank: ordered.vowRank,
           activeVoucherItemKeys: ordered.activeVoucherItemKeys,
         }),
-      }),
-    ),
-  });
+      });
+}
+
+/** What a World Shop item buys: its stocked option, unresolved while blank. */
+function worldShopVenue(
+  room: CanonicalAuthoredRoom,
+  optionKey: string | null | undefined,
+): PurchaseResolution {
+  const shop = room.entryState;
+  return shop === undefined
+    ? contractFailure(`${room.gameName} sells without a Shop`)
+    : optionKey === undefined || optionKey === null
+      ? unresolvedItem
+      : priced({ kind: 'worldShop', profileKey: shop.profileKey, itemKey: optionKey });
 }
 
 /**
@@ -313,12 +353,7 @@ export function withAcquisitionPointPrice(
       priced({ kind: 'free' }),
     );
   const shop = room.entryState;
-  const worldShop = (optionKey: string | null | undefined): PurchaseResolution =>
-    shop === undefined
-      ? contractFailure(`${room.gameName} sells without a Shop`)
-      : optionKey === undefined || optionKey === null
-        ? unresolvedItem
-        : priced({ kind: 'worldShop', profileKey: shop.profileKey, itemKey: optionKey });
+  const worldShop = (optionKey: string | null | undefined) => worldShopVenue(room, optionKey);
   const offered = room.roomActionRoster.rows.find(
     (row) =>
       !row.stale &&

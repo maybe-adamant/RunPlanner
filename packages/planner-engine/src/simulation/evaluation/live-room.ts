@@ -118,11 +118,12 @@ import {
   asUnplacedWhenReplaced,
   type RoomActionBounds,
   type RoomActionParticipation,
+  type RoomActionRoster,
   type RoomActionRow,
 } from '../room-actions';
 import { timedPickupReference, type UnsettledPickupSource } from '../rewards/acquisition/artifacts';
 import { roomActionOrderFirst } from '../model';
-import { activeRoomActionRoster, authoredRoom, roomWalk } from './evaluated-room';
+import { activeRoomActionRoster, authoredRoom, roomWalk, type RoomWalk } from './evaluated-room';
 import { roomActionVerb, type ActionVerb } from './action-phrases';
 import type { ProjectEvaluationAssembly } from './evaluation-products';
 import {
@@ -1912,6 +1913,84 @@ function rowAlternatives(
   return frozen({ ...gap, items: frozen(items) });
 }
 
+/** A room's action order as the walk stands in it: its live rows, its frontier and where a row placed at each gap settles. */
+interface LiveRoomLayout {
+  readonly room: CanonicalAuthoredRoom;
+  readonly walk: RoomWalk;
+  readonly roster: RoomActionRoster;
+  readonly entries: CanonicalAuthoredRoom['roomLifecycleTimeline']['entries'];
+  readonly liveRows: readonly RoomActionRow[];
+  readonly orderLength: number;
+  readonly rowByKey: ReadonlyMap<string, RoomActionRow>;
+  readonly actionEntries: readonly { readonly index: number; readonly rank: number }[];
+  /** The first gap of the stretch holding a Timeline entry. */
+  readonly gapOfEntry: (entryIndex: number) => number;
+  readonly stop: RoomWalk['stop'];
+  /** The gap the walk stands at. */
+  readonly frontier: number;
+  /** The ranked rows in order, stale ones included. */
+  readonly ordered: readonly RoomActionRow[];
+  /**
+   * Where a row placed at a gap would settle: before the next row the walk
+   * executes, as stale rows never are, where the walk reached that row, else
+   * where the room's reached actions end. Undefined before a row on a
+   * replaced item, which is never executed either and stops the walk, so no
+   * state there answers.
+   */
+  readonly placementPoint: (gap: number) => { readonly before?: string } | undefined;
+}
+
+function liveRoomLayout(
+  assembly: ProjectEvaluationAssembly,
+  occurrence: OccurrenceAddress,
+): LiveRoomLayout | undefined {
+  const room = authoredRoom(assembly, occurrence);
+  if (room === undefined || !room.entered) return undefined;
+  const walk = roomWalk(assembly, occurrence);
+  if (walk.unreached === true) return undefined;
+  const roster = activeRoomActionRoster(assembly, occurrence, room);
+  const entries = room.roomLifecycleTimeline.entries;
+  const liveRows = roster.rows.filter((row) => !row.stale).map(asUnplacedWhenReplaced);
+  const orderLength = roster.rows.filter((row) => row.rank !== null).length;
+  const rowByKey = new Map(liveRows.map((row) => [row.key, row]));
+  // Stale rows have no Timeline entry, so the gaps around one share one stretch of it.
+  const actionEntries = entries.flatMap((entry, index) =>
+    entry.kind === 'action' ? [{ index, rank: entry.rank }] : [],
+  );
+  const gapOfEntry = (entryIndex: number) =>
+    actionEntries.findLast((entry) => entry.index < entryIndex)?.rank ?? 0;
+  /** The last gap of the stretch holding a Timeline entry. */
+  const lastGapOfEntry = (entryIndex: number) =>
+    (actionEntries.find((entry) => entry.index >= entryIndex)?.rank ?? orderLength + 1) - 1;
+  const stop = walk.stop;
+  // The walk passed every entry before its stop, as the spawned loot reads it.
+  const frontier =
+    stop === undefined || stop.kind === 'exit' ? orderLength : lastGapOfEntry(walk.stopIndex!);
+  const ordered = roster.rows
+    .filter((row) => row.rank !== null)
+    .sort((left, right) => left.rank! - right.rank!);
+  const placementPoint = (gap: number): { readonly before?: string } | undefined => {
+    const next = ordered.find((row) => row.rank! > gap && rowByKey.has(row.key));
+    if (next === undefined || next.rank! > frontier) return {};
+    return rowByKey.get(next.key)!.rank === null ? undefined : { before: next.key };
+  };
+  return {
+    room,
+    walk,
+    roster,
+    entries,
+    liveRows,
+    orderLength,
+    rowByKey,
+    actionEntries,
+    gapOfEntry,
+    stop,
+    frontier,
+    ordered,
+    placementPoint,
+  };
+}
+
 /**
  * The one position whose verbs are settled with their results: a gap, and
  * within it one row's item when an action is named. Settling a result can
@@ -1928,12 +2007,25 @@ function buildLiveRoom(
   occurrence: OccurrenceAddress,
   detail: LiveRoomDetail | SettledFocus,
 ): LiveRoom | undefined {
-  const room = authoredRoom(assembly, occurrence);
-  if (room === undefined || !room.entered) return undefined;
-  const walk = roomWalk(assembly, occurrence);
-  if (walk.unreached === true) return undefined;
+  const layout = liveRoomLayout(assembly, occurrence);
+  if (layout === undefined) return undefined;
   const loot = spawnedLootForProjectEvaluationAssembly(catalog, assembly, occurrence);
   if (loot === undefined) return undefined;
+  const {
+    room,
+    walk,
+    roster,
+    entries,
+    liveRows,
+    orderLength,
+    rowByKey,
+    actionEntries,
+    gapOfEntry,
+    stop,
+    frontier,
+    ordered,
+    placementPoint,
+  } = layout;
   const interactions = detail !== 'placements';
   const focus = typeof detail === 'object' ? detail : undefined;
   /** Whether a verb at this gap on this row is settled with its results. */
@@ -1942,11 +2034,6 @@ function buildLiveRoom(
     gap === focus.gap &&
     (focus.actionKey === undefined || roomActionKey(reference) === focus.actionKey);
   const biome = createBiomeAddress(occurrence.routeKey, occurrence.biomeKey);
-  const roster = activeRoomActionRoster(assembly, occurrence, room);
-  const entries = room.roomLifecycleTimeline.entries;
-  const liveRows = roster.rows.filter((row) => !row.stale).map(asUnplacedWhenReplaced);
-  const orderLength = roster.rows.filter((row) => row.rank !== null).length;
-  const rowByKey = new Map(liveRows.map((row) => [row.key, row]));
   const actionAddress = (reference: RoomActionReference) =>
     createRoomActionAddress(biome, occurrence.occurrenceId, roomActionKey(reference));
   const rowPickers = new Map<string, LiveVerbChoice | undefined>();
@@ -1959,20 +2046,6 @@ function buildLiveRoom(
     return rowPickers.get(key);
   };
 
-  // Stale rows have no Timeline entry, so the gaps around one share one stretch of it.
-  const actionEntries = entries.flatMap((entry, index) =>
-    entry.kind === 'action' ? [{ index, rank: entry.rank }] : [],
-  );
-  /** The first gap of the stretch holding a Timeline entry. */
-  const gapOfEntry = (entryIndex: number) =>
-    actionEntries.findLast((entry) => entry.index < entryIndex)?.rank ?? 0;
-  /** The last gap of the stretch holding a Timeline entry. */
-  const lastGapOfEntry = (entryIndex: number) =>
-    (actionEntries.find((entry) => entry.index >= entryIndex)?.rank ?? orderLength + 1) - 1;
-  const stop = walk.stop;
-  // The walk passed every entry before its stop, as the spawned loot reads it.
-  const frontier =
-    stop === undefined || stop.kind === 'exit' ? orderLength : lastGapOfEntry(walk.stopIndex!);
   /**
    * Whether the walk of the plan as it stands reached the points a row may stand from: a thing
    * whose spawn or enabler it has not reached has nothing to do yet, at any gap.
@@ -2050,22 +2123,7 @@ function buildLiveRoom(
     return row.participation !== 'required' || gaps.length === 0 ? undefined : Math.max(...gaps);
   };
   // A required object on the ground holds back every row that waits for it.
-  const ordered = roster.rows
-    .filter((row) => row.rank !== null)
-    .sort((left, right) => left.rank! - right.rank!);
   const waits = waitsForRequiredObjects(roster.eventGraph);
-  /**
-   * Where a row placed at a gap would settle: before the next row the walk
-   * executes, as stale rows never are, where the walk reached that row, else
-   * where the room's reached actions end. Undefined before a row on a
-   * replaced item, which is never executed either and stops the walk, so no
-   * state there answers.
-   */
-  const placementPoint = (gap: number): { readonly before?: string } | undefined => {
-    const next = ordered.find((row) => row.rank! > gap && rowByKey.has(row.key));
-    if (next === undefined || next.rank! > frontier) return {};
-    return rowByKey.get(next.key)!.rank === null ? undefined : { before: next.key };
-  };
   /** A placement's acquisition role and its source, resolved once per row. */
   const placedSources = new Map<string, PlacedPickupSource | undefined>();
   const placedSourceOf = (reference: RoomActionReference, command: ProjectCommand) => {
