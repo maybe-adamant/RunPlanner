@@ -23,7 +23,7 @@
 - A Hermes Shrine with nowhere to stand in a Surface room is planned as hidden in game.
 - Rooms without an encounter no longer show an Encounter section, and the Ship wheel appears only where the encounter offers one.
 - A Pom Slice's or Nectar's boon is picked directly on its row instead of in a popup.
-- A Shop, Shrine or Well item shows its price and how likely you can afford it before you buy it, on the room's next actions and on the map.
+- A Shop, Shrine or Well item shows its price and how likely you can afford it before you buy it, in the room's next actions and when you open it on the map.
 
 ## Home and Library
 

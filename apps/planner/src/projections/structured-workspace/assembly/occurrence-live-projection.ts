@@ -158,7 +158,7 @@ export function projectRoomLive(input: {
     };
   };
 
-  // Each price is read once per projection, only where a menu or mark shows it.
+  // Each price is read once per projection, only where a menu shows it.
   const costs = new Map<string, WorkspacePurchaseCost | null>();
   const costAt = (
     gap: number,
@@ -925,7 +925,6 @@ export function projectRoomLive(input: {
   return Object.freeze({
     menuAt,
     frontier: live.frontier,
-    frontierCost: (reference: RoomActionReference) => costAt(live.frontier, reference),
     items: Object.freeze(stopped ? [] : itemsAt(liveGap(), true)),
     gaps: Object.freeze(gaps),
     map: Object.freeze({ load: loadMap }),

@@ -50,8 +50,8 @@ export function FightGoldAmount({ gold }: { readonly gold: WorkspaceFightGold })
 
 /**
  * A purchase's price and the chance the gold held covers it: at the end of its row, or on a
- * picker's option or under a map mark, whose host says them as its description, so the chance
- * there takes no focus of its own.
+ * picker's option, which says them as its description, so the chance there takes no focus of
+ * its own.
  */
 export function PurchaseCost({
   affordability,
@@ -59,7 +59,7 @@ export function PurchaseCost({
   price,
 }: {
   readonly affordability?: WorkspacePurchaseAffordability;
-  readonly presentation?: 'row' | 'option' | 'mark';
+  readonly presentation?: 'row' | 'option';
   readonly price?: WorkspaceGoldAmount;
 }) {
   if (affordability === undefined && price === undefined) return null;

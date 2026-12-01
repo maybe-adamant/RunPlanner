@@ -52,8 +52,6 @@ describe('a live purchase’s price', () => {
       if (entry?.take.kind !== 'commit' || entry.cost === undefined)
         throw new Error('no priced purchase is live');
       expect(entry.cost.affordability).toBeDefined();
-      // The map prices the same item alike at the frontier.
-      expect(live.frontierCost(entry.reference!)).toEqual(entry.cost);
       const bought = entry.take.intent.commands.reduce(
         (current, command) => applyProjectCommand(current, catalog, command),
         project,

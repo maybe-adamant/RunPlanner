@@ -470,11 +470,6 @@ export interface WorkspaceRoomLive {
   ) => import('./structure').WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
   /** The gap the walk stands at. */
   readonly frontier: number;
-  /**
-   * What buying the thing a map mark sells costs at the frontier, asked for a shown mark; absent
-   * where it buys nothing or its price is unknown.
-   */
-  readonly frontierCost: (reference: RoomActionReference) => WorkspacePurchaseCost | undefined;
   readonly items: readonly WorkspaceLiveItem[];
   /** Each gap before the frontier, in order. */
   readonly gaps: readonly WorkspaceLiveGap[];

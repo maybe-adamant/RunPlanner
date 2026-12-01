@@ -61,22 +61,63 @@ const map = () =>
 const edits = (view: Awaited<ReturnType<typeof openShop>>) =>
   view.application.store.getState().projectWorkspace.history!.past.length;
 
+/** Steps the map's moment rail until its caption names the wanted moment. */
+async function selectMoment(view: Awaited<ReturnType<typeof openShop>>, wanted: string) {
+  const strip = screen.getByRole('slider', { name: 'Moment' });
+  strip.focus();
+  for (let step = 0; step < 40; step += 1) {
+    if (strip.getAttribute('aria-valuetext') === wanted) return;
+    await view.user.keyboard('{ArrowRight}');
+  }
+  throw new Error(`no moment ${wanted}`);
+}
+
+/** A picker option's price and chance as shown. */
+const shownCost = (option: HTMLElement) => ({
+  price: option.querySelector('.purchase-cost-price')?.textContent,
+  chance: option.querySelector('.purchase-affordability')?.textContent,
+});
+
 describe('a purchase’s price before it is made', () => {
-  it('shows on the live row’s purchase options and the item’s map mark', async () => {
+  it('shows on the live row’s purchase options and in its map mark’s picker, never on the mark', async () => {
     const view = await openShop();
-    const mark = within(map()).getByRole('button', { name: 'Max Health' });
-    expect(mark.querySelector('.purchase-cost-price')?.textContent).toMatch(/\d/);
-    expect(mark.querySelector('.purchase-affordability')?.textContent).toMatch(/%/);
-    expect(mark.getAttribute('aria-description')).toMatch(/gold, .+% chance to afford$/);
     await view.user.click(await waitFor(() => liveChip('World Shop')));
     const option = await screen.findByRole('option', { name: 'Buy Max Health' });
-    expect(option.querySelector('.purchase-cost-price')?.textContent).toBe(
-      mark.querySelector('.purchase-cost-price')?.textContent,
-    );
+    const cost = shownCost(option);
+    expect(cost.price).toMatch(/\d/);
+    expect(cost.chance).toMatch(/%/);
     const chance = option.querySelector<HTMLElement>('.purchase-affordability');
-    expect(chance?.textContent).toBe(mark.querySelector('.purchase-affordability')?.textContent);
     expect(chance?.dataset.hint).toMatch(/ gold before this purchase$/);
-    expect(option.getAttribute('aria-description')).toBe(mark.getAttribute('aria-description'));
+    expect(option.getAttribute('aria-description')).toMatch(/ gold, .+% chance to afford$/);
+    await view.user.keyboard('{Escape}');
+    const mark = within(map()).getByRole('button', { name: 'Max Health' });
+    expect(mark.querySelector('.purchase-cost')).toBeNull();
+    await view.user.click(mark);
+    const fromMark = within(await screen.findByRole('dialog', { name: 'Max Health' })).getByRole(
+      'option',
+      { name: 'Buy Max Health' },
+    );
+    expect(shownCost(fromMark)).toEqual(cost);
+  });
+
+  it('prices a map mark’s picker at an earlier moment’s gap', async () => {
+    const view = renderWorkspace(loadUnderworldWorldShopTravelDealCheckpoint(), 'Underworld', 'F');
+    act(() => {
+      view.application.store.dispatch(
+        semanticOwnerFocused(createOccurrenceAddress(createBiomeAddress('Underworld', 'F'), shop)),
+      );
+    });
+    await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
+    await selectMoment(view, 'After: Buy Max Health');
+    const mark = within(map()).getByRole('button', { name: 'Apollo' });
+    expect(mark.querySelector('.purchase-cost')).toBeNull();
+    await view.user.click(mark);
+    const option = within(await screen.findByRole('dialog', { name: 'Apollo' })).getByRole(
+      'option',
+      { name: 'Buy Apollo' },
+    );
+    expect(shownCost(option).price).toMatch(/\d/);
+    expect(shownCost(option).chance).toMatch(/%/);
   });
 
   it.each([
@@ -87,9 +128,6 @@ describe('a purchase’s price before it is made', () => {
     async (_, mode) => {
       quotes.mode = mode;
       const view = await openShop();
-      expect(
-        within(map()).getByRole('button', { name: 'Max Health' }).querySelector('.purchase-cost'),
-      ).toBeNull();
       await view.user.click(await waitFor(() => liveChip('World Shop')));
       const option = await screen.findByRole('option', { name: 'Buy Max Health' });
       expect(option.querySelector('.purchase-cost')).toBeNull();
