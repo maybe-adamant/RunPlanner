@@ -246,6 +246,24 @@ function purchasePrice(
   }
 }
 
+/**
+ * The price a purchase not yet in the plan would pay from its price context,
+ * after the room's earlier purchases, in settlement order: only a Fateful
+ * Twist among them reprices it.
+ */
+export function quotePurchasePrice(
+  catalog: Catalog,
+  context: PurchasePriceContext,
+  earlier: readonly PurchasePriceContextPublication[],
+): GoldAmount {
+  const twist = earlier.reduce<TwistReprice | undefined>(
+    (latest, publication) =>
+      (publication.context && twistRepriceAfter(catalog, publication.context)) ?? latest,
+    undefined,
+  );
+  return purchasePrice(catalog, context, twist).price;
+}
+
 const fault = (
   error: unknown,
 ): { readonly kind: 'fault'; readonly error: GoldLedgerContractError } =>

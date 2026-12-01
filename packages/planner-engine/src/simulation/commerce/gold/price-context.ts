@@ -80,7 +80,8 @@ export function wellVoucherMultiplier(catalog: Catalog, itemKey: string): number
   return grant?.kind === 'timedTrait' ? grant.priceMultiplier : undefined;
 }
 
-function branchContext(
+/** The price inputs a reached state holds for one purchase. */
+export function purchasePriceContext(
   catalog: Catalog,
   state: SimulationState,
   venue: PurchasePriceVenue,
@@ -121,7 +122,7 @@ export function purchasePriceContextPublication(inputs: {
   const context =
     venue === undefined
       ? undefined
-      : branchContext(inputs.catalog, inputs.state, venue, inputs.firstPaidPurchase);
+      : purchasePriceContext(inputs.catalog, inputs.state, venue, inputs.firstPaidPurchase);
   return Object.freeze({
     sequence: inputs.sequence,
     ...(inputs.owner === undefined ? {} : { owner: inputs.owner }),

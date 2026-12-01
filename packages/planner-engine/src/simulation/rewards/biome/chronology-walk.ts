@@ -117,6 +117,17 @@ export type GoldRecordedRoster =
   | { readonly encounterKey: string; readonly roster: KnownRoster }
   | { readonly encounterKey: string; readonly fault: string };
 
+/** Where a new action of an entered room would settle: the state there and the history it follows. */
+export interface RoomActionPoint {
+  /** The last history event settled at the point. */
+  readonly historySequence: number;
+  readonly branch: RewardBranchState;
+  /** Whether a paid purchase of the room already settled there. */
+  readonly paidPurchase: boolean;
+  /** The room's Stygian Well roll state there. */
+  readonly stygianWell?: FeatureRollWalk;
+}
+
 /** The walk state carried between seams; replaced, never mutated. */
 export interface ChronologyWalkState {
   /** The one reached state, or none once a block stopped the walk. */
@@ -186,17 +197,14 @@ export interface ChronologyWalkState {
   readonly featureRolls: ReadonlyMap<string, FeatureRollWalk>;
   /**
    * The last reached point of each entered room's actions, where a new action
-   * is appended, with the state there; by room.
+   * is appended; by room.
    */
-  readonly roomActionEnds: ReadonlyMap<
-    string,
-    { readonly historySequence: number; readonly branch: RewardBranchState }
-  >;
+  readonly roomActionEnds: ReadonlyMap<string, RoomActionPoint>;
   /**
-   * The state each reached row of an entered room meets before it settles,
+   * The point each reached row of an entered room meets before it settles,
    * where a new action placed just before it would settle; by room, then row key.
    */
-  readonly roomActionContacts: ReadonlyMap<string, ReadonlyMap<string, RewardBranchState>>;
+  readonly roomActionContacts: ReadonlyMap<string, ReadonlyMap<string, RoomActionPoint>>;
   /** Shrine-keyed Travel Deal refill domain, captured at the first rush made with the trait. */
   readonly hermesShrineTravelDealRefills: ReadonlyMap<string, RealizedHermesShrineTravelDealRefill>;
   /** Gorgon phases keyed `occurrence::phase`, shared by the outcome and settlement. */

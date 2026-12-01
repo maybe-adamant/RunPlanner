@@ -8,20 +8,26 @@ import {
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
   createOccurrenceId,
+  createInfernalContractPedestalAddress,
   createRoomActionAddress,
   createShopOfferAddress,
   roomActionKey,
   semanticAddressKey,
+  type ProjectCommand,
   type ProjectDocument,
   type RoomActionReference,
 } from '@run-planner/engine/authored-project';
 import {
   goldLedgerForProjectEvaluationAssembly,
+  livePurchaseQuoteForProjectEvaluationAssembly,
+  liveRoomForProjectEvaluationAssembly,
   simulateProjectAssembly,
   type GoldPurchaseAvailability,
 } from '@run-planner/engine/simulation';
+import { authoredRoom } from '../../src/simulation/evaluation/evaluated-room';
 import {
   loadUnderworldFStygianWellCheckpoint,
+  loadUnderworldTwistScyllaCheckpoint,
   loadUnderworldWorldShopTravelDealCheckpoint,
   underworldCheckpointArtifacts,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
@@ -351,5 +357,202 @@ describe('gold ledger query', () => {
     }
     expect(purchases).toBeGreaterThan(10);
     expect(rooms).toBeGreaterThan(30);
+  });
+});
+
+/** Every action that pays for what it takes, as the live room offers it before it is placed. */
+const PURCHASE_KINDS = new Set<RoomActionReference['kind']>([
+  'purchaseStygianWellOffer',
+  'purchaseHermesShrineOffer',
+  'rushHermesShrineOffer',
+  'interactShopOffer',
+  'interactInfernalContractPedestal',
+  'interactAcquisitionEntry',
+]);
+
+/** The command that takes a placed purchase back out of the plan. */
+function takeOut(
+  occurrence: ReturnType<typeof createOccurrenceAddress>,
+  reference: RoomActionReference,
+): ProjectCommand {
+  const biome = createBiomeAddress(occurrence.routeKey, occurrence.biomeKey);
+  switch (reference.kind) {
+    case 'purchaseStygianWellOffer':
+      return {
+        kind: 'SetStygianWellPurchase',
+        occurrence,
+        generationKey: reference.generationKey,
+        purchased: false,
+      };
+    case 'purchaseHermesShrineOffer':
+      return {
+        kind: 'SetHermesShrinePurchase',
+        occurrence,
+        generationKey: reference.generationKey,
+        purchased: false,
+      };
+    case 'rushHermesShrineOffer':
+      return {
+        kind: 'SetHermesShrineRush',
+        occurrence,
+        generationKey: reference.generationKey,
+        rushed: false,
+      };
+    case 'interactShopOffer':
+      return {
+        kind: 'ReplaceShopPurchaseParticipation',
+        offer: createShopOfferAddress(biome, occurrence.occurrenceId, reference.offerKey),
+        purchased: false,
+      };
+    case 'interactInfernalContractPedestal':
+      return {
+        kind: 'SetInfernalContractPedestalCollected',
+        pedestal: createInfernalContractPedestalAddress(biome, occurrence.occurrenceId),
+        collected: false,
+      };
+    default:
+      return {
+        kind: 'RemoveRoomAction',
+        action: createRoomActionAddress(biome, occurrence.occurrenceId, roomActionKey(reference)),
+      };
+  }
+}
+
+describe('live purchase quote', () => {
+  it('quotes a purchase taken back out at its gap as the ledger priced it there', () => {
+    const projects: readonly (() => ProjectDocument)[] = [
+      loadUnderworldFStygianWellCheckpoint,
+      loadUnderworldWorldShopTravelDealCheckpoint,
+      loadUnderworldTwistScyllaCheckpoint,
+      () => underworldCheckpointArtifacts['underworld-f-trait-order-checks'].load(),
+      surfaceShrineTravelDealProject,
+      surfaceShrineDeliveriesProject,
+    ];
+    const covered = new Set<string>();
+    for (const load of projects) {
+      const project = load();
+      const assembly = simulateProjectAssembly(catalog, project);
+      const gold = goldLedgerForProjectEvaluationAssembly(catalog, assembly);
+      for (const plan of project.route.biomes) {
+        const biome = createBiomeAddress(project.route.routeKey, plan.biomeKey);
+        for (const occurrence of plan.topology?.occurrences ?? []) {
+          const owner = createOccurrenceAddress(biome, occurrence.occurrenceId);
+          const room = authoredRoom(assembly, owner);
+          const order = occurrence.roomActions?.order ?? [];
+          order.forEach((reference, index) => {
+            if (!PURCHASE_KINDS.has(reference.kind)) return;
+            const key = roomActionKey(reference);
+            const row = room?.roomActionRoster.rows.find((candidate) => candidate.key === key);
+            const placed = row === undefined ? undefined : gold.purchaseAt(row.owner);
+            if (placed?.availability !== 'available') return;
+            // Where later rows wait on the purchase, the room is planned only up to it.
+            let removed = simulateProjectAssembly(
+              catalog,
+              applyProjectCommand(project, catalog, takeOut(owner, reference)),
+            );
+            const before = liveRoomForProjectEvaluationAssembly(catalog, removed, owner);
+            if (before?.blocked !== undefined)
+              removed = simulateProjectAssembly(
+                catalog,
+                applyProjectCommand(project, catalog, {
+                  kind: 'ResetRoomActionsAfter',
+                  occurrence: owner,
+                  afterActionKey: index === 0 ? null : roomActionKey(order[index - 1]!),
+                }),
+              );
+            const { price, balanceBefore, affordableProbability } = placed.purchase;
+            expect({
+              key,
+              quote: livePurchaseQuoteForProjectEvaluationAssembly(
+                catalog,
+                removed,
+                owner,
+                index,
+                reference,
+              ),
+            }).toEqual({
+              key,
+              quote: {
+                price,
+                balanceBefore,
+                ...(affordableProbability === undefined ? {} : { affordableProbability }),
+              },
+            });
+            const context = assembly.evaluation.route.biomes
+              .flatMap((evaluated) =>
+                'rewards' in evaluated ? evaluated.rewards.purchasePriceContexts : [],
+              )
+              .find(
+                (publication) =>
+                  publication.owner !== undefined &&
+                  semanticAddressKey(publication.owner) === semanticAddressKey(row!.owner),
+              )?.context;
+            const venue = context?.venue;
+            covered.add(
+              [
+                venue?.kind,
+                venue?.kind === 'hermesShrine' ? venue.stage : '',
+                context?.firstPaidPurchase === true && context.travelDealRarity !== undefined
+                  ? 'travelDeal'
+                  : '',
+                venue?.kind === 'stygianWell' && venue.twistResultKey !== undefined ? 'twist' : '',
+                before?.blocked === undefined ? 'before a row' : 'where actions end',
+              ]
+                .filter((part) => part !== '')
+                .join(' '),
+            );
+          });
+        }
+      }
+    }
+    expect([...covered].sort()).toEqual([
+      'free where actions end',
+      'hermesShrine order before a row',
+      'hermesShrine order travelDeal before a row',
+      'hermesShrine order travelDeal where actions end',
+      'hermesShrine rush where actions end',
+      'stygianWell before a row',
+      'stygianWell travelDeal before a row',
+      'stygianWell travelDeal where actions end',
+      'stygianWell twist before a row',
+      'worldShop before a row',
+      'worldShop travelDeal where actions end',
+    ]);
+  });
+
+  it('quotes an earlier gap as the room first paid purchase, before the gold it would have spent', () => {
+    const project = applyProjectCommand(loadUnderworldFStygianWellCheckpoint(), catalog, {
+      kind: 'SetStygianWellPurchase',
+      occurrence: wellRoom,
+      generationKey: 'initial:secondRight',
+      purchased: false,
+    });
+    const assembly = simulateProjectAssembly(catalog, project);
+    const reference: RoomActionReference = {
+      kind: 'purchaseStygianWellOffer',
+      generationKey: 'initial:secondRight',
+    };
+    const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, wellRoom);
+    const offered = (gap: number) =>
+      live?.gaps[gap]?.items.some((item) =>
+        item.verbs.some(
+          (verb) =>
+            verb.reference !== undefined &&
+            roomActionKey(verb.reference) === roomActionKey(reference),
+        ),
+      );
+    expect([offered(2), offered(3)]).toEqual([true, true]);
+    // Gap 2 precedes the Travel Deal purchase of the other slot (60 gold); gap 3 follows it.
+    const [first, after] = [2, 3].map((gap) =>
+      livePurchaseQuoteForProjectEvaluationAssembly(catalog, assembly, wellRoom, gap, reference),
+    );
+    // Epic Travel Deal: round(25 x 0.85) as the first paid purchase; full price after it.
+    expect([first?.price.mean, after?.price.mean]).toEqual([21, 25]);
+    if (
+      first?.balanceBefore.availability !== 'available' ||
+      after?.balanceBefore.availability !== 'available'
+    )
+      throw new Error('the Well gaps hold no balance');
+    expect(first.balanceBefore.balance.mean - after.balanceBefore.balance.mean).toBeCloseTo(60, 9);
   });
 });

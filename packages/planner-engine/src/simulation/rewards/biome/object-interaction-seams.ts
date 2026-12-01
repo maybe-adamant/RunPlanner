@@ -55,7 +55,12 @@ import type { RewardBranchState } from '../branch-primitives';
 import { attestDerivedAcquisitionEntryCandidateCapability } from '../acquisition/artifacts';
 import type { DerivedAcquisitionEntryFrontier } from '../acquisition/contracts';
 import { BiomeRewardSimulationContractError } from './biome-contract';
-import type { ChronologyWalkContext, ChronologyWalkState } from './chronology-walk';
+import type {
+  ChronologyWalkContext,
+  ChronologyWalkState,
+  RoomActionPoint,
+} from './chronology-walk';
+import { featureRollWalkKey } from '../../commerce/feature-rolls';
 
 const SHRINE_SLOT_KEYS: readonly HermesShrineSlotKey[] = ['first', 'secondLeft', 'secondRight'];
 
@@ -93,11 +98,16 @@ export function captureRoomActionPoints(
   // A row with events of its own meets the state before its first; one without, the state
   // after the event it settles with.
   for (const action of context.reachedActionsBySequence.get(event.sequence) ?? []) {
-    const branch = action.boundary === 'before' ? received.branch : state.branch;
+    const before = action.boundary === 'before';
     const roomKey = semanticAddressKey(action.room);
-    if (branch === undefined || authoredRoom(context, roomKey) === undefined) continue;
+    const point = roomActionPoint(
+      before ? received : state,
+      roomKey,
+      before ? event.sequence - 1 : event.sequence,
+    );
+    if (point === undefined || authoredRoom(context, roomKey) === undefined) continue;
     const byRoom = new Map(contacts);
-    byRoom.set(roomKey, new Map(contacts.get(roomKey)).set(action.actionKey, branch));
+    byRoom.set(roomKey, new Map(contacts.get(roomKey)).set(action.actionKey, point));
     contacts = byRoom;
   }
   const withContacts =
@@ -113,8 +123,23 @@ export function captureRoomActionPoints(
     ...withContacts,
     roomActionEnds: new Map(state.roomActionEnds).set(
       roomKey,
-      Object.freeze({ historySequence: event.sequence, branch: state.branch }),
+      roomActionPoint(state, roomKey, event.sequence)!,
     ),
+  });
+}
+
+function roomActionPoint(
+  state: ChronologyWalkState,
+  roomKey: string,
+  historySequence: number,
+): RoomActionPoint | undefined {
+  if (state.branch === undefined) return undefined;
+  const stygianWell = state.featureRolls.get(featureRollWalkKey(roomKey, 'stygianWell'));
+  return Object.freeze({
+    historySequence,
+    branch: state.branch,
+    paidPurchase: state.paidPurchaseRooms.has(roomKey),
+    ...(stygianWell === undefined ? {} : { stygianWell }),
   });
 }
 

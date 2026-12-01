@@ -22,6 +22,7 @@ import {
 import type { Catalog } from '../../../catalog-schema';
 import { featureRollWalkKey, type FeatureRollWalk } from '../../commerce/feature-rolls';
 import {
+  purchasePriceContext,
   purchasePriceContextPublication,
   type PurchasePriceContext,
   type PurchasePriceContextPublication,
@@ -30,7 +31,11 @@ import {
 } from '../../commerce/gold/price-context';
 import type { HistoryEvent } from '../../history';
 import type { CanonicalAuthoredRoom } from '../../materialization';
-import type { ChronologyWalkContext, ChronologyWalkState } from './chronology-walk';
+import type {
+  ChronologyWalkContext,
+  ChronologyWalkState,
+  RoomActionPoint,
+} from './chronology-walk';
 import { wellOccurrenceView } from './encounter-acquisition/well-purchase';
 
 /** What a settling purchase buys, or why it has no price. */
@@ -385,4 +390,58 @@ export function withAcquisitionPointPrice(
   if (entryKey === ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY)
     return record(false, owner, priced({ kind: 'free' }));
   return state;
+}
+
+/**
+ * The price context a purchase not yet in the plan would read where a new
+ * action of its room settles: the same venue its settlement resolves, at the
+ * point's state. Undefined for an action that buys nothing.
+ */
+export function candidatePurchasePriceContext(
+  catalog: Catalog,
+  room: CanonicalAuthoredRoom,
+  reference: RoomActionReference,
+  point: RoomActionPoint,
+  contexts: ReadonlyMap<string, PurchasePriceContextPublication>,
+): PurchasePriceContext | PurchasePriceUnpriced | undefined {
+  const at = (resolution: PurchaseResolution, paid: boolean) =>
+    resolution.kind !== 'priced'
+      ? resolution
+      : purchasePriceContext(
+          catalog,
+          point.branch.state,
+          resolution.venue,
+          paid && !point.paidPurchase,
+        );
+  switch (reference.kind) {
+    case 'purchaseStygianWellOffer':
+      return at(stygianWellVenue(room, reference.generationKey, point.stygianWell), true);
+    case 'purchaseHermesShrineOffer':
+      return at(hermesShrineOrderVenue(catalog, room, reference.generationKey), true);
+    case 'rushHermesShrineOffer': {
+      const rush = hermesShrineRush(room, reference.generationKey, contexts);
+      return rush.context ?? (rush.resolution as PurchasePriceUnpriced);
+    }
+    case 'interactShopOffer': {
+      const offerKey = reference.offerKey;
+      return at(
+        worldShopVenue(
+          room,
+          room.entryState?.offers.find((offer) => offer.offerKey === offerKey)?.optionKey,
+        ),
+        true,
+      );
+    }
+    case 'interactInfernalContractPedestal':
+      return at(priced({ kind: 'free' }), false);
+    case 'interactAcquisitionEntry':
+      if (reference.siteKey !== 'roomExit') return undefined;
+      if (reference.entryKey === TRAVEL_DEAL_REFILL_ENTRY_KEY)
+        return at(worldShopVenue(room, room.entryState?.travelDealRefill?.optionKey), true);
+      if (reference.entryKey === ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY)
+        return at(priced({ kind: 'free' }), false);
+      return undefined;
+    default:
+      return undefined;
+  }
 }

@@ -1992,6 +1992,23 @@ function liveRoomLayout(
 }
 
 /**
+ * Where a new action placed at a gap of a room would settle, as the live
+ * room reads it: before the reached row `before`, or, without one, where the
+ * room's reached actions end. Undefined past the walk's frontier, for a room
+ * the live room does not cover, and before a row on a replaced item.
+ */
+export function livePlacementPointForProjectEvaluationAssembly(
+  assembly: ProjectEvaluationAssembly,
+  occurrence: OccurrenceAddress,
+  gap: number,
+): { readonly before?: string } | undefined {
+  const layout = liveRoomLayout(assembly, occurrence);
+  return layout === undefined || gap < 0 || gap > layout.frontier
+    ? undefined
+    : layout.placementPoint(gap);
+}
+
+/**
  * The one position whose verbs are settled with their results: a gap, and
  * within it one row's item when an action is named. Settling a result can
  * evaluate the plan, so nothing else is settled.

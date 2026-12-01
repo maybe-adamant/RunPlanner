@@ -359,7 +359,9 @@ export {
 } from './evaluation/run-state-query';
 export {
   goldLedgerForProjectEvaluationAssembly,
+  livePurchaseQuoteForProjectEvaluationAssembly,
   type GoldLedger,
+  type LivePurchaseQuote,
   type GoldPurchaseAvailability,
   type GoldRoomAvailability,
   type GoldUnavailableReason,

@@ -266,7 +266,10 @@ export function createAcquisitionConversionCandidateArtifacts(
     /** The state where each entered room's reached actions end, by room. */
     readonly roomFrontiers?: ReadonlyMap<string, RewardBranchState>;
     /** The state each reached row of an entered room meets before it settles, by room and row. */
-    readonly roomActionContacts?: ReadonlyMap<string, ReadonlyMap<string, RewardBranchState>>;
+    readonly roomActionContacts?: ReadonlyMap<
+      string,
+      ReadonlyMap<string, { readonly branch: RewardBranchState }>
+    >;
   } = { frontier: undefined, previews: new Map() },
 ): AcquisitionConversionCandidateArtifacts {
   const privateContexts = new Map(contexts);
@@ -358,7 +361,7 @@ export function createAcquisitionConversionCandidateArtifacts(
     const branch =
       before === undefined
         ? roomFrontiers.get(roomKey)
-        : roomActionContacts.get(roomKey)?.get(before);
+        : roomActionContacts.get(roomKey)?.get(before)?.branch;
     const binding = catalog.rewards.producerLifecycles.byKey[
       pickup.producerLifecycleKey
     ]?.rewardTypes.byKey[pickup.offer.rewardType]?.acquisitionLifecycle.find(

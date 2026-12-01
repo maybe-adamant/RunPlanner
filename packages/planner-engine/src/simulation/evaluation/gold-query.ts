@@ -9,7 +9,17 @@ import {
   type OccurrenceAddress,
   type SemanticAddress,
 } from '../../authored-project/addresses';
-import { biomeGoldPrices, type BiomeGoldPrices } from '../commerce/gold/ledger';
+import {
+  biomeGoldPrices,
+  GoldLedgerContractError,
+  quotePurchasePrice,
+  type BiomeGoldPrices,
+} from '../commerce/gold/ledger';
+import { affordableProbability } from '../commerce/gold/enemy-gold';
+import type { GoldAmount } from '../commerce/gold/prices';
+import type { RoomActionReference } from '../../authored-project/model';
+import { candidateArtifactsForProjectEvaluationAssembly } from './project-evaluation-assembly';
+import { livePlacementPointForProjectEvaluationAssembly } from './live-room';
 import {
   goldBalanceThrough,
   routeGoldLedger,
@@ -226,5 +236,60 @@ export function goldLedgerForProjectEvaluationAssembly(
         return goldBalanceThrough(ledger(), throughSequence);
       },
     });
+  });
+}
+
+/** What a purchase not yet in the plan would cost placed at a gap, and the gold held there. */
+export interface LivePurchaseQuote {
+  readonly price: GoldAmount;
+  readonly balanceBefore: GoldBalance;
+  /** The chance the gold held covers the price; absent while the balance is unavailable. */
+  readonly affordableProbability?: number;
+}
+
+/**
+ * A purchase action not yet in the plan (a World Shop item or its Travel Deal
+ * restock, a Shrine order or rush, a Well item, the Contract pedestal) priced
+ * where the live room places it at `gap`, with the gold held there. Undefined
+ * where the live room has no state at the gap, for an action that buys
+ * nothing, and while the plan leaves its item unresolved. Read per asked gap,
+ * never by the live room itself.
+ */
+export function livePurchaseQuoteForProjectEvaluationAssembly(
+  catalog: Catalog,
+  assembly: ProjectEvaluationAssembly,
+  occurrence: OccurrenceAddress,
+  gap: number,
+  reference: RoomActionReference,
+): LivePurchaseQuote | undefined {
+  if (occurrence.routeKey !== assembly.project.route.routeKey) return undefined;
+  const point = livePlacementPointForProjectEvaluationAssembly(assembly, occurrence, gap);
+  if (point === undefined) return undefined;
+  const candidate = candidateArtifactsForProjectEvaluationAssembly(assembly)
+    .biomeAt(createBiomeAddress(occurrence.routeKey, occurrence.biomeKey))
+    ?.objectInteractions.candidatePurchasePriceAt(occurrence, reference, point.before);
+  if (candidate === undefined) return undefined;
+  const { price: context, historySequence } = candidate;
+  if ('kind' in context) {
+    if (context.kind === 'contractFailure') throw new GoldLedgerContractError(context.detail);
+    return undefined;
+  }
+  const roomKey = semanticAddressKey(occurrence);
+  const earlier = assembly.evaluation.route.biomes
+    .flatMap((biome) => ('rewards' in biome ? biome.rewards.purchasePriceContexts : []))
+    .filter(
+      (publication) =>
+        publication.sequence <= historySequence && semanticAddressKey(publication.room) === roomKey,
+    );
+  const price = quotePurchasePrice(catalog, context, earlier);
+  const balanceBefore = goldLedgerForProjectEvaluationAssembly(catalog, assembly).balanceAt(
+    historySequence,
+  );
+  return Object.freeze({
+    price,
+    balanceBefore,
+    ...(balanceBefore.availability === 'available'
+      ? { affordableProbability: affordableProbability(balanceBefore.balance, price) }
+      : {}),
   });
 }

@@ -822,8 +822,12 @@ from the gain facts each contact published: each room reached through its exit
 reports its gains, spending and balances, each purchase the balance before
 it and the chance that balance covers its price, and any history point the
 balance held once every gold entry through it settled. A purchase is found by the
-owner of its row, and a Shop purchase also by the Shop offer it buys. It is
-guidance, never a finding, and never refuses an edit; past coverage a value is
+owner of its row, and a Shop purchase also by the Shop offer it buys. A
+purchase the room offers but the plan does not hold yet is quoted on request
+at a live-room gap: its venue resolves as its settlement would, from the
+state, the room's first-paid flag and Well roll the walk retained where an
+action placed there settles, and the balance is read at that point's history
+sequence. It is guidance, never a finding, and never refuses an edit; past coverage a value is
 unavailable, not zero.
 
 ### Reroll settlement

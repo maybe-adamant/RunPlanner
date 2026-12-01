@@ -1,6 +1,9 @@
 import { purgingPoolInteractions, stygianWellInteractions } from './feature-roll-seams';
 import { lockedDoorFights, roomObjectInteractions } from './object-interaction-seams';
-import { createRoomObjectInteractionArtifacts } from '../../commerce/object-interactions';
+import {
+  createRoomObjectInteractionArtifacts,
+  type RoomObjectInteractionArtifacts,
+} from '../../commerce/object-interactions';
 import {
   createBiomeAddress,
   createOccurrenceAddress,
@@ -32,6 +35,7 @@ import { createRoomLifecycleCandidateArtifacts } from '../lifecycle-artifacts';
 import { selectedTraitOfferProducts } from './selected-trait-products';
 import type { ChronologyAccumulation } from './chronology-accumulator';
 import { type ChronologyWalkContext, type ChronologyWalkState } from './chronology-walk';
+import { candidatePurchasePriceContext } from './purchase-price-seams';
 import {
   publishBiomeRewardEvaluationAssembly,
   type OverviewStop,
@@ -442,10 +446,39 @@ export function publishChronology(
         ),
         interactionWalk.challengeSwitchEncounters,
         doorFights,
+        candidatePurchasePrices(context, interactionWalk),
       );
     })(),
     findingRegions: Object.freeze(immutableFindingRegions),
     encounterEntryVowRanks: walk.encounterEntryVowRanks,
     through,
   });
+}
+
+/** Reads an unplaced purchase's price context at the room action points the walk retained. */
+function candidatePurchasePrices(
+  context: ChronologyWalkContext,
+  walk: ChronologyWalkState,
+): RoomObjectInteractionArtifacts['candidatePurchasePriceAt'] {
+  const { catalog, rooms } = context;
+  const { roomActionEnds, roomActionContacts, purchasePriceContexts } = walk;
+  return (occurrence, reference, before) => {
+    const roomKey = semanticAddressKey(occurrence);
+    const room = rooms.get(roomKey);
+    const point =
+      before === undefined
+        ? roomActionEnds.get(roomKey)
+        : roomActionContacts.get(roomKey)?.get(before);
+    if (room?.kind !== 'authored' || point === undefined) return undefined;
+    const price = candidatePurchasePriceContext(
+      catalog,
+      room,
+      reference,
+      point,
+      purchasePriceContexts,
+    );
+    return price === undefined
+      ? undefined
+      : Object.freeze({ historySequence: point.historySequence, price });
+  };
 }
