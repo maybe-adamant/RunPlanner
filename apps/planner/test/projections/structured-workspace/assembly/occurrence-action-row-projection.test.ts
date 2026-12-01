@@ -2202,6 +2202,7 @@ describe('purchase gold', () => {
       },
       roomAt: () => room,
       runStart: () => ({ gains: [], balance: noBalance }),
+      balanceAt: () => noBalance,
     };
   }
 

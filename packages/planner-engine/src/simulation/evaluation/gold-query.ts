@@ -11,6 +11,7 @@ import {
 } from '../../authored-project/addresses';
 import { biomeGoldPrices, type BiomeGoldPrices } from '../commerce/gold/ledger';
 import {
+  goldBalanceThrough,
   routeGoldLedger,
   type GoldBalance,
   type GoldPurchasePrice,
@@ -54,6 +55,11 @@ export interface GoldLedger {
    */
   purchaseAt(owner: SemanticAddress): GoldPurchaseAvailability;
   roomAt(room: OccurrenceAddress): GoldRoomAvailability;
+  /**
+   * The gold held once the route has settled every history event through
+   * `throughSequence`, inclusive; through 0, the run-start gold.
+   */
+  balanceAt(throughSequence: number): GoldBalance;
 }
 
 const UNREACHED = Object.freeze({
@@ -215,6 +221,9 @@ export function goldLedgerForProjectEvaluationAssembly(
         }
         if (outcome.kind === 'itemUnresolved') return UNRESOLVED;
         return Object.freeze({ availability: 'available', room: outcome.room });
+      },
+      balanceAt(throughSequence: number): GoldBalance {
+        return goldBalanceThrough(ledger(), throughSequence);
       },
     });
   });

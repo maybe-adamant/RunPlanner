@@ -151,11 +151,20 @@ export interface GoldLoanStored {
   readonly stored?: GoldBalance;
 }
 
+/** The gold held after one walked entry: a purchase or a gold contact. */
+export interface GoldBalancePoint {
+  /** The history sequence of the entry. */
+  readonly sequence: number;
+  readonly balance: GoldBalance;
+}
+
 export interface RouteGoldLedger {
   readonly purchases: ReadonlyMap<string, GoldPurchaseResult>;
   readonly rooms: ReadonlyMap<string, GoldRoomResult>;
   /** Every loan contact the walk settled, in chronological order. */
   readonly loans: readonly GoldLoanStored[];
+  /** The balance after every walked entry, in walk order. */
+  readonly balances: readonly GoldBalancePoint[];
   readonly runStart:
     | { readonly kind: 'priced'; readonly runStart: GoldRunStart }
     | { readonly kind: 'fault'; readonly error: GoldLedgerContractError };
@@ -446,6 +455,9 @@ export function routeGoldLedger(
   const rooms = new Map<string, RoomWalk>();
   const runStartGains: GoldGainEntry[] = [];
   const loans: GoldLoanStored[] = [];
+  const balances: GoldBalancePoint[] = [];
+  const record = (sequence: number) =>
+    balances.push(Object.freeze({ sequence, balance: walk.balance }));
   let runStartBalance: GoldBalance | undefined;
   let runStartFault: GoldLedgerContractError | undefined;
   const roomFor = (room: OccurrenceAddress) => {
@@ -525,6 +537,7 @@ export function routeGoldLedger(
         if (quote?.kind === 'fault' && publication.owner !== undefined)
           purchases.set(semanticAddressKey(publication.owner), quote);
         room.balanceAfter = walk.balance;
+        record(entry.sequence);
         continue;
       }
       const publication = entry.publication;
@@ -532,6 +545,7 @@ export function routeGoldLedger(
         const room = roomFor(publication.room);
         if (publication.kind === 'doorsOpen') room.doorsOpenBalance = walk.balance;
         room.balanceAfter = walk.balance;
+        record(entry.sequence);
         continue;
       }
       const room = publication.room === undefined ? undefined : roomFor(publication.room);
@@ -588,11 +602,13 @@ export function routeGoldLedger(
       }
       if (room === undefined) runStartBalance = walk.balance;
       else room.balanceAfter = walk.balance;
+      record(entry.sequence);
     }
   }
   return Object.freeze({
     purchases,
     loans: Object.freeze(loans),
+    balances: Object.freeze(balances),
     rooms: new Map(
       [...rooms].map(([key, room]): [string, GoldRoomResult] => {
         if (room.blocked !== undefined) return [key, Object.freeze(room.blocked)];
@@ -638,4 +654,20 @@ export function routeGoldLedger(
           })
         : Object.freeze({ kind: 'fault' as const, error: runStartFault }),
   });
+}
+
+/**
+ * The gold held once the walk has settled every entry through
+ * `throughSequence`, inclusive; zero before the first entry.
+ */
+export function goldBalanceThrough(ledger: RouteGoldLedger, throughSequence: number): GoldBalance {
+  const { balances } = ledger;
+  let low = 0;
+  let high = balances.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (balances[middle]!.sequence <= throughSequence) low = middle + 1;
+    else high = middle;
+  }
+  return low === 0 ? START_BALANCE : balances[low - 1]!.balance;
 }

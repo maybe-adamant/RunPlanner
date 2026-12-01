@@ -25,8 +25,14 @@ import {
   loadUnderworldWorldShopTravelDealCheckpoint,
   underworldCheckpointArtifacts,
 } from '@run-planner/test-fixtures/checkpoints/underworld';
-import { createEchoGoldIAnvilDuplicateProject } from '@run-planner/test-fixtures/underworld';
-import { surfaceShrineTravelDealProject } from '@run-planner/test-fixtures/surface';
+import {
+  createEchoGoldIAnvilDuplicateProject,
+  createGoldenFGHIProject,
+} from '@run-planner/test-fixtures/underworld';
+import {
+  surfaceShrineDeliveriesProject,
+  surfaceShrineTravelDealProject,
+} from '@run-planner/test-fixtures/surface';
 
 const f = createBiomeAddress('Underworld', 'F');
 const n = createBiomeAddress('Surface', 'N');
@@ -294,5 +300,56 @@ describe('gold ledger query', () => {
     expect(well.room.gains.find((gain) => gain.kind === 'midasPayout')).toMatchObject({
       amount: { min: 11, max: 54 },
     });
+  });
+
+  it('reads at any history point the balance each purchase and room reports', () => {
+    const projects: readonly (() => ProjectDocument)[] = [
+      loadUnderworldFStygianWellCheckpoint,
+      loadUnderworldWorldShopTravelDealCheckpoint,
+      () => underworldCheckpointArtifacts['underworld-f-trait-order-checks'].load(),
+      createEchoGoldIAnvilDuplicateProject,
+      createGoldenFGHIProject,
+      surfaceShrineTravelDealProject,
+      surfaceShrineDeliveriesProject,
+    ];
+    let purchases = 0;
+    let rooms = 0;
+    for (const project of projects) {
+      const assembly = simulateProjectAssembly(catalog, project());
+      const gold = goldLedgerForProjectEvaluationAssembly(catalog, assembly);
+      const published = assembly.evaluation.route.biomes.flatMap((biome) =>
+        'rewards' in biome ? [biome.rewards] : [],
+      );
+      // Run-start gold settles at sequence 0, before the first history event.
+      expect(gold.balanceAt(0)).toEqual(gold.runStart().balance);
+      // A purchase settles before any other gold at its own history event.
+      for (const publication of published.flatMap((rewards) => rewards.purchasePriceContexts)) {
+        const priced = publication.owner && gold.purchaseAt(publication.owner);
+        if (priced?.availability !== 'available') continue;
+        expect(gold.balanceAt(publication.sequence - 1)).toEqual(priced.purchase.balanceBefore);
+        purchases += 1;
+      }
+      const lastSequence = new Map<string, number>();
+      for (const point of published.flatMap((rewards) => [
+        ...rewards.purchasePriceContexts,
+        ...rewards.goldEvents,
+      ])) {
+        if (point.room === undefined) continue;
+        const key = semanticAddressKey(point.room);
+        lastSequence.set(key, Math.max(lastSequence.get(key) ?? 0, point.sequence));
+      }
+      for (const event of published.flatMap((rewards) => rewards.goldEvents)) {
+        if (event.kind !== 'doorsOpen') continue;
+        const room = gold.roomAt(event.room);
+        if (room.availability !== 'available') continue;
+        expect(gold.balanceAt(event.sequence)).toEqual(room.room.doorsOpenBalance);
+        expect(gold.balanceAt(lastSequence.get(semanticAddressKey(event.room))!)).toEqual(
+          room.room.balanceAfter,
+        );
+        rooms += 1;
+      }
+    }
+    expect(purchases).toBeGreaterThan(10);
+    expect(rooms).toBeGreaterThan(30);
   });
 });
