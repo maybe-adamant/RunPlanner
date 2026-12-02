@@ -22,6 +22,12 @@ local function rewardName(value)
     return type(value) == "table" and (value.RewardType or value.Name or value.Reward) or value
 end
 
+-- Whether two Trial pairs hold the same two gods, in either order.
+local function samePair(expected, observed)
+    return (observed[1] == expected[1] and observed[2] == expected[2])
+        or (observed[1] == expected[2] and observed[2] == expected[1])
+end
+
 function ephyra.hubFountainObjectId(nativeRoom)
     return nativeBindings.navigation.hubFountainObjectIds[roomName(nativeRoom)]
 end
@@ -146,7 +152,7 @@ local function phantomSlot(phantom, doorId)
         room = { gameName = phantom.placeholderRoomGameName },
         reward = reward and {
             rewardType = reward.rewardType, resolvedStoreKey = reward.storeKey,
-            source = reward.source, spurnedSource = reward.spurnedSource,
+            source = reward.source, gods = reward.gods,
         } or nil,
     }
 end
@@ -231,13 +237,14 @@ local function provePhantom(scope, nativeDoors)
     if reward == nil then return true end
     local offeredRewards = type(nativeRoom) == "table" and nativeRoom.OfferedRewards or nil
     local offered = type(offeredRewards) == "table" and offeredRewards[door.ObjectId] or nil
-    local observedReward, observedSource, observedSpurned
+    local observedReward, observedSource, observedGods
     if type(offered) == "table" then
-        observedReward, observedSource, observedSpurned = offered.Type, offered.ForceLootName, offered.LootBName
+        observedReward, observedSource = offered.Type, offered.ForceLootName
+        observedGods = { offered.LootAName, offered.LootBName }
     elseif type(doorRoom) == "table" then
         local encounter = type(doorRoom.Encounter) == "table" and doorRoom.Encounter or {}
-        observedReward, observedSource, observedSpurned =
-            rewardName(doorRoom.ChosenRewardType), doorRoom.ForceLootName, encounter.LootBName
+        observedReward, observedSource = rewardName(doorRoom.ChosenRewardType), doorRoom.ForceLootName
+        observedGods = { encounter.LootAName, encounter.LootBName }
     end
     if observedReward ~= reward.rewardType then
         return nil, {
@@ -251,10 +258,11 @@ local function provePhantom(scope, nativeDoors)
             expected = reward.source, observed = observedSource,
         }
     end
-    if reward.spurnedSource ~= nil and observedSpurned ~= reward.spurnedSource then
+    -- A Trial's pair is unordered: the door offers the same two gods in either order.
+    if reward.gods ~= nil and not samePair(reward.gods, observedGods) then
         return nil, {
             kind = "ephyraReturnDoorRewardSource", doorId = door.ObjectId,
-            expected = reward.spurnedSource, observed = observedSpurned,
+            expected = reward.gods, observed = observedGods,
         }
     end
     return true

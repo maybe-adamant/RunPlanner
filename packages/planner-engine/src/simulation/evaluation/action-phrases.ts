@@ -139,8 +139,6 @@ export interface ActionQualifiers {
   readonly outcome?: 'left' | 'finished' | 'hitless' | 'failed';
   readonly origin?: ActionOrigin;
   readonly place?: ActionPlace;
-  /** A Trial god's side. */
-  readonly devotionRole?: 'chosen' | 'spurned';
   readonly quality?: 'boosted';
   /** The god a Mystery Boon hides, by reward type. */
   readonly hiddenGod?: string;
@@ -151,8 +149,8 @@ export interface ActionQualifiers {
   /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
   readonly result?: ActionSubject;
   /**
-   * What a chosen door shows: its room reward (a Trial's chosen then spurned
-   * god), forced drop or Fields cages. Absent where it shows a mark or nothing.
+   * What a chosen door shows: its room reward (a Trial's two gods, in their
+   * stored order), forced drop or Fields cages. Absent where it shows a mark or nothing.
    */
   readonly rewards?: readonly ActionSubject[];
 }
@@ -271,9 +269,8 @@ function pairGodsInPlay(
 
 /**
  * The reward subject an offer shows for one acquisition role, with its
- * role-borne detail. A Trial's chosen and spurned marks are derived from the
- * room's Timeline: a god taken on entry is chosen, the god that remains after
- * combat is spurned.
+ * role-borne detail. A Trial's entry pickup shows its own god, the
+ * after-combat pickup the god the room's Timeline leaves.
  */
 function rewardSubject(
   catalog: Catalog,
@@ -296,7 +293,7 @@ function rewardSubject(
         : inPlay[remaining ? 1 : 0];
     return {
       subject: frozen({ kind: 'reward', rewardType: offer.rewardType, source }),
-      qualifiers: role === undefined ? {} : { devotionRole: remaining ? 'spurned' : 'chosen' },
+      qualifiers: {},
     };
   }
   if (payload?.kind === 'BoonSource') {
@@ -372,9 +369,7 @@ function doorShows(
   if (preview.kind === 'rewards' && preview.forcedRewardType !== undefined)
     rewards = [frozen({ kind: 'requiredDrop', dropKey: preview.forcedRewardType })];
   else if (chosen.offer?.payload?.kind === 'DevotionPair')
-    rewards = (
-      pairGodsInPlay(catalog, chosen.offer, chosen.room.incomingReward?.takenPairRole) ?? []
-    ).map((source) =>
+    rewards = chosen.offer.payload.gods.map((source) =>
       frozen({ kind: 'reward' as const, rewardType: chosen.offer!.rewardType, source }),
     );
   else if (chosen.offer !== undefined) rewards = [resultSubject(catalog, chosen.offer)];

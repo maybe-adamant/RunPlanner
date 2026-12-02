@@ -324,3 +324,23 @@ function TestGuideProgress.testEveryFixtureHubStayEndsAtItsVisit()
         end
     end
 end
+
+-- A Trial's two entry rows are one choice: once the game records the god
+-- taken, neither remains; the remaining god's row clears on its own pickup.
+function TestGuideProgress.testTrialEntryRowsClearTogetherOnceAGodIsTaken()
+    local occurrence = occurrenceOf("surface-nopq.execution.json", "surface-o-devotion")
+    local taken, untaken, remaining = occurrence.roomGuide[1], occurrence.roomGuide[2], occurrence.roomGuide[3]
+    lu.assertEquals({ taken.subject.source, untaken.subject.source, remaining.subject.source },
+        { "AresUpgrade", "HephaestusUpgrade", "HephaestusUpgrade" })
+    lu.assertNotNil(taken.choiceGroup)
+    lu.assertEquals(untaken.choiceGroup, taken.choiceGroup)
+    lu.assertNil(remaining.choiceGroup)
+    local nativeRoom = { Encounter = {} }
+    local completed = {}
+    local isDone = reader(occurrence, nativeRoom, { isCompleted = function(owner) return completed[owner] end })
+    lu.assertEquals({ isDone(taken), isDone(untaken), isDone(remaining) }, { false, false, false })
+    nativeRoom.Encounter.ChosenGodName = "AresUpgrade"
+    lu.assertEquals({ isDone(taken), isDone(untaken), isDone(remaining) }, { true, true, false })
+    completed[remaining.transactionOwner] = true
+    lu.assertTrue(isDone(remaining))
+end

@@ -136,6 +136,14 @@ function doors.prove(occurrence, nativeDoors, occurrencesById)
             return nil, { kind = "rewardSource", index = index,
                 expected = target.reward.source, observed = room.ForceLootName }
         end
+        -- A Trial's door offers its pair in either order.
+        local gods = target.reward and target.reward.gods
+        local encounter = gods and type(room.Encounter) == "table" and room.Encounter or {}
+        if gods and not ((encounter.LootAName == gods[1] and encounter.LootBName == gods[2])
+            or (encounter.LootAName == gods[2] and encounter.LootBName == gods[1])) then
+            return nil, { kind = "rewardSource", index = index,
+                expected = gods, observed = { encounter.LootAName, encounter.LootBName } }
+        end
         local cagesOk, cagesError = proveCageRewards(target, room, index)
         if not cagesOk then return nil, cagesError end
     end
@@ -226,10 +234,10 @@ local function plannedRoom(target, game, occurrencesById, stampCages)
         room.ChosenRewardType = nil
         room.ForceLootName = target.reward and target.reward.source or nil
     end
-    if target.reward and target.reward.spurnedSource then
+    if target.reward and target.reward.gods then
         room.Encounter = room.Encounter or {}
-        room.Encounter.LootAName = target.reward.source
-        room.Encounter.LootBName = target.reward.spurnedSource
+        room.Encounter.LootAName = target.reward.gods[1]
+        room.Encounter.LootBName = target.reward.gods[2]
     end
     if stampCages and target.cageRewards ~= nil then
         room.CageRewards = {}

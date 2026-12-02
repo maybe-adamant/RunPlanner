@@ -10,7 +10,7 @@ import {
   stringArray,
   stringValue,
 } from './primitives';
-import { reward } from './rewards';
+import { reward, rewardGods } from './rewards';
 import { roomReference } from './room';
 import type {
   ExecutionFieldsLayout,
@@ -406,6 +406,16 @@ function hubDepartureConformance(value: unknown, label: string): ExecutionHubDep
   });
 }
 
+/** The taken god is one of the room's own Trial pair. */
+function takenGod(record: Readonly<Record<string, unknown>>, label: string): string {
+  const god = stringValue(record.takenGod, `${label}.takenGod`);
+  const incoming =
+    record.incomingReward === undefined ? undefined : object(record.incomingReward, label);
+  const gods = Array.isArray(incoming?.gods) ? (incoming.gods as readonly unknown[]) : [];
+  if (!gods.includes(god)) fail(`${label}.takenGod must name one of its incoming reward's gods`);
+  return god;
+}
+
 export function overview(value: unknown, label: string) {
   const record = object(value, label);
   exact(
@@ -413,6 +423,7 @@ export function overview(value: unknown, label: string) {
     ['encounterPhases', 'requiredObjects'],
     [
       'incomingReward',
+      'takenGod',
       'requiredReward',
       'unmodeledEncounterKeys',
       'rewardWheels',
@@ -593,11 +604,9 @@ export function overview(value: unknown, label: string) {
     exact(
       phantomReward,
       ['rewardType', 'storeKey'],
-      ['source', 'spurnedSource'],
+      ['source', 'gods'],
       `${label}.phantomExit.reward`,
     );
-  if (phantomReward?.spurnedSource !== undefined && phantomReward.source === undefined)
-    fail(`${label}.phantomExit.reward.spurnedSource requires source`);
   const parsedPhantom =
     phantom === undefined
       ? undefined
@@ -618,22 +627,7 @@ export function overview(value: unknown, label: string) {
                     phantomReward.storeKey,
                     `${label}.phantomExit.reward.storeKey`,
                   ),
-                  ...(phantomReward.source === undefined
-                    ? {}
-                    : {
-                        source: stringValue(
-                          phantomReward.source,
-                          `${label}.phantomExit.reward.source`,
-                        ),
-                      }),
-                  ...(phantomReward.spurnedSource === undefined
-                    ? {}
-                    : {
-                        spurnedSource: stringValue(
-                          phantomReward.spurnedSource,
-                          `${label}.phantomExit.reward.spurnedSource`,
-                        ),
-                      }),
+                  ...rewardGods(phantomReward, `${label}.phantomExit.reward`),
                 }),
               }),
         });
@@ -648,7 +642,7 @@ export function overview(value: unknown, label: string) {
               exact(
                 row,
                 ['offerKey', 'profileSlotIndex', 'optionKey', 'rewardType'],
-                ['transactionOwner', 'source', 'spurnedSource'],
+                ['transactionOwner', 'source', 'gods'],
                 `${label}.shop.offers[${index}]`,
               );
               return Object.freeze({
@@ -671,17 +665,7 @@ export function overview(value: unknown, label: string) {
                   row.rewardType,
                   `${label}.shop.offers[${index}].rewardType`,
                 ),
-                ...(row.source === undefined
-                  ? {}
-                  : { source: stringValue(row.source, `${label}.shop.offers[${index}].source`) }),
-                ...(row.spurnedSource === undefined
-                  ? {}
-                  : {
-                      spurnedSource: stringValue(
-                        row.spurnedSource,
-                        `${label}.shop.offers[${index}].spurnedSource`,
-                      ),
-                    }),
+                ...rewardGods(row, `${label}.shop.offers[${index}]`),
               });
             }),
           ),
@@ -1080,6 +1064,7 @@ export function overview(value: unknown, label: string) {
     ...(record.incomingReward === undefined
       ? {}
       : { incomingReward: reward(record.incomingReward, `${label}.incomingReward`) }),
+    ...(record.takenGod === undefined ? {} : { takenGod: takenGod(record, label) }),
     ...(record.requiredReward === undefined
       ? {}
       : { requiredReward: requiredRewardDrop(record.requiredReward, `${label}.requiredReward`) }),

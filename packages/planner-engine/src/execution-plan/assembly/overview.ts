@@ -116,7 +116,6 @@ export function executionReward(
     incoming.producerLifecycleKey,
     incoming.resolvedStoreKey,
     incoming.acquisitionEnabled,
-    incoming.takenPairGod,
   );
 }
 
@@ -125,8 +124,6 @@ export function executionRewardFromOffer(
   producerLifecycleKey: string,
   resolvedStoreKey?: string,
   acquisitionEnabled?: boolean,
-  /** The god a Trial's room takes, published first. */
-  takenGod?: string,
 ): ExecutionReward {
   const payload = offer.payload;
   return Object.freeze({
@@ -137,22 +134,15 @@ export function executionRewardFromOffer(
       ? {}
       : { acquisitionEnabled: false }),
     ...(payload?.kind === 'BoonSource' ? { source: payload.source } : {}),
-    ...(payload?.kind === 'DevotionPair' ? pairWire(payload, takenGod) : {}),
+    ...(payload?.kind === 'DevotionPair' ? pairWire(payload) : {}),
   });
 }
 
-/**
- * A Trial's pair on the wire: the god its room takes, else the pair's first,
- * and the other god.
- */
+/** A Trial's pair on the wire, in its stored order. */
 function pairWire(
   payload: Extract<NonNullable<ResolvedRewardOffer['payload']>, { readonly kind: 'DevotionPair' }>,
-  takenGod?: string,
-): { readonly source: string; readonly spurnedSource: string } {
-  const [first, second] = payload.gods;
-  return takenGod === second
-    ? { source: second, spurnedSource: first }
-    : { source: first, spurnedSource: second };
+): { readonly gods: readonly [string, string] } {
+  return { gods: Object.freeze([payload.gods[0], payload.gods[1]] as const) };
 }
 
 /** One emitted native World Shop item: its compact position is its index in the list. */
@@ -1298,8 +1288,11 @@ export function assembleExecutionOverview(
         `${room.gameName} lacks recorded encounter ${gap.slotKey}`,
       );
   }
+  const takenGod =
+    room.forcedRewardType === undefined ? room.incomingReward?.takenPairGod : undefined;
   return Object.freeze({
     ...(incomingReward === undefined ? {} : { incomingReward }),
+    ...(takenGod === undefined ? {} : { takenGod }),
     ...(room.requiredReward === undefined ? {} : { requiredReward: room.requiredReward }),
     ...(room.unmodeledEncounterKeys === undefined
       ? {}

@@ -92,6 +92,7 @@ const executionDispositions = {
   } satisfies Record<ExecutionAcquisitionDisposition, ExecutionDisposition>,
   overviewFields: {
     incomingReward: 'covered',
+    takenGod: 'covered',
     requiredReward: 'native-authoritative',
     unmodeledEncounterKeys: 'covered',
     encounterPhases: 'covered',

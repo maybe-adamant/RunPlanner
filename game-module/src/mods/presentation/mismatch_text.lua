@@ -154,6 +154,7 @@ function text.checkpoint(issue)
     if DOOR_KINDS[checkpoint] or checkpoint:match("^ephyra") then return "when the doors appeared" end
     if checkpoint == "incomingReward" then return "room reward" end
     if checkpoint == "rewardDraw" then return "a reward draw" end
+    if checkpoint == "trialTakenGod" then return "the Trial" end
     if TRAIT_CHOICE[checkpoint] or TRAIT_SCREEN[checkpoint] then return "a trait choice" end
     if checkpoint == "encounter" or checkpoint == "encounterCount" then return "encounter" end
     if checkpoint:match("^challengeSwitch") then return "the challenge switch" end
@@ -354,6 +355,7 @@ function text.difference(issue)
             .. scalar(observed)) or nil
     end
     if checkpoint == "rewardDraw" then return plannedFound("reward ", expected, observed) end
+    if checkpoint == "trialTakenGod" then return plannedFound("god ", expected, observed) end
     if checkpoint == "cageCount" then
         return plannedFound("", expected, observed) and ("planned the " .. scalar(expected)
             .. " cage roll, found " .. scalar(observed) .. " cages per door") or nil

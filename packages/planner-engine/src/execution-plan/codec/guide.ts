@@ -311,7 +311,6 @@ function guideQualifiers(
       'outcome',
       'origin',
       'place',
-      'devotionRole',
       'quality',
       'hiddenGod',
       'phialTrait',
@@ -335,9 +334,6 @@ function guideQualifiers(
     ),
     ...optional('origin', guideOrigin),
     ...optional('place', (value, path) => guidePlace(value, context, path)),
-    ...optional('devotionRole', (value, path) =>
-      oneOf<'chosen' | 'spurned'>(value, ['chosen', 'spurned'], path),
-    ),
     ...optional('quality', (value, path) => oneOf<'boosted'>(value, ['boosted'], path)),
     ...optional('hiddenGod', (value, path) => namedKey(value, 'source', path)),
     ...optional('phialTrait', (value, path) => namedKey(value, 'traitKey', path)),
@@ -365,11 +361,17 @@ export function guideRows(
 ): readonly ExecutionGuideRow[] {
   const rows = array(value, label);
   const keys = new Set<string>();
-  return Object.freeze(
+  const groupSizes = new Map<string, number>();
+  const parsed = Object.freeze(
     rows.map((value, index): ExecutionGuideRow => {
       const rowLabel = `${label}[${index}]`;
       const record = object(value, rowLabel);
-      exact(record, ['key', 'verb', 'subject', 'qualifiers'], ['transactionOwner'], rowLabel);
+      exact(
+        record,
+        ['key', 'verb', 'subject', 'qualifiers'],
+        ['transactionOwner', 'choiceGroup'],
+        rowLabel,
+      );
       const key = stringValue(record.key, `${rowLabel}.key`, MAX_OWNER_STRING);
       if (keys.has(key)) fail(`${label} has duplicate action key`);
       keys.add(key);
@@ -379,6 +381,12 @@ export function guideRows(
           : stringValue(record.transactionOwner, `${rowLabel}.transactionOwner`, MAX_OWNER_STRING);
       if (transactionOwner !== undefined && !context.transactionOwners.has(transactionOwner))
         fail(`${rowLabel}.transactionOwner must name one occurrence transaction`);
+      const choiceGroup =
+        record.choiceGroup === undefined
+          ? undefined
+          : stringValue(record.choiceGroup, `${rowLabel}.choiceGroup`, MAX_OWNER_STRING);
+      if (choiceGroup !== undefined)
+        groupSizes.set(choiceGroup, (groupSizes.get(choiceGroup) ?? 0) + 1);
       const verb = oneOf<ExecutionGuideVerb>(record.verb, GUIDE_VERBS, `${rowLabel}.verb`);
       const subject = guideSubject(record.subject, context, `${rowLabel}.subject`);
       if (!verbActsOn(verb, subject)) fail(`${rowLabel}.subject is not one ${verb} acts on`);
@@ -398,7 +406,12 @@ export function guideRows(
         subject,
         qualifiers,
         ...(transactionOwner === undefined ? {} : { transactionOwner }),
+        ...(choiceGroup === undefined ? {} : { choiceGroup }),
       });
     }),
   );
+  // A choice group offers alternatives, so it holds at least two rows.
+  if ([...groupSizes.values()].some((size) => size < 2))
+    fail(`${label} has a choice group of one row`);
+  return parsed;
 }

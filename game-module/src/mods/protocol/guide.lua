@@ -186,7 +186,7 @@ local function place(value, doors, label)
     return row
 end
 
-local QUALIFIERS = { "slot", "roll", "outcome", "origin", "place", "devotionRole", "quality", "hiddenGod",
+local QUALIFIERS = { "slot", "roll", "outcome", "origin", "place", "quality", "hiddenGod",
     "phialTrait", "keepsake", "result", "rewards" }
 
 -- What a chosen door shows: one or more reward or required drop subjects.
@@ -214,9 +214,6 @@ local function qualifiers(value, doors, label)
     if record.outcome ~= nil and not p.one(record.outcome,
         { left = true, finished = true, hitless = true, failed = true }, label .. ".outcome") then
         return p.fail(label .. ".outcome is unsupported")
-    end
-    if record.devotionRole ~= nil and record.devotionRole ~= "chosen" and record.devotionRole ~= "spurned" then
-        return p.fail(label .. ".devotionRole is unsupported")
     end
     if record.quality ~= nil and record.quality ~= "boosted" then return p.fail(label .. ".quality is unsupported") end
     local checks = {
@@ -251,11 +248,11 @@ function guide.rows(value, transactionOwners, doors, label)
     doors = { hubSlotKeys = doors.hubSlotKeys or {}, localSlotKeys = doors.localSlotKeys or {} }
     local rows, rowsError = p.arr(value, label)
     if not rows then return nil, rowsError end
-    local keys = {}
+    local keys, groupSizes = {}, {}
     for index, valueRow in ipairs(rows) do
         local rowLabel = label .. "[" .. index .. "]"
-        local row, rowError = p.exact(valueRow, { "key", "verb", "subject", "qualifiers" }, { "transactionOwner" },
-            rowLabel)
+        local row, rowError = p.exact(valueRow, { "key", "verb", "subject", "qualifiers" },
+            { "transactionOwner", "choiceGroup" }, rowLabel)
         if not row then return nil, rowError end
         if not p.str(row.key, rowLabel .. ".key", p.MAX_OWNER_STRING) or keys[row.key] then
             return p.fail(label .. " has invalid or duplicate action key")
@@ -264,6 +261,12 @@ function guide.rows(value, transactionOwners, doors, label)
         if row.transactionOwner ~= nil and (not p.str(row.transactionOwner, rowLabel .. ".transactionOwner",
             p.MAX_OWNER_STRING) or not transactionOwners[row.transactionOwner]) then
             return p.fail(rowLabel .. ".transactionOwner must name one occurrence transaction")
+        end
+        if row.choiceGroup ~= nil then
+            if not p.str(row.choiceGroup, rowLabel .. ".choiceGroup", p.MAX_OWNER_STRING) then
+                return p.fail(rowLabel .. " has invalid choiceGroup")
+            end
+            groupSizes[row.choiceGroup] = (groupSizes[row.choiceGroup] or 0) + 1
         end
         if not p.one(row.verb, VERB_SUBJECTS, rowLabel .. ".verb") then return p.fail(rowLabel .. ".verb is unsupported") end
         local subjectRow, subjectError = subject(row.subject, doors, rowLabel .. ".subject")
@@ -281,6 +284,10 @@ function guide.rows(value, transactionOwners, doors, label)
             and (details == nil or details.rewards == nil or #details.rewards == 0) then
             return p.fail(rowLabel .. " must go through a door that shows a reward or preview")
         end
+    end
+    -- A choice group offers alternatives, so it holds at least two rows.
+    for _, size in pairs(groupSizes) do
+        if size < 2 then return p.fail(label .. " has a choice group of one row") end
     end
     return rows
 end

@@ -331,6 +331,7 @@ function composition.bind(root, moduleVersion, legacyConfig)
             generatedEncounter)
         import("mods/room/features/locked_doors.lua").attach(module, session, getState, report, room,
             generatedEncounter)
+        import("mods/room/features/trial.lua").attach(module, session, getState, report, room)
         featureInventory.attach(module, session, getState, report, room, route, highlights)
         import("mods/keepsakes/time_piece.lua").attach(module, session, getState, report, room)
         import("mods/room/timeline/acquisitions/verb_guard.lua").attach(module, getState, room, function()

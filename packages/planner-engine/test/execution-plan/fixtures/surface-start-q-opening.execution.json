@@ -5945,8 +5945,7 @@
               "rewardType": "Devotion",
               "producerLifecycleKey": "RoomReward",
               "resolvedStoreKey": "RunProgress",
-              "source": "AresUpgrade",
-              "spurnedSource": "HephaestusUpgrade"
+              "gods": ["AresUpgrade", "HephaestusUpgrade"]
             }
           }
         ],
@@ -6045,9 +6044,9 @@
           "rewardType": "Devotion",
           "producerLifecycleKey": "RoomReward",
           "resolvedStoreKey": "RunProgress",
-          "source": "AresUpgrade",
-          "spurnedSource": "HephaestusUpgrade"
+          "gods": ["AresUpgrade", "HephaestusUpgrade"]
         },
+        "takenGod": "AresUpgrade",
         "encounterPhases": [
           { "slotKey": "Encounter", "encounterKey": "DevotionTestO", "kind": "combat" }
         ],
@@ -6068,8 +6067,7 @@
               "rewardType": "Devotion",
               "producerLifecycleKey": "RoomReward",
               "resolvedStoreKey": "RunProgress",
-              "source": "AresUpgrade",
-              "spurnedSource": "HephaestusUpgrade"
+              "gods": ["AresUpgrade", "HephaestusUpgrade"]
             },
             "producerLifecycleKey": "RoomReward",
             "roles": [
@@ -6112,8 +6110,7 @@
               "rewardType": "Devotion",
               "producerLifecycleKey": "RoomReward",
               "resolvedStoreKey": "RunProgress",
-              "source": "AresUpgrade",
-              "spurnedSource": "HephaestusUpgrade"
+              "gods": ["AresUpgrade", "HephaestusUpgrade"]
             },
             "producerLifecycleKey": "RoomReward",
             "roles": [
@@ -6157,14 +6154,22 @@
           "key": "[\"interactIncomingReward\",\"beforeCombat\",\"lootA\"]",
           "verb": "collect",
           "subject": { "kind": "reward", "rewardType": "Devotion", "source": "AresUpgrade" },
-          "qualifiers": { "devotionRole": "chosen" },
-          "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"lootA\"]"
+          "qualifiers": {},
+          "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"lootA\"]",
+          "choiceGroup": "[\"incomingReward\",\"Surface\",\"O\",\"surface-o-devotion\"]"
+        },
+        {
+          "key": "[\"interactIncomingReward\",\"beforeCombat\",\"lootB\"]",
+          "verb": "collect",
+          "subject": { "kind": "reward", "rewardType": "Devotion", "source": "HephaestusUpgrade" },
+          "qualifiers": {},
+          "choiceGroup": "[\"incomingReward\",\"Surface\",\"O\",\"surface-o-devotion\"]"
         },
         {
           "key": "[\"interactIncomingReward\",\"afterCombat\",\"remainingGod\"]",
           "verb": "collect",
           "subject": { "kind": "reward", "rewardType": "Devotion", "source": "HephaestusUpgrade" },
-          "qualifiers": { "devotionRole": "spurned" },
+          "qualifiers": {},
           "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"remainingGod\"]"
         },
         {
@@ -10352,5 +10357,5 @@
       }
     }
   ],
-  "planFingerprint": "e415de8e"
+  "planFingerprint": "7a9517c1"
 }

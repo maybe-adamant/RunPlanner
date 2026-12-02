@@ -238,7 +238,8 @@ export interface ExecutionReward {
   readonly producerLifecycleKey: string;
   readonly resolvedStoreKey?: string;
   readonly source?: string;
-  readonly spurnedSource?: string;
+  /** A Trial's two gods, in their stored order: the game's `LootAName` then `LootBName`. */
+  readonly gods?: readonly [string, string];
   readonly acquisitionEnabled?: boolean;
 }
 
@@ -254,7 +255,8 @@ export interface ExecutionPhantomExit {
     readonly storeKey: string;
     /** The drawn god, for a reward that carries one. */
     readonly source?: string;
-    readonly spurnedSource?: string;
+    /** The drawn Trial's two gods, as an unordered pair. */
+    readonly gods?: readonly [string, string];
   };
 }
 
@@ -760,6 +762,8 @@ export interface ExecutionOverview {
     readonly reward?: ExecutionReward;
   }[];
   readonly incomingReward?: ExecutionReward;
+  /** The god of a Trial's pair the plan takes on entry; absent while it takes none. */
+  readonly takenGod?: string;
   /**
    * The room's native required reward, which the module preserves rather than
    * treating as a simulated acquisition; `ChosenRewardType` holds its consumable.
@@ -841,7 +845,7 @@ export interface ExecutionOverview {
       readonly optionKey: string;
       readonly rewardType: string;
       readonly source?: string;
-      readonly spurnedSource?: string;
+      readonly gods?: readonly [string, string];
     }[];
   };
   /** The Preboss Contract pedestal's spawned item, in either reward form. */
@@ -1230,7 +1234,6 @@ export interface ExecutionGuideQualifiers {
   readonly outcome?: 'left' | 'finished' | 'hitless' | 'failed';
   readonly origin?: ExecutionGuideOrigin;
   readonly place?: ExecutionGuidePlace;
-  readonly devotionRole?: 'chosen' | 'spurned';
   readonly quality?: 'boosted';
   /** The god a Mystery Boon hides, by reward type. */
   readonly hiddenGod?: { readonly source: string };
@@ -1242,7 +1245,7 @@ export interface ExecutionGuideQualifiers {
   readonly result?: ExecutionGuideSubject;
   /**
    * What a chosen door shows, each a reward or required drop subject: its room
-   * reward (a Trial's chosen then spurned god), forced drop or Fields cages.
+   * reward (a Trial's two gods), forced drop or Fields cages.
    * Absent where the door shows a mark (Story without a reward, an arrow, a
    * countdown) or the game hides its preview.
    */
@@ -1269,6 +1272,11 @@ export interface ExecutionGuideRow {
   readonly qualifiers: ExecutionGuideQualifiers;
   /** Present only when this action owner's exact occurrence transaction exists. */
   readonly transactionOwner?: string;
+  /**
+   * Rows sharing a choice group are alternatives the player takes one of:
+   * a Trial's two entry pickups. Taking one ends the others.
+   */
+  readonly choiceGroup?: string;
 }
 
 export interface ExecutionDoorTarget {

@@ -148,9 +148,9 @@ function hooks.attach(module, session, getState, report, routeSession, room, tra
             local reward = nested.currentOffer and nested.currentOffer.reward
             if reward ~= nil and type(nativeRoom) == "table" then
                 nativeRoom.ForceLootName = reward.source
-                if reward.spurnedSource ~= nil and type(nativeRoom.Encounter) == "table" then
-                    nativeRoom.Encounter.LootAName = reward.source
-                    nativeRoom.Encounter.LootBName = reward.spurnedSource
+                if reward.gods ~= nil and type(nativeRoom.Encounter) == "table" then
+                    nativeRoom.Encounter.LootAName = reward.gods[1]
+                    nativeRoom.Encounter.LootBName = reward.gods[2]
                 end
             end
             return result
@@ -190,9 +190,9 @@ function hooks.attach(module, session, getState, report, routeSession, room, tra
         end
         if reward and type(nativeRoom) == "table" then
             if reward.source ~= nil then nativeRoom.ForceLootName = reward.source end
-            if reward.spurnedSource and type(nativeRoom.Encounter) == "table" then
-                nativeRoom.Encounter.LootAName = reward.source
-                nativeRoom.Encounter.LootBName = reward.spurnedSource
+            if reward.gods ~= nil and type(nativeRoom.Encounter) == "table" then
+                nativeRoom.Encounter.LootAName = reward.gods[1]
+                nativeRoom.Encounter.LootBName = reward.gods[2]
             end
         end
         return result

@@ -5,6 +5,8 @@ local ordinary = type(import) == "function" and import("mods/room/timeline/acqui
 local chaosOffer = type(import) == "function"
         and import("mods/room/timeline/acquisitions/traits/chaos_offer.lua")
     or require("mods.room.timeline.acquisitions.traits.chaos_offer")
+local trial = type(import) == "function" and import("mods/room/features/trial.lua")
+    or require("mods.room.features.trial")
 local concaveStoneModule = type(import) == "function" and import("mods/keepsakes/concave_stone.lua")
     or require("mods.keepsakes.concave_stone")
 local screenChecks = type(import) == "function"
@@ -411,6 +413,10 @@ function hooks.attach(module, session, getState, report, room, seaStar, highligh
         end
         if handle ~= nil then
             payload = room.begin(state, handle)
+        elseif current ~= nil and trial.untakenEntryLoot(current.occurrence, currentRun and currentRun.CurrentRoom,
+            nativeName(loot)) then
+            -- The god the plan leaves stays native; the pick is proved once the game records it.
+            return base(currentRun, loot, args)
         elseif current ~= nil and type(room.claimReady) == "function" then
             local contact = {
                 kind = encounterCarrier and "encounterTraitOffer" or "ordinaryTrait",

@@ -345,7 +345,7 @@ describe('natively ordered trait mutations', () => {
     ).toEqual([dependencies[0]]);
   });
 
-  it('leaves Devotion’s spurned boon unordered after the chosen one', () => {
+  it('leaves a Trial’s remaining god unordered after the entry pickup it takes', () => {
     const { room: devotionRoom, transactions } = room([
       {
         key: 'chosen',
@@ -439,7 +439,7 @@ describe('published trait screen dependencies', () => {
     expect(reprieve.timeline.dependencies).toEqual([]);
   });
 
-  it("publishes no edge after an automatic outcome or Devotion's chosen boon", () => {
+  it("publishes no edge after an automatic outcome or a Trial's taken entry pickup", () => {
     const { assembly, product } = fixture('surface-scheduled-lifecycle');
     const facts = assembly.evaluation.route.biomes.flatMap((entry) =>
       'rewards' in entry ? entry.rewards.timelineFacts.dependencies : [],
