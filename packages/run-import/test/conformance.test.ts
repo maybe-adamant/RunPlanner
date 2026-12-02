@@ -81,11 +81,13 @@ describe('import conformance alignment', () => {
     // Leaving the Hub reads the departure after its completed visits.
     expect(at(3)).toMatchObject({
       source: { kind: 'hubDeparture', hub: { hubKey: 'hub' }, stay: 0 },
-      entered: { occurrenceId: 'N-r3' },
+      entered: { occurrenceId: 'N-r2-d560725' },
     });
     expect(at(7)).toMatchObject({ source: { kind: 'hubDeparture', stay: 1 } });
     // A main room's first visit is left for its side room at its own exit.
-    expect(at(4)).toMatchObject({ source: { kind: 'exit', occurrence: { occurrenceId: 'N-r3' } } });
+    expect(at(4)).toMatchObject({
+      source: { kind: 'exit', occurrence: { occurrenceId: 'N-r2-d560725' } },
+    });
     // Restoring a room, or the Hub, names no entered occurrence, only its visit.
     expect(at(5)).toMatchObject({ kind: 'compared', visit: 1 });
     expect(at(5)).not.toHaveProperty('entered');

@@ -159,6 +159,19 @@ export class RecordOccurrences {
     this.roomsOfOccurrence.set(occurrenceId, visits);
   }
 
+  /**
+   * The occurrence's visits a turn may read: in a Hub biome, those before the
+   * board's next stay after the turn, so a main room's turn reads its side
+   * rooms and its return; elsewhere every visit.
+   */
+  visitsThrough(occurrenceId: string, turn: number): readonly number[] {
+    const visits = this.visitsOf(occurrenceId);
+    const first = visits[0];
+    if (first === undefined) return visits;
+    const nextStay = this.boardVisits(this.biomeOfRoom[first]!).find((board) => board > turn);
+    return nextStay === undefined ? visits : visits.filter((visit) => visit < nextStay);
+  }
+
   /** The record visits of a Hub biome's board, in order; none outside a Hub biome. */
   boardVisits(biomeKey: string): readonly number[] {
     const board = this.boardOfBiome.get(biomeKey);
@@ -284,6 +297,25 @@ export function recordHubStay(
       decision.source.occurrenceId === occurrences.occurrenceOf(first - 1),
   );
   return hub === undefined ? undefined : { hub, stay };
+}
+
+/**
+ * The board visit a Hub's question belongs to: the stay after its authored
+ * room visits, whose own doors, fountain and exit answer it.
+ */
+export function recordHubBoard(
+  project: ProjectDocument,
+  occurrences: RecordOccurrences,
+  biomeKey: string,
+  hubKey: string,
+): number | undefined {
+  const hub = project.route.biomes
+    .find((biome) => biome.biomeKey === biomeKey)
+    ?.topology?.decisions.find(
+      (decision): decision is HubDecision => decision.kind === 'hub' && decision.hubKey === hubKey,
+    );
+  const stay = hub?.actions.filter((action) => action.kind === 'roomVisit').length ?? 0;
+  return occurrences.boardVisits(biomeKey)[stay];
 }
 
 /** The reward a room's door delivers: its last reroll's, else its first draw. */

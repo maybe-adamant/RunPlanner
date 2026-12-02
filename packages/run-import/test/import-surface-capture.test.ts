@@ -132,7 +132,7 @@ describe('run import of the Surface capture', () => {
       Fishing: { biomeKey: 'N', occurrenceId: 'N:start' },
     });
     // N_Combat10 offered its N_Sub09 door (sideDoor2) without entering it; N_Sub05 stayed shut.
-    expect(reward(imported.project, 'N-r11-sideDoor2').offer).toEqual({
+    expect(reward(imported.project, 'N-r2-d617151-sideDoor2').offer).toEqual({
       rewardType: 'RoomMoneyDrop',
     });
   });
@@ -155,7 +155,10 @@ describe('run import of the Surface capture', () => {
     });
     const sideRooms = offered.project.route.biomes
       .flatMap((biome) => biome.topology?.decisions ?? [])
-      .find((decision) => decision.kind === 'localVisit' && decision.sourceOccurrenceId === 'N-r9');
+      .find(
+        (decision) =>
+          decision.kind === 'localVisit' && decision.sourceOccurrenceId === 'N-r2-d560708',
+      );
     expect(sideRooms?.kind === 'localVisit' && sideRooms.targetsBySlot).toMatchObject({
       sideDoor1: { generation: 'generated' },
       sideDoor2: { generation: 'notGenerated' },
@@ -250,7 +253,7 @@ describe('run import of the Surface capture', () => {
         last,
       ],
     });
-    const room = occurrence(result.project, 'N-r17:postboss');
+    const room = occurrence(result.project, 'N-preboss:postboss');
     const kinds = room.roomActions.order.map((action) => action.kind);
     expect(kinds.indexOf('interactKeepsakeRack')).toBeLessThan(kinds.indexOf('useFountain'));
     expect(room.fountainRarityResult).toEqual({ targetTraitKey: 'HighHealthOffenseBoon' });
@@ -303,7 +306,7 @@ describe('run import of the Surface capture', () => {
     );
     const result = projectFromRunRecord(catalog, moved);
     expect(
-      occurrence(result.project, 'N-r3').encounters.customizationByPhase?.['Encounter']?.[
+      occurrence(result.project, 'N-r2-d560725').encounters.customizationByPhase?.['Encounter']?.[
         'generatedComposition'
       ],
     ).toMatchObject({ menace: [{ waveIndex: 1 }] });
@@ -313,12 +316,12 @@ describe('run import of the Surface capture', () => {
           (entry) =>
             entry.area === 'menace' &&
             entry.address?.kind === 'encounterPhase' &&
-            entry.address.owner.occurrenceId === 'N-r3',
+            entry.address.owner.occurrenceId === 'N-r2-d560725',
         )
         .map(describeEntry),
     ).toEqual([
-      'assumption menace r5 encounterPhase@N-r3:Encounter -> ReplaceEncounterCustomization(N-r3 generated)',
-      'assumption menace r5 encounterPhase@N-r3:Encounter -> ReplaceEncounterCustomization(N-r3 generated)',
+      'assumption menace r5 encounterPhase@N-r2-d560725:Encounter -> ReplaceEncounterCustomization(N-r2-d560725 generated)',
+      'assumption menace r5 encounterPhase@N-r2-d560725:Encounter -> ReplaceEncounterCustomization(N-r2-d560725 generated)',
     ]);
   });
 
@@ -677,21 +680,23 @@ describe('run import of the Surface capture', () => {
 
   it('imports the inverse customization and the recorded boon screen', () => {
     expect(
-      occurrence(imported.project, 'N-r11').encounters.customizationByPhase?.['Encounter']?.[
+      occurrence(imported.project, 'N-r2-d617151').encounters.customizationByPhase?.['Encounter']?.[
         'generatedComposition'
       ],
     ).toMatchObject({ kind: 'generated', waveCount: 3, highlightKey: 'Mudman' });
-    expect(reward(imported.project, 'N-r3').traitOffersByAcquisitionRole['source']).toEqual({
-      kind: 'traits',
-      giverKey: 'Zeus',
-      options: [
-        { traitKey: 'ZeusSprintBoon', rarity: 'Common' },
-        { traitKey: 'ZeusManaBoltBoon', rarity: 'Common' },
-        { traitKey: 'BoltRetaliateBoon', rarity: 'Common' },
-      ],
-      selectedOptionKey: 'option3',
-      rarificationActions: [],
-    });
+    expect(reward(imported.project, 'N-r2-d560725').traitOffersByAcquisitionRole['source']).toEqual(
+      {
+        kind: 'traits',
+        giverKey: 'Zeus',
+        options: [
+          { traitKey: 'ZeusSprintBoon', rarity: 'Common' },
+          { traitKey: 'ZeusManaBoltBoon', rarity: 'Common' },
+          { traitKey: 'BoltRetaliateBoon', rarity: 'Common' },
+        ],
+        selectedOptionKey: 'option3',
+        rarificationActions: [],
+      },
+    );
     expect(generatedCustomizations(imported.project)).toBe(16);
   });
 
@@ -706,14 +711,14 @@ describe('run import of the Surface capture', () => {
     expect(entryLines(imported.report)).toEqual([
       'assumption menace r1 encounterPhase@N-r1:Encounter -> ReplaceEncounterCustomization(N-r1 generated)',
       'assumption menace r1 encounterPhase@N-r1:Encounter -> ReplaceEncounterCustomization(N-r1 generated)',
-      'assumption menace r3 encounterPhase@N-r3:Encounter -> ReplaceEncounterCustomization(N-r3 generated)',
-      'assumption menace r3 encounterPhase@N-r3:Encounter -> ReplaceEncounterCustomization(N-r3 generated)',
-      'assumption menace r9 encounterPhase@N-r9:Encounter -> ReplaceEncounterCustomization(N-r9 generated)',
-      'assumption menace r11 encounterPhase@N-r11:Encounter -> ReplaceEncounterCustomization(N-r11 generated)',
-      'assumption menace r11 encounterPhase@N-r11:Encounter -> ReplaceEncounterCustomization(N-r11 generated)',
-      'assumption menace r13 encounterPhase@N-r13:Encounter -> ReplaceEncounterCustomization(N-r13 generated)',
-      'assumption menace r13 encounterPhase@N-r13:Encounter -> ReplaceEncounterCustomization(N-r13 generated)',
-      'assumption roomActionOrder r19 occurrence@N-r17:postboss',
+      'assumption menace r3 encounterPhase@N-r2-d560725:Encounter -> ReplaceEncounterCustomization(N-r2-d560725 generated)',
+      'assumption menace r3 encounterPhase@N-r2-d560725:Encounter -> ReplaceEncounterCustomization(N-r2-d560725 generated)',
+      'assumption menace r9 encounterPhase@N-r2-d560708:Encounter -> ReplaceEncounterCustomization(N-r2-d560708 generated)',
+      'assumption menace r11 encounterPhase@N-r2-d617151:Encounter -> ReplaceEncounterCustomization(N-r2-d617151 generated)',
+      'assumption menace r11 encounterPhase@N-r2-d617151:Encounter -> ReplaceEncounterCustomization(N-r2-d617151 generated)',
+      'assumption menace r13 encounterPhase@N-r2-d617113:Encounter -> ReplaceEncounterCustomization(N-r2-d617113 generated)',
+      'assumption menace r13 encounterPhase@N-r2-d617113:Encounter -> ReplaceEncounterCustomization(N-r2-d617113 generated)',
+      'assumption roomActionOrder r19 occurrence@N-preboss:postboss',
       'assumption menace r21 encounterPhase@O-r21:Combat1 -> ReplaceEncounterCustomization(O-r21 generated)',
       'assumption menace r22 encounterPhase@O-r22:Combat1 -> ReplaceEncounterCustomization(O-r22 generated)',
       'assumption roomActionOrder r24 occurrence@O-r24',
@@ -793,11 +798,11 @@ describe('run import of Ephyra side rooms', () => {
       topology.decisions.find(
         (decision) => decision.kind === 'localVisit' && decision.sourceOccurrenceId === source,
       );
-    expect(sideRooms('N-r9')).toMatchObject({ visitOrder: ['N-r10'] });
+    expect(sideRooms('N-r2-d560708')).toMatchObject({ visitOrder: ['N-r2-d560708-sideDoor2'] });
     // The walk stops in N_Sub05 under N_Combat06 and authors nothing past it, so the later
     // main room holds its own N_Sub05 without a visit order.
-    expect(sideRooms('N-r13')).toMatchObject({
-      targetsBySlot: { sideDoor1: { occurrenceId: 'N-r14' } },
+    expect(sideRooms('N-r2-d617151')).toMatchObject({
+      targetsBySlot: { sideDoor1: { occurrenceId: 'N-r2-d617151-sideDoor1' } },
     });
     expect(imported.report.entries.filter((entry) => entry.area === 'hub')).toEqual([]);
   });

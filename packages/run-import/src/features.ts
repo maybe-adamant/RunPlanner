@@ -95,25 +95,22 @@ export function answerFeatures(context: RunImportContext, reason: SemanticFindin
   return false;
 }
 
-/** The record rooms whose fountain an outcome's fountain action used. */
+/**
+ * The record rooms whose fountain an outcome's fountain action used: its
+ * room's visits, or the Hub's board stays up to the turn.
+ */
 function fountainRooms(
   context: RunImportContext,
   outcome: Origin<'fountainRarityOutcome'>,
 ): readonly number[] {
   const usedFountain = (index: number) =>
-    usedRoomFountain(context.catalog, context.wholeRecord.rooms[index]!);
+    usedRoomFountain(context.catalog, context.roomOf(index).room);
   const action = outcome.action;
   if (action.kind !== 'hubFountain')
     return context.occurrences.visitsOf(action.occurrenceId).filter(usedFountain);
-  const progression = context.catalog.biomeLayouts.byKey[outcome.biomeKey]?.progression;
-  if (progression?.kind !== 'hub') return [];
-  return context.occurrences.biomeOfRoom.flatMap((biomeKey, index) =>
-    biomeKey === outcome.biomeKey &&
-    context.wholeRecord.rooms[index]!.name === progression.restoreRoomGameName &&
-    usedFountain(index)
-      ? [index]
-      : [],
-  );
+  return context.occurrences
+    .boardVisits(outcome.biomeKey)
+    .filter((index) => index <= context.turn() && usedFountain(index));
 }
 
 /**

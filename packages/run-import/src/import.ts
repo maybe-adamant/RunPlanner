@@ -30,7 +30,7 @@ import type { RunRecord } from './run-record/model';
 import { RecordView, type RoomView, type RunFacts } from './room-view';
 import { answerNemesis, answerNemesisBet } from './nemesis';
 import { answerByAcceptance } from './open-questions';
-import { occurrenceIdOf, RecordOccurrences } from './occurrences';
+import { occurrenceIdOf, RecordOccurrences, recordHubBoard } from './occurrences';
 import type {
   RunImportArea,
   RunImportEnd,
@@ -137,8 +137,9 @@ export interface RunImportContext {
   /** The facts of the record room whose turn it is. */
   readonly turnRoom: () => RoomView;
   /**
-   * The facts of each of an occurrence's record visits, oldest first. A main
-   * room's later visits are among them: its room search composes all of them.
+   * The facts of each of an occurrence's record visits the turn may read,
+   * oldest first. A Hub main room's later visits in the same stay, its side
+   * rooms' returns, are among them: its room search composes all of them.
    */
   readonly visitRooms: (occurrenceId: string) => readonly RoomView[];
   /**
@@ -443,7 +444,9 @@ export class RunImportWalk {
       roomOf: (roomIndex) => this.view.room(roomIndex),
       turnRoom: () => this.view.room(this.turnRoom),
       visitRooms: (occurrenceId) =>
-        this.occurrences.visitsOf(occurrenceId).map((index) => this.view.room(index)),
+        this.occurrences
+          .visitsThrough(occurrenceId, this.turnRoom)
+          .map((index) => this.view.room(index)),
       wholeRecord: record,
       occurrences: this.occurrences,
       assembly: () => this.assembly,
@@ -741,6 +744,12 @@ export class RunImportWalk {
    * question no occurrence owns.
    */
   private questionRoom(reason: SemanticFinding): number {
+    const board = hubBoardOrigin(reason);
+    if (board !== undefined)
+      return (
+        recordHubBoard(this.assembly.project, this.occurrences, board.biomeKey, board.hubKey) ??
+        this.turnRoom
+      );
     const occurrenceId = occurrenceIdOf(reason.origin);
     if (occurrenceId === undefined || !this.enteredOccurrences().has(occurrenceId))
       return this.turnRoom;
@@ -1087,11 +1096,12 @@ export class RunImportWalk {
       }
       const reason = issue.reasons[0]!;
       const room = this.questionRoom(reason);
-      // The turn ends once the walk entered the next room and asks a later room's question.
+      // The turn ends once the walk entered the next room and asks a later room's question;
+      // a Hub board's question is asked only once the walk reached its stay.
       if (
         room > this.turnRoom &&
         this.turnRoom < last &&
-        (room > this.turnRoom + 1 || this.nextReached())
+        (room > this.turnRoom + 1 || hubBoardOrigin(reason) !== undefined || this.nextReached())
       ) {
         this.endTurn();
         this.turnRoom += 1;
@@ -1186,4 +1196,16 @@ export class RunImportWalk {
       });
     return true;
   }
+}
+
+/** A Hub board's own question's owner: its open set, its next visit or its fountain use. */
+function hubBoardOrigin(
+  reason: SemanticFinding,
+):
+  | Extract<SemanticAddress, { readonly kind: 'hubOpenSet' | 'hubVisit' | 'hubFountain' }>
+  | undefined {
+  const origin = reason.origin;
+  return origin.kind === 'hubOpenSet' || origin.kind === 'hubVisit' || origin.kind === 'hubFountain'
+    ? origin
+    : undefined;
 }

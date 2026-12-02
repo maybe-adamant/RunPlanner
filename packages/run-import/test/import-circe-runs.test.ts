@@ -29,7 +29,7 @@ describe('run import of the 6-fear Surface victory with Circe', () => {
 
   // The pick room's Path points rose by two, the third slot's bonus.
   it("takes the Spell's slot from the Path points its pick added", () => {
-    const spell = reward(imported.project, 'N-r7').traitOffersByAcquisitionRole['self'];
+    const spell = reward(imported.project, 'N-r2-d561337').traitOffersByAcquisitionRole['self'];
     expect(spell).toMatchObject({
       giverKey: 'SpellDrop',
       selectedOptionKey: 'option3',

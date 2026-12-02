@@ -11,12 +11,12 @@ import {
   phantomPlaceholderDraw,
   type HubAction,
   type HubDecision,
-  type OccurrenceId,
   type SemanticAddress,
   type TargetAddress,
 } from '@run-planner/engine/authored-project';
 import type { SemanticFinding } from '@run-planner/engine/simulation';
 import type { RunImportContext } from './import';
+import type { RoomView } from './room-view';
 import { usedFountain } from './vocabulary';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
@@ -45,11 +45,6 @@ function hubLayout(context: RunImportContext, biomeKey: string) {
   return progression?.kind === 'hub' ? progression : undefined;
 }
 
-/** Record rooms of the biome, in order, by index. */
-function biomeRooms(context: RunImportContext, biomeKey: string): readonly number[] {
-  return context.occurrences.biomeOfRoom.flatMap((key, index) => (key === biomeKey ? [index] : []));
-}
-
 function hubDecision(context: RunImportContext, biomeKey: string, hubKey: string) {
   return context
     .assembly()
@@ -72,13 +67,8 @@ function enterHub(context: RunImportContext, target: TargetAddress): boolean {
     return false;
   const terminal = hubTerminalTakeoverForSource(context.catalog, layout, topology, target.source);
   if (terminal === undefined) return false;
-  const preboss = biomeRooms(context, target.biomeKey).find(
-    (index) => context.wholeRecord.rooms[index]!.name === hub.completedExit.roomGameName,
-  );
-  const prebossOccurrenceId =
-    preboss === undefined
-      ? createOccurrenceId(`${target.biomeKey}-preboss`)
-      : context.occurrences.occurrenceOf(preboss);
+  // The record's Preboss room takes this identity once it is entered.
+  const prebossOccurrenceId = createOccurrenceId(`${target.biomeKey}-preboss`);
   const decision = createExitDecisionAddress(
     createBiomeAddress(target.routeKey, target.biomeKey),
     target.source,
@@ -97,33 +87,26 @@ function enterHub(context: RunImportContext, target: TargetAddress): boolean {
   );
 }
 
-/** The occurrence of a board room: its entered visit, else the offer on the board visit. */
-function slotOccurrence(
-  context: RunImportContext,
-  biomeKey: string,
-  roomGameName: string,
-  boardIndex: number,
-  doorId: number,
-): { readonly occurrenceId: OccurrenceId; readonly roomIndex: number | undefined } {
-  const entered = biomeRooms(context, biomeKey).find(
-    (index) => context.wholeRecord.rooms[index]!.name === roomGameName,
-  );
-  return entered === undefined
-    ? {
-        occurrenceId: context.occurrences.offeredOccurrence(boardIndex, doorId),
-        roomIndex: undefined,
-      }
-    : { occurrenceId: context.occurrences.occurrenceOf(entered), roomIndex: entered };
+/** The turn's record room when it is the Hub's board: its own facts answer the board's questions. */
+function turnBoard(context: RunImportContext, biomeKey: string): RoomView | undefined {
+  const hub = hubLayout(context, biomeKey);
+  const board = context.turnRoom();
+  return hub !== undefined &&
+    context.occurrences.biomeOfRoom[board.index] === biomeKey &&
+    board.room.name === hub.restoreRoomGameName
+    ? board
+    : undefined;
 }
 
-/** Opens every board door the record's first board visit offered, by its physical door id. */
+/**
+ * Opens every door the first board offered, by its physical door id, each
+ * under its offered identity; the record's rooms adopt them as they are entered.
+ */
 function openHubSlot(context: RunImportContext, openSet: Origin<'hubOpenSet'>): boolean {
   const hub = hubLayout(context, openSet.biomeKey);
-  if (hub === undefined) return false;
-  const boardIndex = biomeRooms(context, openSet.biomeKey).find(
-    (index) => context.wholeRecord.rooms[index]!.name === hub.restoreRoomGameName,
-  );
-  if (boardIndex === undefined) return false;
+  const board = turnBoard(context, openSet.biomeKey);
+  if (hub === undefined || board === undefined) return false;
+  const boardIndex = board.index;
   const open = new Set(
     hubDecision(context, openSet.biomeKey, openSet.hubKey)?.openTargets.map(
       (target) => target.hubSlotKey,
@@ -132,7 +115,7 @@ function openHubSlot(context: RunImportContext, openSet: Origin<'hubOpenSet'>): 
   const biome = createBiomeAddress(openSet.routeKey, openSet.biomeKey);
   // Every recorded door opens at once: the open-set question stops at its minimum.
   let opened = false;
-  for (const door of context.roomOf(boardIndex).room.doors) {
+  for (const door of board.room.doors) {
     const slot = hub.slots.find((candidate) => candidate.physicalDoorId === door.door);
     if (slot === undefined) {
       context.note({
@@ -144,29 +127,15 @@ function openHubSlot(context: RunImportContext, openSet: Origin<'hubOpenSet'>): 
       continue;
     }
     if (open.has(slot.slotKey)) continue;
-    const { occurrenceId, roomIndex } = slotOccurrence(
-      context,
-      openSet.biomeKey,
-      slot.roomGameName,
-      boardIndex,
-      door.door,
-    );
+    const occurrenceId = context.occurrences.offeredOccurrence(boardIndex, door.door);
     const room = context.catalog.rooms.byKey[slot.roomGameName];
-    const visit = mainRoomVisit(context, openSet.biomeKey, hub.restoreRoomGameName, roomIndex);
     const localOccurrenceIdsBySlot = Object.fromEntries(
       (room?.localChildren ?? []).flatMap((child) =>
         child.kind === 'fixedRoomSlots'
-          ? child.slots.map((local) => {
-              const side = visit.find(
-                (index) => context.wholeRecord.rooms[index]!.name === local.roomGameName,
-              );
-              return [
-                local.slotKey,
-                side === undefined
-                  ? createOccurrenceId(`${occurrenceId}-${local.slotKey}`)
-                  : context.occurrences.occurrenceOf(side),
-              ] as const;
-            })
+          ? child.slots.map(
+              (local) =>
+                [local.slotKey, createOccurrenceId(`${occurrenceId}-${local.slotKey}`)] as const,
+            )
           : [],
       ),
     );
@@ -189,91 +158,81 @@ function openHubSlot(context: RunImportContext, openSet: Origin<'hubOpenSet'>): 
 }
 
 /**
- * The record rooms of a main room's visit after its entry, until the board
- * restores: the only rooms its side doors can have led to.
+ * The board stay's own actions: its fountain use, then the visit to the main
+ * room it exits to. A board door taken twice, or one the board did not open,
+ * has no visit to author.
  */
-function mainRoomVisit(
+function stayActions(
   context: RunImportContext,
+  board: RoomView,
+  decision: HubDecision,
   biomeKey: string,
-  restoreRoomGameName: string,
-  roomIndex: number | undefined,
-): readonly number[] {
-  if (roomIndex === undefined) return [];
-  const later = biomeRooms(context, biomeKey).filter((index) => index > roomIndex);
-  const exit = later.findIndex(
-    (index) => context.wholeRecord.rooms[index]!.name === restoreRoomGameName,
-  );
-  return exit < 0 ? later : later.slice(0, exit);
-}
-
-/**
- * The record's board visits in order: each first entry of an open board room,
- * with the fountain used on the board visit that recorded it.
- */
-function recordedActions(context: RunImportContext, biomeKey: string, hubKey: string): HubAction[] {
+): HubAction[] {
   const hub = hubLayout(context, biomeKey);
-  const decision = hubDecision(context, biomeKey, hubKey);
-  if (hub === undefined || decision === undefined) return [];
+  if (hub === undefined) return [];
   const actions: HubAction[] = [];
-  const visited = new Set<string>();
-  for (const index of biomeRooms(context, biomeKey)) {
-    const room = context.wholeRecord.rooms[index]!;
-    if (room.name === hub.restoreRoomGameName) {
-      if (usedFountain(context.catalog, room)) actions.push({ kind: 'useFountain' });
-      continue;
-    }
-    const slot = hub.slots.find((candidate) => candidate.roomGameName === room.name);
-    if (slot === undefined) continue;
-    const fromBoard = context.wholeRecord.rooms[index - 1]?.name === hub.restoreRoomGameName;
-    const open = decision.openTargets.some((target) => target.hubSlotKey === slot.slotKey);
-    if (visited.has(slot.slotKey) || !open) {
-      // A return from a side room restores its main room natively; a board door
-      // taken twice, or one the board did not open, has no visit to author.
-      const used = `hubVisit:${index}`;
-      if (fromBoard && !context.used.has(used)) {
-        context.used.add(used);
-        context.note({
-          area: 'hub',
-          reason: 'refused',
-          address: createHubDecisionAddress(
-            createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
-            hubKey,
-          ),
-          record: { roomIndex: index, visit: 0 },
-        });
-      }
-      continue;
-    }
-    visited.add(slot.slotKey);
+  if (
+    usedFountain(context.catalog, board.room) &&
+    !decision.actions.some((action) => action.kind === 'useFountain')
+  )
+    actions.push({ kind: 'useFountain' });
+  const exit = board.exit;
+  const slot = hub.slots.find((candidate) => candidate.roomGameName === exit?.name);
+  if (slot === undefined) return actions;
+  const open = decision.openTargets.some((target) => target.hubSlotKey === slot.slotKey);
+  const visited = decision.actions.some(
+    (action) => action.kind === 'roomVisit' && action.hubSlotKey === slot.slotKey,
+  );
+  if (open && !visited) {
     actions.push({ kind: 'roomVisit', hubSlotKey: slot.slotKey });
+    return actions;
+  }
+  const used = `hubVisit:${board.index + 1}`;
+  if (!context.used.has(used)) {
+    context.used.add(used);
+    context.note({
+      area: 'hub',
+      reason: 'refused',
+      address: createHubDecisionAddress(
+        createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
+        decision.hubKey,
+      ),
+      record: { roomIndex: board.index + 1, visit: 0 },
+    });
   }
   return actions;
 }
 
+/** Answers the turn's board stay: the visit order grows by that stay's own actions. */
 function visitOrder(
   context: RunImportContext,
   visit: Origin<'hubVisit'> | Origin<'hubFountain'>,
 ): boolean {
-  const actions = recordedActions(context, visit.biomeKey, visit.hubKey);
+  const decision = hubDecision(context, visit.biomeKey, visit.hubKey);
+  const board = turnBoard(context, visit.biomeKey);
+  if (decision === undefined || board === undefined) return false;
+  const actions = stayActions(context, board, decision, visit.biomeKey);
   const hub = createHubDecisionAddress(
     createBiomeAddress(visit.routeKey, visit.biomeKey),
     visit.hubKey,
   );
-  const current = hubDecision(context, visit.biomeKey, visit.hubKey)?.actions.length ?? 0;
-  // The longest recorded prefix the engine admits, so a later refusal keeps earlier visits.
-  for (let length = actions.length; length > current; length--) {
-    const prefix = actions.slice(0, length);
+  // The longest prefix of the stay the engine admits, so a refused visit keeps the fountain use.
+  for (let length = actions.length; length > 0; length--) {
+    const prefix = [...decision.actions, ...actions.slice(0, length)];
     const evaluation = context
       .candidates()
       .evaluate({ kind: 'hubActionOrder', hub, actions: prefix });
     if (evaluation.kind === 'hubActionOrder' && !evaluation.result.selectedPossible) continue;
     if (context.apply({ kind: 'ReplaceHubActionOrder', hub, actions: prefix })) return true;
   }
-  if (actions.length > current) context.refuse();
+  if (actions.length > 0) context.refuse();
   return false;
 }
 
-/** Whether the main room's recorded visits offered a side slot's door; undefined when unknown. */
+/**
+ * Whether the main room's visits the turn may read offered a side slot's
+ * door; undefined when unknown.
+ */
 function recordedGeneration(
   context: RunImportContext,
   biomeKey: string,
@@ -291,10 +250,10 @@ function recordedGeneration(
   const local = room?.localChildren
     .flatMap((child) => (child.kind === 'fixedRoomSlots' ? child.slots : []))
     .find((candidate) => candidate.slotKey === slotKey);
-  const visits = context.occurrences.visitsOf(sourceOccurrenceId);
+  const visits = context.visitRooms(sourceOccurrenceId);
   if (local === undefined || visits.length === 0) return undefined;
-  return visits.some((index) =>
-    context.wholeRecord.rooms[index]!.doors.some((door) => door.door === local.physicalDoorId),
+  return visits.some(({ room: visited }) =>
+    visited.doors.some((door) => door.door === local.physicalDoorId),
   )
     ? 'generated'
     : 'notGenerated';
@@ -374,13 +333,11 @@ export function importSideRoomVisits(context: RunImportContext): void {
             entry.groupKey === decision.groupKey,
         );
       if (current?.kind !== 'localVisit') continue;
+      const firstVisit = (occurrenceId: string) => context.visitRooms(occurrenceId)[0]?.index;
       const entered = Object.values(current.targetsBySlot)
         .map((target) => target.occurrenceId)
-        .filter((occurrenceId) => context.occurrences.visitsOf(occurrenceId).length > 0)
-        .sort(
-          (left, right) =>
-            context.occurrences.visitsOf(left)[0]! - context.occurrences.visitsOf(right)[0]!,
-        );
+        .filter((occurrenceId) => firstVisit(occurrenceId) !== undefined)
+        .sort((left, right) => firstVisit(left)! - firstVisit(right)!);
       if (
         entered.length === current.visitOrder.length &&
         entered.every((occurrenceId, index) => current.visitOrder[index] === occurrenceId)
